@@ -233621,7 +233621,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag kopiert die Cookies von %1$@ aus deinem Profil %2$@ in das Profil AI Apps, damit %3$@ bei %4$@ als du angemeldet ist und dort tun kann, was du kannst. Deine Passwörter, Passkeys und anderen Websites bleiben außen vor."
+            "value" : "Zigzag kopiert die Cookies von %1$@ aus deinem Profil %2$@ in das Profil „KI-Apps“, damit %3$@ bei %4$@ als du angemeldet ist und dort tun kann, was du kannst. Deine Passwörter, Passkeys und anderen Websites bleiben außen vor."
           }
         },
         "en" : {
@@ -233633,73 +233633,73 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag copia las cookies de %1$@ de tu perfil %2$@ al perfil AI Apps, para que %3$@ tenga tu sesión iniciada en %4$@ y pueda hacer allí lo que tú puedes. Tus contraseñas, llaves de acceso y otros sitios quedan fuera."
+            "value" : "Zigzag copia las cookies de %1$@ de tu perfil %2$@ al perfil Apps de IA, para que %3$@ tenga tu sesión iniciada en %4$@ y pueda hacer allí lo que tú puedes. Tus contraseñas, llaves de acceso y otros sitios quedan fuera."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag copie les cookies de %1$@ de votre profil %2$@ dans le profil AI Apps : %3$@ est alors connecté à %4$@ à votre nom et peut y faire ce que vous pouvez faire. Vos mots de passe, clés d’identification et autres sites restent à l’écart."
+            "value" : "Zigzag copie les cookies de %1$@ de votre profil %2$@ dans le profil Apps d’IA : %3$@ est alors connecté à %4$@ à votre nom et peut y faire ce que vous pouvez faire. Vos mots de passe, clés d’identification et autres sites restent à l’écart."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag copia i cookie di %1$@ dal tuo profilo %2$@ al profilo AI Apps, così %3$@ accede a %4$@ come te e può fare lì ciò che puoi fare tu. Password, passkey e altri siti restano fuori."
+            "value" : "Zigzag copia i cookie di %1$@ dal tuo profilo %2$@ al profilo App IA, così %3$@ accede a %4$@ come te e può fare lì ciò che puoi fare tu. Password, passkey e altri siti restano fuori."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzagは%1$@のCookieをプロファイル「%2$@」からAI Appsプロファイルにコピーします。これにより%3$@は%4$@にログインした状態になり、そこで同じ操作ができます。パスワード、パスキー、ほかのサイトは含まれません。"
+            "value" : "Zigzagは%1$@のCookieをプロファイル「%2$@」から「AI App」プロファイルにコピーします。これにより%3$@は%4$@にログインした状態になり、そこで同じ操作ができます。パスワード、パスキー、ほかのサイトは含まれません。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag가 %2$@ 프로필에서 %1$@의 쿠키를 AI Apps 프로필로 복사하므로, %3$@이(가) 내 계정으로 %4$@에 로그인되어 내가 할 수 있는 일을 할 수 있습니다. 암호, 패스키 및 다른 사이트는 포함되지 않습니다."
+            "value" : "Zigzag가 %2$@ 프로필에서 %1$@의 쿠키를 AI 앱 프로필로 복사하므로, %3$@이(가) 내 계정으로 %4$@에 로그인되어 내가 할 수 있는 일을 할 수 있습니다. 암호, 패스키 및 다른 사이트는 포함되지 않습니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag kopieert de cookies van %1$@ uit je profiel %2$@ naar het profiel AI Apps, zodat %3$@ als jou bij %4$@ is aangemeld en daar kan doen wat jij kunt. Je wachtwoorden, toegangssleutels en andere sites blijven erbuiten."
+            "value" : "Zigzag kopieert de cookies van %1$@ uit je profiel %2$@ naar het profiel “AI-apps”, zodat %3$@ als jou bij %4$@ is aangemeld en daar kan doen wat jij kunt. Je wachtwoorden, toegangssleutels en andere sites blijven erbuiten."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag kopiuje pliki cookie witryny %1$@ z Twojego profilu %2$@ do profilu AI Apps, więc %3$@ jest zalogowana w %4$@ jako Ty i może tam robić to, co Ty. Hasła, klucze dostępu i inne witryny pozostają poza tym."
+            "value" : "Zigzag kopiuje pliki cookie witryny %1$@ z Twojego profilu %2$@ do profilu „Aplikacje AI”, więc %3$@ jest zalogowana w %4$@ jako Ty i może tam robić to, co Ty. Hasła, klucze dostępu i inne witryny pozostają poza tym."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Zigzag copia os cookies de %1$@ do seu perfil %2$@ para o perfil AI Apps, para que %3$@ fique com seu login em %4$@ e possa fazer lá o que você pode. Suas senhas, chaves-senha e outros sites ficam de fora."
+            "value" : "O Zigzag copia os cookies de %1$@ do seu perfil %2$@ para o perfil Apps de IA, para que %3$@ fique com seu login em %4$@ e possa fazer lá o que você pode. Suas senhas, chaves-senha e outros sites ficam de fora."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag копирует файлы cookie сайта %1$@ из вашего профиля «%2$@» в профиль AI Apps, чтобы %3$@ вошло на %4$@ от вашего имени и могло делать там то же, что и вы. Пароли, ключи входа и другие сайты не затрагиваются."
+            "value" : "Zigzag копирует файлы cookie сайта %1$@ из вашего профиля «%2$@» в профиль «ИИ-приложения», чтобы %3$@ вошло на %4$@ от вашего имени и могло делать там то же, что и вы. Пароли, ключи входа и другие сайты не затрагиваются."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag, %1$@ çerezlerini %2$@ profilinizden AI Apps profiline kopyalar; böylece %3$@, %4$@ sitesinde sizin adınıza oturum açmış olur ve orada sizin yapabildiğinizi yapabilir. Parolalarınız, geçiş anahtarlarınız ve diğer siteler bunun dışında kalır."
+            "value" : "Zigzag, %1$@ çerezlerini %2$@ profilinizden Yapay Zekâ Uygulamaları profiline kopyalar; böylece %3$@, %4$@ sitesinde sizin adınıza oturum açmış olur ve orada sizin yapabildiğinizi yapabilir. Parolalarınız, geçiş anahtarlarınız ve diğer siteler bunun dışında kalır."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag 会把 %1$@ 的 Cookie 从你的“%2$@”个人资料复制到 AI Apps 个人资料，让 %3$@ 以你的身份登录 %4$@，并能在那里做你能做的事。你的密码、通行密钥和其他网站都不在其中。"
+            "value" : "Zigzag 会把 %1$@ 的 Cookie 从你的“%2$@”个人资料复制到 “AI 应用”个人资料，让 %3$@ 以你的身份登录 %4$@，并能在那里做你能做的事。你的密码、通行密钥和其他网站都不在其中。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag 會把 %1$@ 的 Cookie 從你的「%2$@」個人資料複製到 AI Apps 個人資料，讓 %3$@ 以你的身分登入 %4$@，並能在那裡做你能做的事。你的密碼、通行金鑰和其他網站都不在其中。"
+            "value" : "Zigzag 會把 %1$@ 的 Cookie 從你的「%2$@」個人資料複製到 「AI App」個人資料，讓 %3$@ 以你的身分登入 %4$@，並能在那裡做你能做的事。你的密碼、通行金鑰和其他網站都不在其中。"
           }
         }
       }
@@ -233710,7 +233710,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag kopiert die Cookies von %1$@ aus deinem Profil %2$@ in das Profil AI Apps, damit KI-Apps bei %3$@ als du angemeldet sind und dort tun können, was du kannst. Deine Passwörter, Passkeys und anderen Websites bleiben außen vor."
+            "value" : "Zigzag kopiert die Cookies von %1$@ aus deinem Profil %2$@ in das Profil „KI-Apps“, damit KI-Apps bei %3$@ als du angemeldet sind und dort tun können, was du kannst. Deine Passwörter, Passkeys und anderen Websites bleiben außen vor."
           }
         },
         "en" : {
@@ -233722,73 +233722,73 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag copia las cookies de %1$@ de tu perfil %2$@ al perfil AI Apps, para que las apps de IA tengan tu sesión iniciada en %3$@ y puedan hacer allí lo que tú puedes. Tus contraseñas, llaves de acceso y otros sitios quedan fuera."
+            "value" : "Zigzag copia las cookies de %1$@ de tu perfil %2$@ al perfil Apps de IA, para que las apps de IA tengan tu sesión iniciada en %3$@ y puedan hacer allí lo que tú puedes. Tus contraseñas, llaves de acceso y otros sitios quedan fuera."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag copie les cookies de %1$@ de votre profil %2$@ dans le profil AI Apps : les apps d’IA sont alors connectées à %3$@ à votre nom et peuvent y faire ce que vous pouvez faire. Vos mots de passe, clés d’identification et autres sites restent à l’écart."
+            "value" : "Zigzag copie les cookies de %1$@ de votre profil %2$@ dans le profil Apps d’IA : les apps d’IA sont alors connectées à %3$@ à votre nom et peuvent y faire ce que vous pouvez faire. Vos mots de passe, clés d’identification et autres sites restent à l’écart."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag copia i cookie di %1$@ dal tuo profilo %2$@ al profilo AI Apps, così le app IA accedono a %3$@ come te e possono fare lì ciò che puoi fare tu. Password, passkey e altri siti restano fuori."
+            "value" : "Zigzag copia i cookie di %1$@ dal tuo profilo %2$@ al profilo App IA, così le app IA accedono a %3$@ come te e possono fare lì ciò che puoi fare tu. Password, passkey e altri siti restano fuori."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzagは%1$@のCookieをプロファイル「%2$@」からAI Appsプロファイルにコピーします。これによりAI Appは%3$@にログインした状態になり、そこで同じ操作ができます。パスワード、パスキー、ほかのサイトは含まれません。"
+            "value" : "Zigzagは%1$@のCookieをプロファイル「%2$@」から「AI App」プロファイルにコピーします。これによりAI Appは%3$@にログインした状態になり、そこで同じ操作ができます。パスワード、パスキー、ほかのサイトは含まれません。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag가 %2$@ 프로필에서 %1$@의 쿠키를 AI Apps 프로필로 복사하므로, AI 앱이 내 계정으로 %3$@에 로그인되어 내가 할 수 있는 일을 할 수 있습니다. 암호, 패스키 및 다른 사이트는 포함되지 않습니다."
+            "value" : "Zigzag가 %2$@ 프로필에서 %1$@의 쿠키를 AI 앱 프로필로 복사하므로, AI 앱이 내 계정으로 %3$@에 로그인되어 내가 할 수 있는 일을 할 수 있습니다. 암호, 패스키 및 다른 사이트는 포함되지 않습니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag kopieert de cookies van %1$@ uit je profiel %2$@ naar het profiel AI Apps, zodat AI-apps als jou bij %3$@ zijn aangemeld en daar kunnen doen wat jij kunt. Je wachtwoorden, toegangssleutels en andere sites blijven erbuiten."
+            "value" : "Zigzag kopieert de cookies van %1$@ uit je profiel %2$@ naar het profiel “AI-apps”, zodat AI-apps als jou bij %3$@ zijn aangemeld en daar kunnen doen wat jij kunt. Je wachtwoorden, toegangssleutels en andere sites blijven erbuiten."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag kopiuje pliki cookie witryny %1$@ z Twojego profilu %2$@ do profilu AI Apps, więc aplikacje AI są zalogowane w %3$@ jako Ty i mogą tam robić to, co Ty. Hasła, klucze dostępu i inne witryny pozostają poza tym."
+            "value" : "Zigzag kopiuje pliki cookie witryny %1$@ z Twojego profilu %2$@ do profilu „Aplikacje AI”, więc aplikacje AI są zalogowane w %3$@ jako Ty i mogą tam robić to, co Ty. Hasła, klucze dostępu i inne witryny pozostają poza tym."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Zigzag copia os cookies de %1$@ do seu perfil %2$@ para o perfil AI Apps, para que os apps de IA fiquem com seu login em %3$@ e possam fazer lá o que você pode. Suas senhas, chaves-senha e outros sites ficam de fora."
+            "value" : "O Zigzag copia os cookies de %1$@ do seu perfil %2$@ para o perfil Apps de IA, para que os apps de IA fiquem com seu login em %3$@ e possam fazer lá o que você pode. Suas senhas, chaves-senha e outros sites ficam de fora."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag копирует файлы cookie сайта %1$@ из вашего профиля «%2$@» в профиль AI Apps, чтобы ИИ-приложения вошли на %3$@ от вашего имени и могли делать там то же, что и вы. Пароли, ключи входа и другие сайты не затрагиваются."
+            "value" : "Zigzag копирует файлы cookie сайта %1$@ из вашего профиля «%2$@» в профиль «ИИ-приложения», чтобы ИИ-приложения вошли на %3$@ от вашего имени и могли делать там то же, что и вы. Пароли, ключи входа и другие сайты не затрагиваются."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag, %1$@ çerezlerini %2$@ profilinizden AI Apps profiline kopyalar; böylece yapay zekâ uygulamaları %3$@ sitesinde sizin adınıza oturum açmış olur ve orada sizin yapabildiğinizi yapabilir. Parolalarınız, geçiş anahtarlarınız ve diğer siteler bunun dışında kalır."
+            "value" : "Zigzag, %1$@ çerezlerini %2$@ profilinizden Yapay Zekâ Uygulamaları profiline kopyalar; böylece yapay zekâ uygulamaları %3$@ sitesinde sizin adınıza oturum açmış olur ve orada sizin yapabildiğinizi yapabilir. Parolalarınız, geçiş anahtarlarınız ve diğer siteler bunun dışında kalır."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag 会把 %1$@ 的 Cookie 从你的“%2$@”个人资料复制到 AI Apps 个人资料，让 AI 应用以你的身份登录 %3$@，并能在那里做你能做的事。你的密码、通行密钥和其他网站都不在其中。"
+            "value" : "Zigzag 会把 %1$@ 的 Cookie 从你的“%2$@”个人资料复制到 “AI 应用”个人资料，让 AI 应用以你的身份登录 %3$@，并能在那里做你能做的事。你的密码、通行密钥和其他网站都不在其中。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag 會把 %1$@ 的 Cookie 從你的「%2$@」個人資料複製到 AI Apps 個人資料，讓 AI App 以你的身分登入 %3$@，並能在那裡做你能做的事。你的密碼、通行金鑰和其他網站都不在其中。"
+            "value" : "Zigzag 會把 %1$@ 的 Cookie 從你的「%2$@」個人資料複製到 「AI App」個人資料，讓 AI App 以你的身分登入 %3$@，並能在那裡做你能做的事。你的密碼、通行金鑰和其他網站都不在其中。"
           }
         }
       }
