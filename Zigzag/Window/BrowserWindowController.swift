@@ -181,6 +181,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         sidebar.onSwipeLook = { [weak self] space, share, side in self?.swipeLook(toward: space, share: share, side: side) }
         sidebar.selectedFavorite = { [weak self] space in self?.selectedFavorite(in: space) }
         sidebar.selectedTab = { [weak self] space in self?.tabManager.selectedTab(in: space) }
+        sidebar.dressAddress = { [weak self] field, space in self?.dressAddress(field, for: self?.tabManager.selectedTab(in: space), in: space) }
         sidebar.onSwipeMayStart = { [weak self] spaces in self?.prepareSwipe(to: spaces) }
         sidebar.onSwipeDrawAhead = { [weak self] space in self?.drawSwipeAhead(to: space) }
         sidebar.backButton.onClick = { [weak self] _ in self?.goBack(nil) }
@@ -2277,15 +2278,20 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
 
     func refreshExtensionActions() {
         extensionActionRefresh.cancel()
-        let tab = tabManager.selectedTab
-        // Always there, even on a new tab: it's also where your extensions live.
-        _ = tab?.url
+        let shown = extensionPins(for: tabManager.selectedTab, in: tabManager.currentSpaceID)
+        sidebar.address.setSiteControls(needsAttention: shown.attention)
+        sidebar.address.setPins(shown.pins, hidden: shown.hidden, animated: shown.animated)
+    }
+
+    /// The extensions' buttons by the address for `tab`, the page `space` shows: those that fit, those past the bar's
+    /// three, whether one needs attention, and whether they change with a move (once the extensions have loaded).
+    private func extensionPins(for tab: Tab?, in space: UUID) -> (pins: [AddressView.Pin], hidden: [AddressView.Pin], attention: Bool, animated: Bool) {
         var attention = false
         var pins: [AddressView.Pin] = []
         var hidden: [AddressView.Pin] = []
         var animated = false
         // In a private window, only extensions allowed there (ExtensionHost.pinnedActions).
-        if #available(macOS 15.4, *), let host = tab?.extensionHost ?? tabManager.extensionHost {
+        if #available(macOS 15.4, *), let host = tab?.extensionHost ?? (tabManager.isPrivate ? nil : Profiles.shared.profile(forSpace: space).extensions) {
             attention = host.needsAttention(for: tab)
             pins = host.pinnedActions(for: tab).map { addressPin(for: $0, host: host) }
             hidden = host.hiddenPinnedActions(for: tab).map { addressPin(for: $0, host: host) }
@@ -2294,8 +2300,24 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         #if DEBUG
         if let stand = Self.debugAddressPins { pins = stand(tab) }
         #endif
-        sidebar.address.setSiteControls(needsAttention: attention)
-        sidebar.address.setPins(pins, hidden: hidden, animated: animated)
+        return (pins, hidden, attention, animated)
+    }
+
+    /// Everything `field` shows beside the site for `tab`, the page `space` shows: the extensions' buttons, Reader,
+    /// translate and the camera, put in at once. A swipe's field has them from its first frame, and the sidebar's own
+    /// as a switch puts the new page in it, so none pops in as the switch lands.
+    private func dressAddress(_ field: AddressView, for tab: Tab?, in space: UUID) {
+        let shown = extensionPins(for: tab, in: space)
+        let translation = translation(for: tab)
+        let reading = isShowingReader && readerTab != nil && (tab.map { tabManager.partners(of: $0) } ?? []).contains { $0 === readerTab }
+        field.atOnce {
+            field.setSiteControls(needsAttention: shown.attention)
+            field.setPins(shown.pins, hidden: shown.hidden, animated: false)
+            field.setReader(available: tab?.isArticle ?? false, active: reading)
+            field.setTranslation(available: translation.available, translated: translation.translated, translating: translation.translating)
+            field.setCapture(camera: tab?.isUsingCamera ?? false, microphone: tab?.isUsingMicrophone ?? false,
+                             cameraMuted: tab?.isCameraMuted ?? false, microphoneMuted: tab?.isMicrophoneMuted ?? false)
+        }
     }
 
     @available(macOS 15.4, *)
@@ -2627,16 +2649,21 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
 
     /// The address bar's translate button: on pages in another language, and pressed while translated.
     private func updateTranslateButton() {
-        guard let tab = tabManager.selectedTab else { sidebar.address.setTranslation(available: false, translated: false); return }
+        let shown = translation(for: tabManager.selectedTab)
+        sidebar.address.setTranslation(available: shown.available, translated: shown.translated, translating: shown.translating)
+    }
+
+    /// The translate button for `tab`: offered, pressed while translated, and in the accent while translating.
+    private func translation(for tab: Tab?) -> (available: Bool, translated: Bool, translating: Bool) {
+        guard let tab else { return (false, false, false) }
         let foreign = tab.foreignLanguage != nil && PageTranslator.readsLanguage(of: tab.url, errorPage: tab.showsErrorPage)
         let choices = PageTranslator.Choices()
         let site = ContentBlocker.site(of: tab.url)
         let never = (tab.foreignLanguage.map { choices.neverLanguages.contains(PageTranslator.code(of: $0)) } ?? false)
             || site.map { choices.neverSites.contains($0) || neverTranslatedHere.contains($0) } ?? false
         let key = ObjectIdentifier(tab)
-        sidebar.address.setTranslation(available: PageTranslator.offersButton(foreign: foreign, translated: tab.isTranslated, never: never),
-                                       translated: tab.isTranslated,
-                                       translating: translations.run(for: key).map { !$0.quiet } ?? planningTranslation.contains(key))
+        return (PageTranslator.offersButton(foreign: foreign, translated: tab.isTranslated, never: never), tab.isTranslated,
+                translations.run(for: key).map { !$0.quiet } ?? planningTranslation.contains(key))
     }
 
     /// The translate button's menu: Translate or Show Original, then the Always and Never choices.

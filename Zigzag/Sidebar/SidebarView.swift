@@ -176,6 +176,14 @@ final class AddressView: InteractiveView {
 
     func pinButton(for id: String) -> IconButton? { pinEntries.first { $0.pin.id == id }?.button }
 
+    /// While above 0, what changes is put in place at once, with nothing gliding or popping in.
+    private var placesAtOnce = 0
+    func atOnce(_ body: () -> Void) {
+        placesAtOnce += 1
+        defer { placesAtOnce -= 1 }
+        body()
+    }
+
     /// The pins as they are now, left to right; `hidden`: those past the bar's three, also left to right.
     func setPins(_ pins: [Pin], hidden: [Pin] = [], animated: Bool) {
         // Mid-drag, what a button says still changes at once; which buttons there are waits for the drop.
@@ -186,6 +194,7 @@ final class AddressView: InteractiveView {
         }
         // No extension pinned, before or after: nothing moves.
         if pins.isEmpty, pinEntries.isEmpty, hidden.isEmpty, overflowPins.isEmpty { return }
+        let animated = animated && placesAtOnce == 0
         overflowPins = hidden
         let kept = Set(pins.map(\.id))
         for gone in pinEntries where !kept.contains(gone.pin.id) { takeAway(gone.button, animated: animated, removing: true) }
@@ -676,7 +685,7 @@ final class AddressView: InteractiveView {
         // A new page's host is placed at once; it glides only on the page it was on.
         let textChanged = label.stringValue != reflowedText
         reflowedText = label.stringValue
-        let animated = requested && window != nil && !Tokens.Motion.isFromKey
+        let animated = requested && placesAtOnce == 0 && window != nil && !Tokens.Motion.isFromKey
         let side = AddressView.buttonSide, inset = (bounds.height - side) / 2
         // Unframed, the buttons reach the ends, like the bar's other buttons.
         let end = buttonsOnly ? 0 : Self.fieldInset
@@ -1615,6 +1624,9 @@ final class SidebarView: NSView {
     private var restingTabSet = false
     /// The selected page of a space, for its address and buttons mid-swipe; set by the window.
     var selectedTab: ((UUID) -> Tab?)?
+    /// Puts a space's page's own buttons in a field, at once: its extensions', Reader, translate and the camera; set by
+    /// the window.
+    var dressAddress: ((AddressView, UUID) -> Void)?
 
     private func show(_ tab: Tab?) {
         showButtons(tab)
@@ -3089,8 +3101,12 @@ final class SidebarView: NSView {
             || swipeAddress.appearance?.name != look?.name {
             swipeAddressShows = (space, tab, tab?.url)
             swipeAddress.appearance = look
-            swipeAddress.show(url: tab?.url, notSecure: tab?.isNotSecure ?? false)
-            swipeAddress.setSaved(tab?.bookmarkID != nil && tab?.isPrivate != true, canSave: AddressView.canSave(for: tab))
+            if swipeAddress.frame != address.frame { swipeAddress.frame = address.frame }
+            swipeAddress.atOnce {
+                swipeAddress.show(url: tab?.url, notSecure: tab?.isNotSecure ?? false)
+                swipeAddress.setSaved(tab?.bookmarkID != nil && tab?.isPrivate != true, canSave: AddressView.canSave(for: tab))
+                dressAddress?(swipeAddress, space)
+            }
         }
         if swipeAddress.frame != address.frame { swipeAddress.frame = address.frame }
     }
@@ -3575,7 +3591,11 @@ final class SidebarView: NSView {
                     address.appearance = look
                     DispatchQueue.main.async { [weak self] in self?.address.appearance = nil }
                 }
-                show(pick(id))
+                // With the buttons that page has, in place at once: they'd pop in as the switch lands (#649).
+                address.atOnce {
+                    show(pick(id))
+                    dressAddress?(address, id)
+                }
             }
             guard let old = oldValue, old != currentSpaceID else { return }
             // Mid-switch the space on screen is the one in the pane coming in.
