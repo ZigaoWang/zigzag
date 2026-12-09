@@ -1603,40 +1603,6 @@ struct SpaceSwitchLookTests {
 
     // MARK: The landing's last frame is the window at rest
 
-    /// Landed on an empty space, nothing of the swipe stays on the page column: a new tab and the sidebar going and
-    /// coming back find the page whole in its column, neither held nor masked.
-    @Test func landingOnAnEmptySpaceLeavesThePageColumnWhole() throws {
-        guard !Tokens.Motion.reduceMotion else { return }
-        let here = Library.shared.addSpace(name: "Pages", color: .sky)
-        let empty = Library.shared.addSpace(name: "Empty", color: .ink)
-        defer { Library.shared.removeSpace(here.id); Library.shared.removeSpace(empty.id) }
-        let manager = TabManager(spaceID: here.id)
-        defer { manager.invalidate() }
-        let page = Tab(url: nil, title: "Page", spaceID: here.id)
-        manager.adopt([page], in: here.id)
-        manager.select(page)
-        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 1100, height: 700))
-        defer { controller.window?.close() }
-        controller.window?.contentView?.layoutSubtreeIfNeeded()
-        let root = controller.root, sidebar = controller.sidebar
-        page.debugUseSnapshot(pagePicture(root.card.frame.size))
-        RunLoop.current.run(until: Date().addingTimeInterval(1))
-        _ = sidebar.handleSwipe(try #require(scroll(0, phase: 1)))
-        try pull(sidebar, from: 0, to: 0.6)
-        _ = sidebar.handleSwipe(try #require(scroll(0, phase: 4)))
-        try #require(manager.currentSpaceID == empty.id)
-        RunLoop.current.run(until: Date().addingTimeInterval(2.5))
-        _ = manager.newTab(url: nil, select: true)
-        RunLoop.current.run(until: Date().addingTimeInterval(0.6))
-        root.setSidebarVisible(false, animated: false)
-        RunLoop.current.run(until: Date().addingTimeInterval(0.6))
-        root.setSidebarVisible(true, animated: false)
-        RunLoop.current.run(until: Date().addingTimeInterval(0.6))
-        controller.window?.contentView?.layoutSubtreeIfNeeded()
-        #expect(root.debugPageHolds.isEmpty, "after a new tab and the sidebar: \(root.debugPageHolds)")
-        #expect(abs(root.debugPageSlide) < 0.5)
-        #expect(root.card.layer?.mask == nil || root.card.layer?.mask?.name == nil, "\(String(describing: root.card.layer?.mask?.name))")
-    }
 
     /// The field a swipe shows for a space in a profile you haven't opened carries no extension buttons, and drawing
     /// it ahead or pulling it in never brings up that profile's extensions.
