@@ -782,19 +782,32 @@ struct PanelPolishShots {
         }
     }
 
-    /// The card where Capture leaves it, in a window with the sidebar hidden, on a busy light page and a dark one,
-    /// the app light and dark: at rest, under the pointer, with Copy pressed, and halfway through a swipe away, as
-    /// `polish-capture-card-window-<state>-<light|dark>page-<light|dark>.png`; a short window keeps it in the page.
+    /// A white page with a few lines of text on it.
+    static func whitePage(_ size: NSSize) -> NSImage {
+        NSImage(size: size, flipped: true) { rect in
+            NSColor.white.setFill()
+            rect.fill()
+            NSColor(white: 0.85, alpha: 1).setFill()
+            for row in 0..<10 { NSRect(x: 48, y: 96 + CGFloat(row) * 28, width: rect.width * (row % 3 == 2 ? 0.4 : 0.6), height: 10).fill() }
+            return true
+        }
+    }
+
+    /// The card where Capture leaves it, placed as Capture places it: the sidebar shown and hidden, the app light and
+    /// dark, on a white page (and at rest on a busy dark one), at rest, under the pointer, with Copy pressed, and in a
+    /// short window, as `polish-capture-card-window-<state>-<sidebar|nosidebar>-<white|dark>page-<light|dark>.png`.
+    /// It sits inside the page card, a toast's inset from its right and bottom edges, clear of the window's.
     @Test func captureCardInTheWindow() throws {
         let space = Library.shared.spaces[0].id
-        let cases: [(String, NSSize, CGFloat)] = [
-            ("rest", NSSize(width: 900, height: 1300), 760), ("hover", NSSize(width: 1280, height: 800), 760),
-            ("pressed", NSSize(width: 1280, height: 800), 760), ("swipe", NSSize(width: 1280, height: 800), 760),
-            ("short", NSSize(width: 1280, height: 6000), 300),
+        let cases: [(String, NSSize, CGFloat, Bool)] = [
+            ("rest", NSSize(width: 900, height: 1300), 760, false), ("hover", NSSize(width: 1280, height: 800), 760, false),
+            ("pressed", NSSize(width: 1280, height: 800), 760, false), ("short", NSSize(width: 1280, height: 6000), 300, false),
+            ("rest", NSSize(width: 900, height: 1300), 760, true),
         ]
-        for (state, imageSize, height) in cases {
-            for dark in [false, true] {
-                for darkPage in [false, true] {
+        for (state, imageSize, height, darkPage) in cases {
+            for sidebar in [true, false] {
+                for dark in [false, true] {
+                    let name = "\(state) \(sidebar ? "sidebar" : "no sidebar") \(darkPage ? "dark page" : "white page") \(dark ? "dark" : "light")"
                     let manager = TabManager(spaceID: space)
                     defer { manager.invalidate() }
                     _ = manager.newTab(url: URL(string: "about:blank"), spaceID: space, title: "Example")
@@ -803,41 +816,53 @@ struct PanelPolishShots {
                     defer { controller.window?.close() }
                     controller.window?.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
                     controller.root.frame = NSRect(origin: .zero, size: size)
-                    controller.toggleBrowserSidebar(nil)
+                    if !sidebar { controller.toggleBrowserSidebar(nil) }
                     controller.root.layoutSubtreeIfNeeded()
                     Self.pump(0.4)
                     let page = controller.root.cardFrame
                     let site = NSImageView(frame: page)
                     site.imageScaling = .scaleAxesIndependently
-                    site.image = Self.busyPage(page.size, dark: darkPage)
+                    site.image = darkPage ? Self.busyPage(page.size, dark: true) : Self.whitePage(page.size)
                     controller.root.overlay.addSubview(site)
                     let card = CapturePreview(image: Self.pagePicture(imageSize), data: Data(), name: "Capture.png", note: nil)
                     controller.root.overlay.addSubview(card)
-                    card.heightLimit = page.height - Tokens.Space.x3 * 2
-                    let fit = card.fittingSize
-                    card.frame = NSRect(x: page.maxX - Tokens.Space.x3 - fit.width, y: page.maxY - Tokens.Space.x3 - fit.height, width: fit.width, height: fit.height)
-                    let resting = card.frame
+                    card.frame = PageCapture.previewFrame(card, page: nil, card: page, tour: nil)
                     card.layoutSubtreeIfNeeded()
                     switch state {
                     case "hover": card.debugHover()
                     case "pressed":
                         card.debugHover()
                         card.debugActions[0].isPressed = true
-                    case "swipe": card.debugSwipe(Tokens.Space.x16 + Tokens.Space.x8)
                     default: card.debugShowCopied()
                     }
                     card.layoutSubtreeIfNeeded()
                     Self.pump(0.4)
-                    #expect(card.frame.minY >= page.minY + Tokens.Space.x3 - 0.01, "\(state) \(card.frame) in \(page)")
-                    if state == "swipe" {
-                        #expect(card.frame.minX == resting.minX + Tokens.Space.x16 + Tokens.Space.x8 && card.frame.minY == resting.minY)
-                        #expect(card.alphaValue < 1 && card.alphaValue > 0.5)
-                    }
+                    let inset = Tokens.Space.x3
+                    #expect(abs(page.maxX - card.frame.maxX - inset) < 0.01 && abs(page.maxY - card.frame.maxY - inset) < 0.01, "\(name) \(card.frame) in \(page)")
+                    #expect(card.frame.minY >= page.minY + inset - 0.01, "\(name) \(card.frame) in \(page)")
+                    #expect(controller.root.bounds.insetBy(dx: inset, dy: inset).contains(card.frame), "\(name) \(card.frame)")
+                    #expect(card.radius == Tokens.Radius.panel && card.isElevated)
                     let host = try #require(controller.window?.contentView)
-                    try Self.savePNG(try Self.render(host), "polish-capture-card-window-\(state)-\(darkPage ? "dark" : "light")page-\(dark ? "dark" : "light")")
+                    try Self.savePNG(try Self.render(host), "polish-capture-card-window-\(state)-\(sidebar ? "sidebar" : "nosidebar")-\(darkPage ? "dark" : "white")page-\(dark ? "dark" : "light")")
                 }
             }
         }
+    }
+
+    /// With the getting-started card at the bottom of the page under its corner, the card sits above it; elsewhere it
+    /// keeps its corner.
+    @Test func captureCardSitsAboveTheTourCard() throws {
+        let card = CapturePreview(image: Self.pagePicture(NSSize(width: 1280, height: 800)), data: Data(), name: "Capture.png", note: nil)
+        let page = NSRect(x: 8, y: 52, width: 1000, height: 700)
+        let tour = NSRect(x: 300, y: page.maxY - 32 - 80, width: 600, height: 80)
+        let above = PageCapture.previewFrame(card, page: nil, card: page, tour: tour)
+        #expect(abs(above.maxY - (tour.minY - Tokens.Space.x3)) < 0.01 && !above.intersects(tour), "\(above)")
+        let aside = NSRect(x: 40, y: page.maxY - 32 - 80, width: 200, height: 80)
+        let corner = PageCapture.previewFrame(card, page: nil, card: page, tour: aside)
+        #expect(abs(corner.maxY - (page.maxY - Tokens.Space.x3)) < 0.01, "\(corner)")
+        // A page wider than the card it's in (a pane's edge under the window's): kept inside the card.
+        let wide = PageCapture.previewFrame(card, page: page.insetBy(dx: -20, dy: 0), card: page, tour: nil)
+        #expect(abs(page.maxX - wide.maxX - Tokens.Space.x3) < 0.01, "\(wide)")
     }
 
     /// Copied centered by its capitals in its capsule, its checkmark on the same middle as the capitals.

@@ -373,11 +373,24 @@ final class PageCapture {
     /// In the page's bottom right corner, as macOS shows its own.
     private func placePreview() {
         guard let preview, let controller else { return }
-        let frame = pageFrame ?? controller.root.cardFrame
-        preview.heightLimit = frame.height - Tokens.Space.x3 * 2
-        let size = preview.fittingSize
-        preview.frame = NSRect(x: frame.maxX - Tokens.Space.x3 - size.width, y: frame.maxY - Tokens.Space.x3 - size.height, width: size.width, height: size.height)
+        preview.frame = Self.previewFrame(preview, page: pageFrame, card: controller.root.cardFrame,
+                                          tour: GuidedTour.cardFrame(in: controller.root.overlay))
         preview.needsLayout = true
+    }
+
+    /// The card in the bottom right of the page it took (`page`, else the page card), kept inside the page card, a
+    /// toast's `Space.x3` in from both edges; above the getting-started card when that sits under it.
+    static func previewFrame(_ preview: CapturePreview, page: NSRect?, card: NSRect, tour: NSRect?) -> NSRect {
+        let inset = Tokens.Space.x3
+        var area = page.map { $0.intersection(card) } ?? card
+        if area.isEmpty { area = card }
+        var bottom = area.maxY
+        if let tour, tour.minY > area.minY, tour.maxX > area.maxX - inset - preview.fittingSize.width, tour.minX < area.maxX {
+            bottom = min(bottom, tour.minY)
+        }
+        preview.heightLimit = bottom - area.minY - inset * 2
+        let size = preview.fittingSize
+        return NSRect(x: area.maxX - inset - size.width, y: bottom - inset - size.height, width: size.width, height: size.height)
     }
 
     /// Into the download folder, named after the page and the time, or where you choose when downloads ask.
@@ -718,19 +731,6 @@ enum CaptureGeometry {
         if thumbnailShowsTop(for: image, in: box) { return NSRect(x: 0, y: 0, width: box.width, height: height) }
         return NSRect(x: 0, y: (box.height - height) / 2, width: box.width, height: height)
     }
-
-    /// Whether a press moving `dx` across and `dy` up or down, once it has moved, swipes the card toward the window's
-    /// right edge rather than dragging the picture out: mostly rightward.
-    static func startsSwipe(dx: CGFloat, dy: CGFloat) -> Bool { dx > 0 && dx >= abs(dy) * 1.5 }
-
-    /// Whether a swipe let go `distance` to the right at `speed` (points a second) puts the card away; short and slow,
-    /// it goes back.
-    static func swipeDismisses(distance: CGFloat, speed: CGFloat) -> Bool {
-        distance > Tokens.Space.x10 || (distance > Tokens.Space.x2 && speed > swipeFlick)
-    }
-
-    /// How fast a short swipe has to be thrown to count.
-    static let swipeFlick: CGFloat = 500
 
     /// The part of the capture the frame shows, in the capture's pixels from its top left.
     static func thumbnailSource(for image: NSSize, in box: NSSize) -> NSRect {

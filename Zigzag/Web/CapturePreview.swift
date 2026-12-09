@@ -29,8 +29,6 @@ final class CapturePreview: FloatingPanelView {
     private let shareButton = PictureButton(symbol: "square.and.arrow.up", label: String(localized: "Share", comment: "Action in the site panel: shares the page."))
     /// Copied, on a dark capsule at the picture's foot for a moment after a copy.
     private let copiedBadge = CopiedBadge(String(localized: "Copied", comment: "Shown on a Copy button for a moment after it copies."))
-    /// The tight shadow under the picture; the wide one is the view's own layer's.
-    private let contact = CALayer()
     private var tracking: NSTrackingArea?
     private var monitors: [Any] = []
     private var hideWork: DispatchWorkItem?
@@ -55,7 +53,6 @@ final class CapturePreview: FloatingPanelView {
                                 ? String(localized: "Save…", comment: "Under a capture's picture: saves it, asking where.")
                                 : String(localized: "Save", comment: "Under a capture's picture: saves it to the download folder."))
         super.init(frame: .zero)
-        isBare = true
         radius = Self.cornerRadius
         if !DownloadManager.asksWhereToSave { saveButton.toolTip = String(localized: "Save to the Download Folder", comment: "Tooltip of Save under a capture's picture.") }
         thumbnail.setAccessibilityLabel(String(localized: "Captured picture", comment: "VoiceOver name of a capture's picture on the card after Capture."))
@@ -85,9 +82,6 @@ final class CapturePreview: FloatingPanelView {
         controls.alphaValue = 0
         controls.isActive = false
         copiedBadge.alphaValue = 0
-        contact.zPosition = -2
-        layer?.addSublayer(contact)
-        refreshShadows()
         if TouchGestures.isAvailable {
             // A tap on it shows its controls, as the pointer over it does.
             let watch = TouchWatch()
@@ -99,11 +93,9 @@ final class CapturePreview: FloatingPanelView {
         copyButton.onClick = { [weak self] _ in self?.copyAgain() }
         saveButton.onClick = { [weak self] _ in self?.onSave?() }
         thumbnail.onDragStart = { [weak self] event in self?.beginDrag(event) ?? false }
-        thumbnail.onSwipe = { [weak self] dx in self?.swipe(dx) }
-        thumbnail.onSwipeEnd = { [weak self] dx, speed in self?.endSwipe(dx, speed: speed) }
         thumbnail.onEnded = { [weak self] _ in
             guard let self else { return }
-            // Dropped or not, it stays: only ×, Esc, a click elsewhere, a swipe away or the time puts it away.
+            // Dropped or not, it stays: only ×, Esc, a click elsewhere or the time puts it away.
             self.holds = false
             self.thumbnail.alphaValue = 1
             self.restartTimer()
@@ -138,7 +130,8 @@ final class CapturePreview: FloatingPanelView {
 
     override var replacesExtensionPopup: Bool { true }
 
-    static let cornerRadius = Tokens.Radius.tile
+    /// A floating panel's corners; its edge and shadow are a panel's too.
+    static let cornerRadius = Tokens.Radius.panel
     /// From the picture's edges to its corner buttons, and between the actions.
     private static let inset = Tokens.Space.x2
     /// The actions' white on the dimmed picture.
@@ -201,31 +194,6 @@ final class CapturePreview: FloatingPanelView {
         let badge = copiedBadge.fittingSize
         copiedBadge.frame = NSRect(x: round((bounds.width - badge.width) / 2), y: noteBand.frame.minY - inset - badge.height,
                                    width: badge.width, height: badge.height)
-        Tokens.Motion.withoutAnimation {
-            let path = CGPath(roundedRect: bounds, cornerWidth: Self.cornerRadius, cornerHeight: Self.cornerRadius, transform: nil)
-            contact.frame = bounds
-            contact.shadowPath = path
-            layer?.shadowPath = path
-        }
-    }
-
-    override func viewDidChangeEffectiveAppearance() {
-        super.viewDidChangeEffectiveAppearance()
-        refreshShadows()
-    }
-
-    private func refreshShadows() {
-        Tokens.Motion.withoutAnimation {
-            let shadow = Tokens.Shadow.self
-            for (layer, color, radius, drop) in [(contact, Tokens.Color.floatContactShadow, shadow.floatContactRadius, shadow.floatContactDrop),
-                                                 (self.layer, Tokens.Color.floatShadow, shadow.floatRadius, shadow.floatDrop)] {
-                guard let layer else { continue }
-                layer.shadowColor = cgColor(color)
-                layer.shadowOpacity = 1
-                layer.shadowRadius = radius
-                layer.shadowOffset = CGSize(width: 0, height: isFlipped ? drop : -drop)
-            }
-        }
     }
 
     override func updateTrackingAreas() {
@@ -327,47 +295,6 @@ final class CapturePreview: FloatingPanelView {
         present(arrival: .pop)
     }
 
-    /// Where it rests while a swipe moves it.
-    private var restingX: CGFloat?
-
-    /// Follows a swipe to the right, fading as it goes; held back to a quarter of a move left.
-    private func swipe(_ dx: CGFloat) {
-        if restingX == nil {
-            restingX = frame.minX
-            holds = true
-            showControls(false)
-        }
-        guard let x = restingX else { return }
-        frame.origin.x = x + (dx >= 0 ? dx : dx / 4)
-        alphaValue = 1 - min(1, max(0, dx) / (bounds.width * 1.5))
-    }
-
-    /// Let go: off past the window's edge and gone, or back where it was.
-    private func endSwipe(_ dx: CGFloat, speed: CGFloat) {
-        guard let x = restingX else { return }
-        restingX = nil
-        holds = false
-        let away = CaptureGeometry.swipeDismisses(distance: dx, speed: speed)
-        let target = away ? max(frame.minX, superview?.bounds.maxX ?? frame.maxX) + Tokens.Space.x3 : x
-        guard !Tokens.Motion.reduceMotion else {
-            frame.origin.x = x
-            alphaValue = 1
-            if away { close() } else { restartTimer() }
-            return
-        }
-        NSAnimationContext.runAnimationGroup({ context in
-            context.duration = (away ? Tokens.Motion.exit * 2 : Tokens.Motion.enter) * Tokens.Motion.debugSlowdown
-            context.timingFunction = Tokens.Motion.easeOut
-            animator().setFrameOrigin(NSPoint(x: target, y: frame.minY))
-            animator().alphaValue = away ? 0 : 1
-        }, completionHandler: { [weak self] in
-            MainActor.assumeIsolated {
-                guard let self else { return }
-                if away { self.close(animated: false) } else { self.restartTimer() }
-            }
-        })
-    }
-
     func close(animated: Bool = true) {
         guard !closed else { return }
         closed = true
@@ -448,8 +375,6 @@ final class CapturePreview: FloatingPanelView {
     /// As a drag of the picture ending, dropped somewhere or not.
     func debugDragEnded(dropped: Bool) { thumbnail.onEnded?(dropped) }
 
-    /// As a swipe let go `dx` across at `speed`.
-    func debugEndSwipe(_ dx: CGFloat, speed: CGFloat) { endSwipe(dx, speed: speed) }
 
     var debugClosed: Bool { closed }
     var debugPictureAlpha: CGFloat { thumbnail.alphaValue }
@@ -471,8 +396,6 @@ final class CapturePreview: FloatingPanelView {
     /// The controls as under the pointer, at once, for a picture.
     func debugHover() { showControls(true, animated: false) }
 
-    /// As a swipe `dx` to the right, held there, for a picture.
-    func debugSwipe(_ dx: CGFloat) { swipe(dx) }
 
     var debugActions: [PillButton] { [copyButton, saveButton] }
     var debugCorners: [PictureButton] { [closeButton, shareButton] }
@@ -626,14 +549,6 @@ final class CaptureThumbnail: InteractiveView, NSDraggingSource {
     private let image: NSImage
     /// When a drag out ends: whether somewhere took it.
     var onEnded: ((Bool) -> Void)?
-    /// A press that first moves mostly right swipes the card instead of dragging the picture out: how far it has
-    /// gone, then where it was let go and how fast it was moving (points a second).
-    var onSwipe: ((CGFloat) -> Void)?
-    var onSwipeEnd: ((CGFloat, CGFloat) -> Void)?
-    private var pressAt: NSPoint?
-    private var swiping = false
-    private var lastMove: (x: CGFloat, time: TimeInterval)?
-    private var speed: CGFloat = 0
 
     init(image: NSImage) {
         self.image = image
@@ -642,28 +557,13 @@ final class CaptureThumbnail: InteractiveView, NSDraggingSource {
         layer?.cornerCurve = .continuous
         layer?.masksToBounds = true
         setAccessibilityRole(.image)
-        refreshEdge()
     }
 
     required init?(coder: NSCoder) { fatalError() }
 
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
-        refreshEdge()
         needsDisplay = true
-    }
-
-    override func viewDidChangeBackingProperties() {
-        super.viewDidChangeBackingProperties()
-        refreshEdge()
-    }
-
-    /// One device pixel inside the edge, following its corners, so a white capture keeps its shape on a white page.
-    private func refreshEdge() {
-        Tokens.Motion.withoutAnimation {
-            layer?.borderWidth = 1 / (window?.backingScaleFactor ?? 2)
-            layer?.borderColor = cgColor(Tokens.Color.pictureEdge)
-        }
     }
 
     override func setFrameSize(_ newSize: NSSize) {
@@ -675,43 +575,6 @@ final class CaptureThumbnail: InteractiveView, NSDraggingSource {
     var showsTop: Bool { CaptureGeometry.thumbnailShowsTop(for: image.size, in: bounds.size) }
 
     override func stateDidChange(animated: Bool) {}
-
-    override func mouseDown(with event: NSEvent) {
-        pressAt = event.locationInWindow
-        swiping = false
-        speed = 0
-        lastMove = (event.locationInWindow.x, event.timestamp)
-        super.mouseDown(with: event)
-    }
-
-    override func mouseDragged(with event: NSEvent) {
-        let x = event.locationInWindow.x
-        if let start = pressAt, !swiping, onSwipe != nil {
-            let dx = x - start.x, dy = event.locationInWindow.y - start.y
-            // Decided where a drag-out would begin: past the same few points.
-            if hypot(dx, dy) > Tokens.Space.x1 {
-                if CaptureGeometry.startsSwipe(dx: dx, dy: dy) { swiping = true } else { pressAt = nil }
-            }
-        }
-        guard swiping, let start = pressAt else {
-            super.mouseDragged(with: event)
-            return
-        }
-        if let last = lastMove, event.timestamp > last.time { speed = (x - last.x) / CGFloat(event.timestamp - last.time) }
-        lastMove = (x, event.timestamp)
-        onSwipe?(x - start.x)
-    }
-
-    override func mouseUp(with event: NSEvent) {
-        if swiping, let start = pressAt {
-            // Held still before letting go: no throw.
-            let stale = lastMove.map { event.timestamp - $0.time > 0.1 } ?? true
-            onSwipeEnd?(event.locationInWindow.x - start.x, stale ? 0 : speed)
-        }
-        swiping = false
-        pressAt = nil
-        super.mouseUp(with: event)
-    }
 
     /// Where the picture is drawn in the frame.
     var picture: NSRect { CaptureGeometry.thumbnailPicture(for: image.size, in: bounds.size) }

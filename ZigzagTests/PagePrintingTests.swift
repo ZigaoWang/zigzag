@@ -144,18 +144,6 @@ struct PageCaptureGeometryTests {
         #expect(size(2000, 50) == NSSize(width: 280, height: Tokens.Space.x6))
     }
 
-    @Test func aRightwardDragSwipesTheCardAndOnlyFarOrFastPutsItAway() {
-        #expect(CaptureGeometry.startsSwipe(dx: 6, dy: 1))
-        #expect(CaptureGeometry.startsSwipe(dx: 6, dy: -3))
-        #expect(!CaptureGeometry.startsSwipe(dx: -6, dy: 0))
-        #expect(!CaptureGeometry.startsSwipe(dx: 4, dy: 4))
-        #expect(!CaptureGeometry.startsSwipe(dx: 0, dy: 6))
-        #expect(CaptureGeometry.swipeDismisses(distance: 41, speed: 0))
-        #expect(!CaptureGeometry.swipeDismisses(distance: 30, speed: 100))
-        #expect(CaptureGeometry.swipeDismisses(distance: 20, speed: 900))
-        #expect(!CaptureGeometry.swipeDismisses(distance: 4, speed: 900))
-    }
-
     @Test func aFullPageShowsItsTopAtTheCardsWidth() {
         for image in [NSSize(width: 1400, height: 9000), NSSize(width: 600, height: 1800), NSSize(width: 100, height: 20_000), NSSize(width: 333, height: 777)] {
             let box = CaptureGeometry.thumbnailSize(for: image, width: 216, maxHeight: 160)

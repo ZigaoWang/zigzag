@@ -68,6 +68,13 @@ final class GuidedTour: NSView {
             || (!Tutorial.isHidden && Tutorial.current != nil && !Tutorial.done.isEmpty)
     }
 
+    /// The guide's card in `overlay`'s coordinates while it shows there, for what sits beside it (the capture card).
+    static func cardFrame(in overlay: NSView) -> NSRect? {
+        guard let current, !current.ending, current.superview === overlay, !current.isHidden, current.alphaValue > 0,
+              !current.card.isHidden else { return nil }
+        return current.card.convert(current.card.bounds, to: overlay)
+    }
+
     /// Starts, or picks up at the step you're on. Nothing happens once every step is done or it was ended.
     static func start(in controller: BrowserWindowController) {
         guard Tutorial.current != nil, !Tutorial.isHidden else { return }

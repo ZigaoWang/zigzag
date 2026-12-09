@@ -829,8 +829,6 @@ class FloatingPanelView: NSView {
     var liftedFrom: NSColor? { didSet { refreshColors() } }
     /// What the panel sits over (the sidebar's tabs): faded back while it's open, so nothing peeks around it.
     var recedes: [NSView] = []
-    /// No surface, edge or shadow of its own: what's in it is the panel (the capture card's picture).
-    var isBare = false { didSet { refreshColors() } }
 
     private func refreshColors() {
         Tokens.Motion.withoutAnimation {
@@ -855,13 +853,6 @@ class FloatingPanelView: NSView {
             surface.layer?.borderColor = cgColor(edgeColor ?? Tokens.Color.panelEdge)
             surface.layer?.borderWidth = arrowX != nil ? 0 : edgeColor == nil ? Tokens.Metric.hairline : edgeWidth ?? 1.5
             outline.strokeColor = cgColor(edgeColor ?? Tokens.Color.panelEdge)
-            if isBare {
-                // Its shadow is its own too.
-                material.isHidden = true
-                surface.color = .clear
-                surface.layer?.borderWidth = 0
-                return
-            }
             layer?.shadowColor = cgColor(Tokens.Color.panelShadow)
             layer?.shadowOpacity = isElevated ? 1 : 0
             layer?.shadowRadius = Tokens.Shadow.panelRadius / 2
