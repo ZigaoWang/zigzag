@@ -5,6 +5,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 ## [Unreleased]
 
 ### 新機能
+- SwitchyOmega の自動切り替えなど、プロキシ拡張機能の PAC スクリプトが使えるようになりました。サイトごとに、スクリプトが選んだ HTTP、HTTPS、SOCKS プロキシ経由または直接で接続し、プロキシが応答しないときはリストの次を試します。スクリプトのエラーは拡張機能に通知され、拡張機能がスクリプトを必須にしていなければページは直接接続します。 ([#701](https://github.com/ZigaoWang/zigzag/issues/701))
 - ターミナルのコーディングエージェントが `zigzag` コマンドでZigzagを使えるようになりました。AI Appと同じツールを、「AI AppにZigzagの使用を許可」がオンのあいだだけ、「設定 › オートメーション」で許可したタブだけで使えます。ほかのAppと同じく帯の「停止」で止められます。「Zigzag › コマンドラインツールをインストール…」で ~/.local/bin にリンクされ、`zigzag skill` でエージェントに必要な説明を出力できます。[vandenbulckjean](https://github.com/vandenbulckjean)さんに感謝します。 ([#214](https://github.com/ZigaoWang/zigzag/issues/214))
 - 「設定」›「外観」に「Dockアイコンをスペースの色にする」が加わりました（オンにするまではオフ）。Dockと⌘TabのZigzagのアイコンが今いるスペースの色になり、ほかのAppが手前にあるあいだもその色のままです。プライベートウインドウでは変わりません。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#681](https://github.com/ZigaoWang/zigzag/issues/681))
 - 固定タブのメニューの「タイルで表示」で、そのタブだけをお気に入りの下のタイルにできます。1つのスペースで一部の固定タブをタイルにし、ほかは名前付きの行のままにできます。「行で表示」で元に戻ります。行をタイルの間にドラッグするとタイルに、タイルを行の間にドラッグすると行になります。触れていない固定タブはこれまでどおり「設定 › 外観 › 固定タブをタイルで表示」に従います。[farfromrefug](https://github.com/farfromrefug) さん、ありがとうございます。([#670](https://github.com/ZigaoWang/zigzag/issues/670))

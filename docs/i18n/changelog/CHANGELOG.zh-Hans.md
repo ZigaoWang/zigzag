@@ -13,6 +13,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 ## [Unreleased]
 
 ### 新功能
+- 代理扩展的 PAC 脚本现在可以用了，比如 SwitchyOmega 的自动切换：每个网站按脚本的选择直连，或走 HTTP、HTTPS、SOCKS 代理，某个代理连不上时会试列表里的下一个。脚本出错会报告给扩展，网页随后直连，除非扩展要求必须用它的脚本。 ([#701](https://github.com/ZigaoWang/zigzag/issues/701))
 - 终端里的编程代理可以用 `zigzag` 命令使用 Zigzag：和 AI 应用相同的工具，仅在“允许 AI 应用使用 Zigzag”打开时，且仅限你在“设置 › 自动化”中允许的标签页，和其他应用一样可用横条上的“停止”叫停。“Zigzag › 安装命令行工具…”会把它链接到 ~/.local/bin，`zigzag skill` 会输出代理需要知道的内容。感谢 [vandenbulckjean](https://github.com/vandenbulckjean)。 ([#214](https://github.com/ZigaoWang/zigzag/issues/214))
 - “设置 › 外观”新增“程序坞图标跟随空间”，默认关闭：Zigzag 在程序坞和 ⌘Tab 中的图标会变成你所在空间的颜色，切到别的应用时也保持这个颜色。无痕浏览窗口不会改变它。感谢 [Lakeland97](https://github.com/Lakeland97)。([#681](https://github.com/ZigaoWang/zigzag/issues/681))
 - 已固定标签页的菜单里有了“显示为方块”，可以只把这一个标签页变成收藏下方的方块，这样同一个空间里一些已固定标签页是方块，其余仍是带名字的行。“显示为行”可以改回来。把行拖到方块之间它就变成方块，把方块拖到行之间它就变成行。没改过的已固定标签页和以前一样，按“设置 › 外观 › 已固定标签页显示为方块”显示。感谢 [farfromrefug](https://github.com/farfromrefug)。([#670](https://github.com/ZigaoWang/zigzag/issues/670))

@@ -10,6 +10,7 @@
 ## [Unreleased]
 
 ### 新功能
+- 代理擴充功能的 PAC 指令碼現在可以使用了，例如 SwitchyOmega 的自動切換：每個網站依指令碼的選擇直接連線，或透過 HTTP、HTTPS、SOCKS 代理，某個代理無法連線時會嘗試清單中的下一個。指令碼出錯會回報給擴充功能，網頁隨後直接連線，除非擴充功能要求必須使用它的指令碼。 ([#701](https://github.com/ZigaoWang/zigzag/issues/701))
 - 終端機裡的程式設計代理可以用 `zigzag` 指令使用 Zigzag：和 AI App 相同的工具，僅在「允許 AI App 使用 Zigzag」開啟時，且僅限你在「設定 › 自動化」中允許的分頁，和其他 App 一樣可用橫條上的「停止」叫停。「Zigzag › 安裝命令列工具…」會把它連結到 ~/.local/bin，`zigzag skill` 會輸出代理需要知道的內容。感謝 [vandenbulckjean](https://github.com/vandenbulckjean)。 ([#214](https://github.com/ZigaoWang/zigzag/issues/214))
 - 「設定 › 外觀」新增「Dock 圖示跟隨空間」，預設關閉：Zigzag 在 Dock 和 ⌘Tab 中的圖示會變成你所在空間的顏色，切到別的 App 時也保持這個顏色。私密瀏覽視窗不會改變它。感謝 [Lakeland97](https://github.com/Lakeland97)。([#681](https://github.com/ZigaoWang/zigzag/issues/681))
 - 已固定分頁的選單裡有了「顯示為方塊」，可以只把這一個分頁變成收藏下方的方塊，這樣同一個空間裡一些已固定分頁是方塊，其餘仍是帶名字的列。「顯示為列」可以改回來。把列拖到方塊之間它就變成方塊，把方塊拖到列之間它就變成列。沒改過的已固定分頁和以前一樣，按「設定 › 外觀 › 已固定分頁顯示為方塊」顯示。感謝 [farfromrefug](https://github.com/farfromrefug)。([#670](https://github.com/ZigaoWang/zigzag/issues/670))

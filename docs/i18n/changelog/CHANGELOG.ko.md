@@ -5,6 +5,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 ## [Unreleased]
 
 ### 새로운 기능
+- SwitchyOmega의 자동 전환처럼 프록시 확장 프로그램의 PAC 스크립트가 이제 작동합니다. 사이트마다 스크립트가 고른 HTTP, HTTPS, SOCKS 프록시를 거치거나 직접 연결하며, 프록시가 응답하지 않으면 목록의 다음 프록시를 시도합니다. 스크립트 오류는 확장 프로그램에 알려지고, 확장 프로그램이 스크립트를 필수로 하지 않았다면 페이지는 직접 연결됩니다. ([#701](https://github.com/ZigaoWang/zigzag/issues/701))
 - 터미널의 코딩 에이전트가 `zigzag` 명령어로 Zigzag를 사용할 수 있습니다. AI 앱과 같은 도구를, ‘AI 앱이 Zigzag를 사용하도록 허용’이 켜져 있는 동안에만, 설정 › 자동화에서 허용한 탭에서만 사용하며, 다른 앱처럼 띠의 중단으로 멈출 수 있습니다. Zigzag › 명령어 도구 설치…로 ~/.local/bin에 연결되고, `zigzag skill`은 에이전트가 알아야 할 내용을 출력합니다. [vandenbulckjean](https://github.com/vandenbulckjean) 님께 감사드립니다. ([#214](https://github.com/ZigaoWang/zigzag/issues/214))
 - 설정 › 모양에 'Dock 아이콘이 스페이스를 따름'이 추가되었습니다. 켜기 전까지는 꺼져 있습니다. Dock과 ⌘Tab의 Zigzag 아이콘이 현재 스페이스의 색으로 바뀌고, 다른 앱이 앞에 있는 동안에도 그 색을 유지합니다. 개인 정보 보호 윈도우에서는 바뀌지 않습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#681](https://github.com/ZigaoWang/zigzag/issues/681))
 - 고정된 탭의 메뉴에서 '타일로 표시'를 선택하면 그 탭 하나만 즐겨찾기 아래의 타일이 되어, 한 스페이스에서 일부 고정된 탭은 타일로, 나머지는 이름이 있는 행으로 둘 수 있습니다. '행으로 표시'를 선택하면 되돌아갑니다. 행을 타일 사이로 드래그하면 타일이 되고, 타일을 행 사이로 드래그하면 행이 됩니다. 건드리지 않은 고정된 탭은 이전처럼 ‘설정 › 모양 › 고정된 탭을 타일로 표시’를 따릅니다. [farfromrefug](https://github.com/farfromrefug) 님께 감사드립니다. ([#670](https://github.com/ZigaoWang/zigzag/issues/670))
