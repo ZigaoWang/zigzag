@@ -14,6 +14,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - A site's alert, question or sign-in sheet has as much space above its title as below its buttons, and its message lines up with its title.
 - The card where an AI app asks for your sign-in to a site explains what it copies at a normal reading size.
 - Report a Problem is wider, so each way to send a report reads on a line or two beside its button.
+- In the space rule sheet, the Match menu starts on the same edge as the other controls, with its help button after it.
 
 ### Fixed
 

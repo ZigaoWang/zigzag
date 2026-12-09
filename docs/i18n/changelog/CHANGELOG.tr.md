@@ -13,6 +13,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Bir sitenin uyarı, soru ve giriş pencerelerinde başlığın üstünde düğmelerin altındaki kadar boşluk var ve mesajları başlıkla aynı hizada.
 - Bir yapay zekâ uygulamasının bir sitedeki oturumunu istediği kart, neyin kopyalandığını normal okuma boyutunda anlatıyor.
 - Sorun Bildir daha geniş; raporu göndermenin her yolu, düğmesinin yanında bir iki satırda okunuyor.
+- Alan kuralı penceresinde Eşleşme menüsü diğer denetimlerle aynı kenardan başlıyor, yardım düğmesi de ardından geliyor.
 
 ### Düzeltmeler
 

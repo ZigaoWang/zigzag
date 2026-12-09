@@ -13,6 +13,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Os alertas, perguntas e janelas de login de um site têm tanto espaço acima do título quanto abaixo dos botões, e a mensagem fica alinhada ao título.
 - O cartão em que um app de IA pede seu login em um site explica o que copia em tamanho normal de leitura.
 - Relatar um problema está mais largo, então cada forma de enviar o relatório cabe em uma ou duas linhas ao lado do botão.
+- Na janela de regras de espaço, o menu Correspondência começa na mesma borda dos outros controles, com o botão de ajuda depois dele.
 
 ### Corrigido
 

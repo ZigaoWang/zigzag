@@ -13,6 +13,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Meldingen, vragen en inlogvensters van een site hebben boven de titel evenveel ruimte als onder de knoppen, en hun tekst staat gelijk met de titel.
 - De kaart waarop een AI-app om je login bij een site vraagt, legt op normale leesgrootte uit wat er wordt gekopieerd.
 - Meld een probleem is breder, zodat elke manier om een rapport te sturen in een of twee regels naast de knop staat.
+- In het venster voor ruimteregels begint het menu Komt overeen met op dezelfde rand als de andere regelaars, met de helpknop erachter.
 
 ### Opgelost
 

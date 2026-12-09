@@ -13,6 +13,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Alerty, pytania i okna logowania strony mają nad tytułem tyle samo miejsca co pod przyciskami, a ich treść jest wyrównana do tytułu.
 - Karta, na której aplikacja AI prosi o Twoje zalogowanie w witrynie, wyjaśnia normalnej wielkości tekstem, co zostanie skopiowane.
 - Okno Zgłoś problem jest szersze, więc każdy sposób wysłania raportu mieści się w jednym lub dwóch wierszach obok przycisku.
+- W oknie reguł przestrzeni menu Dopasowanie zaczyna się przy tej samej krawędzi co inne elementy, a przycisk pomocy jest za nim.
 
 ### Naprawiono
 

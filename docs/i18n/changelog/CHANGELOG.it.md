@@ -13,6 +13,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Avvisi, domande e finestre di accesso di un sito hanno tanto spazio sopra il titolo quanto sotto i pulsanti, e il messaggio è allineato al titolo.
 - La scheda in cui un’app di IA chiede il tuo accesso a un sito spiega cosa copia a una dimensione di lettura normale.
 - Segnala un problema è più largo, così ogni modo di inviare il rapporto sta su una o due righe accanto al suo pulsante.
+- Nella finestra delle regole degli spazi, il menu Corrispondenza parte dallo stesso bordo degli altri controlli, con il pulsante di aiuto dopo.
 
 ### Correzioni
 

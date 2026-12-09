@@ -13,6 +13,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Hinweise, Fragen und Anmeldefenster einer Website haben über dem Titel so viel Platz wie unter den Tasten, und ihr Text steht bündig mit dem Titel.
 - Die Karte, auf der eine KI-App nach deiner Anmeldung bei einer Website fragt, erklärt in normaler Lesegröße, was kopiert wird.
 - „Problem melden“ ist breiter, sodass jeder Weg, einen Bericht zu senden, in ein, zwei Zeilen neben seiner Taste steht.
+- Im Fenster für Space-Regeln beginnt das Menü „Vergleich“ an derselben Kante wie die anderen Bedienelemente, die Hilfetaste dahinter.
 
 ### Behoben
 
