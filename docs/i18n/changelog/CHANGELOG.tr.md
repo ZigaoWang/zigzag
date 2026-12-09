@@ -19,6 +19,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Sayfanın üzerindeki bir betik bildirimi, iki satıra yayılan başlığı simgesinin yanında ortalıyor.
 - Sayfayı Sabitle ve bir dosya türünün penceresi gibi anahtar içeren pencerelerde, anahtarın etiketi artık diğer alanları ve menüleri etiketlerinden uzağa itmiyor.
 - Sorun Bildir, raporu göndermenin dört yolunu tıklanabilir satırlar olarak, her birinde ne yaptığını söyleyen bir satırla, raporun içeriğine dair daha kısa bir notun altında listeliyor.
+- Güncellemeden sonraki not, çıkış kartının görünümünü alıyor: uygulama simgesi üstte, yazı ortada, Şimdi Değil ve Yenilikler aynı satırda.
 
 ### Düzeltmeler
 

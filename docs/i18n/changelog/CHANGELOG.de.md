@@ -19,6 +19,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Der Hinweis eines Skripts über der Seite zentriert einen zweizeiligen Titel neben seinem Symbol.
 - In Fenstern mit einem Schalter, etwa „Seite fixieren“ oder dem Fenster eines Dateityps, schiebt die Beschriftung des Schalters die anderen Felder und Menüs nicht mehr von ihren Beschriftungen weg.
 - „Problem melden“ zeigt die vier Wege, einen Bericht zu senden, als anklickbare Zeilen mit je einer Zeile dazu, was sie tun, unter einem kürzeren Hinweis, was der Bericht enthält.
+- Der Hinweis nach einem Update sieht aus wie die Karte beim Beenden: das App-Symbol oben, der Text zentriert, „Nicht jetzt“ und „Neuigkeiten“ teilen sich die Zeile.
 
 ### Behoben
 

@@ -342,6 +342,13 @@ final class ConfirmSheet: NSView {
     /// Where the compact card's parts go, and its height: the icon's ink, the text's sides and the buttons' edges all
     /// `compactInset` from the card's.
     private func compactFrames(width: CGFloat) -> (icon: NSRect, title: NSRect, message: NSRect, buttons: NSRect, height: CGFloat) {
+        Self.compactLayout(width: width, iconInk: iconInk, title: compactTitle, body: body, message: message)
+    }
+
+    /// The compact card's layout for any card in its style (quitting, the note after an update): `message` as
+    /// written, set into `body` broken into even lines.
+    static func compactLayout(width: CGFloat, iconInk: NSRect, title compactTitle: NSTextField, body: NSTextField, message: String)
+        -> (icon: NSRect, title: NSRect, message: NSRect, buttons: NSRect, height: CGFloat) {
         let inset = Tokens.Dialog.compactInset, ink = Tokens.Dialog.appIconInkSide
         // The frame grows by the icon's clear margin, so its art, not its frame, is `ink` tall, `inset` down and centered.
         let side = ink / iconInk.height
@@ -357,8 +364,8 @@ final class ConfirmSheet: NSView {
         func half(_ v: CGFloat) -> CGFloat { (v * 2).rounded() / 2 }
         let title = centered(compactTitle, at: half(capsTop - (font.ascender - font.capHeight) + 1.5))
         let messageFont = body.font ?? Tokens.Dialog.compactTextFont()
-        let lines = Self.twoLines(self.message, font: messageFont, room: room - Label.inset * 2)
-        if body.stringValue != lines?.text ?? self.message { body.stringValue = lines?.text ?? self.message }
+        let lines = Self.twoLines(message, font: messageFont, room: room - Label.inset * 2)
+        if body.stringValue != lines?.text ?? message { body.stringValue = lines?.text ?? message }
         // The message's caps a step under the title's descenders, by ink rather than line boxes.
         let titleDescent = title.minY + font.ascender - font.descender
         // Measured from the title's descender line to the message's caps by their metrics, as drawn.

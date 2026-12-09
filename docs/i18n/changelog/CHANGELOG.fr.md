@@ -19,6 +19,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - L’avis d’un script au-dessus de la page centre à côté de son icône un titre qui tient sur deux lignes.
 - Dans les fenêtres avec un interrupteur, comme Épingler la page et celle d’un type de fichier, le libellé de l’interrupteur n’éloigne plus les autres champs et menus de leurs libellés.
 - Signaler un problème présente ses quatre façons d’envoyer le rapport sous forme de lignes cliquables, chacune avec une ligne qui dit ce qu’elle fait, sous une note plus courte sur le contenu du rapport.
+- La note après une mise à jour a l’allure de la carte pour quitter : l’icône de l’app en haut, le texte centré, Plus tard et Nouveautés côte à côte.
 
 ### Corrections
 

@@ -20,6 +20,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - A script's notice over the page centers a title that takes two lines beside its icon.
 - In sheets with a switch, like Pin Page and a file type's sheet, the switch's label no longer pushes the other fields and menus away from their labels.
 - Report a Problem lists its four ways to send a report as rows you click, each with a line saying what it does, under a shorter note on what the report holds.
+- The note after an update has the quit card's look: the app icon on top, the words centered, Not Now and What’s New sharing the row.
 
 ### Fixed
 

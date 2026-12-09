@@ -19,6 +19,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Powiadomienie skryptu nad stroną wyśrodkowuje obok ikony tytuł zajmujący dwa wiersze.
 - W oknach z przełącznikiem, takich jak Przypnij stronę czy okno typu pliku, etykieta przełącznika nie odsuwa już innych pól i menu od ich etykiet.
 - Okno Zgłoś problem pokazuje cztery sposoby wysłania raportu jako wiersze do kliknięcia, każdy z linijką o tym, co robi, pod krótszą informacją o zawartości raportu.
+- Powiadomienie po uaktualnieniu wygląda jak karta zamykania: ikona aplikacji na górze, tekst wyśrodkowany, Nie teraz i Co nowego obok siebie.
 
 ### Naprawiono
 

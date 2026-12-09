@@ -19,6 +19,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - O aviso de um script sobre a página centraliza ao lado do ícone um título que ocupa duas linhas.
 - Em janelas com um botão de ativar, como Fixar página e a de um tipo de arquivo, o rótulo do botão não afasta mais os outros campos e menus dos seus rótulos.
 - Relatar um problema mostra as quatro formas de enviar o relatório como linhas clicáveis, cada uma com uma linha dizendo o que faz, abaixo de uma nota mais curta sobre o que o relatório traz.
+- O aviso após uma atualização tem o visual do cartão de encerrar: o ícone do app em cima, o texto centralizado e Agora não e Novidades lado a lado.
 
 ### Corrigido
 
