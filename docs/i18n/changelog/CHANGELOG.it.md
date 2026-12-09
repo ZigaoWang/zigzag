@@ -20,6 +20,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Nelle finestre con un interruttore, come Fissa pagina e quella di un tipo di file, l’etichetta dell’interruttore non allontana più gli altri campi e menu dalle loro etichette.
 - Segnala un problema elenca i quattro modi per inviare il rapporto come righe da fare clic, ognuna con una riga che dice cosa fa, sotto una nota più breve su cosa contiene il rapporto.
 - La nota dopo un aggiornamento ha l’aspetto della scheda di uscita: l’icona dell’app in alto, il testo centrato, Non ora e Novità sulla stessa riga.
+- La finestra User agent personalizzato mostra l’intero user agent su qualche riga, con un’icona accanto al titolo come le altre finestre; Invio continua a usarlo.
 
 ### Correzioni
 

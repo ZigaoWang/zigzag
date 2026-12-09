@@ -14,6 +14,11 @@ final class MultilineField: NSView, NSTextViewDelegate {
 
     /// Called on every edit with the current text.
     var onChange: ((String) -> Void)?
+    /// For one long line that wraps to show whole (a user agent): Return answers the sheet instead of adding a line.
+    var returnSubmits = false
+
+    /// The field a sheet's text view belongs to.
+    static func owning(_ textView: NSTextView) -> MultilineField? { textView.enclosingScrollView?.superview as? MultilineField }
 
     /// `font`: body by default (monospaced for code).
     init(text: String, font: NSFont = Tokens.Font.body()) {

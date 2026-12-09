@@ -211,6 +211,7 @@ final class FormSheet: NSView, NSTextFieldDelegate {
         let composing = (window.firstResponder as? NSTextView)?.hasMarkedText() == true
         // Return in a MultilineField inserts a newline.
         if [36, 76].contains(event.keyCode), let text = window.firstResponder as? NSTextView, !text.isFieldEditor, text.isEditable,
+           MultilineField.owning(text)?.returnSubmits != true,
            event.modifierFlags.intersection([.command, .option, .control]).isEmpty {
             return event
         }

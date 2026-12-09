@@ -20,6 +20,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - In vensters met een schakelaar, zoals Zet pagina vast en dat van een bestandstype, duwt het label van de schakelaar de andere velden en menu's niet meer weg van hun labels.
 - Meld een probleem toont de vier manieren om een rapport te sturen als rijen om op te klikken, elk met een regel over wat ze doen, onder een kortere uitleg over wat het rapport bevat.
 - De melding na een update ziet eruit als de stopkaart: het appsymbool bovenaan, de tekst gecentreerd, Niet nu en Wat is er nieuw naast elkaar.
+- Het venster Aangepaste user-agent toont de hele user-agent over een paar regels, met een symbool bij de titel zoals de andere vensters; Return gebruikt hem nog steeds.
 
 ### Opgelost
 

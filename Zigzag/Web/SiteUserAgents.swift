@@ -258,22 +258,32 @@ enum SiteUserAgents {
     /// Custom…: a sheet to type the agent, starting from the one the site is sent now.
     @discardableResult
     static func showCustomSheet(for url: URL, in host: NSView, tab: Tab?) -> FormSheet {
-        let field = FilledField(placeholder: WebKitSetup.userAgent)
-        field.stringValue = agent(for: url) ?? WebKitSetup.userAgent
+        // The whole agent shows, wrapped; Return still answers the sheet.
+        let field = MultilineField(text: agent(for: url) ?? WebKitSetup.userAgent)
+        field.returnSubmits = true
+        field.setAccessibilityLabel(String(localized: "Custom User Agent", comment: "Title of the sheet from Custom… in the site panel's User agent dropdown."))
         let site = ContentBlocker.site(of: url) ?? ""
+        weak var sheetRef: FormSheet?
+        field.onChange = { _ in sheetRef?.revalidate() }
         let sheet = FormSheet.show(in: host, title: String(localized: "Custom User Agent", comment: "Title of the sheet from Custom… in the site panel's User agent dropdown."),
+                                   symbol: "globe",
                                    message: String(localized: "Pages on \(site) are sent this in place of Zigzag’s own.", comment: "Under the title of the Custom User Agent sheet. The placeholder is the site's name, like example.com."),
-                                   rows: [FormSheet.Row(label: nil, view: field)],
+                                   rows: [FormSheet.Row(label: nil, view: field, height: Self.fieldHeight)],
                                    confirmTitle: String(localized: "Use", comment: "Button of the Custom User Agent sheet: the site is sent what was typed."),
-                                   canConfirm: { [weak field] in cleaned(field?.stringValue ?? "") != nil }) { confirmed in
-            guard confirmed, let agent = cleaned(field.stringValue) else { return }
+                                   canConfirm: { [weak field] in cleaned(field?.text ?? "") != nil }) { confirmed in
+            guard confirmed, let agent = cleaned(field.text) else { return }
             choose(.custom(agent), for: url, in: tab)
         }
+        sheetRef = sheet
+        DispatchQueue.main.async { field.focus() }
         #if DEBUG
         customSheet = sheet
         #endif
         return sheet
     }
+
+    /// Three lines of the field's text: room for a whole agent string.
+    private static let fieldHeight: CGFloat = ceil(NSLayoutManager().defaultLineHeight(for: Tokens.Font.body()) * 3) + 12 + 3
 
     #if DEBUG
     private(set) static weak var customSheet: FormSheet?

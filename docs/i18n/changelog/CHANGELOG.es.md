@@ -20,6 +20,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - En las hojas con un interruptor, como Fijar página y la de un tipo de archivo, la etiqueta del interruptor ya no aleja los demás campos y menús de sus etiquetas.
 - Informar de un problema muestra sus cuatro formas de enviar el informe como filas en las que hacer clic, cada una con una línea que dice lo que hace, bajo una nota más corta sobre lo que contiene el informe.
 - El aviso tras una actualización tiene el aspecto de la tarjeta de salida: el icono de la app arriba, el texto centrado y Ahora no y Novedades compartiendo la fila.
+- La hoja Agente de usuario personalizado muestra el agente completo, repartido en unas líneas, con un icono junto al título como las demás hojas; Retorno sigue usándolo.
 
 ### Correcciones
 
