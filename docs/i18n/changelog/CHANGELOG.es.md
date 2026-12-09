@@ -14,6 +14,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - La tarjeta en la que una app de IA pide tu inicio de sesión en un sitio explica lo que copia a un tamaño de lectura normal.
 - Informar de un problema es más ancho, así que cada forma de enviar el informe se lee en una o dos líneas junto a su botón.
 - En la hoja de reglas de espacios, el menú Coincidencia empieza en el mismo borde que los demás controles, con su botón de ayuda detrás.
+- Un botón principal que aún no se puede pulsar, como Añadir antes de rellenar un campo, se ve como un botón gris normal, igual en claro y oscuro, en lugar de un color desvaído.
 
 ### Correcciones
 

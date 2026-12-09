@@ -14,6 +14,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Karta, na której aplikacja AI prosi o Twoje zalogowanie w witrynie, wyjaśnia normalnej wielkości tekstem, co zostanie skopiowane.
 - Okno Zgłoś problem jest szersze, więc każdy sposób wysłania raportu mieści się w jednym lub dwóch wierszach obok przycisku.
 - W oknie reguł przestrzeni menu Dopasowanie zaczyna się przy tej samej krawędzi co inne elementy, a przycisk pomocy jest za nim.
+- Główny przycisk, którego nie można jeszcze nacisnąć, na przykład Dodaj przed wypełnieniem pola, wygląda jak zwykły szary przycisk, tak samo w trybie jasnym i ciemnym, zamiast w wyblakłym kolorze.
 
 ### Naprawiono
 

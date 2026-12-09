@@ -14,6 +14,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - De kaart waarop een AI-app om je login bij een site vraagt, legt op normale leesgrootte uit wat er wordt gekopieerd.
 - Meld een probleem is breder, zodat elke manier om een rapport te sturen in een of twee regels naast de knop staat.
 - In het venster voor ruimteregels begint het menu Komt overeen met op dezelfde rand als de andere regelaars, met de helpknop erachter.
+- Een hoofdknop die nog niet kan worden ingedrukt, zoals Voeg toe voordat een veld is ingevuld, toont als gewone grijze knop, in licht en donker hetzelfde, in plaats van in een vervaagde kleur.
 
 ### Opgelost
 

@@ -14,6 +14,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Die Karte, auf der eine KI-App nach deiner Anmeldung bei einer Website fragt, erklärt in normaler Lesegröße, was kopiert wird.
 - „Problem melden“ ist breiter, sodass jeder Weg, einen Bericht zu senden, in ein, zwei Zeilen neben seiner Taste steht.
 - Im Fenster für Space-Regeln beginnt das Menü „Vergleich“ an derselben Kante wie die anderen Bedienelemente, die Hilfetaste dahinter.
+- Eine Haupttaste, die noch nicht gedrückt werden kann, etwa „Hinzufügen“ vor dem Ausfüllen eines Felds, erscheint als schlichte graue Taste, hell wie dunkel gleich, statt in verblasster Farbe.
 
 ### Behoben
 

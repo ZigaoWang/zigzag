@@ -208,6 +208,8 @@ extension InteractiveView {
     /// primary's dark fill (a light button on the brand's blue, a destructive red), with `ink` on it.
     @discardableResult
     func applyButtonLook(_ look: ButtonLook, tint: NSColor? = nil, ink: NSColor? = nil) -> NSColor {
+        // A disabled primary takes the disabled secondary look, as a Mac's default button goes gray, in both appearances.
+        let look = look == .primary && !isEnabled ? .secondary : look
         // Disabled: no hover look.
         let hovered = isEnabled && isHovered
         let pressed = isEnabled && isPressed

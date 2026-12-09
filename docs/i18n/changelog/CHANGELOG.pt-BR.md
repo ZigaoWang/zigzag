@@ -14,6 +14,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - O cartão em que um app de IA pede seu login em um site explica o que copia em tamanho normal de leitura.
 - Relatar um problema está mais largo, então cada forma de enviar o relatório cabe em uma ou duas linhas ao lado do botão.
 - Na janela de regras de espaço, o menu Correspondência começa na mesma borda dos outros controles, com o botão de ajuda depois dele.
+- Um botão principal que ainda não pode ser pressionado, como Adicionar antes de preencher um campo, aparece como um botão cinza comum, igual no claro e no escuro, em vez de uma cor desbotada.
 
 ### Corrigido
 

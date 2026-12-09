@@ -15,6 +15,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - The card where an AI app asks for your sign-in to a site explains what it copies at a normal reading size.
 - Report a Problem is wider, so each way to send a report reads on a line or two beside its button.
 - In the space rule sheet, the Match menu starts on the same edge as the other controls, with its help button after it.
+- A main button that can't be pressed yet, like Add before a field is filled in, shows as a plain gray button, the same in light and dark, instead of a faded color.
 
 ### Fixed
 

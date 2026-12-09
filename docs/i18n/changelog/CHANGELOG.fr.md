@@ -14,6 +14,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - La carte où une app d’IA demande votre connexion à un site explique ce qu’elle copie dans une taille de lecture normale.
 - Signaler un problème est plus large : chaque façon d’envoyer le rapport tient sur une ou deux lignes à côté de son bouton.
 - Dans la fenêtre des règles d’espace, le menu Correspondance commence au même bord que les autres commandes, avec son bouton d’aide après lui.
+- Un bouton principal qui ne peut pas encore être utilisé, comme Ajouter avant qu’un champ soit rempli, s’affiche en simple bouton gris, identique en clair et en sombre, au lieu d’une couleur délavée.
 
 ### Corrections
 
