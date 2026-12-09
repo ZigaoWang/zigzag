@@ -1095,7 +1095,7 @@ final class BrowserRootView: SpaceFrameView {
         layer.add(animation, forKey: Self.slideKey)
         clip(view, moving: animation)
         let elapsed = animation.beginTime > 0 ? max(0, layer.convertTime(CACurrentMediaTime(), from: nil) - animation.beginTime) : 0
-        return max(0, animation.duration - elapsed)
+        return max(0, Tokens.Motion.looksDone(animation) - elapsed)
     }
 
     /// Masks `view` to the page's column, the mask moving back as `slide` moves the view, so its edge stays put.
@@ -1139,8 +1139,20 @@ final class BrowserRootView: SpaceFrameView {
 
     private func unhold(_ view: NSView) {
         guard let layer = view.layer else { return }
-        layer.removeAnimation(forKey: Self.slideKey)
         layer.removeAnimation(forKey: Self.fadeKey)
+        // A slide on its last sliver to rest runs out there: taken away now, the page would jump the sliver.
+        if let slide = layer.animation(forKey: Self.slideKey), slide.beginTime > 0,
+           ((slide as? CABasicAnimation)?.toValue as? NSNumber)?.doubleValue == 0 {
+            let begin = slide.beginTime, left = begin + slide.duration - layer.convertTime(CACurrentMediaTime(), from: nil)
+            if left > 0 {
+                DispatchQueue.main.asyncAfter(deadline: .now() + left) { [weak self, weak view] in
+                    guard let self, let view, view.layer?.animation(forKey: Self.slideKey)?.beginTime == begin else { return }
+                    self.unhold(view)
+                }
+                return
+            }
+        }
+        layer.removeAnimation(forKey: Self.slideKey)
         if layer.mask?.name == Self.slideKey { layer.mask = nil }
     }
 

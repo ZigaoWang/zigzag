@@ -2447,10 +2447,9 @@ final class SidebarView: NSView {
         incoming.list.rowsPerTurn = nil
         incoming.list.takeOver(from: old.list, asIs: asIs)
         Tokens.Motion.withoutAnimation {
-            for view in [incoming.scroll, old.scroll] {
-                view.layer?.removeAnimation(forKey: "slide")
-                view.layer?.removeAnimation(forKey: "fade")
-            }
+            // The list coming in keeps its slide's last sliver to rest, so it never jumps it.
+            old.scroll.layer?.removeAnimation(forKey: "slide")
+            for view in [incoming.scroll, old.scroll] { view.layer?.removeAnimation(forKey: "fade") }
             var frame = old.scroll.frame
             frame.origin.x = Tokens.Sidebar.edge
             if incoming.scroll.frame != frame { incoming.scroll.frame = frame }

@@ -1249,8 +1249,13 @@ enum Tokens {
             return layer.presentation()?.value(forKeyPath: "transform.translation.x") as? CGFloat
         }
 
+        /// How long `animation` takes to look done: a spring's settling time, before the last sliver of its run.
+        static func looksDone(_ animation: CAAnimation) -> TimeInterval {
+            (animation as? CASpringAnimation)?.settlingDuration ?? animation.duration
+        }
+
         /// Slides a view horizontally into its current (final) position from `offset` points away, on the
-        /// render server. Returns how long the slide takes, 0 if it was skipped.
+        /// render server. Returns how long until it looks done (`looksDone`), 0 if it was skipped.
         /// `velocity`: how fast the view is already moving, in points per second (positive is rightward), so a slide
         /// that takes over from the fingers doesn't stall or lurch. Springs only.
         @discardableResult
@@ -1284,7 +1289,7 @@ enum Tokens {
             animation.fillMode = .backwards
             if let began { animation.beginTime = layer.convertTime(began, from: nil) }
             layer.add(animation, forKey: "slide")
-            return animation.duration - (began.map { CACurrentMediaTime() - $0 } ?? 0)
+            return looksDone(animation) - (began.map { CACurrentMediaTime() - $0 } ?? 0)
         }
 
         /// Moves a view to `frame` at once, so layout and clicks see the truth, and lets the render server show it
