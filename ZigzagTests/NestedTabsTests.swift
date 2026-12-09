@@ -164,7 +164,7 @@ struct NestedTabsTests {
         #expect(level(60 - step, 60, 1) == 0)
     }
 
-    @MainActor @Test func theBoundaryGapsChooseTheRowOrItsLevel() throws {
+    @MainActor @Test func theResolvedDropStepsInFromWhereTheRowWasPickedUp() throws {
         let tree = TabDropFixture.standard()
         let cID = try tree.tabID("C")
         let c = SidebarItem.tab(cID)
@@ -179,7 +179,7 @@ struct NestedTabsTests {
             #expect(left.place == right.place)
             #expect(left.folder == right.folder)
         }
-        // The last row inside A1 is a boundary: short of a step it lands after A, a step in it goes inside A1.
+        // Below the last row inside A1: short of a step it lands after A, two steps in it goes inside A1.
         let outside = try #require(tree.drop(try tree.point(in: a1a, .below, x: SidebarListView.indent(depth: 1) - 1),
                                              carrying: c, grabbedAt: 0))
         #expect(outside.place == .gap(above: a1a, below: b, depth: 0))
@@ -187,7 +187,7 @@ struct NestedTabsTests {
                                             carrying: c, grabbedAt: 0))
         #expect(inside.place == .gap(above: a1a, below: b, depth: 2))
         #expect(inside.folder == a1ID)
-        // A row with no children is the other boundary: after it, or its first child.
+        // Below a row with no children: after it, or a step in, its first child.
         let endOutside = try #require(tree.drop(try tree.point(in: c, .below, x: 0), carrying: SidebarItem.tab(try tree.tabID("B")),
                                                 grabbedAt: 0))
         let endInside = try #require(tree.drop(try tree.point(in: c, .below, x: SidebarListView.indent(depth: 1) + 1),

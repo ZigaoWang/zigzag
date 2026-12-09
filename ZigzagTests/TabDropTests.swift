@@ -157,7 +157,7 @@ struct TabDropFixture {
     }
 
     /// The resolver's answer for `item` picked up and the pointer at `point`. `grabbedAt` is the x it was picked up
-    /// at, for the two boundary gaps; nil keeps the row rule.
+    /// at, for the move across; nil is a row from another window, which steps nowhere.
     func drop(_ point: NSPoint, carrying item: SidebarItem, kind: DragKind? = nil,
               grabbedAt: CGFloat? = nil, grabDepth: Int = 0) -> SidebarDrop? {
         snapshot(carrying: item, kind: kind).drop(at: point, grabbedAt: grabbedAt, grabDepth: grabDepth)
@@ -253,11 +253,12 @@ struct TabDropTests {
                                            carrying: c, grabbedAt: 0))
         #expect(setIn.place == .gap(above: a1a, below: b, depth: 2))
         #expect(setIn.folder == a1ID)
-        // A level between the two stays under A, the ancestor the carried row is set in under.
+        // A step in, the level between the two: under A, the ancestor the carried row is set in under.
         let kept = try #require(tree.drop(try tree.point(in: a1a, .below,
                                                         x: SidebarListView.indent(depth: 1) + 1),
                                           carrying: c, grabbedAt: 0))
-        #expect(kept.place == .gap(above: a1a, below: b, depth: 0))
+        #expect(kept.place == .gap(above: a1a, below: b, depth: 1))
+        #expect(kept.folder == (try tree.tabID("A")))
     }
 
     /// A tab held over another tab's middle is the split offer, not a gap. Its index is still the gap the tab would
@@ -337,26 +338,51 @@ struct TabDropTests {
         }
     }
 
-    /// Moving the pointer right at an ordinary gap changes nothing: the level is the row's, never the pointer's.
-    @Test func theRowSetsTheLevelAtEveryOrdinaryGap() throws {
+    /// Where the rows decide, the pointer's x changes nothing: at the top, inside a tab whose tabs show, and in a
+    /// group's first slot. Elsewhere a step right from where it was picked up goes under the row above, as main's
+    /// nesting has it (#523): above a group's row, under the tab before it.
+    @Test func theRowsDecideOnlyWhereTheyLeaveNoChoice() throws {
         let c = SidebarItem.tab(try tree.tabID("C"))
         let a = SidebarItem.tab(try tree.tabID("A"))
         let a1a = SidebarItem.tab(try tree.tabID("A1a"))
-        let team = SidebarItem.tabGroup(try tree.groupID("Team"))
         let t1 = SidebarItem.tab(try tree.tabID("T1"))
-        for gap in [a, a1a, team, t1] {
+        for gap in [a, a1a, t1] {
             let left = try #require(tree.drop(try tree.point(in: gap, .above, x: 0), carrying: c, grabbedAt: 0))
             let right = try #require(tree.drop(try tree.point(in: gap, .above, x: 200), carrying: c, grabbedAt: 0))
             #expect(left.place == right.place, "\(gap) above: the pointer's x changed the level")
             #expect(left.folder == right.folder, "\(gap) above: the pointer's x changed the parent")
         }
-        // Below a tab with tabs under it is ordinary too: the gap is inside that tab at the row's level.
-        let belowA = try #require(tree.drop(try tree.point(in: a, .below, x: 0), carrying: c, grabbedAt: 0))
-        let belowARight = try #require(tree.drop(try tree.point(in: a, .below, x: 200), carrying: c, grabbedAt: 0))
-        #expect(belowA.place == belowARight.place)
+        let team = SidebarItem.tabGroup(try tree.groupID("Team"))
+        let b = try tree.tabID("B")
+        let beside = try #require(tree.drop(try tree.point(in: team, .above, x: 0), carrying: c, grabbedAt: 0))
+        #expect(beside.folder == nil)
+        let under = try #require(tree.drop(try tree.point(in: team, .above, x: SidebarListView.folderIndent),
+                                           carrying: c, grabbedAt: 0))
+        #expect(under.folder == b)
+        #expect(under.place == .gap(above: .tab(b), below: team, depth: 1))
     }
 
-    /// The last row inside an open tab is a boundary gap: short of a step the tab lands after that tab, one step in it
+    /// The last tab of a group, picked up and let go where it was, stays in the group; a step left takes it out.
+    @Test func theLastTabOfAGroupStaysInItWhereItWas() throws {
+        let t1 = SidebarItem.tab(try tree.tabID("T1"))
+        let t2 = SidebarItem.tab(try tree.tabID("T2"))
+        let team = try tree.groupID("Team")
+        let grab = try tree.row(t2).frame.minX + SidebarListView.folderIndent
+        let shown = tree.snapshot(carrying: t2)
+        let home = try #require(shown.drop(at: try tree.point(in: t2, .above, x: grab), grabbedAt: grab, grabDepth: 1))
+        guard case .gap(let above, let below, let depth) = home.place else { Issue.record("not a gap"); return }
+        #expect(above == t1)
+        #expect(depth == 1)
+        let x = SidebarListView.nestX(pointer: grab, grabbedAt: grab, depth: 1)
+        #expect(shown.tabGapGroup(above: above, below: below, parent: home.folder, nestX: x) == team)
+        let out = try #require(shown.drop(at: try tree.point(in: t2, .above, x: grab - SidebarListView.folderIndent),
+                                          grabbedAt: grab, grabDepth: 1))
+        #expect(out.place == .gap(above: t1, below: below, depth: 0))
+        let left = SidebarListView.nestX(pointer: grab - SidebarListView.folderIndent, grabbedAt: grab, depth: 1)
+        #expect(shown.tabGapGroup(above: above, below: below, parent: out.folder, nestX: left) == nil)
+    }
+
+    /// Below the last row inside an open tab: short of a step the tab lands after that tab, one step in it
     /// goes under the ancestor it is set in under, and two steps in it becomes A1's last child. The line and the drop
     /// read the same answer.
     @Test func theLastChildOfAnOpenFolderPicksInsideOrAfterIt() throws {
@@ -377,7 +403,7 @@ struct TabDropTests {
         #expect(line.depth == 2)
     }
 
-    /// A row with no tabs under it is the other boundary gap: short of a step the tab lands after it, a step in the tab
+    /// Below a row with no tabs under it: short of a step the tab lands after it, a step in the tab
     /// becomes its first child.
     @Test func aRowWithNoChildrenPicksAFirstChildOrSibling() throws {
         var tree = TabDropFixture()

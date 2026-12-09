@@ -327,8 +327,8 @@ final class SidebarListView: NSView {
         var originFolder: UUID?
         /// The space it was picked up in; carried to another, it's no longer in the list on show.
         let originSpace: UUID
-        /// Where the pointer picked the row up, and how far in it sat, for the two gaps where a sideways movement
-        /// can choose a level.
+        /// Where the pointer picked the row up, and how far in that row was set: among tabs, how far the pointer has
+        /// moved across since then sets the carried row in or out (#523).
         var grabX: CGFloat = 0
         var grabDepth = 0
         /// The pointer's place in the list, for `nestX`.
@@ -2434,8 +2434,8 @@ final class SidebarListView: NSView {
         drag?.pinnable = Self.pinnable(together, in: manager)
         // Where it was picked up is the first place it resolves to, so letting go without moving changes nothing.
         let point = convert(event.locationInWindow, from: nil)
-        // Where it was picked up, and how far in it sat: the two boundary gaps read them.
         drag?.grabX = point.x
+        drag?.pointX = point.x
         drag?.grabDepth = rowDepth[item] ?? 0
         if let start = drag.map({ resolved(at: point, dragging: $0) }) {
             drag?.targetSection = start.section
@@ -2631,7 +2631,7 @@ final class SidebarListView: NSView {
             let (above, below) = tabGap(of: drop, in: drag)
             // The parent is the drop's own, resolved with the pointer's sideways movement. Asking the snapshot again
             // here without it would read the row rule and could disagree with the line.
-            let group = drag.tabSnapshot.tabGapGroup(above: above, below: below, parent: drop.folder)
+            let group = drag.tabSnapshot.tabGapGroup(above: above, below: below, parent: drop.folder, nestX: drag.nestX)
             return drop.folder == drag.originParent && group == drag.originGroup
         case nil:
             return false
@@ -3181,7 +3181,7 @@ final class SidebarListView: NSView {
             let (above, below) = tabGap(of: tabDrop, in: drag)
             // The drop's own parent, resolved with the pointer's sideways movement: the line showed this value.
             gapParent = tabDrop.folder
-            gapGroup = drag.tabSnapshot.tabGapGroup(above: above, below: below, parent: gapParent)
+            gapGroup = drag.tabSnapshot.tabGapGroup(above: above, below: below, parent: gapParent, nestX: drag.nestX)
         }
         // The move itself. Among the tabs, a picked selection is one change: the primary row lands first and `carry`
         // places the rest around it, and the nested `pageChange` calls coalesce, so one ⌘Z puts every row back.
