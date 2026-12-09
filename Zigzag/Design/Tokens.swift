@@ -469,6 +469,8 @@ enum Tokens {
         /// The step count to Skip, Skip's padding each side of its word, and Skip to End Tour's ×.
         static let countGap: CGFloat = Space.x3
         static let skipPad: CGFloat = Space.x3
+        /// Words that lead a one-row card, its ends round: as far in as an answer's word is from the other end.
+        static let wordsLead: CGFloat = inset + skipPad
         static let skipGap: CGFloat = Space.x1 + 2
         /// End Tour's ×: its ink box, round caps included, and its stroke.
         static let endGlyph: CGFloat = 10

@@ -1048,6 +1048,8 @@ final class GuidedTour: NSView {
             x += w + T.keyGap
         }
         if !caps.isEmpty { x += T.leadGap - T.keyGap }
+        // Nothing before the words on a row with round ends: in by the curve, as the answers' words are at the right.
+        if x == p, !isStacked { x = T.wordsLead }
         // From the right edge in: End Tour's ×, Skip, then the step count.
         close.frame = NSRect(x: width - p - side, y: top + (height - side) / 2, width: side, height: side)
         let sw = skip.fittingWidth

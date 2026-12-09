@@ -262,7 +262,9 @@ struct TourShots {
                     if tour.debugRowTop == 0 { #expect(abs(keep.minY - p) <= 0.5, "\(shot) Keep Going top \(keep.minY)") }
                     if tour.debugRowTop > 0 { for words in tour.debugWords { #expect(words.frame.maxY <= min(keep.minY, end.minY), "\(shot) words over the answers") } }
                     for words in tour.debugWords {
-                        #expect(words.frame.minX + Label.inset == p, "\(shot) words at \(words.frame.minX)")
+                        // Stacked, at the inset; on the round-ended row, in by the curve.
+                        let lead = tour.debugRowTop > 0 ? p : Tokens.Tour.wordsLead
+                        #expect(words.frame.minX + Label.inset == lead, "\(shot) words at \(words.frame.minX)")
                         #expect(words.fitsOneLine(words.frame.width) || words.height(forWidth: words.frame.width) <= words.frame.height + 0.5,
                                 "\(shot) “\(words.stringValue)” cut \(words.frame)")
                         for control in [keep, end] {
@@ -525,12 +527,19 @@ struct TourShots {
                 let words = tour.debugWords
                 #expect(words.count == 2)
                 let top = try #require(words.first), under = try #require(words.last)
-                #expect(top.frame.minX + Label.inset == p, "\(shot) words at \(top.frame.minX + Label.inset)")
+                let lead = narrow ? p : T.wordsLead
+                #expect(top.frame.minX + Label.inset == lead, "\(shot) words at \(top.frame.minX + Label.inset)")
                 let block = (top: top.frame.minY, bottom: under.frame.maxY)
-                // The words' ink starts as far in from the left as the answers are from the right, give or take a glyph's side.
-                // Read along the title's line, clear of the card's rounded corners.
-                let ink = try box(NSRect(x: 4, y: top.frame.minY + 2, width: (narrow ? W : end.frame.minX) - 8, height: top.frame.height - 4), ground, 0.2)
-                #expect(abs(ink.minX - p) <= 1.5, "\(shot) words ink left \(ink.minX)")
+                // The words' ink starts at the lead, give or take a glyph's side: on the row as far in as Keep Going's word is
+                // from the right. Read along the title's line from just inside the card's round corner.
+                let r = tour.debugCardRadius, y0 = top.frame.minY + 2, y1 = top.frame.maxY - 2
+                let dy = max(0, r - y0, y1 - (H - r))
+                let curve = dy > 0 ? r - (r * r - min(dy, r) * min(dy, r)).squareRoot() : 0
+                let from = ceil(curve) + 2
+                let ink = try box(NSRect(x: from, y: y0, width: (narrow ? W : end.frame.minX) - from - 4, height: y1 - y0), ground, 0.2)
+                #expect(abs(ink.minX - lead) <= 1.5, "\(shot) words ink left \(ink.minX)")
+                let keepWord = keep.frame.maxX - (keep.padding ?? 0)
+                if !narrow { #expect(abs((W - keepWord) - lead) <= 1, "\(shot) Keep Going's word from the right \(W - keepWord), words \(lead)") }
                 lines.append("words ink \(ink) left \(ink.minX) top \(ink.minY) bottom \(H - ink.maxY) block \(block)")
                 if narrow {
                     // Stacked: every word reads, wrapped above the answers.
