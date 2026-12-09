@@ -12,6 +12,7 @@
 ### 修正
 
 - 像 SingleFile 這樣把網頁存成檔案的擴充功能，即使 Mac 很忙，也總能知道下載已經完成。
+- 開啟「每次詢問」時，從其他 App 開啟的下載連結會重新詢問檔案要存到哪裡，Zigzag Mini 不再連同儲存表單一起關閉。儲存表單還開著時關閉視窗，下載會被取消，不再一直等待。感謝 [sarekhamri](https://github.com/sarekhamri)。([#726](https://github.com/ZigaoWang/zigzag/issues/726))
 
 ## [1.0.0] - 2026-11-30
 

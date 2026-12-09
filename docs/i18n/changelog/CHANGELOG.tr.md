@@ -7,6 +7,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 ### Düzeltmeler
 
 - SingleFile gibi sayfaları dosya olarak kaydeden bir uzantı, Mac yoğun olsa bile indirmesinin bittiğini her zaman öğrenir.
+- Her Seferinde Sor açıkken başka bir uygulamadan açılan bir indirme bağlantısı, Zigzag Mini kaydetme sayfasıyla birlikte kapanmak yerine dosyanın nereye kaydedileceğini yeniden sorar. Kaydetme sayfası açıkken kapatılan bir pencere, indirmeyi bekletmek yerine iptal eder. Teşekkürler: [sarekhamri](https://github.com/sarekhamri). ([#726](https://github.com/ZigaoWang/zigzag/issues/726))
 
 ## [1.0.0] - 2026-11-30
 

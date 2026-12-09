@@ -344,7 +344,7 @@ final class DownloadManager: NSObject {
     /// What was shown in Finder, instead of showing it: a row's Show in Finder button.
     static var debugRevealed: ((URL) -> Void)?
     /// The file chosen in the save sheet, for a test: the sheet isn't shown, and this gets the name and window.
-    static var debugAskWhere: ((String, NSWindow?) -> URL?)?
+    static var debugAskWhere: (@MainActor (String, NSWindow?) async -> URL?)?
     /// The last step of `downloadDidFinish`, for a test: the item is finished, and opens if it was promised to.
     func debugFinish(_ item: DownloadItem) {
         item.state = .finished
@@ -422,6 +422,21 @@ final class DownloadManager: NSObject {
     private func announce(_ item: DownloadItem, in window: NSWindow?) {
         item.announced = true
         started.send((item, window))
+    }
+
+    /// Runs `then` on the next turn once `download` no longer waits for Ask Each Time's save sheet: answered,
+    /// cancelled or failed. A window holding only the download stays until then, so the sheet isn't closed with it (#726).
+    func afterAsked(_ download: WKDownload, _ then: @escaping () -> Void) {
+        final class Waiting { var token: SignalToken? }
+        let waiting = Waiting()
+        let check = { [weak self, weak download] in
+            if let self, let download, self.item(for: download)?.waitsForSheet == true { return }
+            waiting.token?.cancel()
+            waiting.token = nil
+            DispatchQueue.main.async(execute: then)
+        }
+        guard item(for: download)?.waitsForSheet == true else { return check() }
+        waiting.token = changed.observe { _ in if waiting.token != nil { check() } }
     }
 
     /// The download of `url` this page started that is still waiting for its file, shown again instead of a second
@@ -1083,26 +1098,60 @@ extension DownloadManager: WKDownloadDelegate {
     /// The standard save sheet, on the window the download came from.
     private func askWhere(name: String, in window: NSWindow?) async -> URL? {
         #if DEBUG
-        if let debugAskWhere = Self.debugAskWhere { return debugAskWhere(name, window) }
+        if let debugAskWhere = Self.debugAskWhere {
+            return await Self.answer(unlessClosing: window, dismiss: {}) { await debugAskWhere(name, window) }
+        }
         #endif
         let panel = NSSavePanel()
         panel.nameFieldStringValue = name
         panel.directoryURL = lastFolder ?? Self.folder
         panel.canCreateDirectories = true
         panel.isExtensionHidden = false
-        let response: NSApplication.ModalResponse
+        let chosen: URL?
         if let window, window.isVisible || window.isMiniaturized, window.attachedSheet == nil {
             // On the window it came from, in front: never left behind another window or in the Dock.
             if window.isMiniaturized { window.deminiaturize(nil) }
             if NSApp.isActive { window.makeKeyAndOrderFront(nil) } else { NSApp.requestUserAttention(.informationalRequest) }
-            response = await panel.beginSheetModal(for: window)
+            chosen = await Self.answer(unlessClosing: window, dismiss: { panel.cancel(nil) }) {
+                await panel.beginSheetModal(for: window) == .OK ? panel.url : nil
+            }
             await Self.untilClosed(panel)
         } else {
-            response = panel.runModal()
+            chosen = panel.runModal() == .OK ? panel.url : nil
         }
-        guard response == .OK, let url = panel.url else { return nil }
-        lastFolder = url.deletingLastPathComponent()
-        return url
+        guard let chosen else { return nil }
+        lastFolder = chosen.deletingLastPathComponent()
+        return chosen
+    }
+
+    /// What `ask` answers, or nil once `window` closes first: a sheet closed with its window is a Cancel, never a
+    /// question left waiting (#726). `dismiss` takes the sheet down.
+    static func answer(unlessClosing window: NSWindow?, dismiss: @escaping @MainActor () -> Void,
+                       _ ask: @escaping @MainActor () async -> URL?) async -> URL? {
+        guard let window else { return await ask() }
+        final class Once {
+            var done: CheckedContinuation<URL?, Never>?
+            var closing: NSObjectProtocol?
+            var dismiss: (@MainActor () -> Void)?
+            func finish(_ url: URL?) {
+                closing.map(NotificationCenter.default.removeObserver)
+                closing = nil
+                done?.resume(returning: url)
+                done = nil
+            }
+        }
+        let once = Once()
+        once.dismiss = dismiss
+        return await withCheckedContinuation { done in
+            once.done = done
+            once.closing = NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { _ in
+                MainActor.assumeIsolated {
+                    once.finish(nil)
+                    once.dismiss?()
+                }
+            }
+            Task { once.finish(await ask()) }
+        }
     }
 
     /// After the sheet has slid away, so the download's flight never starts under it.

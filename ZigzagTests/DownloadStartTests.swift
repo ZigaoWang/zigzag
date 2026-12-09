@@ -229,6 +229,75 @@ struct DownloadStartTests {
         #expect(setup.rows.isEmpty)
     }
 
+    /// A save sheet the test answers when it likes: the window it was asked on, and the answer to give.
+    private final class HeldSheet {
+        var window: NSWindow?
+        var asked = false
+        private var answer: CheckedContinuation<URL?, Never>?
+        func ask(_ window: NSWindow?) async -> URL? {
+            self.window = window
+            asked = true
+            return await withCheckedContinuation { answer = $0 }
+        }
+        func answer(_ url: URL?) {
+            answer?.resume(returning: url)
+            answer = nil
+        }
+        func waitUntilAsked() async throws {
+            for _ in 0..<200 where !asked { try await Task.sleep(for: .milliseconds(50)) }
+        }
+    }
+
+    /// A download link from another app opens Zigzag Mini, which holds only the download: with Ask Each Time it stays
+    /// until the save sheet on it is answered, then closes, and the file is saved (#726).
+    @Test func zigzagMiniStaysUntilItsSaveSheetIsAnswered() async throws {
+        let setup = try await Setup()
+        defer { setup.end() }
+        DownloadManager.asksWhereToSave = true
+        let sheet = HeldSheet()
+        DownloadManager.debugAskWhere = { _, window in await sheet.ask(window) }
+        defer { sheet.answer(nil) }
+        let mini = MiniWindowController.open(url: setup.file)
+        let window = try #require(mini.window)
+        defer { if window.isVisible { window.close() } }
+        try await sheet.waitUntilAsked()
+        try #require(sheet.asked, "the save sheet was never asked for")
+        #expect(sheet.window === window)
+        try await Task.sleep(for: .seconds(1))
+        #expect(window.isVisible, "Zigzag Mini closed with its save sheet still up")
+        #expect(MiniWindowController.all.contains { $0 === mini })
+        sheet.answer(setup.folder.appendingPathComponent("chosen.bin"))
+        try await setup.waitForFinished(1)
+        #expect(setup.savedNames == ["chosen.bin"])
+        for _ in 0..<60 where MiniWindowController.all.contains(where: { $0 === mini }) { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(!MiniWindowController.all.contains { $0 === mini }, "Zigzag Mini stayed after its sheet was answered")
+    }
+
+    /// The window closed while its save sheet is up: the download is cancelled as if Cancel were pressed, never left
+    /// waiting for a place.
+    @Test func aWindowClosedUnderItsSaveSheetCancelsTheDownload() async throws {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 300), styleMask: [.titled, .closable], backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        let setup = try await Setup(window: window)
+        defer { setup.end() }
+        DownloadManager.asksWhereToSave = true
+        let sheet = HeldSheet()
+        DownloadManager.debugAskWhere = { _, window in await sheet.ask(window) }
+        defer { sheet.answer(nil) }
+        let tab = try await setup.tab()
+        try await setup.click(in: tab)
+        try await sheet.waitUntilAsked()
+        try #require(sheet.asked, "the save sheet was never asked for")
+        #expect(sheet.window === window)
+        #expect(setup.rows.count == 1)
+        window.close()
+        for _ in 0..<40 where !setup.rows.isEmpty { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(setup.rows.isEmpty, "the download still waits for a place")
+        #expect(setup.announced.isEmpty)
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(setup.savedNames.isEmpty)
+    }
+
     /// The flight waits until the save sheet has slid away, so it never starts under the sheet.
     @Test func theFlightWaitsForTheSheetToGo() async {
         final class ClosingSheet: NSWindow {

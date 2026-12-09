@@ -7,6 +7,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 ### 수정 사항
 
 - SingleFile처럼 페이지를 파일로 저장하는 확장 프로그램이 Mac이 바쁠 때에도 다운로드가 끝난 것을 항상 알 수 있습니다.
+- '매번 묻기'가 켜져 있을 때 다른 앱에서 연 다운로드 링크가 다시 파일을 저장할 위치를 묻습니다. 이전에는 Zigzag Mini가 저장 시트와 함께 닫혔습니다. 저장 시트가 열린 채로 윈도우를 닫으면 다운로드가 계속 기다리지 않고 취소됩니다. [sarekhamri](https://github.com/sarekhamri) 님께 감사드립니다. ([#726](https://github.com/ZigaoWang/zigzag/issues/726))
 
 ## [1.0.0] - 2026-11-30
 

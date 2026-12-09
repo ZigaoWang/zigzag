@@ -7,6 +7,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 ### Correzioni
 
 - Un'estensione che salva le pagine come file, come SingleFile, sa sempre quando il suo download è finito, anche su un Mac molto impegnato.
+- Con Chiedi ogni volta, un link di download aperto da un'altra app chiede di nuovo dove salvare il file, invece di far chiudere Zigzag Mini insieme al pannello di salvataggio. Chiudere una finestra mentre il suo pannello di salvataggio è aperto annulla il download invece di lasciarlo in attesa. Grazie a [sarekhamri](https://github.com/sarekhamri). ([#726](https://github.com/ZigaoWang/zigzag/issues/726))
 
 ## [1.0.0] - 2026-11-30
 

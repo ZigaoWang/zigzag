@@ -88,6 +88,10 @@
 - Ask Each Time's sheet cancelled → no row, no panel, no flight and no file; a panel that opened only for a download that's gone closes, one you opened yourself stays.
   Test: DownloadStartTests.aCancelledSaveSheetLeavesNoTrace
   Test: DownloadStartTests.aPanelOpenedForAGoneDownloadCloses
+- Ask Each Time with a link that opens Zigzag Mini only for a download (from another app) → the Mini stays while its save sheet is up and closes once you save or cancel (#726).
+  Test: DownloadStartTests.zigzagMiniStaysUntilItsSaveSheetIsAnswered
+- A window closed while its save sheet is up → the download is cancelled, as if Cancel were pressed; it never waits for a place.
+  Test: DownloadStartTests.aWindowClosedUnderItsSaveSheetCancelsTheDownload
 - A download finishing in the window you're using → the panel opens again on just that file, marked Just downloaded, with any still coming in and Show All Downloads for the rest; it closes six seconds later unless you're using it. Over the command bar or another panel it doesn't open.
   Test: DownloadsPanelListTests.aFinishedDownloadIsShownAloneWithTheRestBehindShowAll
 - The panel's width → wide enough for every label, at the narrowest sidebar, in English and Chinese.

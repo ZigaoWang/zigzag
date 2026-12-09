@@ -15,6 +15,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 ### 修复
 
 - 像 SingleFile 这样把网页存成文件的扩展，即使 Mac 很忙，也总能知道下载已经完成。
+- 打开“每次询问”时，从其他 App 打开的下载链接会重新询问文件存到哪里，Zigzag Mini 不再连同存储表单一起关闭。存储表单还开着时关闭窗口，下载会被取消，不再一直等待。感谢 [sarekhamri](https://github.com/sarekhamri)。([#726](https://github.com/ZigaoWang/zigzag/issues/726))
 
 ## [1.0.0] - 2026-11-30
 

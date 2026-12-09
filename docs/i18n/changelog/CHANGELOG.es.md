@@ -7,6 +7,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 ### Correcciones
 
 - Una extensión que guarda páginas como archivos, como SingleFile, siempre sabe cuándo termina su descarga, incluso en un Mac muy ocupado.
+- Con Preguntar cada vez, un enlace de descarga abierto desde otra app vuelve a preguntar dónde guardar el archivo, en lugar de que Zigzag Mini se cierre con la hoja de guardado. Cerrar una ventana con su hoja de guardado abierta cancela la descarga en lugar de dejarla esperando. Gracias a [sarekhamri](https://github.com/sarekhamri). ([#726](https://github.com/ZigaoWang/zigzag/issues/726))
 
 ## [1.0.0] - 2026-11-30
 

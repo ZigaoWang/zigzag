@@ -7,6 +7,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 ### Naprawiono
 
 - Rozszerzenie zapisujące strony jako pliki, takie jak SingleFile, zawsze dowiaduje się, kiedy jego pobieranie się kończy, nawet na mocno obciążonym Macu.
+- Przy opcji Pytaj za każdym razem link do pobrania otwarty z innej aplikacji znowu pyta, gdzie zapisać plik, zamiast zamykać Zigzag Mini razem z arkuszem zapisu. Zamknięcie okna z otwartym arkuszem zapisu anuluje pobieranie, zamiast zostawiać je w oczekiwaniu. Podziękowania dla [sarekhamri](https://github.com/sarekhamri). ([#726](https://github.com/ZigaoWang/zigzag/issues/726))
 
 ## [1.0.0] - 2026-11-30
 

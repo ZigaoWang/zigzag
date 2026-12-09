@@ -2969,7 +2969,7 @@ extension Tab: WKNavigationDelegate {
         openedByRule = false
         declinedRuleDownload = false
         DownloadManager.shared.track(download, window: host?.hostWindow, openedByRule: byRule, rulesAlreadyDeclined: declined)
-        closeIfOnlyADownload(webView)
+        closeIfOnlyADownload(webView, download)
     }
 
     func webView(_ webView: WKWebView, navigationResponse: WKNavigationResponse, didBecome download: WKDownload) {
@@ -2980,16 +2980,18 @@ extension Tab: WKNavigationDelegate {
         let store = addonsInstall.flatMap { $0.click.covers(download.originalRequest?.url) ? $0.file : nil }
         addonsInstall = nil
         DownloadManager.shared.track(download, window: host?.hostWindow, openedByRule: byRule, rulesAlreadyDeclined: declined, addonsFile: store)
-        closeIfOnlyADownload(webView)
+        closeIfOnlyADownload(webView, download)
     }
 
-    /// A tab opened just to fetch a file has nothing to show; it goes away once the download starts.
-    private func closeIfOnlyADownload(_ webView: WKWebView) {
+    /// A tab opened just to fetch a file has nothing to show; it goes away once the download starts, or once Ask Each
+    /// Time's save sheet on its window is answered.
+    private func closeIfOnlyADownload(_ webView: WKWebView, _ download: WKDownload? = nil) {
         guard !hasLoadedOnce, webView.backForwardList.currentItem == nil, bookmarkID == nil else { return }
-        DispatchQueue.main.async { [weak self] in
+        let close = { [weak self] in
             guard let self else { return }
             self.host?.tabDidRequestClose(self)
         }
+        if let download { DownloadManager.shared.afterAsked(download, close) } else { DispatchQueue.main.async(execute: close) }
     }
 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
