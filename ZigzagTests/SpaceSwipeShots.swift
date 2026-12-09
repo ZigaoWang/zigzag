@@ -9,7 +9,7 @@ import Testing
 @Suite(.serialized)
 struct SpaceSwipeShots {
     static var shotsFolder: URL { shots }
-    private static var shots: URL {
+    nonisolated private static var shots: URL {
         URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("build/test-logs/shots")
     }
 
@@ -431,8 +431,10 @@ struct SpaceSwipeShots {
 
     /// Where a capture helper running with screen recording waits for requests: the test host has none of its own.
     /// `scripts`-free on purpose: it's a tool for looking, run by hand beside the test.
-    static var screenRequests: URL { shots.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("screen-requests") }
-    static var screenHelperRunning: Bool {
+    nonisolated static var screenRequests: URL { shots.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("screen-requests") }
+    /// A capture helper is running and the test windows may show (`StayBehind.showsWindows`): the screen tests run.
+    nonisolated static var screenHelperRunning: Bool {
+        guard StayBehind.showsWindows else { return false }
         let alive = screenRequests.appendingPathComponent("watcher.alive")
         guard let date = (try? FileManager.default.attributesOfItem(atPath: alive.path))?[.modificationDate] as? Date else { return false }
         return Date().timeIntervalSince(date) < 3
@@ -459,10 +461,10 @@ struct SpaceSwipeShots {
 
     /// On the screen itself, every corner of the window stays as round as at rest through a swipe: outside the
     /// window's corner, only what's behind it shows (#649).
-    @Test(arguments: [7, 8, 6])
+    @Test(.enabled(if: SpaceSwipeShots.screenHelperRunning, "Shows its windows on screen: needs ZZ_SHOW_TEST_WINDOWS=1 and the capture helper"), arguments: [7, 8, 6])
     func cornersStayRoundOnScreen(_ index: Int) async throws {
         // Only with the capture helper beside it (it has the screen recording the test host doesn't).
-        guard !Tokens.Motion.reduceMotion, Self.screenHelperRunning else { return }
+        guard !Tokens.Motion.reduceMotion else { return }
         let (label, a, b) = Self.cases[index]
         let here = try make(a), there = try make(b)
         defer { Library.shared.removeSpace(here.id); Library.shared.removeSpace(there.id); HoverHold.release() }
@@ -563,10 +565,10 @@ struct SpaceSwipeShots {
     /// place looks the same coming back over halfway, and letting go carries on smoothly to where it lands. The glass
     /// is drawn in one light or dark at a time, so turning it at once showed as the whole window going from dark gray
     /// to light gray in one frame mid-swipe.
-    @Test(arguments: 0..<6)
+    @Test(.enabled(if: SpaceSwipeShots.screenHelperRunning, "Shows its windows on screen: needs ZZ_SHOW_TEST_WINDOWS=1 and the capture helper"), arguments: 0..<6)
     func theGlassBlendsWithTheFingers(_ index: Int) async throws {
         // Only with the capture helper beside it (it has the screen recording the test host doesn't).
-        guard !Tokens.Motion.reduceMotion, Self.screenHelperRunning else { return }
+        guard !Tokens.Motion.reduceMotion else { return }
         let (label, a, b) = Self.glassBlends[index]
         let here = try make(a), there = try make(b)
         defer { Library.shared.removeSpace(here.id); Library.shared.removeSpace(there.id); HoverHold.release() }
@@ -717,9 +719,9 @@ struct SpaceSwipeShots {
     /// Letting go of a swipe, nothing in the sidebar shows for a single frame: no button, icon or row is drawn one
     /// way for one frame and another before and after it. Recorded on screen, every frame, from just before the
     /// fingers lift until the switch has landed.
-    @Test(arguments: 0..<5)
+    @Test(.enabled(if: SpaceSwipeShots.screenHelperRunning, "Shows its windows on screen: needs ZZ_SHOW_TEST_WINDOWS=1 and the capture helper"), arguments: 0..<5)
     func lettingGoNeverFlashes(_ index: Int) async throws {
-        guard !Tokens.Motion.reduceMotion, Self.screenHelperRunning else { return }
+        guard !Tokens.Motion.reduceMotion else { return }
         let (label, a, b) = Self.releases[index]
         let here = try make(a), there = try make(b)
         defer { Library.shared.removeSpace(here.id); Library.shared.removeSpace(there.id); HoverHold.release() }
@@ -786,9 +788,9 @@ struct SpaceSwipeShots {
     /// A quick flick lands everything together: the buttons, the address and the dots reach their new look no later
     /// than the lists settle, nothing changes after, and no frame stands out from those either side. Recorded on
     /// screen, every frame, from a flick of real scroll events a few milliseconds apart.
-    @Test(arguments: [0, 1, 4])
+    @Test(.enabled(if: SpaceSwipeShots.screenHelperRunning, "Shows its windows on screen: needs ZZ_SHOW_TEST_WINDOWS=1 and the capture helper"), arguments: [0, 1, 4])
     func aFlickLandsAllAtOnce(_ index: Int) async throws {
-        guard !Tokens.Motion.reduceMotion, Self.screenHelperRunning else { return }
+        guard !Tokens.Motion.reduceMotion else { return }
         let (label, a, b) = Self.releases[index]
         let here = try make(a), there = try make(b)
         defer { Library.shared.removeSpace(here.id); Library.shared.removeSpace(there.id); HoverHold.release() }
@@ -1455,9 +1457,9 @@ struct SpaceSwipeReleaseFrames {
         return total > 0 ? Double(off) / Double(total) : 1
     }
 
-    @Test(arguments: ProcessInfo.processInfo.environment["ZZ_ONE"].flatMap(Int.init).map { [$0] } ?? Array(0..<24))
+    @Test(.enabled(if: SpaceSwipeShots.screenHelperRunning, "Shows its windows on screen: needs ZZ_SHOW_TEST_WINDOWS=1 and the capture helper"), arguments: ProcessInfo.processInfo.environment["ZZ_ONE"].flatMap(Int.init).map { [$0] } ?? Array(0..<24))
     func lettingGoDrawsNoFrameBetween(_ index: Int) async throws {
-        guard !Tokens.Motion.reduceMotion, SpaceSwipeShots.screenHelperRunning else { return }
+        guard !Tokens.Motion.reduceMotion else { return }
         let test = Self.cases[index]
         var school = Library.shared.addSpace(name: "School", color: .ink)
         school.appearance = "dark"

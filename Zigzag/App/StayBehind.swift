@@ -80,8 +80,12 @@ enum StayBehind {
 
     nonisolated(unsafe) private static var alphaKey: UInt8 = 0
 
+    /// Test windows may show on screen only when asked for (`ZZ_SHOW_TEST_WINDOWS=1`): otherwise `reveal` does nothing.
+    nonisolated static let showsWindows = ProcessInfo.processInfo.environment["ZZ_SHOW_TEST_WINDOWS"] == "1"
+
     /// Shows a test host's window on screen for real, at its own strength, until it's next ordered in: for a test that
-    /// has to see what the window server composites (glass), with only its own windows (`SpaceSwipeShots`).
+    /// has to see what the window server composites (glass), with only its own windows (`SpaceSwipeShots`). Only with
+    /// `showsWindows`.
     private(set) static var reveal: (NSWindow) -> Void = { _ in }
 
     /// The test host's windows are wholly clear on screen, wherever a test puts them, so the window server still counts
@@ -129,7 +133,7 @@ enum StayBehind {
             realMakeKey?(window, makeKey)
         }
         orderingIn = orderIn
-        reveal = { window in realSet?(window, setter, window.alphaValue) }
+        if showsWindows { reveal = { window in realSet?(window, setter, window.alphaValue) } }
         realSet = replace(setter, with: setBlock).map { unsafeBitCast($0, to: SetAlpha.self) }
         _ = replace(getter, with: getBlock)
         realOrder = replace(order, with: orderBlock).map { unsafeBitCast($0, to: Order.self) }

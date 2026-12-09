@@ -29,6 +29,8 @@ times=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)/zz-te
 # The Mac stays awake through the run: a sleeping display or system fails pictures and animation timing.
 caffeinate -d -i -s -w $$ 2>/dev/null &
 export TEST_RUNNER_ZIGZAG_TEST_VAULT=memory
+# Test windows stay invisible; ZZ_SHOW_TEST_WINDOWS=1 lets the tests that need the real screen show theirs.
+[ "${ZZ_SHOW_TEST_WINDOWS:-}" = 1 ] && export TEST_RUNNER_ZZ_SHOW_TEST_WINDOWS=1
 # Suites run in a process of their own with every string pseudo-localized from launch (docs/i18n/README.md).
 pseudo=(PseudoLocalizedLayoutTests)
 xcb=(xcodebuild -project Zigzag.xcodeproj -scheme Zigzag -destination 'platform=macOS' -derivedDataPath "$dd")
