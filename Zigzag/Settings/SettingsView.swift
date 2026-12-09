@@ -237,6 +237,10 @@ final class FormRow: NSView, SettingsSearchable {
             needsLayout = true
         }
     }
+    var titleFont: NSFont {
+        get { title.font ?? Tokens.Font.row() }
+        set { title.font = newValue; needsLayout = true }
+    }
     var titleColor: NSColor {
         get { title.textColor ?? Tokens.Color.textPrimary }
         set { title.textColor = newValue }
@@ -437,6 +441,8 @@ extension FormRow {
     /// fills the list can sit at its end.
     static func empty(_ text: String, control: NSView = NSView()) -> FormRow {
         let row = FormRow(title: text, control: control)
+        // A row's explanation, not a setting: the detail line's size and ink.
+        row.titleFont = Tokens.Font.detail()
         row.titleColor = Tokens.Color.textSecondary
         row.isEmptyState = true
         return row

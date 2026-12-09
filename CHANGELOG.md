@@ -27,6 +27,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - In Settings › Downloads, a rule's and a file type's switch and Change button reach the list's edge, with Delete appearing before them on hover, and “Rules run from the top” shows only once there are two rules or more.
 - A button that says Copied or Cleared for a moment keeps its normal look while it says so, instead of graying out; a click in that moment still does nothing.
 - Settings › Extensions with nothing installed shows a centered block: No extensions yet, where to find one, Get Extensions, and Install from File… under it.
+- An empty list's line in Settings, like the one under Site Permissions, is set in the smaller secondary text of a row's explanation.
 
 ### Fixed
 

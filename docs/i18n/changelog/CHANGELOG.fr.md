@@ -26,6 +26,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Dans Réglages › Téléchargements, l’interrupteur et le bouton Modifier d’une règle et d’un type de fichier atteignent le bord de la liste, Supprimer apparaît devant eux au survol, et « Les règles s’appliquent dans l’ordre, à partir du haut » ne s’affiche qu’à partir de deux règles.
 - Un bouton qui affiche Copié ou Effacé un instant garde son aspect normal pendant ce temps, au lieu de griser ; un clic à ce moment-là ne fait toujours rien.
 - Réglages › Extensions sans rien d’installé affiche un bloc centré : Aucune extension pour l’instant, où en trouver une, Obtenir des extensions et, en dessous, Installer depuis un fichier…
+- La ligne d’une liste vide dans Réglages, comme celle sous Autorisations des sites, prend le texte secondaire plus petit de l’explication d’une ligne.
 
 ### Corrections
 

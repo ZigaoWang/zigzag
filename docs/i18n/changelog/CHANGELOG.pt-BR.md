@@ -26,6 +26,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Em Ajustes › Downloads, o botão de ativar e o botão Alterar de uma regra e de um tipo de arquivo chegam à borda da lista, Apagar aparece antes deles ao passar o ponteiro e “As regras são executadas do topo” só aparece com duas regras ou mais.
 - Um botão que mostra Copiado ou Limpo por um momento mantém a aparência normal em vez de ficar cinza; um clique nesse momento continua sem fazer nada.
 - Ajustes › Extensões sem nada instalado mostra um bloco centralizado: Nenhuma extensão ainda, onde encontrar uma, Obter extensões e, abaixo, Instalar de arquivo…
+- A linha de uma lista vazia em Ajustes, como a de Permissões de sites, usa o texto secundário menor da explicação de uma linha.
 
 ### Corrigido
 

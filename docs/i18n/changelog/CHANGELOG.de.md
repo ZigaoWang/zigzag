@@ -26,6 +26,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - In Einstellungen › Downloads reichen Schalter und „Regel ändern“ einer Regel und eines Dateityps bis an den Rand der Liste, „Löschen“ erscheint beim Darüberfahren davor, und „Regeln gelten von oben nach unten“ steht erst ab zwei Regeln da.
 - Eine Taste, die kurz „Kopiert“ oder „Gelöscht“ zeigt, behält dabei ihr normales Aussehen, statt grau zu werden; ein Klick in diesem Moment bewirkt weiterhin nichts.
 - Einstellungen › Erweiterungen zeigt ohne installierte Erweiterung einen zentrierten Block: „Noch keine Erweiterungen“, wo man eine findet, „Erweiterungen laden“ und darunter „Aus Datei installieren …“.
+- Die Zeile einer leeren Liste in den Einstellungen, etwa unter den Website-Berechtigungen, steht in der kleineren, zweitrangigen Schrift einer Zeilenerklärung.
 
 ### Behoben
 

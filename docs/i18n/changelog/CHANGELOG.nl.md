@@ -26,6 +26,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - In Instellingen › Downloads reiken de schakelaar en de wijzigknop van een regel en van een bestandstype tot de rand van de lijst, verschijnt Verwijder ervoor bij aanwijzen, en staat “Regels worden van boven naar beneden uitgevoerd” er pas bij twee regels of meer.
 - Een knop die even Gekopieerd of Gewist toont, houdt daarbij zijn gewone uiterlijk in plaats van grijs te worden; een klik op dat moment doet nog steeds niets.
 - Instellingen › Extensies toont zonder geïnstalleerde extensie een gecentreerd blok: Nog geen extensies, waar je er een vindt, Haal extensies op en daaronder Installeer vanuit bestand…
+- De regel van een lege lijst in Instellingen, zoals onder Sitetoestemmingen, staat in de kleinere, secundaire tekst van de uitleg bij een rij.
 
 ### Opgelost
 

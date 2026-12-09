@@ -26,6 +26,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Ayarlar › İndirmeler’de bir kuralın ve bir dosya türünün anahtarı ile Değiştir düğmesi listenin kenarına kadar uzanıyor, Sil üzerine gelince önlerinde beliriyor ve “Kurallar en üstten çalışır” yalnızca iki veya daha fazla kural olduğunda görünüyor.
 - Bir an Kopyalandı veya Temizlendi diyen bir düğme, grileşmek yerine normal görünümünü koruyor; o anda tıklamak yine bir şey yapmıyor.
 - Ayarlar › Genişletmeler, hiçbir şey yüklü değilken ortalanmış bir blok gösteriyor: Henüz genişletme yok, nerede bulunacağı, Genişletme Al ve altında Dosyadan Yükle…
+- Ayarlar’daki boş bir listenin satırı, örneğin Site İzinleri altındaki, bir satır açıklamasının daha küçük ikincil yazısıyla gösteriliyor.
 
 ### Düzeltmeler
 
