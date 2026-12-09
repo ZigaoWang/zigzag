@@ -28422,7 +28422,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Język „%@” nie został pobrany do tłumaczenia. Wybierz „Tłumacz” ponownie, aby go pobrać."
+            "value" : "Język „%@” nie został pobrany do tłumaczenia. Wybierz „Przetłumacz” ponownie, aby go pobrać."
           }
         },
         "pt-BR" : {

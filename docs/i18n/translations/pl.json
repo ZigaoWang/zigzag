@@ -1330,7 +1330,7 @@
     "%@ isn’t downloaded for translation. Choose Translate again to download it.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Język „%@” nie został pobrany do tłumaczenia. Wybierz „Tłumacz” ponownie, aby go pobrać."
+        "value": "Język „%@” nie został pobrany do tłumaczenia. Wybierz „Przetłumacz” ponownie, aby go pobrać."
       }
     },
     "%@ keeps its %lld passwords in a newer format Zigzag can’t read yet. Export them from %@’s Passwords page as a CSV file, then choose it here.": {
