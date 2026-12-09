@@ -7,7 +7,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 ### Gewijzigd
 
 - De vraag voordat je stopt is groter, met tekst op normale leesgrootte en evenveel ruimte rond het symbool, de tekst en de knoppen.
-- Na een vastlegging schuift de afbeelding zelf in de hoek van de pagina, groter en in haar eigen vorm, en toont ze even Gekopieerd. Wijs ernaar voor Kopieer en Bewaar, met Sluit en Deel in de bovenhoeken; veeg haar naar rechts om haar weg te doen, of sleep haar zoals voorheen naar een andere app. Uitgesleept is het een echt bestand, dus ook een terminal, een chatapp of een uploadveld neemt het aan.
+- Na een vastlegging verschijnt de afbeelding zelf in de hoek van de pagina, groter en in haar eigen vorm, en toont ze even Gekopieerd. Wijs ernaar voor Kopieer en Bewaar, met Sluit en Deel in de bovenhoeken; veeg haar naar rechts om haar weg te doen, of sleep haar zoals voorheen naar een andere app. Uitgesleept is het een echt bestand, dus ook een terminal, een chatapp of een uploadveld neemt het aan. Uitslepen doet het niet meer weg.
 
 ### Opgelost
 

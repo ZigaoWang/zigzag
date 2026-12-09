@@ -599,8 +599,8 @@ The rules behind them, from animations.dev, Emil Kowalski's writing and Apple's 
   `highlightGlide`. The toolbar is a capsule floating panel near the page's foot, `captureToolbarHeight`: Area and
   Element (the chosen one the soft card), a hairline, Full Page and Visible, Capture (the one prominent pill, once an
   area is drawn) and ×, names dropped for icons alone in a narrow pane; keys in the tooltips (A, E, F, V, Return,
-  Esc). After it, the picture itself floats in the page's bottom right, coming in from the right edge on a short
-  spring as it fades in (`arrivalSpring`; a fade alone with Reduce Motion): no panel
+  Esc). After it, the picture itself floats in the page's bottom right, growing out of that corner and going back
+  into it as the other floating cards do (`present(arrival: .pop)`): no panel
   round it, `capturePreviewWidth` wide at its own shape (a capture taller than `capturePreviewMaxImage` is cut cleanly
   at its top; a short one is at least `capturePreviewMinImage`, centered on a quiet backdrop), `Radius.tile`
   continuous corners, a one-pixel `pictureEdge` line inside its edge, and `Shadow.float…`'s contact and wide shadows.
@@ -610,8 +610,10 @@ The rules behind them, from animations.dev, Emil Kowalski's writing and Apple's 
   (side by side on a short one; wider for a long translation), with × and Share as white-on-dark-blur
   `capturePictureButton` discs `Space.x2` in from its top corners, in light and dark alike, all in the hover fade.
   Dragging it out carries a real file under the capture's name (`CaptureDragFiles`: Caches/Captures, kept a day;
-  a private window's own folder, emptied when it closes) and the PNG, and dims the picture left behind; a press that first moves mostly right swipes it instead, fading as
-  it follows, and let go past `Space.x10` or thrown, it slides off the window's edge and closes, else it goes back. It goes after six seconds unless the pointer is on it, or at a click elsewhere or Esc.
+  a private window's own folder, emptied when it closes) and the PNG, and dims the picture left behind; dropped or not, the card stays, undimmed, its six seconds starting
+  over. A press that first moves mostly right swipes it instead, fading as it follows, and let go past `Space.x10` or
+  thrown, it slides off the window's edge and closes, else it goes back; no other direction ever puts it away. It goes
+  after six seconds unless the pointer is on it, or at ×, a click elsewhere or Esc.
 - **Full screen in the page** (`PageFullScreen`, #168): with Settings › Tabs › Full screen videos fill set to The Page,
   or a site's own Full screen fills the page row in its controls, a page's full screen (a player's button, its key)
   fills the page card, or its pane in a split, in black, the window's chrome as it was. No bar, no note: the player's

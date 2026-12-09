@@ -7,7 +7,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 ### Değişiklikler
 
 - Çıkmadan önce soran pencere daha büyük; yazısı normal okuma boyutunda ve simgenin, yazının ve düğmelerin çevresindeki boşluklar eşit.
-- Bir yakalamadan sonra görüntünün kendisi, kendi biçiminde ve daha büyük olarak sayfanın köşesine kayar ve kısa bir süre Kopyalandı der. Üzerine gelince Kopyala ve Kaydet görünür, üst köşelerinde Kapat ve Paylaş vardır; kaldırmak için sağa kaydırın ya da önceden olduğu gibi başka bir uygulamaya sürükleyin. Sürüklenince gerçek bir dosya olduğundan bir terminal, bir sohbet uygulaması ya da bir yükleme alanı da onu alır.
+- Bir yakalamadan sonra görüntünün kendisi, kendi biçiminde ve daha büyük olarak sayfanın köşesinde belirir ve kısa bir süre Kopyalandı der. Üzerine gelince Kopyala ve Kaydet görünür, üst köşelerinde Kapat ve Paylaş vardır; kaldırmak için sağa kaydırın ya da önceden olduğu gibi başka bir uygulamaya sürükleyin. Sürüklenince gerçek bir dosya olduğundan bir terminal, bir sohbet uygulaması ya da bir yükleme alanı da onu alır. Dışarı sürüklemek artık onu kaldırmıyor.
 
 ### Düzeltmeler
 

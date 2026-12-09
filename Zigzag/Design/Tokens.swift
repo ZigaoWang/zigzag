@@ -869,9 +869,6 @@ enum Tokens {
         /// subtler: `exit`, toward `exitScale`.
         static let enter: TimeInterval = 0.18
         static let exit: TimeInterval = 0.12
-        /// The capture's picture coming in from the window's edge: a short spring with a little life in it.
-        static let arrivalSpring: TimeInterval = 0.5
-        static let arrivalBounce: CGFloat = 0.16
         /// A drawer coming out (the sidebar, a notice from beyond the window's edge), and going back, quicker.
         static let drawerIn: TimeInterval = 0.26
         static let drawerOut: TimeInterval = 0.2

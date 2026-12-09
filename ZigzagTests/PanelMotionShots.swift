@@ -165,6 +165,49 @@ struct PanelMotionShots {
         }
     }
 
+    /// It comes and goes as the other floating cards do: grown out of its bottom-right corner, not slid in from the
+    /// window's edge.
+    @Test func captureCardAppearsLikeTheOtherCards() throws {
+        let card = CapturePreview(image: Self.pagePicture(NSSize(width: 1280, height: 800)), data: Data(), name: "Capture.png", note: nil)
+        let size = card.fittingSize
+        let (window, content) = Self.host(NSSize(width: size.width + 48, height: size.height + 48), dark: false)
+        defer { window.close() }
+        card.frame = NSRect(x: 24, y: 24, width: size.width, height: size.height)
+        content.addSubview(card)
+        card.debugAppear()
+        #expect(card.growsFrom == CGPoint(x: 1, y: 1))
+        #expect(card.slidesFromSide == nil && card.attachedEdge == nil && !card.slidesFromTop)
+        #expect(card.alphaValue == 1)
+    }
+
+    /// Dragging the picture out never puts the card away: dropped or not, it stays, undimmed.
+    @Test func captureCardStaysAfterADrop() throws {
+        let card = CapturePreview(image: Self.pagePicture(NSSize(width: 1280, height: 800)), data: Data(), name: "Capture.png", note: nil)
+        for dropped in [true, false] {
+            card.debugDragEnded(dropped: dropped)
+            #expect(!card.debugClosed, "dropped \(dropped)")
+            #expect(card.debugPictureAlpha == 1)
+        }
+    }
+
+    /// Only a rightward swipe can put it away: moved left, however fast, it goes back.
+    @Test func captureCardSwipedLeftStays() throws {
+        let card = CapturePreview(image: Self.pagePicture(NSSize(width: 1280, height: 800)), data: Data(), name: "Capture.png", note: nil)
+        let size = card.fittingSize
+        let (window, content) = Self.host(NSSize(width: size.width + 48, height: size.height + 48), dark: false)
+        defer { window.close() }
+        card.frame = NSRect(x: 24, y: 24, width: size.width, height: size.height)
+        content.addSubview(card)
+        for (dx, speed) in [(CGFloat(-80), CGFloat(3000)), (-200, -3000), (-10, 900)] {
+            card.debugSwipe(dx)
+            card.debugEndSwipe(dx, speed: speed)
+            #expect(!card.debugClosed, "\(dx) at \(speed)")
+        }
+        #expect(!CaptureGeometry.startsSwipe(dx: -30, dy: 0) && !CaptureGeometry.startsSwipe(dx: -6, dy: 2))
+        #expect(!CaptureGeometry.startsSwipe(dx: 0, dy: -30) && !CaptureGeometry.startsSwipe(dx: 3, dy: 30))
+        #expect(!CaptureGeometry.swipeDismisses(distance: -100, speed: 5000))
+    }
+
     /// A tall capture is the picture's tallest, cut cleanly: its last row is the page's own, no fade.
     @Test func captureCardFullPageCutsCleanly() throws {
         for dark in [false, true] {

@@ -101,11 +101,12 @@ final class CapturePreview: FloatingPanelView {
         thumbnail.onDragStart = { [weak self] event in self?.beginDrag(event) ?? false }
         thumbnail.onSwipe = { [weak self] dx in self?.swipe(dx) }
         thumbnail.onSwipeEnd = { [weak self] dx, speed in self?.endSwipe(dx, speed: speed) }
-        thumbnail.onEnded = { [weak self] dropped in
+        thumbnail.onEnded = { [weak self] _ in
             guard let self else { return }
+            // Dropped or not, it stays: only ×, Esc, a click elsewhere, a swipe away or the time puts it away.
             self.holds = false
             self.thumbnail.alphaValue = 1
-            if dropped { self.close() } else { self.restartTimer() }
+            self.restartTimer()
         }
         sharing.done = { [weak self] in
             self?.holds = false
@@ -281,11 +282,9 @@ final class CapturePreview: FloatingPanelView {
     /// How long Copied shows.
     static let copiedFor: TimeInterval = 1.5
 
-    /// In from the right edge, then it waits; a click elsewhere or Esc puts it away.
+    /// Out of its corner, as the app's other floating cards come, then it waits; a click elsewhere or Esc puts it away.
     func show(in controller: BrowserWindowController) {
-        slidesFromSide = .maxX
-        layoutSubtreeIfNeeded()
-        arrive()
+        appear()
         showCopied()
         let clicks = TouchPress.addMonitor(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] event in
             guard let self, !self.holds, event.window === self.window else { return event }
@@ -321,27 +320,11 @@ final class CapturePreview: FloatingPanelView {
         close()
     }
 
-    /// From beyond the window's right edge on a short spring as it fades in; a fade alone with Reduce Motion. Even
-    /// when a key took the capture: it's news, not something summoned.
-    private func arrive() {
-        present(arrival: .instant)
-        guard let layer else { return }
-        let fade = CABasicAnimation(keyPath: "opacity")
-        fade.fromValue = 0
-        fade.toValue = 1
-        fade.duration = Tokens.Motion.enter * Tokens.Motion.debugSlowdown
-        fade.timingFunction = Tokens.Motion.easeOut
-        fade.fillMode = .both
-        layer.add(fade, forKey: "presence.opacity")
-        guard !Tokens.Motion.reduceMotion else { return }
-        let offset = max(0, (superview?.bounds.maxX ?? frame.maxX) - frame.minX)
-        let spring = CASpringAnimation(perceptualDuration: Tokens.Motion.arrivalSpring * Tokens.Motion.debugSlowdown,
-                                       bounce: Tokens.Motion.arrivalBounce)
-        spring.keyPath = "transform"
-        spring.fromValue = NSValue(caTransform3D: CATransform3DMakeTranslation(offset, 0, 0))
-        spring.toValue = NSValue(caTransform3D: CATransform3DIdentity)
-        spring.duration = spring.settlingDuration
-        layer.add(spring, forKey: "presence.transform")
+    /// The shared panel motion, grown out of its bottom-right corner, the page's corner it sits in.
+    private func appear() {
+        growsFrom = CGPoint(x: 1, y: 1)
+        layoutSubtreeIfNeeded()
+        present(arrival: .pop)
     }
 
     /// Where it rests while a swipe moves it.
@@ -458,6 +441,18 @@ final class CapturePreview: FloatingPanelView {
         default: break
         }
     }
+
+    /// As it appears when shown.
+    func debugAppear() { appear() }
+
+    /// As a drag of the picture ending, dropped somewhere or not.
+    func debugDragEnded(dropped: Bool) { thumbnail.onEnded?(dropped) }
+
+    /// As a swipe let go `dx` across at `speed`.
+    func debugEndSwipe(_ dx: CGFloat, speed: CGFloat) { endSwipe(dx, speed: speed) }
+
+    var debugClosed: Bool { closed }
+    var debugPictureAlpha: CGFloat { thumbnail.alphaValue }
 
     /// What a drag of it carries.
     func debugDragItem() -> NSPasteboardWriting { dragItem() }
@@ -629,7 +624,7 @@ final class SharingWatch: NSObject, NSSharingServicePickerDelegate {
 /// of it, or a tall one's top cut cleanly.
 final class CaptureThumbnail: InteractiveView, NSDraggingSource {
     private let image: NSImage
-    /// When a drag ends: whether somewhere took it.
+    /// When a drag out ends: whether somewhere took it.
     var onEnded: ((Bool) -> Void)?
     /// A press that first moves mostly right swipes the card instead of dragging the picture out: how far it has
     /// gone, then where it was let go and how fast it was moving (points a second).
@@ -741,7 +736,6 @@ final class CaptureThumbnail: InteractiveView, NSDraggingSource {
     func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation { .copy }
 
     func draggingSession(_ session: NSDraggingSession, endedAt screenPoint: NSPoint, operation: NSDragOperation) {
-        // Let go somewhere that took it: the card's done, as macOS's goes once dragged out.
         onEnded?(operation != [])
     }
 }

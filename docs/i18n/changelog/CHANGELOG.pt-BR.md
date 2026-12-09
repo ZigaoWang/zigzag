@@ -7,7 +7,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 ### Alterado
 
 - A janela que pergunta antes de encerrar está maior, com o texto em tamanho normal de leitura e o mesmo espaço em volta do ícone, do texto e dos botões.
-- Depois de uma captura, a própria imagem desliza para o canto da página, maior e no seu formato, e mostra Copiado por um momento. Ao apontar para ela aparecem Copiar e Salvar, com Fechar e Compartilhar nos cantos de cima; deslize-a para a direita para tirá-la, ou arraste-a para outro app como antes. Arrastada, ela é um arquivo de verdade, então um terminal, um app de chat ou um campo de envio também a aceitam.
+- Depois de uma captura, a própria imagem aparece no canto da página, maior e no seu formato, e mostra Copiado por um momento. Ao apontar para ela aparecem Copiar e Salvar, com Fechar e Compartilhar nos cantos de cima; deslize-a para a direita para tirá-la, ou arraste-a para outro app como antes. Arrastada, ela é um arquivo de verdade, então um terminal, um app de chat ou um campo de envio também a aceitam. Arrastá-la para fora não a tira mais.
 
 ### Corrigido
 
