@@ -27,7 +27,6 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Eine Taste, die kurz „Kopiert“ oder „Gelöscht“ zeigt, behält dabei ihr normales Aussehen, statt grau zu werden; ein Klick in diesem Moment bewirkt weiterhin nichts.
 - Einstellungen › Erweiterungen zeigt ohne installierte Erweiterung einen zentrierten Block: „Noch keine Erweiterungen“, wo man eine findet, „Erweiterungen laden“ und darunter „Aus Datei installieren …“.
 - Die Zeile einer leeren Liste in den Einstellungen, etwa unter den Website-Berechtigungen, steht in der kleineren, zweitrangigen Schrift einer Zeilenerklärung.
-- Der Titel der Download-Liste steht so weit vom oberen Rand wie vom seitlichen, ⋯ daneben.
 - „Als App installieren“ zeigt sofort das Symbol der Website oder ihren Buchstaben und tauscht es gegen das große eigene Symbol, sobald es geladen ist, statt eines Ladekreises in leerer Fläche.
 - Die Schließen-Taste eines Skript-Hinweises sitzt bei einzeiligen Hinweisen in der Mitte und bei längeren auf der ersten Zeile des Titels.
 - Ein Feld, dessen Hinweis sich mit der Auswahl ändert, etwa das Muster einer Regel oder der Name eines Lesezeichens, zeigt ihn in derselben hellen Schrift wie jedes andere Feld.

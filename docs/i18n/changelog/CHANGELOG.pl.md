@@ -27,7 +27,6 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Przycisk, który przez chwilę pokazuje Skopiowano lub Wyczyszczono, zachowuje wtedy zwykły wygląd zamiast szarzeć; kliknięcie w tym czasie nadal nic nie robi.
 - Ustawienia › Rozszerzenia bez zainstalowanych rozszerzeń pokazują wyśrodkowany blok: Brak rozszerzeń, gdzie je znaleźć, Pobierz rozszerzenia, a pod spodem Zainstaluj z pliku…
 - Wiersz pustej listy w Ustawieniach, na przykład pod Uprawnieniami witryn, ma mniejszy, drugorzędny tekst objaśnienia wiersza.
-- Tytuł panelu pobranych jest tak samo daleko od górnej krawędzi jak od bocznej, a ⋯ stoi obok.
 - Instaluj jako aplikację od razu pokazuje ikonę witryny lub jej literę i zamienia ją na dużą ikonę witryny po wczytaniu, zamiast wskaźnika w pustym miejscu.
 - Przycisk zamykania powiadomienia skryptu jest na środku jednowierszowego powiadomienia, a przy dłuższym na pierwszym wierszu tytułu.
 - Pole, którego podpowiedź zmienia się z wyborem, na przykład wzorzec reguły czy nazwa zakładki, pokazuje ją tym samym jasnym kolorem co inne pola.

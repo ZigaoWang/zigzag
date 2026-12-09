@@ -27,7 +27,6 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Un bouton qui affiche Copié ou Effacé un instant garde son aspect normal pendant ce temps, au lieu de griser ; un clic à ce moment-là ne fait toujours rien.
 - Réglages › Extensions sans rien d’installé affiche un bloc centré : Aucune extension pour l’instant, où en trouver une, Obtenir des extensions et, en dessous, Installer depuis un fichier…
 - La ligne d’une liste vide dans Réglages, comme celle sous Autorisations des sites, prend le texte secondaire plus petit de l’explication d’une ligne.
-- Le titre du panneau des téléchargements est aussi loin du haut que du côté, avec ⋯ à côté.
 - Installer comme app affiche tout de suite l’icône du site, ou sa lettre, et la remplace par la grande icône du site une fois chargée, au lieu d’un indicateur dans un espace vide.
 - Le bouton de fermeture d’un avis de script est au milieu d’un avis d’une ligne, et sur la première ligne du titre quand l’avis en a plus.
 - Un champ dont l’indication change selon vos choix, comme le motif d’une règle ou le nom d’un signet, l’affiche dans la même encre claire que les autres champs.
