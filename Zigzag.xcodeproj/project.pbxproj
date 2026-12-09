@@ -23,6 +23,8 @@
 		0617A9798A9371758CAD4DE8 /* chrome-bookmarks-work.json in Resources */ = {isa = PBXBuildFile; fileRef = BD3E507FE9CD5CD3025750FE /* chrome-bookmarks-work.json */; };
 		0671150B02144B3F6A0545B2 /* StrongPasswordTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 298850B8A3EE1B52397F62B3 /* StrongPasswordTests.swift */; };
 		06764E70C4314CFF3889E818 /* BridgeProxy.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC407157FA36197709110D6E /* BridgeProxy.swift */; };
+		B1A7C0DE0701000000000003 /* ProxyTunnel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1A7C0DE0701000000000004 /* ProxyTunnel.swift */; };
+		B1A7C0DE0701000000000001 /* ProxyScript.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1A7C0DE0701000000000002 /* ProxyScript.swift */; };
 		07877547254A5BC579C3D397 /* SpaceSwitchLookTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB18D6F14CA9471B875C9E62 /* SpaceSwitchLookTests.swift */; };
 		0794CAA1235315E58A9B6690 /* MCPKeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = E364E5D4B168DE7A9908AAF2 /* MCPKeys.swift */; };
 		07B8E8D78400474F39A969F4 /* Readability-readerable.js in Resources */ = {isa = PBXBuildFile; fileRef = 5F60DCC2C5651A80DAADE8E8 /* Readability-readerable.js */; };
@@ -164,6 +166,7 @@
 		37872776DAE6F6D005D98E10 /* SidebarUndo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95BE2DC23683FEEFF817A678 /* SidebarUndo.swift */; };
 		37EC1B1453CB6D5DDE86AB1C /* MCPToolsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B61ECD99BC5A8E42155612FF /* MCPToolsTests.swift */; };
 		38280721DA958FF00E10EB8A /* ProxyRulesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1C94BBE34DB020CBB3EA2A2 /* ProxyRulesTests.swift */; };
+		B1A7C0DE0701000000000005 /* ProxyScriptTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1A7C0DE0701000000000006 /* ProxyScriptTests.swift */; };
 		38CB9527FFE82DE7EC64CF48 /* Session.json in Resources */ = {isa = PBXBuildFile; fileRef = BDF46E418E590B48FC93D3ED /* Session.json */; };
 		393615E737AC761BED5ADF90 /* EdgeHoverRoutingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 946645683768625B17EDAC39 /* EdgeHoverRoutingTests.swift */; };
 		399F77AEC5D2395192042789 /* MiniWindowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14B29697A37D4F1246B87A27 /* MiniWindowTests.swift */; };
@@ -1416,6 +1419,7 @@
 		B13E82E7DA1A290559EC8C20 /* SplitDropTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SplitDropTests.swift; sourceTree = "<group>"; };
 		B156858DA58593FF8CECD513 /* SessionCookies.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionCookies.swift; sourceTree = "<group>"; };
 		B1C94BBE34DB020CBB3EA2A2 /* ProxyRulesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProxyRulesTests.swift; sourceTree = "<group>"; };
+		B1A7C0DE0701000000000006 /* ProxyScriptTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProxyScriptTests.swift; sourceTree = "<group>"; };
 		B236FBFCF8198AC862EEC0D2 /* PromptHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PromptHost.swift; sourceTree = "<group>"; };
 		B2C87EDAE3511F77A3075B9B /* FirefoxManifestTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirefoxManifestTests.swift; sourceTree = "<group>"; };
 		B2F7EA7CD9EE36B825915531 /* SyncTabsHostTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncTabsHostTests.swift; sourceTree = "<group>"; };
@@ -1610,6 +1614,8 @@
 		EB80AA4252500BB3A60D51D1 /* ProgressThrottleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressThrottleTests.swift; sourceTree = "<group>"; };
 		EC0CE69695B808069A887E8D /* PaneMoveTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaneMoveTests.swift; sourceTree = "<group>"; };
 		EC407157FA36197709110D6E /* BridgeProxy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BridgeProxy.swift; sourceTree = "<group>"; };
+		B1A7C0DE0701000000000004 /* ProxyTunnel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProxyTunnel.swift; sourceTree = "<group>"; };
+		B1A7C0DE0701000000000002 /* ProxyScript.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProxyScript.swift; sourceTree = "<group>"; };
 		ECBBB2069512C8FAA5C9183D /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
 		ECFB222D7082B8C1D2724708 /* tab-capture.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "tab-capture.js"; sourceTree = "<group>"; };
 		ED6BBDD8A2A81F07A7506CB3 /* EnergyWatch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnergyWatch.swift; sourceTree = "<group>"; };
@@ -1993,6 +1999,8 @@
 				B5FCBB642E269139D0909B9A /* BridgeOmnibox.swift */,
 				6A4BB2FC3366CCD252718EEE /* BridgePageCapture.swift */,
 				EC407157FA36197709110D6E /* BridgeProxy.swift */,
+				B1A7C0DE0701000000000004 /* ProxyTunnel.swift */,
+				B1A7C0DE0701000000000002 /* ProxyScript.swift */,
 				5E3E2C413D61E7DBFC4242F2 /* BridgeUserScripts.swift */,
 				445BFF7EFE1744F510AC8334 /* BridgeWebRequest.swift */,
 				A1B2EF3649E3F23CC6F4A67D /* ChromeUniverse.swift */,
@@ -2627,6 +2635,7 @@
 				EB80AA4252500BB3A60D51D1 /* ProgressThrottleTests.swift */,
 				400EEF52096D1DE0A08306FF /* ProxyCheckTests.swift */,
 				B1C94BBE34DB020CBB3EA2A2 /* ProxyRulesTests.swift */,
+				B1A7C0DE0701000000000006 /* ProxyScriptTests.swift */,
 				2A6D31513D9CF69B02913EB6 /* PseudoLocalizedLayoutTests.swift */,
 				47104C74FDC45A440611D21F /* ReaderTests.swift */,
 				20694AE0469471EFE8837828 /* ReadyPicturesTests.swift */,
@@ -3181,6 +3190,8 @@
 				2951C9EE892F02269935CD38 /* BridgeOmnibox.swift in Sources */,
 				1619546C1B4A34362A32F193 /* BridgePageCapture.swift in Sources */,
 				06764E70C4314CFF3889E818 /* BridgeProxy.swift in Sources */,
+				B1A7C0DE0701000000000003 /* ProxyTunnel.swift in Sources */,
+				B1A7C0DE0701000000000001 /* ProxyScript.swift in Sources */,
 				74E21381E1E1236C1E3449C0 /* BridgeUserScripts.swift in Sources */,
 				1ACE2C2C8D34462A20FA7936 /* BridgeWebRequest.swift in Sources */,
 				7C8E072F95543D8F9533BB85 /* BrowserActions.swift in Sources */,
@@ -3772,6 +3783,7 @@
 				5DB49E676B4D1A119CCFE97E /* ProgressThrottleTests.swift in Sources */,
 				10ED316D4DDDE144EAA77A5D /* ProxyCheckTests.swift in Sources */,
 				38280721DA958FF00E10EB8A /* ProxyRulesTests.swift in Sources */,
+				B1A7C0DE0701000000000005 /* ProxyScriptTests.swift in Sources */,
 				6D51336AA396F87C01103106 /* PseudoLocalizedLayoutTests.swift in Sources */,
 				95F74CDE51DB6895673489C5 /* ReaderTests.swift in Sources */,
 				E08BEB9DD0B1E0785AE72037 /* ReadyPicturesTests.swift in Sources */,

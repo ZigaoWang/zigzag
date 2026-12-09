@@ -1,0 +1,277 @@
+import Foundation
+import Network
+import Testing
+import WebKit
+@testable import Zigzag
+
+/// Extensions' PAC scripts (#701): run off the main thread, answers read as Chrome reads them.
+struct ProxyScriptTests {
+    private func hops(_ script: String, url: String = "https://a.example/", host: String = "a.example") async -> Result<[ProxyHop], ProxyFailure> {
+        await ProxyScript(source: script).hops(url: url, host: host)
+    }
+
+    @Test func answersReadAsChromeReadsThem() {
+        #expect(ProxyScript.parse("PROXY p.example:8080; SOCKS5 127.0.0.1:1080; HTTPS s.example; SOCKS q.example:9; DIRECT") == [
+            .http(host: "p.example", port: 8080), .socks5(host: "127.0.0.1", port: 1080), .https(host: "s.example", port: 443),
+            .socks4(host: "q.example", port: 9), .direct,
+        ])
+        #expect(ProxyScript.parse("PROXY [::1]:3128") == [.http(host: "::1", port: 3128)])
+        #expect(ProxyScript.parse("proxy p.example") == [.http(host: "p.example", port: 80)])
+        // Nothing readable is DIRECT, as in Chrome.
+        #expect(ProxyScript.parse("") == [.direct])
+        #expect(ProxyScript.parse("QUIC q.example:443; PROXY") == [.direct])
+    }
+
+    @Test func theStandardHelpersAnswer() async throws {
+        let script = """
+        function FindProxyForURL(url, host) {
+          var checks = [
+            isPlainHostName('intranet'), !isPlainHostName('a.example'), dnsDomainIs('www.example.com', '.example.com'),
+            !dnsDomainIs('example.org', '.example.com'), dnsDomainLevels('a.b.example') == 2, shExpMatch(url, '*://*.example/*'),
+            !shExpMatch('http://x.org/', '*.example*'), localHostOrDomainIs('www', 'www.example.com'),
+            isInNet('10.1.2.3', '10.0.0.0', '255.0.0.0'), !isInNet('11.1.2.3', '10.0.0.0', '255.0.0.0'),
+            isInNet('127.0.0.1', '127.0.0.0', '255.0.0.0'), dnsResolve('127.0.0.1') == '127.0.0.1', isResolvable('localhost'),
+            typeof myIpAddress() == 'string', typeof weekdayRange('MON', 'SUN') == 'boolean', dateRange('JAN', 'DEC'),
+            typeof timeRange(0, 23) == 'boolean',
+          ];
+          var failed = checks.indexOf(false);
+          return failed == -1 ? 'DIRECT' : 'PROXY failed-' + failed + ':1';
+        }
+        """
+        #expect(try await hops(script, url: "https://a.example/", host: "a.example").get() == [.direct])
+    }
+
+    @Test func aScriptErrorIsReportedWithItsLine() async {
+        #expect(await hops("function FindProxyForURL(url, host) {\n  return missing(host);\n}") ==
+                .failure(.script("line: 2: Uncaught ReferenceError: Can't find variable: missing")))
+        #expect(await hops("function FindProxyForURL(url, host) { return 7; }") == .failure(.script("FindProxyForURL() did not return a string.")))
+        #expect(await hops("var nothing = 1;") == .failure(.script("FindProxyForURL() is undefined")))
+        guard case .failure(let failure) = await hops("function FindProxyForURL( {") else { Issue.record("compiled"); return }
+        #expect(failure.error == "net::ERR_PAC_SCRIPT_FAILED" && !failure.fatal && failure.details.hasPrefix("line: 1: Uncaught SyntaxError"))
+    }
+
+    /// A script that never returns is stopped at its time limit; the main thread keeps running meanwhile, and the
+    /// next address is answered.
+    @Test @MainActor func aScriptThatNeverReturnsIsStoppedOffTheMainThread() async throws {
+        let script = ProxyScript(source: "function FindProxyForURL(url, host) { if (host == 'loop.example') { for (;;) {} } return 'DIRECT'; }")
+        var ticks = 0
+        let ticker = Task { @MainActor in
+            while !Task.isCancelled { ticks += 1; try? await Task.sleep(for: .milliseconds(50)) }
+        }
+        let started = Date()
+        let result = await script.hops(url: "https://loop.example/", host: "loop.example")
+        ticker.cancel()
+        let elapsed = Date().timeIntervalSince(started)
+        #expect(elapsed < ProxyScript.timeLimit + 1.5)
+        #expect(ticks >= Int(elapsed * 10))
+        guard case .failure(let failure) = result else { Issue.record("answered \(result)"); return }
+        #expect(failure.error == "net::ERR_PAC_SCRIPT_FAILED")
+        #expect(try await script.hops(url: "https://fine.example/", host: "fine.example").get() == [.direct])
+    }
+
+    @Test func answersAreKeptPerAddress() async throws {
+        let script = ProxyScript(source: "var n = 0; function FindProxyForURL(url, host) { n++; return 'PROXY p' + n + '.example:1'; }")
+        let first = try await script.hops(url: "https://a.example/", host: "a.example").get()
+        #expect(try await script.hops(url: "https://a.example/", host: "a.example").get() == first)
+        #expect(script.cachedHops(url: "https://a.example/", host: "a.example") == first)
+        #expect(try await script.hops(url: "https://b.example/", host: "b.example").get() != first)
+    }
+}
+
+/// The loopback proxy that runs the script, with real local proxies and a site (#701).
+@MainActor
+@Suite(.serialized)
+struct ProxyTunnelTests {
+    /// A SOCKS5 proxy without sign-in that is also the site: it answers the request with a page titled "socks".
+    nonisolated final class LocalSocks: @unchecked Sendable {
+        private let listener: NWListener
+        private let queue = DispatchQueue(label: "zigzag-test-socks")
+        private let lock = NSLock()
+        private var seen: [String] = []
+        private(set) var port = 0
+
+        init() async throws {
+            let listener = try NWListener(using: .tcp, on: .any)
+            self.listener = listener
+            listener.newConnectionHandler = { [weak self] connection in
+                guard let self else { return }
+                connection.start(queue: self.queue)
+                let link = Link(connection, queue: self.queue)
+                Task.detached { await self.serve(link) }
+            }
+            let ready = AsyncStream<Int> { continuation in
+                listener.stateUpdateHandler = { [listener] state in
+                    if case .ready = state { continuation.yield(Int(listener.port?.rawValue ?? 0)); continuation.finish() }
+                    if case .failed = state { continuation.yield(0); continuation.finish() }
+                }
+            }
+            listener.start(queue: queue)
+            for await given in ready { port = given }
+            guard port > 0 else { throw URLError(.cannotConnectToHost) }
+        }
+
+        /// The host:port of every tunnel it was asked for.
+        var targets: [String] { lock.withLock { seen } }
+
+        func stop() { listener.cancel() }
+
+        private func serve(_ link: Link) async {
+            defer { link.cancel() }
+            guard try? await link.read(3) == Data([5, 1, 0]) else { return }
+            try? await link.send(Data([5, 0]))
+            guard let request = try? await link.read(5), request[3] == 3, let name = try? await link.read(Int(request[4])),
+                  let port = try? await link.read(2) else { return }
+            lock.withLock { seen.append("\(String(decoding: name, as: UTF8.self)):\(Int(port[0]) << 8 | Int(port[1]))") }
+            try? await link.send(Data([5, 0, 0, 1, 0, 0, 0, 0, 0, 0]))
+            guard (try? await link.readHead()) != nil else { return }
+            let body = "<!doctype html><title>socks</title>"
+            try? await link.send(Data("HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: \(body.utf8.count)\r\nConnection: close\r\n\r\n\(body)".utf8))
+        }
+    }
+
+    nonisolated final class Failures: @unchecked Sendable {
+        private let lock = NSLock()
+        private var list: [ProxyFailure] = []
+        func add(_ failure: ProxyFailure) { lock.withLock { list.append(failure) } }
+        var all: [ProxyFailure] { lock.withLock { list } }
+    }
+
+    /// A request for http://target/ through the tunnel, as WebKit makes it: the tunnel's status line, and the site's
+    /// answer when the tunnel opened.
+    nonisolated private func fetch(_ target: String, through tunnel: ProxyTunnel, signedIn: Bool = true) async throws -> (String, String) {
+        let link = Link(NWConnection(host: "127.0.0.1", port: NWEndpoint.Port(rawValue: UInt16(tunnel.port))!, using: .tcp), queue: DispatchQueue(label: "zigzag-test-client"))
+        defer { link.cancel() }
+        try await link.open(timeout: 5)
+        let auth = signedIn ? "Proxy-Authorization: Basic \(Data("\(tunnel.username):\(tunnel.password)".utf8).base64EncodedString())\r\n" : ""
+        try await link.send(Data("CONNECT \(target) HTTP/1.1\r\nHost: \(target)\r\n\(auth)\r\n".utf8))
+        let (head, _) = try await link.readHead()
+        let status = head.components(separatedBy: "\r\n").first ?? ""
+        guard status.contains(" 200 ") else { return (status, "") }
+        try await link.send(Data("GET / HTTP/1.1\r\nHost: \(target)\r\nConnection: close\r\n\r\n".utf8))
+        var page = Data()
+        while true {
+            let (data, done) = try await link.receive()
+            if let data { page += data }
+            if done || data == nil { break }
+        }
+        return (status, String(decoding: page, as: UTF8.self))
+    }
+
+    @Test func eachHostGoesWhereTheScriptSays() async throws {
+        let a = try await ProfileProxyTests.LocalProxy(), b = try await ProfileProxyTests.LocalProxy()
+        let socks = try await LocalSocks(), site = try await ProfileProxyTests.LocalProxy()
+        defer { a.stop(); b.stop(); socks.stop(); site.stop() }
+        let script = """
+        function FindProxyForURL(url, host) {
+          if (host == 'a.zigzag-test.invalid') return 'PROXY 127.0.0.1:\(a.port)';
+          if (host == 'b.zigzag-test.invalid') return 'PROXY 127.0.0.1:\(b.port)';
+          if (host == 's.zigzag-test.invalid') return 'SOCKS5 127.0.0.1:\(socks.port)';
+          if (host == 'f.zigzag-test.invalid') return 'PROXY 127.0.0.1:9; PROXY 127.0.0.1:\(b.port)';
+          return 'DIRECT';
+        }
+        """
+        let tunnel = try ProxyTunnel(source: PacSource(data: script, url: nil, mandatory: false))
+        defer { tunnel.stop() }
+        let failures = Failures()
+        tunnel.onFailure = { failures.add($0) }
+
+        #expect(try await fetch("a.zigzag-test.invalid:80", through: tunnel).1.contains("<title>through</title>"))
+        #expect(a.requests.contains("CONNECT a.zigzag-test.invalid:80 HTTP/1.1") && !b.requests.contains { $0.contains("a.zigzag-test") })
+        #expect(try await fetch("b.zigzag-test.invalid:80", through: tunnel).1.contains("<title>through</title>"))
+        #expect(b.requests.contains("CONNECT b.zigzag-test.invalid:80 HTTP/1.1") && !a.requests.contains { $0.contains("b.zigzag-test") })
+        #expect(try await fetch("s.zigzag-test.invalid:80", through: tunnel).1.contains("<title>socks</title>"))
+        #expect(socks.targets == ["s.zigzag-test.invalid:80"])
+        // A proxy that's down: the next in the list carries it.
+        #expect(try await fetch("f.zigzag-test.invalid:80", through: tunnel).1.contains("<title>through</title>"))
+        #expect(b.requests.contains("CONNECT f.zigzag-test.invalid:80 HTTP/1.1"))
+        // DIRECT: straight to the site, no proxy hears of it.
+        let before = a.requests.count + b.requests.count
+        #expect(try await fetch("127.0.0.1:\(site.port)", through: tunnel).1.contains("<title>through</title>"))
+        #expect(site.requests == ["GET / HTTP/1.1"])
+        #expect(a.requests.count + b.requests.count == before)
+        #expect(failures.all.map(\.error) == [])
+        // Without Zigzag's password, nothing.
+        #expect(try await fetch("127.0.0.1:\(site.port)", through: tunnel, signedIn: false).0.contains(" 407 "))
+    }
+
+    @Test func aFailingScriptGoesDirectUnlessMandatoryAndIsReported() async throws {
+        let site = try await ProfileProxyTests.LocalProxy()
+        defer { site.stop() }
+        let broken = "function FindProxyForURL(url, host) { return nope(); }"
+        let tunnel = try ProxyTunnel(source: PacSource(data: broken, url: nil, mandatory: false))
+        defer { tunnel.stop() }
+        let failures = Failures()
+        tunnel.onFailure = { failures.add($0) }
+        #expect(try await fetch("127.0.0.1:\(site.port)", through: tunnel).1.contains("<title>through</title>"))
+        #expect(failures.all == [.script("line: 1: Uncaught ReferenceError: Can't find variable: nope")])
+
+        tunnel.use(PacSource(data: broken, url: nil, mandatory: true))
+        #expect(try await fetch("127.0.0.1:\(site.port)", through: tunnel).0.contains(" 502 "))
+        #expect(site.requests.count == 1)
+
+        // Every proxy down: the page fails, and that's reported as Chrome reports it.
+        tunnel.use(PacSource(data: "function FindProxyForURL() { return 'PROXY 127.0.0.1:9'; }", url: nil, mandatory: false))
+        #expect(try await fetch("x.zigzag-test.invalid:80", through: tunnel).0.contains(" 502 "))
+        #expect(failures.all.last.map { $0.error == "net::ERR_PROXY_CONNECTION_FAILED" && $0.fatal } == true)
+    }
+
+    @Test func aScriptFetchedFromAURLRuns() async throws {
+        let a = try await ProfileProxyTests.LocalProxy()
+        defer { a.stop() }
+        let script = "function FindProxyForURL(url, host) { return 'PROXY 127.0.0.1:\(a.port)'; }"
+        let url = try #require(URL(string: "data:application/x-ns-proxy-autoconfig;base64," + Data(script.utf8).base64EncodedString()))
+        let tunnel = try ProxyTunnel(source: PacSource(data: nil, url: url, mandatory: false))
+        defer { tunnel.stop() }
+        #expect(try await fetch("u.zigzag-test.invalid:80", through: tunnel).1.contains("<title>through</title>"))
+        #expect(a.requests.contains("CONNECT u.zigzag-test.invalid:80 HTTP/1.1"))
+    }
+
+    /// An extension's PAC script carries its profile's pages: each host through the proxy the script names, and
+    /// a script error goes to the extension as proxy.onProxyError.
+    @Test func anExtensionsScriptRoutesItsProfilesPages() async throws {
+        let a = try await ProfileProxyTests.LocalProxy(), b = try await ProfileProxyTests.LocalProxy()
+        defer { a.stop(); b.stop() }
+        let work = try await ProfileProxyTests.Workspace()
+        defer { work.cleanUp() }
+        let proxy = work.profile.extensions.bridge.proxy
+        let script = """
+        function FindProxyForURL(url, host) {
+          if (dnsDomainIs(host, '.a.zigzag-test.invalid')) return 'PROXY 127.0.0.1:\(a.port)';
+          if (host == 'broken.zigzag-test.invalid') throw new Error('broken');
+          return 'PROXY 127.0.0.1:\(b.port)';
+        }
+        """
+        let value: [String: Any] = ["mode": "pac_script", "pacScript": ["data": script]]
+        _ = try await proxy.call("settings.set", args: [["value": value]], extensionID: work.id)
+        #expect(work.profile.store.proxyConfigurations.count == 1)
+        #expect(Profiles.shared.default.store.proxyConfigurations.isEmpty)
+
+        #expect(try await title(loading: URL(string: "http://www.a.zigzag-test.invalid/")!, in: work.profile.store) == "through")
+        #expect(try await title(loading: URL(string: "http://other.zigzag-test.invalid/")!, in: work.profile.store) == "through")
+        #expect(a.requests.contains { $0.contains("www.a.zigzag-test.invalid") } && !a.requests.contains { $0.contains("other.zigzag-test") })
+        #expect(b.requests.contains { $0.contains("other.zigzag-test.invalid") } && !b.requests.contains { $0.contains("www.a.zigzag-test") })
+        let name = work.profile.extensions.displayName(for: work.id)
+        #expect(ProxyCheck.route(for: URL(string: "http://www.a.zigzag-test.invalid/")!, in: work.profile.store) == .fromExtension(name: name, server: "127.0.0.1:\(a.port)"))
+        #expect(proxy.summary == "\(name), proxy script")
+
+        _ = try await title(loading: URL(string: "http://broken.zigzag-test.invalid/")!, in: work.profile.store)
+        #expect(proxy.debugReported.contains { $0.error == "net::ERR_PAC_SCRIPT_FAILED" && $0.details.contains("broken") })
+
+        // Kept for the next launch, and gone with the extension.
+        #expect(FileManager.default.fileExists(atPath: work.proxyFile.path))
+        work.profile.installs.setEnabled(work.id, false)
+        #expect(work.profile.store.proxyConfigurations.isEmpty)
+    }
+
+    private func title(loading url: URL, in store: WKWebsiteDataStore) async throws -> String? {
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = store
+        let page = WKWebView(frame: .zero, configuration: configuration)
+        page.load(URLRequest(url: url))
+        for _ in 0..<100 where page.title != "through" {
+            try await Task.sleep(for: .milliseconds(50))
+            if !page.isLoading, page.title != "through", page.estimatedProgress >= 1 { break }
+        }
+        return page.title
+    }
+}

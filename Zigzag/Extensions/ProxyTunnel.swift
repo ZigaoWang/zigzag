@@ -1,0 +1,374 @@
+import Darwin
+import Foundation
+import Network
+
+/// A `pac_script` proxy setting: the script itself or where to fetch it, and whether a failing script stops pages.
+nonisolated struct PacSource: Equatable, Sendable {
+    var data: String?
+    var url: URL?
+    var mandatory: Bool
+}
+
+/// A proxy on loopback that runs an extension's PAC script for each connection and goes where it says.
+///
+/// WebKit only takes fixed proxies, and the system's PAC evaluator drops SOCKS5 and HTTPS entries, so the store's one
+/// proxy is this: WebKit opens an HTTP CONNECT tunnel to it for every connection, it asks the script about the
+/// address, and connects directly or through the named HTTP, HTTPS, SOCKS4 or SOCKS5 proxy, trying each entry in turn.
+/// A proxy that fails is tried last for 5 minutes, as in Chrome. Only Zigzag can use it: it wants a random password.
+///
+/// The script sees `https://host/` for port 443 and `http://host[:port]/` otherwise, as WebKit's tunnel names only the
+/// host and port; Chrome also gives a plain-HTTP page's path.
+nonisolated final class ProxyTunnel: @unchecked Sendable {
+    let port: Int
+    let username = "zigzag"
+    let password = UUID().uuidString
+    /// A failure to report as `proxy.onProxyError`; called on the tunnel's queue.
+    var onFailure: (@Sendable (ProxyFailure) -> Void)?
+
+    private let listener: NWListener
+    private let queue = DispatchQueue(label: "zigzag-proxy-tunnel", qos: .userInitiated)
+    private let lock = NSLock()
+    private var source: PacSource
+    private var script: Task<Result<ProxyScript, ProxyFailure>, Never>
+    private var bad: [ProxyHop: Date] = [:]
+
+    init(source: PacSource) throws {
+        guard let free = Self.freePort(), let port = NWEndpoint.Port(rawValue: free) else { throw POSIXError(.EADDRNOTAVAIL) }
+        let parameters = NWParameters.tcp
+        parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: port)
+        parameters.acceptLocalOnly = true
+        listener = try NWListener(using: parameters)
+        self.port = Int(free)
+        self.source = source
+        script = Self.load(source)
+        listener.newConnectionHandler = { [weak self] connection in
+            guard let self else { connection.cancel(); return }
+            let client = Link(connection, queue: self.queue)
+            connection.start(queue: self.queue)
+            Task.detached { await self.serve(client) }
+        }
+        listener.stateUpdateHandler = { [weak self] state in
+            if case .failed(let error) = state {
+                self?.onFailure?(ProxyFailure(error: "net::ERR_PROXY_CONNECTION_FAILED", details: "Zigzag's proxy script runner stopped: \(error)", fatal: true))
+            }
+        }
+        listener.start(queue: queue)
+    }
+
+    /// A new setting from the extension: the script is loaded again.
+    func use(_ source: PacSource) {
+        lock.withLock {
+            guard source != self.source else { return }
+            self.source = source
+            script = Self.load(source)
+            loaded = nil
+            bad.removeAll()
+        }
+    }
+
+    func stop() {
+        listener.cancel()
+    }
+
+    deinit {
+        listener.cancel()
+    }
+
+    /// The script's kept answer for a page's address, without running it.
+    func cachedHops(for url: URL) -> [ProxyHop]? {
+        guard let host = url.host(), let script = lock.withLock({ loaded }) else { return nil }
+        let port = url.port ?? (url.scheme?.lowercased() == "https" ? 443 : 80)
+        return script.cachedHops(url: Self.address(host: host, port: port), host: host)
+    }
+
+    /// The script once loaded, when it has.
+    private var loaded: ProxyScript?
+
+    /// The URL a PAC script is asked about for a tunnel to host:port.
+    static func address(host: String, port: Int) -> String {
+        let name = host.contains(":") ? "[\(host)]" : host
+        return port == 443 ? "https://\(name)/" : port == 80 ? "http://\(name)/" : "http://\(name):\(port)/"
+    }
+
+    // MARK: Loading the script
+
+    private static func load(_ source: PacSource) -> Task<Result<ProxyScript, ProxyFailure>, Never> {
+        Task.detached {
+            let text: String
+            if let data = source.data {
+                text = data
+            } else if let url = source.url {
+                do {
+                    let configuration = URLSessionConfiguration.ephemeral
+                    configuration.timeoutIntervalForRequest = 10
+                    configuration.timeoutIntervalForResource = 15
+                    let session = URLSession(configuration: configuration)
+                    defer { session.finishTasksAndInvalidate() }
+                    let (body, response) = try await session.data(from: url)
+                    if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+                        return .failure(.script("Couldn't fetch the PAC script: HTTP \(http.statusCode)"))
+                    }
+                    text = String(decoding: body, as: UTF8.self)
+                } catch {
+                    return .failure(.script("Couldn't fetch the PAC script: \(error.localizedDescription)"))
+                }
+            } else {
+                return .failure(.script("No PAC script"))
+            }
+            let script = ProxyScript(source: text)
+            if let failure = await script.check() { return .failure(failure) }
+            return .success(script)
+        }
+    }
+
+    // MARK: One connection
+
+    private func serve(_ client: Link) async {
+        defer { client.cancel() }
+        guard let (head, rest) = try? await client.readHead() else { return }
+        let lines = head.components(separatedBy: "\r\n")
+        let request = lines.first?.split(separator: " ") ?? []
+        guard request.count == 3, request[0] == "CONNECT" else {
+            try? await client.send(Data("HTTP/1.1 405 Method Not Allowed\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".utf8))
+            return
+        }
+        let expected = Data("\(username):\(password)".utf8).base64EncodedString()
+        let given = lines.dropFirst().first { $0.lowercased().hasPrefix("proxy-authorization:") }
+            .map { $0.dropFirst("proxy-authorization:".count).split(separator: " ", omittingEmptySubsequences: true) }
+        guard let given, given.count == 2, given[0].lowercased() == "basic", given[1] == expected else {
+            try? await client.send(Data("HTTP/1.1 407 Proxy Authentication Required\r\nProxy-Authenticate: Basic realm=\"Zigzag\"\r\nContent-Length: 0\r\n\r\n".utf8))
+            return
+        }
+        guard let (host, port) = ProxyScript.hostPort(String(request[1]), defaultPort: 443) else {
+            try? await client.send(Data("HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".utf8))
+            return
+        }
+        var lastFailure: ProxyFailure?
+        for hop in ordered(await hops(host: host, port: port)) {
+            do {
+                let (upstream, early) = try await open(hop, host: host, port: port)
+                lock.withLock { _ = bad.removeValue(forKey: hop) }
+                defer { upstream.cancel() }
+                try await client.send(Data("HTTP/1.1 200 Connection Established\r\n\r\n".utf8))
+                if !early.isEmpty { try await client.send(early) }
+                if !rest.isEmpty { try await upstream.send(rest) }
+                await withTaskGroup(of: Void.self) { group in
+                    group.addTask { await Self.pump(from: client, to: upstream) }
+                    group.addTask { await Self.pump(from: upstream, to: client) }
+                }
+                return
+            } catch {
+                guard let server = hop.server else { continue }
+                lock.withLock { bad[hop] = Date().addingTimeInterval(300) }
+                lastFailure = ProxyFailure(error: "net::ERR_PROXY_CONNECTION_FAILED", details: "\(server.host):\(server.port): \(error)", fatal: true)
+            }
+        }
+        if let lastFailure { onFailure?(lastFailure) }
+        try? await client.send(Data("HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".utf8))
+    }
+
+    /// What the script says for host:port; DIRECT when it fails, unless the setting is mandatory, which leaves none.
+    private func hops(host: String, port: Int) async -> [ProxyHop] {
+        let (task, mandatory) = lock.withLock { (script, source.mandatory) }
+        let fallback: [ProxyHop] = mandatory ? [] : [.direct]
+        switch await task.value {
+        case .failure(let failure):
+            onFailure?(failure)
+            return fallback
+        case .success(let script):
+            lock.withLock { if self.script == task { loaded = script } }
+            switch await script.hops(url: Self.address(host: host, port: port), host: host) {
+            case .success(let hops): return hops
+            case .failure(let failure):
+                onFailure?(failure)
+                return fallback
+            }
+        }
+    }
+
+    /// Proxies that failed lately go last, as in Chrome.
+    private func ordered(_ hops: [ProxyHop]) -> [ProxyHop] {
+        let now = Date()
+        let failing = lock.withLock { bad.filter { $0.value > now } }
+        return hops.filter { failing[$0] == nil } + hops.filter { failing[$0] != nil }
+    }
+
+    // MARK: Reaching the site
+
+    /// A connection to host:port by `hop`, ready for the page's bytes, and any bytes the site already sent.
+    private func open(_ hop: ProxyHop, host: String, port: Int) async throws -> (Link, Data) {
+        let server = hop.server ?? (host, port)
+        let parameters: NWParameters = if case .https = hop { NWParameters(tls: NWProtocolTLS.Options()) } else { .tcp }
+        guard let endpointPort = NWEndpoint.Port(rawValue: UInt16(server.port)) else { throw POSIXError(.EINVAL) }
+        let link = Link(NWConnection(host: NWEndpoint.Host(server.host), port: endpointPort, using: parameters), queue: queue)
+        do {
+            try await link.open(timeout: hop == .direct ? 30 : 10)
+            switch hop {
+            case .direct:
+                return (link, Data())
+            case .http, .https:
+                let target = (host.contains(":") ? "[\(host)]" : host) + ":\(port)"
+                try await link.send(Data("CONNECT \(target) HTTP/1.1\r\nHost: \(target)\r\n\r\n".utf8))
+                let (head, early) = try await link.readHead()
+                let status = head.split(separator: " ").dropFirst().first.flatMap { Int($0) } ?? 0
+                guard (200..<300).contains(status) else { throw TunnelError("the proxy answered \(head.components(separatedBy: "\r\n").first ?? "")") }
+                return (link, early)
+            case .socks5:
+                try await link.send(Data([5, 1, 0]))
+                guard try await link.read(2) == Data([5, 0]) else { throw TunnelError("the SOCKS5 proxy wants a sign-in or isn't SOCKS5") }
+                let name = Array(host.utf8.prefix(255))
+                try await link.send(Data([5, 1, 0, 3, UInt8(name.count)] + name + [UInt8(port >> 8), UInt8(port & 0xff)]))
+                let reply = try await link.read(4)
+                guard reply[1] == 0 else { throw TunnelError("the SOCKS5 proxy refused, code \(reply[1])") }
+                var length = reply[3] == 1 ? 4 : 16
+                if reply[3] == 3 { length = Int(try await link.read(1)[0]) }
+                _ = try await link.read(length + 2)
+                return (link, Data())
+            case .socks4:
+                // SOCKS4a: the proxy looks up the name.
+                var request: [UInt8] = [4, 1, UInt8(port >> 8), UInt8(port & 0xff)]
+                if let address = IPv4Address(host) { request += Array(address.rawValue) + [0] } else { request += [0, 0, 0, 1, 0] + Array(host.utf8) + [0] }
+                try await link.send(Data(request))
+                let reply = try await link.read(8)
+                guard reply[1] == 0x5A else { throw TunnelError("the SOCKS4 proxy refused, code \(reply[1])") }
+                return (link, Data())
+            }
+        } catch {
+            link.cancel()
+            throw error
+        }
+    }
+
+    private static func pump(from source: Link, to destination: Link) async {
+        while true {
+            guard let (data, done) = try? await source.receive() else { break }
+            if let data, !data.isEmpty { guard (try? await destination.send(data)) != nil else { break } }
+            if done { break }
+        }
+        destination.finish()
+    }
+
+    /// A port on loopback nothing is using now.
+    private static func freePort() -> UInt16? {
+        let socket = Darwin.socket(AF_INET, SOCK_STREAM, 0)
+        guard socket >= 0 else { return nil }
+        defer { close(socket) }
+        var address = sockaddr_in()
+        address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+        address.sin_family = sa_family_t(AF_INET)
+        address.sin_addr.s_addr = inet_addr("127.0.0.1")
+        var length = socklen_t(MemoryLayout<sockaddr_in>.size)
+        let bound = withUnsafeMutablePointer(to: &address) { pointer in
+            pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) { bind(socket, $0, length) == 0 && getsockname(socket, $0, &length) == 0 }
+        }
+        return bound ? UInt16(bigEndian: address.sin_port) : nil
+    }
+}
+
+nonisolated struct TunnelError: Error, CustomStringConvertible {
+    var description: String
+    init(_ description: String) { self.description = description }
+}
+
+/// An NWConnection with async reads and writes.
+nonisolated final class Link: @unchecked Sendable {
+    private let connection: NWConnection
+    private let queue: DispatchQueue
+    /// Bytes read past what a caller asked for.
+    private var buffer = Data()
+
+    init(_ connection: NWConnection, queue: DispatchQueue) {
+        self.connection = connection
+        self.queue = queue
+    }
+
+    func open(timeout: TimeInterval) async throws {
+        let once = Once()
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            connection.stateUpdateHandler = { [connection] state in
+                switch state {
+                case .ready: if once.claim() { continuation.resume() }
+                case .failed(let error), .waiting(let error):
+                    connection.cancel()
+                    if once.claim() { continuation.resume(throwing: error) }
+                case .cancelled: if once.claim() { continuation.resume(throwing: POSIXError(.ECANCELED)) }
+                default: break
+                }
+            }
+            connection.start(queue: queue)
+            queue.asyncAfter(deadline: .now() + timeout) { [connection] in
+                guard once.claim() else { return }
+                connection.cancel()
+                continuation.resume(throwing: POSIXError(.ETIMEDOUT))
+            }
+        }
+    }
+
+    func send(_ data: Data) async throws {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            connection.send(content: data, completion: .contentProcessed { error in
+                if let error { continuation.resume(throwing: error) } else { continuation.resume() }
+            })
+        }
+    }
+
+    /// Closes the sending side.
+    func finish() {
+        connection.send(content: nil, contentContext: .finalMessage, isComplete: true, completion: .idempotent)
+    }
+
+    /// The next bytes, and whether the other side is done sending.
+    func receive() async throws -> (Data?, Bool) {
+        if !buffer.isEmpty {
+            let data = buffer
+            buffer = Data()
+            return (data, false)
+        }
+        return try await withCheckedThrowingContinuation { continuation in
+            connection.receive(minimumIncompleteLength: 1, maximumLength: 65_536) { data, _, done, error in
+                if let error, data == nil { continuation.resume(throwing: error) } else { continuation.resume(returning: (data, done)) }
+            }
+        }
+    }
+
+    /// Exactly `count` bytes.
+    func read(_ count: Int) async throws -> Data {
+        while buffer.count < count {
+            let (data, done) = try await receiveMore()
+            if let data { buffer += data }
+            if done && buffer.count < count { throw TunnelError("the connection closed early") }
+        }
+        let data = buffer.prefix(count)
+        buffer = Data(buffer.dropFirst(count))
+        return Data(data)
+    }
+
+    /// An HTTP head (up to its blank line), and the bytes after it.
+    func readHead() async throws -> (String, Data) {
+        let end = Data("\r\n\r\n".utf8)
+        while true {
+            if let range = buffer.range(of: end) {
+                let head = String(decoding: buffer[..<range.lowerBound], as: UTF8.self)
+                let rest = Data(buffer[range.upperBound...])
+                buffer = Data()
+                return (head, rest)
+            }
+            guard buffer.count < 32_768 else { throw TunnelError("the request head is too long") }
+            let (data, done) = try await receiveMore()
+            if let data { buffer += data }
+            if done && buffer.range(of: end) == nil { throw TunnelError("the connection closed early") }
+        }
+    }
+
+    private func receiveMore() async throws -> (Data?, Bool) {
+        try await withCheckedThrowingContinuation { continuation in
+            connection.receive(minimumIncompleteLength: 1, maximumLength: 65_536) { data, _, done, error in
+                if let error, data == nil { continuation.resume(throwing: error) } else { continuation.resume(returning: (data, done)) }
+            }
+        }
+    }
+
+    func cancel() {
+        connection.cancel()
+    }
+}
