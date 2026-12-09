@@ -15,6 +15,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Segnala un problema è più largo, così ogni modo di inviare il rapporto sta su una o due righe accanto al suo pulsante.
 - Nella finestra delle regole degli spazi, il menu Corrispondenza parte dallo stesso bordo degli altri controlli, con il pulsante di aiuto dopo.
 - Un pulsante principale che non si può ancora premere, come Aggiungi prima di compilare un campo, appare come un semplice pulsante grigio, uguale in chiaro e in scuro, invece che in un colore sbiadito.
+- In Apri sul telefono, il codice QR sta su una piastra bianca arrotondata con un margine tranquillo, e in modalità scura non appare più come un quadrato bianco netto.
 
 ### Correzioni
 

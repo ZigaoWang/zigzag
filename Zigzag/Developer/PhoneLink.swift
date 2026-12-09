@@ -74,10 +74,7 @@ enum PhoneLinkSheet {
 
     @discardableResult
     static func show(in host: NSView, url: URL, onCopy: @escaping () -> Void) -> FormSheet {
-        let code = NSImageView()
-        code.image = PhoneLink.qrImage(for: url.absoluteString, side: codeSide)
-        code.imageScaling = .scaleNone
-        code.imageAlignment = .alignCenter
+        let code = QRPlate(PhoneLink.qrImage(for: url.absoluteString, side: codeSide - QRPlate.inset * 2))
         code.setAccessibilityLabel(String(localized: "QR code of the address", comment: "VoiceOver name of the QR code in the Open on Your Phone sheet of the developer tools."))
         let address = NSTextField(labelWithString: url.absoluteString)
         address.font = Tokens.Font.figures(Tokens.TypeSize.body)
@@ -97,5 +94,49 @@ enum PhoneLinkSheet {
             NSPasteboard.general.setString(url.absoluteString, forType: .string)
             onCopy()
         }
+    }
+}
+
+/// The QR code on a white plate with a quiet margin, its corners concentric with the code's square ones, centered in
+/// its row; a hairline edge holds it on a light sheet.
+final class QRPlate: NSView {
+    /// The quiet margin around the code, as wide as the plate's corner radius.
+    static let inset = Tokens.Radius.tile
+    private let plate = NSView()
+    private let code = NSImageView()
+
+    init(_ image: NSImage?) {
+        super.init(frame: .zero)
+        plate.wantsLayer = true
+        plate.layer?.cornerRadius = Self.inset
+        plate.layer?.cornerCurve = .continuous
+        plate.layer?.borderWidth = Tokens.Metric.hairline
+        code.image = image
+        code.imageScaling = .scaleNone
+        plate.addSubview(code)
+        addSubview(plate)
+        setAccessibilityElement(true)
+        setAccessibilityRole(.image)
+        updateColors()
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+    override var isFlipped: Bool { true }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        updateColors()
+    }
+
+    private func updateColors() {
+        plate.layer?.backgroundColor = NSColor.white.cgColor
+        plate.layer?.borderColor = cgColor(Tokens.Color.surfaceGroupEdge)
+    }
+
+    override func layout() {
+        super.layout()
+        let side = PhoneLinkSheet.codeSide
+        plate.frame = NSRect(x: round((bounds.width - side) / 2), y: 0, width: side, height: side)
+        code.frame = plate.bounds.insetBy(dx: Self.inset, dy: Self.inset)
     }
 }

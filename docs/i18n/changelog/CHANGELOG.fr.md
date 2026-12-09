@@ -15,6 +15,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Signaler un problème est plus large : chaque façon d’envoyer le rapport tient sur une ou deux lignes à côté de son bouton.
 - Dans la fenêtre des règles d’espace, le menu Correspondance commence au même bord que les autres commandes, avec son bouton d’aide après lui.
 - Un bouton principal qui ne peut pas encore être utilisé, comme Ajouter avant qu’un champ soit rempli, s’affiche en simple bouton gris, identique en clair et en sombre, au lieu d’une couleur délavée.
+- Dans Ouvrir sur votre téléphone, le code QR repose sur une plaque blanche arrondie avec une marge calme, et n’apparaît plus comme un carré blanc dur en mode sombre.
 
 ### Corrections
 
