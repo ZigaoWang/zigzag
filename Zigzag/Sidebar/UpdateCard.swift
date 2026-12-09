@@ -378,8 +378,7 @@ final class RestartPill: InteractiveView {
         label = Label(title, font: Self.font, color: Tokens.Color.onPrimary)
         super.init(frame: .zero)
         pressScales = true
-        layer?.cornerRadius = Tokens.Radius.small + 1
-        layer?.cornerCurve = .continuous
+        layer?.cornerCurve = .circular
         addSubview(label)
         setAccessibilityRole(.button)
         setAccessibilityLabel(title)
@@ -404,6 +403,7 @@ final class RestartPill: InteractiveView {
 
     override func layout() {
         super.layout()
+        layer?.cornerRadius = Tokens.Metric.buttonRadius(height: bounds.height)
         label.alignment = .center
         label.frame = NSRect(x: 0, y: label.centeredY(in: bounds.height), width: bounds.width, height: label.lineHeight)
     }

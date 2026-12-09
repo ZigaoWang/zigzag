@@ -41,6 +41,21 @@ struct PanelPolishShots {
 
     static func all(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(all) }
 
+    /// The push buttons drawn with words, in every size.
+    static func isTextButton(_ view: NSView) -> Bool {
+        view is PillButton || view is TextButton || view is SplitPillButton.Segment || view is RestartPill
+            || view is CaptureButton || view is ClearTabsButton || view is TactileButton || view is MiniOpenButton
+    }
+
+    /// Every text button a shot shows is a capsule: its corners half its height.
+    static func expectCapsuleButtons(in view: NSView, sourceLocation: SourceLocation = #_sourceLocation) {
+        for button in all(view) where isTextButton(button) && !button.isHiddenOrHasHiddenAncestor && button.bounds.height > 0 {
+            let radius = button.layer?.cornerRadius ?? 0
+            #expect(abs(radius - button.bounds.height / 2) < 0.01, "\(type(of: button)) \(button.accessibilityLabel() ?? "") radius \(radius) height \(button.bounds.height)",
+                    sourceLocation: sourceLocation)
+        }
+    }
+
     /// A page-like picture: a dark top bar, so a cut top shows, and blocks of color.
     static func pagePicture(_ size: NSSize) -> NSImage {
         NSImage(size: size, flipped: true) { rect in
@@ -999,6 +1014,7 @@ struct PanelPolishShots {
     static func render(_ view: NSView) throws -> NSBitmapImageRep {
         view.layoutSubtreeIfNeeded()
         view.displayIfNeeded()
+        expectCapsuleButtons(in: view)
         let layer = try #require(view.layer)
         let size = view.bounds.size
         let rep = try #require(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width * 2), pixelsHigh: Int(size.height * 2),
@@ -1141,17 +1157,17 @@ struct PanelPolishShots {
         let card = try #require(panel as? FloatingPanelView)
         let (icon, title, message) = try #require(sheet.debugCompact)
         let W = panel.bounds.width, H = panel.bounds.height
-        // Corners concentric with the buttons' corners: 20 + 10.
-        #expect(card.radius == 30 && card.radius == inset + Tokens.Dialog.compactButtonRadius, "\(name) radius \(card.radius)")
+        // Corners concentric with the capsule buttons' ends: 20 + 15.
+        #expect(card.radius == 35 && card.radius == inset + Tokens.Dialog.compactButtonHeight / 2, "\(name) radius \(card.radius)")
         #expect(panel.frame.width == min(300, host.bounds.width - Tokens.Space.x6 * 2), "\(name) \(panel.frame)")
         let buttons = Self.all(panel).compactMap { $0 as? PillButton }.filter { !$0.isHidden }.map { ($0, $0.convert($0.bounds, to: panel)) }
             .sorted { $0.1.minX < $1.1.minX }
         #expect(buttons.count == 2, "\(name)")
         #expect(Set(buttons.map(\.1.width)).count == 1, "\(name) \(buttons.map(\.1))")
-        // No ring on either, rounded rectangles 30 tall; the default in the deep accent with white words, light or dark.
+        // No ring on either, capsules 30 tall; the default in the deep accent with white words, light or dark.
         for (button, frame) in buttons {
             #expect(button.layer?.borderWidth == 0, "\(name) \(button.title) ring")
-            #expect(button.layer?.cornerRadius == 10, "\(name) \(button.title) radius")
+            #expect(button.layer?.cornerRadius == 15, "\(name) \(button.title) radius")
             #expect(frame.height == 30, "\(name) \(button.title) height \(frame.height)")
             #expect(button.font?.pointSize == 13 && button.font == Tokens.Dialog.compactTextFont(.medium), "\(name) \(button.title) font")
         }

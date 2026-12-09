@@ -31,6 +31,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - „Als App installieren“ zeigt sofort das Symbol der Website oder ihren Buchstaben und tauscht es gegen das große eigene Symbol, sobald es geladen ist, statt eines Ladekreises in leerer Fläche.
 - Die Schließen-Taste eines Skript-Hinweises sitzt bei einzeiligen Hinweisen in der Mitte und bei längeren auf der ersten Zeile des Titels.
 - Ein Feld, dessen Hinweis sich mit der Auswahl ändert, etwa das Muster einer Regel oder der Name eines Lesezeichens, zeigt ihn in derselben hellen Schrift wie jedes andere Feld.
+- Jede Taste mit Text hat dieselbe Form mit runden Enden, in jeder Größe: im Beenden-Fenster, in der Einführung, Neu starten auf der Update-Karte und überall sonst, wo einige abgerundete Rechtecke waren.
 
 ### Behoben
 

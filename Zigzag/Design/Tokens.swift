@@ -57,6 +57,9 @@ enum Tokens {
     // MARK: - Layout metrics
 
     enum Metric {
+        /// Every text push button's corners: a capsule, its ends half its height, in every size (as macOS 26's).
+        /// Icon-only round buttons are circles by the same rule.
+        static func buttonRadius(height: CGFloat) -> CGFloat { height / 2 }
         static let cardInset: CGFloat = Space.x2
         /// From a floating panel's edge to a row's wash that meets it, on every side: concentric at `Radius.row`.
         static let panelInset: CGFloat = Radius.panel - Radius.row
@@ -442,12 +445,13 @@ enum Tokens {
         static let cardWidth: CGFloat = 440
         /// As narrow as a step's card gets, in a narrow window.
         static let minCardWidth: CGFloat = 280
-        /// A step's card: one inset all round its controls, which are `controlSide` tall with `controlRadius` corners,
-        /// and its corners concentric with theirs.
+        /// A step's card: one inset all round its controls, capsules `controlSide` tall, and its corners concentric
+        /// with their ends. `controlRadius` is the keycaps' corners.
         static let inset: CGFloat = Space.x3
         static let controlSide: CGFloat = Space.x8
         static let controlRadius: CGFloat = Radius.field
-        static let cardRadius: CGFloat = inset + controlRadius
+        /// Concentric with its capsule buttons: the inset and half a button's height.
+        static let cardRadius: CGFloat = inset + controlSide / 2
         /// One height with or without the line under the title, so it never jumps.
         static let rowHeight: CGFloat = controlSide + inset * 2
         static let rowWithNoteHeight: CGFloat = rowHeight
@@ -528,8 +532,6 @@ enum Tokens {
         static let compactWidth: CGFloat = 300
         /// From the card's edge to the icon's ink, the words and the buttons.
         static let compactInset: CGFloat = Space.x5
-        /// The compact card's buttons: rounded rectangles, as a macOS alert's are.
-        static let compactButtonRadius: CGFloat = Space.x2 + 2
         static let compactButtonHeight: CGFloat = Space.x7Height + 2
         static let compactButtonGap: CGFloat = Space.x2 + 2
         /// From the message's last line to the buttons on the compact card.

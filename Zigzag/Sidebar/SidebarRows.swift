@@ -2336,7 +2336,7 @@ final class ClearTabsButton: InteractiveView {
     override func layout() {
         super.layout()
         // A capsule, so its hover fill reads as one small button on the line.
-        layer?.cornerRadius = bounds.height / 2
+        layer?.cornerRadius = Tokens.Metric.buttonRadius(height: bounds.height)
         arrow.frame = NSRect(x: Self.pad, y: (bounds.height - Self.arrowSide) / 2, width: Self.arrowSide, height: Self.arrowSide)
         let h = label.lineHeight
         label.frame = NSRect(x: arrow.frame.maxX + 3 - Label.inset, y: label.centeredY(in: bounds.height), width: label.inkWidth + Label.inset * 2, height: h)

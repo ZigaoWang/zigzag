@@ -32,6 +32,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Install as App shows the site's icon, or its letter, at once, and swaps in the site's own large icon when it loads, instead of a spinner in an empty space.
 - A script notice's close button sits in the middle of a one-line notice, and on the title's first line when the notice has more.
 - A field whose hint changes as you choose, like a rule's pattern or a bookmark's name, shows that hint in the same light ink as every other field's.
+- Every button with words is the same round-ended shape, at every size: the quit card's, the getting-started guide's, Restart on the update card and the rest, where some were rounded rectangles.
 
 ### Fixed
 

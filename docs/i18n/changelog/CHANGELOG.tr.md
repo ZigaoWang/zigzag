@@ -31,6 +31,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Uygulama Olarak Yükle, boş bir alanda dönen gösterge yerine sitenin simgesini veya harfini hemen gösteriyor ve sitenin büyük simgesi yüklenince onunla değiştiriyor.
 - Bir betik bildiriminin kapatma düğmesi tek satırlık bildirimde ortada, daha uzun bildirimde başlığın ilk satırında duruyor.
 - İpucu seçiminize göre değişen bir alan, örneğin bir kuralın deseni ya da bir yer iminin adı, ipucunu diğer alanlarla aynı açık renkte gösteriyor.
+- Yazılı her düğme, her boyutta aynı yuvarlak uçlu biçimde: çıkış penceresindekiler, başlangıç rehberindekiler, güncelleme kartındaki Yeniden Başlat ve bazıları yuvarlatılmış dikdörtgen olan diğerleri.
 
 ### Düzeltmeler
 

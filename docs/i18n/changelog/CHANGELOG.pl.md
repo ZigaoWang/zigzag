@@ -31,6 +31,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Instaluj jako aplikację od razu pokazuje ikonę witryny lub jej literę i zamienia ją na dużą ikonę witryny po wczytaniu, zamiast wskaźnika w pustym miejscu.
 - Przycisk zamykania powiadomienia skryptu jest na środku jednowierszowego powiadomienia, a przy dłuższym na pierwszym wierszu tytułu.
 - Pole, którego podpowiedź zmienia się z wyborem, na przykład wzorzec reguły czy nazwa zakładki, pokazuje ją tym samym jasnym kolorem co inne pola.
+- Każdy przycisk z tekstem ma ten sam kształt z zaokrąglonymi końcami, w każdym rozmiarze: w oknie zamykania, w przewodniku na start, Uruchom ponownie na karcie aktualizacji i pozostałe, z których część była zaokrąglonymi prostokątami.
 
 ### Naprawiono
 

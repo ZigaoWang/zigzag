@@ -324,7 +324,7 @@ struct TourShots {
                     let rise = tour.debugRowTop
                     #expect((rise > 0) == narrow, "\(shot) count above \(rise)")
                     #expect(H == T.controlSide + p * 2 + rise, "\(shot) height \(H)")
-                    #expect(tour.debugCardRadius == p + T.controlRadius, "\(shot) radius \(tour.debugCardRadius)")
+                    #expect(tour.debugCardRadius == p + T.controlSide / 2, "\(shot) radius \(tour.debugCardRadius)")
                     let inHost = card.convert(card.bounds, to: content)
                     let origin = NSPoint(x: inHost.minX, y: content.isFlipped ? inHost.minY : content.bounds.height - inHost.maxY)
                     func color(_ x: CGFloat, _ y: CGFloat) throws -> NSColor {
@@ -352,7 +352,7 @@ struct TourShots {
                     if let first = lead.first, let last = lead.last {
                         let margin = kind == "done" ? (T.checkSide - T.checkInk) / 2 : 0
                         let span = first.frame.union(last.frame).insetBy(dx: margin, dy: margin)
-                        let ink = try box(span.insetBy(dx: -4, dy: -4), ground, 0.06)
+                        let ink = try box(span.insetBy(dx: -2, dy: -2), ground, 0.06)   // inside the card's round corner
                         let gaps = (left: ink.minX, top: ink.minY, bottom: H - ink.maxY)
                         lines.append("lead \(ink) left \(gaps.left) top \(gaps.top) bottom \(gaps.bottom)")
                         if kind != "done" {
@@ -365,12 +365,12 @@ struct TourShots {
                         let words = try #require(tour.debugWords.first)
                         if !narrow { #expect(abs(words.frame.minX + Label.inset - span.maxX - T.leadGap) <= 0.5, "\(shot) keys to words \(words.frame.minX + Label.inset - span.maxX)") }
                     }
-                    // The × from the right, top and bottom, its ink centered in its square.
+                    // The × from the right, top and bottom, its ink centered in its circle.
                     let end = tour.debugEnd
-                    let endBox = try box(end.frame.insetBy(dx: -4, dy: -4), ground, 0.06)
+                    let endBox = try box(end.frame.insetBy(dx: -2, dy: -2), ground, 0.06)
                     let endGaps = (right: W - endBox.maxX, top: endBox.minY, bottom: H - endBox.maxY)
-                    #expect(abs(endGaps.right - p) <= 0.5 && abs(endGaps.top - rise - p) <= 0.5 && abs(endGaps.bottom - p) <= 0.5, "\(shot) × square \(endGaps)")
-                    #expect(end.frame.width == T.controlSide && end.layer?.cornerRadius == T.controlRadius, "\(shot) × \(end.frame)")
+                    #expect(abs(endGaps.right - p) <= 0.5 && abs(endGaps.top - rise - p) <= 0.5 && abs(endGaps.bottom - p) <= 0.5, "\(shot) × circle \(endGaps)")
+                    #expect(end.frame.width == T.controlSide && end.layer?.cornerRadius == T.controlSide / 2, "\(shot) × \(end.frame)")
                     let fill = try color(end.frame.minX + 4, end.frame.midY)
                     let cross = try box(end.frame.insetBy(dx: 6, dy: 6), fill, 0.3)
                     let inner = (left: cross.minX - end.frame.minX, right: end.frame.maxX - cross.maxX, top: cross.minY - end.frame.minY, bottom: end.frame.maxY - cross.maxY)
@@ -380,7 +380,7 @@ struct TourShots {
                     // Skip: as tall as the ×, 6 to its left; the count 12 left of Skip, centered by its caps; the words 16 clear.
                     let skip = tour.debugSkip, count = tour.debugStepCount
                     if !skip.isHidden {
-                        #expect(skip.frame.height == T.controlSide && skip.frame.minY == p + rise && skip.layer?.cornerRadius == T.controlRadius, "\(shot) Skip \(skip.frame)")
+                        #expect(skip.frame.height == T.controlSide && skip.frame.minY == p + rise && skip.layer?.cornerRadius == T.controlSide / 2, "\(shot) Skip \(skip.frame)")
                         #expect(end.frame.minX - skip.frame.maxX == T.skipGap, "\(shot) Skip to × \(end.frame.minX - skip.frame.maxX)")
                         let skipBox = try box(skip.frame.insetBy(dx: -3, dy: -3), ground, 0.06)
                         lines.append("Skip \(skipBox) enabled \(skip.isEnabled)")
@@ -512,7 +512,7 @@ struct TourShots {
                 #expect(abs(keepBox.minX - endBox.maxX - T.answerGap) <= 0.5, "\(shot) apart \(keepBox.minX - endBox.maxX)")
                 lines.append("top \(keepBox.minY) bottom \(H - keepBox.maxY) right \(W - keepBox.maxX) apart \(keepBox.minX - endBox.maxX)")
                 for button in [keep, end] {
-                    #expect(button.frame.height == T.controlSide && button.layer?.cornerRadius == T.controlRadius, "\(shot) \(button.frame)")
+                    #expect(button.frame.height == T.controlSide && button.layer?.cornerRadius == T.controlSide / 2, "\(shot) \(button.frame)")
                     // Never squeezed: the words give way first.
                     #expect(button.frame.width == button.fittingWidth, "\(shot) \(button.frame.width) of \(button.fittingWidth)")
                 }

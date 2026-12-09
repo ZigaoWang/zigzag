@@ -31,6 +31,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Instalar como app muestra al instante el icono del sitio, o su letra, y lo cambia por el icono grande del propio sitio cuando carga, en lugar de un indicador en un espacio vacío.
 - El botón de cerrar de un aviso de script queda en el centro de un aviso de una línea, y en la primera línea del título cuando el aviso tiene más.
 - Un campo cuyo texto de ayuda cambia según lo que eliges, como el patrón de una regla o el nombre de un marcador, lo muestra en el mismo tono claro que los demás campos.
+- Todos los botones con texto tienen la misma forma de extremos redondos, en cualquier tamaño: los de la hoja de salir, los de la guía de inicio, Reiniciar en la tarjeta de actualización y el resto, donde algunos eran rectángulos redondeados.
 
 ### Correcciones
 

@@ -66,10 +66,7 @@ final class ConfirmSheet: NSView {
             panel.edgeWidth = Tokens.Metric.hairline
             // Cancel is a soft fill with no ring; the default is set in the deep accent once the sheet has a window.
             cancel.customFill = Tokens.Color.softControlFill
-            [cancel, confirm].forEach {
-                $0.cornerRadius = Tokens.Dialog.compactButtonRadius
-                $0.font = Tokens.Dialog.compactTextFont(.medium)
-            }
+            [cancel, confirm].forEach { $0.font = Tokens.Dialog.compactTextFont(.medium) }
         }
         buttons.trailing = [cancel, alternate, confirm].compactMap { $0 }
         confirm.onClick = { [weak self] _ in self?.finish(.confirm) }
@@ -280,7 +277,7 @@ final class ConfirmSheet: NSView {
     private var width: CGFloat { min(icon == nil ? Tokens.Dialog.width : Tokens.Dialog.compactWidth, bounds.width - Tokens.Space.x6 * 2) }
 
     /// The compact card's corners: concentric with its buttons' corners, `compactInset` in from them.
-    static var compactRadius: CGFloat { Tokens.Dialog.compactInset + Tokens.Dialog.compactButtonRadius }
+    static var compactRadius: CGFloat { Tokens.Dialog.compactInset + Tokens.Metric.buttonRadius(height: Tokens.Dialog.compactButtonHeight) }
 
     private func height(for width: CGFloat) -> CGFloat {
         if icon != nil { return compactFrames(width: width).height }

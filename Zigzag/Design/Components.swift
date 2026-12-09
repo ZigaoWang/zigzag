@@ -307,8 +307,6 @@ final class PillButton: InteractiveView {
     var customInk: NSColor? { didSet { stateDidChange(animated: false) } }
     /// A hairline in this color around it, kept through hover and press (the welcome's unpicked answer).
     var customEdge: NSColor? { didSet { stateDidChange(animated: false) } }
-    /// Rounded corners of this radius in place of a capsule's ends (the compact card's answers).
-    var cornerRadius: CGFloat? { didSet { needsLayout = true } }
 
     init(title: String = "", symbol: String? = nil, style: Style = .plain) {
         self.style = style
@@ -374,14 +372,14 @@ final class PillButton: InteractiveView {
     // Sized by hand (a toast's action): the ends and shadow follow at once, not at the next layout.
     override func setFrameSize(_ newSize: NSSize) {
         super.setFrameSize(newSize)
-        layer?.cornerRadius = cornerRadius ?? bounds.height / 2
+        layer?.cornerRadius = Tokens.Metric.buttonRadius(height: bounds.height)
         updateButtonShadowPath()
         needsLayout = true
     }
 
     override func layout() {
         super.layout()
-        layer?.cornerRadius = cornerRadius ?? bounds.height / 2
+        layer?.cornerRadius = Tokens.Metric.buttonRadius(height: bounds.height)
         updateButtonShadowPath()
         let side = Tokens.Space.x4
         guard hasTitle else {
@@ -535,7 +533,7 @@ final class SplitPillButton: NSView {
         let split = max(0, w - Self.chevronWidth)
         main.frame = NSRect(x: 0, y: 0, width: split, height: h)
         more.frame = NSRect(x: split, y: 0, width: w - split, height: h)
-        for segment in [main, more] { segment.layer?.cornerRadius = h / 2 }
+        for segment in [main, more] { segment.layer?.cornerRadius = Tokens.Metric.buttonRadius(height: h) }
         let inset = Tokens.Space.x2
         divider.frame = NSRect(x: split - Tokens.Metric.hairline / 2, y: inset, width: Tokens.Metric.hairline, height: max(0, h - inset * 2))
         label.frame = NSRect(x: round((split - label.inkWidth) / 2) - Label.inset, y: label.centeredY(in: h),

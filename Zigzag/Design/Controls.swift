@@ -1431,8 +1431,7 @@ final class TextButton: InteractiveView {
         label = Label(title, font: font, color: Tokens.Color.textSecondary)
         super.init(frame: .zero)
         pressScales = true
-        layer?.cornerRadius = Tokens.Radius.control
-        layer?.cornerCurve = .continuous
+        layer?.cornerCurve = .circular
         addSubview(label)
         setAccessibilityRole(.button)
         setAccessibilityLabel(title)
@@ -1484,10 +1483,8 @@ final class TextButton: InteractiveView {
 
     override func layout() {
         super.layout()
-        if showsFillAtRest {
-            layer?.cornerRadius = bounds.height / 2
-            updateButtonShadowPath()
-        }
+        layer?.cornerRadius = Tokens.Metric.buttonRadius(height: bounds.height)
+        if showsFillAtRest { updateButtonShadowPath() }
         let h = label.lineHeight
         label.alignment = .center
         label.frame = NSRect(x: labelOffset, y: label.centeredY(in: bounds.height), width: bounds.width, height: h)

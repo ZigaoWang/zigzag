@@ -31,6 +31,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Installer comme app affiche tout de suite l’icône du site, ou sa lettre, et la remplace par la grande icône du site une fois chargée, au lieu d’un indicateur dans un espace vide.
 - Le bouton de fermeture d’un avis de script est au milieu d’un avis d’une ligne, et sur la première ligne du titre quand l’avis en a plus.
 - Un champ dont l’indication change selon vos choix, comme le motif d’une règle ou le nom d’un signet, l’affiche dans la même encre claire que les autres champs.
+- Tous les boutons avec du texte ont la même forme aux bouts arrondis, à toutes les tailles : ceux de la fenêtre pour quitter, du guide de démarrage, Redémarrer sur la carte de mise à jour et les autres, dont certains étaient des rectangles arrondis.
 
 ### Corrections
 

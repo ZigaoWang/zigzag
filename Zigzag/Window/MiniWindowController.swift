@@ -2665,7 +2665,7 @@ final class MiniOpenButton: InteractiveView {
     override func layout() {
         super.layout()
         // A pill: in the window's corner, its curve runs alongside the window's (the window's radius less the inset).
-        layer?.cornerRadius = bounds.height / 2
+        layer?.cornerRadius = Tokens.Metric.buttonRadius(height: bounds.height)
         let h = label.lineHeight
         let keysInk = keys.isHidden ? 0 : keys.inkWidth + 2
         let keysRoom = keys.isHidden ? 0 : keysInk + Tokens.Space.x1 + 2

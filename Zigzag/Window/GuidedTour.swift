@@ -106,15 +106,13 @@ final class GuidedTour: NSView {
         card.tintStrength = 0.94
         card.appearance = NSAppearance(named: .darkAqua)
         card.radius = Tokens.Tour.cardRadius
-        // Skip as the quit card's Cancel: a soft fill, no ring, corners concentric with the card's.
+        // Skip as the quit card's Cancel: a soft fill, no ring, its ends concentric with the card's corners.
         skip.customFill = Tokens.Color.softControlFill
-        skip.cornerRadius = Tokens.Tour.controlRadius
         skip.padding = Tokens.Tour.skipPad
         skip.font = Tokens.Font.body(.medium)
-        // The question's buttons as tall as Skip, with its corners and padding.
+        // The question's buttons as tall as Skip, with its padding.
         endTour.customFill = Tokens.Color.softControlFill
         for button in [keepGoing, endTour] {
-            button.cornerRadius = Tokens.Tour.controlRadius
             button.padding = Tokens.Tour.skipPad
             button.font = Tokens.Font.body(.medium)
             button.isHidden = true
@@ -1095,15 +1093,15 @@ final class GuidedTour: NSView {
     }
 }
 
-/// End Tour on a step's card: a drawn × in a soft square, as the quit card's Cancel is filled.
+/// End Tour on a step's card: a drawn × in a soft circle, as the quit card's Cancel is filled.
 private final class TourEndButton: InteractiveView {
     private let glyph = CrossView()
 
     init(name: String) {
         super.init(frame: NSRect(x: 0, y: 0, width: Tokens.Tour.controlSide, height: Tokens.Tour.controlSide))
         pressSinks = true
-        layer?.cornerRadius = Tokens.Tour.controlRadius
-        layer?.cornerCurve = .continuous
+        layer?.cornerRadius = Tokens.Tour.controlSide / 2
+        layer?.cornerCurve = .circular
         glyph.side = Tokens.Tour.endGlyph
         glyph.stroke = Tokens.Tour.endStroke
         glyph.setAccessibilityElement(false)

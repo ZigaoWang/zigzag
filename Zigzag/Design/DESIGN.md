@@ -203,8 +203,9 @@ Site Controls button, the link address in the page's corner.
 | `panel` | 14 | Floating panels, popovers, menus |
 | `large` / `window` | 16 | Big floating surfaces holding rounded things; the window |
 
-Pills (pill buttons, pill fields, the Clear chip) are capsules: radius = height / 2. Corners are always
-`.continuous`.
+Every text push button is a capsule in every size, its radius `Metric.buttonRadius(height:)` (height / 2), as are
+pill fields and the Clear chip; icon-only round buttons are circles. A card holding a button in its corner is
+concentric with it: its inset plus half the button's height. Other corners are `.continuous`.
 
 ## States
 
@@ -733,11 +734,11 @@ The rules behind them, from animations.dev, Emil Kowalski's writing and Apple's 
 - **Dialog** (`Tokens.Dialog`): `DialogHeader` (a picture, the question in the heading's weight, a quiet line under
   it), the explaining text, then `DialogButtons` (the answers at the trailing end, the main one last and filled; a
   quiet choice alone at the leading end). Confirmations, page dialogs, extension and save-password prompts use it.
-  The one about quitting, and the note after an update, is the compact card at a macOS alert's scale
+  The one about quitting is the compact card at a macOS alert's scale
   (`Dialog.compactWidth`, 300pt): the app icon's 48pt art centered on top, its ink `compactInset` (20pt) from the
   edge, a 17pt semibold title and a 13pt message inside that margin, centered and evenly wrapped, and the two answers
-  sharing the row as rounded rectangles 30pt tall and 10pt apart (`compactButtonRadius` 10, as a macOS alert's), 20pt
-  from the sides and the foot, the card's 30pt corners concentric with theirs. Measured on the ink: the icon to the
+  sharing the row as capsules 30pt tall and 10pt apart, 20pt
+  from the sides and the foot, the card's 35pt corners concentric with theirs. Measured on the ink: the icon to the
   title's caps 14pt, the title to the message 4pt, the message to the buttons 20pt. Its edge is the quieter `cardEdge`, Cancel a soft fill with no ring
   (`softControlFill`), and Quit the deep accent with white words in dark mode too (`Theme.deepAccent`), as a tactile
   primary is; the message breaks into two near-even lines, the second the longer, never a lone word.

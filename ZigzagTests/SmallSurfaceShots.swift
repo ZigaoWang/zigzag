@@ -215,6 +215,31 @@ struct SmallSurfaceShots {
     }
 
     /// The note after an update waits while the getting-started guide is up, or begun and not ended.
+    /// Every text push button is a capsule, whatever its size or look; an icon-only one a circle.
+    @Test func textButtonsAreCapsules() throws {
+        let host = NSView(frame: NSRect(x: 0, y: 0, width: 600, height: 400))
+        host.wantsLayer = true
+        var buttons: [NSView] = []
+        for style in [PillButton.Style.plain, .quiet, .prominent] {
+            buttons.append(PillButton(title: "Open", style: style))
+            buttons.append(PillButton(symbol: "plus", style: style))
+        }
+        buttons.append(TextButton(title: "Show All"))
+        buttons.append(TextButton.form("Choose…"))
+        buttons.append(RestartPill(title: "Restart"))
+        buttons.append(TactileButton(title: "Continue"))
+        for (i, height) in [20, 24, 28, 30, 32, 36, 44].map(CGFloat.init).enumerated() {
+            for (j, button) in buttons.enumerated() {
+                let width = button is PillButton && (button as? PillButton)?.title.isEmpty == true ? height : 90
+                button.frame = NSRect(x: CGFloat(j % 6) * 96, y: CGFloat(i) * 2, width: width, height: height)
+                host.addSubview(button)
+                host.layoutSubtreeIfNeeded()
+                #expect(abs((button.layer?.cornerRadius ?? 0) - height / 2) < 0.01, "\(type(of: button)) at \(height): \(button.layer?.cornerRadius ?? 0)")
+            }
+        }
+        PanelPolishShots.expectCapsuleButtons(in: host)
+    }
+
     @Test func updatedNoteWaitsForTheGuide() throws {
         let name = "SmallSurfaceShots-guide-\(UUID().uuidString)"
         let saved = Tutorial.store

@@ -1211,7 +1211,7 @@ final class CaptureButton: InteractiveView {
 
     override func layout() {
         super.layout()
-        layer?.cornerRadius = bounds.height / 2
+        layer?.cornerRadius = Tokens.Metric.buttonRadius(height: bounds.height)
         let image = iconView.image?.size ?? NSSize(width: Tokens.Symbol.compactGlyph, height: Tokens.Symbol.compactGlyph)
         let ink = Tokens.Symbol.inkOffset(symbol, size: Tokens.Symbol.compactGlyph)
         let slot = Tokens.Symbol.compactGlyph

@@ -749,13 +749,13 @@ final class TactileButton: InteractiveView {
         super.layout()
         let rect = bounds
         let capsule = MaterialShape.capsule(rect)
-        layer?.cornerRadius = rect.height / 2   // the focus ring's shape
+        layer?.cornerRadius = Tokens.Metric.buttonRadius(height: rect.height)   // the focus ring's shape
         Tokens.Motion.withoutAnimation {
             cast.set(frame: rect, path: MaterialShape.capsule(rect.insetBy(dx: 3, dy: 0)))
             plate.bounds = rect
             plate.position = CGPoint(x: rect.midX, y: rect.midY)
             body.frame = rect
-            body.cornerRadius = rect.height / 2
+            body.cornerRadius = Tokens.Metric.buttonRadius(height: rect.height)
             gloss.frame = rect.insetBy(dx: 1, dy: 1)
             gloss.cornerRadius = (rect.height - 2) / 2
             pressShade.set(frame: rect, path: capsule)
