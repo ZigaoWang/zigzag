@@ -959,8 +959,9 @@ final class BrowserRootView: SpaceFrameView {
             // Until the picture goes, it alone shows the page: the live card under it doubled its corners' edges.
             if !self.swipeIncoming.isHidden, !self.swipeIncoming.showsSplit {
                 for view in self.livePageViews { self.fade(view, at: 0) }
-                // At rest, its shadow reaches past the column as the live card's does.
+                // At rest, its shadow reaches past the column as the live card's does, in the card's look here now.
                 self.unhold(self.swipeIncoming)
+                self.swipeIncoming.wear(self.cardLook)
             }
             self.unhold(self.swipeLeaving)
             self.swipeLeaving.isHidden = true
