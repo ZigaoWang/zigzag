@@ -3338,7 +3338,18 @@ final class SlidingSwitch: NSView {
     override var mouseDownCanMoveWindow: Bool { false }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
-    private var segmentWidth: CGFloat { (bounds.width - inset * 2) / CGFloat(max(items.count, 1)) }
+    /// Equal segments; when a title is wider than its equal share (a longer language), each segment gets its
+    /// title's width and the room left over is shared equally.
+    private var segmentWidths: [CGFloat] {
+        let count = max(items.count, 1)
+        let total = bounds.width - inset * 2
+        let equal = Array(repeating: total / CGFloat(count), count: count)
+        guard labels.count == items.count else { return equal }
+        let needs = labels.map { $0.inkWidth + Label.inset * 2 + Tokens.Space.x1 * 2 }
+        guard needs.contains(where: { $0 > equal[0] }), needs.reduce(0, +) <= total else { return equal }
+        let spare = (total - needs.reduce(0, +)) / CGFloat(count)
+        return needs.map { $0 + spare }
+    }
 
     /// Each segment as wide as the longest title needs, with room either side.
     var fittingWidth: CGFloat {
@@ -3354,7 +3365,8 @@ final class SlidingSwitch: NSView {
     }
 
     private func segment(_ i: Int) -> NSRect {
-        NSRect(x: inset + CGFloat(i) * segmentWidth, y: inset, width: segmentWidth, height: bounds.height - inset * 2)
+        let widths = segmentWidths
+        return NSRect(x: inset + widths.prefix(i).reduce(0, +), y: inset, width: widths[i], height: bounds.height - inset * 2)
     }
 
     override func layout() {
@@ -3402,7 +3414,7 @@ final class SlidingSwitch: NSView {
 
     override func mouseDown(with event: NSEvent) {
         let x = convert(event.locationInWindow, from: nil).x
-        choose(min(max(Int((x - inset) / segmentWidth), 0), items.count - 1))
+        choose((0..<items.count).first { x < segment($0).maxX } ?? items.count - 1)
     }
 }
 
