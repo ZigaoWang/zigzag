@@ -1603,6 +1603,20 @@ struct SpaceSwitchLookTests {
 
     // MARK: The landing's last frame is the window at rest
 
+    /// A landing's slide ends at rest: on its last frame the list is within a ten-thousandth of a point of where it
+    /// stays, slow or thrown, near or far. macOS's settling time left it up to a fifth of a point short, and the rows'
+    /// text moved a pixel as it ended.
+    @Test func aLandingSlideEndsAtRest() {
+        guard !Tokens.Motion.reduceMotion else { return }
+        for offset: CGFloat in [-340, -260, 120, 40] {
+            for velocity: CGFloat in [0, 900, -1600] {
+                let settle = Tokens.Motion.settling(Tokens.Motion.swipeSettle, offset: offset, velocity: velocity)
+                let left = abs((1 - settle.progress(settle.duration - 0.0001)) * offset)
+                #expect(left <= 0.0002, "\(offset) at \(velocity): \(left) left")
+            }
+        }
+    }
+
     /// The window's layers as they draw at media time `time`, the whole window at 2x: its animations held at that
     /// moment while it's drawn. Written to build/test-logs/shots as `name`.
     private func picture(_ controller: BrowserWindowController, at time: CFTimeInterval?, _ name: String,
