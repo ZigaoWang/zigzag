@@ -276,6 +276,8 @@ enum WhatsNew {
 
     private static func offerNow() {
         guard isPending() else { stopWaiting(); return }
+        // Never over the getting-started guide: the guide's end offers it.
+        guard !GuidedTour.holdsTheWindow else { stopWaiting(); return }
         guard let controller = offerWindow() else {
             // A browser window in front with something over it (a confirmation): it looks again once that's gone.
             // Anything else waits for a browser window to come in front.
@@ -296,7 +298,7 @@ enum WhatsNew {
     /// The browser window in front, when it's one to offer the notes in: visible, not private, with nothing over it.
     /// Zigzag Mini, onboarding and the other windows wait for a browser window.
     static func offerWindow() -> BrowserWindowController? {
-        guard !WindowManager.needsOnboarding, WelcomeWindowController.shared?.window?.isVisible != true,
+        guard !WindowManager.needsOnboarding, WelcomeWindowController.shared?.window?.isVisible != true, !GuidedTour.holdsTheWindow,
               let window = NSApp.keyWindow, window.isVisible, !window.isMiniaturized, window.attachedSheet == nil,
               let controller = window.windowController as? BrowserWindowController, !controller.tabManager.isPrivate,
               !WhatsNewSheet.isShowing(in: window),
@@ -846,9 +848,10 @@ final class WhatsNewOffer: FloatingPanelView {
     /// At the top of the page, in the middle.
     private func place() {
         guard let controller, superview != nil else { return }
-        let area = controller.root.cardFrame
+        // Where a site's question and a script's notice hang: the page in front, under an AI app's bar, x3 down.
+        let area = controller.focusedPaneFrame
         let width = min(Tokens.Dialog.compactWidth, area.width - Tokens.Space.x6)
-        frame = NSRect(x: round(area.midX - width / 2), y: area.minY + Tokens.Space.x3, width: width, height: frame.height)
+        frame = NSRect(x: round(area.midX - width / 2), y: area.minY + controller.promptTopRoom(for: nil) + Tokens.Space.x3, width: width, height: frame.height)
         frame.size.height = measuredHeight
     }
 

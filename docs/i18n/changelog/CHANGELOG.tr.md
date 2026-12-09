@@ -41,6 +41,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Başlarken kartı, hangi adımda olduğunuzu ve tüm yazısını her dilde gösteriyor, dar bir pencerede de: her şey tek sıraya sığmazsa adım sayısı, başlık ve açıklama kartın tüm genişliğinde gerektiği kadar satıra yayılıyor, tuşlar, Atla ve × altlarında duruyor.
 - Başka bir alana kaydırıldığında adres, uzantı düğmelerini ve Okuyucu'yu bir an sonra göstermek yerine varışta zaten gösterir.
 - Başka bir alana kaydırıldığında adres, uzantı düğmelerini ve Okuyucu'yu bir an sonra göstermek yerine varışta zaten gösterir ve kaydırma dururken kenar çubuğu artık bir kıl kadar kaymaz.
+- Güncellemeden sonraki not artık başlangıç rehberinin üzerinde görünmüyor: rehber bitene ya da sonlandırılana kadar bekliyor, sonra bir kez geliyor.
 
 ## [1.0.0] - 2026-11-30
 

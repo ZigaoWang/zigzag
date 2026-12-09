@@ -41,6 +41,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - La tarjeta de Primeros pasos muestra en qué paso estás y todo su texto en todos los idiomas, también en una ventana estrecha: si no cabe todo en una fila, el número de paso, el título y la nota ocupan todo el ancho en las líneas que hagan falta, con las teclas, Omitir y × debajo.
 - Al deslizar a otro espacio, la dirección tiene los botones de sus extensiones y Lector al llegar, en vez de mostrarlos de golpe un momento después.
 - Al deslizar a otro espacio, la dirección tiene los botones de sus extensiones y Lector al llegar, en vez de mostrarlos de golpe un momento después, y la barra lateral ya no se mueve un pelo cuando el gesto se asienta.
+- El aviso tras una actualización ya no aparece sobre la guía de primeros pasos: espera a que la guía termine o se cierre y luego aparece una vez.
 
 ## [1.0.0] - 2026-11-30
 

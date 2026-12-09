@@ -41,6 +41,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - De kaart van Aan de slag laat in elke taal zien bij welke stap je bent, met al haar tekst, ook in een smal venster: past niet alles op één rij, dan staan het stapnummer, de titel en de toelichting over de hele breedte op zoveel regels als nodig, met de toetsen, Sla over en × eronder.
 - Bij het vegen naar een andere space heeft het adres zijn extensieknoppen en Lezer al bij aankomst, in plaats van ze een moment later te laten verschijnen.
 - Bij het vegen naar een andere space heeft het adres zijn extensieknoppen en Lezer al bij aankomst, in plaats van ze een moment later te laten verschijnen, en de zijbalk verschuift niet meer een haartje als het vegen tot rust komt.
+- De melding na een update verschijnt niet meer over de introductie: hij wacht tot de introductie klaar of gestopt is en komt dan één keer.
 
 ## [1.0.0] - 2026-11-30
 

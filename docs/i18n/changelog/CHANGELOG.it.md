@@ -41,6 +41,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - La scheda di Introduzione mostra a che passo sei e tutto il suo testo in tutte le lingue, anche in una finestra stretta: se non sta tutto in una riga, il numero del passo, il titolo e la nota occupano tutta la larghezza su quante righe servono, con i tasti, Salta e × sotto.
 - Scorrendo verso un altro spazio, l'indirizzo ha i pulsanti delle estensioni e Lettore già all'arrivo, invece di mostrarli di colpo un attimo dopo.
 - Scorrendo verso un altro spazio, l'indirizzo ha i pulsanti delle estensioni e Lettore già all'arrivo, invece di mostrarli di colpo un attimo dopo, e la barra laterale non si sposta più di un soffio quando il gesto si ferma.
+- La nota dopo un aggiornamento non compare più sopra la guida introduttiva: aspetta che la guida sia completata o chiusa, poi compare una volta.
 
 ## [1.0.0] - 2026-11-30
 

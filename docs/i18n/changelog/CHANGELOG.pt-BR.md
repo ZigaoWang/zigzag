@@ -41,6 +41,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - O cartão de Primeiros passos mostra em que passo você está e todo o seu texto em todos os idiomas, inclusive numa janela estreita: quando não cabe tudo em uma fileira, o número do passo, o título e a nota ocupam toda a largura em quantas linhas precisarem, com as teclas, Pular e × embaixo.
 - Ao deslizar para outro espaço, o endereço já tem os botões das extensões e o Leitor ao chegar, em vez de mostrá-los de repente um instante depois.
 - Ao deslizar para outro espaço, o endereço já tem os botões das extensões e o Leitor ao chegar, em vez de mostrá-los de repente um instante depois, e a barra lateral não se mexe mais um fio quando o gesto termina.
+- O aviso após uma atualização não aparece mais sobre o guia de primeiros passos: espera o guia terminar ou ser encerrado e então aparece uma vez.
 
 ## [1.0.0] - 2026-11-30
 

@@ -41,6 +41,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Karta Pierwszych kroków pokazuje, na którym kroku jesteś, i cały swój tekst w każdym języku, także w wąskim oknie: gdy wszystko nie mieści się w jednym rzędzie, numer kroku, tytuł i opis zajmują całą szerokość w tylu wierszach, ile trzeba, a klawisze, Pomiń i × są pod nimi.
 - Po przesunięciu do innej przestrzeni adres ma przyciski rozszerzeń i Czytnik już przy dotarciu, zamiast pokazywać je chwilę później.
 - Po przesunięciu do innej przestrzeni adres ma przyciski rozszerzeń i Czytnik już przy dotarciu, zamiast pokazywać je chwilę później, a pasek boczny nie przesuwa się już o włos, gdy gest się kończy.
+- Powiadomienie po uaktualnieniu nie pojawia się już nad przewodnikiem na start: czeka, aż przewodnik się skończy lub zostanie zamknięty, i wtedy pojawia się raz.
 
 ## [1.0.0] - 2026-11-30
 

@@ -62,6 +62,12 @@ final class GuidedTour: NSView {
         return window != nil && current.window === window
     }
 
+    /// The guide is up in a window, or begun and not ended, so it picks up at the next launch.
+    static var holdsTheWindow: Bool {
+        (current.map { $0.superview != nil && !$0.ending } ?? false)
+            || (!Tutorial.isHidden && Tutorial.current != nil && !Tutorial.done.isEmpty)
+    }
+
     /// Starts, or picks up at the step you're on. Nothing happens once every step is done or it was ended.
     static func start(in controller: BrowserWindowController) {
         guard Tutorial.current != nil, !Tutorial.isHidden else { return }
@@ -251,6 +257,8 @@ final class GuidedTour: NSView {
 
     private func end() {
         stop()
+        // The note after an update waited for the guide: it comes now, once.
+        DispatchQueue.main.async { WhatsNew.offerIfUpdated() }
         Tokens.Motion.animate(Tokens.Motion.leaving, evenFromKeyboard: true, { self.animator().alphaValue = 0 },
                               completion: { [weak self] in self?.removeFromSuperview() })
     }

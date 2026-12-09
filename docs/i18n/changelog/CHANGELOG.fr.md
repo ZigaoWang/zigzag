@@ -41,6 +41,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - La carte de Prise en main indique à quelle étape vous êtes et affiche tout son texte dans toutes les langues, même dans une fenêtre étroite : si tout ne tient pas sur une rangée, le numéro d’étape, le titre et la note occupent toute la largeur sur autant de lignes que nécessaire, avec les touches, Ignorer et × en dessous.
 - En balayant vers un autre espace, l'adresse a ses boutons d'extensions et Lecteur dès l'arrivée, au lieu de les faire apparaître un instant plus tard.
 - En balayant vers un autre espace, l'adresse a ses boutons d'extensions et Lecteur dès l'arrivée, au lieu de les faire apparaître un instant plus tard, et la barre latérale ne bouge plus d'un cheveu quand le geste s'arrête.
+- La note après une mise à jour ne s’affiche plus par-dessus le guide de démarrage : elle attend que le guide soit terminé ou arrêté, puis apparaît une fois.
 
 ## [1.0.0] - 2026-11-30
 

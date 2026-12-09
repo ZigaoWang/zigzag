@@ -239,6 +239,30 @@ struct SmallSurfaceShots {
         }
     }
 
+    /// The note after an update waits while the getting-started guide is up, or begun and not ended.
+    @Test func updatedNoteWaitsForTheGuide() throws {
+        let name = "SmallSurfaceShots-guide-\(UUID().uuidString)"
+        let saved = Tutorial.store
+        Tutorial.store = UserDefaults(suiteName: name)!
+        defer {
+            Tutorial.store.removeScratchSuite(name)
+            Tutorial.store = saved
+        }
+        let (controller, _, done) = window(dark: false)
+        defer { done() }
+        Tutorial.done = []
+        Tutorial.isHidden = false
+        #expect(!GuidedTour.holdsTheWindow, "not begun")
+        GuidedTour.start(in: controller)
+        pump(0.2)
+        #expect(GuidedTour.holdsTheWindow, "the guide is up")
+        GuidedTour.debugCurrent?.removeFromSuperview()
+        Tutorial.done = ["newTab"]
+        #expect(GuidedTour.holdsTheWindow, "begun and not ended: it picks up again")
+        Tutorial.isHidden = true
+        #expect(!GuidedTour.holdsTheWindow, "ended")
+    }
+
     @Test func updateCard() throws {
         for (name, state) in [("downloading", UpdateCardState.downloading(version: "1.0.1", received: 31_000_000, total: 88_000_000)),
                               ("ready", .ready(version: "1.0.1")), ("available", .available(version: "1.0.1"))] {
