@@ -192,6 +192,28 @@ struct SmallSurfaceShots {
         }
     }
 
+    /// A main button saying "Copied" keeps its accent look, and a click while it says so does nothing.
+    @Test func flashKeepsTheLook() throws {
+        for dark in [false, true] {
+            let (window, host) = PanelPolishShots.host(NSSize(width: 260, height: 32), dark: dark)
+            defer { window.close() }
+            var clicks = 0
+            let rest = PillButton(title: "Copy Address", style: .prominent)
+            let flashing = PillButton(title: "Copy Address", style: .prominent)
+            flashing.onClick = { _ in clicks += 1 }
+            rest.frame = NSRect(x: 24, y: 24, width: 120, height: 32)
+            flashing.frame = NSRect(x: 154, y: 24, width: 120, height: 32)
+            [rest, flashing].forEach(host.addSubview)
+            flashing.flash("Copied")
+            #expect(flashing.isEnabled)
+            let click = try #require(NSEvent.mouseEvent(with: .leftMouseUp, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+            flashing.onClick?(click)
+            #expect(clicks == 0)
+            pump(0.1)
+            try PanelPolishShots.save(host, "flash-copied", dark: dark)
+        }
+    }
+
     @Test func updateCard() throws {
         for (name, state) in [("downloading", UpdateCardState.downloading(version: "1.0.1", received: 31_000_000, total: 88_000_000)),
                               ("ready", .ready(version: "1.0.1")), ("available", .available(version: "1.0.1"))] {
