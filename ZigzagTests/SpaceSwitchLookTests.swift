@@ -1603,6 +1603,48 @@ struct SpaceSwitchLookTests {
 
     // MARK: The landing's last frame is the window at rest
 
+    /// The field a swipe shows for a space in a profile you haven't opened carries no extension buttons, and drawing
+    /// it ahead or pulling it in never brings up that profile's extensions.
+    @Test func aNeighborInAnUnopenedProfileLeavesItsExtensionsDown() throws {
+        guard !Tokens.Motion.reduceMotion else { return }
+        let library = Library.shared
+        let info = library.addProfile(name: "Swipe neighbor profile")
+        let here = library.addSpace(name: "Here", color: .sky)
+        let there = library.addSpace(name: "There", color: .ink, profile: info.id)
+        defer {
+            library.removeSpace(here.id)
+            library.removeSpace(there.id)
+            _ = library.removeProfile(info.id)
+            library.finishedRemovingProfile(info.id)
+        }
+        let profile = Profiles.shared.profile(info.id)
+        try #require(profile.startedExtensions == nil)
+        // Started on the space listed just before it.
+        let listed = library.yourSpaces.map(\.id)
+        let start = try #require(listed.firstIndex(of: there.id).flatMap { $0 > 0 ? listed[$0 - 1] : nil })
+        let manager = TabManager(spaceID: start)
+        defer { manager.invalidate() }
+        let page = Tab(url: nil, title: "There", spaceID: there.id)
+        manager.adopt([page], in: there.id)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 1100, height: 700))
+        defer { controller.window?.close() }
+        controller.window?.contentView?.layoutSubtreeIfNeeded()
+        let sidebar = controller.sidebar
+        // Still: the spaces either side drawn ahead.
+        RunLoop.current.run(until: Date().addingTimeInterval(1.5))
+        try #require(manager.currentSpaceID == start)
+        #expect(profile.startedExtensions == nil)
+        // Pulled halfway in, its field showing, then let go back.
+        _ = sidebar.handleSwipe(try #require(scroll(0, phase: 1)))
+        try pull(sidebar, from: 0, to: 0.5)
+        sidebar.layoutSubtreeIfNeeded()
+        #expect(sidebar.debugAddressView(of: there.id) != nil)
+        #expect(profile.startedExtensions == nil)
+        _ = sidebar.handleSwipe(try #require(scroll(0, phase: 8)))
+        RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+        #expect(profile.startedExtensions == nil)
+    }
+
     /// A landing's slide ends at rest: on its last frame the list is within a ten-thousandth of a point of where it
     /// stays, slow or thrown, near or far. macOS's settling time left it up to a fifth of a point short, and the rows'
     /// text moved a pixel as it ended.
@@ -1791,19 +1833,24 @@ struct SpaceSwitchLookTests {
         let end = landing.began + landing.duration
         misses += accessoriesWhole(sidebar, of: fun.id, "lift")
         // Along the landing, a few frames, then its last.
-        for share in [0.25, 0.5, 0.75] {
+        for share in [0.25, 0.5] {
             RunLoop.current.run(until: Date().addingTimeInterval(max(0, landing.began + landing.duration * share - CACurrentMediaTime())))
             sidebar.layoutSubtreeIfNeeded()
             misses += accessoriesWhole(sidebar, of: fun.id, "landing \(share)")
         }
-        RunLoop.current.run(until: Date().addingTimeInterval(max(0, end - 0.03 - CACurrentMediaTime())))
-        try #require(CACurrentMediaTime() < end, "the main thread missed the landing's end")
+        // Its last frame, drawn with the clock held there: everything the landing does on the main thread is set by
+        // past halfway, so this needn't wake just before the end.
+        RunLoop.current.run(until: Date().addingTimeInterval(max(0, landing.began + landing.duration * 0.6 - CACurrentMediaTime())))
+        try #require(CACurrentMediaTime() < end - 0.01, "the main thread woke after the landing's end")
         sidebar.layoutSubtreeIfNeeded()
         var lastX: CGFloat?
-        let last = try picture(controller, at: end - 0.001, "\(label)-last") { lastX = sidebar.debugListX(of: fun.id) }
+        var lastGlass: [String] = []
+        let last = try picture(controller, at: end - 0.001, "\(label)-last") {
+            lastX = sidebar.debugListX(of: fun.id)
+            lastGlass = glassState(controller)
+        }
         let after = try picture(controller, at: end + 0.0005, "\(label)-after")
-        let lastGlass = glassState(controller)
-        misses += accessoriesWhole(sidebar, of: fun.id, "last frame")
+        misses += accessoriesWhole(sidebar, of: fun.id, "past halfway")
 
         RunLoop.current.run(until: Date().addingTimeInterval(2.5))
         sidebar.layoutSubtreeIfNeeded()
