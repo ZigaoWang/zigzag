@@ -96,7 +96,7 @@ struct ProxyTunnelTests {
             listener.newConnectionHandler = { [weak self] connection in
                 guard let self else { return }
                 connection.start(queue: self.queue)
-                let link = Link(connection, queue: self.queue)
+                let link = ProxyLink(connection, queue: self.queue)
                 Task.detached { await self.serve(link) }
             }
             let ready = AsyncStream<Int> { continuation in
@@ -115,9 +115,9 @@ struct ProxyTunnelTests {
 
         func stop() { listener.cancel() }
 
-        private func serve(_ link: Link) async {
+        private func serve(_ link: ProxyLink) async {
             defer { link.cancel() }
-            guard try? await link.read(3) == Data([5, 1, 0]) else { return }
+            guard (try? await link.read(3)) == Data([5, 1, 0]) else { return }
             try? await link.send(Data([5, 0]))
             guard let request = try? await link.read(5), request[3] == 3, let name = try? await link.read(Int(request[4])),
                   let port = try? await link.read(2) else { return }
@@ -139,7 +139,7 @@ struct ProxyTunnelTests {
     /// A request for http://target/ through the tunnel, as WebKit makes it: the tunnel's status line, and the site's
     /// answer when the tunnel opened.
     nonisolated private func fetch(_ target: String, through tunnel: ProxyTunnel, signedIn: Bool = true) async throws -> (String, String) {
-        let link = Link(NWConnection(host: "127.0.0.1", port: NWEndpoint.Port(rawValue: UInt16(tunnel.port))!, using: .tcp), queue: DispatchQueue(label: "zigzag-test-client"))
+        let link = ProxyLink(NWConnection(host: "127.0.0.1", port: NWEndpoint.Port(rawValue: UInt16(tunnel.port))!, using: .tcp), queue: DispatchQueue(label: "zigzag-test-client"))
         defer { link.cancel() }
         try await link.open(timeout: 5)
         let auth = signedIn ? "Proxy-Authorization: Basic \(Data("\(tunnel.username):\(tunnel.password)".utf8).base64EncodedString())\r\n" : ""

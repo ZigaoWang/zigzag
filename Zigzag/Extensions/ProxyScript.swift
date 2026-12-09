@@ -86,7 +86,7 @@ nonisolated final class ProxyScript: @unchecked Sendable {
     private func run<T: Sendable>(_ work: @escaping @Sendable () -> T) async -> T? {
         if lock.withLock({ stuck }) { return nil }
         return await withCheckedContinuation { (continuation: CheckedContinuation<T?, Never>) in
-            let once = Once()
+            let once = ProxyOnce()
             queue.async {
                 let value = work()
                 self.lock.withLock { self.stuck = false }
@@ -355,7 +355,7 @@ nonisolated final class ProxyScript: @unchecked Sendable {
 }
 
 /// True for the first caller only.
-nonisolated final class Once: @unchecked Sendable {
+nonisolated final class ProxyOnce: @unchecked Sendable {
     private let lock = NSLock()
     private var done = false
     func claim() -> Bool { lock.withLock { done ? false : { done = true; return true }() } }

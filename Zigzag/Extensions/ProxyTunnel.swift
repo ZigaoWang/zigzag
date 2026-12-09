@@ -43,7 +43,7 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
         script = Self.load(source)
         listener.newConnectionHandler = { [weak self] connection in
             guard let self else { connection.cancel(); return }
-            let client = Link(connection, queue: self.queue)
+            let client = ProxyLink(connection, queue: self.queue)
             connection.start(queue: self.queue)
             Task.detached { await self.serve(client) }
         }
@@ -123,7 +123,7 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
 
     // MARK: One connection
 
-    private func serve(_ client: Link) async {
+    private func serve(_ client: ProxyLink) async {
         defer { client.cancel() }
         guard let (head, rest) = try? await client.readHead() else { return }
         let lines = head.components(separatedBy: "\r\n")
@@ -196,11 +196,11 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
     // MARK: Reaching the site
 
     /// A connection to host:port by `hop`, ready for the page's bytes, and any bytes the site already sent.
-    private func open(_ hop: ProxyHop, host: String, port: Int) async throws -> (Link, Data) {
+    private func open(_ hop: ProxyHop, host: String, port: Int) async throws -> (ProxyLink, Data) {
         let server = hop.server ?? (host, port)
         let parameters: NWParameters = if case .https = hop { NWParameters(tls: NWProtocolTLS.Options()) } else { .tcp }
         guard let endpointPort = NWEndpoint.Port(rawValue: UInt16(server.port)) else { throw POSIXError(.EINVAL) }
-        let link = Link(NWConnection(host: NWEndpoint.Host(server.host), port: endpointPort, using: parameters), queue: queue)
+        let link = ProxyLink(NWConnection(host: NWEndpoint.Host(server.host), port: endpointPort, using: parameters), queue: queue)
         do {
             try await link.open(timeout: hop == .direct ? 30 : 10)
             switch hop {
@@ -239,7 +239,7 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
         }
     }
 
-    private static func pump(from source: Link, to destination: Link) async {
+    private static func pump(from source: ProxyLink, to destination: ProxyLink) async {
         while true {
             guard let (data, done) = try? await source.receive() else { break }
             if let data, !data.isEmpty { guard (try? await destination.send(data)) != nil else { break } }
@@ -271,7 +271,7 @@ nonisolated struct TunnelError: Error, CustomStringConvertible {
 }
 
 /// An NWConnection with async reads and writes.
-nonisolated final class Link: @unchecked Sendable {
+nonisolated final class ProxyLink: @unchecked Sendable {
     private let connection: NWConnection
     private let queue: DispatchQueue
     /// Bytes read past what a caller asked for.
@@ -283,7 +283,7 @@ nonisolated final class Link: @unchecked Sendable {
     }
 
     func open(timeout: TimeInterval) async throws {
-        let once = Once()
+        let once = ProxyOnce()
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             connection.stateUpdateHandler = { [connection] state in
                 switch state {
