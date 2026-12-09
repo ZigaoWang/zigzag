@@ -1,0 +1,171 @@
+import AppKit
+import Testing
+import WebKit
+@testable import Zigzag
+
+/// Pictures of the small sheets, cards and notices with no shots elsewhere, light and dark, drawn from the window's
+/// layers; written to build/test-logs/shots as `surface-<name>-<light|dark>.png`.
+@MainActor @Suite(.serialized)
+struct SmallSurfaceShots {
+    private func pump(_ seconds: TimeInterval) { RunLoop.main.run(until: Date().addingTimeInterval(seconds)) }
+
+    private func window(dark: Bool) -> (BrowserWindowController, Tab, () -> Void) {
+        let library = Library.shared.snapshot
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        let tab = Tab(url: URL(string: "https://example.com/")!, title: "Example", spaceID: space)
+        manager.adopt([tab], in: space)
+        manager.select(tab)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1000, height: 680))
+        controller.window?.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+        controller.root.frame = NSRect(x: 0, y: 0, width: 1000, height: 680)
+        controller.root.layoutSubtreeIfNeeded()
+        return (controller, tab, {
+            controller.window?.close()
+            manager.invalidate()
+            Library.shared.restore(library)
+        })
+    }
+
+    private func shoot(_ name: String, _ open: (BrowserWindowController, Tab, NSView) throws -> Void) throws {
+        for dark in [false, true] {
+            let (controller, tab, done) = window(dark: dark)
+            defer { done() }
+            let host = try #require(controller.window?.contentView)
+            try open(controller, tab, host)
+            pump(0.7)
+            try PanelPolishShots.savePNG(try PanelPolishShots.render(host), "surface-\(name)-\(dark ? "dark" : "light")")
+            for sheet in host.subviews.compactMap({ $0 as? FormSheet }) { sheet.close(); sheet.removeFromSuperview() }
+        }
+    }
+
+    @Test func formSheets() throws {
+        let space = Library.shared.spaces[0].id
+        let url = URL(string: "https://example.com/")!
+        try shoot("live-folder") { controller, _, _ in LiveFolderSheet.show(in: controller) }
+        try shoot("space-rule") { _, _, host in _ = SiteRouteSheet.edit(SiteRoutes.Route(site: "example.com", spaceID: space), in: host, isNew: true) }
+        try shoot("kept-cookies") { _, _, host in _ = KeptCookiesSheet.add(in: host, profile: Profiles.shared.default.id) }
+        try shoot("development-site") { _, _, host in _ = DevelopmentSiteSheet.add(in: host) }
+        try shoot("page-size") { _, _, host in _ = PageSizeSheet.add(in: host) }
+        try shoot("new-profile") { _, _, host in _ = ProfileSheets.new(in: host) }
+        try shoot("user-agent") { _, tab, host in _ = SiteUserAgents.showCustomSheet(for: url, in: host, tab: tab) }
+        try shoot("save-place") { _, _, host in _ = SavePlaceSheet.show(page: .init(url: url, title: "Example"), spaceID: space, in: host) { _ in } }
+        try shoot("site-search") { _, _, host in _ = SiteSearchSheet.show(.new, in: host) }
+        try shoot("phone-link") { _, _, host in _ = PhoneLinkSheet.show(in: host, url: URL(string: "http://192.168.1.20:3000/")!) {} }
+        try shoot("site-style") { controller, tab, _ in _ = SiteStyleSheet.show(for: tab, in: controller) }
+        try shoot("web-app-install") { controller, tab, _ in WebAppInstallSheet.show(for: tab, in: controller) }
+    }
+
+    @Test func notices() throws {
+        try shoot("script-running") { controller, tab, _ in _ = NoticeCard.show(ScriptNotice(script: "resize-photos.sh", state: .running), tab: tab, in: controller) }
+        try shoot("script-failed") { controller, tab, _ in
+            _ = NoticeCard.show(ScriptNotice(script: "resize-photos.sh", state: .failed("convert: unable to open image 'IMG_2041.HEIC'")), tab: tab, in: controller)
+        }
+        try shoot("updated-note") { controller, _, _ in WhatsNewOffer.show(in: controller) }
+        try shoot("web-store-offer") { controller, _, _ in WebStoreOffer.show("abcdefghijklmnopabcdefghijklmnop", in: controller) }
+        WebStoreOffer.hide()
+        try shoot("permission-toast") { controller, _, _ in
+            Toast.show(PermissionToast.line(remembered: true), symbol: "video.fill", duration: 60, owner: controller.root.overlay, in: controller)
+        }
+    }
+
+    @Test func permissionQuestion() async throws {
+        for dark in [false, true] {
+            let (controller, tab, done) = window(dark: dark)
+            defer { done() }
+            let host = try #require(controller.window?.contentView)
+            let cancel = QuestionCancellation()
+            let asking = Task { await PermissionPrompt.ask(host: "example.com", origin: "https://example.com", what: "your camera", symbol: "video.fill",
+                                                           in: controller, tab: tab, title: "Use your camera?", cancellation: cancel) }
+            try await Task.sleep(for: .milliseconds(900))
+            pump(0.3)
+            try PanelPolishShots.savePNG(try PanelPolishShots.render(host), "surface-permission-\(dark ? "dark" : "light")")
+            cancel.cancel()
+            _ = await asking.value
+        }
+    }
+
+    @Test func signInCard() throws {
+        for dark in [false, true] {
+            let request = SignInRequests.Pending(client: MCPClient(key: "k", name: "Notes Helper"), site: "google.com",
+                                                 reason: "I need your calendar to find a free afternoon.",
+                                                 sources: [(Profiles.shared.default, 9)])
+            let card = SignInCard(frame: .zero)
+            card.fill(request, profile: 0)
+            let width: CGFloat = 460
+            let (window, host) = PanelPolishShots.host(NSSize(width: width, height: card.height(for: width)), dark: dark)
+            defer { window.close() }
+            card.frame = NSRect(x: 24, y: 24, width: width, height: card.height(for: width))
+            host.addSubview(card)
+            pump(0.2)
+            try PanelPolishShots.save(host, "sign-in-card", dark: dark)
+        }
+    }
+
+    @Test func passwordMenu() throws {
+        let origin = try #require(Origin(URL(string: "https://example.com")))
+        func login(_ name: String) -> Credential {
+            Credential(id: UUID(), origin: origin, username: name, title: "", notes: "", otpAuth: "", created: Date(), modified: Date())
+        }
+        for dark in [false, true] {
+            let menu = AutofillMenu(items: [.login(login("student@example.com")), .login(login("work@example.com")), .generate, .systemPasswords], origin: origin)
+            let width: CGFloat = 300
+            let (window, host) = PanelPolishShots.host(NSSize(width: width, height: menu.contentHeight), dark: dark)
+            defer { window.close() }
+            menu.frame = NSRect(x: 24, y: 24, width: width, height: menu.contentHeight)
+            host.addSubview(menu)
+            menu.debugHover(0, true)
+            pump(0.3)
+            try PanelPolishShots.save(host, "password-menu", dark: dark)
+        }
+    }
+
+    @Test func captureToolbar() throws {
+        for (name, capture) in [("capture-toolbar", false), ("capture-toolbar-drawn", true)] {
+            for dark in [false, true] {
+                let bar = CaptureToolbar(frame: .zero)
+                bar.showsCapture = capture
+                bar.mode = .area
+                let h = Tokens.Metric.controlHeight + (Tokens.Space.x1 + 2) * 2
+                let w = bar.fittingWidth(compact: false)
+                let (window, host) = PanelPolishShots.host(NSSize(width: w, height: h + 40), dark: dark)
+                defer { window.close() }
+                bar.frame = NSRect(x: 24, y: 24, width: w, height: h)
+                host.addSubview(bar)
+                let tag = CaptureSizeTag(frame: .zero)
+                tag.text = "640 × 480"
+                tag.frame = NSRect(origin: NSPoint(x: 24, y: 24 + h + 12), size: tag.fittingSize)
+                host.addSubview(tag)
+                pump(0.2)
+                try PanelPolishShots.save(host, name, dark: dark)
+            }
+        }
+    }
+
+    @Test func miniLinksNote() throws {
+        for dark in [false, true] {
+            let (window, host) = PanelPolishShots.host(NSSize(width: 480, height: 300), dark: dark, margin: 0)
+            defer { window.close() }
+            let note = MiniLinksNote(accent: .controlAccentColor)
+            note.anchor = { NSRect(x: 420, y: 8, width: 28, height: 28) }
+            note.show(over: host)
+            pump(0.6)
+            try PanelPolishShots.save(host, "mini-links-note", dark: dark)
+        }
+    }
+
+    @Test func updateCard() throws {
+        for (name, state) in [("downloading", UpdateCardState.downloading(version: "1.0.1", received: 31_000_000, total: 88_000_000)),
+                              ("ready", .ready(version: "1.0.1")), ("available", .available(version: "1.0.1"))] {
+            for dark in [false, true] {
+                let (window, host) = PanelPolishShots.host(NSSize(width: 240, height: UpdateCard.height(for: state)), dark: dark)
+                defer { window.close() }
+                let card = UpdateCard(frame: NSRect(x: 24, y: 24, width: 240, height: UpdateCard.height(for: state)))
+                host.addSubview(card)
+                card.show(state)
+                pump(0.4)
+                try PanelPolishShots.save(host, "update-card-\(name)", dark: dark)
+            }
+        }
+    }
+}
