@@ -68,11 +68,17 @@ import Testing
             for toggle in Self.all(content).compactMap({ $0 as? Toggle }) where !toggle.isHidden {
                 #expect(toggle.frame.size == Tokens.Metric.toggleSize, "\(name): \(toggle.frame)")
             }
-            // Every control beside a label starts on one edge, past the widest label; switches sit at the end.
+            // Every control beside a label starts on one edge, past the widest label; switches sit at the end, their
+            // labels apart from that column.
             let labels = content.subviews.compactMap { $0 as? Label }.filter { !$0.isHidden }
             // Labels' first letters on the message's edge.
             for label in labels { #expect(label.frame.minX == -Label.inset, "\(name): \(label.stringValue)") }
-            if let widest = labels.map(\.frame.maxX).max() {
+            let toggles = rows.filter { $0 is Toggle }
+            let columnLabels = labels.filter { label in !toggles.contains { abs($0.frame.midY - label.frame.midY) < $0.frame.height } }
+            for label in labels where !columnLabels.contains(label) {
+                #expect(label.inkWidth <= label.frame.width - Label.inset, "\(name): \(label.stringValue) cut beside its switch")
+            }
+            if let widest = columnLabels.map({ $0.frame.minX + $0.inkWidth + Label.inset }).max() {
                 let beside = rows.filter { row in
                     !(row is Toggle) && labels.contains { abs($0.frame.midY - row.frame.midY) < row.frame.height / 2 && $0.frame.minY >= row.frame.minY - 1 }
                 }

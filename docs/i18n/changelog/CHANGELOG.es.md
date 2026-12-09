@@ -17,6 +17,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Un botón principal que aún no se puede pulsar, como Añadir antes de rellenar un campo, se ve como un botón gris normal, igual en claro y oscuro, en lugar de un color desvaído.
 - En Abrir en tu teléfono, el código QR está sobre una placa blanca redondeada con un margen tranquilo, así que ya no se ve como un cuadrado blanco duro en modo oscuro.
 - El aviso de un script sobre la página centra junto a su icono un título que ocupa dos líneas.
+- En las hojas con un interruptor, como Fijar página y la de un tipo de archivo, la etiqueta del interruptor ya no aleja los demás campos y menús de sus etiquetas.
 
 ### Correcciones
 

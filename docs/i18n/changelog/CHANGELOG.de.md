@@ -17,6 +17,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Eine Haupttaste, die noch nicht gedrückt werden kann, etwa „Hinzufügen“ vor dem Ausfüllen eines Felds, erscheint als schlichte graue Taste, hell wie dunkel gleich, statt in verblasster Farbe.
 - In „Auf dem Smartphone öffnen“ liegt der QR-Code auf einer abgerundeten weißen Fläche mit ruhigem Rand und wirkt im dunklen Modus nicht mehr wie ein hartes weißes Quadrat.
 - Der Hinweis eines Skripts über der Seite zentriert einen zweizeiligen Titel neben seinem Symbol.
+- In Fenstern mit einem Schalter, etwa „Seite fixieren“ oder dem Fenster eines Dateityps, schiebt die Beschriftung des Schalters die anderen Felder und Menüs nicht mehr von ihren Beschriftungen weg.
 
 ### Behoben
 

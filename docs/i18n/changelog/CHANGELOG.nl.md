@@ -17,6 +17,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Een hoofdknop die nog niet kan worden ingedrukt, zoals Voeg toe voordat een veld is ingevuld, toont als gewone grijze knop, in licht en donker hetzelfde, in plaats van in een vervaagde kleur.
 - In Open op je telefoon staat de QR-code op een afgerond wit plaatje met een rustige rand, zodat hij in donkere modus geen hard wit vierkant meer is.
 - De melding van een script boven de pagina centreert een titel van twee regels naast het pictogram.
+- In vensters met een schakelaar, zoals Zet pagina vast en dat van een bestandstype, duwt het label van de schakelaar de andere velden en menu's niet meer weg van hun labels.
 
 ### Opgelost
 

@@ -17,6 +17,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Um botão principal que ainda não pode ser pressionado, como Adicionar antes de preencher um campo, aparece como um botão cinza comum, igual no claro e no escuro, em vez de uma cor desbotada.
 - Em Abrir no seu celular, o código QR fica sobre uma placa branca arredondada com uma margem tranquila, e não aparece mais como um quadrado branco duro no modo escuro.
 - O aviso de um script sobre a página centraliza ao lado do ícone um título que ocupa duas linhas.
+- Em janelas com um botão de ativar, como Fixar página e a de um tipo de arquivo, o rótulo do botão não afasta mais os outros campos e menus dos seus rótulos.
 
 ### Corrigido
 

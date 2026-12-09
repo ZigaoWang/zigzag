@@ -346,8 +346,11 @@ final class FormSheet: NSView, NSTextFieldDelegate {
         return max(0, height - rowGap)
     }
 
-    /// The labels' column, as wide as the widest label, so the controls after them line up.
-    private var labelColumn: CGFloat { labels.compactMap { $0?.intrinsicContentSize.width }.max().map { ceil($0) + Tokens.Space.x3 } ?? 0 }
+    /// The labels' column, as wide as the widest label, so the controls after them line up. A switch's label is left
+    /// out: the switch sits at the row's end, so its label never sets where the other controls start.
+    private var labelColumn: CGFloat {
+        zip(rows, labels).compactMap { row, label in row.view is Toggle ? nil : label?.intrinsicContentSize.width }.max().map { ceil($0) + Tokens.Space.x3 } ?? 0
+    }
 
     /// A control that keeps its own width from the controls' edge; other views fill the row. Switches too, or they'd
     /// stretch.
@@ -360,7 +363,9 @@ final class FormSheet: NSView, NSTextFieldDelegate {
     private func labelsAbove(_ inner: CGFloat) -> Bool {
         let column = labelColumn
         return zip(rows, labels).contains { row, label in
-            label != nil && !row.isHidden && column + (ownWidth(of: row).map { min($0, Self.minimumDropdown) } ?? Self.minimumFill) > inner
+            guard let label, !row.isHidden else { return false }
+            if row.view is Toggle { return ceil(label.intrinsicContentSize.width) + Tokens.Space.x3 + row.view.intrinsicContentSize.width > inner }
+            return column + (ownWidth(of: row).map { min($0, Self.minimumDropdown) } ?? Self.minimumFill) > inner
         }
     }
 
@@ -439,7 +444,8 @@ final class FormSheet: NSView, NSTextFieldDelegate {
                 let lh = ceil(label.intrinsicContentSize.height)
                 // Beside a tall field, the label lines up with its first line.
                 let labelY = height > Tokens.Metric.controlHeight ? label.centeredY(in: Tokens.Metric.controlHeight) : round((height - lh) / 2)
-                label.frame = NSRect(x: -Label.inset, y: rowY + labelY, width: labelWidth + Label.inset, height: lh)
+                let room = toggle.map { rowsWidth - $0.width - Tokens.Space.x3 } ?? labelWidth
+                label.frame = NSRect(x: -Label.inset, y: rowY + labelY, width: room + Label.inset, height: lh)
                 if let toggle {
                     row.view.frame = NSRect(x: rowsWidth - toggle.width, y: rowY + round((height - toggle.height) / 2), width: toggle.width, height: toggle.height)
                 } else {

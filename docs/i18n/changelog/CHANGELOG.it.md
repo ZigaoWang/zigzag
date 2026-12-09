@@ -17,6 +17,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Un pulsante principale che non si può ancora premere, come Aggiungi prima di compilare un campo, appare come un semplice pulsante grigio, uguale in chiaro e in scuro, invece che in un colore sbiadito.
 - In Apri sul telefono, il codice QR sta su una piastra bianca arrotondata con un margine tranquillo, e in modalità scura non appare più come un quadrato bianco netto.
 - L’avviso di uno script sopra la pagina centra accanto alla sua icona un titolo che occupa due righe.
+- Nelle finestre con un interruttore, come Fissa pagina e quella di un tipo di file, l’etichetta dell’interruttore non allontana più gli altri campi e menu dalle loro etichette.
 
 ### Correzioni
 
