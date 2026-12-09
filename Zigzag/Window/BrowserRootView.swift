@@ -1141,9 +1141,9 @@ final class BrowserRootView: SpaceFrameView {
         guard let layer = view.layer else { return }
         layer.removeAnimation(forKey: Self.fadeKey)
         // A slide on its last sliver to rest runs out there: taken away now, the page would jump the sliver.
-        if let slide = layer.animation(forKey: Self.slideKey), slide.beginTime > 0,
+        if let slide = layer.animation(forKey: Self.slideKey), slide.beginTime > 0, slide.duration < Tokens.Motion.hold,
            ((slide as? CABasicAnimation)?.toValue as? NSNumber)?.doubleValue == 0 {
-            let begin = slide.beginTime, left = begin + slide.duration - layer.convertTime(CACurrentMediaTime(), from: nil)
+            let begin = slide.beginTime, left = min(1, begin + slide.duration - layer.convertTime(CACurrentMediaTime(), from: nil))
             if left > 0 {
                 DispatchQueue.main.asyncAfter(deadline: .now() + left) { [weak self, weak view] in
                     guard let self, let view, view.layer?.animation(forKey: Self.slideKey)?.beginTime == begin else { return }
@@ -1197,6 +1197,14 @@ final class BrowserRootView: SpaceFrameView {
     }
     /// How far the live page is moved by a swipe.
     var debugPageSlide: CGFloat { Self.shownX(card) }
+    /// The page column's views a swipe still holds or masks.
+    var debugPageHolds: [String] {
+        (paneCards + [emptyHint]).enumerated().compactMap { i, view in
+            let layer = view.layer
+            let held = layer?.animation(forKey: Self.slideKey) != nil, masked = layer?.mask?.name == Self.slideKey
+            return held || masked ? "\(i == paneCards.count ? "empty" : "pane \(i)")\(held ? " held" : "")\(masked ? " masked" : "")" : nil
+        }
+    }
     /// The least opacity a swipe holds any live page at, hidden ones too; 1 with none held.
     var debugLiveOpacity: Float {
         (paneCards + [emptyHint]).compactMap { ($0.layer?.animation(forKey: Self.fadeKey) as? CABasicAnimation)?.toValue as? Float }.min() ?? 1
