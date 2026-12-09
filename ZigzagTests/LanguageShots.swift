@@ -69,10 +69,52 @@ struct LanguageShots {
             if let tip = v.toolTip, !tip.isEmpty { words.append("[tooltip] " + tip) }
         }
         try words.joined(separator: "\n").write(to: Self.folder.appendingPathComponent("text/\(name).txt"), atomically: true, encoding: .utf8)
-        let cut = PseudoLocalizedLayoutTests.cutOff(under: target, name, expectsWords: false)
+        let cut = PseudoLocalizedLayoutTests.cutOff(under: target, name, expectsWords: false) + Self.overlaps(under: target, shown: shown).map { "\(name): \($0)" }
         let cutFolder = Self.folder.appendingPathComponent("cutoff")
         try FileManager.default.createDirectory(at: cutFolder, withIntermediateDirectories: true)
         try cut.joined(separator: "\n").write(to: cutFolder.appendingPathComponent("\(name).txt"), atomically: true, encoding: .utf8)
+    }
+
+    /// Words drawn into other words or into a control beside them, in target's coordinates.
+    private static func overlaps(under target: NSView, shown: (NSView) -> Bool) -> [String] {
+        let controls: [AnyClass] = [SlidingSwitch.self, IconButton.self, TextButton.self, ChoicePill.self, Checkbox.self, Toggle.self,
+                                    DropdownButton.self, PillButton.self, TactileButton.self, TactileToggle.self, KeyCap.self, SplitPillButton.self]
+        func isControl(_ v: NSView) -> Bool { controls.contains { v.isKind(of: $0) } || (v is NSControl && !(v is NSTextField)) }
+        // Where a field's text is drawn, not its whole frame.
+        func ink(_ field: NSTextField) -> NSRect {
+            var r = field.bounds
+            if let cell = field.cell {
+                let oneLine = field.maximumNumberOfLines == 1 || field.usesSingleLineMode || !cell.wraps
+                let size = cell.cellSize(forBounds: oneLine ? NSRect(x: 0, y: 0, width: 100_000, height: r.height) : NSRect(x: 0, y: 0, width: r.width, height: 100_000))
+                let w = min(r.width, (field as? Label).map { $0.inkWidth + Label.inset * 2 } ?? size.width)
+                let h = min(r.height, size.height)
+                switch field.alignment {
+                case .right: r.origin.x = r.maxX - w
+                case .center: r.origin.x = r.midX - w / 2
+                default: break
+                }
+                if !field.isFlipped { r.origin.y = r.maxY - h }
+                r.size = NSSize(width: w, height: h)
+            }
+            return field.convert(r, to: target).insetBy(dx: Label.inset, dy: 2)
+        }
+        let views = all(target).filter(shown)
+        let fields = views.compactMap { $0 as? NSTextField }.filter { !$0.stringValue.isEmpty && !$0.isEditable && !(($0 as? Label)?.fadesTail ?? false) }
+        let others = views.filter(isControl)
+        var found: [String] = []
+        for (i, field) in fields.enumerated() {
+            let a = ink(field)
+            guard a.width > 0, a.height > 0 else { continue }
+            for other in fields[(i + 1)...] where !other.isDescendant(of: field) && !field.isDescendant(of: other) {
+                let b = ink(other)
+                if a.intersects(b) { found.append("“\(field.stringValue)” runs into “\(other.stringValue)”") }
+            }
+            for control in others where !field.isDescendant(of: control) && !control.isDescendant(of: field) {
+                let b = control.convert(control.bounds, to: target)
+                if a.intersects(b) { found.append("“\(field.stringValue)” runs into a \(type(of: control))") }
+            }
+        }
+        return found
     }
 
     private func controller(_ manager: TabManager, width: CGFloat = 1100, height: CGFloat = 720) -> BrowserWindowController {
