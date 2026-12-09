@@ -12,6 +12,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Depois de uma captura, a própria imagem flutua no canto da página, maior e no seu formato, e mostra Copiado por um momento. Ao apontar para ela aparecem Copiar e Salvar, com Fechar e Compartilhar nos cantos de cima; dá para arrastá-la para outro app como antes.
 - Os alertas, perguntas e janelas de login de um site têm tanto espaço acima do título quanto abaixo dos botões, e a mensagem fica alinhada ao título.
 - O cartão em que um app de IA pede seu login em um site explica o que copia em tamanho normal de leitura.
+- Relatar um problema está mais largo, então cada forma de enviar o relatório cabe em uma ou duas linhas ao lado do botão.
 
 ### Corrigido
 

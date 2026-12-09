@@ -12,6 +12,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Après une capture, l’image elle-même flotte dans le coin de la page, plus grande et dans sa propre forme, et affiche Copié un instant. En la survolant, Copier et Enregistrer apparaissent, avec Fermer et Partager dans ses coins supérieurs ; on peut toujours la faire glisser dans une autre app.
 - Les alertes, questions et fenêtres de connexion d’un site ont autant d’espace au-dessus du titre que sous les boutons, et leur message est aligné sur le titre.
 - La carte où une app d’IA demande votre connexion à un site explique ce qu’elle copie dans une taille de lecture normale.
+- Signaler un problème est plus large : chaque façon d’envoyer le rapport tient sur une ou deux lignes à côté de son bouton.
 
 ### Corrections
 

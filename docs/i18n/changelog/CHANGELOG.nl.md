@@ -12,6 +12,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Na een vastlegging zweeft de afbeelding zelf in de hoek van de pagina, groter en in haar eigen vorm, en toont ze even Gekopieerd. Wijs ernaar voor Kopieer en Bewaar, met Sluit en Deel in de bovenhoeken; slepen naar een andere app werkt zoals voorheen.
 - Meldingen, vragen en inlogvensters van een site hebben boven de titel evenveel ruimte als onder de knoppen, en hun tekst staat gelijk met de titel.
 - De kaart waarop een AI-app om je login bij een site vraagt, legt op normale leesgrootte uit wat er wordt gekopieerd.
+- Meld een probleem is breder, zodat elke manier om een rapport te sturen in een of twee regels naast de knop staat.
 
 ### Opgelost
 

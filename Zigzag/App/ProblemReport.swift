@@ -58,7 +58,7 @@ enum ProblemReport {
                                                comment: "Message of the Report a Problem sheet."),
                                rows: channels.map { FormSheet.Row(label: nil, view: $0, height: 0) } + [note],
                                confirmTitle: String(localized: "Done", comment: "Button that closes the Report a Problem sheet."),
-                               showsCancel: false) { _ in }
+                               showsCancel: false, width: Tokens.Dialog.wideWidth) { _ in }
     }
 
     /// Writes the report, saying so if it takes more than a moment, then hands it on.

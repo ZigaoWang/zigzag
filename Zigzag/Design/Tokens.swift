@@ -511,6 +511,8 @@ enum Tokens {
     /// an extension): one floating panel, the same padding, the same header and the same row of pill buttons.
     enum Dialog {
         static let width: CGFloat = 360
+        /// A dialog whose rows pair a sentence with a button, so each sentence keeps to a line or two.
+        static let wideWidth: CGFloat = 460
         /// From the panel's edge to everything in it.
         static let padding: CGFloat = Space.x5
         /// The picture at the start of the header: a site's icon, an extension's, or a symbol on a soft circle.
