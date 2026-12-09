@@ -44,6 +44,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - En balayant vers un autre espace, l'adresse a ses boutons d'extensions et Lecteur dès l'arrivée, au lieu de les faire apparaître un instant plus tard.
 - En balayant vers un autre espace, l'adresse a ses boutons d'extensions et Lecteur dès l'arrivée, au lieu de les faire apparaître un instant plus tard, et la barre latérale ne bouge plus d'un cheveu quand le geste s'arrête.
 - La note après une mise à jour ne s’affiche plus par-dessus le guide de démarrage : elle attend que le guide soit terminé ou arrêté, puis apparaît une fois.
+- Quand Prise en main demande « Terminer la visite ? », « Terminer la visite » vient en premier et « Continuer », le choix par défaut, en dernier, comme dans les dialogues du Mac : un clic rapide ou Retour poursuit le guide, et Échap aussi. Les boutons sont aussi loin du bord de la carte que du haut et du bas, et dans une fenêtre étroite le texte passe à la ligne au-dessus d’eux au lieu d’être coupé.
 
 ## [1.0.0] - 2026-11-30
 

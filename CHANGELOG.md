@@ -45,6 +45,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Swiping to another space, the address has its extension buttons and Reader as the swipe lands, instead of popping them in a moment later.
 - Swiping to another space, the address has its extension buttons and Reader as the swipe lands, instead of popping them in a moment later, and the sidebar no longer shifts a hair as the swipe settles.
 - The note after an update no longer shows over the getting-started guide: it waits until the guide is finished or ended, then comes once.
+- When Getting Started asks End the tour?, End Tour comes first and Keep Going, the default, last, as in Mac dialogs, so a quick click or Return keeps the guide going; Esc keeps it going too. Its buttons sit as far from the card's edge as from its top and bottom, and in a narrow window the question's words wrap above them instead of being cut short.
 
 ## [1.0.0] - 2026-11-30
 

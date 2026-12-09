@@ -44,6 +44,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Beim Wischen zu einem anderen Space hat die Adresse ihre Erweiterungstasten und Reader schon beim Ankommen, statt sie einen Moment später einzublenden.
 - Beim Wischen zu einem anderen Space hat die Adresse ihre Erweiterungstasten und Reader schon beim Ankommen, statt sie einen Moment später einzublenden, und die Seitenleiste verrutscht nicht mehr minimal, wenn das Wischen zur Ruhe kommt.
 - Der Hinweis nach einem Update erscheint nicht mehr über der Einführung: Er wartet, bis die Einführung abgeschlossen oder beendet ist, und kommt dann einmal.
+- Wenn Erste Schritte „Tour beenden?“ fragt, steht „Tour beenden“ zuerst und „Weitermachen“ als Standard zuletzt, wie in Mac-Dialogen, sodass ein schneller Klick oder der Zeilenschalter die Tour fortsetzt; auch Esc setzt sie fort. Die Tasten haben zum Rand der Karte denselben Abstand wie nach oben und unten, und in einem schmalen Fenster bricht der Text darüber um, statt abgeschnitten zu werden.
 
 ## [1.0.0] - 2026-11-30
 

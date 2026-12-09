@@ -44,6 +44,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Ao deslizar para outro espaço, o endereço já tem os botões das extensões e o Leitor ao chegar, em vez de mostrá-los de repente um instante depois.
 - Ao deslizar para outro espaço, o endereço já tem os botões das extensões e o Leitor ao chegar, em vez de mostrá-los de repente um instante depois, e a barra lateral não se mexe mais um fio quando o gesto termina.
 - O aviso após uma atualização não aparece mais sobre o guia de primeiros passos: espera o guia terminar ou ser encerrado e então aparece uma vez.
+- Quando Primeiros passos pergunta “Encerrar o tour?”, “Encerrar tour” vem primeiro e “Continuar”, o padrão, por último, como nos diálogos do Mac, então um clique rápido ou Return continua o guia; Esc também continua. Os botões ficam tão longe da borda do cartão quanto de cima e de baixo, e numa janela estreita o texto quebra em linhas acima deles em vez de ser cortado.
 
 ## [1.0.0] - 2026-11-30
 

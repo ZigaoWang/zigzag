@@ -44,6 +44,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Al deslizar a otro espacio, la dirección tiene los botones de sus extensiones y Lector al llegar, en vez de mostrarlos de golpe un momento después.
 - Al deslizar a otro espacio, la dirección tiene los botones de sus extensiones y Lector al llegar, en vez de mostrarlos de golpe un momento después, y la barra lateral ya no se mueve un pelo cuando el gesto se asienta.
 - El aviso tras una actualización ya no aparece sobre la guía de primeros pasos: espera a que la guía termine o se cierre y luego aparece una vez.
+- Cuando Primeros pasos pregunta «¿Terminar el recorrido?», «Terminar recorrido» va primero y «Continuar», la opción por omisión, al final, como en los diálogos del Mac, así que un clic rápido o Retorno sigue con la guía; Esc también la sigue. Los botones quedan tan lejos del borde de la tarjeta como de arriba y abajo, y en una ventana estrecha el texto se reparte en líneas encima de ellos en vez de cortarse.
 
 ## [1.0.0] - 2026-11-30
 

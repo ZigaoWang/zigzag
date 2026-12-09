@@ -44,6 +44,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Bij het vegen naar een andere space heeft het adres zijn extensieknoppen en Lezer al bij aankomst, in plaats van ze een moment later te laten verschijnen.
 - Bij het vegen naar een andere space heeft het adres zijn extensieknoppen en Lezer al bij aankomst, in plaats van ze een moment later te laten verschijnen, en de zijbalk verschuift niet meer een haartje als het vegen tot rust komt.
 - De melding na een update verschijnt niet meer over de introductie: hij wacht tot de introductie klaar of gestopt is en komt dan één keer.
+- Als Aan de slag vraagt ‘Rondleiding beëindigen?’, staat ‘Rondleiding beëindigen’ eerst en ‘Ga door’, de standaardknop, als laatste, zoals in Mac-dialogen, dus een snelle klik of Return laat de gids doorgaan; Esc ook. De knoppen staan even ver van de rand van de kaart als van boven en onder, en in een smal venster loopt de tekst erboven door op een nieuwe regel in plaats van afgekapt te worden.
 
 ## [1.0.0] - 2026-11-30
 

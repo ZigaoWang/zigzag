@@ -15,14 +15,14 @@ final class GuidedTour: NSView {
     private let note = Label("", font: Tokens.Font.body(), color: Tokens.Color.textSecondary)
     private var caps: [(ColorView, Label)] = []
     private let skip = PillButton(title: String(localized: "Skip", comment: "Button in the getting-started guide, a card in the window: skips the step."))
-    private static let endName = String(localized: "End Tour", comment: "Button in the getting-started guide, a card in the window: ends the whole guide; Help › Getting Started brings it back.")
+    private static var endName: String { String(localized: "End Tour", comment: "Button in the getting-started guide, a card in the window: ends the whole guide; Help › Getting Started brings it back.") }
     /// Asks before ending the guide, so a misclick doesn't lose it.
     private let close = TourEndButton(name: endName)
     // The question × asks, in the step's card: Keep Going, the default, and End Tour.
     private let keepGoing = PillButton(title: String(localized: "Keep Going", comment: "Button in the getting-started guide, a card in the window, after its × was clicked: goes back to the step, the guide goes on."), style: .prominent)
     private let endTour = PillButton(title: endName)
-    private static let askTitle = String(localized: "End the tour?", comment: "Question in the getting-started guide, a card in the window, after its × was clicked. Its buttons are Keep Going and End Tour.")
-    private static let askNote = String(localized: "Help › Getting Started brings it back.", comment: "Under the question End the tour? in the getting-started guide, a card in the window. Help › Getting Started is the menu item that starts the guide again.")
+    private static var askTitle: String { String(localized: "End the tour?", comment: "Question in the getting-started guide, a card in the window, after its × was clicked. Its buttons are Keep Going and End Tour.") }
+    private static var askNote: String { String(localized: "Help › Getting Started brings it back.", comment: "Under the question End the tour? in the getting-started guide, a card in the window. Help › Getting Started is the menu item that starts the guide again.") }
     /// × was clicked: the card asks whether to end, over the card it was, until answered or the guide moves on.
     private var asksToEnd = false
     /// The card's step, done note or hint when × was clicked, its width, and its height when it was stacked.
@@ -169,6 +169,7 @@ final class GuidedTour: NSView {
 
     isolated deinit {
         watch?.invalidate()
+        if let answerKeys { NSEvent.removeMonitor(answerKeys) }
         observers.forEach(NotificationCenter.default.removeObserver)
     }
 
@@ -250,6 +251,27 @@ final class GuidedTour: NSView {
         refresh(animated: true)
     }
 
+    /// Whether the answers have no room side by side in a card this wide, and go one above the other.
+    private func answersStack(_ width: CGFloat) -> Bool {
+        keepGoing.fittingWidth + Tokens.Tour.answerGap + endTour.fittingWidth > width - Tokens.Tour.inset * 2
+    }
+
+    /// While the question is up, Return and Esc both answer Keep Going, so no key ends the guide by accident.
+    private func watchAnswerKeys(_ on: Bool) {
+        if on, answerKeys == nil {
+            answerKeys = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+                guard let self, self.asksToEnd, event.window === self.window, [36, 76, 53].contains(event.keyCode),
+                      event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty else { return event }
+                self.keepGoingOn()
+                return nil
+            }
+        } else if !on, let answerKeys {
+            NSEvent.removeMonitor(answerKeys)
+            self.answerKeys = nil
+        }
+    }
+    private var answerKeys: Any?
+
     /// Back to the card that was showing, nothing skipped.
     private func keepGoingOn() {
         guard asksToEnd else { return }
@@ -264,6 +286,7 @@ final class GuidedTour: NSView {
 
     private func end() {
         stop()
+        watchAnswerKeys(false)
         // The note after an update waited for the guide: it comes now, once.
         DispatchQueue.main.async { WhatsNew.offerIfUpdated() }
         Tokens.Motion.animate(Tokens.Motion.leaving, evenFromKeyboard: true, { self.animator().alphaValue = 0 },
@@ -610,6 +633,7 @@ final class GuidedTour: NSView {
         countShown = !(asking || d.isDone || d.isFinal || d.count.isEmpty)
         step.isHidden = !countShown
         [keepGoing, endTour].forEach { $0.isHidden = !asking }
+        watchAnswerKeys(asking)
         if asking { keepGoing.stateDidChange(animated: false) }
         finish.isHidden = !d.isFinal
         card.radius = d.isFinal ? Tokens.Radius.large : Tokens.Tour.cardRadius
@@ -647,7 +671,13 @@ final class GuidedTour: NSView {
         stacked = false
         var size = pillSize(d)
         if d.asksToEnd {
-            if askedHeight > 0 { size.height = askedHeight }
+            // Over a stacked card, or with no room for one row: the words on top, the answers in a row under them.
+            if askedHeight > 0 || size.width > room {
+                stacked = true
+                let width = max(Tokens.Tour.minCardWidth, min(size.width, floor(room)))
+                let extra = answersStack(width) ? Tokens.Tour.controlSide + Tokens.Tour.answerGap : 0
+                size = NSSize(width: width, height: max(askedHeight, stackedHeight(d, width: width) + extra))
+            }
         } else if size.width > room {
             stacked = true
             let width = max(Tokens.Tour.minCardWidth, floor(room))
@@ -1002,7 +1032,7 @@ final class GuidedTour: NSView {
         typealias T = Tokens.Tour
         let p = T.inset, side = T.controlSide
         // Stacked, the keys, Skip and × are the card's usual row at its bottom, the words above it.
-        let isStacked = stacked && !d.asksToEnd
+        let isStacked = stacked
         let top: CGFloat = isStacked ? size.height - T.rowHeight : 0
         let height = size.height - top
         [title, note].forEach { $0.fitLines(isStacked ? width - p * 2 + Label.inset * 2 : .greatestFiniteMagnitude) }
@@ -1026,12 +1056,17 @@ final class GuidedTour: NSView {
         skip.frame = NSRect(x: (close.isHidden ? width - p : close.frame.minX - T.skipGap) - sw, y: top + (height - side) / 2, width: sw, height: side)
         let cw = ceil(step.inkWidth) + Label.inset * 2
         step.frame = NSRect(x: skip.frame.minX - T.countGap - cw + Label.inset, y: top + step.centeredY(in: height), width: cw, height: step.lineHeight)
-        // The question's buttons in their place: End Tour at the edge, Keep Going beside it.
+        // The question's buttons as macOS orders them: Keep Going, the default, at the edge, End Tour before it.
         let ew = endTour.fittingWidth, kw = keepGoing.fittingWidth
-        endTour.frame = NSRect(x: width - p - ew, y: top + (height - side) / 2, width: ew, height: side)
-        keepGoing.frame = NSRect(x: endTour.frame.minX - T.answerGap - kw, y: top + (height - side) / 2, width: kw, height: side)
+        keepGoing.frame = NSRect(x: width - p - kw, y: top + (height - side) / 2, width: kw, height: side)
+        endTour.frame = NSRect(x: keepGoing.frame.minX - T.answerGap - ew, y: top + (height - side) / 2, width: ew, height: side)
         // The words take what's left, ending in "…" when the card is as narrow as the page.
-        let right = d.asksToEnd ? keepGoing.frame.minX : !step.isHidden ? step.frame.minX + Label.inset : !skip.isHidden ? skip.frame.minX
+        if d.asksToEnd, answersStack(width) {
+            // One above the other across the card, the default on top as in Mac alerts.
+            endTour.frame = NSRect(x: p, y: size.height - p - side, width: width - p * 2, height: side)
+            keepGoing.frame = NSRect(x: p, y: endTour.frame.minY - T.answerGap - side, width: width - p * 2, height: side)
+        }
+        let right = d.asksToEnd ? endTour.frame.minX : !step.isHidden ? step.frame.minX + Label.inset : !skip.isHidden ? skip.frame.minX
             : !close.isHidden ? close.frame.minX : width - p + T.wordsGap
         let room = max(0, right - T.wordsGap - x)
         // The words' ink starts at `x`, past the label's own inset.
@@ -1119,7 +1154,7 @@ extension GuidedTour {
     var debugCaps: [NSView] { caps.map(\.0) }
     var debugStepCount: Label { step }
     /// Where the row of keys, Skip and × starts from the card's top: below the words when stacked, else 0.
-    var debugRowTop: CGFloat { stacked && !asksToEnd ? card.bounds.height - Tokens.Tour.rowHeight : 0 }
+    var debugRowTop: CGFloat { stacked ? card.bounds.height - Tokens.Tour.rowHeight : 0 }
     var debugWords: [Label] { [title, note].filter { !$0.isHidden } }
     var debugCardRadius: CGFloat { card.radius }
     var debugCardView: NSView { card }

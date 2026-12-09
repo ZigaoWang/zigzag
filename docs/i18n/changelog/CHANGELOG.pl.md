@@ -44,6 +44,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Po przesunięciu do innej przestrzeni adres ma przyciski rozszerzeń i Czytnik już przy dotarciu, zamiast pokazywać je chwilę później.
 - Po przesunięciu do innej przestrzeni adres ma przyciski rozszerzeń i Czytnik już przy dotarciu, zamiast pokazywać je chwilę później, a pasek boczny nie przesuwa się już o włos, gdy gest się kończy.
 - Powiadomienie po uaktualnieniu nie pojawia się już nad przewodnikiem na start: czeka, aż przewodnik się skończy lub zostanie zamknięty, i wtedy pojawia się raz.
+- Gdy Pierwsze kroki pytają „Zakończyć przewodnik?”, „Zakończ przewodnik” jest pierwszy, a „Kontynuuj”, przycisk domyślny, ostatni, jak w oknach dialogowych Maca, więc szybkie kliknięcie lub Return pozwala kontynuować; Esc też. Przyciski są tak samo daleko od krawędzi karty jak od góry i dołu, a w wąskim oknie tekst pytania łamie się nad nimi zamiast być ucinany.
 
 ## [1.0.0] - 2026-11-30
 

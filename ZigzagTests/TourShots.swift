@@ -184,7 +184,8 @@ struct TourShots {
     }
 
     /// Every step's card says which step it is, whole and clear of the words and buttons, in every language, in a
-    /// 1100 pt window and at the smallest a window gets. Step 3's card in each is drawn as count-<size>-<language>.
+    /// 1100 pt window and at the smallest a window gets, light and dark; then × asks, End Tour before Keep Going, both
+    /// as far in from the right as from the bottom. Drawn as count-<size>-<language>-<look> and end-<size>-<language>-<look>.
     @Test func everyStepShowsItsCountInEveryLanguage() throws {
         PseudoLocale.install()
         let name = "TourShots.\(UUID().uuidString)"
@@ -199,7 +200,7 @@ struct TourShots {
         defer { Library.shared.restore(before) }
         let languages = ["en", "de", "es", "fr", "it", "ja", "ko", "nl", "pl", "pt-BR", "ru", "tr", "zh-Hans", "zh-Hant"]
         for size in [NSSize(width: 1100, height: 720), Tokens.Metric.windowMinSize] {
-            for language in languages {
+            for language in languages { for dark in [false, true] {
                 try PseudoLocale.$speaking.withValue(language) {
                     Tutorial.restart()
                     let manager = TabManager(spaceID: space)
@@ -207,11 +208,12 @@ struct TourShots {
                     manager.select(manager.newTab(url: URL(string: "about:blank"), spaceID: space))
                     let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: size.width, height: size.height))
                     defer { controller.window?.close() }
-                    controller.window?.appearance = NSAppearance(named: .aqua)
+                    controller.window?.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
                     controller.root.frame = NSRect(origin: .zero, size: size)
                     controller.root.layoutSubtreeIfNeeded()
                     GuidedTour.start(in: controller)
                     pump(0.3)
+                    let look = dark ? "dark" : "light"
                     let tour = try #require(GuidedTour.debugCurrent)
                     let content = try #require(controller.window?.contentView)
                     let steps = Tutorial.tasks.count
@@ -238,10 +240,39 @@ struct TourShots {
                             }
                         }
                         // The keys drawn too: shown after a moment, as the guide shows them.
-                        if i == 2 { pump(0.2); try save(content, "count-\(Int(size.width))-\(language)") }
+                        if i == 2 { pump(0.2); try save(content, "count-\(Int(size.width))-\(language)-\(look)") }
                     }
+                    // × asks over the last step's card.
+                    _ = (tour.debugEnd as? InteractiveView)?.accessibilityPerformPress()
+                    pump(0.3)
+                    let shot = "\(Int(size.width)) \(language) \(look) end"
+                    #expect(tour.debugAsksToEnd, "\(shot) not asking")
+                    #expect(tour.debugWords.first?.stringValue == String(localized: "End the tour?", bundle: .main)
+                            && tour.debugEndTour.title == String(localized: "End Tour", bundle: .main), "\(shot) words not in \(language)")
+                    let card = tour.debugCardView.bounds, p = Tokens.Tour.inset
+                    let keep = tour.debugKeepGoing.frame, end = tour.debugEndTour.frame
+                    // Side by side, End Tour then Keep Going; with no room, one above the other, Keep Going on top.
+                    let side = end.maxX + Tokens.Tour.answerGap == keep.minX
+                    #expect(side || keep.maxY + Tokens.Tour.answerGap == end.minY, "\(shot) End Tour \(end) Keep Going \(keep)")
+                    let last = side ? keep : end
+                    #expect(abs(card.width - last.maxX - p) <= 0.5 && abs(card.height - last.maxY - p) <= 0.5, "\(shot) answers \(last) in \(card)")
+                    for button in [keep, end] {
+                        #expect(button.minX >= p - 0.5 && button.maxX <= card.width - p + 0.5, "\(shot) \(button) outside \(card)")
+                    }
+                    if tour.debugRowTop == 0 { #expect(abs(keep.minY - p) <= 0.5, "\(shot) Keep Going top \(keep.minY)") }
+                    if tour.debugRowTop > 0 { for words in tour.debugWords { #expect(words.frame.maxY <= min(keep.minY, end.minY), "\(shot) words over the answers") } }
+                    for words in tour.debugWords {
+                        #expect(words.frame.minX + Label.inset == p, "\(shot) words at \(words.frame.minX)")
+                        #expect(words.fitsOneLine(words.frame.width) || words.height(forWidth: words.frame.width) <= words.frame.height + 0.5,
+                                "\(shot) “\(words.stringValue)” cut \(words.frame)")
+                        for control in [keep, end] {
+                            #expect(!words.frame.insetBy(dx: Label.inset, dy: 0).intersects(control), "\(shot) “\(words.stringValue)” runs into \(control)")
+                        }
+                    }
+                    pump(0.2)
+                    try save(content, "end-\(Int(size.width))-\(language)-\(look)")
                 }
-            }
+            } }
         }
     }
 
@@ -446,9 +477,9 @@ struct TourShots {
                 let rep = try save(content, shot)
                 let W = card.bounds.width, H = card.bounds.height
                 #expect(card.frame == stepFrame, "\(shot) card \(card.frame), step card \(stepFrame)")
-                // In a narrow window the step card had its count on a line above the title: the question keeps its height.
-                let rise = narrow ? H - T.controlSide - p * 2 : 0
-                #expect(narrow ? rise > 0 : H == T.controlSide + p * 2, "\(shot) height \(H)")
+                // In a narrow window the step card was stacked: so is the question, its words above, its answers below.
+                let rise = tour.debugRowTop
+                #expect((rise > 0) == narrow && H == T.controlSide + p * 2 + rise, "\(shot) height \(H) row \(rise)")
                 let inHost = card.convert(card.bounds, to: content)
                 let origin = NSPoint(x: inHost.minX, y: content.isFlipped ? inHost.minY : content.bounds.height - inHost.maxY)
                 func color(_ x: CGFloat, _ y: CGFloat) throws -> NSColor {
@@ -474,11 +505,12 @@ struct TourShots {
                 let endBox = try box(end.frame.insetBy(dx: -3, dy: -3), ground, 0.06)
                 var lines = ["\(shot) card=\(card.frame) Keep Going \(keepBox) End Tour \(endBox)"]
                 for (label, b) in [("Keep Going", keepBox), ("End Tour", endBox)] {
-                    #expect(abs(b.minY - p - rise / 2) <= 0.5 && abs(H - b.maxY - p - rise / 2) <= 0.5, "\(shot) \(label) top \(b.minY) bottom \(H - b.maxY)")
+                    #expect(abs(b.minY - rise - p) <= 0.5 && abs(H - b.maxY - p) <= 0.5, "\(shot) \(label) top \(b.minY) bottom \(H - b.maxY)")
                 }
-                #expect(abs(W - endBox.maxX - p) <= 0.5, "\(shot) End Tour right \(W - endBox.maxX)")
-                #expect(abs(endBox.minX - keepBox.maxX - T.answerGap) <= 0.5, "\(shot) apart \(endBox.minX - keepBox.maxX)")
-                lines.append("top \(endBox.minY) bottom \(H - endBox.maxY) right \(W - endBox.maxX) apart \(endBox.minX - keepBox.maxX)")
+                // End Tour, then Keep Going, the default, at the edge: as far in from the right as from the bottom.
+                #expect(abs(W - keepBox.maxX - p) <= 0.5, "\(shot) Keep Going right \(W - keepBox.maxX)")
+                #expect(abs(keepBox.minX - endBox.maxX - T.answerGap) <= 0.5, "\(shot) apart \(keepBox.minX - endBox.maxX)")
+                lines.append("top \(keepBox.minY) bottom \(H - keepBox.maxY) right \(W - keepBox.maxX) apart \(keepBox.minX - endBox.maxX)")
                 for button in [keep, end] {
                     #expect(button.frame.height == T.controlSide && button.layer?.cornerRadius == T.controlRadius, "\(shot) \(button.frame)")
                     // Never squeezed: the words give way first.
@@ -495,16 +527,21 @@ struct TourShots {
                 let top = try #require(words.first), under = try #require(words.last)
                 #expect(top.frame.minX + Label.inset == p, "\(shot) words at \(top.frame.minX + Label.inset)")
                 let block = (top: top.frame.minY, bottom: under.frame.maxY)
-                #expect(abs(block.top - (H - block.bottom)) <= 0.5, "\(shot) words block \(block) in \(H)")
-                let ink = try box(NSRect(x: 0, y: 2, width: keep.frame.minX - 4, height: H - 4), ground, 0.2)
-                lines.append("words ink \(ink) top \(ink.minY) bottom \(H - ink.maxY) block \(block)")
-                for label in words {
-                    #expect(keep.frame.minX - (label.frame.maxX - Label.inset) >= T.wordsGap - 0.5, "\(shot) words to Keep Going")
-                }
+                // The words' ink starts as far in from the left as the answers are from the right, give or take a glyph's side.
+                // Read along the title's line, clear of the card's rounded corners.
+                let ink = try box(NSRect(x: 4, y: top.frame.minY + 2, width: (narrow ? W : end.frame.minX) - 8, height: top.frame.height - 4), ground, 0.2)
+                #expect(abs(ink.minX - p) <= 1.5, "\(shot) words ink left \(ink.minX)")
+                lines.append("words ink \(ink) left \(ink.minX) top \(ink.minY) bottom \(H - ink.maxY) block \(block)")
                 if narrow {
-                    // The note ends in "…" before anything else gives.
-                    #expect(under.frame.width < under.inkWidth + Label.inset * 2, "\(shot) note \(under.frame.width) of \(under.inkWidth)")
-                    lines.append("note \(under.frame.width) of \(under.inkWidth + Label.inset * 2)")
+                    // Stacked: every word reads, wrapped above the answers.
+                    for label in words {
+                        #expect(label.height(forWidth: label.frame.width) <= label.frame.height + 0.5 && label.frame.maxY <= rise + p, "\(shot) \(label.frame)")
+                    }
+                } else {
+                    #expect(abs(block.top - (H - block.bottom)) <= 0.5, "\(shot) words block \(block) in \(H)")
+                    for label in words {
+                        #expect(end.frame.minX - (label.frame.maxX - Label.inset) >= T.wordsGap - 0.5, "\(shot) words to End Tour")
+                    }
                 }
                 print("TourShots " + lines.joined(separator: " | "))
                 // Keep Going hovered lifts.
@@ -512,6 +549,18 @@ struct TourShots {
                 pump(0.1)
                 if !narrow { try save(content, "card-confirm-hover-\(dark ? "dark" : "light")") }
                 keep.isHovered = false
+                // Esc and Return both answer Keep Going: no key ends the guide.
+                for code: UInt16 in [53, 36] {
+                    if !tour.debugAsksToEnd { _ = (tour.debugEnd as? InteractiveView)?.accessibilityPerformPress(); pump(0.3) }
+                    #expect(tour.debugAsksToEnd, "\(shot) asks before key \(code)")
+                    let window = try #require(controller.window)
+                    let key = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber,
+                                                            context: nil, characters: code == 53 ? "\u{1b}" : "\r", charactersIgnoringModifiers: code == 53 ? "\u{1b}" : "\r",
+                                                            isARepeat: false, keyCode: code))
+                    NSApp.sendEvent(key)
+                    pump(0.3)
+                    #expect(!tour.debugAsksToEnd && GuidedTour.debugCurrent === tour && !tour.debugIsEnding, "\(shot) key \(code) kept going")
+                }
             }
         }
     }

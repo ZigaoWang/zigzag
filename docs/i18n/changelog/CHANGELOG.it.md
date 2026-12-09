@@ -44,6 +44,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Scorrendo verso un altro spazio, l'indirizzo ha i pulsanti delle estensioni e Lettore già all'arrivo, invece di mostrarli di colpo un attimo dopo.
 - Scorrendo verso un altro spazio, l'indirizzo ha i pulsanti delle estensioni e Lettore già all'arrivo, invece di mostrarli di colpo un attimo dopo, e la barra laterale non si sposta più di un soffio quando il gesto si ferma.
 - La nota dopo un aggiornamento non compare più sopra la guida introduttiva: aspetta che la guida sia completata o chiusa, poi compare una volta.
+- Quando Introduzione chiede «Terminare il tour?», «Termina tour» viene prima e «Continua», la scelta predefinita, per ultimo, come nei dialoghi del Mac: un clic veloce o A capo fa continuare la guida, e anche Esc. I pulsanti stanno alla stessa distanza dal bordo della scheda che dall’alto e dal basso, e in una finestra stretta il testo va a capo sopra di loro invece di essere tagliato.
 
 ## [1.0.0] - 2026-11-30
 
