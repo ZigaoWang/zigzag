@@ -16,6 +16,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - W oknie reguł przestrzeni menu Dopasowanie zaczyna się przy tej samej krawędzi co inne elementy, a przycisk pomocy jest za nim.
 - Główny przycisk, którego nie można jeszcze nacisnąć, na przykład Dodaj przed wypełnieniem pola, wygląda jak zwykły szary przycisk, tak samo w trybie jasnym i ciemnym, zamiast w wyblakłym kolorze.
 - W oknie Otwórz na telefonie kod QR leży na zaokrąglonej białej płytce ze spokojnym marginesem, więc w trybie ciemnym nie wygląda już jak ostry biały kwadrat.
+- Powiadomienie skryptu nad stroną wyśrodkowuje obok ikony tytuł zajmujący dwa wiersze.
 
 ### Naprawiono
 

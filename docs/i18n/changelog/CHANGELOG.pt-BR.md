@@ -16,6 +16,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Na janela de regras de espaço, o menu Correspondência começa na mesma borda dos outros controles, com o botão de ajuda depois dele.
 - Um botão principal que ainda não pode ser pressionado, como Adicionar antes de preencher um campo, aparece como um botão cinza comum, igual no claro e no escuro, em vez de uma cor desbotada.
 - Em Abrir no seu celular, o código QR fica sobre uma placa branca arredondada com uma margem tranquila, e não aparece mais como um quadrado branco duro no modo escuro.
+- O aviso de um script sobre a página centraliza ao lado do ícone um título que ocupa duas linhas.
 
 ### Corrigido
 

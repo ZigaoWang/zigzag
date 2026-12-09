@@ -16,6 +16,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Alan kuralı penceresinde Eşleşme menüsü diğer denetimlerle aynı kenardan başlıyor, yardım düğmesi de ardından geliyor.
 - Henüz basılamayan bir ana düğme, örneğin bir alan doldurulmadan önceki Ekle, soluk bir renk yerine açık ve koyu görünümde aynı olan sade gri bir düğme olarak görünür.
 - Telefonunuzda Açın penceresinde QR kodu, sakin bir kenar boşluğu olan yuvarlak köşeli beyaz bir plakanın üzerinde duruyor; koyu görünümde artık sert beyaz bir kare gibi görünmüyor.
+- Sayfanın üzerindeki bir betik bildirimi, iki satıra yayılan başlığı simgesinin yanında ortalıyor.
 
 ### Düzeltmeler
 

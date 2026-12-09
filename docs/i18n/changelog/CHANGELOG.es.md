@@ -16,6 +16,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - En la hoja de reglas de espacios, el menú Coincidencia empieza en el mismo borde que los demás controles, con su botón de ayuda detrás.
 - Un botón principal que aún no se puede pulsar, como Añadir antes de rellenar un campo, se ve como un botón gris normal, igual en claro y oscuro, en lugar de un color desvaído.
 - En Abrir en tu teléfono, el código QR está sobre una placa blanca redondeada con un margen tranquilo, así que ya no se ve como un cuadrado blanco duro en modo oscuro.
+- El aviso de un script sobre la página centra junto a su icono un título que ocupa dos líneas.
 
 ### Correcciones
 

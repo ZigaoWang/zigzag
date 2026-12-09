@@ -285,12 +285,12 @@ final class NoticeCard: FloatingPanelView {
         let pad = CardOverThePage.pad, w = bounds.width
         let iconSide = CardOverThePage.iconSide
         let textWidth = w - textX - pad - closeRoom
-        let th = textHeight(for: w)
+        let th = textHeight(for: textWidth)
         let header = max(iconSide, th)
         picture.frame = NSRect(x: pad, y: pad + (header - iconSide) / 2, width: iconSide, height: iconSide)
         spinner.frame = picture.frame
         let top = pad + (header - th) / 2
-        heading.frame = NSRect(x: textX - Label.inset, y: top, width: textWidth + Label.inset * 2, height: headingHeight(for: w))
+        heading.frame = NSRect(x: textX - Label.inset, y: top, width: textWidth + Label.inset * 2, height: headingHeight(for: textWidth))
         line.frame = NSRect(x: textX - Label.inset, y: heading.frame.maxY + 2, width: textWidth + Label.inset * 2, height: line.lineHeight)
         let close = closeButton.frame.size
         closeButton.frame.origin = NSPoint(x: w - Tokens.Space.x2 - close.width, y: Tokens.Space.x2)

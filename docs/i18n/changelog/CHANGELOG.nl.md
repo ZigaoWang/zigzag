@@ -16,6 +16,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - In het venster voor ruimteregels begint het menu Komt overeen met op dezelfde rand als de andere regelaars, met de helpknop erachter.
 - Een hoofdknop die nog niet kan worden ingedrukt, zoals Voeg toe voordat een veld is ingevuld, toont als gewone grijze knop, in licht en donker hetzelfde, in plaats van in een vervaagde kleur.
 - In Open op je telefoon staat de QR-code op een afgerond wit plaatje met een rustige rand, zodat hij in donkere modus geen hard wit vierkant meer is.
+- De melding van een script boven de pagina centreert een titel van twee regels naast het pictogram.
 
 ### Opgelost
 

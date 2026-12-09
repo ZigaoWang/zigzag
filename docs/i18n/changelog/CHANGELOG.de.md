@@ -16,6 +16,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Im Fenster für Space-Regeln beginnt das Menü „Vergleich“ an derselben Kante wie die anderen Bedienelemente, die Hilfetaste dahinter.
 - Eine Haupttaste, die noch nicht gedrückt werden kann, etwa „Hinzufügen“ vor dem Ausfüllen eines Felds, erscheint als schlichte graue Taste, hell wie dunkel gleich, statt in verblasster Farbe.
 - In „Auf dem Smartphone öffnen“ liegt der QR-Code auf einer abgerundeten weißen Fläche mit ruhigem Rand und wirkt im dunklen Modus nicht mehr wie ein hartes weißes Quadrat.
+- Der Hinweis eines Skripts über der Seite zentriert einen zweizeiligen Titel neben seinem Symbol.
 
 ### Behoben
 
