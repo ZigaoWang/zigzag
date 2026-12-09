@@ -1116,22 +1116,22 @@ struct PanelPolishShots {
         let card = try #require(panel as? FloatingPanelView)
         let (icon, title, message) = try #require(sheet.debugCompact)
         let W = panel.bounds.width, H = panel.bounds.height
-        // Corners concentric with the buttons' corners: 24 + 12.
-        #expect(card.radius == 36 && card.radius == inset + Tokens.Dialog.compactButtonRadius, "\(name) radius \(card.radius)")
-        #expect(panel.frame.width == min(360, host.bounds.width - Tokens.Space.x6 * 2), "\(name) \(panel.frame)")
+        // Corners concentric with the buttons' corners: 20 + 10.
+        #expect(card.radius == 30 && card.radius == inset + Tokens.Dialog.compactButtonRadius, "\(name) radius \(card.radius)")
+        #expect(panel.frame.width == min(300, host.bounds.width - Tokens.Space.x6 * 2), "\(name) \(panel.frame)")
         let buttons = Self.all(panel).compactMap { $0 as? PillButton }.filter { !$0.isHidden }.map { ($0, $0.convert($0.bounds, to: panel)) }
             .sorted { $0.1.minX < $1.1.minX }
         #expect(buttons.count == 2, "\(name)")
         #expect(Set(buttons.map(\.1.width)).count == 1, "\(name) \(buttons.map(\.1))")
-        // No ring on either, rounded rectangles 40 tall; the default in the deep accent with white words, light or dark.
+        // No ring on either, rounded rectangles 30 tall; the default in the deep accent with white words, light or dark.
         for (button, frame) in buttons {
             #expect(button.layer?.borderWidth == 0, "\(name) \(button.title) ring")
-            #expect(button.layer?.cornerRadius == 12, "\(name) \(button.title) radius")
-            #expect(frame.height == 40, "\(name) \(button.title) height \(frame.height)")
-            #expect(button.font?.pointSize == 15 && button.font == Tokens.Dialog.compactTextFont(.medium), "\(name) \(button.title) font")
+            #expect(button.layer?.cornerRadius == 10, "\(name) \(button.title) radius")
+            #expect(frame.height == 30, "\(name) \(button.title) height \(frame.height)")
+            #expect(button.font?.pointSize == 13 && button.font == Tokens.Dialog.compactTextFont(.medium), "\(name) \(button.title) font")
         }
-        #expect(title.font?.pointSize == 20 && title.font == Tokens.Dialog.compactTitleFont(), "\(name) title font")
-        #expect(message.font?.pointSize == 15 && message.font == Tokens.Dialog.compactTextFont(), "\(name) message font")
+        #expect(title.font?.pointSize == 17 && title.font == Tokens.Dialog.compactTitleFont(), "\(name) title font")
+        #expect(message.font?.pointSize == 13 && message.font == Tokens.Dialog.compactTextFont(), "\(name) message font")
         if let quit = buttons.last?.0, let ink = quit.debugInk?.usingColorSpace(.sRGB) {
             #expect(ink.redComponent > 0.95 && ink.greenComponent > 0.95 && ink.blueComponent > 0.95, "\(name) Quit ink \(ink)")
         }
@@ -1172,8 +1172,8 @@ struct PanelPolishShots {
             } }
             return found.map { NSRect(x: CGFloat($0.0) / 2 - origin.x, y: CGFloat($0.2) / 2 - origin.y, width: CGFloat($0.1 - $0.0 + 1) / 2, height: CGFloat($0.3 - $0.2 + 1) / 2) }
         }(), "\(name) no icon art")
-        #expect(abs(art.height - 64) <= 0.5, "\(name) icon art \(art)")
-        #expect(abs(art.width - 64) <= 0.5, "\(name) icon art \(art)")
+        #expect(abs(art.height - 48) <= 0.5, "\(name) icon art \(art)")
+        #expect(abs(art.width - 48) <= 0.5, "\(name) icon art \(art)")
         // The title and message frames overlap, so the text is read as rows: the first run of inked rows is the
         // title, the rest the message.
         let text = title.convert(title.bounds, to: panel).union(message.convert(message.bounds, to: panel))
@@ -1190,11 +1190,11 @@ struct PanelPolishShots {
         let lines = try #require(rest.first.map { first in rest.reduce(first) { $0.union($1) } }, "\(name) no message")
         let cancelBox = try box(try #require(buttons.first).1.insetBy(dx: -2, dy: -2), 0.06)
         let quitBox = try box(try #require(buttons.last).1.insetBy(dx: -2, dy: -2), 0.3)
-        #expect(abs(cancelBox.height - 40) <= 0.5 && abs(quitBox.height - 40) <= 0.5, "\(name) buttons \(cancelBox) \(quitBox)")
-        #expect(abs(quitBox.minX - cancelBox.maxX - 12) <= 0.5, "\(name) button gap \(quitBox.minX - cancelBox.maxX)")
+        #expect(abs(cancelBox.height - 30) <= 0.5 && abs(quitBox.height - 30) <= 0.5, "\(name) buttons \(cancelBox) \(quitBox)")
+        #expect(abs(quitBox.minX - cancelBox.maxX - 10) <= 0.5, "\(name) button gap \(quitBox.minX - cancelBox.maxX)")
         // One margin all round: the icon's art to the top, the buttons to the sides and the foot.
         let margins = ["top": art.minY, "left": cancelBox.minX, "right": W - quitBox.maxX, "bottom": H - max(cancelBox.maxY, quitBox.maxY)]
-        for (side, m) in margins { #expect(abs(m - 24) <= 0.5, "\(name) \(side) margin \(m)") }
+        for (side, m) in margins { #expect(abs(m - 20) <= 0.5, "\(name) \(side) margin \(m)") }
         #expect(abs(art.midX - W / 2) <= 0.5, "\(name) icon middle \(art.midX)")
         // The words inside that margin, centered.
         for text in [words, lines] {
@@ -1203,9 +1203,9 @@ struct PanelPolishShots {
         }
         let gaps = ["art to title": words.minY - art.maxY, "title to message": lines.minY - words.maxY,
                     "message to buttons": min(cancelBox.minY, quitBox.minY) - lines.maxY]
-        #expect(abs(gaps["art to title", default: 0] - 24) <= 0.5, "\(name) \(gaps)")
-        #expect(abs(gaps["title to message", default: 0] - 8) <= 0.5, "\(name) \(gaps)")
-        #expect(abs(gaps["message to buttons", default: 0] - 24) <= 0.5, "\(name) \(gaps)")
+        #expect(abs(gaps["art to title", default: 0] - 14) <= 0.5, "\(name) \(gaps)")
+        #expect(abs(gaps["title to message", default: 0] - 4) <= 0.5, "\(name) \(gaps)")
+        #expect(abs(gaps["message to buttons", default: 0] - 20) <= 0.5, "\(name) \(gaps)")
         // The message's secondary ink at least 4.5:1 on the card.
         var ink = NSColor.black
         panel.effectiveAppearance.performAsCurrentDrawingAppearance { ink = message.textColor?.usingColorSpace(.deviceRGB) ?? .black }

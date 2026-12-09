@@ -6,7 +6,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ### Modifiche
 
-- La finestra che chiede conferma prima di uscire è più grande, con il testo a una dimensione di lettura normale e lo stesso spazio attorno a icona, testo e pulsanti.
+- La finestra che chiede prima di uscire e la nota dopo un aggiornamento hanno le dimensioni di un avviso di macOS: un’icona più piccola, il testo alla dimensione abituale e lo stesso spazio attorno a icona, testo e pulsanti.
 - Dopo una cattura, l’immagine stessa compare nell’angolo della pagina, più grande e nella sua forma, e mostra Copiato per un momento. Passandoci sopra compaiono Copia e Salva, con Chiudi e Condividi negli angoli in alto; trascinala a destra per toglierla, o in un’altra app come prima. Trascinata fuori è un vero file, quindi la accettano anche un terminale, un’app di chat o un campo di caricamento. Trascinarla fuori non la toglie più.
 - La scheda che una cattura lascia nell’angolo della pagina mostra l’immagine più grande, da bordo a bordo nella sua forma, con Copia, Salva e Condividi come pulsanti sotto; Copia mostra Copiato per un momento dopo la copia.
 - Dopo una cattura, l’immagine stessa fluttua nell’angolo della pagina, più grande e nella sua forma, e mostra Copiato per un momento. Passandoci sopra compaiono Copia e Salva, con Chiudi e Condividi negli angoli in alto; si può trascinare in un’altra app come prima.

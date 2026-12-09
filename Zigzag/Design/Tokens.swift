@@ -523,26 +523,26 @@ enum Tokens {
         static let buttonGap: CGFloat = Space.x2
         /// The narrowest a button in the row gets, so a short "OK" still reads as a button.
         static let minButtonWidth: CGFloat = Space.x16 + Space.x4
-        /// The compact card about Zigzag itself (quitting): its app icon centered on top.
-        static let compactWidth: CGFloat = 360
-        /// The compact card's one spacing: its padding to the icon's ink and the buttons, the icon to the title, the
-        /// message to the buttons.
-        static let compactInset: CGFloat = Space.x6
+        /// The compact card about Zigzag itself (quitting, the note after an update), at a macOS alert's scale: its app
+        /// icon centered on top.
+        static let compactWidth: CGFloat = 300
+        /// From the card's edge to the icon's ink, the words and the buttons.
+        static let compactInset: CGFloat = Space.x5
         /// The compact card's buttons: rounded rectangles, as a macOS alert's are.
-        static let compactButtonRadius: CGFloat = Radius.tile
-        static let compactButtonHeight: CGFloat = Space.x10
-        static let compactButtonGap: CGFloat = Space.x3
+        static let compactButtonRadius: CGFloat = Space.x2 + 2
+        static let compactButtonHeight: CGFloat = Space.x7Height + 2
+        static let compactButtonGap: CGFloat = Space.x2 + 2
         /// From the message's last line to the buttons on the compact card.
-        static let compactTextGap: CGFloat = compactInset
-        /// From the title to the message on the compact card, the one tighter step: the two read as one block.
-        static let compactTitleGap: CGFloat = Space.x2
+        static let compactTextGap: CGFloat = Space.x5
+        /// From the title to the message on the compact card: the two read as one block.
+        static let compactTitleGap: CGFloat = Space.x1
         /// From the icon's ink to the title's caps on the compact card.
-        static let compactIconGap: CGFloat = compactInset
+        static let compactIconGap: CGFloat = Space.x3 + 2
         /// The app icon's visible art on the compact card; its frame is larger by the icon's own clear margin.
-        static let appIconInkSide: CGFloat = Space.x16
-        /// The compact card's words at reading size: its title, and its message and buttons.
-        static let compactTitleSize: CGFloat = 20
-        static let compactTextSize: CGFloat = TypeSize.heading
+        static let appIconInkSide: CGFloat = Space.x12
+        /// The compact card's title, and its message and buttons (medium for the buttons).
+        static let compactTitleSize: CGFloat = TypeSize.title
+        static let compactTextSize: CGFloat = TypeSize.body
         static func compactTitleFont() -> NSFont { .systemFont(ofSize: compactTitleSize, weight: .semibold) }
         static func compactTextFont(_ weight: NSFont.Weight = .regular) -> NSFont { .systemFont(ofSize: compactTextSize, weight: weight) }
     }

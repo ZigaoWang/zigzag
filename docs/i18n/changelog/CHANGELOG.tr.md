@@ -6,7 +6,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ### Değişiklikler
 
-- Çıkmadan önce soran pencere daha büyük; yazısı normal okuma boyutunda ve simgenin, yazının ve düğmelerin çevresindeki boşluklar eşit.
+- Çıkmadan önce soran pencere ve güncellemeden sonraki not artık bir macOS uyarısı boyutunda: daha küçük bir simge, olağan boyutta yazı ve simgenin, yazının ve düğmelerin çevresinde aynı boşluk.
 - Bir yakalamadan sonra görüntünün kendisi, kendi biçiminde ve daha büyük olarak sayfanın köşesinde belirir ve kısa bir süre Kopyalandı der. Üzerine gelince Kopyala ve Kaydet görünür, üst köşelerinde Kapat ve Paylaş vardır; kaldırmak için sağa kaydırın ya da önceden olduğu gibi başka bir uygulamaya sürükleyin. Sürüklenince gerçek bir dosya olduğundan bir terminal, bir sohbet uygulaması ya da bir yükleme alanı da onu alır. Dışarı sürüklemek artık onu kaldırmıyor.
 - Bir yakalamanın sayfanın köşesinde bıraktığı kart, görüntüyü kendi biçiminde kenardan kenara daha büyük gösteriyor; altında Kopyala, Kaydet ve Paylaş düğmeleri var. Kopyala, kopyaladıktan sonra kısa bir süre Kopyalandı der.
 - Bir yakalamadan sonra görüntünün kendisi sayfanın köşesinde, kendi biçiminde ve daha büyük olarak durur ve kısa bir süre Kopyalandı der. Üzerine gelince Kopyala ve Kaydet görünür, üst köşelerinde Kapat ve Paylaş vardır; önceden olduğu gibi başka bir uygulamaya sürüklenebilir.

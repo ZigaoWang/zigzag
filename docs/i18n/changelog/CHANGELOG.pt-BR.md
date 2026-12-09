@@ -6,7 +6,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ### Alterado
 
-- A janela que pergunta antes de encerrar está maior, com o texto em tamanho normal de leitura e o mesmo espaço em volta do ícone, do texto e dos botões.
+- A janela que pergunta antes de encerrar e o aviso após uma atualização têm o tamanho de um alerta do macOS: um ícone menor, o texto no tamanho de sempre e o mesmo espaço ao redor do ícone, do texto e dos botões.
 - Depois de uma captura, a própria imagem aparece no canto da página, maior e no seu formato, e mostra Copiado por um momento. Ao apontar para ela aparecem Copiar e Salvar, com Fechar e Compartilhar nos cantos de cima; deslize-a para a direita para tirá-la, ou arraste-a para outro app como antes. Arrastada, ela é um arquivo de verdade, então um terminal, um app de chat ou um campo de envio também a aceitam. Arrastá-la para fora não a tira mais.
 - O cartão que uma captura deixa no canto da página mostra a imagem maior, de borda a borda no seu próprio formato, com Copiar, Salvar e Compartilhar como botões embaixo; Copiar mostra Copiado por um momento depois de copiar.
 - Depois de uma captura, a própria imagem flutua no canto da página, maior e no seu formato, e mostra Copiado por um momento. Ao apontar para ela aparecem Copiar e Salvar, com Fechar e Compartilhar nos cantos de cima; dá para arrastá-la para outro app como antes.

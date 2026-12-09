@@ -6,7 +6,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ### Modifications
 
-- La fenêtre qui demande confirmation avant de quitter est plus grande, avec un texte à taille de lecture normale et le même espace autour de l’icône, du texte et des boutons.
+- La fenêtre qui demande avant de quitter et la note après une mise à jour ont la taille d’une alerte macOS : une icône plus petite, le texte à la taille habituelle et le même espace autour de l’icône, du texte et des boutons.
 - Après une capture, l’image elle-même apparaît dans le coin de la page, plus grande et dans sa propre forme, et affiche Copié un instant. En la survolant, Copier et Enregistrer apparaissent, avec Fermer et Partager dans ses coins supérieurs ; faites-la glisser vers la droite pour la ranger, ou dans une autre app comme avant. Glissée hors de la carte, c’est un vrai fichier : un terminal, une app de messagerie ou un champ d’envoi l’acceptent aussi. La faire glisser ne la range plus.
 - La carte qu’une capture laisse dans le coin de la page montre l’image en plus grand, bord à bord et dans sa propre forme, avec Copier, Enregistrer et Partager en boutons dessous ; Copier affiche Copié un instant après la copie.
 - Après une capture, l’image elle-même flotte dans le coin de la page, plus grande et dans sa propre forme, et affiche Copié un instant. En la survolant, Copier et Enregistrer apparaissent, avec Fermer et Partager dans ses coins supérieurs ; on peut toujours la faire glisser dans une autre app.

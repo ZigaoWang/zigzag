@@ -6,7 +6,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ### Geändert
 
-- Die Abfrage vor dem Beenden ist größer, ihr Text hat normale Lesegröße, und um Symbol, Text und Tasten ist überall gleich viel Platz.
+- Die Abfrage vor dem Beenden und der Hinweis nach einem Update haben die Größe eines macOS-Hinweises: ein kleineres Symbol, Text in der üblichen Größe und um Symbol, Text und Tasten überall gleich viel Platz.
 - Nach einer Aufnahme erscheint das Bild selbst in der Ecke der Seite, größer und in seiner eigenen Form, und zeigt kurz „Kopiert“. Zeigst du darauf, erscheinen „Kopieren“ und „Sichern“, dazu „Schließen“ und „Teilen“ in den oberen Ecken; nach rechts gewischt verschwindet es, und wie bisher lässt es sich in eine andere App ziehen. Herausgezogen ist es eine echte Datei, sodass auch ein Terminal, eine Chat-App oder ein Upload-Feld es annimmt. Herausziehen lässt es nicht mehr verschwinden.
 - Die Karte, die eine Aufnahme in der Ecke der Seite hinterlässt, zeigt das Bild größer, randlos in seiner eigenen Form, mit „Kopieren“, „Sichern“ und „Teilen“ als Tasten darunter; „Kopieren“ zeigt nach dem Kopieren kurz „Kopiert“.
 - Nach einer Aufnahme schwebt das Bild selbst in der Ecke der Seite, größer und in seiner eigenen Form, und zeigt kurz „Kopiert“. Zeigst du darauf, erscheinen „Kopieren“ und „Sichern“, dazu „Schließen“ und „Teilen“ in den oberen Ecken; ziehen lässt es sich wie bisher in eine andere App.
