@@ -1229,21 +1229,18 @@ enum Tokens {
             let natural = sqrt(spring.stiffness / spring.mass)
             let start = velocity == 0 ? 0 : min(-velocity / offset, bounce == 0 ? natural : .greatestFiniteMagnitude)
             spring.initialVelocity = start
-            let duration = spring.settlingDuration
             let ratio = spring.damping / (2 * sqrt(spring.stiffness * spring.mass))
-            return (duration, { t in
-                guard t < duration else { return 1 }
-                let t = max(0, t)
-                // What's left of the way: critically damped without bounce, under-damped with it.
-                let left: CGFloat
-                if ratio >= 0.999 {
-                    left = (1 + (natural - start) * t) * exp(-natural * t)
-                } else {
-                    let damped = natural * sqrt(1 - ratio * ratio)
-                    left = exp(-ratio * natural * t) * (cos(damped * t) + (ratio * natural - start) / damped * sin(damped * t))
-                }
-                return min(1, max(0, 1 - left))
-            })
+            // What's left of the way: critically damped without bounce, under-damped with it.
+            func left(_ t: TimeInterval) -> CGFloat {
+                if ratio >= 0.999 { return (1 + (natural - start) * t) * exp(-natural * t) }
+                let damped = natural * sqrt(1 - ratio * ratio)
+                return exp(-ratio * natural * t) * (cos(damped * t) + (ratio * natural - start) / damped * sin(damped * t))
+            }
+            // Runs until a ten-thousandth of a point from rest: macOS's settling time ends up to a fifth of a point short.
+            var duration = spring.settlingDuration
+            let longest = duration * 3
+            while duration < longest, abs(left(duration) * offset) > 0.0001 { duration += 1.0 / 240 }
+            return (duration, { t in t >= duration ? 1 : min(1, max(0, 1 - left(max(0, t)))) })
         }
 
         static func shownSlide(_ layer: CALayer) -> CGFloat? {
@@ -1274,7 +1271,7 @@ enum Tokens {
                     let natural = sqrt(spring.stiffness / spring.mass)
                     spring.initialVelocity = min(-velocity / offset, bounce == 0 ? natural : .greatestFiniteMagnitude)
                 }
-                spring.duration = spring.settlingDuration
+                spring.duration = settling(curve, offset: offset, velocity: velocity).duration
                 animation = spring
             } else {
                 animation = CABasicAnimation()
