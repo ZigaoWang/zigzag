@@ -335,14 +335,14 @@ final class MiniPlayer {
         return PageVideos.shared.followed(in: webView, leavingPage: tab.isLeavingPage, anywhere: anywhere) != nil
     }
 
-    /// A tab you can't hear, as its row's speaker has it: one you muted, or one playing no sound. Its video stays
-    /// in its page.
+    /// A tab you can't hear, as its row's speaker has it: one you muted, or one playing no sound; or one playing only
+    /// its own camera or microphone. Its video stays in its page.
     private static func isSilenced(_ tab: Tab) -> Bool {
         #if DEBUG
         // A test copy muted throughout, or one where any video follows, still shows the card.
         if DebugBridge.mutesEverything || ProcessInfo.processInfo.environment["ZIGZAG_MINI_ANY"] == "1" { return false }
         #endif
-        return tab.isMuted || !tab.isPlayingAudio
+        return tab.isMuted || !tab.soundsForNowPlaying
     }
 
     /// Whether the page is shown in one of the window's page cards (not the mini player's), however

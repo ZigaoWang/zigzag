@@ -476,9 +476,12 @@ final class Tab: NSObject {
     private var observingAudio = false
     /// What WebKit says of its sound, and what the tab shows of it (`isPlayingAudio`).
     private var sound = PageSound()
-    /// What WebKit last said of the page's sound, before `CaptureSound` has its say.
-    private var webKitSound = false
-    private var captureSoundToken: SignalToken?
+    private var captureSoundTokens: [SignalToken] = []
+    /// All the page plays is its own camera or microphone (`CaptureSound`): no Now Playing card, and its video
+    /// doesn't follow into the mini player. Its row's speaker stays, so a page playing its microphone back can be muted.
+    private(set) var playsOnlyItsCapture = false
+    /// Gets a Now Playing card for its sound: it plays sound that isn't only its own capture.
+    var soundsForNowPlaying: Bool { isPlayingAudio && !playsOnlyItsCapture }
     private var soundWait: DispatchWorkItem?
     private let videosReported = Coalescer()
 
@@ -1096,10 +1099,10 @@ final class Tab: NSObject {
             observingAudio = false
         }
         videosToken = nil
-        captureSoundToken = nil
+        captureSoundTokens = []
+        playsOnlyItsCapture = false
         videosReported.cancel()
         sound = PageSound()
-        webKitSound = false
         soundWait?.cancel()
         soundWait = nil
         coverWait?.cancel()
@@ -2120,12 +2123,14 @@ final class Tab: NSObject {
                 MainActor.assumeIsolated {
                     self?.keepYourMute(webView)
                     self?.changed.send(.capture)
+                    self?.refreshCaptureOnly()
                 }
             },
             webView.observe(\.microphoneCaptureState, options: [.new]) { [weak self] webView, _ in
                 MainActor.assumeIsolated {
                     self?.keepYourMute(webView)
                     self?.changed.send(.capture)
+                    self?.refreshCaptureOnly()
                 }
             },
             webView.observe(\.themeColor, options: [.new]) { [weak self] wv, _ in
@@ -2144,10 +2149,11 @@ final class Tab: NSObject {
             webView.addObserver(self, forKeyPath: "_isPlayingAudio", options: [.new], context: nil)
             observingAudio = true
         }
-        captureSoundToken = CaptureSound.shared.changed.observe { [weak self, weak webView] page in
+        let heard = { [weak self, weak webView] (page: WKWebView) in
             guard let self, let webView, page === webView, self.webView === webView else { return }
-            self.refreshSound()
+            self.refreshCaptureOnly()
         }
+        captureSoundTokens = [CaptureSound.shared.changed.observe(heard), PageVideos.shared.reported.observe(heard)]
         watchVideos(of: webView)
     }
 
@@ -2163,10 +2169,7 @@ final class Tab: NSObject {
         soundWait = nil
         guard let webView else { return }
         let media = PageVideos.shared.playsSound(in: webView)
-        if let webKit { webKitSound = webKit }
-        // A page playing only its own camera or microphone plays nothing to show.
-        let heard = CaptureSound.playsSound(webKit: webKitSound, onlyCapture: CaptureSound.shared.playsOnlyCapture(in: webView))
-        let (playing, recheck) = sound.update(webKit: heard, media: media)
+        let (playing, recheck) = sound.update(webKit: webKit ?? sound.webKit, media: media)
         if let recheck {
             let wait = DispatchWorkItem { [weak self] in self?.refreshSound() }
             soundWait = wait
@@ -2175,6 +2178,14 @@ final class Tab: NSObject {
         guard playing != isPlayingAudio else { return }
         isPlayingAudio = playing
         refreshCoverWatch()
+        changed.send(.audio)
+    }
+
+    /// Whether all the page plays is its own capture changed: Now Playing hears of it as of any sound.
+    private func refreshCaptureOnly() {
+        let only = webView.map { CaptureSound.shared.playsOnlyCapture(in: $0) } ?? false
+        guard only != playsOnlyItsCapture else { return }
+        playsOnlyItsCapture = only
         changed.send(.audio)
     }
 
@@ -3028,10 +3039,10 @@ extension Tab: WKNavigationDelegate {
         if webView === self.webView { pageArrived = true }
         // The picture taken for a tab switch is of the page before.
         if webView === self.webView { forgetPictured() }
-        // The page before said it played only its capture; this one hasn't said.
-        if webView === self.webView, CaptureSound.shared.playsOnlyCapture(in: webView) {
+        // What the page before played is forgotten; this one hasn't said.
+        if webView === self.webView {
             CaptureSound.shared.forget(webView)
-            refreshSound()
+            refreshCaptureOnly()
         }
         loadTimings.committed(navigation)
         isLeavingPage = false

@@ -2180,7 +2180,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         let tabs = tabManager.recentTabs.filter { holds($0) && !tabManager.isShownElsewhere($0) }
         let candidates = tabs.map {
             NowPlayingChoice.Candidate(id: $0.id, page: NowPlayingChoice.page(of: $0.url),
-                                       sounding: NowPlayingChoice.isSounding(playing: $0.isPlayingAudio, pausedFromCard: $0.isPlaybackPaused, inMiniPlayer: miniPlayer.holds($0)),
+                                       sounding: NowPlayingChoice.isSounding(playing: $0.soundsForNowPlaying, pausedFromCard: $0.isPlaybackPaused, inMiniPlayer: miniPlayer.holds($0)),
                                        isSelected: $0 === selected)
         }
         let byID = Dictionary(tabs.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })

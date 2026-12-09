@@ -340,6 +340,23 @@ struct NowPlayingCaptureTests {
             c.createMediaStreamSource(s).connect(n); n.connect(c.destination);
             const o = c.createOscillator(); o.connect(c.destination); o.start(); await c.resume();
             """,
+        "audio in a frame beside a microphone meter": """
+            window.s = await mic(); const c = window.c = new AudioContext(), n = await worklet(c);
+            c.createMediaStreamSource(s).connect(n); n.connect(c.destination); await c.resume();
+            const f = document.createElement('iframe'); f.srcdoc = '<audio loop></audio>'; document.body.append(f);
+            await new Promise((done) => f.onload = done);
+            const a = f.contentDocument.querySelector('audio'); a.src = wav(30); await a.play();
+            """,
+        "Web Audio in a blank frame beside a microphone meter": """
+            window.s = await mic(); const c = window.c = new AudioContext(), n = await worklet(c);
+            c.createMediaStreamSource(s).connect(n); n.connect(c.destination); await c.resume();
+            const f = document.createElement('iframe'); document.body.append(f);
+            const w = f.contentWindow, g = new w.AudioContext(), o = g.createOscillator(); o.connect(g.destination); o.start(); await g.resume();
+            """,
+        "a page saying it plays only its capture without using one": """
+            window.a = new Audio(wav(30)); a.loop = true; await a.play();
+            setInterval(() => webkit.messageHandlers.zigzagCaptureSound.postMessage({ id: 'made-up', heard: 'capture' }), 100);
+            """,
     ]
 
     /// `body` run on a muted page that may use WebKit's stand-in camera and microphone; the tab, once it has run.
@@ -357,7 +374,7 @@ struct NowPlayingCaptureTests {
         WebKitSetup.setIfAvailable(true, key: "mockCaptureDevicesEnabled", in: preferences)
         WebKitSetup.setIfAvailable(false, key: "mediaCaptureRequiresSecureConnection", in: preferences)
         WebKitSetup.setIfAvailable(false, key: "getUserMediaRequiresFocus", in: preferences)
-        guard webView.setPageAudioMuted(true) == true else { return }
+        try #require(webView.setPageAudioMuted(true) == true, "this WebKit can't mute the page, so it isn't run with sound")
         // On screen, as capture needs, far off to the side.
         let window = NSWindow(contentRect: NSRect(x: -4000, y: -4000, width: 300, height: 200), styleMask: [.borderless], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
@@ -382,19 +399,64 @@ struct NowPlayingCaptureTests {
         try await page(running: Self.captureOnly[name]!) { tab, webView in
             // Long enough for WebKit to say what it says of a Web Audio graph, and the page what it plays.
             try await Task.sleep(for: .seconds(2))
-            #expect(!tab.isPlayingAudio, "\(name): WebKit says \(webView.value(forKey: "_isPlayingAudio") ?? "?")")
-            #expect(!NowPlayingChoice.isSounding(playing: tab.isPlayingAudio, pausedFromCard: false, inMiniPlayer: false))
+            #expect(!tab.soundsForNowPlaying, "\(name)")
+            #expect(!NowPlayingChoice.isSounding(playing: tab.soundsForNowPlaying, pausedFromCard: false, inMiniPlayer: false))
+            // The row's speaker keeps WebKit's word: a page playing its microphone back can be muted there.
+            #expect(tab.isPlayingAudio == (webView.value(forKey: "_isPlayingAudio") as? Bool ?? false), "\(name)")
         }
     }
 
     @Test(arguments: sound.keys.sorted())
     func realSoundAndACallsAudioKeepTheirCard(_ name: String) async throws {
         try await page(running: Self.sound[name]!) { tab, _ in
-            for _ in 0..<100 where !tab.isPlayingAudio { try await Task.sleep(for: .milliseconds(50)) }
-            #expect(tab.isPlayingAudio, "\(name)")
+            for _ in 0..<100 where !tab.soundsForNowPlaying { try await Task.sleep(for: .milliseconds(50)) }
+            #expect(tab.soundsForNowPlaying, "\(name)")
             // And it stays.
             try await Task.sleep(for: .seconds(1))
-            #expect(tab.isPlayingAudio, "\(name)")
+            #expect(tab.soundsForNowPlaying, "\(name)")
+        }
+    }
+
+    /// A page's word counts only while it holds a device, only from the page itself, and never over another frame's
+    /// sound.
+    @Test func theWordIsTakenOnlyWhileADeviceIsInUse() {
+        typealias Frame = (main: Bool, heard: CaptureSound.Heard)
+        let main: [Frame] = [(true, .capture)]
+        #expect(CaptureSound.playsOnlyCapture(holdingDevice: true, frames: main, otherFrameMedia: false))
+        #expect(!CaptureSound.playsOnlyCapture(holdingDevice: false, frames: main, otherFrameMedia: false))
+        #expect(!CaptureSound.playsOnlyCapture(holdingDevice: true, frames: main, otherFrameMedia: true))
+        #expect(!CaptureSound.playsOnlyCapture(holdingDevice: true, frames: main + [(false, .other)], otherFrameMedia: false))
+        #expect(CaptureSound.playsOnlyCapture(holdingDevice: true, frames: main + [(false, .nothing)], otherFrameMedia: false))
+        #expect(!CaptureSound.playsOnlyCapture(holdingDevice: true, frames: [(false, .capture)], otherFrameMedia: false))
+        #expect(!CaptureSound.playsOnlyCapture(holdingDevice: true, frames: [], otherFrameMedia: false))
+    }
+
+    /// The microphone stopped while its meter's graph still runs: the page's word goes with the device.
+    @Test func aStoppedMicrophonesWordIsDropped() async throws {
+        try await page(running: Self.captureOnly["microphone through a worklet"]!) { tab, webView in
+            for _ in 0..<60 where !tab.playsOnlyItsCapture { try await Task.sleep(for: .milliseconds(50)) }
+            #expect(tab.playsOnlyItsCapture)
+            _ = try await webView.evaluateJavaScript("s.getTracks().forEach((t) => t.stop()); 1")
+            // WebKit says the device is free a few seconds after.
+            for _ in 0..<60 where tab.playsOnlyItsCapture { try await Task.sleep(for: .milliseconds(250)) }
+            #expect(webView.microphoneCaptureState == .none)
+            #expect(!tab.playsOnlyItsCapture)
+        }
+    }
+
+    /// The page's own promise still settles as before: a refusal it doesn't catch is reported to it as unhandled.
+    @Test func aRefusedRequestStaysUnhandledForThePage() async throws {
+        try await page(running: """
+            window.unhandled = 'none';
+            addEventListener('unhandledrejection', (e) => { window.unhandled = e.reason && e.reason.name; });
+            navigator.mediaDevices.getUserMedia({});
+            """) { _, webView in
+            var unhandled = "none"
+            for _ in 0..<40 where unhandled == "none" {
+                try await Task.sleep(for: .milliseconds(50))
+                unhandled = (try? await webView.evaluateJavaScript("window.unhandled")) as? String ?? "none"
+            }
+            #expect(unhandled == "TypeError")
         }
     }
 }
