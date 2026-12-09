@@ -9249,7 +9249,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zeigt die Lesezeichen deiner Lesezeichenleiste in einer Reihe über der Seite. Lesezeichen › Lesezeichenleiste einblenden macht dasselbe."
+            "value" : "Zeigt die Lesezeichen deiner Lesezeichenleiste in einer Reihe über der Seite. „Lesezeichen“ › „Lesezeichenleiste einblenden“ macht dasselbe."
           }
         },
         "es" : {
@@ -9273,7 +9273,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ブックマークバーのブックマークをページの上に1列で表示します。「ブックマーク」›「ブックマークバーを表示」でも同じです。"
+            "value" : "ブックマークバーのブックマークをページの上に1列で表示します。「ブックマーク › ブックマークバーを表示」でも同じです。"
           }
         },
         "ko" : {
@@ -9291,7 +9291,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pokazuje zakładki z Paska zakładek w rzędzie nad stroną. Zakładki › Pokaż pasek zakładek robi to samo."
+            "value" : "Pokazuje zakładki z Paska zakładek w rzędzie nad stroną. „Zakładki” › „Pokaż pasek zakładek” robi to samo."
           }
         },
         "pt-BR" : {
@@ -9303,7 +9303,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Показывает закладки с Панели закладок в ряд над страницей. То же делает Закладки › Показать панель закладок."
+            "value" : "Показывает закладки с Панели закладок в ряд над страницей. То же делает «Закладки» › «Показать панель закладок»."
           }
         },
         "tr" : {
@@ -9315,13 +9315,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在页面上方用一行显示书签栏中的书签。书签 › 显示书签栏也一样。"
+            "value" : "在页面上方用一行显示书签栏中的书签。“书签 › 显示书签栏”也一样。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在頁面上方用一列顯示書籤列中的書籤。書籤 › 顯示書籤列也一樣。"
+            "value" : "在頁面上方用一列顯示書籤列中的書籤。「書籤 › 顯示書籤列」也一樣。"
           }
         }
       }
