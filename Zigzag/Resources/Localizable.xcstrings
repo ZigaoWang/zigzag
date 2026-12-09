@@ -624,7 +624,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ uploadt ‘%2$@’"
+            "value" : "%1$@ uploadt “%2$@”"
           }
         },
         "pl" : {
@@ -6360,7 +6360,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ ‘%2$@’ naar %3$@ laten uploaden"
+            "value" : "%1$@ “%2$@” naar %3$@ laten uploaden"
           }
         },
         "pl" : {
@@ -6532,7 +6532,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Een AI-app ‘%1$@’ naar %2$@ laten uploaden"
+            "value" : "Een AI-app “%1$@” naar %2$@ laten uploaden"
           }
         },
         "pl" : {
@@ -15455,7 +15455,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In gebruik door ‘%@’"
+            "value" : "In gebruik door “%@”"
           }
         },
         "pl" : {
@@ -27153,7 +27153,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ klikt op ‘%2$@’"
+            "value" : "%1$@ klikt op “%2$@”"
           }
         },
         "pl" : {
@@ -230625,7 +230625,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Je spaces, profielen, vastgezette tabbladen, mappen, favorieten, livemappen en instellingen worden gesynchroniseerd via je eigen iCloud. Open tabbladen en extensies kunnen ook worden gesynchroniseerd: zet ze aan onder ‘Synchroniseer met iCloud’. Geschiedenis, wachtwoorden, websitegegevens en downloads blijven op deze Mac. Wat hier staat en wat in iCloud staat, wordt samengevoegd: staat iets op beide plekken, dan geldt de nieuwste wijziging, en niets wordt verwijderd zonder dat het je gevraagd wordt. Eerst wordt er een reservekopie bewaard."
+            "value" : "Je spaces, profielen, vastgezette tabbladen, mappen, favorieten, livemappen en instellingen worden gesynchroniseerd via je eigen iCloud. Open tabbladen en extensies kunnen ook worden gesynchroniseerd: zet ze aan onder “Synchroniseer met iCloud”. Geschiedenis, wachtwoorden, websitegegevens en downloads blijven op deze Mac. Wat hier staat en wat in iCloud staat, wordt samengevoegd: staat iets op beide plekken, dan geldt de nieuwste wijziging, en niets wordt verwijderd zonder dat het je gevraagd wordt. Eerst wordt er een reservekopie bewaard."
           }
         },
         "pl" : {
@@ -233236,7 +233236,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ typt in ‘%2$@’"
+            "value" : "%1$@ typt in “%2$@”"
           }
         },
         "pl" : {
@@ -234173,7 +234173,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ zegt: ‘%2$@’"
+            "value" : "%1$@ zegt: “%2$@”"
           }
         },
         "pl" : {
@@ -234256,7 +234256,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De app zegt: ‘%@’"
+            "value" : "De app zegt: “%@”"
           }
         },
         "pl" : {
@@ -237252,7 +237252,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“%@”은(는) 이미 %@의 단축어입니다."
+            "value" : "‘%@’은(는) 이미 %@의 단축어입니다."
           }
         },
         "nl" : {
