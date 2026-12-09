@@ -15,6 +15,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Met Vraag elke keer vraagt een downloadlink uit een andere app weer waar het bestand moet worden bewaard, in plaats van dat Zigzag Mini sluit met het bewaarvenster erin. Een venster sluiten terwijl het bewaarvenster open is, annuleert de download in plaats van hem te laten wachten. Met dank aan [sarekhamri](https://github.com/sarekhamri). ([#726](https://github.com/ZigaoWang/zigzag/issues/726))
 - Een pagina die alleen de microfoon of camera gebruikt, zoals een spraak-naar-tekstsite die je opneemt, krijgt geen Speelt nu af-kaart met pauze en volume meer terwijl er niets speelt.
 - Met Pagina zonder rand uit staan de vensterknoppen in de balk boven de pagina even ver van de linkerrand van de pagina als van de bovenrand, in plaats van vlak tegen de rand. ([#727](https://github.com/ZigaoWang/zigzag/issues/727))
+- Met Kortere zwevende navigatiekolom aan en geen adresbalk boven de pagina verschijnen de vensterknoppen in de navigatiekolom die over de pagina tevoorschijn komt, zodat het venster altijd met de muis te sluiten is. ([#728](https://github.com/ZigaoWang/zigzag/issues/728))
 
 ## [1.0.0] - 2026-11-30
 

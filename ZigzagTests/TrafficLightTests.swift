@@ -193,7 +193,7 @@ struct TrafficLightTests {
         #expect(close.isHidden)
     }
 
-    // MARK: On a framed card (#727)
+    // MARK: On a framed card (#727) and in the shorter card (#728)
 
     /// A window with Borderless page and Shorter floating sidebar as given, for this process only (never saved).
     private func lightsWindow(borderless: Bool, short: Bool, _ body: (BrowserWindowController) async throws -> Void) async throws {
@@ -295,6 +295,116 @@ struct TrafficLightTests {
                     #expect(shown(controller))
                     let lights = try self.lights(controller)
                     #expect(lights.minX == Tokens.Sidebar.lightsX, "borderless \(borderless) bar \(bar)")
+                }
+            }
+        }
+    }
+
+    /// Shorter floating sidebar on and no bar above the page: brought out, the card has the lights at its top left,
+    /// as far in as the full-height card has them; put away, they go with it (#728).
+    @Test func theShorterCardBringsTheLightsOutWithIt() async throws {
+        for borderless in [true, false] {
+            var full: (left: CGFloat, top: CGFloat)?
+            for short in [false, true] {
+                try await lightsWindow(borderless: borderless, short: short) { controller in
+                    lay(controller, bar: false, hidden: true, onRight: false)
+                    let label = "borderless \(borderless) short \(short)"
+                    #expect(!shown(controller), "\(label): hidden with the sidebar")
+                    try await slide(controller, out: true)
+                    #expect(controller.root.isSidebarFloatingVisible)
+                    #expect(shown(controller), "\(label): out with the card")
+                    let lights = try self.lights(controller)
+                    let card = controller.root.sidebarContainer.convert(controller.root.sidebarContainer.bounds, to: nil)
+                    #expect(card.contains(lights), "\(label): \(lights) in \(card)")
+                    let left = lights.minX - card.minX, top = card.maxY - lights.maxY
+                    print("lights \(label) out: \(left) from the card's leading edge, \(top) from its top")
+                    if let full { #expect(left == full.left && top == full.top, "\(label): as in the full-height card") }
+                    full = (left, top)
+                    // The card's row keeps room for them: its toggle is after them.
+                    let toggle = controller.sidebar.sidebarButton.convert(controller.sidebar.sidebarButton.bounds, to: nil)
+                    #expect(toggle.minX > lights.maxX, "\(label)")
+                    try await slide(controller, out: false)
+                    #expect(!shown(controller), "\(label): put away with it")
+                    // Back where they dock, so the title bar is its usual height again.
+                    let window = controller.browserWindow
+                    let away = try self.lights(controller)
+                    #expect(away.maxY > (window.contentView?.frame.height ?? 0) - 40, "\(label)")
+                }
+            }
+        }
+    }
+
+    /// Every layout: a window always has its lights on screen, or has them come out with its hidden sidebar. Nothing
+    /// overlaps them in the bar. Full screen keeps AppKit's place for them.
+    @Test func theLightsCanAlwaysBeReached() async throws {
+        for borderless in [true, false] {
+            for short in [false, true] {
+                try await lightsWindow(borderless: borderless, short: short) { controller in
+                    for bar in [true, false] {
+                        for hidden in [true, false] {
+                            for onRight in [false, true] {
+                                let label = "borderless \(borderless) short \(short) bar \(bar) hidden \(hidden) right \(onRight)"
+                                lay(controller, bar: bar, hidden: hidden, onRight: onRight, fullScreen: true)
+                                #expect(controller.root.barLightsX(lightHeight: controller.browserWindow.trafficLightHeight) == Tokens.Sidebar.lightsX,
+                                        "\(label), full screen")
+                                lay(controller, bar: bar, hidden: hidden, onRight: onRight)
+                                if shown(controller) {
+                                    let lights = try self.lights(controller)
+                                    #expect(controller.root.convert(controller.root.bounds, to: nil).contains(lights), "\(label)")
+                                    if bar {
+                                        for view in [controller.root.topBar.sidebarButton] + controller.root.topBar.ownControls
+                                        where !view.isHidden && view.superview != nil && view.alphaValue > 0 && view.window != nil {
+                                            let rect = view.convert(view.bounds, to: nil)
+                                            #expect(!rect.intersects(lights) || view.frame.width == 0, "\(label): \(rect) over \(lights)")
+                                        }
+                                    }
+                                    continue
+                                }
+                                #expect(hidden && !bar, "\(label): no lights")
+                                try await slide(controller, out: true)
+                                #expect(shown(controller), "\(label): out with the sidebar")
+                                if shown(controller) {
+                                    let card = controller.root.sidebarContainer.convert(controller.root.sidebarContainer.bounds, to: nil)
+                                    let lights = try self.lights(controller)
+                                    #expect(card.contains(lights), "\(label)")
+                                }
+                                try await slide(controller, out: false)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// With TEST_RUNNER_ZIGZAG_LIGHTS_SHOTS set to a folder: the window's top left corner, light and dark, framed with
+    /// the bar (sidebar hidden, and on the right) and with the shorter card out, borderless and framed.
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["ZIGZAG_LIGHTS_SHOTS"] != nil)) func picturesOfTheCorner() async throws {
+        let folder = URL(fileURLWithPath: ProcessInfo.processInfo.environment["ZIGZAG_LIGHTS_SHOTS"]!)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let cases: [(name: String, borderless: Bool, short: Bool, bar: Bool, hidden: Bool, onRight: Bool, out: Bool)] = [
+            ("framed-bar-hidden", false, false, true, true, false, false),
+            ("framed-bar-right", false, false, true, false, true, false),
+            ("borderless-bar-hidden", true, false, true, true, false, false),
+            ("short-out-borderless", true, true, false, true, false, true),
+            ("short-out-framed", false, true, false, true, false, true),
+        ]
+        for item in cases {
+            for dark in [false, true] {
+                try await lightsWindow(borderless: item.borderless, short: item.short) { controller in
+                    let window = controller.browserWindow
+                    window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+                    lay(controller, bar: item.bar, hidden: item.hidden, onRight: item.onRight)
+                    if item.out { try await slide(controller, out: true) }
+                    let frameView = try #require(window.contentView?.superview)
+                    frameView.layoutSubtreeIfNeeded()
+                    let height: CGFloat = item.out ? 260 : 90
+                    let corner = NSRect(x: 0, y: frameView.bounds.height - height, width: 300, height: height)
+                    let rep = try #require(frameView.bitmapImageRepForCachingDisplay(in: corner))
+                    frameView.cacheDisplay(in: corner, to: rep)
+                    let png = try #require(rep.representation(using: .png, properties: [:]))
+                    try png.write(to: folder.appendingPathComponent("\(item.name)-\(dark ? "dark" : "light").png"))
+                    if item.out { try await slide(controller, out: false) }
                 }
             }
         }

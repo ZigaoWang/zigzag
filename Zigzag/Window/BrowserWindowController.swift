@@ -3395,22 +3395,23 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         let short = BrowserRootView.shortFloatingSidebar && !docked
         let inBar = lightsGoInBar
         lightsInBar = inBar
-        // Without the bar the shorter card leaves them where they dock.
+        // Without the bar the shorter card has them in its top row, as the full-height one does (#728).
         let shortCard = short && !inBar
-        let room = short ? 0 : Self.trafficLightRoom(fullScreen: fullScreen, barKeepsLights: barKeepsLights, width: window.trafficLightsWidth)
+        let room = short && inBar ? 0 : Self.trafficLightRoom(fullScreen: fullScreen, barKeepsLights: barKeepsLights, width: window.trafficLightsWidth)
         // Their room in the sidebar's row comes at once as it slides out, and goes only once it's out of sight, so
         // nothing in the row moves while it's on screen; until then their picture rides in it.
         if switchingSides || !(sliding && room < sidebar.trafficLightsWidth) { sidebar.trafficLightsWidth = room }
         sidebar.showTrafficLightsPicture(sliding && !fullScreen && sidebar.trafficLightsWidth > 0 ? trafficLightsPicture : nil)
         // A finger in use with the sidebar hidden: they show with its toggle, where the docked sidebar has them.
         let withGrabber = !root.isImmersive && root.grabberPlace == .lights && !docked && !floating && !inBar
-        window.trafficLightsHidden = sliding || !(docked || (floating && !shortCard) || inBar || withGrabber)
+        window.trafficLightsHidden = sliding || !(docked || floating || inBar || withGrabber)
         let container = root.sidebarContainer.frame
         let lightHeight = window.trafficLightHeight
         // Docked, from where the docked sidebar starts: the window's left edge, or on the right its width in from the
         // right edge.
         let dockedMinX = onRight ? root.bounds.width - root.sidebarWidth : 0
-        let atDock = docked || withGrabber || shortCard
+        // Put away, the shorter card leaves them where they dock, so the title bar keeps its height.
+        let atDock = docked || withGrabber || (shortCard && !floating)
         let barLightsX = root.barLightsX(lightHeight: lightHeight)
         root.topBar.lightsX = barLightsX
         let x = inBar ? barLightsX : (atDock ? dockedMinX : container.minX) + SidebarView.trafficLightsX

@@ -15,6 +15,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Her Seferinde Sor açıkken başka bir uygulamadan açılan bir indirme bağlantısı, Zigzag Mini kaydetme sayfasıyla birlikte kapanmak yerine dosyanın nereye kaydedileceğini yeniden sorar. Kaydetme sayfası açıkken kapatılan bir pencere, indirmeyi bekletmek yerine iptal eder. Teşekkürler: [sarekhamri](https://github.com/sarekhamri). ([#726](https://github.com/ZigaoWang/zigzag/issues/726))
 - Sizi kaydeden bir konuşmadan metne sitesi gibi yalnızca mikrofonu veya kamerayı kullanan bir sayfa, hiçbir şey çalmazken artık duraklatma ile ses düzeyi olan bir Şu an çalıyor kartı göstermez.
 - Kenarlıksız sayfa kapalıyken sayfanın üstündeki çubukta bulunan pencere düğmeleri, kenara yapışık durmak yerine sayfanın sol kenarına üst kenarı kadar uzak durur. ([#727](https://github.com/ZigaoWang/zigzag/issues/727))
+- Daha kısa yüzen kenar çubuğu açıkken ve sayfanın üstünde adres çubuğu yokken pencere düğmeleri sayfanın üzerine çıkan kenar çubuğunda görünür; böylece pencere her zaman fareyle kapatılabilir. ([#728](https://github.com/ZigaoWang/zigzag/issues/728))
 
 ## [1.0.0] - 2026-11-30
 

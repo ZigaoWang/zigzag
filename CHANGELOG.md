@@ -16,6 +16,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - With Ask Each Time on, a download link opened from another app asks where to save the file again, instead of Zigzag Mini closing with the save sheet. A window closed while its save sheet is up cancels the download instead of leaving it waiting. Thanks to [sarekhamri](https://github.com/sarekhamri). ([#726](https://github.com/ZigaoWang/zigzag/issues/726))
 - A page that only uses the microphone or camera, like a speech-to-text site recording you, no longer gets a Now Playing card with pause and volume while nothing plays.
 - With Borderless page off, the window buttons in the bar above the page sit as far from the page's left edge as from its top, instead of close to the edge. ([#727](https://github.com/ZigaoWang/zigzag/issues/727))
+- With Shorter floating sidebar on and no address bar above the page, the window buttons show in the sidebar that comes out over the page, so the window can always be closed with the mouse. ([#728](https://github.com/ZigaoWang/zigzag/issues/728))
 
 ## [1.0.0] - 2026-11-30
 

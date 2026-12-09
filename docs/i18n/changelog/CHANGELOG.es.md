@@ -15,6 +15,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Con Preguntar cada vez, un enlace de descarga abierto desde otra app vuelve a preguntar dónde guardar el archivo, en lugar de que Zigzag Mini se cierre con la hoja de guardado. Cerrar una ventana con su hoja de guardado abierta cancela la descarga en lugar de dejarla esperando. Gracias a [sarekhamri](https://github.com/sarekhamri). ([#726](https://github.com/ZigaoWang/zigzag/issues/726))
 - Una página que solo usa el micrófono o la cámara, como un sitio de voz a texto que te graba, ya no muestra una tarjeta En reproducción con pausa y volumen mientras no suena nada.
 - Con Página sin bordes desactivada, los botones de la ventana en la barra sobre la página quedan tan lejos del borde izquierdo de la página como de su borde superior, en lugar de pegados al borde. ([#727](https://github.com/ZigaoWang/zigzag/issues/727))
+- Con Barra lateral flotante más corta activada y sin barra de direcciones sobre la página, los botones de la ventana aparecen en la barra lateral que sale sobre la página, así que la ventana siempre se puede cerrar con el ratón. ([#728](https://github.com/ZigaoWang/zigzag/issues/728))
 
 ## [1.0.0] - 2026-11-30
 

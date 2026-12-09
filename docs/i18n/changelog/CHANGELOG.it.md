@@ -15,6 +15,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Con Chiedi ogni volta, un link di download aperto da un'altra app chiede di nuovo dove salvare il file, invece di far chiudere Zigzag Mini insieme al pannello di salvataggio. Chiudere una finestra mentre il suo pannello di salvataggio è aperto annulla il download invece di lasciarlo in attesa. Grazie a [sarekhamri](https://github.com/sarekhamri). ([#726](https://github.com/ZigaoWang/zigzag/issues/726))
 - Una pagina che usa solo il microfono o la fotocamera, come un sito di trascrizione vocale che ti registra, non mostra più una scheda In riproduzione con pausa e volume quando non suona nulla.
 - Con Pagina senza bordi disattivata, i pulsanti della finestra nella barra sopra la pagina stanno tanto lontani dal bordo sinistro della pagina quanto dal suo bordo superiore, invece che attaccati al bordo. ([#727](https://github.com/ZigaoWang/zigzag/issues/727))
+- Con Barra laterale fluttuante più corta attiva e senza barra degli indirizzi sopra la pagina, i pulsanti della finestra compaiono nella barra laterale che esce sopra la pagina, così la finestra si può sempre chiudere con il mouse. ([#728](https://github.com/ZigaoWang/zigzag/issues/728))
 
 ## [1.0.0] - 2026-11-30
 

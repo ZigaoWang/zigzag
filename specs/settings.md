@@ -90,8 +90,9 @@
   Test: AppearanceSwitchesTests.offNoLinkAddressShowsAndTheChoiceIsKept
 - Shorter floating sidebar, off by default → the sidebar that comes out over the page while hidden runs the window's height, a frame's inset from its edges.
   Test: AppearanceSwitchesTests.theFloatingSidebarIsFullHeightUntilTurnedOn
-- Shorter floating sidebar on → it's two thirds of the window's height with a sixth free above and below, the same card; docked, it runs the window's height. It comes and goes as before, and the traffic lights stay out of it.
+- Shorter floating sidebar on → it's two thirds of the window's height with a sixth free above and below, the same card; docked, it runs the window's height. It comes and goes as before. With the address bar above the page the traffic lights stay in the bar; without it they come out in its top row, as in the full-height one, and go with it.
   Test: AppearanceSwitchesTests.onTheFloatingSidebarIsTwoThirdsHighInTheMiddle
+  Test: TrafficLightTests.theShorterCardBringsTheLightsOutWithIt
 - Shorter floating sidebar → the choice is kept.
   Test: AppearanceSwitchesTests.theShorterFloatingSidebarIsKept
 - Dark pages Off or When the Mac Is Dark → a page's light or dark (`prefers-color-scheme`) follows the Mac as it changes, in every tab, whatever the window's space.

@@ -15,6 +15,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Com Perguntar sempre, um link de download aberto de outro app volta a perguntar onde salvar o arquivo, em vez de o Zigzag Mini fechar junto com a janela de salvar. Fechar uma janela com a janela de salvar aberta cancela o download em vez de deixá-lo esperando. Agradecimentos a [sarekhamri](https://github.com/sarekhamri). ([#726](https://github.com/ZigaoWang/zigzag/issues/726))
 - Uma página que só usa o microfone ou a câmera, como um site de voz para texto gravando você, não ganha mais um cartão Em reprodução com pausa e volume quando nada está tocando.
 - Com Página sem bordas desativada, os botões da janela na barra acima da página ficam tão longe da borda esquerda da página quanto da borda de cima, em vez de colados na borda. ([#727](https://github.com/ZigaoWang/zigzag/issues/727))
+- Com Barra lateral flutuante mais curta ativada e sem barra de endereço acima da página, os botões da janela aparecem na barra lateral que surge sobre a página, então a janela sempre pode ser fechada com o mouse. ([#728](https://github.com/ZigaoWang/zigzag/issues/728))
 
 ## [1.0.0] - 2026-11-30
 
