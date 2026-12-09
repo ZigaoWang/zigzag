@@ -3342,13 +3342,16 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             ($0.value.displayName ?? $0.key).localizedCaseInsensitiveCompare($1.value.displayName ?? $1.key) == .orderedAscending
         }
         if installed.isEmpty {
-            let get = PillButton(title: String(localized: "Get Extensions", comment: "Button in Settings › Extensions: opens a menu of the Chrome Web Store, Firefox Add-ons and Apple's list of Safari extensions."))
+            let get = PillButton(title: String(localized: "Get Extensions", comment: "Button in Settings › Extensions: opens a menu of the Chrome Web Store, Firefox Add-ons and Apple's list of Safari extensions."), style: .prominent)
             // Its menu opens as the press goes down, as a pop-up button's does.
             get.clicksOnMouseDown = true
             get.onClick = { [weak self, weak get] _ in if let get { self?.showGetExtensionsMenu(from: get) } }
-            let empty = FormRow.empty(String(localized: "Find one in the Chrome Web Store or Firefox Add-ons and choose Add to Zigzag.", comment: "Explanation under “No extensions yet” in Settings › Extensions. Firefox Add-ons is addons.mozilla.org."),
-                                      control: get)
-            extensionsGroup.add(empty)
+            let fromFile = PillButton(title: String(localized: "Install from File…", comment: "Button in Settings › Extensions: installs an extension from a folder, a Firefox package file (.xpi) or a Chrome one (.crx) on this Mac."), style: .quiet)
+            fromFile.onClick = { [weak self] _ in self?.loadUnpacked() }
+            extensionsGroup.add(SettingsEmptyBlock(symbol: "puzzlepiece.extension",
+                                                   title: String(localized: "No extensions yet", comment: "Title of Settings › Extensions when no extension is installed."),
+                                                   text: String(localized: "Find one in the Chrome Web Store or Firefox Add-ons and choose Add to Zigzag.", comment: "Explanation under “No extensions yet” in Settings › Extensions. Firefox Add-ons is addons.mozilla.org."),
+                                                   primary: get, secondary: fromFile))
         }
         extensionCount = installed.count
         for (id, ext) in installed { extensionsGroup.add(extensionFold(id: id, ext: ext, in: installed.count)) }
@@ -5004,6 +5007,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             // With nothing installed, the empty row already offers Get Extensions; once said is enough.
             getExtensionsButton.isHidden = !hasExtensions
             checkUpdatesButton.isHidden = !hasExtensions
+            // So does Install from File…, under it.
+            loadUnpackedButton.isHidden = !hasExtensions
             extensionsTools.views = [checkUpdatesButton, loadUnpackedButton, getExtensionsButton] + (extensionCount >= FoldStyle.searchFrom ? [extensionsSearch] : [])
             extensionsTools.searchWidth = min(180, max(120, round(contentWidth / 4)))
             section(installedHeading, extensionsGroup, accessory: extensionsTools)
@@ -7156,5 +7161,61 @@ enum AppLanguage {
         set {
             if let newValue { UserDefaults.standard.set([newValue], forKey: "AppleLanguages") } else { UserDefaults.standard.removeObject(forKey: "AppleLanguages") }
         }
+    }
+}
+
+/// An empty list's block, as the app's empty pages have it: a symbol, a one-line title, one line saying what to do,
+/// then the main action and a quieter one under it, all centered.
+final class SettingsEmptyBlock: NSView, SettingsSizedRow, SettingsSearchable {
+    private let icon = NSImageView()
+    private let title: Label
+    private let text: NSTextField
+    private let primary: PillButton
+    private let secondary: PillButton
+    var searchText: String { title.stringValue + " " + text.stringValue }
+
+    init(symbol: String, title: String, text: String, primary: PillButton, secondary: PillButton) {
+        self.title = Label(title, font: Tokens.Font.heading(), color: Tokens.Color.textPrimary)
+        self.text = .dialogText(text)
+        self.primary = primary
+        self.secondary = secondary
+        super.init(frame: .zero)
+        icon.image = Tokens.Symbol.image(symbol, size: Tokens.TypeSize.display)
+        icon.imageScaling = .scaleNone
+        icon.contentTintColor = Tokens.Color.textTertiary
+        self.title.alignment = .center
+        self.text.alignment = .center
+        [icon, self.title, self.text, primary, secondary].forEach(addSubview)
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+    override var isFlipped: Bool { true }
+
+    private static let pad = Tokens.Space.x10
+    private static let iconSide = Tokens.Space.x8
+    private func textWidth(_ width: CGFloat) -> CGFloat { min(Tokens.EmptyState.textWidth, width) }
+
+    func height(for width: CGFloat) -> CGFloat {
+        let control = Tokens.Page.controlHeight
+        return Self.pad + Self.iconSide + Tokens.Space.x3 + title.lineHeight + Tokens.Space.x1 + text.wrappedHeight(textWidth(width))
+            + Tokens.Space.x5 + control + Tokens.Space.x1 + control + Self.pad
+    }
+
+    override func layout() {
+        super.layout()
+        let w = bounds.width, control = Tokens.Page.controlHeight
+        var y = Self.pad
+        icon.frame = NSRect(x: round((w - Self.iconSide) / 2), y: y, width: Self.iconSide, height: Self.iconSide)
+        y += Self.iconSide + Tokens.Space.x3
+        title.frame = NSRect(x: 0, y: y, width: w, height: title.lineHeight)
+        y += title.lineHeight + Tokens.Space.x1
+        let tw = textWidth(w), th = text.wrappedHeight(tw)
+        text.frame = NSRect(x: round((w - tw) / 2), y: y, width: tw, height: th)
+        y += th + Tokens.Space.x5
+        let pw = primary.fittingWidth
+        primary.frame = NSRect(x: round((w - pw) / 2), y: y, width: pw, height: control)
+        y += control + Tokens.Space.x1
+        let sw = secondary.fittingWidth
+        secondary.frame = NSRect(x: round((w - sw) / 2), y: y, width: sw, height: control)
     }
 }

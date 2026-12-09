@@ -25,6 +25,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - W oknie importu ikona i nazwa każdej przeglądarki są wyrównane do tytułu powyżej, a poza nie wychodzi tylko kolor wybranego wiersza.
 - W Ustawieniach › Pobrane przełącznik i przycisk zmiany reguły oraz typu pliku sięgają krawędzi listy, Usuń pojawia się przed nimi po najechaniu, a „Reguły są sprawdzane od góry” widać dopiero przy dwóch regułach lub więcej.
 - Przycisk, który przez chwilę pokazuje Skopiowano lub Wyczyszczono, zachowuje wtedy zwykły wygląd zamiast szarzeć; kliknięcie w tym czasie nadal nic nie robi.
+- Ustawienia › Rozszerzenia bez zainstalowanych rozszerzeń pokazują wyśrodkowany blok: Brak rozszerzeń, gdzie je znaleźć, Pobierz rozszerzenia, a pod spodem Zainstaluj z pliku…
 
 ### Naprawiono
 

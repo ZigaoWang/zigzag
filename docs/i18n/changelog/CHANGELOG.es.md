@@ -25,6 +25,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - En la ventana Importar, el icono y el nombre de cada navegador se alinean con el título de arriba, y solo el color de la fila elegida sobresale.
 - En Ajustes › Descargas, el interruptor y el botón Cambiar de una regla y de un tipo de archivo llegan al borde de la lista, Eliminar aparece delante al pasar el puntero y “Las reglas se aplican de arriba abajo” solo se muestra con dos reglas o más.
 - Un botón que dice Copiado o Borrado un momento conserva su aspecto normal mientras lo dice, en lugar de ponerse gris; un clic en ese momento sigue sin hacer nada.
+- Ajustes › Extensiones sin nada instalado muestra un bloque centrado: Aún no hay extensiones, dónde encontrar una, Obtener extensiones y, debajo, Instalar desde archivo…
 
 ### Correcciones
 

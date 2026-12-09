@@ -26,6 +26,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - In the Import window, each browser's icon and name line up with the title above, and only the chosen row's color reaches past them.
 - In Settings › Downloads, a rule's and a file type's switch and Change button reach the list's edge, with Delete appearing before them on hover, and “Rules run from the top” shows only once there are two rules or more.
 - A button that says Copied or Cleared for a moment keeps its normal look while it says so, instead of graying out; a click in that moment still does nothing.
+- Settings › Extensions with nothing installed shows a centered block: No extensions yet, where to find one, Get Extensions, and Install from File… under it.
 
 ### Fixed
 

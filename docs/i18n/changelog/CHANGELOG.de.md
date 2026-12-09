@@ -25,6 +25,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Im Importfenster stehen Symbol und Name jedes Browsers bündig mit dem Titel darüber, und nur die Farbe der gewählten Zeile reicht darüber hinaus.
 - In Einstellungen › Downloads reichen Schalter und „Regel ändern“ einer Regel und eines Dateityps bis an den Rand der Liste, „Löschen“ erscheint beim Darüberfahren davor, und „Regeln gelten von oben nach unten“ steht erst ab zwei Regeln da.
 - Eine Taste, die kurz „Kopiert“ oder „Gelöscht“ zeigt, behält dabei ihr normales Aussehen, statt grau zu werden; ein Klick in diesem Moment bewirkt weiterhin nichts.
+- Einstellungen › Erweiterungen zeigt ohne installierte Erweiterung einen zentrierten Block: „Noch keine Erweiterungen“, wo man eine findet, „Erweiterungen laden“ und darunter „Aus Datei installieren …“.
 
 ### Behoben
 
