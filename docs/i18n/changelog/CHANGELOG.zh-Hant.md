@@ -10,6 +10,7 @@
 ## [Unreleased]
 
 ### 新功能
+- 「設定 › 外觀」新增「Dock 圖示跟隨空間」，預設關閉：Zigzag 在 Dock 和 ⌘Tab 中的圖示會變成你所在空間的顏色，切到別的 App 時也保持這個顏色。私密瀏覽視窗不會改變它。感謝 [Lakeland97](https://github.com/Lakeland97)。([#681](https://github.com/ZigaoWang/zigzag/issues/681))
 - 已固定分頁的選單裡有了「顯示為方塊」，可以只把這一個分頁變成收藏下方的方塊，這樣同一個空間裡一些已固定分頁是方塊，其餘仍是帶名字的列。「顯示為列」可以改回來。把列拖到方塊之間它就變成方塊，把方塊拖到列之間它就變成列。沒改過的已固定分頁和以前一樣，按「設定 › 外觀 › 已固定分頁顯示為方塊」顯示。感謝 [farfromrefug](https://github.com/farfromrefug)。([#670](https://github.com/ZigaoWang/zigzag/issues/670))
 - 把側邊欄拖窄，它會收合成一欄圖示；再拖窄就隱藏。收合後，收藏、已固定分頁和分頁以圖示留在視窗邊上，上方是視窗按鈕、上一頁、下一頁和重新載入，最下方是目前空間。指向分頁，它的那一列會從圖示欄旁邊露出來，帶著關閉用的 ×，按一下就會前往。顯示 › 將側邊欄收合為圖示也能收合，隱藏側邊欄（⌃S）會照你離開時的樣子把它帶回來。 ([#737](https://github.com/ZigaoWang/zigzag/issues/737))
 - Zigzag 中同時有勾選和快速鍵的選單（例如空間按鈕的選單和開發者工具），勾選現在像 Mac 內建選單一樣放在最前面，不會再蓋住快速鍵。 ([#737](https://github.com/ZigaoWang/zigzag/issues/737))
