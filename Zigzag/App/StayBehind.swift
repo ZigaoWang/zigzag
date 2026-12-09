@@ -7,12 +7,40 @@ import AppKit
 enum StayBehind {
     static func start() {
         guard ZigzagApplication.staysBehind else { return }
-        if AppDelegate.isHostingTests { keepWindowsClear() }
+        if AppDelegate.isHostingTests {
+            keepWindowsClear()
+            keepPictureInPictureOff()
+        }
         orderFrontUnderTheFrontApp()
     }
 
-    /// Run on each window as it's ordered in (`keepWindowsClear`).
-    private static var orderingIn: ((NSWindow) -> Void)?
+    /// Times the test host asked the system for Picture in Picture, which it never shows (`keepPictureInPictureOff`).
+    private(set) static var pictureInPictureAsked = 0
+
+    /// The system's Picture in Picture window is drawn by another process, out of reach of `keepWindowsClear`: the
+    /// test host never asks for it, whatever a page or test does.
+    private static func keepPictureInPictureOff() {
+        _ = Bundle(path: "/System/Library/PrivateFrameworks/PIP.framework")?.load()
+        guard let controller = NSClassFromString("PIPViewController") else { return }
+        let plain: @convention(block) (AnyObject, AnyObject?) -> Void = { _, _ in
+            MainActor.assumeIsolated { pictureInPictureAsked += 1 }
+        }
+        let withHandler: @convention(block) (AnyObject, AnyObject?, AnyObject?) -> Void = { _, _, _ in
+            MainActor.assumeIsolated { pictureInPictureAsked += 1 }
+        }
+        for (name, block) in [("presentViewControllerAsPictureInPicture:", plain as Any),
+                              ("presentViewControllerAsPictureInPicture:completionHandler:", withHandler as Any)] {
+            guard let method = class_getInstanceMethod(controller, NSSelectorFromString(name)) else { continue }
+            method_setImplementation(method, imp_implementationWithBlock(block))
+        }
+    }
+
+    /// Orders a window in, clear (`keepWindowsClear`).
+    private static var orderingIn: ((NSWindow, () -> Void) -> Void)?
+
+    /// The windows being ordered in. A deferred window (`defer: true`) gets its window on the window server as it's
+    /// first ordered in, at the strength `alphaValue` answers: for these, clear.
+    nonisolated(unsafe) private static var ordering: [ObjectIdentifier: Int] = [:]
 
     /// The window the test host last made key, which it can't be while it stays behind; nil once that window goes.
     private(set) static weak var madeKey: NSWindow?
@@ -38,8 +66,13 @@ enum StayBehind {
         nonisolated(unsafe) var original: Plain?
         let block: @convention(block) (NSWindow) -> Void = { window in
             MainActor.assumeIsolated {
-                orderingIn?(window)
-                if NSApp.isActive { original?(window, selector) } else { window.orderFront(nil) }
+                guard let orderingIn else {
+                    if NSApp.isActive { original?(window, selector) } else { window.orderFront(nil) }
+                    return
+                }
+                orderingIn(window) {
+                    if NSApp.isActive { original?(window, selector) } else { window.orderFront(nil) }
+                }
             }
         }
         original = replace(selector, with: block).map { unsafeBitCast($0, to: Plain.self) }
@@ -62,28 +95,40 @@ enum StayBehind {
             window.animationBehavior = .none
             realSet?(window, setter, 0)
         }
+        func orderIn(_ window: NSWindow, _ body: () -> Void) {
+            let id = ObjectIdentifier(window)
+            clear(window)
+            ordering[id, default: 0] += 1
+            body()
+            ordering[id] = ordering[id].flatMap { $0 > 1 ? $0 - 1 : nil }
+            clear(window)
+        }
         let setBlock: @convention(block) (NSWindow, CGFloat) -> Void = { window, alpha in
             objc_setAssociatedObject(window, &alphaKey, NSNumber(value: Double(alpha)), .OBJC_ASSOCIATION_RETAIN)
             realSet?(window, setter, 0)
         }
         let getBlock: @convention(block) (NSWindow) -> CGFloat = { window in
-            (objc_getAssociatedObject(window, &alphaKey) as? NSNumber).map { CGFloat($0.doubleValue) } ?? 1
+            if ordering[ObjectIdentifier(window)] != nil { return 0 }
+            return (objc_getAssociatedObject(window, &alphaKey) as? NSNumber).map { CGFloat($0.doubleValue) } ?? 1
         }
         let orderBlock: @convention(block) (NSWindow, NSWindow.OrderingMode, Int) -> Void = { window, place, other in
             MainActor.assumeIsolated {
-                if place == .out { if madeKey === window { madeKey = nil } } else { clear(window) }
+                if place == .out {
+                    if madeKey === window { madeKey = nil }
+                    realOrder?(window, order, place, other)
+                } else {
+                    orderIn(window) { realOrder?(window, order, place, other) }
+                }
             }
-            realOrder?(window, order, place, other)
         }
         let addChildBlock: @convention(block) (NSWindow, NSWindow, NSWindow.OrderingMode) -> Void = { window, child, place in
-            MainActor.assumeIsolated { clear(child) }
-            realAddChild?(window, addChild, child, place)
+            MainActor.assumeIsolated { orderIn(child) { realAddChild?(window, addChild, child, place) } }
         }
         let makeKeyBlock: @convention(block) (NSWindow) -> Void = { window in
             MainActor.assumeIsolated { madeKey = window }
             realMakeKey?(window, makeKey)
         }
-        orderingIn = clear
+        orderingIn = orderIn
         reveal = { window in realSet?(window, setter, window.alphaValue) }
         realSet = replace(setter, with: setBlock).map { unsafeBitCast($0, to: SetAlpha.self) }
         _ = replace(getter, with: getBlock)
@@ -94,8 +139,7 @@ enum StayBehind {
         for selector in [#selector(NSWindow.orderFront(_:)), #selector(NSWindow.orderBack(_:)), #selector(NSWindow.makeKeyAndOrderFront(_:))] {
             nonisolated(unsafe) var original: Sender?
             let block: @convention(block) (NSWindow, Any?) -> Void = { window, sender in
-                MainActor.assumeIsolated { clear(window) }
-                original?(window, selector, sender)
+                MainActor.assumeIsolated { orderIn(window) { original?(window, selector, sender) } }
             }
             original = replace(selector, with: block).map { unsafeBitCast($0, to: Sender.self) }
         }
