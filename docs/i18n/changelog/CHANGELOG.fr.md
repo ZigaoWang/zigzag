@@ -29,6 +29,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - La ligne d’une liste vide dans Réglages, comme celle sous Autorisations des sites, prend le texte secondaire plus petit de l’explication d’une ligne.
 - Le titre du panneau des téléchargements est aussi loin du haut que du côté, avec ⋯ à côté.
 - Installer comme app affiche tout de suite l’icône du site, ou sa lettre, et la remplace par la grande icône du site une fois chargée, au lieu d’un indicateur dans un espace vide.
+- Le bouton de fermeture d’un avis de script est au milieu d’un avis d’une ligne, et sur la première ligne du titre quand l’avis en a plus.
 
 ### Corrections
 

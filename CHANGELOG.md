@@ -30,6 +30,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - An empty list's line in Settings, like the one under Site Permissions, is set in the smaller secondary text of a row's explanation.
 - The downloads panel's title sits as far from the panel's top as from its side, with ⋯ beside it.
 - Install as App shows the site's icon, or its letter, at once, and swaps in the site's own large icon when it loads, instead of a spinner in an empty space.
+- A script notice's close button sits in the middle of a one-line notice, and on the title's first line when the notice has more.
 
 ### Fixed
 

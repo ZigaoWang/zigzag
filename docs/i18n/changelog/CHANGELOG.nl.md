@@ -29,6 +29,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - De regel van een lege lijst in Instellingen, zoals onder Sitetoestemmingen, staat in de kleinere, secundaire tekst van de uitleg bij een rij.
 - De titel van het downloadpaneel staat even ver van de bovenrand als van de zijkant, met ⋯ ernaast.
 - Installeer als app toont meteen het symbool van de site, of de letter, en wisselt het voor het grote eigen symbool zodra dat geladen is, in plaats van een laadindicator in een lege ruimte.
+- De sluitknop van een scriptmelding staat midden in een melding van één regel, en op de eerste regel van de titel als de melding langer is.
 
 ### Opgelost
 

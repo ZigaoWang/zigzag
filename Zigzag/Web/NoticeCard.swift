@@ -292,8 +292,12 @@ final class NoticeCard: FloatingPanelView {
         let top = pad + (header - th) / 2
         heading.frame = NSRect(x: textX - Label.inset, y: top, width: textWidth + Label.inset * 2, height: headingHeight(for: textWidth))
         line.frame = NSRect(x: textX - Label.inset, y: heading.frame.maxY + 2, width: textWidth + Label.inset * 2, height: line.lineHeight)
+        // On a one-line card the × sits in the middle; with more lines, on the title's first line, by its caps.
         let close = closeButton.frame.size
-        closeButton.frame.origin = NSPoint(x: w - Tokens.Space.x2 - close.width, y: Tokens.Space.x2)
+        let oneLine = line.isHidden && headingHeight(for: textWidth) <= heading.lineHeight
+        let caps = heading.capsSpan
+        let closeY = oneLine ? (bounds.height - close.height) / 2 : heading.frame.minY + (caps.top + caps.bottom) / 2 - close.height / 2
+        closeButton.frame.origin = NSPoint(x: w - Tokens.Space.x2 - close.width, y: round(closeY))
     }
 
     // MARK: Following the window

@@ -29,6 +29,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Ayarlar’daki boş bir listenin satırı, örneğin Site İzinleri altındaki, bir satır açıklamasının daha küçük ikincil yazısıyla gösteriliyor.
 - İndirmeler panelinin başlığı üst kenardan yan kenar kadar uzakta duruyor, ⋯ da yanında.
 - Uygulama Olarak Yükle, boş bir alanda dönen gösterge yerine sitenin simgesini veya harfini hemen gösteriyor ve sitenin büyük simgesi yüklenince onunla değiştiriyor.
+- Bir betik bildiriminin kapatma düğmesi tek satırlık bildirimde ortada, daha uzun bildirimde başlığın ilk satırında duruyor.
 
 ### Düzeltmeler
 

@@ -29,6 +29,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Wiersz pustej listy w Ustawieniach, na przykład pod Uprawnieniami witryn, ma mniejszy, drugorzędny tekst objaśnienia wiersza.
 - Tytuł panelu pobranych jest tak samo daleko od górnej krawędzi jak od bocznej, a ⋯ stoi obok.
 - Instaluj jako aplikację od razu pokazuje ikonę witryny lub jej literę i zamienia ją na dużą ikonę witryny po wczytaniu, zamiast wskaźnika w pustym miejscu.
+- Przycisk zamykania powiadomienia skryptu jest na środku jednowierszowego powiadomienia, a przy dłuższym na pierwszym wierszu tytułu.
 
 ### Naprawiono
 

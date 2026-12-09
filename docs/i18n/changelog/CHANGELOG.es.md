@@ -29,6 +29,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - La línea de una lista vacía en Ajustes, como la de Permisos de sitios, usa el texto secundario más pequeño de la explicación de una fila.
 - El título del panel de descargas queda tan lejos del borde superior como del lateral, con ⋯ a su lado.
 - Instalar como app muestra al instante el icono del sitio, o su letra, y lo cambia por el icono grande del propio sitio cuando carga, en lugar de un indicador en un espacio vacío.
+- El botón de cerrar de un aviso de script queda en el centro de un aviso de una línea, y en la primera línea del título cuando el aviso tiene más.
 
 ### Correcciones
 

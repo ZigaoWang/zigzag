@@ -29,6 +29,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Die Zeile einer leeren Liste in den Einstellungen, etwa unter den Website-Berechtigungen, steht in der kleineren, zweitrangigen Schrift einer Zeilenerklärung.
 - Der Titel der Download-Liste steht so weit vom oberen Rand wie vom seitlichen, ⋯ daneben.
 - „Als App installieren“ zeigt sofort das Symbol der Website oder ihren Buchstaben und tauscht es gegen das große eigene Symbol, sobald es geladen ist, statt eines Ladekreises in leerer Fläche.
+- Die Schließen-Taste eines Skript-Hinweises sitzt bei einzeiligen Hinweisen in der Mitte und bei längeren auf der ersten Zeile des Titels.
 
 ### Behoben
 
