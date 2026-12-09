@@ -11517,7 +11517,7 @@
     "The Mini stays over the page you clicked from. When off, ⇧-clicked links open in a separate Mini window instead. Expand turns the inline one into a window.": {
       "stringUnit": {
         "state": "translated",
-        "value": "La fenêtre Mini reste au-dessus de la page sur laquelle vous avez cliqué. Si cette option est désactivée, les liens cliqués avec ⇧ s’ouvrent plutôt dans une fenêtre Mini séparée. Agrandir transforme la fenêtre intégrée en fenêtre indépendante."
+        "value": "La fenêtre Mini reste au-dessus de la page sur laquelle vous avez cliqué. Si cette option est désactivée, les liens cliqués avec ⇧ s’ouvrent plutôt dans une fenêtre Mini séparée. Le bouton Ouvrir dans une fenêtre transforme la fenêtre intégrée en fenêtre indépendante."
       }
     },
     "The Page": {

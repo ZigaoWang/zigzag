@@ -223201,25 +223201,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Das Mini bleibt über der Seite, von der aus du geklickt hast. Ist die Option aus, werden mit ⇧ angeklickte Links stattdessen in einem eigenen Mini-Fenster geöffnet. „Erweitern“ macht aus dem eingebetteten Mini ein Fenster."
+            "value" : "Das Mini bleibt über der Seite, von der aus du geklickt hast. Ist die Option aus, werden mit ⇧ angeklickte Links stattdessen in einem eigenen Mini-Fenster geöffnet. „In Fenster öffnen“ macht aus dem eingebetteten Mini ein Fenster."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El Mini se queda sobre la página desde la que hiciste clic. Si lo desactivas, los enlaces con ⇧-clic se abren en una ventana Mini aparte. El botón de expandir convierte el integrado en una ventana."
+            "value" : "El Mini se queda sobre la página desde la que hiciste clic. Si lo desactivas, los enlaces con ⇧-clic se abren en una ventana Mini aparte. El botón Abrir en ventana convierte el integrado en una ventana."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La fenêtre Mini reste au-dessus de la page sur laquelle vous avez cliqué. Si cette option est désactivée, les liens cliqués avec ⇧ s’ouvrent plutôt dans une fenêtre Mini séparée. Agrandir transforme la fenêtre intégrée en fenêtre indépendante."
+            "value" : "La fenêtre Mini reste au-dessus de la page sur laquelle vous avez cliqué. Si cette option est désactivée, les liens cliqués avec ⇧ s’ouvrent plutôt dans une fenêtre Mini séparée. Le bouton Ouvrir dans une fenêtre transforme la fenêtre intégrée en fenêtre indépendante."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il Mini resta sopra la pagina da cui hai fatto clic. Se l’opzione è disattivata, i link con ⇧-clic si aprono invece in una finestra Mini separata. Espandi trasforma il Mini nella pagina in una finestra."
+            "value" : "Il Mini resta sopra la pagina da cui hai fatto clic. Se l’opzione è disattivata, i link con ⇧-clic si aprono invece in una finestra Mini separata. Il pulsante Apri in finestra trasforma il Mini nella pagina in una finestra."
           }
         },
         "ja" : {
@@ -223237,43 +223237,43 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De Mini blijft over de pagina staan waarvandaan je klikte. Als dit uit staat, openen met ⇧ aangeklikte links in een apart Mini-venster. Met Vergroot wordt de Mini op de pagina een venster."
+            "value" : "De Mini blijft over de pagina staan waarvandaan je klikte. Als dit uit staat, openen met ⇧ aangeklikte links in een apart Mini-venster. Met Open in venster wordt de Mini op de pagina een venster."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mini pozostaje nad stroną, z której kliknięto. Gdy opcja jest wyłączona, linki kliknięte z ⇧ otwierają się zamiast tego w osobnym oknie Mini. „Rozwiń” zamienia wbudowane Mini w osobne okno."
+            "value" : "Mini pozostaje nad stroną, z której kliknięto. Gdy opcja jest wyłączona, linki kliknięte z ⇧ otwierają się zamiast tego w osobnym oknie Mini. Przycisk „Otwórz w oknie” zamienia wbudowane Mini w osobne okno."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Mini fica sobre a página de onde você clicou. Com isto desativado, os links clicados com ⇧ abrem em uma janela Mini separada. Expandir transforma o Mini embutido em uma janela."
+            "value" : "O Mini fica sobre a página de onde você clicou. Com isto desativado, os links clicados com ⇧ abrem em uma janela Mini separada. O botão Abrir em janela transforma o Mini embutido em uma janela."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mini остаётся поверх страницы, с которой вы перешли. Если выключить, ссылки по ⇧-щелчку открываются в отдельном окне Mini. «Развернуть» превращает встроенное окно в отдельное."
+            "value" : "Mini остаётся поверх страницы, с которой вы перешли. Если выключить, ссылки по ⇧-щелчку открываются в отдельном окне Mini. Кнопка «Открыть в окне» превращает встроенное окно в отдельное."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mini, tıkladığınız sayfanın üzerinde kalır. Kapalıyken ⇧ ile tıklanan bağlantılar bunun yerine ayrı bir Mini penceresinde açılır. Genişlet, sayfa içindekini pencereye dönüştürür."
+            "value" : "Mini, tıkladığınız sayfanın üzerinde kalır. Kapalıyken ⇧ ile tıklanan bağlantılar bunun yerine ayrı bir Mini penceresinde açılır. Pencerede Aç düğmesi, sayfa içindekini pencereye dönüştürür."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mini 会留在你点击的页面上面。关闭后，按住 ⇧ 点击的链接会改为在独立的 Mini 窗口中打开；展开按钮会把页面上的 Mini 变成独立窗口。"
+            "value" : "Mini 会留在你点击的页面上面。关闭后，按住 ⇧ 点击的链接会改为在独立的 Mini 窗口中打开；“在独立窗口中打开”按钮会把页面上的 Mini 变成独立窗口。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mini 會留在你點擊的頁面上面。關閉後，按住 ⇧ 點擊的連結會改為在獨立的 Mini 視窗中開啟；展開按鈕會把頁面上的 Mini 變成獨立視窗。"
+            "value" : "Mini 會留在你點擊的頁面上面。關閉後，按住 ⇧ 點擊的連結會改為在獨立的 Mini 視窗中開啟；「在獨立視窗中開啟」按鈕會把頁面上的 Mini 變成獨立視窗。"
           }
         }
       }

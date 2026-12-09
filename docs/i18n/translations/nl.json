@@ -15090,7 +15090,7 @@
     "The Mini stays over the page you clicked from. When off, ⇧-clicked links open in a separate Mini window instead. Expand turns the inline one into a window.": {
       "stringUnit": {
         "state": "translated",
-        "value": "De Mini blijft over de pagina staan waarvandaan je klikte. Als dit uit staat, openen met ⇧ aangeklikte links in een apart Mini-venster. Met Vergroot wordt de Mini op de pagina een venster."
+        "value": "De Mini blijft over de pagina staan waarvandaan je klikte. Als dit uit staat, openen met ⇧ aangeklikte links in een apart Mini-venster. Met Open in venster wordt de Mini op de pagina een venster."
       }
     },
     "As a download: %@": {

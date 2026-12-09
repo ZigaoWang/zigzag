@@ -12183,7 +12183,7 @@
     "The Mini stays over the page you clicked from. When off, ⇧-clicked links open in a separate Mini window instead. Expand turns the inline one into a window.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Mini остаётся поверх страницы, с которой вы перешли. Если выключить, ссылки по ⇧-щелчку открываются в отдельном окне Mini. «Развернуть» превращает встроенное окно в отдельное."
+        "value": "Mini остаётся поверх страницы, с которой вы перешли. Если выключить, ссылки по ⇧-щелчку открываются в отдельном окне Mini. Кнопка «Открыть в окне» превращает встроенное окно в отдельное."
       }
     },
     "The Page": {
