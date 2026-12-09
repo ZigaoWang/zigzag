@@ -76,7 +76,7 @@ struct SmallSurfaceShots {
             let host = try #require(controller.window?.contentView)
             let cancel = QuestionCancellation()
             let asking = Task { await PermissionPrompt.ask(host: "example.com", origin: "https://example.com", what: "your camera", symbol: "video.fill",
-                                                           in: controller, tab: tab, title: "Use your camera?", cancellation: cancel) }
+                                                           in: controller, tab: tab, title: "Use your camera", cancellation: cancel) }
             try await Task.sleep(for: .milliseconds(900))
             pump(0.3)
             try PanelPolishShots.savePNG(try PanelPolishShots.render(host), "surface-permission-\(dark ? "dark" : "light")")
