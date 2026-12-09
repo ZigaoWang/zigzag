@@ -23,6 +23,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Özel Kullanıcı Aracısı penceresi aracının tamamını birkaç satıra bölerek gösteriyor ve diğer pencereler gibi başlığında bir simge taşıyor; Return yine onu kullanıyor.
 - Sayfa boyutu pencereleri genişliği ve yüksekliği yan yana koyuyor; her alan bir boyutun gerektirdiği kadar geniş.
 - İçe Aktar penceresinde her tarayıcının simgesi ve adı yukarıdaki başlıkla hizalanıyor; yalnızca seçilen satırın rengi onların dışına taşıyor.
+- Ayarlar › İndirmeler’de bir kuralın ve bir dosya türünün anahtarı ile Değiştir düğmesi listenin kenarına kadar uzanıyor, Sil üzerine gelince önlerinde beliriyor ve “Kurallar en üstten çalışır” yalnızca iki veya daha fazla kural olduğunda görünüyor.
 
 ### Düzeltmeler
 

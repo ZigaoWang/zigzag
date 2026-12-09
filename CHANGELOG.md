@@ -24,6 +24,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - The Custom User Agent sheet shows the whole agent, wrapped over a few lines, with an icon at its title like the other sheets; Return still uses it.
 - The page size sheets put the width and the height side by side, each field as wide as a size needs.
 - In the Import window, each browser's icon and name line up with the title above, and only the chosen row's color reaches past them.
+- In Settings › Downloads, a rule's and a file type's switch and Change button reach the list's edge, with Delete appearing before them on hover, and “Rules run from the top” shows only once there are two rules or more.
 
 ### Fixed
 

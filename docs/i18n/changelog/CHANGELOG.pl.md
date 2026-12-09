@@ -23,6 +23,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Okno Własny user agent pokazuje cały ciąg w kilku wierszach, z ikoną przy tytule jak inne okna; Return nadal go zatwierdza.
 - Okna rozmiaru strony pokazują szerokość i wysokość obok siebie, a każde pole jest tak szerokie, jak potrzeba na rozmiar.
 - W oknie importu ikona i nazwa każdej przeglądarki są wyrównane do tytułu powyżej, a poza nie wychodzi tylko kolor wybranego wiersza.
+- W Ustawieniach › Pobrane przełącznik i przycisk zmiany reguły oraz typu pliku sięgają krawędzi listy, Usuń pojawia się przed nimi po najechaniu, a „Reguły są sprawdzane od góry” widać dopiero przy dwóch regułach lub więcej.
 
 ### Naprawiono
 

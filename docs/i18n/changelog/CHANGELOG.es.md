@@ -23,6 +23,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - La hoja Agente de usuario personalizado muestra el agente completo, repartido en unas líneas, con un icono junto al título como las demás hojas; Retorno sigue usándolo.
 - Las hojas de tamaño de página ponen el ancho y el alto uno junto al otro, cada campo tan ancho como necesita un tamaño.
 - En la ventana Importar, el icono y el nombre de cada navegador se alinean con el título de arriba, y solo el color de la fila elegida sobresale.
+- En Ajustes › Descargas, el interruptor y el botón Cambiar de una regla y de un tipo de archivo llegan al borde de la lista, Eliminar aparece delante al pasar el puntero y “Las reglas se aplican de arriba abajo” solo se muestra con dos reglas o más.
 
 ### Correcciones
 

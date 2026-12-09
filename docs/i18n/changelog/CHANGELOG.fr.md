@@ -23,6 +23,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - La fenêtre Agent utilisateur personnalisé affiche l’agent en entier, sur quelques lignes, avec une icône près du titre comme les autres fenêtres ; Retour l’utilise toujours.
 - Les fenêtres de taille de page placent la largeur et la hauteur côte à côte, chaque champ aussi large qu’une taille le demande.
 - Dans la fenêtre Importer, l’icône et le nom de chaque navigateur s’alignent sur le titre au-dessus, et seule la couleur de la ligne choisie dépasse.
+- Dans Réglages › Téléchargements, l’interrupteur et le bouton Modifier d’une règle et d’un type de fichier atteignent le bord de la liste, Supprimer apparaît devant eux au survol, et « Les règles s’appliquent dans l’ordre, à partir du haut » ne s’affiche qu’à partir de deux règles.
 
 ### Corrections
 

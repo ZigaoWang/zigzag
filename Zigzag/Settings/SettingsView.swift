@@ -530,6 +530,7 @@ final class FoldHeader: InteractiveView {
         didSet {
             guard oldValue != isLeaf else { return }
             chevron.isHidden = isLeaf
+            needsLayout = true
             setAccessibilityElement(!isLeaf)
             stateDidChange(animated: false)
         }
@@ -557,7 +558,8 @@ final class FoldHeader: InteractiveView {
     override func layout() {
         super.layout()
         hover.frame = bounds.insetBy(dx: FoldStyle.hoverInset, dy: FoldStyle.hoverInset)
-        content.frame = NSRect(x: 0, y: 0, width: max(0, bounds.width - FoldStyle.chevronRoom), height: bounds.height)
+        // A leaf has no chevron, so its controls take the chevron's room and end on the list's edge.
+        content.frame = NSRect(x: 0, y: 0, width: max(0, bounds.width - (isLeaf ? 0 : FoldStyle.chevronRoom)), height: bounds.height)
         // The glyph's own width, so its right edge sits the same pad in from the box as the picture does on the left.
         let side = FoldStyle.chevronSide, glyph = min(side, ceil(chevron.image?.size.width ?? side))
         chevron.frame = NSRect(x: bounds.width - Tokens.Page.groupPad - glyph, y: round((bounds.height - side) / 2), width: glyph, height: side)
@@ -759,7 +761,7 @@ final class FoldBox: NSView, SettingsSizedRow, SettingsFilteredRow, SettingsSear
         return top + shownContent.map { $0.height(for: rowWidth(width)) }.reduce(0, +)
     }
 
-    private func headerHeight(_ width: CGFloat) -> CGFloat { headerRow.height(for: rowWidth(width)) }
+    private func headerHeight(_ width: CGFloat) -> CGFloat { headerRow.height(for: header.isLeaf ? width : rowWidth(width)) }
 
     /// Rows inside stop where the header's content does, so their controls line up with its own, clear of the chevron.
     /// With nothing in the header but the chevron (a menu's shortcuts), they run the box's width, so their keys end
@@ -5098,7 +5100,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                 }
             }
 
-            let controls = NSStackView(views: [toggle, edit, remove])
+            // Delete first: hidden until hover, its room on the inner side, so the switch and Change reach the edge.
+            let controls = NSStackView(views: [remove, toggle, edit])
             controls.orientation = .horizontal
             controls.spacing = Tokens.Space.x1
             controls.distribution = .fill
@@ -5162,10 +5165,11 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             downloadRulesGroup.add(box)
             downloadRuleRows.append((rule.id, box))
         }
-        // The one thing the list can't show: drag to reorder.
+        // The one thing the list can't show: drag to reorder. Only once there's an order.
+        guard rules.count > 1 else { return }
         let hint = FormRow(title: String(localized: "Rules run from the top", comment: "In Settings › Downloads, under the rules: the first match wins."),
-                           detail: rules.count > 1 ? String(localized: "Drag one to change its order.",
-                                                             comment: "Under the download rules in Settings › Downloads, when there is an order to change.") : nil,
+                           detail: String(localized: "Drag one to change its order.",
+                                          comment: "Under the download rules in Settings › Downloads, when there is an order to change."),
                            control: NSView())
         downloadRulesGroup.add(hint)
     }
@@ -5241,7 +5245,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                 }
             }
 
-            let controls = NSStackView(views: [toggle, up, down, edit, remove])
+            // Delete first, as on the rules' rows.
+            let controls = NSStackView(views: [remove, toggle, up, down, edit])
             controls.orientation = .horizontal
             controls.spacing = Tokens.Space.x1
             controls.distribution = .fill

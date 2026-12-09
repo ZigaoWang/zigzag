@@ -23,6 +23,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Das Fenster „Eigener User-Agent“ zeigt den ganzen User-Agent über einige Zeilen umbrochen, mit einem Symbol beim Titel wie die anderen Fenster; der Zeilenschalter übernimmt ihn weiterhin.
 - Die Fenster für die Seitengröße zeigen Breite und Höhe nebeneinander, jedes Feld so breit, wie eine Größe braucht.
 - Im Importfenster stehen Symbol und Name jedes Browsers bündig mit dem Titel darüber, und nur die Farbe der gewählten Zeile reicht darüber hinaus.
+- In Einstellungen › Downloads reichen Schalter und „Regel ändern“ einer Regel und eines Dateityps bis an den Rand der Liste, „Löschen“ erscheint beim Darüberfahren davor, und „Regeln gelten von oben nach unten“ steht erst ab zwei Regeln da.
 
 ### Behoben
 

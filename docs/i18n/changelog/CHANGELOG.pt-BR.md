@@ -23,6 +23,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - A janela User agent personalizado mostra o agente inteiro em algumas linhas, com um ícone no título como as outras janelas; Return continua aplicando.
 - As janelas de tamanho da página põem a largura e a altura lado a lado, cada campo tão largo quanto um tamanho precisa.
 - Na janela Importar, o ícone e o nome de cada navegador ficam alinhados ao título acima, e só a cor da linha escolhida passa deles.
+- Em Ajustes › Downloads, o botão de ativar e o botão Alterar de uma regra e de um tipo de arquivo chegam à borda da lista, Apagar aparece antes deles ao passar o ponteiro e “As regras são executadas do topo” só aparece com duas regras ou mais.
 
 ### Corrigido
 
