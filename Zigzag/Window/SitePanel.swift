@@ -2105,10 +2105,12 @@ final class PanelRow: NSView {
     private var namedWidth: CGFloat { ceil(max(title.textWidth, value.map { $0.isHidden ? 0 : $0.textWidth } ?? 0)) }
 
     /// A name longer than the room its menu leaves it (a longer language) puts the menu under the name instead.
-    /// A short name keeps the menu beside it, squeezed as before, with its choice whole in a tooltip.
+    /// So does a choice that would be cut short beside the name but fits whole under it. A choice too long even
+    /// for the whole row stays beside a short name, squeezed as before, with its choice whole in a tooltip.
     private func isStacked(_ width: CGFloat) -> Bool {
         guard width > 0, control is DropdownButton else { return false }
-        return namedWidth > width - sideBySideWidth(width) - Tokens.Space.x2
+        let squeezed = sideBySideWidth(width) < wantedSize.width
+        return namedWidth > width - sideBySideWidth(width) - Tokens.Space.x2 || (squeezed && wantedSize.width <= width)
     }
 
     /// The control's width beside the name.
