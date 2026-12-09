@@ -4,48 +4,6 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
-### Zmieniono
-
-- Okno z pytaniem przed zakończeniem ma rozmiar alertu macOS: mniejsza ikona, tekst w zwykłym rozmiarze i tyle samo miejsca wokół ikony, tekstu i przycisków.
-- Po zrzucie sam obraz pojawia się w rogu strony, większy i w swoim kształcie, i przez chwilę pokazuje Skopiowano. Po wskazaniu go pojawiają się Kopiuj i Zachowaj, a w górnych rogach Zamknij i Udostępnij; przesuń go w prawo, by go schować, albo przeciągnij do innej aplikacji jak dotąd. Przeciągnięty jest prawdziwym plikiem, więc przyjmie go też terminal, aplikacja do czatu czy pole przesyłania. Przeciągnięcie go już go nie chowa.
-- Karta, którą zrzut zostawia w rogu strony, pokazuje obraz większy, od krawędzi do krawędzi w jego własnym kształcie, z przyciskami Kopiuj, Zachowaj i Udostępnij pod nim; po skopiowaniu Kopiuj przez chwilę pokazuje Skopiowano.
-- Po zrzucie sam obraz unosi się w rogu strony, większy i w swoim kształcie, i przez chwilę pokazuje Skopiowano. Po wskazaniu go pojawiają się Kopiuj i Zachowaj, a w górnych rogach Zamknij i Udostępnij; można go przeciągnąć do innej aplikacji jak dotąd.
-- Okno z pytaniem przed zakończeniem jest większe, tekst ma zwykły rozmiar do czytania, a wokół ikony, tekstu i przycisków jest tyle samo miejsca.
-- Po zrzucie sam obraz pojawia się w rogu strony, większy i w swoim kształcie, i przez chwilę pokazuje Skopiowano. Po wskazaniu go pojawiają się Kopiuj i Zachowaj, a w górnych rogach Zamknij i Udostępnij; można go przeciągnąć do innej aplikacji jak dotąd. Przeciągnięty jest prawdziwym plikiem, więc przyjmie go też terminal, aplikacja do czatu czy pole przesyłania. Przeciągnięcie go już go nie chowa.
-- Alerty, pytania i okna logowania strony mają nad tytułem tyle samo miejsca co pod przyciskami, a ich treść jest wyrównana do tytułu.
-- Karta, na której aplikacja AI prosi o Twoje zalogowanie w witrynie, wyjaśnia normalnej wielkości tekstem, co zostanie skopiowane.
-- Okno Zgłoś problem jest szersze, więc każdy sposób wysłania raportu mieści się w jednym lub dwóch wierszach obok przycisku.
-- W oknie reguł przestrzeni menu Dopasowanie zaczyna się przy tej samej krawędzi co inne elementy, a przycisk pomocy jest za nim.
-- Główny przycisk, którego nie można jeszcze nacisnąć, na przykład Dodaj przed wypełnieniem pola, wygląda jak zwykły szary przycisk, tak samo w trybie jasnym i ciemnym, zamiast w wyblakłym kolorze.
-- W oknie Otwórz na telefonie kod QR leży na zaokrąglonej białej płytce ze spokojnym marginesem, więc w trybie ciemnym nie wygląda już jak ostry biały kwadrat.
-- Powiadomienie skryptu nad stroną wyśrodkowuje obok ikony tytuł zajmujący dwa wiersze.
-- W oknach z przełącznikiem, takich jak Przypnij stronę czy okno typu pliku, etykieta przełącznika nie odsuwa już innych pól i menu od ich etykiet.
-- Okno Zgłoś problem pokazuje cztery sposoby wysłania raportu jako wiersze do kliknięcia, każdy z linijką o tym, co robi, pod krótszą informacją o zawartości raportu.
-- Okno Własny user agent pokazuje cały ciąg w kilku wierszach, z ikoną przy tytule jak inne okna; Return nadal go zatwierdza.
-- Okna rozmiaru strony pokazują szerokość i wysokość obok siebie, a każde pole jest tak szerokie, jak potrzeba na rozmiar.
-- W oknie importu ikona i nazwa każdej przeglądarki są wyrównane do tytułu powyżej, a poza nie wychodzi tylko kolor wybranego wiersza.
-- W Ustawieniach › Pobrane przełącznik i przycisk zmiany reguły oraz typu pliku sięgają krawędzi listy, Usuń pojawia się przed nimi po najechaniu, a „Reguły są sprawdzane od góry” widać dopiero przy dwóch regułach lub więcej.
-- Przycisk, który przez chwilę pokazuje Skopiowano lub Wyczyszczono, zachowuje wtedy zwykły wygląd zamiast szarzeć; kliknięcie w tym czasie nadal nic nie robi.
-- Ustawienia › Rozszerzenia bez zainstalowanych rozszerzeń pokazują wyśrodkowany blok: Brak rozszerzeń, gdzie je znaleźć, Pobierz rozszerzenia, a pod spodem Zainstaluj z pliku…
-- Wiersz pustej listy w Ustawieniach, na przykład pod Uprawnieniami witryn, ma mniejszy, drugorzędny tekst objaśnienia wiersza.
-- Instaluj jako aplikację od razu pokazuje ikonę witryny lub jej literę i zamienia ją na dużą ikonę witryny po wczytaniu, zamiast wskaźnika w pustym miejscu.
-- Przycisk zamykania powiadomienia skryptu jest na środku jednowierszowego powiadomienia, a przy dłuższym na pierwszym wierszu tytułu.
-- Pole, którego podpowiedź zmienia się z wyborem, na przykład wzorzec reguły czy nazwa zakładki, pokazuje ją tym samym jasnym kolorem co inne pola.
-- Każdy przycisk z tekstem ma ten sam kształt z zaokrąglonymi końcami, w każdym rozmiarze: w oknie zamykania, w przewodniku na start, Uruchom ponownie na karcie aktualizacji i pozostałe, z których część była zaokrąglonymi prostokątami.
-
-### Naprawiono
-
-- Rozszerzenie zapisujące strony jako pliki, takie jak SingleFile, zawsze dowiaduje się, kiedy jego pobieranie się kończy, nawet na mocno obciążonym Macu.
-- Przy opcji Pytaj za każdym razem link do pobrania otwarty z innej aplikacji znowu pyta, gdzie zapisać plik, zamiast zamykać Zigzag Mini razem z arkuszem zapisu. Zamknięcie okna z otwartym arkuszem zapisu anuluje pobieranie, zamiast zostawiać je w oczekiwaniu. Podziękowania dla [sarekhamri](https://github.com/sarekhamri). ([#726](https://github.com/ZigaoWang/zigzag/issues/726))
-- Strona, która używa tylko mikrofonu lub kamery, na przykład strona zamiany mowy na tekst, która cię nagrywa, nie dostaje już karty Teraz odtwarzane z pauzą i głośnością, gdy nic nie gra.
-- Przy wyłączonej opcji Strona bez obramowania przyciski okna na pasku nad stroną są tak samo daleko od lewej krawędzi strony jak od jej górnej krawędzi, zamiast tuż przy krawędzi. ([#727](https://github.com/ZigaoWang/zigzag/issues/727))
-- Przy włączonej opcji Krótszy pływający pasek boczny i bez paska adresu nad stroną przyciski okna pokazują się w pasku bocznym wysuwanym nad stronę, więc okno zawsze można zamknąć myszą. ([#728](https://github.com/ZigaoWang/zigzag/issues/728))
-- Karta Pierwszych kroków pokazuje, na którym kroku jesteś, i cały swój tekst w każdym języku, także w wąskim oknie: gdy wszystko nie mieści się w jednym rzędzie, numer kroku, tytuł i opis zajmują całą szerokość w tylu wierszach, ile trzeba, a klawisze, Pomiń i × są pod nimi.
-- Po przesunięciu do innej przestrzeni adres ma przyciski rozszerzeń i Czytnik już przy dotarciu, zamiast pokazywać je chwilę później.
-- Po przesunięciu do innej przestrzeni adres ma przyciski rozszerzeń i Czytnik już przy dotarciu, zamiast pokazywać je chwilę później, a pasek boczny nie przesuwa się już o włos, gdy gest się kończy.
-- Powiadomienie po uaktualnieniu nie pojawia się już nad przewodnikiem na start: czeka, aż przewodnik się skończy lub zostanie zamknięty, i wtedy pojawia się raz.
-- Gdy Pierwsze kroki pytają „Zakończyć przewodnik?”, „Zakończ przewodnik” jest pierwszy, a „Kontynuuj”, przycisk domyślny, ostatni, jak w oknach dialogowych Maca, więc szybkie kliknięcie lub Return pozwala kontynuować; Esc też. Przyciski są tak samo daleko od krawędzi karty jak od góry i dołu, a w wąskim oknie tekst pytania łamie się nad nimi zamiast być ucinany.
-
 ## [1.0.0] - 2026-11-30
 
 Pliki otwierają się w karcie, od Markdowna i kodu po dokumenty Word i Pages, a klucze dostępu pojawiają się pod polami logowania. Zakładki są osobną biblioteką z opcjonalnym paskiem zakładek, a wyszukiwanie w witrynach zapamiętuje witryny, w których szukasz. Synchronizacja z iCloud może teraz obejmować otwarte karty i rozszerzenia, a aplikacje AI mogą dostać tylko karty, które im przekażesz. Miniodtwarzacz można zadokować na pasku bocznym, przełączanie kart nie czeka już, aż strona się narysuje, a przesuwanie, ustawienia witryny, Ustawienia i panele Zigzaga są spokojniejsze i wszędzie równo wyrównane.
@@ -127,6 +85,27 @@ Pliki otwierają się w karcie, od Markdowna i kodu po dokumenty Word i Pages, a
 - Miniodtwarzacz zadokowany na pasku bocznym przyjmuje kształt wideo, od 16:9 do kwadratu, więc pionowe wideo nie siedzi już w szerokiej czarnej ramce. Wiersz „Teraz odtwarzane” pod nim staje się jego podpisem, z witryną, tytułem i głośnością; pauza, „Oddokuj od paska bocznego” i zamknięcie są tylko w odtwarzaczu. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - Miniodtwarzacz pojawia się w chwili, gdy opuszczasz kartę, w której wideo jest odtwarzane z dźwiękiem, za każdym razem, od razu z obrazem wideo, i zawsze tam, gdzie wskazują Ustawienia › Karty › Miniodtwarzacz: jako pływający albo na pasku bocznym. Tylko to ustawienie i przycisk dokowania w odtwarzaczu lub w jego wierszu „Teraz odtwarzane” zmieniają miejsce, w którym się pojawia: przeciągnięcie nad pasek boczny już go nie dokuje, a zadokowanego wideo nie da się już wyciągnąć. Gdy pasek boczny jest ukryty albo za niski dla wideo, unosi się ono zamiast chować się w swoim wierszu, a odtwarzacz, który został zminimalizowany lub zamknięty, wraca, gdy następnym razem opuścisz jego kartę podczas odtwarzania. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - User agent w Ustawieniach witryny pokazuje, co wysyła Domyślny, np. Domyślny (Safari 27.3), i pomija Safari oraz Safari (najnowsze), gdy wysłałyby to samo; Ustawienia pokazują to samo menu. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#724](https://github.com/ZigaoWang/zigzag/pull/724))
+- Okno z pytaniem przed zakończeniem ma rozmiar alertu macOS: mniejsza ikona, tekst w zwykłym rozmiarze i tyle samo miejsca wokół ikony, tekstu i przycisków.
+- Po zrzucie sam obraz pojawia się w rogu strony, większy i w swoim kształcie, i przez chwilę pokazuje Skopiowano. Po wskazaniu go pojawiają się Kopiuj i Zachowaj, a w górnych rogach Zamknij i Udostępnij; można go przeciągnąć do innej aplikacji jak dotąd. Przeciągnięty jest prawdziwym plikiem, więc przyjmie go też terminal, aplikacja do czatu czy pole przesyłania. Przeciągnięcie go już go nie chowa.
+- Alerty, pytania i okna logowania strony mają nad tytułem tyle samo miejsca co pod przyciskami, a ich treść jest wyrównana do tytułu.
+- Karta, na której aplikacja AI prosi o Twoje zalogowanie w witrynie, wyjaśnia normalnej wielkości tekstem, co zostanie skopiowane.
+- W oknie reguł przestrzeni menu Dopasowanie zaczyna się przy tej samej krawędzi co inne elementy, a przycisk pomocy jest za nim.
+- Główny przycisk, którego nie można jeszcze nacisnąć, na przykład Dodaj przed wypełnieniem pola, wygląda jak zwykły szary przycisk, tak samo w trybie jasnym i ciemnym, zamiast w wyblakłym kolorze.
+- W oknie Otwórz na telefonie kod QR leży na zaokrąglonej białej płytce ze spokojnym marginesem, więc w trybie ciemnym nie wygląda już jak ostry biały kwadrat.
+- Powiadomienie skryptu nad stroną wyśrodkowuje obok ikony tytuł zajmujący dwa wiersze.
+- W oknach z przełącznikiem, takich jak Przypnij stronę czy okno typu pliku, etykieta przełącznika nie odsuwa już innych pól i menu od ich etykiet.
+- Okno Zgłoś problem pokazuje cztery sposoby wysłania raportu jako wiersze do kliknięcia, każdy z linijką o tym, co robi, pod krótszą informacją o zawartości raportu.
+- Okno Własny user agent pokazuje cały ciąg w kilku wierszach, z ikoną przy tytule jak inne okna; Return nadal go zatwierdza.
+- Okna rozmiaru strony pokazują szerokość i wysokość obok siebie, a każde pole jest tak szerokie, jak potrzeba na rozmiar.
+- W oknie importu ikona i nazwa każdej przeglądarki są wyrównane do tytułu powyżej, a poza nie wychodzi tylko kolor wybranego wiersza.
+- W Ustawieniach › Pobrane przełącznik i przycisk zmiany reguły oraz typu pliku sięgają krawędzi listy, Usuń pojawia się przed nimi po najechaniu, a „Reguły są sprawdzane od góry” widać dopiero przy dwóch regułach lub więcej.
+- Przycisk, który przez chwilę pokazuje Skopiowano lub Wyczyszczono, zachowuje wtedy zwykły wygląd zamiast szarzeć; kliknięcie w tym czasie nadal nic nie robi.
+- Ustawienia › Rozszerzenia bez zainstalowanych rozszerzeń pokazują wyśrodkowany blok: Brak rozszerzeń, gdzie je znaleźć, Pobierz rozszerzenia, a pod spodem Zainstaluj z pliku…
+- Wiersz pustej listy w Ustawieniach, na przykład pod Uprawnieniami witryn, ma mniejszy, drugorzędny tekst objaśnienia wiersza.
+- Instaluj jako aplikację od razu pokazuje ikonę witryny lub jej literę i zamienia ją na dużą ikonę witryny po wczytaniu, zamiast wskaźnika w pustym miejscu.
+- Przycisk zamykania powiadomienia skryptu jest na środku jednowierszowego powiadomienia, a przy dłuższym na pierwszym wierszu tytułu.
+- Pole, którego podpowiedź zmienia się z wyborem, na przykład wzorzec reguły czy nazwa zakładki, pokazuje ją tym samym jasnym kolorem co inne pola.
+- Każdy przycisk z tekstem ma ten sam kształt z zaokrąglonymi końcami, w każdym rozmiarze: w oknie zamykania, w przewodniku na start, Uruchom ponownie na karcie aktualizacji i pozostałe, z których część była zaokrąglonymi prostokątami.
 
 ### Naprawiono
 - Gdy pasek adresu jest ustawiony na Ukrywaj automatycznie, strona nie skacze już pod nieruchomym wskaźnikiem, gdy pasek dosuwa się na miejsce albo wraca po wskaźnik u góry okna lub ⌘L: strona przewija się o tyle samo, więc to, na co wskazujesz, zostaje na miejscu. Tam, gdzie strona i tak się przesuwa, na samej górze, podświetlenie strony, kształt wskaźnika i adres linku na dole od razu za tym nadążają, bez czekania na ruch wskaźnika. Podziękowania dla [Kronight](https://github.com/Kronight). ([#645](https://github.com/ZigaoWang/zigzag/issues/645))
@@ -228,6 +207,15 @@ Pliki otwierają się w karcie, od Markdowna i kodu po dokumenty Word i Pages, a
 - Gdy usługa dźwięku macOS przestaje odpowiadać, gdy rozszerzenie słucha karty, przechwytywanie rozszerzenia kończy się teraz po kilku sekundach i zwalnia dźwięk WebKit, zamiast trwać dalej. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 - Zigzag nie zamyka się już od czasu do czasu, gdy opuszczasz kartę z odtwarzanym filmem, na przykład otwierając Ustawienia lub przesuwając do innej przestrzeni.
 - Rozszerzenie czytające tekst na głos nie może już zamrozić Zigzaga, gdy usługa mowy macOS przestaje odpowiadać: po kilku sekundach rozszerzenie dowiaduje się, że czytanie się nie udało, a kolejne używa nowego głosu. ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+- Rozszerzenie zapisujące strony jako pliki, takie jak SingleFile, zawsze dowiaduje się, kiedy jego pobieranie się kończy, nawet na mocno obciążonym Macu.
+- Przy opcji Pytaj za każdym razem link do pobrania otwarty z innej aplikacji znowu pyta, gdzie zapisać plik, zamiast zamykać Zigzag Mini razem z arkuszem zapisu. Zamknięcie okna z otwartym arkuszem zapisu anuluje pobieranie, zamiast zostawiać je w oczekiwaniu. Podziękowania dla [sarekhamri](https://github.com/sarekhamri). ([#726](https://github.com/ZigaoWang/zigzag/issues/726))
+- Strona, która używa tylko mikrofonu lub kamery, na przykład strona zamiany mowy na tekst, która cię nagrywa, nie dostaje już karty Teraz odtwarzane z pauzą i głośnością, gdy nic nie gra.
+- Przy wyłączonej opcji Strona bez obramowania przyciski okna na pasku nad stroną są tak samo daleko od lewej krawędzi strony jak od jej górnej krawędzi, zamiast tuż przy krawędzi. ([#727](https://github.com/ZigaoWang/zigzag/issues/727))
+- Przy włączonej opcji Krótszy pływający pasek boczny i bez paska adresu nad stroną przyciski okna pokazują się w pasku bocznym wysuwanym nad stronę, więc okno zawsze można zamknąć myszą. ([#728](https://github.com/ZigaoWang/zigzag/issues/728))
+- Karta Pierwszych kroków pokazuje, na którym kroku jesteś, i cały swój tekst w każdym języku, także w wąskim oknie: gdy wszystko nie mieści się w jednym rzędzie, numer kroku, tytuł i opis zajmują całą szerokość w tylu wierszach, ile trzeba, a klawisze, Pomiń i × są pod nimi.
+- Po przesunięciu do innej przestrzeni adres ma przyciski rozszerzeń i Czytnik już przy dotarciu, zamiast pokazywać je chwilę później, a pasek boczny nie przesuwa się już o włos, gdy gest się kończy.
+- Powiadomienie po uaktualnieniu nie pojawia się już nad przewodnikiem na start: czeka, aż przewodnik się skończy lub zostanie zamknięty, i wtedy pojawia się raz.
+- Gdy Pierwsze kroki pytają „Zakończyć przewodnik?”, „Zakończ przewodnik” jest pierwszy, a „Kontynuuj”, przycisk domyślny, ostatni, jak w oknach dialogowych Maca, więc szybkie kliknięcie lub Return pozwala kontynuować; Esc też. Przyciski są tak samo daleko od krawędzi karty jak od góry i dołu, a w wąskim oknie tekst pytania łamie się nad nimi zamiast być ucinany.
 
 ## [0.10.3] - 2026-12-03
 

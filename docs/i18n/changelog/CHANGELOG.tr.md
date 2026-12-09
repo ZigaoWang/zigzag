@@ -4,48 +4,6 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
-### Değişiklikler
-
-- Çıkmadan önce soran pencere artık bir macOS uyarısı boyutunda: daha küçük bir simge, olağan boyutta yazı ve simgenin, yazının ve düğmelerin çevresinde aynı boşluk.
-- Bir yakalamadan sonra görüntünün kendisi, kendi biçiminde ve daha büyük olarak sayfanın köşesinde belirir ve kısa bir süre Kopyalandı der. Üzerine gelince Kopyala ve Kaydet görünür, üst köşelerinde Kapat ve Paylaş vardır; kaldırmak için sağa kaydırın ya da önceden olduğu gibi başka bir uygulamaya sürükleyin. Sürüklenince gerçek bir dosya olduğundan bir terminal, bir sohbet uygulaması ya da bir yükleme alanı da onu alır. Dışarı sürüklemek artık onu kaldırmıyor.
-- Bir yakalamanın sayfanın köşesinde bıraktığı kart, görüntüyü kendi biçiminde kenardan kenara daha büyük gösteriyor; altında Kopyala, Kaydet ve Paylaş düğmeleri var. Kopyala, kopyaladıktan sonra kısa bir süre Kopyalandı der.
-- Bir yakalamadan sonra görüntünün kendisi sayfanın köşesinde, kendi biçiminde ve daha büyük olarak durur ve kısa bir süre Kopyalandı der. Üzerine gelince Kopyala ve Kaydet görünür, üst köşelerinde Kapat ve Paylaş vardır; önceden olduğu gibi başka bir uygulamaya sürüklenebilir.
-- Çıkmadan önce soran pencere daha büyük; yazısı normal okuma boyutunda ve simgenin, yazının ve düğmelerin çevresindeki boşluklar eşit.
-- Bir yakalamadan sonra görüntünün kendisi, kendi biçiminde ve daha büyük olarak sayfanın köşesinde belirir ve kısa bir süre Kopyalandı der. Üzerine gelince Kopyala ve Kaydet görünür, üst köşelerinde Kapat ve Paylaş vardır; önceden olduğu gibi başka bir uygulamaya sürüklenebilir. Sürüklenince gerçek bir dosya olduğundan bir terminal, bir sohbet uygulaması ya da bir yükleme alanı da onu alır. Dışarı sürüklemek artık onu kaldırmıyor.
-- Bir sitenin uyarı, soru ve giriş pencerelerinde başlığın üstünde düğmelerin altındaki kadar boşluk var ve mesajları başlıkla aynı hizada.
-- Bir yapay zekâ uygulamasının bir sitedeki oturumunu istediği kart, neyin kopyalandığını normal okuma boyutunda anlatıyor.
-- Sorun Bildir daha geniş; raporu göndermenin her yolu, düğmesinin yanında bir iki satırda okunuyor.
-- Alan kuralı penceresinde Eşleşme menüsü diğer denetimlerle aynı kenardan başlıyor, yardım düğmesi de ardından geliyor.
-- Henüz basılamayan bir ana düğme, örneğin bir alan doldurulmadan önceki Ekle, soluk bir renk yerine açık ve koyu görünümde aynı olan sade gri bir düğme olarak görünür.
-- Telefonunuzda Açın penceresinde QR kodu, sakin bir kenar boşluğu olan yuvarlak köşeli beyaz bir plakanın üzerinde duruyor; koyu görünümde artık sert beyaz bir kare gibi görünmüyor.
-- Sayfanın üzerindeki bir betik bildirimi, iki satıra yayılan başlığı simgesinin yanında ortalıyor.
-- Sayfayı Sabitle ve bir dosya türünün penceresi gibi anahtar içeren pencerelerde, anahtarın etiketi artık diğer alanları ve menüleri etiketlerinden uzağa itmiyor.
-- Sorun Bildir, raporu göndermenin dört yolunu tıklanabilir satırlar olarak, her birinde ne yaptığını söyleyen bir satırla, raporun içeriğine dair daha kısa bir notun altında listeliyor.
-- Özel Kullanıcı Aracısı penceresi aracının tamamını birkaç satıra bölerek gösteriyor ve diğer pencereler gibi başlığında bir simge taşıyor; Return yine onu kullanıyor.
-- Sayfa boyutu pencereleri genişliği ve yüksekliği yan yana koyuyor; her alan bir boyutun gerektirdiği kadar geniş.
-- İçe Aktar penceresinde her tarayıcının simgesi ve adı yukarıdaki başlıkla hizalanıyor; yalnızca seçilen satırın rengi onların dışına taşıyor.
-- Ayarlar › İndirmeler’de bir kuralın ve bir dosya türünün anahtarı ile Değiştir düğmesi listenin kenarına kadar uzanıyor, Sil üzerine gelince önlerinde beliriyor ve “Kurallar en üstten çalışır” yalnızca iki veya daha fazla kural olduğunda görünüyor.
-- Bir an Kopyalandı veya Temizlendi diyen bir düğme, grileşmek yerine normal görünümünü koruyor; o anda tıklamak yine bir şey yapmıyor.
-- Ayarlar › Genişletmeler, hiçbir şey yüklü değilken ortalanmış bir blok gösteriyor: Henüz genişletme yok, nerede bulunacağı, Genişletme Al ve altında Dosyadan Yükle…
-- Ayarlar’daki boş bir listenin satırı, örneğin Site İzinleri altındaki, bir satır açıklamasının daha küçük ikincil yazısıyla gösteriliyor.
-- Uygulama Olarak Yükle, boş bir alanda dönen gösterge yerine sitenin simgesini veya harfini hemen gösteriyor ve sitenin büyük simgesi yüklenince onunla değiştiriyor.
-- Bir betik bildiriminin kapatma düğmesi tek satırlık bildirimde ortada, daha uzun bildirimde başlığın ilk satırında duruyor.
-- İpucu seçiminize göre değişen bir alan, örneğin bir kuralın deseni ya da bir yer iminin adı, ipucunu diğer alanlarla aynı açık renkte gösteriyor.
-- Yazılı her düğme, her boyutta aynı yuvarlak uçlu biçimde: çıkış penceresindekiler, başlangıç rehberindekiler, güncelleme kartındaki Yeniden Başlat ve bazıları yuvarlatılmış dikdörtgen olan diğerleri.
-
-### Düzeltmeler
-
-- SingleFile gibi sayfaları dosya olarak kaydeden bir uzantı, Mac yoğun olsa bile indirmesinin bittiğini her zaman öğrenir.
-- Her Seferinde Sor açıkken başka bir uygulamadan açılan bir indirme bağlantısı, Zigzag Mini kaydetme sayfasıyla birlikte kapanmak yerine dosyanın nereye kaydedileceğini yeniden sorar. Kaydetme sayfası açıkken kapatılan bir pencere, indirmeyi bekletmek yerine iptal eder. Teşekkürler: [sarekhamri](https://github.com/sarekhamri). ([#726](https://github.com/ZigaoWang/zigzag/issues/726))
-- Sizi kaydeden bir konuşmadan metne sitesi gibi yalnızca mikrofonu veya kamerayı kullanan bir sayfa, hiçbir şey çalmazken artık duraklatma ile ses düzeyi olan bir Şu an çalıyor kartı göstermez.
-- Kenarlıksız sayfa kapalıyken sayfanın üstündeki çubukta bulunan pencere düğmeleri, kenara yapışık durmak yerine sayfanın sol kenarına üst kenarı kadar uzak durur. ([#727](https://github.com/ZigaoWang/zigzag/issues/727))
-- Daha kısa yüzen kenar çubuğu açıkken ve sayfanın üstünde adres çubuğu yokken pencere düğmeleri sayfanın üzerine çıkan kenar çubuğunda görünür; böylece pencere her zaman fareyle kapatılabilir. ([#728](https://github.com/ZigaoWang/zigzag/issues/728))
-- Başlarken kartı, hangi adımda olduğunuzu ve tüm yazısını her dilde gösteriyor, dar bir pencerede de: her şey tek sıraya sığmazsa adım sayısı, başlık ve açıklama kartın tüm genişliğinde gerektiği kadar satıra yayılıyor, tuşlar, Atla ve × altlarında duruyor.
-- Başka bir alana kaydırıldığında adres, uzantı düğmelerini ve Okuyucu'yu bir an sonra göstermek yerine varışta zaten gösterir.
-- Başka bir alana kaydırıldığında adres, uzantı düğmelerini ve Okuyucu'yu bir an sonra göstermek yerine varışta zaten gösterir ve kaydırma dururken kenar çubuğu artık bir kıl kadar kaymaz.
-- Güncellemeden sonraki not artık başlangıç rehberinin üzerinde görünmüyor: rehber bitene ya da sonlandırılana kadar bekliyor, sonra bir kez geliyor.
-- Başlarken “Tur bitirilsin mi?” diye sorduğunda, Mac iletişim kutularında olduğu gibi önce “Turu Bitir”, en sonda varsayılan düğme “Devam Et” geliyor; hızlı bir tıklama ya da Return rehberi sürdürüyor, Esc de öyle. Düğmeler kartın kenarına üstten ve alttan olduğu kadar uzak duruyor ve dar bir pencerede sorunun yazısı kesilmek yerine düğmelerin üstünde alt satıra geçiyor.
-
 ## [1.0.0] - 2026-11-30
 
 Markdown ve koddan Word ve Pages belgelerine kadar dosyalar bir sekmede açılır ve geçiş anahtarları giriş alanlarının altında görünür. Yer işaretleri, isteğe bağlı bir yer işaretleri çubuğuyla kendi başına bir arşiv oldu ve site araması arama yaptığınız siteleri öğreniyor. iCloud ile Eşzamanla artık açık sekmeleri ve genişletmeleri de kapsayabilir ve yapay zekâ uygulamaları yalnızca onlara verdiğiniz sekmeleri alabilir. Mini oynatıcı kenar çubuğuna yerleştirilebilir, sekme değiştirmek artık sayfanın çizilmesini beklemiyor; kaydırma, Site Denetimleri, Ayarlar ve Zigzag’ın panelleri daha sakin ve her yerde hizalı.
@@ -127,6 +85,27 @@ Markdown ve koddan Word ve Pages belgelerine kadar dosyalar bir sekmede açılı
 - Kenar çubuğuna yerleştirilen mini oynatıcı, videonun biçimini 16:9’dan kareye kadar alır; böylece dikey bir video artık geniş siyah bir kutuda durmaz. Altındaki Şu an çalıyor satırı onun başlığı olur ve siteyi, başlığı ve sesi gösterir; duraklatma, Kenar Çubuğundan Ayır ve kapatma yalnızca oynatıcıdadır. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - Mini oynatıcı, videosu sesli oynayan bir sekmeden ayrıldığınız anda, her seferinde, içinde videonun bir görüntüsüyle ve her zaman Ayarlar › Sekmeler › Mini oynatıcı’nın söylediği yerde görünür: yüzen ya da kenar çubuğunda. Yerini yalnızca bu ayar ile oynatıcıdaki ya da Şu an çalıyor satırındaki yerleştirme düğmesi değiştirir: oynatıcıyı kenar çubuğunun üzerine sürüklemek artık onu yerleştirmez ve yerleştirilmiş bir video artık dışarı sürüklenmez. Kenar çubuğu gizliyken ya da video için fazla kısayken satırına saklanmak yerine yüzer; simge durumuna küçülttüğünüz ya da kapattığınız oynatıcı da video oynarken sekmesinden bir sonraki ayrılışınızda geri gelir. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - Site Ayarları’ndaki Kullanıcı aracısı, Varsayılan’ın ne gönderdiğini Varsayılan (Safari 27.3) gibi gösterir ve aynı şeyi gönderecek olduklarında Safari ile Safari (en yeni) seçeneklerini göstermez; Ayarlar aynı menüyü gösterir. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#724](https://github.com/ZigaoWang/zigzag/pull/724))
+- Çıkmadan önce soran pencere artık bir macOS uyarısı boyutunda: daha küçük bir simge, olağan boyutta yazı ve simgenin, yazının ve düğmelerin çevresinde aynı boşluk.
+- Bir yakalamadan sonra görüntünün kendisi, kendi biçiminde ve daha büyük olarak sayfanın köşesinde belirir ve kısa bir süre Kopyalandı der. Üzerine gelince Kopyala ve Kaydet görünür, üst köşelerinde Kapat ve Paylaş vardır; önceden olduğu gibi başka bir uygulamaya sürüklenebilir. Sürüklenince gerçek bir dosya olduğundan bir terminal, bir sohbet uygulaması ya da bir yükleme alanı da onu alır. Dışarı sürüklemek artık onu kaldırmıyor.
+- Bir sitenin uyarı, soru ve giriş pencerelerinde başlığın üstünde düğmelerin altındaki kadar boşluk var ve mesajları başlıkla aynı hizada.
+- Bir yapay zekâ uygulamasının bir sitedeki oturumunu istediği kart, neyin kopyalandığını normal okuma boyutunda anlatıyor.
+- Alan kuralı penceresinde Eşleşme menüsü diğer denetimlerle aynı kenardan başlıyor, yardım düğmesi de ardından geliyor.
+- Henüz basılamayan bir ana düğme, örneğin bir alan doldurulmadan önceki Ekle, soluk bir renk yerine açık ve koyu görünümde aynı olan sade gri bir düğme olarak görünür.
+- Telefonunuzda Açın penceresinde QR kodu, sakin bir kenar boşluğu olan yuvarlak köşeli beyaz bir plakanın üzerinde duruyor; koyu görünümde artık sert beyaz bir kare gibi görünmüyor.
+- Sayfanın üzerindeki bir betik bildirimi, iki satıra yayılan başlığı simgesinin yanında ortalıyor.
+- Sayfayı Sabitle ve bir dosya türünün penceresi gibi anahtar içeren pencerelerde, anahtarın etiketi artık diğer alanları ve menüleri etiketlerinden uzağa itmiyor.
+- Sorun Bildir, raporu göndermenin dört yolunu tıklanabilir satırlar olarak, her birinde ne yaptığını söyleyen bir satırla, raporun içeriğine dair daha kısa bir notun altında listeliyor.
+- Özel Kullanıcı Aracısı penceresi aracının tamamını birkaç satıra bölerek gösteriyor ve diğer pencereler gibi başlığında bir simge taşıyor; Return yine onu kullanıyor.
+- Sayfa boyutu pencereleri genişliği ve yüksekliği yan yana koyuyor; her alan bir boyutun gerektirdiği kadar geniş.
+- İçe Aktar penceresinde her tarayıcının simgesi ve adı yukarıdaki başlıkla hizalanıyor; yalnızca seçilen satırın rengi onların dışına taşıyor.
+- Ayarlar › İndirmeler’de bir kuralın ve bir dosya türünün anahtarı ile Değiştir düğmesi listenin kenarına kadar uzanıyor, Sil üzerine gelince önlerinde beliriyor ve “Kurallar en üstten çalışır” yalnızca iki veya daha fazla kural olduğunda görünüyor.
+- Bir an Kopyalandı veya Temizlendi diyen bir düğme, grileşmek yerine normal görünümünü koruyor; o anda tıklamak yine bir şey yapmıyor.
+- Ayarlar › Genişletmeler, hiçbir şey yüklü değilken ortalanmış bir blok gösteriyor: Henüz genişletme yok, nerede bulunacağı, Genişletme Al ve altında Dosyadan Yükle…
+- Ayarlar’daki boş bir listenin satırı, örneğin Site İzinleri altındaki, bir satır açıklamasının daha küçük ikincil yazısıyla gösteriliyor.
+- Uygulama Olarak Yükle, boş bir alanda dönen gösterge yerine sitenin simgesini veya harfini hemen gösteriyor ve sitenin büyük simgesi yüklenince onunla değiştiriyor.
+- Bir betik bildiriminin kapatma düğmesi tek satırlık bildirimde ortada, daha uzun bildirimde başlığın ilk satırında duruyor.
+- İpucu seçiminize göre değişen bir alan, örneğin bir kuralın deseni ya da bir yer iminin adı, ipucunu diğer alanlarla aynı açık renkte gösteriyor.
+- Yazılı her düğme, her boyutta aynı yuvarlak uçlu biçimde: çıkış penceresindekiler, başlangıç rehberindekiler, güncelleme kartındaki Yeniden Başlat ve bazıları yuvarlatılmış dikdörtgen olan diğerleri.
 
 ### Düzeltmeler
 - Adres çubuğu Otomatik gizle'deyken, çubuk yerine oturduğunda ya da pencerenin üstündeki işaretçi veya ⌘L için geri geldiğinde sayfa artık duran işaretçinin altında zıplamıyor: sayfa aynı miktarda kayıyor, işaret ettiğin şey yerinde kalıyor. Sayfanın yine de kaydığı en üstte, sitenin üzerine gelme durumu, işaretçinin şekli ve alttaki bağlantı adresi işaretçiyi oynatmayı beklemeden hemen takip ediyor. Teşekkürler: [Kronight](https://github.com/Kronight). ([#645](https://github.com/ZigaoWang/zigzag/issues/645))
@@ -228,6 +207,15 @@ Markdown ve koddan Word ve Pages belgelerine kadar dosyalar bir sekmede açılı
 - Bir uzantı bir sekmeyi dinlerken macOS’un ses hizmeti yanıt vermeyi bırakırsa, uzantının yakalaması artık birkaç saniye sonra sona eriyor ve açık kalmak yerine WebKit’in sesini bırakıyor. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 - Zigzag, video oynatılan bir sekmeden ayrıldığınızda, örneğin Ayarlar'ı açarken veya başka bir alana kaydırırken, artık ara sıra kapanmıyor.
 - Metni sesli okuyan bir uzantı, macOS'un konuşma hizmeti yanıt vermeyi bıraktığında artık Zigzag'ı donduramıyor: birkaç saniye sonra uzantıya okumanın başarısız olduğu bildiriliyor ve sonraki okuma yeni bir sesle yapılıyor. ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+- SingleFile gibi sayfaları dosya olarak kaydeden bir uzantı, Mac yoğun olsa bile indirmesinin bittiğini her zaman öğrenir.
+- Her Seferinde Sor açıkken başka bir uygulamadan açılan bir indirme bağlantısı, Zigzag Mini kaydetme sayfasıyla birlikte kapanmak yerine dosyanın nereye kaydedileceğini yeniden sorar. Kaydetme sayfası açıkken kapatılan bir pencere, indirmeyi bekletmek yerine iptal eder. Teşekkürler: [sarekhamri](https://github.com/sarekhamri). ([#726](https://github.com/ZigaoWang/zigzag/issues/726))
+- Sizi kaydeden bir konuşmadan metne sitesi gibi yalnızca mikrofonu veya kamerayı kullanan bir sayfa, hiçbir şey çalmazken artık duraklatma ile ses düzeyi olan bir Şu an çalıyor kartı göstermez.
+- Kenarlıksız sayfa kapalıyken sayfanın üstündeki çubukta bulunan pencere düğmeleri, kenara yapışık durmak yerine sayfanın sol kenarına üst kenarı kadar uzak durur. ([#727](https://github.com/ZigaoWang/zigzag/issues/727))
+- Daha kısa yüzen kenar çubuğu açıkken ve sayfanın üstünde adres çubuğu yokken pencere düğmeleri sayfanın üzerine çıkan kenar çubuğunda görünür; böylece pencere her zaman fareyle kapatılabilir. ([#728](https://github.com/ZigaoWang/zigzag/issues/728))
+- Başlarken kartı, hangi adımda olduğunuzu ve tüm yazısını her dilde gösteriyor, dar bir pencerede de: her şey tek sıraya sığmazsa adım sayısı, başlık ve açıklama kartın tüm genişliğinde gerektiği kadar satıra yayılıyor, tuşlar, Atla ve × altlarında duruyor.
+- Başka bir alana kaydırıldığında adres, uzantı düğmelerini ve Okuyucu'yu bir an sonra göstermek yerine varışta zaten gösterir ve kaydırma dururken kenar çubuğu artık bir kıl kadar kaymaz.
+- Güncellemeden sonraki not artık başlangıç rehberinin üzerinde görünmüyor: rehber bitene ya da sonlandırılana kadar bekliyor, sonra bir kez geliyor.
+- Başlarken “Tur bitirilsin mi?” diye sorduğunda, Mac iletişim kutularında olduğu gibi önce “Turu Bitir”, en sonda varsayılan düğme “Devam Et” geliyor; hızlı bir tıklama ya da Return rehberi sürdürüyor, Esc de öyle. Düğmeler kartın kenarına üstten ve alttan olduğu kadar uzak duruyor ve dar bir pencerede sorunun yazısı kesilmek yerine düğmelerin üstünde alt satıra geçiyor.
 
 ## [0.10.3] - 2026-12-03
 

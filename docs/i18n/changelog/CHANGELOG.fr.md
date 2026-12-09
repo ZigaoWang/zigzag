@@ -4,48 +4,6 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
-### Modifications
-
-- La fenêtre qui demande avant de quitter a la taille d’une alerte macOS : une icône plus petite, le texte à la taille habituelle et le même espace autour de l’icône, du texte et des boutons.
-- Après une capture, l’image elle-même apparaît dans le coin de la page, plus grande et dans sa propre forme, et affiche Copié un instant. En la survolant, Copier et Enregistrer apparaissent, avec Fermer et Partager dans ses coins supérieurs ; faites-la glisser vers la droite pour la ranger, ou dans une autre app comme avant. Glissée hors de la carte, c’est un vrai fichier : un terminal, une app de messagerie ou un champ d’envoi l’acceptent aussi. La faire glisser ne la range plus.
-- La carte qu’une capture laisse dans le coin de la page montre l’image en plus grand, bord à bord et dans sa propre forme, avec Copier, Enregistrer et Partager en boutons dessous ; Copier affiche Copié un instant après la copie.
-- Après une capture, l’image elle-même flotte dans le coin de la page, plus grande et dans sa propre forme, et affiche Copié un instant. En la survolant, Copier et Enregistrer apparaissent, avec Fermer et Partager dans ses coins supérieurs ; on peut toujours la faire glisser dans une autre app.
-- La fenêtre qui demande confirmation avant de quitter est plus grande, avec un texte à taille de lecture normale et le même espace autour de l’icône, du texte et des boutons.
-- Après une capture, l’image elle-même apparaît dans le coin de la page, plus grande et dans sa propre forme, et affiche Copié un instant. En la survolant, Copier et Enregistrer apparaissent, avec Fermer et Partager dans ses coins supérieurs ; on peut toujours la faire glisser dans une autre app. Glissée hors de la carte, c’est un vrai fichier : un terminal, une app de messagerie ou un champ d’envoi l’acceptent aussi. La faire glisser ne la range plus.
-- Les alertes, questions et fenêtres de connexion d’un site ont autant d’espace au-dessus du titre que sous les boutons, et leur message est aligné sur le titre.
-- La carte où une app d’IA demande votre connexion à un site explique ce qu’elle copie dans une taille de lecture normale.
-- Signaler un problème est plus large : chaque façon d’envoyer le rapport tient sur une ou deux lignes à côté de son bouton.
-- Dans la fenêtre des règles d’espace, le menu Correspondance commence au même bord que les autres commandes, avec son bouton d’aide après lui.
-- Un bouton principal qui ne peut pas encore être utilisé, comme Ajouter avant qu’un champ soit rempli, s’affiche en simple bouton gris, identique en clair et en sombre, au lieu d’une couleur délavée.
-- Dans Ouvrir sur votre téléphone, le code QR repose sur une plaque blanche arrondie avec une marge calme, et n’apparaît plus comme un carré blanc dur en mode sombre.
-- L’avis d’un script au-dessus de la page centre à côté de son icône un titre qui tient sur deux lignes.
-- Dans les fenêtres avec un interrupteur, comme Épingler la page et celle d’un type de fichier, le libellé de l’interrupteur n’éloigne plus les autres champs et menus de leurs libellés.
-- Signaler un problème présente ses quatre façons d’envoyer le rapport sous forme de lignes cliquables, chacune avec une ligne qui dit ce qu’elle fait, sous une note plus courte sur le contenu du rapport.
-- La fenêtre Agent utilisateur personnalisé affiche l’agent en entier, sur quelques lignes, avec une icône près du titre comme les autres fenêtres ; Retour l’utilise toujours.
-- Les fenêtres de taille de page placent la largeur et la hauteur côte à côte, chaque champ aussi large qu’une taille le demande.
-- Dans la fenêtre Importer, l’icône et le nom de chaque navigateur s’alignent sur le titre au-dessus, et seule la couleur de la ligne choisie dépasse.
-- Dans Réglages › Téléchargements, l’interrupteur et le bouton Modifier d’une règle et d’un type de fichier atteignent le bord de la liste, Supprimer apparaît devant eux au survol, et « Les règles s’appliquent dans l’ordre, à partir du haut » ne s’affiche qu’à partir de deux règles.
-- Un bouton qui affiche Copié ou Effacé un instant garde son aspect normal pendant ce temps, au lieu de griser ; un clic à ce moment-là ne fait toujours rien.
-- Réglages › Extensions sans rien d’installé affiche un bloc centré : Aucune extension pour l’instant, où en trouver une, Obtenir des extensions et, en dessous, Installer depuis un fichier…
-- La ligne d’une liste vide dans Réglages, comme celle sous Autorisations des sites, prend le texte secondaire plus petit de l’explication d’une ligne.
-- Installer comme app affiche tout de suite l’icône du site, ou sa lettre, et la remplace par la grande icône du site une fois chargée, au lieu d’un indicateur dans un espace vide.
-- Le bouton de fermeture d’un avis de script est au milieu d’un avis d’une ligne, et sur la première ligne du titre quand l’avis en a plus.
-- Un champ dont l’indication change selon vos choix, comme le motif d’une règle ou le nom d’un signet, l’affiche dans la même encre claire que les autres champs.
-- Tous les boutons avec du texte ont la même forme aux bouts arrondis, à toutes les tailles : ceux de la fenêtre pour quitter, du guide de démarrage, Redémarrer sur la carte de mise à jour et les autres, dont certains étaient des rectangles arrondis.
-
-### Corrections
-
-- Une extension qui enregistre des pages en fichiers, comme SingleFile, sait toujours quand son téléchargement est terminé, même sur un Mac très occupé.
-- Avec Demander à chaque fois, un lien de téléchargement ouvert depuis une autre app demande de nouveau où enregistrer le fichier, au lieu que Zigzag Mini se ferme avec la zone d’enregistrement. Fermer une fenêtre pendant que sa zone d’enregistrement est ouverte annule le téléchargement au lieu de le laisser en attente. Merci à [sarekhamri](https://github.com/sarekhamri). ([#726](https://github.com/ZigaoWang/zigzag/issues/726))
-- Une page qui utilise seulement le micro ou la caméra, comme un site de transcription vocale qui vous enregistre, n’affiche plus de carte En cours de lecture avec pause et volume alors que rien ne joue.
-- Avec Page sans bordure désactivée, les boutons de la fenêtre dans la barre au-dessus de la page sont aussi loin du bord gauche de la page que de son bord supérieur, au lieu d’être collés au bord. ([#727](https://github.com/ZigaoWang/zigzag/issues/727))
-- Avec Barre latérale flottante plus courte activée et sans barre d’adresse au-dessus de la page, les boutons de la fenêtre s’affichent dans la barre latérale qui apparaît sur la page, et la fenêtre peut toujours être fermée à la souris. ([#728](https://github.com/ZigaoWang/zigzag/issues/728))
-- La carte de Prise en main indique à quelle étape vous êtes et affiche tout son texte dans toutes les langues, même dans une fenêtre étroite : si tout ne tient pas sur une rangée, le numéro d’étape, le titre et la note occupent toute la largeur sur autant de lignes que nécessaire, avec les touches, Ignorer et × en dessous.
-- En balayant vers un autre espace, l'adresse a ses boutons d'extensions et Lecteur dès l'arrivée, au lieu de les faire apparaître un instant plus tard.
-- En balayant vers un autre espace, l'adresse a ses boutons d'extensions et Lecteur dès l'arrivée, au lieu de les faire apparaître un instant plus tard, et la barre latérale ne bouge plus d'un cheveu quand le geste s'arrête.
-- La note après une mise à jour ne s’affiche plus par-dessus le guide de démarrage : elle attend que le guide soit terminé ou arrêté, puis apparaît une fois.
-- Quand Prise en main demande « Terminer la visite ? », « Terminer la visite » vient en premier et « Continuer », le choix par défaut, en dernier, comme dans les dialogues du Mac : un clic rapide ou Retour poursuit le guide, et Échap aussi. Les boutons sont aussi loin du bord de la carte que du haut et du bas, et dans une fenêtre étroite le texte passe à la ligne au-dessus d’eux au lieu d’être coupé.
-
 ## [1.0.0] - 2026-11-30
 
 Les fichiers s’ouvrent dans un onglet, du Markdown et du code aux documents Word et Pages, et les clés d’identification s’affichent sous les champs de connexion. Les signets forment une bibliothèque à part, avec une barre de signets facultative, et la recherche sur un site apprend les sites sur lesquels vous cherchez. Synchroniser avec iCloud peut désormais inclure les onglets ouverts et les extensions, et les apps d’IA peuvent n’accéder qu’aux onglets que vous leur donnez. Le mini-lecteur peut s’ancrer dans la barre latérale, changer d’onglet n’attend plus que la page soit dessinée, et le balayage, les réglages du site, les Réglages et les panneaux de Zigzag sont plus calmes et partout alignés.
@@ -127,6 +85,27 @@ Les fichiers s’ouvrent dans un onglet, du Markdown et du code aux documents Wo
 - Le mini-lecteur ancré dans la barre latérale prend la forme de la vidéo, du 16:9 au carré : une vidéo verticale n’est plus perdue dans un large cadre noir. La ligne En cours de lecture en dessous devient sa légende, avec le site, le titre et le volume ; pause, Détacher de la barre latérale et fermer ne sont plus que sur le lecteur. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - Le mini-lecteur apparaît à l’instant où vous quittez un onglet dont la vidéo est en lecture avec du son, à chaque fois, déjà avec une image de la vidéo, et toujours là où l’indique Réglages › Onglets › Mini-lecteur : flottant ou dans la barre latérale. Seuls ce réglage et le bouton d’ancrage du lecteur ou de sa ligne En cours de lecture changent son emplacement : le faire glisser sur la barre latérale ne l’ancre plus, et une vidéo ancrée ne se fait plus glisser hors de la barre. Quand la barre latérale est masquée ou trop basse pour la vidéo, elle flotte au lieu de se cacher dans sa ligne, et un lecteur que vous avez réduit ou fermé revient la prochaine fois que vous quittez son onglet pendant la lecture. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - Agent utilisateur dans Réglages du site indique ce qu’envoie Par défaut, comme Par défaut (Safari 27.3), et n’affiche plus Safari ni Safari (dernière version) quand ils enverraient la même chose ; les Réglages montrent le même menu. Merci à [Lakeland97](https://github.com/Lakeland97). ([#724](https://github.com/ZigaoWang/zigzag/pull/724))
+- La fenêtre qui demande avant de quitter a la taille d’une alerte macOS : une icône plus petite, le texte à la taille habituelle et le même espace autour de l’icône, du texte et des boutons.
+- Après une capture, l’image elle-même apparaît dans le coin de la page, plus grande et dans sa propre forme, et affiche Copié un instant. En la survolant, Copier et Enregistrer apparaissent, avec Fermer et Partager dans ses coins supérieurs ; on peut toujours la faire glisser dans une autre app. Glissée hors de la carte, c’est un vrai fichier : un terminal, une app de messagerie ou un champ d’envoi l’acceptent aussi. La faire glisser ne la range plus.
+- Les alertes, questions et fenêtres de connexion d’un site ont autant d’espace au-dessus du titre que sous les boutons, et leur message est aligné sur le titre.
+- La carte où une app d’IA demande votre connexion à un site explique ce qu’elle copie dans une taille de lecture normale.
+- Dans la fenêtre des règles d’espace, le menu Correspondance commence au même bord que les autres commandes, avec son bouton d’aide après lui.
+- Un bouton principal qui ne peut pas encore être utilisé, comme Ajouter avant qu’un champ soit rempli, s’affiche en simple bouton gris, identique en clair et en sombre, au lieu d’une couleur délavée.
+- Dans Ouvrir sur votre téléphone, le code QR repose sur une plaque blanche arrondie avec une marge calme, et n’apparaît plus comme un carré blanc dur en mode sombre.
+- L’avis d’un script au-dessus de la page centre à côté de son icône un titre qui tient sur deux lignes.
+- Dans les fenêtres avec un interrupteur, comme Épingler la page et celle d’un type de fichier, le libellé de l’interrupteur n’éloigne plus les autres champs et menus de leurs libellés.
+- Signaler un problème présente ses quatre façons d’envoyer le rapport sous forme de lignes cliquables, chacune avec une ligne qui dit ce qu’elle fait, sous une note plus courte sur le contenu du rapport.
+- La fenêtre Agent utilisateur personnalisé affiche l’agent en entier, sur quelques lignes, avec une icône près du titre comme les autres fenêtres ; Retour l’utilise toujours.
+- Les fenêtres de taille de page placent la largeur et la hauteur côte à côte, chaque champ aussi large qu’une taille le demande.
+- Dans la fenêtre Importer, l’icône et le nom de chaque navigateur s’alignent sur le titre au-dessus, et seule la couleur de la ligne choisie dépasse.
+- Dans Réglages › Téléchargements, l’interrupteur et le bouton Modifier d’une règle et d’un type de fichier atteignent le bord de la liste, Supprimer apparaît devant eux au survol, et « Les règles s’appliquent dans l’ordre, à partir du haut » ne s’affiche qu’à partir de deux règles.
+- Un bouton qui affiche Copié ou Effacé un instant garde son aspect normal pendant ce temps, au lieu de griser ; un clic à ce moment-là ne fait toujours rien.
+- Réglages › Extensions sans rien d’installé affiche un bloc centré : Aucune extension pour l’instant, où en trouver une, Obtenir des extensions et, en dessous, Installer depuis un fichier…
+- La ligne d’une liste vide dans Réglages, comme celle sous Autorisations des sites, prend le texte secondaire plus petit de l’explication d’une ligne.
+- Installer comme app affiche tout de suite l’icône du site, ou sa lettre, et la remplace par la grande icône du site une fois chargée, au lieu d’un indicateur dans un espace vide.
+- Le bouton de fermeture d’un avis de script est au milieu d’un avis d’une ligne, et sur la première ligne du titre quand l’avis en a plus.
+- Un champ dont l’indication change selon vos choix, comme le motif d’une règle ou le nom d’un signet, l’affiche dans la même encre claire que les autres champs.
+- Tous les boutons avec du texte ont la même forme aux bouts arrondis, à toutes les tailles : ceux de la fenêtre pour quitter, du guide de démarrage, Redémarrer sur la carte de mise à jour et les autres, dont certains étaient des rectangles arrondis.
 
 ### Corrections
 - Avec la barre d’adresse en Masquage automatique, la page ne saute plus sous le pointeur immobile quand la barre se cale ou revient pour le pointeur en haut de la fenêtre ou pour ⌘L : la page défile d’autant, et ce que vous pointiez reste en place. Là où la page bouge encore, tout en haut, le survol du site, la forme du pointeur et l’adresse du lien en bas suivent aussitôt, sans attendre que le pointeur bouge. Merci à [Kronight](https://github.com/Kronight). ([#645](https://github.com/ZigaoWang/zigzag/issues/645))
@@ -228,6 +207,15 @@ Les fichiers s’ouvrent dans un onglet, du Markdown et du code aux documents Wo
 - Quand le service audio de macOS cesse de répondre pendant qu’une extension écoute un onglet, la capture de l’extension s’arrête désormais au bout de quelques secondes et libère le son de WebKit, au lieu de rester active. Merci à [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 - Zigzag ne se ferme plus de temps en temps quand vous quittez un onglet où une vidéo est en lecture, par exemple en ouvrant les Réglages ou en balayant vers un autre espace.
 - Une extension qui lit du texte à voix haute ne peut plus figer Zigzag quand le service vocal de macOS ne répond plus : après quelques secondes, l’extension apprend que la lecture a échoué, et la suivante utilise une nouvelle voix. ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+- Une extension qui enregistre des pages en fichiers, comme SingleFile, sait toujours quand son téléchargement est terminé, même sur un Mac très occupé.
+- Avec Demander à chaque fois, un lien de téléchargement ouvert depuis une autre app demande de nouveau où enregistrer le fichier, au lieu que Zigzag Mini se ferme avec la zone d’enregistrement. Fermer une fenêtre pendant que sa zone d’enregistrement est ouverte annule le téléchargement au lieu de le laisser en attente. Merci à [sarekhamri](https://github.com/sarekhamri). ([#726](https://github.com/ZigaoWang/zigzag/issues/726))
+- Une page qui utilise seulement le micro ou la caméra, comme un site de transcription vocale qui vous enregistre, n’affiche plus de carte En cours de lecture avec pause et volume alors que rien ne joue.
+- Avec Page sans bordure désactivée, les boutons de la fenêtre dans la barre au-dessus de la page sont aussi loin du bord gauche de la page que de son bord supérieur, au lieu d’être collés au bord. ([#727](https://github.com/ZigaoWang/zigzag/issues/727))
+- Avec Barre latérale flottante plus courte activée et sans barre d’adresse au-dessus de la page, les boutons de la fenêtre s’affichent dans la barre latérale qui apparaît sur la page, et la fenêtre peut toujours être fermée à la souris. ([#728](https://github.com/ZigaoWang/zigzag/issues/728))
+- La carte de Prise en main indique à quelle étape vous êtes et affiche tout son texte dans toutes les langues, même dans une fenêtre étroite : si tout ne tient pas sur une rangée, le numéro d’étape, le titre et la note occupent toute la largeur sur autant de lignes que nécessaire, avec les touches, Ignorer et × en dessous.
+- En balayant vers un autre espace, l'adresse a ses boutons d'extensions et Lecteur dès l'arrivée, au lieu de les faire apparaître un instant plus tard, et la barre latérale ne bouge plus d'un cheveu quand le geste s'arrête.
+- La note après une mise à jour ne s’affiche plus par-dessus le guide de démarrage : elle attend que le guide soit terminé ou arrêté, puis apparaît une fois.
+- Quand Prise en main demande « Terminer la visite ? », « Terminer la visite » vient en premier et « Continuer », le choix par défaut, en dernier, comme dans les dialogues du Mac : un clic rapide ou Retour poursuit le guide, et Échap aussi. Les boutons sont aussi loin du bord de la carte que du haut et du bas, et dans une fenêtre étroite le texte passe à la ligne au-dessus d’eux au lieu d’être coupé.
 
 ## [0.10.3] - 2026-12-03
 

@@ -4,48 +4,6 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
-### Alterado
-
-- A janela que pergunta antes de encerrar tem o tamanho de um alerta do macOS: um ícone menor, o texto no tamanho de sempre e o mesmo espaço ao redor do ícone, do texto e dos botões.
-- Depois de uma captura, a própria imagem aparece no canto da página, maior e no seu formato, e mostra Copiado por um momento. Ao apontar para ela aparecem Copiar e Salvar, com Fechar e Compartilhar nos cantos de cima; deslize-a para a direita para tirá-la, ou arraste-a para outro app como antes. Arrastada, ela é um arquivo de verdade, então um terminal, um app de chat ou um campo de envio também a aceitam. Arrastá-la para fora não a tira mais.
-- O cartão que uma captura deixa no canto da página mostra a imagem maior, de borda a borda no seu próprio formato, com Copiar, Salvar e Compartilhar como botões embaixo; Copiar mostra Copiado por um momento depois de copiar.
-- Depois de uma captura, a própria imagem flutua no canto da página, maior e no seu formato, e mostra Copiado por um momento. Ao apontar para ela aparecem Copiar e Salvar, com Fechar e Compartilhar nos cantos de cima; dá para arrastá-la para outro app como antes.
-- A janela que pergunta antes de encerrar está maior, com o texto em tamanho normal de leitura e o mesmo espaço em volta do ícone, do texto e dos botões.
-- Depois de uma captura, a própria imagem aparece no canto da página, maior e no seu formato, e mostra Copiado por um momento. Ao apontar para ela aparecem Copiar e Salvar, com Fechar e Compartilhar nos cantos de cima; dá para arrastá-la para outro app como antes. Arrastada, ela é um arquivo de verdade, então um terminal, um app de chat ou um campo de envio também a aceitam. Arrastá-la para fora não a tira mais.
-- Os alertas, perguntas e janelas de login de um site têm tanto espaço acima do título quanto abaixo dos botões, e a mensagem fica alinhada ao título.
-- O cartão em que um app de IA pede seu login em um site explica o que copia em tamanho normal de leitura.
-- Relatar um problema está mais largo, então cada forma de enviar o relatório cabe em uma ou duas linhas ao lado do botão.
-- Na janela de regras de espaço, o menu Correspondência começa na mesma borda dos outros controles, com o botão de ajuda depois dele.
-- Um botão principal que ainda não pode ser pressionado, como Adicionar antes de preencher um campo, aparece como um botão cinza comum, igual no claro e no escuro, em vez de uma cor desbotada.
-- Em Abrir no seu celular, o código QR fica sobre uma placa branca arredondada com uma margem tranquila, e não aparece mais como um quadrado branco duro no modo escuro.
-- O aviso de um script sobre a página centraliza ao lado do ícone um título que ocupa duas linhas.
-- Em janelas com um botão de ativar, como Fixar página e a de um tipo de arquivo, o rótulo do botão não afasta mais os outros campos e menus dos seus rótulos.
-- Relatar um problema mostra as quatro formas de enviar o relatório como linhas clicáveis, cada uma com uma linha dizendo o que faz, abaixo de uma nota mais curta sobre o que o relatório traz.
-- A janela User agent personalizado mostra o agente inteiro em algumas linhas, com um ícone no título como as outras janelas; Return continua aplicando.
-- As janelas de tamanho da página põem a largura e a altura lado a lado, cada campo tão largo quanto um tamanho precisa.
-- Na janela Importar, o ícone e o nome de cada navegador ficam alinhados ao título acima, e só a cor da linha escolhida passa deles.
-- Em Ajustes › Downloads, o botão de ativar e o botão Alterar de uma regra e de um tipo de arquivo chegam à borda da lista, Apagar aparece antes deles ao passar o ponteiro e “As regras são executadas do topo” só aparece com duas regras ou mais.
-- Um botão que mostra Copiado ou Limpo por um momento mantém a aparência normal em vez de ficar cinza; um clique nesse momento continua sem fazer nada.
-- Ajustes › Extensões sem nada instalado mostra um bloco centralizado: Nenhuma extensão ainda, onde encontrar uma, Obter extensões e, abaixo, Instalar de arquivo…
-- A linha de uma lista vazia em Ajustes, como a de Permissões de sites, usa o texto secundário menor da explicação de uma linha.
-- Instalar como app mostra na hora o ícone do site, ou sua letra, e troca pelo ícone grande do próprio site quando carrega, em vez de um indicador num espaço vazio.
-- O botão de fechar de um aviso de script fica no meio de um aviso de uma linha, e na primeira linha do título quando o aviso tem mais.
-- Um campo cuja dica muda conforme você escolhe, como o padrão de uma regra ou o nome de um favorito, mostra a dica no mesmo tom claro dos outros campos.
-- Todo botão com texto tem a mesma forma de pontas redondas, em qualquer tamanho: os da janela de encerrar, do guia de introdução, Reiniciar no cartão de atualização e os demais, alguns dos quais eram retângulos arredondados.
-
-### Corrigido
-
-- Uma extensão que salva páginas como arquivos, como o SingleFile, sempre fica sabendo quando o download termina, mesmo em um Mac ocupado.
-- Com Perguntar sempre, um link de download aberto de outro app volta a perguntar onde salvar o arquivo, em vez de o Zigzag Mini fechar junto com a janela de salvar. Fechar uma janela com a janela de salvar aberta cancela o download em vez de deixá-lo esperando. Agradecimentos a [sarekhamri](https://github.com/sarekhamri). ([#726](https://github.com/ZigaoWang/zigzag/issues/726))
-- Uma página que só usa o microfone ou a câmera, como um site de voz para texto gravando você, não ganha mais um cartão Em reprodução com pausa e volume quando nada está tocando.
-- Com Página sem bordas desativada, os botões da janela na barra acima da página ficam tão longe da borda esquerda da página quanto da borda de cima, em vez de colados na borda. ([#727](https://github.com/ZigaoWang/zigzag/issues/727))
-- Com Barra lateral flutuante mais curta ativada e sem barra de endereço acima da página, os botões da janela aparecem na barra lateral que surge sobre a página, então a janela sempre pode ser fechada com o mouse. ([#728](https://github.com/ZigaoWang/zigzag/issues/728))
-- O cartão de Primeiros passos mostra em que passo você está e todo o seu texto em todos os idiomas, inclusive numa janela estreita: quando não cabe tudo em uma fileira, o número do passo, o título e a nota ocupam toda a largura em quantas linhas precisarem, com as teclas, Pular e × embaixo.
-- Ao deslizar para outro espaço, o endereço já tem os botões das extensões e o Leitor ao chegar, em vez de mostrá-los de repente um instante depois.
-- Ao deslizar para outro espaço, o endereço já tem os botões das extensões e o Leitor ao chegar, em vez de mostrá-los de repente um instante depois, e a barra lateral não se mexe mais um fio quando o gesto termina.
-- O aviso após uma atualização não aparece mais sobre o guia de primeiros passos: espera o guia terminar ou ser encerrado e então aparece uma vez.
-- Quando Primeiros passos pergunta “Encerrar o tour?”, “Encerrar tour” vem primeiro e “Continuar”, o padrão, por último, como nos diálogos do Mac, então um clique rápido ou Return continua o guia; Esc também continua. Os botões ficam tão longe da borda do cartão quanto de cima e de baixo, e numa janela estreita o texto quebra em linhas acima deles em vez de ser cortado.
-
 ## [1.0.0] - 2026-11-30
 
 Arquivos abrem em uma aba, de Markdown e código a documentos do Word e do Pages, e chaves‑senha aparecem sob os campos de login. Os marcadores são uma biblioteca à parte, com uma barra de marcadores opcional, e a busca em sites aprende os sites em que você busca. Sincronizar com o iCloud agora pode incluir abas abertas e extensões, e apps de IA podem receber só as abas que você entregar. O mini player pode ser encaixado na barra lateral, trocar de aba não espera mais a página ser desenhada, e o gesto de deslizar, os controles do site, os Ajustes e os painéis do Zigzag estão mais calmos e alinhados em todo lugar.
@@ -127,6 +85,27 @@ Arquivos abrem em uma aba, de Markdown e código a documentos do Word e do Pages
 - O mini player encaixado na barra lateral toma o formato do vídeo, de 16:9 a quadrado, então um vídeo vertical não fica mais numa caixa preta larga. A linha Em reprodução abaixo dele vira a legenda dele, com o site, o título e o volume; pausar, Desencaixar da barra lateral e fechar ficam só no player. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - O mini player aparece no momento em que você sai de uma aba cujo vídeo está tocando com som, todas as vezes, já com uma imagem do vídeo, e sempre onde indica Ajustes › Abas › Posição do mini player: flutuante ou na barra lateral. Só esse ajuste e o botão de encaixar no player ou na linha Em reprodução dele mudam onde ele aparece: arrastá-lo sobre a barra lateral não o encaixa mais, e um vídeo encaixado não é mais arrastado para fora. Com a barra lateral oculta ou baixa demais para o vídeo, ele flutua em vez de se esconder na linha, e um que você minimizou ou fechou volta na próxima vez que você sair da aba enquanto o vídeo toca. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - User agent em Ajustes do site mostra o que Padrão envia, como Padrão (Safari 27.3), e deixa de fora Safari e Safari (mais recente) quando enviariam o mesmo; os Ajustes mostram o mesmo menu. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#724](https://github.com/ZigaoWang/zigzag/pull/724))
+- A janela que pergunta antes de encerrar tem o tamanho de um alerta do macOS: um ícone menor, o texto no tamanho de sempre e o mesmo espaço ao redor do ícone, do texto e dos botões.
+- Depois de uma captura, a própria imagem aparece no canto da página, maior e no seu formato, e mostra Copiado por um momento. Ao apontar para ela aparecem Copiar e Salvar, com Fechar e Compartilhar nos cantos de cima; dá para arrastá-la para outro app como antes. Arrastada, ela é um arquivo de verdade, então um terminal, um app de chat ou um campo de envio também a aceitam. Arrastá-la para fora não a tira mais.
+- Os alertas, perguntas e janelas de login de um site têm tanto espaço acima do título quanto abaixo dos botões, e a mensagem fica alinhada ao título.
+- O cartão em que um app de IA pede seu login em um site explica o que copia em tamanho normal de leitura.
+- Na janela de regras de espaço, o menu Correspondência começa na mesma borda dos outros controles, com o botão de ajuda depois dele.
+- Um botão principal que ainda não pode ser pressionado, como Adicionar antes de preencher um campo, aparece como um botão cinza comum, igual no claro e no escuro, em vez de uma cor desbotada.
+- Em Abrir no seu celular, o código QR fica sobre uma placa branca arredondada com uma margem tranquila, e não aparece mais como um quadrado branco duro no modo escuro.
+- O aviso de um script sobre a página centraliza ao lado do ícone um título que ocupa duas linhas.
+- Em janelas com um botão de ativar, como Fixar página e a de um tipo de arquivo, o rótulo do botão não afasta mais os outros campos e menus dos seus rótulos.
+- Relatar um problema mostra as quatro formas de enviar o relatório como linhas clicáveis, cada uma com uma linha dizendo o que faz, abaixo de uma nota mais curta sobre o que o relatório traz.
+- A janela User agent personalizado mostra o agente inteiro em algumas linhas, com um ícone no título como as outras janelas; Return continua aplicando.
+- As janelas de tamanho da página põem a largura e a altura lado a lado, cada campo tão largo quanto um tamanho precisa.
+- Na janela Importar, o ícone e o nome de cada navegador ficam alinhados ao título acima, e só a cor da linha escolhida passa deles.
+- Em Ajustes › Downloads, o botão de ativar e o botão Alterar de uma regra e de um tipo de arquivo chegam à borda da lista, Apagar aparece antes deles ao passar o ponteiro e “As regras são executadas do topo” só aparece com duas regras ou mais.
+- Um botão que mostra Copiado ou Limpo por um momento mantém a aparência normal em vez de ficar cinza; um clique nesse momento continua sem fazer nada.
+- Ajustes › Extensões sem nada instalado mostra um bloco centralizado: Nenhuma extensão ainda, onde encontrar uma, Obter extensões e, abaixo, Instalar de arquivo…
+- A linha de uma lista vazia em Ajustes, como a de Permissões de sites, usa o texto secundário menor da explicação de uma linha.
+- Instalar como app mostra na hora o ícone do site, ou sua letra, e troca pelo ícone grande do próprio site quando carrega, em vez de um indicador num espaço vazio.
+- O botão de fechar de um aviso de script fica no meio de um aviso de uma linha, e na primeira linha do título quando o aviso tem mais.
+- Um campo cuja dica muda conforme você escolhe, como o padrão de uma regra ou o nome de um favorito, mostra a dica no mesmo tom claro dos outros campos.
+- Todo botão com texto tem a mesma forma de pontas redondas, em qualquer tamanho: os da janela de encerrar, do guia de introdução, Reiniciar no cartão de atualização e os demais, alguns dos quais eram retângulos arredondados.
 
 ### Corrigido
 - Com a barra de endereços em Ocultar automaticamente, a página não pula mais sob o ponteiro parado quando a barra se acomoda ou volta pelo ponteiro no topo da janela ou pelo ⌘L: a página rola o mesmo tanto, e o que você apontava fica no lugar. Onde a página ainda se move, bem no topo, o hover do site, o formato do ponteiro e o endereço do link embaixo acompanham na hora, sem esperar o ponteiro se mexer. Agradecimentos a [Kronight](https://github.com/Kronight). ([#645](https://github.com/ZigaoWang/zigzag/issues/645))
@@ -228,6 +207,15 @@ Arquivos abrem em uma aba, de Markdown e código a documentos do Word e do Pages
 - Quando o serviço de áudio do macOS para de responder enquanto uma extensão escuta uma aba, a captura da extensão agora termina em poucos segundos e solta o som do WebKit, em vez de continuar ativa. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 - O Zigzag não fecha mais de vez em quando ao sair de uma aba com um vídeo tocando, como ao abrir os Ajustes ou deslizar para outro espaço.
 - Uma extensão que lê texto em voz alta não consegue mais travar o Zigzag quando o serviço de fala do macOS para de responder: após alguns segundos, a extensão é avisada de que a leitura falhou, e a próxima usa uma voz nova. ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+- Uma extensão que salva páginas como arquivos, como o SingleFile, sempre fica sabendo quando o download termina, mesmo em um Mac ocupado.
+- Com Perguntar sempre, um link de download aberto de outro app volta a perguntar onde salvar o arquivo, em vez de o Zigzag Mini fechar junto com a janela de salvar. Fechar uma janela com a janela de salvar aberta cancela o download em vez de deixá-lo esperando. Agradecimentos a [sarekhamri](https://github.com/sarekhamri). ([#726](https://github.com/ZigaoWang/zigzag/issues/726))
+- Uma página que só usa o microfone ou a câmera, como um site de voz para texto gravando você, não ganha mais um cartão Em reprodução com pausa e volume quando nada está tocando.
+- Com Página sem bordas desativada, os botões da janela na barra acima da página ficam tão longe da borda esquerda da página quanto da borda de cima, em vez de colados na borda. ([#727](https://github.com/ZigaoWang/zigzag/issues/727))
+- Com Barra lateral flutuante mais curta ativada e sem barra de endereço acima da página, os botões da janela aparecem na barra lateral que surge sobre a página, então a janela sempre pode ser fechada com o mouse. ([#728](https://github.com/ZigaoWang/zigzag/issues/728))
+- O cartão de Primeiros passos mostra em que passo você está e todo o seu texto em todos os idiomas, inclusive numa janela estreita: quando não cabe tudo em uma fileira, o número do passo, o título e a nota ocupam toda a largura em quantas linhas precisarem, com as teclas, Pular e × embaixo.
+- Ao deslizar para outro espaço, o endereço já tem os botões das extensões e o Leitor ao chegar, em vez de mostrá-los de repente um instante depois, e a barra lateral não se mexe mais um fio quando o gesto termina.
+- O aviso após uma atualização não aparece mais sobre o guia de primeiros passos: espera o guia terminar ou ser encerrado e então aparece uma vez.
+- Quando Primeiros passos pergunta “Encerrar o tour?”, “Encerrar tour” vem primeiro e “Continuar”, o padrão, por último, como nos diálogos do Mac, então um clique rápido ou Return continua o guia; Esc também continua. Os botões ficam tão longe da borda do cartão quanto de cima e de baixo, e numa janela estreita o texto quebra em linhas acima deles em vez de ser cortado.
 
 ## [0.10.3] - 2026-12-03
 

@@ -4,48 +4,6 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
-### Gewijzigd
-
-- Het venster dat vraagt voor het stoppen heeft de grootte van een macOS-melding: een kleiner symbool, tekst op de gewone grootte en overal evenveel ruimte rond symbool, tekst en knoppen.
-- Na een vastlegging verschijnt de afbeelding zelf in de hoek van de pagina, groter en in haar eigen vorm, en toont ze even Gekopieerd. Wijs ernaar voor Kopieer en Bewaar, met Sluit en Deel in de bovenhoeken; veeg haar naar rechts om haar weg te doen, of sleep haar zoals voorheen naar een andere app. Uitgesleept is het een echt bestand, dus ook een terminal, een chatapp of een uploadveld neemt het aan. Uitslepen doet het niet meer weg.
-- De kaart die een vastlegging in de hoek van de pagina achterlaat, toont de afbeelding groter, van rand tot rand in haar eigen vorm, met Kopieer, Bewaar en Deel als knoppen eronder; Kopieer toont na het kopiëren even Gekopieerd.
-- Na een vastlegging zweeft de afbeelding zelf in de hoek van de pagina, groter en in haar eigen vorm, en toont ze even Gekopieerd. Wijs ernaar voor Kopieer en Bewaar, met Sluit en Deel in de bovenhoeken; slepen naar een andere app werkt zoals voorheen.
-- De vraag voordat je stopt is groter, met tekst op normale leesgrootte en evenveel ruimte rond het symbool, de tekst en de knoppen.
-- Na een vastlegging verschijnt de afbeelding zelf in de hoek van de pagina, groter en in haar eigen vorm, en toont ze even Gekopieerd. Wijs ernaar voor Kopieer en Bewaar, met Sluit en Deel in de bovenhoeken; slepen naar een andere app werkt zoals voorheen. Uitgesleept is het een echt bestand, dus ook een terminal, een chatapp of een uploadveld neemt het aan. Uitslepen doet het niet meer weg.
-- Meldingen, vragen en inlogvensters van een site hebben boven de titel evenveel ruimte als onder de knoppen, en hun tekst staat gelijk met de titel.
-- De kaart waarop een AI-app om je login bij een site vraagt, legt op normale leesgrootte uit wat er wordt gekopieerd.
-- Meld een probleem is breder, zodat elke manier om een rapport te sturen in een of twee regels naast de knop staat.
-- In het venster voor ruimteregels begint het menu Komt overeen met op dezelfde rand als de andere regelaars, met de helpknop erachter.
-- Een hoofdknop die nog niet kan worden ingedrukt, zoals Voeg toe voordat een veld is ingevuld, toont als gewone grijze knop, in licht en donker hetzelfde, in plaats van in een vervaagde kleur.
-- In Open op je telefoon staat de QR-code op een afgerond wit plaatje met een rustige rand, zodat hij in donkere modus geen hard wit vierkant meer is.
-- De melding van een script boven de pagina centreert een titel van twee regels naast het pictogram.
-- In vensters met een schakelaar, zoals Zet pagina vast en dat van een bestandstype, duwt het label van de schakelaar de andere velden en menu's niet meer weg van hun labels.
-- Meld een probleem toont de vier manieren om een rapport te sturen als rijen om op te klikken, elk met een regel over wat ze doen, onder een kortere uitleg over wat het rapport bevat.
-- Het venster Aangepaste user-agent toont de hele user-agent over een paar regels, met een symbool bij de titel zoals de andere vensters; Return gebruikt hem nog steeds.
-- De vensters voor paginagrootte zetten breedte en hoogte naast elkaar, elk veld zo breed als een maat nodig heeft.
-- In het importvenster staan het symbool en de naam van elke browser gelijk met de titel erboven, en alleen de kleur van de gekozen rij steekt erbuiten.
-- In Instellingen › Downloads reiken de schakelaar en de wijzigknop van een regel en van een bestandstype tot de rand van de lijst, verschijnt Verwijder ervoor bij aanwijzen, en staat “Regels worden van boven naar beneden uitgevoerd” er pas bij twee regels of meer.
-- Een knop die even Gekopieerd of Gewist toont, houdt daarbij zijn gewone uiterlijk in plaats van grijs te worden; een klik op dat moment doet nog steeds niets.
-- Instellingen › Extensies toont zonder geïnstalleerde extensie een gecentreerd blok: Nog geen extensies, waar je er een vindt, Haal extensies op en daaronder Installeer vanuit bestand…
-- De regel van een lege lijst in Instellingen, zoals onder Sitetoestemmingen, staat in de kleinere, secundaire tekst van de uitleg bij een rij.
-- Installeer als app toont meteen het symbool van de site, of de letter, en wisselt het voor het grote eigen symbool zodra dat geladen is, in plaats van een laadindicator in een lege ruimte.
-- De sluitknop van een scriptmelding staat midden in een melding van één regel, en op de eerste regel van de titel als de melding langer is.
-- Een veld waarvan de hint verandert met je keuze, zoals het patroon van een regel of de naam van een bladwijzer, toont die hint in dezelfde lichte kleur als elk ander veld.
-- Elke knop met tekst heeft dezelfde vorm met ronde uiteinden, in elke grootte: in het stopvenster, de introductie, Herstart op de updatekaart en de rest, waar sommige afgeronde rechthoeken waren.
-
-### Opgelost
-
-- Een extensie die pagina's als bestanden bewaart, zoals SingleFile, hoort altijd wanneer haar download klaar is, ook op een drukke Mac.
-- Met Vraag elke keer vraagt een downloadlink uit een andere app weer waar het bestand moet worden bewaard, in plaats van dat Zigzag Mini sluit met het bewaarvenster erin. Een venster sluiten terwijl het bewaarvenster open is, annuleert de download in plaats van hem te laten wachten. Met dank aan [sarekhamri](https://github.com/sarekhamri). ([#726](https://github.com/ZigaoWang/zigzag/issues/726))
-- Een pagina die alleen de microfoon of camera gebruikt, zoals een spraak-naar-tekstsite die je opneemt, krijgt geen Speelt nu af-kaart met pauze en volume meer terwijl er niets speelt.
-- Met Pagina zonder rand uit staan de vensterknoppen in de balk boven de pagina even ver van de linkerrand van de pagina als van de bovenrand, in plaats van vlak tegen de rand. ([#727](https://github.com/ZigaoWang/zigzag/issues/727))
-- Met Kortere zwevende navigatiekolom aan en geen adresbalk boven de pagina verschijnen de vensterknoppen in de navigatiekolom die over de pagina tevoorschijn komt, zodat het venster altijd met de muis te sluiten is. ([#728](https://github.com/ZigaoWang/zigzag/issues/728))
-- De kaart van Aan de slag laat in elke taal zien bij welke stap je bent, met al haar tekst, ook in een smal venster: past niet alles op één rij, dan staan het stapnummer, de titel en de toelichting over de hele breedte op zoveel regels als nodig, met de toetsen, Sla over en × eronder.
-- Bij het vegen naar een andere space heeft het adres zijn extensieknoppen en Lezer al bij aankomst, in plaats van ze een moment later te laten verschijnen.
-- Bij het vegen naar een andere space heeft het adres zijn extensieknoppen en Lezer al bij aankomst, in plaats van ze een moment later te laten verschijnen, en de zijbalk verschuift niet meer een haartje als het vegen tot rust komt.
-- De melding na een update verschijnt niet meer over de introductie: hij wacht tot de introductie klaar of gestopt is en komt dan één keer.
-- Als Aan de slag vraagt ‘Rondleiding beëindigen?’, staat ‘Rondleiding beëindigen’ eerst en ‘Ga door’, de standaardknop, als laatste, zoals in Mac-dialogen, dus een snelle klik of Return laat de gids doorgaan; Esc ook. De knoppen staan even ver van de rand van de kaart als van boven en onder, en in een smal venster loopt de tekst erboven door op een nieuwe regel in plaats van afgekapt te worden.
-
 ## [1.0.0] - 2026-11-30
 
 Bestanden openen in een tabblad, van Markdown en code tot Word- en Pages-documenten, en toegangssleutels verschijnen onder inlogvelden. Bladwijzers zijn een eigen verzameling met een optionele bladwijzerbalk, en Zoeken op website onthoudt de websites waarop je zoekt. Synchroniseer met iCloud kan nu ook open tabbladen en extensies meenemen, en AI-apps kunnen alleen de tabbladen krijgen die jij ze geeft. De minispeler kan worden vastgezet in de navigatiekolom, van tabblad wisselen wacht niet meer tot de pagina getekend is, en vegen, de websitebediening, Instellingen en de panelen van Zigzag zijn rustiger en overal netjes uitgelijnd.
@@ -127,6 +85,27 @@ Bestanden openen in een tabblad, van Markdown en code tot Word- en Pages-documen
 - De minispeler die in de navigatiekolom is vastgezet, neemt de vorm van de video aan, van 16:9 tot vierkant, zodat een staande video niet meer in een breed zwart vak staat. De rij ‘Speelt nu af’ eronder wordt zijn onderschrift, met de website, de titel en het volume; pauzeren, ‘Maak los van navigatiekolom’ en sluiten zitten alleen nog op de speler. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - De minispeler verschijnt op het moment dat je een tabblad verlaat waarvan de video met geluid afspeelt, elke keer, al met een beeld van de video erin, en altijd waar Instellingen › Tabbladen › Minispeler het zegt: zwevend of in de navigatiekolom. Alleen die instelling en de vastzetknop op de speler of in zijn rij ‘Speelt nu af’ veranderen waar hij komt: slepen over de navigatiekolom zet hem niet meer vast, en een vastgezette video sleep je er niet meer uit. Als de navigatiekolom verborgen is of te laag voor de video, zweeft hij in plaats van zich in zijn rij te verstoppen, en een speler die je hebt geminimaliseerd of gesloten komt terug zodra je het tabblad weer verlaat terwijl de video afspeelt. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - User-agent in Website-instellingen noemt wat Standaard verstuurt, zoals Standaard (Safari 27.3), en laat Safari en Safari (nieuwste) weg als die hetzelfde zouden versturen; Instellingen toont hetzelfde menu. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#724](https://github.com/ZigaoWang/zigzag/pull/724))
+- Het venster dat vraagt voor het stoppen heeft de grootte van een macOS-melding: een kleiner symbool, tekst op de gewone grootte en overal evenveel ruimte rond symbool, tekst en knoppen.
+- Na een vastlegging verschijnt de afbeelding zelf in de hoek van de pagina, groter en in haar eigen vorm, en toont ze even Gekopieerd. Wijs ernaar voor Kopieer en Bewaar, met Sluit en Deel in de bovenhoeken; slepen naar een andere app werkt zoals voorheen. Uitgesleept is het een echt bestand, dus ook een terminal, een chatapp of een uploadveld neemt het aan. Uitslepen doet het niet meer weg.
+- Meldingen, vragen en inlogvensters van een site hebben boven de titel evenveel ruimte als onder de knoppen, en hun tekst staat gelijk met de titel.
+- De kaart waarop een AI-app om je login bij een site vraagt, legt op normale leesgrootte uit wat er wordt gekopieerd.
+- In het venster voor ruimteregels begint het menu Komt overeen met op dezelfde rand als de andere regelaars, met de helpknop erachter.
+- Een hoofdknop die nog niet kan worden ingedrukt, zoals Voeg toe voordat een veld is ingevuld, toont als gewone grijze knop, in licht en donker hetzelfde, in plaats van in een vervaagde kleur.
+- In Open op je telefoon staat de QR-code op een afgerond wit plaatje met een rustige rand, zodat hij in donkere modus geen hard wit vierkant meer is.
+- De melding van een script boven de pagina centreert een titel van twee regels naast het pictogram.
+- In vensters met een schakelaar, zoals Zet pagina vast en dat van een bestandstype, duwt het label van de schakelaar de andere velden en menu's niet meer weg van hun labels.
+- Meld een probleem toont de vier manieren om een rapport te sturen als rijen om op te klikken, elk met een regel over wat ze doen, onder een kortere uitleg over wat het rapport bevat.
+- Het venster Aangepaste user-agent toont de hele user-agent over een paar regels, met een symbool bij de titel zoals de andere vensters; Return gebruikt hem nog steeds.
+- De vensters voor paginagrootte zetten breedte en hoogte naast elkaar, elk veld zo breed als een maat nodig heeft.
+- In het importvenster staan het symbool en de naam van elke browser gelijk met de titel erboven, en alleen de kleur van de gekozen rij steekt erbuiten.
+- In Instellingen › Downloads reiken de schakelaar en de wijzigknop van een regel en van een bestandstype tot de rand van de lijst, verschijnt Verwijder ervoor bij aanwijzen, en staat “Regels worden van boven naar beneden uitgevoerd” er pas bij twee regels of meer.
+- Een knop die even Gekopieerd of Gewist toont, houdt daarbij zijn gewone uiterlijk in plaats van grijs te worden; een klik op dat moment doet nog steeds niets.
+- Instellingen › Extensies toont zonder geïnstalleerde extensie een gecentreerd blok: Nog geen extensies, waar je er een vindt, Haal extensies op en daaronder Installeer vanuit bestand…
+- De regel van een lege lijst in Instellingen, zoals onder Sitetoestemmingen, staat in de kleinere, secundaire tekst van de uitleg bij een rij.
+- Installeer als app toont meteen het symbool van de site, of de letter, en wisselt het voor het grote eigen symbool zodra dat geladen is, in plaats van een laadindicator in een lege ruimte.
+- De sluitknop van een scriptmelding staat midden in een melding van één regel, en op de eerste regel van de titel als de melding langer is.
+- Een veld waarvan de hint verandert met je keuze, zoals het patroon van een regel of de naam van een bladwijzer, toont die hint in dezelfde lichte kleur als elk ander veld.
+- Elke knop met tekst heeft dezelfde vorm met ronde uiteinden, in elke grootte: in het stopvenster, de introductie, Herstart op de updatekaart en de rest, waar sommige afgeronde rechthoeken waren.
 
 ### Opgelost
 - Met de adresbalk op Automatisch verbergen springt de pagina niet meer onder een stilstaande aanwijzer als de balk op zijn plek valt of terugkomt voor de aanwijzer bovenaan het venster of voor ⌘L: de pagina scrolt evenveel, zodat blijft waar je op wees. Waar de pagina toch beweegt, helemaal bovenaan, volgen de hover van de site, de vorm van de aanwijzer en het linkadres onderaan meteen, zonder te wachten tot de aanwijzer beweegt. Met dank aan [Kronight](https://github.com/Kronight). ([#645](https://github.com/ZigaoWang/zigzag/issues/645))
@@ -228,6 +207,15 @@ Bestanden openen in een tabblad, van Markdown en code tot Word- en Pages-documen
 - Als de audiodienst van macOS niet meer reageert terwijl een extensie naar een tabblad luistert, stopt de opname van de extensie nu na een paar seconden en laat ze het geluid van WebKit los, in plaats van door te lopen. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 - Zigzag stopt niet meer af en toe als je een tabblad verlaat waarin een video speelt, zoals bij het openen van Instellingen of het vegen naar een andere space.
 - Een extensie die tekst voorleest kan Zigzag niet meer laten vastlopen als de spraakdienst van macOS niet meer reageert: na een paar seconden hoort de extensie dat het voorlezen mislukt is, en de volgende keer wordt een nieuwe stem gebruikt. ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+- Een extensie die pagina's als bestanden bewaart, zoals SingleFile, hoort altijd wanneer haar download klaar is, ook op een drukke Mac.
+- Met Vraag elke keer vraagt een downloadlink uit een andere app weer waar het bestand moet worden bewaard, in plaats van dat Zigzag Mini sluit met het bewaarvenster erin. Een venster sluiten terwijl het bewaarvenster open is, annuleert de download in plaats van hem te laten wachten. Met dank aan [sarekhamri](https://github.com/sarekhamri). ([#726](https://github.com/ZigaoWang/zigzag/issues/726))
+- Een pagina die alleen de microfoon of camera gebruikt, zoals een spraak-naar-tekstsite die je opneemt, krijgt geen Speelt nu af-kaart met pauze en volume meer terwijl er niets speelt.
+- Met Pagina zonder rand uit staan de vensterknoppen in de balk boven de pagina even ver van de linkerrand van de pagina als van de bovenrand, in plaats van vlak tegen de rand. ([#727](https://github.com/ZigaoWang/zigzag/issues/727))
+- Met Kortere zwevende navigatiekolom aan en geen adresbalk boven de pagina verschijnen de vensterknoppen in de navigatiekolom die over de pagina tevoorschijn komt, zodat het venster altijd met de muis te sluiten is. ([#728](https://github.com/ZigaoWang/zigzag/issues/728))
+- De kaart van Aan de slag laat in elke taal zien bij welke stap je bent, met al haar tekst, ook in een smal venster: past niet alles op één rij, dan staan het stapnummer, de titel en de toelichting over de hele breedte op zoveel regels als nodig, met de toetsen, Sla over en × eronder.
+- Bij het vegen naar een andere space heeft het adres zijn extensieknoppen en Lezer al bij aankomst, in plaats van ze een moment later te laten verschijnen, en de zijbalk verschuift niet meer een haartje als het vegen tot rust komt.
+- De melding na een update verschijnt niet meer over de introductie: hij wacht tot de introductie klaar of gestopt is en komt dan één keer.
+- Als Aan de slag vraagt ‘Rondleiding beëindigen?’, staat ‘Rondleiding beëindigen’ eerst en ‘Ga door’, de standaardknop, als laatste, zoals in Mac-dialogen, dus een snelle klik of Return laat de gids doorgaan; Esc ook. De knoppen staan even ver van de rand van de kaart als van boven en onder, en in een smal venster loopt de tekst erboven door op een nieuwe regel in plaats van afgekapt te worden.
 
 ## [0.10.3] - 2026-12-03
 

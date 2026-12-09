@@ -5,48 +5,6 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
-### Changed
-
-- The sheet that asks before quitting is the size of a macOS alert: a smaller icon, words at the usual size, and the same space around its icon, words and buttons.
-- After a capture, the picture itself appears in the page's corner, larger and at its own shape, and says Copied for a moment. Point at it for Copy and Save, with close and Share in its top corners; swipe it right to put it away, or drag it into another app as before. Dragged out, it's a real file, so a terminal, a chat app or an upload field takes it too. Dragging it out no longer puts it away.
-- The card a capture leaves in the page's corner shows the picture larger, edge to edge at its own shape, with Copy, Save and Share as buttons under it; Copy says Copied for a moment after it copies.
-- After a capture, the picture itself floats in the page's corner, larger and at its own shape, and says Copied for a moment. Point at it for Copy and Save, with close and Share in its top corners; drag it into another app as before.
-- The sheet that asks before quitting is larger, with its words at a normal reading size and the same space around its icon, words and buttons.
-- After a capture, the picture itself appears in the page's corner, larger and at its own shape, and says Copied for a moment. Point at it for Copy and Save, with close and Share in its top corners; drag it into another app as before. Dragged out, it's a real file, so a terminal, a chat app or an upload field takes it too. Dragging it out no longer puts it away.
-- A site's alert, question or sign-in sheet has as much space above its title as below its buttons, and its message lines up with its title.
-- The card where an AI app asks for your sign-in to a site explains what it copies at a normal reading size.
-- Report a Problem is wider, so each way to send a report reads on a line or two beside its button.
-- In the space rule sheet, the Match menu starts on the same edge as the other controls, with its help button after it.
-- A main button that can't be pressed yet, like Add before a field is filled in, shows as a plain gray button, the same in light and dark, instead of a faded color.
-- In Open on Your Phone, the QR code sits on a rounded white plate with a quiet margin, so it no longer shows as a hard white square in dark mode.
-- A script's notice over the page centers a title that takes two lines beside its icon.
-- In sheets with a switch, like Pin Page and a file type's sheet, the switch's label no longer pushes the other fields and menus away from their labels.
-- Report a Problem lists its four ways to send a report as rows you click, each with a line saying what it does, under a shorter note on what the report holds.
-- The Custom User Agent sheet shows the whole agent, wrapped over a few lines, with an icon at its title like the other sheets; Return still uses it.
-- The page size sheets put the width and the height side by side, each field as wide as a size needs.
-- In the Import window, each browser's icon and name line up with the title above, and only the chosen row's color reaches past them.
-- In Settings › Downloads, a rule's and a file type's switch and Change button reach the list's edge, with Delete appearing before them on hover, and “Rules run from the top” shows only once there are two rules or more.
-- A button that says Copied or Cleared for a moment keeps its normal look while it says so, instead of graying out; a click in that moment still does nothing.
-- Settings › Extensions with nothing installed shows a centered block: No extensions yet, where to find one, Get Extensions, and Install from File… under it.
-- An empty list's line in Settings, like the one under Site Permissions, is set in the smaller secondary text of a row's explanation.
-- Install as App shows the site's icon, or its letter, at once, and swaps in the site's own large icon when it loads, instead of a spinner in an empty space.
-- A script notice's close button sits in the middle of a one-line notice, and on the title's first line when the notice has more.
-- A field whose hint changes as you choose, like a rule's pattern or a bookmark's name, shows that hint in the same light ink as every other field's.
-- Every button with words is the same round-ended shape, at every size: the quit card's, the getting-started guide's, Restart on the update card and the rest, where some were rounded rectangles.
-
-### Fixed
-
-- An extension that saves pages as files, like SingleFile, always hears when its download finishes, even on a busy Mac.
-- With Ask Each Time on, a download link opened from another app asks where to save the file again, instead of Zigzag Mini closing with the save sheet. A window closed while its save sheet is up cancels the download instead of leaving it waiting. Thanks to [sarekhamri](https://github.com/sarekhamri). ([#726](https://github.com/ZigaoWang/zigzag/issues/726))
-- A page that only uses the microphone or camera, like a speech-to-text site recording you, no longer gets a Now Playing card with pause and volume while nothing plays.
-- With Borderless page off, the window buttons in the bar above the page sit as far from the page's left edge as from its top, instead of close to the edge. ([#727](https://github.com/ZigaoWang/zigzag/issues/727))
-- With Shorter floating sidebar on and no address bar above the page, the window buttons show in the sidebar that comes out over the page, so the window can always be closed with the mouse. ([#728](https://github.com/ZigaoWang/zigzag/issues/728))
-- Getting Started's card shows which step you're on and all of its words in every language, in a narrow window too: when one row has no room, the step count, title and note go across the card on as many lines as they need, with the keys, Skip and × under them.
-- Swiping to another space, the address has its extension buttons and Reader as the swipe lands, instead of popping them in a moment later.
-- Swiping to another space, the address has its extension buttons and Reader as the swipe lands, instead of popping them in a moment later, and the sidebar no longer shifts a hair as the swipe settles.
-- The note after an update no longer shows over the getting-started guide: it waits until the guide is finished or ended, then comes once.
-- When Getting Started asks End the tour?, End Tour comes first and Keep Going, the default, last, as in Mac dialogs, so a quick click or Return keeps the guide going; Esc keeps it going too. Its buttons sit as far from the card's edge as from its top and bottom, and in a narrow window the question's words wrap above them instead of being cut short.
-
 ## [1.0.0] - 2026-11-30
 
 Files open in a tab, from Markdown and code to Word and Pages documents, and passkeys show under sign-in fields. Bookmarks are a library of their own with an optional bookmarks bar, and Site Search learns the sites you search on. Sync with iCloud can now include open tabs and extensions, and AI apps can get only the tabs you give them. The mini player can dock in the sidebar, switching tabs no longer waits for the page to draw, and swiping, Site Controls, Settings and Zigzag's panels are calmer and line up throughout.
@@ -128,6 +86,27 @@ Files open in a tab, from Markdown and code to Word and Pages documents, and pas
 - The mini player docked in the sidebar takes the video's shape, from 16:9 to square, so an upright video no longer sits in a wide black box. The now-playing row under it becomes its caption, with the site, the title and the volume; pause, Undock from Sidebar and close are only on the player. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - The mini player shows the moment you leave a tab whose video is playing with sound, every time, with a picture of the video already in it, and always where Settings › Tabs › Mini player says: floating, or in the sidebar. Only that setting and the dock button on the player or its now-playing row change where it goes: dragging the player over the sidebar no longer docks it, and a docked video no longer drags out. With the sidebar hidden or too short for the video it floats instead of hiding in its row, and one you minimized or closed comes back the next time you leave its tab while it plays. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - User agent in Site Controls names what Default sends, like Default (Safari 27.3), and leaves out Safari and Safari (Latest) when they'd send the same thing; Settings › Privacy › Sites shows the same menu. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#724](https://github.com/ZigaoWang/zigzag/pull/724))
+- The sheet that asks before quitting is the size of a macOS alert: a smaller icon, words at the usual size, and the same space around its icon, words and buttons.
+- After a capture, the picture itself appears in the page's corner, larger and at its own shape, and says Copied for a moment. Point at it for Copy and Save, with close and Share in its top corners; drag it into another app as before. Dragged out, it's a real file, so a terminal, a chat app or an upload field takes it too. Dragging it out no longer puts it away.
+- A site's alert, question or sign-in sheet has as much space above its title as below its buttons, and its message lines up with its title.
+- The card where an AI app asks for your sign-in to a site explains what it copies at a normal reading size.
+- In the space rule sheet, the Match menu starts on the same edge as the other controls, with its help button after it.
+- A main button that can't be pressed yet, like Add before a field is filled in, shows as a plain gray button, the same in light and dark, instead of a faded color.
+- In Open on Your Phone, the QR code sits on a rounded white plate with a quiet margin, so it no longer shows as a hard white square in dark mode.
+- A script's notice over the page centers a title that takes two lines beside its icon.
+- In sheets with a switch, like Pin Page and a file type's sheet, the switch's label no longer pushes the other fields and menus away from their labels.
+- Report a Problem lists its four ways to send a report as rows you click, each with a line saying what it does, under a shorter note on what the report holds.
+- The Custom User Agent sheet shows the whole agent, wrapped over a few lines, with an icon at its title like the other sheets; Return still uses it.
+- The page size sheets put the width and the height side by side, each field as wide as a size needs.
+- In the Import window, each browser's icon and name line up with the title above, and only the chosen row's color reaches past them.
+- In Settings › Downloads, a rule's and a file type's switch and Change button reach the list's edge, with Delete appearing before them on hover, and “Rules run from the top” shows only once there are two rules or more.
+- A button that says Copied or Cleared for a moment keeps its normal look while it says so, instead of graying out; a click in that moment still does nothing.
+- Settings › Extensions with nothing installed shows a centered block: No extensions yet, where to find one, Get Extensions, and Install from File… under it.
+- An empty list's line in Settings, like the one under Site Permissions, is set in the smaller secondary text of a row's explanation.
+- Install as App shows the site's icon, or its letter, at once, and swaps in the site's own large icon when it loads, instead of a spinner in an empty space.
+- A script notice's close button sits in the middle of a one-line notice, and on the title's first line when the notice has more.
+- A field whose hint changes as you choose, like a rule's pattern or a bookmark's name, shows that hint in the same light ink as every other field's.
+- Every button with words is the same round-ended shape, at every size: the quit card's, the getting-started guide's, Restart on the update card and the rest, where some were rounded rectangles.
 
 ### Fixed
 - With the address bar on Autohide, the page no longer jumps under a still pointer when the bar settles, comes back for the pointer at the window's top or for ⌘L: the page scrolls by as much, so what you were pointing at stays there. Where the page still moves, at its very top, the site's hover, the pointer's shape and the link address at the bottom follow at once instead of waiting for the pointer to move. Thanks to [Kronight](https://github.com/Kronight). ([#645](https://github.com/ZigaoWang/zigzag/issues/645))
@@ -229,6 +208,15 @@ Files open in a tab, from Markdown and code to Word and Pages documents, and pas
 - When macOS's audio service stops answering while an extension is listening to a tab, the extension's capture now ends after a few seconds and lets go of WebKit's sound, instead of staying on. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 - Zigzag no longer quits now and then when you leave a tab with a video playing, such as opening Settings or swiping to another space.
 - An extension reading text aloud can no longer freeze Zigzag when macOS's speech service stops answering: after a few seconds the extension is told the speech failed, and the next one speaks with a fresh voice. ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+- An extension that saves pages as files, like SingleFile, always hears when its download finishes, even on a busy Mac.
+- With Ask Each Time on, a download link opened from another app asks where to save the file again, instead of Zigzag Mini closing with the save sheet. A window closed while its save sheet is up cancels the download instead of leaving it waiting. Thanks to [sarekhamri](https://github.com/sarekhamri). ([#726](https://github.com/ZigaoWang/zigzag/issues/726))
+- A page that only uses the microphone or camera, like a speech-to-text site recording you, no longer gets a Now Playing card with pause and volume while nothing plays.
+- With Borderless page off, the window buttons in the bar above the page sit as far from the page's left edge as from its top, instead of close to the edge. ([#727](https://github.com/ZigaoWang/zigzag/issues/727))
+- With Shorter floating sidebar on and no address bar above the page, the window buttons show in the sidebar that comes out over the page, so the window can always be closed with the mouse. ([#728](https://github.com/ZigaoWang/zigzag/issues/728))
+- Getting Started's card shows which step you're on and all of its words in every language, in a narrow window too: when one row has no room, the step count, title and note go across the card on as many lines as they need, with the keys, Skip and × under them.
+- Swiping to another space, the address has its extension buttons and Reader as the swipe lands, instead of popping them in a moment later, and the sidebar no longer shifts a hair as the swipe settles.
+- The note after an update no longer shows over the getting-started guide: it waits until the guide is finished or ended, then comes once.
+- When Getting Started asks End the tour?, End Tour comes first and Keep Going, the default, last, as in Mac dialogs, so a quick click or Return keeps the guide going; Esc keeps it going too. Its buttons sit as far from the card's edge as from its top and bottom, and in a narrow window the question's words wrap above them instead of being cut short.
 
 ## [0.10.3] - 2026-12-03
 

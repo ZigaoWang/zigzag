@@ -4,48 +4,6 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
-### Geändert
-
-- Die Abfrage vor dem Beenden hat die Größe eines macOS-Hinweises: ein kleineres Symbol, Text in der üblichen Größe und um Symbol, Text und Tasten überall gleich viel Platz.
-- Nach einer Aufnahme erscheint das Bild selbst in der Ecke der Seite, größer und in seiner eigenen Form, und zeigt kurz „Kopiert“. Zeigst du darauf, erscheinen „Kopieren“ und „Sichern“, dazu „Schließen“ und „Teilen“ in den oberen Ecken; nach rechts gewischt verschwindet es, und wie bisher lässt es sich in eine andere App ziehen. Herausgezogen ist es eine echte Datei, sodass auch ein Terminal, eine Chat-App oder ein Upload-Feld es annimmt. Herausziehen lässt es nicht mehr verschwinden.
-- Die Karte, die eine Aufnahme in der Ecke der Seite hinterlässt, zeigt das Bild größer, randlos in seiner eigenen Form, mit „Kopieren“, „Sichern“ und „Teilen“ als Tasten darunter; „Kopieren“ zeigt nach dem Kopieren kurz „Kopiert“.
-- Nach einer Aufnahme schwebt das Bild selbst in der Ecke der Seite, größer und in seiner eigenen Form, und zeigt kurz „Kopiert“. Zeigst du darauf, erscheinen „Kopieren“ und „Sichern“, dazu „Schließen“ und „Teilen“ in den oberen Ecken; ziehen lässt es sich wie bisher in eine andere App.
-- Die Abfrage vor dem Beenden ist größer, ihr Text hat normale Lesegröße, und um Symbol, Text und Tasten ist überall gleich viel Platz.
-- Nach einer Aufnahme erscheint das Bild selbst in der Ecke der Seite, größer und in seiner eigenen Form, und zeigt kurz „Kopiert“. Zeigst du darauf, erscheinen „Kopieren“ und „Sichern“, dazu „Schließen“ und „Teilen“ in den oberen Ecken; wie bisher lässt es sich in eine andere App ziehen. Herausgezogen ist es eine echte Datei, sodass auch ein Terminal, eine Chat-App oder ein Upload-Feld es annimmt. Herausziehen lässt es nicht mehr verschwinden.
-- Hinweise, Fragen und Anmeldefenster einer Website haben über dem Titel so viel Platz wie unter den Tasten, und ihr Text steht bündig mit dem Titel.
-- Die Karte, auf der eine KI-App nach deiner Anmeldung bei einer Website fragt, erklärt in normaler Lesegröße, was kopiert wird.
-- „Problem melden“ ist breiter, sodass jeder Weg, einen Bericht zu senden, in ein, zwei Zeilen neben seiner Taste steht.
-- Im Fenster für Space-Regeln beginnt das Menü „Vergleich“ an derselben Kante wie die anderen Bedienelemente, die Hilfetaste dahinter.
-- Eine Haupttaste, die noch nicht gedrückt werden kann, etwa „Hinzufügen“ vor dem Ausfüllen eines Felds, erscheint als schlichte graue Taste, hell wie dunkel gleich, statt in verblasster Farbe.
-- In „Auf dem Smartphone öffnen“ liegt der QR-Code auf einer abgerundeten weißen Fläche mit ruhigem Rand und wirkt im dunklen Modus nicht mehr wie ein hartes weißes Quadrat.
-- Der Hinweis eines Skripts über der Seite zentriert einen zweizeiligen Titel neben seinem Symbol.
-- In Fenstern mit einem Schalter, etwa „Seite fixieren“ oder dem Fenster eines Dateityps, schiebt die Beschriftung des Schalters die anderen Felder und Menüs nicht mehr von ihren Beschriftungen weg.
-- „Problem melden“ zeigt die vier Wege, einen Bericht zu senden, als anklickbare Zeilen mit je einer Zeile dazu, was sie tun, unter einem kürzeren Hinweis, was der Bericht enthält.
-- Das Fenster „Eigener User-Agent“ zeigt den ganzen User-Agent über einige Zeilen umbrochen, mit einem Symbol beim Titel wie die anderen Fenster; der Zeilenschalter übernimmt ihn weiterhin.
-- Die Fenster für die Seitengröße zeigen Breite und Höhe nebeneinander, jedes Feld so breit, wie eine Größe braucht.
-- Im Importfenster stehen Symbol und Name jedes Browsers bündig mit dem Titel darüber, und nur die Farbe der gewählten Zeile reicht darüber hinaus.
-- In Einstellungen › Downloads reichen Schalter und „Regel ändern“ einer Regel und eines Dateityps bis an den Rand der Liste, „Löschen“ erscheint beim Darüberfahren davor, und „Regeln gelten von oben nach unten“ steht erst ab zwei Regeln da.
-- Eine Taste, die kurz „Kopiert“ oder „Gelöscht“ zeigt, behält dabei ihr normales Aussehen, statt grau zu werden; ein Klick in diesem Moment bewirkt weiterhin nichts.
-- Einstellungen › Erweiterungen zeigt ohne installierte Erweiterung einen zentrierten Block: „Noch keine Erweiterungen“, wo man eine findet, „Erweiterungen laden“ und darunter „Aus Datei installieren …“.
-- Die Zeile einer leeren Liste in den Einstellungen, etwa unter den Website-Berechtigungen, steht in der kleineren, zweitrangigen Schrift einer Zeilenerklärung.
-- „Als App installieren“ zeigt sofort das Symbol der Website oder ihren Buchstaben und tauscht es gegen das große eigene Symbol, sobald es geladen ist, statt eines Ladekreises in leerer Fläche.
-- Die Schließen-Taste eines Skript-Hinweises sitzt bei einzeiligen Hinweisen in der Mitte und bei längeren auf der ersten Zeile des Titels.
-- Ein Feld, dessen Hinweis sich mit der Auswahl ändert, etwa das Muster einer Regel oder der Name eines Lesezeichens, zeigt ihn in derselben hellen Schrift wie jedes andere Feld.
-- Jede Taste mit Text hat dieselbe Form mit runden Enden, in jeder Größe: im Beenden-Fenster, in der Einführung, Neu starten auf der Update-Karte und überall sonst, wo einige abgerundete Rechtecke waren.
-
-### Behoben
-
-- Eine Erweiterung, die Seiten als Dateien speichert, wie SingleFile, erfährt immer, wann ihr Download fertig ist, auch auf einem ausgelasteten Mac.
-- Mit „Jedes Mal fragen“ fragt ein Download-Link aus einer anderen App wieder, wo die Datei gespeichert werden soll, statt dass Zigzag Mini sich mit dem Sichern-Dialog schließt. Wird ein Fenster geschlossen, während sein Sichern-Dialog offen ist, wird der Download abgebrochen, statt weiter zu warten. Danke an [sarekhamri](https://github.com/sarekhamri). ([#726](https://github.com/ZigaoWang/zigzag/issues/726))
-- Eine Seite, die nur das Mikrofon oder die Kamera verwendet, etwa eine Sprache-zu-Text-Seite, die dich aufnimmt, bekommt keine „Jetzt läuft“-Karte mit Pause und Lautstärke mehr, solange nichts abgespielt wird.
-- Mit ausgeschalteter Option „Randlose Seite“ haben die Fensterknöpfe in der Leiste über der Seite zum linken Rand der Seite so viel Abstand wie zu ihrem oberen Rand, statt dicht am Rand zu sitzen. ([#727](https://github.com/ZigaoWang/zigzag/issues/727))
-- Mit „Kürzere schwebende Seitenleiste“ und ohne Adressleiste über der Seite erscheinen die Fensterknöpfe in der Seitenleiste, die über der Seite hereinkommt, sodass sich das Fenster immer mit der Maus schließen lässt. ([#728](https://github.com/ZigaoWang/zigzag/issues/728))
-- Die Karte von Erste Schritte zeigt in jeder Sprache, bei welchem Schritt du bist, und ihren ganzen Text, auch in einem schmalen Fenster: Passt nicht alles in eine Zeile, stehen Schrittangabe, Titel und Hinweis über die ganze Breite auf so vielen Zeilen wie nötig, die Tasten, Überspringen und × darunter.
-- Beim Wischen zu einem anderen Space hat die Adresse ihre Erweiterungstasten und Reader schon beim Ankommen, statt sie einen Moment später einzublenden.
-- Beim Wischen zu einem anderen Space hat die Adresse ihre Erweiterungstasten und Reader schon beim Ankommen, statt sie einen Moment später einzublenden, und die Seitenleiste verrutscht nicht mehr minimal, wenn das Wischen zur Ruhe kommt.
-- Der Hinweis nach einem Update erscheint nicht mehr über der Einführung: Er wartet, bis die Einführung abgeschlossen oder beendet ist, und kommt dann einmal.
-- Wenn Erste Schritte „Tour beenden?“ fragt, steht „Tour beenden“ zuerst und „Weitermachen“ als Standard zuletzt, wie in Mac-Dialogen, sodass ein schneller Klick oder der Zeilenschalter die Tour fortsetzt; auch Esc setzt sie fort. Die Tasten haben zum Rand der Karte denselben Abstand wie nach oben und unten, und in einem schmalen Fenster bricht der Text darüber um, statt abgeschnitten zu werden.
-
 ## [1.0.0] - 2026-11-30
 
 Dateien öffnen sich in einem Tab, von Markdown und Code bis zu Word- und Pages-Dokumenten, und Passkeys erscheinen unter Anmeldefeldern. Lesezeichen sind eine eigene Sammlung mit optionaler Lesezeichenleiste, und die Website-Suche merkt sich die Websites, auf denen du suchst. Mit iCloud synchronisieren kann jetzt auch offene Tabs und Erweiterungen einschließen, und KI-Apps erhalten nur die Tabs, die du ihnen gibst. Der Mini-Player lässt sich in der Seitenleiste andocken, beim Wechseln von Tabs wartet Zigzag nicht mehr, bis die Seite gezeichnet ist, und Wischen, die Website-Steuerung, die Einstellungen und die Bereiche von Zigzag sind ruhiger und überall sauber ausgerichtet.
@@ -127,6 +85,27 @@ Dateien öffnen sich in einem Tab, von Markdown und Code bis zu Word- und Pages-
 - Der in der Seitenleiste angedockte Mini-Player nimmt die Form des Videos an, von 16:9 bis quadratisch, sodass ein Hochkantvideo nicht mehr in einem breiten schwarzen Kasten sitzt. Die Zeile „Jetzt läuft“ darunter wird zu seiner Beschriftung mit Website, Titel und Lautstärke; Pause, „Aus Seitenleiste lösen“ und Schließen gibt es nur im Player. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - Der Mini-Player erscheint in dem Moment, in dem du einen Tab verlässt, dessen Video mit Ton läuft, jedes Mal, bereits mit einem Bild des Videos, und immer dort, wo es Einstellungen › Tabs › Mini-Player festlegt: schwebend oder in der Seitenleiste. Nur diese Einstellung und die Andocken-Taste im Player oder in seiner Zeile „Jetzt läuft“ ändern, wo er erscheint: Ziehen über die Seitenleiste dockt ihn nicht mehr an, und ein angedocktes Video lässt sich nicht mehr herausziehen. Ist die Seitenleiste ausgeblendet oder zu niedrig für das Video, schwebt es, statt sich in seiner Zeile zu verstecken, und ein Player, den du minimiert oder geschlossen hast, kommt zurück, wenn du den Tab das nächste Mal verlässt, während das Video läuft. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - „User-Agent“ in den Website-Einstellungen nennt, was „Standard“ sendet, etwa „Standard (Safari 27.3)“, und lässt Safari und Safari (neueste) weg, wenn sie dasselbe senden würden; die Einstellungen zeigen dasselbe Menü. Danke an [Lakeland97](https://github.com/Lakeland97). ([#724](https://github.com/ZigaoWang/zigzag/pull/724))
+- Die Abfrage vor dem Beenden hat die Größe eines macOS-Hinweises: ein kleineres Symbol, Text in der üblichen Größe und um Symbol, Text und Tasten überall gleich viel Platz.
+- Nach einer Aufnahme erscheint das Bild selbst in der Ecke der Seite, größer und in seiner eigenen Form, und zeigt kurz „Kopiert“. Zeigst du darauf, erscheinen „Kopieren“ und „Sichern“, dazu „Schließen“ und „Teilen“ in den oberen Ecken; wie bisher lässt es sich in eine andere App ziehen. Herausgezogen ist es eine echte Datei, sodass auch ein Terminal, eine Chat-App oder ein Upload-Feld es annimmt. Herausziehen lässt es nicht mehr verschwinden.
+- Hinweise, Fragen und Anmeldefenster einer Website haben über dem Titel so viel Platz wie unter den Tasten, und ihr Text steht bündig mit dem Titel.
+- Die Karte, auf der eine KI-App nach deiner Anmeldung bei einer Website fragt, erklärt in normaler Lesegröße, was kopiert wird.
+- Im Fenster für Space-Regeln beginnt das Menü „Vergleich“ an derselben Kante wie die anderen Bedienelemente, die Hilfetaste dahinter.
+- Eine Haupttaste, die noch nicht gedrückt werden kann, etwa „Hinzufügen“ vor dem Ausfüllen eines Felds, erscheint als schlichte graue Taste, hell wie dunkel gleich, statt in verblasster Farbe.
+- In „Auf dem Smartphone öffnen“ liegt der QR-Code auf einer abgerundeten weißen Fläche mit ruhigem Rand und wirkt im dunklen Modus nicht mehr wie ein hartes weißes Quadrat.
+- Der Hinweis eines Skripts über der Seite zentriert einen zweizeiligen Titel neben seinem Symbol.
+- In Fenstern mit einem Schalter, etwa „Seite fixieren“ oder dem Fenster eines Dateityps, schiebt die Beschriftung des Schalters die anderen Felder und Menüs nicht mehr von ihren Beschriftungen weg.
+- „Problem melden“ zeigt die vier Wege, einen Bericht zu senden, als anklickbare Zeilen mit je einer Zeile dazu, was sie tun, unter einem kürzeren Hinweis, was der Bericht enthält.
+- Das Fenster „Eigener User-Agent“ zeigt den ganzen User-Agent über einige Zeilen umbrochen, mit einem Symbol beim Titel wie die anderen Fenster; der Zeilenschalter übernimmt ihn weiterhin.
+- Die Fenster für die Seitengröße zeigen Breite und Höhe nebeneinander, jedes Feld so breit, wie eine Größe braucht.
+- Im Importfenster stehen Symbol und Name jedes Browsers bündig mit dem Titel darüber, und nur die Farbe der gewählten Zeile reicht darüber hinaus.
+- In Einstellungen › Downloads reichen Schalter und „Regel ändern“ einer Regel und eines Dateityps bis an den Rand der Liste, „Löschen“ erscheint beim Darüberfahren davor, und „Regeln gelten von oben nach unten“ steht erst ab zwei Regeln da.
+- Eine Taste, die kurz „Kopiert“ oder „Gelöscht“ zeigt, behält dabei ihr normales Aussehen, statt grau zu werden; ein Klick in diesem Moment bewirkt weiterhin nichts.
+- Einstellungen › Erweiterungen zeigt ohne installierte Erweiterung einen zentrierten Block: „Noch keine Erweiterungen“, wo man eine findet, „Erweiterungen laden“ und darunter „Aus Datei installieren …“.
+- Die Zeile einer leeren Liste in den Einstellungen, etwa unter den Website-Berechtigungen, steht in der kleineren, zweitrangigen Schrift einer Zeilenerklärung.
+- „Als App installieren“ zeigt sofort das Symbol der Website oder ihren Buchstaben und tauscht es gegen das große eigene Symbol, sobald es geladen ist, statt eines Ladekreises in leerer Fläche.
+- Die Schließen-Taste eines Skript-Hinweises sitzt bei einzeiligen Hinweisen in der Mitte und bei längeren auf der ersten Zeile des Titels.
+- Ein Feld, dessen Hinweis sich mit der Auswahl ändert, etwa das Muster einer Regel oder der Name eines Lesezeichens, zeigt ihn in derselben hellen Schrift wie jedes andere Feld.
+- Jede Taste mit Text hat dieselbe Form mit runden Enden, in jeder Größe: im Beenden-Fenster, in der Einführung, Neu starten auf der Update-Karte und überall sonst, wo einige abgerundete Rechtecke waren.
 
 ### Behoben
 - Mit der Adressleiste auf „Automatisch ausblenden“ springt die Seite nicht mehr unter dem ruhenden Zeiger, wenn die Leiste einrastet oder für den Zeiger am oberen Fensterrand oder für ⌘L zurückkommt: Die Seite scrollt um genauso viel, sodass bleibt, worauf du zeigst. Wo sich die Seite doch bewegt, ganz oben, folgen der Hover der Website, die Form des Zeigers und die Linkadresse unten sofort, statt auf die nächste Zeigerbewegung zu warten. Danke an [Kronight](https://github.com/Kronight). ([#645](https://github.com/ZigaoWang/zigzag/issues/645))
@@ -228,6 +207,15 @@ Dateien öffnen sich in einem Tab, von Markdown und Code bis zu Word- und Pages-
 - Wenn der Audiodienst von macOS nicht mehr antwortet, während eine Erweiterung einen Tab mithört, endet die Aufnahme der Erweiterung jetzt nach einigen Sekunden und gibt den Ton von WebKit frei, statt weiterzulaufen. Danke an [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 - Zigzag beendet sich nicht mehr gelegentlich, wenn du einen Tab mit laufendem Video verlässt, etwa beim Öffnen der Einstellungen oder beim Wischen zu einem anderen Space.
 - Eine Erweiterung, die Text vorliest, kann Zigzag nicht mehr einfrieren, wenn der Sprachdienst von macOS nicht mehr antwortet: Nach einigen Sekunden erfährt die Erweiterung, dass das Vorlesen fehlgeschlagen ist, und das nächste Vorlesen nutzt eine frische Stimme. ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+- Eine Erweiterung, die Seiten als Dateien speichert, wie SingleFile, erfährt immer, wann ihr Download fertig ist, auch auf einem ausgelasteten Mac.
+- Mit „Jedes Mal fragen“ fragt ein Download-Link aus einer anderen App wieder, wo die Datei gespeichert werden soll, statt dass Zigzag Mini sich mit dem Sichern-Dialog schließt. Wird ein Fenster geschlossen, während sein Sichern-Dialog offen ist, wird der Download abgebrochen, statt weiter zu warten. Danke an [sarekhamri](https://github.com/sarekhamri). ([#726](https://github.com/ZigaoWang/zigzag/issues/726))
+- Eine Seite, die nur das Mikrofon oder die Kamera verwendet, etwa eine Sprache-zu-Text-Seite, die dich aufnimmt, bekommt keine „Jetzt läuft“-Karte mit Pause und Lautstärke mehr, solange nichts abgespielt wird.
+- Mit ausgeschalteter Option „Randlose Seite“ haben die Fensterknöpfe in der Leiste über der Seite zum linken Rand der Seite so viel Abstand wie zu ihrem oberen Rand, statt dicht am Rand zu sitzen. ([#727](https://github.com/ZigaoWang/zigzag/issues/727))
+- Mit „Kürzere schwebende Seitenleiste“ und ohne Adressleiste über der Seite erscheinen die Fensterknöpfe in der Seitenleiste, die über der Seite hereinkommt, sodass sich das Fenster immer mit der Maus schließen lässt. ([#728](https://github.com/ZigaoWang/zigzag/issues/728))
+- Die Karte von Erste Schritte zeigt in jeder Sprache, bei welchem Schritt du bist, und ihren ganzen Text, auch in einem schmalen Fenster: Passt nicht alles in eine Zeile, stehen Schrittangabe, Titel und Hinweis über die ganze Breite auf so vielen Zeilen wie nötig, die Tasten, Überspringen und × darunter.
+- Beim Wischen zu einem anderen Space hat die Adresse ihre Erweiterungstasten und Reader schon beim Ankommen, statt sie einen Moment später einzublenden, und die Seitenleiste verrutscht nicht mehr minimal, wenn das Wischen zur Ruhe kommt.
+- Der Hinweis nach einem Update erscheint nicht mehr über der Einführung: Er wartet, bis die Einführung abgeschlossen oder beendet ist, und kommt dann einmal.
+- Wenn Erste Schritte „Tour beenden?“ fragt, steht „Tour beenden“ zuerst und „Weitermachen“ als Standard zuletzt, wie in Mac-Dialogen, sodass ein schneller Klick oder der Zeilenschalter die Tour fortsetzt; auch Esc setzt sie fort. Die Tasten haben zum Rand der Karte denselben Abstand wie nach oben und unten, und in einem schmalen Fenster bricht der Text darüber um, statt abgeschnitten zu werden.
 
 ## [0.10.3] - 2026-12-03
 
