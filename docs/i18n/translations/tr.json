@@ -328,31 +328,31 @@
     "Open issues assigned to %@ in public repositories, newest activity first.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Herkese açık depolarda şu kullanıcıya atanan açık sorunlar, en son etkinlik üstte: %@"
+        "value": "Herkese açık depolarda şu kullanıcıya atanan açık sorunlar, en son etkinlik üstte: %@."
       }
     },
     "Open issues in public repositories %@ owns, newest activity first.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Herkese açık depolarda şu kullanıcının sahip olduğu açık sorunlar, en son etkinlik üstte: %@"
+        "value": "Herkese açık depolarda şu kullanıcının sahip olduğu açık sorunlar, en son etkinlik üstte: %@."
       }
     },
     "Open pull requests %@ is asked to review in public repositories, newest activity first.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Herkese açık depolarda şu kullanıcıdan inceleme istenen açık çekme istekleri, en son etkinlik üstte: %@"
+        "value": "Herkese açık depolarda şu kullanıcıdan inceleme istenen açık çekme istekleri, en son etkinlik üstte: %@."
       }
     },
     "Open pull requests %@ opened in public repositories, newest activity first.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Herkese açık depolarda şu kullanıcının açtığı açık çekme istekleri, en son etkinlik üstte: %@"
+        "value": "Herkese açık depolarda şu kullanıcının açtığı açık çekme istekleri, en son etkinlik üstte: %@."
       }
     },
     "Open pull requests in public repositories %@ owns, newest activity first.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Herkese açık depolarda şu kullanıcının sahip olduğu açık çekme istekleri, en son etkinlik üstte: %@"
+        "value": "Herkese açık depolarda şu kullanıcının sahip olduğu açık çekme istekleri, en son etkinlik üstte: %@."
       }
     },
     "Other Bookmarks": {
