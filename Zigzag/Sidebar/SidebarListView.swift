@@ -2919,7 +2919,7 @@ final class SidebarListView: NSView {
                             // folder's children show, and the target is resolved again at the pointer.
                             self.refreshDuringDrag()
                             if let point = self.lastDragPoint, var live = self.drag,
-                               let drop = live.snapshot.drop(at: point) {
+                               let drop = self.pinnedDrop(at: point, dragging: live) {
                                 live.drop = drop
                                 live.targetSection = drop.section
                                 live.targetIndex = drop.index
