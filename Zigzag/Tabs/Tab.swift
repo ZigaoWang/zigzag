@@ -1908,6 +1908,8 @@ final class Tab: NSObject {
     #if DEBUG
     /// Gives the tab `image` as its picture, as one read from disk is: not ready until it's prepared.
     func debugUseSnapshot(_ image: NSImage?) { snapshot = image }
+    /// Marks the page as an article, as Reader's check finds one.
+    func debugSetArticle(_ on: Bool) { isArticle = on }
     /// Makes the picture a tab switch would show `seconds` older.
     func debugAgePicture(by seconds: TimeInterval) { if let pictured { self.pictured = (pictured.url, pictured.at.addingTimeInterval(-seconds)) } }
     #endif

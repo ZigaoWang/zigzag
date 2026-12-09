@@ -1049,6 +1049,9 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     }
 
     #if DEBUG
+    /// Stands in for the extensions' buttons by the address: the pins a page shows.
+    static var debugAddressPins: ((Tab?) -> [AddressView.Pin])?
+
     /// Redraws the window for a new `GlassVariant`.
     func debugApplyGlassVariant() {
         applySpaceColor(animated: false)
@@ -2288,6 +2291,9 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             hidden = host.hiddenPinnedActions(for: tab).map { addressPin(for: $0, host: host) }
             animated = host.finishedLoading
         }
+        #if DEBUG
+        if let stand = Self.debugAddressPins { pins = stand(tab) }
+        #endif
         sidebar.address.setSiteControls(needsAttention: attention)
         sidebar.address.setPins(pins, hidden: hidden, animated: animated)
     }

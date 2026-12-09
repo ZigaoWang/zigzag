@@ -1600,4 +1600,198 @@ struct SpaceSwitchLookTests {
             }
         }
     }
+
+    // MARK: The landing's last frame is the window at rest
+
+    /// The window's layers as they draw at media time `time`, the whole window at 2x: its animations held at that
+    /// moment while it's drawn. Written to build/test-logs/shots as `name`.
+    private func picture(_ controller: BrowserWindowController, at time: CFTimeInterval?, _ name: String) throws -> NSBitmapImageRep {
+        let root = controller.root
+        let layer = try #require(root.layer)
+        if let time {
+            let local = layer.convertTime(time, from: nil)
+            layer.speed = 0
+            layer.timeOffset = local
+        }
+        CATransaction.flush()
+        defer {
+            if time != nil {
+                layer.speed = 1
+                layer.timeOffset = 0
+                CATransaction.flush()
+            }
+        }
+        let shown = layer.presentation() ?? layer
+        let scale: CGFloat = 2, size = root.bounds.size
+        let context = try #require(CGContext(data: nil, width: Int(size.width * scale), height: Int(size.height * scale), bitsPerComponent: 8,
+                                             bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.scaleBy(x: scale, y: scale)
+        if root.isFlipped { context.translateBy(x: 0, y: size.height); context.scaleBy(x: 1, y: -1) }
+        shown.render(in: context)
+        let rep = NSBitmapImageRep(cgImage: try #require(context.makeImage()))
+        let dir = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("build/test-logs/shots")
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try? rep.representation(using: .png, properties: [:])?.write(to: dir.appendingPathComponent("landpolish-\(name).png"))
+        return rep
+    }
+
+    /// Where two pictures differ by more than a step of 1 in 255 on any channel: the 16-point cells, top-left origin,
+    /// and a picture of the differences (red) written beside the shots.
+    private func differences(_ a: NSBitmapImageRep, _ b: NSBitmapImageRep, _ name: String) -> [String] {
+        guard a.pixelsWide == b.pixelsWide, a.pixelsHigh == b.pixelsHigh, let pa = a.bitmapData, let pb = b.bitmapData else { return ["sizes differ"] }
+        let w = a.pixelsWide, h = a.pixelsHigh
+        var cells: [String: Int] = [:]
+        var marked = [UInt8](repeating: 0, count: w * h * 4)
+        for y in 0..<h {
+            for x in 0..<w {
+                let i = y * a.bytesPerRow + x * 4, j = y * b.bytesPerRow + x * 4
+                var far = false
+                for c in 0..<4 where abs(Int(pa[i + c]) - Int(pb[j + c])) > 1 { far = true }
+                let o = (y * w + x) * 4
+                if far {
+                    marked[o] = 255; marked[o + 3] = 255
+                    cells["\(x / 32 * 16),\(y / 32 * 16)", default: 0] += 1
+                } else {
+                    marked[o] = pa[i] / 3; marked[o + 1] = pa[i + 1] / 3; marked[o + 2] = pa[i + 2] / 3; marked[o + 3] = 255
+                }
+            }
+        }
+        if let provider = CGDataProvider(data: Data(marked) as CFData),
+           let image = CGImage(width: w, height: h, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: w * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                               bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue), provider: provider, decode: nil,
+                               shouldInterpolate: false, intent: .defaultIntent) {
+            let dir = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+                .appendingPathComponent("build/test-logs/shots")
+            try? NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])?.write(to: dir.appendingPathComponent("landpolish-\(name)-diff.png"))
+        }
+        return cells.sorted { $0.value > $1.value }.map { "\($0.key): \($0.value)" }
+    }
+
+    /// The window's glass as it shows: each glass view, how much of it shows, its look, kind and place; and whether the
+    /// window is see-through. The parts a picture of the layers can't draw.
+    private func glassState(_ controller: BrowserWindowController) -> [String] {
+        guard let window = controller.window, let top = window.contentView else { return [] }
+        var lines = ["window opaque \(window.isOpaque) appearance \(window.appearance?.name.rawValue ?? "nil")"]
+        for view in allViews(top) {
+            let kind = String(describing: type(of: view))
+            guard view is NSVisualEffectView || kind.contains("GlassEffect") else { continue }
+            let layer = view.layer
+            let opacity = (layer?.presentation() ?? layer).map { String(format: "%.3f", $0.opacity) } ?? "-"
+            var line = "\(kind) hidden \(view.isHiddenOrHasHiddenAncestor) alpha \(String(format: "%.3f", view.alphaValue)) shown \(opacity)"
+                + " look \(view.appearance?.name.rawValue ?? "nil")/\(view.effectiveAppearance.isDark ? "dark" : "light") at \(view.convert(view.bounds, to: nil))"
+            if let frosted = view as? NSVisualEffectView { line += " material \(frosted.material.rawValue) state \(frosted.state.rawValue)" }
+            if #available(macOS 26.0, *), let glass = view as? NSGlassEffectView {
+                line += " style \(glass.style.rawValue) radius \(glass.cornerRadius) tint \(glass.tintColor.map { "\($0)" } ?? "nil")"
+            }
+            lines.append(line)
+        }
+        return lines
+    }
+
+    /// The field showing `space`'s page carries its accessories, whole and still: the stand-in extension's button and
+    /// Reader, neither on its way in.
+    private func accessoriesWhole(_ sidebar: SidebarView, of space: UUID, _ when: String) -> [String] {
+        guard let field = sidebar.debugAddressView(of: space) else { return ["\(when): no field shows the space"] }
+        var misses: [String] = []
+        for (name, button) in [("key", field.pinButton(for: "test.key")), ("reader", field.readerButton)] {
+            guard let button, !button.isHidden, button.superview === field else { misses.append("\(when): \(name) not in the field"); continue }
+            let layer = button.layer, shown = layer?.presentation() ?? layer
+            if (shown?.opacity ?? 0) < 0.999 { misses.append("\(when): \(name) at opacity \(shown?.opacity ?? 0)") }
+            if let t = shown?.transform, !CATransform3DIsIdentity(t), abs(t.m11 - 1) > 0.001 { misses.append("\(when): \(name) scaled \(t.m11)") }
+            if layer?.animation(forKey: "presence.opacity") != nil { misses.append("\(when): \(name) fading in") }
+            if button.frame.width < 1 { misses.append("\(when): \(name) has no room") }
+        }
+        return misses
+    }
+
+    /// A swipe's landing ends on the window at rest, to the pixel: the last frame of the landing and the window
+    /// settled after it draw the same, over the whole window, and the glass under it shows the same. The field of
+    /// the space landed on has its extension's button and Reader on every frame, as the one at rest does: they came
+    /// a moment after the landing, popping in. From a dark space to a light see-through one, and between two light
+    /// see-through ones.
+    @Test(arguments: ["dark-to-glass", "glass-to-glass"])
+    func theLandingsLastFrameIsTheWindowAtRest(_ label: String) throws {
+        guard !Tokens.Motion.reduceMotion else { return }
+        var here = label == "dark-to-glass" ? Library.shared.addSpace(name: "School", color: .ink) : Library.shared.addSpace(name: "Glass", color: .slate)
+        var fun = Library.shared.addSpace(name: "Fun", color: .sky)
+        defer { Library.shared.removeSpace(here.id); Library.shared.removeSpace(fun.id); HoverHold.release() }
+        if label == "glass-to-glass" { here.translucency = 0.6; here.appearance = "light"; Library.shared.setLook(here) }
+        fun.translucency = 0.6; fun.appearance = "light"
+        Library.shared.setLook(fun)
+        here = try #require(Library.shared.space(here.id))
+        fun = try #require(Library.shared.space(fun.id))
+        let manager = TabManager(spaceID: here.id)
+        defer { manager.invalidate() }
+        let leaving = Tab(url: nil, title: "Leaving", spaceID: here.id)
+        let settings = Tab(url: nil, title: "Settings", spaceID: fun.id)
+        manager.adopt([leaving], in: here.id)
+        manager.adopt([settings], in: fun.id)
+        manager.switchToSpace(fun.id)
+        manager.select(settings)
+        manager.switchToSpace(here.id)
+        manager.select(leaving)
+        // Favorites over the lists, their tiles in each space's look.
+        let favorites = ["One", "Two"].map {
+            Library.shared.addFavorite(url: URL(string: "http://127.0.0.1:9/land/\($0)")!, title: $0, in: manager.profile.id)
+        }
+        defer { Library.shared.removeBookmarks(favorites.map(\.id)) }
+        // An extension's button by the address on the page landed on, and Reader there; neither on the page left.
+        let key = Tokens.Symbol.image("key.fill", size: Tokens.Sidebar.addressIcon)
+        BrowserWindowController.debugAddressPins = { tab in
+            tab === settings ? [AddressView.Pin(id: "test.key", image: key, label: "Key", badge: "", action: { _ in }, menu: { nil })] : []
+        }
+        defer { BrowserWindowController.debugAddressPins = nil }
+        settings.debugSetArticle(true)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 1100, height: 700))
+        defer { controller.window?.close() }
+        controller.window?.contentView?.layoutSubtreeIfNeeded()
+        let root = controller.root, sidebar = controller.sidebar
+        for tab in [leaving, settings] { tab.debugUseSnapshot(pagePicture(root.card.frame.size)) }
+        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        try #require(manager.currentSpaceID == here.id && sidebar.address.pinButton(for: "test.key") == nil)
+
+        var misses: [String] = []
+        // Every frame the switch puts on screen.
+        controller.debugBeforeSpaceFlush = { misses += self.accessoriesWhole(sidebar, of: fun.id, "switch flush") }
+        defer { controller.debugBeforeSpaceFlush = nil }
+        var settle: (began: CFTimeInterval, duration: TimeInterval)?
+        let swipe = sidebar.onSwipeSpace
+        sidebar.onSwipeSpace = { direction in
+            settle = sidebar.landingSettle.map { ($0.began, $0.duration) }
+            return swipe?(direction) ?? false
+        }
+        _ = sidebar.handleSwipe(try #require(scroll(0, phase: 1)))
+        try pull(sidebar, from: 0, to: 0.6)
+        sidebar.layoutSubtreeIfNeeded()
+        misses += accessoriesWhole(sidebar, of: fun.id, "mid-swipe")
+        _ = sidebar.handleSwipe(try #require(scroll(0, phase: 4)))
+        try #require(manager.currentSpaceID == fun.id)
+        let landing = try #require(settle, "the lift didn't land")
+        let end = landing.began + landing.duration
+        misses += accessoriesWhole(sidebar, of: fun.id, "lift")
+        // Along the landing, a few frames, then its last.
+        for share in [0.25, 0.5, 0.75] {
+            RunLoop.current.run(until: Date().addingTimeInterval(max(0, landing.began + landing.duration * share - CACurrentMediaTime())))
+            sidebar.layoutSubtreeIfNeeded()
+            misses += accessoriesWhole(sidebar, of: fun.id, "landing \(share)")
+        }
+        RunLoop.current.run(until: Date().addingTimeInterval(max(0, end - 0.03 - CACurrentMediaTime())))
+        try #require(CACurrentMediaTime() < end, "the main thread missed the landing's end")
+        sidebar.layoutSubtreeIfNeeded()
+        let last = try picture(controller, at: end - 0.001, "\(label)-last")
+        let lastGlass = glassState(controller)
+        misses += accessoriesWhole(sidebar, of: fun.id, "last frame")
+
+        RunLoop.current.run(until: Date().addingTimeInterval(2.5))
+        sidebar.layoutSubtreeIfNeeded()
+        let rest = try picture(controller, at: nil, "\(label)-settled")
+        let restGlass = glassState(controller)
+        misses += accessoriesWhole(sidebar, of: fun.id, "settled")
+        #expect(misses.isEmpty, "\(label): \(misses)")
+        let apart = differences(last, rest, label)
+        #expect(apart.isEmpty, "\(label): \(apart.count) cells differ, most at \(apart.prefix(12))")
+        #expect(lastGlass == restGlass, "\(label): glass \(zip(lastGlass, restGlass).filter { $0 != $1 }) of \(lastGlass.count)/\(restGlass.count)")
+    }
 }
