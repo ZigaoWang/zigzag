@@ -144051,13 +144051,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "标签页休眠前等待"
+            "value" : "标签页闲置多久后休眠"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "分頁休眠前等待"
+            "value" : "分頁閒置多久後休眠"
           }
         }
       }

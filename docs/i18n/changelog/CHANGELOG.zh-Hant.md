@@ -51,7 +51,7 @@
 - 打開「設定 › 分頁 › Vim 按鍵」後，⌃J 和 ⌃K 在 Zigzag Mini 的指令列、⌃⌘N 打開的指令列，以及從螢幕邊緣拉出的側邊欄裡新分頁的指令列中，也能在列表裡移動。以前只有瀏覽器視窗的指令列認它們。感謝 [Laughing0900](https://github.com/Laughing0900)。([#717](https://github.com/ZigaoWang/zigzag/issues/717))
 - 網站設定和「設定 › 隱私 › 網站」的「使用者代理」選單裡新增「Safari（最新）」：對拒絕舊版本的網站，告訴它是最新的 Safari；Mac 上的 Safari 較新時，就用那個版本。Zigzag 告訴 Slack 是另一個 Safari 時，現在用的是最新的 Safari，不再固定為 Safari 26。感謝 [Lakeland97](https://github.com/Lakeland97)。([#719](https://github.com/ZigaoWang/zigzag/issues/719))
 - 網站用一個說瀏覽器太舊或不受支援的頁面拒絕 Zigzag 時，會彈出提示說明這一點，並提供「網站設定」，可以在那裡更改使用者代理。感謝 [Lakeland97](https://github.com/Lakeland97)。([#721](https://github.com/ZigaoWang/zigzag/issues/721))
-- 設定 › 分頁新增「分頁休眠前等待」，可選 15 分鐘到 4 小時，或永不，決定沒看的分頁保持喚醒多久。預設仍是 1 小時；你的 Mac 記憶體不足時，分頁仍會更早休眠。感謝 [xtyrrell](https://github.com/xtyrrell)。([#725](https://github.com/ZigaoWang/zigzag/issues/725))
+- 設定 › 分頁新增「分頁閒置多久後休眠」，可選 15 分鐘到 4 小時，或永不，決定沒看的分頁保持喚醒多久。預設仍是 1 小時；你的 Mac 記憶體不足時，分頁仍會更早休眠。感謝 [xtyrrell](https://github.com/xtyrrell)。([#725](https://github.com/ZigaoWang/zigzag/issues/725))
 
 ### 變更
 - 現在可以固定任意數量的延伸功能。網址列顯示三個，其餘的收進固定按鈕末端的 » 按鈕裡，每個固定的延伸功能都只需點一下：它會列出這些延伸功能及其圖像和標記，點一個就像點它自己的按鈕一樣打開，其中有延伸功能需要你處理時還會顯示提醒圓點。未固定的延伸功能仍在網站設定裡。固定對所有網站都有效，所以延伸功能選單裡的選項改為「固定到網址列」和「從網址列取消固定」。([#596](https://github.com/ZigaoWang/zigzag/issues/596))
