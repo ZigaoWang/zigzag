@@ -1998,6 +1998,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     }()
     private lazy var motionToggle = Toggle()
     private var motionRow: FormRow?
+    private lazy var dockIconToggle = Toggle()
     private var downloadPlaceToken: SignalToken?
     /// Zigzag, iCloud Passwords or a password manager extension for the shown profile (#248).
     private lazy var passwordFiller = DropdownButton()
@@ -2450,6 +2451,13 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         picturesRow.keywords = String(localized: "pdf images photos dim dimmed gray grayscale black and white night dark mode", comment: "Words that find the Pictures in dark PDFs setting with Find a setting in Settings. Not shown.")
         websitesLookGroup.add(picturesRow)
         refreshPureBlack()
+        dockIconToggle.onChange = { on in AppIconTint.isOn = on }
+        let dockIconRow = FormRow(title: String(localized: "Dock icon follows the space", comment: "A setting in Settings › Appearance: Zigzag's icon in the Dock takes the color of the space in front."),
+                                  detail: String(localized: "Zigzag’s icon in the Dock and the app switcher takes the color of the space you’re in. Private windows leave it as it is.",
+                                                 comment: "Explanation under “Dock icon follows the space” in Settings › Appearance."),
+                                  control: dockIconToggle)
+        dockIconRow.keywords = String(localized: "app icon dock color tint command tab switcher", comment: "Words that find the Dock icon follows the space setting with Find a setting in Settings. Not shown.")
+        appearanceGroup.add(dockIconRow)
         motionToggle.onChange = { on in Tokens.Motion.reducesMotionHere = on }
         let motionRow = FormRow(title: String(localized: "Reduce motion", comment: "A setting in Settings › Appearance."),
                                 control: motionToggle)
@@ -5631,6 +5639,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             pinnedTilesToggle.isOn = SidebarView.pinnedTabsAsTiles
             largeNamesToggle.isOn = SpaceHeaderView.isLarge
             refreshMotion()
+            dockIconToggle.isOn = AppIconTint.isOn
             favoritesPerRow.selectedIndex = FavoritesView.perRowChoices.firstIndex(of: FavoritesView.perRow) ?? 0
             edgeSidebarToggle.isOn = EdgeSidebar.isOn
             // Sidebar size's dropdown, and whether the percentage beside it shows.

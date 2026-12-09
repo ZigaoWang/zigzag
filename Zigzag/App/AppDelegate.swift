@@ -262,6 +262,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self?.offerDefaultBrowserOnce()
             }
             DockProgress.shared.start()
+            AppIconTint.shared.start()
             AutoPictureInPicture.shared.start()
         }
         if Headless.isBackgroundOnly { Headless.whenOpened = forYou } else { forYou() }
@@ -475,6 +476,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         guard !Self.isHostingTests else { return }
+        AppIconTint.shared.stop()
         WindowManager.shared.prepareForTermination()
         // What's still being written goes to disk before Zigzag ends.
         TabArchive.flush()

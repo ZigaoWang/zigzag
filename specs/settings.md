@@ -105,6 +105,20 @@
   Test: DarkPagesTests.aPagesLightOrDarkFollowsTheMacLive
 - Reduce motion while the Mac's own Reduce motion is on → shown on, can't be turned off, with a line saying the Mac's setting is on; Zigzag's own choice is kept for when the Mac's is off.
   Test: SettingsLayoutTests.reduceMotionShowsTheMacsSettingOn
+- Dock icon follows the space, off by default → Zigzag's icon in the Dock and ⌘Tab stays as it is. The choice is kept, and travels with Settings in iCloud sync and backups.
+  Test: AppIconTintTests.offByDefault
+  Test: AppIconTintTests.theChoiceIsKeptAndTravels
+- Dock icon follows the space on → the icon takes the hue of the space in front: the key window's, a Mini's or an installed app's included; with none of them key (Zigzag behind another app, or a private window in front), the window focused last; once that one closes, the first window. The icon's navy becomes the space's accent color, lifted for golds and oranges so they never read as olive or brown; its pale ribbon stays pale. A space without a hue (Sky, Graphite, the neutrals) keeps the normal navy icon. Private windows never change it.
+  Test: AppIconTintTests.theKeyWindowThenTheLastFocusedThenTheFirst
+  Test: AppIconTintTests.aPrivateWindowHasNoSayInTheIcon
+  Test: AppIconTintTests.aSpaceWithNoHueKeepsTheNormalIcon
+  Test: AppIconTintTests.goldsAndOrangesAreLiftedOutOfOliveAndBrown
+  Test: AppIconTintTests.theIconsNavyBecomesTheSpacesAccent
+- The icon changes only when the hue in front does: switching tabs in a space sets nothing, and an icon made for a hue is kept and reused.
+  Test: AppIconTintTests.aChangeOfSpaceSetsTheIconOnce
+- Dock icon follows the space turned off, or Zigzag quitting → the normal icon comes back. Only the running app's icon changes; the icon of Zigzag on disk is never written.
+  Test: AppIconTintTests.turningItOffPutsTheNormalIconBack
+  Test: AppIconTintTests.quittingPutsTheNormalIconBack
 
 ## Mouse wheel
 - Smooth scrolling with a mouse wheel in Settings › Tabs, off by default → a wheel that clicks scrolls as in Safari: 40 points a click, at once, one wheel event for the page.

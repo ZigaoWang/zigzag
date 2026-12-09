@@ -2569,6 +2569,89 @@
         }
       }
     },
+    "app icon dock color tint command tab switcher" : {
+      "comment" : "Words that find the Dock icon follows the space setting with Find a setting in Settings. Not shown.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "app symbol icon dock farbe färben tönung befehl tab umschalter"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "icono app dock color tinte comando tab selector"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "icône app dock couleur teinte commande tab sélecteur"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "icona app dock colore tinta comando tab selettore"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アプリ アイコン Dock 色 カラー スイッチャー app icon dock color tint command tab switcher"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앱 아이콘 Dock 색상 색조 전환기 app icon dock color tint command tab switcher"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "app symbool icoon dock kleur tint command tab kiezer"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ikona aplikacji dock kolor odcień command tab przełącznik"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ícone app dock cor tom command tab seletor"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "значок приложения dock цвет оттенок command tab переключатель"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "uygulama simgesi dock renk ton command tab değiştirici"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "应用图标 程序坞 颜色 着色 切换器 app icon dock color tint command tab switcher"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App 圖示 Dock 顏色 著色 切換器 app icon dock color tint command tab switcher"
+          }
+        }
+      }
+    },
     "Arc Favorites" : {
       "comment" : "Folder that Arc's favorites come into when bookmarks are imported from Arc. Arc is a browser's name.",
       "localizations" : {
@@ -4739,6 +4822,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "刪除…"
+          }
+        }
+      }
+    },
+    "Dock icon follows the space" : {
+      "comment" : "A setting in Settings › Appearance: Zigzag's icon in the Dock takes the color of the space in front.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dock-Symbol folgt dem Space"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El icono del Dock sigue al espacio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’icône du Dock suit l’espace"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’icona del Dock segue lo spazio"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dockアイコンをスペースの色にする"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dock 아이콘이 스페이스를 따름"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dock-symbool volgt de space"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ikona w Docku w kolorze przestrzeni"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ícone do Dock segue o espaço"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Значок в Dock в цвете пространства"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dock simgesi Space’i izler"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "程序坞图标跟随空间"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dock 圖示跟隨空間"
           }
         }
       }
@@ -207782,6 +207948,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zigzag：AI App 正在背景執行"
+          }
+        }
+      }
+    },
+    "Zigzag’s icon in the Dock and the app switcher takes the color of the space you’re in. Private windows leave it as it is." : {
+      "comment" : "Explanation under “Dock icon follows the space” in Settings › Appearance.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Symbol von Zigzag im Dock und im App-Umschalter nimmt die Farbe des Space an, in dem du bist. Private Fenster ändern es nicht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El icono de Zigzag en el Dock y en el selector de apps toma el color del espacio en el que estás. Las ventanas privadas no lo cambian."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’icône de Zigzag dans le Dock et le sélecteur d’apps prend la couleur de l’espace où vous êtes. Les fenêtres privées ne la changent pas."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’icona di Zigzag nel Dock e nel selettore app prende il colore dello spazio in cui ti trovi. Le finestre private non la cambiano."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DockとAppスイッチャーのZigzagのアイコンが、今いるスペースの色になります。プライベートウインドウでは変わりません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dock과 앱 전환기의 Zigzag 아이콘이 현재 스페이스의 색으로 바뀝니다. 개인 정보 보호 윈도우에서는 바뀌지 않습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het symbool van Zigzag in het Dock en de appkiezer krijgt de kleur van de space waarin je bent. Privévensters laten het zoals het is."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ikona Zigzaga w Docku i przełączniku aplikacji przyjmuje kolor przestrzeni, w której jesteś. Okna prywatne jej nie zmieniają."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O ícone do Zigzag no Dock e no seletor de apps fica com a cor do espaço em que você está. Janelas privadas não o mudam."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Значок Zigzag в Dock и переключателе приложений принимает цвет пространства, в котором вы находитесь. Частные окна его не меняют."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag’in Dock’taki ve uygulama değiştiricideki simgesi, içinde olduğunuz Space’in rengini alır. Özel pencereler onu değiştirmez."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag 在程序坞和应用切换器中的图标会变成你所在空间的颜色。无痕浏览窗口不会改变它。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag 在 Dock 和 App 切換器中的圖示會變成你所在空間的顏色。私密瀏覽視窗不會改變它。"
           }
         }
       }

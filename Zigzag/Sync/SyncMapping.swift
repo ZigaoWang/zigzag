@@ -55,7 +55,7 @@ enum SyncPreferences {
         // Appearance and sidebar
         "borderlessPage", "addressBarPlace", "addressAbovePage", "sidebarOnRight", "sidebarDoubleClickNewTab", "LargeSpaceNames",
         "FavoritesPerRow", "PinnedTabsAsTiles", "ShortFloatingSidebar", "ShowLinkAddressOnHover", "DefaultZoom", "ReduceMotion", "DarkPages",
-        "DarkPagesPureBlack", "PDFDarkPictures", "EdgeSidebar", "ShowBookmarksBar",
+        "DarkPagesPureBlack", "PDFDarkPictures", "EdgeSidebar", "ShowBookmarksBar", "DockIconFollowsSpace",
         // Tabs and windows
         "ControlTabOrder", "VimKeys", "NestsOpenedLinks", "WindowsShareTabs", "ArchiveTabsAfter", "SleepsBusyTabs", "NewTabPlace", "NewTabPlaceOtherwise",
         "PictureInPictureFollowsTabs", "PictureInPictureWhenLeaving", "FullScreenFills", "SwipeBetweenPages", "OffersToPinWanderedPage",

@@ -89,7 +89,7 @@ final class DockTileView: NSView {
     static let appIcon = NSWorkspace.shared.icon(forFile: Bundle.main.bundlePath)
 
     override func draw(_ dirtyRect: NSRect) {
-        Self.appIcon.draw(in: bounds)
+        (AppIconTint.shared.image ?? Self.appIcon).draw(in: bounds)
         let barHeight = bounds.height * 0.09
         let inset = bounds.width * 0.14
         let track = NSRect(x: inset, y: bounds.height * 0.12, width: bounds.width - inset * 2, height: barHeight)
