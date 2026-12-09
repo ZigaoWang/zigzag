@@ -6,7 +6,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ### Gewijzigd
 
-- De vraag voordat je stopt is groter en beter leesbaar, met evenveel ruimte rond het symbool, de tekst en de knoppen.
+- De vraag voordat je stopt is groter, met tekst op normale leesgrootte en evenveel ruimte rond het symbool, de tekst en de knoppen.
 
 ### Opgelost
 

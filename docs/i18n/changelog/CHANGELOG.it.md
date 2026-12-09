@@ -6,7 +6,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ### Modifiche
 
-- La finestra che chiede conferma prima di uscire è più grande e più leggibile, con lo stesso spazio attorno a icona, testo e pulsanti.
+- La finestra che chiede conferma prima di uscire è più grande, con il testo a una dimensione di lettura normale e lo stesso spazio attorno a icona, testo e pulsanti.
 
 ### Correzioni
 

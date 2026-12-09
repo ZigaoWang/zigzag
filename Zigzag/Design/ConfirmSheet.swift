@@ -38,11 +38,12 @@ final class ConfirmSheet: NSView {
         self.message = message
         icon = picture.map { NSImageView(image: $0) }
         iconInk = picture.map { Self.inkShare(of: $0) } ?? NSRect(x: 0, y: 0, width: 1, height: 1)
-        compactTitle = .dialogText(title, font: Tokens.Font.title(.semibold))
+        compactTitle = .dialogText(title, font: Tokens.Dialog.compactTitleFont())
         compactTitle.textColor = Tokens.Color.textPrimary
         compactTitle.maximumNumberOfLines = 2
         if let icon {
             icon.imageScaling = .scaleProportionallyUpOrDown
+            body.font = Tokens.Dialog.compactTextFont()
             for field in [compactTitle, body] { field.alignment = .center }
         }
         confirm = PillButton(title: confirmTitle, style: .prominent)
@@ -67,7 +68,7 @@ final class ConfirmSheet: NSView {
             cancel.customFill = Tokens.Color.softControlFill
             [cancel, confirm].forEach {
                 $0.cornerRadius = Tokens.Dialog.compactButtonRadius
-                $0.font = Tokens.Font.body(.medium)
+                $0.font = Tokens.Dialog.compactTextFont(.medium)
             }
         }
         buttons.trailing = [cancel, alternate, confirm].compactMap { $0 }
@@ -350,12 +351,12 @@ final class ConfirmSheet: NSView {
             let w = Self.balancedWidth(field, room)
             return NSRect(x: round((width - w) / 2), y: y, width: w, height: field.wrappedHeight(w))
         }
-        let font = compactTitle.font ?? Tokens.Font.title(.semibold)
+        let font = compactTitle.font ?? Tokens.Dialog.compactTitleFont()
         let capsTop = inset + ink + Tokens.Dialog.compactIconGap
-        // On half points: the field draws its caps two points above where its font's metrics put them.
+        // On half points: the field draws its caps a point and a half above where its font's metrics put them.
         func half(_ v: CGFloat) -> CGFloat { (v * 2).rounded() / 2 }
-        let title = centered(compactTitle, at: half(capsTop - (font.ascender - font.capHeight) + 2))
-        let messageFont = body.font ?? Tokens.Font.body()
+        let title = centered(compactTitle, at: half(capsTop - (font.ascender - font.capHeight) + 1.5))
+        let messageFont = body.font ?? Tokens.Dialog.compactTextFont()
         let lines = Self.twoLines(self.message, font: messageFont, room: room - Label.inset * 2)
         if body.stringValue != lines?.text ?? self.message { body.stringValue = lines?.text ?? self.message }
         // The message's caps a step under the title's descenders, by ink rather than line boxes.
@@ -371,7 +372,8 @@ final class ConfirmSheet: NSView {
         }
         // Measured from the last line's descenders, not its line box, so the gap reads as set.
         let lastBaseline = message.maxY - (NSLayoutManager().defaultLineHeight(for: messageFont) - messageFont.ascender)
-        let buttonsY = half(lastBaseline - messageFont.descender + Tokens.Dialog.compactTextGap)
+        // Drawn descenders end half a point below the descender line.
+        let buttonsY = half(lastBaseline - messageFont.descender + Tokens.Dialog.compactTextGap - 0.5)
         let buttons = NSRect(x: inset, y: buttonsY, width: width - inset * 2, height: Tokens.Dialog.compactButtonHeight)
         return (iconFrame, title, message, buttons, buttons.maxY + inset)
     }

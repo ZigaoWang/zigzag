@@ -6,7 +6,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ### Geändert
 
-- Die Abfrage vor dem Beenden ist größer und besser lesbar, mit gleichmäßigem Abstand um Symbol, Text und Tasten.
+- Die Abfrage vor dem Beenden ist größer, ihr Text hat normale Lesegröße, und um Symbol, Text und Tasten ist überall gleich viel Platz.
 
 ### Behoben
 

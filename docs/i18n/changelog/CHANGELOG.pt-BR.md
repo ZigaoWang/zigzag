@@ -6,7 +6,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ### Alterado
 
-- A janela que pergunta antes de encerrar está maior e mais fácil de ler, com o mesmo espaço em volta do ícone, do texto e dos botões.
+- A janela que pergunta antes de encerrar está maior, com o texto em tamanho normal de leitura e o mesmo espaço em volta do ícone, do texto e dos botões.
 
 ### Corrigido
 

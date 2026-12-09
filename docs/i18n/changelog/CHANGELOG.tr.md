@@ -6,7 +6,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ### Değişiklikler
 
-- Çıkmadan önce soran pencere daha büyük ve okunması daha kolay; simgenin, yazının ve düğmelerin çevresindeki boşluklar eşit.
+- Çıkmadan önce soran pencere daha büyük; yazısı normal okuma boyutunda ve simgenin, yazının ve düğmelerin çevresindeki boşluklar eşit.
 
 ### Düzeltmeler
 

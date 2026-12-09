@@ -6,7 +6,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ### Modifications
 
-- La fenêtre qui demande confirmation avant de quitter est plus grande et plus lisible, avec un espace égal autour de l’icône, du texte et des boutons.
+- La fenêtre qui demande confirmation avant de quitter est plus grande, avec un texte à taille de lecture normale et le même espace autour de l’icône, du texte et des boutons.
 
 ### Corrections
 

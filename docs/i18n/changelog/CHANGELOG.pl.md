@@ -6,7 +6,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ### Zmieniono
 
-- Okno z pytaniem przed zakończeniem jest większe i czytelniejsze, z równym odstępem wokół ikony, tekstu i przycisków.
+- Okno z pytaniem przed zakończeniem jest większe, tekst ma zwykły rozmiar do czytania, a wokół ikony, tekstu i przycisków jest tyle samo miejsca.
 
 ### Naprawiono
 

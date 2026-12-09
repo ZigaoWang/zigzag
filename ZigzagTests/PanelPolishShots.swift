@@ -890,19 +890,20 @@ struct PanelPolishShots {
         let W = panel.bounds.width, H = panel.bounds.height
         // Corners concentric with the buttons' corners: 24 + 12.
         #expect(card.radius == 36 && card.radius == inset + Tokens.Dialog.compactButtonRadius, "\(name) radius \(card.radius)")
-        #expect(panel.frame.width == min(340, host.bounds.width - Tokens.Space.x6 * 2), "\(name) \(panel.frame)")
+        #expect(panel.frame.width == min(360, host.bounds.width - Tokens.Space.x6 * 2), "\(name) \(panel.frame)")
         let buttons = Self.all(panel).compactMap { $0 as? PillButton }.filter { !$0.isHidden }.map { ($0, $0.convert($0.bounds, to: panel)) }
             .sorted { $0.1.minX < $1.1.minX }
         #expect(buttons.count == 2, "\(name)")
         #expect(Set(buttons.map(\.1.width)).count == 1, "\(name) \(buttons.map(\.1))")
-        // No ring on either, rounded rectangles 36 tall; the default in the deep accent with white words, light or dark.
+        // No ring on either, rounded rectangles 40 tall; the default in the deep accent with white words, light or dark.
         for (button, frame) in buttons {
             #expect(button.layer?.borderWidth == 0, "\(name) \(button.title) ring")
             #expect(button.layer?.cornerRadius == 12, "\(name) \(button.title) radius")
-            #expect(frame.height == 36, "\(name) \(button.title) height \(frame.height)")
-            #expect(button.font == Tokens.Font.body(.medium), "\(name) \(button.title) font")
+            #expect(frame.height == 40, "\(name) \(button.title) height \(frame.height)")
+            #expect(button.font?.pointSize == 15 && button.font == Tokens.Dialog.compactTextFont(.medium), "\(name) \(button.title) font")
         }
-        #expect(title.font == Tokens.Font.title(.semibold) && message.font == Tokens.Font.body(), "\(name) fonts")
+        #expect(title.font?.pointSize == 20 && title.font == Tokens.Dialog.compactTitleFont(), "\(name) title font")
+        #expect(message.font?.pointSize == 15 && message.font == Tokens.Dialog.compactTextFont(), "\(name) message font")
         if let quit = buttons.last?.0, let ink = quit.debugInk?.usingColorSpace(.sRGB) {
             #expect(ink.redComponent > 0.95 && ink.greenComponent > 0.95 && ink.blueComponent > 0.95, "\(name) Quit ink \(ink)")
         }
@@ -961,8 +962,8 @@ struct PanelPolishShots {
         let lines = try #require(rest.first.map { first in rest.reduce(first) { $0.union($1) } }, "\(name) no message")
         let cancelBox = try box(try #require(buttons.first).1.insetBy(dx: -2, dy: -2), 0.06)
         let quitBox = try box(try #require(buttons.last).1.insetBy(dx: -2, dy: -2), 0.3)
-        #expect(abs(cancelBox.height - 36) <= 0.5 && abs(quitBox.height - 36) <= 0.5, "\(name) buttons \(cancelBox) \(quitBox)")
-        #expect(abs(quitBox.minX - cancelBox.maxX - 10) <= 0.5, "\(name) button gap \(quitBox.minX - cancelBox.maxX)")
+        #expect(abs(cancelBox.height - 40) <= 0.5 && abs(quitBox.height - 40) <= 0.5, "\(name) buttons \(cancelBox) \(quitBox)")
+        #expect(abs(quitBox.minX - cancelBox.maxX - 12) <= 0.5, "\(name) button gap \(quitBox.minX - cancelBox.maxX)")
         // One margin all round: the icon's art to the top, the buttons to the sides and the foot.
         let margins = ["top": art.minY, "left": cancelBox.minX, "right": W - quitBox.maxX, "bottom": H - max(cancelBox.maxY, quitBox.maxY)]
         for (side, m) in margins { #expect(abs(m - 24) <= 0.5, "\(name) \(side) margin \(m)") }
@@ -974,9 +975,22 @@ struct PanelPolishShots {
         }
         let gaps = ["art to title": words.minY - art.maxY, "title to message": lines.minY - words.maxY,
                     "message to buttons": min(cancelBox.minY, quitBox.minY) - lines.maxY]
-        #expect(abs(gaps["art to title", default: 0] - 16) <= 0.5, "\(name) \(gaps)")
-        #expect(abs(gaps["title to message", default: 0] - 6) <= 0.5, "\(name) \(gaps)")
+        #expect(abs(gaps["art to title", default: 0] - 24) <= 0.5, "\(name) \(gaps)")
+        #expect(abs(gaps["title to message", default: 0] - 8) <= 0.5, "\(name) \(gaps)")
         #expect(abs(gaps["message to buttons", default: 0] - 24) <= 0.5, "\(name) \(gaps)")
+        // The message's secondary ink at least 4.5:1 on the card.
+        var ink = NSColor.black
+        panel.effectiveAppearance.performAsCurrentDrawingAppearance { ink = message.textColor?.usingColorSpace(.deviceRGB) ?? .black }
+        func luminance(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat) -> CGFloat {
+            func lin(_ c: CGFloat) -> CGFloat { c <= 0.03928 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4) }
+            return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
+        }
+        let a = ink.alphaComponent
+        let inkLight = luminance(ink.redComponent * a + ground.redComponent * (1 - a), ink.greenComponent * a + ground.greenComponent * (1 - a),
+                             ink.blueComponent * a + ground.blueComponent * (1 - a))
+        let groundLight = luminance(ground.redComponent, ground.greenComponent, ground.blueComponent)
+        let contrast = (max(inkLight, groundLight) + 0.05) / (min(inkLight, groundLight) + 0.05)
+        #expect(contrast >= 4.5, "\(name) message contrast \(contrast)")
         let written = message.stringValue.components(separatedBy: "\n")
         if twoLines {
             // Two lines near-equal, neither a lone word.
@@ -985,7 +999,7 @@ struct PanelPolishShots {
             let widths = written.map { ($0 as NSString).size(withAttributes: [.font: messageFont]).width }
             #expect((widths.max() ?? 0) - (widths.min() ?? 0) < 40, "\(name) line widths \(widths)")
         }
-        print("PanelPolishShots quit \(name) panel=\(panel.frame) radius=\(card.radius) art=\(art) margins=\(margins) gaps=\(gaps) buttons=\(cancelBox) \(quitBox) lines=\(written) messageHeight=\(lines.height)")
+        print("PanelPolishShots quit \(name) contrast=\(contrast) panel=\(panel.frame) radius=\(card.radius) art=\(art) margins=\(margins) gaps=\(gaps) buttons=\(cancelBox) \(quitBox) lines=\(written) messageHeight=\(lines.height)")
         if let dark = measured {
             try Self.saveMeasured(rep, card: NSRect(origin: origin, size: panel.bounds.size), margins: margins, gaps: gaps,
                                   parts: (art, words, lines, cancelBox, quitBox), dark: dark)
