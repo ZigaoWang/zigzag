@@ -2033,6 +2033,11 @@ final class DropdownButton: InteractiveView {
         return ceil(Self.textInset + iconWidth + widest + Tokens.Space.x3 + 10 + Self.textInset)
     }
 
+    /// As wide as it must be to show the current choice whole, as `layout()` measures it.
+    var currentChoiceWidth: CGFloat {
+        ceil(Self.textInset * 2 + (reservesIcon ? Self.iconSide + Tokens.Space.x2 : 0) + 10 + label.textWidth)
+    }
+
     override var intrinsicContentSize: NSSize {
         let shared = showsPictureOnly ? 0 : widthGroup?.width ?? 0
         return NSSize(width: max(naturalWidth, shared), height: Tokens.Page.controlHeight)

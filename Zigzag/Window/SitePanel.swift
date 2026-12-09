@@ -2109,8 +2109,8 @@ final class PanelRow: NSView {
     /// for the whole row stays beside a short name, squeezed as before, with its choice whole in a tooltip.
     private func isStacked(_ width: CGFloat) -> Bool {
         guard width > 0, control is DropdownButton else { return false }
-        let squeezed = sideBySideWidth(width) < wantedSize.width
-        return namedWidth > width - sideBySideWidth(width) - Tokens.Space.x2 || (squeezed && wantedSize.width <= width)
+        let whole = (control as? DropdownButton)?.currentChoiceWidth ?? 0
+        return namedWidth > width - sideBySideWidth(width) - Tokens.Space.x2 || (sideBySideWidth(width) < whole && whole <= width)
     }
 
     /// The control's width beside the name.
