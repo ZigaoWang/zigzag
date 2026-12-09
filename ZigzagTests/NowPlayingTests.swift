@@ -1,4 +1,5 @@
 import AppKit
+import WebKit
 import Testing
 @testable import Zigzag
 
@@ -259,6 +260,141 @@ struct NowPlayingTests {
             #expect(sidebar.nowPlayingCards.last === cards[2])
             #expect(cards[0].isPaused)
             #expect(cards[1].isLeaving)
+        }
+    }
+}
+
+/// A page playing only its own camera or microphone, on a real page with WebKit's stand-in devices (nothing real is
+/// opened, and the page is muted): no speaker and no Now Playing card. Real sound, and a call's remote audio, keep it.
+@MainActor
+@Suite(.serialized)
+struct NowPlayingCaptureTests {
+    private let site = "https://meet.example.com"
+
+    nonisolated private static let helpers = """
+    window.mic = () => navigator.mediaDevices.getUserMedia({ audio: true });
+    window.wav = (seconds) => { const rate = 8000, n = rate * seconds, b = new ArrayBuffer(44 + n * 2), v = new DataView(b);
+      const s = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+      s(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); s(8, 'WAVE'); s(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true);
+      v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+      s(36, 'data'); v.setUint32(40, n * 2, true);
+      return URL.createObjectURL(new Blob([b], { type: 'audio/wav' })); };
+    window.worklet = async (c) => {
+      const code = "registerProcessor('quiet', class extends AudioWorkletProcessor { process() { return true; } });";
+      await c.audioWorklet.addModule(URL.createObjectURL(new Blob([code], { type: 'application/javascript' })));
+      return new AudioWorkletNode(c, 'quiet');
+    };
+    window.loopback = async (s, onTrack) => {
+      const a = new RTCPeerConnection(), b = new RTCPeerConnection();
+      a.onicecandidate = (e) => e.candidate && b.addIceCandidate(e.candidate);
+      b.onicecandidate = (e) => e.candidate && a.addIceCandidate(e.candidate);
+      b.ontrack = (e) => onTrack(e.streams[0]);
+      s.getTracks().forEach((t) => a.addTrack(t, s));
+      const o = await a.createOffer(); await a.setLocalDescription(o); await b.setRemoteDescription(o);
+      const r = await b.createAnswer(); await b.setLocalDescription(r); await a.setRemoteDescription(r);
+      window.peers = [a, b];
+    };
+    """
+
+    /// Each page: what it runs once the page is up.
+    nonisolated static let captureOnly: [String: String] = [
+        "microphone": "window.s = await mic();",
+        "camera": "window.s = await navigator.mediaDevices.getUserMedia({ video: true });",
+        "microphone through Web Audio at zero gain": """
+            window.s = await mic(); const c = window.c = new AudioContext(), g = c.createGain(); g.gain.value = 0;
+            c.createMediaStreamSource(s).connect(g).connect(c.destination); await c.resume();
+            """,
+        "microphone through a script processor": """
+            window.s = await mic(); const c = window.c = new AudioContext(), p = c.createScriptProcessor(4096, 1, 1);
+            p.onaudioprocess = () => {}; c.createMediaStreamSource(s).connect(p); p.connect(c.destination); await c.resume();
+            """,
+        "microphone through a worklet": """
+            window.s = await mic(); const c = window.c = new AudioContext(), n = await worklet(c);
+            c.createMediaStreamSource(s).connect(n); n.connect(c.destination); await c.resume();
+            """,
+        "recorder with a level meter": """
+            window.s = await mic(); window.r = new MediaRecorder(s); r.start(250);
+            const c = window.c = new AudioContext(), a = c.createAnalyser(); c.createMediaStreamSource(s).connect(a); a.connect(c.destination); await c.resume();
+            """,
+        "muted preview": """
+            window.s = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+            const v = document.createElement('video'); v.muted = true; v.srcObject = s; document.body.append(v); await v.play();
+            """,
+        "audio element playing the microphone": """
+            window.s = await mic(); const a = new Audio(); a.srcObject = s; await a.play();
+            """,
+    ]
+
+    nonisolated static let sound: [String: String] = [
+        "silent audio file": "window.a = new Audio(wav(30)); a.loop = true; await a.play();",
+        "a call's remote audio": """
+            window.s = await mic(); await loopback(s, (remote) => { const a = window.a = new Audio(); a.srcObject = remote; a.play(); });
+            """,
+        "a call's remote audio through Web Audio": """
+            window.s = await mic(); const c = window.c = new AudioContext(), n = await worklet(c);
+            c.createMediaStreamSource(s).connect(n); n.connect(c.destination); await c.resume();
+            await loopback(s, (remote) => c.createMediaStreamSource(remote).connect(c.destination));
+            """,
+        "a game's sound beside the microphone": """
+            window.s = await mic(); const c = window.c = new AudioContext(), n = await worklet(c);
+            c.createMediaStreamSource(s).connect(n); n.connect(c.destination);
+            const o = c.createOscillator(); o.connect(c.destination); o.start(); await c.resume();
+            """,
+    ]
+
+    /// `body` run on a muted page that may use WebKit's stand-in camera and microphone; the tab, once it has run.
+    private func page(running body: String, _ check: (Tab, WKWebView) async throws -> Void) async throws {
+        let suite = "zigzag-capture-sound-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let was = SitePermissions.defaults
+        SitePermissions.defaults = defaults
+        defer { SitePermissions.defaults = was; defaults.removePersistentDomain(forName: suite) }
+        SitePermissions.setChoice(.allow, for: .camera, origin: site)
+        SitePermissions.setChoice(.allow, for: .microphone, origin: site)
+        let tab = Tab(url: URL(string: site + "/"), spaceID: UUID())
+        let webView = tab.ensureWebView()
+        let preferences = webView.configuration.preferences
+        WebKitSetup.setIfAvailable(true, key: "mockCaptureDevicesEnabled", in: preferences)
+        WebKitSetup.setIfAvailable(false, key: "mediaCaptureRequiresSecureConnection", in: preferences)
+        WebKitSetup.setIfAvailable(false, key: "getUserMediaRequiresFocus", in: preferences)
+        guard webView.setPageAudioMuted(true) == true else { return }
+        // On screen, as capture needs, far off to the side.
+        let window = NSWindow(contentRect: NSRect(x: -4000, y: -4000, width: 300, height: 200), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = webView
+        window.orderFrontRegardless()
+        defer {
+            webView.evaluateJavaScript("window.s && s.getTracks().forEach((t) => t.stop()); window.c && c.close(); window.a && a.pause(); 1")
+            window.close()
+        }
+        webView.loadHTMLString("<p id='ready'></p><script>\(Self.helpers)</script>", baseURL: URL(string: site + "/"))
+        for _ in 0..<100 {
+            try await Task.sleep(for: .milliseconds(50))
+            if (try? await webView.evaluateJavaScript("!!document.getElementById('ready')")) as? Bool == true { break }
+        }
+        let ran = try await webView.callAsyncJavaScript("try { \(body) return 'ran'; } catch (e) { return String(e); }", contentWorld: .page) as? String
+        try #require(ran == "ran", "the page didn't run: \(ran ?? "?")")
+        try await check(tab, webView)
+    }
+
+    @Test(arguments: captureOnly.keys.sorted())
+    func aPagePlayingOnlyItsCaptureGetsNoCard(_ name: String) async throws {
+        try await page(running: Self.captureOnly[name]!) { tab, webView in
+            // Long enough for WebKit to say what it says of a Web Audio graph, and the page what it plays.
+            try await Task.sleep(for: .seconds(2))
+            #expect(!tab.isPlayingAudio, "\(name): WebKit says \(webView.value(forKey: "_isPlayingAudio") ?? "?")")
+            #expect(!NowPlayingChoice.isSounding(playing: tab.isPlayingAudio, pausedFromCard: false, inMiniPlayer: false))
+        }
+    }
+
+    @Test(arguments: sound.keys.sorted())
+    func realSoundAndACallsAudioKeepTheirCard(_ name: String) async throws {
+        try await page(running: Self.sound[name]!) { tab, _ in
+            for _ in 0..<100 where !tab.isPlayingAudio { try await Task.sleep(for: .milliseconds(50)) }
+            #expect(tab.isPlayingAudio, "\(name)")
+            // And it stays.
+            try await Task.sleep(for: .seconds(1))
+            #expect(tab.isPlayingAudio, "\(name)")
         }
     }
 }

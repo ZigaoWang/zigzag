@@ -437,3 +437,160 @@ nonisolated struct PageSound: Equatable {
         return quiet >= Self.hold ? (false, nil) : (true, Self.hold - quiet)
     }
 }
+
+/// Whether all a page plays is its own camera or microphone: an element showing its capture stream, or Web Audio fed
+/// only by it (a recorder's level meter or worklet). WebKit says such a page plays sound once a Web Audio graph runs
+/// to the speakers, however silent, so it would get a speaker and a Now Playing card while nothing plays. A script in
+/// the page's own world notes which streams the page captured and what feeds each audio context, and says whether
+/// what plays is only that. A source of any other kind (a file, an oscillator, a call's remote audio, a worklet fed
+/// by nothing) counts as sound. Only the page itself, not its frames.
+final class CaptureSound: NSObject, WKScriptMessageHandler {
+    static let shared = CaptureSound()
+    static let messageName = "zigzagCaptureSound"
+
+    /// A page said whether it plays only its capture.
+    let changed = Signal<WKWebView>()
+
+    private struct Entry {
+        weak var webView: WKWebView?
+        var only: Bool
+    }
+    private var entries: [ObjectIdentifier: Entry] = [:]
+
+    static let script = WKUserScript(source: """
+    (() => {
+      const calls = \(PageCalls.runtime);
+      if (calls.find('captureSound') || typeof AudioNode === 'undefined') return;
+      calls.offer('captureSound', true);
+      const apply = Reflect.apply, call = Function.prototype.call.bind(Function.prototype.call);
+      const has = WeakSet.prototype.has, add = WeakSet.prototype.add, get = WeakMap.prototype.get, put = WeakMap.prototype.set;
+      const then = Promise.prototype.then, push = Array.prototype.push, wait = setTimeout, listen = EventTarget.prototype.addEventListener;
+      const query = Document.prototype.querySelectorAll, Ref = typeof WeakRef === 'function' ? WeakRef : null;
+      const deref = Ref ? Ref.prototype.deref : null;
+      const handler = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.\(messageName);
+      const post = handler ? handler.postMessage : null;
+      const kinds = ['AudioScheduledSourceNode', 'MediaElementAudioSourceNode', 'MediaStreamTrackAudioSourceNode']
+        .map((n) => window[n]).filter((k) => typeof k === 'function');
+      const StreamSource = window.MediaStreamAudioSourceNode, Worklet = window.AudioWorkletNode, Processor = window.ScriptProcessorNode;
+      const captured = new WeakSet(), fed = new WeakSet(), infos = new WeakMap(), contexts = [], played = [], seen = new WeakSet();
+      let anyCapture = false, timer = 0, last = false;
+      const keep = (list, value) => call(push, list, Ref ? new Ref(value) : value);
+      const each = (list, body) => { for (let i = 0; i < list.length; i++) { const v = Ref ? call(deref, list[i]) : list[i]; if (v) body(v); } };
+      const isCapture = (stream) => {
+        try { const tracks = stream.getAudioTracks(); return tracks.length > 0 && tracks.every((t) => call(has, captured, t)); } catch (e) { return false; }
+      };
+      const playsOnlyCapture = () => {
+        let capture = false, other = false;
+        each(contexts, (c) => {
+          const info = call(get, infos, c);
+          if (!info || c.state === 'closed') return;
+          if (info.other) other = true;
+          if (info.capture) capture = true;
+          each(info.processors, (p) => { if (!call(has, fed, p)) other = true; });
+        });
+        const heard = (m) => {
+          if (m.paused || m.ended || m.muted || !(m.volume > 0)) return;
+          if (m.srcObject && isCapture(m.srcObject)) capture = true; else other = true;
+        };
+        Array.prototype.forEach.call(call(query, document, 'video, audio'), heard);
+        each(played, heard);
+        return capture && !other;
+      };
+      const schedule = () => {
+        if (!anyCapture || timer || !post) return;
+        timer = call(wait, window, () => {
+          timer = 0;
+          let only = false;
+          try { only = playsOnlyCapture(); } catch (e) {}
+          if (only === last) return;
+          last = only;
+          try { call(post, handler, only); } catch (e) {}
+        }, 0);
+      };
+      const infoOf = (context) => {
+        let info = call(get, infos, context);
+        if (!info) {
+          info = { other: false, capture: false, processors: [] };
+          call(put, infos, context, info);
+          keep(contexts, context);
+          try { call(listen, context, 'statechange', schedule); } catch (e) {}
+        }
+        return info;
+      };
+      const note = (node, target) => {
+        if (target instanceof AudioNode) call(add, fed, target);
+        const info = infoOf(node.context);
+        if (StreamSource && node instanceof StreamSource) {
+          if (isCapture(node.mediaStream)) info.capture = true; else info.other = true;
+        } else if (kinds.some((k) => node instanceof k)) {
+          info.other = true;
+        } else if ((Worklet && node instanceof Worklet) || (Processor && node instanceof Processor)) {
+          if (!call(has, seen, node)) { call(add, seen, node); keep(info.processors, node); }
+        }
+        schedule();
+      };
+      const wrap = (owner, name, after) => {
+        const original = owner && owner[name];
+        if (typeof original !== 'function') return;
+        owner[name] = new Proxy(original, {
+          apply(target, self, args) {
+            const result = apply(target, self, args);
+            try { after(self, args, result); } catch (e) {}
+            return result;
+          }
+        });
+      };
+      const take = (stream) => {
+        try { for (const t of stream.getTracks()) call(add, captured, t); } catch (e) {}
+        anyCapture = true;
+        schedule();
+      };
+      const asked = (self, args, result) => { if (result) call(then, result, take, () => {}); };
+      if (typeof MediaDevices !== 'undefined') {
+        wrap(MediaDevices.prototype, 'getUserMedia', asked);
+        wrap(MediaDevices.prototype, 'getDisplayMedia', asked);
+      }
+      if (typeof MediaStreamTrack !== 'undefined') {
+        wrap(MediaStreamTrack.prototype, 'clone', (self, args, copy) => { if (call(has, captured, self)) call(add, captured, copy); });
+      }
+      if (typeof MediaStream !== 'undefined') {
+        wrap(MediaStream.prototype, 'clone', (self, args, copy) => { if (isCapture(self)) take(copy); });
+      }
+      wrap(AudioNode.prototype, 'connect', (self, args) => note(self, args[0]));
+      wrap(HTMLMediaElement.prototype, 'play', (self) => {
+        if (!call(has, seen, self)) { call(add, seen, self); keep(played, self); }
+        schedule();
+      });
+      for (const kind of ['play', 'pause', 'ended', 'volumechange', 'emptied']) call(listen, document, kind, schedule, true);
+    })();
+    """, injectionTime: .atDocumentStart, forMainFrameOnly: true, in: .page)
+
+    static func attach(to controller: WKUserContentController) {
+        controller.addUserScript(script)
+        controller.add(shared, contentWorld: .page, name: messageName)
+    }
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.name == Self.messageName, message.frameInfo.isMainFrame, let webView = message.webView else { return }
+        let only = message.body as? Bool ?? false
+        entries = entries.filter { $0.value.webView != nil }
+        entries[ObjectIdentifier(webView)] = Entry(webView: webView, only: only)
+        changed.send(webView)
+    }
+
+    /// Whether all the page plays is its own capture, as it last said.
+    func playsOnlyCapture(in webView: WKWebView) -> Bool {
+        guard let entry = entries[ObjectIdentifier(webView)], entry.webView === webView else { return false }
+        return entry.only
+    }
+
+    /// A new page in the web view: it hasn't said anything yet.
+    func forget(_ webView: WKWebView) {
+        entries[ObjectIdentifier(webView)] = nil
+    }
+
+    /// Whether WebKit's word that the page plays sound stands: not when all it plays is the page's own capture.
+    nonisolated static func playsSound(webKit: Bool, onlyCapture: Bool) -> Bool {
+        webKit && !onlyCapture
+    }
+}
