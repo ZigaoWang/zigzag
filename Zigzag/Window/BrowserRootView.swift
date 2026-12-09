@@ -956,6 +956,8 @@ final class BrowserRootView: SpaceFrameView {
             guard let self, self.slideTurn == turn else { return }
             self.pagesSliding = false
             for view in self.paneCards + [self.emptyHint] { self.unhold(view) }
+            // Until the picture goes, it alone shows the page: the live card under it doubled its corners' edges.
+            if !self.swipeIncoming.isHidden, !self.swipeIncoming.showsSplit { for view in self.livePageViews { self.fade(view, at: 0) } }
             self.unhold(self.swipeLeaving)
             self.swipeLeaving.isHidden = true
             self.whenDrawn(arrived) { [weak self] in
