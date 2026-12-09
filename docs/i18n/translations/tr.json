@@ -1294,7 +1294,7 @@
     "%@ isn’t a Safari export Zigzag can open. In Safari, choose File › Export Browsing Data, then choose the zip it makes.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Seçilen dosya (%@), Zigzag’in açabileceği bir Safari dışa aktarımı değil. Safari’de “Dosya” › “Gezinme Verilerini Dosyaya Aktar” seçeneğini seçin, sonra oluşturduğu zip dosyasını seçin."
+        "value": "Seçilen dosya (%@), Zigzag’in açabileceği bir Safari dışa aktarımı değil. Safari’de Dosya › Gezinme Verilerini Dosyaya Aktar’ı seçin, sonra oluşturduğu zip dosyasını seçin."
       }
     },
     "%@ isn’t a password export Zigzag recognizes. Export a CSV from your password manager or browser and choose it.": {
@@ -4062,7 +4062,7 @@
     "Choose View › Show All Tabs": {
       "stringUnit": {
         "state": "translated",
-        "value": "“Görünüm” › “Tüm Sekmeleri Göster” seçeneğini seçin"
+        "value": "Görünüm › Tüm Sekmeleri Göster’i seçin"
       }
     },
     "Choose a folder…": {

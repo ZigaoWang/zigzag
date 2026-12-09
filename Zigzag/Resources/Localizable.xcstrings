@@ -28274,7 +28274,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Seçilen dosya (%@), Zigzag’in açabileceği bir Safari dışa aktarımı değil. Safari’de “Dosya” › “Gezinme Verilerini Dosyaya Aktar” seçeneğini seçin, sonra oluşturduğu zip dosyasını seçin."
+            "value" : "Seçilen dosya (%@), Zigzag’in açabileceği bir Safari dışa aktarımı değil. Safari’de Dosya › Gezinme Verilerini Dosyaya Aktar’ı seçin, sonra oluşturduğu zip dosyasını seçin."
           }
         },
         "zh-Hans" : {
@@ -67825,7 +67825,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“Görünüm” › “Tüm Sekmeleri Göster” seçeneğini seçin"
+            "value" : "Görünüm › Tüm Sekmeleri Göster’i seçin"
           }
         },
         "zh-Hans" : {
