@@ -29,6 +29,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Con Barra laterale fluttuante più corta attiva e senza barra degli indirizzi sopra la pagina, i pulsanti della finestra compaiono nella barra laterale che esce sopra la pagina, così la finestra si può sempre chiudere con il mouse. ([#728](https://github.com/ZigaoWang/zigzag/issues/728))
 - La scheda di Introduzione mostra a che passo sei e tutto il suo testo in tutte le lingue, anche in una finestra stretta: se non sta tutto in una riga, il numero del passo, il titolo e la nota occupano tutta la larghezza su quante righe servono, con i tasti, Salta e × sotto.
 - Scorrendo verso un altro spazio, l'indirizzo ha i pulsanti delle estensioni e Lettore già all'arrivo, invece di mostrarli di colpo un attimo dopo.
+- Scorrendo verso un altro spazio, l'indirizzo ha i pulsanti delle estensioni e Lettore già all'arrivo, invece di mostrarli di colpo un attimo dopo, e la barra laterale non si sposta più di un soffio quando il gesto si ferma.
 
 ## [1.0.0] - 2026-11-30
 

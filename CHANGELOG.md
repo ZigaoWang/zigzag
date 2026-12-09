@@ -30,6 +30,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - With Shorter floating sidebar on and no address bar above the page, the window buttons show in the sidebar that comes out over the page, so the window can always be closed with the mouse. ([#728](https://github.com/ZigaoWang/zigzag/issues/728))
 - Getting Started's card shows which step you're on and all of its words in every language, in a narrow window too: when one row has no room, the step count, title and note go across the card on as many lines as they need, with the keys, Skip and × under them.
 - Swiping to another space, the address has its extension buttons and Reader as the swipe lands, instead of popping them in a moment later.
+- Swiping to another space, the address has its extension buttons and Reader as the swipe lands, instead of popping them in a moment later, and the sidebar no longer shifts a hair as the swipe settles.
 
 ## [1.0.0] - 2026-11-30
 

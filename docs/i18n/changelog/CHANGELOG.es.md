@@ -29,6 +29,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Con Barra lateral flotante más corta activada y sin barra de direcciones sobre la página, los botones de la ventana aparecen en la barra lateral que sale sobre la página, así que la ventana siempre se puede cerrar con el ratón. ([#728](https://github.com/ZigaoWang/zigzag/issues/728))
 - La tarjeta de Primeros pasos muestra en qué paso estás y todo su texto en todos los idiomas, también en una ventana estrecha: si no cabe todo en una fila, el número de paso, el título y la nota ocupan todo el ancho en las líneas que hagan falta, con las teclas, Omitir y × debajo.
 - Al deslizar a otro espacio, la dirección tiene los botones de sus extensiones y Lector al llegar, en vez de mostrarlos de golpe un momento después.
+- Al deslizar a otro espacio, la dirección tiene los botones de sus extensiones y Lector al llegar, en vez de mostrarlos de golpe un momento después, y la barra lateral ya no se mueve un pelo cuando el gesto se asienta.
 
 ## [1.0.0] - 2026-11-30
 

@@ -29,6 +29,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Com Barra lateral flutuante mais curta ativada e sem barra de endereço acima da página, os botões da janela aparecem na barra lateral que surge sobre a página, então a janela sempre pode ser fechada com o mouse. ([#728](https://github.com/ZigaoWang/zigzag/issues/728))
 - O cartão de Primeiros passos mostra em que passo você está e todo o seu texto em todos os idiomas, inclusive numa janela estreita: quando não cabe tudo em uma fileira, o número do passo, o título e a nota ocupam toda a largura em quantas linhas precisarem, com as teclas, Pular e × embaixo.
 - Ao deslizar para outro espaço, o endereço já tem os botões das extensões e o Leitor ao chegar, em vez de mostrá-los de repente um instante depois.
+- Ao deslizar para outro espaço, o endereço já tem os botões das extensões e o Leitor ao chegar, em vez de mostrá-los de repente um instante depois, e a barra lateral não se mexe mais um fio quando o gesto termina.
 
 ## [1.0.0] - 2026-11-30
 

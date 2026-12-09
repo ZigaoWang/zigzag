@@ -29,6 +29,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Mit „Kürzere schwebende Seitenleiste“ und ohne Adressleiste über der Seite erscheinen die Fensterknöpfe in der Seitenleiste, die über der Seite hereinkommt, sodass sich das Fenster immer mit der Maus schließen lässt. ([#728](https://github.com/ZigaoWang/zigzag/issues/728))
 - Die Karte von Erste Schritte zeigt in jeder Sprache, bei welchem Schritt du bist, und ihren ganzen Text, auch in einem schmalen Fenster: Passt nicht alles in eine Zeile, stehen Schrittangabe, Titel und Hinweis über die ganze Breite auf so vielen Zeilen wie nötig, die Tasten, Überspringen und × darunter.
 - Beim Wischen zu einem anderen Space hat die Adresse ihre Erweiterungstasten und Reader schon beim Ankommen, statt sie einen Moment später einzublenden.
+- Beim Wischen zu einem anderen Space hat die Adresse ihre Erweiterungstasten und Reader schon beim Ankommen, statt sie einen Moment später einzublenden, und die Seitenleiste verrutscht nicht mehr minimal, wenn das Wischen zur Ruhe kommt.
 
 ## [1.0.0] - 2026-11-30
 

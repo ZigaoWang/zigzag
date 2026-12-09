@@ -29,6 +29,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Avec Barre latérale flottante plus courte activée et sans barre d’adresse au-dessus de la page, les boutons de la fenêtre s’affichent dans la barre latérale qui apparaît sur la page, et la fenêtre peut toujours être fermée à la souris. ([#728](https://github.com/ZigaoWang/zigzag/issues/728))
 - La carte de Prise en main indique à quelle étape vous êtes et affiche tout son texte dans toutes les langues, même dans une fenêtre étroite : si tout ne tient pas sur une rangée, le numéro d’étape, le titre et la note occupent toute la largeur sur autant de lignes que nécessaire, avec les touches, Ignorer et × en dessous.
 - En balayant vers un autre espace, l'adresse a ses boutons d'extensions et Lecteur dès l'arrivée, au lieu de les faire apparaître un instant plus tard.
+- En balayant vers un autre espace, l'adresse a ses boutons d'extensions et Lecteur dès l'arrivée, au lieu de les faire apparaître un instant plus tard, et la barre latérale ne bouge plus d'un cheveu quand le geste s'arrête.
 
 ## [1.0.0] - 2026-11-30
 

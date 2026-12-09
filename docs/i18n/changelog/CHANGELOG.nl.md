@@ -29,6 +29,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Met Kortere zwevende navigatiekolom aan en geen adresbalk boven de pagina verschijnen de vensterknoppen in de navigatiekolom die over de pagina tevoorschijn komt, zodat het venster altijd met de muis te sluiten is. ([#728](https://github.com/ZigaoWang/zigzag/issues/728))
 - De kaart van Aan de slag laat in elke taal zien bij welke stap je bent, met al haar tekst, ook in een smal venster: past niet alles op één rij, dan staan het stapnummer, de titel en de toelichting over de hele breedte op zoveel regels als nodig, met de toetsen, Sla over en × eronder.
 - Bij het vegen naar een andere space heeft het adres zijn extensieknoppen en Lezer al bij aankomst, in plaats van ze een moment later te laten verschijnen.
+- Bij het vegen naar een andere space heeft het adres zijn extensieknoppen en Lezer al bij aankomst, in plaats van ze een moment later te laten verschijnen, en de zijbalk verschuift niet meer een haartje als het vegen tot rust komt.
 
 ## [1.0.0] - 2026-11-30
 
