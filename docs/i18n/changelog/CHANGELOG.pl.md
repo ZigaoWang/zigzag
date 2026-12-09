@@ -8,7 +8,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 - Rozszerzenie zapisujące strony jako pliki, takie jak SingleFile, zawsze dowiaduje się, kiedy jego pobieranie się kończy, nawet na mocno obciążonym Macu.
 - Przy opcji Pytaj za każdym razem link do pobrania otwarty z innej aplikacji znowu pyta, gdzie zapisać plik, zamiast zamykać Zigzag Mini razem z arkuszem zapisu. Zamknięcie okna z otwartym arkuszem zapisu anuluje pobieranie, zamiast zostawiać je w oczekiwaniu. Podziękowania dla [sarekhamri](https://github.com/sarekhamri). ([#726](https://github.com/ZigaoWang/zigzag/issues/726))
-- Strona, która używa tylko mikrofonu lub kamery, na przykład strona zamiany mowy na tekst, która cię nagrywa, nie dostaje już głośnika na karcie ani karty Teraz odtwarzane z pauzą i głośnością, gdy nic nie gra.
+- Strona, która używa tylko mikrofonu lub kamery, na przykład strona zamiany mowy na tekst, która cię nagrywa, nie dostaje już karty Teraz odtwarzane z pauzą i głośnością, gdy nic nie gra.
 
 ## [1.0.0] - 2026-11-30
 

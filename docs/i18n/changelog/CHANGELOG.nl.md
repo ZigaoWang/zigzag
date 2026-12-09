@@ -8,7 +8,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 - Een extensie die pagina's als bestanden bewaart, zoals SingleFile, hoort altijd wanneer haar download klaar is, ook op een drukke Mac.
 - Met Vraag elke keer vraagt een downloadlink uit een andere app weer waar het bestand moet worden bewaard, in plaats van dat Zigzag Mini sluit met het bewaarvenster erin. Een venster sluiten terwijl het bewaarvenster open is, annuleert de download in plaats van hem te laten wachten. Met dank aan [sarekhamri](https://github.com/sarekhamri). ([#726](https://github.com/ZigaoWang/zigzag/issues/726))
-- Een pagina die alleen de microfoon of camera gebruikt, zoals een spraak-naar-tekstsite die je opneemt, krijgt geen luidspreker meer op haar tabblad en geen Speelt nu af-kaart met pauze en volume terwijl er niets speelt.
+- Een pagina die alleen de microfoon of camera gebruikt, zoals een spraak-naar-tekstsite die je opneemt, krijgt geen Speelt nu af-kaart met pauze en volume meer terwijl er niets speelt.
 
 ## [1.0.0] - 2026-11-30
 
