@@ -181585,13 +181585,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这个网站可能需要更新的浏览器"
+            "value" : "这个网站可能需要较新版本的浏览器"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這個網站可能需要更新的瀏覽器"
+            "value" : "這個網站可能需要較新版本的瀏覽器"
           }
         }
       }
