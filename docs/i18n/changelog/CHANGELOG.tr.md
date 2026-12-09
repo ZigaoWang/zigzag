@@ -24,6 +24,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Sayfa boyutu pencereleri genişliği ve yüksekliği yan yana koyuyor; her alan bir boyutun gerektirdiği kadar geniş.
 - İçe Aktar penceresinde her tarayıcının simgesi ve adı yukarıdaki başlıkla hizalanıyor; yalnızca seçilen satırın rengi onların dışına taşıyor.
 - Ayarlar › İndirmeler’de bir kuralın ve bir dosya türünün anahtarı ile Değiştir düğmesi listenin kenarına kadar uzanıyor, Sil üzerine gelince önlerinde beliriyor ve “Kurallar en üstten çalışır” yalnızca iki veya daha fazla kural olduğunda görünüyor.
+- Bir an Kopyalandı veya Temizlendi diyen bir düğme, grileşmek yerine normal görünümünü koruyor; o anda tıklamak yine bir şey yapmıyor.
 
 ### Düzeltmeler
 

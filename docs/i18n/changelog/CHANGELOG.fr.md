@@ -24,6 +24,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Les fenêtres de taille de page placent la largeur et la hauteur côte à côte, chaque champ aussi large qu’une taille le demande.
 - Dans la fenêtre Importer, l’icône et le nom de chaque navigateur s’alignent sur le titre au-dessus, et seule la couleur de la ligne choisie dépasse.
 - Dans Réglages › Téléchargements, l’interrupteur et le bouton Modifier d’une règle et d’un type de fichier atteignent le bord de la liste, Supprimer apparaît devant eux au survol, et « Les règles s’appliquent dans l’ordre, à partir du haut » ne s’affiche qu’à partir de deux règles.
+- Un bouton qui affiche Copié ou Effacé un instant garde son aspect normal pendant ce temps, au lieu de griser ; un clic à ce moment-là ne fait toujours rien.
 
 ### Corrections
 

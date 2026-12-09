@@ -24,6 +24,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - As janelas de tamanho da página põem a largura e a altura lado a lado, cada campo tão largo quanto um tamanho precisa.
 - Na janela Importar, o ícone e o nome de cada navegador ficam alinhados ao título acima, e só a cor da linha escolhida passa deles.
 - Em Ajustes › Downloads, o botão de ativar e o botão Alterar de uma regra e de um tipo de arquivo chegam à borda da lista, Apagar aparece antes deles ao passar o ponteiro e “As regras são executadas do topo” só aparece com duas regras ou mais.
+- Um botão que mostra Copiado ou Limpo por um momento mantém a aparência normal em vez de ficar cinza; um clique nesse momento continua sem fazer nada.
 
 ### Corrigido
 

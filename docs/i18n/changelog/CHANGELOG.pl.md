@@ -24,6 +24,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Okna rozmiaru strony pokazują szerokość i wysokość obok siebie, a każde pole jest tak szerokie, jak potrzeba na rozmiar.
 - W oknie importu ikona i nazwa każdej przeglądarki są wyrównane do tytułu powyżej, a poza nie wychodzi tylko kolor wybranego wiersza.
 - W Ustawieniach › Pobrane przełącznik i przycisk zmiany reguły oraz typu pliku sięgają krawędzi listy, Usuń pojawia się przed nimi po najechaniu, a „Reguły są sprawdzane od góry” widać dopiero przy dwóch regułach lub więcej.
+- Przycisk, który przez chwilę pokazuje Skopiowano lub Wyczyszczono, zachowuje wtedy zwykły wygląd zamiast szarzeć; kliknięcie w tym czasie nadal nic nie robi.
 
 ### Naprawiono
 

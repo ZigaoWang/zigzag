@@ -24,6 +24,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Le finestre delle dimensioni della pagina mettono larghezza e altezza una accanto all’altra, ogni campo largo quanto serve a una misura.
 - Nella finestra Importa, l’icona e il nome di ogni browser sono allineati al titolo sopra, e solo il colore della riga scelta va oltre.
 - In Impostazioni › Download, l’interruttore e il pulsante Cambia di una regola e di un tipo di file arrivano al bordo dell’elenco, Elimina compare davanti al passaggio del puntatore e “Le regole vengono eseguite dall’alto” appare solo con due regole o più.
+- Un pulsante che mostra Copiato o Cancellato per un momento mantiene il suo aspetto normale invece di diventare grigio; un clic in quel momento continua a non fare nulla.
 
 ### Correzioni
 

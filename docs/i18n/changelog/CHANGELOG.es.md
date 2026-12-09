@@ -24,6 +24,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Las hojas de tamaño de página ponen el ancho y el alto uno junto al otro, cada campo tan ancho como necesita un tamaño.
 - En la ventana Importar, el icono y el nombre de cada navegador se alinean con el título de arriba, y solo el color de la fila elegida sobresale.
 - En Ajustes › Descargas, el interruptor y el botón Cambiar de una regla y de un tipo de archivo llegan al borde de la lista, Eliminar aparece delante al pasar el puntero y “Las reglas se aplican de arriba abajo” solo se muestra con dos reglas o más.
+- Un botón que dice Copiado o Borrado un momento conserva su aspecto normal mientras lo dice, en lugar de ponerse gris; un clic en ese momento sigue sin hacer nada.
 
 ### Correcciones
 

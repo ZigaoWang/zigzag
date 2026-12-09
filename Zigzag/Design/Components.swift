@@ -334,13 +334,14 @@ final class PillButton: InteractiveView {
     private var hasTitle: Bool { !label.isHidden }
 
     /// Says what just happened in place of the title for a moment ("Cleared"), then goes back.
+    /// Keeps its look while it says it: clicks in the meantime do nothing, rather than the button graying out.
     func flash(_ text: String, for seconds: TimeInterval = 1.6) {
-        let original = title
+        let original = title, action = onClick
         title = text
-        isEnabled = false
+        onClick = { _ in }
         DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { [weak self] in
             self?.title = original
-            self?.isEnabled = true
+            self?.onClick = action
         }
     }
 

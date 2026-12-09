@@ -24,6 +24,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Die Fenster für die Seitengröße zeigen Breite und Höhe nebeneinander, jedes Feld so breit, wie eine Größe braucht.
 - Im Importfenster stehen Symbol und Name jedes Browsers bündig mit dem Titel darüber, und nur die Farbe der gewählten Zeile reicht darüber hinaus.
 - In Einstellungen › Downloads reichen Schalter und „Regel ändern“ einer Regel und eines Dateityps bis an den Rand der Liste, „Löschen“ erscheint beim Darüberfahren davor, und „Regeln gelten von oben nach unten“ steht erst ab zwei Regeln da.
+- Eine Taste, die kurz „Kopiert“ oder „Gelöscht“ zeigt, behält dabei ihr normales Aussehen, statt grau zu werden; ein Klick in diesem Moment bewirkt weiterhin nichts.
 
 ### Behoben
 

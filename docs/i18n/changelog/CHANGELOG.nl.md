@@ -24,6 +24,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - De vensters voor paginagrootte zetten breedte en hoogte naast elkaar, elk veld zo breed als een maat nodig heeft.
 - In het importvenster staan het symbool en de naam van elke browser gelijk met de titel erboven, en alleen de kleur van de gekozen rij steekt erbuiten.
 - In Instellingen › Downloads reiken de schakelaar en de wijzigknop van een regel en van een bestandstype tot de rand van de lijst, verschijnt Verwijder ervoor bij aanwijzen, en staat “Regels worden van boven naar beneden uitgevoerd” er pas bij twee regels of meer.
+- Een knop die even Gekopieerd of Gewist toont, houdt daarbij zijn gewone uiterlijk in plaats van grijs te worden; een klik op dat moment doet nog steeds niets.
 
 ### Opgelost
 
