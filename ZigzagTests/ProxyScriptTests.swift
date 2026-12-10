@@ -357,6 +357,37 @@ struct ProxyTunnelTests {
         #expect(pac.requests == 2 && a.requests.contains("CONNECT u.zigzag-test.invalid:80 HTTP/1.1"))
     }
 
+    /// A connection that sends nothing is closed after the time limit, and past the cap new ones are closed at once.
+    @Test func idleAndExtraConnectionsAreClosed() async throws {
+        let site = try await ProfileProxyTests.LocalProxy()
+        defer { site.stop() }
+        let tunnel = try ProxyTunnel(source: PacSource(data: "function FindProxyForURL() { return 'DIRECT'; }", url: nil, mandatory: false),
+                                     headTimeLimit: 1, maxConnections: 2)
+        defer { tunnel.stop() }
+        let queue = DispatchQueue(label: "zigzag-test-idle")
+        func connect() async throws -> ProxyLink {
+            let link = ProxyLink(NWConnection(host: "127.0.0.1", port: NWEndpoint.Port(rawValue: UInt16(tunnel.port))!, using: .tcp), queue: queue)
+            try await link.open(timeout: 5)
+            return link
+        }
+        /// Seconds until the tunnel closes the link.
+        func closed(_ link: ProxyLink) async -> TimeInterval {
+            let started = Date()
+            while let (data, done) = try? await link.receive(), !done, data?.isEmpty == false {}
+            return Date().timeIntervalSince(started)
+        }
+        let first = try await connect(), second = try await connect()
+        defer { first.cancel(); second.cancel() }
+        try await Task.sleep(for: .milliseconds(100))
+        let third = try await connect()
+        defer { third.cancel() }
+        #expect(await closed(third) < 0.5)
+        let idle = await closed(first)
+        #expect(idle > 0.5 && idle < 2)
+        _ = await closed(second)
+        #expect(try await fetch("127.0.0.1:\(site.port)", through: tunnel).1.contains("<title>through</title>"))
+    }
+
     @Test func aScriptFetchedFromAURLRuns() async throws {
         let a = try await ProfileProxyTests.LocalProxy()
         defer { a.stop() }

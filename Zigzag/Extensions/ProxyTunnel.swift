@@ -42,11 +42,18 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
     private var retryAt: Date?
     private let firstRetry: TimeInterval
     private var retryDelay: TimeInterval
+    /// How long a connection may take to send its request, and how many may be open at once.
+    private let headTimeLimit: TimeInterval
+    private let maxConnections: Int
+    private var connections = 0
     /// A network change fetches a failed script again at once.
     private let path = NWPathMonitor()
 
     init(source: PacSource, onFailure: @escaping @Sendable (ProxyFailure) -> Void = { _ in }, onStopped: @escaping @Sendable () -> Void = {},
-         onSignIn: @escaping @Sendable (ProxyServer) -> Void = { _ in }, retryDelay: TimeInterval = 5) throws {
+         onSignIn: @escaping @Sendable (ProxyServer) -> Void = { _ in }, retryDelay: TimeInterval = 5,
+         headTimeLimit: TimeInterval = 10, maxConnections: Int = 512) throws {
+        self.headTimeLimit = headTimeLimit
+        self.maxConnections = maxConnections
         firstRetry = retryDelay
         self.retryDelay = retryDelay
         self.onFailure = onFailure
@@ -201,14 +208,26 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
     // MARK: One connection
 
     private func accept(_ connection: NWConnection) {
+        let allowed = lock.withLock {
+            guard connections < maxConnections else { return false }
+            connections += 1
+            return true
+        }
+        guard allowed else { connection.cancel(); return }
         let client = ProxyLink(connection, queue: queue)
         connection.start(queue: queue)
-        Task.detached { await self.serve(client) }
+        Task.detached {
+            await self.serve(client)
+            self.lock.withLock { self.connections -= 1 }
+        }
     }
 
     private func serve(_ client: ProxyLink) async {
         defer { client.cancel() }
-        guard let (head, rest) = try? await client.readHead() else { return }
+        // A connection that doesn't send its request in time is closed.
+        let waiting = ProxyOnce()
+        queue.asyncAfter(deadline: .now() + headTimeLimit) { if waiting.claim() { client.cancel() } }
+        guard let (head, rest) = try? await client.readHead(), waiting.claim() else { return }
         let lines = head.components(separatedBy: "\r\n")
         let request = lines.first?.split(separator: " ") ?? []
         guard request.count == 3, request[0] == "CONNECT" else {
