@@ -181,4 +181,21 @@ struct SiteUserAgentsTests {
             tab.close()
         }
     }
+
+    @Test func slackIsToldSafari26AtLeast() throws {
+        let signIn = URL(string: "https://slack.com/signin")
+        let old = try #require(SiteUserAgents.slackAgent(for: signIn, safari: "18.6"))
+        #expect(old.hasSuffix("Version/26.0 Safari/605.1.15") && old.hasPrefix("Mozilla/5.0 (Macintosh;"))
+        // Its workspaces too, but no other site and never a newer Safari.
+        #expect(SiteUserAgents.slackAgent(for: URL(string: "https://acme.slack.com/"), safari: "18.6") == old)
+        #expect(SiteUserAgents.slackAgent(for: URL(string: "https://notslack.com/"), safari: "18.6") == nil)
+        #expect(SiteUserAgents.slackAgent(for: URL(string: "https://slack.com.example.org/"), safari: "18.6") == nil)
+        #expect(SiteUserAgents.slackAgent(for: signIn, safari: "26.0") == nil)
+        #expect(SiteUserAgents.slackAgent(for: signIn, safari: "27.2") == nil)
+        // A kept choice wins.
+        try withDefaults {
+            SiteUserAgents.set(.chrome, forSite: "slack.com")
+            #expect(SiteUserAgents.agent(for: signIn) == chrome)
+        }
+    }
 }

@@ -4,19 +4,25 @@ import WebKit
 enum WebKitSetup {
     /// Sites like Google refuse sign-in from "embedded" web views. A Safari version token
     /// (matching the installed Safari, since we run the same engine) makes us a real browser to them.
-    static let applicationNameForUserAgent: String = {
+    static let applicationNameForUserAgent = applicationName(safari: safariVersion)
+
+    /// The installed Safari's major and minor version, like "26.2".
+    static let safariVersion: String = {
         let fallback = "26.0"
         let plist = URL(fileURLWithPath: "/Applications/Safari.app/Contents/Info.plist")
-        var version = fallback
-        if let info = NSDictionary(contentsOf: plist), let full = info["CFBundleShortVersionString"] as? String {
-            let parts = full.split(separator: ".")
-            version = parts.count >= 2 ? "\(parts[0]).\(parts[1])" : (parts.first.map { "\($0).0" } ?? fallback)
-        }
-        return "Version/\(version) Safari/605.1.15"
+        guard let info = NSDictionary(contentsOf: plist), let full = info["CFBundleShortVersionString"] as? String else { return fallback }
+        let parts = full.split(separator: ".")
+        return parts.count >= 2 ? "\(parts[0]).\(parts[1])" : (parts.first.map { "\($0).0" } ?? fallback)
     }()
 
+    static func applicationName(safari version: String) -> String { "Version/\(version) Safari/605.1.15" }
+
     /// The whole user agent a page here sends, for a request made outside a web view.
-    static let userAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) \(applicationNameForUserAgent)"
+    static let userAgent = userAgent(safari: safariVersion)
+
+    static func userAgent(safari version: String) -> String {
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) \(applicationName(safari: version))"
+    }
 
     /// WebKit otherwise copies a user script's source into every page process once per granted match pattern; Safari
     /// opts into sharing one copy, and so does Zigzag (#485). On macOS 27.2 the call changes nothing else.
