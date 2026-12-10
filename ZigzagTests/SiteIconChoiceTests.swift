@@ -78,6 +78,66 @@ struct SiteIconChoiceTests {
         #expect(!FileManager.default.fileExists(atPath: files(host).standIn.path))
     }
 
+    /// A section's front page (nytimes.com/athletic) with an icon unlike its site's keeps it apart (#734).
+    @Test func aSectionWithItsOwnIconLeavesItsSitesIcon() async {
+        let host = "section-\(UUID().uuidString.prefix(8).lowercased()).test"
+        defer { clear(host); clear(host + "_athletic") }
+        let red = ["rel": "icon", "type": "image/svg+xml", "href": Self.svg("<rect width='32' height='32' fill='#e00000'/>")]
+        func cached(_ path: String) -> String { color(FaviconStore.shared.cachedIcon(for: URL(string: "https://\(host)\(path)")!)) }
+        #expect(color(await resolve("https://\(host)/", [own])) == "green")
+        #expect(color(await resolve("https://\(host)/athletic/", [red])) == "red")
+        FaviconStore.finishWriting()
+        #expect(FileManager.default.fileExists(atPath: files(host + "_athletic").own.path))
+        // The site's favorite and its other pages keep the site's icon; the section's pages wear the section's.
+        #expect(cached("/") == "green")
+        #expect(cached("/world") == "green")
+        #expect(cached("/athletic") == "red")
+        #expect(cached("/athletic/2026/12/story") == "red")
+        // A section front showing the site's icon again goes back to the site's.
+        #expect(color(await resolve("https://\(host)/athletic", [own])) == "green")
+        FaviconStore.finishWriting()
+        #expect(!FileManager.default.fileExists(atPath: files(host + "_athletic").own.path))
+        #expect(cached("/athletic/2026/12/story") == "green")
+    }
+
+    @Test func aPageOneLevelDownWithTheSitesIconStillSpeaksForIt() async {
+        let host = "one-level-\(UUID().uuidString.prefix(8).lowercased()).test"
+        defer { clear(host); clear(host + "_home") }
+        #expect(color(await resolve("https://\(host)/home", [own])) == "green")
+        #expect(color(await resolve("https://\(host)/home", [own])) == "green")
+        FaviconStore.finishWriting()
+        #expect(FileManager.default.fileExists(atPath: files(host).own.path))
+        #expect(!FileManager.default.fileExists(atPath: files(host + "_home").own.path))
+    }
+
+    @Test func iconsLookAlikeOnlyWhenTheyShowTheSamePicture() {
+        func drawn(_ side: CGFloat, _ draw: @escaping (NSRect) -> Void) -> NSImage {
+            NSImage(size: NSSize(width: side, height: side), flipped: false) { rect in draw(rect); return true }
+        }
+        func letter(_ text: String, _ side: CGFloat) -> NSImage {
+            drawn(side) { rect in
+                let font = NSFont.boldSystemFont(ofSize: side * 0.9)
+                (text as NSString).draw(in: rect, withAttributes: [.font: font, .foregroundColor: NSColor.black])
+            }
+        }
+        let circle = { (side: CGFloat) in drawn(side) { NSColor.systemGreen.setFill(); NSBezierPath(ovalIn: $0.insetBy(dx: side / 16, dy: side / 16)).fill() } }
+        #expect(FaviconStore.looksAlike(circle(16), circle(128)))
+        #expect(FaviconStore.looksAlike(letter("T", 32), letter("T", 64)))
+        #expect(!FaviconStore.looksAlike(letter("T", 32), letter("A", 32)))
+        #expect(!FaviconStore.looksAlike(circle(32), drawn(32) { NSColor.systemRed.setFill(); $0.fill() }))
+    }
+
+    @Test func aSectionIsTheFirstPartOfThePath() {
+        #expect(FaviconStore.sectionKey(for: URL(string: "https://www.nytimes.com/athletic/")!) == "nytimes.com/athletic")
+        #expect(FaviconStore.sectionKey(for: URL(string: "https://www.nytimes.com/Athletic/2026/story")!) == "nytimes.com/athletic")
+        #expect(FaviconStore.sectionKey(for: URL(string: "https://www.nytimes.com/")!) == nil)
+        #expect(FaviconStore.sectionKey(for: URL(string: "https://theathletic.com")!) == nil)
+        // Google's apps are sites of their own already.
+        #expect(FaviconStore.sectionKey(for: URL(string: "https://www.google.com/maps/place/x")!) == nil)
+        #expect(FaviconStore.sectionFront(of: URL(string: "https://www.nytimes.com/athletic/")!) == "nytimes.com/athletic")
+        #expect(FaviconStore.sectionFront(of: URL(string: "https://www.nytimes.com/athletic/2026/story")!) == nil)
+    }
+
     /// A red square saved the way icons were before #386.
     private func oldIcon(at url: URL) throws {
         let image = NSImage(size: NSSize(width: 32, height: 32), flipped: false) { rect in
