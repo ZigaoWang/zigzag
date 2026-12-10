@@ -11,6 +11,11 @@
   Test: TopBarTests.theOldSwitchIsAlwaysAndStillWrittenForAnOlderZigzag
 - Autohide turned off with the bar away → it comes straight back.
   Test: TopBarTests.turningAutohideOffBringsTheBarBack
+- ⌘L, whichever the choice → the address opens for editing where it shows, with the URL selected: in the bar, or in
+  the sidebar; Off with the sidebar hidden, in the strip of the split pane you're in, or else at the top of the page
+  where the bar's address would be.
+  Test: TopBarTests.commandLEditsTheAddressWhereItShows
+  Test: PaneStripsTests.openLocationWithNoOtherAddressEditsThePanesStrip
 
 ## Camera and microphone
 - A page using the camera or microphone → a button for each device in the address, orange and pressed; a click silences that device without ending the call and the button shows a slash, and another click turns it back on.

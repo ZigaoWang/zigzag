@@ -45,8 +45,12 @@
   No test yet.
 
 ## Page
-- ⌘L → the command bar opens over the address with the current URL selected; Return on it unchanged reloads.
+- ⌘L → the address opens for editing where it shows, with the current URL selected: in the bar above the page, or in
+  the sidebar; with neither showing it, in the strip of the split pane you're in, or else at the top of the page where
+  the bar's address would be. Return on it unchanged reloads.
   Test: MenuShortcutsTests.commandLSelectsTheAddressAndReturnUnchangedReloads
+  Test: TopBarTests.commandLEditsTheAddressWhereItShows
+  Test: PaneStripsTests.openLocationWithNoOtherAddressEditsThePanesStrip
   Test: EverydayFlowsTests.typingAnAddressAndReturnLoadsItInTheTab
 - ↓ or ↑ onto a search suggestion in the command bar → its words in the field, caret at the end, to edit or send with Return; the top row again, or Esc once, gives back what you typed. Pages, tabs, bookmarks and commands leave the field as typed.
   Test: CommandBarFillTests.arrowingOntoASuggestionFillsTheFieldAndUpGivesBackWhatWasTyped
