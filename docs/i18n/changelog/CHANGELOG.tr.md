@@ -8,6 +8,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Sabitlenmiş sekmeler kutucuk olarak açıkken favorileriniz her alanda aynı görünür. Önceden çok sabit kutucuğu olan bir alanda daralıyor, az olanda genişliyordu. Artık favoriler ve sabit kutucuklar satırı her biri kendi sayısına göre doldurur; bir satırda en fazla Satır başına favori kadar olur. ([#730](https://github.com/ZigaoWang/zigzag/issues/730))
 - Ekran kenarından kenar çubuğu ve Daha kısa yüzen kenar çubuğu açıkken, başka bir uygulamanın üzerine çıkan kenar çubuğu, penceredeki yüzen kenar çubuğu gibi ekran yüksekliğinin üçte ikisi kadardır ve üstünde ve altında altıda birlik boşluk kalır. Önceden ekranın tüm yüksekliğini kaplıyordu. ([#732](https://github.com/ZigaoWang/zigzag/issues/732))
 - İşini sayfanın içinde yapan bir genişletmenin düğmesine tıklamak, örneğin Zotero Connector’ın sayfayı Zotero’ya kaydetmesi, artık genişletmenin ayarlar sayfasını da açmıyor. ([#735](https://github.com/ZigaoWang/zigzag/issues/735))
+- Kendi simgesi olan bir site bölümü, örneğin nytimes.com/athletic’teki The Athletic, bu simgeyi yalnızca kendisi kullanır: açmak artık sitenin diğer favorilerinin ve sekmelerinin simgesini değiştirmez; böylece The New York Times ve The Athletic kendi simgelerini korur. ([#734](https://github.com/ZigaoWang/zigzag/issues/734))
 
 ## [1.0.0] - 2026-11-30
 

@@ -100,6 +100,32 @@ final class FaviconStore {
 
     nonisolated private func key(for url: URL) -> String? { Self.siteKey(for: url) }
 
+    /// A site's section: its host's key and the first part of the path (`nytimes.com/athletic`). Nil for a front page.
+    nonisolated static func sectionKey(for url: URL) -> String? {
+        guard let site = siteKey(for: url), !site.contains("/"),
+              let first = url.pathComponents.dropFirst().first?.lowercased(), !first.isEmpty, first.count <= 64 else { return nil }
+        return site + "/" + first
+    }
+
+    /// The section a page is the front of (`nytimes.com/athletic`, not its articles), whose icon it can speak for.
+    nonisolated static func sectionFront(of url: URL) -> String? {
+        url.pathComponents.filter { $0 != "/" }.count == 1 ? sectionKey(for: url) : nil
+    }
+
+    /// Sections whose icon isn't their site's (The Athletic under nytimes.com, #734), looked up before the site's.
+    private lazy var sections = Set(UserDefaults.standard.stringArray(forKey: Self.sectionsDefault) ?? [])
+    private static let sectionsDefault = "faviconSections"
+    private static let maxSections = 500
+
+    private func saveSections() { UserDefaults.standard.set(Array(sections), forKey: Self.sectionsDefault) }
+
+    /// The keys a page's icon is kept under: its section's when that has its own, then its site's.
+    func keys(for url: URL) -> [String] {
+        guard let site = key(for: url) else { return [] }
+        if let section = Self.sectionKey(for: url), sections.contains(section) { return [section, site] }
+        return [site]
+    }
+
     nonisolated private static let googleApps: Set<String> = ["maps", "travel", "flights", "finance", "shopping", "books", "earth"]
 
     private init() {
@@ -179,7 +205,11 @@ final class FaviconStore {
         }
         if let source = FolderPage.source(of: url) { return fileIcon(for: source) }
         if url.scheme == HistoryPage.scheme { return Tokens.Symbol.image("clock.arrow.circlepath", size: Tokens.Symbol.row) }
-        guard let key = key(for: url) else { return nil }
+        return keys(for: url).lazy.compactMap { self.icon(forKey: $0) }.first
+    }
+
+    /// The icon kept under a key, from memory or disk.
+    private func icon(forKey key: String) -> NSImage? {
         if let image = memory[key] { return image }
         guard !missing.contains(key) else { return nil }
         // Only PNGs Zigzag drew and wrote itself (`store`), never a site's bytes: read here as they are, not sent to
@@ -241,11 +271,70 @@ final class FaviconStore {
         let hasOwn = hasOwnIcon(key)
         if links.isEmpty, hasOwn, let own = cachedIcon(for: pageURL) { completion(own); return }
         let (icons, touch) = Self.rank(links: links, pageURL: pageURL)
-        fetchFirst(icons, touch: touch, page: pageURL, key: key, save: Self.speaksForSite(pageURL, hasIcon: hasOwn)) { [weak self] image, fromTouch in
+        // A section's front page decides once its icon is in whether it's the site's or the section's own.
+        let section = hasOwn ? Self.sectionFront(of: pageURL) : nil
+        let save = section == nil && Self.speaksForSite(pageURL, hasIcon: hasOwn)
+        fetchFirst(icons, touch: touch, page: pageURL, key: key, save: save) { [weak self] image, fromTouch in
             // Only home-screen icons loaded this time, yet the site has its own: that one.
             if fromTouch, let self, self.hasOwnIcon(key), let own = self.cachedIcon(for: pageURL) { completion(own); return }
+            if let self, let section, let image, !fromTouch { completion(self.place(image, section: section, site: key)); return }
             completion(image)
         }
+    }
+
+    /// Keeps a section front's icon: as its site's when the two look alike, else for the section alone, so
+    /// nytimes.com/athletic's icon never becomes nytimes.com's (#734).
+    private func place(_ image: NSImage, section: String, site: String) -> NSImage {
+        if let siteIcon = icon(forKey: site), !Self.looksAlike(image, siteIcon) {
+            guard sections.contains(section) || sections.count < Self.maxSections else { return image }
+            if sections.insert(section).inserted { saveSections() }
+            store(image, key: section, normalized: image)
+            // Views follow their site's key.
+            updated.send(site)
+            return memory[section] ?? image
+        }
+        if sections.remove(section) != nil {
+            saveSections()
+            forget(section)
+        }
+        store(image, key: site, normalized: image)
+        return memory[site] ?? image
+    }
+
+    /// Drops the icon kept under a key, from memory and disk.
+    private func forget(_ key: String) {
+        memory[key] = nil
+        standIns.remove(key)
+        missing.insert(key)
+        let files = Self.files(forKey: key)
+        Self.writer.async {
+            try? FileManager.default.removeItem(at: files.own)
+            try? FileManager.default.removeItem(at: files.standIn)
+        }
+    }
+
+    /// Whether two icons show the same picture, at any size: at most a few of their pixels differ at 16 by 16.
+    static func looksAlike(_ a: NSImage, _ b: NSImage) -> Bool {
+        guard let x = thumbnail(a), let y = thumbnail(b) else { return false }
+        var differing = 0
+        for pixel in stride(from: 0, to: x.count, by: 4) {
+            let change = (0..<4).map { abs(Int(x[pixel + $0]) - Int(y[pixel + $0])) }.max() ?? 0
+            if change > 80 { differing += 1 }
+        }
+        return differing * 100 <= (x.count / 4) * 6
+    }
+
+    private static func thumbnail(_ image: NSImage, side: Int = 16) -> [UInt8]? {
+        guard let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
+        var pixels = [UInt8](repeating: 0, count: side * side * 4)
+        let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
+            guard let ctx = CGContext(data: buffer.baseAddress, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4,
+                                      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+            ctx.interpolationQuality = .high
+            ctx.draw(cg, in: CGRect(x: 0, y: 0, width: side, height: side))
+            return true
+        }
+        return drawn ? pixels : nil
     }
 
     /// Whether a page's icon becomes its whole site's. A page deep in a site can wear its own (each claude.ai artifact
@@ -525,7 +614,7 @@ final class FaviconStore {
     func setAsideVisited(since date: Date? = nil) -> URL? {
         // An icon still on its way to disk is set aside with the rest, not written after.
         Self.finishWriting()
-        let kept = Set((Library.shared.favorites + Library.shared.allBookmarks.map(\.0)).compactMap { key(for: $0.url) }
+        let kept = Set((Library.shared.favorites + Library.shared.allBookmarks.map(\.0)).flatMap { keys(for: $0.url) }
             .flatMap { [file(for: $0).lastPathComponent, standInFile(for: $0).lastPathComponent] })
         let files = (try? FileManager.default.contentsOfDirectory(at: Paths.favicons, includingPropertiesForKeys: [.contentModificationDateKey],
                                                                    options: .skipsHiddenFiles)) ?? []

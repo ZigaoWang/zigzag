@@ -184,7 +184,7 @@ nonisolated struct RestoreFiles: Sendable {
     @MainActor static func read(for tabs: [SessionState.TabState], skippingHistory: Set<UUID> = []) -> RestoreFiles {
         guard !tabs.isEmpty else { return RestoreFiles() }
         let ids = tabs.map(\.id), historyIDs = ids.filter { !skippingHistory.contains($0) }
-        let keys = Array(Set(tabs.compactMap { $0.url.flatMap(FaviconStore.siteKey(for:)) }))
+        let keys = Array(Set(tabs.compactMap(\.url).flatMap { FaviconStore.shared.keys(for: $0) }))
         let tabState = Paths.tabState, snapshots = Paths.snapshots
         let found = OSAllocatedUnfairLock(initialState: RestoreFiles())
         let group = DispatchGroup()

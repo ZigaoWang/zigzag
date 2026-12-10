@@ -8,6 +8,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Przy włączonej opcji Przypięte karty jako kafelki ulubione wyglądają tak samo w każdej przestrzeni. Wcześniej zwężały się w przestrzeni z wieloma przypiętymi kafelkami i poszerzały w takiej, gdzie było ich mało. Teraz ulubione i przypięte kafelki wypełniają wiersz każde według własnej liczby, najwyżej tyle, ile ustawiono w Ulubione w wierszu. ([#730](https://github.com/ZigaoWang/zigzag/issues/730))
 - Gdy włączone są opcje Pasek boczny od krawędzi ekranu i Krótszy pływający pasek boczny, pasek boczny wysuwany nad inną aplikację ma dwie trzecie wysokości ekranu, z jedną szóstą wolnego miejsca nad nim i pod nim, jak pływający pasek boczny w oknie. Wcześniej zajmował całą wysokość ekranu. ([#732](https://github.com/ZigaoWang/zigzag/issues/732))
 - Kliknięcie przycisku rozszerzenia, które działa na stronie, jak Zotero Connector zapisujący stronę w Zotero, nie otwiera już dodatkowo strony ustawień rozszerzenia. ([#735](https://github.com/ZigaoWang/zigzag/issues/735))
+- Część witryny z własną ikoną, jak The Athletic pod nytimes.com/athletic, zachowuje tę ikonę dla siebie: jej otwarcie nie zmienia już ikony pozostałych ulubionych i kart witryny, więc The New York Times i The Athletic mają każde swoją. ([#734](https://github.com/ZigaoWang/zigzag/issues/734))
 
 ## [1.0.0] - 2026-11-30
 
