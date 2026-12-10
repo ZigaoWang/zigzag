@@ -979,7 +979,11 @@ final class BrowserRootView: SpaceFrameView {
         unhold(swipeLeaving)
         swipeLeaving.isHidden = true
         unhold(swipeIncoming)
-        guard fading, !swipeIncoming.isHidden, let layer = swipeIncoming.layer else { swipeIncoming.isHidden = true; return }
+        // An empty page's picture draws what the live one does, translucent: fading one over the other doubled it (#736).
+        guard fading, !swipeIncoming.isHidden, swipeIncoming.shownTab != nil, let layer = swipeIncoming.layer else {
+            swipeIncoming.isHidden = true
+            return
+        }
         let fade = CABasicAnimation(keyPath: "opacity")
         fade.fromValue = 1
         fade.toValue = 0
