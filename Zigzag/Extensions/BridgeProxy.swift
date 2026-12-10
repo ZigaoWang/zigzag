@@ -94,6 +94,7 @@ final class BridgeProxy: BridgeNamespace {
             let answer = args.object(1)
             guard let username = answer.string("username"), !username.isEmpty else { return nil }
             credentials[extensionID] = (question.server, username, answer.string("password") ?? "")
+            if holder == extensionID { tunnel?.setSignIn(question.server, username: username, password: answer.string("password") ?? "") }
             if holder == extensionID { apply() }
             return nil
         default:
@@ -225,6 +226,8 @@ final class BridgeProxy: BridgeNamespace {
                 Task { @MainActor in self?.report(failure) }
             }, onStopped: { [weak self] in
                 Task { @MainActor in if let id = stopped.value { self?.restart(id) } }
+            }, onSignIn: { [weak self] server in
+                Task { @MainActor in self?.askForScriptSignIn(server) }
             })
             _ = stopped.set(ObjectIdentifier(made))
             tunnel = made
@@ -277,10 +280,22 @@ final class BridgeProxy: BridgeNamespace {
         guard holder == extensionID, let value = settings[extensionID], case .fixed(let server, _) = try? ProxyRules.parse(value),
               server.kind != .socks5, again || credentials[extensionID]?.server != server,
               host?.bridge.isListened("proxy.onAuthRequired", by: extensionID) == true else { return }
+        ask(extensionID, about: server)
+    }
+
+    /// A proxy a PAC script named asked for a sign-in: the extension in control is asked as for a fixed proxy.
+    private func askForScriptSignIn(_ server: ProxyServer) {
+        guard let holder, let value = settings[holder], case .script = try? ProxyRules.parse(value),
+              host?.bridge.isListened("proxy.onAuthRequired", by: holder) == true else { return }
+        ask(holder, about: server, keepingOthers: true)
+    }
+
+    /// `keepingOthers`: questions about other proxies stay open, as a script names several.
+    private func ask(_ extensionID: String, about server: ProxyServer, keepingOthers: Bool = false) {
         asked += 1
         let id = "zigzag-proxy-\(asked)"
         // Only the latest question counts; a proxy with no password is never answered.
-        asking = asking.filter { $0.value.extensionID != extensionID }
+        asking = asking.filter { $0.value.extensionID != extensionID || (keepingOthers && $0.value.server != server) }
         asking[id] = (extensionID, server)
         let details: [String: Any] = [
             "requestId": id, "url": "https://\(server.host)/", "method": "GET", "frameId": -1, "parentFrameId": -1, "tabId": -1,
@@ -337,8 +352,8 @@ final class BridgeProxy: BridgeNamespace {
 // MARK: - Reading Chrome's settings
 
 /// One proxy server, as WebKit can use it.
-struct ProxyServer: Equatable {
-    enum Kind: String { case http, https, socks5 }
+nonisolated struct ProxyServer: Equatable, Sendable {
+    enum Kind: String, Sendable { case http, https, socks5 }
     var kind: Kind
     var host: String
     var port: Int

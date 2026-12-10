@@ -26,6 +26,11 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
     private let onFailure: @Sendable (ProxyFailure) -> Void
     /// Called once when the listener stops on its own; the tunnel is then of no use.
     private let onStopped: @Sendable () -> Void
+    /// Asks the extension for an HTTP or HTTPS proxy's sign-in; the answer comes back through `setSignIn`.
+    private let onSignIn: @Sendable (ProxyServer) -> Void
+    /// Proxies' sign-ins by host:port, and when each was last asked for.
+    private var signIns: [String: (username: String, password: String)] = [:]
+    private var askedAt: [String: Date] = [:]
 
     private let listener: NWListener
     private let queue = DispatchQueue(label: "zigzag-proxy-tunnel", qos: .userInitiated)
@@ -34,8 +39,10 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
     private var script: Task<Result<ProxyScript, ProxyFailure>, Never>
     private var bad: [ProxyHop: Date] = [:]
 
-    init(source: PacSource, onFailure: @escaping @Sendable (ProxyFailure) -> Void = { _ in }, onStopped: @escaping @Sendable () -> Void = {}) throws {
+    init(source: PacSource, onFailure: @escaping @Sendable (ProxyFailure) -> Void = { _ in }, onStopped: @escaping @Sendable () -> Void = {},
+         onSignIn: @escaping @Sendable (ProxyServer) -> Void = { _ in }) throws {
         self.onFailure = onFailure
+        self.onSignIn = onSignIn
         self.onStopped = onStopped
         let parameters = NWParameters.tcp
         parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
@@ -76,6 +83,28 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
         listener.cancel()
         onFailure(ProxyFailure(error: "net::ERR_PROXY_CONNECTION_FAILED", details: "Zigzag's proxy script runner stopped: \(error)", fatal: true))
         onStopped()
+    }
+
+    /// The extension's answer for a proxy that asked for a sign-in.
+    func setSignIn(_ server: ProxyServer, username: String, password: String) {
+        lock.withLock { signIns["\(server.host):\(server.port)"] = (username, password) }
+    }
+
+    /// Asks once per 10 seconds per proxy, then waits up to 5 seconds for a sign-in other than `previous`.
+    private func askForSignIn(_ server: ProxyServer, previous: (username: String, password: String)?) async -> Bool {
+        let key = "\(server.host):\(server.port)"
+        let ask = lock.withLock {
+            if let last = askedAt[key], Date().timeIntervalSince(last) < 10 { return false }
+            askedAt[key] = Date()
+            return true
+        }
+        if ask { onSignIn(server) }
+        for _ in 0..<50 {
+            let now = lock.withLock { signIns[key] }
+            if let now, now.username != previous?.username || now.password != previous?.password { return true }
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        return false
     }
 
     #if DEBUG
@@ -252,7 +281,8 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
     // MARK: Reaching the site
 
     /// A connection to host:port by `hop`, ready for the page's bytes, and any bytes the site already sent.
-    private func open(_ hop: ProxyHop, host: String, port: Int) async throws -> (ProxyLink, Data) {
+    /// `askIfNeeded`: a proxy that wants a sign-in is asked about once, then tried again.
+    private func open(_ hop: ProxyHop, host: String, port: Int, askIfNeeded: Bool = true) async throws -> (ProxyLink, Data) {
         let server = hop.server ?? (host, port)
         let parameters: NWParameters = if case .https = hop { NWParameters(tls: NWProtocolTLS.Options()) } else { .tcp }
         guard let endpointPort = NWEndpoint.Port(rawValue: UInt16(server.port)) else { throw POSIXError(.EINVAL) }
@@ -264,9 +294,17 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
                 return (link, Data())
             case .http, .https:
                 let target = (host.contains(":") ? "[\(host)]" : host) + ":\(port)"
-                try await link.send(Data("CONNECT \(target) HTTP/1.1\r\nHost: \(target)\r\n\r\n".utf8))
+                let signIn = lock.withLock { signIns["\(server.host):\(server.port)"] }
+                let authorization = signIn.map { "Proxy-Authorization: Basic \(Data("\($0.username):\($0.password)".utf8).base64EncodedString())\r\n" } ?? ""
+                try await link.send(Data("CONNECT \(target) HTTP/1.1\r\nHost: \(target)\r\n\(authorization)\r\n".utf8))
                 let (head, early) = try await link.readHead()
                 let status = head.split(separator: " ").dropFirst().first.flatMap { Int($0) } ?? 0
+                if status == 407 {
+                    link.cancel()
+                    let asked = ProxyServer(kind: hop == .https(host: server.host, port: server.port) ? .https : .http, host: server.host, port: server.port)
+                    guard askIfNeeded, await askForSignIn(asked, previous: signIn) else { throw HopError.refused("the proxy wants a sign-in") }
+                    return try await open(hop, host: host, port: port, askIfNeeded: false)
+                }
                 guard (200..<300).contains(status) else { throw HopError.refused("the proxy answered \(head.components(separatedBy: "\r\n").first ?? "")") }
                 return (link, early)
             case .socks5:

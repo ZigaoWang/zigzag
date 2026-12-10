@@ -248,6 +248,32 @@ struct ProxyTunnelTests {
         #expect(tunnel.debugBadHops == [.http(host: "127.0.0.1", port: 9)])
     }
 
+    /// A proxy the script names that wants a sign-in: the extension is asked, and its answer is sent. With no answer
+    /// the page fails, and the proxy isn't marked as down.
+    @Test func aProxyThatWantsASignInIsAskedAbout() async throws {
+        let a = try await ProfileProxyTests.LocalProxy(failing: .wantsPassword)
+        defer { a.stop() }
+        let script = "function FindProxyForURL() { return 'PROXY 127.0.0.1:\(a.port)'; }"
+        let asked = ProxyBox<ProxyServer>()
+        let holder = ProxyBox<ProxyTunnel>()
+        let tunnel = try ProxyTunnel(source: PacSource(data: script, url: nil, mandatory: false), onSignIn: { server in
+            _ = asked.set(server)
+            holder.value?.setSignIn(server, username: "me", password: "secret")
+        })
+        _ = holder.set(tunnel)
+        defer { tunnel.stop() }
+        #expect(try await fetch("p.zigzag-test.invalid:80", through: tunnel).1.contains("<title>through</title>"))
+        #expect(asked.value == ProxyServer(kind: .http, host: "127.0.0.1", port: a.port))
+        #expect(a.requests.filter { $0.hasPrefix("CONNECT ") }.count == 2)
+
+        let b = try await ProfileProxyTests.LocalProxy(failing: .wantsPassword)
+        defer { b.stop() }
+        let unanswered = try ProxyTunnel(source: PacSource(data: "function FindProxyForURL() { return 'PROXY 127.0.0.1:\(b.port)'; }", url: nil, mandatory: false))
+        defer { unanswered.stop() }
+        #expect(try await fetch("p.zigzag-test.invalid:80", through: unanswered).0.contains(" 502 "))
+        #expect(unanswered.debugBadHops.isEmpty)
+    }
+
     @Test func aScriptFetchedFromAURLRuns() async throws {
         let a = try await ProfileProxyTests.LocalProxy()
         defer { a.stop() }
