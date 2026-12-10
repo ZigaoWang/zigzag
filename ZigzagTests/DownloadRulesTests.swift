@@ -558,6 +558,40 @@ struct DownloadRuleTests {
                                                      appliesToLinks: false) == nil)
     }
 
+    /// A download clicked again while its handoff is still asked or sent is handed off once, and both clicks get its
+    /// answer; another address, the same one as a link, and a click after it is done are handoffs of their own.
+    @MainActor @Test func aSecondClickWhileHandingOffIsNotHandedOffAgain() async {
+        let underWay = HandoffsUnderWay()
+        let count = HandoffCount()
+        let unnamed = self.unnamed, file = self.file
+        let first = Task { @MainActor in
+            await underWay.once(unnamed, asLink: false) {
+                count.runs += 1
+                await withCheckedContinuation { count.release = $0 }
+                return true
+            }
+        }
+        while count.release == nil { await Task.yield() }
+        let second = Task { @MainActor in
+            await underWay.once(unnamed, asLink: false) {
+                count.runs += 1
+                return false
+            }
+        }
+        while underWay.waiterCount == 0 { await Task.yield() }
+        #expect(count.runs == 1)
+        #expect(await underWay.once(file, asLink: false) { count.runs += 1; return false } == false)
+        #expect(await underWay.once(unnamed, asLink: true) { count.runs += 1; return false } == false)
+        #expect(count.runs == 3)
+        count.release?.resume()
+        #expect(await first.value)
+        #expect(await second.value)
+        #expect(count.runs == 3)
+        #expect(underWay.waiterCount == 0)
+        #expect(await underWay.once(unnamed, asLink: false) { count.runs += 1; return true })
+        #expect(count.runs == 4)
+    }
+
     @Test func aria2GetsItsTokenFirst() {
         let parameters: [Any] = [["https://example.com/file"], ["out": "file"]]
         let withToken = DownloadHandoff.jsonParameters(parameters, method: "aria2.addUri", secret: "s3cret")
@@ -1760,4 +1794,10 @@ extension DownloadRuleTests {
             #expect(SitePermissions.decisions(prefix: PermissionSubject.handoff(rule.id)).isEmpty)
         }
     }
+}
+
+/// How often a handoff ran, and what lets the first one finish.
+@MainActor private final class HandoffCount {
+    var runs = 0
+    var release: CheckedContinuation<Void, Never>?
 }

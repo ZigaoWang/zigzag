@@ -804,10 +804,20 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
         return allowed
     }
 
-    /// True when a rule took `url`, so the pop-up shouldn't load or download it.
+    private let handoffsUnderWay = HandoffsUnderWay()
+
+    /// A second click while the first is still asked or sent isn't handed off again (#714).
     private func handOffIfWanted(_ url: URL, request: URLRequest, appliesToLinks: Bool,
                                  name: (filename: String, isKnown: Bool)? = nil,
                                  mime: String = "", wasClicked: Bool = false) async -> Bool {
+        await handoffsUnderWay.once(url, asLink: appliesToLinks) {
+            await self.handOff(url, request: request, appliesToLinks: appliesToLinks, name: name, mime: mime, wasClicked: wasClicked)
+        }
+    }
+
+    /// True when a rule took `url`, so the pop-up shouldn't load or download it.
+    private func handOff(_ url: URL, request: URLRequest, appliesToLinks: Bool, name: (filename: String, isKnown: Bool)?,
+                         mime: String, wasClicked: Bool) async -> Bool {
         // Don't re-catch a page a rule opened here.
         guard !openedByRule else { return false }
         // Zigzag's own pages and extension pages are never handed off.
