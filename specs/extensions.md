@@ -256,6 +256,10 @@
   Test: ProxyTunnelTests.eachHostGoesWhereTheScriptSays
   Test: ProxyTunnelTests.aScriptFetchedFromAURLRuns
   Test: ProxyTunnelTests.loopbackGoesDirectly
+- A proxy a PAC script names that can't be reached → tried last for 5 minutes; one that answers but won't reach the site, or breaks off after the tunnel opened → that page fails, nothing else is tried and the proxy isn't marked down; an HTTP or HTTPS one that wants a sign-in → the extension's `onAuthRequired` listeners are asked as for a fixed proxy, and the answer is sent.
+  Test: ProxyTunnelTests.aProxyThatRefusesTheSiteIsNotMarkedDown
+  Test: ProxyTunnelTests.aTunnelThatDropsAfterOpeningIsNotRetried
+  Test: ProxyTunnelTests.aProxyThatWantsASignInIsAskedAbout
 - A `pacScript.url` that fails to load → fetched again on a later connection after 5 seconds, twice as long each time up to 5 minutes, and at once when the network changes.
   Test: ProxyTunnelTests.aScriptThatFailedToFetchIsFetchedAgain
   Test: ProxyTunnelTests.anExtensionsScriptRoutesItsProfilesPages
