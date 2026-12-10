@@ -14,6 +14,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Zigzag ya no se congela al reproducir el sonido de alerta, como tras un atajo que no hace nada, mientras el servicio de sonido del Mac está bloqueado. El sonido ahora se reproduce en segundo plano y la ventana sigue respondiendo. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 - Con la barra de direcciones encima de la página, al deslizar en la barra lateral hacia otro espacio, su página entra por debajo de la barra, como en un espacio sin pestañas, así que Atrás, Adelante, la dirección y las extensiones siguen a la vista. ([#731](https://github.com/ZigaoWang/zigzag/issues/731))
 - Al soltar un deslizamiento entre espacios, ya no hay un destello al llegar: el logotipo de un espacio vacío ya no se aclara por un momento y no queda una sombra en el borde de la barra lateral que desaparezca al final. ([#736](https://github.com/ZigaoWang/zigzag/issues/736))
+- Al soltar un deslizamiento entre espacios, ya no hay un destello al llegar: el logotipo de un espacio vacío ya no se aclara por un momento y no queda una sombra en el borde de la barra lateral que desaparezca al final. Con vidrio transparente, el vidrio de la barra lateral ya no se ve un poco más esmerilado por un momento al asentarse. ([#736](https://github.com/ZigaoWang/zigzag/issues/736))
 
 ## [1.0.0] - 2026-11-30
 

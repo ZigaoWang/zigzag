@@ -22,6 +22,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - Mac 的声音服务卡住时，Zigzag 播放提示音（比如按了一个什么也不对应的快捷键）不再卡死。提示音现在在后台播放，窗口照常可用。感谢 [Lakeland97](https://github.com/Lakeland97)。([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 - 地址栏在页面上方时，在边栏上轻扫到另一个空间，它的页面会从地址栏下方滑入，和没有标签页的空间一样，后退、前进、地址和扩展都不会被挡住。 ([#731](https://github.com/ZigaoWang/zigzag/issues/731))
 - 在空间之间轻扫后松手，落定时不再闪一下：空空间的字标不会再短暂变亮，边栏边缘也不会留下一道阴影在最后突然消失。 ([#736](https://github.com/ZigaoWang/zigzag/issues/736))
+- 在空间之间轻扫后松手，落定时不再闪一下：空空间的字标不会再短暂变亮，边栏边缘也不会留下一道阴影在最后突然消失。使用透明玻璃时，边栏的玻璃在落定时也不会再短暂变得更磨砂。 ([#736](https://github.com/ZigaoWang/zigzag/issues/736))
 
 ## [1.0.0] - 2026-11-30
 

@@ -14,6 +14,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - O Zigzag não trava mais ao tocar o som de alerta, como depois de um atalho que não faz nada, enquanto o serviço de som do Mac está travado. O som agora toca em segundo plano e a janela continua respondendo. Obrigado a [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 - Com a barra de endereço acima da página, deslizar na barra lateral para outro espaço faz a página dele entrar por baixo da barra, como num espaço sem abas, então Voltar, Avançar, o endereço e as extensões continuam à vista. ([#731](https://github.com/ZigaoWang/zigzag/issues/731))
 - Soltar um deslize entre espaços não pisca mais ao chegar: o logotipo de um espaço vazio não fica mais claro por um instante, e nenhuma sombra fica na borda da barra lateral para sumir no fim. ([#736](https://github.com/ZigaoWang/zigzag/issues/736))
+- Soltar um deslize entre espaços não pisca mais ao chegar: o logotipo de um espaço vazio não fica mais claro por um instante, e nenhuma sombra fica na borda da barra lateral para sumir no fim. Com vidro transparente, o vidro da barra lateral não fica mais um pouco mais fosco por um instante ao assentar. ([#736](https://github.com/ZigaoWang/zigzag/issues/736))
 
 ## [1.0.0] - 2026-11-30
 

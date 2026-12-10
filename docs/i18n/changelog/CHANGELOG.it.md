@@ -14,6 +14,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Zigzag non si blocca più quando riproduce il suono di avviso, ad esempio dopo una scorciatoia che non fa nulla, mentre il servizio audio del Mac è bloccato. Il suono ora viene riprodotto in background e la finestra continua a rispondere. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 - Con la barra degli indirizzi sopra la pagina, scorrendo nella barra laterale verso un altro spazio la sua pagina entra sotto la barra, come per uno spazio senza schede, così Indietro, Avanti, l’indirizzo e le estensioni restano in vista. ([#731](https://github.com/ZigaoWang/zigzag/issues/731))
 - Lasciando uno scorrimento tra spazi, l’arrivo non lampeggia più: il logo di uno spazio vuoto non si schiarisce più per un attimo e lungo il bordo della barra laterale non resta un’ombra che sparisce alla fine. ([#736](https://github.com/ZigaoWang/zigzag/issues/736))
+- Lasciando uno scorrimento tra spazi, l’arrivo non lampeggia più: il logo di uno spazio vuoto non si schiarisce più per un attimo e lungo il bordo della barra laterale non resta un’ombra che sparisce alla fine. Con il vetro trasparente, il vetro della barra laterale non sembra più per un attimo un po’ più smerigliato all’arrivo. ([#736](https://github.com/ZigaoWang/zigzag/issues/736))
 
 ## [1.0.0] - 2026-11-30
 
