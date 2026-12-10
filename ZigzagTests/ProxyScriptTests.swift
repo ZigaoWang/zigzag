@@ -405,6 +405,21 @@ struct ProxyTunnelTests {
         }
     }
 
+    /// A script at a URL over 8 MB is refused, and pages go directly.
+    @Test func aScriptOverTheLimitIsRefused() async throws {
+        let site = try await ProfileProxyTests.LocalProxy()
+        defer { site.stop() }
+        let large = "function FindProxyForURL() { return 'PROXY 127.0.0.1:9'; }\n//" + String(repeating: "x", count: ProxyTunnel.maxScriptSize)
+        let pac = try await PacServer(script: large, failing: 0)
+        defer { pac.stop() }
+        let failures = Failures()
+        let url = try #require(URL(string: "http://127.0.0.1:\(pac.port)/proxy.pac"))
+        let tunnel = try ProxyTunnel(source: PacSource(data: nil, url: url, mandatory: false), onFailure: { failures.add($0) }, bypassingLoopback: false)
+        defer { tunnel.stop() }
+        #expect(try await fetch("127.0.0.1:\(site.port)", through: tunnel).1.contains("<title>through</title>"))
+        #expect(failures.all.map(\.details) == ["The PAC script is over 8 MB"])
+    }
+
     @Test func aScriptFetchedFromAURLRuns() async throws {
         let a = try await ProfileProxyTests.LocalProxy()
         defer { a.stop() }

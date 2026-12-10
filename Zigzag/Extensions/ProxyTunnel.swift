@@ -185,7 +185,7 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
 
     // MARK: Loading the script
 
-    private static let maxScriptSize = 8 << 20
+    static let maxScriptSize = 8 << 20
 
     private static func load(_ source: PacSource) -> Task<Result<ProxyScript, ProxyFailure>, Never> {
         Task.detached {
@@ -199,11 +199,18 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
                     configuration.timeoutIntervalForResource = 15
                     let session = URLSession(configuration: configuration)
                     defer { session.finishTasksAndInvalidate() }
-                    let (body, response) = try await session.data(from: url)
+                    let (bytes, response) = try await session.bytes(from: url)
                     if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
                         return .failure(.script("Couldn't fetch the PAC script: HTTP \(http.statusCode)"))
                     }
-                    guard body.count <= maxScriptSize else { return .failure(.script("The PAC script is over 8 MB")) }
+                    // Stopped as soon as it's over the limit, not after it has all arrived.
+                    let tooLarge = ProxyFailure.script("The PAC script is over 8 MB")
+                    guard response.expectedContentLength <= maxScriptSize else { bytes.task.cancel(); return .failure(tooLarge) }
+                    var body = Data()
+                    for try await byte in bytes {
+                        body.append(byte)
+                        if body.count > maxScriptSize { bytes.task.cancel(); return .failure(tooLarge) }
+                    }
                     text = String(decoding: body, as: UTF8.self)
                 } catch {
                     return .failure(.script("Couldn't fetch the PAC script: \(error.localizedDescription)"))
