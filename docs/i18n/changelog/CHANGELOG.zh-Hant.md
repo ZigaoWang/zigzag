@@ -17,6 +17,7 @@
 - 按 ⌘T 或 ⌘L 後，用 ↓ 或 ↑ 移到一條搜尋建議上，它的文字會填進輸入框，按 Return 前可以先改，和 Safari、Chrome、Firefox 一樣。回到最上面一行，或按 Esc，就恢復成你輸入的內容。感謝 [Lakeland97](https://github.com/Lakeland97)。([#749](https://github.com/ZigaoWang/zigzag/issues/749))
 
 ### 修正
+- ⌘L 會在網址顯示的地方直接編輯網址，並選取它：在網頁上方的列中，或在側邊欄中。隱藏側邊欄、網頁上方也沒有列時，現在會在你所在的分割頁面上方的列中打開，或在網頁頂端、列中網址所在的位置打開，而不是在視窗中間打開指令列。 ([#733](https://github.com/ZigaoWang/zigzag/issues/733))
 - 在 ⌃Tab 標籤頁切換器裡，按住 ⌃ 時可以用方向鍵在標籤頁之間移動，和 ⌘Tab 的 App 切換器一樣：← 和 → 移動一張，↑ 和 ↓ 移動一行。以前 macOS 會把 ⌃← 和 ⌃→ 用來切換桌面。([#742](https://github.com/ZigaoWang/zigzag/issues/742))
 - MetaMask 的視窗不再提示背景連線沒有回應。MetaMask 啟動後會把自己用不到的全域物件都藏起來，連 Zigzag 傳訊息給它要用的那個也藏了，所以它的背景一直收不到視窗傳來的訊息。感謝 [ethdev279](https://github.com/ethdev279)。([#741](https://github.com/ZigaoWang/zigzag/issues/741))
 - 瀏覽記錄檔案暫時被佔用時（例如另一個 Zigzag 還開著它），瀏覽記錄不再被清空。Zigzag 會等檔案空出來；如果一直被佔用，這次造訪的網頁會保留到結束，已儲存的瀏覽記錄原樣不動。以前會把整個瀏覽記錄當作已損毀移到一旁，從空白重新開始。

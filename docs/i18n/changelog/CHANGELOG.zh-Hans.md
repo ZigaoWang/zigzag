@@ -20,6 +20,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 按 ⌘T 或 ⌘L 后，用 ↓ 或 ↑ 移到一条搜索建议上，它的文字会填进输入框，按 Return 前可以先改，和 Safari、Chrome、Firefox 一样。回到最上面一行，或按 Esc，就恢复成你输入的内容。感谢 [Lakeland97](https://github.com/Lakeland97)。([#749](https://github.com/ZigaoWang/zigzag/issues/749))
 
 ### 修复
+- ⌘L 在地址显示的地方直接编辑地址，并选中它：在页面上方的栏里，或者在边栏里。隐藏边栏、页面上方也没有栏时，现在会在你所在的分屏页面上方的栏里打开，或在页面顶部、栏里地址所在的位置打开，而不是在窗口中间打开命令栏。 ([#733](https://github.com/ZigaoWang/zigzag/issues/733))
 - 在 ⌃Tab 标签页切换器里，按住 ⌃ 时可以用方向键在标签页之间移动，和 ⌘Tab 的应用切换器一样：← 和 → 移动一张，↑ 和 ↓ 移动一行。以前 macOS 会把 ⌃← 和 ⌃→ 用来切换桌面。([#742](https://github.com/ZigaoWang/zigzag/issues/742))
 - MetaMask 的窗口不再提示后台连接无响应。MetaMask 启动后会把自己用不到的全局对象都藏起来，连 Zigzag 给它传消息要用的那个也藏了，所以它的后台一直收不到窗口发来的消息。感谢 [ethdev279](https://github.com/ethdev279)。([#741](https://github.com/ZigaoWang/zigzag/issues/741))
 - 历史记录文件暂时被占用时（比如另一个 Zigzag 还开着它），历史记录不再被清空。Zigzag 会等文件空出来；如果一直被占用，这次访问的页面会保留到退出，已保存的历史记录原样不动。以前会把整个历史记录当作已损坏移到一边，从空白重新开始。
