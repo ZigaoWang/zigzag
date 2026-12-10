@@ -46,12 +46,15 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
     private let headTimeLimit: TimeInterval
     private let maxConnections: Int
     private var connections = 0
+    /// Loopback goes directly without asking the script, as in Chrome; tests turn it off to reach a local site.
+    private let bypassingLoopback: Bool
     /// A network change fetches a failed script again at once.
     private let path = NWPathMonitor()
 
     init(source: PacSource, onFailure: @escaping @Sendable (ProxyFailure) -> Void = { _ in }, onStopped: @escaping @Sendable () -> Void = {},
          onSignIn: @escaping @Sendable (ProxyServer) -> Void = { _ in }, retryDelay: TimeInterval = 5,
-         headTimeLimit: TimeInterval = 10, maxConnections: Int = 512) throws {
+         headTimeLimit: TimeInterval = 10, maxConnections: Int = 512, bypassingLoopback: Bool = true) throws {
+        self.bypassingLoopback = bypassingLoopback
         self.headTimeLimit = headTimeLimit
         self.maxConnections = maxConnections
         firstRetry = retryDelay
@@ -165,6 +168,15 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
     /// The script once loaded, when it has.
     private var loaded: ProxyScript?
 
+    /// Whether Chrome sends `host` around every proxy: localhost and its subdomains, 127.0.0.0/8 and ::1.
+    static func isLoopback(_ host: String) -> Bool {
+        let host = host.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
+        if host == "localhost" || host.hasSuffix(".localhost") { return true }
+        if let address = IPv4Address(host) { return address.rawValue.first == 127 }
+        if let address = IPv6Address(host) { return address.isLoopback || address.asIPv4?.rawValue.first == 127 }
+        return false
+    }
+
     /// The URL a PAC script is asked about for a tunnel to host:port.
     static func address(host: String, port: Int) -> String {
         let name = host.contains(":") ? "[\(host)]" : host
@@ -248,7 +260,8 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
         // Only opening a hop moves on to the next; once the tunnel is up, a failure just ends it.
         var lastFailure: ProxyFailure?
         var opened: (link: ProxyLink, early: Data)?
-        for hop in ordered(await hops(host: host, port: port)) {
+        let chosen = bypassingLoopback && Self.isLoopback(host) ? [.direct] : await hops(host: host, port: port)
+        for hop in ordered(chosen) {
             do {
                 opened = try await open(hop, host: host, port: port)
                 lock.withLock { _ = bad.removeValue(forKey: hop) }

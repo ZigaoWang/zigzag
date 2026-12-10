@@ -252,9 +252,10 @@
 - An extension whose kept proxy was put back at launch but which hasn't loaded, turned off or removed → its proxy is gone at once.
   Test: ProfileProxyTests.aKeptProxyGoesWhenItsExtensionIsTurnedOffBeforeLoading
   Test: ProfileProxyTests.aKeptProxyGoesWhenItsExtensionIsRemovedBeforeLoading
-- An extension's `proxy.settings.set` with a PAC script (`pacScript.data`, or a `pacScript.url` over http, https or data) → its profile's pages go directly or through the HTTP, HTTPS, SOCKS4 or SOCKS5 proxy the script names for each host, the next entry tried when one is down; loopback goes directly, as in Chrome; other profiles' pages don't use it; turned off → gone at once.
+- An extension's `proxy.settings.set` with a PAC script (`pacScript.data`, or a `pacScript.url` over http, https or data) → its profile's pages go directly or through the HTTP, HTTPS, SOCKS4 or SOCKS5 proxy the script names for each host, the next entry tried when one is down; loopback (localhost and its subdomains, 127.0.0.0/8, ::1) goes directly, as in Chrome; other profiles' pages don't use it; turned off → gone at once.
   Test: ProxyTunnelTests.eachHostGoesWhereTheScriptSays
   Test: ProxyTunnelTests.aScriptFetchedFromAURLRuns
+  Test: ProxyTunnelTests.loopbackGoesDirectly
 - A `pacScript.url` that fails to load → fetched again on a later connection after 5 seconds, twice as long each time up to 5 minutes, and at once when the network changes.
   Test: ProxyTunnelTests.aScriptThatFailedToFetchIsFetchedAgain
   Test: ProxyTunnelTests.anExtensionsScriptRoutesItsProfilesPages

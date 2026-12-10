@@ -160,7 +160,7 @@ final class BridgeProxy: BridgeNamespace {
         }
         if let holder, let value = settings[holder], case .script = try? ProxyRules.parse(value) {
             // The script's answer for the address, when it gave one lately: its first proxy.
-            guard !ProxyRules.excludes(ProxyRules.implicitlyExcluded, host: url.host() ?? ""),
+            guard !ProxyTunnel.isLoopback(url.host() ?? ""),
                   let server = tunnel?.cachedHops(for: url)?.first?.server else { return nil }
             return .fromExtension(name: (host?.displayName(for: holder) ?? holder), server: ProxyCheck.address(server.host, port: server.port))
         }

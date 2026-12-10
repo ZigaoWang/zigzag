@@ -263,7 +263,7 @@ struct ProxyTunnelTests {
         defer { site.stop() }
         let broken = "function FindProxyForURL(url, host) { return nope(); }"
         let failures = Failures()
-        let tunnel = try ProxyTunnel(source: PacSource(data: broken, url: nil, mandatory: false), onFailure: { failures.add($0) })
+        let tunnel = try ProxyTunnel(source: PacSource(data: broken, url: nil, mandatory: false), onFailure: { failures.add($0) }, bypassingLoopback: false)
         defer { tunnel.stop() }
         #expect(try await fetch("127.0.0.1:\(site.port)", through: tunnel).1.contains("<title>through</title>"))
         #expect(failures.all == [.script("line: 1: Uncaught ReferenceError: Can't find variable: nope")])
@@ -345,7 +345,8 @@ struct ProxyTunnelTests {
         defer { pac.stop() }
         let failures = Failures()
         let url = try #require(URL(string: "http://127.0.0.1:\(pac.port)/proxy.pac"))
-        let tunnel = try ProxyTunnel(source: PacSource(data: nil, url: url, mandatory: false), onFailure: { failures.add($0) }, retryDelay: 0.5)
+        let tunnel = try ProxyTunnel(source: PacSource(data: nil, url: url, mandatory: false), onFailure: { failures.add($0) }, retryDelay: 0.5,
+                                     bypassingLoopback: false)
         defer { tunnel.stop() }
         #expect(try await fetch("127.0.0.1:\(site.port)", through: tunnel).1.contains("<title>through</title>"))
         #expect(failures.all.map(\.details) == ["Couldn't fetch the PAC script: HTTP 503"])
@@ -386,6 +387,22 @@ struct ProxyTunnelTests {
         #expect(idle > 0.5 && idle < 2)
         _ = await closed(second)
         #expect(try await fetch("127.0.0.1:\(site.port)", through: tunnel).1.contains("<title>through</title>"))
+    }
+
+    /// Loopback goes directly, whatever the script says, as in Chrome.
+    @Test func loopbackGoesDirectly() async throws {
+        let site = try await ProfileProxyTests.LocalProxy()
+        defer { site.stop() }
+        let tunnel = try ProxyTunnel(source: PacSource(data: "function FindProxyForURL() { return 'PROXY 127.0.0.1:9'; }", url: nil, mandatory: true))
+        defer { tunnel.stop() }
+        #expect(try await fetch("127.0.0.1:\(site.port)", through: tunnel).1.contains("<title>through</title>"))
+        #expect(tunnel.debugBadHops.isEmpty)
+        for host in ["localhost", "app.localhost", "127.0.0.1", "127.8.9.10", "::1", "[::1]", "::ffff:127.0.0.1"] {
+            #expect(ProxyTunnel.isLoopback(host), "\(host)")
+        }
+        for host in ["localhost.example", "128.0.0.1", "10.0.0.1", "::2", "example.com"] {
+            #expect(!ProxyTunnel.isLoopback(host), "\(host)")
+        }
     }
 
     @Test func aScriptFetchedFromAURLRuns() async throws {
