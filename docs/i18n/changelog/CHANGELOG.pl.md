@@ -11,6 +11,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Część witryny z własną ikoną, jak The Athletic pod nytimes.com/athletic, zachowuje tę ikonę dla siebie: jej otwarcie nie zmienia już ikony pozostałych ulubionych i kart witryny, więc The New York Times i The Athletic mają każde swoją. ([#734](https://github.com/ZigaoWang/zigzag/issues/734))
 - Nazwa witryny u góry pływającego miniodtwarzacza ma zaokrąglone końce, jak inne przyciski z tekstem w Zigzag, a nazwa stoi trochę dalej od końca.
 - W Ustawieniach › Pobrane uwaga o kolejności reguł jest jednym wierszem pod listą, jak pod Twoimi przestrzeniami, zamiast osobnym wierszem w niej.
+- Zigzag już nie zawiesza się przy odtwarzaniu dźwięku ostrzeżenia, na przykład po skrócie, który nic nie robi, gdy usługa dźwięku Maca nie odpowiada. Dźwięk jest teraz odtwarzany w tle, a okno nadal działa. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
 ## [1.0.0] - 2026-11-30
 

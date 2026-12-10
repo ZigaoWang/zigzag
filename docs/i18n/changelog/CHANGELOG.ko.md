@@ -11,6 +11,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - nytimes.com/athletic의 The Athletic처럼 자체 아이콘이 있는 사이트의 일부는 그 아이콘을 따로 사용합니다. 열어도 사이트의 다른 즐겨찾기와 탭 아이콘이 더 이상 바뀌지 않아 The New York Times와 The Athletic이 각자의 아이콘을 유지합니다. ([#734](https://github.com/ZigaoWang/zigzag/issues/734))
 - 떠 있는 미니 플레이어 위쪽의 사이트 이름이 Zigzag의 다른 글자 버튼처럼 양 끝이 둥근 모양이 되었고, 이름도 끝에서 조금 더 떨어졌습니다.
 - 설정 › 다운로드에서 규칙 순서에 관한 안내가 '나의 스페이스' 아래처럼 목록 아래 한 줄로 표시됩니다. 이전에는 목록 안에 별도의 행으로 있었습니다.
+- Mac의 사운드 서비스가 멈춘 상태에서 아무 동작도 없는 단축키를 누르는 등 경고음이 날 때 Zigzag가 더 이상 멈추지 않습니다. 이제 경고음은 백그라운드에서 재생되고 윈도우는 계속 반응합니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
 ## [1.0.0] - 2026-11-30
 

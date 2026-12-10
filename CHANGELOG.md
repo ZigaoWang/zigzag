@@ -12,6 +12,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - A part of a site with an icon of its own, like The Athletic at nytimes.com/athletic, keeps that icon to itself: opening it no longer changes the icon of the site’s other favorites and tabs, so The New York Times and The Athletic each keep theirs. ([#734](https://github.com/ZigaoWang/zigzag/issues/734))
 - The site's name at the top of the floating mini player has round ends, as Zigzag's other buttons with words do, with its name a little further in from the end.
 - In Settings › Downloads, the note on the rules' order is one line under the list, like the one under Your Spaces, instead of a row of its own in it.
+- Zigzag no longer freezes when it plays the alert sound, like after a shortcut that matches nothing, while the Mac's sound service is stuck. The sound now plays in the background, and the window keeps working. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
 ## [1.0.0] - 2026-11-30
 

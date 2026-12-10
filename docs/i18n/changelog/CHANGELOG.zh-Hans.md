@@ -19,6 +19,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 网站里有自己图标的部分，比如 nytimes.com/athletic 上的 The Athletic，图标只归它自己用：打开它不会再改掉这个网站其他收藏和标签页的图标，The New York Times 和 The Athletic 各自保留自己的图标。 ([#734](https://github.com/ZigaoWang/zigzag/issues/734))
 - 浮动迷你播放器顶部的网站名称改成两端圆形，和 Zigzag 其他带文字的按钮一样，名称离端点也稍远一些。
 - 在“设置 › 下载”中，关于规则顺序的说明改为列表下方的一行，和“你的空间”下方的一样，不再是列表里单独的一行。
+- Mac 的声音服务卡住时，Zigzag 播放提示音（比如按了一个什么也不对应的快捷键）不再卡死。提示音现在在后台播放，窗口照常可用。感谢 [Lakeland97](https://github.com/Lakeland97)。([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
 ## [1.0.0] - 2026-11-30
 

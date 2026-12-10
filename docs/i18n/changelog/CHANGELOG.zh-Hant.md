@@ -16,6 +16,7 @@
 - 網站中有自己圖示的部分，例如 nytimes.com/athletic 上的 The Athletic，圖示只歸它自己使用：打開它不會再改掉這個網站其他收藏和標籤頁的圖示，The New York Times 和 The Athletic 各自保留自己的圖示。 ([#734](https://github.com/ZigaoWang/zigzag/issues/734))
 - 浮動迷你播放器頂部的網站名稱改成兩端圓形，和 Zigzag 其他帶文字的按鈕一樣，名稱離端點也稍遠一些。
 - 在「設定 › 下載」中，關於規則順序的說明改為列表下方的一行，和「你的空間」下方的一樣，不再是列表裡單獨的一行。
+- Mac 的聲音服務卡住時，Zigzag 播放提示音（例如按了一個什麼也不對應的快速鍵）不再卡死。提示音現在在背景播放，視窗照常可用。感謝 [Lakeland97](https://github.com/Lakeland97)。([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
 ## [1.0.0] - 2026-11-30
 

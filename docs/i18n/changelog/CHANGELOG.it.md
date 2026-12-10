@@ -11,6 +11,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Una parte di un sito con una propria icona, come The Athletic su nytimes.com/athletic, tiene quell’icona per sé: aprirla non cambia più l’icona degli altri preferiti e pannelli del sito, così The New York Times e The Athletic mantengono ciascuno la propria. ([#734](https://github.com/ZigaoWang/zigzag/issues/734))
 - Il nome del sito in alto nel mini player fluttuante ha le estremità arrotondate, come gli altri pulsanti con testo di Zigzag, e il nome sta un po' più lontano dall'estremità.
 - In Impostazioni › Download, la nota sull’ordine delle regole è una riga sotto l’elenco, come quella sotto I tuoi spazi, invece di una riga a sé al suo interno.
+- Zigzag non si blocca più quando riproduce il suono di avviso, ad esempio dopo una scorciatoia che non fa nulla, mentre il servizio audio del Mac è bloccato. Il suono ora viene riprodotto in background e la finestra continua a rispondere. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
 ## [1.0.0] - 2026-11-30
 

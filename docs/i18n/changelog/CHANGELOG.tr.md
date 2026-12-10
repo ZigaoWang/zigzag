@@ -11,6 +11,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Kendi simgesi olan bir site bölümü, örneğin nytimes.com/athletic’teki The Athletic, bu simgeyi yalnızca kendisi kullanır: açmak artık sitenin diğer favorilerinin ve sekmelerinin simgesini değiştirmez; böylece The New York Times ve The Athletic kendi simgelerini korur. ([#734](https://github.com/ZigaoWang/zigzag/issues/734))
 - Yüzen mini oynatıcının üstündeki site adı, Zigzag'in yazılı diğer düğmeleri gibi yuvarlak uçlu oldu ve ad uçtan biraz daha içeride duruyor.
 - Ayarlar › İndirmeler’de kuralların sırasıyla ilgili not, Space’leriniz altındaki gibi listenin altında tek bir satır; artık listenin içinde ayrı bir satır değil.
+- Mac'in ses hizmeti takılıyken, örneğin hiçbir şeye karşılık gelmeyen bir kısayoldan sonra uyarı sesi çalınca Zigzag artık donmuyor. Ses artık arka planda çalıyor ve pencere çalışmaya devam ediyor. [Lakeland97](https://github.com/Lakeland97)'e teşekkürler. ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
 ## [1.0.0] - 2026-11-30
 

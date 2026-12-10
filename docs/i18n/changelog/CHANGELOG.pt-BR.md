@@ -11,6 +11,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Uma parte de um site com ícone próprio, como The Athletic em nytimes.com/athletic, fica com esse ícone só para ela: abri-la não muda mais o ícone dos outros favoritos e abas do site, então The New York Times e The Athletic mantêm cada um o seu. ([#734](https://github.com/ZigaoWang/zigzag/issues/734))
 - O nome do site no alto do mini player flutuante tem as pontas arredondadas, como os outros botões com texto do Zigzag, e o nome fica um pouco mais afastado da ponta.
 - Em Ajustes › Downloads, a nota sobre a ordem das regras é uma linha abaixo da lista, como a de Seus espaços, em vez de uma linha própria dentro dela.
+- O Zigzag não trava mais ao tocar o som de alerta, como depois de um atalho que não faz nada, enquanto o serviço de som do Mac está travado. O som agora toca em segundo plano e a janela continua respondendo. Obrigado a [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
 ## [1.0.0] - 2026-11-30
 
