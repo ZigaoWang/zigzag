@@ -145,3 +145,27 @@
   Test: WebAppTests.connectingOrEjectingADiskUpdatesTheList
 - An installed app deleted from a disk that is connected, or from the startup disk → it leaves the list the next time Settings shows it.
   Test: WebAppTests.anAppGoneFromAConnectedDiskLeaves
+
+## Going back after an update
+- An update about to install → the app it replaces is copied once to Previous in Zigzag's data folder, signature and all, replacing the copy from the update before: one copy (about 65 MB), left out of Time Machine, named without .app so macOS never opens it as a second Zigzag.
+  Test: PreviousAppTests.keepsOneCopyPerBuildAndReplacesTheOlderOne
+  Test: PreviousAppTests.anAppThatCantBeReadLeavesTheKeptOne
+- Restore… in Settings › General, with the app this version was updated from kept, and the newest backup the one made as Zigzag updated from it → the sheet asks Go back to <version>?, with Go Back and Restart and Restore Data Only; Restore Data Only does what Restore… always did. An app kept from further back, or a newer backup from another version, isn't offered; Restore… is then as before.
+  Test: PreviousAppTests.goingBackNeedsAnOlderAppAndItsBackup
+  Test: PreviousAppTests.goingBackIsOnlyToTheVersionJustLeft
+  Test: PreviousAppTests.aNewBuildNotesTheBuildItReplaced
+- Go Back and Restart → no update check starts meanwhile; the kept app replaces this one in one step and Zigzag restarts in it, with the data it had when Zigzag last updated from it put back and the data from now kept in a backup. The app it replaced becomes the kept copy until the next update.
+  Test: PreviousAppTests.swapPutsTheKeptAppInPlaceInOneStep
+  Test: PreviousAppTests.goingBackPutsBackTheDataFromBeforeTheUpdate
+  Test: PreviousAppTests.theBackupAskedForIsNeverPruned
+- Going back that can't finish (not enough free space for the data's backups and the app's copy, the copy isn't signed as this Zigzag, the app's folder can't be written, an update is coming in, before or during the copy) → the app is put back as it was, nothing is restored, and a sheet says why.
+  Test: PreviousAppTests.goingBackNeedsRoomForTheDataAndTheCopy
+  Test: PreviousAppTests.aCopyThatFailsTheCheckLeavesTheAppAsItWas
+  Test: PreviousAppTests.aFolderThatCantBeWrittenLeavesTheAppAsItWas
+  Test: PreviousAppTests.unswapPutsTheAppBackAsItWas
+- A restore asked for before restarting that can't run (no backup of the data now could be made) → the data stays as it was, and a toast says so once a window is up.
+  Test: PreviousAppTests.aRestoreWithoutABackupOfNowLeavesTheData
+- Launch after a going back was cut short → its copies beside the app, by their own names and only Zigzag's, are removed.
+  Test: PreviousAppTests.leftoversBesideTheAppAreClearedOnlyIfTheyreZigzags
+- After going back → background checks skip the version left, as Skip This Version does; a newer version still installs, and Check for Updates… still finds the one left.
+  Test: PreviousAppTests.goingBackSkipsTheVersionLeft
