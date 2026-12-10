@@ -80,6 +80,20 @@
   Test: DownloadRuleTests.onlyDownloadsHandOffASavedFile
 - A File handoff's templates → `{file}` is the saved file's path and `{file_url}` its file URL, while `{link}` stays the address.
   Test: DownloadRuleTests.fileTokensAreTheSavedFileAndNothingWithoutOne
+- A handoff's `{filename}` → the name the server sent with the file or WebKit gave the download, or the saved file's for a File handoff; taken before any response (a clicked download link), it is only a guess from the address, which still decides whether a file type rule matches.
+  Test: DownloadRuleTests.aNameIsKnownOnlyWhenTheServerOrWebKitGaveIt
+  Test: DownloadRuleTests.aGuessedNameStillMatchesAFileTypeRule
+  Test: PageDownloadsTests.aRespondedNameIsHandedOffAsKnown
+  Test: PageDownloadsTests.anUnnamedResponseIsHandedOffAsAGuess
+  Test: PageDownloadsTests.aClickedDownloadLinkIsHandedOffAsAGuess
+  Test: PageDownloadsTests.aDownloadStartedDirectlyIsHandedOffUnderWebKitsName
+- A JSON-RPC or XML-RPC rule's parameter that is only `{filename}`, when the name is a guess → left out, the member with its key or the item from its list, so the service names the file itself (aria2's `out`); a known name is sent.
+  Test: DownloadRuleTests.aKnownNameIsSentAndAGuessedOneIsLeftToTheService
+- A guessed name inside a longer value, in a script's arguments or `ZIGZAG_FILENAME`, an Open URL template or a folder → used as it is; a call's own parameters, the outermost list, are read by place, so none is left out.
+  Test: DownloadRuleTests.aGuessedNameStillFillsWhereItCannotBeLeftOut
+- A parameter that is only one token with no value (`{referrer}`, `{cookie_header}`, `{cookies}`, `{mime}`, `{space}`, `{file}`, `{file_url}`, `{secret}`, `{host}`, `{path}`, `{query}`) → left out the same way; written text, an empty value included, and `{file_raw}` are always sent.
+  Test: DownloadRuleTests.aParameterThatIsOneEmptyTokenIsLeftOut
+  Test: DownloadRuleTests.aFilesBytesAreNeverLeftOut
 - `{file_raw}` → the saved file's own bytes, base64, for a service that loads the metafile itself; an XML-RPC body sends it as `<base64>` and a JSON-RPC body as base64 text.
   Test: DownloadRuleTests.aFileTokenIsBytesInABody
   Test: DownloadRuleTests.anxmlrpcBodyCarriesTheFileAsBase64

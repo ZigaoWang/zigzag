@@ -726,9 +726,9 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
         if policy == .download, let url = response.url {
             let mime = (response.mimeType ?? "").lowercased()
             let disposition = (response as? HTTPURLResponse)?.value(forHTTPHeaderField: "Content-Disposition") ?? ""
-            let filename = DownloadTokens.filename(for: url, suggested: Tab.filename(from: disposition) ?? "")
+            let name = DownloadHandoff.name(for: url, given: Tab.filename(from: disposition))
             let wasClicked = downloads.mainFrameWasClicked && navigationResponse.isForMainFrame
-            if await handOffIfWanted(url, request: URLRequest(url: url), appliesToLinks: false, filename: filename, mime: mime,
+            if await handOffIfWanted(url, request: URLRequest(url: url), appliesToLinks: false, name: name, mime: mime,
                                      wasClicked: wasClicked) {
                 return .cancel
             }
@@ -805,19 +805,22 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
     }
 
     /// True when a rule took `url`, so the pop-up shouldn't load or download it.
-    private func handOffIfWanted(_ url: URL, request: URLRequest, appliesToLinks: Bool, filename: String? = nil,
+    private func handOffIfWanted(_ url: URL, request: URLRequest, appliesToLinks: Bool,
+                                 name: (filename: String, isKnown: Bool)? = nil,
                                  mime: String = "", wasClicked: Bool = false) async -> Bool {
         // Don't re-catch a page a rule opened here.
         guard !openedByRule else { return false }
         // Zigzag's own pages and extension pages are never handed off.
         guard url.scheme?.lowercased() != HistoryPage.scheme, !Tab.isExtensionPage(url) else { return false }
         // File-type rules match a download's name; links have none.
-        let handoffName = appliesToLinks ? "" : (filename ?? DownloadTokens.filename(for: url, suggested: ""))
+        // No response yet means no name from the server, only the address's.
+        let name = name ?? DownloadHandoff.name(for: url, given: nil)
+        let handoffName = appliesToLinks ? "" : name.filename
         guard let rule = DownloadHandoff.firstMatch(url, appliesToLinks: appliesToLinks, filename: handoffName,
                                                     isPrivate: isPrivate, in: Profiles.shared.profile(ofPage: webView)) else { return false }
         let referrer = request.value(forHTTPHeaderField: "Referer").flatMap { URL(string: $0) } ?? webView.url
         let handoff = DownloadHandoff.Request(url: url, referrer: referrer, pageOrigin: SiteOrigin.of(webView.url),
-                                              filename: filename ?? DownloadTokens.filename(for: url, suggested: ""),
+                                              filename: name.filename, filenameIsKnown: name.isKnown,
                                               mime: mime, space: "",
                                               dataStore: webView.configuration.websiteDataStore, isPrivate: isPrivate,
                                               window: parentWindow, tab: nil, wasClicked: wasClicked, mayAsk: false)

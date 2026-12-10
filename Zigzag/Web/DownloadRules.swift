@@ -671,19 +671,23 @@ nonisolated struct HandoffValues: Equatable, Sendable {
     var file: URL?
     var referrer: URL?
     var filename: String
+    /// False when `filename` is only a guess from the address.
+    var filenameIsKnown: Bool
     var mime: String
     var space: String
     var cookieHeader = ""
     var cookieFile = ""
 
-    init(link: URL, file: URL? = nil, referrer: URL? = nil, filename: String = "", mime: String = "", space: String = "",
-         cookieHeader: String = "", cookieFile: String = "") {
+    init(link: URL, file: URL? = nil, referrer: URL? = nil, filename: String = "", filenameIsKnown: Bool = true,
+         mime: String = "", space: String = "", cookieHeader: String = "", cookieFile: String = "") {
         self.link = link
         self.file = file
         self.referrer = referrer
         self.filename = filename.isEmpty
             ? DownloadTokens.filename(for: file ?? link, suggested: "")
             : filename
+        // A saved file's name is known; one made here from the address is a guess.
+        self.filenameIsKnown = file != nil || (filenameIsKnown && !filename.isEmpty)
         self.mime = mime
         self.space = space
         self.cookieHeader = cookieHeader
@@ -786,6 +790,14 @@ nonisolated enum DownloadTokens {
             index = template.index(after: index)
         }
         return result
+    }
+
+    /// Whether a parameter that is only this one token is left out: it has no value, or it is a guessed `{filename}`.
+    static func leavesOut(_ text: String, with values: HandoffValues, secret: String = "", fileRaw: FileRaw? = nil) -> Bool {
+        guard text.first == "{", text.firstIndex(of: "}") == text.indices.last else { return false }
+        if text == "{filename}", !values.filenameIsKnown { return true }
+        if text == "{file_raw}", fileRaw != nil { return false }
+        return expand(text, with: values, secret: secret, fileRaw: fileRaw).isEmpty
     }
 
     /// One value already read out of a rule's JSON, with the token it is filled in. A string that is exactly a token
