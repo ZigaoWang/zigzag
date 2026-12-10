@@ -984,6 +984,12 @@ final class BrowserRootView: SpaceFrameView {
             swipeIncoming.isHidden = true
             return
         }
+        // The live card under it has the edge and shadows: the picture's on top doubled them as it faded.
+        var bare = cardLook
+        bare.edgeWidth = 0
+        bare.shadowOpacity = 0
+        bare.ambientOpacity = 0
+        swipeIncoming.wear(bare)
         let fade = CABasicAnimation(keyPath: "opacity")
         fade.fromValue = 1
         fade.toValue = 0
