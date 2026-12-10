@@ -2601,6 +2601,7 @@ final class MiniPlayerView: NSView {
         button.isPressed = state == "press"
     }
     var debugDockButton: IconButton { dockButton }
+    var debugSiteButton: MiniPlayerSiteButton { backButton }
     /// The still standing in for the page, and the part of the picture it shows (0 to 1 from its top left).
     var debugStill: (image: CGImage, part: CGRect)? {
         guard hasStill, let contents = still.layer?.contents else { return nil }
@@ -2704,8 +2705,10 @@ final class MiniPlayerSiteButton: InteractiveView {
     }
     private var arrowInk: CGSize = .zero
     private var arrowWidth: CGFloat = 0
-    /// From the pill's left edge to the arrow's ink, from the arrow to the name, and from the name to the right edge.
+    /// From the pill's left edge to the arrow's ink, and from the arrow to the name.
     private var margin: CGFloat { round((sizes.top - arrowWidth) / 2) }
+    /// From the name to the pill's round end, as a quiet pill's words (`PillButton`).
+    static let wordsPad = Tokens.Space.x3
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -2730,7 +2733,6 @@ final class MiniPlayerSiteButton: InteractiveView {
     override var toolTip: String? { didSet { setAccessibilityLabel(toolTip) } }
 
     private func applySizes() {
-        layer?.cornerRadius = sizes.radius
         let glyph = MiniPlayerView.matched("arrow.up.left", to: sizes.topGlyph)
         let image = MiniPlayerView.overlayGlyph("arrow.up.left", size: glyph.size, weight: glyph.weight)
         let key = "overlay arrow.up.left \(glyph.size) \(glyph.weight.rawValue)"
@@ -2744,17 +2746,19 @@ final class MiniPlayerSiteButton: InteractiveView {
     /// Wide enough for the whole name.
     var fittingWidth: CGFloat {
         let text = ceil((title as NSString).size(withAttributes: [.font: label.font ?? Tokens.Font.small(MiniPlayerView.weight)]).width)
-        return sizes.top + text + margin
+        return sizes.top + text + Self.wordsPad
     }
 
     override func layout() {
         super.layout()
+        // With its name, a capsule as every button with words; the arrow alone, the top row's buttons' corners.
+        layer?.cornerRadius = showsName ? Tokens.Metric.buttonRadius(height: bounds.height) : sizes.radius
         // The arrow's ink in the middle of a square as tall as the pill, as a glyph is in the close's.
         let side = sizes.top
         arrow.frame = NSRect(x: 0, y: 0, width: side, height: side).offsetBy(dx: -arrowInk.width, dy: arrowInk.height)
-        // The name's capitals on the pill's middle line, `margin` after the arrow's ink and before the pill's end.
+        // The name's capitals on the pill's middle line, `margin` after the arrow's ink, `wordsPad` before the pill's end.
         let x = side - Label.inset
-        label.frame = NSRect(x: x, y: label.centeredY(in: bounds.height), width: max(0, bounds.width - margin - x + Label.inset),
+        label.frame = NSRect(x: x, y: label.centeredY(in: bounds.height), width: max(0, bounds.width - Self.wordsPad - x + Label.inset),
                              height: ceil(label.intrinsicContentSize.height))
     }
 
@@ -2766,6 +2770,11 @@ final class MiniPlayerSiteButton: InteractiveView {
             for view in [arrow, label] as [NSView] { view.layer?.shadowOpacity = fill == nil ? 0.6 : 0 }
         }
     }
+
+    #if DEBUG
+    /// From the name's ink to the pill's right end.
+    var debugNameTrail: CGFloat { bounds.width - (label.frame.maxX - Label.inset) }
+    #endif
 }
 
 /// The dim under the card's controls: a light one over the whole picture, for the glyphs in the middle, and gentle

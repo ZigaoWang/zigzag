@@ -9,6 +9,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - '화면 가장자리에서 사이드바 표시'와 '플로팅 사이드바 짧게 표시'가 모두 켜져 있을 때, 다른 앱 위로 나오는 사이드바가 윈도우의 플로팅 사이드바처럼 화면 높이의 3분의 2가 되고 위아래로 6분의 1씩 비워집니다. 이전에는 화면 높이 전체를 차지했습니다. ([#732](https://github.com/ZigaoWang/zigzag/issues/732))
 - Zotero Connector가 페이지를 Zotero에 저장할 때처럼 페이지 안에서 동작하는 확장 프로그램의 버튼을 클릭해도 더 이상 그 확장 프로그램의 설정 페이지가 함께 열리지 않습니다. ([#735](https://github.com/ZigaoWang/zigzag/issues/735))
 - nytimes.com/athletic의 The Athletic처럼 자체 아이콘이 있는 사이트의 일부는 그 아이콘을 따로 사용합니다. 열어도 사이트의 다른 즐겨찾기와 탭 아이콘이 더 이상 바뀌지 않아 The New York Times와 The Athletic이 각자의 아이콘을 유지합니다. ([#734](https://github.com/ZigaoWang/zigzag/issues/734))
+- 떠 있는 미니 플레이어 위쪽의 사이트 이름이 Zigzag의 다른 글자 버튼처럼 양 끝이 둥근 모양이 되었고, 이름도 끝에서 조금 더 떨어졌습니다.
 
 ## [1.0.0] - 2026-11-30
 

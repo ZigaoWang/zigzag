@@ -633,6 +633,13 @@ struct MiniPlayerDockShots {
         // Docked, the row below names the site: no site name on the card.
         #expect((frames["site"] == nil) == docked, "\(name)")
         if let site = frames["site"] { #expect(site.minX == pad && site.minY == pad, "\(name)") }
+        // The site's name: a capsule, its words a quiet pill's pad from the round end.
+        let siteButton = card.debugSiteButton
+        if !siteButton.isHidden, siteButton.showsName {
+            print("MiniPlayerDockShots \(name) site radius \(siteButton.layer?.cornerRadius ?? 0) height \(siteButton.bounds.height) trail \(siteButton.debugNameTrail)")
+            #expect(abs(siteButton.debugNameTrail - MiniPlayerSiteButton.wordsPad) < 0.01, "\(name): name trail \(siteButton.debugNameTrail)")
+        }
+        PanelPolishShots.expectCapsuleButtons(in: card)
         #expect(close.maxX == w - pad && close.minY == pad, "\(name)")
         // The time line as far from the bottom and sides as the corner glyphs' ink is from the top and sides.
         let margin = card.debugMargin

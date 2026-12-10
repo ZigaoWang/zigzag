@@ -45,6 +45,7 @@ struct PanelPolishShots {
     static func isTextButton(_ view: NSView) -> Bool {
         view is PillButton || view is TextButton || view is SplitPillButton.Segment || view is RestartPill
             || view is CaptureButton || view is ClearTabsButton || view is TactileButton || view is MiniOpenButton
+            || (view as? MiniPlayerSiteButton)?.showsName == true
     }
 
     /// Every text button a shot shows is a capsule: its corners half its height.

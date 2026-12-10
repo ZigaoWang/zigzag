@@ -9,6 +9,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Con Barra laterale dal bordo dello schermo e Barra laterale fluttuante più corta attive, la barra laterale che esce sopra un’altra app è alta due terzi dello schermo, con un sesto libero sopra e sotto, come la barra laterale fluttuante in una finestra. Prima occupava tutta l’altezza dello schermo. ([#732](https://github.com/ZigaoWang/zigzag/issues/732))
 - Fare clic sul pulsante di un’estensione che lavora nella pagina, come Zotero Connector quando salva la pagina in Zotero, non apre più anche la pagina delle impostazioni dell’estensione. ([#735](https://github.com/ZigaoWang/zigzag/issues/735))
 - Una parte di un sito con una propria icona, come The Athletic su nytimes.com/athletic, tiene quell’icona per sé: aprirla non cambia più l’icona degli altri preferiti e pannelli del sito, così The New York Times e The Athletic mantengono ciascuno la propria. ([#734](https://github.com/ZigaoWang/zigzag/issues/734))
+- Il nome del sito in alto nel mini player fluttuante ha le estremità arrotondate, come gli altri pulsanti con testo di Zigzag, e il nome sta un po' più lontano dall'estremità.
 
 ## [1.0.0] - 2026-11-30
 

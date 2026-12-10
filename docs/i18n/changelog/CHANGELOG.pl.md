@@ -9,6 +9,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Gdy włączone są opcje Pasek boczny od krawędzi ekranu i Krótszy pływający pasek boczny, pasek boczny wysuwany nad inną aplikację ma dwie trzecie wysokości ekranu, z jedną szóstą wolnego miejsca nad nim i pod nim, jak pływający pasek boczny w oknie. Wcześniej zajmował całą wysokość ekranu. ([#732](https://github.com/ZigaoWang/zigzag/issues/732))
 - Kliknięcie przycisku rozszerzenia, które działa na stronie, jak Zotero Connector zapisujący stronę w Zotero, nie otwiera już dodatkowo strony ustawień rozszerzenia. ([#735](https://github.com/ZigaoWang/zigzag/issues/735))
 - Część witryny z własną ikoną, jak The Athletic pod nytimes.com/athletic, zachowuje tę ikonę dla siebie: jej otwarcie nie zmienia już ikony pozostałych ulubionych i kart witryny, więc The New York Times i The Athletic mają każde swoją. ([#734](https://github.com/ZigaoWang/zigzag/issues/734))
+- Nazwa witryny u góry pływającego miniodtwarzacza ma zaokrąglone końce, jak inne przyciski z tekstem w Zigzag, a nazwa stoi trochę dalej od końca.
 
 ## [1.0.0] - 2026-11-30
 

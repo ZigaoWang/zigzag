@@ -14,6 +14,7 @@
 - 同時開啟「從螢幕邊緣拉出側邊欄」和「較短的浮動側邊欄」時，在其他 App 上拉出的側邊欄和視窗裡的浮動側邊欄一樣，是螢幕高度的三分之二，上下各留六分之一。以前它佔滿整個螢幕高度。([#732](https://github.com/ZigaoWang/zigzag/issues/732))
 - 點按在網頁內完成工作的延伸功能按鈕時，例如 Zotero Connector 將網頁儲存到 Zotero，不會再同時打開該延伸功能的設定頁面。 ([#735](https://github.com/ZigaoWang/zigzag/issues/735))
 - 網站中有自己圖示的部分，例如 nytimes.com/athletic 上的 The Athletic，圖示只歸它自己使用：打開它不會再改掉這個網站其他收藏和標籤頁的圖示，The New York Times 和 The Athletic 各自保留自己的圖示。 ([#734](https://github.com/ZigaoWang/zigzag/issues/734))
+- 浮動迷你播放器頂部的網站名稱改成兩端圓形，和 Zigzag 其他帶文字的按鈕一樣，名稱離端點也稍遠一些。
 
 ## [1.0.0] - 2026-11-30
 

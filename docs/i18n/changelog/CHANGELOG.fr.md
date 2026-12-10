@@ -9,6 +9,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Avec Barre latérale depuis le bord de l’écran et Barre latérale flottante plus courte activées, la barre latérale qui apparaît sur une autre app fait deux tiers de la hauteur de l’écran, avec un sixième libre au-dessus et en dessous, comme la barre latérale flottante d’une fenêtre. Avant, elle occupait toute la hauteur de l’écran. ([#732](https://github.com/ZigaoWang/zigzag/issues/732))
 - Un clic sur le bouton d’une extension qui agit dans la page, comme Zotero Connector qui enregistre la page dans Zotero, n’ouvre plus aussi la page de réglages de l’extension. ([#735](https://github.com/ZigaoWang/zigzag/issues/735))
 - Une partie d’un site qui a sa propre icône, comme The Athletic sur nytimes.com/athletic, garde cette icône pour elle : l’ouvrir ne change plus l’icône des autres favoris et onglets du site, et The New York Times et The Athletic gardent chacun la leur. ([#734](https://github.com/ZigaoWang/zigzag/issues/734))
+- Le nom du site en haut du mini-lecteur flottant a des bouts arrondis, comme les autres boutons avec du texte de Zigzag, et le nom est un peu plus écarté du bout.
 
 ## [1.0.0] - 2026-11-30
 

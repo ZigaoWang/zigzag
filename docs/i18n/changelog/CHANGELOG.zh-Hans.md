@@ -17,6 +17,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 同时打开“从屏幕边缘拉出边栏”和“较短的浮动边栏”时，在其他 App 上拉出的边栏和窗口里的浮动边栏一样，是屏幕高度的三分之二，上下各留六分之一。以前它占满整个屏幕高度。([#732](https://github.com/ZigaoWang/zigzag/issues/732))
 - 点按在网页内完成工作的扩展的按钮时，例如 Zotero Connector 将网页存储到 Zotero，不会再同时打开该扩展的设置页面。 ([#735](https://github.com/ZigaoWang/zigzag/issues/735))
 - 网站里有自己图标的部分，比如 nytimes.com/athletic 上的 The Athletic，图标只归它自己用：打开它不会再改掉这个网站其他收藏和标签页的图标，The New York Times 和 The Athletic 各自保留自己的图标。 ([#734](https://github.com/ZigaoWang/zigzag/issues/734))
+- 浮动迷你播放器顶部的网站名称改成两端圆形，和 Zigzag 其他带文字的按钮一样，名称离端点也稍远一些。
 
 ## [1.0.0] - 2026-11-30
 
