@@ -1049,11 +1049,11 @@ final class BrowserRootView: SpaceFrameView {
         clip(view, moving: still)
     }
 
-    /// Puts a sliding page in the stack: a card over the live page, as it slides over it; an empty space's wordmark
-    /// under every card, which slide over it where it fades.
+    /// Puts a sliding page in the stack: a card over the live page, as it slides over it, and under the bar above the
+    /// page when that's there (#731); an empty space's wordmark under every card, which slide over it where it fades.
     private func stack(_ view: SwipePageView, empty: Bool) {
         let order = { [subviews] (view: NSView) in subviews.firstIndex(of: view) ?? Int.max }
-        let under: NSView = empty ? (paneCards.filter { !$0.isHidden }.min { order($0) < order($1) } ?? card) : sidebarContainer
+        let under: NSView = empty ? (paneCards.filter { !$0.isHidden }.min { order($0) < order($1) } ?? card) : chromeBarShown ? topBar : sidebarContainer
         if view.superview === self, order(view) == order(under) - 1 { return }
         addSubview(view, positioned: .below, relativeTo: under)
     }

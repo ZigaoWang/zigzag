@@ -931,6 +931,53 @@ struct SpaceSwipeShots {
         #expect(sidebar.debugAddress(of: here.id).map { abs($0.x) >= sidebar.bounds.width - 1 } ?? true, "landed, the old field still shows")
     }
 
+    /// With the bar above the page, a tabbed space's card slides in under the bar, as an empty space's page does: back,
+    /// forward, the address and the extensions stay over it mid-swipe and as it lands (#731).
+    @Test(arguments: [AddressBarPlace.always, .autohide])
+    func theBarAboveThePageStaysOverTheCards(_ place: AddressBarPlace) throws {
+        guard !Tokens.Motion.reduceMotion else { return }
+        let was = BrowserRootView.addressBarPlace
+        defer { BrowserRootView.addressBarPlace = was }
+        BrowserRootView.addressBarPlace = place
+        let here = try make(Self.releases[0].1), there = try make(Self.releases[0].2)
+        defer { Library.shared.removeSpace(here.id); Library.shared.removeSpace(there.id); HoverHold.release() }
+        let manager = TabManager(spaceID: here.id)
+        defer { manager.invalidate() }
+        for (name, space) in [("here", here), ("there", there)] {
+            let tab = Tab(url: URL(string: "https://\(name).invalid/"), title: name, spaceID: space.id)
+            manager.adopt([tab], in: space.id)
+            manager.select(tab)
+        }
+        manager.switchToSpace(here.id)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 1100, height: 700))
+        defer { controller.window?.close() }
+        controller.placeAddress()
+        controller.window?.contentView?.layoutSubtreeIfNeeded()
+        let sidebar = controller.sidebar, root = controller.root
+        RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+        try #require(!root.topBar.isHidden, "\(place): no bar above the page")
+        func check(_ when: String) {
+            let order = { (view: NSView) in root.subviews.firstIndex(of: view) ?? -1 }
+            let bar = order(root.topBar)
+            for page in [root.swipeIncoming, root.swipeLeaving] where !page.isHidden {
+                #expect(page.superview === root && order(page) < bar, "\(place) \(when): a card over the bar")
+                #expect(order(page) > order(root.card), "\(place) \(when): a card under the live page")
+            }
+        }
+        _ = sidebar.handleSwipe(try #require(scroll(0, phase: 1)))
+        var done: CGFloat = 0
+        for share: CGFloat in [0.2, 0.5, 0.8] {
+            try pull(sidebar, from: done, to: share)
+            done = share
+            #expect(!root.swipeIncoming.isHidden && root.swipeIncoming.shownTab != nil, "\(place) at \(share): no card coming in")
+            check("at \(share)")
+        }
+        _ = sidebar.handleSwipe(try #require(scroll(0, phase: 4)))
+        check("landing")
+        RunLoop.current.run(until: Date().addingTimeInterval(2))
+        #expect(manager.currentSpaceID == there.id)
+    }
+
     /// On every frame from the fingers lifting till well after the lists settle, each field shows its own space's page
     /// and the field at rest is the page of the space you're in, with its back and forward: a slow swipe, a quick
     /// flick and one called off. The sidebar's own field never shows the page of the space that's leaving.
