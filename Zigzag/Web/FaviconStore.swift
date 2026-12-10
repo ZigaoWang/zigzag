@@ -99,6 +99,19 @@ final class FaviconStore {
         url.pathComponents.filter { $0 != "/" }.count == 1 ? sectionKey(for: url) : nil
     }
 
+    /// A site's front page: no path past the host.
+    nonisolated static func isFrontPage(_ url: URL) -> Bool { url.pathComponents.allSatisfy { $0 == "/" } }
+
+    /// Whether a page is where its own site's front page landed: a load begun there that redirected or routed on
+    /// (x.com to /home) while `startHolds`, or a pinned front page's landing. Such a page's icon is the site's.
+    nonisolated static func landedFromFront(page: URL, start: URL?, startHolds: Bool, saved: URL?, landing: URL?) -> Bool {
+        guard let site = siteKey(for: page) else { return false }
+        func front(_ url: URL?) -> Bool { url.map { isFrontPage($0) && siteKey(for: $0) == site } ?? false }
+        if startHolds, front(start) { return true }
+        guard front(saved), let landing else { return false }
+        return siteKey(for: landing) == site && landing.path() == page.path()
+    }
+
     /// Sections whose icon isn't their site's (The Athletic under nytimes.com, #734), looked up before the site's.
     private lazy var sections = Set(UserDefaults.standard.stringArray(forKey: Self.sectionsDefault) ?? [])
     private static let sectionsDefault = "faviconSections"
@@ -213,18 +226,24 @@ final class FaviconStore {
     /// Picks the best declared icon (falling back to /favicon.ico), downloads, caches, and returns it. The same page
     /// gets the same icon in every tab: a page that declares none (or none yet, early in its load) wears its site's
     /// own, and a home-screen icon stands in only while the site has none of its own (#386).
-    func resolve(pageURL: URL, links: [[String: String]], completion: @escaping (NSImage?) -> Void) {
+    /// `fromFront`: the page is where its site's front page landed (`landedFromFront`), so it speaks for the site.
+    func resolve(pageURL: URL, links: [[String: String]], fromFront: Bool = false, completion: @escaping (NSImage?) -> Void) {
         guard let key = key(for: pageURL) else { completion(nil); return }
         let hasOwn = hasOwnIcon(key)
         if links.isEmpty, hasOwn, let own = cachedIcon(for: pageURL) { completion(own); return }
         let (icons, touch) = Self.rank(links: links, pageURL: pageURL)
         // A section's front page decides once its icon is in whether it's the site's or the section's own.
-        let section = hasOwn ? Self.sectionFront(of: pageURL) : nil
-        let save = section == nil && Self.speaksForSite(pageURL, hasIcon: hasOwn)
+        let section = hasOwn && !fromFront ? Self.sectionFront(of: pageURL) : nil
+        let save = section == nil && (fromFront || Self.speaksForSite(pageURL, hasIcon: hasOwn))
         fetchFirst(icons, touch: touch, page: pageURL, key: key, save: save) { [weak self] image, fromTouch in
             // Only home-screen icons loaded this time, yet the site has its own: that one.
             if fromTouch, let self, self.hasOwnIcon(key), let own = self.cachedIcon(for: pageURL) { completion(own); return }
             if let self, let section, let image, !fromTouch { completion(self.place(image, section: section, site: key)); return }
+            // The site's own icon now: a section icon kept for this page from before goes.
+            if let self, fromFront, image != nil, !fromTouch, let stale = Self.sectionFront(of: pageURL), self.sections.remove(stale) != nil {
+                self.saveSections()
+                self.forget(stale)
+            }
             completion(image)
         }
     }

@@ -486,6 +486,18 @@ final class Tab: NSObject {
         landingUntil = .distantFuture
     }
 
+    /// The site's front page this load began at, and until when the page it lands on speaks for the site's icon:
+    /// while it loads and a moment after, ended by anything you click or submit (#734).
+    private var frontStart: URL?
+    private var frontUntil: Date?
+
+    /// Whether the page is where its site's front page landed (`FaviconStore.landedFromFront`).
+    private func landedFromFront(_ page: URL) -> Bool {
+        let saved = bookmarkID.flatMap { Library.shared.bookmark($0)?.url }
+        return FaviconStore.landedFromFront(page: page, start: frontStart, startHolds: frontUntil.map { Date() < $0 } ?? false,
+                                            saved: saved, landing: pinnedLanding)
+    }
+
     /// Records the URL while a pinned page settles (`landingUntil`).
     private func noteLanding(_ url: URL?) {
         if let until = landingUntil, Date() < until, let url { pinnedLanding = url }
@@ -1759,6 +1771,7 @@ final class Tab: NSObject {
                     if !wv.isLoading { self.isLeavingPage = false }
                     // Load ended: start the usual grace period (`settleLandingIfLoading`).
                     if !wv.isLoading, self.landingUntil == .distantFuture { self.landingUntil = Date().addingTimeInterval(8) }
+                    if !wv.isLoading, self.frontUntil == .distantFuture { self.frontUntil = Date().addingTimeInterval(8) }
                     self.changed.send(.loading)
                     // Back and Forward can bring a PDF back from memory without a finished load: check here too.
                     if !wv.isLoading { self.checkForPDF(wv) }
@@ -1948,7 +1961,8 @@ final class Tab: NSObject {
             MainActor.assumeIsolated {
                 let links = ((try? answer.get()) as? [[String: String]]) ?? []
                 if let self, self.favicon != nil, let source = self.iconSource, source.page == pageURL, source.links == links { return }
-                FaviconStore.shared.resolve(pageURL: pageURL, links: links) { image in
+                let fromFront = self?.landedFromFront(pageURL) ?? false
+                FaviconStore.shared.resolve(pageURL: pageURL, links: links, fromFront: fromFront) { image in
                     guard let self, let image, let shown = self.url,
                           FaviconStore.siteKey(for: shown) == FaviconStore.siteKey(for: pageURL), !self.showsErrorPage else { return }
                     self.iconSource = (pageURL, links)
@@ -2161,7 +2175,7 @@ extension Tab: WKNavigationDelegate {
 
         let isLinkClick = navigationAction.navigationType == .linkActivated
         // Anything you do yourself ends the pinned page's settling-in.
-        if isLinkClick || navigationAction.navigationType == .formSubmitted { landingUntil = nil }
+        if isLinkClick || navigationAction.navigationType == .formSubmitted { landingUntil = nil; frontUntil = nil }
         let isMainFrame = navigationAction.targetFrame?.isMainFrame ?? true
         // Only a link to the web opens elsewhere (a tab, a card): one to a file or a script stays the page's to try,
         // where WebKit holds it to what the page may reach.
@@ -2594,6 +2608,10 @@ extension Tab: WKNavigationDelegate {
 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
         loadTimings.started(navigation, url: webView.url, isPrivate: isPrivate)
+        if webView === self.webView {
+            frontStart = webView.url.flatMap { FaviconStore.isFrontPage($0) ? $0 : nil }
+            frontUntil = frontStart == nil ? nil : .distantFuture
+        }
         // A link preview from the page that's going has nothing left to describe, and a hover from it during the
         // load must not bring the preview back.
         hoveredLinkChanged(nil)
