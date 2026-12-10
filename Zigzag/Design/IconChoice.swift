@@ -128,6 +128,23 @@ enum IconChoice {
         return centered(draw(size), key: key(size), side: side, template: symbol)
     }
 
+    /// A space without an icon: its name's first letter, capitalized, set at `side` points with its ink in the
+    /// middle, a template to take the ink it's drawn in. Nil for an empty name.
+    static func initial(of name: String, side: CGFloat) -> NSImage? {
+        guard let first = name.trimmingCharacters(in: .whitespacesAndNewlines).first else { return nil }
+        let letter = String(first).uppercased()
+        let draw: (CGFloat) -> NSImage = { size in
+            let string = NSAttributedString(string: letter, attributes: [.font: NSFont.systemFont(ofSize: size, weight: .semibold), .foregroundColor: NSColor.black])
+            let square = ceil(size * 2)
+            let box = string.boundingRect(with: NSSize(width: square * 2, height: square * 2), options: [.usesLineFragmentOrigin, .usesFontLeading])
+            return NSImage(size: NSSize(width: square, height: square), flipped: false) { rect in
+                string.draw(at: NSPoint(x: rect.midX - box.midX, y: rect.midY - box.midY))
+                return true
+            }
+        }
+        return centered(draw(side), key: "initial \(letter) \(side)", side: side, template: true)
+    }
+
     /// A folder with its icon inside. Closed, the folder is solid and the icon cut out of it; open, it's an outline
     /// with the icon drawn in. An emoji can't take the folder's color, so it stands on its own.
     static func folder(_ icon: String?, open: Bool, size: CGFloat) -> NSImage {

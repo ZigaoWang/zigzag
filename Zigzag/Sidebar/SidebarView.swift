@@ -831,9 +831,84 @@ final class AddressView: InteractiveView {
     }
 }
 
+/// A name beside the sidebar folded to icons (#737): the thing under the pointer's name on a small floating panel,
+/// a capsule, never in the pointer's way.
+final class FoldedLabel: FloatingPanelView {
+    private let label = Label("", font: Tokens.Font.body(), color: Tokens.Color.textPrimary)
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        label.fadesTail = true
+        addSubview(label)
+        setAccessibilityElement(false)
+        onLayout = { [weak self] in
+            guard let self else { return }
+            self.radius = self.bounds.height / 2
+            let inset = Tokens.Space.x3
+            self.label.frame = NSRect(x: inset - Label.inset, y: self.label.centeredY(in: self.bounds.height),
+                                      width: max(0, self.bounds.width - inset * 2 + Label.inset * 2), height: self.label.lineHeight)
+        }
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    var text: String {
+        get { label.stringValue }
+        set { if label.stringValue != newValue { label.stringValue = newValue; needsLayout = true } }
+    }
+
+    override var fittingSize: NSSize { NSSize(width: ceil(label.inkWidth) + Tokens.Space.x3 * 2, height: Tokens.Sidebar.button) }
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+}
+
+/// The folded column's peeking row (#737): a tile's own row at the sidebar's narrowest, over the page from the tile,
+/// on the panel material with its shadow.
+final class FoldedPeek: FloatingPanelView {
+    private(set) var row: SidebarRowView?
+    private(set) var item: SidebarItem?
+    /// The pointer moved on it, or left it, in window terms.
+    var onPointer: ((NSPoint) -> Void)?
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        radius = Tokens.Sidebar.rowRadius
+        onLayout = { [weak self] in
+            guard let self else { return }
+            self.row?.frame = self.bounds
+        }
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    func show(_ row: SidebarRowView, for item: SidebarItem) {
+        if self.row !== row { self.row?.removeFromSuperview(); addSubview(row) }
+        self.row = row
+        self.item = item
+        row.frame = bounds
+        // Under the pointer from its first frame: its hover fill, ×, and card.
+        row.isHovered = true
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        trackingAreas.filter { $0.owner === self }.forEach(removeTrackingArea)
+        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseMoved, .mouseEnteredAndExited, .activeInActiveApp, .inVisibleRect], owner: self, userInfo: nil))
+    }
+
+    override func mouseEntered(with event: NSEvent) { onPointer?(event.locationInWindow) }
+    override func mouseMoved(with event: NSEvent) { onPointer?(event.locationInWindow) }
+    override func mouseExited(with event: NSEvent) { onPointer?(event.locationInWindow) }
+
+    // The tile under it is what VoiceOver reads: the row out over the page is the same thing again.
+    override func isAccessibilityElement() -> Bool { false }
+    override func accessibilityChildren() -> [Any]? { [] }
+}
+
 /// One dot per space at the bottom of the sidebar.
 final class SpaceDotView: InteractiveView {
-    let spaceID: UUID
+    /// The folded column's key follows the space you're in (#737); the bottom bar's keep theirs.
+    var spaceID: UUID
     private let dot = CALayer()
     /// A space with an icon shows it here instead of a dot, quiet until it's the space you're in.
     private let iconView = NSImageView()
@@ -844,6 +919,17 @@ final class SpaceDotView: InteractiveView {
             stateDidChange(animated: false)
         }
     }
+    /// The folded column's key (#737): a space without an icon shows this name's first letter instead of its dot.
+    var initialOf: String? {
+        didSet {
+            guard initialOf != oldValue else { return }
+            iconSize = 0
+            stateDidChange(animated: false)
+        }
+    }
+    /// The letter stands in for an icon.
+    private var showsInitial: Bool { icon == nil && initialOf?.contains { !$0.isWhitespace } == true }
+    private var showsMark: Bool { icon != nil || showsInitial }
     /// The side the icon's image was drawn for: drawn again when Settings › Appearance › Sidebar size changes it.
     private var iconSize: CGFloat = 0
     var color: NSColor = .gray { didSet { stateDidChange(animated: false) } }
@@ -859,7 +945,7 @@ final class SpaceDotView: InteractiveView {
     }
     private var settlesFromSwipe = false
     /// The layers its ink sets mid-swipe: the dot, and the icon's.
-    var inkLayers: [CALayer] { [dot] + (icon == nil ? [] : [iconView.layer].compactMap { $0 }) }
+    var inkLayers: [CALayer] { [dot] + (showsMark ? [iconView.layer].compactMap { $0 } : []) }
     /// Looked up once: a swipe sets the dots' state every frame.
     private static let currentSpace = String(localized: "current space", comment: "Spoken by VoiceOver after a space's button at the bottom of the sidebar: it's the space you're in.")
     /// While ⌃ is held: the number that goes to this space with ⌃. The sidebar shows it just above the icon
@@ -917,6 +1003,7 @@ final class SpaceDotView: InteractiveView {
                 let fill = ink.withAlphaComponent((isPressed ? 0.6 : 1) * (resting * 0.8 + (0.86 - resting * 0.8) * share))
                 Tokens.Motion.withoutAnimation { dot.backgroundColor = cgColor(fill) }
                 if icon != nil { iconView.contentTintColor = ink.withAlphaComponent(resting + (0.86 - resting) * share) }
+                if showsInitial { iconView.contentTintColor = ink }
                 return
             }
             stateDidChange(animated: false)
@@ -941,15 +1028,16 @@ final class SpaceDotView: InteractiveView {
         _ = side
         // The icon follows Settings › Appearance › Sidebar size; never larger than its key leaves room for.
         let iconSide = min(Tokens.Sidebar.spaceIcon, max(10, min(bounds.width, bounds.height) - Tokens.Sidebar.spaceIconRoom))
-        if let icon, iconSize != iconSide {
+        let marked = showsMark
+        if marked, iconSize != iconSide {
             iconSize = iconSide
-            iconView.image = IconChoice.mark(icon, side: iconSide)
-        } else if icon == nil {
+            iconView.image = icon.map { IconChoice.mark($0, side: iconSide) } ?? initialOf.flatMap { IconChoice.initial(of: $0, side: iconSide) }
+        } else if !marked {
             iconView.image = nil
         }
-        let dotSide: CGFloat = icon == nil ? 6 : 2
-        let width = icon == nil ? dotSide + 10 * share : 0
-        let dotY = icon == nil ? bounds.midY - dotSide / 2
+        let dotSide: CGFloat = marked ? 2 : 6
+        let width = marked ? 0 : dotSide + 10 * share
+        let dotY = !marked ? bounds.midY - dotSide / 2
             : (isFlipped ? bounds.midY + iconSide / 2 + 3 : bounds.midY - iconSide / 2 - 3 - dotSide)
         let key = CGRect(x: bounds.midX - width / 2, y: dotY, width: width, height: dotSide)
         let dotFill = ink.withAlphaComponent((isPressed ? 0.6 : 1) * (resting * 0.8 + (0.86 - resting * 0.8) * share))
@@ -960,7 +1048,7 @@ final class SpaceDotView: InteractiveView {
             self.dot.backgroundColor = self.cgColor(dotFill)
             self.dot.borderWidth = 0
             self.dot.shadowOpacity = 0
-            self.dot.opacity = self.icon == nil ? 1 : 0
+            self.dot.opacity = marked ? 0 : 1
             self.numberLayer.isHidden = true
             self.tick.opacity = 0
         }
@@ -968,8 +1056,9 @@ final class SpaceDotView: InteractiveView {
         numberLayer.isHidden = true
         numberLayer.contentsScale = window?.backingScaleFactor ?? 2
         iconView.frame = NSRect(x: bounds.midX - iconSide / 2, y: bounds.midY - iconSide / 2, width: iconSide, height: iconSide)
-        iconView.isHidden = icon == nil
-        iconView.contentTintColor = tint
+        iconView.isHidden = !marked
+        // The letter in the label color, as a name is.
+        iconView.contentTintColor = showsInitial ? ink : tint
         // An emoji keeps its colors, so it says which space is yours by how strongly it shows.
         iconView.alphaValue = icon.map(IconChoice.isSymbol) == false ? 0.45 + 0.55 * share : 1
         if changed && !Tokens.Motion.reduceMotion {
@@ -1167,6 +1256,45 @@ final class SidebarView: NSView {
     }
     /// The screen edge's sidebar answers hover while another app is in front.
     var hoversWhileInactive = false
+
+    // MARK: Folded to icons (#737)
+
+    /// Folded to a column of icons: the traffic lights, the toggle and back, forward and reload one above the other,
+    /// the favorites, pinned pages and tabs as square tiles, Downloads and the space you're in at the foot.
+    var isFolded = false {
+        didSet {
+            guard isFolded != oldValue else { return }
+            for pane in [main, panes.left, panes.right] { pane.list.iconOnly = isFolded }
+            favorites.foldedSide = isFolded ? Tokens.Sidebar.foldedTile : nil
+            pinnedTiles.foldedSide = isFolded ? Tokens.Sidebar.foldedTile : nil
+            addressClip.isHidden = isFolded
+            dotStrip.isHidden = isFolded
+            newSpaceButton.isHidden = isFolded
+            foldedSpaceButton.isHidden = !isFolded || isPrivate
+            foldedLine.isHidden = true
+            if isFolded { topSeparator.alphaValue = 0 } else { hideFoldedLabel(); sidebarButton.isHidden = !showsAddressRow }
+            for pane in [main, panes.left, panes.right] { pane.scroll.verticalScrollElasticity = .allowed }
+            updateCard.alphaValue = isFolded ? 0 : 1
+            for card in nowPlayingCards { card.alphaValue = isFolded ? 0 : 1 }
+            updateTrackingAreas()
+            needsLayout = true
+        }
+    }
+    /// The space you're in at the column's foot: its menu has the spaces, then what the + adds.
+    let foldedSpaceButton = SpaceDotView(spaceID: UUID())
+    /// Over the key while the lists slide between spaces: the other space's key, the two cross-fading with the lists.
+    private let foldedSpaceGhost = SpaceDotView(spaceID: UUID())
+    /// Between the favorites and the pinned pages.
+    private let foldedLine = ColorView(color: Tokens.Color.separator)
+    /// The traffic lights' side, for the toggle's place under them (set by the window).
+    var trafficLightSide: CGFloat = 14 { didSet { if trafficLightSide != oldValue { needsLayout = true } } }
+    /// Where the column's name labels go, and whether something bigger is showing there (a hover card, a menu).
+    var foldedLabelHost: (() -> NSView?)?
+    var foldedLabelBlocked: (() -> Bool)?
+    /// The spaces to switch to, and what the + adds, for the folded space button's menu.
+    var foldedSpaceMenu: (() -> [MenuPanel.Entry])?
+    private var foldedLabel: FoldedLabel?
+    private var foldedTracking: NSTrackingArea?
     /// What moves to the bar above the page: the three buttons in order, then the address.
     var addressButtons: [IconButton] { [backButton, forwardButton, reloadButton] }
     private var addressViews: [NSView] { addressButtons + [address] }
@@ -1177,6 +1305,19 @@ final class SidebarView: NSView {
         super.init(frame: frame)
         wantsLayer = true
         layer?.masksToBounds = true
+        for pane in [main, panes.left, panes.right] {
+            pane.list.onRowsChanged = { [weak self] in self?.refreshPeek() }
+            pane.list.peekForRename = { [weak self] item in self?.peekForRename(item) }
+            pane.list.onTileFocus = { [weak self] item, tile, focused in self?.tileFocused(item, tile, focused) }
+            // A scroll moves the tiles under a resting pointer: the row peeks for the tile under it now.
+            NotificationCenter.default.addObserver(forName: NSView.boundsDidChangeNotification, object: pane.scroll.contentView, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    guard let self, self.isFolded, self.shownPeek != nil else { return }
+                    self.refreshPeek()
+                    if NSApp.isActive, let window = self.window { self.foldedPointer(at: window.mouseLocationOutsideOfEventStream) }
+                }
+            }
+        }
 
         for button in [sidebarButton, backButton, forwardButton, reloadButton] { addSubview(button) }
         trafficLightsPicture.imageScaling = .scaleNone
@@ -1250,6 +1391,18 @@ final class SidebarView: NSView {
         bottomBar.addSubview(dotStrip)
         bottomBar.addSubview(downloadsButton)
         bottomBar.addSubview(newSpaceButton)
+        foldedSpaceButton.isHidden = true
+        foldedSpaceButton.onClick = { [weak self] _ in self?.showFoldedSpaceMenu() }
+        foldedSpaceButton.onRightClick = { [weak self] _ in
+            guard let self else { return nil }
+            return self.delegate?.sidebarSpaceMenu(for: self.foldedSpaceButton.spaceID)
+        }
+        bottomBar.addSubview(foldedSpaceButton)
+        foldedSpaceGhost.isHidden = true
+        foldedSpaceGhost.setAccessibilityElement(false)
+        bottomBar.addSubview(foldedSpaceGhost)
+        foldedLine.isHidden = true
+        addSubview(foldedLine)
         addSubview(bottomBar)
         downloadsButton.onClick = { [weak self] _ in
             guard let self else { return }
@@ -1420,13 +1573,14 @@ final class SidebarView: NSView {
 
     /// The y position (from the top) where the traffic lights should be centered: midway down to the address when the
     /// sidebar holds it, so the row has as much room above as below; on the bar's line when the bar holds it.
-    var trafficLightCenterY: CGFloat { (holdsAddress ? Tokens.Sidebar.addressTop / 2 : Tokens.Sidebar.lightsCenter) + topRowDrop }
+    var trafficLightCenterY: CGFloat { (holdsAddress && !isFolded ? Tokens.Sidebar.addressTop / 2 : Tokens.Sidebar.lightsCenter) + topRowDrop }
     /// How far the top row sits below its usual line: framed, the bar above the page starts the frame's inset down,
     /// and the lights and the sidebar's toggle stay on its middle line with its buttons (set by the window).
     var topRowDrop: CGFloat = 0 { didSet { if topRowDrop != oldValue { needsLayout = true } } }
 
     override func layout() {
         super.layout()
+        if isFolded { layoutFolded(); return }
         defer { if showsSpaceNumbers { layoutSpaceHints() } }
         let pad = Tokens.Sidebar.edge
         let width = bounds.width
@@ -1595,6 +1749,362 @@ final class SidebarView: NSView {
         if let current = dots.first(where: \.isSelected) { dotStrip.reveal(current.frame) }
     }
 
+    /// The column: its buttons one above the other on its middle line, then the tiles, Downloads and the space key at
+    /// its foot. Every icon on the docked sidebar's icon column.
+    private func layoutFolded() {
+        let pad = Tokens.Sidebar.edge, width = bounds.width, b = Self.toolbarButton, glyph = Tokens.Sidebar.glyph
+        let tile = Tokens.Sidebar.foldedTile
+        func at(_ top: CGFloat) -> NSRect { NSRect(x: round((width - b) / 2), y: round(top), width: b, height: b) }
+        // The toggle a lights' gap under the stacked lights, as it sits a gap after them in a row; without them, on
+        // their line. The bar above the page has its own toggle and the page's buttons.
+        let lightsTop = trafficLightCenterY - trafficLightSide / 2
+        let toggleTop = trafficLightsWidth > 0 ? lightsTop + trafficLightsWidth + Tokens.Sidebar.lightsGap - (b - glyph) / 2
+            : trafficLightCenterY - b / 2
+        sidebarButton.isHidden = !holdsAddress
+        sidebarButton.frame = at(toggleTop)
+        // Under the bar above the page the buttons are the bar's, not ours to place.
+        var bottom = sidebarButton.frame.maxY
+        for button in addressButtons where holdsAddress {
+            button.frame = at(bottom)
+            bottom = button.frame.maxY
+        }
+        trafficLightsPicture.isHidden = true
+        let rowGap = Tokens.Sidebar.rowGap, lineGap = Tokens.Sidebar.sectionGap / 2
+        let topEdge = holdsAddress ? bottom + Tokens.Sidebar.foldedBreak : contentTop
+
+        // The space you're in on a tile, then Downloads in the corner, at the foot.
+        let spaceRoom = foldedSpaceButton.isHidden ? 0 : tile + rowGap
+        let footHeight = b + spaceRoom
+        bottomBar.frame = NSRect(x: 0, y: bounds.height - pad - footHeight, width: width, height: footHeight)
+        downloadsButton.frame = NSRect(x: round((width - b) / 2), y: 0, width: b, height: b)
+        placeDownloadsRing()
+        foldedSpaceButton.frame = NSRect(x: pad, y: b + rowGap, width: tile, height: tile)
+        foldedSpaceGhost.frame = foldedSpaceButton.frame
+
+        // The favorites and pinned tiles, at most half the column, then a hairline, then the list.
+        let listBottom = bottomBar.frame.minY - Tokens.Space.x2
+        let ownHeight = favorites.preferredHeight(for: tile), pinnedHeight = pinnedTiles.preferredHeight(for: tile)
+        let lineRoom = ownHeight > 0 && pinnedHeight > 0 ? Tokens.Sidebar.foldedBreak : 0
+        let gridHeight = ownHeight + lineRoom + pinnedHeight
+        let gridShown = min(gridHeight, max(0, (listBottom - topEdge) / 2))
+        favorites.isHidden = gridHeight == 0
+        favoritesScroll.isHidden = gridHeight == 0
+        let out = FavoriteTile.badgeOverhang
+        favoritesScroll.frame = NSRect(x: pad, y: topEdge - out, width: tile + out, height: gridShown + out)
+        favoritesScroll.verticalScrollElasticity = gridHeight > gridShown ? .allowed : .none
+        favorites.frame = NSRect(x: 0, y: 0, width: tile, height: gridHeight)
+        pinnedTiles.isHidden = pinnedHeight == 0
+        pinnedTiles.frame = NSRect(x: 0, y: ownHeight + lineRoom, width: tile, height: pinnedHeight)
+        pinnedLine.isHidden = lineRoom == 0
+        pinnedLine.frame = NSRect(x: Tokens.Space.x1, y: ownHeight + lineGap, width: tile - Tokens.Space.x2, height: Tokens.Metric.hairline)
+        updateFavoritesFade()
+        // Between the favorites and the pinned pages a hairline; the Tabs label's own hairline when the tabs come next
+        // (a row's gap under what's above, as under a tile); none before New Tab alone or under the buttons.
+        var listTop = topEdge
+        foldedLine.isHidden = true
+        let above = gridHeight > 0 ? topEdge + gridShown : holdsAddress ? bottom : nil
+        if let above {
+            switch list.firstRow {
+            case .separator?: listTop = above + rowGap
+            case _ where gridHeight == 0: break
+            case .newTab?, nil: listTop = above + Tokens.Sidebar.foldedBreak
+            default:
+                foldedLine.isHidden = false
+                foldedLine.frame = backingAlignedRect(NSRect(x: pad + Tokens.Space.x1, y: above + lineGap, width: tile - Tokens.Space.x2, height: Tokens.Metric.hairline),
+                                                      options: .alignAllEdgesNearest)
+                listTop = above + Tokens.Sidebar.foldedBreak
+            }
+        }
+
+        // What the docked sidebar shows below its tabs waits for it: the video floats, the update card floats.
+        if dockFits {
+            dockFits = false
+            DispatchQueue.main.async { [weak self] in self?.onDockFits?() }
+        }
+        dockShows = false
+        dockOpen = false
+        playerDock.alphaValue = 0
+        playerDock.isShown = false
+        let away = NSRect(x: width * 4, y: 0, width: max(1, width), height: 1)
+        for card in nowPlayingCards { card.frame = away }
+        updateCard.frame = away
+        topSeparator.alphaValue = 0
+
+        scrollView.frame = NSRect(x: pad, y: listTop, width: tile, height: max(0, listBottom - listTop))
+        // The tiles' own height, not what the whole list was: tiles that fit stay put, with no give at the ends, and
+        // a place scrolled to with the whole list is brought back into reach.
+        let clip = scrollView.contentView, height = max(list.contentHeight, clip.bounds.height)
+        if list.frame.size != NSSize(width: scrollView.contentSize.width, height: height) {
+            list.setFrameSize(NSSize(width: scrollView.contentSize.width, height: height))
+        }
+        scrollView.verticalScrollElasticity = list.contentHeight > clip.bounds.height ? .allowed : .none
+        let reach = max(0, height - clip.bounds.height)
+        if clip.bounds.origin.y > reach || clip.bounds.origin.y < 0 {
+            clip.scroll(to: NSPoint(x: 0, y: min(max(0, clip.bounds.origin.y), reach)))
+            scrollView.reflectScrolledClipView(clip)
+        }
+        updateBottomFade()
+        placePanes()
+        followLists()
+    }
+
+    /// The spaces, the one you're in checked, with their ⌃ keys; then New Tab, New Folder and New Space as the + has
+    /// them. Above the key, opening inward from the column's side.
+    func showFoldedSpaceMenu() {
+        if let open = MenuPanel.current, open.anchor === foldedSpaceButton { open.close(); return }
+        guard let entries = foldedSpaceMenu?(), !entries.isEmpty else { return }
+        hideFoldedLabel()
+        foldedSpaceButton.isPressed = false
+        MenuPanel.show(entries, from: foldedSpaceButton, placement: .below)
+    }
+
+    // MARK: Names beside the column
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let foldedTracking { removeTrackingArea(foldedTracking) }
+        foldedTracking = nil
+        guard isFolded else { return }
+        let area = NSTrackingArea(rect: .zero, options: [.mouseMoved, .mouseEnteredAndExited, .activeInActiveApp, .inVisibleRect], owner: self, userInfo: nil)
+        addTrackingArea(area)
+        foldedTracking = area
+    }
+
+    override func mouseMoved(with event: NSEvent) {
+        super.mouseMoved(with: event)
+        guard isFolded else { return }
+        foldedPointer(at: event.locationInWindow)
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        super.mouseExited(with: event)
+        foldedPointer(at: event.locationInWindow)
+    }
+
+    /// Where the sidebar's edge takes the pointer, in window terms (set by the window): no peek or name there.
+    var foldedEdgeStrip: (() -> NSRect?)?
+    private var foldedPeek: FoldedPeek?
+    /// The peeking row out, and the tile it's for.
+    var shownPeek: (row: SidebarRowView, item: SidebarItem)? {
+        guard let peek = foldedPeek, peek.superview != nil, let row = peek.row, let item = peek.item else { return nil }
+        return (row, item)
+    }
+
+    /// The pointer at `point` (window terms) over the column or its peeking row: a tile with a row peeks it, like a
+    /// menu's highlight from tile to tile; anything else is named; off both, or at the edge, neither.
+    func foldedPointer(at point: NSPoint) {
+        // Renaming in it: it stays, wherever the pointer goes.
+        if let row = shownPeek?.row, Self.isRenaming(row) { return }
+        guard isFolded, NSEvent.pressedMouseButtons == 0, swipeState != .tracking, swipeState != .deciding, !list.isDragging else {
+            hidePeek(); hideFoldedLabel(); return
+        }
+        let inPeek = foldedPeek.map { $0.superview != nil && $0.convert($0.bounds, to: nil).contains(point) } ?? false
+        // What's really under the pointer: the column or its row, not a panel or card over them.
+        let hit = window?.contentView.flatMap { content in content.hitTest(content.superview?.convert(point, from: nil) ?? point) }
+        let onPeek = inPeek && (hit.map { foldedPeek.map($0.isDescendant(of:)) ?? false } ?? false)
+        // The column and its peeking row are one place: on the row it stays, whatever it's over, the edge included,
+        // and only the column says which tile peeks.
+        if onPeek { peekLeaving?.cancel(); peekLeaving = nil; hideFoldedLabel(); return }
+        // At the column's edge, off the row, the edge takes the pointer.
+        if let strip = foldedEdgeStrip?(), strip.contains(point) { leavePeek(); hideFoldedLabel(); return }
+        let onColumn = hit.map { $0.isDescendant(of: self) } ?? false
+        guard onColumn else {
+            // On the way to the folder's panel out of its row, the row stays for the panel.
+            if foldedPeekHeld?() == true { return }
+            leavePeek(); hideFoldedLabel(); return
+        }
+        if MenuPanel.current == nil, foldedPeekBlocked?() != true, let found = list.peekableTile(atWindowY: point.y) {
+            peekLeaving?.cancel()
+            peekLeaving = nil
+            hideFoldedLabel()
+            showPeek(found.item, tile: found.tile)
+            return
+        }
+        hidePeek()
+        labelThing(at: point)
+    }
+
+    /// Off the column and its row: the row goes a moment later, as a menu does, unless the pointer comes back.
+    private var peekLeaving: DispatchWorkItem?
+    static let peekGrace: TimeInterval = 0.18
+    private func leavePeek() {
+        guard shownPeek != nil, peekLeaving == nil else { return }
+        let work = DispatchWorkItem { [weak self] in
+            MainActor.assumeIsolated {
+                self?.peekLeaving = nil
+                self?.hidePeek()
+            }
+        }
+        peekLeaving = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.peekGrace, execute: work)
+    }
+
+    /// Something out of the peeking row keeps it: its folder's panel (set by the window).
+    var foldedPeekHeld: (() -> Bool)?
+    /// A panel is out over the page: no row peeks over it (set by the window).
+    var foldedPeekBlocked: (() -> Bool)?
+
+    private static func isRenaming(_ row: SidebarRowView) -> Bool {
+        (row as? TabRowView)?.isRenaming == true || (row as? FolderRowView)?.isRenaming == true
+    }
+
+    /// Renaming a tile (Rename in a menu, a new folder): in its row peeking out, which stays while you type (#737).
+    func peekForRename(_ item: SidebarItem) -> SidebarRowView? {
+        guard isFolded, let tile = list.peekTile(for: item) else { return nil }
+        showPeek(item, tile: tile)
+        return shownPeek?.row
+    }
+
+    /// A tile with keyboard focus peeks its row, as under the pointer.
+    private func tileFocused(_ item: SidebarItem, _ tile: NSView, _ focused: Bool) {
+        guard foldedPeekBlocked?() != true || !focused else { return }
+        if focused { showPeek(item, tile: tile) } else if shownPeek?.item == item { hidePeek() }
+    }
+
+    /// While the row peeks: the pointer looked at again a few times a second, for what moves under it without an
+    /// event of its own (a wheel's scroll, a panel going).
+    private var peekWatch: Timer?
+    private func watchPeek(_ on: Bool) {
+        guard on != (peekWatch != nil) else { return }
+        peekWatch?.invalidate()
+        peekWatch = nil
+        guard on else { return }
+        let timer = Timer(timeInterval: 0.2, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                // Only while Zigzag is in front, as the column's own tracking is.
+                guard let self, NSApp.isActive, let window = self.window else { return }
+                self.foldedPointer(at: window.mouseLocationOutsideOfEventStream)
+            }
+        }
+        timer.tolerance = 0.05
+        RunLoop.main.add(timer, forMode: .common)
+        peekWatch = timer
+    }
+
+    private func showPeek(_ item: SidebarItem, tile: NSView) {
+        guard let host = foldedLabelHost?() else { return }
+        let peek = foldedPeek ?? {
+            let peek = FoldedPeek()
+            peek.onPointer = { [weak self] point in self?.foldedPointer(at: point) }
+            foldedPeek = peek
+            return peek
+        }()
+        let isNew = peek.superview !== host
+        if isNew || peek.item != item {
+            guard let row = list.peekRow(for: item) else { hidePeek(); return }
+            peek.show(row, for: item)
+        }
+        placePeek(peek, at: tile, in: host)
+        watchPeek(true)
+        if isNew {
+            host.addSubview(peek)
+            peek.growsFrom = CGPoint(x: isOnRight ? 1 : 0, y: 0.5)
+            peek.present(arrival: .instant)
+        }
+    }
+
+    /// From the tile outward over the page, the sidebar's narrowest row wide, on the tile's middle.
+    private func placePeek(_ peek: FoldedPeek, at tile: NSView, in host: NSView) {
+        let shown = tile.convert(tile.bounds, to: nil)
+        let width = Tokens.Metric.sidebarMinWidth - Tokens.Sidebar.edge * 2, height = Tokens.Sidebar.rowHeight
+        let x = isOnRight ? shown.maxX - width : shown.minX
+        let frame = host.convert(NSRect(x: x, y: round(shown.midY - height / 2), width: width, height: height), from: nil)
+        if peek.frame != frame { peek.frame = frame }
+    }
+
+    /// Whether the tile shows in its list's scroll view: scrolled out, its row doesn't peek.
+    private static func isInSight(_ tile: NSView) -> Bool {
+        guard let clip = tile.enclosingScrollView?.contentView else { return true }
+        let shown = clip.convert(clip.bounds, to: nil), at = tile.convert(tile.bounds, to: nil)
+        return at.midY >= shown.minY && at.midY <= shown.maxY
+    }
+
+    /// The peek goes, and its card with it.
+    func hidePeek() {
+        peekLeaving?.cancel()
+        peekLeaving = nil
+        watchPeek(false)
+        guard let peek = foldedPeek, peek.superview != nil else { return }
+        // As the pointer leaving the row: its card goes, and a folder's panel goes once the pointer isn't on it.
+        peek.row?.isHovered = false
+        peek.removeFromSuperview()
+    }
+
+    /// The list changed under the peek: it shows its row as the list now has it, or goes with its tile.
+    private func refreshPeek() {
+        guard let (row, item) = shownPeek, let peek = foldedPeek else { return }
+        guard isFolded, let tile = list.peekTile(for: item), let host = peek.superview, Self.isInSight(tile) else {
+            hidePeek()
+            // Its tile gone (closed from its ×): the tile now under the pointer peeks, if any.
+            if NSApp.isActive, let window { foldedPointer(at: window.mouseLocationOutsideOfEventStream) }
+            return
+        }
+        list.refreshPeek(row, for: item)
+        placePeek(peek, at: tile, in: host)
+    }
+
+    /// What a name beside the column says for the view under `point` (window terms), and where it's centered: a
+    /// favorite's, a folder's, New Tab, the space's or a button's name. None over a page's tile, whose hover card
+    /// names it.
+    func foldedName(at point: NSPoint) -> (name: String, around: NSRect)? {
+        guard isFolded, let content = window?.contentView, let hit = content.hitTest(content.superview?.convert(point, from: nil) ?? point),
+              hit.isDescendant(of: self) else { return nil }
+        var view: NSView? = hit
+        while let current = view, current !== self {
+            if current is TabRowView { return nil }
+            view = current.superview
+        }
+        view = hit
+        while let current = view, current !== self {
+            if let row = current as? SidebarRowView {
+                return (row.title.stringValue.isEmpty ? row.accessibilityLabel() ?? "" : row.title.stringValue, row.convert(row.bounds, to: nil))
+            }
+            if let tile = current as? FavoriteTile {
+                return (tile.accessibilityLabel() ?? "", tile.convert(tile.bounds, to: nil))
+            }
+            if current === foldedSpaceButton, let space = Library.shared.space(foldedSpaceButton.spaceID) {
+                return (space.name, current.convert(current.bounds, to: nil))
+            }
+            if let button = current as? IconButton, let name = button.accessibilityLabel(), !name.isEmpty {
+                return (name, button.convert(button.bounds, to: nil))
+            }
+            view = current.superview
+        }
+        return nil
+    }
+
+    private func labelThing(at point: NSPoint) {
+        guard foldedLabelBlocked?() != true, NSEvent.pressedMouseButtons == 0, swipeState != .tracking, swipeState != .deciding,
+              let found = foldedName(at: point), !found.name.isEmpty, let host = foldedLabelHost?() else { hideFoldedLabel(); return }
+        let label = foldedLabel ?? FoldedLabel()
+        let isNew = foldedLabel == nil || label.superview !== host
+        foldedLabel = label
+        label.text = found.name
+        let size = label.fittingSize
+        let around = host.convert(found.around, from: nil)
+        let column = host.convert(convert(bounds, to: nil), from: nil)
+        let gap = Tokens.Space.x2
+        let maxWidth = max(Tokens.Space.x16, isOnRight ? column.minX - gap * 2 : host.bounds.width - column.maxX - gap * 2)
+        let width = min(size.width, maxWidth)
+        let frame = NSRect(x: isOnRight ? column.minX - gap - width : column.maxX + gap, y: round(around.midY - size.height / 2), width: width, height: size.height)
+        if isNew {
+            label.frame = frame
+            host.addSubview(label)
+            label.growsFrom = CGPoint(x: isOnRight ? 1 : 0, y: 0.5)
+            label.present(arrival: .instant)
+        } else {
+            label.frame = frame
+        }
+    }
+
+    /// The name goes: the pointer left the column, a card or menu came, or the column unfolded.
+    func hideFoldedLabel() {
+        if !isFolded { hidePeek() }
+        guard let label = foldedLabel else { return }
+        foldedLabel = nil
+        label.removeFromSuperview()
+    }
+
     func showTrafficLightsPicture(_ image: NSImage?) {
         trafficLightsPicture.image = image
         trafficLightsPicture.isHidden = image == nil
@@ -1713,6 +2223,12 @@ final class SidebarView: NSView {
             }
             dot.setAccessibilityCustomActions(isPrivate ? nil : actions)
         }
+        if let space = Library.shared.space(current) {
+            dressFoldedKey(foldedSpaceButton, for: current)
+            foldedSpaceButton.setAccessibilityLabel(String(localized: "Space \(space.name)", comment: "Accessibility label of a space's button at the bottom of the sidebar. The placeholder is the space's name."))
+            foldedSpaceButton.setAccessibilityHelp(String(localized: "Shows your spaces", comment: "VoiceOver hint of the space button at the foot of the sidebar folded to icons: it opens a menu of the spaces."))
+        }
+        foldedSpaceButton.isHidden = !isFolded || isPrivate
         reloadTheirSpaceDot()
         // A single space needs no switcher, and a private window switches nothing.
         let keys = dots.count + (theirSpaceDot == nil ? 0 : 1)
@@ -2293,6 +2809,7 @@ final class SidebarView: NSView {
         if swipeState == .tracking { swipeState = .finished }
         swipeEndWork?.cancel()
         swipeOffset = 0
+        landFoldedKey(from: old, curve: landing == nil ? Tokens.Motion.spaceSwitch : Tokens.Motion.swipeSettle)
         clearSwipeDots()
         scrollView.layer?.removeAnimation(forKey: "slide")
         Tokens.Motion.withoutAnimation { scrollView.frame.origin.x = home }
@@ -2383,6 +2900,8 @@ final class SidebarView: NSView {
         space == currentSpaceID ? address : swipeAddressShows?.space == space && !swipeAddress.isHidden ? swipeAddress : nil
     }
     /// The list showing beside the sidebar's own: the space a swipe pulls in, or a switch slides in.
+    /// The other space's key over the folded column's while the lists slide (#737).
+    var debugFoldedSpaceGhost: SpaceDotView { foldedSpaceGhost }
     var debugShownPane: SidebarListView? { [panes.left, panes.right].first { !$0.scroll.isHidden }?.list }
     /// Where a list is drawn, in the sidebar's terms, and the column it's clipped to there.
     func debugListClip(of shown: SidebarListView) -> (drawn: NSRect, column: NSRect)? {
@@ -3138,6 +3657,8 @@ final class SidebarView: NSView {
     /// Up and down scrolls the list as usual: the first few points decide which way a gesture goes, for all of it.
     /// Returns true when it handled the event.
     func handleSwipe(_ event: NSEvent) -> Bool {
+        // The lists are about to slide: no row peeks from a tile that's leaving (#737).
+        if event.phase == .began || event.phase == .mayBegin { hidePeek(); hideFoldedLabel() }
         let now = event.timestamp > 0 ? event.timestamp : ProcessInfo.processInfo.systemUptime
         let gap = now - lastSwipeEventTime
         lastSwipeEventTime = now
@@ -3415,8 +3936,61 @@ final class SidebarView: NSView {
         for dot in dots + [theirSpaceDot].compactMap({ $0 }) {
             dot.swipeShare = dot.spaceID == currentSpaceID ? 1 - share : dot.spaceID == incoming ? share : nil
         }
+        // Folded, the space key gives way to the one coming in as far as the fingers have brought it.
+        if isFolded, !foldedSpaceButton.isHidden { crossFadeFoldedKey(to: incoming, share: share) }
         // And the window's color, from this space's toward the one coming in.
         onSwipeLook?(incoming, share, swipeOffset < 0 ? -1 : 1)
+    }
+
+    /// The folded column's key for the space `id`: its icon, or its name's first letter.
+    private func dressFoldedKey(_ key: SpaceDotView, for id: UUID) {
+        guard let space = Library.shared.space(id) else { return }
+        key.spaceID = id
+        key.color = space.swatch
+        key.icon = space.icon
+        key.initialOf = space.name
+        key.isSelected = true
+    }
+
+    /// The key at `1 - share` and the space `incoming`'s over it at `share`; none coming in, the key alone.
+    private func crossFadeFoldedKey(to incoming: UUID?, share: CGFloat) {
+        Tokens.Motion.withoutAnimation {
+            guard let incoming, incoming != foldedSpaceButton.spaceID else {
+                foldedSpaceGhost.isHidden = true
+                foldedSpaceButton.alphaValue = 1
+                return
+            }
+            dressFoldedKey(foldedSpaceGhost, for: incoming)
+            foldedSpaceGhost.isHidden = false
+            foldedSpaceGhost.alphaValue = share
+            foldedSpaceButton.alphaValue = 1 - share
+        }
+    }
+
+    /// A switch landing: the key shows the space come in, fading up from where the fingers left it as the space
+    /// left fades out over it, with the lists' slide.
+    private func landFoldedKey(from old: UUID?, curve: Tokens.Motion.Curve) {
+        guard isFolded, !foldedSpaceButton.isHidden, let old, let current = currentSpaceID, old != current else {
+            foldedSpaceGhost.isHidden = true
+            foldedSpaceButton.alphaValue = 1
+            return
+        }
+        // How far the new space's key had come in under the fingers: none for a switch by key or click.
+        let came = !foldedSpaceGhost.isHidden && foldedSpaceGhost.spaceID == current ? foldedSpaceGhost.alphaValue : 0
+        Tokens.Motion.withoutAnimation {
+            dressFoldedKey(foldedSpaceButton, for: current)
+            dressFoldedKey(foldedSpaceGhost, for: old)
+            foldedSpaceGhost.isHidden = false
+            foldedSpaceButton.alphaValue = came
+            foldedSpaceGhost.alphaValue = 1 - came
+        }
+        let ghost = foldedSpaceGhost
+        Tokens.Motion.animate(curve, evenFromKeyboard: true, {
+            self.foldedSpaceButton.animator().alphaValue = 1
+            ghost.animator().alphaValue = 0
+        }, completion: {
+            if ghost.alphaValue == 0 { ghost.isHidden = true }
+        })
     }
 
     /// The dots go back to showing only the space you're in.
@@ -3553,6 +4127,16 @@ final class SidebarView: NSView {
         swipeOffset = 0
         swipeTarget = 0
         clearSwipeDots()
+        // Called off: the key comes back as it was.
+        if !foldedSpaceGhost.isHidden {
+            let ghost = foldedSpaceGhost
+            Tokens.Motion.animate(Tokens.Motion.swipeSettle, evenFromKeyboard: true, {
+                self.foldedSpaceButton.animator().alphaValue = 1
+                ghost.animator().alphaValue = 0
+            }, completion: {
+                if ghost.alphaValue == 0 { ghost.isHidden = true }
+            })
+        }
         onSwipeLook?(nil, 0, 0)
         let out = [panes.left, panes.right].filter { !$0.scroll.isHidden }
         guard offset != 0 else { out.forEach(hidePane); return }

@@ -741,8 +741,18 @@ class InteractiveView: NSView, NSViewToolTipOwner {
 
     /// Nothing while a floating panel it isn't part of is under the pointer.
     func view(_ view: NSView, stringForToolTip tag: NSView.ToolTipTag, point: NSPoint, userData data: UnsafeMutableRawPointer?) -> String {
-        guard let tip else { return "" }
+        // The sidebar folded to icons names things beside itself (#737).
+        guard let tip, !isInFoldedSidebar else { return "" }
         return isCoveredByPanel(at: convert(point, to: nil)) ? "" : tip
+    }
+
+    private var isInFoldedSidebar: Bool {
+        var view = superview
+        while let current = view {
+            if let sidebar = current as? SidebarView { return sidebar.isFolded }
+            view = current.superview
+        }
+        return false
     }
 
     // MARK: Keyboard
