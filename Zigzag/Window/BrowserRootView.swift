@@ -595,6 +595,11 @@ final class BrowserRootView: SpaceFrameView {
 
     /// Room between the page leaving and the one coming in.
     private var swipeGap: CGFloat { Tokens.Metric.cardInset }
+    /// How far past its edges a sliding page's shadows show.
+    private var shadowReach: CGFloat {
+        let look = cardLook
+        return ceil(3 * max(look.shadowRadius + abs(look.shadowOffset.width), look.ambientRadius))
+    }
     /// The page card's look for the pages a swipe slides: in a split, each outer corner as the pane there has it.
     private var cardLook: PageCardView.Look {
         let shown = paneCards.filter { !$0.isHidden }
@@ -922,7 +927,8 @@ final class BrowserRootView: SpaceFrameView {
             duration = fade(swipeLeaving, from: 1 - share, to: 0, like: lead)
         } else {
             fade(swipeLeaving, at: 1)
-            duration = move(swipeLeaving, from: offset, to: side * step, like: lead)
+            // Out past where its shadow reaches the column: one left at the column's edge went at once on landing (#736).
+            duration = move(swipeLeaving, from: offset, to: side * (step + shadowReach), like: lead)
         }
         if isEmpty, early {
             // Coming to an empty space before it's switched: its wordmark, partway in, finishes fading in on the
