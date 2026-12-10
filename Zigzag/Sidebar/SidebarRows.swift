@@ -35,6 +35,13 @@ class SidebarRowView: InteractiveView {
 
     required init?(coder: NSCoder) { fatalError() }
 
+    /// In the sidebar folded to icons (#737): the icon alone, in the row's middle.
+    var iconOnly = false { didSet { if iconOnly != oldValue { iconOnlyChanged() } } }
+    func iconOnlyChanged() {
+        title.isHidden = iconOnly
+        needsLayout = true
+    }
+
     /// Space reserved at the trailing edge for accessory buttons.
     var trailingAccessoryWidth: CGFloat { 0 }
 
@@ -361,13 +368,14 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         madeNestedButton = button
         return button
     }
-    private var showsNested: Bool { nestedTabs != nil && renameField == nil }
+    private var showsNested: Bool { nestedTabs != nil && renameField == nil && !iconOnly }
 
     /// Bookmarks keep their own title; only the icon and state follow the page.
     var fixedTitle: String? { didSet { if fixedTitle != oldValue { refresh() } } }
     var isBookmark = false
     /// Called with the new name when a rename is committed (empty: go back to the page's own title).
     var onRename: ((String) -> Void)?
+    var isRenaming: Bool { renameField != nil }
     private var renameField: PlainTextField?
 
     /// The page being renamed: in a row of several pages, the one whose part was double-clicked.
@@ -503,7 +511,7 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
 
     /// Highlight the zoomed part, or on the selected icon-only split row, the focused page, matching the page area.
     private func layoutZoomMark() {
-        guard let part = zoomedPart ?? (isSelected && !showsPartTitles ? focusedHalf : nil), isSplit else {
+        guard let part = zoomedPart ?? (isSelected && (!showsPartTitles || iconOnly) ? focusedHalf : nil), isSplit else {
             zoomMarkView?.isHidden = true
             return
         }
@@ -522,11 +530,62 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         let inset = Tokens.Metric.dropInset
         let span = spans[spatial]
         // The row's own ends keep the row's inset; between parts, the middle of the gap.
-        zoomMark.frame = NSRect(x: span.start + inset, y: inset, width: max(0, span.end - span.start - inset * 2), height: bounds.height - inset * 2)
+        zoomMark.frame = iconOnly ? NSRect(x: inset, y: span.start + inset, width: bounds.width - inset * 2, height: max(0, span.end - span.start - inset * 2))
+            : NSRect(x: span.start + inset, y: inset, width: max(0, span.end - span.start - inset * 2), height: bounds.height - inset * 2)
         // The page you're in, the row's hover wash; one zoomed over the rest, its pressed fill.
         zoomMark.color = zoomedPart == nil ? Tokens.Color.hoverFill : Tokens.Color.pressedFill
         zoomMark.isHidden = false
     }
+    /// Each page's icon alone in a square as wide as the row, a split's or tile group's one above the other in the
+    /// group's order, a hairline between; no title, ×, number or chevron.
+    override func iconOnlyChanged() {
+        super.iconOnlyChanged()
+        refreshAccessories()
+    }
+
+    /// The row's height with its icons alone: a square for each page.
+    static func iconOnlyHeight(side: CGFloat, pages: Int) -> CGFloat { side * CGFloat(max(1, pages)) }
+
+    private func layoutIconOnly() {
+        let side = bounds.width, size = Tokens.Sidebar.favicon
+        let scale = window?.backingScaleFactor ?? 2
+        func pixel(_ v: CGFloat) -> CGFloat { (v * scale).rounded() / scale }
+        let own = (icon: icon, audio: audioButton, page: tab), other = (icon: partnerIcon, audio: partnerAudioButton, page: partner)
+        let pages = extraPages
+        let extras = (extraViews ?? []).prefix(extraCount).enumerated().map { i, views in
+            (icon: views.icon, audio: views.audio, page: pages.indices.contains(i) ? pages[i] : nil)
+        }
+        let pieces = isSplit ? (extraCount == 0 && partnerLeads ? [other, own] : [own, other]) + extras : [own]
+        let lines = [divider] + (extraViews ?? []).map(\.divider)
+        for label in [title, partnerTitle] + (extraViews ?? []).map(\.title) { label.isHidden = true }
+        if isAway { pinLabel.isHidden = true; awayMark.isHidden = true }
+        partWash?.isHidden = true
+        var edges: [CGFloat] = []
+        for (i, piece) in pieces.enumerated() {
+            let top = CGFloat(i) * side
+            piece.icon.isHidden = false
+            piece.icon.alphaValue = 1
+            piece.icon.frame = NSRect(x: pixel((side - size) / 2), y: pixel(top + (side - size) / 2), width: size, height: size)
+            if piece.audio.isHidden {
+                piece.icon.speakerCut = nil
+            } else {
+                Self.showSpeaker(piece.audio, badge: true, muted: piece.page?.isMuted == true)
+                SpeakerBadge.place(piece.audio, on: piece.icon)
+            }
+            if i > 0 {
+                edges.append(top)
+                let inset = Tokens.Space.x2
+                lines[i - 1].frame = backingAlignedRect(NSRect(x: inset, y: top - Tokens.Metric.hairline / 2, width: side - inset * 2, height: Tokens.Metric.hairline),
+                                                        options: .alignAllEdgesNearest)
+                lines[i - 1].isHidden = false
+            }
+        }
+        for line in lines.dropFirst(max(0, pieces.count - 1)) { line.isHidden = true }
+        partEdges = edges
+        layoutDropHalf()
+        layoutZoomMark()
+    }
+
     /// The partner is on the left of the page, so it's on the left of the row too (a pinned page beside a tab).
     var partnerLeads = false { didSet { if oldValue != partnerLeads { needsLayout = true } } }
     private let partnerIcon = FaviconView()
@@ -948,9 +1007,10 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
     func half(at point: NSPoint) -> Int {
         guard isSplit else { return 0 }
         let count = segmentCount
-        // The part's frame, from hairline to hairline.
-        let spatial = partEdges.count == count - 1 ? partEdges.filter { point.x >= $0 }.count
-            : min(count - 1, max(0, Int(point.x / max(1, bounds.width / CGFloat(count)))))
+        // The part's frame, from hairline to hairline: across the row, or down it with the icons alone (#737).
+        let along = iconOnly ? point.y : point.x, length = iconOnly ? bounds.height : bounds.width
+        let spatial = partEdges.count == count - 1 ? partEdges.filter { along >= $0 }.count
+            : min(count - 1, max(0, Int(along / max(1, length / CGFloat(count)))))
         // In a split of two the partner's half can come first.
         return extraCount == 0 && partnerLeads ? 1 - spatial : spatial
     }
@@ -960,7 +1020,7 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
 
     /// Each part's span across the row, in the row's order of parts (the partner's half first when it leads).
     private var partSpans: [(start: CGFloat, end: CGFloat)] {
-        let edges = [0] + partEdges + [bounds.width]
+        let edges = [0] + partEdges + [iconOnly ? bounds.height : bounds.width]
         return (0..<(edges.count - 1)).map { (edges[$0], edges[$0 + 1]) }
     }
 
@@ -1128,8 +1188,8 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
     /// holding one shows it wherever its row is, the one you're on included.
     private var captureDot: ColorView?
     static let captureSide: CGFloat = 6
-    var showsCapture: Bool { tab?.holdsCapture == true && renameField == nil && !showsNumber && !isSplit }
-    private var showsUnread: Bool { isUnread && closeButton.isHidden && !showsNumber && renameField == nil && !isSplit }
+    var showsCapture: Bool { tab?.holdsCapture == true && renameField == nil && !showsNumber && !isSplit && !iconOnly }
+    private var showsUnread: Bool { isUnread && closeButton.isHidden && !showsNumber && renameField == nil && !isSplit && !iconOnly }
 
     private func refreshTitleColor() {
         // A pinned tab that isn't loaded reads at full strength, with no mark of its own.
@@ -1154,7 +1214,7 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         let resting = isSelected && !isBookmark && (!closesInPart || closeFitsBesideIcon(part: closePart))
         // In a split, each part's × is that page's own: none on a pinned part that isn't loaded.
         let unloaded = closesInPart ? !partCloses(closingPage) : isBookmark && isUnloaded
-        let showClose = (pointing || resting) && !isLifted && !unloaded && renameField == nil && number == nil
+        let showClose = (pointing || resting) && !isLifted && !unloaded && renameField == nil && number == nil && !iconOnly
         if closesPart, closeButton.isHidden == showClose { needsLayout = true }
         closeButton.isHidden = !showClose
         let closesPinned = closesInPart ? closingPage?.bookmarkID != nil : isBookmark
@@ -1162,7 +1222,7 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
             : closesPinned ? String(localized: "Unload Page", comment: "Tooltip of a button on a tab's row in the sidebar. Unloads a pinned tab's page; the pin stays.")
             : String(localized: "Close Tab", comment: "Tooltip of a button on a tab's row in the sidebar.")
         audioButton.isHidden = !showsAudio || renameField != nil
-        givenButton.isHidden = !showsAIGlyph
+        givenButton.isHidden = !showsAIGlyph || iconOnly
         shownWorking = showsWorking
         Self.showAIGlyph(givenButton, working: shownWorking)
         refreshDeveloperMode()
@@ -1291,6 +1351,7 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
 
     override func layout() {
         super.layout()
+        if iconOnly { layoutIconOnly(); return }
         layoutButtonsAndHalves()
         if isAway {
             // The pin's own name, then the mark, then the page it's on now. The name takes what it needs up to
@@ -1793,7 +1854,9 @@ final class FolderRowView: SidebarRowView, NSTextFieldDelegate {
         let column = bounds.width - Self.buttonEdge - Tokens.Sidebar.rowButton / 2
         chevron.frame = NSRect(x: round(column - side / 2), y: (bounds.height - side) / 2, width: side, height: side)
         folderIcon.frame = icon.frame
+        chevron.isHidden = iconOnly
         layoutChip()
+        if iconOnly { title.isHidden = true; unreadDot?.isHidden = true; return }
         var end = chevron.frame.minX
         if let dot = unreadDot, !dot.isHidden {
             let side = TabRowView.unreadSide
@@ -2113,7 +2176,7 @@ final class SeparatorRowView: NSView {
     var showsClear = false { didSet { if showsClear != oldValue { refreshClear() } } }
     var hasTabs = false { didSet { if hasTabs != oldValue { refreshClear() } } }
     /// Shown under the pointer, after a tap on the label's row, or while Tab has brought keyboard focus to it.
-    private var clearShown: Bool { (showsClear || touchRevealed || clearButton.hasKeyboardFocus) && hasTabs }
+    private var clearShown: Bool { (showsClear || touchRevealed || clearButton.hasKeyboardFocus) && hasTabs && !iconOnly }
     /// When Clear last came into view. A click right as it appears was meant for whatever was under the pointer
     /// a moment before (New Tab, just below), so it counts only once Clear has been there a beat.
     private var clearShownAt = Date.distantPast
@@ -2122,14 +2185,27 @@ final class SeparatorRowView: NSView {
     func rearmClear() { clearShownAt = Date() }
     /// With Full Keyboard Access on, Clear stays in the Tab order while there are tabs to clear, see-through until
     /// focus reaches it; otherwise it's hidden whenever it isn't shown.
-    private var clearInTabOrder: Bool { NSApp.isFullKeyboardAccessEnabled && hasTabs }
+    private var clearInTabOrder: Bool { NSApp.isFullKeyboardAccessEnabled && hasTabs && !iconOnly }
     /// Hover or focus on Clear previews what it would close (true) or stops (false).
     var onPreview: ((Bool) -> Void)?
     var isPreviewingClear: Bool { clearButton.isHovered || clearButton.hasKeyboardFocus }
     private func previewChanged() { onPreview?(isPreviewingClear) }
+    /// In the sidebar folded to icons (#737): a hairline between the pinned pages and the tabs, no label or Clear.
+    var iconOnly = false {
+        didSet {
+            guard iconOnly != oldValue else { return }
+            label.isHidden = iconOnly
+            line.isHidden = !iconOnly
+            if iconOnly { clearButton.isHidden = true }
+            needsLayout = true
+        }
+    }
+    private let line = ColorView(color: Tokens.Color.separator)
 
     override init(frame: NSRect) {
         super.init(frame: frame)
+        line.isHidden = true
+        addSubview(line)
         addSubview(label)
         clearButton.alphaValue = 0
         clearButton.isHidden = true
@@ -2199,6 +2275,10 @@ final class SeparatorRowView: NSView {
         let cw = clearButton.fittingWidth, ch: CGFloat = 20
         clearButton.frame = NSRect(x: bounds.width - cw, y: floor(mid - ch / 2), width: cw, height: ch)
         clearButton.layoutSubtreeIfNeeded()
+        // Half a section's gap under the row above, which leaves a row's gap; `Space.x1` in from either side.
+        line.frame = backingAlignedRect(NSRect(x: Tokens.Space.x1, y: Tokens.Sidebar.sectionGap / 2 - Tokens.Sidebar.rowGap,
+                                               width: max(0, bounds.width - Tokens.Space.x2), height: Tokens.Metric.hairline),
+                                        options: .alignAllEdgesNearest)
     }
 }
 

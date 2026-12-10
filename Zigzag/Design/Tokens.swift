@@ -271,6 +271,12 @@ enum Tokens {
         static var labelText: CGFloat { scaled(TypeSize.small) }
         /// A row, and the gap between two: rows sit 32pt apart.
         static var rowHeight: CGFloat { scaledEven(30) }
+        /// The sidebar folded to icons (#737): the icon column either side of a favicon (40 at Medium), so every icon
+        /// stays where the docked sidebar has it; its tiles square, `edge` in from either side.
+        static var foldedWidth: CGFloat { iconColumn * 2 + favicon }
+        static var foldedTile: CGFloat { foldedWidth - edge * 2 }
+        /// Between two of the column's sections, tile to tile: a hairline with `sectionGap / 2` either side.
+        static var foldedBreak: CGFloat { sectionGap + Metric.hairline }
         static let rowGap: CGFloat = 2
         /// A row's favicon, or the symbol in its place.
         static var favicon: CGFloat { scaledEven(16) }

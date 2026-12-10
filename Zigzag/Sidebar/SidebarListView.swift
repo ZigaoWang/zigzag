@@ -180,6 +180,47 @@ final class SidebarListView: NSView {
     private var shownSpaceID: UUID? { spaceOverride ?? manager?.currentSpaceID }
     /// The pinned and tab rows showing, top to bottom, a split's one row once: what ⌘1–⌘9 count after the favorites.
     var pageRows: [SidebarItem] { items.filter(\.isPickable) }
+    /// The first row under the space's name: what the folded column (#737) puts between the favorites and the list.
+    var firstRow: SidebarItem? { items.first { $0 != .header } }
+
+    /// Folded (#737): the tile at `y` (window terms) that has a row to peek, a page's, a split's or a folder's, and
+    /// its view, while it shows in the list's scroll view.
+    func peekableTile(atWindowY y: CGFloat) -> (item: SidebarItem, tile: NSView)? {
+        guard iconOnly, let clip = enclosingScrollView?.contentView else { return nil }
+        let shown = clip.convert(clip.bounds, to: nil)
+        guard y >= shown.minY, y <= shown.maxY else { return nil }
+        for (item, view) in rows where !view.isHidden && view.superview === self {
+            switch item {
+            case .tab, .bookmark, .folder, .tabGroup: break
+            default: continue
+            }
+            let frame = view.convert(view.bounds, to: nil)
+            if y >= frame.minY, y < frame.maxY, frame.width > 0 { return (item, view) }
+        }
+        return nil
+    }
+
+    /// A row for `item` as this list makes and wires its own, drawn at the sidebar's narrowest beside the folded
+    /// column: its click, ×, menu, middle-click and hover card are the row's; a drag from it carries the tile.
+    func peekRow(for item: SidebarItem) -> SidebarRowView? {
+        guard rows[item] != nil, let row = makeView(for: item) as? SidebarRowView else { return nil }
+        configure(row, for: item)
+        let drags: ((NSEvent) -> Bool) = { [weak self] event in
+            guard let self, let tile = self.rows[item] else { return false }
+            return self.beginDrag(item, view: tile, event: event)
+        }
+        row.onDragStart = drags
+        return row
+    }
+
+    /// The tile a peek is for, while it's still in the list.
+    func peekTile(for item: SidebarItem) -> NSView? { iconOnly ? rows[item].flatMap { $0.isHidden ? nil : $0 } : nil }
+
+    /// The peeking row brought up to date with the list, as its own row would be.
+    func refreshPeek(_ row: SidebarRowView, for item: SidebarItem) {
+        guard rows[item] != nil else { return }
+        configure(row, for: item)
+    }
 
     /// While ⌘ is held: each row's number, by its place in `pageRows`. Empty: none.
     func showNumbers(_ numbers: [SidebarItem: Int]) {
@@ -393,14 +434,54 @@ final class SidebarListView: NSView {
 
     // MARK: Layout
 
+    /// In the sidebar folded to icons (#737): square tiles in one column, a split's pages one above the other, no
+    /// nesting, the space's name away and a hairline for the Tabs label.
+    var iconOnly = false {
+        didSet {
+            guard iconOnly != oldValue else { return }
+            for (item, view) in rows { dress(view, for: item) }
+            reload(animated: false)
+            needsLayout = true
+        }
+    }
+
+    private func dress(_ view: NSView, for item: SidebarItem) {
+        (view as? SidebarRowView)?.iconOnly = iconOnly
+        if let row = view as? SidebarRowView {
+            row.keyboardFocusChanged = { [weak self, weak row] focused in
+                guard let self, let row, self.iconOnly, row.superview === self else { return }
+                self.onTileFocus?(item, row, focused)
+            }
+        }
+        (view as? SeparatorRowView)?.iconOnly = iconOnly
+        if item == .header { view.isHidden = iconOnly }
+    }
+
+    /// A row's height: as `SidebarItem.height` has it, or with the icons alone, a square for each of its pages.
+    private func height(of item: SidebarItem) -> CGFloat {
+        guard iconOnly else { return item.height }
+        let side = Tokens.Sidebar.foldedTile
+        switch item {
+        case .header: return 0
+        // A section's break less the gap the row above already leaves.
+        case .separator: return Tokens.Sidebar.foldedBreak - rowGap
+        case .tab(let id): return TabRowView.iconOnlyHeight(side: side, pages: 1 + (manager?.tab(with: id).map { manager?.partners(of: $0).count ?? 0 } ?? 0))
+        case .bookmark(let id):
+            let riders = Library.shared.pinnedSplit(containing: id).map { $0.left == id ? $0.riders.count : 0 } ?? 0
+            let beside = riders == 0 && manager?.bookmarkTab(for: id).flatMap { manager?.partner(of: $0) } != nil ? 1 : 0
+            return TabRowView.iconOnlyHeight(side: side, pages: 1 + riders + beside)
+        default: return side
+        }
+    }
+
     /// Frames for a list of items stacked top to bottom.
     private func frames(for items: [SidebarItem]) -> [(SidebarItem, NSRect)] {
         var y: CGFloat = 0
         var result: [(SidebarItem, NSRect)] = []
         for item in items {
-            let h = item.height
+            let h = height(of: item)
             var inset: CGFloat = 0
-            inset = Self.indent(depth: rowDepth[item] ?? 0)
+            inset = iconOnly ? 0 : Self.indent(depth: rowDepth[item] ?? 0)
             result.append((item, NSRect(x: inset, y: y, width: bounds.width - inset, height: h)))
             y += h + (item == .separator || item == .header ? 0 : rowGap)
         }
@@ -417,7 +498,7 @@ final class SidebarListView: NSView {
         debugReloads += 1
         #endif
         // Re-place the space name after a reload, which may recreate its row at a new size.
-        defer { followMarks(); pinHeader(); rowsAsIs = false }
+        defer { followMarks(); pinHeader(); rowsAsIs = false; onRowsChanged?() }
         guard drag == nil else { return }
         // A window's own list reloads whenever its tabs or spaces change, the space it shows mid-switch or not: a list
         // filled ahead for a neighbor space knows by this whether it may be out of date.
@@ -669,6 +750,7 @@ final class SidebarListView: NSView {
         if let view = reusedRow(for: item) { return view }
         let view = makeView(for: item)
         rows[item] = view
+        dress(view, for: item)
         configure(view, for: item)
         (view as? TabRowView)?.number = numbers[item]
         if let drag, carriedRowShown, drag.faint.contains(item) { view.alphaValue = CarriedCopy.faint }
@@ -761,6 +843,7 @@ final class SidebarListView: NSView {
         row.isSettingUp = true
         Tokens.Motion.withoutAnimation {
             bind(row, to: item)
+            dress(row, for: item)
             configure(row, for: item)
             (row as? TabRowView)?.number = numbers[item]
             // Inked for this list's space, as a row joining the window is.
@@ -1012,13 +1095,24 @@ final class SidebarListView: NSView {
     /// Starts renaming a folder's row (a new folder, or Rename in its menu).
     func renameFolder(_ id: UUID) {
         layoutSubtreeIfNeeded()
-        (shownRow(.folder(id)) as? FolderRowView)?.beginRename()
+        (renameRow(.folder(id)) as? FolderRowView)?.beginRename()
     }
+
+    /// The row to type a name in: its own, or folded (#737), its row peeking out from the tile.
+    private func renameRow(_ item: SidebarItem) -> NSView? {
+        guard let row = shownRow(item) else { return nil }
+        if iconOnly { return peekForRename?(item) }
+        return row
+    }
+    /// Folded (#737): the tile's row brought out to rename in (set by the sidebar).
+    var peekForRename: ((SidebarItem) -> NSView?)?
+    /// Folded: a tile took or lost keyboard focus (set by the sidebar).
+    var onTileFocus: ((SidebarItem, NSView, Bool) -> Void)?
 
     /// Starts renaming a group row (new group, or Rename).
     func renameGroup(_ id: UUID) {
         layoutSubtreeIfNeeded()
-        (shownRow(.tabGroup(id)) as? FolderRowView)?.beginRename()
+        (renameRow(.tabGroup(id)) as? FolderRowView)?.beginRename()
     }
 
     // MARK: Hover
@@ -1198,7 +1292,7 @@ final class SidebarListView: NSView {
             }
             row.onRename = { [weak self] name in self?.delegate?.listRenameFolder(id, to: name) }
             row.hoverChanged = { [weak self, weak row] hovering in
-                guard let self, let row else { return }
+                guard let self, let row, !(self.iconOnly && row.superview === self) else { return }
                 self.delegate?.listHoverFolder(hovering && !row.isOpen && self.drag == nil ? id : nil, row: row)
             }
             row.onRightClick = { [weak self] _ in self?.delegate?.listMenu(for: item) }
@@ -1258,7 +1352,7 @@ final class SidebarListView: NSView {
             }
             row.dragsByTouch = true
             row.touchLiftsWith = { [weak self] in self?.pickedRows(besides: item) ?? [] }
-            observeHover(row)
+            observeHover(row, item)
         case .bookmark(let id):
             guard let row = view as? TabRowView else { return }
             // In a pinned split's or group's row, the part double-clicked is the page renamed.
@@ -1325,7 +1419,7 @@ final class SidebarListView: NSView {
             }
             row.dragsByTouch = true
             row.touchLiftsWith = { [weak self] in self?.pickedRows(besides: item) ?? [] }
-            observeHover(row)
+            observeHover(row, item)
         default:
             break
         }
@@ -1616,7 +1710,10 @@ final class SidebarListView: NSView {
     func refreshRows() {
         for (item, view) in rows { configure(view, for: item) }
         slideCard()
+        onRowsChanged?()
     }
+    /// After a reload or the rows refreshed: the folded column's peeking row follows (#737).
+    var onRowsChanged: (() -> Void)?
 
     // MARK: The sliding card
 
@@ -1788,17 +1885,17 @@ final class SidebarListView: NSView {
 
     /// Starts renaming a pinned page right in its row.
     func beginRenaming(bookmark id: UUID) -> Bool {
-        guard let row = shownRow(.bookmark(id)) as? TabRowView else { return false }
+        guard let row = renameRow(.bookmark(id)) as? TabRowView else { return false }
         row.beginRename()
         return true
     }
 
     /// A tab's row turns into a field for its name, as a double-click does.
     func beginRenaming(tab id: UUID) {
-        if let row = shownRow(.tab(id)) as? TabRowView { row.beginRename(); return }
+        if rows[.tab(id)] != nil || shownFrames[.tab(id)] != nil, let row = renameRow(.tab(id)) as? TabRowView { row.beginRename(); return }
         // A page of a split or tile group: its part of the group's row.
-        guard let (item, view) = rows.first(where: { ($0.value as? TabRowView)?.pages.contains { $0.id == id } == true }),
-              shownRow(item) != nil, let row = view as? TabRowView else { return }
+        guard let (item, _) = rows.first(where: { ($0.value as? TabRowView)?.pages.contains { $0.id == id } == true }),
+              let row = renameRow(item) as? TabRowView else { return }
         row.beginRename(page: row.pages.first { $0.id == id })
     }
 
@@ -1922,12 +2019,14 @@ final class SidebarListView: NSView {
     /// The folder's row, if visible.
     func row(forFolder id: UUID) -> NSView? { madeRow(.folder(id)) }
 
-    private func observeHover(_ row: TabRowView) {
+    private func observeHover(_ row: TabRowView, _ item: SidebarItem) {
         row.hoverChanged = { [weak self, weak row] hovering in
             guard let self, let row, self.drag == nil else { return }
+            // A tile in the folded column has no card of its own: its peeking row has (#737).
+            if self.iconOnly, row.superview === self { return }
             if hovering {
                 var bookmark: Bookmark?
-                if case .bookmark(let id)? = self.rows.first(where: { $0.value === row })?.key { bookmark = Library.shared.bookmark(id) }
+                if case .bookmark(let id) = item { bookmark = Library.shared.bookmark(id) }
                 // The edge panel previews the part under the pointer; the window's hover card stays on the row's page.
                 let pointed = EdgeSidebar.shared.isPanel(row.window) ? row.pageUnderPointer : nil
                 self.delegate?.listHover(pointed ?? row.tab, row: row, bookmark: bookmark)

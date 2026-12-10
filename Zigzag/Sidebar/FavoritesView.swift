@@ -132,7 +132,8 @@ final class FavoritesView: NSView {
         // The row of tiles at the pointer's height, and the slot in it by which tiles' middles it's past.
         let row = tiles.filter { point.y >= $0.frame.minY - Tokens.Space.x2 / 2 }.last.map { $0.frame.minY }
         let rowStart = tiles.firstIndex { $0.frame.minY == row } ?? 0
-        dropIndex = rowStart + tiles[rowStart...].prefix { $0.frame.minY == row && $0.frame.midX < point.x }.count
+        dropIndex = foldedSide == nil ? rowStart + tiles[rowStart...].prefix { $0.frame.minY == row && $0.frame.midX < point.x }.count
+            : tiles.prefix { $0.frame.midY < point.y }.count
         // Next to where the carried favorite already is, it wouldn't move: no bar.
         if let moving, let from = tiles.firstIndex(where: { $0 === moving }), dropIndex == from || dropIndex == from + 1 {
             dropBar.isHidden = true
@@ -154,6 +155,18 @@ final class FavoritesView: NSView {
 
     /// The bar in the gap before tile `index` (after the last one for the end), the height of its row.
     private func placeBar(at index: Int) {
+        // One column: a line across it between two tiles.
+        if foldedSide != nil {
+            let above = index > 0 ? tiles[index - 1].frame : nil, below = index < tiles.count ? tiles[index].frame : nil
+            let y = above.map { a in below.map { (a.maxY + $0.minY) / 2 } ?? a.maxY + rowGap / 2 } ?? (below?.minY ?? 0) - rowGap / 2
+            let height: CGFloat = 2
+            Tokens.Motion.withoutAnimation {
+                dropBar.frame = NSRect(x: Tokens.Space.x1, y: min(max(y - height / 2, 0), max(0, bounds.height - height)), width: max(0, bounds.width - Tokens.Space.x2), height: height)
+            }
+            dropBar.isHidden = false
+            addSubview(dropBar, positioned: .above, relativeTo: nil)
+            return
+        }
         let gap = Tokens.Space.x2
         let x: CGFloat, row: NSRect
         if index < tiles.count {
@@ -185,6 +198,18 @@ final class FavoritesView: NSView {
     var onJoin: ((Bookmark, UUID, Bool) -> Void)?
 
     static var tileHeight: CGFloat { Tokens.Sidebar.favoriteHeight }
+
+    /// In the sidebar folded to icons (#737): one column of square tiles this wide, a row's gap apart.
+    var foldedSide: CGFloat? {
+        didSet {
+            guard foldedSide != oldValue else { return }
+            relayout(gliding: false)
+            onHeightChange?()
+        }
+    }
+    private var rowHeight: CGFloat { foldedSide ?? Self.tileHeight }
+    private var rowGap: CGFloat { foldedSide == nil ? Tokens.Sidebar.favoriteGap : Tokens.Sidebar.rowGap }
+    private func columnCount(for width: CGFloat, count: Int) -> Int { foldedSide == nil ? Self.columns(for: width, count: count) : 1 }
 
     /// How many favorites to a row, a setting: 0 for as many as fit (`Sidebar.favoriteMinWidth`), or 2, 3 or 4.
     static var perRow: Int {
@@ -268,9 +293,9 @@ final class FavoritesView: NSView {
     /// How tall the grid is at a width: its rows of tiles and the gaps between them.
     func preferredHeight(for width: CGFloat) -> CGFloat {
         guard tileCount > 0 else { return 0 }
-        let columns = Self.columns(for: width, count: tileCount)
+        let columns = columnCount(for: width, count: tileCount)
         let rows = (tileCount + columns - 1) / columns
-        return CGFloat(rows) * Self.tileHeight + CGFloat(rows - 1) * Tokens.Sidebar.favoriteGap
+        return CGFloat(rows) * rowHeight + CGFloat(rows - 1) * rowGap
     }
 
     /// One tile per favorite; a split favorite's two pages, or a tile group's three or four (#203), share one, each
@@ -454,12 +479,12 @@ final class FavoritesView: NSView {
         let gap = Tokens.Sidebar.favoriteGap
         // As many columns as fit or were chosen, every tile one size, a shorter last row from the left. A lone
         // favorite is never wider than two would be: half the row, not a long bar around a small icon.
-        let columns = max(2, min(Self.columns(for: bounds.width, count: all.count), all.count))
-        let width = (bounds.width - gap * CGFloat(columns - 1)) / CGFloat(columns)
+        let columns = foldedSide == nil ? max(2, min(Self.columns(for: bounds.width, count: all.count), all.count)) : 1
+        let width = foldedSide ?? (bounds.width - gap * CGFloat(columns - 1)) / CGFloat(columns)
         for (i, tile) in all.enumerated() {
             let row = i / columns, column = i % columns
-            let frame = NSRect(x: (width + gap) * CGFloat(column), y: (Self.tileHeight + gap) * CGFloat(row),
-                               width: width, height: Self.tileHeight).integral
+            let frame = NSRect(x: (width + gap) * CGFloat(column), y: (rowHeight + rowGap) * CGFloat(row),
+                               width: width, height: rowHeight).integral
             if glides, tile !== dropTile, tile.frame.width > 0 {
                 // A row gaining or losing a column: the tiles change width as they move, on the render server.
                 Tokens.Motion.glide(tile, to: frame, resizes: true)
