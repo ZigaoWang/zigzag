@@ -1338,6 +1338,293 @@ struct UpdateBackupTests {
     }
 }
 
+/// The app kept at an update and going back to it (#720): in temporary folders, never Applications.
+struct PreviousAppTests {
+    private let manager = FileManager.default
+
+    private func makeRoot() throws -> URL {
+        let root = manager.temporaryDirectory.appendingPathComponent("zigzag-previous-\(UUID().uuidString)", isDirectory: true)
+        try manager.createDirectory(at: root, withIntermediateDirectories: true)
+        return root
+    }
+
+    /// A stand-in app: its versions, an executable, a framework link and an extended attribute.
+    @discardableResult
+    private func makeApp(at url: URL, version: String, build: String, id: String = "com.example.zigzag") throws -> URL {
+        let contents = url.appendingPathComponent("Contents", isDirectory: true)
+        try manager.createDirectory(at: contents.appendingPathComponent("MacOS"), withIntermediateDirectories: true)
+        try manager.createDirectory(at: contents.appendingPathComponent("Frameworks/Kit/Versions/A"), withIntermediateDirectories: true)
+        let plist = try PropertyListSerialization.data(fromPropertyList: ["CFBundleShortVersionString": version, "CFBundleVersion": build, "CFBundleIdentifier": id], format: .xml, options: 0)
+        try plist.write(to: contents.appendingPathComponent("Info.plist"))
+        try "build \(build)".write(to: contents.appendingPathComponent("MacOS/Zigzag"), atomically: true, encoding: .utf8)
+        try manager.createSymbolicLink(atPath: contents.appendingPathComponent("Frameworks/Kit/Versions/Current").path, withDestinationPath: "A")
+        let value = Array("signed".utf8)
+        #expect(setxattr(contents.appendingPathComponent("MacOS/Zigzag").path, "com.example.test", value, value.count, 0, 0) == 0)
+        return url
+    }
+
+    private func executable(_ app: URL) -> String? {
+        try? String(contentsOf: app.appendingPathComponent("Contents/MacOS/Zigzag"), encoding: .utf8)
+    }
+
+    private func makeBackup(_ name: String, in root: URL) throws {
+        let backup = root.appendingPathComponent("Backups/\(name)", isDirectory: true)
+        try manager.createDirectory(at: backup, withIntermediateDirectories: true)
+        try "spaces from \(name)".write(to: backup.appendingPathComponent("Library.json"), atomically: true, encoding: .utf8)
+    }
+
+    @Test func keepsOneCopyPerBuildAndReplacesTheOlderOne() throws {
+        let root = try makeRoot(), apps = try makeRoot()
+        defer { try? manager.removeItem(at: root); try? manager.removeItem(at: apps) }
+        let first = try makeApp(at: apps.appendingPathComponent("A.app"), version: "1.0.0-beta.11", build: "190")
+        #expect(PreviousApp.keep(first, in: root))
+        let kept = try #require(PreviousApp.kept(in: root))
+        #expect(kept.version == "1.0.0-beta.11" && kept.build == "190")
+        #expect(kept.url.pathExtension.isEmpty)
+        #expect(executable(kept.url) == "build 190")
+        // The copy is as it was: links stay links, attributes come along.
+        #expect((try? manager.destinationOfSymbolicLink(atPath: kept.url.appendingPathComponent("Contents/Frameworks/Kit/Versions/Current").path)) == "A")
+        #expect(getxattr(kept.url.appendingPathComponent("Contents/MacOS/Zigzag").path, "com.example.test", nil, 0, 0, 0) == 6)
+        #expect((try? PreviousApp.folder(in: root).resourceValues(forKeys: [.isExcludedFromBackupKey]))?.isExcludedFromBackup == true)
+
+        // The same build again copies nothing.
+        try "mark".write(to: kept.url.appendingPathComponent("mark"), atomically: true, encoding: .utf8)
+        #expect(PreviousApp.keep(first, in: root))
+        #expect(manager.fileExists(atPath: kept.url.appendingPathComponent("mark").path))
+
+        // A newer build replaces it: still one copy, nothing left over.
+        let second = try makeApp(at: apps.appendingPathComponent("B.app"), version: "1.0.0-beta.15", build: "195")
+        #expect(PreviousApp.keep(second, in: root))
+        #expect(PreviousApp.kept(in: root)?.build == "195")
+        #expect(!manager.fileExists(atPath: kept.url.appendingPathComponent("mark").path))
+        #expect(try manager.contentsOfDirectory(atPath: PreviousApp.folder(in: root).path) == ["Zigzag"])
+    }
+
+    @Test func anAppThatCantBeReadLeavesTheKeptOne() throws {
+        let root = try makeRoot(), apps = try makeRoot()
+        defer { try? manager.removeItem(at: root); try? manager.removeItem(at: apps) }
+        try makeApp(at: apps.appendingPathComponent("A.app"), version: "1.0.0", build: "190")
+        #expect(PreviousApp.keep(apps.appendingPathComponent("A.app"), in: root))
+        let broken = apps.appendingPathComponent("Broken.app", isDirectory: true)
+        try manager.createDirectory(at: broken, withIntermediateDirectories: true)
+        #expect(!PreviousApp.keep(broken, in: root))
+        #expect(PreviousApp.kept(in: root)?.build == "190")
+    }
+
+    /// Offered only for an older app, with the backup made as it was updated from.
+    @Test func goingBackNeedsAnOlderAppAndItsBackup() throws {
+        let root = try makeRoot(), apps = try makeRoot()
+        defer { try? manager.removeItem(at: root); try? manager.removeItem(at: apps) }
+        #expect(PreviousApp.offer(runningBuild: "195", updatedFrom: "190", in: root) == nil)
+        try makeApp(at: apps.appendingPathComponent("A.app"), version: "1.0.0-beta.11", build: "190")
+        PreviousApp.keep(apps.appendingPathComponent("A.app"), in: root)
+        // No backup of its data yet.
+        #expect(PreviousApp.offer(runningBuild: "195", updatedFrom: "190", in: root) == nil)
+        try makeBackup("2026-12-07T10-00-00Z 1.0.0-beta.9", in: root)
+        #expect(PreviousApp.offer(runningBuild: "195", updatedFrom: "190", in: root) == nil)
+        try makeBackup("2026-12-07T18-52-00Z 1.0.0-beta.11", in: root)
+        try makeBackup("2026-12-08T09-00-00Z 1.0.0-beta.15 before restore", in: root)
+        let offer = try #require(PreviousApp.offer(runningBuild: "195", updatedFrom: "190", in: root))
+        #expect(offer.app.build == "190")
+        #expect(offer.backup.lastPathComponent == "2026-12-07T18-52-00Z 1.0.0-beta.11")
+        // The kept app is this one, or newer: nothing to go back to.
+        #expect(PreviousApp.offer(runningBuild: "190", updatedFrom: "190", in: root) == nil)
+        #expect(PreviousApp.offer(runningBuild: "185", updatedFrom: "190", in: root) == nil)
+    }
+
+    /// The backup going back asks for is the one put back, even with a newer one beside it.
+    @Test func goingBackPutsBackTheDataFromBeforeTheUpdate() throws {
+        let root = try makeRoot()
+        defer { try? manager.removeItem(at: root) }
+        try "beta 15's spaces".write(to: root.appendingPathComponent("Library.json"), atomically: true, encoding: .utf8)
+        try makeBackup("2026-12-07T18-52-00Z 1.0.0-beta.11", in: root)
+        try makeBackup("2026-12-09T09-00-00Z 1.0.0-beta.14", in: root)
+        let backup = try #require(UpdateBackup.restorable(from: "1.0.0-beta.11", in: root))
+        #expect(UpdateBackup.askToRestore(backup.lastPathComponent, in: root))
+        UpdateBackup.restoreIfAsked(root: root)
+        #expect((try? String(contentsOf: root.appendingPathComponent("Library.json"), encoding: .utf8)) == "spaces from 2026-12-07T18-52-00Z 1.0.0-beta.11")
+        // What the newer version had is kept.
+        let before = try #require(UpdateBackup.all(in: root).first { $0.lastPathComponent.hasSuffix("before restore") })
+        #expect((try? String(contentsOf: before.appendingPathComponent("Library.json"), encoding: .utf8)) == "beta 15's spaces")
+    }
+
+    @Test func swapPutsTheKeptAppInPlaceInOneStep() throws {
+        let root = try makeRoot(), apps = try makeRoot()
+        defer { try? manager.removeItem(at: root); try? manager.removeItem(at: apps) }
+        let app = try makeApp(at: apps.appendingPathComponent("Zigzag.app"), version: "1.0.0-beta.15", build: "195")
+        try makeApp(at: apps.appendingPathComponent("Old.app"), version: "1.0.0-beta.11", build: "190")
+        PreviousApp.keep(apps.appendingPathComponent("Old.app"), in: root)
+        try manager.removeItem(at: apps.appendingPathComponent("Old.app"))
+        let kept = try #require(PreviousApp.kept(in: root))
+
+        var checked: URL?
+        let outgoing = try PreviousApp.swap(into: app, from: kept.url) { checked = $0; return true }.outgoing
+        #expect(checked?.deletingLastPathComponent().standardizedFileURL == apps.standardizedFileURL)
+        #expect(executable(app) == "build 190")
+        #expect((try? manager.destinationOfSymbolicLink(atPath: app.appendingPathComponent("Contents/Frameworks/Kit/Versions/Current").path)) == "A")
+        #expect(executable(outgoing) == "build 195")
+        // The kept copy is still whole until the one it replaced takes its place.
+        #expect(executable(kept.url) == "build 190")
+        PreviousApp.setAside(outgoing, in: root)
+        #expect(PreviousApp.kept(in: root)?.build == "195")
+        #expect(try manager.contentsOfDirectory(atPath: apps.path) == ["Zigzag.app"])
+    }
+
+    @Test func aCopyThatFailsTheCheckLeavesTheAppAsItWas() throws {
+        let root = try makeRoot(), apps = try makeRoot()
+        defer { try? manager.removeItem(at: root); try? manager.removeItem(at: apps) }
+        let app = try makeApp(at: apps.appendingPathComponent("Zigzag.app"), version: "1.0.0-beta.15", build: "195")
+        try makeApp(at: apps.appendingPathComponent("Old.app"), version: "1.0.0-beta.11", build: "190")
+        PreviousApp.keep(apps.appendingPathComponent("Old.app"), in: root)
+        try manager.removeItem(at: apps.appendingPathComponent("Old.app"))
+        let kept = try #require(PreviousApp.kept(in: root))
+        #expect(throws: PreviousApp.Failure.notSigned) { try PreviousApp.swap(into: app, from: kept.url) { _ in false } }
+        #expect(executable(app) == "build 195")
+        #expect(try manager.contentsOfDirectory(atPath: apps.path) == ["Zigzag.app"])
+    }
+
+    @Test func aFolderThatCantBeWrittenLeavesTheAppAsItWas() throws {
+        let root = try makeRoot(), apps = try makeRoot()
+        let app = try makeApp(at: apps.appendingPathComponent("Zigzag.app"), version: "1.0.0-beta.15", build: "195")
+        let old = try makeRoot()
+        try makeApp(at: old.appendingPathComponent("Old.app"), version: "1.0.0-beta.11", build: "190")
+        PreviousApp.keep(old.appendingPathComponent("Old.app"), in: root)
+        let kept = try #require(PreviousApp.kept(in: root))
+        try manager.setAttributes([.posixPermissions: 0o555], ofItemAtPath: apps.path)
+        defer {
+            try? manager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: apps.path)
+            for folder in [root, apps, old] { try? manager.removeItem(at: folder) }
+        }
+        #expect(throws: PreviousApp.Failure.self) { try PreviousApp.swap(into: app, from: kept.url) { _ in true } }
+        #expect(executable(app) == "build 195")
+        #expect(try manager.contentsOfDirectory(atPath: apps.path) == ["Zigzag.app"])
+    }
+
+    /// Only the app this version was updated from, and only with the newest backup: never one from further back.
+    @Test func goingBackIsOnlyToTheVersionJustLeft() throws {
+        let root = try makeRoot(), apps = try makeRoot()
+        defer { try? manager.removeItem(at: root); try? manager.removeItem(at: apps) }
+        try makeApp(at: apps.appendingPathComponent("A.app"), version: "1.0.0-beta.11", build: "190")
+        PreviousApp.keep(apps.appendingPathComponent("A.app"), in: root)
+        try makeBackup("2026-12-07T18-52-00Z 1.0.0-beta.11", in: root)
+        #expect(PreviousApp.offer(runningBuild: "195", updatedFrom: "190", in: root) != nil)
+        // Updated by hand since, from another build: the kept app is older than what this one replaced.
+        #expect(PreviousApp.offer(runningBuild: "195", updatedFrom: "193", in: root) == nil)
+        #expect(PreviousApp.offer(runningBuild: "195", updatedFrom: nil, in: root) == nil)
+        // A newer backup from another version: the kept app's data is no longer the latest.
+        try makeBackup("2026-12-09T09-00-00Z 1.0.0-beta.13", in: root)
+        #expect(PreviousApp.offer(runningBuild: "195", updatedFrom: "190", in: root) == nil)
+    }
+
+    /// The first run of a new build notes the build it came after; the same build again changes nothing.
+    @Test func aNewBuildNotesTheBuildItReplaced() throws {
+        let root = try makeRoot()
+        let suite = "zigzag-previous-test-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { try? manager.removeItem(at: root); defaults.removeScratchSuite(suite) }
+        UpdateBackup.backUpIfUpdated(build: "190", version: "1.0.0-beta.11", defaults: defaults, root: root)
+        #expect(UpdateBackup.updatedFromBuild(defaults: defaults) == nil)
+        UpdateBackup.backUpIfUpdated(build: "195", version: "1.0.0-beta.15", defaults: defaults, root: root)
+        #expect(UpdateBackup.updatedFromBuild(defaults: defaults) == "190")
+        UpdateBackup.backUpIfUpdated(build: "195", version: "1.0.0-beta.15", defaults: defaults, root: root)
+        #expect(UpdateBackup.updatedFromBuild(defaults: defaults) == "190")
+    }
+
+    /// The old app's first launch backs up first: the backup waiting to be put back is never the one pruned.
+    @Test func theBackupAskedForIsNeverPruned() throws {
+        let root = try makeRoot()
+        defer { try? manager.removeItem(at: root) }
+        try "beta 15's spaces".write(to: root.appendingPathComponent("Library.json"), atomically: true, encoding: .utf8)
+        try makeBackup("2026-12-01T09-00-00Z 1.0.0-beta.11", in: root)
+        try makeBackup("2026-12-02T09-00-00Z 1.0.0-beta.12", in: root)
+        try makeBackup("2026-12-03T09-00-00Z 1.0.0-beta.13", in: root)
+        #expect(UpdateBackup.askToRestore("2026-12-01T09-00-00Z 1.0.0-beta.11", in: root))
+        #expect(UpdateBackup.make(from: "1.0.0-beta.15", in: root) != nil)
+        #expect(UpdateBackup.restoreIfAsked(root: root) == .restored)
+        #expect((try? String(contentsOf: root.appendingPathComponent("Library.json"), encoding: .utf8)) == "spaces from 2026-12-01T09-00-00Z 1.0.0-beta.11")
+    }
+
+    /// With no room for the backup before restoring, the one made this launch stands in; with neither, nothing is
+    /// put back and the data stays as it was.
+    @Test func aRestoreWithoutABackupOfNowLeavesTheData() throws {
+        let root = try makeRoot()
+        let backups = root.appendingPathComponent("Backups", isDirectory: true)
+        defer { try? manager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: backups.path); try? manager.removeItem(at: root) }
+        let library = root.appendingPathComponent("Library.json")
+        try "beta 15's spaces".write(to: library, atomically: true, encoding: .utf8)
+        try makeBackup("2026-12-07T18-52-00Z 1.0.0-beta.11", in: root)
+        #expect(UpdateBackup.askToRestore("2026-12-07T18-52-00Z 1.0.0-beta.11", in: root))
+        // Backups can't be added to, so the backup before restoring can't be made.
+        try manager.setAttributes([.posixPermissions: 0o555], ofItemAtPath: backups.path)
+        #expect(UpdateBackup.restoreIfAsked(root: root) == .notRestored)
+        #expect((try? String(contentsOf: library, encoding: .utf8)) == "beta 15's spaces")
+
+        try manager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: backups.path)
+        let current = try #require(UpdateBackup.make(from: "1.0.0-beta.15", in: root))
+        #expect(UpdateBackup.askToRestore("2026-12-07T18-52-00Z 1.0.0-beta.11", in: root))
+        try manager.setAttributes([.posixPermissions: 0o555], ofItemAtPath: backups.path)
+        #expect(UpdateBackup.restoreIfAsked(root: root, current: current) == .restored)
+        #expect((try? String(contentsOf: library, encoding: .utf8)) == "spaces from 2026-12-07T18-52-00Z 1.0.0-beta.11")
+    }
+
+    @Test func goingBackNeedsRoomForTheDataAndTheCopy() throws {
+        let root = try makeRoot(), apps = try makeRoot()
+        defer { try? manager.removeItem(at: root); try? manager.removeItem(at: apps) }
+        let app = try makeApp(at: apps.appendingPathComponent("Zigzag.app"), version: "1.0.0-beta.15", build: "195")
+        try makeApp(at: apps.appendingPathComponent("Old.app"), version: "1.0.0-beta.11", build: "190")
+        PreviousApp.keep(apps.appendingPathComponent("Old.app"), in: root)
+        try makeBackup("2026-12-07T18-52-00Z 1.0.0-beta.11", in: root)
+        let offer = try #require(PreviousApp.offer(runningBuild: "195", updatedFrom: "190", in: root))
+        #expect(!PreviousApp.hasRoom(for: offer, app: app, in: root) { _ in PreviousApp.margin })
+        #expect(PreviousApp.hasRoom(for: offer, app: app, in: root) { _ in 10 * PreviousApp.margin })
+        #expect(PreviousApp.hasRoom(for: offer, app: app, in: root) { _ in nil })
+    }
+
+    /// An update that got going during the copy: the app it replaced goes back, nothing left over.
+    @Test func unswapPutsTheAppBackAsItWas() throws {
+        let root = try makeRoot(), apps = try makeRoot()
+        defer { try? manager.removeItem(at: root); try? manager.removeItem(at: apps) }
+        let app = try makeApp(at: apps.appendingPathComponent("Zigzag.app"), version: "1.0.0-beta.15", build: "195")
+        let old = try makeRoot()
+        defer { try? manager.removeItem(at: old) }
+        try makeApp(at: old.appendingPathComponent("Old.app"), version: "1.0.0-beta.11", build: "190")
+        PreviousApp.keep(old.appendingPathComponent("Old.app"), in: root)
+        let kept = try #require(PreviousApp.kept(in: root))
+        let swapped = try PreviousApp.swap(into: app, from: kept.url) { _ in true }
+        #expect(executable(app) == "build 190")
+        #expect(PreviousApp.unswap(swapped))
+        #expect(executable(app) == "build 195")
+        #expect(try manager.contentsOfDirectory(atPath: apps.path) == ["Zigzag.app"])
+        #expect(PreviousApp.kept(in: root)?.build == "190")
+    }
+
+    /// At launch, only Zigzag's own copies with those names go.
+    @Test func leftoversBesideTheAppAreClearedOnlyIfTheyreZigzags() throws {
+        let apps = try makeRoot()
+        defer { try? manager.removeItem(at: apps) }
+        let app = try makeApp(at: apps.appendingPathComponent("Zigzag.app"), version: "1.0.0", build: "200")
+        try makeApp(at: apps.appendingPathComponent(".Zigzag.app.going-back-1"), version: "1.0.0", build: "190")
+        try makeApp(at: apps.appendingPathComponent(".Zigzag.app.outgoing-2"), version: "1.0.0", build: "190")
+        try makeApp(at: apps.appendingPathComponent(".Zigzag.app.going-back-3"), version: "1.0.0", build: "190", id: "com.example.other")
+        try makeApp(at: apps.appendingPathComponent(".Zigzag.app.mine"), version: "1.0.0", build: "190")
+        PreviousApp.clearLeftovers(beside: app, bundleID: "com.example.zigzag")
+        #expect(Set(try manager.contentsOfDirectory(atPath: apps.path)) == ["Zigzag.app", ".Zigzag.app.going-back-3", ".Zigzag.app.mine"])
+    }
+
+    /// The version gone back from is skipped by background checks; a newer skip already there stays.
+    @Test func goingBackSkipsTheVersionLeft() throws {
+        let suite = "zigzag-previous-test-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removeScratchSuite(suite) }
+        PreviousApp.skip(build: "195", defaults: defaults)
+        #expect(defaults.string(forKey: "SUSkippedVersion") == "195")
+        PreviousApp.skip(build: "193", defaults: defaults)
+        #expect(defaults.string(forKey: "SUSkippedVersion") == "195")
+        PreviousApp.skip(build: "201", defaults: defaults)
+        #expect(defaults.string(forKey: "SUSkippedVersion") == "201")
+    }
+}
+
 /// A link Zigzag hands to macOS comes back as its own, so it opens in a tab rather than Zigzag Mini.
 @MainActor
 struct LinksFromZigzagTests {
