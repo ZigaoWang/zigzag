@@ -254,6 +254,126 @@ struct AppearanceSwitchesTests {
         #expect(Library.pinnedIndex(forTile: 0, tiles: [], order: order) == 0)
     }
 
+    // MARK: One pinned tab as a tile (#670)
+
+    private func runItem(_ title: String, for page: Bookmark, _ controller: BrowserWindowController) throws {
+        let menu = SidebarMenus.bookmarkMenu(for: try #require(Library.shared.bookmark(page.id)), controller: controller)
+        let item = try #require(menu.items.first { $0.title == title }, "\(menu.items.map(\.title))")
+        (item.representedObject as? SidebarMenus.Handler)?.run()
+    }
+
+    private func titles(_ page: Bookmark, _ controller: BrowserWindowController) throws -> [String] {
+        SidebarMenus.bookmarkMenu(for: try #require(Library.shared.bookmark(page.id)), controller: controller).items.map(\.title)
+    }
+
+    @Test func showAsTileMakesOnePinATileAndUndoes() throws {
+        try pinned { controller, marks, _ in
+            #expect(try titles(marks[0], controller).contains("Show as Tile"))
+            try runItem("Show as Tile", for: marks[0], controller)
+            #expect(Library.shared.bookmark(marks[0].id)?.tile == true)
+            #expect(Library.shared.bookmark(marks[1].id)?.tile == nil, "a pin you didn't touch")
+            #expect(rows(controller) == [.bookmark(marks[1].id), .bookmark(marks[2].id)])
+            #expect(controller.sidebar.pinnedTiles.tileIDs == [marks[0].id])
+            #expect(try titles(marks[0], controller).contains("Show as Row"))
+            #expect(controller.sidebarUndo.undoActionName == "Show as Tile")
+            controller.sidebarUndo.undo()
+            #expect(Library.shared.bookmark(marks[0].id)?.tile == nil)
+            #expect(rows(controller) == marks.map { .bookmark($0.id) })
+            #expect(controller.sidebar.pinnedTiles.tileIDs.isEmpty)
+        }
+    }
+
+    @Test func aPageInAFolderIsNeverOfferedAsATile() throws {
+        try pinned { controller, marks, _ in
+            let folder = try titles(marks[2], controller)
+            #expect(!folder.contains("Show as Tile") && !folder.contains("Show as Row"))
+            SidebarView.pinnedTabsAsTiles = true
+            #expect(!(try titles(marks[2], controller)).contains("Show as Row"))
+        }
+    }
+
+    @Test func oneTileCountsAfterTheFavoritesBeforeTheRows() throws {
+        try pinned { controller, marks, _ in
+            try runItem("Show as Tile", for: marks[1], controller)
+            #expect(rows(controller) == [.bookmark(marks[0].id), .bookmark(marks[2].id)])
+            #expect(Array(controller.tabRowStops.prefix(3)) == [.bookmark(marks[1].id), .bookmark(marks[0].id), .bookmark(marks[2].id)])
+        }
+    }
+
+    @Test func withTheSettingOnAPinSetAsARowStaysARow() throws {
+        try pinned { controller, marks, _ in
+            SidebarView.pinnedTabsAsTiles = true
+            try runItem("Show as Row", for: marks[0], controller)
+            #expect(Library.shared.bookmark(marks[0].id)?.tile == false)
+            #expect(rows(controller) == [.bookmark(marks[0].id), .bookmark(marks[2].id)])
+            #expect(controller.sidebar.pinnedTiles.tileIDs == [marks[1].id])
+            #expect(Array(controller.tabRowStops.prefix(3)) == [.bookmark(marks[1].id), .bookmark(marks[0].id), .bookmark(marks[2].id)])
+            // Off, the pins never set are rows again; the one set stays a row either way.
+            SidebarView.pinnedTabsAsTiles = false
+            #expect(rows(controller) == marks.map { .bookmark($0.id) })
+            SidebarView.pinnedTabsAsTiles = true
+            #expect(controller.sidebar.pinnedTiles.tileIDs == [marks[1].id])
+        }
+    }
+
+    @Test func aRowDroppedBetweenTilesBecomesATileInOneUndo() throws {
+        try pinned { controller, marks, space in
+            // Set without ⌘Z, which would group with the drop's in one event.
+            Library.shared.showAsTile(true, [marks[0].id])
+            try aimAtFirstTile(controller)
+            #expect(controller.listDropOnFavorites([.bookmark(marks[1].id)], dragged: .bookmark(marks[1].id)))
+            #expect(Library.shared.bookmarks(in: space).map(\.id) == [marks[1].id, marks[0].id, marks[2].id])
+            #expect(controller.sidebar.pinnedTiles.tileIDs == [marks[1].id, marks[0].id])
+            #expect(rows(controller) == [.bookmark(marks[2].id)])
+            controller.sidebarUndo.undo()
+            #expect(Library.shared.bookmark(marks[1].id)?.tile == nil)
+            #expect(Library.shared.bookmarks(in: space).map(\.id) == marks.map(\.id))
+            #expect(controller.sidebar.pinnedTiles.tileIDs == [marks[0].id])
+        }
+    }
+
+    @Test func aTileDroppedAmongTheRowsBecomesARowInOneUndo() throws {
+        try pinned { controller, marks, space in
+            SidebarView.pinnedTabsAsTiles = true
+            // The grid's drop among the rows, after C's folder.
+            controller.movePinned(marks[0].id, to: 3, in: space, folder: nil, asTile: false)
+            #expect(Library.shared.bookmark(marks[0].id)?.tile == false)
+            #expect(controller.sidebar.pinnedTiles.tileIDs == [marks[1].id])
+            #expect(rows(controller) == [.bookmark(marks[2].id), .bookmark(marks[0].id)])
+            controller.sidebarUndo.undo()
+            #expect(Library.shared.bookmark(marks[0].id)?.tile == nil)
+            #expect(controller.sidebar.pinnedTiles.tileIDs == [marks[0].id, marks[1].id])
+        }
+    }
+
+    @Test func aPageOutOfAFolderFollowsTheSettingUnlessYouMadeItATile() throws {
+        try pinned { controller, marks, space in
+            // Never set: out of its folder it's what the setting makes it, a tile here, as before.
+            SidebarView.pinnedTabsAsTiles = true
+            controller.listMoveBookmark(marks[2].id, to: 0, in: space, folder: nil)
+            #expect(Library.shared.bookmark(marks[2].id)?.tile == nil)
+            #expect(controller.sidebar.pinnedTiles.tileIDs.first == marks[2].id)
+            controller.sidebarUndo.undo()
+            // Set to a tile once, dropped among the rows it's a row.
+            SidebarView.pinnedTabsAsTiles = false
+            Library.shared.showAsTile(true, [marks[2].id])
+            controller.listMoveBookmark(marks[2].id, to: 0, in: space, folder: nil)
+            #expect(Library.shared.bookmark(marks[2].id)?.tile == false)
+            #expect(rows(controller).first == .bookmark(marks[2].id))
+        }
+    }
+
+    @Test func aPinnedSplitIsATileOrARowAsOne() throws {
+        try pinned { controller, marks, _ in
+            Library.shared.joinPinned(marks[1].id, beside: marks[0].id, onRight: true)
+            try runItem("Show as Tile", for: marks[1], controller)
+            #expect(Library.shared.bookmark(marks[0].id)?.tile == true && Library.shared.bookmark(marks[1].id)?.tile == true)
+            controller.reloadPinnedTiles()
+            #expect(controller.sidebar.pinnedTiles.tileIDs == [marks[0].id])
+            #expect(rows(controller) == [.bookmark(marks[2].id)])
+        }
+    }
+
     @Test func theFavoritesKeepTheirLookWhateverTheSpacesTiles() throws {
         try fresh(SidebarView.pinnedTilesKey) {
             let before = Library.shared.snapshot

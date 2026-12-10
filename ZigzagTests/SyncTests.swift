@@ -924,6 +924,20 @@ extension SyncLibrary {
         #expect(b.library.urls(in: "Personal") == ["a", "left", "right"])
     }
 
+    @Test func aPinsTileOrRowChoiceSyncs() {
+        var tile = Sample.page("tile"), row = Sample.page("row")
+        tile.tile = true
+        row.tile = false
+        let (_, a, b) = twoMacs(Sample.library([Sample.space("Personal", [Sample.page("a"), tile, row])]))
+        #expect(b.library.space(named: "Personal")?.bookmarks.map(\.tile) == [nil, true, false])
+        a.edit { $0.editSpace("Personal") { $0.bookmarks[0].tile = true } }
+        a.sync(); b.sync()
+        #expect(b.library.space(named: "Personal")?.bookmarks.map(\.tile) == [true, true, false])
+        // A pin never set sends no field, so older records stay as they were.
+        let plain = SyncBody.page(SyncPage(url: URL(string: "https://example.com/a")!, title: "A", icon: nil, space: UUID(), parent: nil, position: "a")).encoded()
+        #expect(!String(decoding: plain, as: UTF8.self).contains("tile"))
+    }
+
     @Test func aLiveFolderSyncsItsSourceNotItsPages() {
         let fetched = Sample.page("story")
         var folder = BookmarkFolder(name: "News", bookmarkIDs: [fetched.id])
