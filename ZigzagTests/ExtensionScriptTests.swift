@@ -1514,6 +1514,49 @@ struct ExtensionScriptTests {
         #expect(page.evaluateScript("__webkit.join()").toString() == "contains tabs,request tabs")
     }
 
+    @Test func theBackgroundTellsZigzagWhileItListensForButtonClicks() {
+        // Zotero saves on a click and shows its progress in the page; Zigzag then leaves the click to it rather than
+        // opening its options page (#735). Only the background says so; pages don't.
+        let setup = """
+        chrome.action = { onClicked: event() };
+        var __told = [];
+        globalThis.__zigzagActionClicks = { listening: (on) => { __told.push(on); return Promise.resolve(); } };
+        """
+        let worker = Self.workerWorld(worker: true, setup: setup)
+        worker.evaluateScript("""
+        var a = () => {}, b = () => {};
+        chrome.action.onClicked.addListener(a);
+        chrome.action.onClicked.addListener(b);
+        """)
+        #expect(worker.evaluateScript("__told.join()").toString() == "true")
+        #expect(worker.evaluateScript("chrome.action.onClicked.hasListener(a)").toBool() == true)
+        worker.evaluateScript("chrome.action.onClicked.removeListener(a);")
+        #expect(worker.evaluateScript("__told.join()").toString() == "true")
+        worker.evaluateScript("chrome.action.onClicked.removeListener(b);")
+        #expect(worker.evaluateScript("__told.join()").toString() == "true,false")
+        let page = Self.workerWorld(worker: false, setup: setup)
+        page.evaluateScript("chrome.action.onClicked.addListener(() => {});")
+        #expect(page.evaluateScript("__told.length").toInt32() == 0)
+    }
+
+    @Test func theBridgeOffersActionClicksToEveryExtension() {
+        let context = JSContext()!
+        context.exceptionHandler = { _, exception in Issue.record("\(exception?.toString() ?? "")") }
+        context.evaluateScript("""
+        var setTimeout = () => 0, clearTimeout = () => {}, setInterval = () => 0, clearInterval = () => {};
+        var console = { log: () => {}, warn: () => {}, error: () => {} };
+        const event = () => ({ addListener: () => {}, removeListener: () => {}, hasListener: () => false });
+        var __sent = [];
+        var chrome = { runtime: { id: 'x', getManifest: () => ({ manifest_version: 3, permissions: ['storage'] }), onMessage: event(), onConnect: event(),
+          sendNativeMessage: (host, m) => { if (host === 'zigzag.bridge') __sent.push(m.ns + '.' + m.fn + ' ' + m.args.join()); return Promise.resolve({ value: null }); },
+          connectNative: () => ({ onMessage: event(), onDisconnect: event(), postMessage: () => {} }) } };
+        var browser = chrome;
+        """)
+        context.evaluateScript(ExtensionBridgeScript.source)
+        context.evaluateScript("__zigzagActionClicks.listening(true);")
+        #expect(context.evaluateScript("__sent.join()").toString() == "actionClicks.listening true")
+    }
+
     @Test func theBridgeAnswersForNativeMessagingOnlyWhenItIsOptional() {
         let bridged = { (manifest: String) -> JSContext in
             let context = JSContext()!

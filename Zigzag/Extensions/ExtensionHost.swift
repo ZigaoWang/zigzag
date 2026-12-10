@@ -426,8 +426,10 @@ final class ExtensionHost: NSObject {
     func noteTabLoad(_ id: String) { tabLoads[id] = Date() }
 
     /// Whether an action click did nothing (no popup, side panel, new tab or tabs.update), so the options page opens.
-    static func clickShowedNothing(clickedAt: Date, popupShown: Bool, sidePanelShown: Bool, tabsBefore: Int, tabsNow: Int, tabLoadedAt: Date?) -> Bool {
-        if popupShown || sidePanelShown || tabsNow != tabsBefore { return false }
+    /// Never for one whose background listens for clicks: it may answer inside the page, as Zotero does (#735).
+    static func clickShowedNothing(clickedAt: Date, popupShown: Bool, sidePanelShown: Bool, tabsBefore: Int, tabsNow: Int, tabLoadedAt: Date?,
+                                   listensForClicks: Bool = false) -> Bool {
+        if listensForClicks || popupShown || sidePanelShown || tabsNow != tabsBefore { return false }
         if let tabLoadedAt, tabLoadedAt >= clickedAt { return false }
         return true
     }
@@ -1272,8 +1274,9 @@ final class ExtensionHost: NSObject {
         }
         // "On Click": the click gives it this tab's site until the tab leaves it or closes (activeTab).
         if profile.installs.siteAccess(item.id) == .click, let tab { item.context.userGesturePerformed(in: tab) }
-        // A click always does something: if the extension has no popup at all and opens no page, its options page
-        // opens instead. One with a popup is left alone, however long it takes: a locked 1Password is slow, not broken.
+        // A click always does something: if the extension has no popup at all, doesn't listen for clicks and opens no
+        // page, its options page opens instead. One with a popup is left alone, however long it takes: a locked
+        // 1Password is slow, not broken.
         popupShownAt = nil
         let tabsBefore = WindowManager.shared.openTabs.count
         let context = item.context
@@ -1324,7 +1327,8 @@ final class ExtensionHost: NSObject {
             let sidePanelShown = WindowManager.shared.controllers.contains { $0.root.showsSidePanel && $0.root.sidePanel.extensionID == item.id }
             let tabsNow = WindowManager.shared.openTabs.count
             guard Self.clickShowedNothing(clickedAt: clickedAt, popupShown: self.popupShownAt != nil, sidePanelShown: sidePanelShown,
-                                          tabsBefore: tabsBefore, tabsNow: tabsNow, tabLoadedAt: self.tabLoads[item.id]) else { return }
+                                          tabsBefore: tabsBefore, tabsNow: tabsNow, tabLoadedAt: self.tabLoads[item.id],
+                                          listensForClicks: self.bridge.actionClicks.listening.contains(item.id)) else { return }
             // This profile's copy of its options, in a space on this profile, never in a private window.
             let key = WindowManager.shared.keyController.flatMap { $0.tabManager.isPrivate ? nil : $0 }
             guard let options = context.optionsPageURL, let controller = key ?? self.openWindows.first,

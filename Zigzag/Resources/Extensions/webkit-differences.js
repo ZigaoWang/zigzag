@@ -507,6 +507,38 @@
       });
     }
 
+    // action.onClicked: a click on a button with no popup that shows nothing opens the extension's options page
+    // (ExtensionHost). Zotero's click saves the page and shows its progress inside it, so its options page opened on
+    // every save (#735). The background tells Zigzag while it listens for clicks; that click is then left to it.
+    const actionClicks = globalThis.__zigzagActionClicks;
+    let inBackground = isWorker;
+    try { inBackground = inBackground || (typeof api.extension.getBackgroundPage === 'function' && api.extension.getBackgroundPage() === globalThis); } catch (e) {}
+    if (actionClicks && inBackground) {
+      const clickListeners = new Set();
+      const tell = (on) => { try { actionClicks.listening(on).catch(() => {}); } catch (e) {} };
+      for (const name of ['action', 'browserAction']) {
+        const event = api[name] && api[name].onClicked;
+        if (!event || typeof event.addListener !== 'function') continue;
+        const add = event.addListener.bind(event);
+        const remove = typeof event.removeListener === 'function' ? event.removeListener.bind(event) : null;
+        setMember([name, 'onClicked'], 'addListener', (listener, ...rest) => {
+          const result = add(listener, ...rest);
+          if (typeof listener === 'function' && !clickListeners.has(listener)) {
+            clickListeners.add(listener);
+            if (clickListeners.size === 1) tell(true);
+          }
+          return result;
+        });
+        if (remove) {
+          setMember([name, 'onClicked'], 'removeListener', (listener, ...rest) => {
+            const result = remove(listener, ...rest);
+            if (clickListeners.delete(listener) && !clickListeners.size) tell(false);
+            return result;
+          });
+        }
+      }
+    }
+
     // action.openPopup from an extension page framed in a site: WebKit treats the call from a site process as forged and
     // kills it, so the site just reloaded (iCloud Passwords' "Enable Password AutoFill", #248). Zigzag opens the popup
     // itself on a click in the frame.

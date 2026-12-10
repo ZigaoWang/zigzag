@@ -84,6 +84,12 @@
     configurable: true,
   });
 
+  // Whether the background listens for its button's clicks (webkit-differences.js).
+  Object.defineProperty(globalThis, '__zigzagActionClicks', {
+    value: { listening: (on) => send('actionClicks', 'listening', [on]) },
+    configurable: true,
+  });
+
   // WebKit omits SameSite cookies from credentialed extension fetches even with site access. For buffered
   // reads, Zigzag can fetch in a blank page at the target origin. Writes use a temporary native session with
   // the sender's Chrome extension Origin and this profile's cookies, syncing response cookie changes back.
