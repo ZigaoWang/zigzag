@@ -213,6 +213,18 @@ struct FirstHourShots {
                 window.contentView = view
                 let shown = ImportLayoutTests.laidOut(view, height: 640)
                 ImportLayoutTests.expectNothingPiled(shown)
+                if !sources.isEmpty {
+                    // Each browser's icon on the title's edge, the window's one leading margin.
+                    let title = try #require(shown.compactMap { $0 as? Label }.min { $0.frame.minY < $1.frame.minY })
+                    let edge = ImportLayoutTests.place(title).minX
+                    let rows = PanelPolishShots.all(view).filter { String(describing: type(of: $0)) == "SourceRow" && !$0.isHidden }
+                    #expect(rows.count == sources.count)
+                    for row in rows {
+                        let icon = try #require(row.subviews.compactMap { $0 as? NSImageView }.min { $0.frame.minX < $1.frame.minX })
+                        let x = ImportLayoutTests.place(icon).minX
+                        #expect(abs(x - edge) < 0.5, "icon at \(x), title at \(edge)")
+                    }
+                }
                 Self.pump(0.3)
                 try save(view, "import-\(kind)-\(dark ? "dark" : "light")")
             }
