@@ -27,6 +27,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     private var edgeContainer: SidebarContainer?
     let root: BrowserRootView
     let inPageMini = InPageMiniHost()
+    /// Where ⌘L edits the address while neither the bar nor the sidebar shows it (#733); never drawn.
+    let addressStandIn = NSView()
     private var inPageMiniEscMonitor: Any?
     var browserWindow: BrowserWindow { window as! BrowserWindow }
 
@@ -5267,7 +5269,7 @@ extension BrowserWindowController: CommandBarHost {
     var commandBarOverlay: NSView { root.overlay }
     var commandBarPageFrame: NSRect { root.cardFrame }
     /// A split pane's address when asked for; else the address above the page, or the sidebar's while the sidebar
-    /// shows docked.
+    /// shows docked; with neither, where the bar's address would be (#733).
     func commandBarAnchor(asked: NSView?) -> NSView? {
         if let asked { return asked }
         // In split view under the bar, the bar's address steps aside: the address of the pane you're in, as ⌘L edits
@@ -5276,7 +5278,31 @@ extension BrowserWindowController: CommandBarHost {
         // With the top bar, the site pill opens in place, as in panes.
         if root.chromeBarShown, root.topBar.holdsAddress { return root.topBar.pill.isHidden ? nil : root.topBar.pill }
         if root.chromeBarShown { return sidebar.address }
-        return root.showsWholeSidebar && !root.isSidebarFloatingVisible ? sidebar.address : nil
+        if root.showsWholeSidebar && !root.isSidebarFloatingVisible { return sidebar.address }
+        return placedAddressStandIn()
+    }
+
+    /// The bar's address row, at the top of the page you're in, clear of the traffic lights.
+    private func placedAddressStandIn() -> NSView {
+        let overlay = root.overlay
+        if addressStandIn.superview !== overlay {
+            addressStandIn.isHidden = true
+            overlay.addSubview(addressStandIn)
+        }
+        let page = focusedPaneFrame
+        let row = root.topBarFrame
+        let height = Tokens.Sidebar.addressHeight
+        let y = round(row.minY + TopBarView.height / 2 - height / 2)
+        var lead = page.minX + Tokens.Space.x8
+        let trail = page.maxX - Tokens.Space.x8
+        if let zoom = browserWindow.standardWindowButton(.zoomButton), !zoom.isHiddenOrHasHiddenAncestor, browserWindow.trafficLightsOnScreen {
+            let lights = zoom.convert(zoom.bounds, to: overlay)
+            if lights.maxY > y, lights.minY < y + height { lead = max(lead, lights.maxX + Tokens.Space.x4) }
+        }
+        let width = max(0, min(Tokens.Metric.commandBarWidth, trail - lead))
+        let x = min(max(round(page.midX - width / 2), lead), trail - width)
+        addressStandIn.frame = NSRect(x: x, y: y, width: width, height: height)
+        return addressStandIn
     }
     var commandBarTabs: TabManager? { tabManager }
     var commandBarIsMovable: Bool { true }
