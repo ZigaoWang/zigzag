@@ -387,6 +387,26 @@ The rules behind them, from animations.dev, Emil Kowalski's writing and Apple's 
   toggle at its outer end where the bar keeps it while the sidebar is hidden, so it stays put as the sidebar comes
   and goes. The command bar stays centered on the window. Changing sides, the sidebar slides across
   while the pages glide the other way (`gentle`).
+- **Sidebar folded to icons** (#737): the sidebar's narrowest width, not a setting. Dragged narrower than
+  `Metric.sidebarMinWidth` it snaps to a column `Sidebar.foldedWidth` wide (40 at Medium: the icon column either side of a
+  favicon, so no icon moves sideways as it folds), the same `SidebarView` with `isFolded`; further in it hides
+  (`BrowserRootView.dragForm`, each snap halfway between the widths). ⌃S hides it and brings it back as it was
+  (`SidebarForm`: full, folded, hidden), each window keeping its own. Folded is the sidebar shown
+  (`sidebarVisible`, `chromeSidebarShown`), only narrow; what needs the whole of it asks `showsWholeSidebar`. The traffic lights stand one
+  above the other down its middle, the title bar's band narrowed to the column (`BrowserWindow.trafficLightsColumn`)
+  so the page beside it keeps its clicks; the toggle a lights' gap under them, then back, forward and reload a button
+  apart. The rows draw their icons alone in `Sidebar.foldedTile` squares (`SidebarRowView.iconOnly`), a split's pages
+  stacked; the favorites are one column of the same squares; the space's name, Clear and what's playing go; a
+  hairline stands for each section's line. Tiles sit `Sidebar.rowGap` apart; sections, and the buttons from the
+  first tile, `Sidebar.foldedBreak` (a hairline between, every one the tile less `Space.x1` each side). The space you're
+  in, on a tile of its own (its key opens a menu of the spaces and the +'s items), and Downloads, in the corner, sit at
+  the foot. A tile with a row peeks it (`FoldedPeek`): the list's own row (`SidebarListView.peekRow`) at the sidebar's
+  narrowest, over the page from the tile, on the panel material, there at once and moving from tile to tile like a
+  menu's highlight; its card comes after the usual rest, beside it (`BrowserRootView.beside`). What has no row is
+  named beside the column on a capsule (`FoldedLabel`), never a system tooltip. The edge's strip is the same whole or
+  folded and wins over all of it; the title bar passes presses on it through. The column is in place at once and the page's card glides
+  to its edge. With the bar above the page, the lights and the page's buttons stay in the bar as with the sidebar
+  hidden.
 - **Sidebar at the screen edge** (#363, Settings › Appearance, off until turned on): pushing the pointer against the
   screen's outer edge on the sidebar's side for a quarter second brings the last browser window's sidebar out over
   the app in front, like an auto-hiding Dock. A global mouse-moved monitor (no permission needed) runs only while the
