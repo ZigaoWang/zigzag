@@ -51,7 +51,7 @@ enum MoveToApplications {
     }
 
     /// Whether `copy` is fully validly signed and meets `app`'s designated requirement.
-    static func isSigned(like app: URL, _ copy: URL) -> Bool {
+    nonisolated static func isSigned(like app: URL, _ copy: URL) -> Bool {
         var appCode: SecStaticCode?, copyCode: SecStaticCode?, requirement: SecRequirement?
         guard SecStaticCodeCreateWithPath(app as CFURL, [], &appCode) == errSecSuccess, let appCode,
               SecCodeCopyDesignatedRequirement(appCode, [], &requirement) == errSecSuccess, let requirement,

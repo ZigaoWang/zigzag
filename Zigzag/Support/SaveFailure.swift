@@ -3,7 +3,7 @@ import Foundation
 /// Why a file couldn't be written, in a few plain words, for the cases people can do something about.
 enum SaveFailure {
     /// "Not enough space on your Mac", or nil when the error says nothing a person could act on.
-    static func reason(for error: Error) -> String? {
+    nonisolated static func reason(for error: Error) -> String? {
         let error = error as NSError
         if error.domain == NSCocoaErrorDomain {
             switch error.code {

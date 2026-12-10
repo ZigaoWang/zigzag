@@ -66,8 +66,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // A new version owes its notes: noted before the backup records this version as the one that ran.
             WhatsNew.noteLaunch()
             let info = Bundle.main.infoDictionary
-            UpdateBackup.backUpIfUpdated(build: info?["CFBundleVersion"] as? String ?? "", version: info?["CFBundleShortVersionString"] as? String ?? "")
-            UpdateBackup.restoreIfAsked()
+            let current = UpdateBackup.backUpIfUpdated(build: info?["CFBundleVersion"] as? String ?? "", version: info?["CFBundleShortVersionString"] as? String ?? "")
+            restoreDidntRun = UpdateBackup.restoreIfAsked(current: current) == .notRestored
+            // A going back cut short leaves its copy beside the app.
+            DispatchQueue.global(qos: .utility).async { PreviousApp.clearLeftovers() }
             // Site permissions kept by host alone become per origin before any page can ask.
             SitePermissions.migrateHostOnlyAnswers()
             SitePermissions.migrateMediaAnswers()
@@ -251,6 +253,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Updater.shared.start()
             // Just updated: what's new comes first, and the default browser offer waits for another launch. Profiles
             // that couldn't be read come before either: what's new waits a launch.
+            if self?.restoreDidntRun == true { self?.tellRestoreDidntRun() }
             if Library.shared.wasSetAside {
                 self?.tellLibrarySetAside()
             } else if Library.shared.profilesWereSetAside {
@@ -638,6 +641,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let defaults = UserDefaults.standard
         guard defaults.object(forKey: "LargeSpaceNames") == nil else { return }
         defaults.set(defaults.integer(forKey: "LaunchCount") > 0, forKey: "LargeSpaceNames")
+    }
+
+    /// A restore asked for before restarting couldn't run, so the data is as it was.
+    private var restoreDidntRun = false
+
+    /// Said once, so data from a newer version in an older one isn't a mystery (#720).
+    private func tellRestoreDidntRun() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+            guard let controller = WindowManager.shared.keyController ?? WindowManager.shared.controllers.first else { return }
+            Toast.show(String(localized: "Zigzag couldn’t put back your data from before the update, so your spaces, tabs and history are as you left them. Restore… in Settings › General can try again.",
+                              comment: "Toast at launch when a restore asked for before restarting, like going back to the previous version, couldn't put the backup back."),
+                       symbol: "exclamationmark.triangle", duration: 12, closes: true, in: controller)
+        }
     }
 
     /// Profiles.json couldn't be read and was set aside: said once, so spaces turning up on Default isn't a mystery.

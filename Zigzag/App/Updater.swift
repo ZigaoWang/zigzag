@@ -129,7 +129,7 @@ final class Updater {
     /// A silent check: Sparkle stages what it finds, or with an update staged, Zigzag compares it with the feed
     /// (`found(_:state:reply:)`).
     func checkQuietly(onWake: Bool) {
-        guard let updater, !updater.sessionInProgress, restart == .none,
+        guard let updater, !updater.sessionInProgress, restart == .none, !isGoingBack,
               UpdateSchedule.shouldCheck(lastCheck: updater.lastUpdateCheckDate, now: Date(), onWake: onWake) else { return }
         updater.checkForUpdatesInBackground()
     }
@@ -220,6 +220,22 @@ final class Updater {
         if let updater, !updater.sessionInProgress { updater.checkForUpdatesInBackground() }
         Self.changed.send()
     }
+
+    /// An update is being checked, downloaded or is ready: Sparkle would install it over an app put back now.
+    var blocksGoingBack: Bool {
+        readiness.canRestart || activity != nil || (updater?.sessionInProgress ?? false)
+    }
+
+    /// While the previous app goes back in, no update check starts (`mayPerform`).
+    private(set) var isGoingBack = false
+
+    func beginGoingBack() -> Bool {
+        guard !blocksGoingBack, !isGoingBack else { return false }
+        isGoingBack = true
+        return true
+    }
+
+    func endGoingBack() { isGoingBack = false }
 
     /// Hides the card for this version until relaunch; it still installs on quit.
     func dismissCard() {
@@ -322,6 +338,8 @@ final class Updater {
     }
 
     private func stage(_ update: UpdateReadiness.Staged) {
+        // The app that's about to be replaced is kept, so Settings can go back to it (#720).
+        PreviousApp.keepSoon()
         let asked = manualCheck || activity != nil
         activity = nil
         offer.clear()
@@ -507,6 +525,16 @@ private final class UpdaterDelegate: NSObject, SPUUpdaterDelegate {
         Updater.shared.willInstallOnQuit(item, now: immediateInstallHandler)
     }
 
+    /// No check while the previous app is going back in: an update found then would install over it.
+    func updater(_ updater: SPUUpdater, mayPerform updateCheck: SPUUpdateCheck) throws {
+        if Updater.shared.isGoingBack { throw NSError(domain: "Zigzag.GoingBack", code: 1) }
+    }
+
+    /// Last chance to keep the outgoing app, if staging didn't already.
+    func updater(_ updater: SPUUpdater, willInstallUpdate item: SUAppcastItem) {
+        PreviousApp.keepNow()
+    }
+
     func updaterDidNotFindUpdate(_ updater: SPUUpdater, error: any Error) {
         Updater.shared.noUpdate(manual: false)
     }
@@ -630,6 +658,7 @@ nonisolated enum UpdateBackup {
     private static let restoreMarker = "Restore"
     private static let lastBuildKey = "LastRunBuild"
     private static let lastVersionKey = "LastRunVersion"
+    private static let updatedFromKey = "UpdatedFromBuild"
     /// Ends the name of a backup made just before a restore, so a restore that wasn't wanted can be undone.
     private static let beforeRestore = "before restore"
 
@@ -684,17 +713,25 @@ nonisolated enum UpdateBackup {
     /// At launch, before anything reads your data: the first run of a new build backs up what the last one left,
     /// named for the version it came from. Sparkle installs most updates quietly on quit, so this is the one moment
     /// every update passes through.
-    static func backUpIfUpdated(build: String, version: String, defaults: UserDefaults = .standard, root: URL = Paths.support) {
+    @discardableResult
+    static func backUpIfUpdated(build: String, version: String, defaults: UserDefaults = .standard, root: URL = Paths.support) -> URL? {
         let lastBuild = defaults.string(forKey: lastBuildKey)
-        guard lastBuild != build else { return }
+        guard lastBuild != build else { return nil }
         // Only back up data a previous run left; a first run has nothing, and an empty backup would be offered. Runs
         // from before builds were recorded are still backed up.
+        var made: URL?
         if FileManager.default.fileExists(atPath: root.appendingPathComponent("Library.json").path) {
-            make(from: defaults.string(forKey: lastVersionKey), in: root)
+            made = make(from: defaults.string(forKey: lastVersionKey), in: root)
         }
+        // The build this one replaced, so going back is offered only to the app kept from it.
+        if let lastBuild { defaults.set(lastBuild, forKey: updatedFromKey) } else { defaults.removeObject(forKey: updatedFromKey) }
         defaults.set(build, forKey: lastBuildKey)
         defaults.set(version, forKey: lastVersionKey)
+        return made
     }
+
+    /// The build that ran before this one, when this one came after another.
+    static func updatedFromBuild(defaults: UserDefaults = .standard) -> String? { defaults.string(forKey: updatedFromKey) }
 
     /// Named for when it was made and the version it was made from, when that's known. Whole or not at all: a
     /// file that can't be copied leaves no backup. The last three of each kind are kept.
@@ -714,7 +751,9 @@ nonisolated enum UpdateBackup {
                 return nil
             }
         }
-        let sameKind = all(in: root).filter { $0.lastPathComponent.hasSuffix(beforeRestore) == beforeRestoring }
+        // A backup a restore is waiting to put back is never the one that goes.
+        let asked = try? String(contentsOf: folder(in: root).appendingPathComponent(restoreMarker), encoding: .utf8)
+        let sameKind = all(in: root).filter { $0.lastPathComponent.hasSuffix(beforeRestore) == beforeRestoring && $0.lastPathComponent != asked }
         for old in sameKind.dropFirst(kept) { try? manager.removeItem(at: old) }
         return target
     }
@@ -723,8 +762,33 @@ nonisolated enum UpdateBackup {
     /// Zigzag so that's now.
     @MainActor static func restoreLatestAndRelaunch() {
         guard let latest else { return }
-        try? latest.lastPathComponent.write(to: folder(in: Paths.support).appendingPathComponent(restoreMarker), atomically: true, encoding: .utf8)
+        askToRestore(latest.lastPathComponent)
         relaunch()
+    }
+
+    /// The backup the next launch puts back, before anything reads your data.
+    @discardableResult
+    static func askToRestore(_ name: String, in root: URL = Paths.support) -> Bool {
+        (try? name.write(to: folder(in: root).appendingPathComponent(restoreMarker), atomically: true, encoding: .utf8)) != nil
+    }
+
+    /// A restore asked for, called off.
+    static func forgetRestore(in root: URL = Paths.support) {
+        try? FileManager.default.removeItem(at: folder(in: root).appendingPathComponent(restoreMarker))
+    }
+
+    /// Bytes the data a backup copies takes now: what the backup before a restore needs.
+    static func dataSize(in root: URL = Paths.support) -> Int64 {
+        (files + profileFiles(in: root)).reduce(0) { $0 + PreviousApp.size(of: root.appendingPathComponent($1)) }
+    }
+
+    /// The newest backup with spaces made as `version` was updated from: the data that version last had.
+    static func restorable(from version: String, in root: URL = Paths.support) -> URL? {
+        updates(in: root).first { backup in
+            let name = backup.lastPathComponent
+            guard let space = name.firstIndex(of: " "), String(name[name.index(after: space)...]) == version else { return false }
+            return FileManager.default.fileExists(atPath: backup.appendingPathComponent("Library.json").path)
+        }
     }
 
     /// Quits and opens Zigzag again, as when a restore or a new language needs a fresh start.
@@ -749,17 +813,23 @@ nonisolated enum UpdateBackup {
 
     /// At launch: if a restore was asked for, the backup's files replace the ones in use. What's there now is
     /// backed up first, and nothing live goes until its replacement is in place.
-    static func restoreIfAsked(root: URL = Paths.support) {
+    /// What a restore asked for came to: nothing asked, put back, or not put back with your data left as it was.
+    enum RestoreOutcome: Equatable { case notAsked, restored, notRestored }
+
+    /// `current` is a backup of the data now in place made this launch (`backUpIfUpdated`): if the usual backup
+    /// before restoring can't be made, that one stands in for it.
+    @discardableResult
+    static func restoreIfAsked(root: URL = Paths.support, current: URL? = nil) -> RestoreOutcome {
         let manager = FileManager.default
         let marker = folder(in: root).appendingPathComponent(restoreMarker)
-        guard let name = try? String(contentsOf: marker, encoding: .utf8) else { return }
+        guard let name = try? String(contentsOf: marker, encoding: .utf8) else { return .notAsked }
         try? manager.removeItem(at: marker)
         // Only a backup name directly in Backups, never a path out of it.
-        guard isBackupName(name) else { return }
+        guard isBackupName(name) else { return .notRestored }
         let source = folder(in: root).appendingPathComponent(name, isDirectory: true)
-        guard manager.fileExists(atPath: source.path) else { return }
+        guard manager.fileExists(atPath: source.path) else { return .notRestored }
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String
-        guard make(from: version, beforeRestoring: true, in: root) != nil else { return }
+        guard make(from: version, beforeRestoring: true, in: root) != nil || current.map({ manager.fileExists(atPath: $0.path) }) == true else { return .notRestored }
         // Each file is copied in beside the one it replaces, then swapped in whole.
         var staged: [(temp: URL, target: URL)] = []
         for file in files + profileFiles(in: source) where manager.fileExists(atPath: source.appendingPathComponent(file).path) {
@@ -769,7 +839,7 @@ nonisolated enum UpdateBackup {
             try? manager.removeItem(at: temp)
             guard (try? manager.copyItem(at: source.appendingPathComponent(file), to: temp)) != nil else {
                 for item in staged { try? manager.removeItem(at: item.temp) }
-                return
+                return .notRestored
             }
             staged.append((temp, place))
         }
@@ -782,15 +852,265 @@ nonisolated enum UpdateBackup {
         }
         // A file the backup doesn't have (the history's journal, say) wouldn't match what came back, so it goes,
         // once everything else is in place.
-        guard replacedAll else { return }
+        guard replacedAll else { return .restored }
         for file in files where !keptWhenNotInBackup.contains(file) && !manager.fileExists(atPath: source.appendingPathComponent(file).path) {
             try? manager.removeItem(at: root.appendingPathComponent(file))
         }
         // The other profiles' histories too, when the backup knows of profiles; one from before them leaves the
         // profiles as they are, history and all.
-        guard manager.fileExists(atPath: source.appendingPathComponent("Profiles.json").path) else { return }
+        guard manager.fileExists(atPath: source.appendingPathComponent("Profiles.json").path) else { return .restored }
         for file in profileFiles(in: root) where !manager.fileExists(atPath: source.appendingPathComponent(file).path) {
             try? manager.removeItem(at: root.appendingPathComponent(file))
         }
+        return .restored
+    }
+}
+
+/// The app that ran before the last update, kept once so Settings can put it back with the data it had (#720).
+/// One copy at a time, about the size of Zigzag.app (65 MB), outside Time Machine; named without .app so macOS
+/// never takes it for a second Zigzag.
+nonisolated enum PreviousApp {
+    struct Kept: Equatable {
+        var url: URL
+        var version: String
+        var build: String
+    }
+
+    /// What going back puts in place: the kept app, and the backup of its data.
+    struct Offer: Equatable {
+        var app: Kept
+        var backup: URL
+    }
+
+    enum Failure: Error, Equatable {
+        /// Sparkle would install an update over it.
+        case updating
+        /// The copy isn't signed as this Zigzag is.
+        case notSigned
+        /// It couldn't be copied in beside this app, or swapped in.
+        case cantReplace(String?)
+    }
+
+    private static let queue = DispatchQueue(label: "PreviousApp", qos: .utility)
+
+    static func folder(in root: URL) -> URL { root.appendingPathComponent("Previous", isDirectory: true) }
+
+    static func bundle(in root: URL) -> URL { folder(in: root).appendingPathComponent("Zigzag", isDirectory: true) }
+
+    /// A bundle's version and build, from its Info.plist.
+    static func info(of bundle: URL) -> (version: String, build: String)? {
+        guard let plist = NSDictionary(contentsOf: bundle.appendingPathComponent("Contents/Info.plist")),
+              let version = plist["CFBundleShortVersionString"] as? String, let build = plist["CFBundleVersion"] as? String else { return nil }
+        return (version, build)
+    }
+
+    static func kept(in root: URL = Paths.support) -> Kept? {
+        let url = bundle(in: root)
+        return info(of: url).map { Kept(url: url, version: $0.version, build: $0.build) }
+    }
+
+    /// Going back: only to the app this version was updated from, and only with the newest backup, the one made
+    /// as it was updated from. An app kept from further back (an update put in by hand since) isn't offered.
+    static func offer(runningBuild: String = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "",
+                      updatedFrom: String? = UpdateBackup.updatedFromBuild(), in root: URL = Paths.support) -> Offer? {
+        guard let app = kept(in: root), app.build == updatedFrom, UpdateReadiness.isNewer(runningBuild, than: app.build),
+              let backup = UpdateBackup.restorable(from: app.version, in: root), backup == UpdateBackup.restorable(in: root) else { return nil }
+        return Offer(app: app, backup: backup)
+    }
+
+    static func keepSoon() { queue.async { keep() } }
+
+    /// Waits for a copy already under way.
+    static func keepNow() { queue.sync { keep() } }
+
+    /// Copies `app` in whole, replacing an older copy, once per build. Signature and attributes come along as they are.
+    @discardableResult
+    static func keep(_ app: URL = Bundle.main.bundleURL, in root: URL = Paths.support) -> Bool {
+        guard let running = info(of: app) else { return false }
+        if kept(in: root)?.build == running.build { return true }
+        let manager = FileManager.default
+        var place = folder(in: root)
+        guard (try? manager.createDirectory(at: place, withIntermediateDirectories: true)) != nil else { return false }
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? place.setResourceValues(values)
+        let temp = place.appendingPathComponent(".keeping", isDirectory: true)
+        try? manager.removeItem(at: temp)
+        guard (try? manager.copyItem(at: app, to: temp)) != nil, info(of: temp)?.build == running.build else {
+            try? manager.removeItem(at: temp)
+            return false
+        }
+        let target = bundle(in: root)
+        let placed = manager.fileExists(atPath: target.path)
+            ? (try? manager.replaceItemAt(target, withItemAt: temp)) != nil
+            : (try? manager.moveItem(at: temp, to: target)) != nil
+        if !placed { try? manager.removeItem(at: temp) }
+        return placed
+    }
+
+    /// Where the app being replaced went, and how to put it back.
+    struct Swapped: Equatable {
+        var app: URL
+        var outgoing: URL
+        /// Swapped in one step; otherwise Foundation's replace moved the outgoing app aside.
+        var inOneStep: Bool
+    }
+
+    private static let stagedMark = ".going-back-"
+    private static let outgoingMark = ".outgoing-"
+
+    /// The kept app copied in beside `app`, checked, then swapped with it in one step. On any failure `app` is as it
+    /// was.
+    static func swap(into app: URL, from kept: URL, verify: (URL) -> Bool) throws(Failure) -> Swapped {
+        let manager = FileManager.default
+        let staged = app.deletingLastPathComponent().appendingPathComponent(".\(app.lastPathComponent)\(stagedMark)\(UUID().uuidString)", isDirectory: true)
+        do {
+            try manager.copyItem(at: kept, to: staged)
+        } catch {
+            try? manager.removeItem(at: staged)
+            throw .cantReplace(SaveFailure.reason(for: error))
+        }
+        guard verify(staged) else {
+            try? manager.removeItem(at: staged)
+            throw .notSigned
+        }
+        if renamex_np(staged.path, app.path, UInt32(RENAME_SWAP)) == 0 { return Swapped(app: app, outgoing: staged, inOneStep: true) }
+        // A disk that can't swap in one step: Foundation's replace, which keeps the outgoing app aside.
+        let aside = ".\(app.lastPathComponent)\(outgoingMark)\(UUID().uuidString)"
+        do {
+            try manager.replaceItemAt(app, withItemAt: staged, backupItemName: aside, options: .withoutDeletingBackupItem)
+        } catch {
+            try? manager.removeItem(at: staged)
+            throw .cantReplace(SaveFailure.reason(for: error))
+        }
+        return Swapped(app: app, outgoing: app.deletingLastPathComponent().appendingPathComponent(aside, isDirectory: true), inOneStep: false)
+    }
+
+    /// The app that was replaced put back, the kept copy's duplicate removed. False if it couldn't be.
+    @discardableResult
+    static func unswap(_ swapped: Swapped) -> Bool {
+        let manager = FileManager.default
+        if swapped.inOneStep {
+            guard renamex_np(swapped.outgoing.path, swapped.app.path, UInt32(RENAME_SWAP)) == 0 else { return false }
+            try? manager.removeItem(at: swapped.outgoing)
+            return true
+        }
+        return (try? manager.replaceItemAt(swapped.app, withItemAt: swapped.outgoing)) != nil
+    }
+
+    /// Copies a going back left beside the app when it was cut short: only Zigzag's own, by those names.
+    static func clearLeftovers(beside app: URL = Bundle.main.bundleURL, bundleID: String? = Bundle.main.bundleIdentifier) {
+        let manager = FileManager.default
+        let folder = app.deletingLastPathComponent()
+        let prefixes = [stagedMark, outgoingMark].map { ".\(app.lastPathComponent)\($0)" }
+        for name in (try? manager.contentsOfDirectory(atPath: folder.path)) ?? [] where prefixes.contains(where: name.hasPrefix) {
+            let item = folder.appendingPathComponent(name, isDirectory: true)
+            let plist = NSDictionary(contentsOf: item.appendingPathComponent("Contents/Info.plist"))
+            guard let bundleID, plist?["CFBundleIdentifier"] as? String == bundleID else { continue }
+            try? manager.removeItem(at: item)
+        }
+    }
+
+    /// The app it replaced takes the kept copy's place until the next update, so nothing is left beside Zigzag.
+    static func setAside(_ outgoing: URL, in root: URL = Paths.support) {
+        let manager = FileManager.default
+        let target = bundle(in: root)
+        let moved = manager.fileExists(atPath: target.path)
+            ? (try? manager.replaceItemAt(target, withItemAt: outgoing)) != nil
+            : (try? manager.moveItem(at: outgoing, to: target)) != nil
+        if !moved { try? manager.trashItem(at: outgoing, resultingItemURL: nil) }
+    }
+
+    /// Background checks pass over `build` and older, as Skip This Version does; a newer version still installs.
+    static func skip(build: String, defaults: UserDefaults = .standard) {
+        let key = "SUSkippedVersion"
+        if let skipped = defaults.string(forKey: key), !UpdateReadiness.isNewer(build, than: skipped) { return }
+        defaults.set(build, forKey: key)
+    }
+
+    /// Room left over after going back.
+    static let margin: Int64 = 100 * 1024 * 1024
+
+    /// Room for the backup made before restoring, the restored files and the app's copy: data and backups in `root`,
+    /// the copy beside `app`. A disk that doesn't say how much is free isn't held against it.
+    static func hasRoom(for offer: Offer, app: URL, in root: URL = Paths.support, free: (URL) -> Int64? = freeSpace) -> Bool {
+        let data = UpdateBackup.dataSize(in: root) + size(of: offer.backup) + margin
+        let copy = size(of: offer.app.url) + margin
+        let here = app.deletingLastPathComponent()
+        if volume(of: here) == volume(of: root) { return free(root).map { $0 >= data + copy } ?? true }
+        return (free(root).map { $0 >= data } ?? true) && (free(here).map { $0 >= copy } ?? true)
+    }
+
+    static func freeSpace(_ url: URL) -> Int64? {
+        (try? url.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]))?.volumeAvailableCapacityForImportantUsage
+    }
+
+    private static func volume(of url: URL) -> String? {
+        ((try? url.resourceValues(forKeys: [.volumeIdentifierKey]))?.volumeIdentifier as? NSObject)?.description
+    }
+
+    /// Bytes on disk under `url`, a file or a folder.
+    static func size(of url: URL) -> Int64 {
+        let keys: [URLResourceKey] = [.totalFileAllocatedSizeKey, .isRegularFileKey]
+        func one(_ item: URL) -> Int64 { Int64((try? item.resourceValues(forKeys: Set(keys)))?.totalFileAllocatedSize ?? 0) }
+        guard let walk = FileManager.default.enumerator(at: url, includingPropertiesForKeys: keys) else { return one(url) }
+        var total = one(url)
+        for case let item as URL in walk { total += one(item) }
+        return total
+    }
+
+    /// The kept app in place of this one, its data put back as it starts, this version skipped, then a restart into
+    /// it. Updates don't start meanwhile. A failure changes nothing and comes back to `failed`.
+    @MainActor static func goBack(_ offer: Offer, failed: @escaping @MainActor (Failure) -> Void) {
+        guard Updater.shared.beginGoingBack() else { failed(.updating); return }
+        let app = Bundle.main.bundleURL
+        let running = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
+        let fail: @MainActor (Failure) -> Void = { failure in
+            Updater.shared.endGoingBack()
+            failed(failure)
+        }
+        queue.async {
+            guard hasRoom(for: offer, app: app) else {
+                let full = NSError(domain: NSCocoaErrorDomain, code: NSFileWriteOutOfSpaceError)
+                onMain { fail(.cantReplace(SaveFailure.reason(for: full))) }
+                return
+            }
+            let swapped: Swapped
+            do throws(Failure) {
+                swapped = try swap(into: app, from: offer.app.url) { MoveToApplications.isSigned(like: app, $0) }
+            } catch {
+                onMain { fail(error) }
+                return
+            }
+            onMain {
+                // An update that got going meanwhile would install over it: back as it was.
+                if Updater.shared.blocksGoingBack {
+                    queue.async {
+                        unswap(swapped)
+                        onMain { fail(.updating) }
+                    }
+                    return
+                }
+                queue.async {
+                    // Asked for only once the app is in place, so a failure never restores data into this version.
+                    guard UpdateBackup.askToRestore(offer.backup.lastPathComponent) else {
+                        unswap(swapped)
+                        onMain { fail(.cantReplace(nil)) }
+                        return
+                    }
+                    // Launch Services reads the version now at that path, as Sparkle has it do after an install.
+                    LSRegisterURL(app as CFURL, true)
+                    setAside(swapped.outgoing)
+                    onMain {
+                        skip(build: running)
+                        UpdateBackup.relaunch()
+                    }
+                }
+            }
+        }
+    }
+
+    private static func onMain(_ work: @escaping @MainActor () -> Void) {
+        DispatchQueue.main.async { MainActor.assumeIsolated { work() } }
     }
 }

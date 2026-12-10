@@ -886,6 +886,8 @@ enum DebugBridge {
         // button; updatestate <path>: menu title and staged update (JSON).
         if name == "updateready" { Updater.shared.debugStage(arg == "off" || arg.isEmpty ? nil : arg); return }
         if name == "updatedismiss" { Updater.shared.dismissCard(); return }
+        // keepprevious: keeps this app as the previous one, as staging an update does (#720).
+        if name == "keepprevious" { PreviousApp.keepSoon(); return }
         // updateoffer <version>|off: a pretend update on offer, as with automatic installs off; updateskip: its Skip.
         if name == "updateoffer" { Updater.shared.debugOffer(arg == "off" || arg.isEmpty ? nil : arg); return }
         if name == "updateskip" { Updater.shared.skipOffered(); return }
