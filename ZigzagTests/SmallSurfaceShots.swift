@@ -56,6 +56,57 @@ struct SmallSurfaceShots {
         try shoot("web-app-install") { controller, tab, _ in WebAppInstallSheet.show(for: tab, in: controller) }
     }
 
+    /// The header's symbol picture in a sheet, if it has one.
+    private func headerPicture(_ sheet: FormSheet) -> NSRect? {
+        sheet.header.subviews.compactMap { $0 as? NSImageView }.first { !$0.isHidden && $0.image != nil }?.frame
+    }
+
+    /// Custom User Agent: the whole agent shows in a wrapping field, and its title has the symbol its siblings have.
+    @Test func userAgentSheetMeasured() throws {
+        let url = URL(string: "https://example.com/")!
+        let host = NSView(frame: NSRect(x: 0, y: 0, width: 1000, height: 680))
+        let sheet = SiteUserAgents.showCustomSheet(for: url, in: host, tab: nil)
+        let sibling = KeptCookiesSheet.add(in: host, profile: Profiles.shared.default.id)
+        defer { [sheet, sibling].forEach { $0.close(); $0.removeFromSuperview() } }
+        [sheet, sibling].forEach { $0.frame = host.bounds; $0.layoutSubtreeIfNeeded() }
+        let picture = try #require(headerPicture(sheet), "no icon at the title")
+        #expect(picture == headerPicture(sibling), "icon \(picture), sibling's \(String(describing: headerPicture(sibling)))")
+        let field = try #require(PanelPolishShots.all(sheet).compactMap { $0 as? MultilineField }.first)
+        let text = try #require(PanelPolishShots.all(field).compactMap { $0 as? NSTextView }.first)
+        let layout = try #require(text.layoutManager), container = try #require(text.textContainer)
+        layout.ensureLayout(for: container)
+        let used = layout.usedRect(for: container).height
+        let shown = try #require(text.enclosingScrollView).contentView.bounds.height
+        // Wraps over more than one line, every line in view.
+        #expect(used > NSLayoutManager().defaultLineHeight(for: Tokens.Font.body()) * 1.5, "one line: \(used)")
+        #expect(used <= shown + 0.5, "agent needs \(used), field shows \(shown)")
+    }
+
+    /// Page size sheets: width and height fields as wide as the largest size, not the row.
+    @Test func pageSizeFieldsMeasured() throws {
+        let host = NSView(frame: NSRect(x: 0, y: 0, width: 1000, height: 680))
+        for sheet in [PageSizeSheet.add(in: host), PageSizeSheet.custom(in: host, current: CGSize(width: 393, height: 852)) { _ in }] {
+            defer { sheet.close(); sheet.removeFromSuperview() }
+            sheet.frame = host.bounds
+            sheet.layoutSubtreeIfNeeded()
+            let pair = try #require(PanelPolishShots.all(sheet).compactMap { $0 as? SizeFields }.first)
+            pair.layoutSubtreeIfNeeded()
+            let fields = pair.subviews.compactMap { $0 as? FilledField }
+            #expect(fields.count == 2)
+            let widest = "\(PageSizes.limits.upperBound)"
+            for field in fields {
+                #expect(field.frame.width == SizeFields.fieldWidth, "field \(field.frame.width) wide")
+                let ink = ceil((widest as NSString).size(withAttributes: [.font: field.field.font ?? Tokens.Font.body()]).width)
+                #expect(ink <= field.field.frame.width, "\(widest) needs \(ink), field text has \(field.field.frame.width)")
+                #expect(field.frame.height == fields[0].frame.height && field.frame.minY == fields[0].frame.minY)
+            }
+            // Side by side inside the row, each far narrower than the row they used to fill.
+            #expect(fields[1].frame.minX > fields[0].frame.maxX)
+            #expect(fields[1].frame.maxX <= pair.frame.width, "\(fields[1].frame.maxX) of \(pair.frame.width)")
+            #expect(SizeFields.fieldWidth < pair.frame.width / 2, "\(SizeFields.fieldWidth) of \(pair.frame.width)")
+        }
+    }
+
     @Test func notices() throws {
         try shoot("script-running") { controller, tab, _ in _ = NoticeCard.show(ScriptNotice(script: "resize-photos.sh", state: .running), tab: tab, in: controller) }
         try shoot("script-failed") { controller, tab, _ in
