@@ -1915,6 +1915,98 @@ struct SpaceSwipeHandOver {
         Case(name: "glass-empty-to-navy-glass-empty", from: .slate, fromLight: true, fromTabs: false, to: .navy, toLight: false, toTabs: false, clear: true),
     ]
 
+    /// Each effect view the window's glass and the sidebar are drawn with, as the window server is asked to draw it:
+    /// which view, where in the window, its kind and look, how strong it and everything above it are.
+    static func glassLook(_ root: BrowserRootView) -> [String] {
+        let views = root.debugGlassViews + root.sidebarContainer.debugEffectViews
+        var lines = views.map { name, view -> String in
+            var chain: [String] = [], above: [String] = []
+            var parent = view.superview
+            while let shown = parent {
+                chain.append("\(ObjectIdentifier(shown).hashValue)")
+                let strength = (shown.layer?.presentation() ?? shown.layer)?.opacity ?? 1
+                if shown.alphaValue != 1 || strength != 1 { above.append("\(type(of: shown)) \(shown.alphaValue)/\(strength)") }
+                parent = shown.superview
+            }
+            var kind = ""
+            if let frosted = view as? NSVisualEffectView {
+                kind = "material \(frosted.material.rawValue) state \(frosted.state.rawValue) blending \(frosted.blendingMode.rawValue) emphasized \(frosted.isEmphasized)"
+            } else if #available(macOS 26.0, *), let glass = view as? NSGlassEffectView {
+                kind = "style \(glass.style.rawValue) radius \(glass.cornerRadius) tinted \(glass.tintColor != nil)"
+            }
+            let layer = view.layer
+            let strength = (layer?.presentation() ?? layer)?.opacity ?? 1
+            return "\(name) \(ObjectIdentifier(view).hashValue) in \(chain.joined(separator: "/")) at \(NSStringFromRect(view.frame)) hidden \(view.isHidden) "
+                + "alpha \(view.alphaValue)/\(strength) look \(view.appearance?.name.rawValue ?? "-") \(kind) rasterized \(layer?.shouldRasterize ?? false) "
+                + "animating \(layer?.animationKeys() ?? []) above \(above)"
+        }
+        lines.append("window opaque \(root.window?.isOpaque ?? true) background \(root.window?.backgroundColor.description ?? "-") wash \(root.debugDrawnWash.opacity)")
+        return lines
+    }
+
+    /// Between two dark see-through spaces, as Zigzag's own are set up: the glass is the same live effect views, of the
+    /// same kind and look, in the same place and at full strength, from before the fingers go down until long after
+    /// they lift; nothing is swapped, moved, resized, faded or tinted on the way (#736).
+    @Test(arguments: [(true, true), (true, false), (false, true)])
+    func theGlassStaysOneLiveSurfaceThroughASwipe(_ tabs: (from: Bool, to: Bool)) async throws {
+        guard !Tokens.Motion.reduceMotion, SpaceInfo.hasClearGlass else { return }
+        func make(_ name: String, hue: Double, translucency: Double) throws -> SpaceInfo {
+            var space = Library.shared.addSpace(name: name, color: .graphite)
+            space.appearance = "dark"
+            space.hue = hue
+            space.brightness = 1
+            space.translucency = translucency
+            Library.shared.setLook(space)
+            return try #require(Library.shared.space(space.id))
+        }
+        let here = try make("Blue", hue: 0.65, translucency: 1), there = try make("Pink", hue: 0.9, translucency: 0.5)
+        defer { Library.shared.removeSpace(here.id); Library.shared.removeSpace(there.id); HoverHold.release() }
+        let manager = TabManager(spaceID: here.id)
+        defer { manager.invalidate() }
+        for (has, space) in [(tabs.from, here), (tabs.to, there)] where has {
+            let tab = Tab(url: nil, title: "Page", spaceID: space.id)
+            manager.adopt([tab], in: space.id)
+            manager.select(tab)
+        }
+        manager.switchToSpace(here.id)
+        SpaceFrameView.debugGlassSeen = true
+        defer { SpaceFrameView.debugGlassSeen = false }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 1100, height: 700))
+        defer { controller.window?.close() }
+        let window = try #require(controller.window)
+        window.contentView?.layoutSubtreeIfNeeded()
+        let root = controller.root, sidebar = controller.sidebar
+        try await Task.sleep(for: .seconds(1.5))
+        var looks: [(String, [String])] = [("before", Self.glassLook(root))]
+        _ = sidebar.handleSwipe(try #require(scroll(0, phase: 1)))
+        var travelled: CGFloat = 0
+        while travelled < 0.7 * sidebar.bounds.width {
+            _ = sidebar.handleSwipe(try #require(scroll(-20, phase: 2)))
+            travelled += 20
+            if looks.count == 1 { looks.append(("first move", Self.glassLook(root))) }
+        }
+        sidebar.layoutSubtreeIfNeeded()
+        try await Task.sleep(for: .seconds(0.3))
+        looks.append(("held", Self.glassLook(root)))
+        _ = sidebar.handleSwipe(try #require(scroll(0, phase: 4)))
+        looks.append(("lifted", Self.glassLook(root)))
+        let lifted = Date()
+        for ms in [50.0, 150, 250, 300, 350, 450, 700, 1500] {
+            try await Task.sleep(for: .seconds(max(0, ms / 1000 - Date().timeIntervalSince(lifted))))
+            looks.append(("\(Int(ms)) ms", Self.glassLook(root)))
+        }
+        #expect(manager.currentSpaceID == there.id)
+        let rest = looks[looks.count - 1].1
+        for (when, look) in looks where look != rest {
+            let changed = zip(look, rest).filter { $0 != $1 }.map { "\($0.0)\n  settled: \($0.1)" }
+            Issue.record("\(when): \(changed.joined(separator: "\n"))")
+        }
+        for line in rest where line.contains("hidden false") {
+            #expect(line.contains("above []"), "\(line)")
+            #expect(!line.contains("rasterized true"), "\(line)")
+        }
+    }
+
     @Test(arguments: ProcessInfo.processInfo.environment["ZZ_ONE"].flatMap(Int.init).map { [$0] } ?? Array(0..<4))
     func lettingGoHandsOverWithNoStep(_ index: Int) async throws {
         guard !Tokens.Motion.reduceMotion else { return }

@@ -235,6 +235,11 @@ final class SidebarContainer: NSView {
         isGlass && hasClearGlass && windowGlass?.isClear == true
     }
 
+    #if DEBUG
+    /// The effect views it floats on, made or not yet.
+    var debugEffectViews: [(String, NSView)] { [("frost", frost as NSView)] + (liquidGlass.map { [("liquid", $0)] } ?? []) }
+    #endif
+
     /// The space's color as it lies over the glass: at the floating cover, see-through spaces too. Docked, a
     /// see-through space's thinner wash lies over the desktop; slid out it lies over the page, mostly darker and
     /// grayer than the desktop, and as thin there it read as a grayed version of the space.

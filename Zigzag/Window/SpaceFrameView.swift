@@ -667,6 +667,11 @@ class SpaceFrameView: ColorView {
          "lightUnder": Self.lightGlassAlpha(under: glassDarkness)]
     }
 
+    /// Every glass view the window has made, shown or not, by name.
+    var debugGlassViews: [(String, NSView)] {
+        [("frosted", glassView as NSView), ("clear", clearGlass), ("dark", blendGlass)].compactMap { name, view in view.map { (name, $0) } }
+    }
+
     /// How round the shown glass's corners are.
     private var glassCornerRadius: CGFloat {
         if #available(macOS 26.0, *), let liquid = clearGlass as? NSGlassEffectView, !liquid.isHidden { return liquid.cornerRadius }
