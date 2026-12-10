@@ -807,3 +807,74 @@ struct ExtensionSpeechTests {
         speech.shutDown()
     }
 }
+
+/// The Mac's alert sound goes through coreaudiod, which may never answer: a beep never holds the main thread (#664).
+@MainActor
+@Suite(.serialized)
+struct AlertSoundTests {
+    nonisolated private final class Daemon: @unchecked Sendable {
+        let gate = DispatchSemaphore(value: 0)
+        private let state = OSAllocatedUnfairLock(initialState: (calls: 0, done: 0, offMain: true))
+        var calls: Int { state.withLock { $0.calls } }
+        var done: Int { state.withLock { $0.done } }
+        var offMain: Bool { state.withLock { $0.offMain } }
+        func play() {
+            state.withLock { $0.calls += 1; $0.offMain = $0.offMain && !Thread.isMainThread }
+            _ = gate.wait(timeout: .now() + 10)
+            state.withLock { $0.done += 1 }
+        }
+    }
+
+    private func until(_ seconds: Double, _ condition: () -> Bool) async {
+        let end = Date().addingTimeInterval(seconds)
+        while !condition(), Date() < end { try? await Task.sleep(for: .milliseconds(20)) }
+    }
+
+    /// A beep that never comes back: the main thread goes on, beeps meanwhile are skipped rather than queued, and
+    /// once it returns the next one plays.
+    @Test func aStuckBeepNeverHoldsTheMainThread() async {
+        let daemon = Daemon()
+        AlertSound.use { daemon.play() }
+        defer { AlertSound.use(nil) }
+        let watch = MainThreadWatch()
+        watch.start()
+        #expect(AlertSound.beep())
+        await until(2) { daemon.calls == 1 }
+        for _ in 0..<5 { #expect(!AlertSound.beep()) }
+        try? await Task.sleep(for: .milliseconds(300))
+        let longest = await watch.stop()
+        #expect(longest < MainThreadResponsivenessTests.longestStall, "the main thread was held \(Int(longest * 1000)) ms")
+        #expect(daemon.calls == 1)
+        #expect(daemon.offMain)
+        daemon.gate.signal()
+        await until(2) { daemon.done == 1 }
+        await until(2) { AlertSound.beep() }
+        await until(2) { daemon.calls == 2 }
+        #expect(daemon.calls == 2)
+        daemon.gate.signal()
+        await until(2) { daemon.done == 2 }
+    }
+
+    /// A key nothing took: a ⌘ shortcut still beeps, through the alert sound off the main thread; any other key goes
+    /// by quietly; other events are AppKit's.
+    @Test func aKeyNothingTookBeepsOffTheMainThread() async throws {
+        let daemon = Daemon()
+        AlertSound.use { daemon.play() }
+        defer { AlertSound.use(nil) }
+        func key(_ flags: NSEvent.ModifierFlags) throws -> NSEvent {
+            try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: 0, context: nil,
+                                          characters: "j", charactersIgnoringModifiers: "j", isARepeat: false, keyCode: 38))
+        }
+        let keyDown = #selector(NSResponder.keyDown(with:))
+        #expect(QuietKeys.answer(keyDown, try key([])))
+        #expect(!QuietKeys.answer(#selector(NSResponder.mouseDown(with:)), try key([.command])))
+        try? await Task.sleep(for: .milliseconds(100))
+        #expect(daemon.calls == 0)
+        #expect(QuietKeys.answer(keyDown, try key([.command])))
+        await until(2) { daemon.calls == 1 }
+        #expect(daemon.calls == 1)
+        #expect(daemon.offMain)
+        daemon.gate.signal()
+        await until(2) { daemon.done == 1 }
+    }
+}
