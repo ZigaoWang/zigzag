@@ -384,8 +384,12 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
             case .socks5:
                 try await link.send(Data([5, 1, 0]))
                 guard try await link.read(2) == Data([5, 0]) else { throw TunnelError("the SOCKS5 proxy wants a sign-in or isn't SOCKS5") }
-                let name = Array(host.utf8.prefix(255))
-                try await link.send(Data([5, 1, 0, 3, UInt8(name.count)] + name + [UInt8(port >> 8), UInt8(port & 0xff)]))
+                // An address as itself (type 1 or 4), a name for the proxy to look up (type 3).
+                let target: [UInt8]
+                if let address = IPv4Address(host) { target = [1] + Array(address.rawValue) }
+                else if let address = IPv6Address(host) { target = [4] + Array(address.rawValue) }
+                else { let name = Array(host.utf8.prefix(255)); target = [3, UInt8(name.count)] + name }
+                try await link.send(Data([5, 1, 0] + target + [UInt8(port >> 8), UInt8(port & 0xff)]))
                 let reply = try await link.read(4)
                 guard reply[1] == 0 else { throw HopError.refused("the SOCKS5 proxy refused, code \(reply[1])") }
                 var length = reply[3] == 1 ? 4 : 16

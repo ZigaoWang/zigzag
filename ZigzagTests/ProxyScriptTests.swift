@@ -136,9 +136,18 @@ struct ProxyTunnelTests {
             defer { link.cancel() }
             guard (try? await link.read(3)) == Data([5, 1, 0]) else { return }
             try? await link.send(Data([5, 0]))
-            guard let request = try? await link.read(5), request[3] == 3, let name = try? await link.read(Int(request[4])),
-                  let port = try? await link.read(2) else { return }
-            lock.withLock { seen.append("\(String(decoding: name, as: UTF8.self)):\(Int(port[0]) << 8 | Int(port[1]))") }
+            guard let request = try? await link.read(4) else { return }
+            let target: String
+            switch request[3] {
+            case 1: guard let raw = try? await link.read(4), let address = IPv4Address(raw) else { return }; target = "\(address)"
+            case 4: guard let raw = try? await link.read(16), let address = IPv6Address(raw) else { return }; target = "[\(address)]"
+            case 3:
+                guard let length = try? await link.read(1), let name = try? await link.read(Int(length[0])) else { return }
+                target = String(decoding: name, as: UTF8.self)
+            default: return
+            }
+            guard let port = try? await link.read(2) else { return }
+            lock.withLock { seen.append("\(target):\(Int(port[0]) << 8 | Int(port[1]))") }
             try? await link.send(Data([5, 0, 0, 1, 0, 0, 0, 0, 0, 0]))
             guard (try? await link.readHead()) != nil else { return }
             let body = "<!doctype html><title>socks</title>"
@@ -418,6 +427,19 @@ struct ProxyTunnelTests {
         defer { tunnel.stop() }
         #expect(try await fetch("127.0.0.1:\(site.port)", through: tunnel).1.contains("<title>through</title>"))
         #expect(failures.all.map(\.details) == ["The PAC script is over 8 MB"])
+    }
+
+    /// A SOCKS5 proxy is given an address as an address, IPv4 or IPv6, and a name as a name.
+    @Test func socks5GetsAddressesAsAddresses() async throws {
+        let socks = try await LocalSocks()
+        defer { socks.stop() }
+        let tunnel = try ProxyTunnel(source: PacSource(data: "function FindProxyForURL() { return 'SOCKS5 127.0.0.1:\(socks.port)'; }", url: nil, mandatory: false),
+                                     bypassingLoopback: false)
+        defer { tunnel.stop() }
+        for target in ["[2001:db8::1]:80", "192.0.2.1:80", "n.zigzag-test.invalid:80"] {
+            #expect(try await fetch(target, through: tunnel).1.contains("<title>socks</title>"))
+        }
+        #expect(socks.targets == ["[2001:db8::1]:80", "192.0.2.1:80", "n.zigzag-test.invalid:80"])
     }
 
     @Test func aScriptFetchedFromAURLRuns() async throws {
