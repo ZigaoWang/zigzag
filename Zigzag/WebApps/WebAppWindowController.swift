@@ -9,7 +9,7 @@ import WebKit
 /// app (`ZigzagWebApp`), which quits when this window closes.
 final class WebAppWindowController: NSWindowController, NSWindowDelegate {
     override func noResponder(for eventSelector: Selector) {
-        if QuietKeys.passQuietly(eventSelector, NSApp.currentEvent) { return }
+        if QuietKeys.answer(eventSelector, NSApp.currentEvent) { return }
         super.noResponder(for: eventSelector)
     }
 

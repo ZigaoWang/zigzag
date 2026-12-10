@@ -16,7 +16,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
 
     /// The last to be asked about a key: one nothing took goes by quietly (`QuietKeys`).
     override func noResponder(for eventSelector: Selector) {
-        if QuietKeys.passQuietly(eventSelector, NSApp.currentEvent) { return }
+        if QuietKeys.answer(eventSelector, NSApp.currentEvent) { return }
         super.noResponder(for: eventSelector)
     }
 

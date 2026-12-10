@@ -242,7 +242,7 @@ final class BrowserWindow: NSWindow {
     /// Chrome: AppKit's beep there says nothing useful. A ⌘ shortcut that matches nothing still beeps, as on any Mac.
     /// The window's controller is the last to be asked, after the window, so it asks this too (`QuietKeys`).
     override func noResponder(for eventSelector: Selector) {
-        if QuietKeys.passQuietly(eventSelector, currentEvent) { return }
+        if QuietKeys.answer(eventSelector, currentEvent) { return }
         super.noResponder(for: eventSelector)
     }
 
@@ -874,6 +874,14 @@ enum QuietKeys {
     static func passQuietly(_ selector: Selector, _ event: NSEvent?) -> Bool {
         guard selector == #selector(NSResponder.keyDown(with:)), let event, event.type == .keyDown else { return false }
         return !event.modifierFlags.contains(.command)
+    }
+
+    /// A key nothing took: passed quietly, or the alert sound played off the main thread (`AlertSound`). False for
+    /// anything else, which AppKit answers.
+    static func answer(_ selector: Selector, _ event: NSEvent?) -> Bool {
+        guard selector == #selector(NSResponder.keyDown(with:)) else { return false }
+        if !passQuietly(selector, event) { AlertSound.beep() }
+        return true
     }
 }
 
