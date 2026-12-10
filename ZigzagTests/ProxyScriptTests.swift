@@ -146,6 +146,52 @@ struct ProxyTunnelTests {
         }
     }
 
+    /// Serves a PAC script over HTTP, answering 503 to the first `failing` requests.
+    nonisolated final class PacServer: @unchecked Sendable {
+        private let listener: NWListener
+        private let queue = DispatchQueue(label: "zigzag-test-pac")
+        private let lock = NSLock()
+        private var served = 0
+        private let failing: Int
+        private let script: String
+        private(set) var port = 0
+
+        init(script: String, failing: Int) async throws {
+            self.script = script
+            self.failing = failing
+            let listener = try NWListener(using: .tcp, on: .any)
+            self.listener = listener
+            listener.newConnectionHandler = { [weak self] connection in
+                guard let self else { return }
+                connection.start(queue: self.queue)
+                let link = ProxyLink(connection, queue: self.queue)
+                Task.detached { await self.serve(link) }
+            }
+            let ready = AsyncStream<Int> { continuation in
+                listener.stateUpdateHandler = { [listener] state in
+                    if case .ready = state { continuation.yield(Int(listener.port?.rawValue ?? 0)); continuation.finish() }
+                    if case .failed = state { continuation.yield(0); continuation.finish() }
+                }
+            }
+            listener.start(queue: queue)
+            for await given in ready { port = given }
+            guard port > 0 else { throw URLError(.cannotConnectToHost) }
+        }
+
+        var requests: Int { lock.withLock { served } }
+
+        func stop() { listener.cancel() }
+
+        private func serve(_ link: ProxyLink) async {
+            defer { link.cancel() }
+            guard (try? await link.readHead()) != nil else { return }
+            let count = lock.withLock { served += 1; return served }
+            let reply = count <= failing ? "HTTP/1.1 503 Busy\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                : "HTTP/1.1 200 OK\r\nContent-Type: application/x-ns-proxy-autoconfig\r\nContent-Length: \(script.utf8.count)\r\nConnection: close\r\n\r\n\(script)"
+            try? await link.send(Data(reply.utf8))
+        }
+    }
+
     nonisolated final class Failures: @unchecked Sendable {
         private let lock = NSLock()
         private var list: [ProxyFailure] = []
@@ -289,6 +335,26 @@ struct ProxyTunnelTests {
         defer { unanswered.stop() }
         #expect(try await fetch("p.zigzag-test.invalid:80", through: unanswered).0.contains(" 502 "))
         #expect(unanswered.debugBadHops.isEmpty)
+    }
+
+    /// A script at a URL that fails to load is fetched again after a wait, and then used.
+    @Test func aScriptThatFailedToFetchIsFetchedAgain() async throws {
+        let a = try await ProfileProxyTests.LocalProxy(), site = try await ProfileProxyTests.LocalProxy()
+        defer { a.stop(); site.stop() }
+        let pac = try await PacServer(script: "function FindProxyForURL(url, host) { return host == '127.0.0.1' ? 'DIRECT' : 'PROXY 127.0.0.1:\(a.port)'; }", failing: 1)
+        defer { pac.stop() }
+        let failures = Failures()
+        let url = try #require(URL(string: "http://127.0.0.1:\(pac.port)/proxy.pac"))
+        let tunnel = try ProxyTunnel(source: PacSource(data: nil, url: url, mandatory: false), onFailure: { failures.add($0) }, retryDelay: 0.5)
+        defer { tunnel.stop() }
+        #expect(try await fetch("127.0.0.1:\(site.port)", through: tunnel).1.contains("<title>through</title>"))
+        #expect(failures.all.map(\.details) == ["Couldn't fetch the PAC script: HTTP 503"])
+        // Within the wait: not fetched again.
+        _ = try await fetch("127.0.0.1:\(site.port)", through: tunnel)
+        #expect(pac.requests == 1)
+        try await Task.sleep(for: .milliseconds(700))
+        #expect(try await fetch("u.zigzag-test.invalid:80", through: tunnel).1.contains("<title>through</title>"))
+        #expect(pac.requests == 2 && a.requests.contains("CONNECT u.zigzag-test.invalid:80 HTTP/1.1"))
     }
 
     @Test func aScriptFetchedFromAURLRuns() async throws {

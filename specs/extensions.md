@@ -255,6 +255,8 @@
 - An extension's `proxy.settings.set` with a PAC script (`pacScript.data`, or a `pacScript.url` over http, https or data) → its profile's pages go directly or through the HTTP, HTTPS, SOCKS4 or SOCKS5 proxy the script names for each host, the next entry tried when one is down; loopback goes directly, as in Chrome; other profiles' pages don't use it; turned off → gone at once.
   Test: ProxyTunnelTests.eachHostGoesWhereTheScriptSays
   Test: ProxyTunnelTests.aScriptFetchedFromAURLRuns
+- A `pacScript.url` that fails to load → fetched again on a later connection after 5 seconds, twice as long each time up to 5 minutes, and at once when the network changes.
+  Test: ProxyTunnelTests.aScriptThatFailedToFetchIsFetchedAgain
   Test: ProxyTunnelTests.anExtensionsScriptRoutesItsProfilesPages
 - A PAC script runs off the main thread with Chrome's helper functions; one that throws, returns no string or runs over 2 seconds → reported to the extension as `proxy.onProxyError` (`net::ERR_PAC_SCRIPT_FAILED`, fatal false, with the line) and pages go directly, or fail when the setting is `mandatory`; every proxy it names down → `net::ERR_PROXY_CONNECTION_FAILED`, fatal true.
   Test: ProxyScriptTests.theStandardHelpersAnswer

@@ -38,9 +38,17 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
     private var source: PacSource
     private var script: Task<Result<ProxyScript, ProxyFailure>, Never>
     private var bad: [ProxyHop: Date] = [:]
+    /// A script at a URL that failed to load is fetched again from then on, waiting twice as long each time.
+    private var retryAt: Date?
+    private let firstRetry: TimeInterval
+    private var retryDelay: TimeInterval
+    /// A network change fetches a failed script again at once.
+    private let path = NWPathMonitor()
 
     init(source: PacSource, onFailure: @escaping @Sendable (ProxyFailure) -> Void = { _ in }, onStopped: @escaping @Sendable () -> Void = {},
-         onSignIn: @escaping @Sendable (ProxyServer) -> Void = { _ in }) throws {
+         onSignIn: @escaping @Sendable (ProxyServer) -> Void = { _ in }, retryDelay: TimeInterval = 5) throws {
+        firstRetry = retryDelay
+        self.retryDelay = retryDelay
         self.onFailure = onFailure
         self.onSignIn = onSignIn
         self.onStopped = onStopped
@@ -77,6 +85,11 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
             guard let self else { connection.cancel(); return }
             self.accept(connection)
         }
+        path.pathUpdateHandler = { [weak self] path in
+            guard let self, path.status == .satisfied else { return }
+            self.lock.withLock { if self.retryAt != nil { self.retryAt = .distantPast } }
+        }
+        path.start(queue: queue)
     }
 
     private func failed(_ error: Error) {
@@ -120,15 +133,19 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
             script = Self.load(source)
             loaded = nil
             bad.removeAll()
+            retryAt = nil
+            retryDelay = firstRetry
         }
     }
 
     func stop() {
         listener.cancel()
+        path.cancel()
     }
 
     deinit {
         listener.cancel()
+        path.cancel()
     }
 
     /// The script's kept answer for a page's address, without running it.
@@ -249,14 +266,32 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
 
     /// What the script says for host:port; DIRECT when it fails, unless the setting is mandatory, which leaves none.
     private func hops(host: String, port: Int) async -> [ProxyHop] {
-        let (task, mandatory) = lock.withLock { (script, source.mandatory) }
+        let (task, mandatory, fetched) = lock.withLock {
+            if let retryAt, retryAt <= Date() {
+                self.retryAt = nil
+                script = Self.load(source)
+                loaded = nil
+            }
+            return (script, source.mandatory, source.url != nil)
+        }
         let fallback: [ProxyHop] = mandatory ? [] : [.direct]
         switch await task.value {
         case .failure(let failure):
+            if fetched {
+                lock.withLock {
+                    guard self.script == task, retryAt == nil else { return }
+                    retryAt = Date().addingTimeInterval(retryDelay)
+                    retryDelay = min(retryDelay * 2, 300)
+                }
+            }
             onFailure(failure)
             return fallback
         case .success(let script):
-            lock.withLock { if self.script == task { loaded = script } }
+            lock.withLock {
+                guard self.script == task else { return }
+                loaded = script
+                retryDelay = firstRetry
+            }
             switch await script.hops(url: Self.address(host: host, port: port), host: host) {
             case .success(let hops): return hops
             case .failure(let failure):
