@@ -22,8 +22,10 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
     let port: Int
     let username = "zigzag"
     let password = UUID().uuidString
-    /// A failure to report as `proxy.onProxyError`; called on the tunnel's queue.
-    var onFailure: (@Sendable (ProxyFailure) -> Void)?
+    /// A failure to report as `proxy.onProxyError`; called off the main thread.
+    private let onFailure: @Sendable (ProxyFailure) -> Void
+    /// Called once when the listener stops on its own; the tunnel is then of no use.
+    private let onStopped: @Sendable () -> Void
 
     private let listener: NWListener
     private let queue = DispatchQueue(label: "zigzag-proxy-tunnel", qos: .userInitiated)
@@ -32,28 +34,54 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
     private var script: Task<Result<ProxyScript, ProxyFailure>, Never>
     private var bad: [ProxyHop: Date] = [:]
 
-    init(source: PacSource) throws {
-        guard let free = Self.freePort(), let port = NWEndpoint.Port(rawValue: free) else { throw POSIXError(.EADDRNOTAVAIL) }
+    init(source: PacSource, onFailure: @escaping @Sendable (ProxyFailure) -> Void = { _ in }, onStopped: @escaping @Sendable () -> Void = {}) throws {
+        self.onFailure = onFailure
+        self.onStopped = onStopped
         let parameters = NWParameters.tcp
-        parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: port)
+        parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
         parameters.acceptLocalOnly = true
-        listener = try NWListener(using: parameters)
-        self.port = Int(free)
+        let listener = try NWListener(using: parameters)
+        self.listener = listener
         self.source = source
         script = Self.load(source)
-        listener.newConnectionHandler = { [weak self] connection in
-            guard let self else { connection.cancel(); return }
-            let client = ProxyLink(connection, queue: self.queue)
-            connection.start(queue: self.queue)
-            Task.detached { await self.serve(client) }
-        }
-        listener.stateUpdateHandler = { [weak self] state in
-            if case .failed(let error) = state {
-                self?.onFailure?(ProxyFailure(error: "net::ERR_PROXY_CONNECTION_FAILED", details: "Zigzag's proxy script runner stopped: \(error)", fatal: true))
+        // The port is known once the listener is ready; loopback binds at once, so this waits only a moment.
+        let ready = DispatchSemaphore(value: 0)
+        let given = ProxyBox<Result<UInt16, Error>>()
+        listener.stateUpdateHandler = { state in
+            switch state {
+            case .ready: if given.set(.success(listener.port?.rawValue ?? 0)) { ready.signal() }
+            case .failed(let error): if given.set(.failure(error)) { ready.signal() }
+            case .cancelled: if given.set(.failure(POSIXError(.ECANCELED))) { ready.signal() }
+            default: break
             }
         }
+        listener.newConnectionHandler = { connection in connection.cancel() }
         listener.start(queue: queue)
+        guard ready.wait(timeout: .now() + 5) == .success, case .success(let bound) = given.value, bound > 0 else {
+            listener.cancel()
+            if case .failure(let error) = given.value { throw error }
+            throw POSIXError(.ETIMEDOUT)
+        }
+        port = Int(bound)
+        listener.stateUpdateHandler = { [weak self] state in
+            if case .failed(let error) = state { self?.failed(error) }
+        }
+        listener.newConnectionHandler = { [weak self] connection in
+            guard let self else { connection.cancel(); return }
+            self.accept(connection)
+        }
     }
+
+    private func failed(_ error: Error) {
+        listener.cancel()
+        onFailure(ProxyFailure(error: "net::ERR_PROXY_CONNECTION_FAILED", details: "Zigzag's proxy script runner stopped: \(error)", fatal: true))
+        onStopped()
+    }
+
+    #if DEBUG
+    /// Tests: the listener fails as if the system stopped it.
+    func debugFail() { queue.async { self.failed(POSIXError(.ENETDOWN)) } }
+    #endif
 
     /// A new setting from the extension: the script is loaded again.
     func use(_ source: PacSource) {
@@ -126,6 +154,12 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
 
     // MARK: One connection
 
+    private func accept(_ connection: NWConnection) {
+        let client = ProxyLink(connection, queue: queue)
+        connection.start(queue: queue)
+        Task.detached { await self.serve(client) }
+    }
+
     private func serve(_ client: ProxyLink) async {
         defer { client.cancel() }
         guard let (head, rest) = try? await client.readHead() else { return }
@@ -166,7 +200,7 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
                 lastFailure = ProxyFailure(error: "net::ERR_PROXY_CONNECTION_FAILED", details: "\(server.host):\(server.port): \(error)", fatal: true)
             }
         }
-        if let lastFailure { onFailure?(lastFailure) }
+        if let lastFailure { onFailure(lastFailure) }
         try? await client.send(Data("HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".utf8))
     }
 
@@ -176,14 +210,14 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
         let fallback: [ProxyHop] = mandatory ? [] : [.direct]
         switch await task.value {
         case .failure(let failure):
-            onFailure?(failure)
+            onFailure(failure)
             return fallback
         case .success(let script):
             lock.withLock { if self.script == task { loaded = script } }
             switch await script.hops(url: Self.address(host: host, port: port), host: host) {
             case .success(let hops): return hops
             case .failure(let failure):
-                onFailure?(failure)
+                onFailure(failure)
                 return fallback
             }
         }
@@ -250,22 +284,6 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
         }
         destination.finish()
     }
-
-    /// A port on loopback nothing is using now.
-    private static func freePort() -> UInt16? {
-        let socket = Darwin.socket(AF_INET, SOCK_STREAM, 0)
-        guard socket >= 0 else { return nil }
-        defer { close(socket) }
-        var address = sockaddr_in()
-        address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
-        address.sin_family = sa_family_t(AF_INET)
-        address.sin_addr.s_addr = inet_addr("127.0.0.1")
-        var length = socklen_t(MemoryLayout<sockaddr_in>.size)
-        let bound = withUnsafeMutablePointer(to: &address) { pointer in
-            pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) { bind(socket, $0, length) == 0 && getsockname(socket, $0, &length) == 0 }
-        }
-        return bound ? UInt16(bigEndian: address.sin_port) : nil
-    }
 }
 
 nonisolated struct TunnelError: Error, CustomStringConvertible {
@@ -274,6 +292,15 @@ nonisolated struct TunnelError: Error, CustomStringConvertible {
 }
 
 /// An NWConnection with async reads and writes.
+/// A value set once, from any thread.
+nonisolated final class ProxyBox<T>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var stored: T?
+    var value: T? { lock.withLock { stored } }
+    /// False when already set.
+    func set(_ value: T) -> Bool { lock.withLock { if stored != nil { return false }; stored = value; return true } }
+}
+
 nonisolated final class ProxyLink: @unchecked Sendable {
     private let connection: NWConnection
     private let queue: DispatchQueue

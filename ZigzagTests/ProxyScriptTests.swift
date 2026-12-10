@@ -170,10 +170,9 @@ struct ProxyTunnelTests {
           return 'DIRECT';
         }
         """
-        let tunnel = try ProxyTunnel(source: PacSource(data: script, url: nil, mandatory: false))
-        defer { tunnel.stop() }
         let failures = Failures()
-        tunnel.onFailure = { failures.add($0) }
+        let tunnel = try ProxyTunnel(source: PacSource(data: script, url: nil, mandatory: false), onFailure: { failures.add($0) })
+        defer { tunnel.stop() }
 
         #expect(try await fetch("a.zigzag-test.invalid:80", through: tunnel).1.contains("<title>through</title>"))
         #expect(a.requests.contains("CONNECT a.zigzag-test.invalid:80 HTTP/1.1") && !b.requests.contains { $0.contains("a.zigzag-test") })
@@ -198,10 +197,9 @@ struct ProxyTunnelTests {
         let site = try await ProfileProxyTests.LocalProxy()
         defer { site.stop() }
         let broken = "function FindProxyForURL(url, host) { return nope(); }"
-        let tunnel = try ProxyTunnel(source: PacSource(data: broken, url: nil, mandatory: false))
-        defer { tunnel.stop() }
         let failures = Failures()
-        tunnel.onFailure = { failures.add($0) }
+        let tunnel = try ProxyTunnel(source: PacSource(data: broken, url: nil, mandatory: false), onFailure: { failures.add($0) })
+        defer { tunnel.stop() }
         #expect(try await fetch("127.0.0.1:\(site.port)", through: tunnel).1.contains("<title>through</title>"))
         #expect(failures.all == [.script("line: 1: Uncaught ReferenceError: Can't find variable: nope")])
 
@@ -261,6 +259,24 @@ struct ProxyTunnelTests {
         #expect(FileManager.default.fileExists(atPath: work.proxyFile.path))
         work.profile.installs.setEnabled(work.id, false)
         #expect(work.profile.store.proxyConfigurations.isEmpty)
+    }
+
+    /// The tunnel's listener stopping by itself: a new tunnel takes over and pages still go through the script.
+    @Test func aStoppedTunnelIsReplaced() async throws {
+        let a = try await ProfileProxyTests.LocalProxy()
+        defer { a.stop() }
+        let work = try await ProfileProxyTests.Workspace()
+        defer { work.cleanUp() }
+        let proxy = work.profile.extensions.bridge.proxy
+        let value: [String: Any] = ["mode": "pac_script", "pacScript": ["data": "function FindProxyForURL() { return 'PROXY 127.0.0.1:\(a.port)'; }"]]
+        _ = try await proxy.call("settings.set", args: [["value": value]], extensionID: work.id)
+        let first = try #require(proxy.debugTunnel)
+        first.debugFail()
+        for _ in 0..<100 where proxy.debugTunnel === first { try await Task.sleep(for: .milliseconds(20)) }
+        let second = try #require(proxy.debugTunnel)
+        #expect(second !== first)
+        #expect(try await title(loading: URL(string: "http://r.zigzag-test.invalid/")!, in: work.profile.store) == "through")
+        #expect(a.requests.contains("CONNECT r.zigzag-test.invalid:80 HTTP/1.1"))
     }
 
     /// A given script that doesn't load: the set fails with why, and the proxy set before stays.

@@ -50,6 +50,8 @@ final class BridgeProxy: BridgeNamespace {
     #if DEBUG
     /// Tests: every proxy error reported.
     private(set) var debugReported: [ProxyFailure] = []
+    /// Tests: the script tunnel running now.
+    var debugTunnel: ProxyTunnel? { tunnel }
     #endif
     /// Each store's, once it has set or refused a proxy, for that store's error pages (`ProxyCheck.route`).
     static let byStore = NSMapTable<WKWebsiteDataStore, BridgeProxy>.weakToWeakObjects()
@@ -218,16 +220,27 @@ final class BridgeProxy: BridgeNamespace {
             return tunnel
         }
         do {
-            let made = try ProxyTunnel(source: source)
-            made.onFailure = { [weak self] failure in
+            let stopped = ProxyBox<ObjectIdentifier>()
+            let made = try ProxyTunnel(source: source, onFailure: { [weak self] failure in
                 Task { @MainActor in self?.report(failure) }
-            }
+            }, onStopped: { [weak self] in
+                Task { @MainActor in if let id = stopped.value { self?.restart(id) } }
+            })
+            _ = stopped.set(ObjectIdentifier(made))
             tunnel = made
             return made
         } catch {
             report(ProxyFailure(error: "net::ERR_PROXY_CONNECTION_FAILED", details: "Zigzag couldn't start its proxy script runner: \(error)", fatal: true))
             return nil
         }
+    }
+
+    /// The tunnel stopped on its own: a new one takes its place.
+    private func restart(_ stopped: ObjectIdentifier) {
+        guard let tunnel, ObjectIdentifier(tunnel) == stopped else { return }
+        self.tunnel = nil
+        applied = nil
+        apply()
     }
 
     /// `proxy.onProxyError` to the extension in control, as Chrome reports it; the same failure at most every 10 seconds.
