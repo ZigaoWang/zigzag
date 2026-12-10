@@ -10,6 +10,7 @@
 ## [Unreleased]
 
 ### 新功能
+- 終端機裡的程式設計代理可以用 `zigzag` 指令使用 Zigzag：和 AI App 相同的工具，僅在「允許 AI App 使用 Zigzag」開啟時，且僅限你在「設定 › 自動化」中允許的分頁，和其他 App 一樣可用橫條上的「停止」叫停。「Zigzag › 安裝命令列工具…」會把它連結到 ~/.local/bin，`zigzag skill` 會輸出代理需要知道的內容。感謝 [vandenbulckjean](https://github.com/vandenbulckjean)。 ([#214](https://github.com/ZigaoWang/zigzag/issues/214))
 - 「設定 › 外觀」新增「Dock 圖示跟隨空間」，預設關閉：Zigzag 在 Dock 和 ⌘Tab 中的圖示會變成你所在空間的顏色，切到別的 App 時也保持這個顏色。私密瀏覽視窗不會改變它。感謝 [Lakeland97](https://github.com/Lakeland97)。([#681](https://github.com/ZigaoWang/zigzag/issues/681))
 - 已固定分頁的選單裡有了「顯示為方塊」，可以只把這一個分頁變成收藏下方的方塊，這樣同一個空間裡一些已固定分頁是方塊，其餘仍是帶名字的列。「顯示為列」可以改回來。把列拖到方塊之間它就變成方塊，把方塊拖到列之間它就變成列。沒改過的已固定分頁和以前一樣，按「設定 › 外觀 › 已固定分頁顯示為方塊」顯示。感謝 [farfromrefug](https://github.com/farfromrefug)。([#670](https://github.com/ZigaoWang/zigzag/issues/670))
 - 把側邊欄拖窄，它會收合成一欄圖示；再拖窄就隱藏。收合後，收藏、已固定分頁和分頁以圖示留在視窗邊上，上方是視窗按鈕、上一頁、下一頁和重新載入，最下方是目前空間。指向分頁，它的那一列會從圖示欄旁邊露出來，帶著關閉用的 ×，按一下就會前往。顯示 › 將側邊欄收合為圖示也能收合，隱藏側邊欄（⌃S）會照你離開時的樣子把它帶回來。 ([#737](https://github.com/ZigaoWang/zigzag/issues/737))
