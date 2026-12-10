@@ -10,6 +10,8 @@
 ## [Unreleased]
 
 ### 新功能
+- 把側邊欄拖窄，它會收合成一欄圖示；再拖窄就隱藏。收合後，收藏、已固定分頁和分頁以圖示留在視窗邊上，上方是視窗按鈕、上一頁、下一頁和重新載入，最下方是目前空間。指向分頁，它的那一列會從圖示欄旁邊露出來，帶著關閉用的 ×，按一下就會前往。顯示 › 將側邊欄收合為圖示也能收合，隱藏側邊欄（⌃S）會照你離開時的樣子把它帶回來。 ([#737](https://github.com/ZigaoWang/zigzag/issues/737))
+- Zigzag 中同時有勾選和快速鍵的選單（例如空間按鈕的選單和開發者工具），勾選現在像 Mac 內建選單一樣放在最前面，不會再蓋住快速鍵。 ([#737](https://github.com/ZigaoWang/zigzag/issues/737))
 - 「設定 › 一般」裡的「還原…」現在不只能還原你的資料，還能回到上次更新前的版本。Zigzag 更新時會保留那一個之前的版本，連同更新前的空間、分頁和瀏覽記錄一起放回去，並在那個版本中重新啟動。退回前的版本不會再自動安裝，更新的版本照常會裝。感謝 [Lakeland97](https://github.com/Lakeland97)。([#720](https://github.com/ZigaoWang/zigzag/issues/720))
 - 「設定 › 分頁 › ⌃Tab 切換到」多了第三個選項「這個空間裡最近用過的分頁」：⌃Tab 只在你所在空間裡最近用過的分頁之間切換，包括這個空間的收藏和固定分頁，不會把你帶到別的空間。感謝 [fatyzzz](https://github.com/fatyzzz)。([#746](https://github.com/ZigaoWang/zigzag/issues/746))
 - 按 ⌘T 或 ⌘L 後，用 ↓ 或 ↑ 移到一條搜尋建議上，它的文字會填進輸入框，按 Return 前可以先改，和 Safari、Chrome、Firefox 一樣。回到最上面一行，或按 Esc，就恢復成你輸入的內容。感謝 [Lakeland97](https://github.com/Lakeland97)。([#749](https://github.com/ZigaoWang/zigzag/issues/749))

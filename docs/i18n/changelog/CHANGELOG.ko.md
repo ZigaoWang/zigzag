@@ -5,6 +5,8 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 ## [Unreleased]
 
 ### 새로운 기능
+- 사이드바를 좁게 드래그하면 아이콘으로 접히고, 더 드래그하면 가려집니다. 접으면 즐겨찾기, 고정된 탭, 탭이 창 가장자리에 아이콘으로 남고, 그 위에 창 버튼과 뒤로, 앞으로, 다시 로드가, 맨 아래에 스페이스가 있습니다. 탭을 가리키면 그 행이 열 옆으로 나오고 닫는 ×도 보이며, 클릭하면 이동합니다. 보기 › 사이드바를 아이콘으로 접기로도 할 수 있고, 사이드바 가리기(⌃S)로 두었던 모습 그대로 돌아옵니다. ([#737](https://github.com/ZigaoWang/zigzag/issues/737))
+- 체크 표시와 단축키가 함께 있는 Zigzag 메뉴(스페이스 버튼, 개발자 도구 등)에서 이제 Mac의 메뉴처럼 체크 표시가 맨 앞에 와서 단축키를 가리지 않습니다. ([#737](https://github.com/ZigaoWang/zigzag/issues/737))
 - 설정 › 일반의 복원…에서 이제 데이터뿐 아니라 마지막 업데이트 전의 버전으로도 돌아갈 수 있습니다. Zigzag는 업데이트할 때 그 이전 버전 하나를 보관해 두었다가, 업데이트 전의 스페이스, 탭, 방문 기록과 함께 되돌리고 그 버전으로 재시동합니다. 떠나온 버전은 저절로 다시 설치되지 않으며, 더 새로운 버전은 그대로 설치됩니다. [Lakeland97](https://github.com/Lakeland97)님께 감사드립니다. ([#720](https://github.com/ZigaoWang/zigzag/issues/720))
 - 설정 › 탭 › ⌃Tab으로 전환할 대상에 세 번째 선택지인 '이 스페이스의 최근 탭'이 추가되었습니다. ⌃Tab이 지금 있는 스페이스에서 최근에 사용한 탭을 즐겨찾기와 고정된 탭까지 포함해 차례로 오가며, 다른 스페이스로 넘어가지 않습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#746](https://github.com/ZigaoWang/zigzag/issues/746))
 - ⌘T나 ⌘L 다음에 ↓ 또는 ↑로 검색 제안으로 이동하면 그 단어가 필드에 들어가, Return을 누르기 전에 고칠 수 있습니다. Safari, Chrome, Firefox와 같습니다. 맨 위 행으로 돌아가거나 Esc를 누르면 입력한 내용으로 돌아갑니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#749](https://github.com/ZigaoWang/zigzag/issues/749))
