@@ -568,7 +568,11 @@ final class ExtensionHost: NSObject {
     }
 
     func unload(_ id: String) {
-        guard let context = context(for: id) else { return }
+        guard let context = context(for: id) else {
+            // One that never loaded may still hold the proxy kept from its last run (#647).
+            bridge.proxy.release(id)
+            return
+        }
         try? controller.unload(context)
         contexts.removeAll { $0 === context }
         // Its companion-app helpers end with it, whether or not WebKit closed their ports.

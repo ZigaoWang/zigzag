@@ -147,6 +147,13 @@
   Test: ExtensionScriptTests.framesOfAMissingOrSleepingTabAnswerAsInChrome
 - `proxy.settings.set` with a PAC script, which Zigzag can't run → refused and nothing changes; with a callback, it gets no answer and reads why in runtime.lastError, as Chrome gives a failed call's.
   Test: ExtensionScriptTests.aRefusedProxySettingIsLastErrorForACallback
+- No extension setting a proxy → every store Zigzag makes (each profile's, a private window's, AI apps') has no proxies of its own, so the Mac's proxy settings apply.
+  Test: ProfileProxyTests.withNoExtensionEveryStoreUsesTheMacsProxy
+- An extension's `proxy.settings.set` with a fixed server → its profile's pages go through that server, other profiles' don't; turned off → its proxy is gone at once and isn't put back at the next launch.
+  Test: ProfileProxyTests.anExtensionsProxyCarriesPagesUntilItsTurnedOff
+- An extension whose kept proxy was put back at launch but which hasn't loaded, turned off or removed → its proxy is gone at once.
+  Test: ProfileProxyTests.aKeptProxyGoesWhenItsExtensionIsTurnedOffBeforeLoading
+  Test: ProfileProxyTests.aKeptProxyGoesWhenItsExtensionIsRemovedBeforeLoading
 
 ## Windows
 - An extension's `windows.create` with `state: 'minimized'` → the window goes straight to the Dock, never shown in front or focused, as in Chrome.
