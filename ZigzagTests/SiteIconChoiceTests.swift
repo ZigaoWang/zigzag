@@ -166,6 +166,19 @@ struct SiteIconChoiceTests {
         #expect(!landed(athletic, holds: false, saved: "https://www.nytimes.com/", landing: URL(string: "https://www.nytimes.com/")))
     }
 
+    @Test func aRouteYouTakeEndsTheFrontPagesLanding() {
+        let (anchor, push, replace, pop) = (0, 1, 2, 3)
+        // The page's own redirect with no click or key since the load began, however late (x.com to /home), lands.
+        #expect(!FaviconStore.routeEndsLanding(type: push, inputSinceLoad: false))
+        #expect(!FaviconStore.routeEndsLanding(type: replace, inputSinceLoad: false))
+        // A route pushed after your click, or Back and Forward after input, is yours.
+        #expect(FaviconStore.routeEndsLanding(type: push, inputSinceLoad: true))
+        #expect(FaviconStore.routeEndsLanding(type: pop, inputSinceLoad: true))
+        // A replaced address or a jump to an anchor stays the page's landing.
+        #expect(!FaviconStore.routeEndsLanding(type: replace, inputSinceLoad: true))
+        #expect(!FaviconStore.routeEndsLanding(type: anchor, inputSinceLoad: true))
+    }
+
     @Test func iconsLookAlikeOnlyWhenTheyShowTheSamePicture() {
         func drawn(_ side: CGFloat, _ draw: @escaping (NSRect) -> Void) -> NSImage {
             NSImage(size: NSSize(width: side, height: side), flipped: false) { rect in draw(rect); return true }
