@@ -6,6 +6,9 @@ struct Bookmark: Codable, Identifiable, Equatable {
     var title: String
     /// Drawn instead of its site's icon: an SF Symbol's name, or an emoji. Nil: its site's (and older libraries).
     var icon: String? = nil
+    /// A pinned page in no folder shown as a tile (true) or a row (false), as chosen (#670). Nil: as Settings ›
+    /// Appearance › Pinned tabs as tiles says.
+    var tile: Bool? = nil
 
     /// Chosen icon, else the site's set icon (`SiteIcons`), else its favicon.
     var displayIcon: NSImage? { (icon ?? SiteIcons.icon(for: url)).map(IconChoice.pageIcon) ?? FaviconStore.shared.cachedIcon(for: url) }
@@ -1904,16 +1907,46 @@ final class Library {
 
     func pinnedSplits(in spaceID: UUID) -> [PinnedSplit] { space(spaceID)?.pinnedSplits ?? [] }
 
-    /// A space's pinned pages outside folders as tiles (#539): one each, a pinned split's pages in one, its first leading.
-    func pinnedTiles(in spaceID: UUID) -> [(Bookmark, partners: [Bookmark])] {
+    /// A space's pinned pages outside folders shown as tiles (#539, #670): one each, a pinned split's pages in one, its
+    /// first leading and choosing for it. `byDefault`: what a page that was never set shows as.
+    func pinnedTiles(in spaceID: UUID, byDefault: Bool = SidebarView.pinnedTabsAsTiles) -> [(Bookmark, partners: [Bookmark])] {
         let filed = Set(folders(in: spaceID).flatMap(\.bookmarkIDs))
         let splits = pinnedSplits(in: spaceID)
         let riders = Set(splits.flatMap(\.riders))
         let pages = bookmarks(in: spaceID)
         let byID = Dictionary(pages.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-        return pages.filter { !filed.contains($0.id) && !riders.contains($0.id) }.map { page in
+        return pages.filter { !filed.contains($0.id) && !riders.contains($0.id) && ($0.tile ?? byDefault) }.map { page in
             (page, splits.first { $0.left == page.id }.map { $0.riders.compactMap { byID[$0] } } ?? [])
         }
+    }
+
+    /// Whether a space's pinned page shows as a tile (#670): in no folder, set to, or never set while `byDefault`.
+    func isPinnedTile(_ id: UUID, byDefault: Bool = SidebarView.pinnedTabsAsTiles) -> Bool {
+        let lead = pinnedSplit(containing: id)?.left ?? id
+        guard folderID(containing: lead) == nil, let s = spaces.firstIndex(where: { $0.bookmarks.contains { $0.id == lead } }),
+              let page = spaces[s].bookmarks.first(where: { $0.id == lead }) else { return false }
+        return page.tile ?? byDefault
+    }
+
+    /// Shows pinned pages, with the rest of their pinned splits, as tiles or as rows while in no folder (#670); one
+    /// already showing so stays as it is.
+    func showAsTile(_ on: Bool, _ ids: [UUID], byDefault: Bool = SidebarView.pinnedTabsAsTiles) {
+        let all = Set(ids.flatMap { pinnedSplit(containing: $0)?.ids ?? [$0] })
+        var changed = false
+        for s in spaces.indices {
+            for b in spaces[s].bookmarks.indices where all.contains(spaces[s].bookmarks[b].id) && (spaces[s].bookmarks[b].tile ?? byDefault) != on {
+                spaces[s].bookmarks[b].tile = on
+                changed = true
+            }
+        }
+        if changed { commit() }
+    }
+
+    /// A pinned page let go among the rows in no folder (#670): one that was a tile, or set to be one, is a row now;
+    /// a page never set keeps following the setting.
+    func landedAmongRows(_ id: UUID, wasTile: Bool, byDefault: Bool = SidebarView.pinnedTabsAsTiles) {
+        guard folderID(containing: id) == nil, wasTile || bookmark(id)?.tile == true else { return }
+        showAsTile(false, [id], byDefault: byDefault)
     }
 
     /// Where a tile slot falls in `order`: before that tile's first page, or after the last tile (#539).

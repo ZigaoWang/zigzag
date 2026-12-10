@@ -31,7 +31,7 @@ enum SidebarMenus {
         // The outline face: macOS draws face.smiling filled in dark mode.
         static let changeIcon = "face.dashed", folder = "folder", showTab = "arrow.forward.square"
         static let close = "xmark", closeSplit = "xmark.rectangle", closeBelow = "arrow.down.to.line", closeOthers = "xmark.circle"
-        static let remove = "trash"
+        static let remove = "trash", showAsTile = "square.grid.2x2", showAsRow = "list.bullet"
     }
 
     /// The spaces to move something to, as a submenu's items: under their profiles' names once there's more than
@@ -120,6 +120,14 @@ enum SidebarMenus {
 
     static var removeFromSplitTitle: String {
         String(localized: "Remove from Split View", comment: "Item at the top of a tab's context menu in the sidebar, for one page of a split view of three or four: takes just this page out; the others stay side by side.")
+    }
+
+    static var showAsTileTitle: String {
+        String(localized: "Show as Tile", comment: "Item in a pinned tab's context menu in the sidebar, and its undo action name: shows the pinned tab as a small tile under the favorites instead of a row.")
+    }
+
+    static var showAsRowTitle: String {
+        String(localized: "Show as Row", comment: "Item in a pinned tile's context menu in the sidebar, and its undo action name: shows the pinned tab as a row with its name again instead of a tile.")
     }
 
     static var moveToTitle: String {
@@ -423,6 +431,13 @@ enum SidebarMenus {
         // Beside the tab you're on, as a tab opens; not loaded yet, it opens at its pinned address.
         if pinned == nil, let current = manager.selectedTab, current.bookmarkID == nil, live.map({ manager.split(for: $0) == nil }) ?? true {
             view.append(Item(String(localized: "Open in Split View", comment: "Item in a pinned tab's context menu in the sidebar. Shows this pinned tab beside the current one."), symbol: Symbol.split) { controller.splitWithUndo(current, withBookmark: bookmark) })
+        }
+        // A page in a folder is always a row (#670).
+        if !isPrivate, folder == nil, Library.shared.spaceID(ofBookmark: bookmark.id) != nil {
+            let tile = Library.shared.isPinnedTile(bookmark.id)
+            view.append(Item(tile ? showAsRowTitle : showAsTileTitle, symbol: tile ? Symbol.showAsRow : Symbol.showAsTile) {
+                controller.libraryChange(tile ? showAsRowTitle : showAsTileTitle) { Library.shared.showAsTile(!tile, [bookmark.id]) }
+            })
         }
 
         // A pinned split's row is named after both its pages, so renaming one of them from it would be a puzzle.

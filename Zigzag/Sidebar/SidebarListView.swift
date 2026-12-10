@@ -345,8 +345,8 @@ final class SidebarListView: NSView {
         let running: (UUID) -> Bool = { id in (splitPages[id] ?? [id]).contains { manager.bookmarkTab(for: $0).map(Self.isRunning) == true } }
         let isOpen: (UUID) -> Bool = { running($0) || self.heldPins.contains($0) }
         holdPins(shownSpace: spaceID, pages: bookmarks.map(\.id), running: running)
-        // Shown as tiles under the favorites instead (#539): the pages in no folder.
-        let tiled: Set<UUID> = SidebarView.pinnedTabsAsTiles ? Set(Library.shared.pinnedTiles(in: spaceID).flatMap { [$0.0.id] + $0.partners.map(\.id) }) : []
+        // Shown as tiles under the favorites instead (#539, #670): pages in no folder, by the setting or their own choice.
+        let tiled = Set(Library.shared.pinnedTiles(in: spaceID).flatMap { [$0.0.id] + $0.partners.map(\.id) })
         let pinned = Self.pinnedRows(bookmarks: bookmarks.map(\.id).filter { !riders.contains($0) && !tiled.contains($0) }, folders: folders,
                                      current: current, folded: collapsed, isOpen: isOpen)
         result += pinned.rows
