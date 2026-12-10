@@ -198,3 +198,17 @@
   Test: AppearanceSwitchesTests.aPinnedSplitIsOneTileAndAFoldedSectionKeepsOnlyOpenOnes
 - A slot between tiles → the place before that tile's first page among the pinned pages, or after the last tile.
   Test: AppearanceSwitchesTests.aTilesSlotIsAPlaceAmongThePinnedPages
+- Show as Tile in a pinned page's menu → that page is a tile under the favorites, the setting on or off; Show as Row in a tile's menu → a row with its name again; one ⌘Z each. Pages never set follow the setting, and one you set keeps its choice when the setting is turned (#670).
+  Test: AppearanceSwitchesTests.showAsTileMakesOnePinATileAndUndoes
+  Test: AppearanceSwitchesTests.withTheSettingOnAPinSetAsARowStaysARow
+- A page in a folder → always a row; its menu has neither Show as Tile nor Show as Row.
+  Test: AppearanceSwitchesTests.aPageInAFolderIsNeverOfferedAsATile
+- Some pinned pages tiles and the rest rows → ⌘1–⌘9 and ⌥⌘↓ count the favorites, then the tiles, then the rows.
+  Test: AppearanceSwitchesTests.oneTileCountsAfterTheFavoritesBeforeTheRows
+- A row dropped between tiles → it's a tile there; a tile dropped among the rows, in no folder → it's a row there; each one ⌘Z.
+  Test: AppearanceSwitchesTests.aRowDroppedBetweenTilesBecomesATileInOneUndo
+  Test: AppearanceSwitchesTests.aTileDroppedAmongTheRowsBecomesARowInOneUndo
+- A page taken out of a folder, a favorite or a tab dropped among the rows → as the setting says, unless it was set to a tile, when it's a row.
+  Test: AppearanceSwitchesTests.aPageOutOfAFolderFollowsTheSettingUnlessYouMadeItATile
+- A pinned split → a tile or a row as one, whichever page's menu set it.
+  Test: AppearanceSwitchesTests.aPinnedSplitIsATileOrARowAsOne

@@ -25,9 +25,10 @@
 - Profiles → their name, color and order, matched by name on a second Mac; never their sign-ins, history or other website data.
   Test: SyncTests.profilesAndTheirFavoritesSync
   Test: SyncTests.aSecondMacsProfileOfTheSameNameIsTheSameProfile
-- Pinned pages and folders → title, address, emoji or symbol, order, nesting, and whether a folder is open; a pinned split stays a split.
+- Pinned pages and folders → title, address, emoji or symbol, order, nesting, whether a folder is open and whether a page you set shows as a tile or a row; a pinned split stays a split.
   Test: SyncTests.foldersNestingIconsAndFoldStateSync
   Test: SyncTests.aPinnedSplitStaysASplit
+  Test: SyncTests.aPinsTileOrRowChoiceSyncs
 - Favorites → each profile's, in their order.
   Test: SyncTests.profilesAndTheirFavoritesSync
 - A live folder → its source, its count and its name, never the pages it fetched; each Mac fetches its own.
