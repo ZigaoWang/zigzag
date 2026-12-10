@@ -230,6 +230,24 @@ struct ProxyTunnelTests {
         #expect(tunnel.debugBadHops.isEmpty)
     }
 
+    /// A proxy that answers but won't open the tunnel isn't down: it stays first, and the next isn't tried.
+    @Test func aProxyThatRefusesTheSiteIsNotMarkedDown() async throws {
+        let a = try await ProfileProxyTests.LocalProxy(failing: .refusesTunnel), b = try await ProfileProxyTests.LocalProxy()
+        defer { a.stop(); b.stop() }
+        let script = "function FindProxyForURL() { return 'PROXY 127.0.0.1:\(a.port); PROXY 127.0.0.1:\(b.port)'; }"
+        let failures = Failures()
+        let tunnel = try ProxyTunnel(source: PacSource(data: script, url: nil, mandatory: false), onFailure: { failures.add($0) })
+        defer { tunnel.stop() }
+        #expect(try await fetch("r.zigzag-test.invalid:80", through: tunnel).0.contains(" 502 "))
+        #expect(b.requests.isEmpty && tunnel.debugBadHops.isEmpty)
+        #expect(failures.all.map(\.error) == ["net::ERR_TUNNEL_CONNECTION_FAILED"])
+        // A proxy that can't be reached is.
+        let down = "function FindProxyForURL() { return 'PROXY 127.0.0.1:9; PROXY 127.0.0.1:\(b.port)'; }"
+        tunnel.use(PacSource(data: down, url: nil, mandatory: false))
+        #expect(try await fetch("r.zigzag-test.invalid:80", through: tunnel).1.contains("<title>through</title>"))
+        #expect(tunnel.debugBadHops == [.http(host: "127.0.0.1", port: 9)])
+    }
+
     @Test func aScriptFetchedFromAURLRuns() async throws {
         let a = try await ProfileProxyTests.LocalProxy()
         defer { a.stop() }

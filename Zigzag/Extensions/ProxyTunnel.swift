@@ -188,6 +188,11 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
                 opened = try await open(hop, host: host, port: port)
                 lock.withLock { _ = bad.removeValue(forKey: hop) }
                 break
+            } catch HopError.refused(let why) {
+                // The proxy is up but won't reach the site: as in Chrome, no other hop is tried.
+                let server = hop.server.map { "\($0.host):\($0.port)" } ?? ""
+                lastFailure = ProxyFailure(error: "net::ERR_TUNNEL_CONNECTION_FAILED", details: "\(server): \(why)", fatal: false)
+                break
             } catch {
                 guard let server = hop.server else { continue }
                 lock.withLock { bad[hop] = Date().addingTimeInterval(300) }
@@ -262,7 +267,7 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
                 try await link.send(Data("CONNECT \(target) HTTP/1.1\r\nHost: \(target)\r\n\r\n".utf8))
                 let (head, early) = try await link.readHead()
                 let status = head.split(separator: " ").dropFirst().first.flatMap { Int($0) } ?? 0
-                guard (200..<300).contains(status) else { throw TunnelError("the proxy answered \(head.components(separatedBy: "\r\n").first ?? "")") }
+                guard (200..<300).contains(status) else { throw HopError.refused("the proxy answered \(head.components(separatedBy: "\r\n").first ?? "")") }
                 return (link, early)
             case .socks5:
                 try await link.send(Data([5, 1, 0]))
@@ -270,7 +275,7 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
                 let name = Array(host.utf8.prefix(255))
                 try await link.send(Data([5, 1, 0, 3, UInt8(name.count)] + name + [UInt8(port >> 8), UInt8(port & 0xff)]))
                 let reply = try await link.read(4)
-                guard reply[1] == 0 else { throw TunnelError("the SOCKS5 proxy refused, code \(reply[1])") }
+                guard reply[1] == 0 else { throw HopError.refused("the SOCKS5 proxy refused, code \(reply[1])") }
                 var length = reply[3] == 1 ? 4 : 16
                 if reply[3] == 3 { length = Int(try await link.read(1)[0]) }
                 _ = try await link.read(length + 2)
@@ -281,12 +286,16 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
                 if let address = IPv4Address(host) { request += Array(address.rawValue) + [0] } else { request += [0, 0, 0, 1, 0] + Array(host.utf8) + [0] }
                 try await link.send(Data(request))
                 let reply = try await link.read(8)
-                guard reply[1] == 0x5A else { throw TunnelError("the SOCKS4 proxy refused, code \(reply[1])") }
+                guard reply[1] == 0x5A else { throw HopError.refused("the SOCKS4 proxy refused, code \(reply[1])") }
                 return (link, Data())
             }
-        } catch {
+        } catch let error as HopError {
             link.cancel()
             throw error
+        } catch {
+            // Reaching the proxy, or its handshake, failed: the proxy itself is down.
+            link.cancel()
+            throw hop == .direct ? error : HopError.down("\(error)")
         }
     }
 
@@ -297,6 +306,18 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
             if done { break }
         }
         destination.finish()
+    }
+}
+
+/// Why a proxy hop didn't open.
+nonisolated enum HopError: Error, CustomStringConvertible {
+    /// The proxy couldn't be reached or broke off its handshake.
+    case down(String)
+    /// The proxy answered but wouldn't reach the site.
+    case refused(String)
+
+    var description: String {
+        switch self { case .down(let why), .refused(let why): why }
     }
 }
 
