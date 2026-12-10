@@ -17,7 +17,7 @@
   Test: SpaceSwitchLookTests.aSwipeDrawsEachSpaceInItsOwnColors
   Test: SpaceSwitchLookTests.aSwipeSlidesTheNextSpacesPageIn
   Test: SpaceSwipeShots.aSwipeIsOneSurface
-- Mid-swipe, the next space's page slides in beside the page with the fingers as a card: its selected tab's picture; a tab in a split shows its pages each where it sits, as its card rests: the page's strip above it as the card has it (none with the bars turned off, or for a strip up in the bar above the page), and the page's picture under it at the page's own frame. Nothing of a split appears, moves or changes size as the fingers lift or the landing ends, coming in or going out. An empty space has no card: its wordmark stays in the middle and fades, the one going out as the one coming in fades in, under any card sliding over it. Letting go or calling it off finishes the same moves and fades with no jump, and the page stays live.
+- Mid-swipe, the next space's page slides in beside the page with the fingers as a card: its selected tab's picture; a tab in a split shows its pages each where it sits, as its card rests: the page's strip above it as the card has it (none with the bars turned off, or for a strip up in the bar above the page), and the page's picture under it at the page's own frame. Nothing of a split appears, moves or changes size as the fingers lift or the landing ends, coming in or going out. An empty space has no card: its wordmark stays in the middle and fades, the one going out as the one coming in fades in, under any card sliding over it. Letting go or calling it off finishes the same moves and fades with no jump, and the page stays live. As the pictures hand over to the live window, nothing changes in brightness or transparency: an empty space's wordmark never shows twice over itself, and the page going out takes its shadow out of the page's column with it.
   Test: SpaceSwitchLookTests.aSwipeSlidesTheNextSpacesPageIn
   Test: SpaceSwitchLookTests.aSwipeDrawsASplitsStripsAsTheyRest
   Test: SpaceSwitchLookTests.aSplitsPictureMatchesItsCardsInEveryWindowLayout
@@ -25,6 +25,7 @@
   Test: WordmarkPlaceTests.aSwitchMidSwipeLeavesNoPictureBehind
   Test: EverydayFlowsTests.aSpaceSwipeLeavesThePageLive
   Test: SpaceSwipeShots.aSwipeIsOneSurface
+  Test: SpaceSwipeHandOver.lettingGoHandsOverWithNoStep
 - Mid-swipe the lists and pages follow the fingers one to one, with no work per move beyond moving them: every move takes a few milliseconds at most on the main thread. While the window is still, the spaces either side are made ready (their lists, their pages' pictures, the glass), so the first move only moves things. Letting go, the lists and the pages carry on at once from where the fingers left them, on one spring, before the switch's own work, to or from an empty space too.
   Test: SpaceSwipeShots.aSwipeKeepsUpWithTheFingers
 - Swipes in a row: one started while the last is still landing picks the window up from where it is, with no jump, and a flick moves a space the way the fingers went, so quick swipes in a row move through several spaces, one each. At the first or last space a swipe gives a little and comes back.
