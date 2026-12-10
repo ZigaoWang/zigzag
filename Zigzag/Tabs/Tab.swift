@@ -1152,6 +1152,8 @@ final class Tab: NSObject {
     /// Where Zigzag itself is taking this tab back or forward (its buttons, a swipe, the keyboard, restored history):
     /// the only Back or Forward that may land on one of Zigzag's own pages. A page's history.back() may not.
     private var ownHistoryTarget: URL?
+    /// Where ⌘← or ⌘→ may take the page, until when: WebKit goes there itself, and it's Zigzag's Back or Forward too.
+    private var keyHistoryTarget: (url: URL, until: TimeInterval)?
     /// Download policy for its pages (same as pop-up windows').
     private let downloads = DownloadPolicy()
     /// When each step of its loads came, for Report a Problem when one stalls (#548).
@@ -1389,6 +1391,14 @@ final class Tab: NSObject {
         ownHistoryTarget = webView?.backForwardList.forwardItem?.url
         webView?.goForward()
     }
+    /// ⌘← or ⌘→ goes to the page (`BrowserWindow`). Left alone by the page and away from a text field, WebKit goes
+    /// back or forward itself, so the page is pictured now and that step counts as Zigzag's own.
+    func keyMayGoThroughHistory(back: Bool) {
+        guard let list = webView?.backForwardList, let item = back ? list.backItem : list.forwardItem else { return }
+        keepPictureForSwipes()
+        keyHistoryTarget = (item.url, ProcessInfo.processInfo.systemUptime + 1)
+    }
+
     /// A swipe went to `item`: its name shows at once, while the page itself may take a while to come.
     func headsTo(_ item: WKBackForwardListItem) {
         guard let name = item.title, !name.isEmpty, name != title else { return }
@@ -2002,7 +2012,10 @@ extension Tab: WKNavigationDelegate {
         let decidesMainFrame = navigationAction.targetFrame?.isMainFrame == true
         let ownSender = decidesMainFrame ? Self.ownSender(of: ownLoadPending, for: navigationAction.request.url) : nil
         let ownLoad = ownSender != nil
-        let ownHistory = decidesMainFrame && ownHistoryTarget != nil && navigationAction.request.url == ownHistoryTarget
+        let keyHistory = navigationAction.navigationType == .backForward && keyHistoryTarget.map {
+            $0.url == navigationAction.request.url && ProcessInfo.processInfo.systemUptime < $0.until
+        } == true
+        let ownHistory = decidesMainFrame && (ownHistoryTarget != nil && navigationAction.request.url == ownHistoryTarget || keyHistory)
         // WebKit reloads a text file shown with its charset from the copy shown; the file may have changed since.
         if decidesMainFrame, navigationAction.navigationType == .reload, let file = navigationAction.request.url, textFilesShown.contains(file) {
             DispatchQueue.main.async { [weak webView] in if let webView { Self.load(file, in: webView) } }
@@ -2035,6 +2048,7 @@ extension Tab: WKNavigationDelegate {
             if userInitiated, navigationAction.navigationType == .linkActivated { ruleDeclinedURL = nil }
             ownLoadPending = nil
             ownHistoryTarget = nil
+            keyHistoryTarget = nil
             // The http fallback ends when the main frame goes elsewhere.
             if let pending = pendingHTTPFallback, !(navigationAction.request.url.map { Self.sameAddress(pending.secure, $0) } ?? false) {
                 pendingHTTPFallback = nil

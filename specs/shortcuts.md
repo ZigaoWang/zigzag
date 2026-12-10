@@ -43,6 +43,7 @@
   Test: EverydayFlowsTests.readerComesOnOverThePageAndGoesOff
 - ⌘[ / ⌘] (or ⌘← / ⌘→ when nothing is being edited) → back and forward.
   Test: MenuShortcutsTests.commandBracketsGoBackAndForward
+  Test: PageShortcutsTests.commandLeftGoesBackOnePage
 - ⌘F → the find bar; ⌘F again with its field focused hides it.
   Test: MenuShortcutsTests.commandFShowsTheFindBarAndAgainHidesIt
   Test: EverydayFlowsTests.findInPageCountsWhatIsTyped

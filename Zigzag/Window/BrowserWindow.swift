@@ -94,8 +94,8 @@ final class BrowserWindow: NSWindow {
     }
 
     /// Browser shortcuts win over the page: the menu bar sees key equivalents before the web view does.
-    /// The last ⌘← or ⌘→ answered, to know it when WebKit hands it back.
-    private var lastArrow: (timestamp: TimeInterval, keyCode: UInt16)?
+    /// The last ⌘← or ⌘→ answered, to know it when WebKit hands it back, and whether it went to a page.
+    private var lastArrow: (timestamp: TimeInterval, keyCode: UInt16, toPage: Bool)?
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         // ⌘Z / ⇧⌘Z: the sidebar's undo, unless you were just typing on the page or in a field.
@@ -126,34 +126,26 @@ final class BrowserWindow: NSWindow {
         // The key goes to the field or page here and is taken: let through, the menu bar would get it next, and its
         // Back on the same keys would go back from inside a text box.
         if mods == .command, event.keyCode == 123 || event.keyCode == 124 {
-            // A key the page left alone comes back here a second time: it was answered the first time.
-            if event.timestamp == lastArrow?.timestamp, event.keyCode == lastArrow?.keyCode { return true }
-            lastArrow = (event.timestamp, event.keyCode)
+            let back = event.keyCode == 123
+            // A key the page and WebKit left alone comes back here a second time: nothing went back or forward, so
+            // Zigzag does (to the page that opened the tab).
+            if event.timestamp == lastArrow?.timestamp, event.keyCode == lastArrow?.keyCode {
+                if lastArrow?.toPage == true, let controller = windowController as? BrowserWindowController {
+                    back ? controller.goBack(nil) : controller.goForward(nil)
+                }
+                lastArrow = nil
+                return true
+            }
             if let text = firstResponder as? NSText {
+                lastArrow = (event.timestamp, event.keyCode, false)
                 text.keyDown(with: event)
                 return true
             }
-            if let webView = firstResponder as? WKWebView, let controller = windowController as? BrowserWindowController {
+            if let webView = firstResponder as? WKWebView, windowController is BrowserWindowController {
+                lastArrow = (event.timestamp, event.keyCode, true)
+                // Away from a text field WebKit goes back or forward itself; going again here went two pages (#709).
+                (webView as? BrowserWebView)?.owner?.keyMayGoThroughHistory(back: back)
                 webView.keyDown(with: event)
-                let back = event.keyCode == 123
-                // Typing anywhere in the page counts: inside a web component (its shadow root), and inside a frame,
-                // where many editors live and the page sees only the frame. A focused button or checkbox doesn't.
-                let editing = """
-                    (() => {
-                      let e = document.activeElement;
-                      while (e && e.shadowRoot && e.shadowRoot.activeElement) e = e.shadowRoot.activeElement;
-                      if (!e) return false;
-                      if (e.isContentEditable || /^(textarea|select|iframe|frame)$/i.test(e.tagName)) return true;
-                      return e.tagName === 'INPUT' && !/^(button|submit|reset|checkbox|radio|range|color|file|image|hidden)$/i.test(e.type);
-                    })()
-                    """
-                webView.runOwnScript(editing) { [weak controller] answer in
-                    let result = try? answer.get()
-                    MainActor.assumeIsolated {
-                        guard (result as? Bool) != true, let controller else { return }
-                        back ? controller.goBack(nil) : controller.goForward(nil)
-                    }
-                }
                 return true
             }
         }

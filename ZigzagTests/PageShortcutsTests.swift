@@ -92,6 +92,42 @@ import WebKit
         #expect(!BrowserWindow.browserActions.contains("selectAll:"))
     }
 
+    /// #709: ⌘← on a page goes back one page. WebKit goes back itself when the page leaves the key alone, and Zigzag
+    /// going back too landed two pages back among a page's own routes (pushState, as GitHub's).
+    @Test func commandLeftGoesBackOnePage() async throws {
+        let server = try LocalPageServer { _, _ in .html("<title>App</title><p>app") }
+        let base = try await server.start()
+        defer { server.stop() }
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let home = base.appendingPathComponent("a")
+        let tab = Tab(url: home, title: "App", spaceID: space)
+        manager.adopt([tab], in: space)
+        manager.select(tab)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 100, y: 100, width: 900, height: 600))
+        defer { controller.window?.close() }
+        let webView = try #require(tab.webView)
+        for _ in 0..<250 where !(webView.url == home && !webView.isLoading) { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(webView.url == home && !webView.isLoading)
+        _ = try await webView.evaluateJavaScript("history.pushState({}, '', '/b'); history.pushState({}, '', '/c')")
+        #expect(webView.backForwardList.backList.map(\.url.path) == ["/a", "/b"])
+        let window = try #require(controller.window)
+        window.makeFirstResponder(webView)
+        #expect(window.firstResponder === webView)
+        let left = String(UnicodeScalar(NSLeftArrowFunctionKey)!)
+        let event = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: .command, timestamp: ProcessInfo.processInfo.systemUptime,
+                                                  windowNumber: window.windowNumber, context: nil, characters: left,
+                                                  charactersIgnoringModifiers: left, isARepeat: false, keyCode: 123))
+        #expect(window.performKeyEquivalent(with: event))
+        // Long enough for a second Back to have come.
+        try await Task.sleep(for: .seconds(1.5))
+        #expect(webView.url?.path == "/b")
+        #expect(webView.backForwardList.backList.map(\.url.path) == ["/a"])
+    }
+
     /// WKWebView goes Back on ⌫ (Forward on ⇧⌫) with no focused field; it's disabled in every page's preferences.
     @Test func backspaceNeverGoesBack() {
         let key = "backspaceKeyNavigationEnabled"
