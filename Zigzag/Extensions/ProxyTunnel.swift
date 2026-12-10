@@ -180,28 +180,37 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
             try? await client.send(Data("HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".utf8))
             return
         }
+        // Only opening a hop moves on to the next; once the tunnel is up, a failure just ends it.
         var lastFailure: ProxyFailure?
+        var opened: (link: ProxyLink, early: Data)?
         for hop in ordered(await hops(host: host, port: port)) {
             do {
-                let (upstream, early) = try await open(hop, host: host, port: port)
+                opened = try await open(hop, host: host, port: port)
                 lock.withLock { _ = bad.removeValue(forKey: hop) }
-                defer { upstream.cancel() }
-                try await client.send(Data("HTTP/1.1 200 Connection Established\r\n\r\n".utf8))
-                if !early.isEmpty { try await client.send(early) }
-                if !rest.isEmpty { try await upstream.send(rest) }
-                await withTaskGroup(of: Void.self) { group in
-                    group.addTask { await Self.pump(from: client, to: upstream) }
-                    group.addTask { await Self.pump(from: upstream, to: client) }
-                }
-                return
+                break
             } catch {
                 guard let server = hop.server else { continue }
                 lock.withLock { bad[hop] = Date().addingTimeInterval(300) }
                 lastFailure = ProxyFailure(error: "net::ERR_PROXY_CONNECTION_FAILED", details: "\(server.host):\(server.port): \(error)", fatal: true)
             }
         }
-        if let lastFailure { onFailure(lastFailure) }
-        try? await client.send(Data("HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".utf8))
+        guard let (upstream, early) = opened else {
+            if let lastFailure { onFailure(lastFailure) }
+            try? await client.send(Data("HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".utf8))
+            return
+        }
+        defer { upstream.cancel() }
+        do {
+            try await client.send(Data("HTTP/1.1 200 Connection Established\r\n\r\n".utf8))
+            if !early.isEmpty { try await client.send(early) }
+            if !rest.isEmpty { try await upstream.send(rest) }
+        } catch {
+            return
+        }
+        await withTaskGroup(of: Void.self) { group in
+            group.addTask { await Self.pump(from: client, to: upstream) }
+            group.addTask { await Self.pump(from: upstream, to: client) }
+        }
     }
 
     /// What the script says for host:port; DIRECT when it fails, unless the setting is mandatory, which leaves none.
@@ -222,6 +231,11 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
             }
         }
     }
+
+    #if DEBUG
+    /// Tests: the hops tried last for now.
+    var debugBadHops: Set<ProxyHop> { lock.withLock { Set(bad.filter { $0.value > Date() }.keys) } }
+    #endif
 
     /// Proxies that failed lately go last, as in Chrome.
     private func ordered(_ hops: [ProxyHop]) -> [ProxyHop] {

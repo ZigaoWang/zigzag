@@ -85,7 +85,7 @@ struct ProfileProxyTests {
     /// A one-reply HTTP proxy on loopback: answers every request, CONNECT tunnels too, with a page titled "through".
     /// `failing`: what it does instead, as a proxy app does when it can't reach the site or wants a password.
     nonisolated final class LocalProxy: @unchecked Sendable {
-        enum Failing { case none, closes, refusesTunnel, wantsPassword }
+        enum Failing { case none, closes, refusesTunnel, wantsPassword, dropsAfterTunnel }
         private let failing: Failing
         private let listener: NWListener
         private let queue = DispatchQueue(label: "zigzag-test-proxy")
@@ -138,7 +138,10 @@ struct ProfileProxyTests {
                     let ask = "HTTP/1.1 407 Proxy Authentication Required\r\nProxy-Authenticate: Basic realm=\"test\"\r\nContent-Length: 0\r\n\r\n"
                     connection.send(content: Data(ask.utf8), completion: .contentProcessed { _ in self.read(connection) })
                     return
-                case .none, .wantsPassword: break
+                case .dropsAfterTunnel where line.hasPrefix("CONNECT "):
+                    connection.send(content: Data("HTTP/1.1 200 Connection Established\r\n\r\n".utf8), completion: .contentProcessed { _ in connection.cancel() })
+                    return
+                case .none, .wantsPassword, .dropsAfterTunnel: break
                 }
                 if line.hasPrefix("CONNECT ") {
                     connection.send(content: Data("HTTP/1.1 200 Connection Established\r\n\r\n".utf8), completion: .contentProcessed { _ in self.read(connection) })

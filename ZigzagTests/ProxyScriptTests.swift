@@ -138,19 +138,21 @@ struct ProxyTunnelTests {
 
     /// A request for http://target/ through the tunnel, as WebKit makes it: the tunnel's status line, and the site's
     /// answer when the tunnel opened.
-    nonisolated private func fetch(_ target: String, through tunnel: ProxyTunnel, signedIn: Bool = true) async throws -> (String, String) {
+    /// `eager`: the page's request goes with the CONNECT, before the tunnel answers.
+    nonisolated private func fetch(_ target: String, through tunnel: ProxyTunnel, signedIn: Bool = true, eager: Bool = false) async throws -> (String, String) {
         let link = ProxyLink(NWConnection(host: "127.0.0.1", port: NWEndpoint.Port(rawValue: UInt16(tunnel.port))!, using: .tcp), queue: DispatchQueue(label: "zigzag-test-client"))
         defer { link.cancel() }
         try await link.open(timeout: 5)
         let auth = signedIn ? "Proxy-Authorization: Basic \(Data("\(tunnel.username):\(tunnel.password)".utf8).base64EncodedString())\r\n" : ""
-        try await link.send(Data("CONNECT \(target) HTTP/1.1\r\nHost: \(target)\r\n\(auth)\r\n".utf8))
-        let (head, _) = try await link.readHead()
+        let get = "GET / HTTP/1.1\r\nHost: \(target)\r\nConnection: close\r\n\r\n"
+        try await link.send(Data(("CONNECT \(target) HTTP/1.1\r\nHost: \(target)\r\n\(auth)\r\n" + (eager ? get : "")).utf8))
+        let (head, early) = try await link.readHead()
         let status = head.components(separatedBy: "\r\n").first ?? ""
         guard status.contains(" 200 ") else { return (status, "") }
-        try await link.send(Data("GET / HTTP/1.1\r\nHost: \(target)\r\nConnection: close\r\n\r\n".utf8))
-        var page = Data()
+        if !eager { try await link.send(Data(get.utf8)) }
+        var page = early
         while true {
-            let (data, done) = try await link.receive()
+            guard let (data, done) = try? await link.receive() else { break }
             if let data { page += data }
             if done || data == nil { break }
         }
@@ -211,6 +213,21 @@ struct ProxyTunnelTests {
         tunnel.use(PacSource(data: "function FindProxyForURL() { return 'PROXY 127.0.0.1:9'; }", url: nil, mandatory: false))
         #expect(try await fetch("x.zigzag-test.invalid:80", through: tunnel).0.contains(" 502 "))
         #expect(failures.all.last.map { $0.error == "net::ERR_PROXY_CONNECTION_FAILED" && $0.fatal } == true)
+    }
+
+    /// A proxy that opens the tunnel and then drops it: the page's connection ends there, the proxy isn't marked
+    /// as down, and the next one in the list never hears of it.
+    @Test func aTunnelThatDropsAfterOpeningIsNotRetried() async throws {
+        let a = try await ProfileProxyTests.LocalProxy(failing: .dropsAfterTunnel), b = try await ProfileProxyTests.LocalProxy()
+        defer { a.stop(); b.stop() }
+        let script = "function FindProxyForURL() { return 'PROXY 127.0.0.1:\(a.port); PROXY 127.0.0.1:\(b.port); DIRECT'; }"
+        let tunnel = try ProxyTunnel(source: PacSource(data: script, url: nil, mandatory: false))
+        defer { tunnel.stop() }
+        let (status, page) = try await fetch("d.zigzag-test.invalid:80", through: tunnel, eager: true)
+        #expect(status.contains(" 200 ") && !page.contains("through"))
+        #expect(a.requests == ["CONNECT d.zigzag-test.invalid:80 HTTP/1.1"])
+        #expect(b.requests.isEmpty)
+        #expect(tunnel.debugBadHops.isEmpty)
     }
 
     @Test func aScriptFetchedFromAURLRuns() async throws {
