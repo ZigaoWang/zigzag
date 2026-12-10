@@ -7,6 +7,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 ### Behoben
 - Mit „Fixierte Tabs als Kacheln“ sehen deine Favoriten in jedem Space gleich aus. Bisher wurden sie in einem Space mit vielen fixierten Kacheln schmaler und in einem mit wenigen breiter. Favoriten und fixierte Kacheln füllen die Reihe jetzt jeweils nach ihrer eigenen Anzahl, höchstens so viele wie unter „Favoriten pro Reihe“. ([#730](https://github.com/ZigaoWang/zigzag/issues/730))
 - Sind „Seitenleiste vom Bildschirmrand“ und „Kürzere schwebende Seitenleiste“ beide an, ist die Seitenleiste, die über einer anderen App hereinkommt, zwei Drittel so hoch wie der Bildschirm, mit einem Sechstel frei darüber und darunter, wie die schwebende Seitenleiste im Fenster. Bisher lief sie über die ganze Bildschirmhöhe. ([#732](https://github.com/ZigaoWang/zigzag/issues/732))
+- Ein Klick auf die Taste einer Erweiterung, die ihre Arbeit in der Seite erledigt, wie Zotero Connector beim Sichern der Seite in Zotero, öffnet nicht mehr zusätzlich die Einstellungsseite der Erweiterung. ([#735](https://github.com/ZigaoWang/zigzag/issues/735))
 
 ## [1.0.0] - 2026-11-30
 

@@ -7,6 +7,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 ### Corrigido
 - Com Abas fixadas como blocos ativado, seus favoritos ficam iguais em todos os espaços. Antes, eles ficavam mais estreitos num espaço com muitos blocos fixados e mais largos num com poucos. Agora os favoritos e os blocos fixados preenchem a linha cada um pela sua própria quantidade, no máximo o que está em Favoritos por linha. ([#730](https://github.com/ZigaoWang/zigzag/issues/730))
 - Com Barra lateral na borda da tela e Barra lateral flutuante mais curta ativadas, a barra lateral que surge sobre outro app tem dois terços da altura da tela, com um sexto livre acima e abaixo, como a barra lateral flutuante numa janela. Antes, ela ocupava toda a altura da tela. ([#732](https://github.com/ZigaoWang/zigzag/issues/732))
+- Clicar no botão de uma extensão que faz seu trabalho na página, como o Zotero Connector ao salvar a página no Zotero, não abre mais também a página de ajustes da extensão. ([#735](https://github.com/ZigaoWang/zigzag/issues/735))
 
 ## [1.0.0] - 2026-11-30
 

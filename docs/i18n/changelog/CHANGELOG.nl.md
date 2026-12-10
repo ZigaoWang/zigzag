@@ -7,6 +7,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 ### Opgelost
 - Met Vastgezette tabbladen als tegels aan zien je favorieten er in elke space hetzelfde uit. Eerder werden ze smaller in een space met veel vastgezette tegels en breder in een space met weinig. Favorieten en vastgezette tegels vullen de rij nu elk naar hun eigen aantal, hoogstens zoveel als bij Favorieten per rij. ([#730](https://github.com/ZigaoWang/zigzag/issues/730))
 - Met Navigatiekolom vanaf de schermrand en Kortere zwevende navigatiekolom allebei aan is de navigatiekolom die over een andere app tevoorschijn komt twee derde van de schermhoogte, met een zesde vrij erboven en eronder, zoals de zwevende navigatiekolom in een venster. Eerder liep hij over de hele schermhoogte. ([#732](https://github.com/ZigaoWang/zigzag/issues/732))
+- Klikken op de knop van een extensie die haar werk in de pagina doet, zoals Zotero Connector die de pagina in Zotero bewaart, opent niet langer ook de instellingenpagina van de extensie. ([#735](https://github.com/ZigaoWang/zigzag/issues/735))
 
 ## [1.0.0] - 2026-11-30
 

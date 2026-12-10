@@ -43,6 +43,8 @@ final class ExtensionBridge {
     let passwordSaving: BridgePasswordSaving
     /// Whether the bar its buttons sit in is dark, which the windows report as it changes.
     let toolbarAppearance: BridgeToolbarAppearance
+    /// Which extensions listen for their button's clicks, which the toolbar's click handling asks.
+    let actionClicks: BridgeActionClicks
     /// Open event ports, by extension, with the events each has listeners for.
     private var ports: [ObjectIdentifier: (port: WKWebExtension.MessagePort, id: String, events: Set<String>)] = [:]
 
@@ -61,6 +63,7 @@ final class ExtensionBridge {
         BridgeOffscreen.self, BridgeSidePanel.self, BridgeTabCapture.self, BridgeProxy.self,
         BridgeWebRequest.self, BridgeUserScripts.self, BridgeOmnibox.self, BridgePasswordSaving.self, BridgePageCapture.self,
         BridgeToolbarAppearance.self, BridgeNativeHosts.self, BridgeContentScripts.self, BridgeCommandKeys.self,
+        BridgeActionClicks.self,
     ]
 
     init(host: ExtensionHost) {
@@ -75,7 +78,9 @@ final class ExtensionBridge {
         omnibox = BridgeOmnibox(host: host)
         passwordSaving = BridgePasswordSaving(host: host)
         toolbarAppearance = BridgeToolbarAppearance(host: host)
-        let direct: [any BridgeNamespace] = [offscreen, sidePanel, tabCapture, proxy, webRequest, userScripts, contentScripts, omnibox, passwordSaving, toolbarAppearance]
+        actionClicks = BridgeActionClicks(host: host)
+        let direct: [any BridgeNamespace] = [offscreen, sidePanel, tabCapture, proxy, webRequest, userScripts, contentScripts, omnibox, passwordSaving,
+                                             toolbarAppearance, actionClicks]
         let directNames = Set(direct.map { type(of: $0).name })
         let others = Self.handlerTypes.filter { !directNames.contains($0.name) }.map { $0.init(host: host) }
         let all: [any BridgeNamespace] = others + direct

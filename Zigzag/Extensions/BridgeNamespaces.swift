@@ -625,6 +625,30 @@ final class BridgeToolbarAppearance: BridgeNamespace {
     }
 }
 
+// MARK: - Button clicks heard
+
+/// Whether an extension's background listens for its button's clicks (action.onClicked), as webkit-differences.js
+/// reports. One that does handles the click itself, so no options page opens for it (Zotero saves in the page, #735).
+@available(macOS 15.4, *)
+@MainActor
+final class BridgeActionClicks: BridgeNamespace {
+    static let name = "actionClicks"
+    static let permission = ""
+    weak var host: ExtensionHost?
+    /// Extensions whose background listens for clicks.
+    private(set) var listening: Set<String> = []
+    init(host: ExtensionHost) { self.host = host }
+
+    func call(_ fn: String, args: [Any], extensionID: String) async throws -> Any? {
+        guard fn == "listening", let on = args.first as? Bool else { throw BridgeError.unsupported(Self.name, fn) }
+        _ = try liveHost()
+        if on { listening.insert(extensionID) } else { listening.remove(extensionID) }
+        return nil
+    }
+
+    func release(_ extensionID: String) { listening.remove(extensionID) }
+}
+
 // MARK: - Context menu items kept
 
 /// Extension context menu items, persisted across relaunches like Chrome. WebKit drops them on quit, and an

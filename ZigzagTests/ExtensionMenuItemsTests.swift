@@ -172,4 +172,14 @@ struct ExtensionMenuItemsTests {
         #expect(!ExtensionHost.clickShowedNothing(clickedAt: clicked, popupShown: false, sidePanelShown: true, tabsBefore: 2, tabsNow: 2, tabLoadedAt: nil))
         #expect(!ExtensionHost.clickShowedNothing(clickedAt: clicked, popupShown: false, sidePanelShown: false, tabsBefore: 2, tabsNow: 3, tabLoadedAt: nil))
     }
+
+    /// Zotero's button saves the page and shows its progress inside it: it listens for clicks, so options stay closed (#735).
+    @available(macOS 15.4, *)
+    @Test func aClickTheExtensionListensForDidSomething() {
+        let clicked = Date()
+        #expect(!ExtensionHost.clickShowedNothing(clickedAt: clicked, popupShown: false, sidePanelShown: false, tabsBefore: 2, tabsNow: 2, tabLoadedAt: nil,
+                                                  listensForClicks: true))
+        #expect(ExtensionHost.clickShowedNothing(clickedAt: clicked, popupShown: false, sidePanelShown: false, tabsBefore: 2, tabsNow: 2, tabLoadedAt: nil,
+                                                 listensForClicks: false))
+    }
 }

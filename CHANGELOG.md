@@ -8,6 +8,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 ### Fixed
 - With Pinned tabs as tiles on, your favorites look the same in every space. Before, they got narrower in a space with many pinned tiles and wider in one with few. The favorites and the pinned tiles now each fill the row by their own count, Favorites per row the most in a row. ([#730](https://github.com/ZigaoWang/zigzag/issues/730))
 - With Sidebar from the screen edge and Shorter floating sidebar both on, the sidebar that comes out over another app is two thirds of the screen's height with a sixth free above and below, as the floating sidebar in a window is. Before, it ran the screen's whole height. ([#732](https://github.com/ZigaoWang/zigzag/issues/732))
+- Clicking an extension's button that does its work in the page, like Zotero Connector saving the page to Zotero, no longer also opens the extension's settings page. ([#735](https://github.com/ZigaoWang/zigzag/issues/735))
 
 ## [1.0.0] - 2026-11-30
 

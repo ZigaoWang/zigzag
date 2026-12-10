@@ -7,6 +7,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 ### Correcciones
 - Con Pestañas fijadas como mosaicos activado, tus favoritos se ven igual en todos los espacios. Antes se estrechaban en un espacio con muchos mosaicos fijados y se ensanchaban en uno con pocos. Ahora los favoritos y los mosaicos fijados llenan cada uno la fila según su propio número, como mucho los de Favoritos por fila. ([#730](https://github.com/ZigaoWang/zigzag/issues/730))
 - Con Barra lateral desde el borde de la pantalla y Barra lateral flotante más corta activadas, la barra lateral que sale sobre otra app mide dos tercios del alto de la pantalla, con un sexto libre arriba y abajo, como la barra lateral flotante de una ventana. Antes ocupaba todo el alto de la pantalla. ([#732](https://github.com/ZigaoWang/zigzag/issues/732))
+- Al hacer clic en el botón de una extensión que hace su trabajo en la página, como Zotero Connector al guardar la página en Zotero, ya no se abre también la página de ajustes de la extensión. ([#735](https://github.com/ZigaoWang/zigzag/issues/735))
 
 ## [1.0.0] - 2026-11-30
 
