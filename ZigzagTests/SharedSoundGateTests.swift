@@ -438,6 +438,79 @@ struct SharedSoundGateTests {
         #expect(daemon.taps.count == 1)
     }
 
+    /// A tap whose stop waits on coreaudiod, as when the daemon went quiet: up to 10 s, so a regression fails.
+    nonisolated private final class WedgedTap: SharedSoundCapture.Tap, @unchecked Sendable {
+        let gate = DispatchSemaphore(value: 0)
+        private let state = OSAllocatedUnfairLock(initialState: (stops: 0, done: 0, offMain: true))
+        var stops: Int { state.withLock { $0.stops } }
+        var done: Int { state.withLock { $0.done } }
+        var stoppedOffMain: Bool { state.withLock { $0.offMain } }
+        func stop() {
+            state.withLock { $0.stops += 1; $0.offMain = $0.offMain && !Thread.isMainThread }
+            _ = gate.wait(timeout: .now() + 10)
+            state.withLock { $0.done += 1 }
+        }
+    }
+
+    /// coreaudiod goes quiet after the tap started, while the tab plays: no sound comes for the stall limit, so the
+    /// tap is taken down off the main thread, even while that waits on the daemon, and the capture fails.
+    @Test func aTapThatGoesQuietWhileTheTabPlaysIsTakenDown() async {
+        let tap = WedgedTap()
+        defer { tap.gate.signal() }
+        let queue = newQueue()
+        let capture = SharedSoundCapture([captured], now: 0, queue: queue, stallAfter: 1) { _ in { tap } }
+        capture.update([captured], now: 0.5)
+        await until(2) { capture.isHearing }
+        #expect(capture.isHearing)
+        capture.update([captured], now: 1)
+        capture.receive(chunk(1.5), generation: capture.generation)
+        capture.update([captured], now: 2.4)
+        #expect(capture.isHearing)
+        #expect(capture.failure == nil)
+        let watch = MainThreadWatch()
+        watch.start()
+        capture.update([captured], now: 2.6)
+        #expect(capture.failure is SharedSoundCapture.Stalled)
+        #expect(!capture.isHearing)
+        await until(2) { tap.stops == 1 }
+        // Its stop still waits on the daemon; the main thread doesn't.
+        try? await Task.sleep(for: .milliseconds(300))
+        let longest = await watch.stop()
+        #expect(longest < MainThreadWatch.longestStall, "the main thread was held \(Int(longest * 1000)) ms")
+        #expect(tap.stops == 1)
+        #expect(tap.done == 0)
+        #expect(tap.stoppedOffMain)
+        // Failed: never started again.
+        capture.update([captured], now: 3)
+        capture.update([captured], now: 4)
+        #expect(!capture.isStarting)
+        #expect(!capture.isHearing)
+        tap.gate.signal()
+        await until(2) { tap.done == 1 }
+        #expect(tap.stops == 1)
+    }
+
+    /// A paused tab sends nothing worth waiting for: a quiet tap is only a stall while the tab plays.
+    @Test func aQuietTapIsNoStallWhileTheTabIsSilent() async {
+        let queue = newQueue()
+        let tap = FakeTap()
+        let silent = SoundSource(isPlaying: false, isCaptured: true)
+        let capture = SharedSoundCapture([silent], now: 0, queue: queue, stallAfter: 1) { _ in { tap } }
+        capture.update([silent], now: 0.5)
+        await settle(queue)
+        for step in 1...20 { capture.update([silent], now: 0.5 + Double(step) * 0.5) }
+        #expect(capture.isHearing)
+        #expect(capture.failure == nil)
+        // It plays again: the wait starts then.
+        capture.update([captured], now: 11)
+        capture.update([captured], now: 11.9)
+        #expect(capture.isHearing)
+        capture.update([captured], now: 12)
+        #expect(capture.failure is SharedSoundCapture.Stalled)
+        await settle(queue)
+        #expect(tap.stops == 1)
+    }
+
     // MARK: The deadline and macOS's permission
 
     private func freshDefaults() -> UserDefaults {
