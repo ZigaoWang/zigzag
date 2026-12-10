@@ -1,13 +1,15 @@
 # Automating Zigzag
 
-There are two ways to drive Zigzag from outside it:
+There are three ways to drive Zigzag from outside it:
 
 - **AI apps, over MCP.** An AI app on your Mac that supports the Model Context Protocol can list your tabs, open and
   read pages, and click and type in them. Off until you turn it on.
+- **The `zigzag` command**, for coding agents in a terminal: the same tools, under the same setting. See
+  [The zigzag command](#the-zigzag-command).
 - **Scripts.** AppleScript, Shortcuts (Run AppleScript) and `osascript` from the command line, with a dictionary
   that follows Safari's and Chrome's.
 
-Both live in Settings › Automation.
+All of them live in Settings › Automation.
 
 ## AI apps (MCP)
 
@@ -462,6 +464,105 @@ every app.
   page, or the element may be there but hidden. Ask the app to read the page with `read_page`, or to wait longer
   with `timeout_ms`.
 
+## The zigzag command
+
+Coding agents that work in a terminal can use Zigzag through a command instead of MCP: it costs the agent nothing until it runs it, its output can be piped and cut, and `zigzag skill`
+teaches the agent the rest.
+
+```sh
+zigzag tabs
+zigzag open https://example.com
+zigzag snapshot -i
+zigzag click e12
+zigzag type e14 "hello" --submit
+zigzag read --max 5000
+```
+
+It's a thin client of the MCP server above, not a second way in. Every command runs one of the server's tools, under
+the same rules:
+
+- It works only while **Let AI apps use Zigzag** is on. Off, it says so and does nothing.
+- It reaches the tabs **AI apps can use** allows: all your tabs, only tabs you give them, or their own window in the
+  background. A command whose tool that choice doesn't offer (`release` with all your tabs, say) is refused.
+- The strip on a tab it uses names it **Command Line Tool**, with Stop. **Stop** cuts it off with every AI app.
+- Everything in [What an app can never do](#what-an-app-can-never-do) holds: no private windows, passwords, card
+  details or Zigzag's own pages. Uploads and sign-ins ask you first.
+
+### Installing it
+
+The command is inside Zigzag, at `Zigzag.app/Contents/Helpers/zigzag`. Choose **Zigzag › Install Command Line
+Tool…** and, once you say Install, Zigzag links it into `~/.local/bin/zigzag`, with no administrator password. It's
+a link into the app, so it updates when Zigzag does. If your shell doesn't find it, add `~/.local/bin` to your
+`PATH`:
+
+```sh
+echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
+```
+
+Zigzag doesn't link it while it runs from the disk image or a download (move it to Applications first), and never
+replaces a file of yours already at `~/.local/bin/zigzag`. To remove it, delete the link: `rm ~/.local/bin/zigzag`.
+
+### How it gets in
+
+The command doesn't use the server's address or key. While AI apps are on, Zigzag listens on a socket in its folder in
+`~/Library/Application Support`, readable by your account alone, and lets in only its own `zigzag` command: the
+system tells Zigzag which program is on the other end, and Zigzag checks that it's signed by Zigzag's developer as
+the command. Any other program, even one running as you, is refused before anything it sends is read. A program
+that runs `zigzag` itself gets what the command gets, as it would from any command you install.
+
+Each command is one MCP call (protocol version 2026-07-28), sent to the same endpoint as an app's, past the same
+checks, to the same tools. It has no session to keep, so refs from `zigzag snapshot` work in the next `zigzag click`
+as they do for an app.
+
+### Commands
+
+`--tab ID` (or `-t ID`) acts on a tab by its id from `zigzag tabs`; without it, a command acts on the tab in front,
+as a tool given no id does. A target is a ref from `snapshot`, like `e12`, or else a CSS selector.
+
+| Command | Tool | What it takes |
+|---|---|---|
+| `zigzag tabs` | `list_tabs` | |
+| `zigzag open <url>` | `open_tab` | `-b` (`--background`) |
+| `zigzag go <url>` | `navigate` | |
+| `zigzag back`, `forward`, `reload` | `go_back`, `go_forward`, `reload` | |
+| `zigzag switch <id>` | `activate_tab` | |
+| `zigzag close <id>` | `close_tab` | |
+| `zigzag release <id>` | `release_tab` | |
+| `zigzag read` | `read_page` | `--max N` |
+| `zigzag links` | `get_links` | `--max N` |
+| `zigzag snapshot [ref]` | `snapshot` | `-i` (`--interactive`), `--depth N`, `--max N`, a ref for part of the page |
+| `zigzag screenshot` | `screenshot` | `-o file.png`; without it, a file in the temporary folder |
+| `zigzag click <target>` | `click` | or `--text "Sign in"` in place of a target |
+| `zigzag type <target> <text>` | `type` | `--submit`, `--append` (keep what's in the field) |
+| `zigzag press <key> [target]` | `press_key` | `--mod shift,alt,ctrl,meta` |
+| `zigzag scroll <points> [target]` | `scroll` | positive down, negative up |
+| `zigzag wait <text>` | `wait_for` | or `--gone <text>`, `--selector <css>`, `--selector-gone <css>`, `--load`; `--timeout ms` |
+| `zigzag upload <file>...` | `upload_file` | `--to <target>`; relative paths are made whole |
+| `zigzag sign-in <site>` | `request_sign_in` | `--reason <text>` |
+
+`zigzag help` lists them, `zigzag version` says which Zigzag it came with, and `zigzag skill` prints a `SKILL.md`
+for that version, to save where your agent keeps its skills (a `zigzag` folder in its skills folder):
+
+```sh
+zigzag skill > SKILL.md
+```
+
+### Output and exit codes
+
+Output is text: a snapshot as Zigzag writes it, other answers as `key: value` lines, and a tab list one tab a line
+(`*` marks the tab in front). What pages wrote stays between the `page-content-…` lines, as in a tool's answer.
+`--json` prints Zigzag's whole answer as JSON instead, with a screenshot's picture as a file path. Errors go to
+standard error.
+
+| Code | Means |
+|---|---|
+| 0 | Done. |
+| 1 | The command didn't work on the page: a ref that changed, something covering the element, a closed tab. |
+| 2 | The command line is wrong. |
+| 3 | Zigzag isn't open, or AI apps are off (Stop turns them off). |
+| 4 | Refused: AI apps were stopped, the choice under AI apps can use doesn't offer the command, or the program isn't Zigzag's command. |
+| 5 | Anything else, like an answer that couldn't be read. |
+
 ## Scripts
 
 Zigzag can be scripted with AppleScript, from Shortcuts (Run AppleScript), and from the command line with `osascript`.
@@ -567,5 +668,6 @@ osascript -e 'tell application "Zigzag" to do JavaScript "document.querySelector
 ```
 
 macOS asks once whether the agent's app (Terminal, your editor, or the agent itself) may control Zigzag. For an app
-that speaks MCP, [AI apps (MCP)](#ai-apps-mcp) is the simpler way: no permission prompt, no JavaScript of its own in your
-pages, and no passwords.
+that speaks MCP, [AI apps (MCP)](#ai-apps-mcp) is the simpler way, and for an agent in a terminal,
+[the zigzag command](#the-zigzag-command): no permission prompt, no JavaScript of its own in your pages, and no
+passwords.
