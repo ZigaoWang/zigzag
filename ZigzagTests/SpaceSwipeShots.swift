@@ -1833,3 +1833,170 @@ struct WordmarkPlaceTests {
         for (which, frame) in marks(root) { #expect(frame == home, "\(which) at \(NSStringFromRect(frame)), not \(NSStringFromRect(home))") }
     }
 }
+
+/// Letting go of a space swipe hands its pictures over to the live window with no step: the sidebar's surface and an
+/// empty space's wordmark show the same brightness and alpha on every frame of the hand-over as once settled (#736).
+@MainActor
+@Suite(.serialized)
+struct SpaceSwipeHandOver {
+    private func scroll(_ dx: Double, phase: Int64) -> NSEvent? {
+        guard let cg = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: 0, wheel2: Int32(dx), wheel3: 0) else { return nil }
+        cg.setIntegerValueField(.scrollWheelEventScrollPhase, value: phase)
+        cg.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
+        cg.setDoubleValueField(.scrollWheelEventPointDeltaAxis2, value: dx)
+        cg.timestamp = CGEventTimestamp(DispatchTime.now().uptimeNanoseconds)
+        return NSEvent(cgEvent: cg)
+    }
+
+    /// The window as the window server has it at this moment, its animations stood still for the picture.
+    private func still(_ window: NSWindow, _ name: String) -> NSBitmapImageRep? {
+        let url = SpaceSwipeShots.shotsFolder.appendingPathComponent("handover-\(name).png")
+        try? FileManager.default.createDirectory(at: SpaceSwipeShots.shotsFolder, withIntermediateDirectories: true)
+        try? FileManager.default.removeItem(at: url)
+        let layer = window.contentView?.layer
+        let clock = layer.map { ($0.speed, $0.timeOffset) }
+        CATransaction.flush()
+        if let layer {
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            layer.timeOffset = layer.convertTime(CACurrentMediaTime(), from: nil)
+            layer.speed = 0
+            CATransaction.commit()
+        }
+        CATransaction.flush()
+        Thread.sleep(forTimeInterval: 1.0 / 30)
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+        task.arguments = ["-x", "-o", "-l", "\(window.windowNumber)", url.path]
+        let done = DispatchSemaphore(value: 0)
+        task.terminationHandler = { _ in done.signal() }
+        if (try? task.run()) != nil { done.wait() }
+        if let layer, let clock {
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            layer.speed = clock.0
+            layer.timeOffset = clock.1
+            CATransaction.commit()
+        }
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        return NSBitmapImageRep(data: data)
+    }
+
+    /// Mean luminance and alpha, 0 to 255, of `rect` (window points, top-left origin).
+    static func measure(_ rep: NSBitmapImageRep, in rect: NSRect, window: NSWindow) -> (luma: Double, alpha: Double) {
+        let scale = CGFloat(rep.pixelsWide) / window.frame.width
+        var luma = 0.0, alpha = 0.0, count = 0
+        for y in stride(from: Int(rect.minY * scale), to: Int(rect.maxY * scale), by: 1) {
+            for x in stride(from: Int(rect.minX * scale), to: Int(rect.maxX * scale), by: 1) {
+                guard let c = rep.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { continue }
+                luma += (0.299 * c.redComponent + 0.587 * c.greenComponent + 0.114 * c.blueComponent) * 255
+                alpha += c.alphaComponent * 255
+                count += 1
+            }
+        }
+        return count > 0 ? (luma / Double(count), alpha / Double(count)) : (0, 0)
+    }
+
+    private struct Case {
+        var name: String
+        var from: SpaceColor
+        var fromLight: Bool
+        var fromTabs: Bool
+        var to: SpaceColor
+        var toLight: Bool
+        var toTabs: Bool
+        var clear = false
+    }
+
+    private static let cases: [Case] = [
+        Case(name: "light-empty-to-navy-empty", from: .sky, fromLight: true, fromTabs: false, to: .navy, toLight: false, toTabs: false),
+        Case(name: "light-tabs-to-navy-tabs", from: .sky, fromLight: true, fromTabs: true, to: .navy, toLight: false, toTabs: true),
+        Case(name: "navy-tabs-to-light-empty", from: .navy, fromLight: false, fromTabs: true, to: .sky, toLight: true, toTabs: false),
+        Case(name: "glass-empty-to-navy-glass-empty", from: .slate, fromLight: true, fromTabs: false, to: .navy, toLight: false, toTabs: false, clear: true),
+    ]
+
+    @Test(arguments: ProcessInfo.processInfo.environment["ZZ_ONE"].flatMap(Int.init).map { [$0] } ?? Array(0..<4))
+    func lettingGoHandsOverWithNoStep(_ index: Int) async throws {
+        guard !Tokens.Motion.reduceMotion else { return }
+        let test = Self.cases[index]
+        func make(_ name: String, _ color: SpaceColor, light: Bool) throws -> SpaceInfo {
+            var space = Library.shared.addSpace(name: name, color: color)
+            space.appearance = light ? "light" : "dark"
+            if light { space.brightness = 0.12 }
+            if test.clear { space.translucency = 0.6 }
+            Library.shared.setLook(space)
+            return try #require(Library.shared.space(space.id))
+        }
+        let here = try make("Fun", test.from, light: test.fromLight), there = try make("School", test.to, light: test.toLight)
+        defer { Library.shared.removeSpace(here.id); Library.shared.removeSpace(there.id); HoverHold.release() }
+        let manager = TabManager(spaceID: here.id)
+        defer { manager.invalidate() }
+        for (tabs, space) in [(test.fromTabs, here), (test.toTabs, there)] where tabs {
+            let tab = Tab(url: nil, title: "Page", spaceID: space.id)
+            manager.adopt([tab], in: space.id)
+            manager.select(tab)
+        }
+        manager.switchToSpace(here.id)
+        // Its glass on as in use, though the window is out of sight.
+        SpaceFrameView.debugGlassSeen = true
+        defer { SpaceFrameView.debugGlassSeen = false }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 1100, height: 700))
+        defer { controller.window?.close() }
+        let window = try #require(controller.window)
+        window.contentView?.layoutSubtreeIfNeeded()
+        let root = controller.root, sidebar = controller.sidebar
+        for space in [here, there] {
+            manager.selectedTab(in: space.id)?.debugUseSnapshot(SpaceSwipeShots.pagePicture(root.card.frame.size))
+        }
+        try await Task.sleep(for: .seconds(1.5))
+        // In window points from the top: the sidebar's surface below its rows, the column's edge beside it where a
+        // page's shadow would fall, and the empty card's wordmark.
+        let column = sidebar.convert(sidebar.bounds, to: nil), gap = max(4, root.convert(root.card.frame, to: nil).minX - column.maxX)
+        let top = { (rect: NSRect) in NSRect(x: rect.minX, y: window.frame.height - rect.maxY, width: rect.width, height: rect.height) }
+        let regions: [(String, NSRect)] = [
+            ("sidebar", top(NSRect(x: column.minX + column.width * 0.15, y: column.minY + column.height * 0.2, width: column.width * 0.7, height: column.height * 0.25))),
+            ("sidebar's edge", top(NSRect(x: column.maxX, y: column.minY + column.height * 0.2, width: gap, height: column.height * 0.6))),
+        ] + (test.toTabs ? [] : [("wordmark", top(root.convert(root.emptyHint.frame, to: nil)))])
+
+        /// Swipes from `here` to `there`, lets go, and pictures the window `ms` after the fingers lift.
+        func landed(at ms: Double) async throws -> (NSBitmapImageRep?, String) {
+            manager.switchToSpace(here.id)
+            try await Task.sleep(for: .seconds(1.2))
+            _ = sidebar.handleSwipe(try #require(scroll(0, phase: 1)))
+            var travelled: CGFloat = 0
+            while travelled < 0.7 * sidebar.bounds.width {
+                _ = sidebar.handleSwipe(try #require(scroll(-20, phase: 2)))
+                travelled += 20
+            }
+            sidebar.layoutSubtreeIfNeeded()
+            try await Task.sleep(for: .seconds(0.3))
+            _ = sidebar.handleSwipe(try #require(scroll(0, phase: 4)))
+            let lifted = Date()
+            try await Task.sleep(for: .seconds(max(0, ms / 1000 - Date().timeIntervalSince(lifted))))
+            let state = "sliding \(root.debugPagesSliding), incoming \(root.debugSwipeIncoming == nil ? "gone" : "shown"), leaving \(root.debugSwipeLeaving == nil ? "gone" : "shown")"
+            return (still(window, "\(test.name)-\(ms >= 1500 ? "settled" : String(Int(ms)))"), state)
+        }
+
+        let rest = try #require(try await landed(at: 1500).0)
+        #expect(manager.currentSpaceID == there.id)
+        let settled = regions.map { Self.measure(rest, in: $0.1, window: window) }
+        var trace = ["settled " + zip(regions, settled).map { String(format: "%@ %.2f/%.2f", $0.0, $1.luma, $1.alpha) }.joined(separator: ", ")]
+        var steps: [String] = []
+        // From once the window's color has settled, through the pictures handing over to the live window, to rest.
+        for ms in [240.0, 260, 270, 280, 290, 300, 310, 320, 340, 360, 400, 450] {
+            let (rep, state) = try await landed(at: ms)
+            guard let rep else { steps.append("\(Int(ms)) ms: no picture"); continue }
+            var line = String(format: "%3.0f ms", ms)
+            for ((name, rect), still) in zip(regions, settled) {
+                let now = Self.measure(rep, in: rect, window: window)
+                line += String(format: ", %@ %.2f/%.2f", name, now.luma, now.alpha)
+                if abs(now.luma - still.luma) > 1 || abs(now.alpha - still.alpha) > 1 {
+                    steps.append(String(format: "%.0f ms: the %@ %.2f/%.2f, settled %.2f/%.2f", ms, name, now.luma, now.alpha, still.luma, still.alpha))
+                }
+            }
+            trace.append(line + " (\(state))")
+        }
+        try? trace.joined(separator: "\n").write(to: SpaceSwipeShots.shotsFolder.appendingPathComponent("handover-\(test.name).txt"), atomically: true, encoding: .utf8)
+        #expect(steps.isEmpty, "\(test.name): \(steps)\n\(trace.joined(separator: "\n"))")
+    }
+}

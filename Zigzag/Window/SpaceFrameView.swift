@@ -451,6 +451,11 @@ class SpaceFrameView: ColorView {
         if let blendGlass, let under = shownGlass { place(blend: blendGlass, like: under) }
     }
 
+    #if DEBUG
+    /// Tests: the glass shows in a window kept out of sight, so its pictures have it.
+    static var debugGlassSeen = false
+    #endif
+
     /// The kind of glass last asked for: Liquid Glass (`clear`) or the frosting.
     private var glassLiquid = false
     /// Whether the space wants glass; `refreshGlassOcclusion` keeps it off while the window can't be seen.
@@ -484,7 +489,10 @@ class SpaceFrameView: ColorView {
     /// until it shows again, so the window server isn't re-blurring a window nobody is looking at. A locked screen
     /// isn't that: the glass stays for the unlock.
     func refreshGlassOcclusion() {
-        let visible = window?.occlusionState.contains(.visible) ?? true
+        var visible = window?.occlusionState.contains(.visible) ?? true
+        #if DEBUG
+        if Self.debugGlassSeen { visible = true }
+        #endif
         if ScreenLock.shared.isLocked { keptThroughLock = true } else if visible { keptThroughLock = false }
         let on = glassWanted && (visible || keptThroughLock) && !glassIsCovered
         let under = Self.lightGlassAlpha(under: glassDarkness)
