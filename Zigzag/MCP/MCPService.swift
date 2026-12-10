@@ -28,6 +28,13 @@ enum MCPService {
     static let changed = Signal<Void>()
 
     private static var server: MCPServer?
+    /// The `zigzag` command's socket (#214), up and down with the server.
+    private static var commandSocket: MCPSocketServer?
+
+    /// How the strip names the `zigzag` command. Its key can't be any app's: theirs start with "app:".
+    static var commandClient: MCPClient {
+        MCPClient(key: "cli:zigzag", name: String(localized: "Command Line Tool", comment: "How the strip on a tab names the zigzag command when it uses the tab, as in “Command Line Tool is reading the page”. The same words as Zigzag › Install Command Line Tool…."))
+    }
 
     /// When an AI app last asked anything of Zigzag, if one has since the server started.
     static var lastRequest: Date? { server?.endpoint.lastRequest }
@@ -79,6 +86,8 @@ enum MCPService {
         problem = nil
         replacedKeyForBusyPort = false
         server.start()
+        let socket = MCPSocketServer(path: Paths.file(CLIWire.socketName).path, endpoint: endpoint, client: commandClient)
+        if socket.start() { commandSocket = socket } else { NSLog("Zigzag MCP: the zigzag command's socket couldn't be made.") }
     }
 
     /// Replaces the key when another process listens on the port, since apps connecting there hand it the key. Only if
@@ -116,6 +125,8 @@ enum MCPService {
         MCPWait.cancelAll(MCPWait.stoppedMessage)
         server?.stop()
         server = nil
+        commandSocket?.stop()
+        commandSocket = nil
         problem = nil
         replacedKeyForBusyPort = false
         AgentControl.shared.onStop = nil

@@ -19,6 +19,7 @@ Controls.swift: HOEX
 
 # Errors JSON-RPC sends AI apps over MCP: read by the app, in the protocol's English.
 MCPEndpoint.swift: *
+MCPSocket.swift: *
 
 # Column names in other apps' password exports, matched as they're written.
 CSVImporter.swift: *

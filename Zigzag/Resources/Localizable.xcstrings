@@ -2569,6 +2569,919 @@
         }
       }
     },
+    "Command Line Tool" : {
+      "comment" : "How the strip on a tab names the zigzag command when it uses the tab, as in “Command Line Tool is reading the page”. The same words as Zigzag › Install Command Line Tool….",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Befehlszeilenprogramm"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herramienta de línea de comandos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outil en ligne de commande"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strumento da riga di comando"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コマンドラインツール"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "명령어 도구"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opdrachtregelprogramma"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Narzędzie wiersza poleceń"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ferramenta de linha de comando"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Инструмент командной строки"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Komut satırı aracı"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "命令行工具"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "命令列工具"
+          }
+        }
+      }
+    },
+    "Couldn’t install the zigzag command" : {
+      "comment" : "Title of the notice when Zigzag › Install Command Line Tool… didn't work. zigzag is the command's name: keep it as is.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Befehl „zigzag“ konnte nicht installiert werden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo instalar el comando zigzag"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’installer la commande zigzag"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile installare il comando zigzag"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "zigzagコマンドをインストールできませんでした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "zigzag 명령어를 설치할 수 없음"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kan de opdracht zigzag niet installeren"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się zainstalować polecenia zigzag"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível instalar o comando zigzag"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось установить команду zigzag"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "zigzag komutu yüklenemedi"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未能安装 zigzag 命令"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法安裝 zigzag 指令"
+          }
+        }
+      }
+    },
+    "Install Command Line Tool…" : {
+      "comment" : "Zigzag menu item: links the zigzag command, for coding agents in a terminal, into ~/.local/bin after asking.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Befehlszeilenprogramm installieren …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instalar herramienta de línea de comandos…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installer l’outil en ligne de commande…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installa strumento da riga di comando…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コマンドラインツールをインストール…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "명령어 도구 설치…"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installeer opdrachtregelprogramma…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zainstaluj narzędzie wiersza poleceń…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instalar Ferramenta de Linha de Comando…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Установить инструмент командной строки…"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Komut Satırı Aracını Yükle…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "安装命令行工具…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "安裝命令列工具…"
+          }
+        }
+      }
+    },
+    "Install the zigzag command?" : {
+      "comment" : "Title of the sheet Zigzag › Install Command Line Tool… shows. zigzag is the command's name, typed in a terminal: keep it as is.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Befehl „zigzag“ installieren?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Instalar el comando zigzag?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installer la commande zigzag ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installare il comando zigzag?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "zigzagコマンドをインストールしますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "zigzag 명령어를 설치하겠습니까?"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opdracht zigzag installeren?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zainstalować polecenie zigzag?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instalar o comando zigzag?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Установить команду zigzag?"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "zigzag komutu yüklensin mi?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要安装 zigzag 命令吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要安裝 zigzag 指令嗎？"
+          }
+        }
+      }
+    },
+    "Move Zigzag to Applications first" : {
+      "comment" : "Title of the notice when the zigzag command can't be installed because Zigzag runs from its disk image or a download.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bewege Zigzag zuerst in „Programme“"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Primero mueve Zigzag a Aplicaciones"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déplacez d’abord Zigzag dans Applications"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prima sposta Zigzag in Applicazioni"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先にZigzagを「アプリケーション」フォルダに移動してください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "먼저 Zigzag를 응용 프로그램 폴더로 이동하세요"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verplaats Zigzag eerst naar Programma’s"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Najpierw przenieś Zigzag do folderu Aplikacje"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Primeiro mova o Zigzag para Aplicativos"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сначала переместите Zigzag в «Программы»"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Önce Zigzag’i Uygulamalar klasörüne taşıyın"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先将 Zigzag 移到“应用程序”文件夹"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請先將 Zigzag 移到「應用程式」資料夾"
+          }
+        }
+      }
+    },
+    "Open a new terminal window and run %@ help. If it isn’t found, add ~/.local/bin to your PATH." : {
+      "comment" : "Message of the notice after the zigzag command was installed. The placeholder is the command, zigzag. PATH is the shell's setting: keep it as is.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffne ein neues Terminalfenster und gib %@ help ein. Wird der Befehl nicht gefunden, füge ~/.local/bin zu deinem PATH hinzu."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre una nueva ventana de terminal y ejecuta %@ help. Si no se encuentra, añade ~/.local/bin a tu PATH."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrez une nouvelle fenêtre de terminal et lancez %@ help. Si la commande est introuvable, ajoutez ~/.local/bin à votre PATH."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri una nuova finestra del terminale ed esegui %@ help. Se non viene trovato, aggiungi ~/.local/bin al tuo PATH."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しいターミナルウインドウを開いて「%@ help」を実行してください。見つからない場合は、~/.local/binをPATHに追加してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 터미널 윈도우를 열고 %@ help를 실행하세요. 찾을 수 없으면 ~/.local/bin을 PATH에 추가하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open een nieuw terminalvenster en voer %@ help uit. Wordt hij niet gevonden, voeg dan ~/.local/bin toe aan je PATH."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otwórz nowe okno terminala i uruchom %@ help. Jeśli polecenie nie zostanie znalezione, dodaj ~/.local/bin do zmiennej PATH."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abra uma nova janela do terminal e execute %@ help. Se ele não for encontrado, adicione ~/.local/bin ao seu PATH."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Откройте новое окно терминала и выполните %@ help. Если команда не найдена, добавьте ~/.local/bin в PATH."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeni bir terminal penceresi açıp %@ help komutunu çalıştırın. Bulunamazsa ~/.local/bin klasörünü PATH’e ekleyin."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开新的终端窗口，运行 %@ help。如果找不到它，请把 ~/.local/bin 加入你的 PATH。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟新的終端機視窗，執行 %@ help。如果找不到它，請把 ~/.local/bin 加入你的 PATH。"
+          }
+        }
+      }
+    },
+    "Something else is already at %@. Zigzag leaves it as it is." : {
+      "comment" : "Message of the notice when another file already has the zigzag command's place. The placeholder is the place, like ~/.local/bin/zigzag.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unter %@ liegt bereits etwas anderes. Zigzag lässt es, wie es ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya hay otra cosa en %@. Zigzag la deja como está."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un autre élément se trouve déjà à %@. Zigzag le laisse tel quel."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In %@ c’è già qualcos’altro. Zigzag lo lascia com’è."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@にはすでに別のものがあります。Zigzagはそのままにします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@에 이미 다른 항목이 있습니다. Zigzag는 그대로 둡니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Op %@ staat al iets anders. Zigzag laat het zoals het is."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W %@ jest już coś innego. Zigzag zostawia to bez zmian."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Já existe outra coisa em %@. O Zigzag a deixa como está."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В %@ уже есть что-то другое. Zigzag оставляет это как есть."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ konumunda zaten başka bir şey var. Zigzag ona dokunmaz."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 已有别的东西。Zigzag 不会动它。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 已有別的東西。Zigzag 不會動它。"
+          }
+        }
+      }
+    },
+    "The zigzag command is installed" : {
+      "comment" : "Title of the notice after Zigzag › Install Command Line Tool… worked. zigzag is the command's name: keep it as is.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Befehl „zigzag“ ist installiert"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El comando zigzag está instalado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La commande zigzag est installée"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il comando zigzag è installato"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "zigzagコマンドをインストールしました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "zigzag 명령어가 설치됨"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De opdracht zigzag is geïnstalleerd"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Polecenie zigzag jest zainstalowane"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O comando zigzag foi instalado"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Команда zigzag установлена"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "zigzag komutu yüklendi"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "zigzag 命令已安装"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "zigzag 指令已安裝"
+          }
+        }
+      }
+    },
+    "Zigzag couldn’t make the link: %@" : {
+      "comment" : "Message of the notice when linking the zigzag command failed. The placeholder is the system's reason.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag konnte den Link nicht anlegen: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag no pudo crear el enlace: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag n’a pas pu créer le lien : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag non è riuscito a creare il collegamento: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzagはリンクを作成できませんでした：%@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag가 연결을 만들 수 없습니다: %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag kan de koppeling niet maken: %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag nie mógł utworzyć dowiązania: %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Zigzag não conseguiu criar o link: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag не удалось создать ссылку: %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag bağlantıyı oluşturamadı: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag 未能创建链接：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag 無法建立連結：%@"
+          }
+        }
+      }
+    },
+    "Zigzag is running from the disk image or a download, so a link to it would break. Move it to Applications, open it from there, and try again." : {
+      "comment" : "Message of the notice when the zigzag command can't be installed because Zigzag runs from its disk image or a download.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag läuft vom Disk-Image oder aus einem Download, daher würde ein Link dorthin nicht halten. Bewege es in den Ordner „Programme“, öffne es von dort und versuche es erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag se está ejecutando desde la imagen de disco o una descarga, así que un enlace a él dejaría de funcionar. Muévelo a Aplicaciones, ábrelo desde allí y vuelve a intentarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag est exécuté depuis l’image disque ou un téléchargement, donc un lien vers lui ne tiendrait pas. Déplacez-le dans Applications, ouvrez-le depuis là et réessayez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag è in esecuzione dall’immagine disco o da un download, quindi un collegamento non durerebbe. Spostalo in Applicazioni, aprilo da lì e riprova."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzagはディスクイメージまたはダウンロードした場所から実行されているため、リンクがすぐに切れてしまいます。「アプリケーション」フォルダに移動し、そこから開いてもう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag가 디스크 이미지나 다운로드 위치에서 실행되고 있어 연결이 끊어지게 됩니다. 응용 프로그램 폴더로 옮긴 다음 그곳에서 열고 다시 시도하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag draait vanaf het schijfimage of een download, dus een koppeling ernaartoe zou breken. Verplaats het naar Programma’s, open het van daaruit en probeer het opnieuw."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag działa z obrazu dysku lub z pobranego pliku, więc dowiązanie do niego przestałoby działać. Przenieś go do folderu Aplikacje, otwórz stamtąd i spróbuj ponownie."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Zigzag está sendo executado a partir da imagem de disco ou de um download, então um link para ele deixaria de funcionar. Mova-o para Aplicativos, abra-o de lá e tente novamente."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag запущен с образа диска или из загрузки, поэтому ссылка на него перестанет работать. Переместите его в «Программы», откройте оттуда и попробуйте снова."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag disk görüntüsünden veya bir indirmeden çalışıyor, bu yüzden ona verilen bağlantı bozulur. Uygulamalar klasörüne taşıyın, oradan açın ve yeniden deneyin."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag 正从磁盘映像或下载位置运行，指向它的链接会失效。请把它移到“应用程序”文件夹，从那里打开，然后再试一次。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag 正從磁碟映像或下載位置執行，指向它的連結會失效。請把它移到「應用程式」資料夾，從那裡開啟，然後再試一次。"
+          }
+        }
+      }
+    },
+    "Zigzag links it into %@, so coding agents in your terminal can use your tabs the way AI apps do: only while Let AI apps use Zigzag is on, and only the tabs you allow in Settings › Automation. It updates with Zigzag." : {
+      "comment" : "Message of the sheet Zigzag › Install Command Line Tool… shows. The placeholder is where the command goes, like ~/.local/bin/zigzag. Let AI apps use Zigzag is a setting's name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag verlinkt ihn nach %@, damit Coding-Agents im Terminal deine Tabs so verwenden können wie KI-Apps: nur solange „KI-Apps Zigzag verwenden lassen“ eingeschaltet ist und nur die Tabs, die du unter „Einstellungen“ › „Automation“ erlaubst. Er wird mit Zigzag aktualisiert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag lo enlaza en %@ para que los agentes de programación de tu terminal puedan usar tus pestañas como lo hacen las apps de IA: solo mientras Permitir que las apps de IA usen Zigzag esté activado, y solo las pestañas que permitas en Ajustes › Automatización. Se actualiza con Zigzag."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag la lie dans %@, pour que les agents de code de votre terminal puissent utiliser vos onglets comme le font les apps d’IA : seulement tant que Autoriser les apps d’IA à utiliser Zigzag est activé, et seulement les onglets que vous autorisez dans Réglages › Automatisation. Elle se met à jour avec Zigzag."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag lo collega in %@, così gli agenti di programmazione nel terminale possono usare i tuoi pannelli come fanno le app IA: solo finché Lascia che le app IA usino Zigzag è attivo, e solo i pannelli che consenti in Impostazioni › Automazione. Si aggiorna con Zigzag."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzagはこれを%@にリンクします。ターミナルのコーディングエージェントが、AI Appと同じようにタブを使えるようになります。使えるのは「AI AppにZigzagの使用を許可」がオンのあいだだけで、「設定 › オートメーション」で許可したタブだけです。Zigzagと一緒にアップデートされます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag가 이 명령어를 %@에 연결하면 터미널의 코딩 에이전트가 AI 앱처럼 탭을 사용할 수 있습니다. ‘AI 앱이 Zigzag를 사용하도록 허용’이 켜져 있는 동안에만, 설정 › 자동화에서 허용한 탭만 사용할 수 있습니다. Zigzag와 함께 업데이트됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag koppelt hem in %@, zodat codeeragents in je terminal je tabbladen kunnen gebruiken zoals AI-apps dat doen: alleen zolang Laat AI-apps Zigzag gebruiken aan staat, en alleen de tabbladen die je toestaat in Instellingen › Automatisering. Hij wordt bijgewerkt met Zigzag."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag tworzy do niego dowiązanie w %@, aby agenci programistyczni w terminalu mogli używać Twoich kart tak jak aplikacje AI: tylko gdy opcja Zezwalaj aplikacjom AI na używanie Zigzag jest włączona i tylko kart, na które pozwolisz w „Ustawienia” › „Automatyzacja”. Aktualizuje się razem z Zigzag."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Zigzag cria um link para ele em %@, para que agentes de programação no seu terminal possam usar suas abas como os apps de IA usam: só enquanto Permitir que apps de IA usem o Zigzag estiver ativado, e só as abas que você permitir em Ajustes › Automação. Ele é atualizado com o Zigzag."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag создаст ссылку на неё в %@, чтобы агенты для программирования в терминале могли пользоваться вашими вкладками так же, как ИИ-приложения: только пока включено «Разрешить ИИ-приложениям использовать Zigzag» и только теми вкладками, которые вы разрешите в разделе «Настройки» › «Автоматизация». Она обновляется вместе с Zigzag."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag bunu %@ konumuna bağlar; böylece terminalinizdeki kodlama ajanları sekmelerinizi yapay zekâ uygulamaları gibi kullanabilir: yalnızca “Yapay zekâ uygulamalarının Zigzag’i kullanmasına izin ver” açıkken ve yalnızca Ayarlar › Otomasyon’da izin verdiğiniz sekmeleri. Zigzag ile birlikte güncellenir."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag 会把它链接到 %@，让终端里的编程代理像 AI 应用一样使用你的标签页：仅在“允许 AI 应用使用 Zigzag”打开时，且仅限你在“设置 › 自动化”中允许的标签页。它随 Zigzag 一起更新。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag 會把它連結到 %@，讓終端機裡的程式設計代理像 AI App 一樣使用你的分頁：僅在「允許 AI App 使用 Zigzag」開啟時，且僅限你在「設定 › 自動化」中允許的分頁。它會隨 Zigzag 一起更新。"
+          }
+        }
+      }
+    },
     "app icon dock color tint command tab switcher" : {
       "comment" : "Words that find the Dock icon follows the space setting with Find a setting in Settings. Not shown.",
       "localizations" : {
@@ -111246,7 +112159,7 @@
       }
     },
     "Install" : {
-      "comment" : "Button of the Install as App sheet.\nButton of the panel that installs an extension from a folder.\nButton on an extension that comes inside an app, in Settings › Extensions › From Apps on This Mac.",
+      "comment" : "Button of the Install as App sheet.\nButton of the panel that installs an extension from a folder.\nButton on an extension that comes inside an app, in Settings › Extensions › From Apps on This Mac.\nButton of the sheet that installs the zigzag command.",
       "localizations" : {
         "de" : {
           "stringUnit" : {

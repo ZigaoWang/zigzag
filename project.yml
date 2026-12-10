@@ -82,6 +82,8 @@ targets:
       - path: ZigzagImageDecoder/PictureService.swift
       # What Zigzag and its PDF helper say to each other.
       - path: ZigzagPDFRenderer/PDFService.swift
+      # What Zigzag and the zigzag command say to each other, and how the command reads its arguments (tested here).
+      - path: ZigzagCLI/Shared
     dependencies:
       - package: Sparkle
       - package: swift-markdown
@@ -101,6 +103,14 @@ targets:
         codeSign: true
         copy:
           destination: executables
+      # The zigzag command for coding agents in a terminal (#214): Contents/Helpers, linked into ~/.local/bin by
+      # Zigzag › Install Command Line Tool…. Not Contents/MacOS, where zigzag and Zigzag are one name on most disks.
+      - target: ZigzagCLI
+        embed: true
+        codeSign: true
+        copy:
+          destination: wrapper
+          subpath: Contents/Helpers
     info:
       path: Zigzag/Info.plist
       properties:
@@ -226,6 +236,29 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: wang.zigao.zigzag.webapp
         SKIP_INSTALL: YES
+  # The zigzag command (ZigzagCLI/main.swift): Zigzag's MCP tools from a shell, over a socket only it may use.
+  ZigzagCLI:
+    type: tool
+    platform: macOS
+    sources:
+      - path: ZigzagCLI
+      - path: Zigzag/MCP/MCPJSON.swift
+    settings:
+      base:
+        PRODUCT_NAME: zigzag
+        # Not "zigzag": on most disks that's the app's own module, Zigzag.
+        PRODUCT_MODULE_NAME: ZigzagCLI
+        # The identifier the socket checks the command's signature for (MCPCommandCheck): the app's own, plus .cli.
+        PRODUCT_BUNDLE_IDENTIFIER: wang.zigao.zigzag.cli
+        OTHER_CODE_SIGN_FLAGS: "--identifier $(PRODUCT_BUNDLE_IDENTIFIER)"
+        ENABLE_HARDENED_RUNTIME: YES
+        SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
+        SKIP_INSTALL: YES
+      configs:
+        Debug:
+          PRODUCT_BUNDLE_IDENTIFIER: wang.zigao.zigzag.dev.cli
+        Release:
+          OTHER_CODE_SIGN_FLAGS: "--timestamp --identifier $(PRODUCT_BUNDLE_IDENTIFIER)"
   # Zigzag's picture helper (ZigzagImageDecoder/main.swift): the App Sandbox with no network and no files.
   ZigzagImageDecoder:
     type: xpc-service
@@ -279,6 +312,8 @@ targets:
     platform: macOS
     sources:
       - path: ZigzagTests
+        # Read from the repository by UpgradeFixtureTests, never from the bundle: its file names repeat 0.9.5's.
+        excludes: ["Fixtures/zigzag-0.10.4"]
     dependencies:
       - target: Zigzag
     settings:

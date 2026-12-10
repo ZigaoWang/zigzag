@@ -769,6 +769,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc func makeDefaultBrowser(_ sender: Any?) { DefaultBrowser.make() }
 
+    @objc func installCommandLineTool(_ sender: Any?) { frontBrowserWindow().map(CommandLineTool.offer(in:)) }
+
     @objc func importFromBrowser(_ sender: Any?) { ImportWindowController.show() }
 
     @objc func exportData(_ sender: Any?) { frontBrowserWindow().map { DataExport.show(in: $0) } }

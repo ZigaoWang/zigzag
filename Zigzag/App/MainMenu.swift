@@ -104,6 +104,7 @@ enum MainMenu {
             item(String(localized: "Settings…", comment: "Zigzag menu item, and a command in the command bar."), #selector(AppDelegate.showSettings(_:)), ","),
             item(String(localized: "Passwords", comment: "Zigzag menu item."), #selector(AppDelegate.showPasswords(_:)), "k", [.command, .option]),
             item(String(localized: "Set as Default Browser", comment: "Zigzag menu item."), #selector(AppDelegate.makeDefaultBrowser(_:)), ""),
+            item(String(localized: "Install Command Line Tool…", comment: "Zigzag menu item: links the zigzag command, for coding agents in a terminal, into ~/.local/bin after asking."), #selector(AppDelegate.installCommandLineTool(_:)), ""),
             .separator(),
             servicesItem(),
             .separator(),

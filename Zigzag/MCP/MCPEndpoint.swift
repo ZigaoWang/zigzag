@@ -284,8 +284,9 @@ nonisolated final class MCPEndpoint: @unchecked Sendable {
     // MARK: Requests
 
     /// `authorized` runs as soon as the key is accepted, before handling, so the connection counts as an app's however
-    /// long the tool takes.
-    func handle(_ request: HTTPRequest, authorized: () -> Void = {}) async -> HTTPResponse {
+    /// long the tool takes. `command` is Zigzag's own `zigzag` command, already checked by its signature (MCPSocketServer):
+    /// it needs no key, and only it is that client.
+    func handle(_ request: HTTPRequest, authorized: () -> Void = {}, command: MCPClient? = nil) async -> HTTPResponse {
         // From a web page (DNS rebinding) or sent to an address other than this Mac's: refused before anything else.
         guard MCPAccess.originAllowed(request.header("origin")), MCPAccess.hostAllowed(request.header("host")) else {
             return .json(403, RPCError.response(id: nil, code: RPCError.invalidRequest, message: "Forbidden: requests must come from this Mac, not a web page."))
@@ -298,14 +299,14 @@ nonisolated final class MCPEndpoint: @unchecked Sendable {
             return .json(403, RPCError.response(id: nil, code: RPCError.invalidRequest,
                                                 message: "Forbidden: the person stopped AI apps from using Zigzag. Ask them to turn it back on in Zigzag's Settings › Automation."))
         }
-        guard MCPAccess.authorized(request.header("authorization"), token: currentToken) else {
+        guard command != nil || MCPAccess.authorized(request.header("authorization"), token: currentToken) else {
             return .json(401, RPCError.response(id: nil, code: RPCError.invalidRequest,
                                                 message: "Unauthorized. Send the key from Zigzag's Settings › Automation as Authorization: Bearer <key>."),
                          headers: [("WWW-Authenticate", "Bearer")])
         }
         authorized()
         switch request.method {
-        case "POST": return await post(request)
+        case "POST": return await post(request, command: command)
         case "DELETE":
             // An older app ending its session.
             guard let id = request.header("mcp-session-id") else { return .empty(405, headers: [("Allow", "POST")]) }
@@ -318,7 +319,7 @@ nonisolated final class MCPEndpoint: @unchecked Sendable {
         }
     }
 
-    private func post(_ request: HTTPRequest) async -> HTTPResponse {
+    private func post(_ request: HTTPRequest, command: MCPClient?) async -> HTTPResponse {
         if let type = request.header("content-type"), !type.lowercased().contains("application/json") {
             return .json(415, RPCError.response(id: nil, code: RPCError.invalidRequest, message: "Content-Type must be application/json."))
         }
@@ -346,14 +347,18 @@ nonisolated final class MCPEndpoint: @unchecked Sendable {
         }
         let meta = params["_meta"]?.object ?? [:]
         if let version = meta["io.modelcontextprotocol/protocolVersion"]?.string, !MCPVersion.legacy.contains(version) {
-            return await modern(id: id, method: method, params: params, version: version, request: request)
+            return await modern(id: id, method: method, params: params, version: version, request: request, command: command)
+        }
+        // The command sends each call on its own, on 2026-07-28: it has no sessions to keep.
+        if command != nil {
+            return .json(400, RPCError.response(id: id, code: RPCError.unsupportedVersion, message: "The zigzag command speaks MCP 2026-07-28 only."))
         }
         return await legacy(id: id, method: method, params: params, request: request)
     }
 
     // MARK: 2026-07-28 and later: no handshake, everything in each request
 
-    private func modern(id: JSON, method: String, params: [String: JSON], version: String, request: HTTPRequest) async -> HTTPResponse {
+    private func modern(id: JSON, method: String, params: [String: JSON], version: String, request: HTTPRequest, command: MCPClient?) async -> HTTPResponse {
         guard MCPVersion.modern.contains(version) else {
             return .json(400, RPCError.response(id: id, code: RPCError.unsupportedVersion, message: "Unsupported protocol version",
                                                 data: ["supported": .array(MCPVersion.all.map { .string($0) }), "requested": .string(version)]))
@@ -372,7 +377,7 @@ nonisolated final class MCPEndpoint: @unchecked Sendable {
         lock.withLock { lastRequestAt = Date() }
         let info = params["_meta"]?["io.modelcontextprotocol/clientInfo"]
         let name = info?["name"]?.string
-        let client = MCPClient(key: "app:" + (name ?? "unnamed"), name: name)
+        let client = command ?? MCPClient(key: "app:" + (name ?? "unnamed"), name: name)
         func complete(_ result: [String: JSON]) -> HTTPResponse {
             var result = result
             result["resultType"] = "complete"
