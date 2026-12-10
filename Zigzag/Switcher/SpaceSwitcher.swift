@@ -189,7 +189,7 @@ final class SpaceSwitcher {
             case .cancel: cancel()
             case .choose: commit()
             case .step(let delta): step(delta)
-            case .number(let n): if choice.jump(to: n) { commit() } else { NSSound.beep() }
+            case .number(let n): if choice.jump(to: n) { commit() } else { AlertSound.beep() }
             case nil: break
             }
             return true

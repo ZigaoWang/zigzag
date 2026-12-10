@@ -520,7 +520,7 @@ final class Autofill: NSObject, WKScriptMessageHandler {
         if let controller = WindowManager.shared.controller(for: webView.window) {
             Toast.show(text, symbol: "exclamationmark.triangle", duration: 4, in: controller)
         } else {
-            NSSound.beep()
+            AlertSound.beep()
         }
     }
 

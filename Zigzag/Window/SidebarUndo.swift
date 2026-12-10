@@ -427,7 +427,7 @@ final class WindowUndoManager: UndoManager {
     }
 
     private func skipped(_ what: String) {
-        NSSound.beep()
+        AlertSound.beep()
         Diagnostics.note("\(what) skipped", "an undo group was still open (\(groupingLevel) deep)")
     }
 }

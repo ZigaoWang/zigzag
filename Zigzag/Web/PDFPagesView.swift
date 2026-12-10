@@ -1093,7 +1093,7 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
     }
 
     @objc func copy(_ sender: Any?) {
-        guard allowsCopying else { NSSound.beep(); return }
+        guard allowsCopying else { AlertSound.beep(); return }
         Task { @MainActor [weak self] in
             guard let text = await self?.selectedText(), !text.isEmpty else { return }
             NSPasteboard.general.clearContents()
