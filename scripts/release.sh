@@ -171,6 +171,15 @@ for HELPER_LABEL HELPER_BUNDLE in "picture helper" ZigzagImageDecoder "PDF helpe
   [[ "$HELPER_GRANTS" == $'Dict {\n    com.apple.security.app-sandbox = true\n}' ]] || {
     echo "The $HELPER_LABEL's entitlements should be only com.apple.security.app-sandbox = true. They're:"; echo "$HELPER_GRANTS"; exit 1; }
 done
+# The zigzag command (#214): Zigzag lets it into the AI apps' socket by its signature alone, so it must be signed by the
+# team, as the command, with the hardened runtime. A release where it isn't stops here.
+CLI="$APP/Contents/Helpers/zigzag"
+[[ -x "$CLI" ]] || { echo "The zigzag command is missing"; exit 1; }
+CLI_SIGNATURE=$(codesign -dvv "$CLI" 2>&1 || true)
+[[ "$CLI_SIGNATURE" == *"Identifier=wang.zigao.zigzag.cli"* ]] || { echo "The zigzag command isn't signed as wang.zigao.zigzag.cli"; exit 1; }
+[[ "$CLI_SIGNATURE" == *"Authority=Developer ID Application"* ]] || { echo "The zigzag command isn't signed with Developer ID"; exit 1; }
+[[ "$CLI_SIGNATURE" == *"TeamIdentifier=$TEAM"* ]] || { echo "The zigzag command isn't signed by team $TEAM"; exit 1; }
+[[ "$CLI_SIGNATURE" =~ "flags=[^ ]*runtime" ]] || { echo "The zigzag command lacks the hardened runtime"; exit 1; }
 
 # The app and each architecture's binary stay within scripts/budgets.json, or nothing is notarized or published.
 # Each release's sizes are kept beside the repository, for the change since the last one.
