@@ -12,6 +12,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Der Name der Website oben im schwebenden Mini-Player hat runde Enden wie die anderen Tasten mit Text in Zigzag, und der Name steht etwas weiter vom Ende entfernt.
 - In Einstellungen › Downloads steht der Hinweis zur Reihenfolge der Regeln als eine Zeile unter der Liste, wie unter „Deine Spaces“, statt als eigene Zeile in ihr.
 - Zigzag friert nicht mehr ein, wenn es den Warnton abspielt, etwa nach einem Kurzbefehl, der nichts auslöst, während der Tondienst des Mac hängt. Der Ton läuft jetzt im Hintergrund, und das Fenster bleibt bedienbar. Danke an [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+- Mit der Adressleiste über der Seite gleitet beim Wischen in der Seitenleiste zu einem anderen Space dessen Seite unter die Leiste, wie bei einem Space ohne Tabs, sodass Zurück, Vorwärts, die Adresse und die Erweiterungen sichtbar bleiben. ([#731](https://github.com/ZigaoWang/zigzag/issues/731))
 
 ## [1.0.0] - 2026-11-30
 

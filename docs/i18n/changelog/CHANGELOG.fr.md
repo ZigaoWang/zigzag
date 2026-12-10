@@ -12,6 +12,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Le nom du site en haut du mini-lecteur flottant a des bouts arrondis, comme les autres boutons avec du texte de Zigzag, et le nom est un peu plus écarté du bout.
 - Dans Réglages › Téléchargements, la note sur l’ordre des règles est une ligne sous la liste, comme celle sous Vos espaces, au lieu d’une rangée à part dans la liste.
 - Zigzag ne se fige plus en jouant le son d’alerte, par exemple après un raccourci qui ne correspond à rien, quand le service audio du Mac est bloqué. Le son est maintenant joué en arrière-plan et la fenêtre reste utilisable. Merci à [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+- Avec la barre d’adresse au-dessus de la page, balayer dans la barre latérale vers un autre espace fait glisser sa page sous la barre, comme pour un espace sans onglets : Précédent, Suivant, l’adresse et les extensions restent visibles. ([#731](https://github.com/ZigaoWang/zigzag/issues/731))
 
 ## [1.0.0] - 2026-11-30
 

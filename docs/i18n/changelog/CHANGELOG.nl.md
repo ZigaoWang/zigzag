@@ -12,6 +12,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - De naam van de site boven in de zwevende minispeler heeft ronde uiteinden, net als de andere knoppen met tekst in Zigzag, en de naam staat iets verder van het uiteinde.
 - In Instellingen › Downloads staat de opmerking over de volgorde van de regels als één regel onder de lijst, zoals onder Je spaces, in plaats van als eigen rij erin.
 - Zigzag loopt niet meer vast bij het afspelen van het waarschuwingsgeluid, zoals na een toetscombinatie die niets doet, terwijl de geluidsdienst van de Mac hangt. Het geluid speelt nu op de achtergrond en het venster blijft werken. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+- Met de adresbalk boven de pagina schuift bij vegen in de navigatiekolom naar een andere space diens pagina onder de balk, zoals bij een space zonder tabbladen, zodat Terug, Vooruit, het adres en de extensies in beeld blijven. ([#731](https://github.com/ZigaoWang/zigzag/issues/731))
 
 ## [1.0.0] - 2026-11-30
 

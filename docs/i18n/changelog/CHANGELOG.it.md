@@ -12,6 +12,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Il nome del sito in alto nel mini player fluttuante ha le estremità arrotondate, come gli altri pulsanti con testo di Zigzag, e il nome sta un po' più lontano dall'estremità.
 - In Impostazioni › Download, la nota sull’ordine delle regole è una riga sotto l’elenco, come quella sotto I tuoi spazi, invece di una riga a sé al suo interno.
 - Zigzag non si blocca più quando riproduce il suono di avviso, ad esempio dopo una scorciatoia che non fa nulla, mentre il servizio audio del Mac è bloccato. Il suono ora viene riprodotto in background e la finestra continua a rispondere. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+- Con la barra degli indirizzi sopra la pagina, scorrendo nella barra laterale verso un altro spazio la sua pagina entra sotto la barra, come per uno spazio senza schede, così Indietro, Avanti, l’indirizzo e le estensioni restano in vista. ([#731](https://github.com/ZigaoWang/zigzag/issues/731))
 
 ## [1.0.0] - 2026-11-30
 

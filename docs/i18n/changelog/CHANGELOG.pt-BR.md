@@ -12,6 +12,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - O nome do site no alto do mini player flutuante tem as pontas arredondadas, como os outros botões com texto do Zigzag, e o nome fica um pouco mais afastado da ponta.
 - Em Ajustes › Downloads, a nota sobre a ordem das regras é uma linha abaixo da lista, como a de Seus espaços, em vez de uma linha própria dentro dela.
 - O Zigzag não trava mais ao tocar o som de alerta, como depois de um atalho que não faz nada, enquanto o serviço de som do Mac está travado. O som agora toca em segundo plano e a janela continua respondendo. Obrigado a [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+- Com a barra de endereço acima da página, deslizar na barra lateral para outro espaço faz a página dele entrar por baixo da barra, como num espaço sem abas, então Voltar, Avançar, o endereço e as extensões continuam à vista. ([#731](https://github.com/ZigaoWang/zigzag/issues/731))
 
 ## [1.0.0] - 2026-11-30
 

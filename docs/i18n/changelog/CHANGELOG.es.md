@@ -12,6 +12,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - El nombre del sitio en la parte superior del minirreproductor flotante tiene los extremos redondeados, como los demás botones con texto de Zigzag, y el nombre queda un poco más separado del extremo.
 - En Ajustes › Descargas, la nota sobre el orden de las reglas es una línea bajo la lista, como la de Tus espacios, en vez de una fila propia dentro de ella.
 - Zigzag ya no se congela al reproducir el sonido de alerta, como tras un atajo que no hace nada, mientras el servicio de sonido del Mac está bloqueado. El sonido ahora se reproduce en segundo plano y la ventana sigue respondiendo. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+- Con la barra de direcciones encima de la página, al deslizar en la barra lateral hacia otro espacio, su página entra por debajo de la barra, como en un espacio sin pestañas, así que Atrás, Adelante, la dirección y las extensiones siguen a la vista. ([#731](https://github.com/ZigaoWang/zigzag/issues/731))
 
 ## [1.0.0] - 2026-11-30
 
