@@ -3087,6 +3087,8 @@ final class BrowserRootView: SpaceFrameView {
         if chromeBarShown, isEdgeToEdge, !card.isHidden { return topBarFrame }
         // Beside the sidebar, a bar on the page's card covers its row too; a bar on the frame needs glass under it.
         if chromeBarShown, !barCoversFrame { return bounds }
+        // Liquid Glass reads all behind it: one shape always, or the sidebar's frost shifted as a swipe landed (#736).
+        if windowGlass?.isClear == true { return bounds }
         // A split view's seam between its two pages shows the frame: glass under all of it then.
         guard chromeSidebarShown, card.isAttached, !card.isHidden,
               extraCards.allSatisfy({ $0.isHidden || $0.alphaValue == 0 }) else { return bounds }
