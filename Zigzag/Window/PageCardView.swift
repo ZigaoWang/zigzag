@@ -721,6 +721,12 @@ final class PageCardView: NSView {
         hideStripSoon(after: PaneStrips.touchLinger)
     }
 
+    /// Brought by ⌘L (#733): it goes again once its address is no longer edited and the pointer isn't there.
+    func revealStripFromKey() {
+        revealStrip(true, animated: false)
+        hideStripSoon()
+    }
+
     /// Away a moment after the pointer leaves: never while it's back over the top, or the strip is in use.
     private func hideStripSoon(after delay: TimeInterval = PaneStrips.linger) {
         stripHide?.cancel()

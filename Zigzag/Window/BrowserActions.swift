@@ -25,6 +25,13 @@ extension BrowserWindowController: NSMenuItemValidation {
         // Autohide's bar comes back first, so the address is edited where it is (#359).
         revealAutohide()
         root.bringTopBarDown()
+        // With neither the bar nor the sidebar showing the address, a split pane's own strip has it (#733).
+        if !root.chromeBarShown, !(root.chromeSidebarShown && !root.isSidebarFloatingVisible), root.tiles != nil,
+           let card = root.paneCards.first(where: \.isFocusedPane), card.showsHeader, !card.liftsHeader, !card.header.address.isHidden {
+            card.revealStripFromKey()
+            commandBar.show(mode: .editCurrent, anchor: card.header.address)
+            return
+        }
         commandBar.show(mode: .editCurrent)
     }
     /// Select All after a sidebar click with no field or page to take it: select its tabs (#302).
