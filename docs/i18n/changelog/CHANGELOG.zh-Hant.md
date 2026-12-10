@@ -230,6 +230,30 @@
 - 更新後的提示不再蓋在入門指南上：它會等到指南完成或結束，然後出現一次。
 - 「入門」問「要結束導覽嗎？」時，按鈕順序和 Mac 對話框一樣：「結束導覽」在前，預設的「繼續」在最後，快速點一下或按 Return 都會繼續導覽，按 Esc 也會繼續。按鈕離卡片邊緣的距離和離上下邊一樣，視窗很窄時，問題的文字會在按鈕上方換行，不再被截斷。
 
+## [0.10.5] - 2026-12-10
+
+### 修正
+- 網站中有自己圖示的部分，例如 nytimes.com/athletic 上的 The Athletic，圖示只歸它自己使用：打開它不會再改掉這個網站其他收藏和標籤頁的圖示，The New York Times 和 The Athletic 各自保留自己的圖示。 ([#734](https://github.com/ZigaoWang/zigzag/issues/734))
+- 點按在網頁內完成工作的延伸功能按鈕時，例如 Zotero Connector 將網頁儲存到 Zotero，不會再同時打開該延伸功能的設定頁面。 ([#735](https://github.com/ZigaoWang/zigzag/issues/735))
+- 在頁面上按 ⌘← 和 ⌘→ 又只後退或前進一頁了，之前在 GitHub 等網站上會一次走兩頁。自己使用這兩個鍵的頁面現在會收到它們，和 Safari 一樣。感謝 [henrikbroselid](https://github.com/henrikbroselid)。([#709](https://github.com/ZigaoWang/zigzag/issues/709))
+- 在裝有 Safari 26 之前版本的 Mac 上登入 Slack，不再顯示瀏覽器不受支援。Slack 會拒絕這些版本，所以現在 Slack 的頁面會被告知 Zigzag 是 Safari 26。感謝 [Br04lkv4m](https://github.com/Br04lkv4m)。([#708](https://github.com/ZigaoWang/zigzag/issues/708))
+- 擴充功能設定的代理伺服器，現在在你關閉或移除該擴充功能時立即失效，即使它這次還沒啟動。先前，頁面會一直經過這個代理伺服器，直到重新啟動 Zigzag。([#647](https://github.com/ZigaoWang/zigzag/issues/647))
+- 延伸功能在收聽分頁時，如果 macOS 的音訊服務不再回應，延伸功能的擷取現在會在幾秒後結束並釋放 WebKit 的聲音，而不是一直開著。感謝 [Lakeland97](https://github.com/Lakeland97)。([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+- 朗讀文字的擴充功能不會再在 macOS 語音服務沒有回應時讓 Zigzag 卡住：幾秒後擴充功能會收到朗讀失敗的通知，下一次朗讀會改用新的語音。 ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+- 把連結轉交給 aria2 這類服務的下載規則，不再傳送 Zigzag 只是從網址裡猜出來的檔案名稱；以前網址裡沒有名稱的檔案會被存成 UUID 或一串雜湊。像 aria2 的 out 這樣只有 {filename} 的參數，在名稱是猜的時候會被省略，服務就會用網站提供的名稱。網站隨檔案傳來的名稱會照常傳過去；只有一個權杖而且沒有值的參數（例如 {referrer}）也同樣會被省略；轉交還在進行時再點一次的下載只會轉交一次。感謝 [Lakeland97](https://github.com/Lakeland97)。([#714](https://github.com/ZigaoWang/zigzag/issues/714))
+- 關閉分頁或分頁進入休眠時，如果 macOS 的「螢幕使用時間」在釋放網頁時出了問題，Zigzag 不會再偶爾結束。
+- Zigzag 給延伸功能 API 加入的常數（例如 `chrome.scripting.ExecutionWorld`）在延伸功能執行期間會一直保留。以前 Bitwarden 的背景在某些啟動時找不到它們，還沒來得及把指令碼加到網頁裡就停下了。 ([#638](https://github.com/ZigaoWang/zigzag/issues/638))
+- AI 應用程式列出你的標籤頁時，不再包括你在 Zigzag 中打開的檔案，以及「設定」「瀏覽記錄」等 Zigzag 自己的頁面：檔案的位址會透露 Mac 的使用者名稱和檔案夾名稱。AI 應用程式只能看到網站。 ([#633](https://github.com/ZigaoWang/zigzag/issues/633))
+- 用 SingleFile 這類延伸功能儲存的網頁能下載完成了。以前儲存可能停在 0 KB，延伸功能一直在等。([#623](https://github.com/ZigaoWang/zigzag/issues/623))
+
+## [0.10.4] - 2026-12-06
+
+### 修正
+- 開啟「深色網頁」後，本來就是深色的網站，例如深色主題下的 YouTube 和 Twitch，會保持原樣，不再被重複調暗；之前重複調暗會在它們的面板和影片上蓋一層灰色方塊。感謝 [miateo](https://github.com/miateo) 查明原因。([#712](https://github.com/ZigaoWang/zigzag/issues/712))
+- 沒有開啟的視窗時，從已安裝的網頁 App、Zigzag Mini、AppleScript 或 AI App 在新視窗中打開連結，不會再取代 Zigzag 為下次保留的分頁。沒有開啟的視窗時，它們現在會像 ⌘N 一樣，先恢復你儲存的視窗。
+- 滑動時用點按或快速鍵切換空間，頁面上不再留下某個空間的畫面。([#713](https://github.com/ZigaoWang/zigzag/issues/713))
+- 分割顯示裡有已固定分頁或收藏時，⌘Z 和一般分頁一樣好用：關閉或解除安裝那個網頁後，復原會讓它回到另一個網頁旁邊；復原「以分割顯示開啟」也不會再留下開啟的網頁。
+
 ## [0.10.3] - 2026-12-03
 
 ### 修正

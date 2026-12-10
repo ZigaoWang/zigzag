@@ -225,6 +225,30 @@ Dateien öffnen sich in einem Tab, von Markdown und Code bis zu Word- und Pages-
 - Der Hinweis nach einem Update erscheint nicht mehr über der Einführung: Er wartet, bis die Einführung abgeschlossen oder beendet ist, und kommt dann einmal.
 - Wenn Erste Schritte „Tour beenden?“ fragt, steht „Tour beenden“ zuerst und „Weitermachen“ als Standard zuletzt, wie in Mac-Dialogen, sodass ein schneller Klick oder der Zeilenschalter die Tour fortsetzt; auch Esc setzt sie fort. Die Tasten haben zum Rand der Karte denselben Abstand wie nach oben und unten, und in einem schmalen Fenster bricht der Text darüber um, statt abgeschnitten zu werden.
 
+## [0.10.5] - 2026-12-10
+
+### Behoben
+- Ein Teil einer Website mit eigenem Symbol, etwa The Athletic unter nytimes.com/athletic, behält dieses Symbol für sich: Wenn du ihn öffnest, ändert sich das Symbol der anderen Favoriten und Tabs der Website nicht mehr, sodass The New York Times und The Athletic jeweils ihr eigenes behalten. ([#734](https://github.com/ZigaoWang/zigzag/issues/734))
+- Ein Klick auf die Taste einer Erweiterung, die ihre Arbeit in der Seite erledigt, wie Zotero Connector beim Sichern der Seite in Zotero, öffnet nicht mehr zusätzlich die Einstellungsseite der Erweiterung. ([#735](https://github.com/ZigaoWang/zigzag/issues/735))
+- ⌘← und ⌘→ gehen auf einer Seite wieder eine Seite zurück oder vor statt zwei, auf GitHub und anderen Websites. Eine Seite, die diese Tasten selbst nutzt, behält sie jetzt, wie in Safari. Danke an [henrikbroselid](https://github.com/henrikbroselid). ([#709](https://github.com/ZigaoWang/zigzag/issues/709))
+- Die Anmeldung bei Slack meldet auf einem Mac mit Safari vor Version 26 nicht mehr, dass der Browser nicht unterstützt wird. Slack weist diese Versionen ab, daher erfahren seine Seiten jetzt, dass Zigzag Safari 26 ist. Danke an [Br04lkv4m](https://github.com/Br04lkv4m). ([#708](https://github.com/ZigaoWang/zigzag/issues/708))
+- Ein Proxy, den eine Erweiterung festgelegt hat, endet jetzt, sobald du die Erweiterung ausschaltest oder entfernst, auch wenn sie noch nicht gestartet war. Vorher liefen Seiten weiter über ihn, bis Zigzag neu gestartet wurde. ([#647](https://github.com/ZigaoWang/zigzag/issues/647))
+- Wenn der Audiodienst von macOS nicht mehr antwortet, während eine Erweiterung einen Tab mithört, endet die Aufnahme der Erweiterung jetzt nach einigen Sekunden und gibt den Ton von WebKit frei, statt weiterzulaufen. Danke an [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+- Eine Erweiterung, die Text vorliest, kann Zigzag nicht mehr einfrieren, wenn der Sprachdienst von macOS nicht mehr antwortet: Nach einigen Sekunden erfährt die Erweiterung, dass das Vorlesen fehlgeschlagen ist, und das nächste Vorlesen nutzt eine frische Stimme. ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+- Eine Downloadregel, die einen Link an einen Dienst wie aria2 übergibt, sendet keinen Dateinamen mehr, den Zigzag nur aus der Adresse geraten hat und durch den eine Datei ohne Namen in ihrer Adresse unter einer UUID oder einem Hash gesichert wurde: Ein Parameter, der nur aus {filename} besteht, wie out bei aria2, wird dann weggelassen, sodass der Dienst den Namen verwendet, den die Website angibt. Ein Name, den die Website mit der Datei gesendet hat, wird weitergegeben, ein Parameter, der nur aus einem Token ohne Wert besteht, wie {referrer}, wird genauso weggelassen, und ein Download, der zweimal angeklickt wird, während seine Übergabe läuft, wird nur einmal übergeben. Danke an [Lakeland97](https://github.com/Lakeland97). ([#714](https://github.com/ZigaoWang/zigzag/issues/714))
+- Zigzag beendet sich nicht mehr gelegentlich, wenn du einen Tab schließt oder einer in den Ruhezustand geht und die Bildschirmzeit von macOS beim Freigeben der Seite auf ein Problem stößt.
+- Konstanten, die Zigzag der API einer Erweiterung hinzufügt, wie `chrome.scripting.ExecutionWorld`, bleiben erhalten, solange die Erweiterung läuft. Vorher fand Bitwardens Hintergrundskript sie bei manchen Starts nicht mehr und brach ab, bevor es seine Skripte in Seiten einfügen konnte. ([#638](https://github.com/ZigaoWang/zigzag/issues/638))
+- KI-Apps sehen in Zigzag geöffnete Dateien und Zigzags eigene Seiten wie Einstellungen und Verlauf nicht mehr in ihrer Liste deiner Tabs: Die Adresse einer Datei nannte den Benutzernamen und die Ordner deines Mac. Sie sehen nur noch Websites. ([#633](https://github.com/ZigaoWang/zigzag/issues/633))
+- Seiten, die du mit Erweiterungen wie SingleFile speicherst, werden geladen und fertig gespeichert. Vorher konnte das Speichern bei 0 KB hängen bleiben und die Erweiterung wartete weiter. ([#623](https://github.com/ZigaoWang/zigzag/issues/623))
+
+## [0.10.4] - 2026-12-06
+
+### Behoben
+- Mit „Dunkle Seiten“ bleiben Websites, die schon dunkel sind, etwa YouTube und Twitch in ihrem dunklen Design, wie sie sind, statt noch einmal abgedunkelt zu werden, was graue Kästen über ihre Bereiche und Videos legte. Danke an [miateo](https://github.com/miateo) für die Diagnose. ([#712](https://github.com/ZigaoWang/zigzag/issues/712))
+- Öffnest du einen Link in einem neuen Fenster, während kein Fenster offen ist, aus einer installierten Web-App, aus Zigzag Mini, per AppleScript oder aus einer KI-App, ersetzt das nicht mehr die Tabs, die Zigzag fürs nächste Mal aufbewahrt hat. Ist kein Fenster offen, holen sie jetzt zuerst deine gespeicherten Fenster zurück, wie ⌘N.
+- Wenn du während des Wischens per Klick oder Kurzbefehl den Space wechselst, bleibt kein Bild eines Space mehr über der Seite liegen. ([#713](https://github.com/ZigaoWang/zigzag/issues/713))
+- ⌘Z funktioniert in einer Split View mit einem fixierten Tab oder einem Favoriten genauso wie mit einem Tab: Schließt oder entlädst du diese Seite, kommt sie wieder neben die andere, und „In Split View öffnen“ wird zurückgenommen, ohne dass die Seite offen bleibt.
+
 ## [0.10.3] - 2026-12-03
 
 ### Behoben

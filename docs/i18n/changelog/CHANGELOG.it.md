@@ -225,6 +225,30 @@ I file si aprono in un pannello, dal Markdown e dal codice ai documenti Word e P
 - La nota dopo un aggiornamento non compare più sopra la guida introduttiva: aspetta che la guida sia completata o chiusa, poi compare una volta.
 - Quando Introduzione chiede «Terminare il tour?», «Termina tour» viene prima e «Continua», la scelta predefinita, per ultimo, come nei dialoghi del Mac: un clic veloce o A capo fa continuare la guida, e anche Esc. I pulsanti stanno alla stessa distanza dal bordo della scheda che dall’alto e dal basso, e in una finestra stretta il testo va a capo sopra di loro invece di essere tagliato.
 
+## [0.10.5] - 2026-12-10
+
+### Correzioni
+- Una parte di un sito con una propria icona, come The Athletic su nytimes.com/athletic, tiene quell’icona per sé: aprirla non cambia più l’icona degli altri preferiti e pannelli del sito, così The New York Times e The Athletic mantengono ciascuno la propria. ([#734](https://github.com/ZigaoWang/zigzag/issues/734))
+- Fare clic sul pulsante di un’estensione che lavora nella pagina, come Zotero Connector quando salva la pagina in Zotero, non apre più anche la pagina delle impostazioni dell’estensione. ([#735](https://github.com/ZigaoWang/zigzag/issues/735))
+- ⌘← e ⌘→ su una pagina tornano a andare indietro o avanti di una pagina sola, non due, su GitHub e altri siti. Una pagina che usa questi tasti ora li tiene per sé, come in Safari. Grazie a [henrikbroselid](https://github.com/henrikbroselid). ([#709](https://github.com/ZigaoWang/zigzag/issues/709))
+- L’accesso a Slack non dice più che il browser non è supportato su un Mac con Safari precedente alla 26. Slack rifiuta quelle versioni, quindi ora alle sue pagine viene detto che Zigzag è Safari 26. Grazie a [Br04lkv4m](https://github.com/Br04lkv4m). ([#708](https://github.com/ZigaoWang/zigzag/issues/708))
+- Il proxy impostato da un’estensione smette di valere appena la disattivi o la rimuovi, anche se non era ancora partita. Prima le pagine continuavano a passare da lì finché Zigzag non veniva riavviato. ([#647](https://github.com/ZigaoWang/zigzag/issues/647))
+- Quando il servizio audio di macOS smette di rispondere mentre un’estensione ascolta un pannello, la cattura dell’estensione ora termina dopo pochi secondi e rilascia l’audio di WebKit, invece di restare attiva. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+- Un’estensione che legge testo ad alta voce non può più bloccare Zigzag quando il servizio vocale di macOS smette di rispondere: dopo qualche secondo l’estensione viene avvisata che la lettura non è riuscita, e la successiva usa una voce nuova. ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+- Una regola di download che trasferisce un link a un servizio come aria2 non invia più un nome di file che Zigzag aveva solo dedotto dall’indirizzo, cosa che salvava un file senza nome nel suo indirizzo con un UUID o un hash: un parametro che è solo {filename}, come out di aria2, viene allora omesso, così il servizio usa il nome dato dal sito. Un nome che il sito ha inviato con il file viene passato al servizio, un parametro che è solo un token senza valore, come {referrer}, viene omesso allo stesso modo, e un download su cui si fa clic due volte mentre il suo trasferimento è in corso viene trasferito una volta sola. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#714](https://github.com/ZigaoWang/zigzag/issues/714))
+- Zigzag non si chiude più di tanto in tanto quando chiudi un pannello o uno va in sospensione, se Tempo di utilizzo di macOS ha un problema nel rilasciare la pagina.
+- Le costanti che Zigzag aggiunge all’API di un’estensione, come `chrome.scripting.ExecutionWorld`, restano lì finché l’estensione è in esecuzione. Prima, lo sfondo di Bitwarden, ad alcuni avvii, non le trovava più e si fermava prima di poter aggiungere i suoi script alle pagine. ([#638](https://github.com/ZigaoWang/zigzag/issues/638))
+- Le app di IA non vedono più, nell'elenco dei tuoi pannelli, i file aperti in Zigzag né le pagine di Zigzag come Impostazioni e Cronologia: l'indirizzo di un file rivelava il nome utente e le cartelle del tuo Mac. Vedono solo siti web. ([#633](https://github.com/ZigaoWang/zigzag/issues/633))
+- Le pagine salvate con estensioni come SingleFile vengono scaricate fino in fondo. Prima il salvataggio poteva fermarsi a 0 KB e l’estensione restava in attesa. ([#623](https://github.com/ZigaoWang/zigzag/issues/623))
+
+## [0.10.4] - 2026-12-06
+
+### Correzioni
+- Con Pagine scure attive, i siti già scuri, come YouTube e Twitch con il loro tema scuro, restano come sono invece di essere scuriti una seconda volta, cosa che disegnava riquadri grigi sopra le loro sezioni e i loro video. Grazie a [miateo](https://github.com/miateo) per la diagnosi. ([#712](https://github.com/ZigaoWang/zigzag/issues/712))
+- Aprire un link in una nuova finestra quando non c’è nessuna finestra aperta, da un’app web installata, da Zigzag Mini, da AppleScript o da un’app IA, non sostituisce più i pannelli che Zigzag teneva da parte per la volta successiva. Senza finestre aperte, ora riaprono prima le tue finestre salvate, come fa ⌘N.
+- Cambiare spazio con un clic o una scorciatoia mentre scorri non lascia più l’immagine di uno spazio sopra la pagina. ([#713](https://github.com/ZigaoWang/zigzag/issues/713))
+- ⌘Z funziona in una vista divisa con un pannello fissato o un preferito come con un pannello: chiudere o liberare quella pagina la riporta accanto all’altra, e Apri in vista divisa viene annullato senza lasciare la pagina aperta.
+
 ## [0.10.3] - 2026-12-03
 
 ### Correzioni

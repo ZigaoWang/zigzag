@@ -225,6 +225,30 @@ Bestanden openen in een tabblad, van Markdown en code tot Word- en Pages-documen
 - De melding na een update verschijnt niet meer over de introductie: hij wacht tot de introductie klaar of gestopt is en komt dan één keer.
 - Als Aan de slag vraagt ‘Rondleiding beëindigen?’, staat ‘Rondleiding beëindigen’ eerst en ‘Ga door’, de standaardknop, als laatste, zoals in Mac-dialogen, dus een snelle klik of Return laat de gids doorgaan; Esc ook. De knoppen staan even ver van de rand van de kaart als van boven en onder, en in een smal venster loopt de tekst erboven door op een nieuwe regel in plaats van afgekapt te worden.
 
+## [0.10.5] - 2026-12-10
+
+### Opgelost
+- Een deel van een website met een eigen pictogram, zoals The Athletic op nytimes.com/athletic, houdt dat pictogram voor zich: als je het opent, verandert het pictogram van de andere favorieten en tabbladen van de website niet meer, zodat The New York Times en The Athletic elk hun eigen houden. ([#734](https://github.com/ZigaoWang/zigzag/issues/734))
+- Klikken op de knop van een extensie die haar werk in de pagina doet, zoals Zotero Connector die de pagina in Zotero bewaart, opent niet langer ook de instellingenpagina van de extensie. ([#735](https://github.com/ZigaoWang/zigzag/issues/735))
+- ⌘← en ⌘→ op een pagina gaan weer één pagina terug of vooruit in plaats van twee, op GitHub en andere sites. Een pagina die die toetsen zelf gebruikt, houdt ze nu, zoals in Safari. Met dank aan [henrikbroselid](https://github.com/henrikbroselid). ([#709](https://github.com/ZigaoWang/zigzag/issues/709))
+- Inloggen bij Slack meldt op een Mac met Safari ouder dan 26 niet meer dat je browser niet wordt ondersteund. Slack weigert die versies, dus de pagina’s van Slack krijgen nu te horen dat Zigzag Safari 26 is. Met dank aan [Br04lkv4m](https://github.com/Br04lkv4m). ([#708](https://github.com/ZigaoWang/zigzag/issues/708))
+- Een proxy die een extensie heeft ingesteld, verdwijnt nu zodra je die extensie uitzet of verwijdert, ook als ze nog niet was gestart. Eerder bleven pagina's erdoorheen gaan tot Zigzag opnieuw was gestart. ([#647](https://github.com/ZigaoWang/zigzag/issues/647))
+- Als de audiodienst van macOS niet meer reageert terwijl een extensie naar een tabblad luistert, stopt de opname van de extensie nu na een paar seconden en laat ze het geluid van WebKit los, in plaats van door te lopen. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+- Een extensie die tekst voorleest kan Zigzag niet meer laten vastlopen als de spraakdienst van macOS niet meer reageert: na een paar seconden hoort de extensie dat het voorlezen mislukt is, en de volgende keer wordt een nieuwe stem gebruikt. ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+- Een downloadregel die een link aan een dienst als aria2 doorgeeft, stuurt geen bestandsnaam meer die Zigzag alleen uit het adres had geraden, waardoor een bestand zonder naam in zijn adres onder een UUID of een hash werd bewaard: een parameter die alleen uit {filename} bestaat, zoals out bij aria2, wordt dan weggelaten, zodat de dienst de naam gebruikt die de website geeft. Een naam die de website met het bestand meestuurde, wordt doorgegeven, een parameter die alleen uit één token zonder waarde bestaat, zoals {referrer}, wordt op dezelfde manier weggelaten, en een download waarop twee keer wordt geklikt terwijl de overdracht loopt, wordt één keer doorgegeven. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#714](https://github.com/ZigaoWang/zigzag/issues/714))
+- Zigzag stopt niet meer af en toe als je een tabblad sluit of er een in de slaapstand gaat, wanneer Schermtijd van macOS een probleem heeft met het loslaten van de pagina.
+- Constanten die Zigzag aan de API van een extensie toevoegt, zoals `chrome.scripting.ExecutionWorld`, blijven staan zolang de extensie draait. Eerder vond de achtergrond van Bitwarden ze bij sommige starts niet meer en stopte die voordat hij zijn scripts aan pagina's kon toevoegen. ([#638](https://github.com/ZigaoWang/zigzag/issues/638))
+- AI-apps zien in hun lijst van je tabbladen geen bestanden meer die je in Zigzag opent, en ook geen eigen pagina's van Zigzag zoals Instellingen en Geschiedenis: het adres van een bestand liet de gebruikersnaam en mappen van je Mac zien. Ze zien alleen websites. ([#633](https://github.com/ZigaoWang/zigzag/issues/633))
+- Pagina’s die je met extensies als SingleFile bewaart, worden helemaal gedownload. Eerder kon het bewaren op 0 KB blijven hangen en bleef de extensie wachten. ([#623](https://github.com/ZigaoWang/zigzag/issues/623))
+
+## [0.10.4] - 2026-12-06
+
+### Opgelost
+- Met Donkere pagina’s aan worden websites die al donker zijn, zoals YouTube en Twitch in hun donkere thema, met rust gelaten in plaats van nog eens donkerder gemaakt, wat grijze vakken over hun panelen en video’s tekende. Met dank aan [miateo](https://github.com/miateo) voor de diagnose. ([#712](https://github.com/ZigaoWang/zigzag/issues/712))
+- Een link openen in een nieuw venster terwijl er geen venster open is, vanuit een geïnstalleerde webapp, Zigzag Mini, AppleScript of een AI-app, vervangt niet meer de tabbladen die Zigzag voor de volgende keer bewaarde. Is er geen venster open, dan halen ze nu eerst je bewaarde vensters terug, zoals ⌘N.
+- Als je tijdens het vegen met een klik of sneltoets van space wisselt, blijft er geen afbeelding van een space meer over de pagina liggen. ([#713](https://github.com/ZigaoWang/zigzag/issues/713))
+- ⌘Z werkt in een Split View met een vastgezet tabblad of een favoriet net zo als met een tabblad: sluit je die pagina of haal je hem uit het geheugen, dan komt hij terug naast de andere, en Open in Split View wordt teruggedraaid zonder dat de pagina open blijft.
+
 ## [0.10.3] - 2026-12-03
 
 ### Opgelost

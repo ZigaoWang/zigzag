@@ -226,6 +226,30 @@ Files open in a tab, from Markdown and code to Word and Pages documents, and pas
 - The note after an update no longer shows over the getting-started guide: it waits until the guide is finished or ended, then comes once.
 - When Getting Started asks End the tour?, End Tour comes first and Keep Going, the default, last, as in Mac dialogs, so a quick click or Return keeps the guide going; Esc keeps it going too. Its buttons sit as far from the card's edge as from its top and bottom, and in a narrow window the question's words wrap above them instead of being cut short.
 
+## [0.10.5] - 2026-12-10
+
+### Fixed
+- A part of a site with an icon of its own, like The Athletic at nytimes.com/athletic, keeps that icon to itself: opening it no longer changes the icon of the site’s other favorites and tabs, so The New York Times and The Athletic each keep theirs. ([#734](https://github.com/ZigaoWang/zigzag/issues/734))
+- Clicking an extension's button that does its work in the page, like Zotero Connector saving the page to Zotero, no longer also opens the extension's settings page. ([#735](https://github.com/ZigaoWang/zigzag/issues/735))
+- ⌘← and ⌘→ on a page go back or forward one page again; they went two, on GitHub and other sites. A page that uses those keys itself now keeps them, as in Safari. Thanks to [henrikbroselid](https://github.com/henrikbroselid). ([#709](https://github.com/ZigaoWang/zigzag/issues/709))
+- Signing in to Slack no longer says your browser isn't supported on a Mac with Safari older than 26. Slack turns those versions away, so its pages are now told Zigzag is Safari 26. Thanks to [Br04lkv4m](https://github.com/Br04lkv4m). ([#708](https://github.com/ZigaoWang/zigzag/issues/708))
+- A proxy an extension set now goes as soon as you turn that extension off or remove it, even when it hadn't started yet. Before, pages kept going through it until Zigzag was restarted. ([#647](https://github.com/ZigaoWang/zigzag/issues/647))
+- When macOS's audio service stops answering while an extension is listening to a tab, the extension's capture now ends after a few seconds and lets go of WebKit's sound, instead of staying on. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+- An extension reading text aloud can no longer freeze Zigzag when macOS's speech service stops answering: after a few seconds the extension is told the speech failed, and the next one speaks with a fresh voice. ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+- A download rule that hands a link to a service like aria2 no longer sends a file name Zigzag only guessed from the address, which saved a file with no name in its address under a UUID or a hash: a parameter that is only {filename}, like aria2's out, is left out then, so the service uses the name the site gives. A name the site sent with the file is passed on, a parameter that is only one token with no value, like {referrer}, is left out the same way, and a download clicked twice while its handoff is under way is handed off once. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#714](https://github.com/ZigaoWang/zigzag/issues/714))
+- Zigzag no longer quits now and then as you close a tab or one goes to sleep, when macOS's Screen Time hits a problem letting go of the page.
+- Constants Zigzag adds to an extension's API, like `chrome.scripting.ExecutionWorld`, stay there for as long as the extension runs. Before, Bitwarden's background, on some starts, found them gone and stopped before it could add its scripts to pages. ([#638](https://github.com/ZigaoWang/zigzag/issues/638))
+- AI apps no longer see files you open in Zigzag, or Zigzag's own pages like Settings and History, in their list of your tabs: a file's address named your Mac's user name and folders. They only ever see websites. ([#633](https://github.com/ZigaoWang/zigzag/issues/633))
+- Pages saved with extensions like SingleFile download and finish. Before, the save could stop at 0 KB and the extension kept waiting. ([#623](https://github.com/ZigaoWang/zigzag/issues/623))
+
+## [0.10.4] - 2026-12-06
+
+### Fixed
+- With Dark pages on, sites that are already dark, like YouTube and Twitch in their dark themes, are left as they are instead of being darkened again, which drew gray boxes over their panels and video. Thanks to [miateo](https://github.com/miateo) for the diagnosis. ([#712](https://github.com/ZigaoWang/zigzag/issues/712))
+- Opening a link in a new window while no window is open, from an installed web app, Zigzag Mini, AppleScript or an AI app, no longer replaces the tabs Zigzag was keeping for next time. With no window open, those now bring back your saved windows first, as ⌘N does.
+- Switching spaces with a click or a shortcut while swiping no longer leaves a picture of a space over the page. ([#713](https://github.com/ZigaoWang/zigzag/issues/713))
+- ⌘Z works the same in a split view with a pinned tab or a favorite as with a tab: closing or unloading that page brings it back beside the other one, and Open in Split View is taken back without leaving the page open.
+
 ## [0.10.3] - 2026-12-03
 
 ### Fixed
@@ -2006,6 +2030,8 @@ Thanks to [@evannotfound](https://github.com/evannotfound) for reporting #1, #2,
 
 [Unreleased]: https://github.com/ZigaoWang/zigzag/compare/v0.10.3...HEAD
 [1.0.0]: https://github.com/ZigaoWang/zigzag/compare/v0.10.1...HEAD
+[0.10.5]: https://github.com/ZigaoWang/zigzag/compare/v0.10.4...v0.10.5
+[0.10.4]: https://github.com/ZigaoWang/zigzag/compare/v0.10.3...v0.10.4
 [0.10.3]: https://github.com/ZigaoWang/zigzag/compare/v0.10.2...v0.10.3
 [0.10.2]: https://github.com/ZigaoWang/zigzag/compare/v0.10.1...v0.10.2
 [0.10.1]: https://github.com/ZigaoWang/zigzag/compare/v0.10.0...v0.10.1

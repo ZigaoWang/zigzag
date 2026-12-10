@@ -225,6 +225,30 @@ Markdown ve koddan Word ve Pages belgelerine kadar dosyalar bir sekmede açılı
 - Güncellemeden sonraki not artık başlangıç rehberinin üzerinde görünmüyor: rehber bitene ya da sonlandırılana kadar bekliyor, sonra bir kez geliyor.
 - Başlarken “Tur bitirilsin mi?” diye sorduğunda, Mac iletişim kutularında olduğu gibi önce “Turu Bitir”, en sonda varsayılan düğme “Devam Et” geliyor; hızlı bir tıklama ya da Return rehberi sürdürüyor, Esc de öyle. Düğmeler kartın kenarına üstten ve alttan olduğu kadar uzak duruyor ve dar bir pencerede sorunun yazısı kesilmek yerine düğmelerin üstünde alt satıra geçiyor.
 
+## [0.10.5] - 2026-12-10
+
+### Düzeltmeler
+- Kendi simgesi olan bir site bölümü, örneğin nytimes.com/athletic’teki The Athletic, bu simgeyi yalnızca kendisi kullanır: açmak artık sitenin diğer favorilerinin ve sekmelerinin simgesini değiştirmez; böylece The New York Times ve The Athletic kendi simgelerini korur. ([#734](https://github.com/ZigaoWang/zigzag/issues/734))
+- İşini sayfanın içinde yapan bir genişletmenin düğmesine tıklamak, örneğin Zotero Connector’ın sayfayı Zotero’ya kaydetmesi, artık genişletmenin ayarlar sayfasını da açmıyor. ([#735](https://github.com/ZigaoWang/zigzag/issues/735))
+- Bir sayfada ⌘← ve ⌘→ artık GitHub ve diğer sitelerde iki değil, yine bir sayfa geri veya ileri gidiyor. Bu tuşları kendisi kullanan bir sayfa, Safari’deki gibi artık onları alıyor. Teşekkürler: [henrikbroselid](https://github.com/henrikbroselid). ([#709](https://github.com/ZigaoWang/zigzag/issues/709))
+- Safari 26’dan eski bir sürümün olduğu Mac’te Slack’e giriş yaparken artık tarayıcının desteklenmediği söylenmiyor. Slack bu sürümleri reddettiği için sayfalarına artık Zigzag’ın Safari 26 olduğu bildiriliyor. Teşekkürler: [Br04lkv4m](https://github.com/Br04lkv4m). ([#708](https://github.com/ZigaoWang/zigzag/issues/708))
+- Bir uzantının ayarladığı proxy, uzantıyı kapattığınız ya da kaldırdığınız anda, henüz başlamamış olsa bile artık kalkıyor. Önceden sayfalar Zigzag yeniden başlatılana kadar bu proxy üzerinden gitmeye devam ediyordu. ([#647](https://github.com/ZigaoWang/zigzag/issues/647))
+- Bir uzantı bir sekmeyi dinlerken macOS’un ses hizmeti yanıt vermeyi bırakırsa, uzantının yakalaması artık birkaç saniye sonra sona eriyor ve açık kalmak yerine WebKit’in sesini bırakıyor. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+- Metni sesli okuyan bir uzantı, macOS'un konuşma hizmeti yanıt vermeyi bıraktığında artık Zigzag'ı donduramıyor: birkaç saniye sonra uzantıya okumanın başarısız olduğu bildiriliyor ve sonraki okuma yeni bir sesle yapılıyor. ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+- Bir bağlantıyı aria2 gibi bir hizmete devreden indirme kuralı, Zigzag’in yalnızca adresten tahmin ettiği dosya adını artık göndermez; bu, adresinde adı olmayan bir dosyanın bir UUID ya da hash adıyla kaydedilmesine yol açıyordu. aria2’nin out parametresi gibi yalnızca {filename} olan bir parametre o zaman atlanır ve hizmet sitenin verdiği adı kullanır. Sitenin dosyayla birlikte gönderdiği ad aktarılır, {referrer} gibi değeri olmayan tek bir belirteçten oluşan parametre de aynı şekilde atlanır ve devri sürerken iki kez tıklanan bir indirme bir kez devredilir. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#714](https://github.com/ZigaoWang/zigzag/issues/714))
+- Bir sekmeyi kapattığınızda veya bir sekme uykuya geçtiğinde, macOS’in Ekran Süresi sayfayı bırakırken bir sorunla karşılaşırsa Zigzag artık ara sıra kapanmaz.
+- Zigzag’in bir genişletmenin API’sine eklediği `chrome.scripting.ExecutionWorld` gibi sabitler, genişletme çalıştığı sürece yerinde kalır. Önceden Bitwarden’ın arka planı bazı açılışlarda bunları bulamıyor ve betiklerini sayfalara ekleyemeden duruyordu. ([#638](https://github.com/ZigaoWang/zigzag/issues/638))
+- Yapay zekâ uygulamaları artık sekme listenizde Zigzag'de açtığınız dosyaları ve Ayarlar ile Geçmiş gibi Zigzag'in kendi sayfalarını görmüyor: bir dosyanın adresi Mac'inizin kullanıcı adını ve klasörlerini gösteriyordu. Yalnızca web sitelerini görürler. ([#633](https://github.com/ZigaoWang/zigzag/issues/633))
+- SingleFile gibi uzantılarla kaydedilen sayfalar sonuna kadar indirilir. Önceden kayıt 0 KB’ta takılıp kalabiliyor, uzantı da beklemeye devam ediyordu. ([#623](https://github.com/ZigaoWang/zigzag/issues/623))
+
+## [0.10.4] - 2026-12-06
+
+### Düzeltmeler
+- Koyu sayfalar açıkken, koyu temalarıyla YouTube ve Twitch gibi zaten koyu olan siteler yeniden koyulaştırılmak yerine olduğu gibi bırakılıyor; bu, panellerinin ve videolarının üzerine gri kutular çiziyordu. Sorunun nedenini bulduğu için teşekkürler: [miateo](https://github.com/miateo). ([#712](https://github.com/ZigaoWang/zigzag/issues/712))
+- Hiç pencere açık değilken yüklü bir web uygulamasından, Zigzag Mini’den, AppleScript’ten ya da bir yapay zekâ uygulamasından bir bağlantıyı yeni pencerede açmak, artık Zigzag’in bir sonraki sefer için sakladığı sekmelerin yerini almıyor. Hiç pencere açık değilken bunlar artık ⌘N gibi önce kaydedilmiş pencerelerinizi geri getiriyor.
+- Kaydırırken bir tıklama ya da kısayolla Space değiştirmek artık sayfanın üzerinde bir Space’in resmini bırakmıyor. ([#713](https://github.com/ZigaoWang/zigzag/issues/713))
+- ⌘Z, sabitlenmiş bir sekme ya da bir favori içeren Bölünmüş Görünümde de bir sekmedeki gibi çalışıyor: o sayfayı kapatmak ya da bellekten çıkarmak onu diğerinin yanına geri getiriyor, “Bölünmüş Görünümde Aç” da sayfayı açık bırakmadan geri alınıyor.
+
 ## [0.10.3] - 2026-12-03
 
 ### Düzeltmeler
