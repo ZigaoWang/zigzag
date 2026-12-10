@@ -532,7 +532,7 @@ struct SidebarRowMenuTests {
             let menu = SidebarMenus.bookmarkMenu(for: try #require(Library.shared.bookmark(id)), controller: controller)
             #expect(titles(menu) == ["Mute Tab", "Copy Link", "-",
                                      "Unpin Tab", "Bookmark Page…", "Add to Favorites", "Add to New Folder", "Move to Space", "-",
-                                     "Open in Split View", "-",
+                                     "Open in Split View", "Show as Tile", "-",
                                      "Rename", "Change Icon…", "-",
                                      "Unload Page", "Remove Pinned Page"])
         }
