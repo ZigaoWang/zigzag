@@ -159,6 +159,52 @@ struct ExtensionScriptTests {
         #expect(((api["runtime"]?["enums"] as? [String: [String: String]])?["ContextType"])?["OFFSCREEN_DOCUMENT"] == "OFFSCREEN_DOCUMENT")
     }
 
+    /// WebKit keeps an API namespace only while something else does, and makes a new one, without what was set on it,
+    /// when asked again after it's gone. The surface wrote `scripting.ExecutionWorld` on a namespace nothing kept, so
+    /// Bitwarden's background, on some starts, found a `chrome.scripting` with `executeScript` but no enum, and threw
+    /// before it could inject. The namespaces here are WebKit's: one object while something holds it, a fresh one after.
+    @Test func theSurfacesEnumSurvivesWebKitRemakingTheNamespace() throws {
+        let context = JSContext()!
+        context.exceptionHandler = { _, exception in Issue.record("\(exception?.toString() ?? "")") }
+        context.evaluateScript("""
+        var __timers = [];
+        var setTimeout = (f) => { __timers.push(f); return __timers.length; };
+        var clearTimeout = () => {}, setInterval = () => 0, clearInterval = () => {};
+        var console = { log: () => {}, warn: () => {}, error: () => {} };
+        const makeNamespace = () => ({ executeScript: () => Promise.resolve([]), insertCSS: () => Promise.resolve() });
+        // `chrome` and `browser` are kept apart, as WebKit keeps them; each answers one scripting object until
+        // nothing holds it, then a new one, which has its functions but none of what the old one was given.
+        const makeRoot = () => {
+          const root = { runtime: { id: 'x', getManifest: () => ({ manifest_version: 3, permissions: ['scripting'] }),
+                                    sendNativeMessage: () => Promise.resolve() } };
+          const alive = { namespace: null };
+          Object.defineProperty(root, 'scripting', { configurable: true, enumerable: true, get() {
+            let namespace = alive.namespace && alive.namespace.deref();
+            if (!namespace) { namespace = makeNamespace(); alive.namespace = new WeakRef(namespace); }
+            return namespace;
+          } });
+          return root;
+        };
+        var chrome = makeRoot(), browser = makeRoot();
+        var __canary = new WeakRef({ collected: true });
+        """)
+        context.evaluateScript(ExtensionBridgeScript.surface)
+        #expect(context.evaluateScript("globalThis.__zigzagSurface === true")?.toBool() == true, "the surface started")
+        #expect(context.evaluateScript("chrome.scripting.ExecutionWorld?.ISOLATED")?.toString() == "ISOLATED")
+        #expect(context.evaluateScript("browser.scripting.ExecutionWorld?.ISOLATED")?.toString() == "ISOLATED")
+        // Collected as WebKit collects it: the canary proves the collection happened, so an unchanged namespace
+        // can't make this pass by itself.
+        for _ in 0..<10 where context.evaluateScript("__canary.deref() === undefined")?.toBool() != true {
+            JSGarbageCollect(context.jsGlobalContextRef)
+            context.evaluateScript("var __junk = []; for (let i = 0; i < 20_000; i++) __junk.push({ i, s: 'x' + i }); __junk = null;")
+        }
+        JSGarbageCollect(context.jsGlobalContextRef)
+        #expect(context.evaluateScript("__canary.deref() === undefined")?.toBool() == true, "the collection the test needs happened")
+        #expect(context.evaluateScript("browser.scripting.ExecutionWorld?.ISOLATED")?.toString() == "ISOLATED")
+        // The exact read Bitwarden makes before `executeScript`, on a namespace it asks WebKit for now.
+        #expect(context.evaluateScript("chrome.scripting.ExecutionWorld?.ISOLATED")?.toString() == "ISOLATED")
+    }
+
     /// A fake extension world for api-surface.js: WebKit's runtime, manifest and diagnostics channel, no API namespaces.
     private static func surfaceWorld(_ surface: String? = nil, version: Int? = nil,
                                      permissions: [String] = ["history"], setup: String = "") throws -> JSContext {

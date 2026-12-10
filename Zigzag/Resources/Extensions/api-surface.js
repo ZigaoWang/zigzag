@@ -45,9 +45,19 @@
     // WebKit names some features with nothing behind them: `in` isn't enough, and plain assignment can fail quietly.
     // (Where WebKit won't let the member be set, webkit-differences.js stands in for the object holding it.)
     const setMember = globalThis.__zigzagSetMember;
+    // WebKit keeps an API namespace only while something else does, and makes a new one, without what was set on it,
+    // when asked again after it's gone: a member written here could be missing by the time an extension reads it
+    // (Bitwarden's background, on some starts, found `chrome.scripting` with `executeScript` but no `ExecutionWorld`).
+    // Each object a member is written on, and the ones leading to it, is kept, as webkit-differences.js keeps the
+    // objects it sets a member on, in the array bridge.js and the userScripts layer keep theirs in.
+    const kept = (globalThis.__zigzagHeld = globalThis.__zigzagHeld || []);
+    const keep = (object) => {
+      if (object && typeof object === 'object' && !kept.includes(object)) kept.push(object);
+    };
     let root = api;   // the object (chrome or browser) being filled now
     const put = (target, key, value, path) => {
       if (target[key] != null) return target[key];
+      keep(target);
       try { Object.defineProperty(target, key, { value, configurable: true, enumerable: true, writable: true }); } catch (e) {}
       if (target[key] == null && setMember && path) setMember(path, key, value);
       if (!path) return target[key];

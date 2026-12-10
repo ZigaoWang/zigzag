@@ -159,6 +159,8 @@
 - An extension whose kept proxy was put back at launch but which hasn't loaded, turned off or removed → its proxy is gone at once.
   Test: ProfileProxyTests.aKeptProxyGoesWhenItsExtensionIsTurnedOffBeforeLoading
   Test: ProfileProxyTests.aKeptProxyGoesWhenItsExtensionIsRemovedBeforeLoading
+- A constant Zigzag adds to an extension's API, like `scripting.ExecutionWorld` → still there after WebKit has remade the namespace, so a background reading it later doesn't stop.
+  Test: ExtensionScriptTests.theSurfacesEnumSurvivesWebKitRemakingTheNamespace
 
 ## Windows
 - An extension's `windows.create` with `state: 'minimized'` → the window goes straight to the Dock, never shown in front or focused, as in Chrome.
