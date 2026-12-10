@@ -125,6 +125,12 @@ final class FaviconStore {
         return siteKey(for: landing) == site && landing.path() == page.path()
     }
 
+    /// Whether a same-document move (`_WKSameDocumentNavigationType`: 1 push, 3 pop) ends a front page's landing: one
+    /// after your click or key in the page since its load began, not the page's own late redirect (x.com to /home).
+    nonisolated static func routeEndsLanding(type: Int, inputSinceLoad: Bool) -> Bool {
+        (type == 1 || type == 3) && inputSinceLoad
+    }
+
     /// Sections whose icon isn't their site's (The Athletic under nytimes.com, #734), looked up before the site's.
     private lazy var sections = Set(UserDefaults.standard.stringArray(forKey: Self.sectionsDefault) ?? [])
     private static let sectionsDefault = "faviconSections"

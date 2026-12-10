@@ -567,6 +567,8 @@ final class Tab: NSObject {
     /// while it loads and a moment after, ended by anything you click or submit (#734).
     private var frontStart: URL?
     private var frontUntil: Date?
+    /// When the front page's load began: a click or key in the page after it makes a route yours (`routeEndsLanding`).
+    private var frontStartedAt: Date?
 
     /// Whether the page is where its site's front page landed (`FaviconStore.landedFromFront`).
     private func landedFromFront(_ page: URL) -> Bool {
@@ -1794,6 +1796,11 @@ final class Tab: NSObject {
         (webView as? BrowserWebView)?.swipeNavigator.sameDocumentArrived()
         (webView as? BrowserWebView)?.snapshots.settle()
         movesItself = true
+        // A route you take in a single-page site ends the front page's landing, as a link click does (#734).
+        if webView === self.webView, frontUntil != nil, let started = frontStartedAt {
+            let pressed = (webView as? BrowserWebView)?.pressedAt.map { $0 > started } ?? false
+            if FaviconStore.routeEndsLanding(type: type, inputSinceLoad: pressed) { frontUntil = nil }
+        }
         // A file page's switch is its own page: its address shows at once, Back's too.
         if webView === self.webView, FilePage.isViewer(webView.url) {
             addressWaitsForCommit = false
@@ -3039,6 +3046,7 @@ extension Tab: WKNavigationDelegate {
         if webView === self.webView {
             frontStart = webView.url.flatMap { FaviconStore.isFrontPage($0) ? $0 : nil }
             frontUntil = frontStart == nil ? nil : .distantFuture
+            frontStartedAt = Date()
         }
         // A link preview from the page that's going has nothing left to describe, and a hover from it during the
         // load must not bring the preview back.
