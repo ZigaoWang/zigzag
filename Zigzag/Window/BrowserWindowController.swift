@@ -665,6 +665,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             pageChange(SavePath.saveName) {
                 Library.shared.pinFavorite(favorite.id, in: space, at: landing.index)
                 if let folder = landing.folder { Library.shared.moveBookmark(favorite.id, to: landing.index, in: space, folder: .some(folder)) }
+                Library.shared.landedAmongRows(favorite.id, wasTile: false)
             }
             return sidebar.list.row(forBookmark: favorite.id)
         }
@@ -689,7 +690,11 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         let space = tabManager.currentSpaceID
         window?.makeKeyAndOrderFront(nil)
         if landing.section == .bookmarks {
-            pageChange(String(localized: "Move Pinned Tab", comment: "Undo action name, shown in the Edit menu as Undo Move Pinned Tab.")) { Library.shared.moveBookmark(bookmarkID, to: landing.index, in: space, folder: .some(landing.folder)) }
+            pageChange(String(localized: "Move Pinned Tab", comment: "Undo action name, shown in the Edit menu as Undo Move Pinned Tab.")) {
+                let wasTile = Library.shared.isPinnedTile(bookmarkID)
+                Library.shared.moveBookmark(bookmarkID, to: landing.index, in: space, folder: .some(landing.folder))
+                Library.shared.landedAmongRows(bookmarkID, wasTile: wasTile)
+            }
             return sidebar.list.row(forBookmark: bookmarkID)
         }
         pageChange(SavePath.unsaveName) { [tabManager] in
@@ -4444,11 +4449,20 @@ extension BrowserWindowController: SidebarDelegate {
             self?.pageChange(String(localized: "Move Pinned Tab", comment: "Undo action name, shown in the Edit menu as Undo Move Pinned Tab.")) { Library.shared.moveBookmark(id, to: index, in: spaceID) }
         }
     }
-    /// A pinned page dropped at a place in the list, landing in a folder or out of one.
+    /// A pinned page dropped at a place in the list, landing in a folder or out of one, among the rows.
     func listMoveBookmark(_ id: UUID, to index: Int, in spaceID: UUID, folder: UUID?) {
+        movePinned(id, to: index, in: spaceID, folder: folder, asTile: false)
+    }
+    /// A pinned page moved to a place, as a tile among the tiles or a row among the rows when in no folder (#670).
+    func movePinned(_ id: UUID, to index: Int, in spaceID: UUID, folder: UUID?, asTile: Bool) {
         guard !tabManager.isPrivate else { return }
         confirmProfileCrossing(pinned: id, to: spaceID) { [weak self] in
-            self?.pageChange(String(localized: "Move Pinned Tab", comment: "Undo action name, shown in the Edit menu as Undo Move Pinned Tab.")) { Library.shared.moveBookmark(id, to: index, in: spaceID, folder: .some(folder)) }
+            self?.pageChange(String(localized: "Move Pinned Tab", comment: "Undo action name, shown in the Edit menu as Undo Move Pinned Tab.")) {
+                let wasTile = Library.shared.isPinnedTile(id)
+                Library.shared.moveBookmark(id, to: index, in: spaceID, folder: .some(folder))
+                guard folder == nil else { return }
+                if asTile { Library.shared.showAsTile(true, [id]) } else { Library.shared.landedAmongRows(id, wasTile: wasTile) }
+            }
         }
     }
     func listMoveFolder(_ id: UUID, to index: Int, in spaceID: UUID, parent: UUID?) {
@@ -5371,7 +5385,6 @@ enum HandoffPage: Equatable {
 extension BrowserWindowController {
     /// The space's pinned tiles as shown: folded, only open ones (not asleep or waiting since a relaunch) and the page you're on, as rows would be.
     var shownPinnedTiles: [(Bookmark, partners: [Bookmark])] {
-        guard SidebarView.pinnedTabsAsTiles else { return [] }
         let space = tabManager.currentSpaceID
         let tiles = Library.shared.pinnedTiles(in: space)
         guard SidebarListView.isCollapsed(space) else { return tiles }
@@ -5429,7 +5442,7 @@ extension BrowserWindowController {
 
     private func movePinnedTile(_ id: UUID, toSlot slot: Int) {
         let moving = Set(Library.shared.pinnedSplit(containing: id)?.ids ?? [id])
-        listMoveBookmark(id, to: pinnedIndex(forTile: slot, moving: moving), in: tabManager.currentSpaceID, folder: nil)
+        movePinned(id, to: pinnedIndex(forTile: slot, moving: moving), in: tabManager.currentSpaceID, folder: nil, asTile: true)
     }
 
     /// Carried over the pinned tiles: a bar shows where it lands, a tile's middle offers a split.
@@ -5475,9 +5488,10 @@ extension BrowserWindowController {
                     guard let tab = tabManager.tab(with: id) else { continue }
                     if tab.spaceID != space { self?.listMove(tab, to: 0, in: space) }
                     self?.listBookmark(tab, at: index, in: space)
+                    if let id = tab.bookmarkID { Library.shared.showAsTile(true, [id]) }
                     index += 1
                 case .bookmark(let id):
-                    self?.listMoveBookmark(id, to: index, in: space, folder: nil)
+                    self?.movePinned(id, to: index, in: space, folder: nil, asTile: true)
                     index += Library.shared.pinnedSplit(containing: id)?.ids.count ?? 1
                 default: break
                 }
@@ -5492,7 +5506,10 @@ extension BrowserWindowController {
         sidebar.pinnedTiles.isDropTarget = false
         let space = tabManager.currentSpaceID
         let index = pinnedIndex(forTile: slot, moving: [])
-        pageChange(SavePath.saveName) { Library.shared.pinFavorite(favorite.id, in: space, at: index) }
+        pageChange(SavePath.saveName) {
+            Library.shared.pinFavorite(favorite.id, in: space, at: index)
+            Library.shared.showAsTile(true, [favorite.id])
+        }
         return sidebar.pinnedTiles.tile(for: favorite.id)
     }
 
@@ -5530,7 +5547,7 @@ extension BrowserWindowController {
         let landing = sidebar.list.dropTarget(at: point, allowsPinned: true, carrying: [.bookmark(page.id)])
         let space = tabManager.currentSpaceID
         if landing.section == .bookmarks {
-            listMoveBookmark(page.id, to: landing.index, in: space, folder: landing.folder)
+            movePinned(page.id, to: landing.index, in: space, folder: landing.folder, asTile: false)
             return (true, sidebar.list.row(forBookmark: page.id))
         }
         listUnbookmark(page.id, to: landing.index)
