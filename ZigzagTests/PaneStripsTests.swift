@@ -124,6 +124,27 @@ struct PaneStripsTests {
         }
     }
 
+    /// With no bar and the sidebar hidden, ⌘L edits the address in the strip of the pane you're in, which comes out
+    /// for it and goes once the bar closes (#733).
+    @Test func openLocationWithNoOtherAddressEditsThePanesStrip() throws {
+        let place = BrowserRootView.addressBarPlace
+        defer { BrowserRootView.addressBarPlace = place }
+        try inSplit { controller, cards in
+            BrowserRootView.addressBarPlace = .off
+            controller.placeAddress()
+            PaneStrips.shown = false
+            controller.root.setSidebarVisible(false, animated: false)
+            settle(controller)
+            let card = try #require(cards.first { $0.isFocusedPane })
+            controller.openLocation(nil)
+            #expect(controller.commandBar.mode == .editCurrent)
+            #expect(controller.commandBar.editingAnchor === card.header.address)
+            #expect(card.debugStripRevealed)
+            controller.commandBar.dismiss(restoringFocus: false)
+            #expect(card.debugHideStripIfIdle())
+        }
+    }
+
     /// Unsplit, a page has no strip to keep away.
     @Test func aSinglePageHasNothingFloating() throws {
         try inSplit { controller, cards in

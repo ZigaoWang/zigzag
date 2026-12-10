@@ -1638,6 +1638,57 @@ struct TopBarTests {
         #expect(root.barHoldsAddress && !root.autohidesBar && root.showsTopBar)
     }
 
+    /// ⌘L edits the address where it shows: in the bar, in the sidebar, or with neither, where the bar's address
+    /// would be; never the movable bar ⌘T opens (#733).
+    @Test func commandLEditsTheAddressWhereItShows() throws {
+        let before = BrowserRootView.addressBarPlace
+        defer { BrowserRootView.addressBarPlace = before }
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let tab = Tab(url: URL(string: "https://example.com/where")!, title: "A", spaceID: space)
+        manager.adopt([tab], in: space)
+        manager.select(tab)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1100, height: 700))
+        defer { controller.commandBar.dismiss(restoringFocus: false); controller.window?.close() }
+        let root = controller.root
+        let bar = controller.commandBar
+        func edit() -> NSRect {
+            root.layoutSubtreeIfNeeded()
+            controller.openLocation(nil)
+            #expect(bar.isVisible && bar.mode == .editCurrent)
+            return bar.panelView.frame
+        }
+        func frame(_ view: NSView) -> NSRect { view.convert(view.bounds, to: root.overlay) }
+
+        BrowserRootView.addressBarPlace = .always
+        controller.placeAddress()
+        var panel = edit()
+        #expect(panel.minY == frame(root.topBar.pill).minY)
+        bar.dismiss(restoringFocus: false)
+
+        BrowserRootView.addressBarPlace = .off
+        controller.placeAddress()
+        panel = edit()
+        let address = frame(controller.sidebar.address)
+        #expect(panel.minY == address.minY && abs(panel.minX - address.minX) <= Tokens.Space.x2)
+        bar.dismiss(restoringFocus: false)
+
+        root.setSidebarVisible(false, animated: false)
+        panel = edit()
+        let page = root.cardFrame
+        #expect(panel.minY == round(root.topBarFrame.minY + TopBarView.height / 2 - Tokens.Sidebar.addressHeight / 2))
+        #expect(panel.width == Tokens.Metric.commandBarWidth)
+        #expect(abs(panel.midX - page.midX) <= 1)
+        let field = try #require(controller.window?.firstResponder as? NSTextView)
+        #expect(field.string == tab.url?.absoluteString)
+        #expect(field.selectedRange == NSRange(location: 0, length: (field.string as NSString).length))
+        bar.dismiss(restoringFocus: false)
+        // ⌘T stays the bar over the page.
+        controller.newTab(nil)
+        #expect(bar.panelView.frame.minY > panel.maxY)
+    }
+
     @Test func theOldSwitchIsAlwaysAndStillWrittenForAnOlderZigzag() throws {
         let name = "TopBarTests.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: name))
