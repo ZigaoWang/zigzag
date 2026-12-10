@@ -423,6 +423,34 @@ struct ProxyTunnelTests {
         #expect(a.requests.contains("CONNECT r.zigzag-test.invalid:80 HTTP/1.1"))
     }
 
+    /// A set still checking its script when the extension sets something else, clears it or is turned off: the
+    /// later change stands.
+    @Test func aSetOvertakenWhileCheckingChangesNothing() async throws {
+        let work = try await ProfileProxyTests.Workspace()
+        defer { work.cleanUp() }
+        let proxy = work.profile.extensions.bridge.proxy
+        let slow: [String: Any] = ["mode": "pac_script", "pacScript": ["data": "var t = Date.now(); while (Date.now() - t < 600) {} function FindProxyForURL() { return 'DIRECT'; }"]]
+        let fixed: [String: Any] = ["mode": "fixed_servers", "rules": ["singleProxy": ["host": "127.0.0.1", "port": 9]]]
+
+        let overtaken = Task { _ = try await proxy.call("settings.set", args: [["value": slow]], extensionID: work.id) }
+        try await Task.sleep(for: .milliseconds(150))
+        _ = try await proxy.call("settings.set", args: [["value": fixed]], extensionID: work.id)
+        try await overtaken.value
+        #expect(proxy.summary?.contains("127.0.0.1:9") == true && proxy.debugTunnel == nil)
+
+        let cleared = Task { _ = try await proxy.call("settings.set", args: [["value": slow]], extensionID: work.id) }
+        try await Task.sleep(for: .milliseconds(150))
+        _ = try await proxy.call("settings.clear", args: [[:]], extensionID: work.id)
+        try await cleared.value
+        #expect(work.profile.store.proxyConfigurations.isEmpty && proxy.debugTunnel == nil)
+
+        let turnedOff = Task { _ = try await proxy.call("settings.set", args: [["value": slow]], extensionID: work.id) }
+        try await Task.sleep(for: .milliseconds(150))
+        work.profile.installs.setEnabled(work.id, false)
+        try await turnedOff.value
+        #expect(work.profile.store.proxyConfigurations.isEmpty && proxy.debugTunnel == nil)
+    }
+
     /// A given script that doesn't load: the set fails with why, and the proxy set before stays.
     @Test func aScriptThatDoesntLoadKeepsTheProxyBefore() async throws {
         let work = try await ProfileProxyTests.Workspace()

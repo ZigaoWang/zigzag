@@ -43,6 +43,8 @@ final class BridgeProxy: BridgeNamespace {
     private var applied: String?
     /// Extensions whose last setting Zigzag couldn't follow (auto-detection), until they set one it can or clear theirs.
     private var refused: Set<String> = []
+    /// Each extension's count of sets and clears, so a set that finishes after a later one changes nothing.
+    private var changes: [String: Int] = [:]
     /// Runs the PAC script of the extension in control, while it has one.
     private var tunnel: ProxyTunnel?
     /// When each proxy error was last reported, so a failing script or proxy isn't reported for every connection.
@@ -66,24 +68,24 @@ final class BridgeProxy: BridgeNamespace {
             // page that then fails can say which extension's proxy isn't in use.
             let value: [String: Any], parsed: ProxyRules.Parsed
             try Self.checkScope(details)
+            let stamp = (changes[extensionID] ?? 0) + 1
+            changes[extensionID] = stamp
             do { (value, parsed) = try Self.setting(in: details) } catch {
                 refused.insert(extensionID)
                 Self.byStore.setObject(self, forKey: store)
                 throw error
             }
             // A given script that doesn't load leaves the proxy as it was, as a failed set.
-            if case .script(let source) = parsed, let data = source.data, let failure = await ProxyScript(source: data).check() {
+            if case .script(let source) = parsed, let data = source.data {
+                let failure = await ProxyScript(source: data).check()
+                // Set or cleared again meanwhile, or turned off: this one is out of date.
+                guard changes[extensionID] == stamp, installs.isEnabled(extensionID) else { return nil }
+                guard let failure else { return finishSet(value, parsed: parsed, for: extensionID) }
                 refused.insert(extensionID)
                 Self.byStore.setObject(self, forKey: store)
                 throw BridgeError("The PAC script didn't load: \(failure.details)")
             }
-            refused.remove(extensionID)
-            settings[extensionID] = value
-            save(value, for: extensionID)
-            if case .fixed(let server, _) = parsed, credentials[extensionID]?.server != server { credentials[extensionID] = nil }
-            changed()
-            askForSignIn(extensionID, again: true)
-            return nil
+            return finishSet(value, parsed: parsed, for: extensionID)
         case "settings.clear":
             try Self.checkScope(details)
             forget(extensionID)
@@ -100,6 +102,16 @@ final class BridgeProxy: BridgeNamespace {
         default:
             throw BridgeError.unsupported(Self.name, fn)
         }
+    }
+
+    private func finishSet(_ value: [String: Any], parsed: ProxyRules.Parsed, for extensionID: String) -> Any? {
+        refused.remove(extensionID)
+        settings[extensionID] = value
+        save(value, for: extensionID)
+        if case .fixed(let server, _) = parsed, credentials[extensionID]?.server != server { credentials[extensionID] = nil }
+        changed()
+        askForSignIn(extensionID, again: true)
+        return nil
     }
 
     /// A settings.set's value as Chrome reads it: one for the regular windows that WebKit can follow, else why not.
@@ -326,6 +338,7 @@ final class BridgeProxy: BridgeNamespace {
     }
 
     private func forget(_ id: String) {
+        changes[id, default: 0] += 1
         refused.remove(id)
         try? FileManager.default.removeItem(at: file(for: id))
         credentials[id] = nil

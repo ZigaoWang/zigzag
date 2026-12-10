@@ -267,6 +267,8 @@
   Test: ProxyTunnelTests.aFailingScriptGoesDirectUnlessMandatoryAndIsReported
 - An extension's `proxy.settings.set` with a `pacScript.data` that doesn't compile or has no `FindProxyForURL` → the set fails with the script's error, and the proxy before it stays.
   Test: ProxyTunnelTests.aScriptThatDoesntLoadKeepsTheProxyBefore
+- An extension's `proxy.settings.set` still checking its PAC script when the extension sets again, clears, or is turned off → the later change stands.
+  Test: ProxyTunnelTests.aSetOvertakenWhileCheckingChangesNothing
 - A constant Zigzag adds to an extension's API, like `scripting.ExecutionWorld` → still there after WebKit has remade the namespace, so a background reading it later doesn't stop.
   Test: ExtensionScriptTests.theSurfacesEnumSurvivesWebKitRemakingTheNamespace
 - A profile removed → its extensions stop, everything they watched or put in pages (downloads, history, timers, message handlers) goes, and nothing of them stays in memory; a download, visit or click that arrives after does nothing.
