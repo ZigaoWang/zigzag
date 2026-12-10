@@ -6,6 +6,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 ## [Unreleased]
 
 ### New
+- Restore… in Settings › General can now go back to the version you had before the last update, not only your data. Zigzag keeps that one earlier version when it updates, puts it back with your spaces, tabs and history from before the update, and restarts in it. The version you left isn’t installed again on its own; newer ones still are. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#720](https://github.com/ZigaoWang/zigzag/issues/720))
 - Settings › Tabs › ⌃Tab switches to has a third choice, Recent Tabs in This Space: ⌃Tab goes through the tabs you used last in the space you're in, with its favorites and pinned tabs, and never takes you to another space. Thanks to [fatyzzz](https://github.com/fatyzzz). ([#746](https://github.com/ZigaoWang/zigzag/issues/746))
 - After ⌘T or ⌘L, moving to a search suggestion with ↓ or ↑ puts its words in the field, ready to change before you press Return, as in Safari, Chrome and Firefox. Moving back to the top row, or pressing Esc, gives back what you typed. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#749](https://github.com/ZigaoWang/zigzag/issues/749))
 

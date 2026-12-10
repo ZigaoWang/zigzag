@@ -5,6 +5,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 ## [Unreleased]
 
 ### Novità
+- Ripristina… in Impostazioni › Generali ora può tornare alla versione che avevi prima dell’ultimo aggiornamento, non solo ai tuoi dati. Zigzag conserva quella versione precedente quando si aggiorna, la rimette al suo posto con spazi, pannelli e cronologia di prima dell’aggiornamento e si riavvia in essa. La versione lasciata non si reinstalla da sola; quelle più recenti sì. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#720](https://github.com/ZigaoWang/zigzag/issues/720))
 - Impostazioni › Pannelli › ⌃Tab passa a ha una terza scelta, Pannelli recenti in questo spazio: ⌃Tab scorre i pannelli usati di recente nello spazio in cui sei, con i suoi preferiti e pannelli fissati, e non ti porta mai in un altro spazio. Grazie a [fatyzzz](https://github.com/fatyzzz). ([#746](https://github.com/ZigaoWang/zigzag/issues/746))
 - Dopo ⌘T o ⌘L, spostarsi su un suggerimento di ricerca con ↓ o ↑ ne mette le parole nel campo, pronte da modificare prima di premere A capo, come in Safari, Chrome e Firefox. Tornare alla prima riga, o premere Esc, ripristina quello che avevi scritto. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#749](https://github.com/ZigaoWang/zigzag/issues/749))
 

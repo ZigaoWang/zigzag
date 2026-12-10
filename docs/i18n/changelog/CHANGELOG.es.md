@@ -5,6 +5,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 ## [Unreleased]
 
 ### Nuevo
+- Restaurar… en Ajustes › General ahora puede volver a la versión que tenías antes de la última actualización, no solo a tus datos. Zigzag guarda esa versión anterior al actualizarse, la vuelve a poner con tus espacios, pestañas e historial de antes de la actualización y se reinicia en ella. La versión que dejaste no se vuelve a instalar sola; las más nuevas sí. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#720](https://github.com/ZigaoWang/zigzag/issues/720))
 - Ajustes › Pestañas › ⌃Tab cambia a tiene una tercera opción, Pestañas recientes de este espacio: ⌃Tab recorre las pestañas que usaste por última vez en el espacio en el que estás, con sus favoritos y pestañas fijadas, y nunca te lleva a otro espacio. Gracias a [fatyzzz](https://github.com/fatyzzz). ([#746](https://github.com/ZigaoWang/zigzag/issues/746))
 - Tras ⌘T o ⌘L, ir a una sugerencia de búsqueda con ↓ o ↑ pone sus palabras en el campo, listas para cambiarlas antes de pulsar Retorno, como en Safari, Chrome y Firefox. Volver a la fila de arriba, o pulsar Esc, devuelve lo que escribiste. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#749](https://github.com/ZigaoWang/zigzag/issues/749))
 

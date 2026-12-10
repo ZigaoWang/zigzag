@@ -5,6 +5,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 ## [Unreleased]
 
 ### Novo
+- Restaurar… em Ajustes › Geral agora pode voltar à versão que você tinha antes da última atualização, não só aos seus dados. O Zigzag guarda essa versão anterior ao atualizar, coloca ela de volta com seus espaços, abas e histórico de antes da atualização e reinicia nela. A versão que você deixou não é instalada de novo sozinha; as mais novas continuam sendo. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#720](https://github.com/ZigaoWang/zigzag/issues/720))
 - Ajustes › Abas › ⌃Tab alterna para tem uma terceira opção, Abas recentes deste espaço: ⌃Tab passa pelas abas que você usou por último no espaço em que você está, com os favoritos e as abas fixadas dele, e nunca leva você a outro espaço. Obrigado a [fatyzzz](https://github.com/fatyzzz). ([#746](https://github.com/ZigaoWang/zigzag/issues/746))
 - Depois de ⌘T ou ⌘L, ir até uma sugestão de busca com ↓ ou ↑ põe as palavras dela no campo, prontas para mudar antes de apertar Return, como no Safari, no Chrome e no Firefox. Voltar à linha de cima, ou apertar Esc, devolve o que você digitou. Obrigado a [Lakeland97](https://github.com/Lakeland97). ([#749](https://github.com/ZigaoWang/zigzag/issues/749))
 

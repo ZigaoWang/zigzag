@@ -10,6 +10,7 @@
 ## [Unreleased]
 
 ### 新功能
+- 「設定 › 一般」裡的「還原…」現在不只能還原你的資料，還能回到上次更新前的版本。Zigzag 更新時會保留那一個之前的版本，連同更新前的空間、分頁和瀏覽記錄一起放回去，並在那個版本中重新啟動。退回前的版本不會再自動安裝，更新的版本照常會裝。感謝 [Lakeland97](https://github.com/Lakeland97)。([#720](https://github.com/ZigaoWang/zigzag/issues/720))
 - 「設定 › 分頁 › ⌃Tab 切換到」多了第三個選項「這個空間裡最近用過的分頁」：⌃Tab 只在你所在空間裡最近用過的分頁之間切換，包括這個空間的收藏和固定分頁，不會把你帶到別的空間。感謝 [fatyzzz](https://github.com/fatyzzz)。([#746](https://github.com/ZigaoWang/zigzag/issues/746))
 - 按 ⌘T 或 ⌘L 後，用 ↓ 或 ↑ 移到一條搜尋建議上，它的文字會填進輸入框，按 Return 前可以先改，和 Safari、Chrome、Firefox 一樣。回到最上面一行，或按 Esc，就恢復成你輸入的內容。感謝 [Lakeland97](https://github.com/Lakeland97)。([#749](https://github.com/ZigaoWang/zigzag/issues/749))
 

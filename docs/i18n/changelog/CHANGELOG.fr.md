@@ -5,6 +5,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 ## [Unreleased]
 
 ### Nouveautés
+- Restaurer… dans Réglages › Général peut maintenant revenir à la version que vous aviez avant la dernière mise à jour, pas seulement à vos données. Zigzag garde cette version précédente lors de la mise à jour, la remet en place avec vos espaces, onglets et historique d’avant la mise à jour, puis redémarre dessus. La version quittée ne se réinstalle pas d’elle-même ; les plus récentes, si. Merci à [Lakeland97](https://github.com/Lakeland97). ([#720](https://github.com/ZigaoWang/zigzag/issues/720))
 - Réglages › Onglets › ⌃Tab bascule vers propose un troisième choix, Onglets récents de cet espace : ⌃Tab parcourt les onglets que vous avez utilisés en dernier dans l’espace où vous êtes, avec ses favoris et ses onglets épinglés, et ne vous emmène jamais dans un autre espace. Merci à [fatyzzz](https://github.com/fatyzzz). ([#746](https://github.com/ZigaoWang/zigzag/issues/746))
 - Après ⌘T ou ⌘L, aller sur une suggestion de recherche avec ↓ ou ↑ met ses mots dans le champ, prêts à être modifiés avant d’appuyer sur Retour, comme dans Safari, Chrome et Firefox. Revenir à la première ligne, ou appuyer sur Échap, rend ce que vous aviez tapé. Merci à [Lakeland97](https://github.com/Lakeland97). ([#749](https://github.com/ZigaoWang/zigzag/issues/749))
 

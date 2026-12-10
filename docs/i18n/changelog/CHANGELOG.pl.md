@@ -5,6 +5,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 ## [Unreleased]
 
 ### Nowe
+- Przywróć… w Ustawieniach › Ogólne może teraz wrócić do wersji sprzed ostatniej aktualizacji, nie tylko do Twoich danych. Zigzag przy aktualizacji zachowuje tę jedną wcześniejszą wersję, przywraca ją razem z przestrzeniami, kartami i historią sprzed aktualizacji i uruchamia się w niej ponownie. Opuszczona wersja nie zainstaluje się ponownie sama; nowsze nadal tak. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#720](https://github.com/ZigaoWang/zigzag/issues/720))
 - Ustawienia › Karty › ⌃Tab przełącza na mają trzecią opcję, Ostatnie karty w tej przestrzeni: ⌃Tab przechodzi przez ostatnio używane karty przestrzeni, w której jesteś, razem z jej ulubionymi i przypiętymi kartami, i nigdy nie przenosi do innej przestrzeni. Dziękujemy [fatyzzz](https://github.com/fatyzzz). ([#746](https://github.com/ZigaoWang/zigzag/issues/746))
 - Po ⌘T lub ⌘L przejście strzałką ↓ lub ↑ na podpowiedź wyszukiwania wstawia jej słowa do pola, gotowe do zmiany przed naciśnięciem Return, jak w Safari, Chrome i Firefoksie. Powrót do górnego wiersza albo Esc przywraca to, co wpisano. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#749](https://github.com/ZigaoWang/zigzag/issues/749))
 
