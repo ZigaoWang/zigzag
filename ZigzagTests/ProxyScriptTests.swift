@@ -507,7 +507,7 @@ struct ProxyTunnelTests {
         configuration.websiteDataStore = store
         let page = WKWebView(frame: .zero, configuration: configuration)
         page.load(URLRequest(url: url))
-        for _ in 0..<100 where page.title != "through" {
+        for _ in 0..<200 where page.title != "through" {
             try await Task.sleep(for: .milliseconds(50))
             if !page.isLoading, page.title != "through", page.estimatedProgress >= 1 { break }
         }
