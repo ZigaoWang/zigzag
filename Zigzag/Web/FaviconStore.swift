@@ -586,6 +586,13 @@ final class FaviconStore {
             if let date, let modified = try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate, modified < date { continue }
             try? FileManager.default.moveItem(at: file, to: aside.appendingPathComponent(file.lastPathComponent))
         }
+        // Sections whose icon went with it are forgotten too, and come back with ⌘Z.
+        let gone = sections.filter { !FileManager.default.fileExists(atPath: file(for: $0).path) }
+        if !gone.isEmpty {
+            sections.subtract(gone)
+            saveSections()
+            try? JSONEncoder().encode(Array(gone)).write(to: aside.appendingPathComponent(Self.asideSections))
+        }
         // Read again from disk as needed: what's left is what you kept.
         memory.removeAll()
         standIns.removeAll()
@@ -593,8 +600,17 @@ final class FaviconStore {
         return aside
     }
 
+    /// The sections set aside with their icons, kept beside them for ⌘Z.
+    private static let asideSections = "sections.json"
+
     /// Icons set aside by clearing history, back where they were (any saved again since stay as they are now).
     func putBack(_ aside: URL) {
+        let list = aside.appendingPathComponent(Self.asideSections)
+        if let data = try? Data(contentsOf: list), let back = try? JSONDecoder().decode([String].self, from: data) {
+            sections.formUnion(back)
+            saveSections()
+        }
+        try? FileManager.default.removeItem(at: list)
         let files = (try? FileManager.default.contentsOfDirectory(at: aside, includingPropertiesForKeys: nil)) ?? []
         for file in files {
             try? FileManager.default.moveItem(at: file, to: Paths.favicons.appendingPathComponent(file.lastPathComponent))

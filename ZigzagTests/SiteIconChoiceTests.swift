@@ -100,6 +100,25 @@ struct SiteIconChoiceTests {
         #expect(cached("/athletic/2026/12/story") == "green")
     }
 
+    /// Clearing history forgets a section's own icon with the rest, and ⌘Z brings both back (#734).
+    @Test func clearingHistoryForgetsASectionsIcon() async throws {
+        let host = "cleared-\(UUID().uuidString.prefix(8).lowercased()).test"
+        defer { clear(host); clear(host + "_athletic") }
+        let red = ["rel": "icon", "type": "image/svg+xml", "href": Self.svg("<rect width='32' height='32' fill='#e00000'/>")]
+        func cached(_ path: String) -> String { color(FaviconStore.shared.cachedIcon(for: URL(string: "https://\(host)\(path)")!)) }
+        let start = Date().addingTimeInterval(-1)
+        #expect(color(await resolve("https://\(host)/", [own])) == "green")
+        #expect(color(await resolve("https://\(host)/athletic/", [red])) == "red")
+        FaviconStore.finishWriting()
+        let page = URL(string: "https://\(host)/athletic/story")!
+        #expect(FaviconStore.shared.keys(for: page).count == 2)
+        let aside = try #require(FaviconStore.shared.setAsideVisited(since: start))
+        #expect(FaviconStore.shared.keys(for: page).count == 1)
+        FaviconStore.shared.putBack(aside)
+        #expect(FaviconStore.shared.keys(for: page).count == 2)
+        #expect(cached("/athletic/story") == "red")
+    }
+
     @Test func aPageOneLevelDownWithTheSitesIconStillSpeaksForIt() async {
         let host = "one-level-\(UUID().uuidString.prefix(8).lowercased()).test"
         defer { clear(host); clear(host + "_home") }
