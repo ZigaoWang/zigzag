@@ -2351,10 +2351,11 @@ final class MenuPanel: FloatingPanelView {
     /// A row, heading, line or note for each entry.
     private func buildContent() {
         let hasImages = entries.contains { if case .item(let item) = $0 { return item.image != nil || item.symbol != nil }; return false }
+        let leadsCheck = Self.leadsCheck(entries)
         for entry in entries {
             switch entry {
             case .item(let item):
-                let row = Row(item, reservesIcon: hasImages)
+                let row = Row(item, reservesIcon: hasImages, leadsCheck: leadsCheck)
                 let index = rows.count
                 row.onClick = { [weak self] _ in self?.choose(index) }
                 row.hoverChanged = { [weak self] hovered in
@@ -2421,6 +2422,23 @@ final class MenuPanel: FloatingPanelView {
         return y
     }
 
+    #if DEBUG
+    /// Each item's check, picture and shortcut, in the menu's terms, as drawn.
+    var debugItemFrames: [(title: String, check: NSRect?, icon: NSRect, keys: NSRect?)] {
+        rows.map { row in
+            (row.item.title, row.debugCheck.isHidden ? nil : row.convert(row.debugCheck.frame, to: self),
+             row.convert(row.icon.frame, to: self), row.debugKeys.isHidden ? nil : row.convert(row.debugKeys.frame, to: self))
+        }
+    }
+    #endif
+
+    /// A menu with checks and shortcuts both: the checks go first, in a column of their own, as the Mac's menus set
+    /// them, so a check never lands on a shortcut.
+    static func leadsCheck(_ entries: [Entry]) -> Bool {
+        let items = entries.compactMap { entry -> Item? in if case .item(let item) = entry { item } else { nil } }
+        return items.contains(where: \.isChecked) && items.contains { !$0.shortcut.isEmpty }
+    }
+
     private var fittingWidth: CGFloat {
         let font = Tokens.Font.body()
         let widest = rows.map { ceil(($0.item.title as NSString).size(withAttributes: [.font: font]).width) }.max() ?? 0
@@ -2429,7 +2447,8 @@ final class MenuPanel: FloatingPanelView {
         let keys = rows.map { row in
             row.item.badge.map { Row.badgeSize($0).width } ?? (row.item.shortcut.isEmpty ? 0 : ceil((row.item.shortcut as NSString).size(withAttributes: [.font: font]).width))
         }.max() ?? 0
-        return Self.pad * 2 + Self.rowInset + icon + widest + Tokens.Space.x6 + max(Row.checkSide, keys) + Self.rowInset
+        let leading: CGFloat = rows.first?.leadsCheck == true ? Row.checkColumn : 0
+        return Self.pad * 2 + Self.rowInset + leading + icon + widest + Tokens.Space.x6 + max(Row.checkSide, keys) + Self.rowInset
     }
 
     // MARK: Showing
@@ -3123,6 +3142,13 @@ final class MenuPanel: FloatingPanelView {
     fileprivate final class Row: InteractiveView {
         private(set) var item: Item
         let reservesIcon: Bool
+        /// The check in its own column before everything else (`MenuPanel.leadsCheck`).
+        let leadsCheck: Bool
+        static let checkColumn: CGFloat = checkSide + 4 + Tokens.Space.x1
+        #if DEBUG
+        var debugCheck: NSView { check }
+        var debugKeys: NSView { keys }
+        #endif
         fileprivate let icon = NSImageView()
         private let label: Label
         private let check = NSImageView()
@@ -3135,9 +3161,10 @@ final class MenuPanel: FloatingPanelView {
         }
         var isHighlighted = false { didSet { if oldValue != isHighlighted { stateDidChange(animated: false) } } }
 
-        init(_ item: Item, reservesIcon: Bool) {
+        init(_ item: Item, reservesIcon: Bool, leadsCheck: Bool = false) {
             self.item = item
             self.reservesIcon = reservesIcon
+            self.leadsCheck = leadsCheck
             label = Label(item.title, font: Tokens.Font.body(), color: item.isDestructive ? Tokens.Color.destructive : item.isQuiet ? Tokens.Color.textSecondary : Tokens.Color.textPrimary)
             // The shortcut in quiet type at the trailing end, as the Mac's menus set it.
             keys = Label(item.shortcut, font: Tokens.Font.body(), color: Tokens.Color.textTertiary)
@@ -3193,14 +3220,20 @@ final class MenuPanel: FloatingPanelView {
         override func layout() {
             super.layout()
             var x = MenuPanel.rowInset
+            let side = Self.checkSide + 4
+            if leadsCheck, item.submenu == nil {
+                check.frame = NSRect(x: x, y: (bounds.height - side) / 2, width: side, height: side)
+            }
+            if leadsCheck { x += Self.checkColumn }
             if reservesIcon {
                 let side = DropdownButton.iconSide
                 icon.frame = NSRect(x: x, y: (bounds.height - side) / 2, width: side, height: side)
                 x = icon.frame.maxX + Tokens.Space.x2
             }
-            let side = Self.checkSide + 4
-            check.frame = NSRect(x: bounds.width - MenuPanel.rowInset - side, y: (bounds.height - side) / 2, width: side, height: side)
-            var end = check.frame.minX
+            if !leadsCheck || item.submenu != nil {
+                check.frame = NSRect(x: bounds.width - MenuPanel.rowInset - side, y: (bounds.height - side) / 2, width: side, height: side)
+            }
+            var end = leadsCheck && item.submenu == nil ? bounds.width - MenuPanel.rowInset : check.frame.minX
             if let badge = item.badge {
                 let size = Self.badgeSize(badge)
                 badgeHolder.frame = NSRect(x: bounds.width - MenuPanel.rowInset - size.width, y: (bounds.height - size.height) / 2, width: size.width, height: size.height)
