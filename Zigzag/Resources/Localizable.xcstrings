@@ -4071,6 +4071,89 @@
         }
       }
     },
+    "Couldn’t go back to %@" : {
+      "comment" : "Title of the sheet when going back to the version from before the last update failed. The placeholder is that version.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurück zu %@ nicht möglich"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo volver a %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de revenir à %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile tornare a %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@に戻せませんでした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@(으)로 돌아갈 수 없음"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kon niet teruggaan naar %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się wrócić do wersji %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível voltar para a %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось вернуться к %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sürümüne geri dönülemedi"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法回到 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法回到 %@"
+          }
+        }
+      }
+    },
     "Couldn’t save the bookmarks file" : {
       "comment" : "Toast when the exported bookmarks file can't be written.",
       "localizations" : {
@@ -5822,6 +5905,172 @@
         }
       }
     },
+    "Go Back and Restart" : {
+      "comment" : "Button of the sheet that goes back to the version from before the last update, with its data.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurückkehren und neu starten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volver y reiniciar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revenir et redémarrer"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Torna indietro e riavvia"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "戻して再起動"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "되돌리고 재시동"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teruggaan en herstarten"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wróć i uruchom ponownie"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voltar e reiniciar"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вернуться и перезапустить"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geri Dön ve Yeniden Başlat"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回退并重新启动"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回退並重新啟動"
+          }
+        }
+      }
+    },
+    "Go back to %@?" : {
+      "comment" : "Title of the sheet that restores the backup from before the last update, when the version from before it is kept too. The placeholder is that version.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurück zu %@?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Volver a %@?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revenir à %@ ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tornare a %@?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@に戻しますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@(으)로 돌아가겠습니까?"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teruggaan naar %@?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wrócić do wersji %@?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voltar para a %@?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вернуться к %@?"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sürümüne geri dönülsün mü?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要回到 %@ 吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要回到 %@ 嗎？"
+          }
+        }
+      }
+    },
     "Help › Getting Started brings it back." : {
       "comment" : "Under the question End the tour? in the getting-started guide, a card in the window. Help › Getting Started is the menu item that starts the guide again.",
       "localizations" : {
@@ -7002,6 +7251,338 @@
         }
       }
     },
+    "Nothing was changed" : {
+      "comment" : "Going back to the version from before the last update failed, said before why, like “Nothing was changed. Not enough space on your Mac.”",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es wurde nichts geändert"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se cambió nada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien n’a été modifié"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non è stato cambiato nulla"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "何も変更されていません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아무것도 변경되지 않았습니다"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er is niets gewijzigd"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nic nie zostało zmienione"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada foi alterado"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ничего не изменилось"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiçbir şey değişmedi"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "什么都没有改"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "什麼都沒有改"
+          }
+        }
+      }
+    },
+    "Nothing was changed. The kept copy of %@ isn’t signed as this Zigzag is, so it wasn’t used." : {
+      "comment" : "Why going back to the version from before the last update didn't happen: the kept copy failed the signature check. The placeholder is that version.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es wurde nichts geändert. Die aufbewahrte Kopie von %@ ist nicht wie dieses Zigzag signiert und wurde deshalb nicht verwendet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se cambió nada. La copia guardada de %@ no está firmada como este Zigzag, así que no se usó."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien n’a été modifié. La copie conservée de %@ n’est pas signée comme ce Zigzag, elle n’a donc pas été utilisée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non è stato cambiato nulla. La copia conservata di %@ non è firmata come questo Zigzag, quindi non è stata usata."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "何も変更されていません。保存されていた%@のコピーはこのZigzagと同じ署名がないため、使用しませんでした。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아무것도 변경되지 않았습니다. 보관된 %@ 사본이 이 Zigzag와 같은 서명이 아니어서 사용하지 않았습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er is niets gewijzigd. De bewaarde kopie van %@ is niet ondertekend zoals deze Zigzag, dus die is niet gebruikt."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nic nie zostało zmienione. Zachowana kopia wersji %@ nie jest podpisana tak jak ten Zigzag, więc nie została użyta."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada foi alterado. A cópia guardada da %@ não está assinada como este Zigzag, então não foi usada."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ничего не изменилось. Сохранённая копия %@ подписана не так, как этот Zigzag, поэтому она не использовалась."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiçbir şey değişmedi. %@ sürümünün saklanan kopyası bu Zigzag gibi imzalı değil, bu yüzden kullanılmadı."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "什么都没有改。保留的 %@ 副本和这个 Zigzag 的签名不一样，所以没有使用。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "什麼都沒有改。保留的 %@ 副本和這個 Zigzag 的簽名不一樣，所以沒有使用。"
+          }
+        }
+      }
+    },
+    "Nothing was changed. Zigzag couldn’t put %@ in place of this version." : {
+      "comment" : "Why going back to the version from before the last update didn't happen, when there's no plainer reason. The placeholder is that version.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es wurde nichts geändert. Zigzag konnte %@ nicht anstelle dieser Version einsetzen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se cambió nada. Zigzag no pudo poner %@ en lugar de esta versión."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien n’a été modifié. Zigzag n’a pas pu mettre %@ à la place de cette version."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non è stato cambiato nulla. Zigzag non è riuscito a mettere %@ al posto di questa versione."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "何も変更されていません。Zigzagはこのバージョンを%@に置き換えられませんでした。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아무것도 변경되지 않았습니다. Zigzag가 이 버전을 %@(으)로 바꿀 수 없었습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er is niets gewijzigd. Zigzag kon %@ niet in plaats van deze versie zetten."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nic nie zostało zmienione. Zigzag nie mógł zastąpić tej wersji wersją %@."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada foi alterado. O Zigzag não conseguiu colocar a %@ no lugar desta versão."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ничего не изменилось. Zigzag не смог поставить %@ вместо этой версии."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiçbir şey değişmedi. Zigzag bu sürümün yerine %@ sürümünü koyamadı."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "什么都没有改。Zigzag 没能用 %@ 替换这个版本。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "什麼都沒有改。Zigzag 沒能用 %@ 替換這個版本。"
+          }
+        }
+      }
+    },
+    "Nothing was changed. Zigzag is busy with an update. Try again in a moment, or after restarting into it." : {
+      "comment" : "Why going back to the version from before the last update didn't happen: an update is being checked, downloaded or is ready.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es wurde nichts geändert. Zigzag ist gerade mit einem Update beschäftigt. Versuche es gleich noch einmal oder nach dem Neustart in das Update."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se cambió nada. Zigzag está ocupado con una actualización. Vuelve a intentarlo en un momento, o después de reiniciar con ella."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien n’a été modifié. Zigzag est occupé par une mise à jour. Réessayez dans un instant, ou après avoir redémarré dessus."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non è stato cambiato nulla. Zigzag è impegnato con un aggiornamento. Riprova tra un attimo, o dopo esserti riavviato con esso."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "何も変更されていません。Zigzagはアップデートの処理中です。少し待ってから、またはアップデートで再起動したあとにもう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아무것도 변경되지 않았습니다. Zigzag가 업데이트를 처리하는 중입니다. 잠시 후, 또는 업데이트로 재시동한 후에 다시 시도하십시오."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er is niets gewijzigd. Zigzag is bezig met een update. Probeer het zo opnieuw, of nadat je erin hebt herstart."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nic nie zostało zmienione. Zigzag zajmuje się aktualizacją. Spróbuj ponownie za chwilę albo po ponownym uruchomieniu z nią."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada foi alterado. O Zigzag está ocupado com uma atualização. Tente de novo daqui a pouco, ou depois de reiniciar nela."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ничего не изменилось. Zigzag занят обновлением. Попробуйте ещё раз чуть позже или после перезапуска в него."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiçbir şey değişmedi. Zigzag bir güncellemeyle meşgul. Birazdan ya da güncellemeyle yeniden başladıktan sonra tekrar deneyin."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "什么都没有改。Zigzag 正在处理一个更新。请稍后再试，或者重新启动进入更新后再试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "什麼都沒有改。Zigzag 正在處理一個更新。請稍後再試，或者重新啟動進入更新後再試。"
+          }
+        }
+      }
+    },
     "Open Settings" : {
       "comment" : "Button in the toast saying the spaces couldn’t be read: opens Settings › General, where the backup from before the last update can be restored.",
       "localizations" : {
@@ -7164,6 +7745,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這個空間裡最近用過的分頁"
+          }
+        }
+      }
+    },
+    "Restore Data Only" : {
+      "comment" : "Button of the sheet that goes back to the version from before the last update: puts back only the data, staying on this version.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur Daten wiederherstellen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurar solo los datos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurer les données seulement"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripristina solo i dati"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "データだけ復元"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "데이터만 복원"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alleen gegevens herstellen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przywróć tylko dane"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurar só os dados"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Восстановить только данные"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yalnızca Verileri Geri Yükle"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只恢复数据"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只還原資料"
           }
         }
       }
@@ -7334,6 +7998,89 @@
         }
       }
     },
+    "Zigzag couldn’t put back your data from before the update, so your spaces, tabs and history are as you left them. Restore… in Settings › General can try again." : {
+      "comment" : "Toast at launch when a restore asked for before restarting, like going back to the previous version, couldn't put the backup back.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag konnte deine Daten von vor dem Update nicht wiederherstellen, deshalb sind deine Spaces, Tabs und dein Verlauf so, wie du sie verlassen hast. „Wiederherstellen …“ in Einstellungen › Allgemein kann es erneut versuchen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag no pudo volver a poner tus datos de antes de la actualización, así que tus espacios, pestañas e historial están como los dejaste. Restaurar… en Ajustes › General puede intentarlo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag n’a pas pu remettre vos données d’avant la mise à jour : vos espaces, onglets et historique sont tels que vous les avez laissés. Restaurer… dans Réglages › Général peut réessayer."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag non è riuscito a rimettere i tuoi dati di prima dell’aggiornamento, quindi spazi, pannelli e cronologia sono come li hai lasciati. Ripristina… in Impostazioni › Generali può riprovare."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzagはアップデート前のデータを元に戻せなかったため、スペース、タブ、履歴はそのままです。「設定」›「一般」の「復元…」でもう一度試せます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag가 업데이트 이전의 데이터를 되돌리지 못해 스페이스, 탭, 방문 기록은 그대로입니다. 설정 › 일반의 복원…에서 다시 시도할 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag kon je gegevens van vóór de update niet terugzetten, dus je spaces, tabbladen en geschiedenis zijn zoals je ze achterliet. Herstel… in Instellingen › Algemeen kan het opnieuw proberen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag nie mógł przywrócić Twoich danych sprzed aktualizacji, więc przestrzenie, karty i historia są takie, jak je zostawiłeś. Przywróć… w Ustawieniach › Ogólne może spróbować ponownie."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Zigzag não conseguiu pôr de volta seus dados de antes da atualização, então seus espaços, abas e histórico estão como você deixou. Restaurar… em Ajustes › Geral pode tentar de novo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag не смог вернуть ваши данные из времени до обновления, поэтому пространства, вкладки и история остались как были. «Восстановить…» в Настройках › Основные может попробовать ещё раз."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag güncellemeden önceki verilerinizi geri koyamadı, bu yüzden Space’leriniz, sekmeleriniz ve geçmişiniz bıraktığınız gibi. Ayarlar › Genel’deki Geri Yükle… yeniden deneyebilir."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag 没能放回你更新前的数据，所以你的空间、标签页和历史记录保持原样。可以在“设置 › 通用”里用“恢复…”再试一次。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag 沒能放回你更新前的資料，所以你的空間、分頁和瀏覽記錄保持原樣。可以在「設定 › 一般」裡用「還原…」再試一次。"
+          }
+        }
+      }
+    },
     "Zigzag couldn’t read your spaces and pinned tabs, so it started afresh. The file was kept, and Settings › General can restore your backup." : {
       "comment" : "Toast at launch when the file with the spaces, pinned tabs and favorites couldn't be read and was set aside, and a backup from before the last update can be restored in Settings › General.",
       "localizations" : {
@@ -7496,6 +8243,95 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zigzag 無法讀取你的空間和已固定分頁，因此已重新開始。該檔案已保留。"
+          }
+        }
+      }
+    },
+    "Zigzag puts %@ back in place of %@ and restarts. Your spaces, tabs, favorites and history go back to how they were before the update, and a copy of them as they are now is kept. Logins and passwords aren’t affected. The version you leave won’t install again on its own; newer ones still will." : {
+      "comment" : "Message of the sheet that goes back to the version from before the last update. The placeholders are that version, then the one running.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag setzt %1$@ anstelle von %2$@ wieder ein und startet neu. Deine Spaces, Tabs, Favoriten und dein Verlauf werden auf den Stand vor dem Update zurückgesetzt, und eine Kopie ihres jetzigen Stands wird aufbewahrt. Anmeldungen und Passwörter sind nicht betroffen. Die Version, die du verlässt, wird nicht von selbst erneut installiert, neuere schon."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag vuelve a poner %1$@ en lugar de %2$@ y se reinicia. Tus espacios, pestañas, favoritos e historial vuelven a como estaban antes de la actualización, y se guarda una copia de cómo están ahora. Los inicios de sesión y las contraseñas no se ven afectados. La versión que dejas no se vuelve a instalar sola; las más nuevas sí."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag remet %1$@ à la place de %2$@ et redémarre. Vos espaces, onglets, favoris et historique reviennent à leur état d’avant la mise à jour, et une copie de leur état actuel est conservée. Les identifiants et les mots de passe ne sont pas concernés. La version que vous quittez ne se réinstalle pas d’elle-même ; les plus récentes, si."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag rimette %1$@ al posto di %2$@ e si riavvia. Spazi, pannelli, preferiti e cronologia tornano com’erano prima dell’aggiornamento, e se ne conserva una copia com’è ora. Accessi e password non sono interessati. La versione che lasci non si reinstalla da sola; quelle più recenti sì."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzagは%2$@の代わりに%1$@を元に戻して再起動します。スペース、タブ、お気に入り、履歴はアップデート前の状態に戻り、現在の状態のコピーも残ります。ログイン情報とパスワードには影響しません。戻る前のバージョンが自動で再びインストールされることはありませんが、より新しいバージョンはインストールされます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag가 %2$@ 대신 %1$@을(를) 되돌려 놓고 재시동합니다. 스페이스, 탭, 즐겨찾기 및 방문 기록은 업데이트 이전 상태로 돌아가며, 지금 상태의 사본도 보관됩니다. 로그인 정보와 암호에는 영향이 없습니다. 떠나는 버전은 저절로 다시 설치되지 않으며, 더 새로운 버전은 설치됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag zet %1$@ terug in plaats van %2$@ en herstart. Je spaces, tabbladen, favorieten en geschiedenis gaan terug naar hoe ze vóór de update waren, en een kopie van hoe ze nu zijn wordt bewaard. Aanmeldingen en wachtwoorden worden niet beïnvloed. De versie die je verlaat wordt niet vanzelf opnieuw geïnstalleerd; nieuwere wel."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag przywróci wersję %1$@ w miejsce %2$@ i uruchomi się ponownie. Twoje przestrzenie, karty, ulubione i historia wrócą do stanu sprzed aktualizacji, a ich obecny stan zostanie zachowany w kopii. Logowania i hasła nie zostaną zmienione. Opuszczana wersja nie zainstaluje się ponownie sama; nowsze nadal tak."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Zigzag coloca a %1$@ de volta no lugar da %2$@ e reinicia. Seus espaços, abas, favoritos e histórico voltam a como estavam antes da atualização, e uma cópia de como estão agora é guardada. Logins e senhas não são afetados. A versão que você deixa não é instalada de novo sozinha; as mais novas continuam sendo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag вернёт %1$@ вместо %2$@ и перезапустится. Ваши пространства, вкладки, избранное и история вернутся к состоянию до обновления, а копия их нынешнего состояния сохранится. Входы и пароли это не затронет. Покидаемая версия сама больше не установится; более новые — установятся."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag, %2$@ yerine %1$@ sürümünü geri koyar ve yeniden başlar. Space’leriniz, sekmeleriniz, favorileriniz ve geçmişiniz güncellemeden önceki hâline döner ve şimdiki hâllerinin bir kopyası saklanır. Girişler ve parolalar etkilenmez. Bıraktığınız sürüm kendiliğinden yeniden yüklenmez; daha yeni sürümler yine yüklenir."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag 会用 %1$@ 换回 %2$@，然后重新启动。你的空间、标签页、收藏和历史记录会恢复到更新之前的样子，现在的样子也会另存一份。登录信息和密码不受影响。退回前的版本不会再自动安装，更新的版本照常会装。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag 會用 %1$@ 換回 %2$@，然後重新啟動。你的空間、分頁、收藏和瀏覽記錄會恢復到更新之前的樣子，現在的樣子也會另存一份。登入資訊和密碼不受影響。退回前的版本不會再自動安裝，更新的版本照常會裝。"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Zigzag puts %1$@ back in place of %2$@ and restarts. Your spaces, tabs, favorites and history go back to how they were before the update, and a copy of them as they are now is kept. Logins and passwords aren’t affected. The version you leave won’t install again on its own; newer ones still will."
           }
         }
       }

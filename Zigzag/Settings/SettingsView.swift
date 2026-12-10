@@ -972,6 +972,7 @@ enum SettingsVersionRow {
         let button = PillButton(title: String(localized: "Restore…", comment: "Button in Settings › General that restores the backup from before the last update."))
         button.onClick = { [weak button] _ in
             guard let host = button?.window?.contentView else { return }
+            if let offer = PreviousApp.offer() { goBack(offer, in: host); return }
             ConfirmSheet.show(in: host, title: String(localized: "Restore from before the last update?", comment: "Title of the sheet that restores the backup."),
                               message: String(localized: "Your spaces, tabs, favorites and history go back to how they were before the last update, and Zigzag restarts. Logins and passwords aren’t affected.",
                                               comment: "Message of the sheet that restores the backup."),
@@ -982,6 +983,45 @@ enum SettingsVersionRow {
         let row = FormRow(title: String(localized: "Restore from before the last update", comment: "A setting in Settings › General."), detail: detail, control: button)
         row.keywords = String(localized: "backup undo update rollback", comment: "Words that find the restore row with Find a setting in Settings. Not shown.")
         return row
+    }
+
+    /// With the previous app kept (#720): going back to it with its data, or the data alone as before.
+    private static func goBack(_ offer: PreviousApp.Offer, in host: NSView) {
+        let old = VersionName.display(offer.app.version)
+        let current = VersionName.display(VersionName.running)
+        ConfirmSheet.choose(in: host, title: String(localized: "Go back to \(old)?", comment: "Title of the sheet that restores the backup from before the last update, when the version from before it is kept too. The placeholder is that version."),
+                            message: String(localized: "Zigzag puts \(old) back in place of \(current) and restarts. Your spaces, tabs, favorites and history go back to how they were before the update, and a copy of them as they are now is kept. Logins and passwords aren’t affected. The version you leave won’t install again on its own; newer ones still will.",
+                                            comment: "Message of the sheet that goes back to the version from before the last update. The placeholders are that version, then the one running."),
+                            confirmTitle: String(localized: "Go Back and Restart", comment: "Button of the sheet that goes back to the version from before the last update, with its data."),
+                            alternateTitle: String(localized: "Restore Data Only", comment: "Button of the sheet that goes back to the version from before the last update: puts back only the data, staying on this version.")) { choice in
+            switch choice {
+            case .confirm:
+                PreviousApp.goBack(offer) { [weak host] failure in
+                    guard let host else { return }
+                    ConfirmSheet.notice(in: host, title: String(localized: "Couldn’t go back to \(old)", comment: "Title of the sheet when going back to the version from before the last update failed. The placeholder is that version."),
+                                        message: goBackFailure(failure, old: old))
+                }
+            case .alternate: UpdateBackup.restoreLatestAndRelaunch()
+            case .cancel: break
+            }
+        }
+    }
+
+    static func goBackFailure(_ failure: PreviousApp.Failure, old: String) -> String {
+        switch failure {
+        case .updating:
+            return String(localized: "Nothing was changed. Zigzag is busy with an update. Try again in a moment, or after restarting into it.",
+                          comment: "Why going back to the version from before the last update didn't happen: an update is being checked, downloaded or is ready.")
+        case .notSigned:
+            return String(localized: "Nothing was changed. The kept copy of \(old) isn’t signed as this Zigzag is, so it wasn’t used.",
+                          comment: "Why going back to the version from before the last update didn't happen: the kept copy failed the signature check. The placeholder is that version.")
+        case .cantReplace(let reason?):
+            let nothing = String(localized: "Nothing was changed", comment: "Going back to the version from before the last update failed, said before why, like “Nothing was changed. Not enough space on your Mac.”")
+            return String(localized: "\(nothing). \(reason).", comment: "A save that failed, then why, as two sentences: “Couldn’t save the page. Not enough space on your Mac.”")
+        case .cantReplace(nil):
+            return String(localized: "Nothing was changed. Zigzag couldn’t put \(old) in place of this version.",
+                          comment: "Why going back to the version from before the last update didn't happen, when there's no plainer reason. The placeholder is that version.")
+        }
     }
 }
 
