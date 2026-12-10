@@ -13,9 +13,9 @@ struct SiteIconChoiceTests {
     private let own = ["rel": "icon", "type": "image/svg+xml", "href": svg("<circle cx='16' cy='16' r='14' fill='#00c000'/>")]
     private let touch = ["rel": "apple-touch-icon", "sizes": "180x180", "href": svg("<rect width='32' height='32' fill='#e00000'/>")]
 
-    private func resolve(_ page: String, _ links: [[String: String]]) async -> NSImage? {
+    private func resolve(_ page: String, _ links: [[String: String]], fromFront: Bool = false) async -> NSImage? {
         await withCheckedContinuation { done in
-            FaviconStore.shared.resolve(pageURL: URL(string: page)!, links: links) { done.resume(returning: $0) }
+            FaviconStore.shared.resolve(pageURL: URL(string: page)!, links: links, fromFront: fromFront) { done.resume(returning: $0) }
         }
     }
 
@@ -108,6 +108,43 @@ struct SiteIconChoiceTests {
         FaviconStore.finishWriting()
         #expect(FileManager.default.fileExists(atPath: files(host).own.path))
         #expect(!FileManager.default.fileExists(atPath: files(host + "_home").own.path))
+    }
+
+    /// A site whose front page lands on a page of its own (x.com on /home) and changes its logo: the new one is the site's.
+    @Test func whereTheFrontPageLandsSpeaksForTheSiteWhenItsLogoChanges() async {
+        let host = "logo-\(UUID().uuidString.prefix(8).lowercased()).test"
+        defer { clear(host); clear(host + "_home") }
+        let red = ["rel": "icon", "type": "image/svg+xml", "href": Self.svg("<rect width='32' height='32' fill='#e00000'/>")]
+        func cached(_ path: String) -> String { color(FaviconStore.shared.cachedIcon(for: URL(string: "https://\(host)\(path)")!)) }
+        #expect(color(await resolve("https://\(host)/", [own])) == "green")
+        // Opened directly, /home's new logo stays its own.
+        #expect(color(await resolve("https://\(host)/home", [red])) == "red")
+        #expect(cached("/") == "green")
+        // Landed on from the front page: the new logo is the site's, and /home's own goes.
+        #expect(color(await resolve("https://\(host)/home", [red], fromFront: true)) == "red")
+        FaviconStore.finishWriting()
+        #expect(cached("/") == "red")
+        #expect(!FileManager.default.fileExists(atPath: files(host + "_home").own.path))
+    }
+
+    @Test func onlyItsOwnSitesFrontPageLandsOnAPage() throws {
+        let home = try #require(URL(string: "https://x.com/home"))
+        let athletic = try #require(URL(string: "https://www.nytimes.com/athletic/"))
+        func landed(_ page: URL, start: String? = nil, holds: Bool = true, saved: String? = nil, landing: URL? = nil) -> Bool {
+            FaviconStore.landedFromFront(page: page, start: start.flatMap(URL.init(string:)), startHolds: holds,
+                                         saved: saved.flatMap(URL.init(string:)), landing: landing)
+        }
+        // Begun at its own site's front page, while the load lasts.
+        #expect(landed(home, start: "https://x.com/"))
+        #expect(landed(home, start: "https://www.x.com"))
+        #expect(!landed(home, start: "https://x.com/", holds: false))
+        // Another site's front page that redirects here (theathletic.com), or a page of its own, isn't.
+        #expect(!landed(athletic, start: "https://theathletic.com/"))
+        #expect(!landed(athletic, start: "https://www.nytimes.com/athletic/"))
+        // A pinned front page's landing.
+        #expect(landed(home, holds: false, saved: "https://x.com", landing: home))
+        #expect(!landed(athletic, holds: false, saved: "https://theathletic.com", landing: athletic))
+        #expect(!landed(athletic, holds: false, saved: "https://www.nytimes.com/", landing: URL(string: "https://www.nytimes.com/")))
     }
 
     @Test func iconsLookAlikeOnlyWhenTheyShowTheSamePicture() {
