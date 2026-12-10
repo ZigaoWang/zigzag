@@ -37,6 +37,21 @@ struct EdgeSidebarTests {
         #expect(EdgeSidebarLayout.opens(at: NSPoint(x: 0, y: 400), screen: screen, visible: docked, onRight: false, screens: [screen]))
     }
 
+    @Test func theCardFollowsShorterFloatingSidebar() {
+        let bounds = NSRect(x: 0, y: 0, width: 300, height: visible.height), inset = Tokens.Metric.cardInset
+        for onRight in [false, true] {
+            let full = EdgeSidebarLayout.cardFrame(in: bounds, sidebar: 260, onRight: onRight, short: false)
+            #expect(full.minY == inset && full.height == bounds.height - inset * 2)
+            #expect(full.minX == (onRight ? bounds.width - inset - 260 : inset))
+            let short = EdgeSidebarLayout.cardFrame(in: bounds, sidebar: 260, onRight: onRight, short: true)
+            #expect(short == BrowserRootView.sidebarFrame(in: bounds, width: 260, visible: false, revealed: true, onRight: onRight, short: true))
+            #expect(short.minX == full.minX)
+            #expect(short.minY == round(bounds.height / 6) && short.maxY == bounds.height - round(bounds.height / 6))
+            let page = EdgeSidebarLayout.pageFrame(in: bounds, sidebar: 260, inset: inset, onRight: onRight, short: true)
+            #expect(page.minY == short.minY && page.height == short.height)
+        }
+    }
+
     @Test func anEdgeSharedWithAnotherDisplayIsAWayAcross() {
         let beside = NSRect(x: -1920, y: 0, width: 1920, height: 1080)
         #expect(!opens(0, 400, screens: [screen, beside]))

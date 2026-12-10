@@ -68,11 +68,21 @@ enum EdgeSidebarLayout {
         frame(in: visible, width: visible.width, onRight: onRight)
     }
 
+    /// The sidebar card against the screen's edge, laid out as the window's floating sidebar, two thirds high with
+    /// Shorter floating sidebar on (#732).
+    static func cardFrame(in bounds: NSRect, sidebar: CGFloat, onRight: Bool,
+                          short: Bool = BrowserRootView.shortFloatingSidebar) -> NSRect {
+        var card = BrowserRootView.sidebarFrame(in: bounds, width: sidebar, visible: false, revealed: true, onRight: onRight, short: short)
+        card.size.height = max(0, card.height)
+        return card
+    }
+
     /// The page beside the sidebar card, as tall as the card.
-    static func pageFrame(in bounds: NSRect, sidebar: CGFloat, inset: CGFloat, onRight: Bool) -> NSRect {
+    static func pageFrame(in bounds: NSRect, sidebar: CGFloat, inset: CGFloat, onRight: Bool,
+                          short: Bool = BrowserRootView.shortFloatingSidebar) -> NSRect {
         let width = max(0, bounds.width - sidebar - inset * 3)
-        return NSRect(x: onRight ? inset : sidebar + inset * 2, y: inset, width: width,
-                      height: max(0, bounds.height - inset * 2))
+        let card = cardFrame(in: bounds, sidebar: sidebar, onRight: onRight, short: short)
+        return NSRect(x: onRight ? inset : sidebar + inset * 2, y: card.minY, width: width, height: card.height)
     }
 
     /// Against the screen's outer side edge, clear of the menu bar, a bottom Dock, the corners and other displays.
@@ -1017,8 +1027,7 @@ final class EdgeSidebarHost: NSView {
 
     /// Against the screen's edge, whatever room beside it a menu has.
     var cardFrame: NSRect {
-        NSRect(x: onRight ? bounds.width - inset - cardWidth : inset, y: inset, width: cardWidth,
-               height: max(0, bounds.height - inset * 2))
+        EdgeSidebarLayout.cardFrame(in: bounds, sidebar: cardWidth, onRight: onRight)
     }
 
     func set(_ container: SidebarContainer) {
