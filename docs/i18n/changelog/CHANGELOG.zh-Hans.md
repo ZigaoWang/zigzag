@@ -17,6 +17,16 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 ### 修复
 - 网站里有自己图标的部分，比如 nytimes.com/athletic 上的 The Athletic，图标只归它自己用：打开它不会再改掉这个网站其他收藏和标签页的图标，The New York Times 和 The Athletic 各自保留自己的图标。 ([#734](https://github.com/ZigaoWang/zigzag/issues/734))
 - 点按在网页内完成工作的扩展的按钮时，例如 Zotero Connector 将网页存储到 Zotero，不会再同时打开该扩展的设置页面。 ([#735](https://github.com/ZigaoWang/zigzag/issues/735))
+- 在页面上按 ⌘← 和 ⌘→ 又只后退或前进一页了，之前在 GitHub 等网站上会一下走两页。自己使用这两个键的页面现在会收到它们，和 Safari 一样。感谢 [henrikbroselid](https://github.com/henrikbroselid)。([#709](https://github.com/ZigaoWang/zigzag/issues/709))
+- 在装有 Safari 26 之前版本的 Mac 上登录 Slack，不再提示浏览器不受支持。Slack 会拒绝这些版本，所以现在 Slack 的页面会被告知 Zigzag 是 Safari 26。感谢 [Br04lkv4m](https://github.com/Br04lkv4m)。([#708](https://github.com/ZigaoWang/zigzag/issues/708))
+- 扩展设置的代理，现在在你关闭或移除该扩展时立即失效，即使它这次还没启动。此前，页面会一直走这个代理，直到重启 Zigzag。([#647](https://github.com/ZigaoWang/zigzag/issues/647))
+- 扩展在收听标签页时，如果 macOS 的音频服务不再响应，扩展的捕获现在会在几秒后结束并释放 WebKit 的声音，而不是一直开着。感谢 [Lakeland97](https://github.com/Lakeland97)。([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+- 朗读文字的扩展不会再在 macOS 语音服务无响应时让 Zigzag 卡住：几秒后扩展会收到朗读失败的通知，下一次朗读会换用新的语音。 ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+- 把链接转交给 aria2 这类服务的下载规则，不再发送 Zigzag 只是从地址里猜出来的文件名；以前地址里没有名字的文件会被存成 UUID 或一串哈希。像 aria2 的 out 这样只有 {filename} 的参数，在名字是猜的时候会被省略，服务就会用网站给出的名字。网站随文件发来的名字会照常传过去；只有一个令牌而且没有值的参数（比如 {referrer}）也同样会被省略；转交还在进行时再点一次的下载只会转交一次。感谢 [Lakeland97](https://github.com/Lakeland97)。([#714](https://github.com/ZigaoWang/zigzag/issues/714))
+- 关闭标签页或标签页进入休眠时，如果 macOS 的“屏幕使用时间”在释放网页时出了问题，Zigzag 不会再偶尔退出。
+- Zigzag 给扩展 API 添加的常量（比如 `chrome.scripting.ExecutionWorld`）在扩展运行期间会一直保留。以前 Bitwarden 的后台在某些启动时找不到它们，还没来得及把脚本加到网页里就停下了。 ([#638](https://github.com/ZigaoWang/zigzag/issues/638))
+- AI 应用列出你的标签页时，不再包括你在 Zigzag 中打开的文件，以及“设置”“历史记录”等 Zigzag 自己的页面：文件的地址会透露 Mac 的用户名和文件夹名称。AI 应用只能看到网站。 ([#633](https://github.com/ZigaoWang/zigzag/issues/633))
+- 用 SingleFile 这类扩展保存的网页能下载完成了。以前保存可能停在 0 KB，扩展一直在等。([#623](https://github.com/ZigaoWang/zigzag/issues/623))
 
 ## [0.10.4] - 2026-12-06
 

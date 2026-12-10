@@ -9,6 +9,16 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 ### 수정 사항
 - nytimes.com/athletic의 The Athletic처럼 자체 아이콘이 있는 사이트의 일부는 그 아이콘을 따로 사용합니다. 열어도 사이트의 다른 즐겨찾기와 탭 아이콘이 더 이상 바뀌지 않아 The New York Times와 The Athletic이 각자의 아이콘을 유지합니다. ([#734](https://github.com/ZigaoWang/zigzag/issues/734))
 - Zotero Connector가 페이지를 Zotero에 저장할 때처럼 페이지 안에서 동작하는 확장 프로그램의 버튼을 클릭해도 더 이상 그 확장 프로그램의 설정 페이지가 함께 열리지 않습니다. ([#735](https://github.com/ZigaoWang/zigzag/issues/735))
+- 페이지에서 ⌘←와 ⌘→가 GitHub 등 여러 사이트에서 두 페이지씩 이동하던 문제를 고쳐, 다시 한 페이지씩 뒤로 또는 앞으로 갑니다. 이 키를 직접 쓰는 페이지에서는 Safari처럼 페이지가 키를 받습니다. [henrikbroselid](https://github.com/henrikbroselid) 님께 감사드립니다. ([#709](https://github.com/ZigaoWang/zigzag/issues/709))
+- Safari 26 이전 버전이 있는 Mac에서 Slack에 로그인할 때 브라우저가 지원되지 않는다는 메시지가 더 이상 나오지 않습니다. Slack이 그 버전들을 거부하므로 이제 Slack 페이지에는 Zigzag가 Safari 26이라고 알립니다. [Br04lkv4m](https://github.com/Br04lkv4m) 님께 감사드립니다. ([#708](https://github.com/ZigaoWang/zigzag/issues/708))
+- 확장 프로그램이 설정한 프록시는 이제 그 확장 프로그램을 끄거나 제거하는 즉시, 아직 시작되지 않았더라도 해제됩니다. 이전에는 Zigzag를 다시 시작할 때까지 페이지가 계속 그 프록시를 거쳤습니다. ([#647](https://github.com/ZigaoWang/zigzag/issues/647))
+- 확장 프로그램이 탭의 소리를 듣는 동안 macOS의 오디오 서비스가 응답하지 않으면, 이제 확장 프로그램의 캡처가 몇 초 뒤에 끝나고 WebKit의 소리를 놓아 줍니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+- 텍스트를 소리 내어 읽는 확장 프로그램이 macOS 음성 서비스가 응답하지 않을 때 더 이상 Zigzag를 멈추게 하지 않습니다. 몇 초 후 확장 프로그램에 읽기가 실패했다고 알리고, 다음 읽기는 새 음성으로 진행됩니다. ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+- 링크를 aria2 같은 서비스에 전달하는 다운로드 규칙이 Zigzag가 주소에서 추측했을 뿐인 파일 이름을 더 이상 보내지 않습니다. 그동안은 주소에 이름이 없는 파일이 UUID나 해시 이름으로 저장되었습니다. aria2의 out처럼 {filename}뿐인 매개변수는 이름이 추측일 때 빠지므로, 서비스는 사이트가 알려 주는 이름을 사용합니다. 사이트가 파일과 함께 보낸 이름은 그대로 전달되고, {referrer}처럼 값이 없는 토큰 하나뿐인 매개변수도 같은 방식으로 빠지며, 전달이 진행되는 동안 두 번 클릭한 다운로드는 한 번만 전달됩니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#714](https://github.com/ZigaoWang/zigzag/issues/714))
+- 탭을 닫거나 탭이 잠자기 상태가 될 때 macOS의 스크린 타임이 페이지를 놓아주는 데 문제가 생기면 Zigzag가 가끔 종료되던 문제가 더 이상 발생하지 않습니다.
+- Zigzag가 확장 프로그램의 API에 추가하는 상수(`chrome.scripting.ExecutionWorld` 등)가 확장 프로그램이 실행되는 동안 계속 남아 있습니다. 이전에는 일부 시작 시 Bitwarden의 백그라운드가 이를 찾지 못해 페이지에 스크립트를 추가하기 전에 멈췄습니다. ([#638](https://github.com/ZigaoWang/zigzag/issues/638))
+- AI 앱의 탭 목록에 Zigzag에서 연 파일이나 설정, 방문 기록 같은 Zigzag 자체 페이지가 더 이상 나타나지 않습니다. 파일의 주소에 Mac의 사용자 이름과 폴더가 드러났습니다. AI 앱에는 웹사이트만 보입니다. ([#633](https://github.com/ZigaoWang/zigzag/issues/633))
+- SingleFile 같은 확장 프로그램으로 저장한 페이지가 끝까지 다운로드됩니다. 이전에는 저장이 0KB에서 멈추고 확장 프로그램이 계속 기다릴 수 있었습니다. ([#623](https://github.com/ZigaoWang/zigzag/issues/623))
 
 ## [0.10.4] - 2026-12-06
 

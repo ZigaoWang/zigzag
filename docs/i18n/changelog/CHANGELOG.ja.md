@@ -9,6 +9,16 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 ### 修正
 - nytimes.com/athletic の The Athletic のように、独自のアイコンを持つサイトの一部は、そのアイコンを自分だけで使うようになりました。開いても、そのサイトのほかのお気に入りやタブのアイコンは変わらないため、The New York Times と The Athletic はそれぞれ自分のアイコンのままです。 ([#734](https://github.com/ZigaoWang/zigzag/issues/734))
 - Zotero Connector がページを Zotero に保存するときのように、ページ内で動作する拡張機能のボタンをクリックしても、その拡張機能の設定ページが一緒に開かなくなりました。 ([#735](https://github.com/ZigaoWang/zigzag/issues/735))
+- ページで ⌘← と ⌘→ を押すと、GitHub などのサイトで 2 ページ移動していた問題を修正し、1 ページずつ戻る・進むようになりました。これらのキーを自分で使うページでは、Safari と同じくページ側の動作になります。[henrikbroselid](https://github.com/henrikbroselid)さん、ありがとうございます。([#709](https://github.com/ZigaoWang/zigzag/issues/709))
+- Safari 26 より前の Mac で、Slack へのサインインに「ブラウザがサポートされていません」と表示されなくなりました。Slack はそれらのバージョンを受け付けないため、Slack のページには Zigzag を Safari 26 として伝えます。[Br04lkv4m](https://github.com/Br04lkv4m)さん、ありがとうございます。([#708](https://github.com/ZigaoWang/zigzag/issues/708))
+- 拡張機能が設定したプロキシは、その拡張機能をオフにするか削除した時点で、まだ起動していなくても外れるようになりました。以前は Zigzag を再起動するまでページがそのプロキシを通り続けていました。([#647](https://github.com/ZigaoWang/zigzag/issues/647))
+- 拡張機能がタブの音声を取得している間にmacOSのオーディオサービスが応答しなくなった場合、拡張機能の取得は数秒後に終了し、WebKitの音声を手放すようになりました。[Lakeland97](https://github.com/Lakeland97)さん、ありがとうございます。([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+- テキストを読み上げる拡張機能が、macOS の音声サービスが応答しなくなったときに Zigzag を固まらせることはなくなりました。数秒後に拡張機能へ読み上げの失敗が伝えられ、次の読み上げは新しい音声で行われます。 ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+- リンクをaria2などのサービスに転送するダウンロードルールが、Zigzagがアドレスから推測しただけのファイル名を送らなくなりました。これまでは、アドレスに名前のないファイルがUUIDやハッシュの名前で保存されていました。aria2のoutのように{filename}だけのパラメータは、名前が推測のときは省かれ、サービスはサイトが示す名前を使います。サイトがファイルと一緒に送った名前はそのまま渡され、{referrer}のように値のないトークン1つだけのパラメータも同じように省かれます。転送の途中でもう一度クリックしたダウンロードは、一度だけ転送されます。[Lakeland97](https://github.com/Lakeland97)さん、ありがとうございます。([#714](https://github.com/ZigaoWang/zigzag/issues/714))
+- タブを閉じたときやタブがスリープしたときに、macOSのスクリーンタイムがページを手放す際に問題が起きると、Zigzagがときどき終了してしまうことはなくなりました。
+- Zigzagが機能拡張のAPIに追加する定数（`chrome.scripting.ExecutionWorld`など）が、機能拡張の実行中はずっと残るようになりました。これまでは、起動によってはBitwardenのバックグラウンドがそれを見つけられず、ページにスクリプトを追加する前に止まっていました。 ([#638](https://github.com/ZigaoWang/zigzag/issues/638))
+- AIアプリのタブ一覧に、Zigzagで開いたファイルや「設定」「履歴」などZigzag自身のページが含まれなくなりました。ファイルのアドレスからMacのユーザ名やフォルダ名がわかってしまっていました。AIアプリに見えるのはWebサイトだけです。 ([#633](https://github.com/ZigaoWang/zigzag/issues/633))
+- SingleFile などの拡張機能で保存したページが、最後までダウンロードされるようになりました。以前は 0 KB のまま止まり、拡張機能が待ち続けることがありました。([#623](https://github.com/ZigaoWang/zigzag/issues/623))
 
 ## [0.10.4] - 2026-12-06
 
