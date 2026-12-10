@@ -171,6 +171,65 @@ import Testing
         }
     }
 
+    /// Rule rows end their controls where other rows do, Delete before the switch; the order note sits under the
+    /// list as Your Spaces' does, only with two rules or more.
+    @Test func downloadRuleRowsAndOrderNote() throws {
+        let store = DownloadRulesStore.shared
+        for dark in [false, true] {
+            for count in [1, 2] {
+                var added: [UUID] = []
+                for i in 0..<count {
+                    var action = DownloadRuleAction(kind: .openURL)
+                    action.urlTemplate = "mpv://{encoded_link}"
+                    let rule = DownloadRule(name: "Videos \(i)", match: .contains, pattern: "example.com/videos/\(i)", action: action)
+                    store.add(rule)
+                    added.append(rule.id)
+                }
+                defer { added.forEach { store.remove(id: $0) } }
+                let settings = SettingsView(pane: .downloads)
+                let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 960, height: 700), styleMask: [.borderless], backing: .buffered, defer: true)
+                window.isReleasedWhenClosed = false
+                defer { window.close() }
+                window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+                window.contentView = settings
+                settings.layoutSubtreeIfNeeded()
+                Self.pump(0.3)
+                try Self.save(settings, settings.bounds, "settings-downloads-rules-\(count)", dark: dark)
+                let testTitle = String(localized: "Test an address", comment: "A setting in Settings › Downloads: a field to type an address and see which rule takes it.")
+                let plain = try #require(Self.all(settings).compactMap { $0 as? FormRow }.first { $0.debugTitle == testTitle })
+                let edge = plain.control.convert(plain.control.bounds, to: settings).maxX
+                let boxes = settings.debugRuleBoxes
+                #expect(boxes.count == count)
+                for box in boxes {
+                    let stack = try #require(box.headerRow.control as? NSStackView)
+                    let views = stack.arrangedSubviews
+                    let toggle = try #require(views.first { $0 is Toggle })
+                    // Delete first, so the hidden trash leaves no gap at the end.
+                    #expect(views.firstIndex { $0 === toggle } == 1, "\(views)")
+                    let last = try #require(views.last).convert(try #require(views.last).bounds, to: settings).maxX
+                    #expect(abs(last - edge) < 0.5, "rule controls end at \(last), other rows at \(edge)")
+                }
+                let group = try #require(boxes.first?.superview)
+                let page = try #require(group.superview)
+                let groupFrame = group.frame
+                let rowTitles = Self.all(group).compactMap { ($0 as? FormRow)?.debugTitle }
+                #expect(!rowTitles.contains { $0.hasPrefix("Rules run from the top") })
+                let notes = Self.all(settings).compactMap { $0 as? NSTextField }
+                    .filter { $0.stringValue == SettingsView.downloadRulesOrderNote && !$0.isHiddenOrHasHiddenAncestor && $0.superview != nil }
+                if count < 2 {
+                    #expect(notes.isEmpty)
+                } else {
+                    let note = try #require(notes.first)
+                    let frame = note.convert(note.bounds, to: page)
+                    #expect(page.isFlipped)
+                    // Under the list, its first letter on the rows' text edge, as other notes under a list.
+                    #expect(frame.minY >= groupFrame.maxY, "note \(frame) inside the list \(groupFrame)")
+                    #expect(abs(frame.minX + Label.inset - (groupFrame.minX + Tokens.Page.groupPad)) < 0.5, "note at \(frame.minX), list at \(groupFrame.minX)")
+                }
+            }
+        }
+    }
+
     // MARK: - Space editor
 
     @Test func spaceEditor() throws {

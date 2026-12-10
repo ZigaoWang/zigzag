@@ -10,6 +10,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Al hacer clic en el botón de una extensión que hace su trabajo en la página, como Zotero Connector al guardar la página en Zotero, ya no se abre también la página de ajustes de la extensión. ([#735](https://github.com/ZigaoWang/zigzag/issues/735))
 - Una parte de un sitio con su propio icono, como The Athletic en nytimes.com/athletic, se queda ese icono para sí: abrirla ya no cambia el icono de los demás favoritos y pestañas del sitio, así que The New York Times y The Athletic conservan cada uno el suyo. ([#734](https://github.com/ZigaoWang/zigzag/issues/734))
 - El nombre del sitio en la parte superior del minirreproductor flotante tiene los extremos redondeados, como los demás botones con texto de Zigzag, y el nombre queda un poco más separado del extremo.
+- En Ajustes › Descargas, la nota sobre el orden de las reglas es una línea bajo la lista, como la de Tus espacios, en vez de una fila propia dentro de ella.
 
 ## [1.0.0] - 2026-11-30
 

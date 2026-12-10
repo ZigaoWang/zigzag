@@ -11,6 +11,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Clicking an extension's button that does its work in the page, like Zotero Connector saving the page to Zotero, no longer also opens the extension's settings page. ([#735](https://github.com/ZigaoWang/zigzag/issues/735))
 - A part of a site with an icon of its own, like The Athletic at nytimes.com/athletic, keeps that icon to itself: opening it no longer changes the icon of the site’s other favorites and tabs, so The New York Times and The Athletic each keep theirs. ([#734](https://github.com/ZigaoWang/zigzag/issues/734))
 - The site's name at the top of the floating mini player has round ends, as Zigzag's other buttons with words do, with its name a little further in from the end.
+- In Settings › Downloads, the note on the rules' order is one line under the list, like the one under Your Spaces, instead of a row of its own in it.
 
 ## [1.0.0] - 2026-11-30
 

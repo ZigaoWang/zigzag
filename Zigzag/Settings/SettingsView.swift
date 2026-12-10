@@ -4891,6 +4891,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             section(nil, downloadPlaceGroup)
             section(Self.downloadTypesHeading, downloadTypesGroup, accessory: addFileTypeButton)
             section(Self.downloadRulesHeading, downloadRulesGroup, accessory: addDownloadRuleButton)
+            // Said once, under the list, and only when there's an order to change, as under Your Spaces.
+            if downloadRuleRows.count > 1 { note(Self.downloadRulesOrderNote) }
             // Nothing to test until there's a rule or a file type.
             if !DownloadRulesStore.shared.rules.isEmpty { section(nil, downloadTestGroup) }
         case .search:
@@ -5072,6 +5074,10 @@ final class SettingsView: NSView, NSTextFieldDelegate {
 
     // MARK: Download rules
 
+    static var downloadRulesOrderNote: String {
+        String(localized: "Rules run from the top. Drag one to change its order.", comment: "Under the download rules in Settings › Downloads, when there are two or more: the first match wins, and dragging a rule changes the order.")
+    }
+
     /// Rule boxes in order; each toggles, drags, edits or deletes its rule, its saved answers inside (#536).
     private func reloadDownloadRules() {
         downloadRulesGroup.removeAllRows()
@@ -5176,13 +5182,6 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             downloadRulesGroup.add(box)
             downloadRuleRows.append((rule.id, box))
         }
-        // The one thing the list can't show: drag to reorder. Only once there's an order.
-        guard rules.count > 1 else { return }
-        let hint = FormRow(title: String(localized: "Rules run from the top", comment: "In Settings › Downloads, under the rules: the first match wins."),
-                           detail: String(localized: "Drag one to change its order.",
-                                          comment: "Under the download rules in Settings › Downloads, when there is an order to change."),
-                           control: NSView())
-        downloadRulesGroup.add(hint)
     }
 
     /// A row for a saved answer: the rule as title, the answer and its sites as detail.

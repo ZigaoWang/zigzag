@@ -18,6 +18,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 点按在网页内完成工作的扩展的按钮时，例如 Zotero Connector 将网页存储到 Zotero，不会再同时打开该扩展的设置页面。 ([#735](https://github.com/ZigaoWang/zigzag/issues/735))
 - 网站里有自己图标的部分，比如 nytimes.com/athletic 上的 The Athletic，图标只归它自己用：打开它不会再改掉这个网站其他收藏和标签页的图标，The New York Times 和 The Athletic 各自保留自己的图标。 ([#734](https://github.com/ZigaoWang/zigzag/issues/734))
 - 浮动迷你播放器顶部的网站名称改成两端圆形，和 Zigzag 其他带文字的按钮一样，名称离端点也稍远一些。
+- 在“设置 › 下载”中，关于规则顺序的说明改为列表下方的一行，和“你的空间”下方的一样，不再是列表里单独的一行。
 
 ## [1.0.0] - 2026-11-30
 

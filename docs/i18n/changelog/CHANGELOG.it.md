@@ -10,6 +10,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Fare clic sul pulsante di un’estensione che lavora nella pagina, come Zotero Connector quando salva la pagina in Zotero, non apre più anche la pagina delle impostazioni dell’estensione. ([#735](https://github.com/ZigaoWang/zigzag/issues/735))
 - Una parte di un sito con una propria icona, come The Athletic su nytimes.com/athletic, tiene quell’icona per sé: aprirla non cambia più l’icona degli altri preferiti e pannelli del sito, così The New York Times e The Athletic mantengono ciascuno la propria. ([#734](https://github.com/ZigaoWang/zigzag/issues/734))
 - Il nome del sito in alto nel mini player fluttuante ha le estremità arrotondate, come gli altri pulsanti con testo di Zigzag, e il nome sta un po' più lontano dall'estremità.
+- In Impostazioni › Download, la nota sull’ordine delle regole è una riga sotto l’elenco, come quella sotto I tuoi spazi, invece di una riga a sé al suo interno.
 
 ## [1.0.0] - 2026-11-30
 

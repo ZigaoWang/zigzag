@@ -10,6 +10,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Ein Klick auf die Taste einer Erweiterung, die ihre Arbeit in der Seite erledigt, wie Zotero Connector beim Sichern der Seite in Zotero, öffnet nicht mehr zusätzlich die Einstellungsseite der Erweiterung. ([#735](https://github.com/ZigaoWang/zigzag/issues/735))
 - Ein Teil einer Website mit eigenem Symbol, etwa The Athletic unter nytimes.com/athletic, behält dieses Symbol für sich: Wenn du ihn öffnest, ändert sich das Symbol der anderen Favoriten und Tabs der Website nicht mehr, sodass The New York Times und The Athletic jeweils ihr eigenes behalten. ([#734](https://github.com/ZigaoWang/zigzag/issues/734))
 - Der Name der Website oben im schwebenden Mini-Player hat runde Enden wie die anderen Tasten mit Text in Zigzag, und der Name steht etwas weiter vom Ende entfernt.
+- In Einstellungen › Downloads steht der Hinweis zur Reihenfolge der Regeln als eine Zeile unter der Liste, wie unter „Deine Spaces“, statt als eigene Zeile in ihr.
 
 ## [1.0.0] - 2026-11-30
 

@@ -154099,85 +154099,85 @@
         }
       }
     },
-    "Rules run from the top" : {
-      "comment" : "In Settings › Downloads, under the rules: the first match wins.",
+    "Rules run from the top. Drag one to change its order." : {
+      "comment" : "Under the download rules in Settings › Downloads, when there are two or more: the first match wins, and dragging a rule changes the order.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Regeln gelten von oben nach unten"
+            "value" : "Regeln gelten von oben nach unten. Ziehe eine Regel, um die Reihenfolge zu ändern."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las reglas se aplican de arriba abajo"
+            "value" : "Las reglas se aplican de arriba abajo. Arrastra una para cambiar su orden."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les règles s’appliquent dans l’ordre, à partir du haut"
+            "value" : "Les règles s’appliquent dans l’ordre, à partir du haut. Faites-en glisser une pour modifier leur ordre."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le regole vengono eseguite dall’alto"
+            "value" : "Le regole vengono eseguite dall’alto. Trascinane una per cambiarne l’ordine."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ルールは上から順に適用されます"
+            "value" : "ルールは上から順に適用されます。ドラッグして順序を変更できます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "규칙은 위에서부터 실행됨"
+            "value" : "규칙은 위에서부터 실행됩니다. 드래그하여 순서를 변경하세요."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Regels worden van boven naar beneden uitgevoerd"
+            "value" : "Regels worden van boven naar beneden uitgevoerd. Sleep er een om de volgorde te wijzigen."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reguły są sprawdzane od góry"
+            "value" : "Reguły są sprawdzane od góry. Przeciągnij jedną, aby zmienić kolejność."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "As regras são executadas do topo"
+            "value" : "As regras são executadas a partir do topo. Arraste uma para mudar a ordem."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Правила проверяются сверху вниз"
+            "value" : "Правила проверяются сверху вниз. Перетащите правило, чтобы изменить порядок."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kurallar en üstten çalışır"
+            "value" : "Kurallar en üstten çalışır. Sırasını değiştirmek için birini sürükleyin."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "规则从上往下运行"
+            "value" : "规则从上往下运行。拖移即可更改顺序。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "規則從上往下執行"
+            "value" : "規則從上往下執行。拖移即可變更順序。"
           }
         }
       }
@@ -214758,89 +214758,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "拖到其他 App"
-          }
-        }
-      }
-    },
-    "Drag one to change its order." : {
-      "comment" : "Under the download rules in Settings › Downloads, when there is an order to change.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ziehe eine Regel, um die Reihenfolge zu ändern."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arrastra una para cambiar su orden."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Faites-en glisser une pour modifier leur ordre."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trascinane una per cambiarne l’ordine."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ドラッグして順序を変更できます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "드래그하여 순서를 변경하세요."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sleep er een om de volgorde te wijzigen."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Przeciągnij jedną, aby zmienić kolejność."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arraste uma para mudar a ordem."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Перетащите правило, чтобы изменить порядок."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sırasını değiştirmek için birini sürükleyin."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "拖移即可更改顺序。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "拖移即可變更順序。"
           }
         }
       }

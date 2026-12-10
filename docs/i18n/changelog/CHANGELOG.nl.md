@@ -10,6 +10,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Klikken op de knop van een extensie die haar werk in de pagina doet, zoals Zotero Connector die de pagina in Zotero bewaart, opent niet langer ook de instellingenpagina van de extensie. ([#735](https://github.com/ZigaoWang/zigzag/issues/735))
 - Een deel van een website met een eigen pictogram, zoals The Athletic op nytimes.com/athletic, houdt dat pictogram voor zich: als je het opent, verandert het pictogram van de andere favorieten en tabbladen van de website niet meer, zodat The New York Times en The Athletic elk hun eigen houden. ([#734](https://github.com/ZigaoWang/zigzag/issues/734))
 - De naam van de site boven in de zwevende minispeler heeft ronde uiteinden, net als de andere knoppen met tekst in Zigzag, en de naam staat iets verder van het uiteinde.
+- In Instellingen › Downloads staat de opmerking over de volgorde van de regels als één regel onder de lijst, zoals onder Je spaces, in plaats van als eigen rij erin.
 
 ## [1.0.0] - 2026-11-30
 

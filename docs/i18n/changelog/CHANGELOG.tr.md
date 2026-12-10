@@ -10,6 +10,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - İşini sayfanın içinde yapan bir genişletmenin düğmesine tıklamak, örneğin Zotero Connector’ın sayfayı Zotero’ya kaydetmesi, artık genişletmenin ayarlar sayfasını da açmıyor. ([#735](https://github.com/ZigaoWang/zigzag/issues/735))
 - Kendi simgesi olan bir site bölümü, örneğin nytimes.com/athletic’teki The Athletic, bu simgeyi yalnızca kendisi kullanır: açmak artık sitenin diğer favorilerinin ve sekmelerinin simgesini değiştirmez; böylece The New York Times ve The Athletic kendi simgelerini korur. ([#734](https://github.com/ZigaoWang/zigzag/issues/734))
 - Yüzen mini oynatıcının üstündeki site adı, Zigzag'in yazılı diğer düğmeleri gibi yuvarlak uçlu oldu ve ad uçtan biraz daha içeride duruyor.
+- Ayarlar › İndirmeler’de kuralların sırasıyla ilgili not, Space’leriniz altındaki gibi listenin altında tek bir satır; artık listenin içinde ayrı bir satır değil.
 
 ## [1.0.0] - 2026-11-30
 
