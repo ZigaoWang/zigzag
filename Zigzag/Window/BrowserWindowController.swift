@@ -72,7 +72,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     /// A playing video you've left, in a small card over the page.
     lazy var miniPlayer = MiniPlayer(controller: self)
 
-    init(tabManager: TabManager, frame: NSRect?, sidebarVisible: Bool = true, sidebarWidth: CGFloat? = nil) {
+    init(tabManager: TabManager, frame: NSRect?, sidebarVisible: Bool = true, sidebarFolded: Bool? = nil, sidebarWidth: CGFloat? = nil) {
         self.tabManager = tabManager
         root = BrowserRootView(sidebar: sidebar)
         let rect = frame ?? BrowserWindowController.defaultFrame()
@@ -82,7 +82,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         window.contentView = root
         window.sidebar = sidebar
         window.setFrame(rect, display: false)
-        root.sidebarVisible = sidebarVisible
+        // Whole or folded, as the window was left (#737); hidden, it comes back that way.
+        root.restoreSidebar(shown: sidebarVisible, folded: sidebarFolded)
         inPageMini.browser = self
         // A width saved before the toolbar's buttons grew can be narrower than they now need. With none given, the
         // view keeps the width dragged out last time, which every window shares (#431).
@@ -274,6 +275,22 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         sidebar.onNowPlayingMenu = { [weak self] tab in self?.nowPlayingMenu(for: tab) }
         sidebar.onNowPlayingDock = { [weak self] tab in self?.miniPlayer.pressDockControl(for: tab) }
         sidebar.onDockFits = { [weak self] in self?.miniPlayer.place() }
+        // Folded to icons (#737): names beside the column on the page, none while a card, menu or panel is up.
+        sidebar.foldedLabelHost = { [weak self] in self?.root.overlay }
+        sidebar.foldedPeekHeld = { [weak self] in self?.folderPeek.isOpen == true }
+        // No row peeks over Downloads, Site Controls or another panel out over the page.
+        sidebar.foldedPeekBlocked = { [weak self] in self?.hasFloatingPanel ?? true }
+        // Folding, unfolding or hiding: nothing peeks or is named from the column on the way (#737).
+        root.onFormChange = { [weak self] _ in self?.sidebar.hidePeek(); self?.sidebar.hideFoldedLabel() }
+        sidebar.foldedEdgeStrip = { [weak self] in
+            guard let handle = self?.root.resizeHandle, !handle.isHidden else { return nil }
+            return handle.convert(handle.bounds, to: nil)
+        }
+        sidebar.foldedLabelBlocked = { [weak self] in
+            guard let self else { return true }
+            return self.previews.isShowing || self.folderPeek.isOpen || MenuPanel.current != nil || self.hasFloatingPanel
+        }
+        sidebar.foldedSpaceMenu = { [weak self] in self?.foldedSpaceMenu() ?? [] }
         // Updates show in every window, private too: they're app-wide, and restarting closes private windows like
         // quitting.
         sidebar.updateCard.onRestart = { Updater.shared.restartToUpdate() }
@@ -2070,7 +2087,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     func placeFloatingUpdate(hiding: Bool = false) {
         let updater = Updater.shared
         let (panel, card) = floatingUpdate
-        guard let state = updater.cardState, updater.cardFloats, !root.chromeSidebarShown, !root.isSidebarFloatingVisible else {
+        guard let state = updater.cardState, updater.cardFloats, !root.showsWholeSidebar, !root.isSidebarFloatingVisible else {
             guard panel.superview != nil, !panel.dismissing else { return }
             panel.growsFrom = CGPoint(x: 0.5, y: 0.5)
             panel.dismiss(instantly: hiding && Tokens.Motion.isFromKey)
@@ -2083,7 +2100,9 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         let height = UpdateCard.height(for: state)
         var bottom = root.overlay.bounds.height - pad
         if floatingDownloads.superview != nil { bottom = floatingDownloads.frame.minY - Tokens.Space.x2 }
-        let x = root.sidebarOnRight ? root.overlay.bounds.width - width - pad : pad
+        // Beside the folded column (#737), on the page.
+        let column = root.isFolded ? root.dockedWidth : 0
+        let x = root.sidebarOnRight ? root.overlay.bounds.width - column - width - pad : column + pad
         let frame = NSRect(x: x, y: bottom - height, width: width, height: height)
         let isNew = panel.superview == nil || panel.dismissing
         if panel.superview == nil { root.overlay.addSubview(panel) }
@@ -2120,7 +2139,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             let button = sidebar.address.siteControlsButton
             return (button, button.bounds)
         }
-        if root.chromeSidebarShown || root.isSidebarFloatingVisible { return (sidebar.address, sidebar.address.bounds) }
+        if root.showsWholeSidebar || root.isSidebarFloatingVisible { return (sidebar.address, sidebar.address.bounds) }
         let card = root.cardFrame
         return (root.overlay, NSRect(x: card.minX + Tokens.Space.x3, y: card.minY + Tokens.Space.x2, width: 1, height: 1))
     }
@@ -2129,7 +2148,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     /// overflow button for a pin behind it, otherwise `addressAnchor`. `id` nil for any other popup.
     func popupAnchor(forPin id: String?) -> (view: NSView, rect: NSRect) {
         let address = sidebar.address
-        guard let id, root.chromeSidebarShown || root.isSidebarFloatingVisible else { return addressAnchor }
+        guard let id, root.showsWholeSidebar || root.isSidebarFloatingVisible else { return addressAnchor }
         if address.visiblePinIDs.contains(id), let button = address.pinButton(for: id) { return (address, button.frame) }
         if address.hiddenPinIDs.contains(id), !address.overflowButton.isHidden { return (address, address.overflowButton.frame) }
         return addressAnchor
@@ -3407,8 +3426,10 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         let barKeepsLights = root.sidebarOnRight && root.barHoldsAddress
         // In the bar before and after, as beside the shorter card: they stay put.
         // Framed, the bar's spot is further in than the docked one (#727): they ride with the sidebar instead.
-        let stays = root.chromeBarShown && (barKeepsLights || (!root.sidebarOnRight && !root.isSidebarFloatingVisible && !root.barLightsFramed)
-                                            || (lightsInBar && lightsGoInBar))
+        // Folding to icons or back (#737), the sidebar never leaves: the lights go straight to their new place.
+        let stays = root.isRefolding
+            || root.chromeBarShown && (barKeepsLights || (!root.sidebarOnRight && !root.isSidebarFloatingVisible && !root.barLightsFramed)
+                                       || (lightsInBar && lightsGoInBar))
         // On either side the bar's toggle is where the sidebar's lands (on the right, both at the window's right end).
         if stays, duration > 0 {
             toggleHeldUntil = Date().addingTimeInterval(duration)
@@ -3423,7 +3444,9 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     func layoutTrafficLights() {
         let window = browserWindow
         let floating = root.isSidebarFloatingVisible
-        let docked = root.chromeSidebarShown
+        // The whole sidebar; folded (#737) the lights stand in the column, or in the bar as with it hidden.
+        let docked = root.showsWholeSidebar
+        let folded = root.isFolded
         let sliding = isSliding
         // The picture shows only mid-slide, and only when the sidebar is (or is becoming) visible.
         // Not in full screen: the lights live in the title bar that comes down with the menu bar there, so a picture of
@@ -3448,21 +3471,26 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         let room = short && inBar ? 0 : Self.trafficLightRoom(fullScreen: fullScreen, barKeepsLights: barKeepsLights, width: window.trafficLightsWidth)
         // Their room in the sidebar's row comes at once as it slides out, and goes only once it's out of sight, so
         // nothing in the row moves while it's on screen; until then their picture rides in it.
-        if switchingSides || !(sliding && room < sidebar.trafficLightsWidth) { sidebar.trafficLightsWidth = room }
+        if switchingSides || !(sliding && room < sidebar.trafficLightsWidth) { sidebar.trafficLightsWidth = folded && (inBar || fullScreen) ? 0 : room }
         sidebar.showTrafficLightsPicture(sliding && !fullScreen && sidebar.trafficLightsWidth > 0 ? trafficLightsPicture : nil)
         // A finger in use with the sidebar hidden: they show with its toggle, where the docked sidebar has them.
-        let withGrabber = !root.isImmersive && root.grabberPlace == .lights && !docked && !floating && !inBar
-        window.trafficLightsHidden = sliding || !(docked || floating || inBar || withGrabber)
+        let withGrabber = !root.isImmersive && root.grabberPlace == .lights && !docked && !floating && !inBar && !folded
+        window.trafficLightsHidden = sliding || !(docked || floating || inBar || withGrabber || folded)
         let container = root.sidebarContainer.frame
         let lightHeight = window.trafficLightHeight
+        sidebar.trafficLightSide = lightHeight
         // Docked, from where the docked sidebar starts: the window's left edge, or on the right its width in from the
         // right edge.
-        let dockedMinX = onRight ? root.bounds.width - root.sidebarWidth : 0
+        let dockedMinX = onRight ? root.bounds.width - root.dockedWidth : 0
         // Put away, the shorter card leaves them where they dock, so the title bar keeps its height.
-        let atDock = docked || withGrabber || (shortCard && !floating)
+        let atDock = docked || withGrabber || (shortCard && !floating) || folded
         let barLightsX = root.barLightsX(lightHeight: lightHeight)
         root.topBar.lightsX = barLightsX
-        let x = inBar ? barLightsX : (atDock ? dockedMinX : container.minX) + SidebarView.trafficLightsX
+        // Folded to icons, one above the other down the column's middle (#737).
+        let stacked = folded && !inBar && !fullScreen
+        window.trafficLightsColumn = stacked ? (x: dockedMinX, width: root.dockedWidth) : nil
+        let x = inBar ? barLightsX : stacked ? dockedMinX + round((root.dockedWidth - lightHeight) / 2)
+            : (atDock ? dockedMinX : container.minX) + SidebarView.trafficLightsX
         // In the bar, on its middle line, wherever the bar starts or Autohide has it: not the sidebar's line, which is
         // still the docked one while it slides away.
         let center = inBar ? root.barTop + Tokens.Sidebar.lightsCenter : (atDock ? 0 : container.minY) + sidebar.trafficLightCenterY
@@ -3645,7 +3673,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
 
     /// The backing for this window now: an Autohide bar that's away is no backing (#462).
     func trafficLightBacking(fullScreen: Bool) -> Bool {
-        Self.needsTrafficLightBacking(fullScreen: fullScreen, barShown: root.barOnScreen, sidebarVisible: root.chromeSidebarShown,
+        Self.needsTrafficLightBacking(fullScreen: fullScreen, barShown: root.barOnScreen, sidebarVisible: root.showsWholeSidebar,
                                       sidebarFloating: root.isSidebarFloatingVisible)
     }
 
@@ -3672,7 +3700,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
 
     /// Whether the lights go in the bar now.
     private var lightsGoInBar: Bool {
-        let docked = root.chromeSidebarShown, floating = root.isSidebarFloatingVisible
+        let docked = root.showsWholeSidebar, floating = root.isSidebarFloatingVisible
         let barKeepsLights = root.sidebarOnRight && root.barHoldsAddress
         return root.barOnScreen && (barKeepsLights || (!docked && (!floating || BrowserRootView.shortFloatingSidebar)))
     }
@@ -3944,13 +3972,23 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         return true
     }
 
-    private func sidebarContains(_ event: NSEvent) -> Bool {
+    private func sidebarContains(_ event: NSEvent) -> Bool { sidebarTakesScroll(at: event.locationInWindow) }
+
+    #if DEBUG
+    /// Whether a scroll at `point` (window terms) goes to the sidebar's space swipe.
+    func debugSidebarTakesScroll(at point: NSPoint) -> Bool { sidebarTakesScroll(at: point) }
+    #endif
+
+    private func sidebarTakesScroll(at point: NSPoint) -> Bool {
         let container = root.sidebarContainer
+        // The folded column too (#737), and the row peeking from it.
+        if let peek = sidebar.shownPeek?.row, peek.convert(peek.bounds, to: nil).contains(point) { return true }
         guard root.chromeSidebarShown || root.isSidebarFloatingVisible,
-              container.bounds.contains(container.convert(event.locationInWindow, from: nil)) else { return false }
+              container.bounds.contains(container.convert(point, from: nil)) else { return false }
         // Only where the sidebar is what's under the pointer: a panel over it (Site Controls, a menu) keeps its own
-        // scrolls, which would otherwise switch spaces behind it (#216).
-        return Self.isInSidebar(root.hitTest(root.superview.map { $0.convert(event.locationInWindow, from: nil) } ?? event.locationInWindow), container)
+        // scrolls, which would otherwise switch spaces behind it (#216). The folded column's edge strip is the column's.
+        let hit = root.hitTest(root.superview.map { $0.convert(point, from: nil) } ?? point)
+        return (root.isFolded && hit === root.resizeHandle) || Self.isInSidebar(hit, container)
     }
 
     /// Whether the view a point hits is the sidebar's, not something floating over it.
@@ -5036,6 +5074,20 @@ extension BrowserWindowController: SidebarDelegate {
     func sidebarSwitchSpace(_ id: UUID) { tabManager.switchToSpace(id) }
 
     func sidebarAddMenu() -> [MenuPanel.Entry] { SidebarMenus.addPanel(controller: self) }
+    /// The folded column's space key (#737): your spaces with their ⌃ keys, the one you're in checked, then the +'s.
+    func foldedSpaceMenu() -> [MenuPanel.Entry] {
+        let current = tabManager.currentSpaceID
+        var entries: [MenuPanel.Entry] = sidebar.listedSpaces().enumerated().map { i, space in
+            // Its icon, or its name's first letter, as on the key.
+            .item(MenuPanel.Item(title: space.name, image: space.icon.map { IconChoice.mark($0, side: Tokens.Sidebar.favicon) } ?? IconChoice.initial(of: space.name, side: Tokens.Sidebar.favicon),
+                                 isChecked: space.id == current, shortcut: i < 9 ? "⌃\(i + 1)" : "") { [weak self] in
+                self?.sidebarSwitchSpace(space.id)
+            })
+        }
+        let add = sidebarAddMenu()
+        if !add.isEmpty { entries += [.separator] + add }
+        return entries
+    }
     func sidebarBlankMenu() -> [MenuPanel.Entry] { SidebarMenus.blankPanel(controller: self) }
     /// Same as ⌘T: the new tab command bar, or an extension's new tab page.
     func sidebarDoubleClickedBlank() {
@@ -5223,7 +5275,7 @@ extension BrowserWindowController: CommandBarHost {
         // With the top bar, the site pill opens in place, as in panes.
         if root.chromeBarShown, root.topBar.holdsAddress { return root.topBar.pill.isHidden ? nil : root.topBar.pill }
         if root.chromeBarShown { return sidebar.address }
-        return root.chromeSidebarShown && !root.isSidebarFloatingVisible ? sidebar.address : nil
+        return root.showsWholeSidebar && !root.isSidebarFloatingVisible ? sidebar.address : nil
     }
     var commandBarTabs: TabManager? { tabManager }
     var commandBarIsMovable: Bool { true }

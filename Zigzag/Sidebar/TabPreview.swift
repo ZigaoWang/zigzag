@@ -213,6 +213,9 @@ final class TabPreviewController {
         }
     }
 
+    /// A card is out beside the sidebar.
+    var isShowing: Bool { panel != nil }
+
     private func present(_ tab: Tab?, bookmark: Bookmark?, row: NSView) {
         guard let controller else { return }
         let overlay = controller.root.overlay
@@ -249,7 +252,7 @@ final class TabPreviewController {
         let height = round(width * aspect) + panel.footerHeight(width: width)
         let rowFrame = row.convert(row.bounds, to: overlay)
         // Beside the sidebar, over the page: right of it, or left of it on the right.
-        let x = controller.root.besideSidebar(width: width)
+        let x = controller.root.beside(row, width: width)
         var y = rowFrame.midY - height / 2
         y = max(Tokens.Metric.cardInset * 2, min(y, overlay.bounds.height - height - Tokens.Metric.cardInset * 2))
         let frame = NSRect(x: x, y: round(y), width: width, height: height)

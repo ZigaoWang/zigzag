@@ -678,7 +678,7 @@ final class DownloadsPanelView: FloatingPanelView {
             host.addSubview(self)
         } else {
             // A glass panel over the sidebar's lane, with the tabs under it faded back so nothing shows around it.
-            if controller.root.chromeSidebarShown, !controller.root.isSidebarFloatingVisible {
+            if controller.root.showsWholeSidebar, !controller.root.isSidebarFloatingVisible {
                 recedes = [controller.sidebar.list]
             }
             controller.root.overlay.addSubview(self)
@@ -690,7 +690,7 @@ final class DownloadsPanelView: FloatingPanelView {
             MainActor.assumeIsolated { self?.reload() }
         }
         // Out of its button: at the panel's bottom right from the stand-in in a right sidebar's corner.
-        let standIn = !(controller.root.chromeSidebarShown || controller.root.isSidebarFloatingVisible)
+        let standIn = !(controller.root.showsWholeSidebar || controller.root.isSidebarFloatingVisible)
         growsFrom = CGPoint(x: standIn && controller.root.sidebarOnRight ? 0.9 : 0.1, y: 1)
         present(arrival: arrival)
         monitor = TouchPress.addMonitor(matching: [.leftMouseDown, .rightMouseDown, .keyDown]) { [weak self] event in
@@ -919,6 +919,17 @@ final class DownloadsPanelView: FloatingPanelView {
             let x = hostLane.minX
             let height = heightFor(width)
             return NSRect(x: x, y: button.minY - Tokens.Space.x2 - height, width: width, height: height)
+        }
+        // Folded (#737): beside the column, out over the page at the sidebar's usual width, its foot on the button's.
+        if controller.root.isFolded {
+            let button = anchor.convert(anchor.bounds, to: controller.root.overlay)
+            let column = controller.root.sidebarContainer.frame, gap = Tokens.Space.x2
+            let onRight = controller.root.sidebarOnRight
+            let overlay = controller.root.overlay.bounds, margin = Tokens.Metric.cardInset
+            let width = width(lane: controller.root.sidebarWidth - Tokens.Metric.sidebarPadding * 2,
+                              room: onRight ? column.minX - gap - margin : overlay.width - margin - column.maxX - gap)
+            let x = onRight ? column.minX - gap - width : column.maxX + gap
+            return NSRect(x: x, y: max(margin, button.maxY - height), width: width, height: height)
         }
         // Sidebar hidden: above the stand-in Downloads button in the same corner, at the sidebar's usual width.
         guard controller.root.chromeSidebarShown || controller.root.isSidebarFloatingVisible else {

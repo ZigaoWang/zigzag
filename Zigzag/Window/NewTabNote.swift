@@ -58,7 +58,7 @@ final class NewTabNote {
     /// A background tab opened from a link in this window.
     func show(_ tab: Tab, site: URL? = nil) {
         guard let controller, !controller.tabManager.isPrivate,
-              Self.shows(sidebarVisible: controller.root.sidebarVisible, sidebarFloating: controller.root.isSidebarFloatingVisible,
+              Self.shows(sidebarVisible: controller.root.chromeSidebarShown, sidebarFloating: controller.root.isSidebarFloatingVisible,
                          deskVisible: controller.desk.isVisible),
               !peeks.contains(where: { $0.tab === tab }) else { return }
         let peek = NewTabPeekView(tab: tab, site: site)
@@ -86,7 +86,7 @@ final class NewTabNote {
     /// Layout changed: gone if the sidebar came back or slid out, else each row follows its place.
     func reposition() {
         guard let controller, !peeks.isEmpty else { return }
-        guard Self.shows(sidebarVisible: controller.root.sidebarVisible, sidebarFloating: controller.root.isSidebarFloatingVisible,
+        guard Self.shows(sidebarVisible: controller.root.chromeSidebarShown, sidebarFloating: controller.root.isSidebarFloatingVisible,
                          deskVisible: controller.desk.isVisible) else { hide(); return }
         for peek in peeks { peek.slidesFromSide = controller.root.sidebarOnRight ? .maxX : .minX }
         place(animated: true)

@@ -240,9 +240,16 @@ extension BrowserWindowController: NSMenuItemValidation {
     @objc func toggleBrowserSidebar(_ sender: Any?) {
         // The Whole Screen keeps the sidebar out of the way: it slides out over the page, and its setting stays.
         if root.isImmersive { root.reveal(!root.isSidebarFloatingVisible); return }
-        root.setSidebarVisible(!root.sidebarVisible, animated: true)
+        root.toggleSidebarShown(animated: true)
         // With the sidebar back, the update card returns there.
-        if root.sidebarVisible { Updater.shared.stopFloating() }
+        if root.showsWholeSidebar { Updater.shared.stopFloating() }
+        onStateChange?()
+    }
+
+    /// View › Fold Sidebar to Icons, or Show Full Sidebar while it's folded (#737): as dragging its edge does.
+    @objc func toggleSidebarFold(_ sender: Any?) {
+        guard root.isSidebarShown, !root.isImmersive else { return }
+        root.setSidebarForm(root.sidebarForm == .folded ? .full : .folded, animated: true)
         onStateChange?()
     }
 
@@ -1050,6 +1057,10 @@ extension BrowserWindowController: NSMenuItemValidation {
             item.title = shown ? String(localized: "Hide Sidebar", comment: "Menu bar item: hides the sidebar.")
                                : String(localized: "Show Sidebar", comment: "Menu bar item: shows the sidebar.")
             return true
+        case #selector(toggleSidebarFold(_:)):
+            item.title = root.sidebarForm == .folded ? String(localized: "Show Full Sidebar", comment: "Menu bar item: widens the sidebar folded to icons to its whole width.")
+                : String(localized: "Fold Sidebar to Icons", comment: "View menu item: narrows the sidebar to a column of icons.")
+            return root.isSidebarShown && !root.isImmersive
         case #selector(toggleDeveloperBar(_:)):
             item.title = Self.developerBarTitle(shown: DeveloperTools.showsInBar)
             return DeveloperTools.isOn

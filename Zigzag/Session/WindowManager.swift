@@ -39,6 +39,8 @@ nonisolated struct SessionState: Codable, Sendable {
         var frame: [Double]
         var sidebarVisible: Bool
         var sidebarWidth: Double
+        /// Folded to its column of icons (#737), or folded when hidden; nil in older sessions.
+        var sidebarFolded: Bool? = nil
         var currentSpaceID: UUID
         var spaces: [SpaceTabs]
         var bookmarkTabs: [BookmarkTabState]
@@ -358,8 +360,8 @@ final class WindowManager {
             let fullScreen = window.styleMask.contains(.fullScreen)
             frame = (fullScreen ? key.windowedFrame : window.frame)?.offsetBy(dx: Tokens.Space.x6, dy: -Tokens.Space.x6)
         }
-        let controller = makeController(manager: manager, frame: frame, sidebarVisible: keyController?.root.sidebarVisible ?? true,
-                                        sidebarWidth: keyController?.root.preferredSidebarWidth)
+        let controller = makeController(manager: manager, frame: frame, sidebarVisible: keyController?.root.isSidebarShown ?? true,
+                                        sidebarFolded: keyController?.root.showsFolded, sidebarWidth: keyController?.root.preferredSidebarWidth)
         let firstLaunch = url == nil && !isPrivate && Self.needsOnboarding
         if firstLaunch {
             // First launch is its own moment: the welcome window, then the browser.
@@ -409,8 +411,9 @@ final class WindowManager {
                                 frame: NSRect(origin: Headless.parkedOrigin, size: Headless.parkedSize))
     }
 
-    private func makeController(manager: TabManager, frame: NSRect?, sidebarVisible: Bool, sidebarWidth: CGFloat?) -> BrowserWindowController {
-        let controller = BrowserWindowController(tabManager: manager, frame: frame, sidebarVisible: sidebarVisible, sidebarWidth: sidebarWidth)
+    private func makeController(manager: TabManager, frame: NSRect?, sidebarVisible: Bool, sidebarFolded: Bool?, sidebarWidth: CGFloat?) -> BrowserWindowController {
+        let controller = BrowserWindowController(tabManager: manager, frame: frame, sidebarVisible: sidebarVisible, sidebarFolded: sidebarFolded,
+                                                 sidebarWidth: sidebarWidth)
         controller.onClose = { [weak self] closed in self?.windowClosed(closed) }
         controller.onStateChange = { [weak self] in self?.scheduleSave() }
         controllers.append(controller)
@@ -636,8 +639,9 @@ final class WindowManager {
         }
         let bookmarkTabs = withTabs ? manager.bookmarkTabs.map { SessionState.BookmarkTabState(bookmarkID: $0.key, tab: state($0.value)) } : []
         return SessionState.WindowState(frame: [frame.origin.x, frame.origin.y, frame.width, frame.height],
-                                        sidebarVisible: controller.root.sidebarVisible,
+                                        sidebarVisible: controller.root.isSidebarShown,
                                         sidebarWidth: Double(controller.root.preferredSidebarWidth),
+                                        sidebarFolded: controller.root.showsFolded,
                                         currentSpaceID: manager.currentSpaceID,
                                         spaces: spaces, bookmarkTabs: bookmarkTabs,
                                         isFullScreen: controller.savesFullScreen,
@@ -972,7 +976,7 @@ final class WindowManager {
             let f = windowState.frame
             var frame: NSRect? = f.count == 4 ? NSRect(x: f[0], y: f[1], width: f[2], height: f[3]) : nil
             if let rect = frame, !NSScreen.screens.contains(where: { $0.visibleFrame.intersects(rect) }) { frame = nil }
-            let controller = makeController(manager: manager, frame: frame, sidebarVisible: windowState.sidebarVisible,
+            let controller = makeController(manager: manager, frame: frame, sidebarVisible: windowState.sidebarVisible, sidebarFolded: windowState.sidebarFolded,
                                             sidebarWidth: CGFloat(windowState.sidebarWidth))
             controller.showWindow(nil)
             if windowState.isFullScreen == true { controller.window?.toggleFullScreen(nil) }

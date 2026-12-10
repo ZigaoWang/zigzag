@@ -83,6 +83,8 @@ final class GuidedTour: NSView {
     /// Starts, or picks up at the step you're on. Nothing happens once every step is done or it was ended.
     static func start(in controller: BrowserWindowController) {
         guard Tutorial.current != nil, !Tutorial.isHidden else { return }
+        // The tour points at the sidebar's rows and address: folded to icons (#737), it's shown whole first.
+        if controller.root.isFolded { controller.root.setSidebarForm(.full, animated: false) }
         current?.stop()
         current?.removeFromSuperview()
         let tour = GuidedTour(controller: controller)

@@ -1391,7 +1391,7 @@ final class MiniPlayer {
     /// last laid out), the video's tab off screen.
     private var canDock: Bool {
         guard let controller, let tab else { return false }
-        return controller.sidebar.dockFits && MiniPlayerLayout.canDock(sidebarShown: controller.root.chromeSidebarShown,
+        return controller.sidebar.dockFits && MiniPlayerLayout.canDock(sidebarShown: controller.root.showsWholeSidebar,
                                                                       windowShowing: Self.isShowing(controller.window), tabOnScreen: isOnScreen(tab))
     }
 
@@ -1401,7 +1401,7 @@ final class MiniPlayer {
     /// Whether a video shown from its now-playing row goes into the sidebar rather than floating.
     var showDocks: Bool {
         guard let controller, Self.docks, controller.sidebar.dockFits else { return false }
-        return MiniPlayerLayout.canDock(sidebarShown: controller.root.chromeSidebarShown, windowShowing: Self.isShowing(controller.window), tabOnScreen: false)
+        return MiniPlayerLayout.canDock(sidebarShown: controller.root.showsWholeSidebar, windowShowing: Self.isShowing(controller.window), tabOnScreen: false)
     }
     /// `canDock` as the now-playing row last had it.
     private var couldDock = false

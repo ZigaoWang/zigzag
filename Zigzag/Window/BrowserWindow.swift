@@ -10,6 +10,12 @@ import WebKit
 final class BrowserWindow: NSWindow {
     /// Where the traffic lights should sit, in window coordinates (top-left of the close button), or nil to hide them.
     var trafficLightOrigin: NSPoint? { didSet { layoutTrafficLights() } }
+    /// The lights one above the other in the folded sidebar's column (#737): the column's left edge and width, so the
+    /// title bar's band covers the column alone and never the page beside it.
+    private var titlebarNarrowed = false
+    var trafficLightsColumn: (x: CGFloat, width: CGFloat)? {
+        didSet { if trafficLightsColumn?.x != oldValue?.x || trafficLightsColumn?.width != oldValue?.width { layoutTrafficLights() } }
+    }
     /// Intercepts events before the web view sees them (Control+Tab, the back and forward mouse buttons).
     var eventInterceptor: ((NSEvent) -> Bool)?
     /// For Select All after a sidebar click (#302).
@@ -571,6 +577,8 @@ final class BrowserWindow: NSWindow {
         switch event.type {
         case .leftMouseDown, .rightMouseDown:
             guard let target = control(at: event.locationInWindow) else { return false }
+            // A double-click on the sidebar's edge under the title bar zooms the window, as the title bar does.
+            if target is ResizeHandle, event.type == .leftMouseDown, event.clickCount >= 2 { return false }
             pressTarget = target
             lastTitlebarPress = ProcessInfo.processInfo.systemUptime
             if event.type == .leftMouseDown {
@@ -607,6 +615,11 @@ final class BrowserWindow: NSWindow {
     }
 
     /// The control under a point in the title bar strip, if it's one of ours.
+    #if DEBUG
+    /// What a press under the title bar at `point` (window terms) goes to, if not the title bar itself.
+    func debugTitlebarTarget(at point: NSPoint) -> NSView? { control(at: point) }
+    #endif
+
     private func control(at point: NSPoint) -> NSView? {
         guard let container = standardWindowButton(.closeButton)?.superview?.superview,
               container.frame.contains(point),
@@ -618,7 +631,8 @@ final class BrowserWindow: NSWindow {
         let hit = content.hitTest(content.superview?.convert(point, from: nil) ?? point)
         var view = hit
         while let current = view, current !== content {
-            if current is InteractiveView { return current }
+            // The sidebar's edge too, which reaches up under the title bar (#737).
+            if current is InteractiveView || current is ResizeHandle { return current }
             view = current.superview
         }
         return nil
@@ -659,7 +673,10 @@ final class BrowserWindow: NSWindow {
             return
         }
         watchFullScreenTitlebar()
-        buttonSpacing = placeTrafficLights(at: origin, spacing: buttonSpacing)
+        // Narrowed to the column, and back across the window once, after; otherwise as AppKit has it.
+        let restores = titlebarNarrowed && trafficLightsColumn == nil
+        titlebarNarrowed = trafficLightsColumn != nil
+        buttonSpacing = placeTrafficLights(at: origin, spacing: buttonSpacing, column: trafficLightsColumn, restoresWidth: restores)
     }
 
     /// Whether the buttons are on screen: always windowed, in full screen only with the menu bar down (#542).
@@ -827,8 +844,9 @@ extension NSWindow {
     /// Places the system buttons with the close button's top left at `origin` (window coordinates from the top left).
     /// `spacing` is measured once from AppKit's layout and kept by the caller: read mid-move it can be wrong. Moving
     /// can re-enter, so it's not inout.
+    /// `column`: stacked one above the other, the title bar's band only as wide as that column (#737).
     @discardableResult
-    func placeTrafficLights(at origin: NSPoint, spacing known: CGFloat?) -> CGFloat? {
+    func placeTrafficLights(at origin: NSPoint, spacing known: CGFloat?, column: (x: CGFloat, width: CGFloat)? = nil, restoresWidth: Bool = false) -> CGFloat? {
         guard let close = standardWindowButton(.closeButton), let titlebar = close.superview else { return known }
         let buttons = [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton].compactMap { standardWindowButton($0) }
         let height = close.frame.height
@@ -838,14 +856,26 @@ extension NSWindow {
         }
         // Grow the title bar so the buttons sit lower than AppKit's default. Pin its top every time: a programmatic
         // resize moves the top without changing the height.
+        let step = spacing ?? 20
         if let container = titlebar.superview {
-            let wanted = NSWindow.titlebarHeight(forTrafficLightsAt: origin, buttonHeight: height)
+            let wanted = column == nil ? NSWindow.titlebarHeight(forTrafficLightsAt: origin, buttonHeight: height)
+                : NSWindow.titlebarHeight(forTrafficLightsAt: NSPoint(x: origin.x, y: origin.y + step * 2), buttonHeight: height)
             var frame = container.frame
             frame.size.height = wanted
             frame.origin.y = (contentView?.frame.height ?? frame.maxY) - wanted
+            if let column {
+                frame.origin.x = column.x
+                frame.size.width = column.width
+            } else if restoresWidth {
+                // Back across the window once they're side by side again.
+                frame.origin.x = 0
+                frame.size.width = contentView?.frame.width ?? frame.width
+            }
             if container.frame != frame { container.frame = frame }
         }
-        let origins = NSWindow.trafficLightOrigins(at: origin, step: spacing ?? 20, buttonHeight: height, titlebarHeight: titlebar.frame.height)
+        let origins = column.map { NSWindow.stackedTrafficLightOrigins(at: NSPoint(x: origin.x - $0.x, y: origin.y), step: step, buttonHeight: height,
+                                                                         titlebarHeight: titlebar.frame.height) }
+            ?? NSWindow.trafficLightOrigins(at: origin, step: step, buttonHeight: height, titlebarHeight: titlebar.frame.height)
         for (button, point) in zip(buttons, origins) where button.frame.origin != point {
             button.setFrameOrigin(point)
         }
@@ -861,6 +891,11 @@ extension NSWindow {
     /// left at `origin` from the window's top left, `step` apart.
     static func trafficLightOrigins(at origin: NSPoint, step: CGFloat, buttonHeight: CGFloat, titlebarHeight: CGFloat) -> [NSPoint] {
         (0..<3).map { NSPoint(x: origin.x + CGFloat($0) * step, y: titlebarHeight - origin.y - buttonHeight) }
+    }
+
+    /// The same one above the other, close at the top, `step` apart (#737).
+    static func stackedTrafficLightOrigins(at origin: NSPoint, step: CGFloat, buttonHeight: CGFloat, titlebarHeight: CGFloat) -> [NSPoint] {
+        (0..<3).map { NSPoint(x: origin.x, y: titlebarHeight - origin.y - CGFloat($0) * step - buttonHeight) }
     }
 
     /// A full screen window stays put, also on its way in or out (#483).

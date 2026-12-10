@@ -480,7 +480,7 @@ final class FolderPeekController {
         let height = min(panel.fittingHeight, overlay.bounds.height - margin * 2)
         let rowFrame = row.convert(row.bounds, to: overlay)
         // In a window too narrow for it beside the sidebar, it stays in the window, over the sidebar's edge.
-        let x = max(Tokens.Space.x2, min(root.besideSidebar(width: width), overlay.bounds.width - width - Tokens.Space.x2))
+        let x = max(Tokens.Space.x2, min(root.beside(row, width: width), overlay.bounds.width - width - Tokens.Space.x2))
         let y = max(margin, min(rowFrame.midY - panel.firstLineMid, overlay.bounds.height - height - margin))
         return NSRect(x: round(x), y: round(y), width: width, height: height)
     }
