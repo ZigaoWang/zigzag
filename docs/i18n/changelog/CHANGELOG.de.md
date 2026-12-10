@@ -4,6 +4,9 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
+### Behoben
+- Mit „Fixierte Tabs als Kacheln“ sehen deine Favoriten in jedem Space gleich aus. Bisher wurden sie in einem Space mit vielen fixierten Kacheln schmaler und in einem mit wenigen breiter. Favoriten und fixierte Kacheln füllen die Reihe jetzt jeweils nach ihrer eigenen Anzahl, höchstens so viele wie unter „Favoriten pro Reihe“. ([#730](https://github.com/ZigaoWang/zigzag/issues/730))
+
 ## [1.0.0] - 2026-11-30
 
 Dateien öffnen sich in einem Tab, von Markdown und Code bis zu Word- und Pages-Dokumenten, und Passkeys erscheinen unter Anmeldefeldern. Lesezeichen sind eine eigene Sammlung mit optionaler Lesezeichenleiste, und die Website-Suche merkt sich die Websites, auf denen du suchst. Mit iCloud synchronisieren kann jetzt auch offene Tabs und Erweiterungen einschließen, und KI-Apps erhalten nur die Tabs, die du ihnen gibst. Der Mini-Player lässt sich in der Seitenleiste andocken, beim Wechseln von Tabs wartet Zigzag nicht mehr, bis die Seite gezeichnet ist, und Wischen, die Website-Steuerung, die Einstellungen und die Bereiche von Zigzag sind ruhiger und überall sauber ausgerichtet.

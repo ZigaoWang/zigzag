@@ -184,6 +184,8 @@
   Test: AppearanceSwitchesTests.pinnedTabsAreRowsUntilTurnedOn
 - On → the pinned pages in no folder are tiles under the favorites, in the same grid, a fine line between the two; folders and their pages stay rows; ⌘1–⌘9 and ⌥⌘↓ count the tiles after the favorites. The choice is kept.
   Test: AppearanceSwitchesTests.onPagesOutsideFoldersAreTilesUnderTheFavorites
+- The favorites look the same in every space, however many tiles the space has: each group fills the row by its own count, Favorites per row the most in a row.
+  Test: AppearanceSwitchesTests.theFavoritesKeepTheirLookWhateverTheSpacesTiles
 - A tile → a click opens it, × or a middle-click unloads it, and right-click has the pinned tab's menu.
   Test: AppearanceSwitchesTests.aTileOpensUnloadsAndHasThePinnedTabsMenu
 - Drag a tile among the tiles → it moves among the pinned pages, in one ⌘Z; out of the grid it goes into a folder, among the tabs, into Favorites, onto a space or another window, as its row would.

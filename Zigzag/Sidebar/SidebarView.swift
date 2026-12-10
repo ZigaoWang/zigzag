@@ -1350,12 +1350,6 @@ final class SidebarView: NSView {
     /// The gap above and below the line between the favorites and the pinned tiles.
     static let pinnedLineGap = Tokens.Space.x2
 
-    /// Columns both grids use while each has tiles: as for all of them, no more than the larger group fills.
-    static func sharedColumns(width: CGFloat, favorites: Int, pinned: Int) -> Int? {
-        guard favorites > 0, pinned > 0 else { return nil }
-        return max(2, min(FavoritesView.columns(for: width, count: favorites + pinned), max(favorites, pinned)))
-    }
-
     /// Settings › Appearance › Double-click the sidebar for a new tab. On by default.
     static var doubleClickOpensNewTab: Bool {
         get { UserDefaults.standard.object(forKey: "sidebarDoubleClickNewTab") as? Bool ?? true }
@@ -1449,9 +1443,6 @@ final class SidebarView: NSView {
         let buttonInset = (bottomHeight - Tokens.Sidebar.button) / 2
         bottomBar.frame = NSRect(x: 0, y: bounds.height - bottomHeight + buttonInset - pad, width: width, height: bottomHeight)
         let gridWidth = width - pad * 2
-        let columns = Self.sharedColumns(width: gridWidth, favorites: favorites.tileIDs.count, pinned: pinnedTiles.tileIDs.count)
-        favorites.columnsOverride = columns
-        pinnedTiles.columnsOverride = columns
         let ownHeight = favorites.preferredHeight(for: gridWidth), pinnedHeight = pinnedTiles.preferredHeight(for: gridWidth)
         let lineRoom = ownHeight > 0 && pinnedHeight > 0 ? Self.pinnedLineGap * 2 + Tokens.Metric.hairline : 0
         let gridHeight = ownHeight + lineRoom + pinnedHeight

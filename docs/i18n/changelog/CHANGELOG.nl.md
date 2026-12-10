@@ -4,6 +4,9 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
+### Opgelost
+- Met Vastgezette tabbladen als tegels aan zien je favorieten er in elke space hetzelfde uit. Eerder werden ze smaller in een space met veel vastgezette tegels en breder in een space met weinig. Favorieten en vastgezette tegels vullen de rij nu elk naar hun eigen aantal, hoogstens zoveel als bij Favorieten per rij. ([#730](https://github.com/ZigaoWang/zigzag/issues/730))
+
 ## [1.0.0] - 2026-11-30
 
 Bestanden openen in een tabblad, van Markdown en code tot Word- en Pages-documenten, en toegangssleutels verschijnen onder inlogvelden. Bladwijzers zijn een eigen verzameling met een optionele bladwijzerbalk, en Zoeken op website onthoudt de websites waarop je zoekt. Synchroniseer met iCloud kan nu ook open tabbladen en extensies meenemen, en AI-apps kunnen alleen de tabbladen krijgen die jij ze geeft. De minispeler kan worden vastgezet in de navigatiekolom, van tabblad wisselen wacht niet meer tot de pagina getekend is, en vegen, de websitebediening, Instellingen en de panelen van Zigzag zijn rustiger en overal netjes uitgelijnd.

@@ -4,6 +4,9 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
+### Corrections
+- Avec Onglets épinglés en vignettes activé, vos favoris ont le même aspect dans chaque espace. Avant, ils rétrécissaient dans un espace avec beaucoup de vignettes épinglées et s’élargissaient dans un espace qui en avait peu. Les favoris et les vignettes épinglées remplissent désormais chacun la ligne selon leur propre nombre, au plus celui de Favoris par ligne. ([#730](https://github.com/ZigaoWang/zigzag/issues/730))
+
 ## [1.0.0] - 2026-11-30
 
 Les fichiers s’ouvrent dans un onglet, du Markdown et du code aux documents Word et Pages, et les clés d’identification s’affichent sous les champs de connexion. Les signets forment une bibliothèque à part, avec une barre de signets facultative, et la recherche sur un site apprend les sites sur lesquels vous cherchez. Synchroniser avec iCloud peut désormais inclure les onglets ouverts et les extensions, et les apps d’IA peuvent n’accéder qu’aux onglets que vous leur donnez. Le mini-lecteur peut s’ancrer dans la barre latérale, changer d’onglet n’attend plus que la page soit dessinée, et le balayage, les réglages du site, les Réglages et les panneaux de Zigzag sont plus calmes et partout alignés.

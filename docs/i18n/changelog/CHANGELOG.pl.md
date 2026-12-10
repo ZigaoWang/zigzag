@@ -4,6 +4,9 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
+### Naprawiono
+- Przy włączonej opcji Przypięte karty jako kafelki ulubione wyglądają tak samo w każdej przestrzeni. Wcześniej zwężały się w przestrzeni z wieloma przypiętymi kafelkami i poszerzały w takiej, gdzie było ich mało. Teraz ulubione i przypięte kafelki wypełniają wiersz każde według własnej liczby, najwyżej tyle, ile ustawiono w Ulubione w wierszu. ([#730](https://github.com/ZigaoWang/zigzag/issues/730))
+
 ## [1.0.0] - 2026-11-30
 
 Pliki otwierają się w karcie, od Markdowna i kodu po dokumenty Word i Pages, a klucze dostępu pojawiają się pod polami logowania. Zakładki są osobną biblioteką z opcjonalnym paskiem zakładek, a wyszukiwanie w witrynach zapamiętuje witryny, w których szukasz. Synchronizacja z iCloud może teraz obejmować otwarte karty i rozszerzenia, a aplikacje AI mogą dostać tylko karty, które im przekażesz. Miniodtwarzacz można zadokować na pasku bocznym, przełączanie kart nie czeka już, aż strona się narysuje, a przesuwanie, ustawienia witryny, Ustawienia i panele Zigzaga są spokojniejsze i wszędzie równo wyrównane.

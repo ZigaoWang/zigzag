@@ -4,6 +4,9 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
+### Corrigido
+- Com Abas fixadas como blocos ativado, seus favoritos ficam iguais em todos os espaços. Antes, eles ficavam mais estreitos num espaço com muitos blocos fixados e mais largos num com poucos. Agora os favoritos e os blocos fixados preenchem a linha cada um pela sua própria quantidade, no máximo o que está em Favoritos por linha. ([#730](https://github.com/ZigaoWang/zigzag/issues/730))
+
 ## [1.0.0] - 2026-11-30
 
 Arquivos abrem em uma aba, de Markdown e código a documentos do Word e do Pages, e chaves‑senha aparecem sob os campos de login. Os marcadores são uma biblioteca à parte, com uma barra de marcadores opcional, e a busca em sites aprende os sites em que você busca. Sincronizar com o iCloud agora pode incluir abas abertas e extensões, e apps de IA podem receber só as abas que você entregar. O mini player pode ser encaixado na barra lateral, trocar de aba não espera mais a página ser desenhada, e o gesto de deslizar, os controles do site, os Ajustes e os painéis do Zigzag estão mais calmos e alinhados em todo lugar.

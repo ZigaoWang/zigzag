@@ -5,6 +5,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
+### Fixed
+- With Pinned tabs as tiles on, your favorites look the same in every space. Before, they got narrower in a space with many pinned tiles and wider in one with few. The favorites and the pinned tiles now each fill the row by their own count, Favorites per row the most in a row. ([#730](https://github.com/ZigaoWang/zigzag/issues/730))
+
 ## [1.0.0] - 2026-11-30
 
 Files open in a tab, from Markdown and code to Word and Pages documents, and passkeys show under sign-in fields. Bookmarks are a library of their own with an optional bookmarks bar, and Site Search learns the sites you search on. Sync with iCloud can now include open tabs and extensions, and AI apps can get only the tabs you give them. The mini player can dock in the sidebar, switching tabs no longer waits for the page to draw, and swiping, Site Controls, Settings and Zigzag's panels are calmer and line up throughout.

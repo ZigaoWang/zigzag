@@ -4,6 +4,9 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ## [Unreleased]
 
+### Correzioni
+- Con Pannelli fissati come riquadri attivo, i tuoi preferiti hanno lo stesso aspetto in ogni spazio. Prima si restringevano in uno spazio con molti riquadri fissati e si allargavano in uno con pochi. Ora preferiti e riquadri fissati riempiono ciascuno la riga in base al proprio numero, al massimo quanti indicati in Preferiti per riga. ([#730](https://github.com/ZigaoWang/zigzag/issues/730))
+
 ## [1.0.0] - 2026-11-30
 
 I file si aprono in un pannello, dal Markdown e dal codice ai documenti Word e Pages, e le passkey compaiono sotto i campi di accesso. I segnalibri sono una raccolta a sé con una barra dei segnalibri facoltativa, e la ricerca nei siti impara i siti in cui cerchi. Sincronizza con iCloud ora può includere i pannelli aperti e le estensioni, e le app di IA possono ricevere solo i pannelli che dai loro. Il mini player può agganciarsi alla barra laterale, cambiare pannello non aspetta più che la pagina venga disegnata, e lo scorrimento, i controlli del sito, le Impostazioni e i pannelli di Zigzag sono più calmi e allineati ovunque.

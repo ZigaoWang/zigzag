@@ -9,8 +9,6 @@ final class FavoritesView: NSView {
     private var tiles: [FavoriteTile] = []
     /// What its tiles are: favorites, or the space's pinned pages shown as tiles (#539).
     var kind: TabManager.SplitSide.Kind = .favorite
-    /// Columns shared with another grid, so both lay out as one (#539); nil: its own.
-    var columnsOverride: Int? { didSet { if columnsOverride != oldValue { relayout(gliding: false) } } }
     /// A grid laid out inside this one, below its tiles (#539): drops and drags here keep to the tiles' own area.
     weak var below: NSView?
     /// The tiles' own area: the whole view unless another grid sits below them.
@@ -270,7 +268,7 @@ final class FavoritesView: NSView {
     /// How tall the grid is at a width: its rows of tiles and the gaps between them.
     func preferredHeight(for width: CGFloat) -> CGFloat {
         guard tileCount > 0 else { return 0 }
-        let columns = columnsOverride ?? Self.columns(for: width, count: tileCount)
+        let columns = Self.columns(for: width, count: tileCount)
         let rows = (tileCount + columns - 1) / columns
         return CGFloat(rows) * Self.tileHeight + CGFloat(rows - 1) * Tokens.Sidebar.favoriteGap
     }
@@ -456,7 +454,7 @@ final class FavoritesView: NSView {
         let gap = Tokens.Sidebar.favoriteGap
         // As many columns as fit or were chosen, every tile one size, a shorter last row from the left. A lone
         // favorite is never wider than two would be: half the row, not a long bar around a small icon.
-        let columns = columnsOverride ?? max(2, min(Self.columns(for: bounds.width, count: all.count), all.count))
+        let columns = max(2, min(Self.columns(for: bounds.width, count: all.count), all.count))
         let width = (bounds.width - gap * CGFloat(columns - 1)) / CGFloat(columns)
         for (i, tile) in all.enumerated() {
             let row = i / columns, column = i % columns

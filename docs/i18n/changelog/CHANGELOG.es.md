@@ -4,6 +4,9 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ## [Unreleased]
 
+### Correcciones
+- Con Pestañas fijadas como mosaicos activado, tus favoritos se ven igual en todos los espacios. Antes se estrechaban en un espacio con muchos mosaicos fijados y se ensanchaban en uno con pocos. Ahora los favoritos y los mosaicos fijados llenan cada uno la fila según su propio número, como mucho los de Favoritos por fila. ([#730](https://github.com/ZigaoWang/zigzag/issues/730))
+
 ## [1.0.0] - 2026-11-30
 
 Los archivos se abren en una pestaña, desde Markdown y código hasta documentos de Word y Pages, y las llaves de acceso aparecen bajo los campos de inicio de sesión. Los marcadores son una biblioteca propia con una barra de marcadores opcional, y la búsqueda en sitios aprende los sitios en los que buscas. Sincronizar con iCloud ahora puede incluir las pestañas abiertas y las extensiones, y las apps de IA pueden recibir solo las pestañas que les des. El minirreproductor se puede acoplar en la barra lateral, cambiar de pestaña ya no espera a que la página se dibuje, y deslizar, los controles del sitio, los Ajustes y los paneles de Zigzag son más tranquilos y están alineados en todas partes.

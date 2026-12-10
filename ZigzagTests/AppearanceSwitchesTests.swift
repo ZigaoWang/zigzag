@@ -254,10 +254,40 @@ struct AppearanceSwitchesTests {
         #expect(Library.pinnedIndex(forTile: 0, tiles: [], order: order) == 0)
     }
 
-    @Test func theGridsShareTheirColumnsOnlyWhileBothHaveTiles() {
-        #expect(SidebarView.sharedColumns(width: 220, favorites: 0, pinned: 5) == nil)
-        #expect(SidebarView.sharedColumns(width: 220, favorites: 5, pinned: 0) == nil)
-        let shared = SidebarView.sharedColumns(width: 220, favorites: 2, pinned: 6)
-        #expect(shared.map { $0 >= 2 && $0 <= 6 } == true)
+    @Test func theFavoritesKeepTheirLookWhateverTheSpacesTiles() throws {
+        try fresh(SidebarView.pinnedTilesKey) {
+            let before = Library.shared.snapshot
+            defer { Library.shared.restore(before) }
+            let space = Library.shared.spaces[0].id
+            let profile = Library.shared.profileID(ofSpace: space)
+            let favorites = ["F", "G"].map { Library.shared.addFavorite(url: URL(string: "https://example.com/fav/\($0)")!, title: $0, in: profile) }
+            _ = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/tiles/P0")!, title: "P0", to: space))
+            let manager = TabManager(spaceID: space)
+            defer { manager.invalidate() }
+            let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 600))
+            defer { controller.window?.close() }
+            let sidebar = controller.sidebar
+            let ids = [favorites[0].id, favorites[1].id]
+            func frames() -> [NSRect] {
+                sidebar.layoutSubtreeIfNeeded()
+                var frames: [NSRect] = []
+                for id in ids { if let tile = sidebar.favorites.tile(for: id) { frames.append(tile.frame) } }
+                return frames
+            }
+            let alone = frames()
+            #expect(alone.count == 2)
+            SidebarView.pinnedTabsAsTiles = true
+            #expect(frames() == alone, "one pinned tile")
+            for i in 1..<6 { _ = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/tiles/P\(i)")!, title: "P\(i)", to: space)) }
+            controller.reloadPinnedTiles()
+            #expect(sidebar.pinnedTiles.tileIDs.count >= 6)
+            #expect(frames() == alone, "six pinned tiles")
+            // The pinned tiles take their own columns from their own count.
+            let pinned = sidebar.pinnedTiles
+            let count = pinned.tileIDs.count
+            let columns = max(2, min(FavoritesView.columns(for: pinned.bounds.width, count: count), count))
+            let tops = Set(pinned.tileIDs.compactMap { pinned.tile(for: $0)?.frame.minY })
+            #expect(tops.count == (count + columns - 1) / columns)
+        }
     }
 }

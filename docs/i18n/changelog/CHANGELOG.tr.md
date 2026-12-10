@@ -4,6 +4,9 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
+### Düzeltmeler
+- Sabitlenmiş sekmeler kutucuk olarak açıkken favorileriniz her alanda aynı görünür. Önceden çok sabit kutucuğu olan bir alanda daralıyor, az olanda genişliyordu. Artık favoriler ve sabit kutucuklar satırı her biri kendi sayısına göre doldurur; bir satırda en fazla Satır başına favori kadar olur. ([#730](https://github.com/ZigaoWang/zigzag/issues/730))
+
 ## [1.0.0] - 2026-11-30
 
 Markdown ve koddan Word ve Pages belgelerine kadar dosyalar bir sekmede açılır ve geçiş anahtarları giriş alanlarının altında görünür. Yer işaretleri, isteğe bağlı bir yer işaretleri çubuğuyla kendi başına bir arşiv oldu ve site araması arama yaptığınız siteleri öğreniyor. iCloud ile Eşzamanla artık açık sekmeleri ve genişletmeleri de kapsayabilir ve yapay zekâ uygulamaları yalnızca onlara verdiğiniz sekmeleri alabilir. Mini oynatıcı kenar çubuğuna yerleştirilebilir, sekme değiştirmek artık sayfanın çizilmesini beklemiyor; kaydırma, Site Denetimleri, Ayarlar ve Zigzag’ın panelleri daha sakin ve her yerde hizalı.
