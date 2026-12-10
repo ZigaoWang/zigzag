@@ -285,17 +285,20 @@ struct SyncPage: Codable {
     /// The folder it's in; nil at the top of the space.
     var parent: UUID?
     var position: String
+    /// Shown as a tile or a row in no folder, as chosen (#670); nil: as the setting says.
+    var tile: Bool?
 
-    private enum CodingKeys: String, CodingKey { case url, title, icon, space, parent, position }
-    static let knownKeys: Set<String> = ["url", "title", "icon", "space", "parent", "position"]
+    private enum CodingKeys: String, CodingKey { case url, title, icon, space, parent, position, tile }
+    static let knownKeys: Set<String> = ["url", "title", "icon", "space", "parent", "position", "tile"]
 
-    init(url: URL, title: String, icon: String?, space: UUID, parent: UUID?, position: String) {
+    init(url: URL, title: String, icon: String?, space: UUID, parent: UUID?, position: String, tile: Bool? = nil) {
         self.url = url
         self.title = title
         self.icon = icon
         self.space = space
         self.parent = parent
         self.position = position
+        self.tile = tile
     }
 
     init(from decoder: Decoder) throws {
@@ -306,6 +309,7 @@ struct SyncPage: Codable {
         space = try c.decode(UUID.self, forKey: .space)
         parent = try c.decodeIfPresent(UUID.self, forKey: .parent)
         position = try c.decodeIfPresent(String.self, forKey: .position) ?? ""
+        tile = try? c.decodeIfPresent(Bool.self, forKey: .tile)
     }
 }
 

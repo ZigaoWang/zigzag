@@ -312,7 +312,7 @@ enum SyncMapping {
                                                position: key, live: live)))
                     } else if let page = space.bookmarks.first(where: { $0.id == unit.id }) {
                         put(SyncName.page(aliases.server(page.id)),
-                            .page(SyncPage(url: page.url, title: page.title, icon: sentIcon(page.icon), space: serverSpace, parent: serverParent, position: key)))
+                            .page(SyncPage(url: page.url, title: page.title, icon: sentIcon(page.icon), space: serverSpace, parent: serverParent, position: key, tile: page.tile)))
                     }
                 }
             }
@@ -529,7 +529,7 @@ enum SyncMapping {
                             emit(unit.id)
                         }
                     } else if let record = pageRecords[unit.id] {
-                        list.append(Bookmark(id: unit.id, url: record.url, title: record.title, icon: keptIcon(record.icon, local: oldPages[unit.id]?.icon)))
+                        list.append(Bookmark(id: unit.id, url: record.url, title: record.title, icon: keptIcon(record.icon, local: oldPages[unit.id]?.icon), tile: record.tile))
                         if let parent, let f = made.firstIndex(where: { $0.id == parent }) { made[f].bookmarkIDs.append(unit.id) }
                     }
                 }
