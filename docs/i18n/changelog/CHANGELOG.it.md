@@ -4,6 +4,12 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ## [Unreleased]
 
+## [0.10.5] - 2026-12-10
+
+### Correzioni
+- Una parte di un sito con una propria icona, come The Athletic su nytimes.com/athletic, tiene quell’icona per sé: aprirla non cambia più l’icona degli altri preferiti e pannelli del sito, così The New York Times e The Athletic mantengono ciascuno la propria. ([#734](https://github.com/ZigaoWang/zigzag/issues/734))
+- Fare clic sul pulsante di un’estensione che lavora nella pagina, come Zotero Connector quando salva la pagina in Zotero, non apre più anche la pagina delle impostazioni dell’estensione. ([#735](https://github.com/ZigaoWang/zigzag/issues/735))
+
 ## [0.10.4] - 2026-12-06
 
 ### Correzioni

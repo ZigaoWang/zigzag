@@ -4,6 +4,12 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 
 ## [Unreleased]
 
+## [0.10.5] - 2026-12-10
+
+### 수정 사항
+- nytimes.com/athletic의 The Athletic처럼 자체 아이콘이 있는 사이트의 일부는 그 아이콘을 따로 사용합니다. 열어도 사이트의 다른 즐겨찾기와 탭 아이콘이 더 이상 바뀌지 않아 The New York Times와 The Athletic이 각자의 아이콘을 유지합니다. ([#734](https://github.com/ZigaoWang/zigzag/issues/734))
+- Zotero Connector가 페이지를 Zotero에 저장할 때처럼 페이지 안에서 동작하는 확장 프로그램의 버튼을 클릭해도 더 이상 그 확장 프로그램의 설정 페이지가 함께 열리지 않습니다. ([#735](https://github.com/ZigaoWang/zigzag/issues/735))
+
 ## [0.10.4] - 2026-12-06
 
 ### 수정 사항

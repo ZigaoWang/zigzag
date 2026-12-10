@@ -12,6 +12,12 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 
 ## [Unreleased]
 
+## [0.10.5] - 2026-12-10
+
+### 修复
+- 网站里有自己图标的部分，比如 nytimes.com/athletic 上的 The Athletic，图标只归它自己用：打开它不会再改掉这个网站其他收藏和标签页的图标，The New York Times 和 The Athletic 各自保留自己的图标。 ([#734](https://github.com/ZigaoWang/zigzag/issues/734))
+- 点按在网页内完成工作的扩展的按钮时，例如 Zotero Connector 将网页存储到 Zotero，不会再同时打开该扩展的设置页面。 ([#735](https://github.com/ZigaoWang/zigzag/issues/735))
+
 ## [0.10.4] - 2026-12-06
 
 ### 修复

@@ -4,6 +4,12 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
+## [0.10.5] - 2026-12-10
+
+### Naprawiono
+- Część witryny z własną ikoną, jak The Athletic pod nytimes.com/athletic, zachowuje tę ikonę dla siebie: jej otwarcie nie zmienia już ikony pozostałych ulubionych i kart witryny, więc The New York Times i The Athletic mają każde swoją. ([#734](https://github.com/ZigaoWang/zigzag/issues/734))
+- Kliknięcie przycisku rozszerzenia, które działa na stronie, jak Zotero Connector zapisujący stronę w Zotero, nie otwiera już dodatkowo strony ustawień rozszerzenia. ([#735](https://github.com/ZigaoWang/zigzag/issues/735))
+
 ## [0.10.4] - 2026-12-06
 
 ### Naprawiono

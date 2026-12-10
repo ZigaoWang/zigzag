@@ -9,6 +9,12 @@
 
 ## [Unreleased]
 
+## [0.10.5] - 2026-12-10
+
+### 修正
+- 網站中有自己圖示的部分，例如 nytimes.com/athletic 上的 The Athletic，圖示只歸它自己使用：打開它不會再改掉這個網站其他收藏和標籤頁的圖示，The New York Times 和 The Athletic 各自保留自己的圖示。 ([#734](https://github.com/ZigaoWang/zigzag/issues/734))
+- 點按在網頁內完成工作的延伸功能按鈕時，例如 Zotero Connector 將網頁儲存到 Zotero，不會再同時打開該延伸功能的設定頁面。 ([#735](https://github.com/ZigaoWang/zigzag/issues/735))
+
 ## [0.10.4] - 2026-12-06
 
 ### 修正

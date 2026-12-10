@@ -4,6 +4,12 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
+## [0.10.5] - 2026-12-10
+
+### Opgelost
+- Een deel van een website met een eigen pictogram, zoals The Athletic op nytimes.com/athletic, houdt dat pictogram voor zich: als je het opent, verandert het pictogram van de andere favorieten en tabbladen van de website niet meer, zodat The New York Times en The Athletic elk hun eigen houden. ([#734](https://github.com/ZigaoWang/zigzag/issues/734))
+- Klikken op de knop van een extensie die haar werk in de pagina doet, zoals Zotero Connector die de pagina in Zotero bewaart, opent niet langer ook de instellingenpagina van de extensie. ([#735](https://github.com/ZigaoWang/zigzag/issues/735))
+
 ## [0.10.4] - 2026-12-06
 
 ### Opgelost

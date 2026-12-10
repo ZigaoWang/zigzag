@@ -4,6 +4,12 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
+## [0.10.5] - 2026-12-10
+
+### Düzeltmeler
+- Kendi simgesi olan bir site bölümü, örneğin nytimes.com/athletic’teki The Athletic, bu simgeyi yalnızca kendisi kullanır: açmak artık sitenin diğer favorilerinin ve sekmelerinin simgesini değiştirmez; böylece The New York Times ve The Athletic kendi simgelerini korur. ([#734](https://github.com/ZigaoWang/zigzag/issues/734))
+- İşini sayfanın içinde yapan bir genişletmenin düğmesine tıklamak, örneğin Zotero Connector’ın sayfayı Zotero’ya kaydetmesi, artık genişletmenin ayarlar sayfasını da açmıyor. ([#735](https://github.com/ZigaoWang/zigzag/issues/735))
+
 ## [0.10.4] - 2026-12-06
 
 ### Düzeltmeler

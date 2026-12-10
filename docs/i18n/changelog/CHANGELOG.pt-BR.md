@@ -4,6 +4,12 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
+## [0.10.5] - 2026-12-10
+
+### Corrigido
+- Uma parte de um site com ícone próprio, como The Athletic em nytimes.com/athletic, fica com esse ícone só para ela: abri-la não muda mais o ícone dos outros favoritos e abas do site, então The New York Times e The Athletic mantêm cada um o seu. ([#734](https://github.com/ZigaoWang/zigzag/issues/734))
+- Clicar no botão de uma extensão que faz seu trabalho na página, como o Zotero Connector ao salvar a página no Zotero, não abre mais também a página de ajustes da extensão. ([#735](https://github.com/ZigaoWang/zigzag/issues/735))
+
 ## [0.10.4] - 2026-12-06
 
 ### Corrigido

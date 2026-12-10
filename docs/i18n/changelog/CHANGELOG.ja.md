@@ -4,6 +4,12 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 
 ## [Unreleased]
 
+## [0.10.5] - 2026-12-10
+
+### 修正
+- nytimes.com/athletic の The Athletic のように、独自のアイコンを持つサイトの一部は、そのアイコンを自分だけで使うようになりました。開いても、そのサイトのほかのお気に入りやタブのアイコンは変わらないため、The New York Times と The Athletic はそれぞれ自分のアイコンのままです。 ([#734](https://github.com/ZigaoWang/zigzag/issues/734))
+- Zotero Connector がページを Zotero に保存するときのように、ページ内で動作する拡張機能のボタンをクリックしても、その拡張機能の設定ページが一緒に開かなくなりました。 ([#735](https://github.com/ZigaoWang/zigzag/issues/735))
+
 ## [0.10.4] - 2026-12-06
 
 ### 修正

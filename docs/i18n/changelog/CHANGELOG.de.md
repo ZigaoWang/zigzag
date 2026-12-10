@@ -4,6 +4,12 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
+## [0.10.5] - 2026-12-10
+
+### Behoben
+- Ein Teil einer Website mit eigenem Symbol, etwa The Athletic unter nytimes.com/athletic, behält dieses Symbol für sich: Wenn du ihn öffnest, ändert sich das Symbol der anderen Favoriten und Tabs der Website nicht mehr, sodass The New York Times und The Athletic jeweils ihr eigenes behalten. ([#734](https://github.com/ZigaoWang/zigzag/issues/734))
+- Ein Klick auf die Taste einer Erweiterung, die ihre Arbeit in der Seite erledigt, wie Zotero Connector beim Sichern der Seite in Zotero, öffnet nicht mehr zusätzlich die Einstellungsseite der Erweiterung. ([#735](https://github.com/ZigaoWang/zigzag/issues/735))
+
 ## [0.10.4] - 2026-12-06
 
 ### Behoben

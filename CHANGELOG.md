@@ -5,6 +5,12 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
+## [0.10.5] - 2026-12-10
+
+### Fixed
+- A part of a site with an icon of its own, like The Athletic at nytimes.com/athletic, keeps that icon to itself: opening it no longer changes the icon of the site’s other favorites and tabs, so The New York Times and The Athletic each keep theirs. ([#734](https://github.com/ZigaoWang/zigzag/issues/734))
+- Clicking an extension's button that does its work in the page, like Zotero Connector saving the page to Zotero, no longer also opens the extension's settings page. ([#735](https://github.com/ZigaoWang/zigzag/issues/735))
+
 ## [0.10.4] - 2026-12-06
 
 ### Fixed
@@ -1791,7 +1797,8 @@ Thanks to [@evannotfound](https://github.com/evannotfound) for reporting #1, #2,
 ### New
 - The first public release: signed and notarized, with updates that install themselves.
 
-[Unreleased]: https://github.com/ZigaoWang/zigzag/compare/v0.10.4...HEAD
+[Unreleased]: https://github.com/ZigaoWang/zigzag/compare/v0.10.5...HEAD
+[0.10.5]: https://github.com/ZigaoWang/zigzag/compare/v0.10.4...v0.10.5
 [0.10.4]: https://github.com/ZigaoWang/zigzag/compare/v0.10.3...v0.10.4
 [0.10.3]: https://github.com/ZigaoWang/zigzag/compare/v0.10.2...v0.10.3
 [0.10.2]: https://github.com/ZigaoWang/zigzag/compare/v0.10.1...v0.10.2

@@ -4,6 +4,12 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ## [Unreleased]
 
+## [0.10.5] - 2026-12-10
+
+### Correcciones
+- Una parte de un sitio con su propio icono, como The Athletic en nytimes.com/athletic, se queda ese icono para sí: abrirla ya no cambia el icono de los demás favoritos y pestañas del sitio, así que The New York Times y The Athletic conservan cada uno el suyo. ([#734](https://github.com/ZigaoWang/zigzag/issues/734))
+- Al hacer clic en el botón de una extensión que hace su trabajo en la página, como Zotero Connector al guardar la página en Zotero, ya no se abre también la página de ajustes de la extensión. ([#735](https://github.com/ZigaoWang/zigzag/issues/735))
+
 ## [0.10.4] - 2026-12-06
 
 ### Correcciones
