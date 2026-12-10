@@ -69,6 +69,23 @@ struct ProxyScriptTests {
         #expect(try await script.hops(url: "https://fine.example/", host: "fine.example").get() == [.direct])
     }
 
+    /// A name lookup that hangs is null after a second, and calls waiting behind it still get their answers.
+    @Test func aSlowLookupIsNullAndDoesntFailTheCallsBehindIt() async throws {
+        let source = "function FindProxyForURL(url, host) { return isInNet(host, '10.0.0.0', '255.0.0.0') ? 'PROXY p.example:1' : 'DIRECT'; }"
+        let script = ProxyScript(source: source) { host, _ in
+            if host.hasPrefix("slow") { Thread.sleep(forTimeInterval: 4) }
+            return ["10.0.0.1"]
+        }
+        let started = Date()
+        async let one = script.hops(url: "https://slow1.example/", host: "slow1.example")
+        async let two = script.hops(url: "https://slow2.example/", host: "slow2.example")
+        async let three = script.hops(url: "https://fast.example/", host: "fast.example")
+        let answers = await [one, two, three]
+        #expect(Date().timeIntervalSince(started) < 3 * ProxyScript.lookupLimit + 1.5)
+        #expect(try answers[0].get() == [.direct] && answers[1].get() == [.direct])
+        #expect(try answers[2].get() == [.http(host: "p.example", port: 1)])
+    }
+
     @Test func answersAreKeptPerAddress() async throws {
         let script = ProxyScript(source: "var n = 0; function FindProxyForURL(url, host) { n++; return 'PROXY p' + n + '.example:1'; }")
         let first = try await script.hops(url: "https://a.example/", host: "a.example").get()

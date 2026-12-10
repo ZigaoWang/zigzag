@@ -29,10 +29,16 @@ nonisolated struct ProxyFailure: Error, Equatable, Sendable {
 }
 
 /// A proxy auto-config script, run in its own JavaScriptCore context on its own queue, never the main thread.
-/// Answers are kept for a minute per address; a run over 2 seconds is stopped and counts as a script error.
+/// Answers are kept for a minute per address. JavaScript running over 2 seconds is stopped and counts as a script
+/// error; a name lookup gets 1 second of its own and is then null.
 nonisolated final class ProxyScript: @unchecked Sendable {
     static let timeLimit: Double = 2
     static let cacheLifetime: TimeInterval = 60
+    static let lookupLimit: Double = 1
+    /// How long one call may take once started, lookups included.
+    static let runLimit: Double = 10
+    /// How long a call may wait for the ones before it.
+    static let waitLimit: Double = 30
 
     private let source: String
     private let queue = DispatchQueue(label: "zigzag-proxy-script", qos: .userInitiated)
@@ -43,11 +49,12 @@ nonisolated final class ProxyScript: @unchecked Sendable {
     private var broken: ProxyFailure?
     private let lock = NSLock()
     private var cache: [String: (hops: [ProxyHop], until: Date)] = [:]
-    /// Set while a run has outlived its time limit; later calls fail at once rather than queue behind it.
-    private var stuck = false
+    /// Looks up a name: host and address family to numeric addresses.
+    private let resolver: @Sendable (String, Int32) -> [String]
 
-    init(source: String) {
+    init(source: String, resolver: @escaping @Sendable (String, Int32) -> [String] = { ProxyScript.addresses(of: $0, family: $1) }) {
         self.source = source
+        self.resolver = resolver
     }
 
     /// Checks the script compiles and defines FindProxyForURL; nil when it does.
@@ -82,20 +89,21 @@ nonisolated final class ProxyScript: @unchecked Sendable {
         }
     }
 
-    /// Runs `work` on the script's queue; nil when it outlives the time limit (with a margin) or the queue is stuck.
+    /// Runs `work` on the script's queue; nil when it runs over `runLimit` once started, or waits over `waitLimit`.
     private func run<T: Sendable>(_ work: @escaping @Sendable () -> T) async -> T? {
-        if lock.withLock({ stuck }) { return nil }
-        return await withCheckedContinuation { (continuation: CheckedContinuation<T?, Never>) in
+        await withCheckedContinuation { (continuation: CheckedContinuation<T?, Never>) in
             let once = ProxyOnce()
             queue.async {
+                // Given up on while waiting: not run at all.
+                guard !once.isClaimed else { return }
+                DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + Self.runLimit) {
+                    if once.claim() { continuation.resume(returning: nil) }
+                }
                 let value = work()
-                self.lock.withLock { self.stuck = false }
                 if once.claim() { continuation.resume(returning: value) }
             }
-            DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + Self.timeLimit + 1) {
-                guard once.claim() else { return }
-                self.lock.withLock { self.stuck = true }
-                continuation.resume(returning: nil)
+            DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + Self.waitLimit) {
+                if once.claim() { continuation.resume(returning: nil) }
             }
         }
     }
@@ -107,7 +115,7 @@ nonisolated final class ProxyScript: @unchecked Sendable {
         if let broken { return broken }
         guard let context = JSContext() else { return .script("Couldn't start a JavaScript context") }
         Self.limit(context)
-        Self.addHelpers(to: context)
+        Self.addHelpers(to: context) { [weak self] host, family in self?.lookup(host, family: family) ?? [] }
         context.evaluateScript(Self.helpers)
         context.exception = nil
         context.evaluateScript(source)
@@ -197,10 +205,34 @@ nonisolated final class ProxyScript: @unchecked Sendable {
         setTimeLimit(JSContextGetGroup(global), timeLimit, { _, _ in true }, nil)
     }
 
-    private static func addHelpers(to context: JSContext) {
-        let resolve: @convention(block) (String) -> Any = { host in addresses(of: host, family: AF_INET).first ?? NSNull() }
+    // MARK: Name lookups
+
+    private let lookups = NSLock()
+    private var looked: [String: (found: [String], until: Date)] = [:]
+
+    /// The resolver's answer, waited for at most `lookupLimit` off the script's queue; kept a minute, a failure 10 seconds.
+    private func lookup(_ host: String, family: Int32) -> [String] {
+        let key = "\(family) \(host.lowercased())"
+        if let kept = lookups.withLock({ looked[key] }), kept.until > Date() { return kept.found }
+        let answer = ProxyBox<[String]>()
+        let done = DispatchSemaphore(value: 0)
+        let resolver = resolver
+        DispatchQueue.global(qos: .userInitiated).async {
+            _ = answer.set(resolver(host, family))
+            done.signal()
+        }
+        let found = done.wait(timeout: .now() + Self.lookupLimit) == .success ? answer.value ?? [] : []
+        lookups.withLock {
+            if looked.count > 500 { looked.removeAll() }
+            looked[key] = (found, Date().addingTimeInterval(found.isEmpty ? 10 : 60))
+        }
+        return found
+    }
+
+    private static func addHelpers(to context: JSContext, resolver: @escaping (String, Int32) -> [String]) {
+        let resolve: @convention(block) (String) -> Any = { host in resolver(host, AF_INET).first ?? NSNull() }
         let resolveEx: @convention(block) (String) -> Any = { host in
-            let found = addresses(of: host, family: AF_UNSPEC)
+            let found = resolver(host, AF_UNSPEC)
             return found.isEmpty ? "" : found.joined(separator: ";")
         }
         let myAddress: @convention(block) () -> String = { localAddresses(v6: false).first ?? "127.0.0.1" }
@@ -359,4 +391,5 @@ nonisolated final class ProxyOnce: @unchecked Sendable {
     private let lock = NSLock()
     private var done = false
     func claim() -> Bool { lock.withLock { done ? false : { done = true; return true }() } }
+    var isClaimed: Bool { lock.withLock { done } }
 }

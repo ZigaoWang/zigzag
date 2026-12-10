@@ -260,6 +260,8 @@
   Test: ProxyScriptTests.theStandardHelpersAnswer
   Test: ProxyScriptTests.aScriptErrorIsReportedWithItsLine
   Test: ProxyScriptTests.aScriptThatNeverReturnsIsStoppedOffTheMainThread
+- A name lookup in a PAC script (`dnsResolve`, `isInNet`) that takes over a second → null, and the connections waiting behind it still get the script's answer.
+  Test: ProxyScriptTests.aSlowLookupIsNullAndDoesntFailTheCallsBehindIt
   Test: ProxyTunnelTests.aFailingScriptGoesDirectUnlessMandatoryAndIsReported
 - An extension's `proxy.settings.set` with a `pacScript.data` that doesn't compile or has no `FindProxyForURL` → the set fails with the script's error, and the proxy before it stays.
   Test: ProxyTunnelTests.aScriptThatDoesntLoadKeepsTheProxyBefore
