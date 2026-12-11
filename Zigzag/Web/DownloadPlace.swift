@@ -44,7 +44,7 @@ enum DownloadPlace {
 
     static func configure(_ button: DropdownButton) {
         button.options = choices.map { DropdownButton.Option(title: title($0), image: image($0)) }
-        button.actions = [DropdownButton.Action(title: chooseTitle, symbol: nil) { chooseFolder() }]
+        button.actions = [DropdownButton.Action(title: chooseTitle, symbol: nil) { [weak button] in chooseFolder(in: button?.window) }]
         button.selectedIndex = chosenIndex
     }
 
@@ -62,8 +62,8 @@ enum DownloadPlace {
         changed.send(())
     }
 
-    /// Asks for a folder and saves there from then on.
-    static func chooseFolder() {
+    /// Asks for a folder, on `window` as a sheet, and saves there from then on.
+    static func chooseFolder(in window: NSWindow?) {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
@@ -71,11 +71,13 @@ enum DownloadPlace {
         panel.prompt = String(localized: "Choose", comment: "Button of the panel that picks the downloads folder.")
         panel.message = String(localized: "Choose where downloads are saved.", comment: "Message of the panel that picks the downloads folder.")
         panel.directoryURL = DownloadManager.folder
-        if panel.runModal() == .OK, let url = panel.url {
-            DownloadManager.folder = url
-            DownloadManager.asksWhereToSave = false
+        panel.choose(on: window) { url in
+            if let url {
+                DownloadManager.folder = url
+                DownloadManager.asksWhereToSave = false
+            }
+            changed.send(())
         }
-        changed.send(())
     }
 
     @MainActor static let changed = Signal<Void>()
@@ -94,4 +96,14 @@ enum DownloadPlace {
     private static var shownFolders: [String: (name: String, icon: NSImage)] = [:]
     /// How many times Launch Services was asked, for tests.
     private(set) static var lookups = 0
+}
+
+extension NSOpenPanel {
+    /// A sheet on `window`, so other windows stay usable; on its own without one. `done` gets the pick, or nil.
+    func choose(on window: NSWindow?, _ done: @escaping @MainActor (URL?) -> Void) {
+        guard let window else { done(runModal() == .OK ? url : nil); return }
+        beginSheetModal(for: window) { [self] response in
+            MainActor.assumeIsolated { done(response == .OK ? url : nil) }
+        }
+    }
 }

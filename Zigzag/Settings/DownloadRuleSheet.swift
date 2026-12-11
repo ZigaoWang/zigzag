@@ -107,9 +107,11 @@ enum DownloadRuleSheet {
                 panel.treatsFilePackagesAsDirectories = false
                 panel.allowedContentTypes = [.application]
                 panel.prompt = String(localized: "Choose", comment: "Button of the open panel that picks an app for a download rule.")
-                guard panel.runModal() == .OK, let url = panel.url else { return }
-                field.stringValue = url.path
-                sheetRef?.revalidate()
+                panel.choose(on: sheetRef?.window) { url in
+                    guard let url else { return }
+                    field.stringValue = url.path
+                    sheetRef?.revalidate()
+                }
             }
             let button = PillButton(title: String(localized: "Choose…", comment: "Button beside a path in a download rule's sheet: opens the open panel."))
             // Its menu opens as the press goes down, as a pop-up button's does.
@@ -162,9 +164,11 @@ enum DownloadRuleSheet {
                 panel.canChooseDirectories = false
                 panel.treatsFilePackagesAsDirectories = false
                 panel.prompt = String(localized: "Choose", comment: "Button of the open panel that picks a script for a download rule.")
-                guard panel.runModal() == .OK, let url = panel.url else { return }
-                field.stringValue = Paths.scriptName(for: url)
-                sheetRef?.revalidate()
+                panel.choose(on: sheetRef?.window) { url in
+                    guard let url else { return }
+                    field.stringValue = Paths.scriptName(for: url)
+                    sheetRef?.revalidate()
+                }
             }
             let button = PillButton(title: String(localized: "Choose…", comment: "Button beside a path in a download rule's sheet: opens the open panel."))
             // Its menu opens as the press goes down, as a pop-up button's does.
@@ -284,9 +288,11 @@ enum DownloadRuleSheet {
                 } else {
                     panel.directoryURL = DownloadManager.folder
                 }
-                guard panel.runModal() == .OK, let url = panel.url else { return }
-                showFolder(url.path)
-                sheetRef?.revalidate()
+                panel.choose(on: sheetRef?.window) { url in
+                    guard let url else { return }
+                    showFolder(url.path)
+                    sheetRef?.revalidate()
+                }
             }
             folderActionRow = actionRows.count
             // No label, so the path has the row's whole width beside Choose….

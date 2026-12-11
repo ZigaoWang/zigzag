@@ -663,7 +663,7 @@ final class DownloadsPanelView: FloatingPanelView {
             .separator,
             .header(String(localized: "Save Downloads To", comment: "Heading in the downloads panel's … menu, over the folder choices.")),
         ] + places + [
-            .item(.init(title: DownloadPlace.chooseTitle) { DownloadPlace.chooseFolder() }),
+            .item(.init(title: DownloadPlace.chooseTitle) { [weak window = self.window] in DownloadPlace.chooseFolder(in: window) }),
         ], from: more)
     }
 
