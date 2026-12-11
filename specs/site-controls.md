@@ -11,6 +11,8 @@
   Test: SitePanelLayoutTests.aFingerGetsTallRows
 - Secure connection on an https page WebKit showed without a certificate (a service worker's, as on Discourse sites like linux.do) → still opens the certificate, asked of the site once while the panel is open; if it can't be had, the page says so.
   Test: CertificateTrustTests.siteControlsAskTheSiteForACertificateWebKitDidntReport
+- View › Site Controls… or the command bar's Site Controls… on a web page → the panel opens for the page in front, as from the button by its address; off on a page that isn't on the web.
+  Test: MenuShortcutsTests.siteControlsOpensFromTheMenuAndTheCommandBar
 
 ## More for This Site
 - Keep tabs awake, User agent, Keep full screen in the window, Apps on this Mac, Open in and Compatibility mode while it's off → on More for This Site, a page of the panel with a way back, its line on the first page whenever one of them applies.

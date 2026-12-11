@@ -129,7 +129,7 @@ import Testing
         #expect(outline(view) == ["Hide Sidebar", "Move Sidebar to Right", "Show All Tabs", "-",
                                   "Back", "Forward", "Reload Page", DeveloperTool.reloadIgnoringCache.title, "Stop", "-",
                                   "Actual Size", "Zoom In", "Zoom Out", "-",
-                                  "Show Reader", "Reader Text and Colors", "Translate Page", "Mute Tab", "Picture in Picture", "-",
+                                  "Show Reader", "Reader Text and Colors", "Translate Page", BrowserWindowController.siteControlsMenuTitle, "Mute Tab", "Picture in Picture", "-",
                                   "Tabs ›", "Spaces ›", "Split View ›", "Developer ›", "-", "Enter Full Screen"])
         func sub(_ title: String) throws -> [String] { try outline(#require(view.items.first { $0.title == title }?.submenu)) }
         #expect(try sub("Tabs") == ["Next Tab", "Previous Tab", "-", "Move Tab Up", "Move Tab Down", "Nest Tab", "Unnest Tab", "-",
@@ -442,6 +442,23 @@ import Testing
             let id = try #require(tabs[0].bookmarkID)
             #expect(Library.shared.bookmarks(in: space).last?.id == id)
             #expect(Library.shared.folderID(containing: id) == nil)
+        }
+    }
+
+    /// Site Controls opens without the mouse: from View and from the command bar, on a web page only.
+    @Test func siteControlsOpensFromTheMenuAndTheCommandBar() async throws {
+        try await inWindow([URL(string: "https://site-controls-menu.example.com/"), nil]) { controller, tabs in
+            let item = NSMenuItem(title: BrowserWindowController.siteControlsMenuTitle, action: #selector(BrowserWindowController.showSiteControls(_:)), keyEquivalent: "")
+            #expect(controller.validateMenuItem(item))
+            #expect(CommandRanker.contextActions(CommandRanker.context(for: controller.tabManager)).contains { $0.id == "site-controls" })
+            controller.showSiteControls(nil)
+            #expect(SitePanel.isOpen(in: controller.window))
+            SitePanel.closeCurrent()
+            controller.tabManager.select(tabs[1])
+            #expect(!controller.validateMenuItem(item))
+            #expect(!CommandRanker.contextActions(CommandRanker.context(for: controller.tabManager)).contains { $0.id == "site-controls" })
+            controller.showSiteControls(nil)
+            #expect(!SitePanel.isOpen(in: controller.window))
         }
     }
 }

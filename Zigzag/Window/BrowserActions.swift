@@ -458,6 +458,21 @@ extension BrowserWindowController: NSMenuItemValidation {
     @objc func showReaderOptions(_ sender: Any?) { toggleReaderOptions() }
     @objc func translatePage(_ sender: Any?) { translatePage() }
 
+    /// View › Site Controls…: the panel for the page in front, as the button by its address opens it.
+    @objc func showSiteControls(_ sender: Any?) {
+        guard let tab = tabManager.selectedTab, Self.isWebPage(tab.url) else { return }
+        if root.stripsInBar, !focusedPaneAddress.isHidden {
+            showSiteControls(for: tab, from: focusedPaneAddress)
+        } else {
+            SitePanel.toggle(in: self, from: sidebar.address)
+        }
+    }
+
+    static let siteControlsMenuTitle = String(localized: "Site Controls…", comment: "View menu item, and a command in the command bar: opens the site panel for the page in front, as the button by the address does.")
+
+    /// An http or https page: what Site Controls has choices for.
+    nonisolated static func isWebPage(_ url: URL?) -> Bool { ["http", "https"].contains(url?.scheme?.lowercased() ?? "") }
+
     /// Floats the playing video. When WebKit can't tell which video that is, says how to do it from the page.
     @objc func togglePictureInPicture(_ sender: Any?) {
         guard let webView = selectedWebView else { return }
@@ -1086,6 +1101,7 @@ extension BrowserWindowController: NSMenuItemValidation {
         case #selector(expandAllFolders(_:)): return !tabManager.isPrivate && Self.hasFolders(in: tabManager.currentSpaceID, isOpen: false)
         case #selector(sharePage(_:)), #selector(savePageAs(_:)), #selector(togglePictureInPicture(_:)): return tab?.url != nil
         case #selector(showReaderOptions(_:)): return isReaderOnHere
+        case #selector(showSiteControls(_:)): return Self.isWebPage(tab?.url)
         case #selector(toggleReader(_:)):
             item.title = isReaderOpen ? String(localized: "Hide Reader", comment: "Menu bar item: closes Reader.") : String(localized: "Show Reader", comment: "Menu bar item: opens the page in Reader.")
             return tab?.url != nil

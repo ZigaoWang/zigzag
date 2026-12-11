@@ -232,6 +232,8 @@ enum CommandRanker {
         var canFavorite = true
         /// The page can be bookmarked (#630): a web page in a window that keeps things.
         var canBookmark = false
+        /// The page is on the web, so Site Controls has choices for it.
+        var isWebPage = false
         var isPinned = false
         /// Pin and unpin act on the whole group (#209).
         var isGroup = false
@@ -282,6 +284,10 @@ enum CommandRanker {
         if c.canBookmark {
             list.append(Action(id: "bookmark-page", title: BrowserWindowController.bookmarkPageTitle,
                                keywords: ["bookmark", "add", "save", "keep", "page"], symbol: "bookmark"))
+        }
+        if c.isWebPage {
+            list.append(Action(id: "site-controls", title: BrowserWindowController.siteControlsMenuTitle,
+                               keywords: ["site", "controls", "website", "permissions", "panel"], symbol: "slider.horizontal.3"))
         }
         if c.hasPage, c.canFavorite, !c.isFavorite, !c.isPrivate {
             list.append(Action(id: "favorite", title: String(localized: "Add to Favorites", comment: "A command in the command bar, named as in the menu bar."),
@@ -411,6 +417,7 @@ enum CommandRanker {
         c.canGiveToAIApps = AIAppsSetting.isGivenOnly && !c.isGivenToAIApps && AgentControl.canGive(tab, isPrivate: manager.isPrivate)
         c.hasPage = tab.url != nil
         c.canBookmark = !manager.isPrivate && BookmarkAddress.canBookmark(tab.url)
+        c.isWebPage = BrowserWindowController.isWebPage(tab.url)
         c.canPin = manager.canPin(tab)
         c.canFavorite = manager.canPin(tab, keepingGroup: false)
         c.canCapture = WindowManager.shared.controllers.first { $0.tabManager === manager }?.capture.canBegin ?? false

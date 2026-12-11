@@ -1684,6 +1684,8 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         SitePanel.toggle(in: self, from: strip.siteButton)
     }
 
+    @objc func showSiteControls(_ sender: Any?) { showSiteControls() }
+
     /// The site panel's Clear Cookies and Clear Cache, asking first over the page as a browser window does.
     func confirmClear(_ kind: WebsiteData.Kind, of tab: Tab) {
         BrowserWindowController.confirmClear(kind, of: tab, over: overlay) { [weak self] text in
@@ -1917,6 +1919,7 @@ extension MiniWindowController: NSMenuItemValidation {
         case #selector(goBack(_:)): return tab.canGoBack
         case #selector(goForward(_:)): return tab.canGoForward
         case #selector(stopLoading(_:)): return tab.isLoading
+        case #selector(showSiteControls(_:)): return BrowserWindowController.isWebPage(tab.url) && !movedOut && !isLeaving
         case #selector(printPage(_:)): return tab.webView != nil && !movedOut && !isLeaving
         case #selector(findNextMatch(_:)), #selector(findPreviousMatch(_:)): return !isLeaving && madeFindBar?.hasQuery == true
         case #selector(translatePage(_:)):

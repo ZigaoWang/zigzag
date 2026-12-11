@@ -1311,6 +1311,7 @@ extension CommandBarController {
         case "archive": ArchivePage.open(in: controller)
         case "bookmarks": BookmarksPage.open(in: controller)
         case "bookmark-page": controller.bookmarkPage(nil)
+        case "site-controls": controller.showSiteControls(nil)
         case "settings": SettingsPage.open(in: controller)
         case "show-headless": Headless.showWindow()
         case "give-ai": if let tab = controller.tabManager.selectedTab { controller.giveToAIApps(tab) }
