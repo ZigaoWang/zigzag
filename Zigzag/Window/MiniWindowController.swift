@@ -2914,7 +2914,8 @@ final class MiniLinksNote: FloatingPanelView {
         let target = anchor() ?? NSRect(x: room.maxX - Self.margin - width / 2, y: room.minY, width: 0, height: 0)
         let x = min(max(room.minX + Self.margin, round(target.midX - width / 2)), room.maxX - Self.margin - width)
         let y = max(room.minY, target.maxY) + Tokens.Space.x1
-        frame = NSRect(x: x, y: y, width: width, height: height(for: width))
+        // In a short window the line gives up lines, so the buttons stay inside it.
+        frame = NSRect(x: x, y: y, width: width, height: min(height(for: width), max(0, room.maxY - Self.margin - y)))
         arrowX = target.midX - x
         needsLayout = true
     }
@@ -2922,8 +2923,13 @@ final class MiniLinksNote: FloatingPanelView {
     private func layoutContent() {
         let pad = Self.pad, text = bounds.width - pad * 2
         title.frame = NSRect(x: pad - Label.inset, y: titleTop, width: text + Label.inset * 2, height: textHeight(title, width: text))
-        line.frame = NSRect(x: pad - Label.inset, y: title.frame.maxY + 2, width: text + Label.inset * 2, height: textHeight(line, width: text))
         let buttonsHeight = buttons.height(for: text)
+        let whole = textHeight(line, width: text)
+        let room = bounds.height - pad - buttonsHeight - Tokens.Space.x4 - title.frame.maxY - 2
+        let lineHeight = ceil(NSLayoutManager().defaultLineHeight(for: line.font ?? Tokens.Font.body()))
+        let shown = whole <= room ? whole : max(0, floor(room / lineHeight) * lineHeight)
+        line.cell?.truncatesLastVisibleLine = shown < whole
+        line.frame = NSRect(x: pad - Label.inset, y: title.frame.maxY + 2, width: text + Label.inset * 2, height: shown)
         buttons.frame = NSRect(x: pad, y: bounds.height - pad - buttonsHeight, width: text, height: buttonsHeight)
     }
 }
