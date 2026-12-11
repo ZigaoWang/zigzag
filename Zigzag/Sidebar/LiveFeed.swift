@@ -19,8 +19,16 @@ nonisolated enum LiveFeedParser {
     /// The most entries read from one feed; the rest are left unread.
     static let maxEntries = 500
 
+    #if DEBUG
+    /// Told, for each feed read, whether it was read on the main thread.
+    @TaskLocal static var debugParseWatch: (@Sendable (Bool) -> Void)?
+    #endif
+
     /// Nil when it isn't a feed. Links are resolved against `base` (the feed's own address) and xml:base.
     static func parse(_ data: Data, base: URL) -> LiveFeed? {
+        #if DEBUG
+        debugParseWatch?(Thread.isMainThread)
+        #endif
         if let feed = read(data, base: base) { return feed }
         // Feeds written by hand often use HTML entities XML doesn't know, or a bare &.
         guard let repaired = FeedText.repairedXML(data) else { return nil }

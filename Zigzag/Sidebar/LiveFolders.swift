@@ -258,7 +258,8 @@ nonisolated enum LiveRefresh {
 
     static let feedAccept = "application/rss+xml, application/atom+xml, application/rdf+xml;q=0.9, application/xml;q=0.8, text/xml;q=0.8, */*;q=0.5"
 
-    static func run(_ source: LiveSource, validators: Validators, limit: Int, fetcher: LiveFetcher, now: Date = Date()) async -> Outcome {
+    /// Off the main thread: a big feed or page takes a while to read.
+    @concurrent static func run(_ source: LiveSource, validators: Validators, limit: Int, fetcher: LiveFetcher, now: Date = Date()) async -> Outcome {
         do throws(LiveFetcher.Failure) {
             if let list = source.gitHub, let user = source.user { return try await gitHub(list, user: user, validators: validators, limit: limit, fetcher: fetcher, now: now) }
             guard let address = source.feed ?? source.address else { return .failed(.notAFeed, retryAfter: nil) }
