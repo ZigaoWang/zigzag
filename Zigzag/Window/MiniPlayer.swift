@@ -123,7 +123,7 @@ final class MiniPlayer {
     /// Gliding to the dock, still in its panel.
     private var isDocking = false
     /// Docked, folded into its now-playing row by minimize: it plays on there, out of sight.
-    private(set) var isFolded = false
+    private(set) var isFolded = false { didSet { if isFolded != oldValue { watchPage() } } }
     /// The tab whose video is docked: its now-playing row always shows.
     var dockedTab: Tab? { isDocked ? tab : nil }
 
@@ -830,7 +830,7 @@ final class MiniPlayer {
             await Self.drawn(webView)
             guard self.card === card else { return }
             self.showLive(card)
-            _ = await PageVideos.shared.run("watch", [("on", true)], in: frame, of: webView)
+            _ = await PageVideos.shared.run("watch", [("on", !self.isFolded)], in: frame, of: webView)
             self.isolate()
             self.askTracks()
         }
@@ -975,8 +975,9 @@ final class MiniPlayer {
         if let dock = controller?.sidebar.playerDock, isDocking || (dock.isReserved && dock.card == nil) { dock.release() }
         isDocked = false
         isDocking = false
-        isFolded = false
+        // Not live first, so unfolding doesn't tell the page to watch again after it was told to stop.
         isLive = false
+        isFolded = false
         showsLive = false
         card = nil
         tab = nil
@@ -1201,6 +1202,13 @@ final class MiniPlayer {
                 self.showsPicture()
             }
         }
+    }
+
+    /// The page reports four times a second while its video plays in the card, and not while it's folded out of sight.
+    private func watchPage() {
+        guard isLive, let webView, let frame = currentFrame else { return }
+        let on = !isFolded
+        Task { _ = await PageVideos.shared.run("watch", [("on", on)], in: frame, of: webView) }
     }
 
     /// A picture the card can't show (protected, or in a frame not found in the page) gives way to the site's name
