@@ -109,6 +109,17 @@ struct DownloadStartTests {
     }
 
     /// The server takes two seconds to answer; the download is listed and announced long before that.
+    /// A download whose page is gone is private: no address kept, no Where From.
+    @Test func aDownloadWithNoPageIsPrivate() {
+        #expect(DownloadManager.isPrivate(page: nil))
+        let shared = WKWebViewConfiguration()
+        shared.websiteDataStore = .default()
+        #expect(!DownloadManager.isPrivate(page: WKWebView(frame: .zero, configuration: shared)))
+        let alone = WKWebViewConfiguration()
+        alone.websiteDataStore = .nonPersistent()
+        #expect(DownloadManager.isPrivate(page: WKWebView(frame: .zero, configuration: alone)))
+    }
+
     @Test func aClickedDownloadShowsBeforeTheServerAnswers() async throws {
         let setup = try await Setup()
         defer { setup.end() }
