@@ -6,6 +6,9 @@ import Testing
 /// sidebar and hidden.
 @MainActor @Suite(.serialized)
 struct SidebarIconsTests {
+    /// The real mouse, used on this Mac meanwhile, never stands in for a test's press.
+    init() { SidebarView.pressedButtons = { 0 } }
+
     /// Layout keys for this process only, never saved; the width and folded state kept in a suite of their own.
     private func with(_ values: [String: Any], _ body: () throws -> Void) rethrows {
         let defaults = UserDefaults.standard
@@ -448,22 +451,23 @@ struct SidebarIconsTests {
     }
 
     /// A folded window on screen, where presses reach it, with these tabs, the last selected; and what closes it.
-    private func foldedWindow(_ titles: [String]) throws -> (BrowserWindowController, TabManager, [Tab], () -> Void) {
+    private func foldedWindow(_ titles: [String], frame: NSRect = NSRect(x: 0, y: 0, width: 1000, height: 640),
+                              addressed: Bool = false) throws -> (BrowserWindowController, TabManager, [Tab], () -> Void) {
         let before = Library.shared.snapshot
         let space = Library.shared.spaces[0].id
         let manager = TabManager(spaceID: space)
-        let tabs = titles.map { manager.newTab(url: URL(string: "about:blank"), spaceID: space, title: $0) }
+        let tabs = titles.map { manager.newTab(url: URL(string: addressed ? "http://127.0.0.1:9/icons/\($0)" : "about:blank"), spaceID: space, title: $0) }
         manager.select(tabs[tabs.count - 1])
         let kept = BrowserRootView.defaults
         let name = "SidebarIconsTests.press.\(UUID().uuidString)"
         BrowserRootView.defaults = UserDefaults(suiteName: name)!
-        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 1000, height: 640), sidebarVisible: true, sidebarFolded: true)
-        controller.root.frame = NSRect(x: 0, y: 0, width: 1000, height: 640)
+        let controller = BrowserWindowController(tabManager: manager, frame: frame, sidebarVisible: true, sidebarFolded: true)
+        controller.root.frame = NSRect(origin: .zero, size: frame.size)
         controller.root.layoutSubtreeIfNeeded()
         controller.sidebar.layoutSubtreeIfNeeded()
         controller.window?.orderFrontRegardless()
         return (controller, manager, tabs, {
-            SidebarView.pressedButtons = { NSEvent.pressedMouseButtons }
+            SidebarView.pressedButtons = { 0 }
             controller.window?.close()
             manager.invalidate()
             BrowserRootView.defaults.removePersistentDomain(forName: name)
@@ -577,6 +581,159 @@ struct SidebarIconsTests {
         let card = controller.root.convert(controller.root.cardFrame, to: nil)
         try await carry(tabs[2], to: NSPoint(x: card.maxX - 40, y: card.midY), hold: true)
         #expect(manager.split(for: tabs[2]) != nil, "a split with the page")
+    }
+
+    /// Pressed at `start` and carried to `target` (both in `controller`'s window) through the window as a hand does,
+    /// the pointer watch ticking while held; `holding` runs at the target before the release.
+    private func carry(from start: NSPoint, to target: NSPoint, in controller: BrowserWindowController,
+                       holding: (() async -> Void)? = nil) async throws {
+        let sidebar = controller.sidebar
+        let finger = TouchCarry()
+        TouchCarry.starting = finger
+        SidebarView.pressedButtons = { 1 }
+        defer { TouchCarry.starting = nil; SidebarView.pressedButtons = { 0 } }
+        try send(.leftMouseDown, at: start, in: controller)
+        sidebar.foldedPointer(at: start)
+        try send(.leftMouseDragged, at: NSPoint(x: start.x, y: start.y - 3), in: controller)
+        sidebar.foldedPointer(at: start)
+        try send(.leftMouseDragged, at: NSPoint(x: start.x, y: start.y - 8), in: controller)
+        #expect(finger.isAttached, "picked up")
+        for step in 1...6 {
+            let point = NSPoint(x: start.x + (target.x - start.x) * CGFloat(step) / 6, y: start.y + (target.y - start.y) * CGFloat(step) / 6)
+            finger.move(to: point)
+            sidebar.foldedPointer(at: point)
+        }
+        finger.move(to: target)
+        if let holding { await holding() }
+        finger.release(at: target)
+        SidebarView.pressedButtons = { 0 }
+        try send(.leftMouseUp, at: target, in: controller)
+        try await Task.sleep(for: .milliseconds(400))
+        settle(controller)
+    }
+
+    /// Where a press on the peeking row of `tile` starts a drag, the row out.
+    private func grab(_ tile: NSView, in controller: BrowserWindowController) throws -> NSPoint {
+        controller.sidebar.list.layoutSubtreeIfNeeded()
+        controller.sidebar.mouseMoved(with: try moved(.mouseMoved, at: middle(tile), in: controller))
+        let row = try #require(controller.sidebar.shownPeek?.row)
+        return NSPoint(x: row.convert(row.bounds, to: nil).minX + 70, y: middle(row).y)
+    }
+
+    /// Just inside a tile's top or bottom edge, where the list's line goes rather than a split.
+    private func edge(of view: NSView, top: Bool) -> NSPoint {
+        let frame = view.convert(view.bounds, to: nil)
+        return NSPoint(x: frame.midX, y: top ? frame.maxY - 2 : frame.minY + 2)
+    }
+
+    /// A tab carried from its peeking row onto the favorites' tiles becomes a favorite, as from its row.
+    @Test func aTileCarriedOntoTheFavoritesBecomesOne() async throws {
+        let profile = Library.shared.profileID(ofSpace: Library.shared.spaces[0].id)
+        let (controller, manager, tabs, close) = try foldedWindow(["A", "B", "C"], addressed: true)
+        defer { close() }
+        for name in ["Mail", "Calendar"] { _ = Library.shared.addFavorite(url: URL(string: "http://127.0.0.1:9/icons/\(name)")!, title: name, in: profile) }
+        settle(controller)
+        let sidebar = controller.sidebar
+        let favorites = sidebar.favorites.subviews.compactMap { $0 as? FavoriteTile }.filter { $0.frame.width > 0 }
+        let last = try #require(favorites.max { $0.convert($0.bounds, to: nil).midY > $1.convert($1.bounds, to: nil).midY })
+        try await carry(from: try grab(try #require(sidebar.list.row(for: tabs[1])), in: controller), to: edge(of: last, top: false), in: controller)
+        let titles = Library.shared.favoriteTiles(in: profile).map(\.0.title)
+        #expect(titles.contains("B"), "\(titles)")
+        #expect(!manager.currentTabs.contains { $0 === tabs[1] && $0.bookmarkID == nil })
+    }
+
+    /// A tab carried from its peeking row in among the pinned tiles is pinned there, as from its row.
+    @Test func aTileCarriedAmongThePinnedIsPinned() async throws {
+        let space = Library.shared.spaces[0].id
+        let (controller, manager, tabs, close) = try foldedWindow(["A", "B", "C"], addressed: true)
+        defer { close() }
+        let docs = try #require(Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/icons/Docs")!, title: "Docs", to: space))
+        settle(controller)
+        let pinned = try #require(controller.sidebar.list.row(forBookmark: docs.id))
+        try await carry(from: try grab(try #require(controller.sidebar.list.row(for: tabs[2])), in: controller), to: edge(of: pinned, top: false), in: controller)
+        let marks = Library.shared.bookmarks(in: space).map(\.title)
+        #expect(marks.contains("C") && marks.contains("Docs"), "\(marks)")
+        #expect(manager.tabs(in: space).allSatisfy { $0.bookmarkID != nil || $0.displayTitle != "C" })
+    }
+
+    /// Carried over a folder's tile, the folder lights to take it and opens no panel, as the full sidebar's row does;
+    /// let go there, it's filed. Carried from the open folder's page out to the tabs, it leaves the folder.
+    @Test func aTileGoesIntoAFolderAndOutOfIt() async throws {
+        let space = Library.shared.spaces[0].id
+        let (controller, manager, tabs, close) = try foldedWindow(["A", "B", "C"], addressed: true)
+        defer { close() }
+        let filed = try #require(Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/icons/Filed")!, title: "Filed", to: space))
+        let folder = try #require(Library.shared.addFolder(named: "Reading", with: [filed.id], in: space))
+        Library.shared.setFolderOpen(folder.id, false)
+        settle(controller)
+        let list = controller.sidebar.list
+        let tile = try #require(list.row(forFolder: folder.id) as? FolderRowView)
+        try await carry(from: try grab(try #require(list.row(for: tabs[0])), in: controller), to: middle(tile), in: controller) {
+            #expect(tile.isDropTarget, "the folder lights")
+            #expect(!controller.folderPeek.isOpen, "no panel while carried")
+        }
+        let inside = { Library.shared.folder(folder.id)?.bookmarkIDs.compactMap { Library.shared.bookmark($0)?.title } ?? [] }
+        #expect(inside().sorted() == ["A", "Filed"], "\(inside())")
+        #expect(!manager.tabs(in: space).contains { $0.bookmarkID == nil && $0.displayTitle == "A" })
+        // Open, its page's tile out below the tabs: out of the folder, a tab.
+        Library.shared.setFolderOpen(folder.id, true)
+        settle(controller)
+        let page = try #require(list.row(forBookmark: filed.id))
+        let lastTab = try #require(list.row(for: tabs[2]))
+        try await carry(from: try grab(page, in: controller), to: edge(of: lastTab, top: false), in: controller)
+        #expect(!inside().contains("Filed"), "\(inside())")
+        #expect(manager.tabs(in: space).contains { $0.displayTitle == "Filed" && $0.bookmarkID == nil })
+    }
+
+    /// From one folded window's peeking row into another window's column: the tab moves there.
+    @Test func aTileGoesToAnotherWindow() async throws {
+        let (first, manager, tabs, close) = try foldedWindow(["A", "B", "C"], frame: NSRect(x: 0, y: 0, width: 640, height: 600), addressed: true)
+        defer { close() }
+        let (second, other, theirs, closeSecond) = try foldedWindow(["X", "Y"], frame: NSRect(x: 700, y: 0, width: 640, height: 600), addressed: true)
+        defer { closeSecond() }
+        settle(first)
+        settle(second)
+        let landing = try #require(second.sidebar.list.row(for: theirs[1]))
+        let screen = try #require(second.window).convertPoint(toScreen: edge(of: landing, top: false))
+        let target = try #require(first.window).convertPoint(fromScreen: screen)
+        try await carry(from: try grab(try #require(first.sidebar.list.row(for: tabs[1])), in: first), to: target, in: first)
+        #expect(!manager.currentTabs.contains { $0 === tabs[1] }, "\(manager.currentTabs.map(\.url))")
+        // Its page moved with it: the title it was made with gives way to the page's own there.
+        #expect(other.currentTabs.contains { $0.url?.lastPathComponent == "B" }, "\(other.currentTabs.map(\.url))")
+    }
+
+    /// From the peeking row to somewhere no window is: a new window with the tab, as from a row.
+    @Test func aTileLetGoOffTheWindowMakesANewOne() async throws {
+        let (controller, manager, tabs, close) = try foldedWindow(["A", "B", "C"], frame: NSRect(x: 0, y: 0, width: 640, height: 600), addressed: true)
+        defer { close() }
+        settle(controller)
+        let window = try #require(controller.window)
+        let screen = try #require(window.screen ?? NSScreen.main).visibleFrame
+        let away = NSPoint(x: min(window.frame.maxX + 200, screen.maxX - 40), y: window.frame.midY)
+        try #require(!NSApp.orderedWindows.contains { $0.isVisible && $0.frame.contains(away) }, "a free place on screen")
+        let before = Set(WindowManager.shared.controllers.map(ObjectIdentifier.init))
+        try await carry(from: try grab(try #require(controller.sidebar.list.row(for: tabs[1])), in: controller), to: window.convertPoint(fromScreen: away), in: controller)
+        let made = WindowManager.shared.controllers.filter { !before.contains(ObjectIdentifier($0)) }
+        defer { made.forEach { $0.window?.close() } }
+        #expect(made.count == 1)
+        #expect(made.first?.tabManager.currentTabs.contains { $0.url?.lastPathComponent == "B" } == true)
+        #expect(!manager.currentTabs.contains { $0 === tabs[1] })
+    }
+
+    /// A favorite's tile carried down into the tabs: it lands there as its tile does in the full sidebar.
+    @Test func aFavoriteCarriedIntoTheTabs() async throws {
+        let profile = Library.shared.profileID(ofSpace: Library.shared.spaces[0].id)
+        let (controller, manager, tabs, close) = try foldedWindow(["A", "B", "C"], addressed: true)
+        defer { close() }
+        _ = Library.shared.addFavorite(url: URL(string: "http://127.0.0.1:9/icons/Mail")!, title: "Mail", in: profile)
+        settle(controller)
+        let sidebar = controller.sidebar
+        let tile = try #require(sidebar.favorites.subviews.compactMap { $0 as? FavoriteTile }.first { $0.frame.width > 0 })
+        let lastTab = try #require(sidebar.list.row(for: tabs[2]))
+        try await carry(from: middle(tile), to: edge(of: lastTab, top: false), in: controller)
+        let titles = Library.shared.favoriteTiles(in: profile).map(\.0.title)
+        #expect(!titles.contains("Mail"), "\(titles)")
+        #expect(manager.currentTabs.contains { $0.displayTitle == "Mail" }, "\(manager.currentTabs.map(\.displayTitle))")
     }
 
     @Test func theEdgeTakesThePointerOffTheRow() throws {

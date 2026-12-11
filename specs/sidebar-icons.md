@@ -141,8 +141,16 @@ the update card, the tab numbers) treats the column as without it.
   from its menu land there.
   Test: SidebarIconsTests.aPressOnThePeekingRowLandsThroughTheWindow
 - A drag from the peeking row → its tile is carried as its row would be, up or down the column, onto the page for a
-  split and on; the row steps out of sight while it's carried.
+  split, onto the favorites, among the pinned, into a folder (its tile lights; no panel opens while carrying, as with
+  a row) and out of one, into another window's column, or off every window for a new one; the row steps out of sight
+  while it's carried. A favorite's tile carried down among the tabs becomes a tab, as in the full sidebar.
   Test: SidebarIconsTests.aTileDragsFromItsPeekingRow
+  Test: SidebarIconsTests.aTileCarriedOntoTheFavoritesBecomesOne
+  Test: SidebarIconsTests.aTileCarriedAmongThePinnedIsPinned
+  Test: SidebarIconsTests.aTileGoesIntoAFolderAndOutOfIt
+  Test: SidebarIconsTests.aTileGoesToAnotherWindow
+  Test: SidebarIconsTests.aTileLetGoOffTheWindowMakesANewOne
+  Test: SidebarIconsTests.aFavoriteCarriedIntoTheTabs
 - Rest on the peeking row as long as on a row → the hover card comes out beside it, never over it or the column.
   Test: SidebarIconsTests.theCardComesBesideThePeekingRowAfterTheSidebarsRest
 - The pointer onto something with no row (a favorite, New Tab, the space key, Downloads, a top button) → a label beside the column with its name alone, Zigzag's own drawn capsule on the panel material, centered
