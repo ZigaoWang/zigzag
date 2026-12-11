@@ -429,6 +429,24 @@ struct LocalReceiversTests {
         #expect(messages.openSocketCount == 0)
     }
 
+    /// A page can't take over an id still in use, nor open sockets without end.
+    @MainActor @Test func socketIdsAreNotReusedAndCapped() {
+        let messages = LocalReceiverMessages(tab: Tab(url: nil, spaceID: UUID()))
+        defer { messages.closeAllSockets() }
+        func socket(_ id: String) -> LocalReceiverSocket {
+            LocalReceiverSocket(id: id, url: URL(string: "ws://127.0.0.1:9")!, protocols: [], origin: "https://creator.zerowork.io",
+                                webView: nil, reply: { _, _ in })
+        }
+        #expect(messages.admits("a"))
+        messages.track(socket("a"), id: "a")
+        #expect(!messages.admits("a") && messages.admits("b"))
+        for n in 1..<LocalReceiverMessages.maxSockets { messages.track(socket("\(n)"), id: "\(n)") }
+        #expect(messages.openSocketCount == LocalReceiverMessages.maxSockets)
+        #expect(!messages.admits("one more"))
+        messages.closeAllSockets()
+        #expect(messages.openSocketCount == 0 && messages.admits("a"))
+    }
+
     private func expect(_ failure: LocalReceivers.Failure, _ body: () async throws -> Void) async {
         do {
             try await body()

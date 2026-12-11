@@ -1099,6 +1099,8 @@ final class Tab: NSObject {
         webView.snapshots.removeAll()
         dropSessionScript(from: webView)
         Autofill.shared.forget(webView)
+        // A socket the page opened to this Mac ends with it.
+        localReceivers?.closeAllSockets()
         // Tabs that shared the rule keep their images.
         PageImages.set(false, in: webView)
         setPDFViewer(nil)

@@ -580,7 +580,7 @@ final class LocalReceiverMessages: NSObject, WKScriptMessageHandlerWithReply {
     private func openSocket(_ body: [String: Any], from origin: String, webView: WKWebView?,
                             reply: @escaping @MainActor @Sendable (Any?, String?) -> Void) {
         guard let id = body["id"] as? String, let text = body["url"] as? String, let url = URL(string: text),
-              url.scheme?.lowercased() == "ws", LocalReceivers.isLoopback(url), LocalReceivers.blockedPort(of: url) == nil else {
+              url.scheme?.lowercased() == "ws", LocalReceivers.isLoopback(url), LocalReceivers.blockedPort(of: url) == nil, admits(id) else {
             reply(["error": "refused"], nil)
             return
         }
@@ -596,6 +596,14 @@ final class LocalReceiverMessages: NSObject, WKScriptMessageHandlerWithReply {
     }
 
     var openSocketCount: Int { sockets.count }
+
+    /// The most sockets one page keeps open at once.
+    static let maxSockets = 64
+
+    /// A new socket's id: never one still in use, which would leave the old socket running unseen, and not past the cap.
+    func admits(_ id: String) -> Bool {
+        sockets[id] == nil && sockets.count < Self.maxSockets
+    }
 
     private func fetch(_ body: [String: Any], from origin: String, webView: WKWebView?,
                        reply: @escaping @MainActor @Sendable (Any?, String?) -> Void) {
