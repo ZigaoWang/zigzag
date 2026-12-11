@@ -359,7 +359,7 @@ final class WindowManager {
             frame = (fullScreen ? key.windowedFrame : window.frame)?.offsetBy(dx: Tokens.Space.x6, dy: -Tokens.Space.x6)
         }
         let controller = makeController(manager: manager, frame: frame, sidebarVisible: keyController?.root.sidebarVisible ?? true,
-                                        sidebarWidth: keyController?.root.sidebarWidth)
+                                        sidebarWidth: keyController?.root.preferredSidebarWidth)
         let firstLaunch = url == nil && !isPrivate && Self.needsOnboarding
         if firstLaunch {
             // First launch is its own moment: the welcome window, then the browser.
@@ -637,7 +637,7 @@ final class WindowManager {
         let bookmarkTabs = withTabs ? manager.bookmarkTabs.map { SessionState.BookmarkTabState(bookmarkID: $0.key, tab: state($0.value)) } : []
         return SessionState.WindowState(frame: [frame.origin.x, frame.origin.y, frame.width, frame.height],
                                         sidebarVisible: controller.root.sidebarVisible,
-                                        sidebarWidth: Double(controller.root.sidebarWidth),
+                                        sidebarWidth: Double(controller.root.preferredSidebarWidth),
                                         currentSpaceID: manager.currentSpaceID,
                                         spaces: spaces, bookmarkTabs: bookmarkTabs,
                                         isFullScreen: controller.savesFullScreen,

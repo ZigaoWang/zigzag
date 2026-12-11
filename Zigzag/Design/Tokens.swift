@@ -71,6 +71,8 @@ enum Tokens {
         /// The narrowest the sidebar gets: room for the traffic lights and the toolbar's four icon buttons.
         static let sidebarMinWidth: CGFloat = 216
         static let sidebarMaxWidth: CGFloat = 400
+        /// The page's room beside the sidebar: a narrow window narrows the sidebar before the page goes below this.
+        static let pageMinWidth: CGFloat = 360
         static let sidebarPadding: CGFloat = Space.x2
         /// A sidebar row: relaxed, with room around 14pt text. With `rowGap` the rows sit 36pt apart.
         static let rowHeight: CGFloat = Space.x8 + 2

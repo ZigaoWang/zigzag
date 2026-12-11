@@ -1616,7 +1616,19 @@ final class BrowserRootView: SpaceFrameView {
     var sidebarVisible = true
     /// The sidebar's width, kept across windows and launches: dragging its edge sets it, double-clicking that edge
     /// puts it back to the default (#431).
-    var sidebarWidth: CGFloat = BrowserRootView.storedSidebarWidth
+    var preferredSidebarWidth: CGFloat = BrowserRootView.storedSidebarWidth
+    /// The width it shows at: narrower in a window too narrow to leave the page its room, the chosen one again
+    /// once the window is wide enough. Setting it sets the chosen width.
+    var sidebarWidth: CGFloat {
+        get { min(preferredSidebarWidth, Self.widestSidebar(in: bounds.width)) }
+        set { preferredSidebarWidth = newValue }
+    }
+
+    /// The widest the sidebar gets in a window this wide, leaving the page `Tokens.Metric.pageMinWidth`.
+    static func widestSidebar(in windowWidth: CGFloat) -> CGFloat {
+        guard windowWidth > 0 else { return Tokens.Metric.sidebarMaxWidth }
+        return min(Tokens.Metric.sidebarMaxWidth, max(Tokens.Metric.sidebarMinWidth, windowWidth - Tokens.Metric.pageMinWidth))
+    }
 
     static let sidebarWidthKey = "SidebarWidth"
     /// What keeps it, so a test can swap in its own suite instead of the dev app's defaults.
@@ -1628,7 +1640,7 @@ final class BrowserRootView: SpaceFrameView {
     }
 
     private func saveSidebarWidth() {
-        Self.defaults.set(Double(sidebarWidth), forKey: Self.sidebarWidthKey)
+        Self.defaults.set(Double(preferredSidebarWidth), forKey: Self.sidebarWidthKey)
     }
     private(set) var sidebarRevealed = false
     var onLayoutChange: (() -> Void)?
@@ -1767,7 +1779,7 @@ final class BrowserRootView: SpaceFrameView {
             if self.sidebarRevealed, !self.chromeSidebarShown {
                 // The card floats a frame's inset in from the window edge, so the width is the pointer's reach less it.
                 let reach = x - Tokens.Metric.cardInset
-                let width = Tokens.Space.snap(min(max(reach, Tokens.Metric.sidebarMinWidth), Tokens.Metric.sidebarMaxWidth))
+                let width = Tokens.Space.snap(min(max(reach, Tokens.Metric.sidebarMinWidth), Self.widestSidebar(in: self.bounds.width)))
                 guard width != self.sidebarWidth else { return }
                 self.sidebarWidth = width
                 self.needsLayout = true
@@ -1785,7 +1797,7 @@ final class BrowserRootView: SpaceFrameView {
                 self.setSidebarVisible(true, animated: true)
                 return
             }
-            let width = Tokens.Space.snap(min(max(x, Tokens.Metric.sidebarMinWidth), Tokens.Metric.sidebarMaxWidth))
+            let width = Tokens.Space.snap(min(max(x, Tokens.Metric.sidebarMinWidth), Self.widestSidebar(in: self.bounds.width)))
             guard width != self.sidebarWidth else { return }
             self.sidebarWidth = width
             self.needsLayout = true
