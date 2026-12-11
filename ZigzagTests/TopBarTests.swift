@@ -1652,3 +1652,148 @@ struct TopBarTests {
         #expect(defaults.object(forKey: "addressAbovePage") as? Bool == false)
     }
 }
+
+/// The bar above the page after light turns to dark and back with its window open: drawn as a window opened in the
+/// new look draws it, the Mac's switch and a space's own alike.
+@MainActor @Suite(.serialized)
+struct TopBarAppearanceTests {
+    private static var shots: URL {
+        URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("build/test-logs/shots")
+    }
+
+    /// Waits off the main queue, so what the app sends there on a change (`DarkPages` on the Mac's) runs as it would.
+    private func pump(_ seconds: TimeInterval) async { try? await Task.sleep(for: .seconds(seconds)) }
+
+    private func render(_ view: NSView) throws -> NSBitmapImageRep {
+        view.layoutSubtreeIfNeeded()
+        view.displayIfNeeded()
+        let layer = try #require(view.layer)
+        let size = view.bounds.size
+        let rep = try #require(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width * 2), pixelsHigh: Int(size.height * 2),
+                                                bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                                colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
+        let context = try #require(NSGraphicsContext(bitmapImageRep: rep)).cgContext
+        context.scaleBy(x: 2, y: 2)
+        if layer.contentsAreFlipped() || view.isFlipped {
+            context.translateBy(x: 0, y: size.height)
+            context.scaleBy(x: 1, y: -1)
+        }
+        layer.render(in: context)
+        return rep
+    }
+
+    private func save(_ rep: NSBitmapImageRep, _ name: String) throws {
+        let png = try #require(rep.representation(using: .png, properties: [:]))
+        try FileManager.default.createDirectory(at: Self.shots, withIntermediateDirectories: true)
+        try png.write(to: Self.shots.appendingPathComponent("topbar-look-\(name).png"))
+    }
+
+    /// The rows of the bar and just under it where `a` and `b` differ, as the 2x pixel box they differ in.
+    private func difference(_ a: NSBitmapImageRep, _ b: NSBitmapImageRep, rows: Int) -> (minX: Int, maxX: Int, minY: Int, maxY: Int)? {
+        var box: (minX: Int, maxX: Int, minY: Int, maxY: Int)?
+        for y in 0..<min(rows, a.pixelsHigh, b.pixelsHigh) { for x in 0..<min(a.pixelsWide, b.pixelsWide) {
+            guard let p = a.colorAt(x: x, y: y), let q = b.colorAt(x: x, y: y) else { continue }
+            let d = abs(p.redComponent - q.redComponent) + abs(p.greenComponent - q.greenComponent) + abs(p.blueComponent - q.blueComponent)
+            guard d > 0.06 else { continue }
+            if let s = box { box = (min(s.minX, x), max(s.maxX, x), min(s.minY, y), max(s.maxY, y)) } else { box = (x, x, y, y) }
+        } }
+        return box
+    }
+
+    /// Each layer's fill and edge colors, by its place in the tree, where they differ from `other`'s.
+    private func staleLayers(_ layer: CALayer, _ other: CALayer, path: String = "") -> [String] {
+        func hex(_ c: CGColor?) -> String {
+            guard let c, let s = NSColor(cgColor: c)?.usingColorSpace(.deviceRGB) else { return "-" }
+            return String(format: "%.2f,%.2f,%.2f,%.2f", s.redComponent, s.greenComponent, s.blueComponent, s.alphaComponent)
+        }
+        let name = path + "/" + (layer.delegate.map { "\(type(of: $0))" } ?? "\(type(of: layer))")
+        var found: [String] = []
+        if !layer.isHidden, layer.frame == other.frame {
+            if hex(layer.backgroundColor) != hex(other.backgroundColor) { found.append("\(name) fill \(hex(layer.backgroundColor)) vs \(hex(other.backgroundColor)) \(layer.frame)") }
+            if layer.borderWidth > 0, hex(layer.borderColor) != hex(other.borderColor) { found.append("\(name) edge \(hex(layer.borderColor)) vs \(hex(other.borderColor))") }
+        }
+        let mine = layer.sublayers ?? [], theirs = other.sublayers ?? []
+        guard mine.count == theirs.count else { return found }
+        for (a, b) in zip(mine, theirs) { found += staleLayers(a, b, path: name) }
+        return found
+    }
+
+    private func window(_ manager: TabManager) -> BrowserWindowController {
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1100, height: 720))
+        controller.root.frame = NSRect(x: 0, y: 0, width: 1100, height: 720)
+        controller.root.layoutSubtreeIfNeeded()
+        return controller
+    }
+
+    /// Opens a window, turns its look with `turn`, and checks its bar against a window opened after.
+    private func check(_ name: String, space: UUID, sidebarShown: Bool, turn: (BrowserWindowController) -> Void) async throws {
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        manager.select(manager.newTab(url: URL(string: "about:blank"), spaceID: space, title: "Page"))
+        let turned = window(manager)
+        defer { turned.window?.close() }
+        if !sidebarShown { turned.toggleBrowserSidebar(nil) }
+        await pump(0.6)
+        let content = try #require(turned.window?.contentView)
+        try save(try render(content), "\(name)-before")
+        turn(turned)
+        await pump(1.0)
+        let after = try render(content)
+        try save(after, "\(name)-after")
+
+        let freshManager = TabManager(spaceID: space)
+        defer { freshManager.invalidate() }
+        freshManager.select(freshManager.newTab(url: URL(string: "about:blank"), spaceID: space, title: "Page"))
+        let fresh = window(freshManager)
+        defer { fresh.window?.close() }
+        if !sidebarShown { fresh.toggleBrowserSidebar(nil) }
+        await pump(1.0)
+        let freshContent = try #require(fresh.window?.contentView)
+        let expected = try render(freshContent)
+        try save(expected, "\(name)-fresh")
+
+        let rows = Int((TopBarView.height + 12) * 2)
+        let box = difference(after, expected, rows: rows)
+        let stale = staleLayers(try #require(content.layer), try #require(freshContent.layer))
+        #expect(box == nil, "\(name): bar differs from a fresh window in \(String(describing: box)); stale layers: \(stale)")
+        if box != nil { print("TopBarAppearanceTests \(name) stale:\n" + stale.joined(separator: "\n")) }
+    }
+
+    @Test func theMacTurningDarkRepaintsTheBar() async throws {
+        let place = BrowserRootView.addressBarPlace
+        defer { BrowserRootView.addressBarPlace = place }
+        let look = NSApp.appearance
+        defer { NSApp.appearance = look }
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.spaces[0].id
+        Library.shared.setBrightness(nil, for: space)
+        for layout in [AddressBarPlace.always, .off] {
+            BrowserRootView.addressBarPlace = layout
+            for shown in [true, false] {
+                for (from, to) in [(NSAppearance.Name.aqua, NSAppearance.Name.darkAqua), (.darkAqua, .aqua)] {
+                    NSApp.appearance = NSAppearance(named: from)
+                    #expect(Library.shared.spaces[0].readableAppearance == nil, "the space doesn't follow the Mac")
+                    let name = "mac-\(layout == .always ? "topbar" : "sidebar")-\(shown ? "shown" : "hidden")-\(to == .darkAqua ? "dark" : "light")"
+                    try await check(name, space: space, sidebarShown: shown, turn: { _ in NSApp.appearance = NSAppearance(named: to) })
+                }
+            }
+        }
+    }
+
+    @Test func aSpaceTurningDarkRepaintsTheBar() async throws {
+        let place = BrowserRootView.addressBarPlace
+        defer { BrowserRootView.addressBarPlace = place }
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.spaces[0].id
+        BrowserRootView.addressBarPlace = .always
+        for shown in [true, false] {
+            for (from, to) in [(0.2, 0.8), (0.8, 0.2)] {
+                Library.shared.setBrightness(from, for: space)
+                let name = "space-topbar-\(shown ? "shown" : "hidden")-\(to > 0.5 ? "dark" : "light")"
+                try await check(name, space: space, sidebarShown: shown, turn: { _ in Library.shared.setBrightness(to, for: space) })
+            }
+        }
+    }
+}
