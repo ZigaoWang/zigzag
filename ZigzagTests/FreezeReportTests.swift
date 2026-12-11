@@ -119,6 +119,14 @@ struct FreezeReportTests {
         #expect(ProblemReport.scrollSettings(dark: .off, bar: .off, swipes: false, held: .init(), since: opened).last == "Held near 60 fps: none")
     }
 
+    @MainActor @Test func theReportSaysWhyEachSiteIsHeld() {
+        var held = FramePacing.HeldSites()
+        held.insert("github.com", reason: .scrolling, now: Date().addingTimeInterval(-10))
+        held.insert("youtube.com", reason: .input)
+        let lines = ProblemReport.scrollSettings(dark: .off, bar: .off, swipes: false, held: held, since: Date().addingTimeInterval(-30))
+        #expect(lines.last == "Held near 60 fps: 2 sites, since Zigzag opened youtube.com (after clicks and keys), github.com (scrolling)")
+    }
+
     @MainActor @Test func theReportSaysHowFastEachDisplayDraws() {
         #expect(ProblemReport.displays([144, 60], everyPageNear60: false) == "Displays: 144 Hz, 60 Hz")
         #expect(ProblemReport.displays([120], everyPageNear60: true) == "Displays: 120 Hz, every page held near 60 fps by Feature Flags")
