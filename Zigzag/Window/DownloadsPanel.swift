@@ -259,14 +259,20 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
     /// Only a download still coming in, of a type Open doesn't refuse, can be clicked to open when it finishes.
     private var canPromise: Bool { item.map(DownloadManager.mayPromiseOpen) ?? false }
 
-    /// The narrowest the row can be with its status whole. The name isn't counted: a long one shortens in the middle.
-    var fittingWidth: CGFloat {
-        let x = Self.iconColumn.x + Self.iconColumn.width + CardRow.inset - Label.inset
-        // The glyph's slot counts only where it can show.
-        let buttons = actionButton.frame.width + (pauseButton.isHidden ? 0 : pauseButton.frame.width)
-            + (canPromise ? promiseMark.frame.width : 0)
-        return ceil(x + status.inkWidth + Label.inset * 2 + Tokens.Space.x2 + buttons + Self.iconColumn.x)
-    }
+    /// The width of a row under way whose status is a typical one, like "999.9 of 999.9 MB, 59 minutes left": the
+    /// panel's width comes from this, not from the rows it has, so it never changes as they do (#740).
+    static let typicalWidth: CGFloat = {
+        let formatter = ByteCountFormatter()
+        formatter.countStyle = .file
+        let amount = progress(999_900_000, of: 999_900_000, formatter)
+        let left = timeLeft(59 * 60)
+        let sample = Label(String(localized: "\(amount), \(left)", comment: "Under a download's name in the downloads panel: how much has come, then the time left, like 3.7 of 9 MB, a minute left."),
+                           font: Tokens.Font.small())
+        let x = iconColumn.x + iconColumn.width + CardRow.inset - Label.inset
+        // Cancel, Pause and the open-when-finished glyph.
+        let buttons = Tokens.Metric.compactIconButton * 3
+        return ceil(x + sample.inkWidth + Label.inset * 2 + Tokens.Space.x2 + buttons + iconColumn.x)
+    }()
 
     override func layout() {
         super.layout()
@@ -444,23 +450,21 @@ final class DownloadsPanelView: FloatingPanelView {
     private let emptyHeight = Tokens.Space.x10
     /// Where the title and the empty line start: lined up with the rows' icons.
     private var textX: CGFloat { inset + CardRow.inset - 2 - Label.inset }
-    /// The widest it has been while open, so a download's changing status never makes it narrower and wider again.
-    private var widest: CGFloat = 0
     /// The narrowest it can be with every label whole (#430): the title beside More, the empty line, the last row in
-    /// either wording, each download's status. Names aren't counted: a long one shortens in the middle.
+    /// either wording, and a typical download's status. The rows it has don't count, so it keeps one width (#740): a
+    /// long name shortens in the middle, a long status at its end.
     var fittingWidth: CGFloat {
         let header = textX + title.inkWidth + Label.inset * 2 + Tokens.Space.x2 + Tokens.Metric.iconButton + Tokens.Space.x2
-        let empty = rows.isEmpty ? textX + emptyNote.inkWidth + Label.inset * 2 + Tokens.Space.x3 : 0
+        let empty = textX + emptyNote.inkWidth + Label.inset * 2 + Tokens.Space.x3
         let folder = inset * 2 + max(folderButton.fittingWidth(title: folderTitles.open), folderButton.fittingWidth(title: folderTitles.showAll))
-        let status = rows.map { inset * 2 + $0.fittingWidth }.max() ?? 0
+        let status = inset * 2 + DownloadRowView.typicalWidth
         return ceil(max(header, empty, folder, status))
     }
 
     /// As wide as the lane, or as its labels need if that's more, up to the sidebar's widest and the window's edge.
     private func width(lane: CGFloat, room: CGFloat) -> CGFloat {
         let most = min(max(lane, Tokens.Metric.sidebarMaxWidth - Tokens.Sidebar.edge * 2), room)
-        widest = max(widest, min(fittingWidth, most))
-        return max(lane, widest)
+        return max(lane, min(fittingWidth, most))
     }
 
     /// Lined up with the sidebar's rows: the same left and right edges, unless its labels need more.
@@ -510,7 +514,6 @@ final class DownloadsPanelView: FloatingPanelView {
         title.attributedStringValue = Tokens.Font.voiceText(text)
         emptyNote.stringValue = empty
         folderTitles = (open, showAll)
-        widest = 0
         reload()
         layoutSubtreeIfNeeded()
     }
