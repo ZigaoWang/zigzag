@@ -28,6 +28,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - ⌘Z après Retirer la page épinglée, Supprimer le dossier, Supprimer le dossier dynamique ou Désépingler l’onglet remet ce qui a été retiré à sa place, même si entre-temps un dossier a été ouvert ou fermé, un dossier dynamique s’est mis à jour ou un changement est arrivé d’un autre Mac. Avant, Zigzag disait ne pas pouvoir annuler parce que les espaces ou les onglets épinglés avaient changé, et les pages épinglées restaient perdues.
 - Sur une vue partagée épinglée, Retirer la page épinglée s’appelle désormais Retirer 2 pages épinglées, et la notification qui suit indique 2 pages retirées, puisque les deux pages partent. Avant, les deux en annonçaient une.
 - Passer à un autre espace au clavier pendant que l’éditeur d’espace est ouvert le ferme et garde ce que vous y avez fait. Avant, il restait ouvert pour l’espace quitté, et Échap pouvait supprimer un nouvel espace que vous aviez déjà quitté.
+- Dans une fenêtre étroite, une barre latérale large se rétrécit pour laisser au moins 360 points à la page, et reprend la largeur choisie quand la fenêtre s’élargit. Avant, une barre latérale large dans une fenêtre étroite pouvait ne laisser qu’une mince bande à la page.
 
 ## [1.0.0] - 2026-11-30
 

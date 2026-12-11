@@ -28,6 +28,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - ⌘Z nach „Fixierte Seite entfernen“, „Ordner entfernen“, „Live-Ordner löschen“ oder „Tab lösen“ bringt zurück, was entfernt wurde, an seinen Platz, auch wenn seitdem ein Ordner geöffnet oder geschlossen wurde, ein Live-Ordner sich aktualisiert hat oder eine Änderung von einem anderen Mac gekommen ist. Bisher hieß es, Widerrufen sei nicht möglich, weil sich Spaces oder fixierte Tabs geändert hätten, und die fixierten Seiten blieben weg.
 - „Fixierte Seite entfernen“ auf einer fixierten Teilung heißt jetzt „2 fixierte Seiten entfernen“, und die Meldung danach nennt 2 entfernte Seiten, da beide Seiten gehen. Bisher sprachen beide von einer.
 - Wechselst du mit der Tastatur in einen anderen Space, während der Space-Editor offen ist, schließt er sich und behält, was du darin gemacht hast. Bisher blieb er für den verlassenen Space offen, und Esc konnte einen neuen Space entfernen, den du schon verlassen hattest.
+- In einem schmalen Fenster wird eine breite Seitenleiste schmaler, damit der Seite mindestens 360 Punkte bleiben, und bekommt die gewählte Breite zurück, sobald das Fenster wieder breiter ist. Bisher konnte eine breite Seitenleiste in einem schmalen Fenster der Seite nur einen dünnen Streifen lassen.
 
 ## [1.0.0] - 2026-11-30
 

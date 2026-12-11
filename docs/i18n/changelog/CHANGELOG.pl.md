@@ -28,6 +28,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - ⌘Z po Usuń przypiętą stronę, Usuń folder, Usuń folder na żywo lub Odepnij kartę przywraca to, co zostało usunięte, na swoje miejsce, nawet jeśli w międzyczasie otwarto lub zamknięto folder, folder na żywo się odświeżył albo przyszła zmiana z innego Maca. Wcześniej pojawiał się komunikat, że nie można cofnąć, bo przestrzenie lub przypięte karty się zmieniły, a przypięte strony przepadały.
 - W przypiętym podziale Usuń przypiętą stronę brzmi teraz Usuń przypięte strony: 2, a komunikat po nim podaje, że usunięto 2, bo znikają obie strony. Wcześniej oba mówiły o jednej.
 - Przełączenie się klawiaturą na inną przestrzeń, gdy edytor przestrzeni jest otwarty, zamyka go i zachowuje to, co w nim zrobiono. Wcześniej zostawał otwarty dla opuszczonej przestrzeni, a Esc mógł usunąć nową przestrzeń, którą już opuszczono.
+- W wąskim oknie szeroki pasek boczny zwęża się, żeby strona miała co najmniej 360 punktów, i wraca do wybranej szerokości, gdy okno znów się poszerzy. Wcześniej szeroki pasek boczny w wąskim oknie mógł zostawić stronie tylko cienki pasek.
 
 ## [1.0.0] - 2026-11-30
 

@@ -28,6 +28,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - ⌘Z dopo Rimuovi pagina fissata, Rimuovi cartella, Elimina cartella live o Non fissare pannello rimette al suo posto ciò che è stato tolto, anche se nel frattempo una cartella è stata aperta o chiusa, una cartella live si è aggiornata o è arrivata una modifica da un altro Mac. Prima diceva che era impossibile annullare perché spazi o pannelli fissati erano cambiati, e le pagine fissate restavano perse.
 - Su una vista divisa fissata, Rimuovi pagina fissata ora si chiama Rimuovi 2 pagine fissate, e l’avviso che segue dice che ne sono state rimosse 2, perché se ne vanno entrambe le pagine. Prima entrambi ne indicavano una.
 - Passare a un altro spazio dalla tastiera mentre l’editor dello spazio è aperto lo chiude e mantiene ciò che hai fatto. Prima restava aperto per lo spazio lasciato, ed Esc poteva eliminare un nuovo spazio che avevi già lasciato.
+- In una finestra stretta, una barra laterale larga si restringe perché la pagina abbia almeno 360 punti, e torna alla larghezza scelta quando la finestra si allarga. Prima una barra laterale larga in una finestra stretta poteva lasciare alla pagina solo una striscia sottile.
 
 ## [1.0.0] - 2026-11-30
 
