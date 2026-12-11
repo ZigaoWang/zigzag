@@ -164,6 +164,13 @@ struct AddressTests {
         #expect(badge?.text == "8")
     }
 
+    @Test func aPinListedTwiceIsOneButton() {
+        let address = field()
+        address.setPins([pin("a"), pin("b"), pin("a")], animated: false)
+        address.setPins([pin("a"), pin("b"), pin("a")], animated: false)
+        #expect(address.visiblePinIDs == ["a", "b"])
+    }
+
     @Test func aPinThatWentLosesItsButton() {
         let address = field()
         address.setPins([pin("a"), pin("b")], animated: false)
