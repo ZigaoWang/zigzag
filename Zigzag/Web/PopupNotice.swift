@@ -128,14 +128,28 @@ enum PopupNotice {
     }
 
     /// Clicked as WebKit saw it, or right after your own click or key in this page (`countsAsClicked`), which is noted
-    /// for Report a Problem.
+    /// for Report a Problem. Either spends that input: one pop-up per click or key, as Chrome's transient activation.
     static func isClicked(_ action: WKNavigationAction, in webView: WKWebView, isPrivate: Bool) -> Bool {
-        if isUserInitiated(action) { return true }
-        let since = sinceInput(in: webView)
+        if isUserInitiated(action) { spendInput(in: webView); return true }
+        let since = sinceUnspentInput(in: webView)
         guard countsAsClicked(sinceInput: since, windowIsKey: webView.window != nil && webView.window === NSApp.keyWindow,
                               fromMainFrame: action.sourceFrame.isMainFrame), let since else { return false }
+        spendInput(in: webView)
         Diagnostics.note("Pop-up without a click", site: webView.url?.host(), countedNote(sinceInput: since), isPrivate: isPrivate)
         return true
+    }
+
+    /// The input each page's last counted pop-up spent, by its time.
+    private static let spentInput = NSMapTable<WKWebView, NSNumber>.weakToStrongObjects()
+
+    static func spendInput(in webView: WKWebView) {
+        if let input = lastInput.object(forKey: webView) { spentInput.setObject(input, forKey: webView) }
+    }
+
+    /// `sinceInput`, or nil when that input already opened a pop-up.
+    static func sinceUnspentInput(in webView: WKWebView, now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> TimeInterval? {
+        guard let input = lastInput.object(forKey: webView), spentInput.object(forKey: webView)?.doubleValue != input.doubleValue else { return nil }
+        return now - input.doubleValue
     }
 
     nonisolated static func countedNote(sinceInput: TimeInterval) -> String {
