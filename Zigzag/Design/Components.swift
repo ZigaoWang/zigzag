@@ -929,9 +929,10 @@ final class DialogButtons: NSView {
         return shown.contains { $0.fittingWidth > each }
     }
 
-    /// Top to bottom when stacked: the main one first, Cancel last, a leading choice just above it.
+    /// Top to bottom when stacked: the main one first, Cancel last, a leading choice just above it. A lone main one
+    /// stays on top.
     private var stack: [PillButton] {
-        guard let first = shown.first else { return lead }
+        guard shown.count > 1, let first = shown.first else { return shown + lead }
         return shown.dropFirst().reversed() + lead + [first]
     }
 
