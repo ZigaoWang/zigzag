@@ -390,7 +390,7 @@ final class Tab: NSObject {
 
     /// Something a page asked with no one there, answered no for it.
     struct Unanswered: Equatable {
-        enum Kind: String { case alert, confirm, prompt, filePicker = "file picker", print, signIn = "sign-in", certificate, app = "open an app", permission }
+        enum Kind: String { case alert, confirm, prompt, filePicker = "file picker", print, signIn = "sign-in", certificate, app = "open an app", permission, leave = "leave page" }
         let kind: Kind
         /// What the page said, in its own words, or what it asked for.
         var message = ""
@@ -3661,6 +3661,8 @@ extension Tab: WKUIDelegate {
                  completionHandler: @escaping (Bool) -> Void) {
         // Asked as it closes: its tab comes to the front, so the question isn't asked out of sight.
         if leaveAnswer != nil, !isUnattended { host?.tabWantsToBeShown(self) }
+        // With no one there it leaves, as WebKit did without asking, and the app is told.
+        noteUnanswered(.leave, message)
         Task { @MainActor in
             let leaves = await PageDialogs.leave(webView, window: promptWindow)
             completionHandler(leaves)

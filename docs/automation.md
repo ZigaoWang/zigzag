@@ -368,7 +368,7 @@ While AI apps work in the background:
   macOS is kept from slowing Zigzag down meanwhile; a few minutes after its last tool, a tab sleeps like any other
   (the one in front there too, as no one is looking at it) and wakes when an app comes back to it.
 - **No one is there to answer a page.** What a page asks of a person is answered no at once, so an app never waits
-  on it: `alert`, `confirm` and `prompt` are dismissed, a file picker and a sign-in sheet cancelled, a site asking
+  on it: `alert`, `confirm` and `prompt` are dismissed, a page asking before it's left is left, a file picker and a sign-in sheet cancelled, a site asking
   for a certificate goes on without one, printing skipped, camera, microphone, location and screen sharing denied,
   a link to another app (`mailto:`, a meeting app) not opened. A pop-up window opens as a tab, where the app can
   find it. The app's next answer about that tab, whichever tool it is, lists what was dismissed and on which page,
