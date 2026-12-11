@@ -411,6 +411,8 @@ final class PageDialogSheet: NSView {
     override func scrollWheel(with event: NSEvent) {}
 
     private var bodyHeight: CGFloat { ceil(body.sizeThatFits(NSSize(width: width - pad * 2 + Label.inset * 2, height: 600)).height) }
+    /// The message's height as shown: whole, or cut to the lines that leave the buttons in view in a short pane.
+    private var shownBodyHeight: CGFloat = 0
     private let fieldHeight: CGFloat = 36
     /// Up to four visible; more scroll.
     private var choicesHeight: CGFloat {
@@ -422,8 +424,14 @@ final class PageDialogSheet: NSView {
         super.layout()
         let fields = CGFloat(inputs.count) * (fieldHeight + Tokens.Space.x2)
         let inner = width - pad * 2
-        let height = pad - header.topSlack(for: inner) + header.height(for: inner) + Tokens.Space.x2 + bodyHeight + Tokens.Dialog.gap + fields
+        let rest = pad - header.topSlack(for: inner) + header.height(for: inner) + Tokens.Space.x2 + Tokens.Dialog.gap + fields
             + choicesHeight + rememberHeight + (inputs.isEmpty ? 0 : Tokens.Space.x2) + buttons.height(for: inner) + pad
+        // Too tall for the pane: the message gives up whole lines, keeping one, so the buttons stay on screen.
+        let line = ceil(NSLayoutManager().defaultLineHeight(for: body.font ?? Tokens.Font.body()))
+        let room = bounds.height - Tokens.Space.x2 * 2 - rest
+        shownBodyHeight = bodyHeight <= room ? bodyHeight : max(line, floor(room / line) * line)
+        body.cell?.truncatesLastVisibleLine = shownBodyHeight < bodyHeight
+        let height = rest + shownBodyHeight
         panel.frame = NSRect(x: round((bounds.width - width) / 2), y: max(0, round((bounds.height - height) / 2.4)), width: width, height: height)
     }
 
@@ -432,7 +440,7 @@ final class PageDialogSheet: NSView {
         // The title's caps as far from the top as the buttons are from the foot.
         header.frame = NSRect(x: pad, y: pad - header.topSlack(for: inner), width: inner, height: header.height(for: inner))
         // Set out by the label inset, so its first letter lines up with the title's.
-        body.frame = NSRect(x: pad - Label.inset, y: header.frame.maxY + Tokens.Space.x2, width: inner + Label.inset * 2, height: bodyHeight)
+        body.frame = NSRect(x: pad - Label.inset, y: header.frame.maxY + Tokens.Space.x2, width: inner + Label.inset * 2, height: shownBodyHeight)
         var y = body.frame.maxY + Tokens.Dialog.gap
         for input in inputs {
             input.frame = NSRect(x: pad, y: y, width: inner, height: fieldHeight)
