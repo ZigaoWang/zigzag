@@ -227,8 +227,8 @@ final class FormSheet: NSView, NSTextFieldDelegate {
         return nil
     }
 
-    /// Tab order: each row's field (then a Choose… button nested beside it), then Cancel and confirm. A focusable row
-    /// is one stop.
+    /// Tab order: each row's field (then a Choose… button nested beside it), then Cancel and confirm as they're seen.
+    /// A focusable row is one stop.
     static func focusCandidates(rows: [Row]) -> [NSView] {
         rows.filter { !$0.isHidden }.flatMap { row -> [NSView] in
             if let filled = row.view as? FilledField { return [filled.field] }
@@ -237,14 +237,13 @@ final class FormSheet: NSView, NSTextFieldDelegate {
         }
     }
 
-    static func focusStops(rows: [Row], cancel: NSView, confirm: NSView) -> [NSView] {
-        focusCandidates(rows: rows).filter(\.canBecomeKeyView) + [cancel, confirm].filter(\.canBecomeKeyView)
-    }
-
     /// Tab goes round the form's fields, then whichever of its controls and buttons take the keyboard (with Full
     /// Keyboard Access off, only the fields do), and never leaves it.
     private func moveFocus(backward: Bool, in window: NSWindow) {
-        let stops = Self.focusStops(rows: rows, cancel: cancel, confirm: confirm)
+        // Cancel and the main button as they're seen: stacked, the main one on top comes first.
+        let answers: [NSView] = buttons.onScreenOrder.filter { ($0 === cancel || $0 === confirm) && $0.canBecomeKeyView }
+        let fields: [NSView] = Self.focusCandidates(rows: rows).filter(\.canBecomeKeyView)
+        let stops = fields + answers
         guard !stops.isEmpty else { return }
         // A field being typed in has the keyboard through its editor.
         var responder = window.firstResponder as? NSView
