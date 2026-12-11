@@ -35,8 +35,10 @@ struct SidebarPolishShots {
         try png.write(to: Self.shots.appendingPathComponent("sidebar-\(name).png"))
     }
 
-    private func pump(_ seconds: TimeInterval) {
-        RunLoop.main.run(until: Date().addingTimeInterval(seconds))
+    /// Waits off the main queue, so what the window sends there as it opens (its page's color after its look is set)
+    /// runs as in the app. A run loop spun inside the test never gets to it.
+    private func pump(_ seconds: TimeInterval) async {
+        try? await Task.sleep(for: .seconds(seconds))
     }
 
     /// Ink of a symbol button's glyph in the rendered window, in 2x pixels: columns and rows that differ from the
@@ -63,7 +65,7 @@ struct SidebarPolishShots {
         return controller
     }
 
-    @Test func shotsAndAddressGeometry() throws {
+    @Test func shotsAndAddressGeometry() async throws {
         let space = Library.shared.spaces[0].id
         let before = Library.shared.snapshot
         defer { Library.shared.restore(before) }
@@ -98,14 +100,14 @@ struct SidebarPolishShots {
                 }
                 // The screen edge's sidebar: the same view, its address row left in the window.
                 if layout == "edge" { controller.sidebar.showsAddressRow = false }
-                pump(0.6)
+                await pump(0.6)
                 let address = controller.sidebar.address
                 address.show(url: site, notSecure: false)
                 address.setSaved(false, canSave: true)
                 let bar = controller.root.topBar
                 if layout == "topbar" { bar.showPage(url: site, notSecure: false); bar.showPin(true) }
                 if let hovered = manager.currentTabs.dropFirst().first { (controller.sidebar.list.row(for: hovered) as? InteractiveView)?.isHovered = true }
-                pump(0.6)
+                await pump(0.6)
                 let content = try #require(controller.window?.contentView)
                 let rep = try render(content)
                 let name = "\(layout)-\(dark ? "dark" : "light")"
@@ -193,7 +195,7 @@ struct SidebarPolishShots {
 
     /// More pins than the bar shows (#596): the overflow button after the pins, the same square a gap apart, with the
     /// attention dot from a pin behind it, light and dark, in the sidebar, the floating sidebar and the bar above the page.
-    @Test func theOverflowButtonInTheAddress() throws {
+    @Test func theOverflowButtonInTheAddress() async throws {
         let space = Library.shared.spaces[0].id
         let place = BrowserRootView.addressBarPlace, onRight = BrowserRootView.sidebarOnRight
         defer { BrowserRootView.addressBarPlace = place; BrowserRootView.sidebarOnRight = onRight }
@@ -216,7 +218,7 @@ struct SidebarPolishShots {
                     controller.root.holdReveal = true
                     controller.root.reveal(true)
                 }
-                pump(0.6)
+                await pump(0.6)
                 let address = controller.sidebar.address
                 address.show(url: site, notSecure: false)
                 address.setSaved(false, canSave: true)
@@ -225,7 +227,7 @@ struct SidebarPolishShots {
                 let hidden = [pin("a", "leaf.fill", attention: true), pin("b", "star.fill")]
                 address.setPins(pins, hidden: hidden, animated: false)
                 // Their arrival settled, and set again in case the window refreshed its own (none here) meanwhile.
-                pump(0.6)
+                await pump(0.6)
                 address.setPins(pins, hidden: hidden, animated: false)
                 let content = try #require(controller.window?.contentView)
                 let rep = try render(content)
@@ -250,7 +252,7 @@ struct SidebarPolishShots {
     /// A playing tab's speaker, short and long titles, at rest, under the pointer and selected, light and dark, left and
     /// right, at each size: measured from the picture, the speaker's ink sits at one x in every state, as big as the ×'s
     /// and on its middle, and a long title's ink stops as far before it as a title's does before the ×.
-    @Test func theSpeakerShots() throws {
+    @Test func theSpeakerShots() async throws {
         let space = Library.shared.spaces[0].id
         let place = BrowserRootView.addressBarPlace, onRight = BrowserRootView.sidebarOnRight, size = Tokens.Sidebar.size
         defer { BrowserRootView.addressBarPlace = place; BrowserRootView.sidebarOnRight = onRight; Tokens.Sidebar.size = size }
@@ -277,10 +279,10 @@ struct SidebarPolishShots {
                     manager.select(selectShort ? shortSelected : longSelected)
                     let controller = window(dark: dark, manager: manager)
                     defer { controller.window?.close() }
-                    pump(0.4)
+                    await pump(0.4)
                     let list = controller.sidebar.list
                     for hovered in [reference, shortHover, longHover] { (list.row(for: hovered) as? InteractiveView)?.isHovered = true }
-                    pump(0.4)
+                    await pump(0.4)
                     let content = try #require(controller.window?.contentView)
                     let rep = try render(content)
                     let frame = controller.sidebar.convert(controller.sidebar.bounds, to: content)
