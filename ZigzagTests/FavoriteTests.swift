@@ -294,6 +294,26 @@ struct BookmarkTitleTests {
         #expect(FavoriteTile.pageName(saved: "Mail", away: "Video") == "Mail — Video")
     }
 
+    /// The × on an open favorite keeps its edge in the light or dark the sidebar turns to.
+    @Test func theCloseButtonsEdgeFollowsLightAndDark() throws {
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let tab = manager.newTab(url: URL(string: "about:blank"), spaceID: space, title: "Mail")
+        let tile = FavoriteTile(bookmark: Bookmark(url: saved, title: "Mail"))
+        tile.frame = NSRect(x: 0, y: 0, width: 60, height: Tokens.Sidebar.favoriteHeight)
+        tile.track(tab)
+        for name in [NSAppearance.Name.aqua, .darkAqua, .aqua] {
+            let look = try #require(NSAppearance(named: name))
+            tile.appearance = look
+            tile.isHovered = true
+            #expect(!tile.debugCloseButton.isHidden)
+            var edge: CGColor?
+            look.performAsCurrentDrawingAppearance { edge = Tokens.Color.controlEdge.cgColor }
+            #expect(tile.debugCloseButton.layer?.borderColor == edge, "\(name.rawValue)")
+        }
+    }
+
     @Test func anAwayTileNamesBothPagesInItsTooltip() {
         let favorite = Bookmark(url: saved, title: "Mail")
         let tile = FavoriteTile(bookmark: favorite)
