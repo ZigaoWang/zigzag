@@ -134,3 +134,141 @@ struct DialogButtonEdgeShots {
         }
     }
 }
+
+/// Every dialog on the shared button row, in the run's language (ZIGZAG_TEST_LANGUAGE, like de or ru), light and dark:
+/// each button as wide as its words, none on another, all inside the panel's padding, none stepped aside. Written to
+/// build/test-logs/shots as `rows-<dialog>-<language>-<light|dark>.png`.
+@MainActor @Suite(.serialized)
+struct ButtonRowShots {
+    private func pump(_ seconds: TimeInterval) { RunLoop.main.run(until: Date().addingTimeInterval(seconds)) }
+    private func all(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(all) }
+    private var language: String { PseudoLocale.language ?? "en" }
+
+    private func check(_ name: String, in content: NSView, dark: Bool, pad: CGFloat = Tokens.Dialog.padding) throws {
+        content.layoutSubtreeIfNeeded()
+        let row = try #require(all(content).compactMap { $0 as? DialogButtons }.first { !$0.isHiddenOrHasHiddenAncestor }, "\(name): no row")
+        let panel = try #require(row.superview)
+        panel.layoutSubtreeIfNeeded()
+        row.layoutSubtreeIfNeeded()
+        let buttons = (row.leading + row.trailing).filter { !$0.isHidden }.map { ($0, $0.convert($0.bounds, to: panel)) }
+        for (button, f) in buttons {
+            #expect(button.alphaValue == 1, "\(name): \(button.title) stepped aside")
+            #expect(f.width >= button.fittingWidth - 0.5, "\(name): \(button.title) \(f.width) < \(button.fittingWidth)")
+            #expect(f.minX >= pad - 0.5 && f.maxX <= panel.bounds.width - pad + 0.5, "\(name): \(button.title) \(f) in \(panel.bounds)")
+            #expect(f.maxY <= panel.bounds.height - pad + 0.5, "\(name): \(button.title) \(f) past the foot of \(panel.bounds)")
+            for label in all(button).compactMap({ $0 as? Label }) where !label.isHidden {
+                #expect(label.frame.minX >= 0 && label.frame.maxX <= button.bounds.width, "\(name): \(label.stringValue) spills")
+                let caps = label.capsSpan
+                #expect(abs(label.frame.minY + (caps.top + caps.bottom) / 2 - button.bounds.height / 2) < 0.5, "\(name): \(label.stringValue) off center")
+            }
+        }
+        for (i, a) in buttons.enumerated() { for b in buttons[(i + 1)...] {
+            #expect(!a.1.intersects(b.1), "\(name): \(a.0.title) on \(b.0.title)")
+        } }
+        print("rows \(name) \(language): \(panel.bounds.width)pt wide, \(row.isStacked(in: row.bounds.width) ? "stacked" : "in a row")")
+        try PanelPolishShots.savePNG(try PanelPolishShots.render(content), "rows-\(name)-\(language)-\(dark ? "dark" : "light")")
+    }
+
+    private func window(dark: Bool) -> (BrowserWindowController, NSView, () -> Void) {
+        let (controller, done) = BookmarkStoreTests.window()
+        controller.window?.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+        controller.root.frame = NSRect(x: 0, y: 0, width: 1100, height: 720)
+        return (controller, controller.window!.contentView!, done)
+    }
+
+    @Test func savePassword() throws {
+        for dark in [false, true] {
+            let (controller, content, done) = window(dark: dark)
+            defer { SavePasswordPrompt.debugClose(); done() }
+            _ = controller.tabManager.newTab(url: URL(string: "https://example.com")!, select: true)
+            SavePasswordPrompt.debugPreview(in: controller)
+            pump(0.6)
+            // An off-screen window is never key, so the prompt waits hidden: shown here where it would come in.
+            let prompt = try #require(all(content).first { $0 is SavePasswordPrompt })
+            prompt.setFrameOrigin(NSPoint(x: 500, y: 120))
+            prompt.isHidden = false
+            try check("save-password", in: content, dark: dark)
+        }
+    }
+
+    @Test func pageDialog() async throws {
+        for dark in [false, true] {
+            let (controller, content, done) = window(dark: dark)
+            defer { done() }
+            let page = WKWebView(frame: NSRect(x: 0, y: 0, width: 800, height: 600))
+            page.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+            content.addSubview(page)
+            let asking = Task { await PageDialogSheet.ask(in: controller.window!, title: "example.com", message: "Hello", showsCancel: true,
+                                                          offersBlock: true, page: page, savedLogins: nil) }
+            let deadline = Date().addingTimeInterval(2)
+            while !page.subviews.contains(where: { $0 is PageDialogSheet }), Date() < deadline { try await Task.sleep(for: .milliseconds(10)) }
+            pump(0.5)
+            try check("page-dialog", in: content, dark: dark)
+            PageDialogSheet.cancel(for: page)
+            _ = await asking.value
+            page.removeFromSuperview()
+        }
+    }
+
+    @Test func extensionSheet() throws {
+        let content = ExtensionSheet.Content(
+            icon: nil, title: "Dark Reader", subtitle: "4.9.96",
+            heading: String(localized: "It will be able to", comment: "Heading over the list of what an extension can do, in the sheet that asks before adding it."),
+            report: ExtensionReport(requesting: ["tabs", "storage"], patterns: ["<all_urls>"], id: "eimadpbcbfnmbkopoojfekhnkhdbieeh"),
+            confirm: String(localized: "Add Extension", comment: "Button that adds the extension, in the sheet that asks first."),
+            cancel: String(localized: "Cancel", comment: "Button that closes a sheet without doing anything."))
+        for dark in [false, true] {
+            let (controller, host, done) = window(dark: dark)
+            defer { ExtensionSheet.debugCancel(); done() }
+            ExtensionSheet.present(content, in: controller, onConfirm: {})
+            pump(0.6)
+            try check("extension", in: host, dark: dark)
+        }
+    }
+
+    @Test func bookmark() async throws {
+        await BookmarkStoreTests.loaded()
+        for dark in [false, true] {
+            let (controller, tab, done) = BookmarkEditorTests.window()
+            defer { done() }
+            controller.window?.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+            controller.root.frame = NSRect(x: 0, y: 0, width: 1100, height: 720)
+            controller.bookmarkPage(nil)
+            pump(0.5)
+            try check("bookmark", in: try #require(controller.window?.contentView), dark: dark)
+            withExtendedLifetime(tab) {}
+        }
+    }
+
+    @Test func whatsNew() throws {
+        for dark in [false, true] {
+            let (controller, content, done) = window(dark: dark)
+            defer { WhatsNewSheet.makeRoom(in: controller.window); done() }
+            WhatsNewSheet.present(in: controller)
+            pump(0.6)
+            try check("whats-new", in: content, dark: dark, pad: Tokens.Space.x6)
+        }
+    }
+
+    @Test func updateNote() throws {
+        for dark in [false, true] {
+            let (controller, content, done) = window(dark: dark)
+            defer { WhatsNewOffer.close(in: controller); done() }
+            WhatsNewOffer.show(in: controller)
+            pump(0.6)
+            try check("update-note", in: content, dark: dark)
+        }
+    }
+
+    @Test func miniNote() throws {
+        for dark in [false, true] {
+            let (window, host) = PanelPolishShots.host(NSSize(width: 480, height: 300), dark: dark, margin: 0)
+            defer { window.close() }
+            let note = MiniLinksNote(accent: .controlAccentColor)
+            note.anchor = { NSRect(x: 420, y: 8, width: 28, height: 28) }
+            note.show(over: host)
+            pump(0.6)
+            try check("mini-note", in: host, dark: dark, pad: CardOverThePage.pad)
+        }
+    }
+}
