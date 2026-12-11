@@ -32,6 +32,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Un nuovo spazio riceve sempre un numero che nessun altro spazio ha nel nome. Prima, dopo aver rimosso uno spazio, uno nuovo poteva prendere un nome che avevi già, come un secondo Spazio 3.
 - Una finestra pop-up segue i Controlli del sito per fotocamera, microfono, posizione e condivisione dello schermo, come un pannello: un sito su Blocca viene rifiutato e uno su Chiedi riceve la domanda nella finestra che ha aperto il pop-up. Prima la pagina di un pop-up aggirava queste impostazioni.
 - Sincronizza con iCloud non rimuove più pannelli fissati, preferiti o spazi da questo Mac quando un elemento non arriva mentre Zigzag rilegge tutto ciò che c’è in iCloud. Prima ciò che mancava in quella lettura veniva preso come rimosso su un altro Mac.
+- Un’app che smette di leggere ciò che le invia la sua estensione del browser, come un gestore di password bloccato, non blocca più Zigzag. Zigzag le invia in background e chiude la connessione quando c’è troppo in attesa o quando l’app invia un singolo messaggio di oltre 1 MB, come fa Chrome.
 
 ## [1.0.0] - 2026-11-30
 

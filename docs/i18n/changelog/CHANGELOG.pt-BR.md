@@ -32,6 +32,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Um espaço novo sempre recebe um número que nenhum outro espaço tem no nome. Antes, depois de remover um espaço, um novo podia ficar com um nome que você já tinha, como um segundo Espaço 3.
 - Uma janela pop-up segue os Ajustes do site para câmera, microfone, localização e compartilhamento de tela, como uma aba: um site em Bloquear é recusado, e um em Perguntar é perguntado na janela que abriu o pop-up. Antes, a página de um pop-up passava por cima desses ajustes.
 - Sincronizar com o iCloud não remove mais abas fixadas, favoritos ou espaços deste Mac quando um item não chega enquanto o Zigzag lê de novo tudo o que está no iCloud. Antes, o que faltava nessa leitura era tomado como removido em outro Mac.
+- Um app que para de ler o que a extensão do navegador envia, como um gerenciador de senhas travado, não congela mais o Zigzag. O Zigzag envia em segundo plano e encerra a conexão quando há coisa demais esperando, ou quando o app envia uma única mensagem de mais de 1 MB, como o Chrome.
 
 ## [1.0.0] - 2026-11-30
 

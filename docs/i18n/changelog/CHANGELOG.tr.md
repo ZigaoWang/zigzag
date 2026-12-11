@@ -32,6 +32,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Yeni bir Space her zaman başka hiçbir Space’in adında olmayan bir numara alır. Önceden bir Space kaldırıldıktan sonra yenisi, ikinci bir Space 3 gibi zaten olan bir adı alabiliyordu.
 - Açılır pencere de kamera, mikrofon, konum ve ekran paylaşımında bir sekme gibi Site Ayarları’na uyar: Engelle olarak ayarlanan site reddedilir, Sor olarak ayarlanana açılır pencereyi açan pencerede sorulur. Önceden açılır pencerenin sayfası bu ayarları atlıyordu.
 - iCloud ile eşzamanlama, Zigzag iCloud’daki her şeyi yeniden okurken bir öğe gelmediğinde bu Mac’ten sabitlenmiş sekmeleri, favorileri veya Space’leri artık kaldırmaz. Önceden bu okumada eksik olan her şey başka bir Mac’te kaldırılmış sayılıyordu.
+- Tarayıcı uzantısının gönderdiklerini okumayı bırakan bir uygulama, örneğin takılan bir parola yöneticisi, artık Zigzag’i dondurmaz. Zigzag ona arka planda gönderir ve çok fazla şey beklediğinde ya da uygulama 1 MB’tan büyük tek bir ileti gönderdiğinde, Chrome gibi bağlantıyı sonlandırır.
 
 ## [1.0.0] - 2026-11-30
 
