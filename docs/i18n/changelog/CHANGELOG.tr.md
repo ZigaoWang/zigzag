@@ -31,6 +31,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Dar bir pencerede geniş bir kenar çubuğu, sayfaya en az 360 punto kalsın diye daralır ve pencere yeniden genişleyince seçtiğiniz genişliğe döner. Önceden dar bir pencerede geniş bir kenar çubuğu sayfaya ince bir şerit bırakabiliyordu.
 - Yeni bir Space her zaman başka hiçbir Space’in adında olmayan bir numara alır. Önceden bir Space kaldırıldıktan sonra yenisi, ikinci bir Space 3 gibi zaten olan bir adı alabiliyordu.
 - Açılır pencere de kamera, mikrofon, konum ve ekran paylaşımında bir sekme gibi Site Ayarları’na uyar: Engelle olarak ayarlanan site reddedilir, Sor olarak ayarlanana açılır pencereyi açan pencerede sorulur. Önceden açılır pencerenin sayfası bu ayarları atlıyordu.
+- iCloud ile eşzamanlama, Zigzag iCloud’daki her şeyi yeniden okurken bir öğe gelmediğinde bu Mac’ten sabitlenmiş sekmeleri, favorileri veya Space’leri artık kaldırmaz. Önceden bu okumada eksik olan her şey başka bir Mac’te kaldırılmış sayılıyordu.
 
 ## [1.0.0] - 2026-11-30
 

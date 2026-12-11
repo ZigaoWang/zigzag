@@ -31,6 +31,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - W wąskim oknie szeroki pasek boczny zwęża się, żeby strona miała co najmniej 360 punktów, i wraca do wybranej szerokości, gdy okno znów się poszerzy. Wcześniej szeroki pasek boczny w wąskim oknie mógł zostawić stronie tylko cienki pasek.
 - Nowa przestrzeń zawsze dostaje numer, którego nie ma w nazwie żadna inna. Wcześniej po usunięciu przestrzeni nowa mogła dostać nazwę, która już była, na przykład drugą Przestrzeń 3.
 - Okno wyskakujące stosuje się do ustawień witryny dla kamery, mikrofonu, lokalizacji i udostępniania ekranu, tak jak karta: witryna ustawiona na Zablokuj dostaje odmowę, a ustawiona na Pytaj jest pytana w oknie, które otworzyło okno wyskakujące. Wcześniej strona w oknie wyskakującym omijała te ustawienia.
+- Synchronizacja z iCloud nie usuwa już z tego Maca przypiętych kart, ulubionych ani przestrzeni, gdy jakiś element nie dotrze, kiedy Zigzag odczytuje od nowa wszystko w iCloud. Wcześniej wszystko, czego brakowało w tym odczycie, było uznawane za usunięte na innym Macu.
 
 ## [1.0.0] - 2026-11-30
 

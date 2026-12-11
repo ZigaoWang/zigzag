@@ -31,6 +31,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - In einem schmalen Fenster wird eine breite Seitenleiste schmaler, damit der Seite mindestens 360 Punkte bleiben, und bekommt die gewählte Breite zurück, sobald das Fenster wieder breiter ist. Bisher konnte eine breite Seitenleiste in einem schmalen Fenster der Seite nur einen dünnen Streifen lassen.
 - Ein neuer Space bekommt immer eine Nummer, die noch kein Space im Namen trägt. Bisher konnte ein neuer Space nach dem Entfernen eines anderen einen Namen bekommen, den du schon hattest, etwa ein zweites „Space 3“.
 - Ein Pop-up-Fenster folgt bei Kamera, Mikrofon, Standort und Bildschirmfreigabe den Website-Einstellungen, wie ein Tab: Eine Website auf „Blockieren“ wird abgewiesen, eine auf „Fragen“ wird im Fenster gefragt, das das Pop-up geöffnet hat. Bisher umging die Seite eines Pop-ups diese Einstellungen.
+- „Mit iCloud synchronisieren“ entfernt keine fixierten Tabs, Favoriten oder Spaces mehr von diesem Mac, wenn ein Eintrag nicht ankommt, während Zigzag alles in iCloud neu liest. Bisher galt alles, was dabei fehlte, als auf einem anderen Mac entfernt.
 
 ## [1.0.0] - 2026-11-30
 
