@@ -178,6 +178,37 @@ import WebKit
         #expect(await until { sleeper.webView?.url == second && sleeper.canGoBack })
     }
 
+    /// Click a sleeping tab, then ⌘T or ⌘L at once: the field keeps the keyboard while the page loads again (#739).
+    @Test(arguments: [false, true]) func aFieldOpenedAsASleepingTabWakesKeepsTheKeyboard(address: Bool) async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("asleep-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let page = folder.appendingPathComponent("page.html"), blank = folder.appendingPathComponent("other.html")
+        try "<title>Page</title><input autofocus><p>page".write(to: page, atomically: true, encoding: .utf8)
+        try "<title>Other</title><p>other".write(to: blank, atomically: true, encoding: .utf8)
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let other = Tab(url: blank, title: "Other", spaceID: space)
+        let sleeper = Tab(url: page, title: "Page", spaceID: space)
+        manager.adopt([other, sleeper], in: space)
+        manager.select(sleeper)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 600))
+        defer { controller.window?.close() }
+        #expect(await until { sleeper.webView?.url == page && sleeper.webView?.isLoading == false })
+        manager.select(other)
+        #expect(await until { other.webView?.isLoading == false })
+        sleeper.suspend(because: "test", chosen: true)
+        #expect(await until { sleeper.isAsleep })
+        manager.select(sleeper)
+        if address { controller.openLocation(nil) } else { controller.newTab(nil) }
+        #expect(controller.commandBar.debugFieldHasKeys)
+        #expect(await until { sleeper.webView?.url == page && sleeper.webView?.isLoading == false })
+        for _ in 0..<20 { try? await Task.sleep(for: .milliseconds(50)) }
+        #expect(controller.commandBar.isVisible)
+        #expect(controller.commandBar.debugFieldHasKeys, "\(String(describing: controller.window?.firstResponder))")
+    }
+
     /// A sleeping tab you click keeps its page's sessionStorage, where a site may keep you signed in (#502), and only
     /// that first page gets it back: the script that puts it back is gone once it has committed.
     @Test func aWokenTabKeepsItsSessionStorage() async throws {

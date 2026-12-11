@@ -1384,6 +1384,9 @@ extension CommandBarController {
 
     var debugPanelFrame: NSRect { panel.frame }
 
+    /// Typing lands in the field: its editor has the window's keyboard.
+    var debugFieldHasKeys: Bool { field.currentEditor().map { field.window?.firstResponder === $0 } ?? false }
+
     /// Esc in the field, as the key would press it.
     func debugEscape() {
         guard let editor = field.currentEditor() as? NSTextView else { dismiss(); return }
