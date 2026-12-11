@@ -29,6 +29,7 @@
 - 巢狀很深的 Markdown 檔案（引言、清單或強調超過 64 層）現在會在標籤頁裡以純文字開啟。以前，這樣的大檔案會讓 Zigzag 當掉。感謝 [fatyzzz](https://github.com/fatyzzz)。([#744](https://github.com/ZigaoWang/zigzag/pull/744))
 - 有一列特別寬的 CSV 檔案（例如一列 10 萬個逗號），Zigzag 顯示它時不再佔用好幾 GB 記憶體。表格只顯示前 1,000 欄並會註明，「原始」中可以看到全部。感謝 [fatyzzz](https://github.com/fatyzzz)。([#745](https://github.com/ZigaoWang/zigzag/pull/745))
 - 按鈕名稱較長的彈窗（例如德文或俄文）會完整顯示每個按鈕的文字：彈窗變寬，或者按鈕上下排列，主按鈕在最上面，「取消」在最下面。以前按鈕擠在一行裡，文字會疊在一起。
+- 網站本身傳的是網頁，但頁面以純文字抵達分頁時（例如 Mac 從睡眠中喚醒後的 Microsoft Teams），現在會顯示網頁，而不是在帶行號、「自動換行」和「原始」的文字檢視器裡顯示它的 HTML。以前重新載入或重新啟動後，分頁仍然停在那段文字上。 ([#748](https://github.com/ZigaoWang/zigzag/issues/748))
 
 ## [1.0.0] - 2026-11-30
 

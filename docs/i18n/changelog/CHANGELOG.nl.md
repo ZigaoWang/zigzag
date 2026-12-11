@@ -24,6 +24,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Een Markdown-bestand dat heel diep genest is, met meer dan 64 niveaus aan citaten, lijsten of nadruk, opent nu in een tabblad als platte tekst. Eerder liet een groot bestand van die soort Zigzag crashen. Met dank aan [fatyzzz](https://github.com/fatyzzz). ([#744](https://github.com/ZigaoWang/zigzag/pull/744))
 - Een CSV-bestand met één heel brede rij, zoals een regel van 100.000 komma’s, laat Zigzag niet meer gigabytes aan geheugen gebruiken om het te tonen. De tabel toont de eerste 1000 kolommen en zegt dat, en Onbewerkt toont ze allemaal. Met dank aan [fatyzzz](https://github.com/fatyzzz). ([#745](https://github.com/ZigaoWang/zigzag/pull/745))
 - Een venster met lange knopnamen, zoals in het Duits of Russisch, toont de woorden van elke knop volledig. Het venster wordt breder, of de knoppen staan onder elkaar, de belangrijkste bovenaan en Annuleer onderaan. Eerder werden de knoppen in één rij geperst en liepen hun woorden over elkaar.
+- Een site waarvan de pagina als platte tekst in het tabblad aankomt terwijl de site zelf een webpagina stuurt, zoals Microsoft Teams nadat de Mac uit de sluimerstand komt, toont de pagina in plaats van de HTML in de tekstweergave met regelnummers, Terugloop en Onbewerkt. Voorheen bleef het tabblad die tekst tonen, ook na herladen en opnieuw starten. ([#748](https://github.com/ZigaoWang/zigzag/issues/748))
 
 ## [1.0.0] - 2026-11-30
 

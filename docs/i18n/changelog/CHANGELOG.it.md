@@ -24,6 +24,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Un file Markdown annidato molto in profondità, con più di 64 livelli di citazioni, elenchi o enfasi, ora si apre in un pannello come testo semplice. Prima, uno grande faceva chiudere Zigzag. Grazie a [fatyzzz](https://github.com/fatyzzz). ([#744](https://github.com/ZigaoWang/zigzag/pull/744))
 - Un file CSV con una riga molto larga, come una riga di 100.000 virgole, non fa più usare a Zigzag gigabyte di memoria per mostrarlo. La tabella mostra le prime 1.000 colonne e lo dice, e Grezzo le mostra tutte. Grazie a [fatyzzz](https://github.com/fatyzzz). ([#745](https://github.com/ZigaoWang/zigzag/pull/745))
 - Una finestra con pulsanti dai nomi lunghi, come in tedesco o in russo, mostra per intero le parole di ogni pulsante. La finestra si allarga, oppure i pulsanti si impilano, il principale in alto e Annulla per ultimo. Prima i pulsanti si stringevano in una riga e le loro parole si sovrapponevano.
+- Un sito la cui pagina arriva nel pannello come testo semplice mentre il sito stesso invia una pagina web, come Microsoft Teams al risveglio del Mac, mostra la pagina invece del suo HTML nel visore di testo con numeri di riga, A capo e Grezzo. Prima il pannello continuava a mostrare quel testo anche dopo un ricaricamento o un riavvio. ([#748](https://github.com/ZigaoWang/zigzag/issues/748))
 
 ## [1.0.0] - 2026-11-30
 

@@ -24,6 +24,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Eine Markdown-Datei, die sehr tief verschachtelt ist, mit mehr als 64 Ebenen aus Zitaten, Listen oder Hervorhebungen, öffnet sich jetzt als reiner Text in einem Tab. Vorher ließ eine große solche Datei Zigzag abstürzen. Danke an [fatyzzz](https://github.com/fatyzzz). ([#744](https://github.com/ZigaoWang/zigzag/pull/744))
 - Eine CSV-Datei mit einer sehr breiten Zeile, etwa einer Zeile aus 100.000 Kommas, lässt Zigzag beim Anzeigen nicht mehr Gigabytes an Arbeitsspeicher belegen. Die Tabelle zeigt die ersten 1.000 Spalten und sagt das, und „Rohtext“ zeigt alle. Danke an [fatyzzz](https://github.com/fatyzzz). ([#745](https://github.com/ZigaoWang/zigzag/pull/745))
 - Ein Fenster mit langen Tastennamen, etwa auf Deutsch oder Russisch, zeigt die Wörter jeder Taste vollständig. Das Fenster wird breiter, oder die Tasten stehen untereinander, die wichtigste oben und Abbrechen unten. Vorher wurden die Tasten in eine Reihe gedrängt und ihre Wörter liefen übereinander.
+- Eine Website, deren Seite als reiner Text im Tab ankommt, während die Website selbst eine Webseite sendet, etwa Microsoft Teams nach dem Aufwachen des Mac, zeigt die Seite statt ihres HTML in der Textansicht mit Zeilennummern, „Umbrechen“ und „Rohtext“. Vorher blieb der Tab auch nach Neuladen und Neustart bei diesem Text. ([#748](https://github.com/ZigaoWang/zigzag/issues/748))
 
 ## [1.0.0] - 2026-11-30
 
