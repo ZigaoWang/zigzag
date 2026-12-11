@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import os
 import Testing
 import WebKit
 @testable import Zigzag
@@ -541,8 +542,11 @@ struct FileViewerTests {
             : c.put('/answered', new Response('1')).then(() => new Response(\(String(reflecting: html)))))));
         });
         """
+        // Later the site sends a real text file at the page's address.
+        let sendsText = OSAllocatedUnfairLock(initialState: false)
         let server = try LocalPageServer { _, path in
             switch path {
+            case "/app" where sendsText.withLock({ $0 }): return .init(headers: ["Content-Type": "text/plain; charset=utf-8"], body: Data("notes".utf8))
             case "/": return .html("<script>navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready).then(() => { document.title = 'ready' })</script>")
             case "/sw.js": return .init(headers: ["Content-Type": "text/javascript"], body: Data(worker.utf8))
             case "/app", "/kept": return .init(headers: ["Content-Type": "text/html; charset=utf-8"], body: Data(html.utf8))
@@ -571,6 +575,13 @@ struct FileViewerTests {
         for _ in 0..<200 where page.isLoading || page.url != kept { try await Task.sleep(for: .milliseconds(50)) }
         #expect(page.url == kept)
         #expect(page.title == "Teams")
+
+        // Typed again once it's a real text file there, it opens in the viewer.
+        sendsText.withLock { $0 = true }
+        tab.load(app, by: .you)
+        for _ in 0..<200 where page.isLoading || FilePage.kind(of: tab.url) != .text { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(FilePage.kind(of: tab.url) == .text)
+        #expect(FilePage.source(of: tab.url)?.withoutFragment == app)
 
         // What the viewer's fetch tells apart: HTML is a page, a text file sent as text stays the viewer's.
         let doc = Data(html.utf8)
