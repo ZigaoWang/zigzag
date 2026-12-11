@@ -372,7 +372,8 @@ import Testing
     @Test func anOfferWithNoWindowToShowItWaitsForOne() {
         guard #available(macOS 15.4, *) else { return }
         let defaults = UserDefaults(suiteName: "SyncExtensionsHost.\(UUID().uuidString)")!
-        let host = SyncExtensionsHost(defaults: defaults)
+        let notifications = NotificationCenter()
+        let host = SyncExtensionsHost(defaults: defaults, notifications: notifications)
         var shown: [[String]] = []
         var window = false
         host.present = { offers, done in shown.append(offers.map(\.name)); done(window) }
@@ -385,7 +386,7 @@ import Testing
         host.write(target, over: SyncExtensionsHere())
         #expect(shown.count == 1)
         window = true
-        NotificationCenter.default.post(name: NSWindow.didBecomeKeyNotification, object: nil)
+        notifications.post(name: NSWindow.didBecomeKeyNotification, object: nil)
         #expect(shown == [["uBlock Origin"], ["uBlock Origin"]])
         #expect(defaults.stringArray(forKey: SyncExtensionsHost.askedKey) == [target.offers[0].key])
         host.write(target, over: SyncExtensionsHere())

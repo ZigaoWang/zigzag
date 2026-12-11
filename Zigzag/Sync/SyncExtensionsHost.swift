@@ -11,7 +11,12 @@ final class SyncExtensionsHost {
     static let askedKey = "SyncWithICloudExtensionsAsked"
 
     private let defaults: UserDefaults
-    init(defaults: UserDefaults = .standard) { self.defaults = defaults }
+    /// Where a window coming forward is heard; tests give their own, so no system view hears their fake one.
+    private let notifications: NotificationCenter
+    init(defaults: UserDefaults = .standard, notifications: NotificationCenter = .default) {
+        self.defaults = defaults
+        self.notifications = notifications
+    }
 
     private var removed: [String: Date] {
         get { defaults.dictionary(forKey: Self.removedKey) as? [String: Date] ?? [:] }
@@ -101,10 +106,10 @@ final class SyncExtensionsHost {
     /// No everyday window to show them in: tried again when a window comes forward.
     private func waitForWindow() {
         guard windowObserver == nil else { return }
-        windowObserver = NotificationCenter.default.addObserver(forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main) { [weak self] _ in
+        windowObserver = notifications.addObserver(forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self, let observer = self.windowObserver else { return }
-                NotificationCenter.default.removeObserver(observer)
+                self.notifications.removeObserver(observer)
                 self.windowObserver = nil
                 self.offerPending()
             }
