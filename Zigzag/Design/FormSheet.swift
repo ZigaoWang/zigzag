@@ -85,6 +85,7 @@ final class FormSheet: NSView, NSTextFieldDelegate {
         }
         panel.addSubview(buttons)
         buttons.trailing = showsCancel ? [cancel, confirm] : [confirm]
+        buttons.stacksWhenNarrow = true
         confirm.onClick = { [weak self] _ in self?.finish(true) }
         cancel.onClick = { [weak self] _ in self?.finish(false) }
         confirm.hoverChanged = { [weak self] over in self?.onConfirmHover?(over) }
@@ -393,7 +394,7 @@ final class FormSheet: NSView, NSTextFieldDelegate {
         if let body { height += Tokens.Space.x2 + body.wrappedHeight(inner + Label.inset * 2) }
         height += Tokens.Dialog.gap
         height += rowsHeight(width: inner)
-        return height + Tokens.Dialog.gap + DialogButtons.height + pad
+        return height + Tokens.Dialog.gap + buttons.height(for: inner) + pad
     }
 
     override func layout() {
@@ -415,7 +416,8 @@ final class FormSheet: NSView, NSTextFieldDelegate {
             y = body.frame.maxY
         }
         y += Tokens.Dialog.gap
-        let buttonsTop = panel.bounds.height - pad - DialogButtons.height
+        let buttonsHeight = buttons.height(for: inner)
+        let buttonsTop = panel.bounds.height - pad - buttonsHeight
         let viewport = max(0, buttonsTop - Tokens.Dialog.gap - y)
         // Rows that scroll end where the clip view does, so a scroller that takes room never cuts a control or a note.
         let scrolls = self.rowsHeight(width: inner) > viewport
@@ -461,7 +463,7 @@ final class FormSheet: NSView, NSTextFieldDelegate {
             }
             rowY += height + rowGap
         }
-        buttons.frame = NSRect(x: pad, y: buttonsTop, width: inner, height: DialogButtons.height)
+        buttons.frame = NSRect(x: pad, y: buttonsTop, width: inner, height: buttonsHeight)
     }
 }
 

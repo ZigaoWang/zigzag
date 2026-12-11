@@ -69,6 +69,7 @@ final class ConfirmSheet: NSView {
             [cancel, confirm].forEach { $0.font = Tokens.Dialog.compactTextFont(.medium) }
         }
         buttons.trailing = [cancel, alternate, confirm].compactMap { $0 }
+        buttons.stacksWhenNarrow = true
         confirm.onClick = { [weak self] _ in self?.finish(.confirm) }
         alternate?.onClick = { [weak self] _ in self?.finish(.alternate) }
         cancel.onClick = { [weak self] _ in self?.finish(.cancel) }
@@ -273,8 +274,15 @@ final class ConfirmSheet: NSView {
         updateBackdrop()
     }
 
-    /// The dialog's width: the shared one (the compact card's), narrower only in a small window.
-    private var width: CGFloat { min(icon == nil ? Tokens.Dialog.width : Tokens.Dialog.compactWidth, bounds.width - Tokens.Space.x6 * 2) }
+    /// The dialog's width: the shared one (the compact card's), the wide one when that fits buttons a row of the shared
+    /// one can't, narrower only in a small window. Buttons that fit neither stack.
+    private var width: CGFloat {
+        let room = bounds.width - Tokens.Space.x6 * 2
+        guard icon == nil else { return min(Tokens.Dialog.compactWidth, room) }
+        let pad = Tokens.Dialog.padding
+        let wide = buttons.wantedWidth > Tokens.Dialog.width - pad * 2 && buttons.wantedWidth <= Tokens.Dialog.wideWidth - pad * 2
+        return min(wide ? Tokens.Dialog.wideWidth : Tokens.Dialog.width, room)
+    }
 
     /// The compact card's corners: concentric with its buttons' corners, `compactInset` in from them.
     static var compactRadius: CGFloat { Tokens.Dialog.compactInset + Tokens.Metric.buttonRadius(height: Tokens.Dialog.compactButtonHeight) }
@@ -283,7 +291,7 @@ final class ConfirmSheet: NSView {
         if icon != nil { return compactFrames(width: width).height }
         let pad = Tokens.Dialog.padding, inner = width - pad * 2
         return pad - header.topSlack(for: inner) + header.height(for: inner) + Tokens.Space.x2 + body.wrappedHeight(inner + Label.inset * 2) + Tokens.Dialog.gap + Tokens.Space.x1
-            + DialogButtons.height + pad
+            + buttons.height(for: inner) + pad
     }
 
     /// The narrowest width at most `width` that wraps `field` to as few lines as `width` does, so its lines come out even.
@@ -339,12 +347,14 @@ final class ConfirmSheet: NSView {
     /// Where the compact card's parts go, and its height: the icon's ink, the text's sides and the buttons' edges all
     /// `compactInset` from the card's.
     private func compactFrames(width: CGFloat) -> (icon: NSRect, title: NSRect, message: NSRect, buttons: NSRect, height: CGFloat) {
-        Self.compactLayout(width: width, iconInk: iconInk, title: compactTitle, body: body, message: message)
+        Self.compactLayout(width: width, iconInk: iconInk, title: compactTitle, body: body, message: message,
+                           buttonsHeight: buttons.height(for: width - Tokens.Dialog.compactInset * 2))
     }
 
     /// The compact card's layout for any card in its style (quitting, the note after an update): `message` as
     /// written, set into `body` broken into even lines.
-    static func compactLayout(width: CGFloat, iconInk: NSRect, title compactTitle: NSTextField, body: NSTextField, message: String)
+    static func compactLayout(width: CGFloat, iconInk: NSRect, title compactTitle: NSTextField, body: NSTextField, message: String,
+                              buttonsHeight: CGFloat = Tokens.Dialog.compactButtonHeight)
         -> (icon: NSRect, title: NSRect, message: NSRect, buttons: NSRect, height: CGFloat) {
         let inset = Tokens.Dialog.compactInset, ink = Tokens.Dialog.appIconInkSide
         // The frame grows by the icon's clear margin, so its art, not its frame, is `ink` tall, `inset` down and centered.
@@ -378,7 +388,7 @@ final class ConfirmSheet: NSView {
         let lastBaseline = message.maxY - (NSLayoutManager().defaultLineHeight(for: messageFont) - messageFont.ascender)
         // Drawn descenders end half a point below the descender line.
         let buttonsY = half(lastBaseline - messageFont.descender + Tokens.Dialog.compactTextGap - 0.5)
-        let buttons = NSRect(x: inset, y: buttonsY, width: width - inset * 2, height: Tokens.Dialog.compactButtonHeight)
+        let buttons = NSRect(x: inset, y: buttonsY, width: width - inset * 2, height: buttonsHeight)
         return (iconFrame, title, message, buttons, buttons.maxY + inset)
     }
 
@@ -403,6 +413,7 @@ final class ConfirmSheet: NSView {
         header.frame = NSRect(x: pad, y: pad - header.topSlack(for: inner), width: inner, height: header.height(for: inner))
         // Set out by the label inset, so its first letter lines up with the title's.
         body.frame = NSRect(x: pad - Label.inset, y: header.frame.maxY + Tokens.Space.x2, width: inner + Label.inset * 2, height: body.wrappedHeight(inner + Label.inset * 2))
-        buttons.frame = NSRect(x: pad, y: panel.bounds.height - pad - DialogButtons.height, width: inner, height: DialogButtons.height)
+        let buttonsHeight = buttons.height(for: inner)
+        buttons.frame = NSRect(x: pad, y: panel.bounds.height - pad - buttonsHeight, width: inner, height: buttonsHeight)
     }
 }

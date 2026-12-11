@@ -734,6 +734,8 @@ The rules behind them, from animations.dev, Emil Kowalski's writing and Apple's 
 - **Dialog** (`Tokens.Dialog`): `DialogHeader` (a picture, the question in the heading's weight, a quiet line under
   it), the explaining text, then `DialogButtons` (the answers at the trailing end, the main one last and filled; a
   quiet choice alone at the leading end). Confirmations, page dialogs, extension and save-password prompts use it.
+  Buttons are always as wide as their words. A confirmation whose answers don't fit a row at `Dialog.width` widens to
+  `wideWidth`; past that, confirmations and forms stack them full width, the main one on top and Cancel last.
   The one about quitting is the compact card at a macOS alert's scale
   (`Dialog.compactWidth`, 300pt): the app icon's 48pt art centered on top, its ink `compactInset` (20pt) from the
   edge, a 17pt semibold title and a 13pt message inside that margin, centered and evenly wrapped, and the two answers

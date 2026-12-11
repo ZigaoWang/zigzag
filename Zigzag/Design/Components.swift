@@ -888,7 +888,8 @@ final class DialogHeader: NSView {
 }
 
 /// A dialog's answers: pill buttons at the trailing end, the main one last and filled; a quiet choice can sit
-/// alone at the leading end. When they don't fit side by side, the trailing ones share the row evenly.
+/// alone at the leading end. When they don't fit side by side, the trailing ones share the row evenly, or with
+/// `stacksWhenNarrow` they stack full width, the main one on top and the first trailing one (Cancel) last.
 final class DialogButtons: NSView {
     var leading: [PillButton] = [] { didSet { replace(oldValue, with: leading) } }
     var trailing: [PillButton] = [] { didSet { replace(oldValue, with: trailing) } }
@@ -897,6 +898,8 @@ final class DialogButtons: NSView {
     /// The row's height and the space between its buttons, when not the shared ones (the compact card's).
     var rowHeight: CGFloat? { didSet { needsLayout = true } }
     var gap: CGFloat? { didSet { needsLayout = true } }
+    /// Stacks the answers when a row can't show each one's words whole; the host sizes it by `height(for:)`.
+    var stacksWhenNarrow = false { didSet { needsLayout = true } }
 
     private func replace(_ old: [PillButton], with new: [PillButton]) {
         old.forEach { if !new.contains($0) { $0.removeFromSuperview() } }
@@ -908,12 +911,50 @@ final class DialogButtons: NSView {
     static var height: CGFloat { Tokens.Page.controlHeight }
 
     private static func width(_ button: PillButton) -> CGFloat { max(button.fittingWidth, Tokens.Dialog.minButtonWidth) }
+    private var shown: [PillButton] { trailing.filter { !$0.isHidden } }
+    private var lead: [PillButton] { leading.filter { !$0.isHidden } }
+    private var spacing: CGFloat { gap ?? Tokens.Dialog.buttonGap }
+
+    /// The row with every answer at its own width, the leading ones included.
+    var wantedWidth: CGFloat {
+        let buttons = lead.map(\.fittingWidth) + shown.map(Self.width)
+        return buttons.reduce(0, +) + spacing * CGFloat(max(0, buttons.count - 1))
+    }
+
+    /// Whether the answers stack at `width`: only with `stacksWhenNarrow`, when a row would cut a button's words.
+    func isStacked(in width: CGFloat) -> Bool {
+        guard stacksWhenNarrow else { return false }
+        guard fillsRow else { return wantedWidth > width }
+        let each = (width - spacing * CGFloat(max(0, shown.count - 1))) / CGFloat(max(1, shown.count))
+        return shown.contains { $0.fittingWidth > each }
+    }
+
+    /// Top to bottom when stacked: the main one first, Cancel last, a leading choice just above it.
+    private var stack: [PillButton] {
+        guard let first = shown.first else { return lead }
+        return shown.dropFirst().reversed() + lead + [first]
+    }
+
+    func height(for width: CGFloat) -> CGFloat {
+        let h = rowHeight ?? Self.height
+        guard isStacked(in: width) else { return h }
+        let count = CGFloat(stack.count)
+        return h * count + spacing * max(0, count - 1)
+    }
 
     override func layout() {
         super.layout()
-        let gap = gap ?? Tokens.Dialog.buttonGap, h = rowHeight ?? Self.height
-        let shown = trailing.filter { !$0.isHidden }
-        let lead = leading.filter { !$0.isHidden }
+        let gap = spacing, h = rowHeight ?? Self.height
+        if isStacked(in: bounds.width) {
+            var y: CGFloat = 0
+            for button in stack {
+                button.alphaValue = 1
+                button.frame = NSRect(x: 0, y: y, width: bounds.width, height: h)
+                y += h + gap
+            }
+            return
+        }
+        let shown = shown, lead = lead
         let leadWidth = lead.reduce(0) { $0 + $1.fittingWidth + gap }
         let wanted = shown.reduce(0) { $0 + Self.width($1) } + gap * CGFloat(max(0, shown.count - 1))
         let even = fillsRow || wanted > bounds.width - leadWidth
