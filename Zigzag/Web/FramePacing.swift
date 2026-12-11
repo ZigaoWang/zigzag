@@ -6,7 +6,8 @@ import WebKit
 /// page's rendering updates take longer than a frame, and WebKit's scrolling waits on them, so the page moves in an
 /// uneven mix of 8, 17 and 25 ms steps; held near 60, scrolling keeps the display's rate on its own.
 ///
-/// The page's pace is read from its animation frames, in Zigzag's own script world, only while it scrolls. WebKit reads
+/// The page's pace is read from its animation frames, in Zigzag's own script world, only while it scrolls and for a
+/// second after a click or key, when a page busy on its own (a playing video's) answers late (#687). WebKit reads
 /// the setting when a page is made or shown, so a held page is hidden and shown again once scrolling stops, or at its
 /// next page. Held sites are kept across launches; in Low Power Mode or on a hot Mac, pages start near 60 (#519).
 /// Held, a page is measured again: one that draws fewer frames near 60 than at the full rate goes back to it (#602).
@@ -31,8 +32,13 @@ enum FramePacing {
         /// What measuring a held page showed.
         enum Verdict: Equatable { case helps, slower }
 
+        /// What the page was doing when it was held.
+        enum Reason: String, Equatable, Codable { case scrolling, input }
+
         private(set) var site: String?
         private(set) var held = false
+        /// Why it was held, when it was held on this page.
+        private(set) var reason: Reason?
         /// Missed shares of the last windows, oldest first.
         private(set) var windows: [Double] = []
         /// Windows judged on this site.
@@ -95,9 +101,9 @@ enum FramePacing {
             return verdict
         }
 
-        /// Adds the gaps between a page's frames, in ms, on a display drawing every `interval` ms. True when this
-        /// holds the page.
-        mutating func add(_ gaps: [Double], interval: Double) -> Bool {
+        /// Adds the gaps between a page's frames, in ms, on a display drawing every `interval` ms, measured while
+        /// `reason`. True when this holds the page.
+        mutating func add(_ gaps: [Double], interval: Double, reason: Reason = .scrolling) -> Bool {
             guard !held, !released, interval > 0 else { return false }
             pending += gaps.filter { $0 > 0 && $0 < Self.pause }
             let spent = pending.reduce(0, +)
@@ -108,6 +114,7 @@ enum FramePacing {
             pending = []
             if windows.filter({ $0 > Self.slowShare }).count >= Self.slowNeeded {
                 held = true
+                self.reason = reason
                 fullRate = fullRates.reduce(0, +) / Double(fullRates.count)
             }
             return held
@@ -134,8 +141,10 @@ enum FramePacing {
         private(set) var fullRates: [String: Double] = [:]
         /// When each was let go, as it scrolled slower held.
         private(set) var released: [String: Date] = [:]
+        /// Why each was held, when known.
+        private(set) var reasons: [String: Judge.Reason] = [:]
 
-        private enum CodingKeys: String, CodingKey { case sites, fullRates, released }
+        private enum CodingKeys: String, CodingKey { case sites, fullRates, released, reasons }
 
         init() {}
 
@@ -145,6 +154,7 @@ enum FramePacing {
             sites = try values.decode([String: Date].self, forKey: .sites)
             fullRates = try values.decodeIfPresent([String: Double].self, forKey: .fullRates) ?? [:]
             released = try values.decodeIfPresent([String: Date].self, forKey: .released) ?? [:]
+            reasons = (try? values.decodeIfPresent([String: Judge.Reason].self, forKey: .reasons)) ?? [:]
         }
 
         var isEmpty: Bool { sites.isEmpty && released.isEmpty }
@@ -161,9 +171,12 @@ enum FramePacing {
 
         func fullRate(_ site: String) -> Double? { fullRates[site] }
 
-        mutating func insert(_ site: String, fullRate: Double? = nil, now: Date = Date()) {
+        func reason(_ site: String) -> Judge.Reason? { reasons[site] }
+
+        mutating func insert(_ site: String, fullRate: Double? = nil, reason: Judge.Reason? = nil, now: Date = Date()) {
             sites[site] = now
             fullRates[site] = fullRate
+            reasons[site] = reason
             prune(now: now)
         }
 
@@ -171,6 +184,7 @@ enum FramePacing {
         mutating func release(_ site: String, now: Date = Date()) {
             sites[site] = nil
             fullRates[site] = nil
+            reasons[site] = nil
             released[site] = now
             prune(now: now)
         }
@@ -179,6 +193,7 @@ enum FramePacing {
         mutating func remove(_ site: String) {
             sites[site] = nil
             fullRates[site] = nil
+            reasons[site] = nil
         }
 
         private mutating func prune(now: Date) {
@@ -191,6 +206,7 @@ enum FramePacing {
                 }
             }
             fullRates = fullRates.filter { sites[$0.key] != nil }
+            reasons = reasons.filter { sites[$0.key] != nil }
         }
 
         /// Lets go of one site (covering its subdomains, and the site it's under), the ones held since a time, or all.
@@ -205,6 +221,7 @@ enum FramePacing {
                 }
             }
             fullRates = fullRates.filter { sites[$0.key] != nil }
+            reasons = reasons.filter { sites[$0.key] != nil }
         }
     }
 
@@ -242,10 +259,13 @@ enum FramePacing {
         loadedHeld = nil
     }
 
-    /// Main frame only. Asks once whether to measure; then, from a scroll until 200 ms after the last one, sends the
-    /// gaps between animation frames about once a second. Nothing runs between scrolls. Told to settle, it says when
-    /// scrolling has been still for `stillFor` ms and stops, or measures again if told to; told to stop, it stops.
+    /// Main frame only. Asks once whether to measure; then, from a scroll until 200 ms after the last one, and for a
+    /// second after a click or key, sends the gaps between animation frames about once a second. Nothing runs between
+    /// them. Told to settle, it says when scrolling, clicks and keys have been still for `stillFor` ms with no button
+    /// held, and stops, or measures again if told to; told to stop, it stops.
     static let stillFor = 300
+    /// How long frames are measured after a click or key, in ms.
+    static let afterInput = 1000
 
     static let script = WKUserScript(source: """
     (() => {
@@ -255,11 +275,12 @@ enum FramePacing {
       post({}).then((measures) => {
         if (!measures) return;
         let gaps = [], spent = 0, last = 0, until = 0, running = false, done = false, settling = false, still = 0;
+        let why = 'scrolling', down = false;
         const send = () => {
           if (!gaps.length || settling) return;
           const sent = gaps;
           gaps = []; spent = 0;
-          post({ gaps: sent }).then((more) => { if (more === 'settle') settle(); else if (!more) stop(); }, () => {});
+          post({ gaps: sent, why }).then((more) => { if (more === 'settle') settle(); else if (!more) stop(); }, () => {});
         };
         const frame = (t) => {
           if (settling) { running = false; last = 0; return; }
@@ -269,23 +290,38 @@ enum FramePacing {
           if (done || document.hidden || performance.now() > until) { running = false; last = 0; send(); return; }
           requestAnimationFrame(frame);
         };
-        const stop = () => { done = true; clearTimeout(still); removeEventListener('scroll', scrolled, true); };
+        const options = { capture: true, passive: true };
+        const listen = (on) => {
+          const change = on ? addEventListener : removeEventListener;
+          change('scroll', scrolled, options);
+          for (const type of ['pointerdown', 'keydown']) change(type, pressed, options);
+          for (const type of ['pointerup', 'pointercancel']) change(type, lifted, options);
+        };
+        const stop = () => { done = true; clearTimeout(still); listen(false); };
         const stilled = () => {
+          if (down) { still = setTimeout(stilled, \(stillFor)); return; }
           stop();
           post({ still: true }).then((more) => {
             if (more !== true) return;
             done = false; settling = false;
-            addEventListener('scroll', scrolled, { capture: true, passive: true });
+            listen(true);
           }, () => {});
         };
         const settle = () => { settling = true; gaps = []; clearTimeout(still); still = setTimeout(stilled, \(stillFor)); };
-        const scrolled = () => {
+        const start = (ms, reason) => {
           if (done || document.readyState !== 'complete') return;
           if (settling) { clearTimeout(still); still = setTimeout(stilled, \(stillFor)); return; }
-          until = performance.now() + 200;
+          why = reason;
+          until = Math.max(until, performance.now() + ms);
           if (!running) { running = true; requestAnimationFrame(frame); }
         };
-        addEventListener('scroll', scrolled, { capture: true, passive: true });
+        const scrolled = () => start(200, 'scrolling');
+        const pressed = (event) => {
+          if (event.type === 'pointerdown') down = true;
+          if (event.isTrusted) start(\(afterInput), 'input');
+        };
+        const lifted = () => { down = false; };
+        listen(true);
       }, () => {});
     })();
     """, injectionTime: .atDocumentStart, forMainFrameOnly: true, in: .defaultClient)
@@ -314,6 +350,9 @@ enum FramePacing {
 
     /// Whether this web view is held near 60 fps, for its site or while WebKit slows pages.
     static func holds(_ webView: WKWebView) -> Bool { pages.object(forKey: webView)?.near60 == true }
+
+    /// How this web view's page is judged (tests).
+    static func judge(of webView: WKWebView) -> Judge? { pages.object(forKey: webView)?.judge }
 
     /// Low Power Mode or a hot Mac: WebKit slows pages itself, so they start near 60 and aren't lifted above it.
     static var throttled: () -> Bool = {
@@ -379,17 +418,18 @@ enum FramePacing {
         if page.judge.held { return judgeHeld(gaps, site: site, webView: webView, page: page) }
         // Slowed by WebKit, the page is judged at the 60 it's held to.
         let interval = 1000 / Double(throttled() ? 60 : fps)
+        let reason = Judge.Reason(rawValue: body["why"] as? String ?? "") ?? .scrolling
         let before = page.judge.judged
-        let holds = page.judge.add(gaps, interval: interval)
+        let holds = page.judge.add(gaps, interval: interval, reason: reason)
         if page.judge.judged != before, let last = page.judge.windows.last {
-            debugLog("framepacing \(site) missed \(Int((last * 100).rounded()))% of \(Int(1000 / interval)) Hz frames while scrolling")
+            debugLog("framepacing \(site) missed \(Int((last * 100).rounded()))% of \(Int(1000 / interval)) Hz frames \(reason == .input ? "after a click or key" : "while scrolling")")
         }
         guard holds else { return .measure }
         #if DEBUG
         if keepsRate { page.judge = Judge(site: site); return .measure }
         #endif
-        if webView.configuration.websiteDataStore.isPersistent { held.insert(site, fullRate: page.judge.fullRate) }
-        debugLog("framepacing \(site) held near 60 fps once scrolling stops: missed \(page.judge.windows.map { "\(Int(($0 * 100).rounded()))%" }.joined(separator: " "))")
+        if webView.configuration.websiteDataStore.isPersistent { held.insert(site, fullRate: page.judge.fullRate, reason: reason) }
+        debugLog("framepacing \(site) held near 60 fps once it's still: missed \(page.judge.windows.map { "\(Int(($0 * 100).rounded()))%" }.joined(separator: " "))")
         return .settle
     }
 
@@ -411,7 +451,7 @@ enum FramePacing {
             if webView.configuration.websiteDataStore.isPersistent {
                 if page.judge.released { held.release(site) } else { held.remove(site) }
             }
-            debugLog("framepacing \(site) slower near 60 fps, back to the full rate once scrolling stops")
+            debugLog("framepacing \(site) slower near 60 fps, back to the full rate once it's still")
             return .settle
         }
     }

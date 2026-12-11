@@ -339,6 +339,10 @@
   Test: FramePacingTests.aHoldThatSlowsThePageIsLetGo
   Test: FramePacingTests.aHoldThatHelpsStays
   Test: FramePacingTests.aPageSlowerHeldGoesBackToTheFullRate
+- A page that misses more than a quarter of the display's frames in two of three one-second spells after a click or a key press, scrolling or not (a page busy playing a video or animating on its own) → held near 60 fps the same way, once no button is held and clicks, keys and scrolling have stopped for a moment; held, the same let-go rule; a page that keeps up after clicks and keys, a playing video's too, stays at the full rate.
+  Test: FramePacingTests.aPageThatCantKeepUpAfterClicksIsHeldNear60
+  Test: FramePacingTests.aPageKeepingUpAfterClicksStaysAtTheFullRate
+  Test: FramePacingTests.aHeavyPageIsHeldAfterClicks
 
 ## Mini player
 - Leave a tab while a video plays with sound you can hear (it has a sound track, it isn't muted, its volume is above zero, and its tab is playing sound, as its row's speaker shows), at least 320 by 180 and half of it in view → it follows you into the mini player, every time you leave: however it started (you pressed play, it opened from a link or a thumbnail, the page played it next), however long it has played and however short it is.
