@@ -1507,7 +1507,8 @@ final class CloudEngine: SyncEngine, CKSyncEngineDelegate {
             let records = changes.modificationResultsByID.values.compactMap { try? $0.get().record }
                 .filter { $0.recordID.zoneID == ICloudSync.zoneID }.map(Self.remote)
             session.fetched(records, deleted: changes.deletions.map(\.recordID.recordName), startedAt: started)
-            all?.formUnion(records.map(\.name))
+            all = Self.fullRead(all, adding: changes.modificationResultsByID.filter { $0.key.zoneID == ICloudSync.zoneID }
+                .map { id, result in result.map { _ in id.recordName } })
             token = changes.changeToken
             let archived = try? NSKeyedArchiver.archivedData(withRootObject: changes.changeToken, requiringSecureCoding: true)
             session.updateState { $0.zoneToken = archived }
@@ -1515,6 +1516,17 @@ final class CloudEngine: SyncEngine, CKSyncEngineDelegate {
         }
         if let all { session.readAll(all, startedAt: started) }
         if session.state.merged { session.fetchFinished() }
+    }
+
+    /// The names a read from the start has seen so far, or nil once a record failed to read: one missing then isn't
+    /// a removal.
+    static func fullRead(_ all: Set<String>?, adding results: [Result<String, Error>]) -> Set<String>? {
+        guard var all else { return nil }
+        for result in results {
+            guard case .success(let name) = result else { return nil }
+            all.insert(name)
+        }
+        return all
     }
     /// Why the zone is gone, as the database's changes say, or nil when they say nothing.
     func zoneDeletion() async throws -> CKDatabase.DatabaseChange.Deletion.Reason? {
