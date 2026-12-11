@@ -1113,9 +1113,11 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             shownTab = tab
             selectedTabToken = tab?.changed.observe { [weak self] change in self?.selectedTabChanged(change) }
             if let tab, !tabManager.isShownElsewhere(tab), let webView = pageView(of: tab), window?.isKeyWindow == true, !commandBar.isVisible {
-                // Not if you opened a field in between (#739).
+                // Not if you opened a field in between (#739); a field that had the keys already, a leaving bar's, doesn't count.
+                let keysAtSelection = window?.firstResponder
                 DispatchQueue.main.async { [weak self] in
-                    guard let window = self?.window as? BrowserWindow, !window.fieldHasKeys else { return }
+                    guard let window = self?.window as? BrowserWindow,
+                          !window.fieldHasKeys || window.firstResponder === keysAtSelection else { return }
                     window.makeFirstResponder(webView)
                 }
             }
