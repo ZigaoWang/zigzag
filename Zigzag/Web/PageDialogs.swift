@@ -56,6 +56,19 @@ enum PageDialogs {
         return nil
     }
 
+    /// A page with changes it may lose asks before it goes (beforeunload), as Chrome and Safari ask. WebKit asks only
+    /// for a page you've used. With no one there, or the page's dialogs blocked, it goes.
+    static func leave(_ webView: WKWebView, window: NSWindow?) async -> Bool {
+        guard let window, blocked[ObjectIdentifier(webView)] == nil else { return true }
+        let result = await PageDialogSheet.ask(in: window, title: String(localized: "Leave this page?", comment: "Title of the sheet a page shows when you leave it with changes it may not have saved."),
+                                               message: String(localized: "Changes you made may not be saved.", comment: "Message of the sheet a page shows when you leave it with changes it may not have saved."),
+                                               confirmTitle: String(localized: "Leave", comment: "Button in the sheet a page shows when you leave it with changes it may not have saved: leaves the page."),
+                                               cancelTitle: String(localized: "Stay", comment: "Button in the sheet a page shows when you leave it with changes it may not have saved: stays on the page."),
+                                               showsCancel: true, offersBlock: false, page: webView)
+        if case .confirmed = result { return true }
+        return false
+    }
+
     static func openPanel(parameters: WKOpenPanelParameters, window: NSWindow?) async -> [URL]? {
         let panel = NSOpenPanel()
         // A page that asks for a folder gets a folder; one that asks for files gets files.

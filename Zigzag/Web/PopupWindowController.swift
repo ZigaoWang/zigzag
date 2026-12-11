@@ -635,6 +635,13 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
         await PageDialogs.confirm(message: message, frame: frame, window: window)
     }
 
+    /// The page asks before it goes with changes it may lose, as in a tab.
+    @objc(_webView:runBeforeUnloadConfirmPanelWithMessage:initiatedByFrame:completionHandler:)
+    func webView(_ webView: WKWebView, runBeforeUnloadConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo,
+                 completionHandler: @escaping (Bool) -> Void) {
+        Task { @MainActor in completionHandler(await PageDialogs.leave(webView, window: window)) }
+    }
+
     func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?, initiatedByFrame frame: WKFrameInfo) async -> String? {
         await PageDialogs.prompt(message: prompt, defaultText: defaultText, frame: frame, window: window)
     }

@@ -3625,6 +3625,14 @@ extension Tab: WKUIDelegate {
         return await PageDialogs.confirm(message: message, frame: frame, window: promptWindow)
     }
 
+    /// The page asks before it goes with changes it may lose (WKUIDelegatePrivate, unpublished); without it WebKit
+    /// lets it go without asking.
+    @objc(_webView:runBeforeUnloadConfirmPanelWithMessage:initiatedByFrame:completionHandler:)
+    func webView(_ webView: WKWebView, runBeforeUnloadConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo,
+                 completionHandler: @escaping (Bool) -> Void) {
+        Task { @MainActor in completionHandler(await PageDialogs.leave(webView, window: promptWindow)) }
+    }
+
     func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?, initiatedByFrame frame: WKFrameInfo) async -> String? {
         noteUnanswered(.prompt, prompt)
         return await PageDialogs.prompt(message: prompt, defaultText: defaultText, frame: frame, window: promptWindow)

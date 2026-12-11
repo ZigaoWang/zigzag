@@ -66,13 +66,14 @@ final class PageDialogSheet: NSView {
     private var width: CGFloat { min(buttons.dialogWidth(), max(240, bounds.width - Tokens.Space.x4 * 2)) }
     private let pad = Tokens.Dialog.padding
 
-    private init(title: String, message: String, fields: [Field], confirmTitle: String, showsCancel: Bool, offersBlock: Bool,
+    private init(title: String, message: String, fields: [Field], confirmTitle: String, cancelTitle: String?, showsCancel: Bool, offersBlock: Bool,
                  savedLogins: SavedLogins?, choices: [Choice], remember: String?, completion: @escaping (Result) -> Void) {
         header = DialogHeader(title: title)
         body = NSTextField(wrappingLabelWithString: message)
         confirm = PillButton(title: confirmTitle, style: .prominent)
         self.completion = completion
         super.init(frame: .zero)
+        if let cancelTitle { cancel.title = cancelTitle }
         wantsLayer = true
         body.font = Tokens.Font.body()
         body.textColor = Tokens.Color.textPrimary
@@ -147,7 +148,7 @@ final class PageDialogSheet: NSView {
 
     @MainActor
     static func ask(in window: NSWindow, title: String, message: String, fields: [Field] = [], confirmTitle: String = String(localized: "OK", comment: "Button that answers a page's JavaScript dialog sheet."),
-                    showsCancel: Bool, offersBlock: Bool, page: WKWebView? = nil, savedLogins: SavedLogins? = nil, tag: String? = nil,
+                    cancelTitle: String? = nil, showsCancel: Bool, offersBlock: Bool, page: WKWebView? = nil, savedLogins: SavedLogins? = nil, tag: String? = nil,
                     choices: [Choice] = [], remember: String? = nil) async -> Result {
         // Over the page that asked, so it stays with its tab; a dialog without a page covers the window.
         guard let host = page ?? window.contentView else { return .cancelled }
@@ -157,7 +158,7 @@ final class PageDialogSheet: NSView {
         let task = Task { @MainActor in
             _ = await before?.value
             return await present(in: window, host: host, title: title, message: message, fields: fields, confirmTitle: confirmTitle,
-                                 showsCancel: showsCancel, offersBlock: offersBlock, page: page, savedLogins: savedLogins, tag: tag,
+                                 cancelTitle: cancelTitle, showsCancel: showsCancel, offersBlock: offersBlock, page: page, savedLogins: savedLogins, tag: tag,
                                  choices: choices, remember: remember)
         }
         queue[key] = task
@@ -170,10 +171,10 @@ final class PageDialogSheet: NSView {
 
     @MainActor
     private static func present(in window: NSWindow, host: NSView, title: String, message: String, fields: [Field], confirmTitle: String,
-                                showsCancel: Bool, offersBlock: Bool, page: WKWebView?, savedLogins: SavedLogins?, tag: String?,
+                                cancelTitle: String?, showsCancel: Bool, offersBlock: Bool, page: WKWebView?, savedLogins: SavedLogins?, tag: String?,
                                 choices: [Choice], remember: String?) async -> Result {
         return await withCheckedContinuation { continuation in
-            let sheet = PageDialogSheet(title: title, message: message, fields: fields, confirmTitle: confirmTitle, showsCancel: showsCancel,
+            let sheet = PageDialogSheet(title: title, message: message, fields: fields, confirmTitle: confirmTitle, cancelTitle: cancelTitle, showsCancel: showsCancel,
                                         offersBlock: offersBlock, savedLogins: savedLogins, choices: choices, remember: remember) { continuation.resume(returning: $0) }
             sheet.page = page
             sheet.matchPage()
