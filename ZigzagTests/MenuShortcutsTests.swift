@@ -432,6 +432,20 @@ import Testing
         }
     }
 
+    /// ⌘F on Settings goes to Find a setting, wherever the keyboard was, not the find bar over its empty page.
+    @Test func commandFOnSettingsFindsASetting() async throws {
+        try await inWindow([nil]) { controller, _ in
+            SettingsPage.open(in: controller)
+            #expect(await until { controller.tabManager.selectedTab?.settingsView?.window != nil })
+            let settings = try #require(controller.tabManager.selectedTab?.settingsView)
+            controller.window?.makeFirstResponder(nil)
+            controller.showFindBar(nil)
+            #expect(!controller.findBar.isVisible)
+            let field = (controller.window?.firstResponder as? NSTextView)?.delegate as? NSView
+            #expect(field?.isDescendant(of: settings) == true)
+        }
+    }
+
     /// ⌘D pins the page at the end of the space's pinned pages, with no question.
     @Test func commandDPinsAtTheEndOfPinnedWithoutAsking() async throws {
         #expect(keys(#selector(BrowserWindowController.toggleBookmark(_:))) == ["⌘d"])
