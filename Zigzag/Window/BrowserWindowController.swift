@@ -1108,7 +1108,11 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             shownTab = tab
             selectedTabToken = tab?.changed.observe { [weak self] change in self?.selectedTabChanged(change) }
             if let tab, !tabManager.isShownElsewhere(tab), let webView = pageView(of: tab), window?.isKeyWindow == true, !commandBar.isVisible {
-                DispatchQueue.main.async { [weak self] in self?.window?.makeFirstResponder(webView) }
+                // Not if you opened a field in between (#739).
+                DispatchQueue.main.async { [weak self] in
+                    guard let window = self?.window as? BrowserWindow, !window.fieldHasKeys else { return }
+                    window.makeFirstResponder(webView)
+                }
             }
         }
         SwitchSteps.time("pages") { showPages() }
