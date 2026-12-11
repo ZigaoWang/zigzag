@@ -530,6 +530,50 @@ struct SidebarIconsTests {
         #expect(!manager.currentTabs.contains { $0 === tabs[2] }, "Close Tab in its menu closed it")
     }
 
+    /// A drag from the peeking row through the window's own events carries the tile as a drag from its row does: in
+    /// the column to reorder, and out onto the page for a split.
+    @Test func aTileDragsFromItsPeekingRow() async throws {
+        let (controller, manager, tabs, close) = try foldedWindow(["A", "B", "C", "D"])
+        defer { close() }
+        let sidebar = controller.sidebar, list = sidebar.list
+        manager.select(tabs[0])
+        settle(controller)
+        func carry(_ tab: Tab, to target: NSPoint, hold: Bool) async throws {
+            let row = try peek(tab, in: controller)
+            let start = NSPoint(x: row.convert(row.bounds, to: nil).minX + 70, y: middle(row).y)
+            let finger = TouchCarry()
+            TouchCarry.starting = finger
+            SidebarView.pressedButtons = { 1 }
+            try send(.leftMouseDown, at: start, in: controller)
+            sidebar.foldedPointer(at: start)
+            try send(.leftMouseDragged, at: NSPoint(x: start.x, y: start.y - 3), in: controller)
+            sidebar.foldedPointer(at: start)
+            try send(.leftMouseDragged, at: NSPoint(x: start.x, y: start.y - 8), in: controller)
+            #expect(list.isDragging, "picked up")
+            sidebar.foldedPointer(at: start)
+            for step in 1...4 { finger.move(to: NSPoint(x: start.x + (target.x - start.x) * CGFloat(step) / 4, y: start.y + (target.y - start.y) * CGFloat(step) / 4)) }
+            if hold {
+                let hint = controller.root.splitDropHint
+                let offered = await until(3) { finger.move(to: target); return hint.isShowing && hint.drop != nil }
+                #expect(offered, "the split is offered over the page")
+            }
+            finger.release(at: target)
+            SidebarView.pressedButtons = { 0 }
+            try send(.leftMouseUp, at: target, in: controller)
+            try await Task.sleep(for: .milliseconds(400))
+            settle(controller)
+        }
+        // Up the column, over B: it goes there.
+        let b = try #require(list.row(for: tabs[1]))
+        let over = b.convert(NSPoint(x: b.bounds.midX, y: b.isFlipped ? 2 : b.bounds.maxY - 2), to: nil)
+        try await carry(tabs[3], to: over, hold: false)
+        #expect(manager.tabs(in: tabs[0].spaceID).map(\.displayTitle) == ["A", "D", "B", "C"])
+        // Out onto the page's right side: a split with the page you're on.
+        let card = controller.root.convert(controller.root.cardFrame, to: nil)
+        try await carry(tabs[2], to: NSPoint(x: card.maxX - 40, y: card.midY), hold: true)
+        #expect(manager.split(for: tabs[2]) != nil, "a split with the page")
+    }
+
     @Test func theEdgeTakesThePointerOffTheRow() throws {
         try with(["addressBarPlace": "off"]) {
             try window { controller, tabs in

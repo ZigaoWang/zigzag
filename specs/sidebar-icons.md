@@ -137,6 +137,9 @@ the update card, the tab numbers) treats the column as without it.
 - A press on the peeking row → nothing about it moves until it's let go, so a click on its × or body and a choice
   from its menu land there.
   Test: SidebarIconsTests.aPressOnThePeekingRowLandsThroughTheWindow
+- A drag from the peeking row → its tile is carried as its row would be, up or down the column, onto the page for a
+  split and on; the row steps out of sight while it's carried.
+  Test: SidebarIconsTests.aTileDragsFromItsPeekingRow
 - Rest on the peeking row as long as on a row → the hover card comes out beside it, never over it or the column.
   Test: SidebarIconsTests.theCardComesBesideThePeekingRowAfterTheSidebarsRest
 - The pointer onto something with no row (a favorite, New Tab, the space key, Downloads, a top button) → a label beside the column with its name alone, Zigzag's own drawn capsule on the panel material, centered

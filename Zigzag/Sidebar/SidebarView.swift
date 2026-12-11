@@ -1895,11 +1895,15 @@ final class SidebarView: NSView {
     func foldedPointer(at point: NSPoint) {
         // Renaming in it: it stays, wherever the pointer goes.
         if let row = shownPeek?.row, Self.isRenaming(row) { return }
+        // Carried away: the row steps out of sight but stays in the window, as the press and drag are its.
+        if list.isDragging { foldedPeek?.alphaValue = 0; hideFoldedLabel(); return }
         // Pressed: nothing moves under the press, so its click, × or drag lands where it went down.
         if Self.pressedButtons() != 0 { return }
         guard isFolded, swipeState != .tracking, swipeState != .deciding else {
             hidePeek(); hideFoldedLabel(); return
         }
+        // Back from a drag: the pointer decides afresh.
+        if foldedPeek?.alphaValue == 0 { hidePeek() }
         let inPeek = foldedPeek.map { $0.superview != nil && $0.convert($0.bounds, to: nil).contains(point) } ?? false
         // What's really under the pointer: the column or its row, not a panel or card over them.
         let hit = window?.contentView.flatMap { content in content.hitTest(content.superview?.convert(point, from: nil) ?? point) }
@@ -2003,6 +2007,7 @@ final class SidebarView: NSView {
             foldedPeek = peek
             return peek
         }()
+        peek.alphaValue = 1
         let isNew = peek.superview !== host
         if isNew || peek.item != item {
             guard let row = list.peekRow(for: item) else { hidePeek(); return }
