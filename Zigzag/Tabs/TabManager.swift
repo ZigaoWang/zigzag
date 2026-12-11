@@ -1854,6 +1854,7 @@ final class TabManager {
         if reopenedAs.count > 500 { reopenedAs = [closed.id: tab.id] }
         // Half of a split: back beside its partner, on the same side and at the same size, if that's still free.
         if let pair = closed.split { rejoin(tab, was: closed.id, in: pair, space: space) }
+        if #available(macOS 15.4, *) { ExtensionCenter.tabOpened(tab) }
         structureChanged()
         if select {
             let before = selectedTab
