@@ -68,13 +68,22 @@ nonisolated struct BookmarkTree: Codable, Sendable, Equatable {
     /// Every bookmark in `folder` and the folders in it, in list order.
     func pages(in folder: UUID) -> [BookmarkItem] {
         var result: [BookmarkItem] = []
-        var seen: Set<UUID> = []
-        func walk(_ id: UUID) {
-            guard seen.insert(id).inserted, let item = items[id] else { return }
-            if let children = item.children { children.forEach(walk) } else { result.append(item) }
-        }
-        walk(folder)
+        walkPages(in: folder) { result.append($0); return true }
         return result
+    }
+
+    /// Hands every bookmark in `folder` and the folders in it to `body`, in list order, until it returns false;
+    /// false when it stopped early.
+    @discardableResult
+    func walkPages(in folder: UUID, _ body: (BookmarkItem) -> Bool) -> Bool {
+        var seen: Set<UUID> = []
+        func walk(_ id: UUID) -> Bool {
+            guard seen.insert(id).inserted, let item = items[id] else { return true }
+            guard let children = item.children else { return body(item) }
+            for child in children where !walk(child) { return false }
+            return true
+        }
+        return walk(folder)
     }
 
     /// Every bookmark, the Bookmarks Bar's first, in list order.
