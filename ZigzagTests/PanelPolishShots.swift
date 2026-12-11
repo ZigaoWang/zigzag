@@ -266,6 +266,38 @@ struct PanelPolishShots {
         }
     }
 
+    /// The panel opened on one download and on twelve, light and dark, in its window beside the sidebar (#740).
+    @Test func downloadsPanelOneAndTwelve() throws {
+        let space = Library.shared.spaces[0].id
+        let others = DownloadManager.shared.debugReplaceItems(with: [])
+        defer { DownloadManager.shared.debugReplaceItems(with: others) }
+        let coming = { (name: String) -> DownloadItem in
+            let item = DownloadItem(filename: name, sourceURL: nil, isPrivate: false)
+            DownloadManager.shared.debugSetState(.downloading, of: item)
+            DownloadManager.shared.debugSetProgress(185_400_000, of: 187_000_000, speed: 2_000_000, on: item)
+            // Its file chosen, so the row shows its progress rather than Starting….
+            DownloadManager.shared.debugSetDestination(FileManager.default.temporaryDirectory.appendingPathComponent(name), of: item)
+            return item
+        }
+        for count in [1, 12] {
+            let items = [coming("Installer-1.261210.dmg")] + (1..<count).map { coming("A long name for download number \($0) of the batch.zip") }
+            for dark in [false, true] {
+                let manager = TabManager(spaceID: space)
+                defer { manager.invalidate() }
+                let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1000, height: 600))
+                defer { controller.window?.close() }
+                controller.window?.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+                controller.root.layoutSubtreeIfNeeded()
+                DownloadManager.shared.debugReplaceItems(with: items)
+                DownloadsPanel.reveal(from: controller.sidebar.downloadsAnchor, in: controller, closingAfter: items[0], arrival: .pop)
+                defer { DownloadsPanel.closeCurrent() }
+                Self.pump(0.4)
+                let content = try #require(controller.window?.contentView)
+                try Self.save(content, "downloads-\(count)", dark: dark)
+            }
+        }
+    }
+
     /// A panel moved, as drawn, into a window of its own with a margin, to be pictured alone.
     static func frame(_ panel: NSView, dark: Bool) -> (NSWindow, NSView) {
         let (window, host) = host(panel.frame.size, dark: dark)
