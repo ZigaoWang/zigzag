@@ -785,7 +785,7 @@ enum DarkPages {
     /// Only style sheets and pictures, which is all Dark Reader reads.
     nonisolated static func fetchableType(_ type: String) -> Bool {
         let type = type.lowercased()
-        return type.isEmpty || type.contains("css") || type.hasPrefix("text/plain") || type.hasPrefix("image/")
+        return type.contains("css") || type.hasPrefix("image/")
     }
 
     nonisolated static let maxFetchBytes = 5 * 1024 * 1024

@@ -374,6 +374,7 @@ struct DarkReaderTests {
         #expect(DarkPages.fetchableType("image/png"))
         #expect(!DarkPages.fetchableType("text/html"))
         #expect(!DarkPages.fetchableType("application/json"))
+        #expect(!DarkPages.fetchableType("") && !DarkPages.fetchableType("text/plain"))
     }
 
     /// An SVG picture is drawn for Dark Reader to look at, at its own size (Hacker News's vote arrow); anything else,
