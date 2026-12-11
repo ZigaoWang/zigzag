@@ -526,4 +526,45 @@ struct FramePacingTests {
         #expect((FramePacing.judge(of: light)?.judged ?? 0) >= 2)
         #expect(!FramePacing.holds(light) && !FramePacing.held.contains("light-687.test"))
     }
+
+    /// A page held while a field in it has the keyboard changes its rate only once the field loses focus: the hide and
+    /// show that changes it would take the field's focus mid-typing (#687).
+    @Test func aHeldPageWaitsForItsFieldToLoseFocus() async throws {
+        guard WebKitFeatures().flags?.contains(where: { $0.key == Self.key }) == true,
+              (NSScreen.main?.maximumFramesPerSecond ?? 60) > 60 else { return }
+        let name = "FramePacingTests-\(UUID().uuidString)"
+        let saved = (FeatureFlags.defaults, FeatureFlags.engine, DeveloperTools.defaults)
+        let defaults = UserDefaults(suiteName: name)!
+        FeatureFlags.defaults = defaults
+        DeveloperTools.defaults = defaults
+        FeatureFlags.engine = WebKitFeatures()
+        let (throttled, held) = (FramePacing.throttled, FramePacing.held)
+        FramePacing.throttled = { false }
+        FramePacing.held = FramePacing.HeldSites()
+        defer {
+            defaults.removeScratchSuite(name)
+            (FeatureFlags.defaults, FeatureFlags.engine, DeveloperTools.defaults) = saved
+            FramePacing.throttled = throttled
+            FramePacing.held = held
+        }
+
+        // Clicking the button leaves the field focused, as a page's own buttons beside a search field can.
+        let html = Self.busyPage(work: 12, video: false).replacingOccurrences(of: "</script></body>", with: """
+        const field = document.createElement('input'); document.body.prepend(field);
+        button.addEventListener('mousedown', (e) => e.preventDefault());
+        window.__field = { focus() { field.focus(); return document.activeElement === field; }, focused() { return document.activeElement === field; }, blur() { field.blur(); } };
+        </script></body>
+        """)
+        let (heavy, window) = try await shown(html, site: "field-687.test")
+        defer { window.orderOut(nil) }
+        #expect(try await heavy.callAsyncJavaScript("return window.__field.focus()", contentWorld: .page) as? Bool == true)
+        _ = try await click(heavy, window, count: 12)
+        #expect(FramePacing.judge(of: heavy)?.held == true)
+        try await Task.sleep(for: .milliseconds(800))
+        #expect(!FramePacing.holds(heavy))
+        #expect(try await heavy.callAsyncJavaScript("return window.__field.focused()", contentWorld: .page) as? Bool == true)
+        _ = try await heavy.callAsyncJavaScript("window.__field.blur()", contentWorld: .page)
+        for _ in 0..<40 where !FramePacing.holds(heavy) { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(FramePacing.holds(heavy))
+    }
 }
