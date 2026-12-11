@@ -3571,6 +3571,12 @@
         "de" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Prüft jede Minute, im Stromsparmodus stündlich."
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -3583,6 +3589,12 @@
         "es" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Comprueba cada minuto, o cada hora en modo de bajo consumo."
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -3595,6 +3607,12 @@
         "fr" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Vérification toutes les minutes, ou toutes les heures en mode Économie d’énergie."
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -3607,6 +3625,12 @@
         "it" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Controlla ogni minuto, oppure ogni ora in modalità Risparmio energetico."
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -3643,6 +3667,12 @@
         "nl" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Controleert elke minuut, of elk uur in de energiebesparingsmodus."
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -3655,6 +3685,24 @@
         "pl" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Sprawdzanie co %lld min, a w trybie niskiego zużycia energii co godzinę."
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Sprawdzanie co %lld min, a w trybie niskiego zużycia energii co godzinę."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Sprawdzanie co %lld min, a w trybie niskiego zużycia energii co godzinę."
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -3667,6 +3715,12 @@
         "pt-BR" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Verifica a cada minuto ou de hora em hora no Modo de Pouca Energia."
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -3679,6 +3733,24 @@
         "ru" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Проверяется каждые %lld мин. или раз в час в режиме энергосбережения."
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Проверяется каждые %lld мин. или раз в час в режиме энергосбережения."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Проверяется каждые %lld мин. или раз в час в режиме энергосбережения."
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -3691,6 +3763,12 @@
         "tr" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Her %lld dakikada bir veya Düşük Güç Modunda saatte bir denetlenir."
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -29309,7 +29387,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ bewahrt seine %#@passwords@ Passwörter in einem neueren Format auf, das Zigzag noch nicht lesen kann. Exportiere sie auf der Passwortseite von %3$@ als CSV-Datei und wähle sie dann hier aus."
+            "value" : "%1$@ bewahrt %#@passwords@ in einem neueren Format auf, das Zigzag noch nicht lesen kann. Exportiere sie auf der Passwortseite von %3$@ als CSV-Datei und wähle sie dann hier aus."
           },
           "substitutions" : {
             "passwords" : {
@@ -29317,10 +29395,16 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Passwort"
+                    }
+                  },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg"
+                      "value" : "%arg Passwörter"
                     }
                   }
                 }
@@ -29359,7 +29443,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ guarda sus %#@passwords@ contraseñas en un formato más reciente que Zigzag aún no puede leer. Expórtalas como archivo CSV desde la página Contraseñas de %3$@ y elígelo aquí."
+            "value" : "%1$@ guarda %#@passwords@ en un formato más reciente que Zigzag aún no puede leer. Expórtalas como archivo CSV desde la página Contraseñas de %3$@ y elígelo aquí."
           },
           "substitutions" : {
             "passwords" : {
@@ -29367,10 +29451,16 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg contraseña"
+                    }
+                  },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg"
+                      "value" : "%arg contraseñas"
                     }
                   }
                 }
@@ -29381,7 +29471,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ conserve ses %#@passwords@ mots de passe dans un format récent que Zigzag ne sait pas encore lire. Dans %3$@, exportez-les dans un fichier CSV depuis la page Mots de passe, puis choisissez ce fichier ici."
+            "value" : "%1$@ conserve %#@passwords@ dans un format récent que Zigzag ne sait pas encore lire. Dans %3$@, exportez-les dans un fichier CSV depuis la page Mots de passe, puis choisissez ce fichier ici."
           },
           "substitutions" : {
             "passwords" : {
@@ -29389,10 +29479,16 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg mot de passe"
+                    }
+                  },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg"
+                      "value" : "%arg mots de passe"
                     }
                   }
                 }
@@ -29403,7 +29499,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ conserva le sue %#@passwords@ password in un formato più recente che Zigzag non riesce ancora a leggere. Esportale dalla pagina Password di %@ come file CSV, poi scegli il file qui."
+            "value" : "%1$@ conserva %#@passwords@ in un formato più recente che Zigzag non riesce ancora a leggere. Esportale dalla pagina Password di %3$@ come file CSV, poi scegli il file qui."
           },
           "substitutions" : {
             "passwords" : {
@@ -29411,10 +29507,16 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg password"
+                    }
+                  },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg"
+                      "value" : "%arg password"
                     }
                   }
                 }
@@ -29469,7 +29571,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ bewaart zijn %#@passwords@ wachtwoorden in een nieuwer formaat dat Zigzag nog niet kan lezen. Exporteer ze vanaf de pagina Wachtwoorden van %3$@ als CSV-bestand en kies dat hier."
+            "value" : "%1$@ bewaart %#@passwords@ in een nieuwer formaat dat Zigzag nog niet kan lezen. Exporteer ze vanaf de pagina Wachtwoorden van %3$@ als CSV-bestand en kies dat hier."
           },
           "substitutions" : {
             "passwords" : {
@@ -29477,10 +29579,16 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg wachtwoord"
+                    }
+                  },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg"
+                      "value" : "%arg wachtwoorden"
                     }
                   }
                 }
@@ -29499,6 +29607,24 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg"
+                    }
+                  },
+                  "few" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg"
+                    }
+                  },
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg"
+                    }
+                  },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
@@ -29513,7 +29639,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ guarda as %#@passwords@ senhas em um formato mais novo que o Zigzag ainda não consegue ler. Exporte-as da página Senhas de %3$@ como arquivo CSV e escolha-o aqui."
+            "value" : "%1$@ guarda %#@passwords@ em um formato mais novo que o Zigzag ainda não consegue ler. Exporte-as da página Senhas de %3$@ como arquivo CSV e escolha-o aqui."
           },
           "substitutions" : {
             "passwords" : {
@@ -29521,10 +29647,16 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg senha"
+                    }
+                  },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg"
+                      "value" : "%arg senhas"
                     }
                   }
                 }
@@ -29543,6 +29675,24 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg"
+                    }
+                  },
+                  "few" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg"
+                    }
+                  },
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg"
+                    }
+                  },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
@@ -29565,6 +29715,12 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg"
+                    }
+                  },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
@@ -32439,7 +32595,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, Gruppe, %#@tabs@ Tabs"
+            "value" : "%1$@, Gruppe, %#@tabs@"
           },
           "substitutions" : {
             "tabs" : {
@@ -32447,10 +32603,16 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Tab"
+                    }
+                  },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg"
+                      "value" : "%arg Tabs"
                     }
                   }
                 }
@@ -32489,7 +32651,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, grupo, %#@tabs@ pestañas"
+            "value" : "%1$@, grupo, %#@tabs@"
           },
           "substitutions" : {
             "tabs" : {
@@ -32497,10 +32659,16 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg pestaña"
+                    }
+                  },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg"
+                      "value" : "%arg pestañas"
                     }
                   }
                 }
@@ -32519,6 +32687,12 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg"
+                    }
+                  },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
@@ -32533,7 +32707,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@, gruppo, %#@tabs@ pannelli"
+            "value" : "%1$@, gruppo, %#@tabs@"
           },
           "substitutions" : {
             "tabs" : {
@@ -32541,10 +32715,16 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg pannello"
+                    }
+                  },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg"
+                      "value" : "%arg pannelli"
                     }
                   }
                 }
@@ -32599,7 +32779,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, groep, %#@tabs@ tabbladen"
+            "value" : "%1$@, groep, %#@tabs@"
           },
           "substitutions" : {
             "tabs" : {
@@ -32607,10 +32787,16 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg tabblad"
+                    }
+                  },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg"
+                      "value" : "%arg tabbladen"
                     }
                   }
                 }
@@ -32629,6 +32815,24 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg"
+                    }
+                  },
+                  "few" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg"
+                    }
+                  },
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg"
+                    }
+                  },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
@@ -32643,7 +32847,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, grupo, %#@tabs@ abas"
+            "value" : "%1$@, grupo, %#@tabs@"
           },
           "substitutions" : {
             "tabs" : {
@@ -32651,10 +32855,16 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg aba"
+                    }
+                  },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg"
+                      "value" : "%arg abas"
                     }
                   }
                 }
@@ -32673,6 +32883,24 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg"
+                    }
+                  },
+                  "few" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg"
+                    }
+                  },
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg"
+                    }
+                  },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
@@ -32695,6 +32923,12 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg"
+                    }
+                  },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
@@ -35992,6 +36226,12 @@
         "de" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Grad"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -36004,6 +36244,12 @@
         "es" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld grado"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -36016,6 +36262,12 @@
         "fr" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld degré"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -36028,6 +36280,12 @@
         "it" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld grado"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -36064,6 +36322,12 @@
         "nl" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld graad"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -36076,6 +36340,24 @@
         "pl" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld°"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld°"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld°"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -36088,6 +36370,12 @@
         "pt-BR" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld grau"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -36100,6 +36388,24 @@
         "ru" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld°"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld°"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld°"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -36112,6 +36418,12 @@
         "tr" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld derece"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -41663,6 +41975,12 @@
         "de" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Tab wartet auf deine Antwort"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -41675,6 +41993,12 @@
         "es" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld pestaña necesita tu respuesta"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -41687,6 +42011,12 @@
         "fr" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld onglet attend votre réponse"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -41699,6 +42029,12 @@
         "it" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Pannelli in attesa di una tua risposta: %lld"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -41735,6 +42071,12 @@
         "nl" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld tabblad heeft je antwoord nodig"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -41747,6 +42089,24 @@
         "pl" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Karty wymagające odpowiedzi: %lld"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Karty wymagające odpowiedzi: %lld"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Karty wymagające odpowiedzi: %lld"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -41759,6 +42119,12 @@
         "pt-BR" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld aba aguarda sua resposta"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -41771,6 +42137,24 @@
         "ru" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Вкладок, ожидающих ответа: %lld"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Вкладок, ожидающих ответа: %lld"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Вкладок, ожидающих ответа: %lld"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -41783,6 +42167,12 @@
         "tr" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld sekme yanıtınızı bekliyor"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -43938,7 +44328,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ein Tab auf %1$@ verbraucht viel Energie. Er wechselt in %#@minutes@ Minuten in den Ruhezustand."
+            "value" : "Ein Tab auf %1$@ verbraucht viel Energie. Er wechselt in %#@minutes@ in den Ruhezustand."
           },
           "substitutions" : {
             "minutes" : {
@@ -43946,10 +44336,16 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Minute"
+                    }
+                  },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg"
+                      "value" : "%arg Minuten"
                     }
                   }
                 }
@@ -43996,6 +44392,12 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg"
+                    }
+                  },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
@@ -44010,7 +44412,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un onglet sur %1$@ utilise beaucoup d’énergie. Il sera mis en veille dans %#@minutes@ minutes."
+            "value" : "Un onglet sur %1$@ utilise beaucoup d’énergie. Il sera mis en veille dans %#@minutes@."
           },
           "substitutions" : {
             "minutes" : {
@@ -44018,10 +44420,16 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg minute"
+                    }
+                  },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg"
+                      "value" : "%arg minutes"
                     }
                   }
                 }
@@ -44032,7 +44440,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un pannello su %@ sta usando molta energia. Verrà sospeso tra %#@minutes@ minuti."
+            "value" : "Un pannello su %1$@ sta usando molta energia. Verrà sospeso tra %#@minutes@."
           },
           "substitutions" : {
             "minutes" : {
@@ -44040,10 +44448,16 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg minuto"
+                    }
+                  },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg"
+                      "value" : "%arg minuti"
                     }
                   }
                 }
@@ -44098,7 +44512,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Een tabblad op %1$@ gebruikt veel energie. Het gaat over %#@minutes@ minuten in de slaapstand."
+            "value" : "Een tabblad op %1$@ gebruikt veel energie. Het gaat over %#@minutes@ in de slaapstand."
           },
           "substitutions" : {
             "minutes" : {
@@ -44106,10 +44520,16 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg minuut"
+                    }
+                  },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg"
+                      "value" : "%arg minuten"
                     }
                   }
                 }
@@ -44128,6 +44548,24 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg"
+                    }
+                  },
+                  "few" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg"
+                    }
+                  },
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg"
+                    }
+                  },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
@@ -44150,6 +44588,12 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg"
+                    }
+                  },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
@@ -44172,6 +44616,24 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg"
+                    }
+                  },
+                  "few" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg"
+                    }
+                  },
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg"
+                    }
+                  },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
@@ -44194,6 +44656,12 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg"
+                    }
+                  },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
@@ -45336,6 +45804,12 @@
         "de" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Erweiterung hinzufügen"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -45348,6 +45822,12 @@
         "es" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Añadir %lld extensión"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -45360,6 +45840,12 @@
         "fr" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ajouter %lld extension"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -45372,6 +45858,12 @@
         "it" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Aggiungi %lld estensione"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -45408,6 +45900,12 @@
         "nl" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Voeg %lld extensie toe"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -45420,6 +45918,24 @@
         "pl" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Dodaj rozszerzenia: %lld"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Dodaj rozszerzenia: %lld"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Dodaj rozszerzenia: %lld"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -45432,6 +45948,12 @@
         "pt-BR" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Adicionar %lld extensão"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -45444,6 +45966,24 @@
         "ru" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Добавить расширения (%lld)"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Добавить расширения (%lld)"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Добавить расширения (%lld)"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -45456,6 +45996,12 @@
         "tr" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Genişletme Ekle"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -45515,6 +46061,12 @@
         "de" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Erweiterung hinzufügen?"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -45527,6 +46079,12 @@
         "es" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "¿Añadir %lld extensión?"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -45539,6 +46097,12 @@
         "fr" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ajouter %lld extension ?"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -45551,6 +46115,12 @@
         "it" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Aggiungere %lld estensione?"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -45587,6 +46157,12 @@
         "nl" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld extensie toevoegen?"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -45599,6 +46175,24 @@
         "pl" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Dodać rozszerzenia: %lld?"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Dodać rozszerzenia: %lld?"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Dodać rozszerzenia: %lld?"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -45611,6 +46205,12 @@
         "pt-BR" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Adicionar %lld extensão?"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -45623,6 +46223,24 @@
         "ru" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Добавить расширения (%lld)?"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Добавить расширения (%lld)?"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Добавить расширения (%lld)?"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -45635,6 +46253,12 @@
         "tr" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld genişletme eklensin mi?"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -62205,6 +62829,12 @@
         "de" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Du wirst bei allen Websites abgemeldet, außer bei der Website, die du behältst. Deine Passwörter, fixierten Tabs und dein Verlauf bleiben."
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -62217,6 +62847,12 @@
         "es" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Se cerrará tu sesión en todos los sitios salvo en el que conservas. Tus contraseñas, pestañas fijadas e historial se quedan."
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -62229,6 +62865,12 @@
         "fr" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Vous serez déconnecté de tous les sites, sauf du site conservé. Vos mots de passe, onglets épinglés et historique sont conservés."
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -62241,6 +62883,12 @@
         "it" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Uscirai da tutti i siti tranne quello che conservi. Password, pannelli fissati e cronologia restano."
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -62277,6 +62925,12 @@
         "nl" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Je wordt afgemeld bij elke website, behalve de website waarvan je de cookies behoudt. Je wachtwoorden, vastgezette tabbladen en geschiedenis blijven behouden."
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -62289,6 +62943,24 @@
         "pl" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Nastąpi wylogowanie ze wszystkich witryn oprócz %lld zachowywanych. Hasła, przypięte karty i historia pozostaną."
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Nastąpi wylogowanie ze wszystkich witryn oprócz %lld zachowywanych. Hasła, przypięte karty i historia pozostaną."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Nastąpi wylogowanie ze wszystkich witryn oprócz %lld zachowywanych. Hasła, przypięte karty i historia pozostaną."
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -62301,6 +62973,12 @@
         "pt-BR" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Você sairá de todos os sites, exceto do site que você mantém. Suas senhas, abas fixadas e histórico permanecem."
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -62313,6 +62991,24 @@
         "ru" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Вы выйдете из учётных записей на всех сайтах, кроме сохраняемых (%lld). Пароли, закреплённые вкладки и история останутся."
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Вы выйдете из учётных записей на всех сайтах, кроме сохраняемых (%lld). Пароли, закреплённые вкладки и история останутся."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Вы выйдете из учётных записей на всех сайтах, кроме сохраняемых (%lld). Пароли, закреплённые вкладки и история останутся."
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -62325,6 +63021,12 @@
         "tr" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Tuttuğunuz %lld site dışında her sitedeki oturumunuz kapatılır. Parolalarınız, sabitlenmiş sekmeleriniz ve geçmişiniz kalır."
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -118802,6 +119504,12 @@
         "de" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Mehr als %lld Treffer"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -118814,6 +119522,12 @@
         "es" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Más de %lld coincidencia"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -118826,6 +119540,12 @@
         "fr" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Plus de %lld correspondance"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -118838,6 +119558,12 @@
         "it" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Più di %lld corrispondenza"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -118874,6 +119600,12 @@
         "nl" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Meer dan %lld overeenkomst"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -118886,10 +119618,28 @@
         "pl" : {
           "variations" : {
             "plural" : {
-              "other" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ponad %lld wynik"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ponad %lld wyniki"
+                }
+              },
+              "many" : {
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "Ponad %lld wyników"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ponad %lld wyniku"
                 }
               }
             }
@@ -118898,6 +119648,12 @@
         "pt-BR" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Mais de %lld correspondência"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -118910,10 +119666,28 @@
         "ru" : {
           "variations" : {
             "plural" : {
-              "other" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Более %lld совпадения"
+                }
+              },
+              "few" : {
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "Более %lld совпадений"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Более %lld совпадений"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Более %lld совпадения"
                 }
               }
             }
@@ -118922,6 +119696,12 @@
         "tr" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld üzerinde eşleşme"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -150247,6 +151027,12 @@
         "de" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Seite aus dem Verlauf entfernen"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -150259,6 +151045,12 @@
         "es" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Quitar %lld página del historial"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -150271,6 +151063,12 @@
         "fr" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Supprimer %lld page de l’historique"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -150283,6 +151081,12 @@
         "it" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Rimuovi %lld pagina dalla cronologia"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -150319,6 +151123,12 @@
         "nl" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Verwijder %lld pagina uit geschiedenis"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -150331,6 +151141,24 @@
         "pl" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Usuń z historii (liczba stron: %lld)"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Usuń z historii (liczba stron: %lld)"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Usuń z historii (liczba stron: %lld)"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -150343,6 +151171,12 @@
         "pt-BR" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Remover %lld página do histórico"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -150355,6 +151189,24 @@
         "ru" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Удалить страницы из истории (%lld)"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Удалить страницы из истории (%lld)"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Удалить страницы из истории (%lld)"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -150367,6 +151219,12 @@
         "tr" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Geçmişten %lld Sayfayı Kaldır"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -150426,6 +151284,12 @@
         "de" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld fixierte Seite entfernen"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -150438,6 +151302,12 @@
         "es" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Quitar %lld página fijada"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -150450,6 +151320,12 @@
         "fr" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Retirer %lld page épinglée"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -150462,6 +151338,12 @@
         "it" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Rimuovi %lld pagina fissata"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -150498,6 +151380,12 @@
         "nl" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Verwijder %lld vastgezette pagina"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -150510,6 +151398,24 @@
         "pl" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Usuń przypięte strony: %lld"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Usuń przypięte strony: %lld"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Usuń przypięte strony: %lld"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -150522,6 +151428,12 @@
         "pt-BR" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Remover %lld página fixada"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -150534,6 +151446,24 @@
         "ru" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Удалить закреплённые страницы (%lld)"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Удалить закреплённые страницы (%lld)"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Удалить закреплённые страницы (%lld)"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -150546,6 +151476,12 @@
         "tr" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Sabitlenmiş Sayfayı Kaldır"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -151767,6 +152703,12 @@
         "de" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Daten für die angezeigte Website entfernen?"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -151779,6 +152721,12 @@
         "es" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "¿Quitar los datos del sitio mostrado?"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -151791,6 +152739,12 @@
         "fr" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Supprimer les données du site affiché ?"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -151803,6 +152757,12 @@
         "it" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Rimuovere i dati del sito mostrato?"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -151839,6 +152799,12 @@
         "nl" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Gegevens voor de getoonde website verwijderen?"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -151851,6 +152817,24 @@
         "pl" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Usunąć dane wyświetlonych witryn (%lld)?"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Usunąć dane wyświetlonych witryn (%lld)?"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Usunąć dane wyświetlonych witryn (%lld)?"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -151863,6 +152847,12 @@
         "pt-BR" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Remover os dados do site exibido?"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -151875,6 +152865,24 @@
         "ru" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Удалить данные показанных сайтов (%lld)?"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Удалить данные показанных сайтов (%lld)?"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Удалить данные показанных сайтов (%lld)?"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -151887,6 +152895,12 @@
         "tr" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Gösterilen %lld sitenin verileri kaldırılsın mı?"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -152610,6 +153624,12 @@
         "de" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Diese Seite aus dem Verlauf entfernen?"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -152622,6 +153642,12 @@
         "es" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "¿Quitar esta página del historial?"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -152634,6 +153660,12 @@
         "fr" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Supprimer cette page de l’historique ?"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -152646,6 +153678,12 @@
         "it" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Rimuovere questa pagina dalla cronologia?"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -152682,6 +153720,12 @@
         "nl" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Deze pagina uit de geschiedenis verwijderen?"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -152694,6 +153738,24 @@
         "pl" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Usunąć te strony z historii (%lld)?"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Usunąć te strony z historii (%lld)?"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Usunąć te strony z historii (%lld)?"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -152706,6 +153768,12 @@
         "pt-BR" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Remover esta página do histórico?"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -152718,6 +153786,24 @@
         "ru" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Удалить эти страницы из истории (%lld)?"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Удалить эти страницы из истории (%lld)?"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Удалить эти страницы из истории (%lld)?"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -152730,6 +153816,12 @@
         "tr" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Bu sayfa geçmişten kaldırılsın mı?"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -153038,6 +154130,12 @@
         "de" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld fixierte Seite entfernt"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -153050,6 +154148,12 @@
         "es" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Se quitó %lld página fijada"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -153062,6 +154166,12 @@
         "fr" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld page épinglée retirée"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -153074,6 +154184,12 @@
         "it" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Rimossa %lld pagina fissata"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -153110,6 +154226,12 @@
         "nl" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld vastgezette pagina verwijderd"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -153122,6 +154244,24 @@
         "pl" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Usunięto przypięte strony: %lld"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Usunięto przypięte strony: %lld"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Usunięto przypięte strony: %lld"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -153134,6 +154274,12 @@
         "pt-BR" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld página fixada removida"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -153146,6 +154292,24 @@
         "ru" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Закреплённых страниц удалено: %lld"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Закреплённых страниц удалено: %lld"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Закреплённых страниц удалено: %lld"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -153158,6 +154322,12 @@
         "tr" : {
           "variations" : {
             "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld sabitlenmiş sayfa kaldırıldı"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -234620,7 +235790,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die ersten %1$lld von %#@rows@ Zeilen. Rohtext zeigt alle."
+            "value" : "Die ersten %1$lld von %#@rows@. Rohtext zeigt alle."
           },
           "substitutions" : {
             "rows" : {
@@ -234628,10 +235798,16 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Zeile"
+                    }
+                  },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg"
+                      "value" : "%arg Zeilen"
                     }
                   }
                 }
@@ -234670,7 +235846,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las primeras %1$lld de %#@rows@ filas. Sin formato las muestra todas."
+            "value" : "Las primeras %1$lld de %#@rows@. Sin formato las muestra todas."
           },
           "substitutions" : {
             "rows" : {
@@ -234678,10 +235854,16 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg fila"
+                    }
+                  },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg"
+                      "value" : "%arg filas"
                     }
                   }
                 }
@@ -234700,6 +235882,12 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg"
+                    }
+                  },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
@@ -234722,6 +235910,12 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg"
+                    }
+                  },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
@@ -234780,7 +235974,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De eerste %1$lld van %#@rows@ rijen. Onbewerkt toont ze allemaal."
+            "value" : "De eerste %1$lld van %#@rows@. Onbewerkt toont ze allemaal."
           },
           "substitutions" : {
             "rows" : {
@@ -234788,10 +235982,16 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg rij"
+                    }
+                  },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg"
+                      "value" : "%arg rijen"
                     }
                   }
                 }
@@ -234802,7 +236002,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pierwsze %1$lld z %#@rows@ wierszy. Widok Surowe pokazuje wszystkie."
+            "value" : "Pierwsze %1$lld z %#@rows@. Widok Surowe pokazuje wszystkie."
           },
           "substitutions" : {
             "rows" : {
@@ -234810,10 +236010,28 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg wiersza"
+                    }
+                  },
+                  "few" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg wierszy"
+                    }
+                  },
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg wierszy"
+                    }
+                  },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg"
+                      "value" : "%arg wiersza"
                     }
                   }
                 }
@@ -234824,7 +236042,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "As primeiras %1$lld de %#@rows@ linhas. Bruto mostra todas."
+            "value" : "As primeiras %1$lld de %#@rows@. Bruto mostra todas."
           },
           "substitutions" : {
             "rows" : {
@@ -234832,10 +236050,16 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg linha"
+                    }
+                  },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg"
+                      "value" : "%arg linhas"
                     }
                   }
                 }
@@ -234846,7 +236070,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Первые %1$lld из %#@rows@ строк. «Без обработки» показывает все."
+            "value" : "Первые %1$lld из %#@rows@. «Без обработки» показывает все."
           },
           "substitutions" : {
             "rows" : {
@@ -234854,10 +236078,28 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg строки"
+                    }
+                  },
+                  "few" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg строк"
+                    }
+                  },
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg строк"
+                    }
+                  },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg"
+                      "value" : "%arg строки"
                     }
                   }
                 }
@@ -234876,6 +236118,12 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg"
+                    }
+                  },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
@@ -234939,7 +236187,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die ersten %1$lld von %#@columns@ Spalten. Rohtext zeigt alle."
+            "value" : "Die ersten %1$lld von %#@columns@. Rohtext zeigt alle."
           },
           "substitutions" : {
             "columns" : {
@@ -234947,10 +236195,16 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Spalte"
+                    }
+                  },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg"
+                      "value" : "%arg Spalten"
                     }
                   }
                 }
@@ -234989,7 +236243,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las primeras %1$lld de %#@columns@ columnas. Sin formato las muestra todas."
+            "value" : "Las primeras %1$lld de %#@columns@. Sin formato las muestra todas."
           },
           "substitutions" : {
             "columns" : {
@@ -234997,10 +236251,16 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg columna"
+                    }
+                  },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg"
+                      "value" : "%arg columnas"
                     }
                   }
                 }
@@ -235019,6 +236279,12 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg"
+                    }
+                  },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
@@ -235041,6 +236307,12 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg"
+                    }
+                  },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
@@ -235099,7 +236371,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De eerste %1$lld van %#@columns@ kolommen. Onbewerkt toont ze allemaal."
+            "value" : "De eerste %1$lld van %#@columns@. Onbewerkt toont ze allemaal."
           },
           "substitutions" : {
             "columns" : {
@@ -235107,10 +236379,16 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg kolom"
+                    }
+                  },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg"
+                      "value" : "%arg kolommen"
                     }
                   }
                 }
@@ -235121,7 +236399,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pierwsze %1$lld z %#@columns@ kolumn. Widok Surowe pokazuje wszystkie."
+            "value" : "Pierwsze %1$lld z %#@columns@. Widok Surowe pokazuje wszystkie."
           },
           "substitutions" : {
             "columns" : {
@@ -235129,10 +236407,28 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg kolumny"
+                    }
+                  },
+                  "few" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg kolumn"
+                    }
+                  },
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg kolumn"
+                    }
+                  },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg"
+                      "value" : "%arg kolumny"
                     }
                   }
                 }
@@ -235143,7 +236439,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "As primeiras %1$lld de %#@columns@ colunas. Bruto mostra todas."
+            "value" : "As primeiras %1$lld de %#@columns@. Bruto mostra todas."
           },
           "substitutions" : {
             "columns" : {
@@ -235151,10 +236447,16 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg coluna"
+                    }
+                  },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg"
+                      "value" : "%arg colunas"
                     }
                   }
                 }
@@ -235165,7 +236467,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Первые %1$lld из %#@columns@ столбцов. «Без обработки» показывает все."
+            "value" : "Первые %1$lld из %#@columns@. «Без обработки» показывает все."
           },
           "substitutions" : {
             "columns" : {
@@ -235173,10 +236475,28 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg столбца"
+                    }
+                  },
+                  "few" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg столбцов"
+                    }
+                  },
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg столбцов"
+                    }
+                  },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg"
+                      "value" : "%arg столбца"
                     }
                   }
                 }
@@ -235195,6 +236515,12 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg"
+                    }
+                  },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
