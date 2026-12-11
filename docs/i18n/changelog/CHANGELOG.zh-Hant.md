@@ -25,6 +25,9 @@
 - 已開啟的收藏上的 × 的細邊，在 Zigzag 變成淺色或深色時也會跟著變。以前一直是第一次指向它時那個外觀的邊。
 - 在「網站設定」中按住 Shift 點按百分比來輸入縮放比例時，輸入框會跟視窗的淺色或深色一致。以前在深色的 Mac 上用淺色空間（或反過來）時，它跟的是 Mac 的外觀。
 - 在更新率高於 60 Hz 的螢幕上，播放影片或執行動畫時跟不上的網頁（例如 YouTube 的影片頁），現在點幾下或按幾下鍵後會穩定在 60 fps 左右，播放、暫停和進度列又能立刻回應。之前 Zigzag 只在捲動時檢查網頁，這類網頁對點按的反應會慢一秒甚至更久。跟得上的網頁仍以螢幕的完整更新率繪製，「說明 › 報告問題」會寫明每個網站被限制的原因。被限制在 60 左右的網頁即使正忙，也會馬上換到新的更新率，不必等到下一頁。 ([#687](https://github.com/ZigaoWang/zigzag/issues/687))
+- 在開發者模式中，在「網頁尺寸」旁的尺寸裡輸入一個大到不能當尺寸的數字（例如 1e20），Zigzag 不再當掉。它會變成最大的尺寸，和輸入 99999 一樣。感謝 [fatyzzz](https://github.com/fatyzzz)。([#743](https://github.com/ZigaoWang/zigzag/pull/743))
+- 巢狀很深的 Markdown 檔案（引言、清單或強調超過 64 層）現在會在標籤頁裡以純文字開啟。以前，這樣的大檔案會讓 Zigzag 當掉。感謝 [fatyzzz](https://github.com/fatyzzz)。([#744](https://github.com/ZigaoWang/zigzag/pull/744))
+- 有一列特別寬的 CSV 檔案（例如一列 10 萬個逗號），Zigzag 顯示它時不再佔用好幾 GB 記憶體。表格只顯示前 1,000 欄並會註明，「原始」中可以看到全部。感謝 [fatyzzz](https://github.com/fatyzzz)。([#745](https://github.com/ZigaoWang/zigzag/pull/745))
 
 ## [1.0.0] - 2026-11-30
 

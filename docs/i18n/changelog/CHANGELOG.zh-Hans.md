@@ -28,6 +28,9 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 已打开的收藏上的 × 的细边，在 Zigzag 变成浅色或深色时也会跟着变。以前一直是第一次指向它时那个外观的边。
 - 在“网站设置”里按住 Shift 点按百分比来输入缩放比例时，输入框会跟窗口的浅色或深色一致。以前在深色的 Mac 上用浅色空间（或反过来）时，它跟的是 Mac 的外观。
 - 在刷新率高于 60 Hz 的屏幕上，播放视频或跑动画时跟不上的网页（比如 YouTube 的视频页），现在点几下或按几下键后会稳定在 60 fps 左右，播放、暂停和进度条又能立刻响应。之前 Zigzag 只在滚动时检查网页，这类网页对点击的反应会慢一秒甚至更久。跟得上的网页仍按屏幕的完整刷新率绘制，“帮助 › 报告问题”会写明每个网站被限制的原因。被限制在 60 左右的网页即使正忙，也会马上换到新的刷新率，不用等到下一页。 ([#687](https://github.com/ZigaoWang/zigzag/issues/687))
+- 在开发者模式中，在“网页尺寸”旁的尺寸里输入一个大到不能当尺寸的数字（比如 1e20），Zigzag 不再崩溃。它会变成最大的尺寸，和输入 99999 一样。感谢 [fatyzzz](https://github.com/fatyzzz)。([#743](https://github.com/ZigaoWang/zigzag/pull/743))
+- 嵌套很深的 Markdown 文件（引用、列表或强调超过 64 层）现在会在标签页里以纯文本打开。以前，这样的大文件会让 Zigzag 崩溃。感谢 [fatyzzz](https://github.com/fatyzzz)。([#744](https://github.com/ZigaoWang/zigzag/pull/744))
+- 有一行特别宽的 CSV 文件（比如一行 10 万个逗号），Zigzag 显示它时不再占用好几 GB 内存。表格只显示前 1,000 列并会注明，“原始”中可以看到全部。感谢 [fatyzzz](https://github.com/fatyzzz)。([#745](https://github.com/ZigaoWang/zigzag/pull/745))
 
 ## [1.0.0] - 2026-11-30
 
