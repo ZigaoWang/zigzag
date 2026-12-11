@@ -29,6 +29,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Sabitlenmiş bir bölünmüş görünümde Sabitlenmiş Sayfayı Kaldır artık 2 Sabitlenmiş Sayfayı Kaldır olarak görünür ve ardından gelen bildirim 2 sayfanın kaldırıldığını söyler, çünkü iki sayfa da gider. Önceden ikisi de bir diyordu.
 - Space düzenleyicisi açıkken klavyeyle başka bir Space’e geçmek düzenleyiciyi kapatır ve içinde yaptıklarınızı korur. Önceden ayrıldığınız Space için açık kalıyordu ve Esc, zaten ayrıldığınız yeni bir Space’i kaldırabiliyordu.
 - Dar bir pencerede geniş bir kenar çubuğu, sayfaya en az 360 punto kalsın diye daralır ve pencere yeniden genişleyince seçtiğiniz genişliğe döner. Önceden dar bir pencerede geniş bir kenar çubuğu sayfaya ince bir şerit bırakabiliyordu.
+- Yeni bir Space her zaman başka hiçbir Space’in adında olmayan bir numara alır. Önceden bir Space kaldırıldıktan sonra yenisi, ikinci bir Space 3 gibi zaten olan bir adı alabiliyordu.
 
 ## [1.0.0] - 2026-11-30
 

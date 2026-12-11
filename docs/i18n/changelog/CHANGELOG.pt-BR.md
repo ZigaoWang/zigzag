@@ -29,6 +29,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Numa divisão fixada, Remover página fixada agora diz Remover 2 páginas fixadas, e o aviso depois diz que 2 foram removidas, já que as duas páginas saem. Antes, os dois falavam em uma.
 - Trocar de espaço pelo teclado com o editor do espaço aberto agora fecha o editor e mantém o que você fez nele. Antes, ele continuava aberto para o espaço que você deixou, e Esc podia apagar um espaço novo do qual você já tinha saído.
 - Numa janela estreita, uma barra lateral larga fica mais estreita para a página manter pelo menos 360 pontos, e volta à largura que você escolheu quando a janela fica mais larga. Antes, uma barra lateral larga numa janela estreita podia deixar só uma faixa fina para a página.
+- Um espaço novo sempre recebe um número que nenhum outro espaço tem no nome. Antes, depois de remover um espaço, um novo podia ficar com um nome que você já tinha, como um segundo Espaço 3.
 
 ## [1.0.0] - 2026-11-30
 

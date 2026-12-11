@@ -29,6 +29,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Sur une vue partagée épinglée, Retirer la page épinglée s’appelle désormais Retirer 2 pages épinglées, et la notification qui suit indique 2 pages retirées, puisque les deux pages partent. Avant, les deux en annonçaient une.
 - Passer à un autre espace au clavier pendant que l’éditeur d’espace est ouvert le ferme et garde ce que vous y avez fait. Avant, il restait ouvert pour l’espace quitté, et Échap pouvait supprimer un nouvel espace que vous aviez déjà quitté.
 - Dans une fenêtre étroite, une barre latérale large se rétrécit pour laisser au moins 360 points à la page, et reprend la largeur choisie quand la fenêtre s’élargit. Avant, une barre latérale large dans une fenêtre étroite pouvait ne laisser qu’une mince bande à la page.
+- Un nouvel espace reçoit toujours un numéro qu’aucun autre espace ne porte dans son nom. Avant, après la suppression d’un espace, un nouveau pouvait prendre un nom déjà utilisé, comme un second Espace 3.
 
 ## [1.0.0] - 2026-11-30
 
