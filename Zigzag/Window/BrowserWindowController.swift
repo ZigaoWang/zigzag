@@ -3852,6 +3852,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         zoomEscMonitor = nil
         if let monitor = autohidePointerMonitor { NSEvent.removeMonitor(monitor) }
         autohidePointerMonitor = nil
+        pinnedTilesToken.map(NotificationCenter.default.removeObserver)
+        pinnedTilesToken = nil
         // Its page is no longer on offer to your other devices.
         handoff = HandoffPage.update(handoff, to: nil)
         onClose?(self)

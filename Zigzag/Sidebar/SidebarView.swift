@@ -19,6 +19,7 @@ final class AddressView: InteractiveView {
     var isOnPage = false { didSet { if isOnPage != oldValue { stateDidChange(animated: false); needsLayout = true } } }
     private let label = Label("", font: Tokens.Font.sidebarRow(), color: Tokens.Color.textSecondary)
     private var sizeObserver: NSObjectProtocol?
+    isolated deinit { sizeObserver.map(NotificationCenter.default.removeObserver) }
     private let lock = NSImageView()
     /// Shows while the page uses the camera or microphone; click for options.
     /// Buttons inside the field: the same size, the same gap all round, corners that follow the field's.
@@ -1167,6 +1168,7 @@ final class SidebarView: NSView {
     var addressButtons: [IconButton] { [backButton, forwardButton, reloadButton] }
     private var addressViews: [NSView] { addressButtons + [address] }
     private var sizeObserver: NSObjectProtocol?
+    isolated deinit { sizeObserver.map(NotificationCenter.default.removeObserver) }
 
     override init(frame: NSRect) {
         super.init(frame: frame)

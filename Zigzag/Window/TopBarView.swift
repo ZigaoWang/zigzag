@@ -157,6 +157,7 @@ final class TopBarView: NSView {
         }
     }
     private var sizeObserver: NSObjectProtocol?
+    isolated deinit { sizeObserver.map(NotificationCenter.default.removeObserver) }
 
     required init?(coder: NSCoder) { fatalError() }
 
