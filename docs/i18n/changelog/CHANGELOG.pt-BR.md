@@ -5,6 +5,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 ## [Unreleased]
 
 ### Corrigido
+- O histórico não é mais apagado quando o arquivo dele fica ocupado por um momento, como enquanto outra cópia do Zigzag ainda o tem aberto. O Zigzag espera pelo arquivo e, se continuar ocupado, as páginas que você visita ficam guardadas até você sair, e o histórico salvo continua como estava. Antes, todo o histórico era deixado de lado como danificado e começava vazio.
 - Um download ainda em andamento, pausado ou interrompido no meio é salvo com .download no fim do nome, como report.pdf.download, e recebe seu próprio nome quando termina. Antes, um instalador ou arquivo compactado interrompido em Downloads parecia completo.
 - Uma segunda senha forte sugerida num site, em outro formulário de cadastro ou depois que o site recusou a primeira, agora é salva ao lado da primeira. Antes, o Zigzag dizia que não conseguia salvar a nova senha, e se você não tivesse copiado, podia perdê-la. Obrigado a [fatyzzz](https://github.com/fatyzzz). ([#750](https://github.com/ZigaoWang/zigzag/pull/750))
 - O Zigzag parado em primeiro plano não acorda mais várias vezes por segundo para ver se travou. Agora ele só verifica enquanto tem trabalho, e continua anotando como antes um travamento de um segundo ou mais. Obrigado a [fatyzzz](https://github.com/fatyzzz). ([#751](https://github.com/ZigaoWang/zigzag/pull/751))

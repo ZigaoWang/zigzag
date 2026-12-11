@@ -5,6 +5,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 ## [Unreleased]
 
 ### Düzeltmeler
+- Geçmiş, dosyası bir an meşgulken, örneğin başka bir Zigzag kopyası onu hâlâ açık tutarken, artık silinmiyor. Zigzag dosyayı bekler; meşgul kalırsa ziyaret ettiğin sayfalar çıkana kadar tutulur ve kayıtlı geçmişin olduğu gibi kalır. Önceden tüm geçmiş hasarlı diye kenara konur ve boş başlardı.
 - Hâlâ inen, duraklatılan ya da yarıda kalan bir indirme, report.pdf.download gibi adının sonuna .download eklenerek kaydedilir ve bitince kendi adını alır. Önceden İndirilenler'de yarıda kalmış bir yükleyici ya da arşiv bitmiş gibi görünüyordu.
 - Bir sitede önerilen ikinci güçlü parola, başka bir kayıt formunda ya da site ilkini reddettikten sonra, artık ilkinin yanına kaydediliyor. Önceden Zigzag yeni parolayı kaydedemediğini söylüyordu ve kopyalamadıysanız parolayı kaybedebiliyordunuz. Teşekkürler: [fatyzzz](https://github.com/fatyzzz). ([#750](https://github.com/ZigaoWang/zigzag/pull/750))
 - Önde boşta bekleyen Zigzag, donup donmadığını denetlemek için artık saniyede birkaç kez uyanmıyor. Yalnızca yapacak işi varken denetliyor ve bir saniye ya da daha uzun bir donmayı önceki gibi not ediyor. Teşekkürler: [fatyzzz](https://github.com/fatyzzz). ([#751](https://github.com/ZigaoWang/zigzag/pull/751))

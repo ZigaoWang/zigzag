@@ -1,4 +1,5 @@
 import Foundation
+import SQLite3
 import Testing
 @testable import Zigzag
 
@@ -59,6 +60,52 @@ struct HistoryStoreTests {
         #expect(store.search("example").count == 1)
         let names = try FileManager.default.contentsOfDirectory(atPath: folder.path)
         #expect(names.contains { $0.hasPrefix("History.sqlite.damaged-") })
+    }
+
+    /// A file another connection holds locked: History waits, then runs in memory for the session, never setting it aside.
+    @Test func aBusyFileIsKeptNotSetAside() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-history-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("History.sqlite").path
+        let holder = try Self.lockedConnection(file, keeping: "https://kept.example/")
+        defer { sqlite3_close(holder) }
+
+        let database = HistoryDatabase(path: file, busyWaits: [0.01, 0.01], busyTimeout: 20)
+        database.write { db in HistoryDatabase.run(db, "INSERT INTO visits (url, host, last_visit) VALUES ('https://new.example/', 'new.example', strftime('%s','now'))") { _ in } }
+        #expect(database.sync { HistoryDatabase.select($0, nil) { _ in } }.map(\.url.absoluteString) == ["https://new.example/"])
+
+        sqlite3_exec(holder, "COMMIT", nil, nil, nil)
+        let names = try FileManager.default.contentsOfDirectory(atPath: folder.path)
+        #expect(!names.contains { $0.contains("damaged") })
+        let reopened = HistoryDatabase(path: file)
+        #expect(reopened.sync { HistoryDatabase.select($0, nil) { _ in } }.map(\.url.absoluteString) == ["https://kept.example/"])
+    }
+
+    /// A lock let go while History waits: it opens the file itself.
+    @Test func aFileLetGoWhileWaitingOpens() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-history-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("History.sqlite").path
+        let holder = try Self.lockedConnection(file, keeping: "https://kept.example/")
+        defer { sqlite3_close(holder) }
+
+        let database = HistoryDatabase(path: file, busyWaits: Array(repeating: 0.05, count: 200), busyTimeout: 20)
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.3) { sqlite3_exec(holder, "COMMIT", nil, nil, nil) }
+        #expect(database.sync { HistoryDatabase.select($0, nil) { _ in } }.map(\.url.absoluteString) == ["https://kept.example/"])
+        #expect(HistoryDatabase.isBusy(SQLITE_BUSY) && HistoryDatabase.isBusy(SQLITE_LOCKED) && !HistoryDatabase.isDamaged(SQLITE_BUSY))
+        #expect(HistoryDatabase.isDamaged(SQLITE_NOTADB) && HistoryDatabase.isDamaged(SQLITE_CORRUPT) && !HistoryDatabase.isDamaged(SQLITE_CANTOPEN))
+    }
+
+    /// A second connection that's written a visit and holds the file locked, readers too, until COMMIT.
+    private static func lockedConnection(_ file: String, keeping url: String) throws -> OpaquePointer? {
+        var holder: OpaquePointer?
+        try #require(sqlite3_open(file, &holder) == SQLITE_OK)
+        try #require(sqlite3_exec(holder, "CREATE TABLE visits (url TEXT PRIMARY KEY, host TEXT NOT NULL, title TEXT NOT NULL DEFAULT '', visit_count INTEGER NOT NULL DEFAULT 1, last_visit REAL NOT NULL)", nil, nil, nil) == SQLITE_OK)
+        try #require(sqlite3_exec(holder, "INSERT INTO visits (url, host, last_visit) VALUES ('\(url)', 'kept.example', \(Date().timeIntervalSince1970))", nil, nil, nil) == SQLITE_OK)
+        try #require(sqlite3_exec(holder, "BEGIN EXCLUSIVE", nil, nil, nil) == SQLITE_OK)
+        return holder
     }
 
     /// URL changes without a load (pushState) are kept in History but don't count as visits.

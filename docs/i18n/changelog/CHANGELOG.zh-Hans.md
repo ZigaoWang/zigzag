@@ -13,6 +13,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 ## [Unreleased]
 
 ### 修复
+- 历史记录文件暂时被占用时（比如另一个 Zigzag 还开着它），历史记录不再被清空。Zigzag 会等文件空出来；如果一直被占用，这次访问的页面会保留到退出，已保存的历史记录原样不动。以前会把整个历史记录当作已损坏移到一边，从空白重新开始。
 - 正在下载、已暂停或中途停下的文件，会在名字后加上 .download 保存，比如 report.pdf.download，下载完才换回本来的名字。以前中途断掉的安装包或压缩包放在“下载”里，看起来跟下载完的一样。
 - 在同一个网站上第二次建议的强密码（在另一个注册表单里，或网站拒绝了第一个之后），现在会和第一个一起保存。以前 Zigzag 会说无法保存新密码，如果你没复制下来，它就可能丢了。感谢 [fatyzzz](https://github.com/fatyzzz)。([#750](https://github.com/ZigaoWang/zigzag/pull/750))
 - Zigzag 在前台闲着时，不再每秒醒来好几次检查自己有没有卡住。现在它只在有事要做时检查，卡住一秒或更久仍会像以前一样记下来。感谢 [fatyzzz](https://github.com/fatyzzz)。([#751](https://github.com/ZigaoWang/zigzag/pull/751))

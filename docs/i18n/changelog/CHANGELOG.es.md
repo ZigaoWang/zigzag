@@ -5,6 +5,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 ## [Unreleased]
 
 ### Correcciones
+- El historial ya no se borra cuando su archivo está ocupado un momento, por ejemplo mientras otra copia de Zigzag aún lo tiene abierto. Zigzag espera al archivo y, si sigue ocupado, las páginas que visitas se guardan hasta que salgas, y tu historial guardado queda como estaba. Antes, todo el historial se apartaba como dañado y empezaba vacío.
 - Una descarga que aún está en curso, en pausa o detenida a medias se guarda con .download añadido a su nombre, como report.pdf.download, y toma su propio nombre cuando termina. Antes, un instalador o un archivo comprimido cortado a medias en Descargas parecía terminado.
 - Una segunda contraseña segura sugerida en un sitio, en otro formulario de registro o después de que el sitio rechazara la primera, ahora se guarda junto a la primera. Antes, Zigzag decía que no podía guardar la nueva contraseña, y si no la habías copiado podías perderla. Gracias a [fatyzzz](https://github.com/fatyzzz). ([#750](https://github.com/ZigaoWang/zigzag/pull/750))
 - Zigzag, en primer plano y sin hacer nada, ya no se despierta varias veces por segundo para comprobar si se ha bloqueado. Ahora lo comprueba solo mientras tiene trabajo, y sigue anotando como antes un bloqueo de un segundo o más. Gracias a [fatyzzz](https://github.com/fatyzzz). ([#751](https://github.com/ZigaoWang/zigzag/pull/751))

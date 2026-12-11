@@ -5,6 +5,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 ## [Unreleased]
 
 ### Naprawiono
+- Historia nie jest już czyszczona, gdy jej plik jest przez chwilę zajęty, na przykład gdy inna kopia Zigzaga wciąż go ma otwartego. Zigzag czeka na plik, a jeśli pozostaje zajęty, odwiedzane strony są zachowywane do zamknięcia aplikacji, a zapisana historia zostaje bez zmian. Wcześniej cała historia była odkładana jako uszkodzona i zaczynała się od zera.
 - Plik, który jeszcze się pobiera, jest wstrzymany albo przerwany w połowie, jest zapisywany z dopiskiem .download w nazwie, np. report.pdf.download, i dostaje własną nazwę po ukończeniu. Wcześniej przerwany instalator lub archiwum w Pobranych wyglądały na kompletne.
 - Drugie silne hasło zaproponowane w witrynie, w innym formularzu rejestracji lub po tym, jak witryna odrzuciła pierwsze, jest teraz zachowywane obok pierwszego. Wcześniej Zigzag mówił, że nie może zachować nowego hasła, i jeśli go nie skopiowałeś, mogłeś je stracić. Dziękujemy [fatyzzz](https://github.com/fatyzzz). ([#750](https://github.com/ZigaoWang/zigzag/pull/750))
 - Zigzag bezczynny na pierwszym planie nie budzi się już kilka razy na sekundę, by sprawdzić, czy się nie zawiesił. Sprawdza tylko wtedy, gdy ma coś do zrobienia, i jak wcześniej zapisuje zawieszenie trwające sekundę lub dłużej. Dziękujemy [fatyzzz](https://github.com/fatyzzz). ([#751](https://github.com/ZigaoWang/zigzag/pull/751))

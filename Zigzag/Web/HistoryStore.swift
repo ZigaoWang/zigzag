@@ -413,7 +413,13 @@ nonisolated final class HistoryDatabase: @unchecked Sendable {
     // Only touched on `queue`.
     private var db: OpaquePointer?
 
-    init(path: String) {
+    /// Waits between tries while another connection holds the file; tests pass shorter ones.
+    private let busyWaits: [TimeInterval]
+    private let busyTimeout: Int32
+
+    init(path: String, busyWaits: [TimeInterval] = [0.25, 0.5, 1], busyTimeout: Int32 = 2000) {
+        self.busyWaits = busyWaits
+        self.busyTimeout = busyTimeout
         queue.async { self.open(path) }
     }
 
@@ -443,25 +449,46 @@ nonisolated final class HistoryDatabase: @unchecked Sendable {
     /// Waits for everything sent so far.
     func finishWriting() { queue.sync {} }
 
-    /// Opens the file; a damaged one (a disk error, a half-copied restore) would leave history off for good,
-    /// silently: it's set aside, named for when, and history starts afresh.
+    /// Opens the file. A damaged one (a disk error, a half-copied restore) would leave history off for good, silently:
+    /// it's set aside, named for when, and history starts afresh. A file that's only busy, or can't be opened for
+    /// another reason, is kept as it is, and this session's history stays in memory.
     private func open(_ path: String) {
-        guard !openFile(path) else { return }
-        sqlite3_close(db)
-        db = nil
-        let stamp = Int(Date().timeIntervalSince1970)
-        for suffix in ["", "-wal", "-shm"] {
-            try? FileManager.default.moveItem(atPath: path + suffix, toPath: "\(path).damaged-\(stamp)\(suffix)")
+        var result = openFile(path)
+        for wait in busyWaits where Self.isBusy(result) {
+            closeFile()
+            Thread.sleep(forTimeInterval: wait)
+            result = openFile(path)
         }
-        Diagnostics.note("History was damaged and started afresh")
-        if !openFile(path) { sqlite3_close(db); db = nil }
+        guard result != SQLITE_OK else { return }
+        closeFile()
+        if Self.isDamaged(result) {
+            let stamp = Int(Date().timeIntervalSince1970)
+            for suffix in ["", "-wal", "-shm"] {
+                try? FileManager.default.moveItem(atPath: path + suffix, toPath: "\(path).damaged-\(stamp)\(suffix)")
+            }
+            Diagnostics.note("History was damaged and started afresh")
+            if openFile(path) == SQLITE_OK { return }
+            closeFile()
+        } else {
+            Diagnostics.note("History could not be opened (\(result)); kept in memory for now")
+        }
+        if openFile(":memory:") != SQLITE_OK { closeFile() }
     }
 
-    /// Opens the file and makes sure it holds History's table; false when it isn't a database SQLite can use.
-    private func openFile(_ path: String) -> Bool {
-        guard sqlite3_open(path, &db) == SQLITE_OK else { return false }
+    static func isBusy(_ code: Int32) -> Bool { code & 0xFF == SQLITE_BUSY || code & 0xFF == SQLITE_LOCKED }
+    static func isDamaged(_ code: Int32) -> Bool { code & 0xFF == SQLITE_CORRUPT || code & 0xFF == SQLITE_NOTADB }
+
+    private func closeFile() {
+        sqlite3_close(db)
+        db = nil
+    }
+
+    /// Opens the file and makes sure it holds History's table; SQLITE_OK, or the code it failed with.
+    private func openFile(_ path: String) -> Int32 {
+        let opened = sqlite3_open(path, &db)
+        guard opened == SQLITE_OK else { return opened }
         // Another Zigzag writing (an update relaunching) waits its turn instead of losing the visit.
-        sqlite3_busy_timeout(db, 2000)
+        sqlite3_busy_timeout(db, busyTimeout)
         Self.exec(db, "PRAGMA journal_mode=WAL")
         // With WAL this is still safe across a crash, without a full disk sync on every page visited.
         Self.exec(db, "PRAGMA synchronous=NORMAL")
@@ -476,12 +503,14 @@ nonisolated final class HistoryDatabase: @unchecked Sendable {
             last_visit REAL NOT NULL
         )
         """, nil, nil, nil)
-        guard created == SQLITE_OK, sqlite3_exec(db, "SELECT 1 FROM visits LIMIT 1", nil, nil, nil) == SQLITE_OK else { return false }
+        guard created == SQLITE_OK else { return created }
+        let readable = sqlite3_exec(db, "SELECT 1 FROM visits LIMIT 1", nil, nil, nil)
+        guard readable == SQLITE_OK else { return readable }
         Self.exec(db, "CREATE INDEX IF NOT EXISTS visits_last ON visits(last_visit DESC)")
         Self.exec(db, "CREATE INDEX IF NOT EXISTS visits_host ON visits(host)")
         // A year of history is plenty to search; older single visits go, so typing stays quick as it grows.
         Self.exec(db, "DELETE FROM visits WHERE last_visit < strftime('%s','now') - 31536000 AND visit_count <= 1")
-        return true
+        return SQLITE_OK
     }
 
     // MARK: Statements, on the queue

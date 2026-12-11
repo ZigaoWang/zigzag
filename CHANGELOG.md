@@ -6,6 +6,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 ## [Unreleased]
 
 ### Fixed
+- History is no longer cleared when its file is busy for a moment, like while another copy of Zigzag still has it open. Zigzag waits for the file, and if it stays busy, the pages you visit are kept until you quit while your saved history is left as it was. Before, it set the whole history aside as damaged and started empty.
 - A download still coming in, paused or stopped partway is saved with .download added to its name, like report.pdf.download, and takes its own name once it's done. Before, a cut-off installer or archive in Downloads looked like a finished one.
 - A second strong password suggested on a site, on another sign-up form or after the site turned the first one down, is now saved beside the first. Before, Zigzag said it couldn't save the new password, and if you didn't copy it you could lose it. Thanks to [fatyzzz](https://github.com/fatyzzz). ([#750](https://github.com/ZigaoWang/zigzag/pull/750))
 - Zigzag left idle in front no longer wakes up several times a second to check whether it froze. It now checks only while it has work to do, and still notes a freeze of a second or more as before. Thanks to [fatyzzz](https://github.com/fatyzzz). ([#751](https://github.com/ZigaoWang/zigzag/pull/751))

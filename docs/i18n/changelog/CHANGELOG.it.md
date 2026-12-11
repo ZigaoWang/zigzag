@@ -5,6 +5,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 ## [Unreleased]
 
 ### Correzioni
+- La cronologia non viene più svuotata quando il suo file è occupato per un momento, ad esempio mentre un'altra copia di Zigzag lo tiene ancora aperto. Zigzag aspetta il file e, se resta occupato, le pagine che visiti vengono tenute fino all'uscita, mentre la cronologia salvata resta com'era. Prima l'intera cronologia veniva messa da parte come danneggiata e ripartiva vuota.
 - Un download ancora in corso, in pausa o interrotto a metà viene salvato con .download aggiunto al nome, come report.pdf.download, e prende il suo nome quando è finito. Prima, un programma di installazione o un archivio interrotto in Download sembrava completo.
 - Una seconda password sicura suggerita su un sito, in un altro modulo di registrazione o dopo che il sito ha rifiutato la prima, ora viene salvata accanto alla prima. Prima Zigzag diceva di non poter salvare la nuova password, e se non l’avevi copiata potevi perderla. Grazie a [fatyzzz](https://github.com/fatyzzz). ([#750](https://github.com/ZigaoWang/zigzag/pull/750))
 - Zigzag lasciato inattivo in primo piano non si risveglia più più volte al secondo per controllare se si è bloccato. Ora controlla solo mentre ha del lavoro da fare, e continua a registrare come prima un blocco di un secondo o più. Grazie a [fatyzzz](https://github.com/fatyzzz). ([#751](https://github.com/ZigaoWang/zigzag/pull/751))

@@ -5,6 +5,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 ## [Unreleased]
 
 ### Corrections
+- L'historique n'est plus effacé quand son fichier est occupé un instant, par exemple tant qu'une autre copie de Zigzag l'a encore ouvert. Zigzag attend le fichier et, s'il reste occupé, les pages que vous visitez sont gardées jusqu'à ce que vous quittiez, et votre historique enregistré reste tel quel. Avant, tout l'historique était mis de côté comme endommagé et repartait vide.
 - Un téléchargement encore en cours, en pause ou arrêté en route est enregistré avec .download ajouté à son nom, comme report.pdf.download, et prend son propre nom une fois terminé. Avant, un programme d’installation ou une archive coupés en route dans Téléchargements avaient l’air complets.
 - Un deuxième mot de passe fort proposé sur un site, dans un autre formulaire d’inscription ou après que le site a refusé le premier, est maintenant enregistré à côté du premier. Avant, Zigzag disait ne pas pouvoir enregistrer le nouveau mot de passe, et si vous ne l’aviez pas copié, vous pouviez le perdre. Merci à [fatyzzz](https://github.com/fatyzzz). ([#750](https://github.com/ZigaoWang/zigzag/pull/750))
 - Zigzag laissé inactif au premier plan ne se réveille plus plusieurs fois par seconde pour vérifier s’il est figé. Il ne vérifie plus que lorsqu’il a du travail, et note toujours comme avant un blocage d’une seconde ou plus. Merci à [fatyzzz](https://github.com/fatyzzz). ([#751](https://github.com/ZigaoWang/zigzag/pull/751))
