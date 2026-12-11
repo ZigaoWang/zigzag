@@ -223,6 +223,27 @@ struct LiveFoldersTests {
         }
     }
 
+    /// A site's page and its feed are read off the main thread.
+    @Test func feedsAreReadOffTheMainThread() async throws {
+        let site = URL(string: "https://example.com/off-main")!
+        try await withFolder(.feed(site)) { live, folder, _ in
+            Server.answer(site.absoluteString, .init(headers: ["Content-Type": "text/html"],
+                                                     body: Data("<html><head><link rel=\"alternate\" type=\"application/rss+xml\" href=\"/off-main.xml\"></head></html>".utf8)))
+            Server.answer("https://example.com/off-main.xml", .init(body: Self.rss([("1", "One")])))
+            final class Seen: @unchecked Sendable {
+                let lock = NSLock()
+                var onMain: [Bool] = []
+            }
+            let seen = Seen()
+            await LiveFeedParser.$debugParseWatch.withValue({ main in seen.lock.withLock { seen.onMain.append(main) } }) {
+                await live.refresh(folder.id)
+            }
+            #expect(titles(folder.id) == ["One"])
+            let onMain = seen.lock.withLock { seen.onMain }
+            #expect(!onMain.isEmpty && !onMain.contains(true))
+        }
+    }
+
     @Test func gitHubListsComeFromItsSearchAndWaitWhenAsked() async throws {
         try await withFolder(.gitHub(.pullRequests, user: "octocat")) { live, folder, _ in
             let url = GitHubList.pullRequests.url(for: "octocat", count: 25).absoluteString
