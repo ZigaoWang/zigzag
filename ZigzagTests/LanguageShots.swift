@@ -156,6 +156,29 @@ struct LanguageShots {
         }
     }
 
+    /// Settings › Tabs › ⌃Tab switches to, its menu open (#746).
+    @Test func controlTabMenu() throws {
+        let window = NSWindow(contentRect: NSRect(x: -6000, y: 200, width: 960, height: 900), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        window.appearance = NSAppearance(named: .aqua)
+        let settings = SettingsView(pane: .tabs)
+        settings.frame = NSRect(x: 0, y: 0, width: 960, height: 900)
+        window.contentView = settings
+        settings.layoutSubtreeIfNeeded()
+        settings.debugReadNow()
+        pump(0.3)
+        let menu = settings.debugControlTabOrder
+        menu.scrollToVisible(menu.bounds)
+        settings.layoutSubtreeIfNeeded()
+        pump(0.3)
+        menu.openMenu()
+        pump(0.3)
+        let panel = try #require(MenuPanel.current)
+        try shot(panel, "settings-control-tab-menu")
+        panel.close(animated: false)
+    }
+
     // MARK: - Site Controls
 
     @Test func siteControls() throws {
