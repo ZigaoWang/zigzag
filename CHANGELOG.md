@@ -26,6 +26,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - A CSV file with one very wide row, like a line of 100,000 commas, no longer makes Zigzag use gigabytes of memory to show it. The table shows the first 1,000 columns and says so, and Raw has them all. Thanks to [fatyzzz](https://github.com/fatyzzz). ([#745](https://github.com/ZigaoWang/zigzag/pull/745))
 - A sheet whose buttons have long names, as in German or Russian, shows each button's words whole. The sheet gets wider, or the buttons stack one above the other with the main one on top and Cancel last. Before, the buttons squeezed into one row and their words ran over each other.
 - A site whose page reaches the tab as plain text while the site itself sends a web page, like Microsoft Teams after the Mac wakes from sleep, shows the page instead of its HTML in the text viewer with line numbers, Wrap and Raw. Before, the tab kept showing that text through reloads and restarts. ([#748](https://github.com/ZigaoWang/zigzag/issues/748))
+- ⌘Z after Remove Pinned Page, Remove Folder, Delete Live Folder or Unpin Tab puts back what it took away, where it was, even after a folder was opened or shut, a live folder updated or a change came in from another Mac. Before, it said it couldn’t undo because the spaces or pinned tabs had changed, and the pinned pages stayed gone.
 
 ## [1.0.0] - 2026-11-30
 

@@ -25,6 +25,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Plik CSV z jednym bardzo szerokim wierszem, na przykład linią 100 000 przecinków, nie sprawia już, że Zigzag zużywa gigabajty pamięci, by go pokazać. Tabela pokazuje pierwsze 1000 kolumn i o tym mówi, a widok Surowe pokazuje wszystkie. Dziękujemy [fatyzzz](https://github.com/fatyzzz). ([#745](https://github.com/ZigaoWang/zigzag/pull/745))
 - Okno z przyciskami o długich nazwach, jak po niemiecku czy rosyjsku, pokazuje cały tekst każdego przycisku. Okno się poszerza albo przyciski układają się jeden pod drugim, główny na górze, a Anuluj na końcu. Wcześniej przyciski ściskały się w jednym rzędzie, a ich teksty na siebie nachodziły.
 - Witryna, której strona trafia do karty jako zwykły tekst, choć sama witryna wysyła stronę internetową, jak Microsoft Teams po wybudzeniu Maca, pokazuje stronę zamiast jej HTML w przeglądarce tekstu z numerami wierszy, przyciskami Zawijaj i Surowe. Wcześniej karta pokazywała ten tekst nawet po odświeżeniu i ponownym uruchomieniu. ([#748](https://github.com/ZigaoWang/zigzag/issues/748))
+- ⌘Z po Usuń przypiętą stronę, Usuń folder, Usuń folder na żywo lub Odepnij kartę przywraca to, co zostało usunięte, na swoje miejsce, nawet jeśli w międzyczasie otwarto lub zamknięto folder, folder na żywo się odświeżył albo przyszła zmiana z innego Maca. Wcześniej pojawiał się komunikat, że nie można cofnąć, bo przestrzenie lub przypięte karty się zmieniły, a przypięte strony przepadały.
 
 ## [1.0.0] - 2026-11-30
 
