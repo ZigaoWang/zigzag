@@ -1,4 +1,5 @@
 import Foundation
+import Network
 import Testing
 import WebKit
 import os
@@ -944,5 +945,158 @@ struct PasswordSafetyTests {
                                                   in: nil, contentWorld: .defaultClient)
         await heard.wait(for: "done")
         #expect(!heard.kinds.contains("focus"))
+    }
+}
+
+/// A site that asks for HTTP sign-in on its first load, where the page has no address of its own yet: a new tab you
+/// type into, a link opened in a new tab, a pop-up. The site's own sign-in is still given there.
+@MainActor
+@Suite(.serialized)
+struct FirstLoadSignInTests {
+    /// Answers every web view's sign-in as a tab does, noting what the page's address was when asked.
+    private final class Delegate: NSObject, WKNavigationDelegate, WKUIDelegate {
+        var askedOn: [URL?] = []
+        var answers: [URLSession.AuthChallengeDisposition] = []
+        var popup: WKWebView?
+        func webView(_ webView: WKWebView, respondTo challenge: URLAuthenticationChallenge) async -> (URLSession.AuthChallengeDisposition, URLCredential?) {
+            guard challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodHTTPBasic else { return (.performDefaultHandling, nil) }
+            askedOn.append(webView.url)
+            let answer = await AuthenticationPrompt.respond(to: challenge, window: nil, store: webView.configuration.websiteDataStore, page: webView)
+            answers.append(answer.0)
+            return answer
+        }
+        func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for navigationAction: WKNavigationAction,
+                     windowFeatures: WKWindowFeatures) -> WKWebView? {
+            let made = WKWebView(frame: .zero, configuration: configuration)
+            made.navigationDelegate = self
+            popup = made
+            return made
+        }
+    }
+
+    private func page(_ delegate: Delegate) -> WKWebView {
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = .nonPersistent()
+        configuration.preferences.javaScriptCanOpenWindowsAutomatically = true
+        let webView = WKWebView(frame: .zero, configuration: configuration)
+        webView.navigationDelegate = delegate
+        webView.uiDelegate = delegate
+        return webView
+    }
+
+    /// Runs `body` with a server on 127.0.0.1 whose /private asks for Basic sign-in, and a login saved for it.
+    private func withSite(_ body: (URL) async throws -> Void) async throws {
+        let server = try SignInServer()
+        let root = try await server.start()
+        defer { server.listener.cancel() }
+        let space = URLProtectionSpace(host: "127.0.0.1", port: root.port ?? 0, protocol: NSURLProtectionSpaceHTTP, realm: "Router",
+                                       authenticationMethod: NSURLAuthenticationMethodHTTPBasic)
+        let saved = URLCredential(user: "me", password: "secret", persistence: .forSession)
+        URLCredentialStorage.shared.setDefaultCredential(saved, for: space)
+        defer { URLCredentialStorage.shared.remove(saved, for: space) }
+        try await body(root.appendingPathComponent("private"))
+    }
+
+    private func signedIn(_ webView: WKWebView) async throws -> Bool {
+        for _ in 0..<100 where webView.title != "signed in" { try await Task.sleep(for: .milliseconds(50)) }
+        return webView.title == "signed in"
+    }
+
+    /// ⌘T, then an address typed: the new tab's first load asks, and the login saved for the site is given.
+    @Test func aNewTabsFirstLoadSignsIn() async throws {
+        try await withSite { url in
+            let delegate = Delegate()
+            let webView = page(delegate)
+            #expect(webView.url == nil)
+            webView.load(URLRequest(url: url))
+            let done = try await signedIn(webView)
+            #expect(done)
+            #expect(delegate.answers.first == .useCredential)
+            #expect(delegate.askedOn.first??.host() == "127.0.0.1")
+        }
+    }
+
+    /// A link opened in a new tab: a fresh page whose first load is the site that asks.
+    @Test func aLinkOpenedInANewTabSignsIn() async throws {
+        try await withSite { url in
+            let delegate = Delegate()
+            let opener = page(delegate)
+            opener.loadHTMLString("<a id='a' href='\(url.absoluteString)'>x</a>", baseURL: URL(string: "https://example.com/"))
+            for _ in 0..<40 where opener.isLoading || opener.url == nil { try await Task.sleep(for: .milliseconds(50)) }
+            let tab = WKWebView(frame: .zero, configuration: opener.configuration)
+            tab.navigationDelegate = delegate
+            var request = URLRequest(url: url)
+            request.setValue("https://example.com/", forHTTPHeaderField: "Referer")
+            tab.load(request)
+            let done = try await signedIn(tab)
+            #expect(done)
+            #expect(delegate.answers.first == .useCredential)
+        }
+    }
+
+    /// A pop-up whose first load is the site that asks.
+    @Test func aPopUpsFirstLoadSignsIn() async throws {
+        try await withSite { url in
+            let delegate = Delegate()
+            let opener = page(delegate)
+            opener.loadHTMLString("<p id='ready'></p>", baseURL: URL(string: "https://example.com/"))
+            for _ in 0..<40 where opener.isLoading || opener.url == nil { try await Task.sleep(for: .milliseconds(50)) }
+            _ = try await opener.evaluateJavaScript("window.open('\(url.absoluteString)'); 1")
+            for _ in 0..<40 where delegate.popup == nil { try await Task.sleep(for: .milliseconds(50)) }
+            let popup = try #require(delegate.popup)
+            let done = try await signedIn(popup)
+            #expect(done)
+            #expect(delegate.answers.first == .useCredential)
+        }
+    }
+
+    /// A blank page with no load of its own still gets nothing for another site's request.
+    @Test func aBlankPageGetsNoSignIn() async throws {
+        try await withSite { url in
+            let delegate = Delegate()
+            let webView = page(delegate)
+            webView.loadHTMLString("<img src='\(url.absoluteString)'>", baseURL: nil)
+            for _ in 0..<60 where delegate.answers.isEmpty { try await Task.sleep(for: .milliseconds(50)) }
+            #expect(delegate.answers.allSatisfy { $0 != .useCredential })
+        }
+    }
+}
+
+/// Answers /private with 401 Basic until it's sent a name and password, then a page titled "signed in".
+nonisolated private final class SignInServer: @unchecked Sendable {
+    let listener: NWListener
+    private let queue = DispatchQueue(label: "zigzag.tests.sign-in")
+
+    init() throws {
+        listener = try NWListener(using: .tcp, on: .any)
+        let queue = queue
+        listener.newConnectionHandler = { connection in
+            connection.start(queue: queue)
+            connection.receive(minimumIncompleteLength: 1, maximumLength: 16384) { data, _, _, _ in
+                let request = String(decoding: data ?? Data(), as: UTF8.self)
+                let signed = request.range(of: "\r\nAuthorization: Basic ", options: .caseInsensitive) != nil
+                let body = Data((signed ? "<!doctype html><title>signed in</title>" : "<!doctype html><title>no</title>").utf8)
+                let status = signed ? "200 OK" : "401 Unauthorized\r\nWWW-Authenticate: Basic realm=\"Router\""
+                let head = "HTTP/1.1 \(status)\r\nContent-Type: text/html\r\nContent-Length: \(body.count)\r\nConnection: close\r\n\r\n"
+                connection.send(content: Data(head.utf8) + body, completion: .contentProcessed { _ in connection.cancel() })
+            }
+        }
+    }
+
+    func start() async throws -> URL {
+        try await withCheckedThrowingContinuation { done in
+            listener.stateUpdateHandler = { [listener] state in
+                switch state {
+                case .ready:
+                    listener.stateUpdateHandler = nil
+                    done.resume(returning: URL(string: "http://127.0.0.1:\(listener.port!.rawValue)/")!)
+                case .failed(let error):
+                    listener.stateUpdateHandler = nil
+                    done.resume(throwing: error)
+                default: break
+                }
+            }
+            listener.start(queue: queue)
+        }
     }
 }
