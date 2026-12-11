@@ -35,6 +35,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Tarayıcı uzantısının gönderdiklerini okumayı bırakan bir uygulama, örneğin takılan bir parola yöneticisi, artık Zigzag’i dondurmaz. Zigzag ona arka planda gönderir ve çok fazla şey beklediğinde ya da uygulama 1 MB’tan büyük tek bir ileti gönderdiğinde, Chrome gibi bağlantıyı sonlandırır.
 - Zigzag’den çıkarken çerezleri temizle açıkken, çıkışta temizlemeye vakit kalmayan çerezler bir sonraki açılışta, hiçbir sayfa yüklenmeden temizlenir. Önceden kalıyorlardı.
 - Bir tıklama veya tuşa basma, sayfanın sormadan bir açılır pencere açmasına izin verir. Önceden WebKit bunları tıklamayla ilişkilendirmediğinde bir sayfa ardından gelen saniyede istediği kadar açabiliyordu.
+- Zigzag açılışta Space’lerinizin ve sabitlenmiş sekmelerinizin bulunduğu dosyayı okuyamazsa bunu söyler, dosyayı saklar ve son güncellemeden önceki yedeğin geri yüklenebileceği Ayarlar › Genel’i gösterir. Önceden hiçbir şey söylemeden baştan başlıyordu.
 
 ## [1.0.0] - 2026-11-30
 

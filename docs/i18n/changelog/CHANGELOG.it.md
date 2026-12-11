@@ -35,6 +35,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Un’app che smette di leggere ciò che le invia la sua estensione del browser, come un gestore di password bloccato, non blocca più Zigzag. Zigzag le invia in background e chiude la connessione quando c’è troppo in attesa o quando l’app invia un singolo messaggio di oltre 1 MB, come fa Chrome.
 - Con Cancella i cookie all’uscita da Zigzag attivo, i cookie che un’uscita non ha avuto il tempo di cancellare vengono cancellati all’avvio successivo, prima che si carichi qualsiasi pagina. Prima restavano.
 - Un clic o un tasto permette a una pagina di aprire un pop-up senza chiedere. Prima una pagina poteva aprirne quanti voleva nel secondo successivo, quando WebKit non li collegava al clic.
+- Quando all’avvio Zigzag non riesce a leggere il file con i tuoi spazi e pannelli fissati, lo dice, conserva il file e rimanda a Impostazioni › Generali, dove si può ripristinare il backup di prima dell’ultimo aggiornamento. Prima ripartiva da zero senza dire nulla.
 
 ## [1.0.0] - 2026-11-30
 
