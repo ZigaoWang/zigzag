@@ -197,6 +197,7 @@ final class SidebarListView: NSView {
     /// Rows picked with ⌘-click or ⇧-click, in list order, to drag or act on together.
     private(set) var marked: [SidebarItem] = [] {
         didSet {
+            markedSet = Set(marked)
             markedTabs = [:]
             for item in marked {
                 switch item {
@@ -210,6 +211,8 @@ final class SidebarListView: NSView {
     }
     /// The open page behind each picked row, so a row that changes kind (pinned, unpinned) stays picked.
     private var markedTabs: [SidebarItem: UUID] = [:]
+    /// The picked rows again, for each row to ask whether it's one of them.
+    private var markedSet: Set<SidebarItem> = []
     private var springWork: DispatchWorkItem?
     private var wasOverFavorites = false
     private var lastFolderTarget: UUID?
@@ -1365,7 +1368,7 @@ final class SidebarListView: NSView {
                            partnerLeads: partners.count == 1 && manager.split(for: tab)?.left == partners.first?.id, selected: selected)
             // A split's age for Clear is its newest page's.
             row.freshness = SiteTint.freshness(lastActivated: ([tab] + partners).map(\.lastActivated).max() ?? tab.lastActivated)
-            row.isMarked = marked.contains(item)
+            row.isMarked = markedSet.contains(item)
             showClearPreview(row)
             // A tab with tabs nested under it carries the folder's chevron, to fold them away.
             row.nestedTabs = manager.hasNestedTabs(tab) ? (tab.isCollapsed ? .collapsed : .expanded) : nil
@@ -1405,7 +1408,7 @@ final class SidebarListView: NSView {
             configureGroup(row, own: tab, parts: parts,
                            partnerLeads: beside != nil && tab.flatMap(manager.split(for:))?.left == beside?.id, selected: selected)
             row.setAccessibilityDisclosureLevel(rowDepth[item] ?? 0)
-            row.isMarked = marked.contains(item)
+            row.isMarked = markedSet.contains(item)
             row.isUnread = !manager.isPrivate && LiveFolders.shared.isUnread(bookmark: id)
         default:
             break
@@ -1453,7 +1456,7 @@ final class SidebarListView: NSView {
         if marked.isEmpty, let current = currentItem, current != item { marked = [current] }
         let anchor = markAnchor.flatMap { marked.contains($0) ? $0 : nil } ?? marked.last ?? currentItem
         if flags.contains(.shift), let anchor, let a = pickable.firstIndex(of: anchor), let b = pickable.firstIndex(of: item) {
-            for picked in pickable[min(a, b)...max(a, b)] where !marked.contains(picked) { marked.append(picked) }
+            marked += pickable[min(a, b)...max(a, b)].filter { !markedSet.contains($0) }
             markAnchor = anchor
         } else if let i = marked.firstIndex(of: item) {
             marked.remove(at: i)
@@ -1461,7 +1464,8 @@ final class SidebarListView: NSView {
             marked.append(item)
             markAnchor = item
         }
-        marked.sort { (items.firstIndex(of: $0) ?? 0) < (items.firstIndex(of: $1) ?? 0) }
+        let places = itemPlaces
+        marked.sort { (places[$0] ?? 0) < (places[$1] ?? 0) }
         if marked.count < 2 { marked = [] }
         takeFocus()
         refreshRows()
@@ -1472,12 +1476,19 @@ final class SidebarListView: NSView {
     /// change to the picked rows, so the next one applies to the same set without picking them again.
     func mark(pages: [Tab] = [], pins: [UUID] = []) {
         let rows = pages.compactMap(rowItem(for:)) + pins.map { SidebarItem.bookmark(Self.rowID($0)) }
-        var picked: [SidebarItem] = []
-        for item in rows where items.contains(item) && !picked.contains(item) { picked.append(item) }
-        picked.sort { (items.firstIndex(of: $0) ?? 0) < (items.firstIndex(of: $1) ?? 0) }
+        let places = itemPlaces
+        var picked: [SidebarItem] = [], seen: Set<SidebarItem> = []
+        for item in rows where places[item] != nil && seen.insert(item).inserted { picked.append(item) }
+        picked.sort { (places[$0] ?? 0) < (places[$1] ?? 0) }
         marked = picked.count < 2 ? [] : picked
         if !marked.isEmpty { takeFocus() }
         refreshRows()
+    }
+
+    /// Where each row is in the list, counted once for a whole pick: looking each one up walked the list again, which
+    /// with every tab picked (⌘A) held up each reload.
+    private var itemPlaces: [SidebarItem: Int] {
+        Dictionary(items.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
     }
 
     /// The row a tab shows in: its pinned page's, its own, or for the right half of a split, the pair's.
@@ -1493,12 +1504,13 @@ final class SidebarListView: NSView {
     /// unpinned) is picked in its new row. Rows that left the list (closed, moved to another space) let go.
     private func followMarks() {
         guard !marked.isEmpty else { return }
-        var picked: [SidebarItem] = []
+        let places = itemPlaces
+        var picked: [SidebarItem] = [], seen: Set<SidebarItem> = []
         for item in marked {
-            let now = items.contains(item) ? item : markedTabs[item].flatMap { manager?.tab(with: $0) }.flatMap(rowItem(for:))
-            if let now, items.contains(now), !picked.contains(now) { picked.append(now) }
+            let now = places[item] != nil ? item : markedTabs[item].flatMap { manager?.tab(with: $0) }.flatMap(rowItem(for:))
+            if let now, places[now] != nil, seen.insert(now).inserted { picked.append(now) }
         }
-        picked.sort { (items.firstIndex(of: $0) ?? 0) < (items.firstIndex(of: $1) ?? 0) }
+        picked.sort { (places[$0] ?? 0) < (places[$1] ?? 0) }
         let next = picked.count < 2 ? [] : picked
         if next != marked { marked = next; refreshRows() }
     }

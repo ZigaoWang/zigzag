@@ -98,6 +98,29 @@ struct SidebarDeleteKeyTests {
         #expect(host.removed.count == 3)
     }
 
+    /// Picked rows come out once each and in list order, whatever order or repeats they were picked in.
+    @Test func pickedRowsKeepListOrderOnce() {
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        let tabs = (0..<3).map { _ in manager.newTab(url: nil, spaceID: space, select: false) }
+        defer { tabs.forEach { $0.close() }; manager.invalidate() }
+        let host = Host(manager)
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 240, height: 400), styleMask: [.borderless], backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let list = SidebarListView(frame: NSRect(x: 0, y: 0, width: 240, height: 400))
+        window.contentView?.addSubview(list)
+        list.delegate = host
+        list.reload(animated: false)
+        list.mark(pages: [tabs[2], tabs[0], tabs[2]])
+        let picked = Set([tabs[0].id, tabs[2].id])
+        let inOrder = manager.tabs(in: space).filter { picked.contains($0.id) }.map { SidebarItem.tab($0.id) }
+        #expect(list.marked == inOrder)
+        // A reload keeps them as they were.
+        list.reload(animated: false)
+        #expect(list.marked == inOrder)
+    }
+
     @Test func escLetsGoOfPickedRows() {
         let space = Library.shared.spaces[0].id
         let manager = TabManager(spaceID: space)
