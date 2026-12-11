@@ -4112,7 +4112,7 @@ extension BrowserWindowController: TabHost {
     /// others when they open, and previews and the link bubble stay away while any of them is up.
     var hasFloatingPanel: Bool {
         switcher.isActive || commandBar.isVisible || SitePanel.isOpen(in: window) || DownloadsPanel.isOpen(in: window) || ReaderOptions.isOpen(in: window)
-            || SpaceEditorPanel.current != nil || desk.isVisible || iconPicker != nil
+            || SpaceEditorPanel.current?.controller === self || desk.isVisible || iconPicker != nil
     }
 
     /// A folder's icon picker, when it's open in this window.
