@@ -122,6 +122,37 @@ import Testing
         #expect(heights[0] == heights[1])
     }
 
+    /// Tabbing to a row, or to its Cancel, scrolled out of the list brings the whole row into view; a download landing
+    /// while the list is scrolled shows at the top (#740).
+    @Test func aRowReachedByTheKeyboardScrollsIntoView() throws {
+        let others = DownloadManager.shared.debugReplaceItems(with: [])
+        defer { DownloadManager.shared.debugReplaceItems(with: others) }
+        InteractiveView.debugKeyboardAccess = true
+        defer { InteractiveView.debugKeyboardAccess = false }
+        let (controller, panel) = opened(on: (0..<20).map { coming("download \($0).dmg") })
+        defer { panel.close(); controller.window?.close(); controller.tabManager.invalidate() }
+        let clip = panel.debugScroll.contentView
+        let shown = { (view: NSView) in clip.bounds.contains(view.convert(view.bounds, to: clip)) }
+        let last = try #require(panel.debugRows.last)
+        #expect(!shown(last))
+        #expect(controller.window?.makeFirstResponder(last) == true)
+        #expect(shown(last))
+        // Back at the top, then to a hidden row's Cancel: the row comes in whole.
+        clip.scroll(to: .zero)
+        let row = panel.debugRows[panel.debugRows.count - 2]
+        #expect(!shown(row))
+        #expect(controller.window?.makeFirstResponder(row.actionButton) == true)
+        #expect(shown(row))
+
+        // Scrolled down, a new download lands: its row at the top is in view.
+        let new = coming("new.dmg")
+        DownloadManager.shared.debugAdd(new)
+        DownloadsPanel.reveal(from: controller.sidebar.downloadsAnchor, in: controller, closingAfter: new)
+        let top = try #require(panel.debugRows.first)
+        #expect(top.item === new)
+        #expect(shown(top))
+    }
+
     /// Settings sets the menu of where downloads go each time its window comes forward: the folder's name and icon
     /// are asked of Launch Services once, not each time.
     @Test func theDownloadsFolderIsLookedUpOnce() {

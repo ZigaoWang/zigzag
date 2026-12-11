@@ -62,7 +62,14 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
         // Tabbing onto the row brings its button out, so the keyboard reaches it as the pointer does.
         keyboardFocusChanged = { [weak self] _ in self?.refreshAction() }
         actionButton.onClick = { [weak self] _ in self?.onAction?() }
-        actionButton.keyboardFocusChanged = { [weak self] _ in self?.refreshAction() }
+        // Tabbing to a button in a row scrolled out of the list brings the whole row into view, not just the button.
+        actionButton.keyboardFocusChanged = { [weak self] focused in
+            self?.refreshAction()
+            if focused, let self { self.scrollToVisible(self.bounds) }
+        }
+        pauseButton.keyboardFocusChanged = { [weak self] focused in
+            if focused, let self { self.scrollToVisible(self.bounds) }
+        }
         // A finished file drags out of the list, into Finder, Mail or any app, like a file in Finder. A handed-off
         // file with its file on disk drags out too (#699).
         onDragStart = { [weak self] event in
@@ -345,6 +352,7 @@ enum DownloadsPanel {
                 current.closeWhenDone(item)
             }
             current.reload()
+            current.scrollToFocused()
             return
         }
         controller.closeFloatingPanels()
@@ -711,6 +719,12 @@ final class DownloadsPanelView: FloatingPanelView {
                 Tokens.Motion.glide(row, to: to)
             }
         }
+    }
+
+    /// Opened on a download that just landed: its row, at the top, comes into view however far the list was scrolled.
+    fileprivate func scrollToFocused() {
+        guard let focused, let row = rows.first(where: { $0.item === focused }) else { return }
+        row.scrollToVisible(row.bounds)
     }
 
     private func makeRow() -> DownloadRowView {
