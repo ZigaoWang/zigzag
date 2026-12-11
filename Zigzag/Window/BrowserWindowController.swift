@@ -559,6 +559,11 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         // Only a drag needs a picture of the list: otherwise the old list itself slides away.
         let snapshot = sidebar.list.isDragging ? sidebar.listSnapshot() : nil
         lastSpaceID = tabManager.currentSpaceID
+        // Left for another space by key: the editor of the one you left closes, keeping what you did in it.
+        if old != tabManager.currentSpaceID, let editor = SpaceEditorPanel.current, editor.controller === self,
+           editor.spaceID != tabManager.currentSpaceID {
+            editor.close()
+        }
         sidebar.currentSpaceID = tabManager.currentSpaceID
         sidebar.reloadSpaces(current: tabManager.currentSpaceID)
         sidebar.transitionList(direction: CGFloat((newIndex - oldIndex).signum()), from: old, snapshot: snapshot)

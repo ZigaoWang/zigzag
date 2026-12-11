@@ -1823,7 +1823,7 @@ final class SpaceLookEditor: NSView {
 /// and saves when you let go.
 final class SpaceEditorPanel: FloatingPanelView, NSTextFieldDelegate {
     override var replacesExtensionPopup: Bool { true }
-    private weak var controller: BrowserWindowController?
+    private(set) weak var controller: BrowserWindowController?
     let spaceID: UUID
     /// The name in the app's voice, as the sidebar shows it.
     private let nameField = PlainTextField(font: Tokens.Font.voice(20), placeholder: String(localized: "Name this space", comment: "Placeholder of the name field in the space editor."))
