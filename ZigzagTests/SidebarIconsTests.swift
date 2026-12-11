@@ -442,6 +442,94 @@ struct SidebarIconsTests {
         #expect(sidebar.shownPeek != nil, "came back in time")
     }
 
+    /// A folded window on screen, where presses reach it, with these tabs, the last selected; and what closes it.
+    private func foldedWindow(_ titles: [String]) throws -> (BrowserWindowController, TabManager, [Tab], () -> Void) {
+        let before = Library.shared.snapshot
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        let tabs = titles.map { manager.newTab(url: URL(string: "about:blank"), spaceID: space, title: $0) }
+        manager.select(tabs[tabs.count - 1])
+        let kept = BrowserRootView.defaults
+        let name = "SidebarIconsTests.press.\(UUID().uuidString)"
+        BrowserRootView.defaults = UserDefaults(suiteName: name)!
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 1000, height: 640), sidebarVisible: true, sidebarFolded: true)
+        controller.root.frame = NSRect(x: 0, y: 0, width: 1000, height: 640)
+        controller.root.layoutSubtreeIfNeeded()
+        controller.sidebar.layoutSubtreeIfNeeded()
+        controller.window?.orderFrontRegardless()
+        return (controller, manager, tabs, {
+            SidebarView.pressedButtons = { NSEvent.pressedMouseButtons }
+            controller.window?.close()
+            manager.invalidate()
+            BrowserRootView.defaults.removePersistentDomain(forName: name)
+            BrowserRootView.defaults = kept
+            Library.shared.restore(before)
+        })
+    }
+
+    private func peek(_ tab: Tab, in controller: BrowserWindowController) throws -> TabRowView {
+        let sidebar = controller.sidebar
+        sidebar.list.layoutSubtreeIfNeeded()
+        let tile = try #require(sidebar.list.row(for: tab))
+        sidebar.mouseMoved(with: try moved(.mouseMoved, at: middle(tile), in: controller))
+        let row = try #require(sidebar.shownPeek?.row as? TabRowView)
+        try #require(row.tab === tab || row.pages.contains { $0 === tab })
+        return row
+    }
+
+    private func send(_ type: NSEvent.EventType, at point: NSPoint, in controller: BrowserWindowController) throws {
+        let window = try #require(controller.window)
+        let event = try #require(NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                    windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1,
+                                                    pressure: type == .leftMouseUp || type == .rightMouseUp ? 0 : 1))
+        window.sendEvent(event)
+    }
+
+    /// Presses on the peeking row go through the window as AppKit sends them, with the pointer watch ticking while
+    /// the button is held, as it does in use: the ×, the row's body and its menu's Close all land.
+    @Test func aPressOnThePeekingRowLandsThroughTheWindow() async throws {
+        let (controller, manager, tabs, close) = try foldedWindow(["Wikipedia", "GitHub", "Notes", "Apple"])
+        defer { close() }
+        let sidebar = controller.sidebar
+        func tick(at point: NSPoint) { sidebar.foldedPointer(at: point) }
+        // The ×.
+        var row = try peek(tabs[0], in: controller)
+        let x = row.closeButton.convert(NSPoint(x: row.closeButton.bounds.midX, y: row.closeButton.bounds.midY), to: nil)
+        try #require(!row.closeButton.isHidden)
+        SidebarView.pressedButtons = { 1 }
+        try send(.leftMouseDown, at: x, in: controller)
+        tick(at: x)
+        try await Task.sleep(for: .seconds(SidebarView.peekGrace + 0.1))
+        tick(at: x)
+        #expect(sidebar.shownPeek?.row === row, "the row stays under the press")
+        SidebarView.pressedButtons = { 0 }
+        try send(.leftMouseUp, at: x, in: controller)
+        #expect(!manager.currentTabs.contains { $0 === tabs[0] }, "the × closed its tab")
+        // The row's body.
+        row = try peek(tabs[1], in: controller)
+        let body = NSPoint(x: row.convert(row.bounds, to: nil).minX + 70, y: middle(row).y)
+        SidebarView.pressedButtons = { 1 }
+        try send(.leftMouseDown, at: body, in: controller)
+        tick(at: body)
+        SidebarView.pressedButtons = { 0 }
+        try send(.leftMouseUp, at: body, in: controller)
+        #expect(manager.selectedTab === tabs[1], "a click on the row goes to its page")
+        // Its menu's Close Tab, with the pointer gone over to the menu.
+        row = try peek(tabs[2], in: controller)
+        let on = NSPoint(x: row.convert(row.bounds, to: nil).minX + 70, y: middle(row).y)
+        try send(.rightMouseDown, at: on, in: controller)
+        try send(.rightMouseUp, at: on, in: controller)
+        let menu = try #require(MenuPanel.current)
+        defer { MenuPanel.current?.close(animated: false) }
+        tick(at: menu.convert(NSPoint(x: menu.bounds.midX, y: menu.bounds.midY), to: nil))
+        try await Task.sleep(for: .seconds(SidebarView.peekGrace + 0.1))
+        #expect(sidebar.shownPeek?.row === row, "the row stays while its menu is open")
+        let index = try #require(menu.itemTitles.firstIndex(of: String(localized: "Close Tab", comment: "File menu item")))
+        for _ in 0...index { menu.debugKey(125) }
+        menu.debugKey(36)
+        #expect(!manager.currentTabs.contains { $0 === tabs[2] }, "Close Tab in its menu closed it")
+    }
+
     @Test func theEdgeTakesThePointerOffTheRow() throws {
         try with(["addressBarPlace": "off"]) {
             try window { controller, tabs in

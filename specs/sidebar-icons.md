@@ -134,6 +134,9 @@ the update card, the tab numbers) treats the column as without it.
   row's does with the row's undo, a middle-click closes, a right-click opens the row's menu, a drag carries the tile.
   A folder's opens and shuts it, and rest brings its panel out beside the row.
   Test: SidebarIconsTests.thePeekingRowIsTheRowClickCloseAndMiddleClick
+- A press on the peeking row → nothing about it moves until it's let go, so a click on its × or body and a choice
+  from its menu land there.
+  Test: SidebarIconsTests.aPressOnThePeekingRowLandsThroughTheWindow
 - Rest on the peeking row as long as on a row → the hover card comes out beside it, never over it or the column.
   Test: SidebarIconsTests.theCardComesBesideThePeekingRowAfterTheSidebarsRest
 - The pointer onto something with no row (a favorite, New Tab, the space key, Downloads, a top button) → a label beside the column with its name alone, Zigzag's own drawn capsule on the panel material, centered

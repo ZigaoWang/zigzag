@@ -1895,7 +1895,9 @@ final class SidebarView: NSView {
     func foldedPointer(at point: NSPoint) {
         // Renaming in it: it stays, wherever the pointer goes.
         if let row = shownPeek?.row, Self.isRenaming(row) { return }
-        guard isFolded, NSEvent.pressedMouseButtons == 0, swipeState != .tracking, swipeState != .deciding, !list.isDragging else {
+        // Pressed: nothing moves under the press, so its click, × or drag lands where it went down.
+        if Self.pressedButtons() != 0 { return }
+        guard isFolded, swipeState != .tracking, swipeState != .deciding else {
             hidePeek(); hideFoldedLabel(); return
         }
         let inPeek = foldedPeek.map { $0.superview != nil && $0.convert($0.bounds, to: nil).contains(point) } ?? false
@@ -1909,8 +1911,8 @@ final class SidebarView: NSView {
         if let strip = foldedEdgeStrip?(), strip.contains(point) { leavePeek(); hideFoldedLabel(); return }
         let onColumn = hit.map { $0.isDescendant(of: self) } ?? false
         guard onColumn else {
-            // On the way to the folder's panel out of its row, the row stays for the panel.
-            if foldedPeekHeld?() == true { return }
+            // On the way to the folder's panel out of its row, or into a menu from it, the row stays for them.
+            if foldedPeekHeld?() == true || menuFromPeek { return }
             leavePeek(); hideFoldedLabel(); return
         }
         if MenuPanel.current == nil, foldedPeekBlocked?() != true, let found = list.peekableTile(atWindowY: point.y) {
@@ -1924,6 +1926,15 @@ final class SidebarView: NSView {
         labelThing(at: point)
     }
 
+    /// The mouse buttons held down, as AppKit says; tests stand in for the hand.
+    static var pressedButtons: () -> Int = { NSEvent.pressedMouseButtons }
+
+    /// A menu out of the peeking row (its right-click) is open.
+    private var menuFromPeek: Bool {
+        guard let peek = foldedPeek, peek.superview != nil, let anchor = MenuPanel.current?.anchor else { return false }
+        return anchor.isDescendant(of: peek)
+    }
+
     /// Off the column and its row: the row goes a moment later, as a menu does, unless the pointer comes back.
     private var peekLeaving: DispatchWorkItem?
     static let peekGrace: TimeInterval = 0.18
@@ -1931,8 +1942,11 @@ final class SidebarView: NSView {
         guard shownPeek != nil, peekLeaving == nil else { return }
         let work = DispatchWorkItem { [weak self] in
             MainActor.assumeIsolated {
-                self?.peekLeaving = nil
-                self?.hidePeek()
+                guard let self else { return }
+                self.peekLeaving = nil
+                // Pressed or carried meanwhile: the press decides when it ends.
+                guard Self.pressedButtons() == 0, !self.list.isDragging else { return }
+                self.hidePeek()
             }
         }
         peekLeaving = work
