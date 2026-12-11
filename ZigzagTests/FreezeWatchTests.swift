@@ -66,4 +66,24 @@ struct FreezeWatchTests {
             #expect(!written.contains(", still frozen after "))
         }
     }
+
+    /// While the main thread waits for work, the watcher waits too, instead of waking four times a second.
+    @Test func anIdleMainThreadIsNotWatched() async throws {
+        let log = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-freezes-\(UUID().uuidString).log")
+        defer { try? FileManager.default.removeItem(at: log) }
+        let watch = Freezes(log: log)
+        watch.debugStartByHand()
+        defer { watch.stop() }
+        watch.debugTurned(busy: false)
+        try await Task.sleep(for: .milliseconds(400))
+        let idle = watch.debugLooks
+        // A watcher on a 0.25 s clock would look about six times in this second and a half.
+        try await Task.sleep(for: .milliseconds(1500))
+        #expect(watch.debugLooks == idle)
+        // And it still looks while the main thread works.
+        watch.debugTurned(busy: true)
+        try await Task.sleep(for: .milliseconds(700))
+        watch.debugTurned(busy: false)
+        #expect(watch.debugLooks > idle)
+    }
 }
