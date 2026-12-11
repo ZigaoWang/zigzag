@@ -18,6 +18,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Das Download-Fenster behält eine Breite und wird nicht mehr mit jedem Download breiter oder höher. Ein langer Dateiname wird in der Mitte gekürzt, ein langer Status am Ende, und gibt es mehr Downloads, als Platz haben, scrollt die Liste im Fenster. ([#740](https://github.com/ZigaoWang/zigzag/issues/740))
 - Während Dateien geladen werden, erstellen der Fortschrittsbalken auf dem Dock-Symbol und das Download-Fenster das Symbol jeder Datei einmal, statt macOS mehrmals pro Sekunde danach zu fragen, und „Dunkle Seiten“ lädt die Stylesheets einer Seite, ohne das Fenster aufzuhalten. Auf einem ausgelasteten Mac oder einem mit wenig Speicher konnte beides Zigzag kurz warten lassen. ([#716](https://github.com/ZigaoWang/zigzag/issues/716))
 - Das × auf einem geöffneten Favoriten behält seinen feinen Rand im passenden Ton, wenn Zigzag hell oder dunkel wird. Bisher behielt es den Rand des Aussehens, das es beim ersten Zeigen darauf hatte.
+- Wenn du in den Website-Einstellungen mit gedrückter Umschalttaste auf den Prozentwert klickst und einen Zoom eintippst, erscheint das Feld im Hell oder Dunkel des Fensters. Bisher nahm es in einem hellen Space auf einem dunklen Mac, oder umgekehrt, das des Macs.
 
 ## [1.0.0] - 2026-11-30
 

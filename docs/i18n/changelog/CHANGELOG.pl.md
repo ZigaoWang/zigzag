@@ -18,6 +18,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Panel pobierania ma jedną szerokość i nie robi się już szerszy ani wyższy z każdym pobieraniem. Długa nazwa pliku jest skracana w środku, a długi stan na końcu, a gdy pobrań jest więcej, niż się mieści, lista przewija się wewnątrz panelu. ([#740](https://github.com/ZigaoWang/zigzag/issues/740))
 - Podczas pobierania pasek postępu na ikonie w Docku i panel pobierania tworzą ikonę każdego pliku raz, zamiast kilka razy na sekundę prosić o nią macOS, a Ciemne strony pobierają arkusze stylów strony bez wstrzymywania okna. Na zajętym Macu lub takim, któremu brakuje pamięci, jedno i drugie mogło na chwilę zatrzymać Zigzag. ([#716](https://github.com/ZigaoWang/zigzag/issues/716))
 - × na otwartym ulubionym zachowuje cienką krawędź we właściwym odcieniu, gdy Zigzag przechodzi w tryb jasny lub ciemny. Wcześniej zostawała krawędź z wyglądu z chwili, gdy pierwszy raz najechano na niego wskaźnikiem.
+- Pole do wpisania powiększenia w panelu „Ustawienia witryny”, otwierane kliknięciem procentu z wciśniętym Shift, ma jasny lub ciemny wygląd okna. Wcześniej w jasnej przestrzeni na ciemnym Macu, lub odwrotnie, miało wygląd Maca.
 
 ## [1.0.0] - 2026-11-30
 

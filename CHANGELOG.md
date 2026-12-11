@@ -19,6 +19,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - The downloads panel keeps one width and no longer grows wider or taller with each download. A long file name shortens in the middle and a long status at its end, and with more downloads than fit, the list scrolls inside the panel. ([#740](https://github.com/ZigaoWang/zigzag/issues/740))
 - While files download, the progress bar on the Dock icon and the downloads panel make each file's icon once instead of asking macOS for it a few times a second, and Dark Pages fetches the style sheets a page needs without holding up the window. On a busy Mac or one short of memory, either could keep Zigzag waiting for a moment. ([#716](https://github.com/ZigaoWang/zigzag/issues/716))
 - The × on an open favorite keeps its thin edge in the right shade when Zigzag turns light or dark. Before, it kept the edge of the look it had when you first pointed at it.
+- Typing a zoom level in Site Controls, with a click on the percentage while holding Shift, shows the field in the window's own light or dark. Before, in a light space on a dark Mac or the other way round, it took the Mac's.
 
 ## [1.0.0] - 2026-11-30
 

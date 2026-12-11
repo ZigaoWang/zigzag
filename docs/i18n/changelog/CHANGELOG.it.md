@@ -18,6 +18,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Il pannello dei download mantiene una sola larghezza e non diventa più largo né più alto a ogni download. Un nome di file lungo si accorcia nel mezzo e uno stato lungo alla fine, e con più download di quanti ne entrino, l’elenco scorre dentro il pannello. ([#740](https://github.com/ZigaoWang/zigzag/issues/740))
 - Mentre i file si scaricano, la barra di avanzamento sull’icona del Dock e il pannello dei download creano l’icona di ogni file una sola volta invece di chiederla a macOS più volte al secondo, e Pagine scure recupera i fogli di stile di una pagina senza bloccare la finestra. Su un Mac impegnato o con poca memoria, entrambe le cose potevano far aspettare Zigzag per un attimo. ([#716](https://github.com/ZigaoWang/zigzag/issues/716))
 - La × su un preferito aperto mantiene il bordo sottile nella tonalità giusta quando Zigzag passa a chiaro o scuro. Prima teneva il bordo dell’aspetto che aveva la prima volta che ci passavi sopra.
+- Quando scrivi un livello di zoom nei Controlli del sito, con un clic sulla percentuale tenendo premuto Maiuscole, il campo segue il chiaro o lo scuro della finestra. Prima, in uno spazio chiaro su un Mac scuro o viceversa, prendeva quello del Mac.
 
 ## [1.0.0] - 2026-11-30
 

@@ -18,6 +18,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Le panneau des téléchargements garde une seule largeur et ne s’agrandit plus en largeur ni en hauteur à chaque téléchargement. Un nom de fichier long est raccourci au milieu et un état long à la fin, et quand il y a plus de téléchargements que de place, la liste défile dans le panneau. ([#740](https://github.com/ZigaoWang/zigzag/issues/740))
 - Pendant les téléchargements, la barre de progression sur l’icône du Dock et le panneau des téléchargements créent l’icône de chaque fichier une seule fois au lieu de la demander à macOS plusieurs fois par seconde, et Pages sombres récupère les feuilles de style d’une page sans bloquer la fenêtre. Sur un Mac occupé ou à court de mémoire, l’un comme l’autre pouvait faire attendre Zigzag un instant. ([#716](https://github.com/ZigaoWang/zigzag/issues/716))
 - Le × d’un favori ouvert garde son fin contour dans la bonne teinte quand Zigzag passe en clair ou en sombre. Avant, il gardait le contour de l’apparence qu’il avait au premier survol.
+- Pour saisir un niveau de zoom dans Réglages du site, en cliquant sur le pourcentage avec Maj, le champ suit le clair ou le sombre de la fenêtre. Avant, dans un espace clair sur un Mac sombre ou l’inverse, il prenait celui du Mac.
 
 ## [1.0.0] - 2026-11-30
 

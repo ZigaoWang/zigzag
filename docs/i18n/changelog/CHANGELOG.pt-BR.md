@@ -18,6 +18,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - O painel de downloads mantém uma só largura e não fica mais largo nem mais alto a cada download. Um nome de arquivo longo é encurtado no meio e um status longo no final, e quando há mais downloads do que cabem, a lista rola dentro do painel. ([#740](https://github.com/ZigaoWang/zigzag/issues/740))
 - Enquanto arquivos são baixados, a barra de progresso no ícone do Dock e o painel de downloads criam o ícone de cada arquivo uma vez, em vez de pedi-lo ao macOS várias vezes por segundo, e Páginas escuras busca as folhas de estilo de uma página sem travar a janela. Num Mac ocupado ou com pouca memória, qualquer um dos dois podia deixar o Zigzag esperando por um instante. ([#716](https://github.com/ZigaoWang/zigzag/issues/716))
 - O × de um favorito aberto mantém a borda fina no tom certo quando o Zigzag fica claro ou escuro. Antes, ele mantinha a borda da aparência que tinha na primeira vez que você apontou para ele.
+- Ao digitar um nível de zoom em Ajustes do site, com um clique na porcentagem segurando Shift, o campo segue o claro ou escuro da janela. Antes, em um espaço claro em um Mac escuro, ou o contrário, ele usava o do Mac.
 
 ## [1.0.0] - 2026-11-30
 

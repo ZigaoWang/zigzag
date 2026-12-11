@@ -18,6 +18,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - İndirmeler paneli tek bir genişlikte kalır ve her indirmeyle genişleyip uzamaz. Uzun bir dosya adı ortasından, uzun bir durum yazısı sonundan kısaltılır; sığandan fazla indirme olduğunda liste panelin içinde kayar. ([#740](https://github.com/ZigaoWang/zigzag/issues/740))
 - Dosyalar inerken Dock simgesindeki ilerleme çubuğu ve indirmeler paneli her dosyanın simgesini saniyede birkaç kez macOS’ten istemek yerine bir kez oluşturur, Koyu Sayfalar da bir sayfanın stil sayfalarını pencereyi bekletmeden getirir. Meşgul ya da belleği azalmış bir Mac’te ikisi de Zigzag’ı bir an bekletebiliyordu. ([#716](https://github.com/ZigaoWang/zigzag/issues/716))
 - Açık bir favorideki × işaretinin ince kenarı, Zigzag açık veya koyu görünüme geçtiğinde doğru tonda kalır. Önceden, üzerine ilk geldiğinizdeki görünümün kenarını koruyordu.
+- Site Ayarları’nda Shift basılıyken yüzdeye tıklayıp bir yakınlaştırma düzeyi yazarken alan, pencerenin açık veya koyu görünümünü alır. Önceden, koyu bir Mac’te açık bir alanda ya da tersinde Mac’inkini alıyordu.
 
 ## [1.0.0] - 2026-11-30
 
