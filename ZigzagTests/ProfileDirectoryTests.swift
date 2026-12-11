@@ -683,6 +683,10 @@ struct NothingOfYoursTests {
             defer { URLCredentialStorage.shared.remove(saved, for: space) }
             for (tab, gives) in [(yours, true), (theirs, false)] {
                 let page = tab.ensureWebView()
+                // On the asking site: a page with no site of its own gets no sign-in at all.
+                page.loadHTMLString("<p></p>", baseURL: URL(string: "https://\(space.host)/"))
+                for _ in 0..<40 where page.url?.host() != space.host { try await Task.sleep(for: .milliseconds(50)) }
+                #expect(page.url?.host() == space.host)
                 let answer = await AuthenticationPrompt.respond(to: challenge(space), window: nil, store: page.configuration.websiteDataStore, page: page)
                 #expect((answer.0 == .useCredential && answer.1?.user == "me") == gives, "\(tab.profile.isHeadless) \(answer.0.rawValue)")
             }
