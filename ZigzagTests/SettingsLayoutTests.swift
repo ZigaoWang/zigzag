@@ -77,6 +77,21 @@ struct SettingsLayoutTests {
     }
 
     /// Menus in a settings group share the widest width and update when choices change.
+    @Test func reduceMotionShowsTheMacsSettingOn() throws {
+        let before = Tokens.Motion.debugMacReducesMotion
+        defer { Tokens.Motion.debugMacReducesMotion = before }
+        Tokens.Motion.debugMacReducesMotion = true
+        let byMac = try #require(SettingsView(pane: .appearance).debugMotionRow)
+        #expect(byMac.toggle.isOn)
+        #expect(!byMac.toggle.isEnabled)
+        #expect(!byMac.note.isEmpty)
+        Tokens.Motion.debugMacReducesMotion = false
+        let own = try #require(SettingsView(pane: .appearance).debugMotionRow)
+        #expect(own.toggle.isOn == Tokens.Motion.reducesMotionHere)
+        #expect(own.toggle.isEnabled)
+        #expect(own.note.isEmpty)
+    }
+
     @Test func menusInAGroupShareAWidth() {
         let short = DropdownButton(), long = DropdownButton()
         short.options = [.init(title: "Small"), .init(title: "Medium")]

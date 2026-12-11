@@ -1861,6 +1861,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     var debugBookmarksBarSwitch: Toggle { bookmarksBarToggle }
     var debugMiniPlayerPlace: DropdownButton { miniPlayerPlace }
     var debugSleepAfter: DropdownButton { sleepAfter }
+    var debugMotionRow: (toggle: Toggle, note: String)? { motionRow.map { (motionToggle, $0.detailText) } }
     #endif
     private lazy var pinnedTilesToggle = Toggle()
     private var sideToken: NSObjectProtocol?
@@ -1941,6 +1942,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         return row
     }()
     private lazy var motionToggle = Toggle()
+    private var motionRow: FormRow?
     /// Where downloads go: Downloads, another folder, or ask each time.
     private let downloadPlace = DropdownButton()
     private var downloadPlaceToken: SignalToken?
@@ -2400,8 +2402,11 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         websitesLookGroup.add(picturesRow)
         refreshPureBlack()
         motionToggle.onChange = { on in Tokens.Motion.reducesMotionHere = on }
-        appearanceGroup.add(FormRow(title: String(localized: "Reduce motion", comment: "A setting in Settings › Appearance."),
-                                    control: motionToggle))
+        let motionRow = FormRow(title: String(localized: "Reduce motion", comment: "A setting in Settings › Appearance."),
+                                control: motionToggle)
+        self.motionRow = motionRow
+        appearanceGroup.add(motionRow)
+        refreshMotion()
     }
 
     /// Tabs.
@@ -5433,6 +5438,19 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         needsLayout = true
     }
 
+    /// Reduce motion: on and fixed while the Mac's own is on, saying so; Zigzag's own choice otherwise.
+    private func refreshMotion() {
+        guard let motionRow else { return }
+        let byMac = Tokens.Motion.macReducesMotion
+        motionToggle.isOn = byMac || Tokens.Motion.reducesMotionHere
+        motionToggle.isEnabled = !byMac
+        let note = byMac ? String(localized: "On because Reduce motion is on in your Mac’s Accessibility settings.", comment: "Under Reduce motion in Settings › Appearance, while the Mac's own Reduce motion is on, which turns it on in Zigzag too.") : ""
+        guard motionRow.detailText != note else { return }
+        motionRow.detailText = note
+        laidOutWidth = -1
+        needsLayout = true
+    }
+
     /// Pure black backgrounds shows only while dark pages are on.
     /// Under “New tabs open”: with Next to Tabs from the Same Site, where a page from a site with no tabs open goes.
     private func refreshNewTabPlace() {
@@ -5539,7 +5557,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             bookmarksBarToggle.isOn = BookmarksBar.isShown
             pinnedTilesToggle.isOn = SidebarView.pinnedTabsAsTiles
             largeNamesToggle.isOn = SpaceHeaderView.isLarge
-            motionToggle.isOn = Tokens.Motion.reducesMotionHere
+            refreshMotion()
             favoritesPerRow.selectedIndex = FavoritesView.perRowChoices.firstIndex(of: FavoritesView.perRow) ?? 0
             edgeSidebarToggle.isOn = EdgeSidebar.isOn
             // Sidebar size's dropdown, and whether the percentage beside it shows.

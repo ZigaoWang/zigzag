@@ -101,6 +101,8 @@
   Test: AppearanceSwitchesTests.theShorterFloatingSidebarIsKept
 - Dark pages Off or When the Mac Is Dark → a page's light or dark (`prefers-color-scheme`) follows the Mac as it changes, in every tab, whatever the window's space.
   Test: DarkPagesTests.aPagesLightOrDarkFollowsTheMacLive
+- Reduce motion while the Mac's own Reduce motion is on → shown on, can't be turned off, with a line saying the Mac's setting is on; Zigzag's own choice is kept for when the Mac's is off.
+  Test: SettingsLayoutTests.reduceMotionShowsTheMacsSettingOn
 
 ## Mouse wheel
 - Smooth scrolling with a mouse wheel in Settings › Tabs, off by default → a wheel that clicks scrolls as in Safari: 40 points a click, at once, one wheel event for the page.

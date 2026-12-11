@@ -11767,6 +11767,89 @@
         }
       }
     },
+    "On because Reduce motion is on in your Mac’s Accessibility settings." : {
+      "comment" : "Under Reduce motion in Settings › Appearance, while the Mac's own Reduce motion is on, which turns it on in Zigzag too.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An, weil „Bewegung reduzieren“ in den Bedienungshilfen deines Mac aktiviert ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activado porque Reducir movimiento está activado en los ajustes de Accesibilidad de tu Mac."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activé, car Réduire les animations est activé dans les réglages Accessibilité de votre Mac."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attivo perché Riduci movimento è attivo nelle impostazioni Accessibilità del Mac."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Macのアクセシビリティ設定で「視差効果を減らす」がオンのため、オンになっています。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac의 손쉬운 사용 설정에서 동작 줄이기가 켜져 있어 켜져 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aan omdat Verminder beweging aan staat in de toegankelijkheidsinstellingen van je Mac."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Włączone, ponieważ opcja Ogranicz ruch jest włączona w ustawieniach dostępności Maca."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ativado porque Reduzir movimento está ativado nos ajustes de Acessibilidade do seu Mac."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включено, потому что «Уменьшить движение» включено в настройках универсального доступа на Mac."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac’inizin Erişilebilirlik ayarlarında Hareketi azalt açık olduğu için açık."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已开启，因为 Mac 的辅助功能设置中开启了“减弱动态效果”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已開啟，因為 Mac 的輔助使用設定中開啟了「減少動態效果」。"
+          }
+        }
+      }
+    },
     "Open tabs and extensions can’t sync yet. The rest of sync is working." : {
       "comment" : "Under “Last synced” in Settings › General › Sync with iCloud, when iCloud doesn't take open tabs and the list of extensions yet (their records are new to iCloud); they're tried again later on their own, and everything else syncs.",
       "localizations" : {

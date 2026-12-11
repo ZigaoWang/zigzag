@@ -1203,7 +1203,14 @@ enum Tokens {
             if debugReduceMotion { return true }
             if debugAnimationsOn { return false }
             #endif
-            return NSWorkspace.shared.accessibilityDisplayShouldReduceMotion || reducesMotionHere
+            return macReducesMotion || reducesMotionHere
+        }
+        /// The Mac's own Reduce motion, in System Settings › Accessibility › Display.
+        static var macReducesMotion: Bool {
+            #if DEBUG
+            if let debugMacReducesMotion { return debugMacReducesMotion }
+            #endif
+            return NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         }
         /// Settings › Appearance › Reduce motion: the same as the Mac's own, for Zigzag alone.
         static var reducesMotionHere: Bool {
@@ -1213,6 +1220,8 @@ enum Tokens {
         #if DEBUG
         /// Debug builds: Reduce Motion for this app alone, for testing, without changing the Mac's setting.
         static var debugReduceMotion = false
+        /// Debug builds: the Mac's Reduce motion as Settings reads it, for testing; nil reads the Mac's.
+        static var debugMacReducesMotion: Bool?
         /// Debug builds: animations on for the tests that check them, on a Mac with Reduce Motion too.
         static var debugAnimationsOn = false
         #endif
