@@ -3,8 +3,8 @@ import WebKit
 
 /// Every frame says which videos it has and how they're playing, in Zigzag's own script world (the page can't see
 /// it): as a video starts, stops or changes size, as its sound or an audio's starts or stops, and as the page scrolls
-/// while one plays. A page with no video or sound never says anything. While its tab is in the mini player, the frame with its video reports four times a second, so the
-/// card follows the video and its time. The mini player plays, pauses and seeks through the same script.
+/// while one plays. A page with no video or sound never says anything. While its tab is in the mini player, the frame with its video reports four times a second
+/// while a video plays and the page is seen, so the card follows the video and its time. The mini player plays, pauses and seeks through the same script.
 final class PageVideos: NSObject, WKScriptMessageHandler {
     static let shared = PageVideos()
     static let messageName = "zigzagVideo"
@@ -15,7 +15,7 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
       const id = Math.random().toString(36).slice(2);
       const main = window === window.top;
       const post = (m) => { try { window.webkit.messageHandlers.\(messageName).postMessage(m); } catch (e) {} };
-      let list = [], last = '[]', timer = 0, ticking = 0, saved = null;
+      let list = [], last = '[]', timer = 0, ticking = 0, watching = false, saved = null;
       // The videos you started or changed the sound of yourself: one that plays or changes volume within a second of
       // your own press on it, or a key while it's in view (not typing in a field). A press elsewhere on the page, a
       // finger scrolling a feed or a click through a link to another page doesn't start the video that plays next.
@@ -61,8 +61,16 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
       // A video or audio on the page playing with its sound on.
       const sounding = () => Array.from(document.querySelectorAll('video, audio'))
         .some((m) => !m.paused && !m.ended && !m.muted && m.volume > 0);
+      // The watch's ticks run only while a video plays on a page that's seen: paused or out of sight, events say it all.
+      const tick = () => {
+        const on = watching && document.visibilityState === 'visible' && list.some((v) => !v.paused && !v.ended);
+        if (on === (ticking !== 0)) return;
+        clearInterval(ticking);
+        ticking = on ? setInterval(() => report(true), 250) : 0;
+      };
       const report = (always) => {
         const videos = describe();
+        tick();
         const pip = !!document.pictureInPictureElement || list.some((v) => v.webkitPresentationMode === 'picture-in-picture');
         const fs = !!(document.fullscreenElement || document.webkitFullscreenElement);
         const sound = sounding();
@@ -82,6 +90,7 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
       }
       addEventListener('scroll', () => { if (list.some((v) => !v.paused)) soon(); }, { capture: true, passive: true });
       addEventListener('resize', soon);
+      document.addEventListener('visibilitychange', () => { if (watching) report(true); });
       document.addEventListener('fullscreenchange', soon);
       document.addEventListener('webkitfullscreenchange', soon);
       addEventListener('pagehide', () => { last = '[]'; post({ id, main, vw: innerWidth, vh: innerHeight, videos: [], gone: true }); });
@@ -136,7 +145,7 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
       };
       window.__zigzagVideos = {
         report: () => { report(true); return true; },
-        watch: (on) => { clearInterval(ticking); ticking = on ? setInterval(() => report(true), 250) : 0; if (on) report(true); return true; },
+        watch: (on) => { watching = on; if (on) report(true); else tick(); return true; },
         toggle: (i) => {
           const v = list[i];
           if (!v) return null;

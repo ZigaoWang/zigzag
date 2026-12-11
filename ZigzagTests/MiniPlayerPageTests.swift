@@ -130,6 +130,32 @@ struct MiniPlayerPageTests {
         configuration.userContentController.removeScriptMessageHandler(forName: PageVideos.messageName, contentWorld: .defaultClient)
     }
 
+    /// The mini player's watch on a page whose video is paused: one report as it starts, then nothing until something changes.
+    @Test func aPausedVideoIsNotPolled() async throws {
+        let configuration = WKWebViewConfiguration()
+        configuration.userContentController.addUserScript(PageVideos.script)
+        configuration.userContentController.add(PageVideos.shared, contentWorld: .defaultClient, name: PageVideos.messageName)
+        let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 1000, height: 700), configuration: configuration)
+        let loading = Loading()
+        webView.navigationDelegate = loading
+        await withCheckedContinuation { done in
+            loading.done = done
+            webView.loadHTMLString(Self.page, baseURL: URL(string: "https://videos.test/"))
+        }
+        try await script("return window.__zigzagVideos.watch(true)", in: webView)
+        var first: Date?
+        for _ in 0..<40 where first == nil {
+            try await Task.sleep(for: .milliseconds(50))
+            first = PageVideos.shared.reportedAt(in: webView)
+        }
+        #expect(first != nil)
+        // Long enough for a timer WebKit slows to once a second, in a page out of sight, to fire.
+        try await Task.sleep(for: .milliseconds(1500))
+        #expect(PageVideos.shared.reportedAt(in: webView) == first)
+        try await script("return window.__zigzagVideos.watch(false)", in: webView)
+        configuration.userContentController.removeScriptMessageHandler(forName: PageVideos.messageName, contentWorld: .defaultClient)
+    }
+
     @Test func aVideoThePageMovesIsShownAloneWhereItWent() async throws {
         let webView = await load(Self.page)
         try await script("window.__zigzagVideos.report(); return window.__zigzagVideos.isolate(0)", in: webView)

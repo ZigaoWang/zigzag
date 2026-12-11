@@ -47,6 +47,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - With Reduce motion on for your Mac, Settings › Appearance shows Reduce motion on, with a line saying why. Before, it showed off while motion was reduced.
 - Open All in Tabs on the Bookmarks page can be undone in one step with ⌘Z, as from a pinned folder in the sidebar.
 - Choosing a folder or an app for downloads opens on its window as a sheet, so other windows keep working. Before, it held up every window until it closed.
+- While a video is in the mini player, its page tells Zigzag where the video is only while it plays and the page is in view, and not at all while the player is folded into the sidebar. Before, it did so four times a second even with the video paused, the page out of sight or the player folded.
 
 ## [1.0.0] - 2026-11-30
 
