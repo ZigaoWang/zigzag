@@ -39,6 +39,25 @@ struct CertificateTrustTests {
         #expect(!CertificateExceptions.allows("nas.local", leaf: leaf, in: store, now: Date(timeIntervalSinceNow: CertificateExceptions.lifetime + 1)))
     }
 
+    /// Reading a certificate asks the system's trust service, which froze Zigzag for a second at a time (#687).
+    @Test func aCertificateIsReadOnlyForAHostWithAChoice() {
+        let store = WKWebsiteDataStore.nonPersistent()
+        let leaf = Data([3, 1, 4])
+        var reads = 0
+        func read() -> Data? { reads += 1; return leaf }
+        // Outside #expect, which works out every argument to show it.
+        let allowed = CertificateExceptions.allows("www.youtube.com", leaf: read(), in: store)
+        let trusted = CertificateExceptions.wasTrusted("www.youtube.com", leaf: read(), in: store)
+        let local = CertificateExceptions.allowsLocalServer("www.youtube.com", port: 443, leaf: read(), askedBy: nil, in: store)
+        #expect(!allowed && !trusted && !local)
+        #expect(reads == 0)
+        CertificateExceptions.allow("router.local", certificate: leaf, in: store)
+        let chosen = CertificateExceptions.allows("router.local", leaf: read(), in: store)
+        let wasChosen = CertificateExceptions.wasTrusted("router.local", leaf: read(), in: store)
+        #expect(chosen && wasChosen)
+        #expect(reads == 2)
+    }
+
     @Test func noWayPastWithoutACertificateOrForHSTS() {
         #expect(CertificateExceptions.mayOffer(certificate: Data([1]), strictTransport: false))
         #expect(!CertificateExceptions.mayOffer(certificate: nil, strictTransport: false))
