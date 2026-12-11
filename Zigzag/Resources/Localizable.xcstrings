@@ -231267,6 +231267,95 @@
         }
       }
     },
+    "The first %lld of %lld columns. Raw shows them all." : {
+      "comment" : "Above a very wide CSV file shown in a tab as a table, when the table holds only its first columns. The placeholders are how many columns it shows, then how many the file has. Raw is the switch beside Preview at the top.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die ersten %1$lld von %2$lld Spalten. Rohtext zeigt alle."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The first %1$lld of %2$lld columns. Raw shows them all."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las primeras %1$lld de %2$lld columnas. Sin formato las muestra todas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les %1$lld premières colonnes sur %2$lld. Brut les affiche toutes."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le prime %1$lld colonne su %2$lld. Grezzo le mostra tutte."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$lld列のうち最初の%1$lld列です。生データではすべて表示されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$lld개 열 중 처음 %1$lld개입니다. 원본에서 모두 볼 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De eerste %1$lld van %2$lld kolommen. Onbewerkt toont ze allemaal."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pierwsze %1$lld z %2$lld kolumn. Widok Surowe pokazuje wszystkie."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As primeiras %1$lld de %2$lld colunas. Bruto mostra todas."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Первые %1$lld из %2$lld столбцов. «Без обработки» показывает все."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$lld sütunun ilk %1$lld tanesi. Ham görünümde hepsi var."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示 %2$lld 列中的前 %1$lld 列。“原始”中可看到全部。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示 %2$lld 欄中的前 %1$lld 欄。「原始」中可看到全部。"
+          }
+        }
+      }
+    },
     "AI apps can use" : {
       "comment" : "A setting in Settings › Automation: which tabs AI apps reach. Its choices: All your tabs, Only tabs you give them, Their own window, in the background.",
       "localizations" : {
