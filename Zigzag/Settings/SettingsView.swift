@@ -1877,6 +1877,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         return groups(of: pane).flatMap { menus($0.group) }.filter { !$0.showsPictureOnly }.map(\.intrinsicContentSize.width)
     }
     var debugShortcutCopy: [String] { [controlTabRow?.detailText, newTabRow?.detailText, miniRow?.detailText].compactMap { $0 } }
+    var debugControlTabOrder: DropdownButton { controlTabOrder }
     #endif
     private lazy var pinnedTilesToggle = Toggle()
     private var sideToken: NSObjectProtocol?
@@ -2442,6 +2443,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         controlTabOrder.options = TabSwitcher.Order.allCases.map { order in
             let title = switch order {
             case .recent: String(localized: "Recent Tabs", comment: "A choice for “⌃Tab switches to” in Settings › Tabs: Control-Tab shows the tabs you used last, most recent first.")
+            case .recentInSpace: String(localized: "Recent Tabs in This Space", comment: "A choice for “⌃Tab switches to” in Settings › Tabs: Control-Tab shows the tabs you used last in the space in front, most recent first.")
             case .sidebar: String(localized: "Next Tab in the Sidebar", comment: "A choice for “⌃Tab switches to” in Settings › Tabs: Control-Tab goes to the tab below in the sidebar, as in Chrome.")
             }
             return DropdownButton.Option(title: title)

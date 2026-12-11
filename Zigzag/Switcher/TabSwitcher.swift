@@ -646,7 +646,7 @@ final class TabSwitcher {
     private weak var controller: BrowserWindowController?
     private let panel = FloatingPanelView()
     private var thumbs: [TabThumbnailView] = []
-    private var tabs: [Tab] = []
+    private(set) var tabs: [Tab] = []
     private var index = 0
     /// Cards in a row, for ↑ and ↓.
     private var columns = 1
@@ -689,8 +689,9 @@ final class TabSwitcher {
     private var shown = false
     private var showWork: DispatchWorkItem?
 
-    /// Settings › Tabs › ⌃Tab switches to: recent tabs (Arc's default, this switcher) or the next row in the sidebar.
-    enum Order: String, CaseIterable { case recent, sidebar }
+    /// Settings › Tabs › ⌃Tab switches to: recent tabs (Arc's default, this switcher), the recent tabs of the space
+    /// in front only (#746), or the next row in the sidebar.
+    enum Order: String, CaseIterable { case recent, recentInSpace, sidebar }
     static let orderKey = "ControlTabOrder"
     static var order: Order {
         get { UserDefaults.standard.string(forKey: orderKey).flatMap(Order.init(rawValue:)) ?? .recent }
@@ -760,7 +761,10 @@ final class TabSwitcher {
         let manager = controller.tabManager
         // A split is one card, as on the desk: the half you were on last stands for both.
         var seen: Set<UUID> = []
+        // This space's favorites, pinned tabs and tabs, as its sidebar lists them.
+        let here = Self.order == .recentInSpace ? Set(manager.navigableTabs.map(\.id)) : nil
         tabs = Array(manager.recentTabs.filter { tab in
+            if let here, !here.contains(tab.id) { return false }
             defer { seen.insert(tab.id) }
             return !manager.partners(of: tab).contains { seen.contains($0.id) }
         }.prefix(9))
