@@ -344,11 +344,18 @@ struct MarkdownPageTests {
         let lists = (0..<100).map { String(repeating: "  ", count: $0) + "- item" }.joined(separator: "\n")
         let deep = [String(repeating: "> ", count: 100_000) + "deep", String(repeating: "1. ", count: 100_000) + "x", lists,
                     String(repeating: "*", count: 100_000) + "x" + String(repeating: "*", count: 100_000),
-                    String(repeating: "![", count: 100_000) + "x" + String(repeating: "](u)", count: 100_000)]
+                    String(repeating: "![", count: 100_000) + "x" + String(repeating: "](u)", count: 100_000),
+                    // Emphasis nested a word at a time, with one delimiter and alternating two.
+                    String(repeating: "*a ", count: 100_000) + "a" + String(repeating: " a*", count: 100_000),
+                    String(repeating: "*a _a ", count: 50_000) + "a" + String(repeating: " a_ a*", count: 50_000)]
         for text in deep {
             #expect(MarkdownHTML.nestsTooDeep(text))
             #expect(await render(text).hasPrefix("<pre>"))
         }
+        // Alternating delimiters with nothing between them nest nothing, and render.
+        let flat = String(repeating: "*_", count: 100_000) + "x" + String(repeating: "_*", count: 100_000)
+        #expect(!MarkdownHTML.nestsTooDeep(flat))
+        #expect(!(await render(flat)).hasPrefix("<pre>"))
         let atLimit = await render(String(repeating: "> ", count: MarkdownHTML.maxNesting) + "deep")
         #expect(atLimit.components(separatedBy: "<blockquote>").count - 1 == MarkdownHTML.maxNesting)
         let ordinary = "# Title\n\n- a\n  - b\n    1. c\n\n> quote\n\n**bold** [link](https://example.com)\n\n" + String(repeating: "*", count: 80) + "\n"
