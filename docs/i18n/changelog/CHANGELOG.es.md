@@ -16,6 +16,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Al hacer clic en una pestaña dormida y pulsar ⌘T o ⌘L enseguida, lo que escribes se queda en el campo mientras la página vuelve a cargar. Antes, una página que pone el cursor en un campo propio al cargar le quitaba el teclado. ([#739](https://github.com/ZigaoWang/zigzag/issues/739))
 - Zigzag ya no se congela un segundo o más mientras las páginas se conectan a los sitios en un Mac con poca memoria. Leía el certificado de cada sitio para compararlo con los que elegiste confiar, y el servicio de certificados de macOS podía hacerlo esperar. Ahora solo lee uno para un sitio en el que elegiste confiar. ([#687](https://github.com/ZigaoWang/zigzag/issues/687))
 - El panel de descargas mantiene un mismo ancho y ya no se hace más ancho ni más alto con cada descarga. Un nombre de archivo largo se acorta por el medio y un estado largo por el final, y con más descargas de las que caben, la lista se desplaza dentro del panel. ([#740](https://github.com/ZigaoWang/zigzag/issues/740))
+- Mientras se descargan archivos, la barra de progreso del icono del Dock y el panel de descargas crean el icono de cada archivo una sola vez en lugar de pedírselo a macOS varias veces por segundo, y «Páginas oscuras» obtiene las hojas de estilo que necesita una página sin detener la ventana. En un Mac ocupado o con poca memoria, cualquiera de las dos cosas podía hacer esperar a Zigzag un momento. ([#716](https://github.com/ZigaoWang/zigzag/issues/716))
 
 ## [1.0.0] - 2026-11-30
 

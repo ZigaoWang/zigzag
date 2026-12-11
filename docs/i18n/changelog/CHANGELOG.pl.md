@@ -16,6 +16,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Po kliknięciu uśpionej karty i od razu ⌘T lub ⌘L to, co piszesz, zostaje w polu, gdy strona wczytuje się ponownie. Wcześniej strona, która podczas wczytywania ustawia kursor we własnym polu, zabierała mu klawiaturę. ([#739](https://github.com/ZigaoWang/zigzag/issues/739))
 - Zigzag już nie zawiesza się na sekundę lub dłużej, gdy strony łączą się z witrynami na Macu, któremu brakuje pamięci. Czytał certyfikat każdej witryny, by porównać go z tymi, którym zdecydowano się zaufać, a usługa certyfikatów macOS mogła kazać mu czekać. Teraz czyta go tylko dla witryny, której zdecydowano się zaufać. ([#687](https://github.com/ZigaoWang/zigzag/issues/687))
 - Panel pobierania ma jedną szerokość i nie robi się już szerszy ani wyższy z każdym pobieraniem. Długa nazwa pliku jest skracana w środku, a długi stan na końcu, a gdy pobrań jest więcej, niż się mieści, lista przewija się wewnątrz panelu. ([#740](https://github.com/ZigaoWang/zigzag/issues/740))
+- Podczas pobierania pasek postępu na ikonie w Docku i panel pobierania tworzą ikonę każdego pliku raz, zamiast kilka razy na sekundę prosić o nią macOS, a Ciemne strony pobierają arkusze stylów strony bez wstrzymywania okna. Na zajętym Macu lub takim, któremu brakuje pamięci, jedno i drugie mogło na chwilę zatrzymać Zigzag. ([#716](https://github.com/ZigaoWang/zigzag/issues/716))
 
 ## [1.0.0] - 2026-11-30
 

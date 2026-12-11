@@ -17,6 +17,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Clicking a sleeping tab and pressing ⌘T or ⌘L right away keeps what you type in the field while the page loads again. Before, a page that puts the cursor in a field of its own as it loads took the keyboard away from it. ([#739](https://github.com/ZigaoWang/zigzag/issues/739))
 - Zigzag no longer freezes for a second or more while pages connect to sites on a Mac short of memory. It read every site's certificate to check it against the ones you chose to trust, and macOS's certificate service could keep it waiting; it now reads one only for a site you chose to trust. ([#687](https://github.com/ZigaoWang/zigzag/issues/687))
 - The downloads panel keeps one width and no longer grows wider or taller with each download. A long file name shortens in the middle and a long status at its end, and with more downloads than fit, the list scrolls inside the panel. ([#740](https://github.com/ZigaoWang/zigzag/issues/740))
+- While files download, the progress bar on the Dock icon and the downloads panel make each file's icon once instead of asking macOS for it a few times a second, and Dark Pages fetches the style sheets a page needs without holding up the window. On a busy Mac or one short of memory, either could keep Zigzag waiting for a moment. ([#716](https://github.com/ZigaoWang/zigzag/issues/716))
 
 ## [1.0.0] - 2026-11-30
 

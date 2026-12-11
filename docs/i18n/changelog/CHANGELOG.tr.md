@@ -16,6 +16,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Uyuyan bir sekmeye tıklayıp hemen ⌘T veya ⌘L'ye bastığınızda, sayfa yeniden yüklenirken yazdıklarınız alanda kalır. Önceden yüklenirken imleci kendi alanına koyan bir sayfa klavyeyi ondan alıyordu. ([#739](https://github.com/ZigaoWang/zigzag/issues/739))
 - Belleği azalan bir Mac'te sayfalar sitelere bağlanırken Zigzag artık bir saniye ya da daha uzun donmuyor. Güvenmeyi seçtiklerinle karşılaştırmak için her sitenin sertifikasını okuyordu ve macOS'in sertifika hizmeti onu bekletebiliyordu. Artık yalnızca güvenmeyi seçtiğin bir sitenin sertifikasını okuyor. ([#687](https://github.com/ZigaoWang/zigzag/issues/687))
 - İndirmeler paneli tek bir genişlikte kalır ve her indirmeyle genişleyip uzamaz. Uzun bir dosya adı ortasından, uzun bir durum yazısı sonundan kısaltılır; sığandan fazla indirme olduğunda liste panelin içinde kayar. ([#740](https://github.com/ZigaoWang/zigzag/issues/740))
+- Dosyalar inerken Dock simgesindeki ilerleme çubuğu ve indirmeler paneli her dosyanın simgesini saniyede birkaç kez macOS’ten istemek yerine bir kez oluşturur, Koyu Sayfalar da bir sayfanın stil sayfalarını pencereyi bekletmeden getirir. Meşgul ya da belleği azalmış bir Mac’te ikisi de Zigzag’ı bir an bekletebiliyordu. ([#716](https://github.com/ZigaoWang/zigzag/issues/716))
 
 ## [1.0.0] - 2026-11-30
 
