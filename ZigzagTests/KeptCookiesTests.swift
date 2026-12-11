@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import WebKit
 @testable import Zigzag
 
 /// A website data store made up of record names, each with its types.
@@ -215,6 +216,27 @@ struct KeptCookiesTests {
         // The late job finishing later doesn't call it again.
         try? await Task.sleep(for: .seconds(1.2))
         #expect(calls == 1)
+    }
+
+    /// A clearing the quit cut short is finished at the next launch, before pages load, and its note goes.
+    @Test func aClearingCutShortFinishesAtLaunch() async throws {
+        try await withDefaults {
+            let store = WKWebsiteDataStore.nonPersistent()
+            for host in ["github.com", "example.com"] {
+                let cookie = try #require(HTTPCookie(properties: [.domain: host, .path: "/", .name: "a", .value: "1",
+                                                                  .expires: Date().addingTimeInterval(3600)]))
+                await store.httpCookieStore.setCookie(cookie)
+            }
+            KeptCookies.add("github.com", in: profile)
+            let gone = UUID()
+            KeptCookies.leftToClear = [profile, gone]
+            KeptCookies.finishLeftClearing { $0 == profile ? store : nil }
+            #expect(SessionCookies.isRestoring(store))
+            await SessionCookies.ready(store)
+            for _ in 0..<40 where SessionCookies.isRestoring(store) { try await Task.sleep(for: .milliseconds(50)) }
+            #expect(await store.httpCookieStore.allCookies().map(\.domain) == ["github.com"])
+            #expect(KeptCookies.leftToClear.isEmpty)
+        }
     }
 
     @Test func theQuitWaitIsShort() {
