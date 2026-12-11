@@ -172,6 +172,24 @@ struct StrongPasswordTests {
         #expect(try await store.password(for: pending.id).matches(SecretString("Strong-D")))
     }
 
+    /// A second strong password for a sign-up form with no username is kept beside the first, as the keychain
+    /// allows; the memory vault refuses what the keychain refuses, a second login under one site and username.
+    @Test func aSecondStrongPasswordForOneSiteIsKept() async throws {
+        let store = memoryVault()
+        let site = try #require(Origin(URL(string: "https://twice.example.com")))
+        let first = try await store.saveGenerated(origin: site, for: "", password: SecretString("Strong-F"))
+        let second = try await store.saveGenerated(origin: site, for: "", password: SecretString("Strong-G"))
+        #expect(try await store.password(for: first.id).matches(SecretString("Strong-F")))
+        #expect(try await store.password(for: second.id).matches(SecretString("Strong-G")))
+        try await store.save(origin: site, username: "sam", password: SecretString("one"), replacingExisting: false)
+        do {
+            try await store.save(origin: site, username: "sam", password: SecretString("two"), replacingExisting: false)
+            Issue.record("a duplicate login was saved")
+        } catch PasswordStore.Failure.keychain(let status) {
+            #expect(status == errSecDuplicateItem)
+        }
+    }
+
     /// Settling doesn't wait for Offer to save: choosing Use Strong Password was choosing to keep it.
     @Test func aStrongPasswordIsWatchedEvenWithOfferToSaveOff() {
         #expect(PasswordCapture.watches(offersToSave: false, isGenerated: true))

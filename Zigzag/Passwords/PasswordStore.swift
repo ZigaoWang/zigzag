@@ -129,7 +129,21 @@ actor PasswordStore {
     /// writes the keychain, and it's gone when the app quits.
     private static let memoryLabel = "Zigzag Test memory"
     private var memory: [UUID: (credential: Credential, password: SecretString)]?
+
+    /// The memory vault turns down what the keychain would: a second login under one site, username and path.
+    private func checkMemoryKey(of credential: Credential) throws {
+        let path = Self.path(of: credential)
+        let taken = memory?.values.contains {
+            $0.credential.id != credential.id && $0.credential.origin == credential.origin
+                && $0.credential.username == credential.username && Self.path(of: $0.credential) == path
+        } ?? false
+        if taken { throw Failure.keychain(errSecDuplicateItem) }
+    }
     #endif
+
+    /// A pending generated password has no username, so its ID is its path: the keychain keys an item by server,
+    /// account and path, and without one a second pending password on a site is refused as a duplicate.
+    private static func path(of credential: Credential) -> String { credential.isPendingGenerated ? credential.id.uuidString : "" }
 
     enum Failure: Error { case keychain(OSStatus), notFound }
 
@@ -204,7 +218,7 @@ actor PasswordStore {
                                     notes: notes, otpAuth: otpAuth, created: created, modified: Date(), lastUsed: nil,
                                     isPendingGenerated: generatedFor != nil, generatedFor: generatedFor ?? "")
         #if DEBUG
-        if memory != nil { memory?[credential.id] = (credential, password); notify(); return credential }
+        if memory != nil { try checkMemoryKey(of: credential); memory?[credential.id] = (credential, password); notify(); return credential }
         #endif
         var item = attributes(for: credential)
         item[kSecValueData] = password.data
@@ -219,6 +233,7 @@ actor PasswordStore {
         #if DEBUG
         if let memory {
             guard let entry = memory[credential.id] else { throw Failure.notFound }
+            try checkMemoryKey(of: credential)
             self.memory?[credential.id] = (credential, password ?? entry.password)
             notify()
             return
@@ -387,6 +402,8 @@ actor PasswordStore {
             kSecAttrServer: credential.origin.host,
             kSecAttrProtocol: credential.origin.scheme == "http" ? kSecAttrProtocolHTTP : kSecAttrProtocolHTTPS,
             kSecAttrAccount: credential.username,
+            // Always written, so a pending password that gets its account's name gives its path up again.
+            kSecAttrPath: Self.path(of: credential),
             // Title, notes and dates, as JSON; internet-password items have no generic attribute.
             kSecAttrDescription: (try? JSONEncoder().encode(details)).flatMap { String(data: $0, encoding: .utf8) } ?? "",
         ]
