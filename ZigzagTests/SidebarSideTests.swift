@@ -47,6 +47,26 @@ struct SidebarSideTests {
         }
     }
 
+    /// A narrow window narrows the sidebar so the page keeps its room; wider again, the chosen width comes back.
+    @Test func aNarrowWindowNarrowsTheSidebarUntilItWidens() {
+        #expect(BrowserRootView.widestSidebar(in: Tokens.Metric.windowMinSize.width) == Tokens.Metric.sidebarMinWidth)
+        #expect(BrowserRootView.widestSidebar(in: 700) == 700 - Tokens.Metric.pageMinWidth)
+        #expect(BrowserRootView.widestSidebar(in: 1280) == Tokens.Metric.sidebarMaxWidth)
+        let manager = TabManager(spaceID: Library.shared.spaces[0].id)
+        defer { manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 1280, height: 800))
+        defer { controller.window?.close() }
+        let root = controller.root
+        let chosen = root.preferredSidebarWidth
+        defer { root.sidebarWidth = chosen }
+        root.sidebarWidth = Tokens.Metric.sidebarMaxWidth
+        root.frame.size.width = 640
+        #expect(root.sidebarWidth == 640 - Tokens.Metric.pageMinWidth)
+        #expect(root.preferredSidebarWidth == Tokens.Metric.sidebarMaxWidth)
+        root.frame.size.width = 1280
+        #expect(root.sidebarWidth == Tokens.Metric.sidebarMaxWidth)
+    }
+
     @Test func hiddenOrUnderTheBarThePageIsTheSameOnEitherSide() {
         for edgeToEdge in [false, true] {
             let left = BrowserRootView.pageArea(in: window, sidebarVisible: false, sidebarWidth: width, edgeToEdge: edgeToEdge, borderless: true, topBar: false)
