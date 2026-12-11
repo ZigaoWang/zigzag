@@ -85,8 +85,11 @@ final class DockProgress {
 final class DockTileView: NSView {
     var progress: Double = 0
 
+    /// Zigzag's icon, asked of the system once rather than on every progress tick.
+    static let appIcon = NSWorkspace.shared.icon(forFile: Bundle.main.bundlePath)
+
     override func draw(_ dirtyRect: NSRect) {
-        NSWorkspace.shared.icon(forFile: Bundle.main.bundlePath).draw(in: bounds)
+        Self.appIcon.draw(in: bounds)
         let barHeight = bounds.height * 0.09
         let inset = bounds.width * 0.14
         let track = NSRect(x: inset, y: bounds.height * 0.12, width: bounds.width - inset * 2, height: barHeight)
