@@ -270,6 +270,30 @@ struct FindMarksTests {
         FindMarks.clear(in: webView)
     }
 
+    /// Typing on, the page's text is read once, and the marks are the ones a fresh find makes; a change to the page
+    /// after the query changed is still found.
+    @Test func typingOnReadsThePageOnce() async throws {
+        let (webView, window) = await page("<p>An  apple, an <b>ap</b><i>ple</i>.</p><p>APPLE   pie</p>")
+        defer { window.close() }
+        FindMarks.install(in: webView)
+        for query in ["a", "ap", "app", "appl", "apple"] { _ = await FindMarks.mark(query, in: webView) }
+        let typed = try #require(await FindMarks.mark("apple pie", in: webView))
+        #expect(typed.count == 1)
+        #expect(try await findState(webView, "builds") as? Int == 1)
+        let apples = try #require(await FindMarks.mark("apple", in: webView))
+        #expect(apples.count == 3)
+        FindMarks.clear(in: webView)
+        #expect(try #require(await FindMarks.mark("apple", in: webView)) == apples)
+        var heard: FindMarks.Snapshot?
+        FindMarks.listen(to: webView) { heard = $0 }
+        _ = await FindMarks.mark("appl", in: webView)
+        _ = try await pageScript(webView, "document.body.insertAdjacentHTML('beforeend', '<p>another apple</p>')")
+        let end = Date().addingTimeInterval(3)
+        while Date() < end, heard?.count != 4 { try? await Task.sleep(for: .milliseconds(50)) }
+        #expect(heard?.count == 4)
+        FindMarks.clear(in: webView)
+    }
+
     private func findState(_ webView: WKWebView, _ key: String) async throws -> Any? {
         try await webView.runOwnScript("return globalThis.__zigzagFind.state()[key]", asFunction: true, arguments: ["key": key])
     }

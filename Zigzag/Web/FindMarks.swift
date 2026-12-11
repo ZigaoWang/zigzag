@@ -224,7 +224,7 @@ enum FindMarks {
       const F = {
         version: 2, query: '', index: null, ranges: [], count: 0, current: null, docs: [], names: null, colors: null,
         caret: null, observers: [], timer: 0, firstWait: 0, rebuild: false, said: '', lastLook: 0, gap: 1000, paused: false,
-        looks: 0, layers: new Map(), placing: 0, gone: 0, soon: false,
+        looks: 0, builds: 0, layers: new Map(), placing: 0, gone: 0, soon: false,
       };
       const isSpace = (code) => code === 32 || code === 9 || code === 10 || code === 13 || code === 12 || code === 160;
       // Lowercased one character at a time, so every place in the text still stands for one character of the page.
@@ -316,7 +316,7 @@ enum FindMarks {
         F.ranges = []; F.count = 0; F.gone = 0;
         const q = normalized(F.query);
         if (!q.trim()) return;
-        if (!F.index) F.index = build();
+        if (!F.index) { F.index = build(); F.builds++; }
         const { text, nodes, offsets, texts } = F.index;
         let from = 0;
         for (;;) {
@@ -644,10 +644,11 @@ enum FindMarks {
         F.colors = colors;
         F.paused = !!paused;
         if (F.paused) sleep();
-        const same = query === F.query && F.index;
+        // The page's text doesn't depend on the query: kept while the observers that drop it on a change are watching.
+        const keep = F.index && (query === F.query || F.observers.length > 0);
         F.query = query;
         const was = F.current !== null ? F.ranges[F.current] : null;
-        if (!same) { unwatch(); F.index = null; }
+        if (!keep) { unwatch(); F.index = null; }
         search();
         F.docs = F.index ? F.index.docs : [document];
         F.current = null;
@@ -711,7 +712,7 @@ enum FindMarks {
 
       F.state = () => ({ query: F.query, count: F.count, current: F.current === null ? -1 : F.current, docs: F.docs.length,
         highlights: F.names ? Object.values(F.names).filter((n) => CSS.highlights.has(n)).length : 0, observers: F.observers.length,
-        looks: F.looks, gap: F.gap, paused: F.paused, boxed: [...F.layers.values()].reduce((n, l) => n + l.ranges.length, 0) });
+        looks: F.looks, builds: F.builds, gap: F.gap, paused: F.paused, boxed: [...F.layers.values()].reduce((n, l) => n + l.ranges.length, 0) });
 
       globalThis.__zigzagFind = F;
     }
