@@ -333,6 +333,14 @@ extension SyncLibrary {
 @MainActor struct SyncTests {
     // MARK: Records
 
+    /// A full read where one record failed to come back takes nothing as removed.
+    @Test func aFullReadWithAFailedRecordRemovesNothing() {
+        let read = CloudEngine.fullRead([], adding: [.success("a"), .success("b")])
+        #expect(read == ["a", "b"])
+        #expect(CloudEngine.fullRead(read, adding: [.success("c"), .failure(CKError(.networkFailure))]) == nil)
+        #expect(CloudEngine.fullRead(nil, adding: [.success("d")]) == nil)
+    }
+
     @Test func everyKindReadsBackAsItWasWritten() {
         var look = SpaceInfo(name: "Work", color: .rose)
         look.icon = "briefcase"
