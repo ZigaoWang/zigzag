@@ -116,6 +116,19 @@ import Testing
         try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { $0.contains(".unreadable-") }
     }
 
+    /// An unreadable Library.json is set aside and said, so the toast at launch can tell you; a missing one isn't.
+    @Test func anUnreadableLibraryIsSetAsideAndSaid() throws {
+        let dir = try folder()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let file = dir.appendingPathComponent("Library.json")
+        #expect(!Library.read(file).wasSetAside)
+        try Data("{\"spaces\": [".utf8).write(to: file)
+        let read = Library.read(file)
+        #expect(read.stored == nil)
+        #expect(read.wasSetAside)
+        #expect(try setAside(in: dir).count == 1)
+    }
+
     /// tabs.md: "One of Zigzag's files that can't be opened for a moment (too many files open) → read again a few
     /// times, a moment apart; still unreadable, it's set aside".
     @Test func aFileThatCantBeOpenedForAMomentIsReadAgain() throws {
