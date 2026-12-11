@@ -15,7 +15,9 @@ struct FramePacingTests {
     private final class Page {
         var judge: Judge
         init(_ site: String) { judge = Judge(site: site) }
-        func add(_ gaps: [Double], interval: Double = FramePacingTests.at120) -> Bool { judge.add(gaps, interval: interval) }
+        func add(_ gaps: [Double], interval: Double = FramePacingTests.at120, reason: Judge.Reason = .scrolling) -> Bool {
+            judge.add(gaps, interval: interval, reason: reason)
+        }
         func visit(_ site: String) -> Bool { judge.visit(site) }
     }
 
@@ -135,6 +137,21 @@ struct FramePacingTests {
         _ = page.add(full)
         #expect(page.add(full))
         #expect(page.judge.fullRate != nil)
+    }
+
+    /// A page busy on its own, as a playing video's can be (#687): measured for a second after each click or key,
+    /// it's held just as one that can't keep up while it scrolls, and the hold says why.
+    @Test func aPageThatCantKeepUpAfterClicksIsHeldNear60() {
+        let page = Page("youtube.com")
+        #expect(!page.add(Self.heavy, reason: .input))
+        #expect(page.add(Self.heavy, reason: .input))
+        #expect(page.judge.held && page.judge.reason == .input)
+    }
+
+    @Test func aPageKeepingUpAfterClicksStaysAtTheFullRate() {
+        let page = Page("example.com")
+        for _ in 0..<6 { #expect(!page.add(frames(Self.at120), reason: .input)) }
+        #expect(!page.judge.held && page.judge.reason == nil)
     }
 
     @Test func anotherSiteStartsOver() {
@@ -257,6 +274,26 @@ struct FramePacingTests {
         }
     }
 
+    @Test func aPageHeldAfterClicksIsKeptWithItsReason() throws {
+        guard WebKitFeatures().flags?.contains(where: { $0.key == Self.key }) == true else { return }
+        try with { () throws in
+            let webView = page()
+            #expect(FramePacing.received([:], site: "youtube.com", from: webView) == .measure)
+            #expect(FramePacing.received(["gaps": Self.heavy, "why": "input"], site: "youtube.com", from: webView, rate: 120) == .measure)
+            #expect(FramePacing.received(["gaps": Self.heavy, "why": "input"], site: "youtube.com", from: webView, rate: 120) == .settle)
+            #expect(FramePacing.received(["still": true], site: "youtube.com", from: webView) == .measure)
+            #expect(FramePacing.holds(webView))
+            #expect(FramePacing.held.contains("youtube.com") && FramePacing.held.reason("youtube.com") == .input)
+            FramePacing.reloadHeld()
+            #expect(FramePacing.held.reason("youtube.com") == .input)
+            // Scrolling says so too; a list from before has no reasons.
+            FramePacing.held.insert("github.com", reason: .scrolling)
+            #expect(FramePacing.held.reason("github.com") == .scrolling)
+            FramePacing.held.release("youtube.com")
+            #expect(FramePacing.held.reason("youtube.com") == nil)
+        }
+    }
+
     @Test func aSiteHeldBeforeStartsHeld() throws {
         guard WebKitFeatures().flags?.contains(where: { $0.key == Self.key }) == true else { return }
         try with { () throws in
@@ -358,5 +395,135 @@ struct FramePacingTests {
             #expect(!FramePacing.holds(webView))
             #expect(try !near60(WebKitSetup.makeConfiguration(for: Profiles.shared.profile(Profile.defaultID)).preferences))
         }
+    }
+
+    // MARK: A real page
+
+    /// A page that works for `work` ms in each animation frame, with a button whose click it answers in a task of its
+    /// own, as video players do; `video` plays a small muted video drawn 30 times a second.
+    private static func busyPage(work: Int, video: Bool) -> String {
+        """
+        <!doctype html><html><head><meta charset="utf-8"><style>.c{display:inline-block;width:90px;height:20px;margin:1px;font:10px sans-serif}
+        .hot{color:#c00;background:#eee}#play{position:fixed;left:10px;top:10px;width:120px;height:40px}</style></head>
+        <body><button id="play">play</button><div id="app"></div><script>
+        const app = document.getElementById('app'), button = document.getElementById('play'), clicks = [];
+        for (let i = 0; i < 3000; i++) { const d = document.createElement('div'); d.className = 'c'; d.textContent = 'cell ' + i; app.appendChild(d); }
+        let tick = 0;
+        const step = () => {
+          tick++;
+          const end = performance.now() + \(work);
+          while (performance.now() < end) {}
+          for (let k = 0; k < \(work > 2 ? 50 : 0); k++) { const c = app.children[(tick * 131 + k * 17) % 3000]; c.classList.toggle('hot'); c.textContent = 'x' + tick; }
+          requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+        button.addEventListener('click', (e) => { const at = e.timeStamp; setTimeout(() => { clicks.push(performance.now() - at); button.classList.toggle('hot'); }, 0); });
+        if (\(video)) {
+          const canvas = document.createElement('canvas'); canvas.width = 320; canvas.height = 180;
+          const g = canvas.getContext('2d'); let n = 0;
+          setInterval(() => { g.fillStyle = 'hsl(' + (n++ * 7 % 360) + ',60%,50%)'; g.fillRect(0, 0, 320, 180); }, 33);
+          const v = document.createElement('video'); v.muted = true; v.width = 320; v.height = 180; v.srcObject = canvas.captureStream(30);
+          document.body.prepend(v); v.play();
+        }
+        window.__page = {
+          rect() { const r = button.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; },
+          take() { const out = clicks.slice(); clicks.length = 0; return out; },
+          playing() { const v = document.querySelector('video'); return !!v && !v.paused && v.readyState >= 2; },
+        };
+        </script></body></html>
+        """
+    }
+
+    private final class Loaded: NSObject, WKNavigationDelegate {
+        var done = false
+        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { done = true }
+    }
+
+    /// A tab's page in a window on the main display, loaded with `html` as `site`.
+    private func shown(_ html: String, site: String) async throws -> (WKWebView, NSWindow) {
+        let webView = page()
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1000, height: 700), styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        let content = NSView(frame: NSRect(x: 0, y: 0, width: 1000, height: 700))
+        window.contentView = content
+        webView.frame = content.bounds
+        content.addSubview(webView)
+        window.orderFrontRegardless()
+        let loaded = Loaded()
+        webView.navigationDelegate = loaded
+        webView.loadHTMLString(html, baseURL: URL(string: "https://\(site)/"))
+        for _ in 0..<200 where !loaded.done { try await Task.sleep(for: .milliseconds(50)) }
+        webView.navigationDelegate = nil
+        try await Task.sleep(for: .milliseconds(800))
+        return (webView, window)
+    }
+
+    /// Clicks the page's button `count` times, 300 ms apart; what each took to be answered, in ms.
+    private func click(_ webView: WKWebView, _ window: NSWindow, count: Int) async throws -> [Double] {
+        let rect = try #require(try await webView.callAsyncJavaScript("return window.__page.rect()", contentWorld: .page) as? [Double])
+        window.makeFirstResponder(webView)
+        let point = webView.convert(NSPoint(x: rect[0] + rect[2] / 2, y: webView.isFlipped ? rect[1] + rect[3] / 2 : webView.bounds.height - rect[1] - rect[3] / 2), to: nil)
+        _ = try await webView.callAsyncJavaScript("return window.__page.take()", contentWorld: .page)
+        for i in 0..<count {
+            for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                let event = try #require(NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                            windowNumber: window.windowNumber, context: nil, eventNumber: i, clickCount: 1, pressure: 1))
+                if type == .leftMouseDown { webView.mouseDown(with: event) } else { webView.mouseUp(with: event) }
+            }
+            try await Task.sleep(for: .milliseconds(300))
+        }
+        try await Task.sleep(for: .milliseconds(200))
+        return try await webView.callAsyncJavaScript("return window.__page.take()", contentWorld: .page) as? [Double] ?? []
+    }
+
+    private func mean(_ values: [Double]) -> Double { values.isEmpty ? .infinity : values.reduce(0, +) / Double(values.count) }
+
+    /// The page of #687 on a display faster than 60: one that works 12 ms in each frame misses about 40% of a 120 Hz
+    /// display's frames. Clicked, it's held near 60, draws there and answers clicks no later; a light page playing a
+    /// video, clicked the same, stays at the full rate.
+    @Test func aHeavyPageIsHeldAfterClicks() async throws {
+        guard WebKitFeatures().flags?.contains(where: { $0.key == Self.key }) == true,
+              (NSScreen.main?.maximumFramesPerSecond ?? 60) > 60 else { return }
+        let name = "FramePacingTests-\(UUID().uuidString)"
+        let saved = (FeatureFlags.defaults, FeatureFlags.engine, DeveloperTools.defaults)
+        let defaults = UserDefaults(suiteName: name)!
+        FeatureFlags.defaults = defaults
+        DeveloperTools.defaults = defaults
+        FeatureFlags.engine = WebKitFeatures()
+        let (throttled, held) = (FramePacing.throttled, FramePacing.held)
+        FramePacing.throttled = { false }
+        FramePacing.held = FramePacing.HeldSites()
+        defer {
+            defaults.removeScratchSuite(name)
+            (FeatureFlags.defaults, FeatureFlags.engine, DeveloperTools.defaults) = saved
+            FramePacing.throttled = throttled
+            FramePacing.held = held
+        }
+
+        let (heavy, heavyWindow) = try await shown(Self.busyPage(work: 12, video: false), site: "heavy-687.test")
+        defer { heavyWindow.orderOut(nil) }
+        #expect(!FramePacing.holds(heavy))
+        // A few clicks at the full rate: each measures a second of frames, and two slow seconds hold the page once
+        // the clicks stop.
+        let full = try await click(heavy, heavyWindow, count: 12)
+        try await Task.sleep(for: .milliseconds(800))
+        #expect(FramePacing.holds(heavy))
+        #expect(FramePacing.judge(of: heavy)?.reason == .input)
+        #expect(FramePacing.held.reason("heavy-687.test") == .input)
+        // Held, it draws near 60 and the same clicks are answered no later, so the hold is kept.
+        let near60 = try await click(heavy, heavyWindow, count: 12)
+        try await Task.sleep(for: .milliseconds(800))
+        let judge = FramePacing.judge(of: heavy)
+        #expect(judge?.verdict == .helps && judge?.released == false)
+        #expect(judge?.heldRates.allSatisfy { $0 < 66 } == true, "\(judge?.heldRates ?? [])")
+        #expect(mean(near60) <= mean(full) + 5, "full rate \(full), near 60 \(near60)")
+
+        let (light, lightWindow) = try await shown(Self.busyPage(work: 1, video: true), site: "light-687.test")
+        defer { lightWindow.orderOut(nil) }
+        #expect(try await light.callAsyncJavaScript("return window.__page.playing()", contentWorld: .page) as? Bool == true)
+        _ = try await click(light, lightWindow, count: 8)
+        try await Task.sleep(for: .milliseconds(800))
+        #expect((FramePacing.judge(of: light)?.judged ?? 0) >= 2)
+        #expect(!FramePacing.holds(light) && !FramePacing.held.contains("light-687.test"))
     }
 }
