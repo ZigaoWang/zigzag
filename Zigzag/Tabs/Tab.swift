@@ -461,6 +461,8 @@ final class Tab: NSObject {
     var isNotSecure: Bool { url?.scheme?.lowercased() == "http" || usesCertificateException }
 
     private(set) var webView: BrowserWebView?
+    /// Waiting on the page's answer to whether it may close (`askToLeave`).
+    private var leaveAnswer: ((Bool) -> Void)?
     /// The handler a page's loopback calls come through, so its sockets can be ended when it leaves.
     private weak var localReceivers: LocalReceiverMessages?
     /// Whether this tab made its web view's configuration, so the loopback door's script and handler are its to change.
@@ -1107,6 +1109,8 @@ final class Tab: NSObject {
             changed.send(.settings)
         }
         PageDialogSheet.cancel(for: webView)
+        // Closed or put to sleep another way while asked: whoever asked doesn't close it again.
+        answerLeave(false)
         observations.forEach { $0.invalidate() }
         observations = []
         if observingAudio {
@@ -3364,6 +3368,8 @@ extension Tab: WKNavigationDelegate {
     }
 
     private func pageStopped(_ webView: WKWebView, reason: Int?) {
+        // Its process ended while asked: the close is called off, and the page loads again as after any crash.
+        answerLeave(false)
         let stop = PageStop(webKitReason: reason, lowOnMemoryAgo: MemoryPressure.shared.warningAgo)
         let site = (url ?? webView.url)?.host()
         stoppedFor = stop
@@ -3555,7 +3561,30 @@ extension Tab: WKUIDelegate {
     }
 
     func webViewDidClose(_ webView: WKWebView) {
+        // The page agreed to close when asked (`askToLeave`): whoever asked closes it.
+        if leaveAnswer != nil { answerLeave(true); return }
         host?.tabDidRequestClose(self)
+    }
+
+    /// Asks the page whether it may close, as Safari does before closing a tab: a page with changes it may lose asks
+    /// "Leave this page?" first. At once without a page (a sleeping tab) or when the page has no beforeunload handler.
+    /// `done(false)`: you chose to stay, or it's already asking.
+    func askToLeave(_ done: @escaping (Bool) -> Void) {
+        guard leaveAnswer == nil else { done(false); return }
+        guard let webView, !webView.tryClose() else { done(true); return }
+        leaveAnswer = done
+    }
+
+    /// Several pages, one after another; `done(false)` at the first that stays.
+    static func askToLeave(_ tabs: [Tab], done: @escaping (Bool) -> Void) {
+        guard let first = tabs.first else { done(true); return }
+        first.askToLeave { leaves in leaves ? askToLeave(Array(tabs.dropFirst()), done: done) : done(false) }
+    }
+
+    private func answerLeave(_ leaves: Bool) {
+        let done = leaveAnswer
+        leaveAnswer = nil
+        done?(leaves)
     }
 
     /// Right-click › Download Image or Download Linked File. WebKit hands these to the browser through this
@@ -3630,7 +3659,14 @@ extension Tab: WKUIDelegate {
     @objc(_webView:runBeforeUnloadConfirmPanelWithMessage:initiatedByFrame:completionHandler:)
     func webView(_ webView: WKWebView, runBeforeUnloadConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo,
                  completionHandler: @escaping (Bool) -> Void) {
-        Task { @MainActor in completionHandler(await PageDialogs.leave(webView, window: promptWindow)) }
+        // Asked as it closes: its tab comes to the front, so the question isn't asked out of sight.
+        if leaveAnswer != nil, !isUnattended { host?.tabWantsToBeShown(self) }
+        Task { @MainActor in
+            let leaves = await PageDialogs.leave(webView, window: promptWindow)
+            completionHandler(leaves)
+            // Staying: WebKit says nothing more, so the close is called off here.
+            if !leaves { answerLeave(false) }
+        }
     }
 
     func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?, initiatedByFrame frame: WKFrameInfo) async -> String? {
@@ -3917,6 +3953,15 @@ extension Tab {
 }
 
 extension WKWebView {
+    /// WebKit's `_tryClose`: true when the page can close at once; else it asks the page and calls `webViewDidClose`
+    /// once it agrees.
+    func tryClose() -> Bool {
+        let close = NSSelectorFromString("_tryClose")
+        guard responds(to: close) else { return true }
+        typealias TryClose = @convention(c) (AnyObject, Selector) -> Bool
+        return unsafeBitCast(method(for: close), to: TryClose.self)(self, close)
+    }
+
     /// Mutes everything the page plays, Web Audio included, as WebKit's own tab muting does, and answers whether the
     /// page's sound is muted now. Nil where WebKit doesn't offer it.
     ///

@@ -4084,8 +4084,8 @@ extension BrowserWindowController: TabHost {
     func tabWantsToReturnToOpener(_ tab: Tab) {
         guard let opener = tab.opener else { return }
         tabManager.returnPane(of: tab, to: opener)
-        // The page closed itself: the tabs it opened stay.
-        closeWithUndo(tab, alone: true)
+        // The page closed itself, so it has asked already: the tabs it opened stay.
+        closeWithUndo(tab, alone: true, asking: false)
         if !opener.isClosed { tabManager.select(opener) }
     }
 
@@ -4171,8 +4171,16 @@ extension BrowserWindowController: SidebarDelegate {
     }
 
     /// Closes a tab; ⌘Z brings it back with its history, ⇧⌘Z closes it again. With the tabs under it folded away they
-    /// close with it, as one step, and a toast says how many (#155); `alone` closes just this one.
-    func closeWithUndo(_ tab: Tab, alone: Bool = false) {
+    /// close with it, as one step, and a toast says how many (#155); `alone` closes just this one. A page with changes it
+    /// may lose asks first, unless `asking` is false (it already did).
+    func closeWithUndo(_ tab: Tab, alone: Bool = false, asking: Bool = true) {
+        if asking {
+            tab.askToLeave { [weak self, weak tab] leaves in
+                guard leaves, let tab, !tab.isClosed else { return }
+                self?.closeWithUndo(tab, alone: alone, asking: false)
+            }
+            return
+        }
         if !alone {
             let closing = tabManager.closing(tab)
             if closing.count > 1 { closeManyWithUndoToast(closing); return }
