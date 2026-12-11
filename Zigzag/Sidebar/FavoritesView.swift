@@ -556,7 +556,6 @@ final class FavoriteTile: InteractiveView {
         // A small solid chip with a hairline, so the mark reads cleanly on any icon or tile behind it.
         button.showsFillAtRest = true
         button.layer?.borderWidth = Tokens.Metric.hairline
-        button.layer?.borderColor = cgColor(Tokens.Color.controlEdge)
         button.onClick = { [weak self] _ in self?.onClose?() }
         button.isHidden = true
         addSubview(button)
@@ -585,6 +584,8 @@ final class FavoriteTile: InteractiveView {
     private func refreshClose() {
         closeButton.isHidden = !Self.showsClose(open: isOpen, hovered: isHovered || touchRevealed, numbered: number != nil, placeholder: isPlaceholder)
         let backed = !closeButton.isHidden
+        // Set on each state change, so the edge follows light and dark.
+        if backed { closeButton.layer?.borderColor = cgColor(Tokens.Color.controlEdge) }
         if backed, closeBacking == nil {
             let disc = ColorView(color: Tokens.Color.surface)
             disc.layer?.cornerRadius = Self.closeSide / 2
