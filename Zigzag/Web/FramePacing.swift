@@ -499,6 +499,8 @@ enum FramePacing {
         typealias After = @convention(c) (AnyObject, Selector, @escaping @convention(block) () -> Void) -> Void
         let hidden = Hidden(webView, focus: webView.window?.firstResponder)
         webView.isHidden = true
+        // Its last frame stays on screen: a commit before it's shown again would otherwise draw it blank.
+        webView.layer?.isHidden = false
         unsafeBitCast(webView.method(for: after), to: After.self)(webView, after, { hidden.show() })
         // Should WebKit not answer, shown after a moment: the next turn came before WebKit saw it hidden (#687).
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { hidden.show() }
