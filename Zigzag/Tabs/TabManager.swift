@@ -2026,7 +2026,20 @@ final class TabManager {
     func existingTab(for url: URL) -> Tab? {
         let key = Self.normalize(url)
         let candidates = navigableTabs + allTabs
-        return candidates.first { tab in tab.url.map(Self.normalize) == key && (isPrivate || tab.homeProfile === profile) }
+        if addressKeys.count > 2 * candidates.count + 50 { addressKeys.removeAll() }
+        return candidates.first { tab in addressKey(of: tab) == key && (isPrivate || tab.homeProfile === profile) }
+    }
+
+    /// Each tab's `normalize`d address with the address it was made from: the command bar asks about every open tab
+    /// on each key, and parsing them all again each time was slow.
+    private var addressKeys: [UUID: (url: URL, key: String)] = [:]
+
+    private func addressKey(of tab: Tab) -> String? {
+        guard let url = tab.url else { return nil }
+        if let kept = addressKeys[tab.id], kept.url == url { return kept.key }
+        let key = Self.normalize(url)
+        addressKeys[tab.id] = (url, key)
+        return key
     }
 
     // MARK: Split view
