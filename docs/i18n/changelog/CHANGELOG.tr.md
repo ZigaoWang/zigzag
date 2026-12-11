@@ -37,6 +37,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Bir tıklama veya tuşa basma, sayfanın sormadan bir açılır pencere açmasına izin verir. Önceden WebKit bunları tıklamayla ilişkilendirmediğinde bir sayfa ardından gelen saniyede istediği kadar açabiliyordu.
 - Zigzag açılışta Space’lerinizin ve sabitlenmiş sekmelerinizin bulunduğu dosyayı okuyamazsa bunu söyler, dosyayı saklar ve son güncellemeden önceki yedeğin geri yüklenebileceği Ayarlar › Genel’i gösterir. Önceden hiçbir şey söylemeden baştan başlıyordu.
 - Bir site ad ve parola istediğinde, oturum açma sayfası artık boş bir açılır pencere gibi kendi sitesi olmayan bir sayfanın üzerinde görünmez. Düz http’de sayfa, Safari’deki gibi adınızın ve parolanızın şifrelenmeden gönderileceğini söyler.
+- Yazmakta olduğunuz bir e-posta ya da yorum gibi, kaydetmemiş olabileceği değişiklikleri olan bir sayfa; bir bağlantı, yeniden yükleme, ⌘W, penceresini kapatmak ya da Zigzag’den çıkmak onu götürmeden önce “Bu sayfadan ayrılınsın mı?” diye soruyor. Kal, sayfayı olduğu gibi bırakır. Önceden sormadan gidiyordu. Sormayan sayfalar yine hemen kapanır, uyuyan bir sekme ise hiç sormaz.
 
 ## [1.0.0] - 2026-11-30
 

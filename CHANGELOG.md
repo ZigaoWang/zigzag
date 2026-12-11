@@ -38,6 +38,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - A click or key press lets a page open one pop-up without asking. Before, a page could open any number of them in the second after it, when WebKit didn't tie them to the click.
 - When Zigzag can't read the file with your spaces and pinned tabs at launch, it says so, keeps the file, and points to Settings › General, where the backup from before the last update can be restored. Before, it started afresh without a word.
 - A site's request for a name and password no longer shows its sign-in sheet over a page with no site of its own, like a blank pop-up. Over plain http, the sheet says your name and password will be sent unencrypted, as Safari does.
+- A page with changes it may not have saved, like an email or a comment you're writing, asks “Leave this page?” before a link, a reload, ⌘W, closing its window or quitting takes it away. Stay keeps the page as it was. Before, it went without asking. Pages that don't ask still close at once, and a sleeping tab never asks.
 
 ## [1.0.0] - 2026-11-30
 

@@ -37,6 +37,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Un clic o un tasto permette a una pagina di aprire un pop-up senza chiedere. Prima una pagina poteva aprirne quanti voleva nel secondo successivo, quando WebKit non li collegava al clic.
 - Quando all’avvio Zigzag non riesce a leggere il file con i tuoi spazi e pannelli fissati, lo dice, conserva il file e rimanda a Impostazioni › Generali, dove si può ripristinare il backup di prima dell’ultimo aggiornamento. Prima ripartiva da zero senza dire nulla.
 - Quando un sito chiede nome e password, il suo foglio di accesso non compare più sopra una pagina senza un sito proprio, come un pop-up vuoto. Su http semplice il foglio dice che nome e password verranno inviati senza crittografia, come in Safari.
+- Una pagina con modifiche che forse non ha salvato, come un’email o un commento che stai scrivendo, chiede «Uscire da questa pagina?» prima che un link, un ricaricamento, ⌘W, la chiusura della sua finestra o l’uscita da Zigzag la portino via. Rimani lascia la pagina com’era. Prima se ne andava senza chiedere. Le pagine che non chiedono si chiudono ancora subito, e un pannello in sospensione non chiede mai.
 
 ## [1.0.0] - 2026-11-30
 

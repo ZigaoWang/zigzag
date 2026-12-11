@@ -37,6 +37,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Um clique ou toque de tecla permite que uma página abra um pop-up sem perguntar. Antes, uma página podia abrir quantos quisesse no segundo seguinte, quando o WebKit não os ligava ao clique.
 - Quando o Zigzag não consegue ler ao abrir o arquivo com seus espaços e abas fixadas, ele avisa, mantém o arquivo e aponta para Ajustes › Geral, onde o backup de antes da última atualização pode ser restaurado. Antes, ele começava do zero sem dizer nada.
 - Quando um site pede nome e senha, a folha de login não aparece mais sobre uma página sem site próprio, como um pop-up em branco. Em http simples, a folha diz que seu nome e senha serão enviados sem criptografia, como no Safari.
+- Uma página com alterações que talvez não tenha salvado, como um e-mail ou um comentário que você está escrevendo, pergunta “Sair desta página?” antes que um link, recarregar, ⌘W, fechar a janela ou encerrar o Zigzag a leve embora. Ficar mantém a página como estava. Antes, ela ia embora sem perguntar. Páginas que não perguntam continuam fechando na hora, e uma aba em repouso nunca pergunta.
 
 ## [1.0.0] - 2026-11-30
 

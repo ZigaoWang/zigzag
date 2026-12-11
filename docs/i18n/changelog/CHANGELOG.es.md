@@ -37,6 +37,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Un clic o una pulsación de tecla permite a una página abrir una ventana emergente sin preguntar. Antes, una página podía abrir cualquier número en el segundo siguiente, cuando WebKit no las relacionaba con el clic.
 - Si Zigzag no puede leer al iniciarse el archivo con tus espacios y pestañas fijadas, lo dice, conserva el archivo y señala Ajustes › General, donde se puede restaurar la copia de seguridad de antes de la última actualización. Antes, empezaba de cero sin decir nada.
 - Cuando un sitio pide un nombre y una contraseña, su hoja de inicio de sesión ya no aparece sobre una página sin sitio propio, como una ventana emergente en blanco. Con http sin cifrar, la hoja dice que tu nombre y contraseña se enviarán sin cifrar, como en Safari.
+- Una página con cambios que quizá no ha guardado, como un correo o un comentario que estás escribiendo, pregunta «¿Salir de esta página?» antes de que un enlace, recargar, ⌘W, cerrar su ventana o salir se la lleven. Quedarse deja la página como estaba. Antes se iba sin preguntar. Las páginas que no preguntan se siguen cerrando al instante, y una pestaña dormida nunca pregunta.
 
 ## [1.0.0] - 2026-11-30
 

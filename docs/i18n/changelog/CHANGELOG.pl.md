@@ -37,6 +37,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Jedno kliknięcie lub naciśnięcie klawisza pozwala stronie otworzyć jedno okno wyskakujące bez pytania. Wcześniej strona mogła w ciągu sekundy po nim otworzyć ich dowolnie wiele, gdy WebKit nie wiązał ich z kliknięciem.
 - Gdy przy uruchomieniu Zigzag nie może odczytać pliku z przestrzeniami i przypiętymi kartami, mówi o tym, zachowuje plik i wskazuje Ustawienia › Ogólne, gdzie można przywrócić kopię zapasową sprzed ostatniej aktualizacji. Wcześniej bez słowa zaczynał od nowa.
 - Gdy witryna prosi o nazwę i hasło, jej arkusz logowania nie pojawia się już nad stroną bez własnej witryny, na przykład pustym oknem wyskakującym. Przy zwykłym http arkusz mówi, że nazwa i hasło zostaną wysłane bez szyfrowania, tak jak w Safari.
+- Strona ze zmianami, których może nie zapisała, jak pisany e-mail lub komentarz, pyta „Opuścić tę stronę?”, zanim link, odświeżenie, ⌘W, zamknięcie jej okna lub zakończenie Zigzag ją zabierze. Zostań zostawia stronę bez zmian. Wcześniej znikała bez pytania. Strony, które nie pytają, nadal zamykają się od razu, a uśpiona karta nigdy nie pyta.
 
 ## [1.0.0] - 2026-11-30
 

@@ -37,6 +37,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Ein Klick oder Tastendruck erlaubt einer Seite, ein Pop-up ohne Nachfrage zu öffnen. Bisher konnte eine Seite in der Sekunde danach beliebig viele öffnen, wenn WebKit sie nicht dem Klick zuordnete.
 - Kann Zigzag beim Start die Datei mit deinen Spaces und fixierten Tabs nicht lesen, sagt es das, bewahrt die Datei auf und verweist auf Einstellungen › Allgemein, wo das Backup von vor dem letzten Update wiederhergestellt werden kann. Bisher begann es kommentarlos neu.
 - Fragt eine Website nach Name und Passwort, erscheint ihr Anmeldefenster nicht mehr über einer Seite ohne eigene Website, etwa einem leeren Pop-up. Über reines http sagt das Fenster, dass Name und Passwort unverschlüsselt gesendet werden, wie in Safari.
+- Eine Seite mit Änderungen, die sie vielleicht nicht gesichert hat, etwa eine E-Mail oder ein Kommentar, den du gerade schreibst, fragt „Diese Seite verlassen?“, bevor ein Link, Neuladen, ⌘W, das Schließen ihres Fensters oder das Beenden sie wegnimmt. „Bleiben“ lässt die Seite, wie sie war. Vorher ging sie ohne Nachfrage. Seiten, die nicht fragen, schließen weiterhin sofort, und ein schlafender Tab fragt nie.
 
 ## [1.0.0] - 2026-11-30
 
