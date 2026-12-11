@@ -33,6 +33,8 @@
   Test: TabNavigationTests.controlTabFollowsTheSetting
 - In the ⌃Tab switcher, ⌃ still held → ← / → step through the cards, wrapping at the ends as Tab does, and ↑ / ↓ by rows; Return switches. macOS's own ⌃-arrow keys (Mission Control, spaces) wait until it's gone.
   Test: TabNavigationTests.controlArrowsStepTheSwitcher
+- ⌃Tab / ⌃⇧Tab with Settings › Tabs › ⌃Tab switches to › Recent Tabs in This Space → the recent-tabs switcher with only the space in front's tabs.
+  Test: TabNavigationTests.controlTabInThisSpaceSkipsOtherSpaces
 - ⌘1–⌘8 → that row of the sidebar; ⌘9, or a number past the end → the last row.
   Test: NumberHintsTests.numbersGoToTheirPlaceAndNineToTheLast
 - ⌃1–⌃9 → that space; ⌃9 is the ninth, and a number with no space does nothing.

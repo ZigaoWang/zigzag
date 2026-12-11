@@ -409,4 +409,90 @@ import Testing
             #expect(manager.selectedTab === recent[2])
         }
     }
+    /// Recent Tabs in This Space (#746): the switcher lists the space in front's favorites, pinned tabs and tabs, most
+    /// recent first, and nothing from other spaces.
+    @Test func controlTabInThisSpaceSkipsOtherSpaces() throws {
+        let defaults = UserDefaults.standard
+        let saved = defaults.object(forKey: TabSwitcher.orderKey)
+        defer { defaults.set(saved, forKey: TabSwitcher.orderKey) }
+        try inWindow(["A", "B", "C"]) { controller, tabs, space in
+            let manager = controller.tabManager
+            let window = try #require(controller.window)
+            let other = try #require(Library.shared.yourSpaces.first { $0.id != space }).id
+            let elsewhere = Tab(url: URL(string: "https://example.com/nav/other")!, title: "D", spaceID: other)
+            manager.adopt([elsewhere], in: other)
+            let favorite = Library.shared.addFavorite(url: URL(string: "https://example.com/nav/fav")!, title: "F",
+                                                      in: Library.shared.profileID(ofSpace: space))
+            let pinnedElsewhere = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/nav/pin")!, title: "P", to: other))
+            manager.select(tabs[2])
+            manager.openBookmark(favorite)
+            manager.select(elsewhere)
+            manager.openBookmark(pinnedElsewhere)
+            manager.select(tabs[1])
+            #expect(manager.currentSpaceID == space)
+            let favoriteTab = try #require(manager.bookmarkTab(for: favorite.id))
+            let pinnedTab = try #require(manager.bookmarkTab(for: pinnedElsewhere.id))
+            let controlTab = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [.control], timestamp: 0,
+                                                            windowNumber: window.windowNumber, context: nil, characters: "\t",
+                                                            charactersIgnoringModifiers: "\t", isARepeat: false, keyCode: 48))
+            let letGo = try #require(NSEvent.keyEvent(with: .flagsChanged, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber,
+                                                       context: nil, characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: 59))
+            TabSwitcher.order = .recent
+            #expect(controller.switcher.handle(controlTab))
+            #expect(controller.switcher.tabs.map(\.id) == [tabs[1], pinnedTab, elsewhere, favoriteTab, tabs[2], tabs[0]].map(\.id))
+            _ = controller.switcher.handle(letGo)
+            #expect(manager.selectedTab === pinnedTab)
+            manager.select(tabs[1])
+            TabSwitcher.order = .recentInSpace
+            #expect(controller.switcher.handle(controlTab))
+            #expect(controller.switcher.tabs.map(\.id) == [tabs[1], favoriteTab, tabs[2], tabs[0]].map(\.id))
+            _ = controller.switcher.handle(letGo)
+            #expect(manager.selectedTab === favoriteTab)
+            #expect(manager.currentSpaceID == space)
+        }
+    }
+
+    /// Recent Tabs in This Space with one tab in the space: ⌃Tab does nothing, as Recent Tabs does with one tab.
+    @Test func controlTabInThisSpaceWithOneTabDoesNothing() throws {
+        let defaults = UserDefaults.standard
+        let saved = defaults.object(forKey: TabSwitcher.orderKey)
+        defer { defaults.set(saved, forKey: TabSwitcher.orderKey) }
+        try inWindow(["A"]) { controller, tabs, space in
+            let manager = controller.tabManager
+            let window = try #require(controller.window)
+            let other = try #require(Library.shared.yourSpaces.first { $0.id != space }).id
+            let elsewhere = Tab(url: URL(string: "https://example.com/nav/other")!, title: "D", spaceID: other)
+            manager.adopt([elsewhere], in: other)
+            manager.select(elsewhere)
+            manager.select(tabs[0])
+            let controlTab = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [.control], timestamp: 0,
+                                                            windowNumber: window.windowNumber, context: nil, characters: "\t",
+                                                            charactersIgnoringModifiers: "\t", isARepeat: false, keyCode: 48))
+            TabSwitcher.order = .recentInSpace
+            #expect(controller.switcher.handle(controlTab))
+            #expect(!controller.switcher.isActive)
+            #expect(manager.selectedTab === tabs[0])
+        }
+    }
+
+    /// Settings › Tabs › ⌃Tab switches to offers the three choices, shows the one saved and saves the one picked.
+    @Test func theSettingOffersRecentTabsInThisSpace() {
+        let defaults = UserDefaults.standard
+        let saved = defaults.object(forKey: TabSwitcher.orderKey)
+        defer { defaults.set(saved, forKey: TabSwitcher.orderKey) }
+        TabSwitcher.order = .recentInSpace
+        let settings = SettingsView(pane: .tabs)
+        let window = NSWindow(contentRect: NSRect(x: -6000, y: 200, width: 820, height: 700), styleMask: [.borderless], backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        window.contentView = settings
+        let menu = settings.debugControlTabOrder
+        #expect(TabSwitcher.Order.allCases == [.recent, .recentInSpace, .sidebar])
+        #expect(menu.options.count == 3)
+        #expect(menu.selectedIndex == 1)
+        menu.onSelect?(2)
+        #expect(TabSwitcher.order == .sidebar)
+        menu.onSelect?(1)
+        #expect(defaults.string(forKey: TabSwitcher.orderKey) == "recentInSpace")
+    }
 }

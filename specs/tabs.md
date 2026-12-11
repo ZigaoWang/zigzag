@@ -183,6 +183,10 @@
   Test: TabNavigationTests.aSplitIsOneStop
 - ⌃Tab → recent tabs by default; sidebar order when Settings › Tabs › ⌃Tab switches to says so.
   Test: TabNavigationTests.controlTabFollowsTheSetting
+- ⌃Tab with Recent Tabs in This Space → the switcher lists only the space in front's favorites, pinned tabs and tabs, most recent first; with one there, ⌃Tab does nothing, as with Recent Tabs.
+  Test: TabNavigationTests.controlTabInThisSpaceSkipsOtherSpaces
+  Test: TabNavigationTests.controlTabInThisSpaceWithOneTabDoesNothing
+  Test: TabNavigationTests.theSettingOffersRecentTabsInThisSpace
 - ⌘1–⌘8 → that row of the sidebar; ⌘9, or a number past the end → the last row.
   Test: NumberHintsTests.numbersGoToTheirPlaceAndNineToTheLast
 
