@@ -943,6 +943,9 @@ final class DialogButtons: NSView {
         return shown.dropFirst().reversed() + lead + [first]
     }
 
+    /// The answers as they're seen, for Tab: left to right in a row, top to bottom when stacked.
+    var onScreenOrder: [PillButton] { isStacked(in: bounds.width) ? stack : lead + shown }
+
     func height(for width: CGFloat) -> CGFloat {
         let h = rowHeight ?? Self.height
         guard isStacked(in: width) else { return h }

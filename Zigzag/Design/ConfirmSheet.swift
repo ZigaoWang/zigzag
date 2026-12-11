@@ -174,7 +174,8 @@ final class ConfirmSheet: NSView {
     /// Tab and Shift-Tab go round the sheet's own buttons, never out to the page behind. With Full Keyboard Access
     /// off, buttons don't take focus, so there's nowhere to go.
     private func moveFocus(backward: Bool, in window: NSWindow) {
-        let stops = ([cancel, alternate, confirm] as [InteractiveView?]).compactMap { $0 }.filter(\.canBecomeKeyView)
+        // In the order they're seen: stacked, the main one on top comes first.
+        let stops = buttons.onScreenOrder.filter(\.canBecomeKeyView)
         guard !stops.isEmpty else { return }
         let current = stops.firstIndex { $0 === window.firstResponder }
         let next: Int

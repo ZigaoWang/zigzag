@@ -57,6 +57,21 @@ struct FormSheetTests {
 
     }
 
+    /// Tab follows the buttons as they're seen: left to right in a row, the main one first once they stack.
+    @Test func tabFollowsTheButtonsOnScreen() {
+        let cancel = PillButton(title: "Cancel", style: .plain)
+        let confirm = PillButton(title: "Remove from This Mac and Every Other Mac", style: .prominent)
+        let buttons = DialogButtons()
+        buttons.trailing = [cancel, confirm]
+        buttons.stacksWhenNarrow = true
+        buttons.frame = NSRect(x: 0, y: 0, width: buttons.wantedWidth + 10, height: buttons.height(for: buttons.wantedWidth + 10))
+        #expect(buttons.onScreenOrder == [cancel, confirm])
+        buttons.frame = NSRect(x: 0, y: 0, width: 160, height: buttons.height(for: 160))
+        buttons.layoutSubtreeIfNeeded()
+        #expect(buttons.onScreenOrder == [confirm, cancel])
+        #expect(confirm.frame.minY < cancel.frame.minY)
+    }
+
     @Test func otherShortcutsStopAtTheForm() {
         #expect(action(13, .command, "w") == .swallow)
         #expect(action(17, .command, "t") == .swallow)
