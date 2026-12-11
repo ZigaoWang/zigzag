@@ -272,6 +272,7 @@ nonisolated enum FirefoxImporter {
 /// Just enough DER to read NSS's structures: sequences, OIDs, integers, octet strings.
 nonisolated struct NSSDER {
     let tag: UInt8
+    /// The bytes of a plain value; empty for a sequence, whose content is in `children`.
     let value: Data
     let children: [NSSDER]
 
@@ -293,30 +294,31 @@ nonisolated struct NSSDER {
 
     static func parse(_ data: Data) -> NSSDER? {
         var index = data.startIndex
-        return read(data, &index)
+        return read(data, &index, end: data.endIndex, depth: 0)
     }
 
-    private static func read(_ data: Data, _ index: inout Data.Index) -> NSSDER? {
-        guard index < data.endIndex else { return nil }
+    private static func read(_ data: Data, _ index: inout Data.Index, end: Data.Index, depth: Int) -> NSSDER? {
+        // NSS nests five deep. A damaged file nested without end must not run the stack out.
+        guard depth <= 32, index < end else { return nil }
         let tag = data[index]
         index += 1
-        guard index < data.endIndex else { return nil }
+        guard index < end else { return nil }
         var length = Int(data[index])
         index += 1
         if length & 0x80 != 0 {
             let count = length & 0x7F
-            guard count > 0, count <= 4, data.endIndex - index >= count else { return nil }
+            guard count > 0, count <= 4, end - index >= count else { return nil }
             length = 0
             for _ in 0..<count { length = length << 8 | Int(data[index]); index += 1 }
         }
-        guard data.endIndex - index >= length else { return nil }
-        let value = data.subdata(in: index..<(index + length))
-        index += length
+        guard end - index >= length else { return nil }
+        let valueEnd = index + length
+        defer { index = valueEnd }
+        guard tag & 0x20 != 0 else { return NSSDER(tag: tag, value: data.subdata(in: index..<valueEnd), children: []) }
+        // Constructed (SEQUENCE, SET): read in place, so a nested value isn't copied once per level.
         var children: [NSSDER] = []
-        if tag & 0x20 != 0 {  // constructed: SEQUENCE, SET
-            var inner = value.startIndex
-            while inner < value.endIndex, let child = read(value, &inner) { children.append(child) }
-        }
-        return NSSDER(tag: tag, value: value, children: children)
+        var inner = index
+        while inner < valueEnd, let child = read(data, &inner, end: valueEnd, depth: depth + 1) { children.append(child) }
+        return NSSDER(tag: tag, value: Data(), children: children)
     }
 }

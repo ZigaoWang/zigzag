@@ -313,6 +313,7 @@
 		6A33BB5CABADE7C1D292DE54 /* SaveFailure.swift in Sources */ = {isa = PBXBuildFile; fileRef = E95FE283163E55EA089497AE /* SaveFailure.swift */; };
 		6B1186FD1E9F62F34F467B65 /* LiveFeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = 465723CC6E9F12799B30BFA9 /* LiveFeed.swift */; };
 		6B74396566A9678E33EFC702 /* FirefoxSurfaceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6BD9167BEDE7DA897D5B2B5 /* FirefoxSurfaceTests.swift */; };
+		5A11C0DE5A11C0DE0000DE01 /* FirefoxDERTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A11C0DE5A11C0DE0000DE02 /* FirefoxDERTests.swift */; };
 		6BD966C3F37EC0E45F62CB2A /* Page.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D065BFB53F6E46623C3C39E /* Page.swift */; };
 		6C8AB3A2F2D8A9C66D6E8C71 /* CapturePreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4662E47BC34E78B0302AE5F9 /* CapturePreview.swift */; };
 		6C9901D77ADEF8D71D366EA2 /* TrafficLightTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05D6F7B260C273A2579439E6 /* TrafficLightTests.swift */; };
@@ -1480,6 +1481,7 @@
 		D60AE774C9F1A97F60F3E627 /* MCPTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCPTools.swift; sourceTree = "<group>"; };
 		D60DD3C9423AB6F82F6BF9E3 /* PictureInPictureFloatTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PictureInPictureFloatTests.swift; sourceTree = "<group>"; };
 		D6BD9167BEDE7DA897D5B2B5 /* FirefoxSurfaceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirefoxSurfaceTests.swift; sourceTree = "<group>"; };
+		5A11C0DE5A11C0DE0000DE02 /* FirefoxDERTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirefoxDERTests.swift; sourceTree = "<group>"; };
 		D77968851D276EBBC819F52B /* SitePanelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SitePanelTests.swift; sourceTree = "<group>"; };
 		D77B2EE3B0C5A70C2E6A8A77 /* ProfileSheets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileSheets.swift; sourceTree = "<group>"; };
 		D7A2240AEEFCA90788106863 /* HistoryMenuTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryMenuTests.swift; sourceTree = "<group>"; };
@@ -2414,6 +2416,7 @@
 				F1CA273BE8B70DF6C776791A /* FirefoxInstallTests.swift */,
 				B2C87EDAE3511F77A3075B9B /* FirefoxManifestTests.swift */,
 				D6BD9167BEDE7DA897D5B2B5 /* FirefoxSurfaceTests.swift */,
+				5A11C0DE5A11C0DE0000DE02 /* FirefoxDERTests.swift */,
 				CAD6EBE4FDC5D3D364E3807D /* FirstHourShots.swift */,
 				99EA89672F8CEED98F456851 /* FolderPeekTests.swift */,
 				CFFAB9323B9B8363B22FEE73 /* FolderTests.swift */,
@@ -3515,6 +3518,7 @@
 				C7FC3D1EE56B7F0C2DB13BB6 /* FirefoxInstallTests.swift in Sources */,
 				B663C259EFBC04E0593C3CA1 /* FirefoxManifestTests.swift in Sources */,
 				6B74396566A9678E33EFC702 /* FirefoxSurfaceTests.swift in Sources */,
+				5A11C0DE5A11C0DE0000DE01 /* FirefoxDERTests.swift in Sources */,
 				8E9C87751F729D0FB864516A /* FirstHourShots.swift in Sources */,
 				47BFC2C8E886ECF5348C9FF2 /* FolderPeekTests.swift in Sources */,
 				08FACDB4874ECAC187142B05 /* FolderTests.swift in Sources */,
