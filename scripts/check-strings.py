@@ -7,6 +7,9 @@ each language's release notes for the version being released.
     scripts/check-strings.py --all            every key, not the first 20 per language
     scripts/check-strings.py --notes 0.10.0   the notes of this version, not project.yml's
 
+English needs work when a string counts something with a plain plural noun after the number ("%lld sites") and has
+no plural forms, so 1 would read "1 sites".
+
 A string needs work when it has no translation, a form that isn't "translated" (needs_review, new, stale), an empty
 value, or format arguments that differ from the English. A language's notes need work when
 docs/i18n/changelog/CHANGELOG.<language>.md has no section for the version, or one with other sections, another
@@ -35,6 +38,28 @@ def report(languages, repo=xcstrings.REPO):
                 if notes:
                     needs[language].append((name, key, notes))
     return needs
+
+
+# A count, then the noun it counts in the plural, maybe after one word: "%lld sites", "%2$lld pinned pages".
+_COUNTED = re.compile(r"%(?:\d+\$)?(?:lld|ld|d|llu|lu|u|i) (?:(?!(?:to|of|in|on|for|from|at|by)\b)[A-Za-z]+ )?[A-Za-z]+s\b")
+_NOT_PLURAL = {"is", "was", "has", "as", "its", "this", "his", "yes"}
+
+
+def english_plurals(repo=xcstrings.REPO):
+    """[(catalog, key)] for each string whose English counts a plural noun but has no plural forms."""
+    found = []
+    for name in xcstrings.CATALOGS:
+        catalog, _ = xcstrings.load(xcstrings.path(name, repo))
+        for key, entry in catalog["strings"].items():
+            if not xcstrings.translatable(entry):
+                continue
+            english = entry.get("localizations", {}).get(xcstrings.SOURCE, {})
+            if "variations" in english or "substitutions" in english:
+                continue
+            text = english.get("stringUnit", {}).get("value", key)
+            if any(m.group(0).split()[-1].lower() not in _NOT_PLURAL for m in _COUNTED.finditer(text)):
+                found.append((name, key))
+    return found
 
 
 def changelog(language, repo=xcstrings.REPO):
@@ -112,6 +137,12 @@ def main(argv):
     version = version or planned_version(repo)
     late = notes_problems(version, languages, repo) if version else {}
     failed = bool(late)
+    plurals = english_plurals(repo)
+    if plurals:
+        failed = True
+        print(f"en: {len(plurals)} counted strings need plural forms")
+        for name, key in plurals:
+            print(f"  {name}: {key!r}")
     for language in languages:
         missing = needs[language]
         if not missing:
