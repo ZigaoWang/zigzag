@@ -679,6 +679,7 @@ import WebKit
         // Loading it yourself plays as before.
         restored.reload()
         #expect(await until { restored.title == "played" }, "\(restored.title)")
+        _ = try await restored.webView?.evaluateJavaScript("document.getElementById('a').pause()")
     }
 
     /// WebKit brings a restored tab's page back from its cache however old, so a page changed since (its site's theme,
@@ -719,9 +720,9 @@ import WebKit
         #expect(!Tab.revalidatesRestoredPage(url: URL(string: "zigzag://settings"), method: "GET", type: .backForward))
     }
 
-    /// A second of 16-bit mono silence.
+    /// Half a second of 16-bit mono silence: too short for WebKit to make the test host the Mac's Now Playing app.
     private static func silentWAV() -> Data {
-        let rate: UInt32 = 8000, bytes = rate * 2
+        let rate: UInt32 = 8000, bytes = rate
         var data = Data()
         func put<T: FixedWidthInteger>(_ value: T) { withUnsafeBytes(of: value.littleEndian) { data.append(contentsOf: $0) } }
         data.append(contentsOf: Array("RIFF".utf8)); put(UInt32(36 + bytes)); data.append(contentsOf: Array("WAVEfmt ".utf8))
