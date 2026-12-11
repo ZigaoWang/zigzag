@@ -249,8 +249,10 @@ enum PageDialogs {
     /// Whether `leaf` is the certificate you chose to trust for `host:port`, and the choice still holds. A local
     /// server's remembered choice has no time limit; it ends when its certificate changes or you remove it. None holds
     /// once the host is known for HSTS, which covers every port, as in Chrome.
-    static func allows(_ host: String, port: Int = 443, leaf: Data?, in store: WKWebsiteDataStore, now: Date = Date()) -> Bool {
-        guard let leaf, !leaf.isEmpty, !StrictTransport.isKnown(host, in: store, now: now) else { return false }
+    /// The certificate is read only for a host with a choice: reading it asks the system's trust service (#687).
+    static func allows(_ host: String, port: Int = 443, leaf: @autoclosure () -> Data?, in store: WKWebsiteDataStore, now: Date = Date()) -> Bool {
+        guard hasException(for: host, port: port, in: store, now: now) else { return false }
+        guard let leaf = leaf(), !leaf.isEmpty, !StrictTransport.isKnown(host, in: store, now: now) else { return false }
         if let exception = trusted.object(forKey: store)?[key(host: host, port: port)] as? Exception,
            now < exception.until, exception.leaf == leaf { return true }
         return store.isPersistent && rememberedCertificate(for: host, port: port) == leaf
@@ -264,10 +266,12 @@ enum PageDialogs {
     }
 
     /// Whether you trusted `leaf` for `host:port`, even if that has since expired: a page still showing it isn't secure.
-    static func wasTrusted(_ host: String, port: Int = 443, leaf: Data?, in store: WKWebsiteDataStore) -> Bool {
-        guard let leaf, !leaf.isEmpty else { return false }
-        if let exception = trusted.object(forKey: store)?[key(host: host, port: port)] as? Exception { return exception.leaf == leaf }
-        return store.isPersistent && rememberedCertificate(for: host, port: port) == leaf
+    /// The certificate is read only for a host with a choice (#687).
+    static func wasTrusted(_ host: String, port: Int = 443, leaf: @autoclosure () -> Data?, in store: WKWebsiteDataStore) -> Bool {
+        let exception = trusted.object(forKey: store)?[key(host: host, port: port)] as? Exception
+        let remembered = exception == nil && store.isPersistent ? rememberedCertificate(for: host, port: port) : nil
+        guard let chosen = exception?.leaf ?? remembered, let leaf = leaf(), !leaf.isEmpty else { return false }
+        return chosen == leaf
     }
 
     /// Whether `host:port` has a choice to trust a certificate in `store` (it may be the one it shows, or not).
@@ -316,8 +320,9 @@ enum PageDialogs {
     /// later gets the warning as anywhere. `page`: the address of the page that asks. Only a development page's own
     /// loads are trusted this way: a page from anywhere else that reaches for a server on this Mac gets what it
     /// always got.
-    static func allowsLocalServer(_ host: String, port: Int, leaf: Data?, askedBy page: URL?, in store: WKWebsiteDataStore) -> Bool {
-        guard let leaf, DeveloperTools.trustsServer(host), DeveloperTools.applies(to: page) else { return false }
+    /// The certificate is read only for such a server (#687).
+    static func allowsLocalServer(_ host: String, port: Int, leaf: @autoclosure () -> Data?, askedBy page: URL?, in store: WKWebsiteDataStore) -> Bool {
+        guard DeveloperTools.trustsServer(host), DeveloperTools.applies(to: page), let leaf = leaf() else { return false }
         let key = "\(host.lowercased()):\(port)"
         let servers = localServers.object(forKey: store) ?? NSMutableDictionary()
         if let shown = servers[key] as? Data { return shown == leaf }
