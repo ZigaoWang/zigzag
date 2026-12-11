@@ -27,6 +27,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Witryna, której strona trafia do karty jako zwykły tekst, choć sama witryna wysyła stronę internetową, jak Microsoft Teams po wybudzeniu Maca, pokazuje stronę zamiast jej HTML w przeglądarce tekstu z numerami wierszy, przyciskami Zawijaj i Surowe. Wcześniej karta pokazywała ten tekst nawet po odświeżeniu i ponownym uruchomieniu. ([#748](https://github.com/ZigaoWang/zigzag/issues/748))
 - ⌘Z po Usuń przypiętą stronę, Usuń folder, Usuń folder na żywo lub Odepnij kartę przywraca to, co zostało usunięte, na swoje miejsce, nawet jeśli w międzyczasie otwarto lub zamknięto folder, folder na żywo się odświeżył albo przyszła zmiana z innego Maca. Wcześniej pojawiał się komunikat, że nie można cofnąć, bo przestrzenie lub przypięte karty się zmieniły, a przypięte strony przepadały.
 - W przypiętym podziale Usuń przypiętą stronę brzmi teraz Usuń przypięte strony: 2, a komunikat po nim podaje, że usunięto 2, bo znikają obie strony. Wcześniej oba mówiły o jednej.
+- Przełączenie się klawiaturą na inną przestrzeń, gdy edytor przestrzeni jest otwarty, zamyka go i zachowuje to, co w nim zrobiono. Wcześniej zostawał otwarty dla opuszczonej przestrzeni, a Esc mógł usunąć nową przestrzeń, którą już opuszczono.
 
 ## [1.0.0] - 2026-11-30
 

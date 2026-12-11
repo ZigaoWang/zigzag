@@ -28,6 +28,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - A site whose page reaches the tab as plain text while the site itself sends a web page, like Microsoft Teams after the Mac wakes from sleep, shows the page instead of its HTML in the text viewer with line numbers, Wrap and Raw. Before, the tab kept showing that text through reloads and restarts. ([#748](https://github.com/ZigaoWang/zigzag/issues/748))
 - ⌘Z after Remove Pinned Page, Remove Folder, Delete Live Folder or Unpin Tab puts back what it took away, where it was, even after a folder was opened or shut, a live folder updated or a change came in from another Mac. Before, it said it couldn’t undo because the spaces or pinned tabs had changed, and the pinned pages stayed gone.
 - Remove Pinned Page on a pinned split reads Remove 2 Pinned Pages, and the toast after it says 2 were removed, since both pages go. Before, both said one.
+- Switching to another space with the keyboard while the space editor is open closes the editor and keeps what you did in it. Before, it stayed open for the space you had left, and Esc could take away a new space you had already moved on from.
 
 ## [1.0.0] - 2026-11-30
 

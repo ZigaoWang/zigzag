@@ -27,6 +27,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Sitenin kendisi bir web sayfası gönderirken sayfası sekmeye düz metin olarak gelen bir site, Mac uykudan uyandıktan sonraki Microsoft Teams gibi, satır numaraları, Satır kaydırma ve Ham ile metin görüntüleyicide HTML'sini değil sayfanın kendisini gösteriyor. Önceden sekme yeniden yükleme ve yeniden başlatmadan sonra da bu metni gösteriyordu. ([#748](https://github.com/ZigaoWang/zigzag/issues/748))
 - Sabitlenmiş Sayfayı Kaldır, Klasörü Kaldır, Canlı Klasörü Sil veya Sekmenin Sabitlemesini Kaldır’dan sonra ⌘Z, o arada bir klasör açılıp kapansa, bir canlı klasör güncellense ya da başka bir Mac’ten bir değişiklik gelse de kaldırılanı yerine geri koyar. Önceden Space’ler veya sabitlenmiş sekmeler değiştiği için geri alınamadığını söylüyordu ve sabitlenmiş sayfalar geri gelmiyordu.
 - Sabitlenmiş bir bölünmüş görünümde Sabitlenmiş Sayfayı Kaldır artık 2 Sabitlenmiş Sayfayı Kaldır olarak görünür ve ardından gelen bildirim 2 sayfanın kaldırıldığını söyler, çünkü iki sayfa da gider. Önceden ikisi de bir diyordu.
+- Space düzenleyicisi açıkken klavyeyle başka bir Space’e geçmek düzenleyiciyi kapatır ve içinde yaptıklarınızı korur. Önceden ayrıldığınız Space için açık kalıyordu ve Esc, zaten ayrıldığınız yeni bir Space’i kaldırabiliyordu.
 
 ## [1.0.0] - 2026-11-30
 

@@ -27,6 +27,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Un site dont la page arrive dans l’onglet en texte brut alors que le site lui-même envoie une page web, comme Microsoft Teams au réveil du Mac, affiche la page au lieu de son HTML dans le lecteur de texte avec numéros de ligne, Retour à la ligne et Brut. Avant, l’onglet gardait ce texte après un rechargement ou un redémarrage. ([#748](https://github.com/ZigaoWang/zigzag/issues/748))
 - ⌘Z après Retirer la page épinglée, Supprimer le dossier, Supprimer le dossier dynamique ou Désépingler l’onglet remet ce qui a été retiré à sa place, même si entre-temps un dossier a été ouvert ou fermé, un dossier dynamique s’est mis à jour ou un changement est arrivé d’un autre Mac. Avant, Zigzag disait ne pas pouvoir annuler parce que les espaces ou les onglets épinglés avaient changé, et les pages épinglées restaient perdues.
 - Sur une vue partagée épinglée, Retirer la page épinglée s’appelle désormais Retirer 2 pages épinglées, et la notification qui suit indique 2 pages retirées, puisque les deux pages partent. Avant, les deux en annonçaient une.
+- Passer à un autre espace au clavier pendant que l’éditeur d’espace est ouvert le ferme et garde ce que vous y avez fait. Avant, il restait ouvert pour l’espace quitté, et Échap pouvait supprimer un nouvel espace que vous aviez déjà quitté.
 
 ## [1.0.0] - 2026-11-30
 

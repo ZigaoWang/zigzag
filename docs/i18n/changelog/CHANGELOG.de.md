@@ -27,6 +27,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Eine Website, deren Seite als reiner Text im Tab ankommt, während die Website selbst eine Webseite sendet, etwa Microsoft Teams nach dem Aufwachen des Mac, zeigt die Seite statt ihres HTML in der Textansicht mit Zeilennummern, „Umbrechen“ und „Rohtext“. Vorher blieb der Tab auch nach Neuladen und Neustart bei diesem Text. ([#748](https://github.com/ZigaoWang/zigzag/issues/748))
 - ⌘Z nach „Fixierte Seite entfernen“, „Ordner entfernen“, „Live-Ordner löschen“ oder „Tab lösen“ bringt zurück, was entfernt wurde, an seinen Platz, auch wenn seitdem ein Ordner geöffnet oder geschlossen wurde, ein Live-Ordner sich aktualisiert hat oder eine Änderung von einem anderen Mac gekommen ist. Bisher hieß es, Widerrufen sei nicht möglich, weil sich Spaces oder fixierte Tabs geändert hätten, und die fixierten Seiten blieben weg.
 - „Fixierte Seite entfernen“ auf einer fixierten Teilung heißt jetzt „2 fixierte Seiten entfernen“, und die Meldung danach nennt 2 entfernte Seiten, da beide Seiten gehen. Bisher sprachen beide von einer.
+- Wechselst du mit der Tastatur in einen anderen Space, während der Space-Editor offen ist, schließt er sich und behält, was du darin gemacht hast. Bisher blieb er für den verlassenen Space offen, und Esc konnte einen neuen Space entfernen, den du schon verlassen hattest.
 
 ## [1.0.0] - 2026-11-30
 

@@ -27,6 +27,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Um site cuja página chega à aba como texto simples enquanto o próprio site envia uma página web, como o Microsoft Teams quando o Mac sai do repouso, mostra a página em vez do seu HTML no visualizador de texto com números de linha, Quebra de linha e Bruto. Antes, a aba continuava mostrando esse texto ao recarregar e ao reiniciar. ([#748](https://github.com/ZigaoWang/zigzag/issues/748))
 - ⌘Z depois de Remover página fixada, Remover pasta, Excluir pasta dinâmica ou Desafixar aba devolve o que foi tirado ao seu lugar, mesmo que nesse meio-tempo uma pasta tenha sido aberta ou fechada, uma pasta dinâmica tenha sido atualizada ou uma mudança tenha chegado de outro Mac. Antes, aparecia que não era possível desfazer porque os espaços ou as abas fixadas tinham mudado, e as páginas fixadas ficavam perdidas.
 - Numa divisão fixada, Remover página fixada agora diz Remover 2 páginas fixadas, e o aviso depois diz que 2 foram removidas, já que as duas páginas saem. Antes, os dois falavam em uma.
+- Trocar de espaço pelo teclado com o editor do espaço aberto agora fecha o editor e mantém o que você fez nele. Antes, ele continuava aberto para o espaço que você deixou, e Esc podia apagar um espaço novo do qual você já tinha saído.
 
 ## [1.0.0] - 2026-11-30
 

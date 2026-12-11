@@ -27,6 +27,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Een site waarvan de pagina als platte tekst in het tabblad aankomt terwijl de site zelf een webpagina stuurt, zoals Microsoft Teams nadat de Mac uit de sluimerstand komt, toont de pagina in plaats van de HTML in de tekstweergave met regelnummers, Terugloop en Onbewerkt. Voorheen bleef het tabblad die tekst tonen, ook na herladen en opnieuw starten. ([#748](https://github.com/ZigaoWang/zigzag/issues/748))
 - ⌘Z na Verwijder vastgezette pagina, Verwijder map, Verwijder livemap of Maak tabblad los zet terug wat er weg is gehaald, op zijn plek, ook als er intussen een map is geopend of gesloten, een livemap is bijgewerkt of er een wijziging van een andere Mac is binnengekomen. Eerder zei Zigzag dat ongedaan maken niet kon omdat spaces of vastgezette tabbladen gewijzigd waren, en bleven de vastgezette pagina’s weg.
 - Op een vastgezette gesplitste weergave heet Verwijder vastgezette pagina nu Verwijder 2 vastgezette pagina’s, en de melding erna zegt dat er 2 zijn verwijderd, want beide pagina’s gaan weg. Eerder zeiden ze allebei één.
+- Wissel je met het toetsenbord naar een andere space terwijl de space-editor open is, dan sluit die en blijft bewaard wat je erin hebt gedaan. Eerder bleef hij open voor de space die je had verlaten, en kon Esc een nieuwe space weghalen waar je al uit was.
 
 ## [1.0.0] - 2026-11-30
 
