@@ -54,7 +54,7 @@ enum ProblemReport {
         }
         let list = ReportChannelList([email, address, github, file])
         sheet = FormSheet.show(in: controller.root.overlay, title: String(localized: "Report a Problem", comment: "Title of the Report a Problem sheet."),
-                               message: String(localized: "The report has Zigzag’s version, your Mac’s model and what went wrong lately. Never your tabs, history or page addresses.",
+                               message: String(localized: "The report has Zigzag’s version, your Mac’s model and what went wrong lately, naming a few sites involved. Never your tabs, history or full page addresses.",
                                                comment: "Message of the Report a Problem sheet, at most two lines: what the report holds and what it never does."),
                                rows: [FormSheet.Row(label: nil, view: list, height: 0), note],
                                confirmTitle: String(localized: "Done", comment: "Button that closes the Report a Problem sheet."),
