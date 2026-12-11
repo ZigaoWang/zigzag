@@ -25,6 +25,8 @@ struct PageSizeInputTests {
         #expect(PageSizeInput.side(from: "-400") == PageSizes.limits.lowerBound)
         #expect(PageSizeInput.side(from: "99999") == PageSizes.limits.upperBound)
         #expect(PageSizeInput.side(from: "200") == 200)
+        #expect(PageSizeInput.side(from: "1e20") == PageSizes.limits.upperBound)
+        #expect(PageSizeInput.side(from: "-1e20") == PageSizes.limits.lowerBound)
     }
 
     @Test func theArrowsStepByOneOrTenWithShift() {
