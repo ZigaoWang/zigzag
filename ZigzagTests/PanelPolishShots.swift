@@ -103,6 +103,58 @@ struct PanelPolishShots {
         }
     }
 
+    /// The sheet that goes back to the version before an update (#720), as `polish-go-back-<lang>-<light|dark>.png`:
+    /// every button as wide as its words, a row when it fits the wide sheet, stacked full width when it doesn't.
+    @Test func goBackSheet() throws {
+        for language in ["en", "de", "zh-Hans", "ru"] {
+            let bundle = try #require(Bundle(path: Bundle.main.path(forResource: language, ofType: "lproj") ?? ""))
+            func word(_ key: String) -> String { bundle.localizedString(forKey: key, value: nil, table: nil) }
+            let title = String(format: word("Go back to %@?"), "0.99.0")
+            let message = String(format: word("Zigzag restarts in %@ with your spaces, tabs and history from before the update. What you have now is saved in a backup."), "0.99.0")
+            for dark in [false, true] {
+                let (window, host) = Self.host(NSSize(width: 640, height: 440), dark: dark, margin: 0)
+                defer { window.close() }
+                ConfirmSheet.choose(in: host, title: title, message: message, confirmTitle: word("Go Back and Restart"),
+                                    alternateTitle: word("Restore Data Only")) { _ in }
+                Self.pump(0.6)
+                let sheet = try #require(host.subviews.last as? ConfirmSheet)
+                let panel = try #require(sheet.subviews.first { $0 is FloatingPanelView })
+                // Cancel in the shot's language too, as the app running in it would say.
+                for button in Self.all(panel).compactMap({ $0 as? PillButton }) where button.title == "Cancel" { button.title = word("Cancel") }
+                sheet.needsLayout = true
+                sheet.layoutSubtreeIfNeeded()
+                panel.needsLayout = true
+                panel.layoutSubtreeIfNeeded()
+                try Self.save(host, "go-back-\(language)", dark: dark)
+                try Self.expectWholeButtons(in: panel, name: "\(language) \(dark)")
+                sheet.debugCancel()
+                Self.pump(0.4)
+            }
+        }
+    }
+
+    /// A dialog's buttons each show their words whole, inside the panel's padding, never on top of one another, the
+    /// last one `padding` from the foot, their words centered by their caps.
+    static func expectWholeButtons(in panel: NSView, name: String, sourceLocation: SourceLocation = #_sourceLocation) throws {
+        let pad = Tokens.Dialog.padding
+        let buttons = all(panel).compactMap { $0 as? PillButton }.filter { !$0.isHidden }.map { ($0, $0.convert($0.bounds, to: panel)) }
+        for (button, f) in buttons {
+            #expect(f.width >= button.fittingWidth, "\(name) \(button.title) \(f.width) < \(button.fittingWidth)", sourceLocation: sourceLocation)
+            #expect(f.minX >= pad - 0.5 && f.maxX <= panel.bounds.width - pad + 0.5, "\(name) \(button.title) \(f)", sourceLocation: sourceLocation)
+            for label in all(button).compactMap({ $0 as? Label }) where !label.isHidden {
+                let caps = label.capsSpan
+                let mid = label.frame.minY + (caps.top + caps.bottom) / 2
+                #expect(abs(mid - button.bounds.height / 2) < 0.5, "\(name) \(label.stringValue) \(mid)", sourceLocation: sourceLocation)
+                #expect(label.frame.minX >= 0 && label.frame.maxX <= button.bounds.width, "\(name) \(label.stringValue) spills", sourceLocation: sourceLocation)
+            }
+        }
+        for (i, a) in buttons.enumerated() { for b in buttons[(i + 1)...] {
+            #expect(!a.1.intersects(b.1), "\(name) \(a.0.title) overlaps \(b.0.title)", sourceLocation: sourceLocation)
+        } }
+        let foot = buttons.map(\.1.maxY).max() ?? 0
+        #expect(abs(panel.bounds.maxY - foot - pad) < 0.5, "\(name) foot \(panel.bounds.maxY - foot)", sourceLocation: sourceLocation)
+    }
+
     // MARK: - Form sheet
 
     @Test func downloadRuleSheet() throws {
