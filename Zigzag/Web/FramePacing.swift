@@ -460,8 +460,8 @@ enum FramePacing {
         let hidden = Hidden(webView, focus: webView.window?.firstResponder)
         webView.isHidden = true
         unsafeBitCast(webView.method(for: after), to: After.self)(webView, after, { hidden.show() })
-        // Should WebKit not answer, shown again on the next turn.
-        DispatchQueue.main.async { hidden.show() }
+        // Should WebKit not answer, shown after a moment: the next turn came before WebKit saw it hidden (#687).
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { hidden.show() }
     }
 
     /// A web view hidden for a moment, shown again once.
