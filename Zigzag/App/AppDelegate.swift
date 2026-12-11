@@ -97,7 +97,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         #if DEBUG
-        if Self.isHostingTests { TestStores.removeLeftovers() }
+        if Self.isHostingTests {
+            TestStores.removeLeftovers()
+            TestHostSound.install()
+        }
         #endif
         guard !Self.isHostingTests else { return }
         // Every other window (Settings, a sheet's) hears fingers once it's in use.

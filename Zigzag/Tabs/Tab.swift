@@ -3942,3 +3942,52 @@ extension WKWebView {
 
     nonisolated static func isAudioMuted(_ flags: Int) -> Bool { flags & audioMutedFlag != 0 }
 }
+
+#if DEBUG
+/// The test host plays pages on the owner's Mac without a sound: WebKit mutes every page, Web Audio too, while Zigzag
+/// still sees each page muted only where it asked (`setPageAudioMuted`).
+nonisolated enum TestHostSound {
+    private typealias SetMuted = @convention(c) (AnyObject, Selector, Int) -> Void
+    private typealias MutedState = @convention(c) (AnyObject, Selector) -> Int
+    private typealias Initialize = @convention(c) (AnyObject, Selector, AnyObject) -> Void
+    private static let setSelector = NSSelectorFromString("_setPageMuted:")
+    private static let stateSelector = NSSelectorFromString("_mediaMutedState")
+    private static let initializeSelector = NSSelectorFromString("_initializeWithConfiguration:")
+    /// Whether Zigzag asked each web view's sound muted.
+    nonisolated(unsafe) private static let asked = NSMapTable<WKWebView, NSNumber>.weakToStrongObjects()
+    nonisolated(unsafe) private static var webKitState: MutedState?
+    nonisolated(unsafe) private(set) static var isInstalled = false
+
+    static func install() {
+        guard !isInstalled,
+              let setMethod = class_getInstanceMethod(WKWebView.self, setSelector),
+              let stateMethod = class_getInstanceMethod(WKWebView.self, stateSelector),
+              let initializeMethod = class_getInstanceMethod(WKWebView.self, initializeSelector) else { return }
+        let set = unsafeBitCast(method_getImplementation(setMethod), to: SetMuted.self)
+        let state = unsafeBitCast(method_getImplementation(stateMethod), to: MutedState.self)
+        let initialize = unsafeBitCast(method_getImplementation(initializeMethod), to: Initialize.self)
+        let flag = WKWebView.audioMutedFlag
+        let setMuted: @convention(block) (WKWebView, Int) -> Void = { webView, flags in
+            asked.setObject(NSNumber(value: WKWebView.isAudioMuted(flags)), forKey: webView)
+            set(webView, setSelector, flags | flag)
+        }
+        let mutedState: @convention(block) (WKWebView) -> Int = { webView in
+            WKWebView.mutedFlags(state(webView, stateSelector), audioMuted: asked.object(forKey: webView)?.boolValue ?? false)
+        }
+        let initializeQuietly: @convention(block) (WKWebView, AnyObject) -> Void = { webView, configuration in
+            initialize(webView, initializeSelector, configuration)
+            set(webView, setSelector, state(webView, stateSelector) | flag)
+        }
+        method_setImplementation(setMethod, imp_implementationWithBlock(setMuted))
+        method_setImplementation(stateMethod, imp_implementationWithBlock(mutedState))
+        method_setImplementation(initializeMethod, imp_implementationWithBlock(initializeQuietly))
+        webKitState = state
+        isInstalled = true
+    }
+
+    /// WebKit's own muted flags for the page, not what Zigzag asked.
+    static func webKitMutedState(of webView: WKWebView) -> Int? {
+        webKitState.map { $0(webView, stateSelector) }
+    }
+}
+#endif
