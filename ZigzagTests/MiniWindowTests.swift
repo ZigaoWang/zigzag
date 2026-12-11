@@ -297,6 +297,27 @@ struct MiniFromPageTests {
         }
     }
 
+    /// Zooming a private Mini changes the page but saves nothing about the site.
+    @Test func aPrivateMinisZoomIsNotSaved() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("zoom.html")
+        try "<p>Zoom</p>".write(to: file, atomically: true, encoding: .utf8)
+        let saved = ZoomLevels.count
+        try await inWindow(isPrivate: true) { controller, source in
+            let mini = MiniWindowController.open(fromPage: file, configuration: nil, opener: source, in: controller)
+            defer { mini.window?.close() }
+            for _ in 0..<200 where mini.tab.url != file { try await Task.sleep(for: .milliseconds(20)) }
+            let webView = try #require(mini.tab.webView)
+            let before = webView.pageZoom
+            mini.zoomIn(nil)
+            #expect(webView.pageZoom > before)
+            #expect(!ZoomLevels.hasOwnZoom(file))
+            #expect(ZoomLevels.count == saved)
+        }
+    }
+
     @Test func openInZigzagPutsItRightAfterTheTabItCameFrom() async throws {
         try await inWindow { controller, source in
             let manager = controller.tabManager

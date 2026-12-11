@@ -1763,7 +1763,8 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     private func setZoom(_ zoom: CGFloat) {
         guard let webView = tab.webView, let url = tab.url else { return }
         webView.pageZoom = zoom
-        ZoomLevels.set(zoom, for: url)
+        // A private Mini's zoom lasts only as long as the page: nothing about the site is saved.
+        if !tab.isPrivate { ZoomLevels.set(zoom, for: url) }
     }
 
     @objc func showWebInspector(_ sender: Any?) {
