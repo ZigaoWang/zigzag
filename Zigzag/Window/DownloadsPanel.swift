@@ -387,6 +387,9 @@ final class DownloadsPanelView: FloatingPanelView {
     override var replacesExtensionPopup: Bool { true }
     private weak var controller: BrowserWindowController?
     private var rows: [DownloadRowView] = []
+    /// The rows, scrolling inside the panel once there are more than fit (#740).
+    private let scroll = OverlayScrollView()
+    private let list = FlippedView()
     /// Opened by a download landing: just that one (and any others still coming), not the whole list.
     fileprivate var focused: DownloadItem?
     /// Show All Downloads was clicked: the whole list, newest first, as much of it as fits.
@@ -480,7 +483,11 @@ final class DownloadsPanelView: FloatingPanelView {
         self.controller = controller
         super.init(frame: .zero)
         folderButton.iconColumn = DownloadRowView.iconColumn
-        [title, clearButton, more, folderButton, emptyIcon, emptyNote].forEach { addSubview($0) }
+        scroll.drawsBackground = false
+        scroll.verticalScrollElasticity = .none
+        scroll.useSlimScroller()
+        scroll.documentView = list
+        [title, clearButton, more, scroll, folderButton, emptyIcon, emptyNote].forEach { addSubview($0) }
         // Its menu opens as the press goes down, as a pop-up button's does.
         more.clicksOnMouseDown = true
         more.onClick = { [weak self] _ in self?.showMoreMenu() }
@@ -648,6 +655,8 @@ final class DownloadsPanelView: FloatingPanelView {
     #if DEBUG
     /// For tests: the rows, newest first.
     var debugRows: [DownloadRowView] { rows }
+    /// For tests: the scroll view the rows are in.
+    var debugScroll: NSScrollView { scroll }
     /// For tests: how many times the rows were read again.
     private(set) var debugReloads = 0
     #endif
@@ -681,9 +690,27 @@ final class DownloadsPanelView: FloatingPanelView {
         guard let target = placement() else { leaving.forEach { $0.removeFromSuperview() }; return }
         // Open already: the panel grows or shrinks over its button, new rows fade in, gone ones fade out.
         let open = frame.size != .zero
+        let old = frame
+        let was = rows.map { ($0, $0.frame) } + leaving.map { ($0, $0.frame) }
         glide(to: target, arriving: open ? arriving : [], leaving: leaving)
+        if open, !Tokens.Motion.reduceMotion { glideRows(was, panelWas: old, leaving: leaving, arriving: arriving) }
         for row in arriving where open { Tokens.Motion.present(row, from: .inPlace, entering: true) }
         for row in leaving { Tokens.Motion.present(row, from: .inPlace, entering: false) { row.removeFromSuperview() } }
+    }
+
+    /// The rows ride in the list, not on the panel: as `glide` does for its own views, a kept row moves from where it
+    /// was and a leaving one stays put on screen while the panel changes size.
+    private func glideRows(_ was: [(DownloadRowView, NSRect)], panelWas old: NSRect, leaving: [DownloadRowView], arriving: [DownloadRowView]) {
+        let dx = old.minX - frame.minX, dy = old.minY - frame.minY
+        for (row, place) in was where !arriving.contains(where: { $0 === row }) {
+            if leaving.contains(where: { $0 === row }) {
+                Tokens.Motion.glide(row, to: place.offsetBy(dx: dx, dy: dy))
+            } else if row.frame.origin != place.origin {
+                let to = row.frame
+                Tokens.Motion.withoutAnimation { row.frame.origin = place.origin }
+                Tokens.Motion.glide(row, to: to)
+            }
+        }
     }
 
     private func makeRow() -> DownloadRowView {
@@ -720,7 +747,7 @@ final class DownloadsPanelView: FloatingPanelView {
             guard let item = row?.item else { return }
             if item.state == .paused { DownloadManager.shared.resume(item) } else { DownloadManager.shared.pause(item) }
         }
-        addSubview(row)
+        list.addSubview(row)
         return row
     }
 
@@ -731,10 +758,16 @@ final class DownloadsPanelView: FloatingPanelView {
         return min(Self.allCount, max(0, Int((above + rowGap) / (rowHeight + rowGap))))
     }
 
+    /// The rows it shows at once, as many as fit above its button up to `allCount`; more scroll (#740).
+    private var visibleRows: Int { min(rows.count, max(1, roomForRows)) }
+
+    /// The height of this many rows with the gaps between them.
+    private func rowsHeight(_ count: Int) -> CGFloat { count == 0 ? 0 : CGFloat(count) * (rowHeight + rowGap) - rowGap }
+
     /// Where the panel goes for the rows it has: above the button that opened it, its bottom edge fixed there.
     private func placement() -> NSRect? {
         guard let controller, let anchor else { return nil }
-        let body = rows.isEmpty ? emptyHeight : CGFloat(rows.count) * (rowHeight + rowGap) - rowGap
+        let body = rows.isEmpty ? emptyHeight : rowsHeight(visibleRows)
         let height = header + body + footer
         // In the edge panel: the mirror's lane, above the button that opened it.
         if let host, let hostLane {
@@ -786,11 +819,15 @@ final class DownloadsPanelView: FloatingPanelView {
             emptyNote.frame = NSRect(x: x, y: y + emptyNote.centeredY(in: emptyHeight), width: bounds.width - x - Tokens.Space.x3, height: emptyNote.lineHeight)
             y += emptyHeight
         }
+        let shown = rowsHeight(visibleRows)
+        scroll.frame = NSRect(x: 0, y: y, width: bounds.width, height: shown)
+        list.frame = NSRect(x: 0, y: 0, width: bounds.width, height: max(rowsHeight(rows.count), shown))
+        var rowY: CGFloat = 0
         for row in rows {
-            row.frame = NSRect(x: inset, y: y, width: bounds.width - inset * 2, height: rowHeight)
-            y += rowHeight + rowGap
+            row.frame = NSRect(x: inset, y: rowY, width: bounds.width - inset * 2, height: rowHeight)
+            rowY += rowHeight + rowGap
         }
-        if !rows.isEmpty { y -= rowGap }
+        y += shown
         folderButton.frame = NSRect(x: inset, y: y + Tokens.Space.x1, width: bounds.width - inset * 2, height: Tokens.Metric.rowHeight)
     }
 }
