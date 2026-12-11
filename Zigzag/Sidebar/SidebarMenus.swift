@@ -194,7 +194,7 @@ enum SidebarMenus {
             }, of: #selector(BrowserWindowController.closeTab(_:))))
         }
         if !pins.isEmpty, !isPrivate {
-            close.append(Item(Self.removePinsTitle(pins.count), symbol: Symbol.remove) { controller.removePinnedWithUndo(pins) })
+            close.append(Item(Self.removePinsTitle(controller.markedPinPages(pins).count), symbol: Symbol.remove) { controller.removePinnedWithUndo(pins) })
         }
         return menu([page, organize, close])
     }
@@ -442,7 +442,7 @@ enum SidebarMenus {
         } else if let live {
             close.append(Item(String(localized: "Unload Page", comment: "Item in a pinned tab's context menu in the sidebar. Unloads the page; the pinned tab stays."), symbol: Symbol.close) { controller.closeWithUndo(live, alone: true) })
         }
-        if !isPrivate { close.append(Item(removePinsTitle(1), symbol: Symbol.remove) { controller.removePinnedWithUndo([bookmark.id]) }) }
+        if !isPrivate { close.append(Item(removePinsTitle(pinned?.ids.count ?? 1), symbol: Symbol.remove) { controller.removePinnedWithUndo([bookmark.id]) }) }
         return menu([context, page, organize, view, edit, close])
     }
 
@@ -982,8 +982,8 @@ extension BrowserWindowController {
                 Library.shared.removeBookmarks(ids)
             }
         }
-        let what = pins.count == 1 ? String(localized: "Removed 1 pinned page", comment: "Toast")
-            : String(localized: "Removed \(pins.count) pinned pages", comment: "Toast after removing several pinned pages")
+        let what = ids.count == 1 ? String(localized: "Removed 1 pinned page", comment: "Toast")
+            : String(localized: "Removed \(ids.count) pinned pages", comment: "Toast after removing several pinned pages")
         Toast.show(what, symbol: "pin.slash", action: (String(localized: "Undo", comment: "Toast button"), { [weak self] in
             guard let undo = self?.sidebarUndo, undo.canUndo, undo.undoActionName == String(localized: "Remove Pinned Pages", comment: "Undo action name, shown in Edit › Undo.") else { return }
             undo.undo()
