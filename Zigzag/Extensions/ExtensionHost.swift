@@ -2370,6 +2370,14 @@ final class NativeMessagingHost {
     private var input: FileHandle?
     private var output: FileHandle?
     private var buffer = Data()
+    /// Writes to the helper go out here, so a helper that stops reading never stalls the app.
+    private let writer = DispatchQueue(label: "app.zigzag.native-messaging-write")
+    /// Bytes handed to `writer` and not written yet.
+    private var pendingBytes = 0
+    /// Past this much waiting for a helper that doesn't read, the connection ends.
+    static let pendingLimit = 64 * 1024 * 1024
+    /// Chrome's limit on one message from a helper.
+    static let messageLimit = 1024 * 1024
     private var finished = false
     private var onMessage: ((Any) -> Void)?
     private var onExit: (() -> Void)?
@@ -2499,7 +2507,12 @@ final class NativeMessagingHost {
                     // Its output closing comes after its last message, so no answer is lost to the ending.
                     if data.isEmpty { self.finish(); return }
                     self.buffer.append(data)
-                    for message in self.drainMessages() where !self.finished { self.onMessage?(message) }
+                    let (messages, tooLong) = self.drainMessages()
+                    for message in messages where !self.finished { self.onMessage?(message) }
+                    if tooLong {
+                        ExtensionLog.write("native host for \(self.extensionID) sent a message over 1 MB")
+                        self.finish()
+                    }
                 }
             }
         }
@@ -2520,7 +2533,8 @@ final class NativeMessagingHost {
         guard !finished else { return }
         finished = true
         output?.readabilityHandler = nil
-        try? input?.close()
+        // Closed after the writes before it; a write stuck on a helper that doesn't read fails once it's ended.
+        if let input { writer.async { try? input.close() } }
         input = nil
         if process?.isRunning == true { process?.terminate() }
         Self.running[ObjectIdentifier(self)] = nil
@@ -2530,16 +2544,18 @@ final class NativeMessagingHost {
         exit?()
     }
 
-    private func drainMessages() -> [Any] {
+    /// The whole messages read so far; `tooLong` when the next one says it's over `messageLimit`.
+    private func drainMessages() -> (messages: [Any], tooLong: Bool) {
         var messages: [Any] = []
         while buffer.count >= 4 {
             let length = buffer.prefix(4).withUnsafeBytes { Int($0.loadUnaligned(as: UInt32.self).littleEndian) }
+            if length > Self.messageLimit { return (messages, true) }
             guard buffer.count >= 4 + length else { break }
             let body = buffer.subdata(in: buffer.startIndex + 4 ..< buffer.startIndex + 4 + length)
             buffer.removeSubrange(buffer.startIndex ..< buffer.startIndex + 4 + length)
             if let object = try? JSONSerialization.jsonObject(with: body, options: [.fragmentsAllowed]) { messages.append(object) }
         }
-        return messages
+        return (messages, false)
     }
 
     private func write(_ message: Any?) {
@@ -2548,7 +2564,17 @@ final class NativeMessagingHost {
         var length = UInt32(body.count).littleEndian
         var frame = Data(bytes: &length, count: 4)
         frame.append(body)
-        try? input.write(contentsOf: frame)
+        guard pendingBytes + frame.count <= Self.pendingLimit else {
+            ExtensionLog.write("native host for \(extensionID) isn't reading; ending it")
+            finish()
+            return
+        }
+        pendingBytes += frame.count
+        let count = frame.count
+        writer.async { [weak self] in
+            try? input.write(contentsOf: frame)
+            DispatchQueue.main.async { MainActor.assumeIsolated { self?.pendingBytes -= count } }
+        }
     }
 
     private static func failure(_ text: String) -> NSError {
