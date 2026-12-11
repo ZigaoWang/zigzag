@@ -1946,8 +1946,6 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     }()
     private lazy var motionToggle = Toggle()
     private var motionRow: FormRow?
-    /// Where downloads go: Downloads, another folder, or ask each time.
-    private let downloadPlace = DropdownButton()
     private var downloadPlaceToken: SignalToken?
     /// Zigzag, iCloud Passwords or a password manager extension for the shown profile (#248).
     private lazy var passwordFiller = DropdownButton()
@@ -2060,7 +2058,6 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         themeToken = Brand.themeChanged.observe { [weak self] in self?.needsDisplay = true }
 
         downloadPlaceToken = DownloadPlace.changed.observe { [weak self] in
-            self?.refreshDownloadPlace()
             self?.refreshDownloadPlaceRules()
         }
         addProfileButton.onClick = { [weak self] _ in if let self { ProfileSheets.new(in: self) } }
@@ -2162,10 +2159,6 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             generalGroup.add(FormRow(title: String(localized: "Language", comment: "A setting in Settings › General."),
                                      control: languagePicker))
         }
-        downloadPlace.onSelect = { index in DownloadPlace.pick(index) }
-        generalGroup.add(FormRow(title: String(localized: "Save downloads to", comment: "A setting in Settings › General."),
-                                 detail: String(localized: "Or have Zigzag ask where, each time.", comment: "Explanation under “Save downloads to” in Settings › General."),
-                                 control: downloadPlace))
 
         syncRows.onLayout = { [weak self] in
             guard let self, self.pane == .general || self.isSearching else { return }
@@ -2202,7 +2195,6 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             self.reloadWebApps()
             if self.pane == .general || self.isSearching { self.layoutDocument() }
         }
-        refreshDownloadPlace()
     }
 
     /// Downloads: the folder, file types and handoff rules.
@@ -5076,8 +5068,6 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         return false
     }
 
-    private func refreshDownloadPlace() { DownloadPlace.configure(downloadPlace) }
-
     private func refreshDownloadPlaceRules() { DownloadPlace.configure(downloadPlaceRules) }
 
     // MARK: Download rules
@@ -5546,7 +5536,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         defaultStatus.isHidden = !isDefault
         defaultButton.isHidden = isDefault
         quitToggle.isOn = AppDelegate.asksBeforeQuitting
-        refreshDownloadPlace()
+        if isBuilt(.downloads) { refreshDownloadPlaceRules() }
         if isBuilt(.privacy) {
             blockingToggle.isOn = ContentBlocker.isEnabled
             webRTCToggle.isOn = WebRTCProtection.isOn
