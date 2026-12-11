@@ -407,7 +407,8 @@ enum AuthenticationPrompt {
         if challenge.protectionSpace.isProxy() { return await askForProxy(challenge, window: window, store: store, page: page) }
         // Only the page's own site can sign in over it. Cross-site resources (images, frames) get no sheet and no
         // saved credentials; checked before saved logins are read.
-        let pageHost = await MainActor.run { page?.url?.host() }
+        // A page with no site (about:blank, a file) has none to sign in to.
+        let pageHost = await MainActor.run { page.map { $0.url?.host() ?? "" } }
         guard Self.mayAnswer(pageHost: pageHost, askingHost: challenge.protectionSpace.host) else {
             return (.cancelAuthenticationChallenge, nil)
         }
@@ -493,9 +494,10 @@ enum AuthenticationPrompt {
         "proxy|\(ObjectIdentifier(store).hashValue)|\(space.host):\(space.port)|\(space.realm ?? "")"
     }
 
-    /// Only on its own site; with no page, allowed.
+    /// Only on its own site; never over a page with no site (an empty host). With no page, allowed.
     nonisolated static func mayAnswer(pageHost: String?, askingHost: String) -> Bool {
-        guard let pageHost = pageHost?.lowercased(), !pageHost.isEmpty else { return true }
+        guard let pageHost = pageHost?.lowercased() else { return true }
+        guard !pageHost.isEmpty else { return false }
         return sameSite(pageHost, askingHost.lowercased())
     }
 
@@ -536,6 +538,7 @@ enum AuthenticationPrompt {
         let message = challenge.previousFailureCount > 0 ? String(localized: "That name or password didn’t work. Try again.", comment: "Message in the sheet a site's HTTP sign-in asks with, after a wrong name or password.")
             : proxy ? String(localized: "The proxy pages go through needs a name and password.", comment: "Message in the sheet a proxy's sign-in asks with, for a proxy an extension set.")
             : String(localized: "This site needs a name and password.", comment: "Message in the sheet a site's HTTP sign-in asks with.")
+        let unencrypted = proxy ? nil : unencryptedLine(challenge.protectionSpace)
         var fields: [PageDialogSheet.Field] = [.init(placeholder: String(localized: "Username", comment: "Placeholder of the name field in a site's HTTP sign-in sheet.")), .init(placeholder: String(localized: "Password", comment: "Placeholder of the password field in a site's HTTP sign-in sheet."), secure: true)]
         // Passwords you saved for the site: the one saved for this exact address comes filled in; others (several, or
         // saved for another part of the site) wait behind a quiet button. Filling asks for no Touch ID, as filling a
@@ -555,13 +558,19 @@ enum AuthenticationPrompt {
         // An extension answered while saved passwords were read: no sheet.
         if let early = shown(), early.count == 2 { return (.useCredential, URLCredential(user: early[0], password: early[1], persistence: .forSession)) }
         let host = proxy ? ProxyCheck.address(challenge.protectionSpace.host, port: challenge.protectionSpace.port) : challenge.protectionSpace.host
-        let result = await PageDialogSheet.ask(in: window, title: String(localized: "Sign in to \(host)", comment: "Title of the sheet a site's HTTP sign-in asks with. The placeholder is the site's host name."), message: message,
+        let result = await PageDialogSheet.ask(in: window, title: String(localized: "Sign in to \(host)", comment: "Title of the sheet a site's HTTP sign-in asks with. The placeholder is the site's host name."), message: Words.sentences(message, unencrypted),
                                                fields: fields, confirmTitle: String(localized: "Sign In", comment: "Button in a site's HTTP sign-in sheet."), showsCancel: true, offersBlock: false, page: page,
                                                savedLogins: offered, tag: tag)
         guard case .confirmed(let values) = result, values.count == 2 else { return (.cancelAuthenticationChallenge, nil) }
         // Only once you've signed in with it is a saved login "used". Private windows leave no trace, not even that.
         if let saved, !isPrivate { await markUsed(saved.logins, signingInWith: values) }
         return (.useCredential, URLCredential(user: values[0], password: values[1], persistence: .forSession))
+    }
+
+    /// As Safari says when a site's sign-in would go over plain http; nil when it goes securely.
+    nonisolated static func unencryptedLine(_ space: URLProtectionSpace) -> String? {
+        space.receivesCredentialSecurely ? nil
+            : String(localized: "Your name and password will be sent unencrypted.", comment: "Second line of the message in the sheet a site's HTTP sign-in asks with, when the site isn't on https and Basic sign-in sends the password as it is.")
     }
 
     /// The login the sheet comes with filled in: the only one saved for this exact address. One saved for another part
