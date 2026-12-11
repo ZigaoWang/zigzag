@@ -866,11 +866,12 @@ nonisolated enum DownloadTokens {
     /// `{encoded_link}` are already encoded and aren't encoded twice.
     /// `fileRaw` is the saved file's bytes, given only for a service's parameters; everywhere else `{file_raw}` is
     /// empty, so no other template reads the file.
+    /// `asFolderNames`: a folder's path, so each value is one folder's name and can't climb out with `/` or `..`.
     static func expand(_ template: String, with values: HandoffValues, secret: String = "",
-                       query: Bool = false, fileRaw: FileRaw? = nil) -> String {
-        func value(_ text: String) -> String { query ? queryValue(text) : text }
+                       query: Bool = false, fileRaw: FileRaw? = nil, asFolderNames: Bool = false) -> String {
+        func value(_ text: String) -> String { asFolderNames ? safeName(text) : query ? queryValue(text) : text }
         // Already encoded: never percent-encoded again.
-        func part(_ text: String) -> String { text }
+        func part(_ text: String) -> String { asFolderNames ? safeName(text) : text }
         // So aria2 or yt-dlp don't read a MIME type starting with `-` as an option.
         let mime = values.mime.hasPrefix("-") ? "_" + values.mime : values.mime
         let replacements: [String: String] = [

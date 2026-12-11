@@ -783,6 +783,57 @@ struct DownloadRuleTests {
 
     // MARK: Where a destination puts the file
 
+    /// A rule's folder filled from the server's name or type never climbs out of it or picks another folder.
+    @MainActor @Test func aFoldersTokensCantClimbOut() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("zz-climb-\(UUID().uuidString)", isDirectory: true)
+        let downloads = root.appendingPathComponent("Downloads", isDirectory: true)
+        let sorted = root.appendingPathComponent("Sorted", isDirectory: true)
+        let escape = root.appendingPathComponent("escape", isDirectory: true)
+        // "x" is there, so "Sorted/x/../../escape" would lead out.
+        for folder in [downloads, sorted.appendingPathComponent("x"), escape] { try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) }
+        let previousFolder = DownloadManager.folder
+        let previousAsks = DownloadManager.asksWhereToSave
+        DownloadManager.folder = downloads
+        DownloadManager.asksWhereToSave = false
+        let server = try LocalPageServer { _, _ in
+            LocalPageServer.Reply(headers: ["Content-Type": "x/../../escape",
+                                            "Content-Disposition": "attachment; filename=\"climb.bin\""],
+                                  body: Data("climb".utf8))
+        }
+        let site = try await server.start()
+        var action = DownloadRuleAction(kind: .saveToFolder)
+        action.folderPath = sorted.path + "/{mime}"
+        let rule = DownloadRule(name: "Climb \(UUID().uuidString)", applies: .downloads, match: .contains,
+                                pattern: "127.0.0.1:\(site.port ?? 0)/climb", action: action)
+        let store = DownloadRulesStore.shared
+        store.replace([rule] + store.rules)
+        var item: DownloadItem?
+        defer {
+            store.replace(store.rules.filter { $0.id != rule.id })
+            item.map(DownloadManager.shared.remove)
+            server.stop()
+            DownloadManager.folder = previousFolder
+            DownloadManager.asksWhereToSave = previousAsks
+            try? FileManager.default.removeItem(at: root)
+        }
+        let webView = WKWebView(frame: .zero)
+        item = await withCheckedContinuation { done in
+            webView.startDownload(using: URLRequest(url: site.appendingPathComponent("climb"))) { download in
+                done.resume(returning: DownloadManager.shared.track(download, window: nil))
+            }
+        }
+        for _ in 0..<200 where item?.state != .finished { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(item?.state == .finished)
+        #expect(((try? FileManager.default.contentsOfDirectory(atPath: escape.path)) ?? []).isEmpty)
+        #expect(item?.destination?.deletingLastPathComponent().standardizedFileURL.path == downloads.standardizedFileURL.path)
+
+        let values = HandoffValues(link: URL(string: "https://example.com/a/b")!, filename: "../../x", mime: "x/../../escape", space: "a/b")
+        let folder = DownloadTokens.expand("/base/{filename}/{mime}/{space}/{path}", with: values, asFolderNames: true)
+        let names = folder.components(separatedBy: "/")
+        #expect(names.count == 6)
+        #expect(!names.contains("..") && !names.contains("."))
+    }
+
     /// A folder destination saves there under the file's name; empty or missing folders decide nothing. An Open rule
     /// saves to its folder by default, or to Zigzag's own folder in Temporary Files when it opted in.
     @Test func aDestinationIsReadAsAPlaceToSave() throws {
