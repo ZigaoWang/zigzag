@@ -1,3 +1,5 @@
+import cmark_gfm
+import cmark_gfm_extensions
 import Foundation
 import Markdown
 
@@ -36,53 +38,35 @@ nonisolated struct MarkdownHTML {
     /// writing take stack for each level, and a few hundred KB nested deep enough would crash the browser.
     static let maxNesting = 64
 
-    /// Whether `text` may nest past `maxNesting`, counted generously: a line's leading `>`s and list markers (and its
-    /// indent in steps of two, a nested list's), a run of `*`, `_` or `~` before a word, `[`s open in a paragraph.
+    /// Whether `text` nests past `maxNesting`: its tree, parsed by cmark as `Document` parses it, walked without
+    /// recursion. A list level is two containers, the list and its item; the document and a paragraph are two more.
     static func nestsTooDeep(_ text: String) -> Bool {
-        let bytes = Array(text.utf8)
-        let n = bytes.count
-        func isSpace(_ i: Int) -> Bool { i >= n || bytes[i] == 0x20 || bytes[i] == 0x09 || bytes[i] == 0x0A || bytes[i] == 0x0D }
-        func isDigit(_ i: Int) -> Bool { i < n && bytes[i] >= 0x30 && bytes[i] <= 0x39 }
-        var i = 0
-        var brackets = 0
-        while i < n {
-            var levels = 0, columns = 0
-            while i < n {
-                let c = bytes[i]
-                if c == 0x20 { columns += 1; i += 1 }
-                else if c == 0x09 { columns += 4; i += 1 }
-                // The one space after a `>` or a list marker belongs to it, not to the indent.
-                else if c == UInt8(ascii: ">") { levels += 1; i += i + 1 < n && bytes[i + 1] == 0x20 ? 2 : 1 }
-                else if c == UInt8(ascii: "-") || c == UInt8(ascii: "*") || c == UInt8(ascii: "+"), i + 1 < n, isSpace(i + 1) { levels += 1; i += bytes[i + 1] == 0x20 ? 2 : 1 }
-                else if isDigit(i) {
-                    var j = i
-                    while isDigit(j), j - i < 9 { j += 1 }
-                    guard j < n, bytes[j] == UInt8(ascii: ".") || bytes[j] == UInt8(ascii: ")"), isSpace(j + 1) else { break }
-                    levels += 1
-                    i = j + 1 < n && bytes[j + 1] == 0x20 ? j + 2 : j + 1
-                } else { break }
-            }
-            // Indent alone nests nothing: only a line that opens a quote or a list item can be a level deeper.
-            if levels > 0, levels + columns / 2 > maxNesting { return true }
-            // A blank line ends the paragraph, and any link in it.
-            if i >= n || bytes[i] == 0x0A || bytes[i] == 0x0D { brackets = 0 }
-            var run = 0
-            while i < n, bytes[i] != 0x0A {
-                let c = bytes[i]
-                if c == UInt8(ascii: "*") || c == UInt8(ascii: "_") || c == UInt8(ascii: "~") {
-                    run = i > 0 && bytes[i - 1] == c ? run + 1 : 1
-                    if run > maxNesting, i + 1 < n, bytes[i + 1] != c, !isSpace(i + 1) { return true }
-                } else if c == UInt8(ascii: "[") {
-                    brackets += 1
-                    if brackets > maxNesting { return true }
-                } else if c == UInt8(ascii: "]") {
-                    brackets = max(0, brackets - 1)
-                }
-                i += 1
-            }
-            i += 1
+        cmark_gfm_core_extensions_ensure_registered()
+        guard let parser = cmark_parser_new(CMARK_OPT_TABLE_SPANS) else { return true }
+        defer { cmark_parser_free(parser) }
+        for name in ["table", "strikethrough", "tasklist"] {
+            cmark_parser_attach_syntax_extension(parser, cmark_find_syntax_extension(name))
         }
-        return false
+        cmark_parser_feed(parser, text, text.utf8.count)
+        guard let document = cmark_parser_finish(parser) else { return true }
+        defer { cmark_node_free(document) }
+        guard let walk = cmark_iter_new(document) else { return true }
+        defer { cmark_iter_free(walk) }
+        let limit = 2 * maxNesting + 2
+        var depth = 0
+        while true {
+            switch cmark_iter_next(walk) {
+            case CMARK_EVENT_ENTER:
+                // Only containers with children are left again; leaves are entered once.
+                guard cmark_node_first_child(cmark_iter_get_node(walk)) != nil else { continue }
+                depth += 1
+                if depth > limit { return true }
+            case CMARK_EVENT_EXIT:
+                if cmark_node_first_child(cmark_iter_get_node(walk)) != nil { depth -= 1 }
+            default:
+                return false
+            }
+        }
     }
 
     // MARK: Escaping
