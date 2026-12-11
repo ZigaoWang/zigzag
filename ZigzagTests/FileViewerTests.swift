@@ -525,6 +525,63 @@ struct FileViewerTests {
         #expect(!page("a,b,c\n1,2,3\n", .csv, name: "narrow.csv").contains(#"<p class="note">"#))
     }
 
+
+
+    /// A site's service worker answers with its page as plain text, as it may waking from sleep (#748): the site itself
+    /// sends HTML, so the tab shows the page, never its HTML in the text viewer; a tab kept at the viewer's address too.
+    @Test func aPageAServiceWorkerSendsAsTextShowsAsAPage() async throws {
+        let html = "<!doctype html><html lang=\"en\"><head><title>Teams</title></head><body>signed in</body></html>"
+        // The worker's first answer is the page as text, a Response made from a string; then it fetches as usual.
+        let worker = """
+        self.addEventListener('install', () => self.skipWaiting());
+        self.addEventListener('activate', (e) => e.waitUntil(clients.claim()));
+        self.addEventListener('fetch', (e) => {
+          if (e.request.mode !== 'navigate' || new URL(e.request.url).pathname !== '/app') return;
+          e.respondWith(caches.open('748').then((c) => c.match('/answered').then((m) => m ? fetch(e.request)
+            : c.put('/answered', new Response('1')).then(() => new Response(\(String(reflecting: html)))))));
+        });
+        """
+        let server = try LocalPageServer { _, path in
+            switch path {
+            case "/": return .html("<script>navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready).then(() => { document.title = 'ready' })</script>")
+            case "/sw.js": return .init(headers: ["Content-Type": "text/javascript"], body: Data(worker.utf8))
+            case "/app", "/kept": return .init(headers: ["Content-Type": "text/html; charset=utf-8"], body: Data(html.utf8))
+            default: return .init(status: "404 Not Found", body: Data())
+            }
+        }
+        let site = try await server.start()
+        defer { server.stop() }
+        let tab = Tab(url: nil, spaceID: UUID())
+        defer { tab.close() }
+        let page = tab.ensureWebView()
+        tab.load(site)
+        for _ in 0..<200 where page.title != "ready" { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(page.title == "ready")
+
+        let app = site.appendingPathComponent("app")
+        tab.load(app)
+        for _ in 0..<200 where page.isLoading || page.title != "Teams" { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(page.title == "Teams")
+        #expect(page.url == app)
+        #expect(FilePage.kind(of: tab.url) == nil)
+
+        // A tab that comes back at the viewer's address, restored or woken: the page.
+        let kept = site.appendingPathComponent("kept")
+        tab.load(FilePage.address(for: kept, kind: .text))
+        for _ in 0..<200 where page.isLoading || page.url != kept { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(page.url == kept)
+        #expect(page.title == "Teams")
+
+        // What the viewer's fetch tells apart: HTML is a page, a text file sent as text stays the viewer's.
+        let doc = Data(html.utf8)
+        #expect(FilePage.isWebPage(type: "text/html", data: doc, at: app))
+        #expect(FilePage.isWebPage(type: nil, data: Data("\u{FEFF}\n  <HTML>".utf8), at: app))
+        #expect(FilePage.isWebPage(type: "application/octet-stream", data: doc, at: app))
+        #expect(!FilePage.isWebPage(type: "text/plain", data: doc, at: site.appendingPathComponent("index.html")))
+        #expect(!FilePage.isWebPage(type: nil, data: Data("<htmlish> notes".utf8), at: app))
+        #expect(!FilePage.isWebPage(type: "application/json", data: Data("{}".utf8), at: app))
+    }
+
     // MARK: Which responses
 
     @Test func whichResponsesOpenInAViewer() throws {

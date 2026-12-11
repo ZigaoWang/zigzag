@@ -98,6 +98,8 @@
   Test: FileViewerTests.viewerPagesLinkOnlyWithinThemselves
 - A file sent as a download, a reply that isn't a whole successful one, or a file past 16 MB → opens as it would without the viewer.
   Test: FileViewerTests.whichResponsesOpenInAViewer
+- A web page that reaches the tab as plain text (a site's service worker answering with it) while the site itself sends HTML → the page shows, never its HTML in a viewer; a tab that comes back at the viewer's address too.
+  Test: FileViewerTests.aPageAServiceWorkerSendsAsTextShowsAsAPage
 - A file of several MB → set off the main thread, Zigzag keeps answering while it opens.
   Test: FileViewerTests.bigFilesRenderQuicklyAndOffTheMainThread
 - One bar at the top of every viewer, the same in each → the file's icon and name; Open in its app and Show in Finder for a file on your Mac; Wrap for text and code; Preview and Raw (Source for Markdown). The page or document takes the room under it.
