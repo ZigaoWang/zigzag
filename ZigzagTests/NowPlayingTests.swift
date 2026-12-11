@@ -326,7 +326,7 @@ struct NowPlayingCaptureTests {
     ]
 
     nonisolated static let sound: [String: String] = [
-        "silent audio file": "window.a = new Audio(wav(30)); a.loop = true; await a.play();",
+        "silent audio file": "window.a = new Audio(wav(0.5)); a.loop = true; await a.play();",
         "a call's remote audio": """
             window.s = await mic(); await loopback(s, (remote) => { const a = window.a = new Audio(); a.srcObject = remote; a.play(); });
             """,
@@ -345,7 +345,7 @@ struct NowPlayingCaptureTests {
             c.createMediaStreamSource(s).connect(n); n.connect(c.destination); await c.resume();
             const f = document.createElement('iframe'); f.srcdoc = '<audio loop></audio>'; document.body.append(f);
             await new Promise((done) => f.onload = done);
-            const a = f.contentDocument.querySelector('audio'); a.src = wav(30); await a.play();
+            const a = f.contentDocument.querySelector('audio'); a.src = wav(0.5); await a.play();
             """,
         "Web Audio in a blank frame beside a microphone meter": """
             window.s = await mic(); const c = window.c = new AudioContext(), n = await worklet(c);
@@ -354,12 +354,13 @@ struct NowPlayingCaptureTests {
             const w = f.contentWindow, g = new w.AudioContext(), o = g.createOscillator(); o.connect(g.destination); o.start(); await g.resume();
             """,
         "a page saying it plays only its capture without using one": """
-            window.a = new Audio(wav(30)); a.loop = true; await a.play();
+            window.a = new Audio(wav(0.5)); a.loop = true; await a.play();
             setInterval(() => webkit.messageHandlers.zigzagCaptureSound.postMessage({ id: 'made-up', heard: 'capture' }), 100);
             """,
     ]
 
-    /// `body` run on a muted page that may use WebKit's stand-in camera and microphone; the tab, once it has run.
+    /// `body` run on a muted page that may use WebKit's stand-in camera and microphone; the tab, once it has run. Its
+    /// sound files last half a second, too short for WebKit to make the test host the Mac's Now Playing app.
     private func page(running body: String, _ check: (Tab, WKWebView) async throws -> Void) async throws {
         let suite = "zigzag-capture-sound-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
