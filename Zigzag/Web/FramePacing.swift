@@ -262,7 +262,8 @@ enum FramePacing {
     /// Main frame only. Asks once whether to measure; then, from a scroll until 200 ms after the last one, and for a
     /// second after a click or key, sends the gaps between animation frames about once a second. Nothing runs between
     /// them. Told to settle, it says when scrolling, clicks and keys have been still for `stillFor` ms with no button
-    /// held, and stops, or measures again if told to; told to stop, it stops.
+    /// held and no field in the page focused, and stops, or measures again if told to; told to stop, it stops. Keys
+    /// typed in a field don't measure: the hide and show that changes the rate would take the field's focus.
     static let stillFor = 300
     /// How long frames are measured after a click or key, in ms.
     static let afterInput = 1000
@@ -296,10 +297,20 @@ enum FramePacing {
           change('scroll', scrolled, options);
           for (const type of ['pointerdown', 'keydown']) change(type, pressed, options);
           for (const type of ['pointerup', 'pointercancel']) change(type, lifted, options);
+          for (const type of ['blur', 'visibilitychange']) change(type, left, options);
         };
+        const editable = (el) => {
+          while (el && el.shadowRoot && el.shadowRoot.activeElement) el = el.shadowRoot.activeElement;
+          if (!el) return false;
+          if (el.isContentEditable || ['TEXTAREA', 'SELECT', 'IFRAME'].includes(el.tagName)) return true;
+          return el.tagName === 'INPUT' && !/^(button|checkbox|radio|range|color|file|submit|reset|image|hidden)$/i.test(el.type);
+        };
+        const typing = () => !document.hidden && editable(document.activeElement);
         const stop = () => { done = true; clearTimeout(still); listen(false); };
         const stilled = () => {
           if (down) { still = setTimeout(stilled, \(stillFor)); return; }
+          // Waits for the field to lose focus, the page to be hidden, or the next scroll or click.
+          if (typing()) return;
           stop();
           post({ still: true }).then((more) => {
             if (more !== true) return;
@@ -318,9 +329,11 @@ enum FramePacing {
         const scrolled = () => start(200, 'scrolling');
         const pressed = (event) => {
           if (event.type === 'pointerdown') down = true;
+          else if (typing()) return;
           if (event.isTrusted) start(\(afterInput), 'input');
         };
         const lifted = () => { down = false; };
+        const left = () => { if (settling) { clearTimeout(still); still = setTimeout(stilled, \(stillFor)); } };
         listen(true);
       }, () => {});
     })();
