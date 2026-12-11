@@ -30,6 +30,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Trocar de espaço pelo teclado com o editor do espaço aberto agora fecha o editor e mantém o que você fez nele. Antes, ele continuava aberto para o espaço que você deixou, e Esc podia apagar um espaço novo do qual você já tinha saído.
 - Numa janela estreita, uma barra lateral larga fica mais estreita para a página manter pelo menos 360 pontos, e volta à largura que você escolheu quando a janela fica mais larga. Antes, uma barra lateral larga numa janela estreita podia deixar só uma faixa fina para a página.
 - Um espaço novo sempre recebe um número que nenhum outro espaço tem no nome. Antes, depois de remover um espaço, um novo podia ficar com um nome que você já tinha, como um segundo Espaço 3.
+- Uma janela pop-up segue os Ajustes do site para câmera, microfone, localização e compartilhamento de tela, como uma aba: um site em Bloquear é recusado, e um em Perguntar é perguntado na janela que abriu o pop-up. Antes, a página de um pop-up passava por cima desses ajustes.
 
 ## [1.0.0] - 2026-11-30
 

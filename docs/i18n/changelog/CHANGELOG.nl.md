@@ -30,6 +30,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Wissel je met het toetsenbord naar een andere space terwijl de space-editor open is, dan sluit die en blijft bewaard wat je erin hebt gedaan. Eerder bleef hij open voor de space die je had verlaten, en kon Esc een nieuwe space weghalen waar je al uit was.
 - In een smal venster wordt een brede navigatiekolom smaller zodat de pagina minstens 360 punten houdt, en krijgt hij de gekozen breedte terug als het venster weer breder is. Eerder kon een brede navigatiekolom in een smal venster de pagina maar een dunne strook laten.
 - Een nieuwe space krijgt altijd een nummer dat nog geen andere space in zijn naam heeft. Eerder kon een nieuwe space na het verwijderen van een andere een naam krijgen die je al had, zoals een tweede Space 3.
+- Een pop-upvenster volgt voor camera, microfoon, locatie en scherm delen de website-instellingen, net als een tabblad: een website op Blokkeer wordt geweigerd, en een op Vraag krijgt de vraag in het venster dat de pop-up opende. Eerder ging de pagina van een pop-up om die instellingen heen.
 
 ## [1.0.0] - 2026-11-30
 

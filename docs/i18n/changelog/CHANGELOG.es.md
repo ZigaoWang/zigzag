@@ -30,6 +30,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Cambiar a otro espacio con el teclado mientras el editor de espacios está abierto lo cierra y conserva lo que hiciste en él. Antes seguía abierto para el espacio que habías dejado, y Esc podía quitar un espacio nuevo del que ya te habías ido.
 - En una ventana estrecha, una barra lateral ancha se estrecha para que la página conserve al menos 360 puntos, y vuelve al ancho que elegiste cuando la ventana se ensancha. Antes, una barra lateral ancha en una ventana estrecha podía dejar a la página una franja fina.
 - Un espacio nuevo siempre recibe un número que ningún otro espacio tiene en su nombre. Antes, después de quitar un espacio, uno nuevo podía llevar un nombre que ya tenías, como un segundo Espacio 3.
+- Una ventana emergente sigue los Ajustes del sitio para la cámara, el micrófono, la ubicación y compartir pantalla, como una pestaña: un sitio en Bloquear se rechaza, y uno en Preguntar se pregunta en la ventana que abrió la ventana emergente. Antes, la página de una ventana emergente se saltaba esos ajustes.
 
 ## [1.0.0] - 2026-11-30
 

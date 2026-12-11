@@ -30,6 +30,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Wechselst du mit der Tastatur in einen anderen Space, während der Space-Editor offen ist, schließt er sich und behält, was du darin gemacht hast. Bisher blieb er für den verlassenen Space offen, und Esc konnte einen neuen Space entfernen, den du schon verlassen hattest.
 - In einem schmalen Fenster wird eine breite Seitenleiste schmaler, damit der Seite mindestens 360 Punkte bleiben, und bekommt die gewählte Breite zurück, sobald das Fenster wieder breiter ist. Bisher konnte eine breite Seitenleiste in einem schmalen Fenster der Seite nur einen dünnen Streifen lassen.
 - Ein neuer Space bekommt immer eine Nummer, die noch kein Space im Namen trägt. Bisher konnte ein neuer Space nach dem Entfernen eines anderen einen Namen bekommen, den du schon hattest, etwa ein zweites „Space 3“.
+- Ein Pop-up-Fenster folgt bei Kamera, Mikrofon, Standort und Bildschirmfreigabe den Website-Einstellungen, wie ein Tab: Eine Website auf „Blockieren“ wird abgewiesen, eine auf „Fragen“ wird im Fenster gefragt, das das Pop-up geöffnet hat. Bisher umging die Seite eines Pop-ups diese Einstellungen.
 
 ## [1.0.0] - 2026-11-30
 

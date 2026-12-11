@@ -31,6 +31,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Switching to another space with the keyboard while the space editor is open closes the editor and keeps what you did in it. Before, it stayed open for the space you had left, and Esc could take away a new space you had already moved on from.
 - In a narrow window, a wide sidebar narrows so the page keeps at least 360 points, and goes back to the width you chose once the window is wider again. Before, a wide sidebar in a narrow window could leave the page a thin strip.
 - A new space always gets a number no other space is named with. Before, after you removed a space, a new one could take a name you already had, like a second Space 3.
+- A pop-up window follows Site Controls for the camera, microphone, location and screen sharing, as a tab does: a site set to Block is refused, and one set to Ask is asked in the window that opened the pop-up. Before, a pop-up's page went around those settings.
 
 ## [1.0.0] - 2026-11-30
 

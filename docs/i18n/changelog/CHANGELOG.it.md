@@ -30,6 +30,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Passare a un altro spazio dalla tastiera mentre l’editor dello spazio è aperto lo chiude e mantiene ciò che hai fatto. Prima restava aperto per lo spazio lasciato, ed Esc poteva eliminare un nuovo spazio che avevi già lasciato.
 - In una finestra stretta, una barra laterale larga si restringe perché la pagina abbia almeno 360 punti, e torna alla larghezza scelta quando la finestra si allarga. Prima una barra laterale larga in una finestra stretta poteva lasciare alla pagina solo una striscia sottile.
 - Un nuovo spazio riceve sempre un numero che nessun altro spazio ha nel nome. Prima, dopo aver rimosso uno spazio, uno nuovo poteva prendere un nome che avevi già, come un secondo Spazio 3.
+- Una finestra pop-up segue i Controlli del sito per fotocamera, microfono, posizione e condivisione dello schermo, come un pannello: un sito su Blocca viene rifiutato e uno su Chiedi riceve la domanda nella finestra che ha aperto il pop-up. Prima la pagina di un pop-up aggirava queste impostazioni.
 
 ## [1.0.0] - 2026-11-30
 
