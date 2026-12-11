@@ -889,7 +889,10 @@ final class Library {
     @discardableResult
     func addSpace(name: String? = nil, color: SpaceColor? = nil, profile: UUID = Profile.defaultID, ownProfile: Bool = false) -> SpaceInfo {
         let pick = color ?? SpaceColor.next(unused: spaces.map(\.color))
-        var space = SpaceInfo(name: name ?? String(localized: "Space \(spaces.count + 1)", comment: "The name of a new space: its number. People can rename it."),
+        // The first number from the count up that no space is named with yet.
+        let names = Set(spaces.map(\.name))
+        let number = ((spaces.count + 1)...).first { !names.contains(String(localized: "Space \($0)", comment: "The name of a new space: its number. People can rename it.")) }!
+        var space = SpaceInfo(name: name ?? String(localized: "Space \(number)", comment: "The name of a new space: its number. People can rename it."),
                               color: pick).withDefaultColors(pick)
         space.defaultColor = pick
         spaces.append(space)
