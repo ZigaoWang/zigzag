@@ -38,6 +38,14 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Zigzag açılışta Space’lerinizin ve sabitlenmiş sekmelerinizin bulunduğu dosyayı okuyamazsa bunu söyler, dosyayı saklar ve son güncellemeden önceki yedeğin geri yüklenebileceği Ayarlar › Genel’i gösterir. Önceden hiçbir şey söylemeden baştan başlıyordu.
 - Bir site ad ve parola istediğinde, oturum açma sayfası artık boş bir açılır pencere gibi kendi sitesi olmayan bir sayfanın üzerinde görünmez. Düz http’de sayfa, Safari’deki gibi adınızın ve parolanızın şifrelenmeden gönderileceğini söyler.
 - Yazmakta olduğunuz bir e-posta ya da yorum gibi, kaydetmemiş olabileceği değişiklikleri olan bir sayfa; bir bağlantı, yeniden yükleme, ⌘W, penceresini kapatmak ya da Zigzag’den çıkmak onu götürmeden önce “Bu sayfadan ayrılınsın mı?” diye soruyor. Kal, sayfayı olduğu gibi bırakır. Önceden sormadan gidiyordu. Sormayan sayfalar yine hemen kapanır, uyuyan bir sekme ise hiç sormaz.
+- Gizli bir Zigzag Mini’de sayfayı yakınlaştırmak artık yakınlaştırmayı site için kaydetmiyor. Gizli pencerede olduğu gibi yalnızca sayfa açıkken geçerli.
+- Site Ayarları klavyeden açılabiliyor: Görüntü › Site Ayarları… ve komut çubuğundaki Site Ayarları… öndeki sayfa için açar.
+- Ayarlar’da ⌘F, klavye nerede olursa olsun Bir ayar bul alanına gider. Önceden Ayarlar’ın altındaki boş sayfanın üstünde bulma çubuğu açılabiliyordu.
+- Komut çubuğundaki Ayarlar…, privacy veya shortcuts gibi yazdığınız bölümü açar. Önceden her zaman Genel açılıyordu.
+- İngilizce sayılar tekil için doğru okunuyor, örneğin 1 sites yerine 1 site.
+- Mac’inizde Hareketi azalt açıkken Ayarlar › Görünüm’de Hareketi azalt açık görünür ve nedenini söyleyen bir satır vardır. Önceden hareket azaltılırken kapalı görünüyordu.
+- Yer İşaretleri sayfasındaki Tümünü Sekmelerde Aç, kenar çubuğundaki sabitlenmiş bir klasörde olduğu gibi ⌘Z ile tek adımda geri alınabiliyor.
+- İndirmeler için klasör veya uygulama seçmek kendi penceresinde bir sayfa olarak açılır, böylece diğer pencereler çalışmaya devam eder. Önceden kapanana kadar tüm pencereleri bekletiyordu.
 
 ## [1.0.0] - 2026-11-30
 

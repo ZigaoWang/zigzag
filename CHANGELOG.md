@@ -39,6 +39,14 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - When Zigzag can't read the file with your spaces and pinned tabs at launch, it says so, keeps the file, and points to Settings › General, where the backup from before the last update can be restored. Before, it started afresh without a word.
 - A site's request for a name and password no longer shows its sign-in sheet over a page with no site of its own, like a blank pop-up. Over plain http, the sheet says your name and password will be sent unencrypted, as Safari does.
 - A page with changes it may not have saved, like an email or a comment you're writing, asks “Leave this page?” before a link, a reload, ⌘W, closing its window or quitting takes it away. Stay keeps the page as it was. Before, it went without asking. Pages that don't ask still close at once, and a sleeping tab never asks.
+- Zooming a page in a private Zigzag Mini no longer saves the zoom for its site. It lasts only as long as the page, as in a private window.
+- Site Controls can be opened from the keyboard: View › Site Controls… and Site Controls… in the command bar open it for the page in front.
+- ⌘F on Settings goes to Find a setting, wherever the keyboard was. Before, it could open the find bar over the empty page under Settings.
+- Settings… in the command bar opens the pane you typed, like privacy or shortcuts. Before, it always opened on General.
+- English counts read right for one, like 1 site instead of 1 sites.
+- With Reduce motion on for your Mac, Settings › Appearance shows Reduce motion on, with a line saying why. Before, it showed off while motion was reduced.
+- Open All in Tabs on the Bookmarks page can be undone in one step with ⌘Z, as from a pinned folder in the sidebar.
+- Choosing a folder or an app for downloads opens on its window as a sheet, so other windows keep working. Before, it held up every window until it closed.
 
 ## [1.0.0] - 2026-11-30
 

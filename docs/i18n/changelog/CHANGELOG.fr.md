@@ -38,6 +38,14 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Quand Zigzag ne peut pas lire au lancement le fichier de vos espaces et onglets épinglés, il le dit, conserve le fichier et renvoie à Réglages › Général, où la sauvegarde d’avant la dernière mise à jour peut être restaurée. Avant, il repartait de zéro sans rien dire.
 - Quand un site demande un nom et un mot de passe, sa feuille de connexion n’apparaît plus sur une page sans site à elle, comme un pop-up vide. En http simple, la feuille indique que votre nom et votre mot de passe seront envoyés sans chiffrement, comme dans Safari.
 - Une page avec des modifications qu’elle n’a peut-être pas enregistrées, comme un e-mail ou un commentaire en cours d’écriture, demande « Quitter cette page ? » avant qu’un lien, un rechargement, ⌘W, la fermeture de sa fenêtre ou la sortie de Zigzag ne l’emporte. Rester garde la page telle quelle. Avant, elle partait sans demander. Les pages qui ne demandent rien se ferment toujours aussitôt, et un onglet en veille ne demande jamais.
+- Zoomer sur une page dans un Zigzag Mini privé n’enregistre plus le zoom pour son site. Il ne dure que le temps de la page, comme dans une fenêtre privée.
+- Les Réglages du site s’ouvrent au clavier : Présentation › Réglages du site… et Réglages du site… dans la barre de commandes les ouvrent pour la page au premier plan.
+- ⌘F dans Réglages va à Rechercher un réglage, où que soit le clavier. Avant, la barre de recherche pouvait s’ouvrir sur la page vide sous Réglages.
+- Réglages… dans la barre de commandes ouvre la section saisie, comme privacy ou shortcuts. Avant, il ouvrait toujours Général.
+- Les nombres en anglais s’accordent au singulier, comme 1 site au lieu de 1 sites.
+- Avec Réduire les animations activé sur votre Mac, Réglages › Apparence affiche Réduire les animations activé, avec une ligne qui explique pourquoi. Avant, il paraissait désactivé alors que les animations étaient réduites.
+- Tout ouvrir dans des onglets depuis la page Signets s’annule en une seule fois avec ⌘Z, comme depuis un dossier épinglé de la barre latérale.
+- Le choix d’un dossier ou d’une app pour les téléchargements s’ouvre en feuille sur sa fenêtre, pour que les autres fenêtres restent utilisables. Avant, il bloquait toutes les fenêtres jusqu’à sa fermeture.
 
 ## [1.0.0] - 2026-11-30
 

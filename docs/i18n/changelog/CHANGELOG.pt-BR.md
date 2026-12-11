@@ -38,6 +38,14 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Quando o Zigzag não consegue ler ao abrir o arquivo com seus espaços e abas fixadas, ele avisa, mantém o arquivo e aponta para Ajustes › Geral, onde o backup de antes da última atualização pode ser restaurado. Antes, ele começava do zero sem dizer nada.
 - Quando um site pede nome e senha, a folha de login não aparece mais sobre uma página sem site próprio, como um pop-up em branco. Em http simples, a folha diz que seu nome e senha serão enviados sem criptografia, como no Safari.
 - Uma página com alterações que talvez não tenha salvado, como um e-mail ou um comentário que você está escrevendo, pergunta “Sair desta página?” antes que um link, recarregar, ⌘W, fechar a janela ou encerrar o Zigzag a leve embora. Ficar mantém a página como estava. Antes, ela ia embora sem perguntar. Páginas que não perguntam continuam fechando na hora, e uma aba em repouso nunca pergunta.
+- Dar zoom em uma página em um Zigzag Mini privado não salva mais o zoom do site. Ele dura só enquanto a página estiver aberta, como em uma janela privada.
+- Os Ajustes do site podem ser abertos pelo teclado: Visualizar › Ajustes do site… e Ajustes do site… na barra de comandos os abrem para a página em primeiro plano.
+- ⌘F nos Ajustes vai para Buscar um ajuste, onde quer que o teclado estivesse. Antes, podia abrir a barra de busca sobre a página vazia sob os Ajustes.
+- Ajustes… na barra de comandos abre a seção digitada, como privacy ou shortcuts. Antes, sempre abria Geral.
+- As contagens em inglês ficam certas para um, como 1 site em vez de 1 sites.
+- Com Reduzir movimento ativado no seu Mac, Ajustes › Aparência mostra Reduzir movimento ativado, com uma linha dizendo por quê. Antes, aparecia desativado mesmo com o movimento reduzido.
+- Abrir tudo em abas na página Marcadores pode ser desfeito em um passo com ⌘Z, como em uma pasta fixada na barra lateral.
+- Escolher uma pasta ou um app para downloads abre como uma folha na janela, então as outras janelas continuam funcionando. Antes, travava todas as janelas até fechar.
 
 ## [1.0.0] - 2026-11-30
 

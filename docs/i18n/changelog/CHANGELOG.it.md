@@ -38,6 +38,14 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Quando all’avvio Zigzag non riesce a leggere il file con i tuoi spazi e pannelli fissati, lo dice, conserva il file e rimanda a Impostazioni › Generali, dove si può ripristinare il backup di prima dell’ultimo aggiornamento. Prima ripartiva da zero senza dire nulla.
 - Quando un sito chiede nome e password, il suo foglio di accesso non compare più sopra una pagina senza un sito proprio, come un pop-up vuoto. Su http semplice il foglio dice che nome e password verranno inviati senza crittografia, come in Safari.
 - Una pagina con modifiche che forse non ha salvato, come un’email o un commento che stai scrivendo, chiede «Uscire da questa pagina?» prima che un link, un ricaricamento, ⌘W, la chiusura della sua finestra o l’uscita da Zigzag la portino via. Rimani lascia la pagina com’era. Prima se ne andava senza chiedere. Le pagine che non chiedono si chiudono ancora subito, e un pannello in sospensione non chiede mai.
+- Lo zoom di una pagina in uno Zigzag Mini privato non viene più salvato per il suo sito. Dura solo quanto la pagina, come in una finestra privata.
+- I Controlli del sito si aprono dalla tastiera: Vista › Controlli del sito… e Controlli del sito… nella barra dei comandi li aprono per la pagina in primo piano.
+- ⌘F in Impostazioni va a Trova un’impostazione, ovunque fosse la tastiera. Prima poteva aprire la barra di ricerca sulla pagina vuota sotto Impostazioni.
+- Impostazioni… nella barra dei comandi apre la sezione digitata, come privacy o shortcuts. Prima apriva sempre Generali.
+- I conteggi in inglese sono corretti al singolare, come 1 site invece di 1 sites.
+- Con Riduci movimento attivo sul Mac, Impostazioni › Aspetto mostra Riduci movimento attivo, con una riga che spiega perché. Prima risultava disattivato anche se il movimento era ridotto.
+- Apri tutto in pannelli dalla pagina Segnalibri si annulla in un solo passo con ⌘Z, come da una cartella fissata nella barra laterale.
+- La scelta di una cartella o di un’app per i download si apre come foglio sulla sua finestra, così le altre finestre continuano a funzionare. Prima bloccava tutte le finestre finché non si chiudeva.
 
 ## [1.0.0] - 2026-11-30
 

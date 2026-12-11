@@ -38,6 +38,14 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Kann Zigzag beim Start die Datei mit deinen Spaces und fixierten Tabs nicht lesen, sagt es das, bewahrt die Datei auf und verweist auf Einstellungen › Allgemein, wo das Backup von vor dem letzten Update wiederhergestellt werden kann. Bisher begann es kommentarlos neu.
 - Fragt eine Website nach Name und Passwort, erscheint ihr Anmeldefenster nicht mehr über einer Seite ohne eigene Website, etwa einem leeren Pop-up. Über reines http sagt das Fenster, dass Name und Passwort unverschlüsselt gesendet werden, wie in Safari.
 - Eine Seite mit Änderungen, die sie vielleicht nicht gesichert hat, etwa eine E-Mail oder ein Kommentar, den du gerade schreibst, fragt „Diese Seite verlassen?“, bevor ein Link, Neuladen, ⌘W, das Schließen ihres Fensters oder das Beenden sie wegnimmt. „Bleiben“ lässt die Seite, wie sie war. Vorher ging sie ohne Nachfrage. Seiten, die nicht fragen, schließen weiterhin sofort, und ein schlafender Tab fragt nie.
+- Zoomen einer Seite in einem privaten Zigzag Mini speichert den Zoom nicht mehr für die Website. Er gilt nur so lange wie die Seite, wie in einem privaten Fenster.
+- Website-Einstellungen lassen sich mit der Tastatur öffnen: „Darstellung“ › „Website-Einstellungen …“ und „Website-Einstellungen …“ in der Befehlsleiste öffnen sie für die vordere Seite.
+- ⌘F in den Einstellungen springt zu „Einstellung suchen“, egal wo die Tastatur gerade war. Vorher konnte sich die Suchleiste über der leeren Seite unter den Einstellungen öffnen.
+- „Einstellungen …“ in der Befehlsleiste öffnet den Bereich, den du eingetippt hast, etwa privacy oder shortcuts. Vorher öffnete es immer „Allgemein“.
+- Englische Zahlenangaben stimmen bei eins, etwa 1 site statt 1 sites.
+- Ist „Bewegung reduzieren“ auf deinem Mac aktiviert, zeigt „Einstellungen“ › „Erscheinungsbild“ „Bewegung reduzieren“ eingeschaltet, mit einer Zeile, warum. Vorher stand es auf aus, obwohl Bewegung reduziert war.
+- „Alle in Tabs öffnen“ auf der Lesezeichenseite lässt sich mit ⌘Z in einem Schritt widerrufen, wie bei einem fixierten Ordner in der Seitenleiste.
+- Die Auswahl eines Ordners oder einer App für Downloads öffnet sich als Blatt an ihrem Fenster, sodass andere Fenster weiter funktionieren. Vorher blockierte sie alle Fenster, bis sie geschlossen war.
 
 ## [1.0.0] - 2026-11-30
 

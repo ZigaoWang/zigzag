@@ -38,6 +38,14 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Gdy przy uruchomieniu Zigzag nie może odczytać pliku z przestrzeniami i przypiętymi kartami, mówi o tym, zachowuje plik i wskazuje Ustawienia › Ogólne, gdzie można przywrócić kopię zapasową sprzed ostatniej aktualizacji. Wcześniej bez słowa zaczynał od nowa.
 - Gdy witryna prosi o nazwę i hasło, jej arkusz logowania nie pojawia się już nad stroną bez własnej witryny, na przykład pustym oknem wyskakującym. Przy zwykłym http arkusz mówi, że nazwa i hasło zostaną wysłane bez szyfrowania, tak jak w Safari.
 - Strona ze zmianami, których może nie zapisała, jak pisany e-mail lub komentarz, pyta „Opuścić tę stronę?”, zanim link, odświeżenie, ⌘W, zamknięcie jej okna lub zakończenie Zigzag ją zabierze. Zostań zostawia stronę bez zmian. Wcześniej znikała bez pytania. Strony, które nie pytają, nadal zamykają się od razu, a uśpiona karta nigdy nie pyta.
+- Powiększanie strony w prywatnym Zigzag Mini nie zapisuje już powiększenia dla jej witryny. Trwa tylko tak długo jak strona, jak w oknie prywatnym.
+- Ustawienia witryny można otworzyć z klawiatury: Widok › Ustawienia witryny… oraz Ustawienia witryny… na pasku poleceń otwierają je dla strony na wierzchu.
+- ⌘F w Ustawieniach przechodzi do pola Znajdź ustawienie, niezależnie od tego, gdzie była klawiatura. Wcześniej mógł otworzyć pasek wyszukiwania nad pustą stroną pod Ustawieniami.
+- Ustawienia… na pasku poleceń otwierają wpisaną sekcję, np. privacy lub shortcuts. Wcześniej zawsze otwierały się Ogólne.
+- Liczebniki w języku angielskim są poprawne dla jednego, np. 1 site zamiast 1 sites.
+- Gdy na Macu jest włączona opcja Ogranicz ruch, Ustawienia › Wygląd pokazują Ogranicz ruch jako włączone, z linią wyjaśniającą dlaczego. Wcześniej było wyłączone, choć ruch był ograniczony.
+- Otwórz wszystko w kartach na stronie Zakładki można cofnąć jednym ⌘Z, tak jak z przypiętego folderu na pasku bocznym.
+- Wybór folderu lub aplikacji do pobierania otwiera się jako arkusz w swoim oknie, więc inne okna dalej działają. Wcześniej blokował wszystkie okna do zamknięcia.
 
 ## [1.0.0] - 2026-11-30
 

@@ -38,6 +38,14 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Als Zigzag bij het starten het bestand met je spaces en vastgezette tabbladen niet kan lezen, zegt het dat, bewaart het het bestand en wijst het naar Instellingen › Algemeen, waar de reservekopie van vóór de laatste update hersteld kan worden. Eerder begon het zonder iets te zeggen opnieuw.
 - Vraagt een website om een naam en wachtwoord, dan verschijnt het inlogvenster niet meer over een pagina zonder eigen website, zoals een lege pop-up. Bij gewone http zegt het venster dat je naam en wachtwoord onversleuteld worden verzonden, zoals in Safari.
 - Een pagina met wijzigingen die ze misschien niet heeft bewaard, zoals een e-mail of een reactie die je aan het schrijven bent, vraagt ‘Deze pagina verlaten?’ voordat een link, herladen, ⌘W, het sluiten van haar venster of stoppen haar wegneemt. Blijven houdt de pagina zoals ze was. Voorheen ging ze zonder te vragen. Pagina’s die niets vragen, sluiten nog steeds meteen, en een slapend tabblad vraagt nooit.
+- Inzoomen op een pagina in een privé-Zigzag Mini bewaart de zoom niet meer voor de website. Die geldt alleen zolang de pagina open is, zoals in een privévenster.
+- Website-instellingen zijn met het toetsenbord te openen: Weergave › Website-instellingen… en Website-instellingen… in de opdrachtbalk openen ze voor de voorste pagina.
+- ⌘F in Instellingen gaat naar Zoek een instelling, waar het toetsenbord ook was. Eerder kon de zoekbalk openen boven de lege pagina onder Instellingen.
+- Instellingen… in de opdrachtbalk opent het onderdeel dat je typte, zoals privacy of shortcuts. Eerder opende het altijd Algemeen.
+- Aantallen in het Engels kloppen bij één, zoals 1 site in plaats van 1 sites.
+- Met Verminder beweging aan op je Mac toont Instellingen › Uiterlijk Verminder beweging als aan, met een regel die zegt waarom. Eerder stond het uit terwijl beweging werd verminderd.
+- Open alles in tabbladen op de pagina Bladwijzers is in één stap ongedaan te maken met ⌘Z, zoals vanuit een vastgezette map in de navigatiekolom.
+- Een map of app kiezen voor downloads opent als blad op het venster, zodat andere vensters blijven werken. Eerder hield het alle vensters vast tot het sloot.
 
 ## [1.0.0] - 2026-11-30
 

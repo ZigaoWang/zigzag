@@ -38,6 +38,14 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Si Zigzag no puede leer al iniciarse el archivo con tus espacios y pestañas fijadas, lo dice, conserva el archivo y señala Ajustes › General, donde se puede restaurar la copia de seguridad de antes de la última actualización. Antes, empezaba de cero sin decir nada.
 - Cuando un sitio pide un nombre y una contraseña, su hoja de inicio de sesión ya no aparece sobre una página sin sitio propio, como una ventana emergente en blanco. Con http sin cifrar, la hoja dice que tu nombre y contraseña se enviarán sin cifrar, como en Safari.
 - Una página con cambios que quizá no ha guardado, como un correo o un comentario que estás escribiendo, pregunta «¿Salir de esta página?» antes de que un enlace, recargar, ⌘W, cerrar su ventana o salir se la lleven. Quedarse deja la página como estaba. Antes se iba sin preguntar. Las páginas que no preguntan se siguen cerrando al instante, y una pestaña dormida nunca pregunta.
+- Hacer zoom en una página de un Zigzag Mini privado ya no guarda el zoom para su sitio. Solo dura lo que dura la página, como en una ventana privada.
+- Los Ajustes del sitio se pueden abrir con el teclado: Visualización › Ajustes del sitio… y Ajustes del sitio… en la barra de comandos los abren para la página de delante.
+- ⌘F en Ajustes va a Buscar un ajuste, esté donde esté el teclado. Antes podía abrir la barra de búsqueda sobre la página vacía debajo de Ajustes.
+- Ajustes… en la barra de comandos abre la sección que escribiste, como privacy o shortcuts. Antes siempre abría General.
+- Los recuentos en inglés quedan bien con uno, como 1 site en vez de 1 sites.
+- Con Reducir movimiento activado en tu Mac, Ajustes › Apariencia muestra Reducir movimiento activado, con una línea que explica por qué. Antes aparecía desactivado aunque el movimiento estaba reducido.
+- Abrir todo en pestañas en la página Marcadores se puede deshacer en un solo paso con ⌘Z, como desde una carpeta fijada en la barra lateral.
+- Elegir una carpeta o una app para las descargas se abre como hoja en su ventana, así que las demás ventanas siguen funcionando. Antes bloqueaba todas las ventanas hasta cerrarse.
 
 ## [1.0.0] - 2026-11-30
 
