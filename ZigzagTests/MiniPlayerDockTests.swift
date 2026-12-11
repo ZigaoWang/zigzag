@@ -1596,6 +1596,8 @@ struct MiniPlayerDockTests {
             manager.select(tab)
             try await wait("\(what): back in its page") { !player.holds(tab) && !player.isShowing && inPageCard(webView) }
         }
+        // A video you can hear makes the test host the Mac's Now Playing app while it plays.
+        _ = try? await tab.webView?.callAsyncJavaScript("document.querySelectorAll('video').forEach((v) => v.pause()); return true", contentWorld: .page)
         let sorted = shownAfter.sorted()
         print("MiniPlayerDockTests first leave \(name): card on screen after \(sorted.map { Int($0 * 1000) }) ms, median \(Int((sorted.isEmpty ? 0 : sorted[sorted.count / 2]) * 1000)) ms; the main thread held \(Int((holds.max() ?? 0) * 1000)) ms at most; starts \(starts.sorted().map { Int($0 * 1000) }) ms of CPU")
         // Over the rounds, with no excuse: the card typically on screen within a tenth of a second, and the player's
