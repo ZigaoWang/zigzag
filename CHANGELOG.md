@@ -47,6 +47,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - With Reduce motion on for your Mac, Settings › Appearance shows Reduce motion on, with a line saying why. Before, it showed off while motion was reduced.
 - Open All in Tabs on the Bookmarks page can be undone in one step with ⌘Z, as from a pinned folder in the sidebar.
 - Choosing a folder or an app for downloads opens on its window as a sheet, so other windows keep working. Before, it held up every window until it closed.
+- With an extension that uses your bookmarks, like a bookmark manager, adding, moving or renaming a bookmark no longer makes Zigzag pause when you have thousands of bookmarks. Before, it went through all your bookmarks again for each one to tell the extension what changed.
 
 ## [1.0.0] - 2026-11-30
 

@@ -71,10 +71,9 @@ final class BridgeBookmarks: BridgeNamespace {
         }
         // A node moved when its parent changed, or its place among the siblings that were there both times did:
         // one page added or removed doesn't count as moving everything after it.
-        func order(_ tree: [String: BookmarksAPI.Placed], _ parent: String, keeping: Set<String>) -> [String] {
-            tree.filter { $0.value.parentId == parent && keeping.contains($0.key) }.sorted { $0.value.index < $1.value.index }.map(\.key)
-        }
         let common = Set(before.keys).intersection(after.keys)
+        let beforeOrder = Self.childOrder(before), afterOrder = Self.childOrder(after)
+        let wasAt = Self.positions(beforeOrder, keeping: common), nowAt = Self.positions(afterOrder, keeping: common)
         for id in common {
             guard let was = before[id], let now = after[id] else { continue }
             if was.title != now.title || was.url != now.url {
@@ -83,12 +82,12 @@ final class BridgeBookmarks: BridgeNamespace {
                 bridge.emit("bookmarks.onChanged", [id, change])
             }
             let moved = was.parentId != now.parentId
-                || order(before, was.parentId, keeping: common).firstIndex(of: id) != order(after, now.parentId, keeping: common).firstIndex(of: id)
+                || wasAt[id] != nowAt[id]
             if moved {
                 bridge.emit("bookmarks.onMoved", [id, ["parentId": now.parentId, "index": now.index, "oldParentId": was.parentId, "oldIndex": was.index] as [String: Any]])
             }
         }
-        for (parent, childIds) in Self.reordered(before: Self.childOrder(before), after: Self.childOrder(after)) {
+        for (parent, childIds) in Self.reordered(before: beforeOrder, after: afterOrder) {
             bridge.emit("bookmarks.onChildrenReordered", [parent, ["childIds": childIds] as [String: Any]])
         }
     }
@@ -96,6 +95,15 @@ final class BridgeBookmarks: BridgeNamespace {
     /// Each folder's children in order.
     private static func childOrder(_ tree: [String: BookmarksAPI.Placed]) -> [String: [String]] {
         Dictionary(grouping: tree, by: \.value.parentId).mapValues { $0.sorted { $0.value.index < $1.value.index }.map(\.key) }
+    }
+
+    /// Each kept node's place among its kept siblings, so comparing two moments is one lookup per node.
+    static func positions(_ order: [String: [String]], keeping: Set<String>) -> [String: Int] {
+        var at: [String: Int] = [:]
+        for children in order.values {
+            for (index, id) in children.filter(keeping.contains).enumerated() { at[id] = index }
+        }
+        return at
     }
 
     /// Folders whose children are the same but reordered beyond what one move explains, as a sort does; their onMoved
