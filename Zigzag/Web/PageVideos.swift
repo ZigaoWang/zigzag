@@ -81,13 +81,16 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
         last = key;
         post({ id, main, vw: innerWidth, vh: innerHeight, videos, pip, fs, sound });
       };
-      const soon = () => { if (!timer) timer = setTimeout(() => { timer = 0; report(false); }, 150); };
+      // While the mini player watches, every change reaches it: its card shows the time, which the page's key leaves out.
+      const soon = () => { if (!timer) timer = setTimeout(() => { timer = 0; report(watching); }, 150); };
       document.addEventListener('play', engage, true);
       document.addEventListener('volumechange', engage, true);
       for (const kind of ['play', 'playing', 'pause', 'ended', 'emptied', 'loadedmetadata', 'resize', 'volumechange',
                           'enterpictureinpicture', 'leavepictureinpicture', 'webkitpresentationmodechanged']) {
         document.addEventListener(kind, soon, true);
       }
+      // A seek or a new length while paused, which no tick would catch now.
+      for (const kind of ['seeked', 'durationchange']) document.addEventListener(kind, () => { if (watching) soon(); }, true);
       addEventListener('scroll', () => { if (list.some((v) => !v.paused)) soon(); }, { capture: true, passive: true });
       addEventListener('resize', soon);
       document.addEventListener('visibilitychange', () => { if (watching) report(true); });

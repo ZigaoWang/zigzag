@@ -152,6 +152,14 @@ struct MiniPlayerPageTests {
         // Long enough for a timer WebKit slows to once a second, in a page out of sight, to fire.
         try await Task.sleep(for: .milliseconds(1500))
         #expect(PageVideos.shared.reportedAt(in: webView) == first)
+        // A seek while paused still reaches the card, for its time.
+        try await script("document.querySelector('video').dispatchEvent(new Event('seeked')); return true", in: webView)
+        var seeked = false
+        for _ in 0..<40 where !seeked {
+            try await Task.sleep(for: .milliseconds(50))
+            seeked = PageVideos.shared.reportedAt(in: webView) != first
+        }
+        #expect(seeked)
         try await script("return window.__zigzagVideos.watch(false)", in: webView)
         configuration.userContentController.removeScriptMessageHandler(forName: PageVideos.messageName, contentWorld: .defaultClient)
     }
