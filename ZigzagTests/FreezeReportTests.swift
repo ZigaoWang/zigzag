@@ -119,6 +119,12 @@ struct FreezeReportTests {
         #expect(ProblemReport.scrollSettings(dark: .off, bar: .off, swipes: false, held: .init(), since: opened).last == "Held near 60 fps: none")
     }
 
+    @MainActor @Test func theReportSaysHowFastEachDisplayDraws() {
+        #expect(ProblemReport.displays([144, 60], everyPageNear60: false) == "Displays: 144 Hz, 60 Hz")
+        #expect(ProblemReport.displays([120], everyPageNear60: true) == "Displays: 120 Hz, every page held near 60 fps by Feature Flags")
+        #expect(ProblemReport.displays([], everyPageNear60: false) == "Displays: none")
+    }
+
     @inline(never) private func busyWork() {
         var x = 0
         for i in 0..<10_000 { x &+= i &* 31 }
