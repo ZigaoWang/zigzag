@@ -437,6 +437,27 @@ struct AdFiltersTests {
         #expect(plain.page.first?.contains("trustedSetFlag") == false)
     }
 
+    /// A scriptlet named twice, by one list or by two, is handed to the page once (#687).
+    @Test func aScriptletNamedTwiceRunsOnce() async throws {
+        Self.serveEverything(filters: Self.list("Test filters", """
+            www.youtube.com##+js(set-flag, zigzagFlag, yes)
+            youtube.com##+js(set-flag, zigzagFlag, yes)
+            www.youtube.com##+js(mark-apart)
+            www.youtube.com##+js(mark-apart)
+            www.youtube.com##+js(set-flag, zigzagOther, yes)
+            """))
+        Server.answers[AdFilterSources.lists[1].urls[0].absoluteString] = .init(status: 200, body: Self.list("Test quick fixes", "www.youtube.com##+js(set-flag, zigzagFlag, yes)"))
+        let (engine, directory) = makeEngine()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        engine.start()
+        try await waitUntilReady(engine)
+        let youTube = await engine.injection(for: URL(string: "https://www.youtube.com/")!)
+        #expect(youTube.page.count == 2)
+        #expect(youTube.page.filter { $0.contains("zigzagFlag") }.count == 1)
+        #expect(youTube.page.filter { $0.contains("zigzagOther") }.count == 1)
+        #expect(youTube.isolated.count == 1)
+    }
+
     /// A hiding rule hides: a selector that would close its rule and write CSS of its own never reaches the style sheet.
     @Test func aSelectorThatWritesCSSIsLeftOut() async throws {
         Self.serveEverything(filters: Self.list("Test filters", """
