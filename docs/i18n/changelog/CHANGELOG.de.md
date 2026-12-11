@@ -36,6 +36,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Ist „Cookies beim Beenden von Zigzag löschen“ an, werden Cookies, für deren Löschen beim Beenden keine Zeit blieb, beim nächsten Start gelöscht, bevor eine Seite lädt. Bisher blieben sie.
 - Ein Klick oder Tastendruck erlaubt einer Seite, ein Pop-up ohne Nachfrage zu öffnen. Bisher konnte eine Seite in der Sekunde danach beliebig viele öffnen, wenn WebKit sie nicht dem Klick zuordnete.
 - Kann Zigzag beim Start die Datei mit deinen Spaces und fixierten Tabs nicht lesen, sagt es das, bewahrt die Datei auf und verweist auf Einstellungen › Allgemein, wo das Backup von vor dem letzten Update wiederhergestellt werden kann. Bisher begann es kommentarlos neu.
+- Fragt eine Website nach Name und Passwort, erscheint ihr Anmeldefenster nicht mehr über einer Seite ohne eigene Website, etwa einem leeren Pop-up. Über reines http sagt das Fenster, dass Name und Passwort unverschlüsselt gesendet werden, wie in Safari.
 
 ## [1.0.0] - 2026-11-30
 

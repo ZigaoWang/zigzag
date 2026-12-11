@@ -36,6 +36,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Avec Effacer les cookies à la fermeture de Zigzag activé, les cookies qu’une fermeture n’a pas eu le temps d’effacer le sont au lancement suivant, avant le chargement de toute page. Avant, ils restaient.
 - Un clic ou une touche permet à une page d’ouvrir un pop-up sans demander. Avant, une page pouvait en ouvrir autant qu’elle voulait dans la seconde qui suivait, quand WebKit ne les rattachait pas au clic.
 - Quand Zigzag ne peut pas lire au lancement le fichier de vos espaces et onglets épinglés, il le dit, conserve le fichier et renvoie à Réglages › Général, où la sauvegarde d’avant la dernière mise à jour peut être restaurée. Avant, il repartait de zéro sans rien dire.
+- Quand un site demande un nom et un mot de passe, sa feuille de connexion n’apparaît plus sur une page sans site à elle, comme un pop-up vide. En http simple, la feuille indique que votre nom et votre mot de passe seront envoyés sans chiffrement, comme dans Safari.
 
 ## [1.0.0] - 2026-11-30
 

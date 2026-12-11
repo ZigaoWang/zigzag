@@ -36,6 +36,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Con Borrar las cookies al salir de Zigzag activado, las cookies que no dio tiempo a borrar al salir se borran en el siguiente inicio, antes de que cargue ninguna página. Antes, se quedaban.
 - Un clic o una pulsación de tecla permite a una página abrir una ventana emergente sin preguntar. Antes, una página podía abrir cualquier número en el segundo siguiente, cuando WebKit no las relacionaba con el clic.
 - Si Zigzag no puede leer al iniciarse el archivo con tus espacios y pestañas fijadas, lo dice, conserva el archivo y señala Ajustes › General, donde se puede restaurar la copia de seguridad de antes de la última actualización. Antes, empezaba de cero sin decir nada.
+- Cuando un sitio pide un nombre y una contraseña, su hoja de inicio de sesión ya no aparece sobre una página sin sitio propio, como una ventana emergente en blanco. Con http sin cifrar, la hoja dice que tu nombre y contraseña se enviarán sin cifrar, como en Safari.
 
 ## [1.0.0] - 2026-11-30
 

@@ -37,6 +37,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - With Clear cookies when Zigzag quits on, cookies a quit had no time to clear are cleared at the next launch, before any page loads. Before, they stayed.
 - A click or key press lets a page open one pop-up without asking. Before, a page could open any number of them in the second after it, when WebKit didn't tie them to the click.
 - When Zigzag can't read the file with your spaces and pinned tabs at launch, it says so, keeps the file, and points to Settings › General, where the backup from before the last update can be restored. Before, it started afresh without a word.
+- A site's request for a name and password no longer shows its sign-in sheet over a page with no site of its own, like a blank pop-up. Over plain http, the sheet says your name and password will be sent unencrypted, as Safari does.
 
 ## [1.0.0] - 2026-11-30
 

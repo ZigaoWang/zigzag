@@ -36,6 +36,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Zigzag’den çıkarken çerezleri temizle açıkken, çıkışta temizlemeye vakit kalmayan çerezler bir sonraki açılışta, hiçbir sayfa yüklenmeden temizlenir. Önceden kalıyorlardı.
 - Bir tıklama veya tuşa basma, sayfanın sormadan bir açılır pencere açmasına izin verir. Önceden WebKit bunları tıklamayla ilişkilendirmediğinde bir sayfa ardından gelen saniyede istediği kadar açabiliyordu.
 - Zigzag açılışta Space’lerinizin ve sabitlenmiş sekmelerinizin bulunduğu dosyayı okuyamazsa bunu söyler, dosyayı saklar ve son güncellemeden önceki yedeğin geri yüklenebileceği Ayarlar › Genel’i gösterir. Önceden hiçbir şey söylemeden baştan başlıyordu.
+- Bir site ad ve parola istediğinde, oturum açma sayfası artık boş bir açılır pencere gibi kendi sitesi olmayan bir sayfanın üzerinde görünmez. Düz http’de sayfa, Safari’deki gibi adınızın ve parolanızın şifrelenmeden gönderileceğini söyler.
 
 ## [1.0.0] - 2026-11-30
 

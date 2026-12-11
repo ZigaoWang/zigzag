@@ -36,6 +36,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Met Wis cookies wanneer Zigzag stopt aan, worden cookies die bij het stoppen niet op tijd gewist konden worden, bij de volgende start gewist voordat er een pagina laadt. Eerder bleven ze staan.
 - Met een klik of toetsaanslag kan een pagina één pop-up openen zonder te vragen. Eerder kon een pagina er in de seconde daarna zoveel openen als ze wilde, als WebKit ze niet aan de klik koppelde.
 - Als Zigzag bij het starten het bestand met je spaces en vastgezette tabbladen niet kan lezen, zegt het dat, bewaart het het bestand en wijst het naar Instellingen › Algemeen, waar de reservekopie van vóór de laatste update hersteld kan worden. Eerder begon het zonder iets te zeggen opnieuw.
+- Vraagt een website om een naam en wachtwoord, dan verschijnt het inlogvenster niet meer over een pagina zonder eigen website, zoals een lege pop-up. Bij gewone http zegt het venster dat je naam en wachtwoord onversleuteld worden verzonden, zoals in Safari.
 
 ## [1.0.0] - 2026-11-30
 

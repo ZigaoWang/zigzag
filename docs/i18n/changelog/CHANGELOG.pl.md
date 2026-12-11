@@ -36,6 +36,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Przy włączonym Czyść pliki cookie po zakończeniu Zigzag pliki cookie, których nie zdążono wyczyścić przy zakończeniu, są czyszczone przy następnym uruchomieniu, zanim wczyta się jakakolwiek strona. Wcześniej zostawały.
 - Jedno kliknięcie lub naciśnięcie klawisza pozwala stronie otworzyć jedno okno wyskakujące bez pytania. Wcześniej strona mogła w ciągu sekundy po nim otworzyć ich dowolnie wiele, gdy WebKit nie wiązał ich z kliknięciem.
 - Gdy przy uruchomieniu Zigzag nie może odczytać pliku z przestrzeniami i przypiętymi kartami, mówi o tym, zachowuje plik i wskazuje Ustawienia › Ogólne, gdzie można przywrócić kopię zapasową sprzed ostatniej aktualizacji. Wcześniej bez słowa zaczynał od nowa.
+- Gdy witryna prosi o nazwę i hasło, jej arkusz logowania nie pojawia się już nad stroną bez własnej witryny, na przykład pustym oknem wyskakującym. Przy zwykłym http arkusz mówi, że nazwa i hasło zostaną wysłane bez szyfrowania, tak jak w Safari.
 
 ## [1.0.0] - 2026-11-30
 
