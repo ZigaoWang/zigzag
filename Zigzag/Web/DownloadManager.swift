@@ -388,8 +388,11 @@ final class DownloadManager: NSObject {
     /// Downloads a click on AMO's button started, with the file AMO's API named for them at the click.
     private var addonsFiles: [ObjectIdentifier: ExtensionStore.PublishedAddonsFile] = [:]
 
-    private static func isPrivate(_ download: WKDownload) -> Bool {
-        !(download.webView?.configuration.websiteDataStore.isPersistent ?? false)
+    private static func isPrivate(_ download: WKDownload) -> Bool { isPrivate(page: download.webView) }
+
+    /// A download whose page is gone can't say where it came from, so it's taken as private: no address kept.
+    static func isPrivate(page: WKWebView?) -> Bool {
+        page.map { !$0.configuration.websiteDataStore.isPersistent } ?? true
     }
 
 @discardableResult
@@ -405,8 +408,9 @@ final class DownloadManager: NSObject {
         if let window { windows[ObjectIdentifier(download)] = window }
         let referrer = download.originalRequest?.value(forHTTPHeaderField: "Referer").flatMap { URL(string: $0) }
         origins[ObjectIdentifier(download)] = SiteOrigin.of(referrer) ?? SiteOrigin.of(download.webView?.url)
-        let isPrivate = download.webView.map { !$0.configuration.websiteDataStore.isPersistent } ?? false
-        let item = DownloadItem(filename: download.originalRequest?.url?.lastPathComponent ?? "Download", sourceURL: download.originalRequest?.url,
+        let isPrivate = Self.isPrivate(download)
+        let item = DownloadItem(filename: download.originalRequest?.url?.lastPathComponent ?? "Download",
+                                sourceURL: download.webView == nil ? nil : download.originalRequest?.url,
                                 isPrivate: isPrivate, profile: profile ?? Profiles.shared.profile(ofPage: download.webView).id)
         item.dataStore = download.webView?.configuration.websiteDataStore
         item.waitsForSheet = addonsFile == nil && destination == nil && Self.asksWhereToSave
