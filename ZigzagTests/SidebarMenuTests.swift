@@ -552,6 +552,64 @@ struct SidebarRowMenuTests {
         }
     }
 
+    private func pins(_ names: [String], in space: UUID) -> [Bookmark] {
+        names.compactMap { Library.shared.addBookmark(url: URL(string: "https://example.com/pin/\($0)")!, title: $0, to: space) }
+    }
+
+    /// ⌘Z puts back only what was removed, so folding a folder since doesn't stop it.
+    @Test func removedPinsComeBackAfterAFolderFolds() throws {
+        try inWindow(["A"]) { controller, _, space in
+            let pages = pins(["x", "y", "z"], in: space)
+            let folder = try #require(Library.shared.addFolder(named: "F", with: [pages[2].id], in: space))
+            let order = Library.shared.bookmarks(in: space).map(\.id)
+            controller.removePinnedWithUndo([pages[1].id])
+            #expect(Library.shared.bookmark(pages[1].id) == nil)
+            controller.listSetFolderOpen(folder.id, false)
+            controller.sidebarUndo.undo()
+            #expect(Library.shared.bookmarks(in: space).map(\.id) == order)
+            #expect(Library.shared.folder(folder.id)?.isOpen == false)
+            controller.sidebarUndo.redo()
+            #expect(Library.shared.bookmark(pages[1].id) == nil)
+        }
+    }
+
+    @Test func aRemovedFolderComesBackAfterALiveFolderFetches() throws {
+        try inWindow(["A"]) { controller, _, space in
+            let pages = pins(["x", "y"], in: space)
+            let folder = try #require(Library.shared.addFolder(named: "F", with: pages.map(\.id), in: space))
+            let live = try #require(Library.shared.addLiveFolder(named: "Feed", source: .feed(URL(string: "https://example.com/feed")!), limit: 25, namedByFeed: false, in: space))
+            try run(SidebarMenus.folderMenu(for: folder, controller: controller).items.first { $0.title == "Remove Folder" })
+            #expect(Library.shared.folder(folder.id) == nil)
+            #expect(pages.allSatisfy { Library.shared.bookmark($0.id) != nil })
+            Library.shared.setLiveItems([LiveItem(key: "1", url: URL(string: "https://example.com/1")!, title: "One", bookmarkID: UUID())], ofFolder: live.id)
+            controller.sidebarUndo.undo()
+            #expect(Library.shared.folder(folder.id)?.bookmarkIDs == pages.map(\.id))
+            #expect(Library.shared.allBookmarkIDs(inFolder: live.id).count == 1)
+        }
+    }
+
+    /// A change elsewhere in the library, as a sync makes, leaves Unpin's ⌘Z working.
+    @Test func unpinnedTabsGoBackAfterAChangeInAnotherSpace() throws {
+        try inWindow(["A", "B"]) { controller, tabs, space in
+            controller.tabManager.bookmarkTab(tabs[0], in: space)
+            let id = try #require(tabs[0].bookmarkID)
+            let other = try #require(Library.shared.spaces.first { $0.id != space }).id
+            controller.unpinMarked([id])
+            #expect(tabs[0].bookmarkID == nil && Library.shared.bookmark(id) == nil)
+            let synced = try #require(pins(["synced"], in: other).first)
+            controller.sidebarUndo.undo()
+            #expect(Library.shared.bookmark(id) != nil)
+            #expect(tabs[0].bookmarkID == id)
+            #expect(Library.shared.bookmark(synced.id) != nil)
+            // One page's own Unpin Tab the same.
+            try run(SidebarMenus.bookmarkMenu(for: try #require(Library.shared.bookmark(id)), controller: controller).items.first { $0.title == "Unpin Tab" })
+            #expect(Library.shared.bookmark(id) == nil)
+            Library.shared.removeBookmark(synced.id)
+            controller.sidebarUndo.undo()
+            #expect(tabs[0].bookmarkID == id && Library.shared.bookmark(id) != nil)
+        }
+    }
+
     @Test func aSplitLeadsWithSeparatingItAndEachPageGetsItsOwnMenu() throws {
         try inWindow(["A", "B", "C"]) { controller, tabs, _ in
             let manager = controller.tabManager
