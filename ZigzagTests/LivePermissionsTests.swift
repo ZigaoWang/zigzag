@@ -397,6 +397,29 @@ struct LiveBlockTests {
         return webView.cameraCaptureState == .active
     }
 
+    /// A pop-up's page asks as its own site: Site Controls' Block refuses it, Allow gives it the camera.
+    @Test func aPopUpsCameraFollowsSiteControls() async throws {
+        try await scratch {
+            for (choice, wanted) in [(PermissionChoice.block, false), (.allow, true)] {
+                SitePermissions.setChoice(choice, for: .camera, origin: site)
+                let popup = PopupWindowController.asking(configuration: WKWebViewConfiguration(), features: WKWindowFeatures(),
+                                                         parent: nil, opener: nil)
+                defer { popup.close() }
+                #expect(popup.revealHeldPage())
+                let webView = popup.webView
+                mockCapture(webView)
+                webView.loadHTMLString("<p id='ready'></p>", baseURL: URL(string: site + "/"))
+                #expect(try await poll("!!document.getElementById('ready')", in: webView, until: "1") == "1")
+                let started = try await startCamera(in: webView)
+                if wanted {
+                    #expect(started)
+                } else {
+                    #expect(try await poll("window.got", in: webView, until: "error:NotAllowedError") == "error:NotAllowedError")
+                }
+            }
+        }
+    }
+
     /// Muting is the user's: the page asking for the camera again doesn't turn it back on.
     @Test func aMutedCameraStaysMutedWhenThePageAsksAgain() async throws {
         try await scratch {
