@@ -21,9 +21,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - The × on an open favorite keeps its thin edge in the right shade when Zigzag turns light or dark. Before, it kept the edge of the look it had when you first pointed at it.
 - Typing a zoom level in Site Controls, with a click on the percentage while holding Shift, shows the field in the window's own light or dark. Before, in a light space on a dark Mac or the other way round, it took the Mac's.
 - On a display faster than 60 Hz, a page too busy to keep up while it plays a video or animates, like a YouTube video page, now steadies near 60 fps after a couple of clicks or key presses, so play, pause and the time line answer at once again. Before, Zigzag checked a page only while it scrolled, and such pages answered clicks a second or more late. Pages that keep up still draw at the display's full rate, and Help › Report a Problem says why each site was held. A page held near 60 also takes the new rate right away while it's busy, instead of at its next page. ([#687](https://github.com/ZigaoWang/zigzag/issues/687))
-- In Developer Mode, typing a number too big to be a size, like 1e20, into the size beside Page Size no longer crashes Zigzag. It becomes the largest size, as 99999 does.
-- A Markdown file nested very deep, with more than 64 levels of quotes, lists or emphasis, now opens in a tab as plain text. Before, a large one crashed Zigzag.
-- A CSV file with one very wide row, like a line of 100,000 commas, no longer makes Zigzag use gigabytes of memory to show it. The table shows the first 1,000 columns and says so, and Raw has them all.
+- In Developer Mode, typing a number too big to be a size, like 1e20, into the size beside Page Size no longer crashes Zigzag. It becomes the largest size, as 99999 does. Thanks to [fatyzzz](https://github.com/fatyzzz). ([#743](https://github.com/ZigaoWang/zigzag/pull/743))
+- A Markdown file nested very deep, with more than 64 levels of quotes, lists or emphasis, now opens in a tab as plain text. Before, a large one crashed Zigzag. Thanks to [fatyzzz](https://github.com/fatyzzz). ([#744](https://github.com/ZigaoWang/zigzag/pull/744))
+- A CSV file with one very wide row, like a line of 100,000 commas, no longer makes Zigzag use gigabytes of memory to show it. The table shows the first 1,000 columns and says so, and Raw has them all. Thanks to [fatyzzz](https://github.com/fatyzzz). ([#745](https://github.com/ZigaoWang/zigzag/pull/745))
 
 ## [1.0.0] - 2026-11-30
 
