@@ -20,11 +20,69 @@ nonisolated struct MarkdownHTML {
     /// `base`: the file's address, for relative links and pictures. `localPicture`: the address a picture on this
     /// Mac is shown from, or nil where the page may not read it.
     static func render(_ text: String, base: URL, localPicture: @escaping (URL) -> URL? = { _ in nil }) -> Rendered {
+        if nestsTooDeep(text) {
+            var out = "<pre>"
+            escape(text, into: &out)
+            return Rendered(body: out + "</pre>\n", title: nil)
+        }
         let document = Document(parsing: text, options: [.disableSmartOpts, .disableSourcePosOpts])
         var writer = Writer(base: base, localPicture: localPicture)
         writer.out.reserveCapacity(text.utf8.count + text.utf8.count / 2)
         writer.visit(document)
         return Rendered(body: writer.out, title: writer.firstH1 ?? writer.firstHeading)
+    }
+
+    /// Past this many levels of quotes, lists, emphasis or brackets, the file shows as plain text: parsing and
+    /// writing take stack for each level, and a few hundred KB nested deep enough would crash the browser.
+    static let maxNesting = 64
+
+    /// Whether `text` may nest past `maxNesting`, counted generously: a line's leading `>`s and list markers (and its
+    /// indent in steps of two, a nested list's), a run of `*`, `_` or `~` before a word, `[`s open in a paragraph.
+    static func nestsTooDeep(_ text: String) -> Bool {
+        let bytes = Array(text.utf8)
+        let n = bytes.count
+        func isSpace(_ i: Int) -> Bool { i >= n || bytes[i] == 0x20 || bytes[i] == 0x09 || bytes[i] == 0x0A || bytes[i] == 0x0D }
+        func isDigit(_ i: Int) -> Bool { i < n && bytes[i] >= 0x30 && bytes[i] <= 0x39 }
+        var i = 0
+        var brackets = 0
+        while i < n {
+            var levels = 0, columns = 0
+            while i < n {
+                let c = bytes[i]
+                if c == 0x20 { columns += 1; i += 1 }
+                else if c == 0x09 { columns += 4; i += 1 }
+                // The one space after a `>` or a list marker belongs to it, not to the indent.
+                else if c == UInt8(ascii: ">") { levels += 1; i += i + 1 < n && bytes[i + 1] == 0x20 ? 2 : 1 }
+                else if c == UInt8(ascii: "-") || c == UInt8(ascii: "*") || c == UInt8(ascii: "+"), i + 1 < n, isSpace(i + 1) { levels += 1; i += bytes[i + 1] == 0x20 ? 2 : 1 }
+                else if isDigit(i) {
+                    var j = i
+                    while isDigit(j), j - i < 9 { j += 1 }
+                    guard j < n, bytes[j] == UInt8(ascii: ".") || bytes[j] == UInt8(ascii: ")"), isSpace(j + 1) else { break }
+                    levels += 1
+                    i = j + 1 < n && bytes[j + 1] == 0x20 ? j + 2 : j + 1
+                } else { break }
+            }
+            // Indent alone nests nothing: only a line that opens a quote or a list item can be a level deeper.
+            if levels > 0, levels + columns / 2 > maxNesting { return true }
+            // A blank line ends the paragraph, and any link in it.
+            if i >= n || bytes[i] == 0x0A || bytes[i] == 0x0D { brackets = 0 }
+            var run = 0
+            while i < n, bytes[i] != 0x0A {
+                let c = bytes[i]
+                if c == UInt8(ascii: "*") || c == UInt8(ascii: "_") || c == UInt8(ascii: "~") {
+                    run = i > 0 && bytes[i - 1] == c ? run + 1 : 1
+                    if run > maxNesting, i + 1 < n, bytes[i + 1] != c, !isSpace(i + 1) { return true }
+                } else if c == UInt8(ascii: "[") {
+                    brackets += 1
+                    if brackets > maxNesting { return true }
+                } else if c == UInt8(ascii: "]") {
+                    brackets = max(0, brackets - 1)
+                }
+                i += 1
+            }
+            i += 1
+        }
+        return false
     }
 
     // MARK: Escaping
