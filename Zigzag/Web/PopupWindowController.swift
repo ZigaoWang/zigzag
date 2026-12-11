@@ -497,6 +497,55 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
         Self.open.remove(self)
     }
 
+    // MARK: Permissions, as a tab's
+
+    /// The opener's window asks for the pop-up, which has no question card of its own. It comes forward only when
+    /// the site has no kept answer for `subjects`, and the pop-up comes back in front once answered.
+    private func ask<Answer>(frame: String?, subjects: [String], _ body: (NSWindow?) async -> Answer) async -> Answer {
+        let window = WindowManager.shared.promptHost(for: parentWindow)?.window
+            ?? opener.flatMap { WindowManager.shared.promptHost(holding: $0)?.window }
+        let key = SitePermissions.answerKey(frame: frame, page: pageSite ?? frame)
+        let raises = window != nil && subjects.contains { subject in key.map { SitePermissions.action(subject, origin: $0) } == nil }
+        if raises { window?.makeKeyAndOrderFront(nil) }
+        let answer = await body(window)
+        if raises, !isClosed { self.window?.makeKeyAndOrderFront(nil) }
+        return answer
+    }
+
+    /// The pop-up's own page's site: its questions and Site Controls answers are that site's, not the opener's.
+    private var pageSite: String? { SiteOrigin.of(webView.url) }
+
+    func webView(_ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin, initiatedByFrame frame: WKFrameInfo,
+                 type: WKMediaCaptureType, decisionHandler: @escaping @MainActor (WKPermissionDecision) -> Void) {
+        let subjects = SitePermissions.mediaTypes(for: type).map(PermissionSubject.media)
+        Task {
+            decisionHandler(await ask(frame: SiteOrigin.of(origin), subjects: subjects) { window in
+                await SitePermissions.request(origin: origin, type: type, window: window, isPrivate: isPrivate, pageSite: pageSite)
+            })
+        }
+    }
+
+    @objc(_webView:requestGeolocationPermissionForOrigin:initiatedByFrame:decisionHandler:)
+    private func webView(_ webView: WKWebView, requestGeolocationPermissionFor origin: WKSecurityOrigin, initiatedBy frame: WKFrameInfo,
+                         decisionHandler: @escaping @MainActor (WKPermissionDecision) -> Void) {
+        Task {
+            decisionHandler(await ask(frame: SiteOrigin.of(origin), subjects: [PermissionSubject.location]) { window in
+                await SitePermissions.requestLocation(origin: origin, window: window, isPrivate: isPrivate, pageSite: pageSite)
+            })
+        }
+    }
+
+    @objc(_webView:requestDisplayCapturePermissionForOrigin:initiatedByFrame:withSystemAudio:decisionHandler:)
+    func webView(_ webView: WKWebView, requestDisplayCapturePermissionFor origin: WKSecurityOrigin, initiatedByFrame frame: WKFrameInfo,
+                 withSystemAudio: Bool, decisionHandler: @escaping (Int) -> Void) {
+        Task { @MainActor in
+            decisionHandler(await ask(frame: SiteOrigin.of(origin), subjects: [PermissionSubject.screen]) { window in
+                await SitePermissions.requestDisplayCapture(origin: origin, window: window, tab: nil, isPrivate: isPrivate,
+                                                            pageSite: pageSite)
+            }.rawValue)
+        }
+    }
+
     func webViewDidClose(_ webView: WKWebView) {
         Diagnostics.note("Pop-up closed itself", site: webView.url?.host(), isPrivate: isPrivate)
         noteClosed()

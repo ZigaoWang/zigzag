@@ -634,8 +634,10 @@ enum SitePermissions {
     }
 
     /// Location, asked the same way as the camera. A page with no origin to keep it under (file:) is asked every time.
-    static func requestLocation(origin securityOrigin: WKSecurityOrigin, window: NSWindow?, isPrivate: Bool, tab: Tab? = nil) async -> WKPermissionDecision {
-        let frame = SiteOrigin.of(securityOrigin), page = page(of: tab, frame: frame)
+    /// `pageSite`: the page's site when it has no tab (a pop-up's own page).
+    static func requestLocation(origin securityOrigin: WKSecurityOrigin, window: NSWindow?, isPrivate: Bool, tab: Tab? = nil,
+                                pageSite: String? = nil) async -> WKPermissionDecision {
+        let frame = SiteOrigin.of(securityOrigin), page = pageSite ?? page(of: tab, frame: frame)
         let key = answerKey(frame: frame, page: page)
         if let key, let known = location(key: key, tab: tab) { return known ? .grant : .deny }
         noteAsked(.location, origin: page, isPrivate: isPrivate)
@@ -657,8 +659,9 @@ enum SitePermissions {
     }
 
     static func request(origin securityOrigin: WKSecurityOrigin, type: WKMediaCaptureType, window: NSWindow?, isPrivate: Bool,
-                        tab: Tab? = nil) async -> WKPermissionDecision {
-        let decision = await decide(origin: securityOrigin, type: type, window: window, isPrivate: isPrivate, tab: tab)
+                        tab: Tab? = nil, pageSite: String? = nil) async -> WKPermissionDecision {
+        let decision = await decide(frame: SiteOrigin.of(securityOrigin), type: type, window: window, isPrivate: isPrivate, tab: tab,
+                                    pageSite: pageSite)
         // Who was given it, for the capture menu's Always Allow.
         let frame = SiteOrigin.of(securityOrigin)
         if decision == .grant, let tab, let key = answerKey(frame: frame, page: page(of: tab, frame: frame)) {
@@ -667,9 +670,9 @@ enum SitePermissions {
         return decision
     }
 
-    private static func decide(origin securityOrigin: WKSecurityOrigin, type: WKMediaCaptureType, window: NSWindow?, isPrivate: Bool,
-                               tab: Tab?) async -> WKPermissionDecision {
-        let frame = SiteOrigin.of(securityOrigin), page = page(of: tab, frame: frame)
+    static func decide(frame: String?, type: WKMediaCaptureType, window: NSWindow?, isPrivate: Bool,
+                       tab: Tab?, pageSite: String? = nil) async -> WKPermissionDecision {
+        let page = pageSite ?? page(of: tab, frame: frame)
         let key = answerKey(frame: frame, page: page)
         let types = mediaTypes(for: type)
         // Every kind already answered: no question.
@@ -727,11 +730,12 @@ enum SitePermissions {
     /// Screen sharing (getDisplayMedia), offered as in Safari: Don't Allow, Share Screen…, Share Window…. Either
     /// share goes through macOS's ScreenCaptureKit picker, so a kept answer never captures without macOS asking.
     /// "Always" keeps the answer (a no too) for the site, "This time" for the page.
-    static func requestDisplayCapture(origin securityOrigin: WKSecurityOrigin, window: NSWindow?, tab: Tab?) async -> DisplayCaptureChoice {
-        let frame = SiteOrigin.of(securityOrigin), page = page(of: tab, frame: frame)
+    static func requestDisplayCapture(origin securityOrigin: WKSecurityOrigin, window: NSWindow?, tab: Tab?,
+                                      isPrivate inPrivate: Bool = false, pageSite: String? = nil) async -> DisplayCaptureChoice {
+        let frame = SiteOrigin.of(securityOrigin), page = pageSite ?? page(of: tab, frame: frame)
         // Same key as other questions: the page's site, or a cross-site frame scoped to that page.
         let key = answerKey(frame: frame, page: page)
-        let isPrivate = tab?.isPrivate ?? false
+        let isPrivate = inPrivate || tab?.isPrivate == true
         guard let controller = WindowManager.shared.promptHost(for: window) else {
             noteAsked(.screen, origin: page, isPrivate: isPrivate)
             tab?.noteUnanswered(.permission, "screen sharing")
