@@ -284,7 +284,7 @@ enum ExtensionBridgeScript {
     }()
 
     /// Where WebKit answers differently from Chrome, made to answer as Chrome does (webkit-differences.js).
-    static let differences: String = keepsBrowser + "\n" + storageInOrder + "\n" + idleCallbacks + "\n" + webLocks + "\n" + differencesSource
+    static let differences: String = keepsBrowserLocked + "\n" + storageInOrder + "\n" + idleCallbacks + "\n" + webLocks + "\n" + differencesSource
 
     /// Storage calls answer in the order made, as in Chrome; WebKit can answer a get before an earlier set (#350).
     nonisolated static let storageInOrder = """
@@ -349,7 +349,14 @@ enum ExtensionBridgeScript {
     /// `browser` with inert stand-ins after starting, so its background never heard its popup (#287). Chrome has no
     /// `browser` of its own, so here assigning it does nothing. `chrome` is left to the extension; WebKit doesn't deliver
     /// through it.
-    nonisolated static let keepsBrowser = """
+    nonisolated static let keepsBrowser = keepingBrowser(configurable: true)
+
+    /// keepsBrowser for the background and extension pages, where `browser` can't be redefined either: MetaMask's
+    /// LavaMoat replaces every configurable global it doesn't list, `browser` too, with a getter that answers nothing,
+    /// so its background never heard its popup (#741). Its content scripts list `browser`, so those keep keepsBrowser.
+    nonisolated static let keepsBrowserLocked = keepingBrowser(configurable: false)
+
+    nonisolated private static func keepingBrowser(configurable: Bool) -> String { """
     (() => {
       const keep = () => {
         const native = globalThis.browser;
@@ -357,7 +364,7 @@ enum ExtensionBridgeScript {
         const own = Object.getOwnPropertyDescriptor(globalThis, 'browser');
         if (own && (own.get || own.configurable === false)) return true;
         try {
-          Object.defineProperty(globalThis, 'browser', { get: () => native, set: () => {}, configurable: true, enumerable: own ? own.enumerable : false });
+          Object.defineProperty(globalThis, 'browser', { get: () => native, set: () => {}, configurable: \(configurable), enumerable: own ? own.enumerable : false });
         } catch (e) {}
         return true;
       };
@@ -368,6 +375,7 @@ enum ExtensionBridgeScript {
       setTimeout(again, 0);
     })();
     """
+    }
 
     /// requestIdleCallback where WebKit has none, in the extension's pages and content scripts: Chrome has it, and
     /// Proton Pass's content script stopped on it before putting its icon in sign-in fields (#287).

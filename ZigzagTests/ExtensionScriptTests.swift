@@ -779,6 +779,32 @@ struct ExtensionScriptTests {
         #expect(ExtensionStore.contentScriptsFirst.hasPrefix(ExtensionBridgeScript.keepsBrowser))
     }
 
+    /// MetaMask's LavaMoat swaps each configurable global it doesn't list for a getter that answers nothing; in its
+    /// background that took `browser`, so WebKit delivered nothing to it (#741).
+    @Test func browserSurvivesLavaMoatScuttlingInBackgroundsAndPages() {
+        // LavaMoat's scuttleGlobalThis, as MetaMask 13.61 runs it.
+        let scuttle = """
+        ((g, O, P) => {
+          for (const name of O.getOwnPropertyNames(g)) {
+            if (['globalThis', 'Error'].includes(name)) continue;
+            const own = O.getOwnPropertyDescriptor(g, name);
+            if (own.configurable === true) O.defineProperty(g, name, { configurable: false, get() {}, set() {} });
+            else if (own.writable === true) O.defineProperty(g, name, { configurable: false, writable: false, value: new P({}, { get() {} }) });
+          }
+        })(globalThis, Object, Proxy);
+        """
+        let context = JSContext()!
+        context.exceptionHandler = { _, exception in Issue.record("\(exception?.toString() ?? "")") }
+        context.evaluateScript("var __background = true, __page = null, __backgroundPort = null; var __toBackground = () => {}, __connectToBackground = () => {};")
+        context.evaluateScript(Self.fakeWorld)
+        context.evaluateScript("Object.defineProperty(globalThis, 'browser', { value: chrome, writable: true, configurable: true, enumerable: true }); const __native = browser;")
+        context.evaluateScript(ExtensionBridgeScript.differences)
+        context.evaluateScript("__flush()")
+        context.evaluateScript(scuttle)
+        #expect(context.evaluateScript("browser === __native && browser.runtime.id === 'x'")?.toBool() == true)
+        #expect(ExtensionBridgeScript.differences.hasPrefix(ExtensionBridgeScript.keepsBrowserLocked))
+    }
+
     @Test func idleCallbacksRunInExtensionPagesAndContentScripts() {
         // Proton Pass's content script stopped on requestIdleCallback, which WebKit doesn't have (#287).
         #expect(ExtensionStore.contentScriptsFirst.contains(ExtensionBridgeScript.idleCallbacks))
