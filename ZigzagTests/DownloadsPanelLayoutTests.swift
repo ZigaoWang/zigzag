@@ -41,6 +41,87 @@ import Testing
         #expect(panel.frame.minX >= 0 && panel.frame.maxX <= overlay.maxX)
     }
 
+    /// A window, the sidebar at its default width, and the panel opened on the first of these downloads, as when one
+    /// lands; the panel's frame and the panel, laid out.
+    private func opened(on items: [DownloadItem], height: CGFloat = 600) -> (BrowserWindowController, DownloadsPanelView) {
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1000, height: height))
+        controller.root.layoutSubtreeIfNeeded()
+        DownloadManager.shared.debugReplaceItems(with: items)
+        DownloadsPanel.reveal(from: controller.sidebar.downloadsAnchor, in: controller, closingAfter: items[0], arrival: .pop)
+        let panel = controller.root.overlay.subviews.compactMap { $0 as? DownloadsPanelView }.last!
+        panel.layoutSubtreeIfNeeded()
+        return (controller, panel)
+    }
+
+    private func coming(_ name: String) -> DownloadItem {
+        let item = DownloadItem(filename: name, sourceURL: nil, isPrivate: false)
+        DownloadManager.shared.debugSetState(.downloading, of: item)
+        DownloadManager.shared.debugSetProgress(185_400_000, of: 187_000_000, speed: 2_000_000, on: item)
+        // Its file chosen, so the row shows its progress rather than Starting….
+        DownloadManager.shared.debugSetDestination(FileManager.default.temporaryDirectory.appendingPathComponent(name), of: item)
+        return item
+    }
+
+    /// One width whatever the rows say (#740): a short name, a very long one, twelve downloads, and a status that
+    /// changes from a few seconds left to done all leave it as it was.
+    @Test func theWidthNeverFollowsTheRows() throws {
+        let others = DownloadManager.shared.debugReplaceItems(with: [])
+        defer { DownloadManager.shared.debugReplaceItems(with: others) }
+        var widths: [CGFloat] = []
+        let long = String(repeating: "A very long file name that goes on ", count: 6) + ".dmg"
+        for items in [[coming("a.zip")], [coming(long)], (0..<12).map { coming("download \($0).dmg") }] {
+            let (controller, panel) = opened(on: items)
+            widths.append(panel.frame.width)
+            panel.close()
+            controller.window?.close()
+            controller.tabManager.invalidate()
+        }
+        #expect(Set(widths).count == 1, "\(widths)")
+
+        let item = coming("Installer-1.261210.dmg")
+        let (controller, panel) = opened(on: [item])
+        defer { panel.close(); controller.window?.close(); controller.tabManager.invalidate() }
+        let width = panel.frame.width
+        let row = try #require(panel.debugRows.first)
+        let first = row.debugStatus
+        #expect(first != String(localized: "Starting…"))
+        for state in [DownloadItem.State.paused, .failed, .finished] {
+            DownloadManager.shared.debugSetState(state, of: item)
+            DownloadManager.shared.debugReplaceItems(with: [item])
+            panel.layoutSubtreeIfNeeded()
+            #expect(panel.frame.width == width, "\(state): \(row.debugStatus)")
+        }
+        #expect(row.debugStatus != first)
+        #expect(widths.first == width)
+    }
+
+    /// Many rows: the panel stops growing at the room above its button and the list scrolls inside it (#740).
+    @Test func manyRowsScrollInsideThePanel() throws {
+        let others = DownloadManager.shared.debugReplaceItems(with: [])
+        defer { DownloadManager.shared.debugReplaceItems(with: others) }
+        var heights: [CGFloat] = []
+        for count in [12, 20] {
+            let (controller, panel) = opened(on: (0..<count).map { coming("download \($0).dmg") })
+            defer { panel.close(); controller.window?.close(); controller.tabManager.invalidate() }
+            #expect(panel.debugRows.count == count)
+            heights.append(panel.frame.height)
+            // Within the window, every row in the list, the list taller than what shows of it.
+            #expect(panel.frame.minY >= 0)
+            let scroll = panel.debugScroll
+            let list = try #require(scroll.documentView)
+            #expect(list.frame.height > scroll.frame.height)
+            #expect(panel.debugRows.allSatisfy { $0.superview === list })
+            // It scrolls, and the panel stays where it is.
+            let frame = panel.frame
+            list.scroll(NSPoint(x: 0, y: list.frame.height - scroll.contentView.bounds.height))
+            #expect(scroll.contentView.bounds.minY > 0)
+            #expect(panel.frame == frame)
+        }
+        #expect(heights[0] == heights[1])
+    }
+
     /// Settings sets the menu of where downloads go each time its window comes forward: the folder's name and icon
     /// are asked of Launch Services once, not each time.
     @Test func theDownloadsFolderIsLookedUpOnce() {
