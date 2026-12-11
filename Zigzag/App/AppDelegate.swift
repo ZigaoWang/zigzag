@@ -309,6 +309,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Set once quitting is decided (confirmed, or restarting for an update), so it isn't asked twice.
     static var quitConfirmed = false
 
+    /// Set while quitting goes on after every page agreed to go (`applicationShouldTerminate`).
+    private static var pagesAgreedToQuit = false
+    private static var askingPagesToQuit = false
+
+    /// Every open page's tab, once each: browser windows (sharing tabs or not), Zigzag Minis and installed sites.
+    private static var openPages: [Tab] {
+        var seen = Set<ObjectIdentifier>()
+        let tabs = WindowManager.shared.controllers.flatMap(\.tabManager.allTabs) + MiniWindowController.all.map(\.tab) + WebAppWindowController.all.map(\.tab)
+        return tabs.filter { seen.insert(ObjectIdentifier($0)).inserted }
+    }
+
     /// Asks before quitting, in the window, like Zigzag's other confirmations. Never when the Mac is logging out,
     /// restarting or shutting down, when an update restarts Zigzag, or for Quit chosen in the menu or the Dock: only
     /// the Quit key asks. ⌘Q again, or Return, quits.
@@ -364,6 +375,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard !Self.isHostingTests else { return .terminateNow }
+        // Pages with changes they may lose ask first, one by one, as closing their tabs would; Stay calls the quit off.
+        // Not when the Mac logs out, restarts or shuts down, nor once quitting is decided (an update's restart).
+        let systemQuit = NSAppleEventManager.shared().currentAppleEvent?.attributeDescriptor(forKeyword: AEKeyword(kAEQuitReason)) != nil
+        if Self.pagesAgreedToQuit {
+            Self.pagesAgreedToQuit = false
+        } else if !Self.quitConfirmed, !systemQuit {
+            // Already asking: the pages that said Leave aren't asked again.
+            guard !Self.askingPagesToQuit else { return .terminateCancel }
+            var answered: Bool?
+            var waiting = false
+            Tab.askToLeave(Self.openPages) { leaves in
+                guard waiting else { answered = leaves; return }
+                Self.askingPagesToQuit = false
+                guard leaves else { return }
+                // Leave was the answer to quitting: the Quit key doesn't ask again.
+                Self.pagesAgreedToQuit = true
+                NSApp.terminate(nil)
+            }
+            if answered != true {
+                waiting = answered == nil
+                Self.askingPagesToQuit = waiting
+                return .terminateCancel
+            }
+        }
         let downloading = DownloadManager.shared.activeCount
         // Going for good: downloads still coming in pause first, so they go on from Downloads after the next launch.
         func quitNow() -> NSApplication.TerminateReply {
