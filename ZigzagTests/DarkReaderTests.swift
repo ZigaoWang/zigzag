@@ -397,6 +397,21 @@ struct DarkReaderTests {
         #expect(!DarkPages.fetchableType("") && !DarkPages.fetchableType("text/plain"))
     }
 
+    /// A name checked as public that the connection resolves again to this Mac or its network (DNS rebinding) is refused.
+    @Test func aFetchMustConnectToAPublicAddress() {
+        for address in ["93.184.216.34:443", "[2606:2800:220:1::1]:443", "2606:2800:220:1::1", "198.18.0.7:443"] {
+            #expect(IconAddress.isPublicConnection(address), "\(address)")
+        }
+        for address in ["127.0.0.1:80", "192.168.1.1:443", "10.0.0.2:443", "169.254.169.254:80", "[::1]:443", "::1", "[fe80::1%en0]:80",
+                        "[::ffff:127.0.0.1]:443", "", "example.com:443"] {
+            #expect(!IconAddress.isPublicConnection(address), "\(address)")
+        }
+        #expect(DarkPages.connectedPublicly([("93.184.216.34:443", false, false)]))
+        #expect(!DarkPages.connectedPublicly([("93.184.216.34:443", false, false), ("127.0.0.1:443", false, false)]))
+        #expect(!DarkPages.connectedPublicly([(nil, false, false)]) && !DarkPages.connectedPublicly([]))
+        #expect(DarkPages.connectedPublicly([("127.0.0.1:7890", true, false), (nil, false, true)]))
+    }
+
     /// An SVG picture is drawn for Dark Reader to look at, at its own size (Hacker News's vote arrow); anything else,
     /// or too much, isn't.
     @Test func anSVGIsDrawnForDarkReader() async throws {

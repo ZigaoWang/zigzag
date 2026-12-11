@@ -537,6 +537,20 @@ nonisolated enum IconAddress {
         return addresses.allSatisfy { isPublic($0) || isFakeIP($0) }
     }
 
+    /// Whether a connection's remote address ("93.184.216.34:443", "[2606:2800::1]:443") is public, or a proxy's
+    /// fake-IP stand-in for a public site, as `mayFetchForPage` allows.
+    static func isPublicConnection(_ remote: String) -> Bool {
+        var text = remote
+        if text.hasPrefix("["), let end = text.firstIndex(of: "]") {
+            text = String(text[text.index(after: text.startIndex)..<end])
+        } else if text.filter({ $0 == ":" }).count == 1, let colon = text.firstIndex(of: ":") {
+            text = String(text[..<colon])
+        }
+        if let zone = text.firstIndex(of: "%") { text = String(text[..<zone]) }
+        guard let address = bytes(of: text) else { return false }
+        return isPublic(address) || isFakeIP(address)
+    }
+
     /// Lookups block on the network, so they get their own queue rather than Swift's shared threads. Answers are
     /// cached a minute and concurrent requests share one lookup.
     private static let lookups = DispatchQueue(label: "app.zigzag.icon-address", qos: .utility, attributes: .concurrent)

@@ -1,5 +1,6 @@
 import AppKit
 import Network
+import os
 import WebKit
 
 /// Dark pages: a page without a dark look of its own is drawn dark, one that has its own is left alone.
@@ -773,9 +774,10 @@ enum DarkPages {
         return await IconAddress.mayFetchForPage(url, proxied: proxied ? true : nil)
     }
 
-    /// Allows a redirect only to where the fetch itself could go.
-    nonisolated private final class Redirects: NSObject, URLSessionTaskDelegate, Sendable {
+    /// Allows a redirect only to where the fetch itself could go, and keeps the fetch's metrics: where it connected.
+    nonisolated private final class FetchWatch: NSObject, URLSessionTaskDelegate, Sendable {
         let proxied: Bool
+        private let collected = OSAllocatedUnfairLock<(metrics: URLSessionTaskMetrics?, waiting: CheckedContinuation<URLSessionTaskMetrics?, Never>?)>(initialState: (nil, nil))
         init(proxied: Bool) { self.proxied = proxied }
 
         func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
@@ -784,9 +786,48 @@ enum DarkPages {
             let proxied = proxied
             Task { completionHandler(await DarkPages.fetchable(url, proxied: proxied) ? request : nil) }
         }
+
+        func urlSession(_ session: URLSession, task: URLSessionTask, didFinishCollecting metrics: URLSessionTaskMetrics) {
+            let waiting = collected.withLock { state in
+                state.metrics = metrics
+                defer { state.waiting = nil }
+                return state.waiting
+            }
+            waiting?.resume(returning: metrics)
+        }
+
+        /// The metrics once they've come, or nil after a few seconds without.
+        func metrics() async -> URLSessionTaskMetrics? {
+            await withCheckedContinuation { done in
+                let ready = collected.withLock { state -> URLSessionTaskMetrics? in
+                    if let metrics = state.metrics { return metrics }
+                    state.waiting = done
+                    return nil
+                }
+                if let ready { done.resume(returning: ready); return }
+                Task {
+                    try? await Task.sleep(for: .seconds(3))
+                    let waiting = self.collected.withLock { state in
+                        defer { state.waiting = nil }
+                        return state.waiting
+                    }
+                    waiting?.resume(returning: nil)
+                }
+            }
+        }
     }
-    nonisolated private static let redirects = Redirects(proxied: false)
-    nonisolated private static let proxiedRedirects = Redirects(proxied: true)
+
+    /// Whether a fetch connected only where it may: the name was checked before, but the connection resolves it
+    /// again, so a name that answers with a public address and then a local one (DNS rebinding) is caught here.
+    /// A proxy's connection is judged by the name alone, as the proxy resolves it; one read from cache was checked
+    /// when it was fetched.
+    nonisolated static func connectedPublicly(_ hops: [(address: String?, viaProxy: Bool, fromCache: Bool)]) -> Bool {
+        !hops.isEmpty && hops.allSatisfy { hop in
+            if hop.viaProxy || hop.fromCache { return true }
+            guard let address = hop.address else { return false }
+            return IconAddress.isPublicConnection(address)
+        }
+    }
 
     /// Only style sheets and pictures, which is all Dark Reader reads.
     nonisolated static func fetchableType(_ type: String) -> Bool {
@@ -819,10 +860,17 @@ enum DarkPages {
         guard await fetchable(url, proxied: proxied) else { return nil }
         let session = proxied ? URLSession(configuration: configuration(proxies: proxies)) : session
         defer { if proxied { session.finishTasksAndInvalidate() } }
-        guard let (data, response) = try? await session.data(for: request, delegate: proxied ? proxiedRedirects : redirects), let http = response as? HTTPURLResponse,
+        let watch = FetchWatch(proxied: proxied)
+        guard let (data, response) = try? await session.data(for: request, delegate: watch), let http = response as? HTTPURLResponse,
               (200..<300).contains(http.statusCode), data.count <= maxFetchBytes else { return nil }
         let type = http.value(forHTTPHeaderField: "Content-Type") ?? ""
         guard fetchableType(type) else { return nil }
+        // A proxy (the profile's or the Mac's) resolves names itself; otherwise every hop must have reached a public address.
+        if !proxied, !ProxyCheck.anyProxy(for: url) {
+            guard let metrics = await watch.metrics(), connectedPublicly(metrics.transactionMetrics.map {
+                ($0.remoteAddress, $0.isProxyConnection, $0.resourceFetchType == .localCache)
+            }) else { return nil }
+        }
         return ["type": type, "body": data.base64EncodedString()]
     }
 
