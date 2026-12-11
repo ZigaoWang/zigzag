@@ -10,6 +10,7 @@
 ## [Unreleased]
 
 ### 修正
+- 在 ⌃Tab 標籤頁切換器裡，按住 ⌃ 時可以用方向鍵在標籤頁之間移動，和 ⌘Tab 的 App 切換器一樣：← 和 → 移動一張，↑ 和 ↓ 移動一行。以前 macOS 會把 ⌃← 和 ⌃→ 用來切換桌面。([#742](https://github.com/ZigaoWang/zigzag/issues/742))
 - MetaMask 的視窗不再提示背景連線沒有回應。MetaMask 啟動後會把自己用不到的全域物件都藏起來，連 Zigzag 傳訊息給它要用的那個也藏了，所以它的背景一直收不到視窗傳來的訊息。感謝 [ethdev279](https://github.com/ethdev279)。([#741](https://github.com/ZigaoWang/zigzag/issues/741))
 - 瀏覽記錄檔案暫時被佔用時（例如另一個 Zigzag 還開著它），瀏覽記錄不再被清空。Zigzag 會等檔案空出來；如果一直被佔用，這次造訪的網頁會保留到結束，已儲存的瀏覽記錄原樣不動。以前會把整個瀏覽記錄當作已損毀移到一旁，從空白重新開始。
 - 正在下載、已暫停或中途停下的檔案，會在名稱後加上 .download 儲存，例如 report.pdf.download，下載完才換回原本的名稱。以前中途斷掉的安裝程式或壓縮檔放在「下載項目」裡，看起來跟下載完的一樣。

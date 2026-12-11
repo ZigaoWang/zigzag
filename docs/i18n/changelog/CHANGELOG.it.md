@@ -5,6 +5,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 ## [Unreleased]
 
 ### Correzioni
+- Nel selettore di ⌃Tab, le frecce passano da una scheda all'altra mentre tieni premuto ⌃, come nel selettore di app di ⌘Tab: ← e → spostano di una scheda, ↑ e ↓ di una riga. Prima macOS usava ⌃← e ⌃→ per passare a un'altra scrivania. ([#742](https://github.com/ZigaoWang/zigzag/issues/742))
 - La finestra di MetaMask non dice più che la connessione con il suo processo in background non risponde. All’avvio MetaMask nasconde tutte le variabili globali che non usa, compresa quella attraverso cui Zigzag gli consegna i messaggi, quindi il suo background non sentiva mai la sua finestra. Grazie a [ethdev279](https://github.com/ethdev279). ([#741](https://github.com/ZigaoWang/zigzag/issues/741))
 - La cronologia non viene più svuotata quando il suo file è occupato per un momento, ad esempio mentre un'altra copia di Zigzag lo tiene ancora aperto. Zigzag aspetta il file e, se resta occupato, le pagine che visiti vengono tenute fino all'uscita, mentre la cronologia salvata resta com'era. Prima l'intera cronologia veniva messa da parte come danneggiata e ripartiva vuota.
 - Un download ancora in corso, in pausa o interrotto a metà viene salvato con .download aggiunto al nome, come report.pdf.download, e prende il suo nome quando è finito. Prima, un programma di installazione o un archivio interrotto in Download sembrava completo.

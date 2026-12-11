@@ -5,6 +5,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 ## [Unreleased]
 
 ### Naprawiono
+- W przełączniku ⌃Tab strzałki przechodzą między kartami, gdy trzymasz ⌃, jak w przełączniku aplikacji ⌘Tab: ← i → o jedną kartę, ↑ i ↓ o rząd. Wcześniej macOS używał ⌃← i ⌃→ do przejścia na inne biurko. ([#742](https://github.com/ZigaoWang/zigzag/issues/742))
 - Okno MetaMask nie pokazuje już, że połączenie z tłem nie odpowiada. Po uruchomieniu MetaMask ukrywa wszystkie zmienne globalne, których nie używa, także tę, przez którą Zigzag dostarcza mu wiadomości, więc jego tło nigdy nie słyszało okna. Podziękowania dla [ethdev279](https://github.com/ethdev279). ([#741](https://github.com/ZigaoWang/zigzag/issues/741))
 - Historia nie jest już czyszczona, gdy jej plik jest przez chwilę zajęty, na przykład gdy inna kopia Zigzaga wciąż go ma otwartego. Zigzag czeka na plik, a jeśli pozostaje zajęty, odwiedzane strony są zachowywane do zamknięcia aplikacji, a zapisana historia zostaje bez zmian. Wcześniej cała historia była odkładana jako uszkodzona i zaczynała się od zera.
 - Plik, który jeszcze się pobiera, jest wstrzymany albo przerwany w połowie, jest zapisywany z dopiskiem .download w nazwie, np. report.pdf.download, i dostaje własną nazwę po ukończeniu. Wcześniej przerwany instalator lub archiwum w Pobranych wyglądały na kompletne.

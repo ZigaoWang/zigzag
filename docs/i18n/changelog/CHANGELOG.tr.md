@@ -5,6 +5,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 ## [Unreleased]
 
 ### Düzeltmeler
+- ⌃Tab sekme değiştiricisinde ⌃ basılıyken ok tuşları sekmeler arasında gezer, ⌘Tab'deki uygulama değiştiricisi gibi: ← ve → bir kart, ↑ ve ↓ bir sıra ilerler. Önceden macOS ⌃← ve ⌃→ tuşlarını başka bir masaüstüne geçmek için alıyordu. ([#742](https://github.com/ZigaoWang/zigzag/issues/742))
 - MetaMask penceresi artık arka plan bağlantısının yanıt vermediğini söylemiyor. MetaMask başlayınca kullanmadığı tüm genel nesneleri gizliyor, Zigzag'ın mesajlarını ilettiği nesne de buna dahildi; bu yüzden arka planı penceresini hiç duymuyordu. [ethdev279](https://github.com/ethdev279) kullanıcısına teşekkürler. ([#741](https://github.com/ZigaoWang/zigzag/issues/741))
 - Geçmiş, dosyası bir an meşgulken, örneğin başka bir Zigzag kopyası onu hâlâ açık tutarken, artık silinmiyor. Zigzag dosyayı bekler; meşgul kalırsa ziyaret ettiğin sayfalar çıkana kadar tutulur ve kayıtlı geçmişin olduğu gibi kalır. Önceden tüm geçmiş hasarlı diye kenara konur ve boş başlardı.
 - Hâlâ inen, duraklatılan ya da yarıda kalan bir indirme, report.pdf.download gibi adının sonuna .download eklenerek kaydedilir ve bitince kendi adını alır. Önceden İndirilenler'de yarıda kalmış bir yükleyici ya da arşiv bitmiş gibi görünüyordu.
