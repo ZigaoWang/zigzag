@@ -42,6 +42,8 @@ bookmarks and folders in your order.
   Test: BookmarksPageTests.aRowsMenuOffersWhatItCanDo
 - Open All in Tabs → every bookmark in the folder and its folders opens in tabs behind, in order; past 10 it asks first.
   Test: BookmarksPageTests.openAllAsksPastTen
+- Open All in Tabs from a bookmarks folder → one ⌘Z closes every tab it opened.
+  Test: BookmarksPageTests.openAllIsOneUndo
 - New Folder → a folder named New Folder at the top of the folder shown, its name ready to change.
   Test: BookmarksPageTests.newFolderGoesAtTheTopReadyToRename
 - Dragging rows → they move together to the line between two rows, or into a folder when let go on its middle row or on a folder in the column; a folder never goes into itself; one ⌘Z puts them back.

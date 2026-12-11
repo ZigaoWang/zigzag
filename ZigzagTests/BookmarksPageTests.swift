@@ -249,6 +249,23 @@ struct BookmarksPageTests {
         #expect(controller.root.overlay.subviews.contains { $0 is ConfirmSheet })
     }
 
+    @Test func openAllIsOneUndo() async throws {
+        await BookmarkStoreTests.loaded()
+        let (controller, done) = BookmarkStoreTests.window()
+        defer { done() }
+        let profile = controller.bookmarkProfile
+        var folder = UUID()
+        BookmarkStore.shared.update(profile) { tree in
+            folder = tree.folder(named: "Undo", in: tree.other)
+            for i in 0..<3 { tree.add(.page(URL(string: "http://127.0.0.1:9/undo/\(i)")!, title: "\(i)"), to: folder) }
+        }
+        let start = controller.tabManager.currentTabs.count
+        controller.openAllBookmarks(in: folder)
+        #expect(controller.tabManager.currentTabs.count == start + 3)
+        controller.sidebarUndo.undo()
+        #expect(controller.tabManager.currentTabs.count == start)
+    }
+
     @Test func newFolderGoesAtTheTopReadyToRename() async throws {
         await BookmarkStoreTests.loaded()
         let (controller, done) = BookmarkStoreTests.window()

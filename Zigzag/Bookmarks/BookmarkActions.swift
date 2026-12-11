@@ -175,7 +175,13 @@ extension BrowserWindowController {
         let tree = BookmarkStore.shared.tree(bookmarkProfile)
         let pages = tree.pages(in: folder).compactMap(\.url)
         guard !pages.isEmpty else { return }
-        let open = { [weak self] in pages.forEach { self?.open($0, disposition: .backgroundTab, allowSwitch: false) } }
+        // One change, so a single ⌘Z closes them all again.
+        let open = { [weak self] in
+            guard let self else { return }
+            self.pageChange(String(localized: "Open All in Tabs", comment: "Item in a folder's context menu in the sidebar: opens every page in the folder and the folders inside it as new tabs.")) {
+                pages.forEach { self.open($0, disposition: .backgroundTab, allowSwitch: false) }
+            }
+        }
         guard pages.count > Self.openAllAsksPast else { open(); return }
         let name = BookmarkStore.name(of: folder, in: tree)
         let message = tree.children(of: folder).contains(where: \.isFolder)
