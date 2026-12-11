@@ -15,8 +15,6 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 ### 修复
 - 打开“已固定标签页显示为方块”时，收藏在每个空间里看起来都一样。以前在固定方块多的空间里会变窄，在少的空间里又变宽。现在收藏和固定方块各按自己的数量排满一行，每行最多按“每行收藏数”。([#730](https://github.com/ZigaoWang/zigzag/issues/730))
 - 同时打开“从屏幕边缘拉出边栏”和“较短的浮动边栏”时，在其他 App 上拉出的边栏和窗口里的浮动边栏一样，是屏幕高度的三分之二，上下各留六分之一。以前它占满整个屏幕高度。([#732](https://github.com/ZigaoWang/zigzag/issues/732))
-- 点按在网页内完成工作的扩展的按钮时，例如 Zotero Connector 将网页存储到 Zotero，不会再同时打开该扩展的设置页面。 ([#735](https://github.com/ZigaoWang/zigzag/issues/735))
-- 网站里有自己图标的部分，比如 nytimes.com/athletic 上的 The Athletic，图标只归它自己用：打开它不会再改掉这个网站其他收藏和标签页的图标，The New York Times 和 The Athletic 各自保留自己的图标。 ([#734](https://github.com/ZigaoWang/zigzag/issues/734))
 - 浮动迷你播放器顶部的网站名称改成两端圆形，和 Zigzag 其他带文字的按钮一样，名称离端点也稍远一些。
 - 在“设置 › 下载”中，关于规则顺序的说明改为列表下方的一行，和“你的空间”下方的一样，不再是列表里单独的一行。
 - Mac 的声音服务卡住时，Zigzag 播放提示音（比如按了一个什么也不对应的快捷键）不再卡死。提示音现在在后台播放，窗口照常可用。感谢 [Lakeland97](https://github.com/Lakeland97)。([#664](https://github.com/ZigaoWang/zigzag/issues/664))
@@ -24,6 +22,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 在空间之间轻扫后松手，落定时不再闪一下：空空间的字标不会再短暂变亮，边栏边缘也不会留下一道阴影在最后突然消失。使用透明玻璃时，边栏的玻璃在落定时也不会再短暂变得更磨砂。 ([#736](https://github.com/ZigaoWang/zigzag/issues/736))
 - 用 ⇧⌘T 恢复的标签页里，Vimium、Dark Reader 等扩展又能用了。以前要关掉再重新打开才行。取消固定已固定的分组或分屏时回来的标签页也一样。([#738](https://github.com/ZigaoWang/zigzag/issues/738))
 - 点一个休眠的标签页后马上按 ⌘T 或 ⌘L，页面重新载入时输入的内容仍留在输入框里。以前载入时把光标放进自己输入框的页面会把键盘抢走。([#739](https://github.com/ZigaoWang/zigzag/issues/739))
+- Mac 内存紧张时，页面连接网站的过程中 Zigzag 不再卡住一秒多。之前它会读取每个网站的证书，和你选择信任的证书比对，而 macOS 的证书服务可能让它一直等；现在只读取你选择信任的网站的证书。([#687](https://github.com/ZigaoWang/zigzag/issues/687))
 
 ## [1.0.0] - 2026-11-30
 

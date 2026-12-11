@@ -12,8 +12,6 @@
 ### 修正
 - 開啟「已固定分頁顯示為方塊」時，收藏在每個空間裡看起來都一樣。以前在固定方塊多的空間裡會變窄，在少的空間裡又變寬。現在收藏和固定方塊各按自己的數量排滿一行，每行最多按「每行收藏數」。([#730](https://github.com/ZigaoWang/zigzag/issues/730))
 - 同時開啟「從螢幕邊緣拉出側邊欄」和「較短的浮動側邊欄」時，在其他 App 上拉出的側邊欄和視窗裡的浮動側邊欄一樣，是螢幕高度的三分之二，上下各留六分之一。以前它佔滿整個螢幕高度。([#732](https://github.com/ZigaoWang/zigzag/issues/732))
-- 點按在網頁內完成工作的延伸功能按鈕時，例如 Zotero Connector 將網頁儲存到 Zotero，不會再同時打開該延伸功能的設定頁面。 ([#735](https://github.com/ZigaoWang/zigzag/issues/735))
-- 網站中有自己圖示的部分，例如 nytimes.com/athletic 上的 The Athletic，圖示只歸它自己使用：打開它不會再改掉這個網站其他收藏和標籤頁的圖示，The New York Times 和 The Athletic 各自保留自己的圖示。 ([#734](https://github.com/ZigaoWang/zigzag/issues/734))
 - 浮動迷你播放器頂部的網站名稱改成兩端圓形，和 Zigzag 其他帶文字的按鈕一樣，名稱離端點也稍遠一些。
 - 在「設定 › 下載」中，關於規則順序的說明改為列表下方的一行，和「你的空間」下方的一樣，不再是列表裡單獨的一行。
 - Mac 的聲音服務卡住時，Zigzag 播放提示音（例如按了一個什麼也不對應的快速鍵）不再卡死。提示音現在在背景播放，視窗照常可用。感謝 [Lakeland97](https://github.com/Lakeland97)。([#664](https://github.com/ZigaoWang/zigzag/issues/664))
@@ -21,6 +19,7 @@
 - 在空間之間滑動後放開，落定時不再閃一下：空白空間的字標不會再短暫變亮，側邊欄邊緣也不會留下一道陰影在最後突然消失。使用透明玻璃時，側邊欄的玻璃在落定時也不會再短暫變得更霧面。 ([#736](https://github.com/ZigaoWang/zigzag/issues/736))
 - 用 ⇧⌘T 還原的分頁裡，Vimium、Dark Reader 等延伸功能又能用了。以前要關掉再重新開啟才行。取消固定已固定的群組或分割畫面時回來的分頁也一樣。([#738](https://github.com/ZigaoWang/zigzag/issues/738))
 - 點一個休眠的分頁後馬上按 ⌘T 或 ⌘L，頁面重新載入時輸入的內容仍留在輸入框裡。以前載入時把游標放進自己輸入框的頁面會把鍵盤搶走。([#739](https://github.com/ZigaoWang/zigzag/issues/739))
+- Mac 記憶體吃緊時，頁面連線到網站的過程中 Zigzag 不再卡住一秒多。之前它會讀取每個網站的憑證，和你選擇信任的憑證比對，而 macOS 的憑證服務可能讓它一直等；現在只讀取你選擇信任的網站的憑證。([#687](https://github.com/ZigaoWang/zigzag/issues/687))
 
 ## [1.0.0] - 2026-11-30
 

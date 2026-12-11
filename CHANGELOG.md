@@ -8,8 +8,6 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 ### Fixed
 - With Pinned tabs as tiles on, your favorites look the same in every space. Before, they got narrower in a space with many pinned tiles and wider in one with few. The favorites and the pinned tiles now each fill the row by their own count, Favorites per row the most in a row. ([#730](https://github.com/ZigaoWang/zigzag/issues/730))
 - With Sidebar from the screen edge and Shorter floating sidebar both on, the sidebar that comes out over another app is two thirds of the screen's height with a sixth free above and below, as the floating sidebar in a window is. Before, it ran the screen's whole height. ([#732](https://github.com/ZigaoWang/zigzag/issues/732))
-- Clicking an extension's button that does its work in the page, like Zotero Connector saving the page to Zotero, no longer also opens the extension's settings page. ([#735](https://github.com/ZigaoWang/zigzag/issues/735))
-- A part of a site with an icon of its own, like The Athletic at nytimes.com/athletic, keeps that icon to itself: opening it no longer changes the icon of the site’s other favorites and tabs, so The New York Times and The Athletic each keep theirs. ([#734](https://github.com/ZigaoWang/zigzag/issues/734))
 - The site's name at the top of the floating mini player has round ends, as Zigzag's other buttons with words do, with its name a little further in from the end.
 - In Settings › Downloads, the note on the rules' order is one line under the list, like the one under Your Spaces, instead of a row of its own in it.
 - Zigzag no longer freezes when it plays the alert sound, like after a shortcut that matches nothing, while the Mac's sound service is stuck. The sound now plays in the background, and the window keeps working. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
@@ -17,6 +15,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Letting go of a swipe between spaces no longer flashes as it lands: an empty space's wordmark no longer turns lighter for a moment, and no shadow is left along the sidebar's edge to vanish at the end. With clear glass, the sidebar's glass no longer turns a touch more frosted for a moment as the swipe settles. ([#736](https://github.com/ZigaoWang/zigzag/issues/736))
 - A tab brought back with ⇧⌘T has its extensions again, like Vimium and Dark Reader. Before, they didn't run in it until it was closed and opened fresh. Tabs that come back when a pinned group or pinned split is unpinned have them too. ([#738](https://github.com/ZigaoWang/zigzag/issues/738))
 - Clicking a sleeping tab and pressing ⌘T or ⌘L right away keeps what you type in the field while the page loads again. Before, a page that puts the cursor in a field of its own as it loads took the keyboard away from it. ([#739](https://github.com/ZigaoWang/zigzag/issues/739))
+- Zigzag no longer freezes for a second or more while pages connect to sites on a Mac short of memory. It read every site's certificate to check it against the ones you chose to trust, and macOS's certificate service could keep it waiting; it now reads one only for a site you chose to trust. ([#687](https://github.com/ZigaoWang/zigzag/issues/687))
 
 ## [1.0.0] - 2026-11-30
 
