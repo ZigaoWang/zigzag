@@ -706,6 +706,7 @@ final class WhatsNewOffer: FloatingPanelView {
         open.tint = controller.promptAccent
         [header, buttons].forEach { addSubview($0) }
         buttons.trailing = [notNow, open]
+        buttons.stacksWhenNarrow = true
         notNow.onClick = { [weak self] _ in self?.close() }
         open.onClick = { [weak self] _ in self?.openNotes() }
         onLayout = { [weak self] in self?.layoutContent() }
@@ -819,7 +820,7 @@ final class WhatsNewOffer: FloatingPanelView {
 
     private var measuredHeight: CGFloat {
         let inner = frame.width - pad * 2
-        return pad + header.height(for: inner) + Tokens.Dialog.gap + DialogButtons.height + pad
+        return pad + header.height(for: inner) + Tokens.Dialog.gap + buttons.height(for: inner) + pad
     }
 
     /// At the top of the page, in the middle.
@@ -827,7 +828,7 @@ final class WhatsNewOffer: FloatingPanelView {
         guard let controller, superview != nil else { return }
         // Where a site's question and a script's notice hang: the page in front, under an AI app's bar, x3 down.
         let area = controller.focusedPaneFrame
-        let width = min(Tokens.Dialog.width, area.width - Tokens.Space.x6)
+        let width = min(buttons.dialogWidth(), area.width - Tokens.Space.x6)
         frame = NSRect(x: round(area.midX - width / 2), y: area.minY + controller.promptTopRoom(for: nil) + Tokens.Space.x3, width: width, height: frame.height)
         frame.size.height = measuredHeight
     }
@@ -847,6 +848,6 @@ final class WhatsNewOffer: FloatingPanelView {
     private func layoutContent() {
         let inner = bounds.width - pad * 2
         header.frame = NSRect(x: pad, y: pad, width: inner, height: header.height(for: inner))
-        buttons.frame = NSRect(x: pad, y: header.frame.maxY + Tokens.Dialog.gap, width: inner, height: DialogButtons.height)
+        buttons.frame = NSRect(x: pad, y: header.frame.maxY + Tokens.Dialog.gap, width: inner, height: buttons.height(for: inner))
     }
 }
