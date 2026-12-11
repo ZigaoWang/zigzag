@@ -6,6 +6,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 ## [Unreleased]
 
 ### Fixed
+- Typing in the address bar no longer reads all your site searches from settings again for every key you press. Before, Zigzag decoded them a few times a keystroke; it now keeps them and reads them again only when you change one.
 - With Pinned tabs as tiles on, your favorites look the same in every space. Before, they got narrower in a space with many pinned tiles and wider in one with few. The favorites and the pinned tiles now each fill the row by their own count, Favorites per row the most in a row. ([#730](https://github.com/ZigaoWang/zigzag/issues/730))
 - With Sidebar from the screen edge and Shorter floating sidebar both on, the sidebar that comes out over another app is two thirds of the screen's height with a sixth free above and below, as the floating sidebar in a window is. Before, it ran the screen's whole height. ([#732](https://github.com/ZigaoWang/zigzag/issues/732))
 - The site's name at the top of the floating mini player has round ends, as Zigzag's other buttons with words do, with its name a little further in from the end.

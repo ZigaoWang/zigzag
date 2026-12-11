@@ -42,9 +42,18 @@ struct SiteSearch: Equatable {
     /// The sites Tab searches: the built-ins left on, then the ones you added, then the ones you searched on
     /// (`SiteSearches`).
     static var all: [SiteSearch] {
-        SiteSearches.builtIns.filter { SiteSearches.isOn($0.id) } + SiteSearches.custom.filter(\.isEnabled).map(\.site)
+        // Asked several times a keystroke: comparing what's stored is cheap, decoding it each time is not.
+        let stored = [SiteSearches.key, SiteSearches.builtInKey, SiteSearches.learnedKey, SiteSearches.learnedDatesKey]
+            .map { SiteSearches.defaults.object(forKey: $0) as? NSObject }
+        if let cached = allCache, cached.stored == stored { return cached.sites }
+        let off = SiteSearches.saved.off
+        let sites = SiteSearches.builtIns.filter { !off.contains($0.id) } + SiteSearches.custom.filter(\.isEnabled).map(\.site)
             + SiteSearches.learned.filter(\.isEnabled).map(\.site)
+        allCache = (stored, sites)
+        return sites
     }
+
+    private static var allCache: (stored: [NSObject?], sites: [SiteSearch])?
 
     /// Zigzag's own, most used first: when two match what you've typed, the earlier one wins.
     static let builtIn: [SiteSearch] = [
