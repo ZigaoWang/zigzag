@@ -83,6 +83,8 @@
   Test: FileViewerTests.csvFieldsAreReadAsSpreadsheetsWriteThem
 - A file of more than 10,000 rows → the table shows the first 10,000 and says so; Raw has them all.
   Test: FileViewerTests.aLongCSVShowsItsFirstRowsAndRawHasThemAll
+- A file with a row of more than 1,000 columns → the table shows the first 1,000 and says so; Raw has them all.
+  Test: FileViewerTests.aWideCSVShowsItsFirstColumnsAndRawHasThemAll
 
 ## Every file viewer
 - Raw at the top (Source for Markdown) → the file's exact text; Preview goes back. Each tab keeps its own choice through a reload, and Back undoes it.

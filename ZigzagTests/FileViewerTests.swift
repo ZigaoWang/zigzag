@@ -510,6 +510,21 @@ struct FileViewerTests {
         #expect(html.contains("\n10004\n</pre>"))
     }
 
+    /// One very wide row doesn't make every other row as wide: the table stops at `maxColumns` and the page says so.
+    @Test func aWideCSVShowsItsFirstColumnsAndRawHasThemAll() {
+        let wide = String(repeating: ",", count: 100_000) + "\n" + String(repeating: "a\n", count: 1_000)
+        let table = CSVHTML.render(wide, tabs: false)
+        #expect(table.shown == 1_000 && table.columns == 100_001 && table.shownColumns == CSVHTML.maxColumns)
+        #expect(table.table.components(separatedBy: "<th>").count - 1 == CSVHTML.maxColumns)
+        #expect(table.table.utf8.count < 12_000_000)
+        let html = page(wide, .csv, name: "wide.csv")
+        #expect(html.components(separatedBy: #"<p class="note">"#).count - 1 == 1)
+        // A table within the limit has every column and no note.
+        let narrow = CSVHTML.render("a,b,c\n1,2,3\n", tabs: false)
+        #expect(narrow.columns == 3 && narrow.shownColumns == 3)
+        #expect(!page("a,b,c\n1,2,3\n", .csv, name: "narrow.csv").contains(#"<p class="note">"#))
+    }
+
     // MARK: Which responses
 
     @Test func whichResponsesOpenInAViewer() throws {

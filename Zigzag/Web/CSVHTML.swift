@@ -10,10 +10,16 @@ nonisolated enum CSVHTML {
         /// Rows after the header, all of them, and how many the table shows.
         let rows: Int
         let shown: Int
+        /// The widest row's columns, and how many the table shows.
+        let columns: Int
+        let shownColumns: Int
     }
 
     /// Past this many rows, the rest are in Raw: a table that long is slow to lay out and no one scrolls it.
     static let maxRows = 10_000
+    /// Past this many columns, the rest are in Raw: every row is filled out to the table's width, so one very wide
+    /// row would make each of the others as wide.
+    static let maxColumns = 1_000
 
     static func separator(for text: String, tabs: Bool) -> UInt8 {
         if tabs { return 0x09 }
@@ -77,9 +83,10 @@ nonisolated enum CSVHTML {
     /// lines up on the right.
     static func render(_ text: String, tabs: Bool, maxRows: Int = maxRows) -> Rendered {
         let (rows, total) = Self.rows(text, separator: separator(for: text, tabs: tabs), limit: maxRows + 1)
-        guard let header = rows.first else { return Rendered(table: "", rows: 0, shown: 0) }
+        guard let header = rows.first else { return Rendered(table: "", rows: 0, shown: 0, columns: 0, shownColumns: 0) }
         let body = rows.dropFirst()
-        let columns = rows.reduce(0) { max($0, $1.count) }
+        let widest = rows.reduce(0) { max($0, $1.count) }
+        let columns = min(widest, maxColumns)
         var out = ""
         out.reserveCapacity(text.utf8.count * 2)
         out += "<table class=\"grid\">\n<thead><tr><th class=\"r\"></th>"
@@ -100,7 +107,7 @@ nonisolated enum CSVHTML {
             out += "</tr>\n"
         }
         out += "</tbody>\n</table>\n"
-        return Rendered(table: out, rows: max(0, total - 1), shown: body.count)
+        return Rendered(table: out, rows: max(0, total - 1), shown: body.count, columns: widest, shownColumns: columns)
     }
 
     /// `12`, `-3.5`, `1,234.50`, `40%`, `$9.99`: a figure to line up on the right.

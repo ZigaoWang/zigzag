@@ -337,6 +337,11 @@ enum FilePage {
                                   comment: "Above a long CSV file shown in a tab as a table, when the table holds only its first rows. The placeholders are how many rows it shows, then how many the file has.")
                 body = "<p class=\"note\">\(escape(note))</p>\n"
             }
+            if table.shownColumns < table.columns {
+                let note = String(localized: "The first \(table.shownColumns) of \(table.columns) columns. Raw shows them all.",
+                                  comment: "Above a very wide CSV file shown in a tab as a table, when the table holds only its first columns. The placeholders are how many columns it shows, then how many the file has.")
+                body += "<p class=\"note\">\(escape(note))</p>\n"
+            }
             body += table.table
         }
         var page = ""
