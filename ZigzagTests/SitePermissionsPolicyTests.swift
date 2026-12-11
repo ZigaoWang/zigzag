@@ -498,6 +498,20 @@ import WebKit
         #expect(!PopupNotice.countsAsClicked(sinceInput: PopupNotice.sinceInput(in: other, now: 100.4), windowIsKey: true, fromMainFrame: true))
     }
 
+    /// One click or key counts for one pop-up; the next click counts again.
+    @MainActor @Test func oneInputCountsForOnePopUp() throws {
+        let webView = WKWebView()
+        PopupNotice.noteInput(in: webView, at: 100)
+        #expect(PopupNotice.sinceUnspentInput(in: webView, now: 100.2) != nil)
+        PopupNotice.spendInput(in: webView)
+        #expect(PopupNotice.sinceUnspentInput(in: webView, now: 100.3) == nil)
+        // The page's own downloads still see the click.
+        #expect(PopupNotice.sinceInput(in: webView, now: 100.3) != nil)
+        PopupNotice.noteInput(in: webView, at: 101)
+        let since = try #require(PopupNotice.sinceUnspentInput(in: webView, now: 101.5))
+        #expect(abs(since - 0.5) < 0.001)
+    }
+
     /// Esc, which puts the pop-up question away, never counts as input for the page's next pop-up.
     @Test func escIsNeverCountedAsInput() {
         #expect(PopupNotice.countsAsInput(.leftMouseDown, keyCode: nil))
