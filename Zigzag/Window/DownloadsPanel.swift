@@ -490,6 +490,9 @@ final class DownloadsPanelView: FloatingPanelView {
     /// The rows, scrolling inside the panel once there are more than fit (#740).
     private let scroll = OverlayScrollView()
     private let list = FlippedView()
+    /// While rows fade out, the list keeps the height it had, so they aren't cut off as the panel shrinks.
+    private var heldListHeight: CGFloat = 0
+    private var heldListCount = 0
     /// Opened by a download landing: just that one (and any others still coming), not the whole list.
     fileprivate var focused: DownloadItem?
     /// Show All Downloads was clicked: the whole list, newest first, as much of it as fits.
@@ -792,6 +795,17 @@ final class DownloadsPanelView: FloatingPanelView {
         let open = frame.size != .zero
         let old = frame
         let was = rows.map { ($0, $0.frame) } + leaving.map { ($0, $0.frame) }
+        if open, !leaving.isEmpty, !Tokens.Motion.reduceMotion {
+            heldListHeight = max(heldListHeight, scroll.frame.height)
+            heldListCount += 1
+            let count = heldListCount
+            let fade = Tokens.Motion.presenceDuration(.inPlace, entering: false, reduceMotion: false)
+            DispatchQueue.main.asyncAfter(deadline: .now() + max(fade, Tokens.Motion.standard) * Tokens.Motion.debugSlowdown) { [weak self] in
+                guard let self, self.heldListCount == count else { return }
+                self.heldListHeight = 0
+                self.needsLayout = true
+            }
+        }
         glide(to: target, arriving: open ? arriving : [], leaving: leaving)
         if open, !Tokens.Motion.reduceMotion { glideRows(was, panelWas: old, leaving: leaving, arriving: arriving) }
         for row in arriving where open { Tokens.Motion.present(row, from: .inPlace, entering: true) }
@@ -951,8 +965,8 @@ final class DownloadsPanelView: FloatingPanelView {
         }
         let heights = rowHeights(width: bounds.width)
         let shown = shownRowsHeight(heights)
-        scroll.frame = NSRect(x: 0, y: y, width: bounds.width, height: shown)
-        list.frame = NSRect(x: 0, y: 0, width: bounds.width, height: max(rowsHeight(heights[...]), shown))
+        scroll.frame = NSRect(x: 0, y: y, width: bounds.width, height: max(shown, heldListHeight))
+        list.frame = NSRect(x: 0, y: 0, width: bounds.width, height: max(rowsHeight(heights[...]), shown, heldListHeight))
         var rowY: CGFloat = 0
         for (row, height) in zip(rows, heights) {
             row.frame = NSRect(x: inset, y: rowY, width: bounds.width - inset * 2, height: height)

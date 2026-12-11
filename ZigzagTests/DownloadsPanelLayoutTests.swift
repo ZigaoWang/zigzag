@@ -160,6 +160,46 @@ import Testing
         try PanelPolishShots.save(panel, "downloads-failed-\(language)", dark: false)
     }
 
+    /// Clear finished: rows going away fade where they were, the list keeping their height until they're gone (#740).
+    @Test func leavingRowsFadeWhereTheyWere() async throws {
+        let others = DownloadManager.shared.debugReplaceItems(with: [])
+        defer { DownloadManager.shared.debugReplaceItems(with: others) }
+        Tokens.Motion.debugAnimationsOn = true
+        defer { Tokens.Motion.debugAnimationsOn = false }
+        let kept = coming("kept.dmg")
+        let done = (0..<4).map { index in
+            let item = DownloadItem(filename: "done \(index).zip", sourceURL: nil, isPrivate: false)
+            DownloadManager.shared.debugSetState(.finished, of: item)
+            return item
+        }
+        // Opened yourself, so it lists the recent ones too.
+        let manager = TabManager(spaceID: Library.shared.spaces[0].id)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1000, height: 700))
+        controller.root.layoutSubtreeIfNeeded()
+        DownloadManager.shared.debugReplaceItems(with: [kept] + done)
+        let panel = DownloadsPanelView(controller: controller)
+        panel.show(from: controller.sidebar.downloadsAnchor)
+        defer { panel.close(); controller.window?.close(); manager.invalidate() }
+        panel.layoutSubtreeIfNeeded()
+        #expect(panel.debugRows.count == 5)
+        let leaving = Array(panel.debugRows.dropFirst())
+        let height = panel.debugScroll.frame.height
+        let places = leaving.map(\.frame)
+        DownloadManager.shared.debugReplaceItems(with: [kept])
+        let list = try #require(panel.debugScroll.documentView)
+        // Still in the list, which still shows where they were as they start to fade.
+        #expect(panel.debugScroll.frame.height >= height)
+        for (row, place) in zip(leaving, places) {
+            #expect(row.superview === list)
+            #expect(panel.debugScroll.contentView.bounds.contains(place), "\(place)")
+        }
+        // Faded: the rows are gone and the list is one row high again.
+        try await Task.sleep(for: .seconds(1))
+        panel.layoutSubtreeIfNeeded()
+        #expect(leaving.allSatisfy { $0.superview == nil })
+        #expect(panel.debugScroll.frame.height == DownloadRowView.height)
+    }
+
     /// Many rows: the panel stops growing at the room above its button and the list scrolls inside it (#740).
     @Test func manyRowsScrollInsideThePanel() throws {
         let others = DownloadManager.shared.debugReplaceItems(with: [])
