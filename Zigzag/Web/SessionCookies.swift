@@ -232,15 +232,18 @@ enum SessionCookies {
     private(set) static var isOn = false
     private static var watchers: [UUID: Watcher] = [:]
     private static var waiting: Set<UUID> = []
-    /// Profiles with a change no save has read yet: the only ones the periodic save writes.
+    /// Profiles with a change no save has read yet: the only ones the periodic save writes, while changes are heard.
     private(set) static var unsaved: Set<UUID> = []
+    /// The network process each profile's watcher was added in: WebKit doesn't watch the cookies of one started after it.
+    private static var watchedIn: [UUID: Int] = [:]
     private static var generation: [UUID: Int] = [:]
     private static var timer: Timer?
     /// Zigzag is quitting: only the quit's own saves run, so none of them is passed over for one that won't finish.
     private static var quitting = false
     /// A change is saved this long after it, collecting the ones that follow.
     static let saveDelay: TimeInterval = 5
-    /// And every profile in use with a change not yet read (a save that was passed over) this often.
+    /// And this often, a profile in use with a change not yet read (a save that was passed over), or whose changes
+    /// can't be heard.
     static let saveInterval: TimeInterval = 300
 
     /// From launch: each profile's saved file is put back or removed, then saving starts.
@@ -263,7 +266,12 @@ enum SessionCookies {
         Profiles.shared.opened.forEach(watch)
         timer = Timer.scheduledTimer(withTimeInterval: saveInterval, repeats: true) { _ in
             MainActor.assumeIsolated {
-                for profile in Profiles.shared.opened where unsaved.contains(profile.id) { Task { await save(profile) } }
+                for profile in Profiles.shared.opened {
+                    guard let store = profile.storeIfMade else { continue }
+                    let due = periodicSave(unsaved: unsaved.contains(profile.id), watchedIn: watchedIn[profile.id] ?? 0,
+                                           now: NetworkProcessCookies.process(of: store))
+                    if due { Task { await save(profile) } }
+                }
             }
         }
         NetworkProcessCookies.start()
@@ -275,6 +283,13 @@ enum SessionCookies {
         let watcher = Watcher(profile: profile.id)
         store.httpCookieStore.add(watcher)
         watchers[profile.id] = watcher
+        watchedIn[profile.id] = NetworkProcessCookies.process(of: store)
+    }
+
+    /// Whether the periodic save writes a profile: one with an unread change, or one whose changes may go unheard (its
+    /// network process ended since its watcher was added, or WebKit doesn't say which one it is).
+    nonisolated static func periodicSave(unsaved: Bool, watchedIn: Int, now: Int) -> Bool {
+        unsaved || watchedIn == 0 || now != watchedIn
     }
 
     static func changed(_ id: UUID) {

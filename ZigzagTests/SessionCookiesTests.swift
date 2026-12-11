@@ -112,6 +112,15 @@ struct SessionCookiesTests {
         #expect(!SessionCookies.unsaved.contains(quiet))
     }
 
+    /// WebKit stops telling of cookie changes once the network process it was watching ends: from then on the periodic
+    /// save writes the profile every time, as it does when WebKit doesn't say which process it is.
+    @Test func aProfileWhoseChangesMayGoUnheardIsSavedEachTime() {
+        #expect(!SessionCookies.periodicSave(unsaved: false, watchedIn: 41, now: 41))
+        #expect(SessionCookies.periodicSave(unsaved: true, watchedIn: 41, now: 41))
+        #expect(SessionCookies.periodicSave(unsaved: false, watchedIn: 41, now: 57))
+        #expect(SessionCookies.periodicSave(unsaved: false, watchedIn: 0, now: 0))
+    }
+
     @Test func aHostOnlyCookieStaysOnItsHost() async throws {
         defer { cleanUp() }
         save([cookie("sid", domain: "www.example.com")])
