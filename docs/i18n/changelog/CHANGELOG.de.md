@@ -14,6 +14,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Zigzag friert nicht mehr ein, wenn es den Warnton abspielt, etwa nach einem Kurzbefehl, der nichts auslöst, während der Tondienst des Mac hängt. Der Ton läuft jetzt im Hintergrund, und das Fenster bleibt bedienbar. Danke an [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 - Mit der Adressleiste über der Seite gleitet beim Wischen in der Seitenleiste zu einem anderen Space dessen Seite unter die Leiste, wie bei einem Space ohne Tabs, sodass Zurück, Vorwärts, die Adresse und die Erweiterungen sichtbar bleiben. ([#731](https://github.com/ZigaoWang/zigzag/issues/731))
 - Das Loslassen eines Wischens zwischen Spaces blitzt beim Ankommen nicht mehr auf: Der Schriftzug eines leeren Space wird nicht mehr kurz heller, und am Rand der Seitenleiste bleibt kein Schatten zurück, der am Ende verschwindet. Mit klarem Glas wirkt das Glas der Seitenleiste beim Ankommen nicht mehr kurz etwas milchiger. ([#736](https://github.com/ZigaoWang/zigzag/issues/736))
+- Ein mit ⇧⌘T zurückgeholter Tab hat wieder seine Erweiterungen, etwa Vimium und Dark Reader. Bisher liefen sie darin nicht, bis er geschlossen und neu geöffnet wurde. Auch Tabs, die beim Lösen einer fixierten Gruppe oder einer fixierten Teilung zurückkommen, haben sie. ([#738](https://github.com/ZigaoWang/zigzag/issues/738))
 
 ## [1.0.0] - 2026-11-30
 

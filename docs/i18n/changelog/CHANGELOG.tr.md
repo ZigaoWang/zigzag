@@ -14,6 +14,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Mac'in ses hizmeti takılıyken, örneğin hiçbir şeye karşılık gelmeyen bir kısayoldan sonra uyarı sesi çalınca Zigzag artık donmuyor. Ses artık arka planda çalıyor ve pencere çalışmaya devam ediyor. [Lakeland97](https://github.com/Lakeland97)'e teşekkürler. ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 - Adres çubuğu sayfanın üstündeyken kenar çubuğunda başka bir alana kaydırınca, sekmesiz bir alanda olduğu gibi onun sayfası çubuğun altından kayar; Geri, İleri, adres ve uzantılar görünür kalır. ([#731](https://github.com/ZigaoWang/zigzag/issues/731))
 - Space’ler arasında kaydırmayı bırakınca varışta artık yanıp sönme olmuyor: boş bir Space’in yazı logosu bir an açılmıyor ve kenar çubuğunun kenarında sonunda kaybolan bir gölge kalmıyor. Şeffaf camda, varışta kenar çubuğunun camı artık bir an daha buzlu görünmüyor. ([#736](https://github.com/ZigaoWang/zigzag/issues/736))
+- ⇧⌘T ile geri getirilen sekmede Vimium ve Dark Reader gibi uzantılar yeniden çalışır. Önceden sekme kapatılıp yeniden açılana kadar çalışmıyorlardı. Sabitlenmiş bir grubun veya bölünmüş görünümün sabitlemesi kaldırılınca geri gelen sekmelerde de çalışırlar. ([#738](https://github.com/ZigaoWang/zigzag/issues/738))
 
 ## [1.0.0] - 2026-11-30
 

@@ -19,6 +19,7 @@
 - Mac 的聲音服務卡住時，Zigzag 播放提示音（例如按了一個什麼也不對應的快速鍵）不再卡死。提示音現在在背景播放，視窗照常可用。感謝 [Lakeland97](https://github.com/Lakeland97)。([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 - 網址列在頁面上方時，在側邊欄上滑動到另一個空間，它的頁面會從網址列下方滑入，和沒有標籤頁的空間一樣，上一頁、下一頁、網址和延伸功能都不會被擋住。 ([#731](https://github.com/ZigaoWang/zigzag/issues/731))
 - 在空間之間滑動後放開，落定時不再閃一下：空白空間的字標不會再短暫變亮，側邊欄邊緣也不會留下一道陰影在最後突然消失。使用透明玻璃時，側邊欄的玻璃在落定時也不會再短暫變得更霧面。 ([#736](https://github.com/ZigaoWang/zigzag/issues/736))
+- 用 ⇧⌘T 還原的分頁裡，Vimium、Dark Reader 等延伸功能又能用了。以前要關掉再重新開啟才行。取消固定已固定的群組或分割畫面時回來的分頁也一樣。([#738](https://github.com/ZigaoWang/zigzag/issues/738))
 
 ## [1.0.0] - 2026-11-30
 

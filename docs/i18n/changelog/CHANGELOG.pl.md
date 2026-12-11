@@ -14,6 +14,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Zigzag już nie zawiesza się przy odtwarzaniu dźwięku ostrzeżenia, na przykład po skrócie, który nic nie robi, gdy usługa dźwięku Maca nie odpowiada. Dźwięk jest teraz odtwarzany w tle, a okno nadal działa. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 - Gdy pasek adresu jest nad stroną, przesunięcie na pasku bocznym do innej przestrzeni wsuwa jej stronę pod pasek, jak w przestrzeni bez kart, więc Wstecz, Dalej, adres i rozszerzenia pozostają widoczne. ([#731](https://github.com/ZigaoWang/zigzag/issues/731))
 - Puszczenie przesunięcia między przestrzeniami nie migocze już przy lądowaniu: logo pustej przestrzeni nie rozjaśnia się na chwilę, a przy krawędzi paska bocznego nie zostaje cień, który znika na końcu. Przy przezroczystym szkle szkło paska bocznego nie staje się już na chwilę bardziej matowe przy lądowaniu. ([#736](https://github.com/ZigaoWang/zigzag/issues/736))
+- Karta przywrócona skrótem ⇧⌘T znów ma swoje rozszerzenia, takie jak Vimium i Dark Reader. Wcześniej nie działały w niej, dopóki nie zamknięto jej i nie otwarto na nowo. Karty, które wracają po odpięciu przypiętej grupy lub przypiętego podziału, też je mają. ([#738](https://github.com/ZigaoWang/zigzag/issues/738))
 
 ## [1.0.0] - 2026-11-30
 
