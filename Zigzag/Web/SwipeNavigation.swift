@@ -16,6 +16,15 @@ final class SwipeNavigator {
         set { UserDefaults.standard.set(newValue, forKey: key) }
     }
 
+    /// Some swipe can go back or forward now: Zigzag's setting and the system's, for the trackpad or fingers on the
+    /// screen. Pages are pictured for swipes only then.
+    static var anyOn: Bool {
+        guard isOn else { return false }
+        if NSEvent.isSwipeTrackingFromScrollEventsEnabled { return true }
+        if #available(macOS 27, *) { return NSEvent.isTouchSwipeNavigationEnabled }
+        return false
+    }
+
     private weak var webView: BrowserWebView?
     /// The slide is up: the page moved aside over the one it goes to.
     private var showing = false

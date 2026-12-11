@@ -1326,6 +1326,7 @@ import WebKit
     /// picture of the page fills the card meanwhile, with its address in the bar, and the page takes over once it
     /// arrives. Never a page left half across while the next one loads.
     @Test(.animationsOn) func lettingGoNeverWaitsForThePageToLoad() async throws {
+        try #require(SwipeNavigator.anyOn, "swiping between pages is off on this Mac")
         nonisolated final class Count: @unchecked Sendable { var first = 0 }
         let count = Count()
         let server = try LocalPageServer { _, path in
@@ -1390,6 +1391,7 @@ import WebKit
 
     /// A file in Quick Look is pictured for a swipe back to it as the viewer shows it, not as the blank page under it.
     @Test func aQuickLookFileIsPicturedAsItsViewerShowsIt() async throws {
+        try #require(SwipeNavigator.anyOn, "swiping between pages is off on this Mac")
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("everyday-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -1412,6 +1414,7 @@ import WebKit
     /// A file page's picture has its bar at the top, as the swipe's stage covers the bar's room too: the page's lines
     /// never sit where the bar was.
     @Test func aFilePageIsPicturedWithItsBar() async throws {
+        try #require(SwipeNavigator.anyOn, "swiping between pages is off on this Mac")
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("everyday-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -2147,6 +2150,7 @@ import WebKit
     /// Clicks and scrolls on a route pictured a moment ago take no new picture each time: WebKit paints the whole
     /// page for every one. What changes is still pictured once the moment has passed.
     @Test func clicksAndScrollsOnARouteJustPicturedTakeNoNewPictureEachTime() async throws {
+        try #require(SwipeNavigator.anyOn, "swiping between pages is off on this Mac")
         let app = """
         <title>App</title><body style='margin:0;height:300vh;background:#ff0000'><script>
         function go(path) { history.pushState({}, '', path); document.title = path }
@@ -2186,6 +2190,34 @@ import WebKit
             #expect(await until(5) { page.snapshots.debugTaken == before + 1 }, "\(page.snapshots.debugTaken - before) pictures")
             try await Task.sleep(for: .milliseconds(500))
             #expect(page.snapshots.debugTaken == before + 1)
+            _ = controller
+        }
+    }
+
+    /// With swiping between pages off, loads, scrolls and leaving a page take no picture of it: no swipe could show
+    /// it. Turned back on, the page is pictured again.
+    @Test func aPageIsNotPicturedForSwipesWhileSwipingIsOff() async throws {
+        let server = try LocalPageServer { _, _ in .html("<title>Page</title><body style='margin:0;height:300vh'>page") }
+        let base = try await server.start()
+        defer { server.stop() }
+        let url = base.appendingPathComponent("page")
+        let was = SwipeNavigator.isOn
+        defer { SwipeNavigator.isOn = was }
+        SwipeNavigator.isOn = false
+        try await pageWindow(url) { controller, tab in
+            #expect(await settled(tab, at: url))
+            let page = try #require(tab.webView as? BrowserWebView)
+            let wheel = try #require(CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: -40, wheel2: 0, wheel3: 0))
+            page.scrollWheel(with: try #require(NSEvent(cgEvent: wheel)))
+            tab.keepPictureForSwipes()
+            // Past the load's and the scroll's waits.
+            try await Task.sleep(for: .milliseconds(1500))
+            #expect(page.snapshots.debugTaken == 0)
+            SwipeNavigator.isOn = true
+            if SwipeNavigator.anyOn {
+                tab.keepPictureForSwipes()
+                #expect(page.snapshots.debugTaken == 1)
+            }
             _ = controller
         }
     }
