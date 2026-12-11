@@ -439,11 +439,15 @@ struct DownloadStartTests {
         let gate = Gate()
         let server: LocalPageServer
         let site: URL
-        let webView = WKWebView(frame: .zero)
+        let webView: WKWebView
         let name = "cut-\(UUID().uuidString.prefix(8)).dmg"
         private var items: [DownloadItem] = []
 
-        init() async throws {
+        /// `isPrivate`: downloads from a page on a store of its own, as a private window's, fetched again on a hidden page.
+        init(isPrivate: Bool = false) async throws {
+            let configuration = WKWebViewConfiguration()
+            if isPrivate { configuration.websiteDataStore = .nonPersistent() }
+            webView = WKWebView(frame: .zero, configuration: configuration)
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             DownloadManager.folder = folder
             DownloadManager.asksWhereToSave = false
@@ -544,6 +548,32 @@ struct DownloadStartTests {
         #expect(item.state == .finished)
         #expect(parts.names == [parts.name])
         #expect((try? Data(contentsOf: parts.file))?.count == Self.partBody.count)
+    }
+
+    /// The hidden page a download is fetched again on goes with it: given up on, removed or cleared.
+    @Test func aHiddenPageGoesWithItsDownload() async throws {
+        let parts = try await Parts(isPrivate: true)
+        defer { parts.end() }
+        let manager = DownloadManager.shared
+        func paused() async throws -> DownloadItem {
+            let item = await parts.download("held")
+            try await parts.wait { manager.canPause(item) }
+            manager.pause(item)
+            #expect(manager.webView(for: item) != nil)
+            #expect(manager.debugHasHiddenPage(item))
+            return item
+        }
+        let cancelled = try await paused()
+        manager.cancel(cancelled)
+        #expect(!manager.debugHasHiddenPage(cancelled))
+        let removed = try await paused()
+        manager.remove(removed)
+        #expect(!manager.debugHasHiddenPage(removed))
+        let cleared = try await paused()
+        manager.debugSetState(.failed, of: cleared)
+        manager.clearFinished(isPrivate: true)
+        #expect(!manager.debugHasHiddenPage(cleared))
+        #expect(!manager.items.contains { $0 === cleared })
     }
 
     /// A temporary name for a name at the file system's limit still fits.

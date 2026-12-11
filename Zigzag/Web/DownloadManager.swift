@@ -323,6 +323,7 @@ final class DownloadManager: NSObject {
     func debugSetFileHandoff(_ handoff: PendingFileHandoff?, on item: DownloadItem) { item.fileHandoff = handoff }
     func debugSetState(_ state: DownloadItem.State, of item: DownloadItem) { item.state = state }
     func debugSetHandoffLine(_ line: String?, of item: DownloadItem) { item.handoffLine = line }
+    func debugHasHiddenPage(_ item: DownloadItem) -> Bool { helpers[item.id] != nil }
     func debugSetFailure(_ failure: String?, of item: DownloadItem) { item.failure = failure }
     /// For tests: writes the saved list now, waiting for it, so a fresh manager can read it.
     func debugSaveNow() { save(waiting: true) }
@@ -514,6 +515,7 @@ final class DownloadManager: NSObject {
     /// A paused download given up on: the part already downloaded goes too.
     private func discardPartial(_ item: DownloadItem) {
         item.resumeData = nil
+        helpers[item.id] = nil
         if let file = item.partial ?? item.destination { try? FileManager.default.removeItem(at: file) }
     }
 
@@ -730,11 +732,12 @@ final class DownloadManager: NSObject {
         { [weak self] download in
             MainActor.assumeIsolated {
                 guard let self else { return }
+                let helper = self.helpers.removeValue(forKey: item.id)
                 // Started over: the part a failed or cancelled attempt left goes, so its name is free again.
                 if [.failed, .cancelled].contains(item.state) { self.discardPartial(item) }
                 self.items.removeAll { $0 === item }
                 let new = self.track(download, window: webView.window)
-                if let helper = self.helpers.removeValue(forKey: item.id) { self.helpers[new.id] = helper }
+                if let helper { self.helpers[new.id] = helper }
             }
         }
     }
@@ -776,6 +779,7 @@ final class DownloadManager: NSObject {
         item.opensWhenFinished = false
         if item.state == .downloading { cancel(item) }
         if [.paused, .cancelled, .failed].contains(item.state) { discardPartial(item) }
+        helpers[item.id] = nil
         items.removeAll { $0 === item }
         changed.send(nil)
     }
@@ -785,6 +789,7 @@ final class DownloadManager: NSObject {
         // canceled or failed is given up for good, and the part it left behind goes with it.
         let cleared = items.filter { ![.downloading, .paused].contains($0.state) && $0.isPrivate == isPrivate }
         for item in cleared where [.cancelled, .failed].contains(item.state) { discardPartial(item) }
+        for item in cleared { helpers[item.id] = nil }
         items.removeAll { item in cleared.contains { $0 === item } }
         changed.send(nil)
     }
