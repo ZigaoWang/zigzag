@@ -10,6 +10,7 @@
 ## [Unreleased]
 
 ### 修正
+- MetaMask 的視窗不再提示背景連線沒有回應。MetaMask 啟動後會把自己用不到的全域物件都藏起來，連 Zigzag 傳訊息給它要用的那個也藏了，所以它的背景一直收不到視窗傳來的訊息。感謝 [ethdev279](https://github.com/ethdev279)。([#741](https://github.com/ZigaoWang/zigzag/issues/741))
 - 瀏覽記錄檔案暫時被佔用時（例如另一個 Zigzag 還開著它），瀏覽記錄不再被清空。Zigzag 會等檔案空出來；如果一直被佔用，這次造訪的網頁會保留到結束，已儲存的瀏覽記錄原樣不動。以前會把整個瀏覽記錄當作已損毀移到一旁，從空白重新開始。
 - 正在下載、已暫停或中途停下的檔案，會在名稱後加上 .download 儲存，例如 report.pdf.download，下載完才換回原本的名稱。以前中途斷掉的安裝程式或壓縮檔放在「下載項目」裡，看起來跟下載完的一樣。
 - 在同一個網站上第二次建議的強密碼（在另一個註冊表單裡，或網站拒絕了第一個之後），現在會和第一個一起儲存。以前 Zigzag 會說無法儲存新密碼，如果你沒拷貝下來，它就可能不見了。感謝 [fatyzzz](https://github.com/fatyzzz)。([#750](https://github.com/ZigaoWang/zigzag/pull/750))

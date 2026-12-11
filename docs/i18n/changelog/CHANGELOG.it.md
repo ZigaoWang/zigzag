@@ -5,6 +5,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 ## [Unreleased]
 
 ### Correzioni
+- La finestra di MetaMask non dice più che la connessione con il suo processo in background non risponde. All’avvio MetaMask nasconde tutte le variabili globali che non usa, compresa quella attraverso cui Zigzag gli consegna i messaggi, quindi il suo background non sentiva mai la sua finestra. Grazie a [ethdev279](https://github.com/ethdev279). ([#741](https://github.com/ZigaoWang/zigzag/issues/741))
 - La cronologia non viene più svuotata quando il suo file è occupato per un momento, ad esempio mentre un'altra copia di Zigzag lo tiene ancora aperto. Zigzag aspetta il file e, se resta occupato, le pagine che visiti vengono tenute fino all'uscita, mentre la cronologia salvata resta com'era. Prima l'intera cronologia veniva messa da parte come danneggiata e ripartiva vuota.
 - Un download ancora in corso, in pausa o interrotto a metà viene salvato con .download aggiunto al nome, come report.pdf.download, e prende il suo nome quando è finito. Prima, un programma di installazione o un archivio interrotto in Download sembrava completo.
 - Una seconda password sicura suggerita su un sito, in un altro modulo di registrazione o dopo che il sito ha rifiutato la prima, ora viene salvata accanto alla prima. Prima Zigzag diceva di non poter salvare la nuova password, e se non l’avevi copiata potevi perderla. Grazie a [fatyzzz](https://github.com/fatyzzz). ([#750](https://github.com/ZigaoWang/zigzag/pull/750))

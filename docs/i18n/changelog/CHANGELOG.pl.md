@@ -5,6 +5,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 ## [Unreleased]
 
 ### Naprawiono
+- Okno MetaMask nie pokazuje już, że połączenie z tłem nie odpowiada. Po uruchomieniu MetaMask ukrywa wszystkie zmienne globalne, których nie używa, także tę, przez którą Zigzag dostarcza mu wiadomości, więc jego tło nigdy nie słyszało okna. Podziękowania dla [ethdev279](https://github.com/ethdev279). ([#741](https://github.com/ZigaoWang/zigzag/issues/741))
 - Historia nie jest już czyszczona, gdy jej plik jest przez chwilę zajęty, na przykład gdy inna kopia Zigzaga wciąż go ma otwartego. Zigzag czeka na plik, a jeśli pozostaje zajęty, odwiedzane strony są zachowywane do zamknięcia aplikacji, a zapisana historia zostaje bez zmian. Wcześniej cała historia była odkładana jako uszkodzona i zaczynała się od zera.
 - Plik, który jeszcze się pobiera, jest wstrzymany albo przerwany w połowie, jest zapisywany z dopiskiem .download w nazwie, np. report.pdf.download, i dostaje własną nazwę po ukończeniu. Wcześniej przerwany instalator lub archiwum w Pobranych wyglądały na kompletne.
 - Drugie silne hasło zaproponowane w witrynie, w innym formularzu rejestracji lub po tym, jak witryna odrzuciła pierwsze, jest teraz zachowywane obok pierwszego. Wcześniej Zigzag mówił, że nie może zachować nowego hasła, i jeśli go nie skopiowałeś, mogłeś je stracić. Dziękujemy [fatyzzz](https://github.com/fatyzzz). ([#750](https://github.com/ZigaoWang/zigzag/pull/750))

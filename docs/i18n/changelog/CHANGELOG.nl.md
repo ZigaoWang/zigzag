@@ -5,6 +5,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 ## [Unreleased]
 
 ### Opgelost
+- Het venster van MetaMask meldt niet meer dat de verbinding met de achtergrond niet reageert. Na het starten verbergt MetaMask elke globale variabele die het niet gebruikt, ook die waarlangs Zigzag zijn berichten bezorgt, zodat de achtergrond het venster nooit hoorde. Met dank aan [ethdev279](https://github.com/ethdev279). ([#741](https://github.com/ZigaoWang/zigzag/issues/741))
 - De geschiedenis wordt niet meer gewist als het bestand even bezet is, zoals wanneer een andere kopie van Zigzag het nog open heeft. Zigzag wacht op het bestand, en blijft het bezet, dan worden de pagina's die je bezoekt bewaard tot je stopt, terwijl je opgeslagen geschiedenis blijft zoals hij was. Eerder werd de hele geschiedenis als beschadigd opzijgezet en begon hij leeg.
 - Een download die nog bezig is, gepauzeerd is of halverwege is gestopt, wordt bewaard met .download achter de naam, zoals report.pdf.download, en krijgt zijn eigen naam zodra hij klaar is. Eerder zag een afgebroken installatieprogramma of archief in Downloads eruit als een afgerond bestand.
 - Een tweede sterk wachtwoord dat op een site wordt voorgesteld, in een ander aanmeldformulier of nadat de site het eerste weigerde, wordt nu naast het eerste bewaard. Eerder zei Zigzag dat het het nieuwe wachtwoord niet kon bewaren, en als je het niet had gekopieerd, kon je het kwijtraken. Met dank aan [fatyzzz](https://github.com/fatyzzz). ([#750](https://github.com/ZigaoWang/zigzag/pull/750))
