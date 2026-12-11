@@ -90,6 +90,20 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
 
     required init?(coder: NSCoder) { fatalError() }
 
+    /// What the shown icon was made for.
+    private struct IconKey: Equatable {
+        var item: ObjectIdentifier
+        var state: DownloadItem.State
+        var path: String
+        var missing: Bool
+    }
+    private var shownIcon: IconKey?
+    #if DEBUG
+    /// For tests: the icon shown, and how many times it was made.
+    var debugIcon: NSImage? { icon.image }
+    private(set) var debugIconsMade = 0
+    #endif
+
     /// Previews made for finished files, by path, so reopening the panel doesn't make them again.
     private static var thumbnails: [String: NSImage] = [:]
 
@@ -129,6 +143,13 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
     /// The file's own icon, as Finder shows it (a disk image looks like one); a picture of it for images, PDFs and
     /// videos once they're here.
     private func showIcon(for item: DownloadItem) {
+        // Rows are configured again on every progress tick: an icon already shown for the same file stays.
+        let key = IconKey(item: ObjectIdentifier(item), state: item.state, path: item.destination?.path ?? item.filename, missing: fileMissing)
+        guard key != shownIcon || icon.image == nil else { return }
+        shownIcon = key
+        #if DEBUG
+        debugIconsMade += 1
+        #endif
         if item.state == .handedOff && item.destination == nil {
             // A glyph at text size, centered in the icon column, not stretched to a file icon's size.
             icon.image = NSImage(systemSymbolName: "link", accessibilityDescription: nil)?
@@ -142,8 +163,7 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
         let path = item.destination?.path ?? item.filename
         let type = UTType(filenameExtension: (path as NSString).pathExtension) ?? .data
         icon.image = NSWorkspace.shared.icon(for: type)
-        guard item.state == .finished || item.state == .handedOff,
-              let url = item.destination, FileManager.default.fileExists(atPath: url.path) else { return }
+        guard item.state == .finished || item.state == .handedOff, let url = item.destination, !fileMissing else { return }
         icon.image = NSWorkspace.shared.icon(forFile: url.path)
         guard type.conforms(to: .image) || type.conforms(to: .pdf) || type.conforms(to: .movie) else { return }
         if let cached = Self.thumbnails[url.path] { icon.image = cached; return }
