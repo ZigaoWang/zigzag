@@ -219,6 +219,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // browser window included; otherwise they're dropped.
         let keepsSignIns = UpdateRelaunch.keepsSignIns(plan: plan, relaunch: relaunch, choice: LaunchChoice.choice)
         SessionCookies.start(resumes: keepsSignIns)
+        // Cookies the last quit was clearing when it ran out of time go now, after those, before any page loads.
+        KeptCookies.finishLeftClearing { Profiles.shared.listed($0)?.store }
         // So does the sessionStorage tabs kept, onto the tabs it was read from, whenever those are made.
         SavedSessionStorage.start(resumes: keepsSignIns)
         let restored = resumes ? WindowManager.shared.restoreSession() : false

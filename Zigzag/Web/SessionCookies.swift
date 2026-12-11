@@ -185,14 +185,22 @@ enum SessionCookies {
     }
 
     /// Runs `work` as a restore: pages wait for it and nothing is saved meanwhile.
+    /// One under way for the store runs first.
     static func putBack(for store: AnyObject, _ work: @escaping @MainActor () async -> Void) {
         let key = ObjectIdentifier(store)
         wentOnWithout.remove(key)
+        let before = restoring[key]
+        let turn = restoreTurn[key, default: 0] + 1
+        restoreTurn[key] = turn
         restoring[key] = Task { @MainActor in
+            await before?.value
             await work()
-            restoring[key] = nil
+            if restoreTurn[key] == turn { restoring[key] = nil }
         }
     }
+
+    /// The latest restore for each store, so an earlier one ending doesn't end the wait for a later one.
+    private static var restoreTurn: [ObjectIdentifier: Int] = [:]
 
     static func isRestoring(_ store: AnyObject) -> Bool { restoring[ObjectIdentifier(store)] != nil }
 

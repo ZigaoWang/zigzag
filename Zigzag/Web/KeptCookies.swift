@@ -105,12 +105,44 @@ enum KeptCookies {
     }
 
     /// Clears the cookies of every site but the kept ones, one job per profile, for `whenDone` within `quitWait`.
+    /// Each profile is noted first, so a clearing the quit cuts short is finished at the next launch.
     static func clearJobs(_ profiles: [Profile]) -> [@MainActor () async -> Void] {
-        profiles.map { profile in
-            let store = profile.store, kept = sites(in: profile.id)
+        leftToClear.formUnion(profiles.map(\.id))
+        return profiles.map { profile in
+            let store = profile.store, kept = sites(in: profile.id), id = profile.id
             return {
-                await WebsiteData.clear(.cookies, keeping: kept, in: store)
-                await flushCookies(in: store)
+                await clearAll(keeping: kept, in: store)
+                leftToClear.remove(id)
+            }
+        }
+    }
+
+    private static func clearAll(keeping kept: Set<String>, in store: WKWebsiteDataStore) async {
+        await WebsiteData.clear(.cookies, keeping: kept, in: store)
+        await flushCookies(in: store)
+    }
+
+    private static let leftToClearKey = "cookiesLeftToClearAtQuit"
+
+    /// Profiles whose clearing at quit began and didn't finish.
+    static var leftToClear: Set<UUID> {
+        get { Set((defaults.stringArray(forKey: leftToClearKey) ?? []).compactMap(UUID.init(uuidString:))) }
+        set {
+            if newValue.isEmpty { defaults.removeObject(forKey: leftToClearKey) }
+            else { defaults.set(newValue.map(\.uuidString).sorted(), forKey: leftToClearKey) }
+        }
+    }
+
+    /// At launch, before any page loads: finishes a clearing the last quit cut short. Pages wait for it as for
+    /// session cookies (`SessionCookies.ready`). `store`: the profile's store, nil for one removed since.
+    static func finishLeftClearing(store: (UUID) -> WKWebsiteDataStore?) {
+        for id in leftToClear {
+            guard let store = store(id) else { leftToClear.remove(id); continue }
+            let kept = sites(in: id)
+            Diagnostics.note("Clearing cookies the last quit left")
+            SessionCookies.putBack(for: store) {
+                await clearAll(keeping: kept, in: store)
+                leftToClear.remove(id)
             }
         }
     }
