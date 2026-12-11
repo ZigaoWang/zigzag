@@ -261,8 +261,15 @@ enum DarkPages {
         return (try? String(contentsOf: url, encoding: .utf8)) ?? ""
     }
 
-    /// The page script with Dark Reader in it, cut where the choices go: what's before them, and what's after.
-    private static let source = cut(resource("dark-pages").replacingOccurrences(of: "__DARKREADER__", with: resource("darkreader")))
+    /// The page script calling Dark Reader (`libraryScript`), cut where the choices go: what's before them, and what's after.
+    private static let source = cut(resource("dark-pages").replacingOccurrences(of: "__DARKREADER__", with: "module.exports = window.__zigzagDarkReader(Image);"))
+
+    /// Dark Reader itself, a few hundred kilobytes, as a function of the page script's `Image`: one script every web view
+    /// shares, put in before each one's own page script, so that holds only the choices rather than its own copy.
+    static let libraryScript = WKUserScript(
+        source: scriptMark + "window.__zigzagDarkReader = (Image) => {\nconst module = { exports: {} };\nconst exports = module.exports;\n"
+            + resource("darkreader") + "\nreturn module.exports;\n};",
+        injectionTime: .atDocumentStart, forMainFrameOnly: false, in: world)
 
     /// The page script without Dark Reader, for a page where dark pages aren't wanted: it only says whether the page
     /// is dark on its own, and its color, for the bar above it (#134). Dark Reader's few hundred kilobytes aren't read
@@ -342,6 +349,7 @@ enum DarkPages {
         let wanted = wanted(in: webView)
         if wanted {
             controller.addUserScript(proxyScript)
+            controller.addUserScript(libraryScript)
             controller.addUserScript(script(for: store, url: webView.url))
         } else {
             controller.addUserScript(plainScript(for: store, url: webView.url))
@@ -634,6 +642,7 @@ enum DarkPages {
                 guard wanted, case .success(let had) = result, (had as? Bool) == false else { return }
                 MainActor.assumeIsolated {
                     webView.runOwnScript(proxyScript.source, in: frame, world: .page)
+                    webView.runOwnScript(libraryScript.source, in: frame, world: world)
                     webView.runOwnScript(script(for: store, url: webView.url).source, in: frame, world: world)
                 }
             }

@@ -333,6 +333,7 @@ struct DarkPagesTests {
         configuration.websiteDataStore = .nonPersistent()
         let heard = Heard()
         configuration.userContentController.add(heard, contentWorld: DarkPages.world, name: DarkPages.messageName)
+        configuration.userContentController.addUserScript(DarkPages.libraryScript)
         configuration.userContentController.addUserScript(DarkPages.script(for: configuration.websiteDataStore))
         let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 800, height: 600), configuration: configuration)
         let loading = Loading()
@@ -408,9 +409,9 @@ struct DarkPagesTests {
             for _ in 0..<5 { DarkPages.attach(to: webView) }
             let each = Date().timeIntervalSince(started) / 5
             let scripts = configuration.userContentController.userScripts
-            // The page script and Dark Reader's proxy, once each.
-            #expect(scripts.filter(DarkPages.isOurs).count == 2)
-            #expect(scripts.count == 6)
+            // The page script, Dark Reader and its proxy, once each.
+            #expect(scripts.filter(DarkPages.isOurs).count == 3)
+            #expect(scripts.count == 7)
             #expect(each < 0.05, "attaching took \(Int(each * 1000)) ms")
             // Where dark pages aren't wanted, Dark Reader isn't put in at all: only the plain script, for the top page,
             // which says how the page looks for the bar above it (#134).
@@ -420,6 +421,22 @@ struct DarkPagesTests {
             #expect(plain.count == 1 && plain.allSatisfy(\.isForMainFrameOnly))
             #expect(plain.allSatisfy { $0.source.count < 100_000 })
             DarkPages.mode = .always
+        }
+    }
+
+    /// Dark Reader is one script every web view shares; each view's own page script holds only the choices, so a tab
+    /// doesn't carry its own copy of Dark Reader's few hundred kilobytes.
+    @Test func darkReaderIsOneScriptSharedByEveryWebView() {
+        withDefaults {
+            DarkPages.mode = .always
+            let webViews = (0..<2).map { _ in WKWebView(frame: .zero, configuration: WKWebViewConfiguration()) }
+            for webView in webViews { DarkPages.attach(to: webView) }
+            for webView in webViews {
+                let ours = webView.configuration.userContentController.userScripts.filter(DarkPages.isOurs)
+                #expect(ours.contains { $0 === DarkPages.libraryScript })
+                #expect(ours.allSatisfy { $0 === DarkPages.libraryScript || $0.source.count < 100_000 })
+            }
+            #expect(DarkPages.libraryScript.source.count > 100_000)
         }
     }
 
@@ -434,8 +451,8 @@ struct DarkPagesTests {
             defer { tab.close() }
             #expect(DarkPages.choice(for: tab.url) == nil)
             #expect(webView.appearance?.name == .darkAqua)
-            // Dark Reader and its proxy, not the plain script.
-            #expect(webView.configuration.userContentController.userScripts.filter(DarkPages.isOurs).count == 2)
+            // Dark Reader, its proxy and the page script, not the plain script.
+            #expect(webView.configuration.userContentController.userScripts.filter(DarkPages.isOurs).count == 3)
             DarkPages.setSiteChoice(.off, for: tab.url)
             #expect(webView.appearance?.name == .aqua)
             DarkPages.mode = .off
