@@ -33,6 +33,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Een pop-upvenster volgt voor camera, microfoon, locatie en scherm delen de website-instellingen, net als een tabblad: een website op Blokkeer wordt geweigerd, en een op Vraag krijgt de vraag in het venster dat de pop-up opende. Eerder ging de pagina van een pop-up om die instellingen heen.
 - Synchroniseer met iCloud verwijdert geen vastgezette tabbladen, favorieten of spaces meer van deze Mac als een onderdeel niet binnenkomt terwijl Zigzag alles in iCloud opnieuw leest. Eerder gold alles wat bij die leesbeurt ontbrak als verwijderd op een andere Mac.
 - Een app die niet meer leest wat de browserextensie stuurt, zoals een vastgelopen wachtwoordbeheerder, laat Zigzag niet meer vastlopen. Zigzag stuurt op de achtergrond en beëindigt de verbinding als er te veel wacht of als de app één bericht van meer dan 1 MB stuurt, zoals Chrome doet.
+- Met Wis cookies wanneer Zigzag stopt aan, worden cookies die bij het stoppen niet op tijd gewist konden worden, bij de volgende start gewist voordat er een pagina laadt. Eerder bleven ze staan.
 
 ## [1.0.0] - 2026-11-30
 

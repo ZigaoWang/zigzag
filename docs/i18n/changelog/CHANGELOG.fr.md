@@ -33,6 +33,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Une fenêtre pop-up suit les Réglages du site pour la caméra, le micro, la position et le partage d’écran, comme un onglet : un site réglé sur Bloquer est refusé, et un site réglé sur Demander est interrogé dans la fenêtre qui a ouvert le pop-up. Avant, la page d’un pop-up passait outre ces réglages.
 - Synchroniser avec iCloud ne retire plus d’onglets épinglés, de favoris ni d’espaces de ce Mac quand un élément ne revient pas pendant que Zigzag relit tout ce qui est dans iCloud. Avant, tout ce qui manquait à cette lecture était pris pour supprimé sur un autre Mac.
 - Une app qui cesse de lire ce que son extension de navigateur lui envoie, comme un gestionnaire de mots de passe bloqué, ne fige plus Zigzag. Zigzag lui envoie en arrière-plan et met fin à la connexion quand trop de données attendent, ou quand l’app envoie un seul message de plus de 1 Mo, comme Chrome.
+- Avec Effacer les cookies à la fermeture de Zigzag activé, les cookies qu’une fermeture n’a pas eu le temps d’effacer le sont au lancement suivant, avant le chargement de toute page. Avant, ils restaient.
 
 ## [1.0.0] - 2026-11-30
 

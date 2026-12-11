@@ -33,6 +33,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Okno wyskakujące stosuje się do ustawień witryny dla kamery, mikrofonu, lokalizacji i udostępniania ekranu, tak jak karta: witryna ustawiona na Zablokuj dostaje odmowę, a ustawiona na Pytaj jest pytana w oknie, które otworzyło okno wyskakujące. Wcześniej strona w oknie wyskakującym omijała te ustawienia.
 - Synchronizacja z iCloud nie usuwa już z tego Maca przypiętych kart, ulubionych ani przestrzeni, gdy jakiś element nie dotrze, kiedy Zigzag odczytuje od nowa wszystko w iCloud. Wcześniej wszystko, czego brakowało w tym odczycie, było uznawane za usunięte na innym Macu.
 - Aplikacja, która przestaje czytać to, co wysyła jej rozszerzenie przeglądarki, na przykład zawieszony menedżer haseł, nie zawiesza już Zigzag. Zigzag wysyła do niej w tle i kończy połączenie, gdy czeka zbyt wiele danych albo gdy aplikacja wyśle jedną wiadomość większą niż 1 MB, tak jak Chrome.
+- Przy włączonym Czyść pliki cookie po zakończeniu Zigzag pliki cookie, których nie zdążono wyczyścić przy zakończeniu, są czyszczone przy następnym uruchomieniu, zanim wczyta się jakakolwiek strona. Wcześniej zostawały.
 
 ## [1.0.0] - 2026-11-30
 

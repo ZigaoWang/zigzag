@@ -33,6 +33,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Una finestra pop-up segue i Controlli del sito per fotocamera, microfono, posizione e condivisione dello schermo, come un pannello: un sito su Blocca viene rifiutato e uno su Chiedi riceve la domanda nella finestra che ha aperto il pop-up. Prima la pagina di un pop-up aggirava queste impostazioni.
 - Sincronizza con iCloud non rimuove più pannelli fissati, preferiti o spazi da questo Mac quando un elemento non arriva mentre Zigzag rilegge tutto ciò che c’è in iCloud. Prima ciò che mancava in quella lettura veniva preso come rimosso su un altro Mac.
 - Un’app che smette di leggere ciò che le invia la sua estensione del browser, come un gestore di password bloccato, non blocca più Zigzag. Zigzag le invia in background e chiude la connessione quando c’è troppo in attesa o quando l’app invia un singolo messaggio di oltre 1 MB, come fa Chrome.
+- Con Cancella i cookie all’uscita da Zigzag attivo, i cookie che un’uscita non ha avuto il tempo di cancellare vengono cancellati all’avvio successivo, prima che si carichi qualsiasi pagina. Prima restavano.
 
 ## [1.0.0] - 2026-11-30
 

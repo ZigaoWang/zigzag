@@ -33,6 +33,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Açılır pencere de kamera, mikrofon, konum ve ekran paylaşımında bir sekme gibi Site Ayarları’na uyar: Engelle olarak ayarlanan site reddedilir, Sor olarak ayarlanana açılır pencereyi açan pencerede sorulur. Önceden açılır pencerenin sayfası bu ayarları atlıyordu.
 - iCloud ile eşzamanlama, Zigzag iCloud’daki her şeyi yeniden okurken bir öğe gelmediğinde bu Mac’ten sabitlenmiş sekmeleri, favorileri veya Space’leri artık kaldırmaz. Önceden bu okumada eksik olan her şey başka bir Mac’te kaldırılmış sayılıyordu.
 - Tarayıcı uzantısının gönderdiklerini okumayı bırakan bir uygulama, örneğin takılan bir parola yöneticisi, artık Zigzag’i dondurmaz. Zigzag ona arka planda gönderir ve çok fazla şey beklediğinde ya da uygulama 1 MB’tan büyük tek bir ileti gönderdiğinde, Chrome gibi bağlantıyı sonlandırır.
+- Zigzag’den çıkarken çerezleri temizle açıkken, çıkışta temizlemeye vakit kalmayan çerezler bir sonraki açılışta, hiçbir sayfa yüklenmeden temizlenir. Önceden kalıyorlardı.
 
 ## [1.0.0] - 2026-11-30
 
