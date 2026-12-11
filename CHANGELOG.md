@@ -20,6 +20,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - While files download, the progress bar on the Dock icon and the downloads panel make each file's icon once instead of asking macOS for it a few times a second, and Dark Pages fetches the style sheets a page needs without holding up the window. On a busy Mac or one short of memory, either could keep Zigzag waiting for a moment. ([#716](https://github.com/ZigaoWang/zigzag/issues/716))
 - The × on an open favorite keeps its thin edge in the right shade when Zigzag turns light or dark. Before, it kept the edge of the look it had when you first pointed at it.
 - Typing a zoom level in Site Controls, with a click on the percentage while holding Shift, shows the field in the window's own light or dark. Before, in a light space on a dark Mac or the other way round, it took the Mac's.
+- On a display faster than 60 Hz, a page too busy to keep up while it plays a video or animates, like a YouTube video page, now steadies near 60 fps after a couple of clicks or key presses, so play, pause and the time line answer at once again. Before, Zigzag checked a page only while it scrolled, and such pages answered clicks a second or more late. Pages that keep up still draw at the display's full rate, and Help › Report a Problem says why each site was held. A page held near 60 also takes the new rate right away while it's busy, instead of at its next page. ([#687](https://github.com/ZigaoWang/zigzag/issues/687))
 
 ## [1.0.0] - 2026-11-30
 

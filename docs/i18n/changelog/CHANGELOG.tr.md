@@ -19,6 +19,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Dosyalar inerken Dock simgesindeki ilerleme çubuğu ve indirmeler paneli her dosyanın simgesini saniyede birkaç kez macOS’ten istemek yerine bir kez oluşturur, Koyu Sayfalar da bir sayfanın stil sayfalarını pencereyi bekletmeden getirir. Meşgul ya da belleği azalmış bir Mac’te ikisi de Zigzag’ı bir an bekletebiliyordu. ([#716](https://github.com/ZigaoWang/zigzag/issues/716))
 - Açık bir favorideki × işaretinin ince kenarı, Zigzag açık veya koyu görünüme geçtiğinde doğru tonda kalır. Önceden, üzerine ilk geldiğinizdeki görünümün kenarını koruyordu.
 - Site Ayarları’nda Shift basılıyken yüzdeye tıklayıp bir yakınlaştırma düzeyi yazarken alan, pencerenin açık veya koyu görünümünü alır. Önceden, koyu bir Mac’te açık bir alanda ya da tersinde Mac’inkini alıyordu.
+- 60 Hz'den hızlı bir ekranda, YouTube video sayfası gibi video oynatırken ya da animasyon yaparken yetişemeyen bir sayfa artık birkaç tıklama veya tuş basışından sonra 60 fps civarında dengelenir; oynat, duraklat ve zaman çizelgesi yine hemen yanıt verir. Önceden Zigzag bir sayfayı yalnızca kaydırırken denetliyordu ve bu tür sayfalar tıklamalara bir saniye ya da daha geç yanıt veriyordu. Yetişen sayfalar ekranın tam hızında çizmeye devam eder ve Yardım › Sorun Bildir her sitenin neden tutulduğunu söyler. 60 civarında tutulan bir sayfa, meşgulken de yeni hıza bir sonraki sayfayı beklemeden hemen geçer. ([#687](https://github.com/ZigaoWang/zigzag/issues/687))
 
 ## [1.0.0] - 2026-11-30
 
