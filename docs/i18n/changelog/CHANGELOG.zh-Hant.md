@@ -51,6 +51,11 @@
 - Mac 開啟了「減少動態效果」時，「設定」›「外觀」裡的「減少動態效果」顯示為開啟，並用一行說明原因。以前明明已經減少了動態效果，卻顯示為關閉。
 - 書籤網頁的「全部在分頁中開啟」可以用 ⌘Z 一步還原，和側邊欄裡的固定資料夾一樣。
 - 為下載選擇資料夾或 App 時，會以表單形式出現在所在視窗上，其他視窗照常可用。以前在關閉前會擋住所有視窗。
+- 在同一個網站上第二次建議的強密碼（在另一個註冊表單裡，或網站拒絕了第一個之後），現在會和第一個一起儲存。以前 Zigzag 會說無法儲存新密碼，如果你沒拷貝下來，它就可能不見了。感謝 [fatyzzz](https://github.com/fatyzzz)。([#750](https://github.com/ZigaoWang/zigzag/pull/750))
+- Zigzag 在前景閒著時，不再每秒醒來好幾次檢查自己有沒有卡住。現在它只在有事要做時檢查，卡住一秒或更久仍會像以前一樣記下來。感謝 [fatyzzz](https://github.com/fatyzzz)。([#751](https://github.com/ZigaoWang/zigzag/pull/751))
+- 影片在小播放器裡時，它的網頁只在影片播放、網頁可見時才告訴 Zigzag 影片播到哪了；小播放器收進側邊欄時完全不告訴。以前即使影片暫停、網頁看不見或小播放器收起，它也每秒告訴四次。感謝 [fatyzzz](https://github.com/fatyzzz)。([#752](https://github.com/ZigaoWang/zigzag/pull/752))
+- 每五分鐘的儲存現在只儲存上次儲存後 Cookie 有變化的個人資料裡那些結束時會消失的登入。以前即使什麼都沒變，每次都會讀寫所有開啟的個人資料的 Cookie。感謝 [fatyzzz](https://github.com/fatyzzz)。([#753](https://github.com/ZigaoWang/zigzag/pull/753))
+- 開啟「深色網頁」時，開很多分頁佔用的 Mac 記憶體更少了。Zigzag 現在讓所有分頁共用一份深色外觀的引擎。以前每個分頁各有一份。感謝 [fatyzzz](https://github.com/fatyzzz)。([#754](https://github.com/ZigaoWang/zigzag/pull/754))
 
 ## [1.0.0] - 2026-11-30
 

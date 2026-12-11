@@ -46,6 +46,11 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Mac’inizde Hareketi azalt açıkken Ayarlar › Görünüm’de Hareketi azalt açık görünür ve nedenini söyleyen bir satır vardır. Önceden hareket azaltılırken kapalı görünüyordu.
 - Yer İşaretleri sayfasındaki Tümünü Sekmelerde Aç, kenar çubuğundaki sabitlenmiş bir klasörde olduğu gibi ⌘Z ile tek adımda geri alınabiliyor.
 - İndirmeler için klasör veya uygulama seçmek kendi penceresinde bir sayfa olarak açılır, böylece diğer pencereler çalışmaya devam eder. Önceden kapanana kadar tüm pencereleri bekletiyordu.
+- Bir sitede önerilen ikinci güçlü parola, başka bir kayıt formunda ya da site ilkini reddettikten sonra, artık ilkinin yanına kaydediliyor. Önceden Zigzag yeni parolayı kaydedemediğini söylüyordu ve kopyalamadıysanız parolayı kaybedebiliyordunuz. Teşekkürler: [fatyzzz](https://github.com/fatyzzz). ([#750](https://github.com/ZigaoWang/zigzag/pull/750))
+- Önde boşta bekleyen Zigzag, donup donmadığını denetlemek için artık saniyede birkaç kez uyanmıyor. Yalnızca yapacak işi varken denetliyor ve bir saniye ya da daha uzun bir donmayı önceki gibi not ediyor. Teşekkürler: [fatyzzz](https://github.com/fatyzzz). ([#751](https://github.com/ZigaoWang/zigzag/pull/751))
+- Bir video mini oynatıcıdayken sayfası, videonun nerede olduğunu Zigzag’a yalnızca video oynarken ve sayfa görünürken söylüyor, oynatıcı kenar çubuğuna katlanmışken ise hiç söylemiyor. Önceden video duraklatılmışken, sayfa görünmezken ya da oynatıcı katlanmışken bile bunu saniyede dört kez yapıyordu. Teşekkürler: [fatyzzz](https://github.com/fatyzzz). ([#752](https://github.com/ZigaoWang/zigzag/pull/752))
+- Zigzag her beş dakikada bir, çıkınca sona erecek oturum açmaları artık yalnızca çerezleri son kayıttan beri değişen profiller için kaydediyor. Önceden hiçbir şey değişmemiş olsa bile her seferinde açık tüm profillerin çerezlerini okuyup yazıyordu. Teşekkürler: [fatyzzz](https://github.com/fatyzzz). ([#753](https://github.com/ZigaoWang/zigzag/pull/753))
+- Koyu Sayfalar açıkken çok sayıda açık sekme Mac’in belleğinden daha az yer kaplıyor. Zigzag artık koyu görünümün motorunun tek bir kopyasını tüm sekmeler için tutuyor. Önceden her sekmenin kendi kopyası vardı. Teşekkürler: [fatyzzz](https://github.com/fatyzzz). ([#754](https://github.com/ZigaoWang/zigzag/pull/754))
 
 ## [1.0.0] - 2026-11-30
 

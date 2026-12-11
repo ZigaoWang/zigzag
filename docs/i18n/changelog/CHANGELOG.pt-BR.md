@@ -46,6 +46,11 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Com Reduzir movimento ativado no seu Mac, Ajustes › Aparência mostra Reduzir movimento ativado, com uma linha dizendo por quê. Antes, aparecia desativado mesmo com o movimento reduzido.
 - Abrir tudo em abas na página Marcadores pode ser desfeito em um passo com ⌘Z, como em uma pasta fixada na barra lateral.
 - Escolher uma pasta ou um app para downloads abre como uma folha na janela, então as outras janelas continuam funcionando. Antes, travava todas as janelas até fechar.
+- Uma segunda senha forte sugerida num site, em outro formulário de cadastro ou depois que o site recusou a primeira, agora é salva ao lado da primeira. Antes, o Zigzag dizia que não conseguia salvar a nova senha, e se você não tivesse copiado, podia perdê-la. Obrigado a [fatyzzz](https://github.com/fatyzzz). ([#750](https://github.com/ZigaoWang/zigzag/pull/750))
+- O Zigzag parado em primeiro plano não acorda mais várias vezes por segundo para ver se travou. Agora ele só verifica enquanto tem trabalho, e continua anotando como antes um travamento de um segundo ou mais. Obrigado a [fatyzzz](https://github.com/fatyzzz). ([#751](https://github.com/ZigaoWang/zigzag/pull/751))
+- Enquanto um vídeo está no mini player, a página dele só diz ao Zigzag onde o vídeo está enquanto ele toca e a página está à vista, e nada enquanto o player está recolhido na barra lateral. Antes, fazia isso quatro vezes por segundo mesmo com o vídeo pausado, a página fora de vista ou o player recolhido. Obrigado a [fatyzzz](https://github.com/fatyzzz). ([#752](https://github.com/ZigaoWang/zigzag/pull/752))
+- A cada cinco minutos, o Zigzag agora salva os logins que acabariam ao sair só dos perfis cujos cookies mudaram desde o último salvamento. Antes, lia e gravava os cookies de todos os perfis abertos toda vez, mesmo sem nenhuma mudança. Obrigado a [fatyzzz](https://github.com/fatyzzz). ([#753](https://github.com/ZigaoWang/zigzag/pull/753))
+- Com Páginas escuras ativado, muitas abas abertas ocupam menos memória do Mac. O Zigzag agora mantém uma única cópia do mecanismo da aparência escura para todas as abas. Antes, cada aba tinha a sua. Obrigado a [fatyzzz](https://github.com/fatyzzz). ([#754](https://github.com/ZigaoWang/zigzag/pull/754))
 
 ## [1.0.0] - 2026-11-30
 

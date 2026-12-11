@@ -54,6 +54,11 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - Mac 开启了“减弱动态效果”时，“设置” › “外观”里的“减弱动态效果”显示为开启，并用一行说明原因。以前明明已经减弱了动态效果，却显示为关闭。
 - 书签页面的“全部在标签页中打开”可以用 ⌘Z 一步撤销，和边栏里的固定文件夹一样。
 - 为下载选择文件夹或 App 时，会以表单形式出现在所在窗口上，其他窗口照常可用。以前在关闭前会挡住所有窗口。
+- 在同一个网站上第二次建议的强密码（在另一个注册表单里，或网站拒绝了第一个之后），现在会和第一个一起保存。以前 Zigzag 会说无法保存新密码，如果你没复制下来，它就可能丢了。感谢 [fatyzzz](https://github.com/fatyzzz)。([#750](https://github.com/ZigaoWang/zigzag/pull/750))
+- Zigzag 在前台闲着时，不再每秒醒来好几次检查自己有没有卡住。现在它只在有事要做时检查，卡住一秒或更久仍会像以前一样记下来。感谢 [fatyzzz](https://github.com/fatyzzz)。([#751](https://github.com/ZigaoWang/zigzag/pull/751))
+- 视频在小播放器里时，它的网页只在视频播放、网页可见时才告诉 Zigzag 视频播到哪了；小播放器收进边栏时完全不告诉。以前即使视频暂停、网页看不见或小播放器收起，它也每秒告诉四次。感谢 [fatyzzz](https://github.com/fatyzzz)。([#752](https://github.com/ZigaoWang/zigzag/pull/752))
+- 每五分钟的保存现在只保存上次保存后 Cookie 有变化的个人资料里那些退出时会消失的登录。以前即使什么都没变，每次都会读写所有打开的个人资料的 Cookie。感谢 [fatyzzz](https://github.com/fatyzzz)。([#753](https://github.com/ZigaoWang/zigzag/pull/753))
+- 打开“深色页面”时，开很多标签页占用的 Mac 内存更少了。Zigzag 现在让所有标签页共用一份深色外观的引擎。以前每个标签页各有一份。感谢 [fatyzzz](https://github.com/fatyzzz)。([#754](https://github.com/ZigaoWang/zigzag/pull/754))
 
 ## [1.0.0] - 2026-11-30
 
