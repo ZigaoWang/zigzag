@@ -41,15 +41,15 @@ final class SavePasswordPrompt: FloatingPanelView {
     private var urlToken: SignalToken?
     private var frameObservers: [Any] = []
 
-    static let width = Tokens.Dialog.width
+    /// The shared dialog width, or the wide one when its buttons need it.
+    private var width: CGFloat { buttons.dialogWidth() }
     private let pad = Tokens.Dialog.padding
     private let fieldHeight = Tokens.Metric.controlHeight + Tokens.Space.x1
-    private let buttonHeight = DialogButtons.height
 
     private init(kind: Kind, origin: Origin) {
         isUpdate = { if case .update = kind { true } else { false } }()
         saveButton = PillButton(title: isUpdate ? String(localized: "Update", comment: "Button in the prompt that offers to update a saved password.") : String(localized: "Save", comment: "Button in the save-password prompt."), style: .prominent)
-        super.init(frame: NSRect(x: 0, y: 0, width: Self.width, height: 0))
+        super.init(frame: NSRect(x: 0, y: 0, width: Tokens.Dialog.width, height: 0))
         radius = Tokens.Radius.panel
         header.title.stringValue = isUpdate ? String(localized: "Update password?", comment: "Title of the prompt that offers to update a saved password.") : String(localized: "Save password?", comment: "Title of the save-password prompt.")
         // Exactly where this password goes, in full.
@@ -75,14 +75,16 @@ final class SavePasswordPrompt: FloatingPanelView {
         [header, usernameBox, buttons].forEach { addSubview($0) }
         buttons.leading = [neverButton]
         buttons.trailing = [notNowButton, saveButton]
+        buttons.stacksWhenNarrow = true
         neverButton.isHidden = isUpdate
         neverButton.toolTip = String(localized: "Never offer to save on \(origin.displayName)", comment: "Tooltip of the Never button in the save-password prompt. The placeholder is a site, like github.com.")
-        frame.size.height = measuredHeight
+        frame.size = NSSize(width: width, height: measuredHeight(for: width))
         onLayout = { [weak self] in self?.layoutContent() }
     }
 
-    private var measuredHeight: CGFloat {
-        pad + header.height(for: Self.width - pad * 2) + Tokens.Dialog.gap + fieldHeight + Tokens.Dialog.gap + buttonHeight + pad
+    private func measuredHeight(for width: CGFloat) -> CGFloat {
+        let inner = width - pad * 2
+        return pad + header.height(for: inner) + Tokens.Dialog.gap + fieldHeight + Tokens.Dialog.gap + buttons.height(for: inner) + pad
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -200,8 +202,8 @@ final class SavePasswordPrompt: FloatingPanelView {
 
     /// At the top of its page, in the middle (over its pane, in a split).
     private func place(in area: NSRect) {
-        let width = min(Self.width, area.width - Tokens.Space.x6)
-        frame = NSRect(x: round(area.midX - width / 2), y: area.minY + Tokens.Space.x3, width: width, height: measuredHeight)
+        let width = min(self.width, area.width - Tokens.Space.x6)
+        frame = NSRect(x: round(area.midX - width / 2), y: area.minY + Tokens.Space.x3, width: width, height: measuredHeight(for: width))
     }
 
     /// Back to the top of its page after the page moved. It never jumps: it glides there, except while the window's
@@ -310,7 +312,7 @@ final class SavePasswordPrompt: FloatingPanelView {
         usernameText.frame = NSRect(x: Tokens.Space.x3, y: usernameText.centeredY(in: fieldHeight), width: inner - Tokens.Space.x3 * 2, height: usernameText.lineHeight)
         // Never at the left; Not Now and Save at the right.
         let y = usernameBox.frame.maxY + Tokens.Dialog.gap
-        buttons.frame = NSRect(x: pad, y: y, width: inner, height: buttonHeight)
+        buttons.frame = NSRect(x: pad, y: y, width: inner, height: buttons.height(for: inner))
     }
 }
 
