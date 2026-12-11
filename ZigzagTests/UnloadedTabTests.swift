@@ -209,6 +209,36 @@ import WebKit
         #expect(controller.commandBar.debugFieldHasKeys, "\(String(describing: controller.window?.firstResponder))")
     }
 
+    /// A link from another app while the command bar shows: the bar goes and the page it brings forward has the keyboard.
+    @Test func aPageArrivingOverTheCommandBarGetsTheKeyboard() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("arrive-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let page = folder.appendingPathComponent("page.html"), blank = folder.appendingPathComponent("other.html")
+        try "<title>Page</title><p>page".write(to: page, atomically: true, encoding: .utf8)
+        try "<title>Other</title><p>other".write(to: blank, atomically: true, encoding: .utf8)
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let other = Tab(url: blank, title: "Other", spaceID: space)
+        let target = Tab(url: page, title: "Page", spaceID: space)
+        manager.adopt([other, target], in: space)
+        manager.select(target)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 600))
+        defer { controller.window?.close() }
+        let window = try #require(controller.window as? BrowserWindow)
+        window.debugActsKey = true
+        #expect(await until { target.webView?.isLoading == false })
+        manager.select(other)
+        #expect(await until { other.webView?.isLoading == false })
+        controller.newTab(nil)
+        #expect(controller.commandBar.debugFieldHasKeys)
+        controller.open(page)
+        #expect(!controller.commandBar.isVisible)
+        #expect(manager.selectedTab === target)
+        #expect(await until { window.firstResponder === target.webView }, "\(String(describing: window.firstResponder))")
+    }
+
     /// A sleeping tab you click keeps its page's sessionStorage, where a site may keep you signed in (#502), and only
     /// that first page gets it back: the script that puts it back is gone once it has committed.
     @Test func aWokenTabKeepsItsSessionStorage() async throws {

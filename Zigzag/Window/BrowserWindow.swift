@@ -224,6 +224,10 @@ final class BrowserWindow: NSWindow {
         return made
     }
 
+    /// Tests: acts as the key window, which a window in the test host never becomes.
+    var debugActsKey = false
+    override var isKeyWindow: Bool { debugActsKey || super.isKeyWindow }
+
     /// Typing is in one of Zigzag's own fields (the command bar, find, a rename): a page asking for the keyboard as it
     /// loads, an autofocus field say, doesn't take it (#739).
     private(set) var fieldHasKeys = false
