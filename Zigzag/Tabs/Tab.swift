@@ -1064,6 +1064,7 @@ final class Tab: NSObject {
 
     /// Freed without closing, it still lets go of its page on the main run loop.
     isolated deinit {
+        if observingAudio, let webView { webView.removeObserver(self, forKeyPath: "_isPlayingAudio") }
         if let webView { PageRetirement.release(webView) }
     }
 
