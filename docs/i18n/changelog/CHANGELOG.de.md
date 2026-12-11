@@ -5,6 +5,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 ## [Unreleased]
 
 ### Neu
+- Unter Einstellungen › Tabs › ⌃Tab wechselt zu gibt es eine dritte Wahl, „Letzte Tabs in diesem Space“: ⌃Tab geht durch die zuletzt verwendeten Tabs des Space, in dem du bist, mit seinen Favoriten und fixierten Tabs, und bringt dich nie in einen anderen Space. Danke an [fatyzzz](https://github.com/fatyzzz). ([#746](https://github.com/ZigaoWang/zigzag/issues/746))
 - Nach ⌘T oder ⌘L setzt ↓ oder ↑ auf einen Suchvorschlag dessen Wörter ins Feld, sodass du sie vor dem Drücken des Zeilenschalters ändern kannst, wie in Safari, Chrome und Firefox. Zurück zur obersten Zeile oder Esc bringt deine Eingabe wieder. Danke an [Lakeland97](https://github.com/Lakeland97). ([#749](https://github.com/ZigaoWang/zigzag/issues/749))
 
 ### Behoben

@@ -5,6 +5,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 ## [Unreleased]
 
 ### 新機能
+- 「設定 › タブ › ⌃Tabの切り替え先」に3つ目の選択肢「このスペースで最近使ったタブ」が加わりました。⌃Tab で、いまいるスペースで最近使ったタブを、そのスペースのお気に入りや固定タブも含めて順に切り替え、ほかのスペースへ移ることはありません。[fatyzzz](https://github.com/fatyzzz) さんに感謝します。([#746](https://github.com/ZigaoWang/zigzag/issues/746))
 - ⌘T や ⌘L のあと、↓ や ↑ で検索候補に移ると、その語句がフィールドに入り、Return を押す前に書き換えられるようになりました。Safari、Chrome、Firefox と同じです。一番上の行に戻るか Esc を押すと、入力した内容に戻ります。[Lakeland97](https://github.com/Lakeland97) さんに感謝します。([#749](https://github.com/ZigaoWang/zigzag/issues/749))
 
 ### 修正

@@ -5,6 +5,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 ## [Unreleased]
 
 ### Nouveautés
+- Réglages › Onglets › ⌃Tab bascule vers propose un troisième choix, Onglets récents de cet espace : ⌃Tab parcourt les onglets que vous avez utilisés en dernier dans l’espace où vous êtes, avec ses favoris et ses onglets épinglés, et ne vous emmène jamais dans un autre espace. Merci à [fatyzzz](https://github.com/fatyzzz). ([#746](https://github.com/ZigaoWang/zigzag/issues/746))
 - Après ⌘T ou ⌘L, aller sur une suggestion de recherche avec ↓ ou ↑ met ses mots dans le champ, prêts à être modifiés avant d’appuyer sur Retour, comme dans Safari, Chrome et Firefox. Revenir à la première ligne, ou appuyer sur Échap, rend ce que vous aviez tapé. Merci à [Lakeland97](https://github.com/Lakeland97). ([#749](https://github.com/ZigaoWang/zigzag/issues/749))
 
 ### Corrections

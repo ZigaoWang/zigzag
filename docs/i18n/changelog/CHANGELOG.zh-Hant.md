@@ -10,6 +10,7 @@
 ## [Unreleased]
 
 ### 新功能
+- 「設定 › 分頁 › ⌃Tab 切換到」多了第三個選項「這個空間裡最近用過的分頁」：⌃Tab 只在你所在空間裡最近用過的分頁之間切換，包括這個空間的收藏和固定分頁，不會把你帶到別的空間。感謝 [fatyzzz](https://github.com/fatyzzz)。([#746](https://github.com/ZigaoWang/zigzag/issues/746))
 - 按 ⌘T 或 ⌘L 後，用 ↓ 或 ↑ 移到一條搜尋建議上，它的文字會填進輸入框，按 Return 前可以先改，和 Safari、Chrome、Firefox 一樣。回到最上面一行，或按 Esc，就恢復成你輸入的內容。感謝 [Lakeland97](https://github.com/Lakeland97)。([#749](https://github.com/ZigaoWang/zigzag/issues/749))
 
 ### 修正

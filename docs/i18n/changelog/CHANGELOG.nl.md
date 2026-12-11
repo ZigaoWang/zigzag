@@ -5,6 +5,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 ## [Unreleased]
 
 ### Nieuw
+- Instellingen › Tabbladen › ⌃Tab gaat naar heeft een derde keuze, Recente tabbladen in deze space: ⌃Tab gaat door de tabbladen die je het laatst gebruikte in de space waarin je bent, met de favorieten en vastgezette tabbladen ervan, en brengt je nooit naar een andere space. Met dank aan [fatyzzz](https://github.com/fatyzzz). ([#746](https://github.com/ZigaoWang/zigzag/issues/746))
 - Na ⌘T of ⌘L zet ↓ of ↑ naar een zoeksuggestie de woorden ervan in het veld, klaar om aan te passen voordat je op Return drukt, zoals in Safari, Chrome en Firefox. Terug naar de bovenste rij, of Esc, geeft terug wat je typte. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#749](https://github.com/ZigaoWang/zigzag/issues/749))
 
 ### Opgelost

@@ -5,6 +5,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 ## [Unreleased]
 
 ### Yeni Özellikler
+- Ayarlar › Sekmeler › ⌃Tab ile şuna geçilir ayarında üçüncü bir seçenek var, Bu Space’teki Son Sekmeler: ⌃Tab, bulunduğunuz Space’te en son kullandığınız sekmeler arasında, sık kullanılanları ve sabitlenmiş sekmeleriyle birlikte gezinir ve sizi hiçbir zaman başka bir Space’e götürmez. [fatyzzz](https://github.com/fatyzzz)'e teşekkürler. ([#746](https://github.com/ZigaoWang/zigzag/issues/746))
 - ⌘T veya ⌘L'den sonra ↓ ya da ↑ ile bir arama önerisine gelmek, sözcüklerini alana koyar; Return'e basmadan önce değiştirebilirsiniz, Safari, Chrome ve Firefox'taki gibi. En üst satıra dönmek ya da Esc'e basmak yazdığınızı geri getirir. [Lakeland97](https://github.com/Lakeland97)'e teşekkürler. ([#749](https://github.com/ZigaoWang/zigzag/issues/749))
 
 ### Düzeltmeler
