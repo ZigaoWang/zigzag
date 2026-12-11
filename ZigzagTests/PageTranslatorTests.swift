@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Testing
 import WebKit
@@ -138,6 +139,31 @@ struct PageTranslatorTests {
 
     private final class Heard { var count = 0 }
 
+    /// Puts the page in a window on screen, as the tab you're looking at: a page out of a window counts as hidden,
+    /// and a hidden page isn't followed.
+    private func onScreen(_ webView: WKWebView) async -> NSWindow {
+        let window = NSWindow(contentRect: NSRect(x: -20000, y: -20000, width: 800, height: 600), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        // Off screen it would count as hidden whatever its place, unless WebKit is told not to look.
+        let occlusion = NSSelectorFromString("_setWindowOcclusionDetectionEnabled:")
+        if webView.responds(to: occlusion) {
+            typealias SetBool = @convention(c) (AnyObject, Selector, Bool) -> Void
+            unsafeBitCast(webView.method(for: occlusion), to: SetBool.self)(webView, occlusion, false)
+        }
+        window.contentView?.addSubview(webView)
+        window.orderFrontRegardless()
+        _ = await visibility(of: webView, becomes: "visible")
+        return window
+    }
+
+    private func visibility(of webView: WKWebView, becomes wanted: String) async -> Bool {
+        for _ in 0..<100 {
+            if (try? await webView.evaluateJavaScript("document.visibilityState")) as? String == wanted { return true }
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+        return false
+    }
+
     private func pageText(_ webView: WKWebView, _ selector: String) async throws -> String? {
         try await webView.evaluateJavaScript("document.querySelector('\(selector)').textContent") as? String
     }
@@ -145,6 +171,8 @@ struct PageTranslatorTests {
     @Test func textAddedOrChangedWhileTranslatedIsTranslatedToo() async throws {
         let (webView, loading) = await page("<html><body><main><p id='first'>Bonjour tout le monde, voici le premier article de la page.</p></main></body></html>")
         defer { _ = loading }
+        let window = await onScreen(webView)
+        defer { window.orderOut(nil) }
         let heard = Heard()
         PageTranslator.follow(webView) { heard.count += 1 }
         defer { PageTranslator.follow(webView, nil) }
@@ -179,6 +207,8 @@ struct PageTranslatorTests {
     @Test func aNewRouteIsTranslatedAndShowOriginalPutsAllOfItBack() async throws {
         let (webView, loading) = await page("<html><body><main><p id='home'>Bienvenue sur la page d’accueil du site.</p></main></body></html>")
         defer { _ = loading }
+        let window = await onScreen(webView)
+        defer { window.orderOut(nil) }
         let heard = Heard()
         PageTranslator.follow(webView) { heard.count += 1 }
         defer { PageTranslator.follow(webView, nil) }
@@ -203,6 +233,28 @@ struct PageTranslatorTests {
         try await Task.sleep(for: .milliseconds(700))
         #expect(heard.count == 0)
         #expect(await PageTranslator.more(in: webView).pieces.isEmpty)
+    }
+
+    /// A translated tab in the background doesn't translate what its page keeps changing; it catches up when shown.
+    @Test func aHiddenTranslatedPageWaitsUntilItShows() async throws {
+        let (webView, loading) = await page("<html><body><main><p id='first'>Bonjour tout le monde, voici le premier article de la page.</p></main></body></html>")
+        defer { _ = loading }
+        let window = await onScreen(webView)
+        defer { window.orderOut(nil) }
+        let heard = Heard()
+        PageTranslator.follow(webView) { heard.count += 1 }
+        defer { PageTranslator.follow(webView, nil) }
+        await fakeTranslate(await PageTranslator.text(in: webView, watching: true), in: webView)
+        webView.removeFromSuperview()
+        #expect(await visibility(of: webView, becomes: "hidden"))
+        heard.count = 0
+        _ = try await webView.evaluateJavaScript("document.querySelector('main').insertAdjacentHTML('beforeend', '<p>Un nouvel article arrive en bas.</p>'); 0")
+        try await Task.sleep(for: .milliseconds(1500))
+        #expect(heard.count == 0)
+        window.contentView?.addSubview(webView)
+        #expect(await waitFor(5) { heard.count > 0 })
+        #expect(await PageTranslator.more(in: webView).pieces == ["Un nouvel article arrive en bas."])
+        PageTranslator.restore(in: webView)
     }
 
     @Test func aLongPageIsTranslatedAllTheWayDownWhatsOnScreenFirst() async throws {

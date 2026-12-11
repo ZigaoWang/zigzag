@@ -773,11 +773,19 @@ enum PageTranslator {
         roots.clear();
       };
       // A quiet moment after the page changes, and at most a second after it started changing.
+      // A hidden page keeps what changed and is translated when it shows again.
       const schedule = () => {
+        if (document.hidden) return;
         const now = Date.now();
         if (timer) clearTimeout(timer); else firstChange = now;
-        timer = setTimeout(() => { settle(); if (queue.size) tell(); }, Math.max(0, Math.min(300, firstChange + 1000 - now)));
+        timer = setTimeout(() => {
+          // Hidden since the wait began: keep what changed for when the page shows.
+          if (document.hidden) { timer = 0; return; }
+          settle();
+          if (queue.size) tell();
+        }, Math.max(0, Math.min(300, firstChange + 1000 - now)));
       };
+      document.addEventListener('visibilitychange', () => { if (watching && (queue.size || roots.size)) schedule(); });
       const stop = () => {
         observer.disconnect();
         watching = false;
