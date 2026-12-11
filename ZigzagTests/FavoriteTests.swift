@@ -314,6 +314,27 @@ struct BookmarkTitleTests {
         }
     }
 
+    /// Already showing, the ×'s edge turns with the appearance alone, no hover or state change needed.
+    @Test func theCloseButtonsEdgeTurnsWithTheAppearance() throws {
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let tab = manager.newTab(url: URL(string: "about:blank"), spaceID: space, title: "Mail")
+        let tile = FavoriteTile(bookmark: Bookmark(url: saved, title: "Mail"))
+        tile.frame = NSRect(x: 0, y: 0, width: 60, height: Tokens.Sidebar.favoriteHeight)
+        tile.track(tab)
+        tile.appearance = NSAppearance(named: .aqua)
+        tile.isHovered = true
+        #expect(!tile.debugCloseButton.isHidden)
+        for name in [NSAppearance.Name.darkAqua, .aqua] {
+            let look = try #require(NSAppearance(named: name))
+            tile.appearance = look
+            var edge: CGColor?
+            look.performAsCurrentDrawingAppearance { edge = Tokens.Color.controlEdge.cgColor }
+            #expect(tile.debugCloseButton.layer?.borderColor == edge, "\(name.rawValue)")
+        }
+    }
+
     @Test func anAwayTileNamesBothPagesInItsTooltip() {
         let favorite = Bookmark(url: saved, title: "Mail")
         let tile = FavoriteTile(bookmark: favorite)
