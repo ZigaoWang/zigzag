@@ -779,6 +779,9 @@ final class Library {
     let changed = Signal<Void>()
     /// Whether the library was read from its file, not started afresh (a first run, or a file that couldn't be read).
     let wasRead: Bool
+    /// Library.json was there but couldn't be read, so it was set aside (JSONStore) and Zigzag started afresh. Said
+    /// once, at launch.
+    let wasSetAside: Bool
 
     private init() {
         let hadProfiles = FileManager.default.fileExists(atPath: Paths.profiles.path)
@@ -787,7 +790,9 @@ final class Library {
         profilesWereSetAside = hadProfiles && readProfiles == nil
         profilesFileExisted = hadProfiles
         savedDirectory = directory
-        if let stored = JSONStore.load(Stored.self, from: Paths.library), !stored.spaces.isEmpty {
+        let read = Self.read(Paths.library)
+        wasSetAside = read.wasSetAside
+        if let stored = read.stored, !stored.spaces.isEmpty {
             spaces = Self.keepingDefaultColors(stored.spaces.map(\.upgraded))
             storedRoutes = stored.siteRoutes ?? SiteRoutes.StoredRules(SiteRoutes.migrated(from: spaces))
             // The rules are what counts now. The old lists are only written for an older Zigzag.
@@ -809,6 +814,13 @@ final class Library {
             importedFromArc = false
             saveNow()
         }
+    }
+
+    /// The library in `url`; `wasSetAside` when a file was there but couldn't be read.
+    static func read(_ url: URL) -> (stored: Stored?, wasSetAside: Bool) {
+        let existed = FileManager.default.fileExists(atPath: url.path)
+        let stored = JSONStore.load(Stored.self, from: url)
+        return (stored, existed && stored == nil)
     }
 
     private let saveDebouncer = Debouncer(delay: 0.5, maxWait: 5)

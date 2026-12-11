@@ -251,7 +251,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Updater.shared.start()
             // Just updated: what's new comes first, and the default browser offer waits for another launch. Profiles
             // that couldn't be read come before either: what's new waits a launch.
-            if Library.shared.profilesWereSetAside { self?.tellProfilesSetAside() } else if !WhatsNew.offerIfUpdated() { self?.offerDefaultBrowserOnce() }
+            if Library.shared.wasSetAside {
+                self?.tellLibrarySetAside()
+            } else if Library.shared.profilesWereSetAside {
+                self?.tellProfilesSetAside()
+            } else if !WhatsNew.offerIfUpdated() {
+                self?.offerDefaultBrowserOnce()
+            }
             DockProgress.shared.start()
             AutoPictureInPicture.shared.start()
         }
@@ -609,6 +615,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                        action: (String(localized: "Show Profiles", comment: "Button in the toast saying the profiles couldn't be read: opens Settings › Profiles."),
                                 { [weak controller] in controller.map { SettingsPage.open(.profiles, in: $0) } }),
                        duration: 12, closes: true, in: controller)
+        }
+    }
+
+    /// Library.json couldn't be read and was set aside: said once, so an empty sidebar isn't a mystery. With a backup
+    /// from before the last update, Settings › General can put it back.
+    private func tellLibrarySetAside() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+            guard let controller = WindowManager.shared.keyController ?? WindowManager.shared.controllers.first else { return }
+            let hasBackup = UpdateBackup.latestDate != nil
+            let text = hasBackup
+                ? String(localized: "Zigzag couldn’t read your spaces and pinned tabs, so it started afresh. The file was kept, and Settings › General can restore your backup.",
+                         comment: "Toast at launch when the file with the spaces, pinned tabs and favorites couldn't be read and was set aside, and a backup from before the last update can be restored in Settings › General.")
+                : String(localized: "Zigzag couldn’t read your spaces and pinned tabs, so it started afresh. The file was kept.",
+                         comment: "Toast at launch when the file with the spaces, pinned tabs and favorites couldn't be read and was set aside.")
+            let action: (title: String, run: () -> Void)? = hasBackup
+                ? (String(localized: "Open Settings", comment: "Button in the toast saying the spaces couldn’t be read: opens Settings › General, where the backup from before the last update can be restored."),
+                   { [weak controller] in if let controller { SettingsPage.open(.general, in: controller) } })
+                : nil
+            Toast.show(text, symbol: "exclamationmark.triangle", action: action, duration: 12, closes: true, in: controller)
         }
     }
 
