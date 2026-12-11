@@ -314,12 +314,13 @@ struct SidebarIconsTests {
                 sidebar.foldedPointer(at: middle(tile))
                 let peek = try #require(sidebar.shownPeek)
                 let row = try #require(peek.row as? TabRowView)
-                // The tile's own row, as the sidebar's narrowest draws it: title, hover and ×, from the tile outward.
+                // The tile's own row, as the full sidebar draws it: title, hover and ×, beside the column.
                 #expect(row.tab === tabs[2] && !row.iconOnly && !row.title.isHidden && row.isHovered)
                 #expect(!row.closeButton.isHidden)
                 let shown = row.convert(row.bounds, to: nil), at = tile.convert(tile.bounds, to: nil)
-                #expect(shown.width == Tokens.Metric.sidebarMinWidth - Tokens.Sidebar.edge * 2 && shown.height == Tokens.Sidebar.rowHeight)
-                if onRight { #expect(shown.maxX == at.maxX) } else { #expect(shown.minX == at.minX) }
+                let column = sidebar.convert(sidebar.bounds, to: nil)
+                #expect(shown.width == controller.root.sidebarWidth - Tokens.Sidebar.edge * 2 && shown.height == Tokens.Sidebar.rowHeight)
+                if onRight { #expect(shown.maxX == column.minX - Tokens.Space.x2) } else { #expect(shown.minX == column.maxX + Tokens.Space.x2) }
                 #expect(abs(shown.midY - at.midY) <= 0.5)
                 // No name beside it.
                 #expect(sidebar.foldedName(at: middle(tile)) == nil)
@@ -331,7 +332,11 @@ struct SidebarIconsTests {
                 #expect(sidebar.shownPeek?.row === row)
                 let split = try #require(sidebar.list.row(for: tabs[0]))
                 sidebar.foldedPointer(at: middle(split))
-                #expect((sidebar.shownPeek?.row as? TabRowView)?.isSplit == true)
+                let splitRow = try #require(sidebar.shownPeek?.row as? TabRowView)
+                #expect(splitRow.isSplit)
+                // A split's row on its first icon, not between its two.
+                let stacked = split.convert(split.bounds, to: nil), splitShown = splitRow.convert(splitRow.bounds, to: nil)
+                #expect(abs(splitShown.midY - (stacked.maxY - split.bounds.width / 2)) <= 0.5, "\(splitShown) \(stacked)")
                 // Off the column and the row, it stays a moment (as a menu does) before it goes.
                 sidebar.foldedPointer(at: NSPoint(x: 500, y: 300))
                 #expect(sidebar.shownPeek != nil)
@@ -402,10 +407,10 @@ struct SidebarIconsTests {
         while let view = peek, !(view is FoldedPeek) { peek = view.superview }
         let host = try #require(peek)
         let shown = row.convert(row.bounds, to: nil)
-        // Along the row, over the column's edge and out over the page, a little up and down: it stays, the same row.
+        // From the tile over the column's edge and the gap, then along the row, a little up and down: it stays.
         let strip = root.resizeHandle.convert(root.resizeHandle.bounds, to: nil)
         var path: [NSPoint] = []
-        let start = onRight ? shown.maxX - 10 : shown.minX + 10, end = onRight ? shown.minX + 12 : shown.maxX - 12
+        let start = middle(tile).x, end = onRight ? shown.minX + 12 : shown.maxX - 12
         for step in 0...12 { path.append(NSPoint(x: start + (end - start) * CGFloat(step) / 12, y: shown.midY + (step % 2 == 0 ? 8 : -8))) }
         #expect(path.contains { strip.contains($0) }, "the path crosses the edge")
         host.mouseEntered(with: try moved(.mouseEntered, at: path[1], in: controller))

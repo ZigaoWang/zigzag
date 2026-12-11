@@ -107,14 +107,17 @@ the update card, the tab numbers) treats the column as without it.
 
 ## Peeking rows, labels and hover cards
 - The pointer onto a tile with a row (a tab, a pinned page, a split, a folder or group) → that row peeks out over the
-  page from the tile: the sidebar's own row as the sidebar's narrowest draws it, the row's height, fill, title, × and
-  marks, on the panel material with its shadow, there at once with no motion; from the tile rightward, or leftward
-  with the sidebar on the right. The column and the row are one place: on the row it stays, over the column's edge
-  and the page too, and its × is in reach; only the column says which tile peeks, so going up or down along the row
+  page beside the column, where its labels go: the sidebar's own row as the full sidebar draws it, as wide as the
+  sidebar is when shown whole, the row's height, fill, title, × and marks (a split's or group's parts, each title cut
+  and faded as there, a × per page), on the panel material with its shadow, there at once with no motion; level
+  with the tile's first icon (a split's or group's tile stacks its pages, and its row leads with the first). The
+  column and the row are one place: on the row it stays, over the gap and the column's edge and the page too, and
+  its × is in reach; only the column says which tile peeks, so going up or down along the row
   keeps it. It follows the pointer from tile to tile down the column as a menu's highlight does, and goes once the
   pointer has been off the column and the row a moment (`SidebarView.peekGrace`, 0.18 s), staying if it comes back.
   Off the row, the column's edge takes the pointer.
   Test: SidebarIconsTests.pointingAtATileBringsItsRowOutFromIt
+  Test: SidebarIconsShots.peekShots
   Test: SidebarIconsTests.thePointerGoesFromTheTileAlongItsRowToItsClose
   Test: SidebarIconsTests.theEdgeTakesThePointerOffTheRow
 - Not over a panel out over the page (Downloads, Site Controls, the command bar and the like): no row peeks over it,

@@ -277,6 +277,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         sidebar.onDockFits = { [weak self] in self?.miniPlayer.place() }
         // Folded to icons (#737): names beside the column on the page, none while a card, menu or panel is up.
         sidebar.foldedLabelHost = { [weak self] in self?.root.overlay }
+        sidebar.foldedRowWidth = { [weak self] in self?.root.sidebarWidth ?? Tokens.Metric.sidebarMinWidth }
         sidebar.foldedPeekHeld = { [weak self] in self?.folderPeek.isOpen == true }
         // No row peeks over Downloads, Site Controls or another panel out over the page.
         sidebar.foldedPeekBlocked = { [weak self] in self?.hasFloatingPanel ?? true }

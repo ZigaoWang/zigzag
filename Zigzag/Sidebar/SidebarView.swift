@@ -2022,14 +2022,23 @@ final class SidebarView: NSView {
         }
     }
 
-    /// From the tile outward over the page, the sidebar's narrowest row wide, on the tile's middle.
+    /// Beside the column as its labels are, the full sidebar's row wide, on the tile's first icon.
     private func placePeek(_ peek: FoldedPeek, at tile: NSView, in host: NSView) {
-        let shown = tile.convert(tile.bounds, to: nil)
-        let width = Tokens.Metric.sidebarMinWidth - Tokens.Sidebar.edge * 2, height = Tokens.Sidebar.rowHeight
-        let x = isOnRight ? shown.maxX - width : shown.minX
-        let frame = host.convert(NSRect(x: x, y: round(shown.midY - height / 2), width: width, height: height), from: nil)
+        let shown = host.convert(tile.convert(tile.bounds, to: nil), from: nil)
+        let column = host.convert(convert(bounds, to: nil), from: nil)
+        let gap = Tokens.Space.x2, height = Tokens.Sidebar.rowHeight
+        let room = isOnRight ? column.minX - gap * 2 : host.bounds.width - column.maxX - gap * 2
+        let full = (foldedRowWidth?() ?? Tokens.Metric.sidebarMinWidth) - Tokens.Sidebar.edge * 2
+        let width = max(min(full, room), Tokens.Metric.sidebarMinWidth - Tokens.Sidebar.edge * 2)
+        // A split's or group's tile stacks its pages: the row lines up with the first, as its row leads with it.
+        let first = host.isFlipped ? shown.minY + tile.bounds.width / 2 : shown.maxY - tile.bounds.width / 2
+        let x = isOnRight ? column.minX - gap - width : column.maxX + gap
+        let frame = NSRect(x: x, y: round(first - height / 2), width: width, height: height)
         if peek.frame != frame { peek.frame = frame }
     }
+
+    /// The docked sidebar's width, which the peeking row takes; set by the window.
+    var foldedRowWidth: (() -> CGFloat)?
 
     /// Whether the tile shows in its list's scroll view: scrolled out, its row doesn't peek.
     private static func isInSight(_ tile: NSView) -> Bool {
