@@ -207,6 +207,8 @@ var ZigzagAdEngine = (() => {
         getRulesFromDOM: false, getRulesFromHostname: true, getInjectionRules: true, getExtendedRules: false,
       });
       const hiding = [];
+      // A scriptlet named by more than one list, or twice in one, runs once, as in uBlock Origin.
+      const seen = new Set();
       for (const { filter, exception } of matches) {
         if (filter === undefined || exception !== undefined) continue;
         if (!filter.isScriptInject()) {
@@ -215,7 +217,8 @@ var ZigzagAdEngine = (() => {
         }
         const parsed = filter.parseScript();
         const script = parsed === undefined ? undefined : scriptFor(engine.resources.getScriptlet(parsed.name), parsed.args);
-        if (script === undefined) continue;
+        if (script === undefined || seen.has(script)) continue;
+        seen.add(script);
         (isolated.has(engine.resources.getScriptletCanonicalName(parsed.name)) ? out.isolated : out.page).push(script);
       }
       if (hiding.length !== 0) {
