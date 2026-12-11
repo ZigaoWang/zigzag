@@ -28,7 +28,7 @@
 - 在開發者模式中，在「網頁尺寸」旁的尺寸裡輸入一個大到不能當尺寸的數字（例如 1e20），Zigzag 不再當掉。它會變成最大的尺寸，和輸入 99999 一樣。感謝 [fatyzzz](https://github.com/fatyzzz)。([#743](https://github.com/ZigaoWang/zigzag/pull/743))
 - 巢狀很深的 Markdown 檔案（引言、清單或強調超過 64 層）現在會在標籤頁裡以純文字開啟。以前，這樣的大檔案會讓 Zigzag 當掉。感謝 [fatyzzz](https://github.com/fatyzzz)。([#744](https://github.com/ZigaoWang/zigzag/pull/744))
 - 有一列特別寬的 CSV 檔案（例如一列 10 萬個逗號），Zigzag 顯示它時不再佔用好幾 GB 記憶體。表格只顯示前 1,000 欄並會註明，「原始」中可以看到全部。感謝 [fatyzzz](https://github.com/fatyzzz)。([#745](https://github.com/ZigaoWang/zigzag/pull/745))
-- 按鈕名稱較長的彈窗（例如德文或俄文）會完整顯示每個按鈕的文字：彈窗變寬，或者按鈕上下排列，主按鈕在最上面，「取消」在最下面。以前按鈕擠在一行裡，文字會疊在一起。([#720](https://github.com/ZigaoWang/zigzag/issues/720))
+- 按鈕名稱較長的彈窗（例如德文或俄文）會完整顯示每個按鈕的文字：彈窗變寬，或者按鈕上下排列，主按鈕在最上面，「取消」在最下面。以前按鈕擠在一行裡，文字會疊在一起。
 
 ## [1.0.0] - 2026-11-30
 

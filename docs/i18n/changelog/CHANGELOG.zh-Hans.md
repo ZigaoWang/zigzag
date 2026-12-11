@@ -31,7 +31,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 在开发者模式中，在“网页尺寸”旁的尺寸里输入一个大到不能当尺寸的数字（比如 1e20），Zigzag 不再崩溃。它会变成最大的尺寸，和输入 99999 一样。感谢 [fatyzzz](https://github.com/fatyzzz)。([#743](https://github.com/ZigaoWang/zigzag/pull/743))
 - 嵌套很深的 Markdown 文件（引用、列表或强调超过 64 层）现在会在标签页里以纯文本打开。以前，这样的大文件会让 Zigzag 崩溃。感谢 [fatyzzz](https://github.com/fatyzzz)。([#744](https://github.com/ZigaoWang/zigzag/pull/744))
 - 有一行特别宽的 CSV 文件（比如一行 10 万个逗号），Zigzag 显示它时不再占用好几 GB 内存。表格只显示前 1,000 列并会注明，“原始”中可以看到全部。感谢 [fatyzzz](https://github.com/fatyzzz)。([#745](https://github.com/ZigaoWang/zigzag/pull/745))
-- 按钮名称较长的弹窗（比如德语或俄语）会完整显示每个按钮的文字：弹窗变宽，或者按钮上下排列，主按钮在最上面，“取消”在最下面。以前按钮挤在一行里，文字会叠在一起。([#720](https://github.com/ZigaoWang/zigzag/issues/720))
+- 按钮名称较长的弹窗（比如德语或俄语）会完整显示每个按钮的文字：弹窗变宽，或者按钮上下排列，主按钮在最上面，“取消”在最下面。以前按钮挤在一行里，文字会叠在一起。
 
 ## [1.0.0] - 2026-11-30
 
