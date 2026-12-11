@@ -52,10 +52,11 @@ final class BookmarkPanel: FloatingPanelView, NSTextFieldDelegate {
         folder.onSelect = { [weak self] _ in self?.showNewFolder(false) }
         buttons.leading = [remove]
         buttons.trailing = [done]
+        buttons.stacksWhenNarrow = true
         [header, nameLabel, name, folderLabel, folder, newFolder, buttons].forEach { addSubview($0) }
         done.onClick = { [weak self] _ in self?.close(keeping: true) }
         remove.onClick = { [weak self] _ in self?.close(keeping: false) }
-        frame.size.height = measuredHeight
+        frame.size = NSSize(width: buttons.dialogWidth(), height: measuredHeight(for: buttons.dialogWidth()))
         onLayout = { [weak self] in self?.layoutContent() }
     }
 
@@ -84,15 +85,15 @@ final class BookmarkPanel: FloatingPanelView, NSTextFieldDelegate {
         newFolder.isHidden = !showing
         newFolder.stringValue = ""
         let old = frame
-        frame = NSRect(x: old.minX, y: old.minY, width: old.width, height: measuredHeight)
+        frame = NSRect(x: old.minX, y: old.minY, width: old.width, height: measuredHeight(for: old.width))
         needsLayout = true
         if showing { window?.makeFirstResponder(newFolder.field) }
     }
 
-    private var measuredHeight: CGFloat {
-        let inner = Tokens.Dialog.width - pad * 2
+    private func measuredHeight(for width: CGFloat) -> CGFloat {
+        let inner = width - pad * 2
         let rows = CGFloat(newFolder.isHidden ? 2 : 3)
-        return pad + header.height(for: inner) + Tokens.Dialog.gap + rows * rowHeight + (rows - 1) * gap + Tokens.Dialog.gap + DialogButtons.height + pad
+        return pad + header.height(for: inner) + Tokens.Dialog.gap + rows * rowHeight + (rows - 1) * gap + Tokens.Dialog.gap + buttons.height(for: inner) + pad
     }
 
     private func layoutContent() {
@@ -110,7 +111,7 @@ final class BookmarkPanel: FloatingPanelView, NSTextFieldDelegate {
             newFolder.frame = NSRect(x: controlX, y: y, width: controlW, height: rowHeight)
             y += rowHeight + gap
         }
-        buttons.frame = NSRect(x: pad, y: y - gap + Tokens.Dialog.gap, width: inner, height: DialogButtons.height)
+        buttons.frame = NSRect(x: pad, y: y - gap + Tokens.Dialog.gap, width: inner, height: buttons.height(for: inner))
     }
 
     // MARK: Showing
@@ -133,8 +134,8 @@ final class BookmarkPanel: FloatingPanelView, NSTextFieldDelegate {
     private func place() {
         guard let controller, let overlay = superview else { return }
         let area = controller.selectedTab.flatMap(controller.pageFrame(showing:)) ?? overlay.bounds
-        let width = min(Tokens.Dialog.width, area.width - Tokens.Space.x6)
-        frame = NSRect(x: round(area.midX - width / 2), y: area.minY + Tokens.Space.x3, width: width, height: measuredHeight)
+        let width = min(buttons.dialogWidth(), area.width - Tokens.Space.x6)
+        frame = NSRect(x: round(area.midX - width / 2), y: area.minY + Tokens.Space.x3, width: width, height: measuredHeight(for: width))
     }
 
     private func watch() {
