@@ -444,7 +444,7 @@ enum DownloadsPanel {
                 current.closeWhenDone(item)
             }
             current.reload()
-            current.scrollToFocused()
+            current.scrollToRow(of: item)
             return
         }
         controller.closeFloatingPanels()
@@ -827,9 +827,10 @@ final class DownloadsPanelView: FloatingPanelView {
         }
     }
 
-    /// Opened on a download that just landed: its row, at the top, comes into view however far the list was scrolled.
-    fileprivate func scrollToFocused() {
-        guard let focused, let row = rows.first(where: { $0.item === focused }) else { return }
+    /// A download that just landed: its row, at the top, comes into view however far the list was scrolled, whether
+    /// the panel opened on a download or you opened it.
+    fileprivate func scrollToRow(of item: DownloadItem) {
+        guard let row = rows.first(where: { $0.item === item }) else { return }
         row.scrollToVisible(row.bounds)
     }
 

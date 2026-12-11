@@ -256,6 +256,30 @@ import Testing
         #expect(shown(top))
     }
 
+    /// Opened yourself in a short window and scrolled down, a new download lands: its row at the top is in view (#740).
+    @Test func aNewDownloadScrollsIntoViewInAPanelYouOpened() throws {
+        let others = DownloadManager.shared.debugReplaceItems(with: [])
+        defer { DownloadManager.shared.debugReplaceItems(with: others) }
+        let manager = TabManager(spaceID: Library.shared.spaces[0].id)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1000, height: 340))
+        controller.root.layoutSubtreeIfNeeded()
+        DownloadManager.shared.debugReplaceItems(with: (0..<5).map { coming("download \($0).dmg") })
+        DownloadsPanel.show(from: controller.sidebar.downloadsAnchor, in: controller)
+        let panel = try #require(controller.root.overlay.subviews.compactMap { $0 as? DownloadsPanelView }.last)
+        defer { panel.close(); controller.window?.close(); manager.invalidate() }
+        panel.layoutSubtreeIfNeeded()
+        let clip = panel.debugScroll.contentView
+        let list = try #require(panel.debugScroll.documentView)
+        #expect(list.frame.height > clip.bounds.height)
+        list.scroll(NSPoint(x: 0, y: list.frame.height - clip.bounds.height))
+        let new = coming("new.dmg")
+        DownloadManager.shared.debugAdd(new)
+        DownloadsPanel.reveal(from: controller.sidebar.downloadsAnchor, in: controller, closingAfter: new)
+        let top = try #require(panel.debugRows.first)
+        #expect(top.item === new)
+        #expect(clip.bounds.contains(top.convert(top.bounds, to: clip)))
+    }
+
     /// Settings sets the menu of where downloads go each time its window comes forward: the folder's name and icon
     /// are asked of Launch Services once, not each time.
     @Test func theDownloadsFolderIsLookedUpOnce() {
