@@ -51,6 +51,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Zigzag left idle in front no longer wakes up several times a second to check whether it froze. It now checks only while it has work to do, and still notes a freeze of a second or more as before.
 - While a video is in the mini player, its page tells Zigzag where the video is only while it plays and the page is in view, and not at all while the player is folded into the sidebar. Before, it did so four times a second even with the video paused, the page out of sight or the player folded.
 - Every five minutes, Zigzag now saves the sign-ins that would end when it quits only for profiles whose cookies changed since the last save. Before, it read and wrote every open profile's cookies each time, even when nothing had changed.
+- With Dark Pages on, many open tabs take less of the Mac's memory. Zigzag now keeps one copy of the dark look's engine for all tabs. Before, every tab kept a copy of its own.
 
 ## [1.0.0] - 2026-11-30
 
