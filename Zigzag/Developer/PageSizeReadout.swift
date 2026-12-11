@@ -9,7 +9,9 @@ enum PageSizeInput {
         var typed = text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         if typed.hasSuffix("px") { typed = String(typed.dropLast(2)).trimmingCharacters(in: .whitespaces) }
         guard !typed.isEmpty, let value = Double(typed), value.isFinite else { return nil }
-        return clamped(Int(value.rounded()))
+        // Clamp as a Double first: Int(_:) traps on anything past Int's range ("1e20").
+        let limits = PageSizes.limits
+        return Int(min(max(value.rounded(), Double(limits.lowerBound)), Double(limits.upperBound)))
     }
 
     static func clamped(_ side: Int) -> Int { min(max(side, PageSizes.limits.lowerBound), PageSizes.limits.upperBound) }
