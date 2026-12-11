@@ -326,7 +326,7 @@ extension BrowserWindowController {
 
     /// The folder and its pages go; ⌘Z brings them back.
     func deleteLiveFolderWithUndo(_ id: UUID) {
-        libraryChange(String(localized: "Delete Live Folder", comment: "Undo action name, shown in Edit › Undo.")) { Library.shared.removeFolder(id) }
+        pageChange(String(localized: "Delete Live Folder", comment: "Undo action name, shown in Edit › Undo."), puttingBack: true) { Library.shared.removeFolder(id) }
     }
 }
 

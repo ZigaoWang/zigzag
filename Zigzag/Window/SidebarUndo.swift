@@ -68,7 +68,9 @@ extension BrowserWindowController {
 
     /// Runs a change to tabs, pinned pages or favorites. ⌘Z puts the library and this window's tabs back exactly as
     /// they were (the same pages, names and places, open or not); ⇧⌘Z does the change again.
-    func pageChange(_ name: String, _ change: @escaping () -> Void) {
+    /// `puttingBack`: the change only takes pinned pages or folders away, and ⌘Z puts back just those, whatever else
+    /// changed in the library since.
+    func pageChange(_ name: String, puttingBack: Bool = false, _ change: @escaping () -> Void) {
         // One step of a bigger change: the outer one records it all.
         if isInPageChange { change(); return }
         let before = (library: Library.shared.snapshot, tabs: tabManager.arrangement)
@@ -77,6 +79,7 @@ extension BrowserWindowController {
         isInPageChange = false
         let after = (library: Library.shared.snapshot, tabs: tabManager.arrangement)
         guard before.library != after.library || !before.tabs.isSame(as: after.tabs) else { return }
+        if puttingBack { registerPutBack(name, before: before, after: after, change); return }
         sidebarUndo.registerUndo(withTarget: self) { controller in
             guard controller.libraryUnchanged(since: after.library), controller.tabsUnchanged(since: after.tabs) else { return }
             Library.shared.restore(before.library)
@@ -84,6 +87,23 @@ extension BrowserWindowController {
             controller.sidebarUndo.registerUndo(withTarget: controller) { controller in
                 guard controller.libraryUnchanged(since: before.library), controller.tabsUnchanged(since: before.tabs) else { return }
                 controller.pageChange(name, change)
+            }
+            controller.sidebarUndo.setActionName(name)
+        }
+        sidebarUndo.setActionName(name)
+    }
+
+    private func registerPutBack(_ name: String, before: (library: Library.Snapshot, tabs: TabManager.Arrangement),
+                                 after: (library: Library.Snapshot, tabs: TabManager.Arrangement), _ change: @escaping () -> Void) {
+        // Tabs count only when the change moved some (Unpin, a page closed with its pin).
+        let movedTabs = !before.tabs.isSame(as: after.tabs)
+        sidebarUndo.registerUndo(withTarget: self) { controller in
+            guard !movedTabs || controller.tabsUnchanged(since: after.tabs) else { return }
+            Library.shared.putBack(before.library, removedBy: after.library)
+            if movedTabs { controller.tabManager.restore(before.tabs, undoing: after.tabs) }
+            controller.sidebarUndo.registerUndo(withTarget: controller) { controller in
+                guard !movedTabs || controller.tabsUnchanged(since: before.tabs) else { return }
+                controller.pageChange(name, puttingBack: true, change)
             }
             controller.sidebarUndo.setActionName(name)
         }

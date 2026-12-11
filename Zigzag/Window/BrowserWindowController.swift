@@ -4277,7 +4277,8 @@ extension BrowserWindowController: SidebarDelegate {
 
     /// Turns a bookmark back into a tab, undoably. Half of a pinned split unpins the pair.
     func unbookmarkWithUndo(_ bookmarkID: UUID, to index: Int?) {
-        pageChange(SavePath.unsaveName) { [tabManager] in tabManager.unbookmark(bookmarkID, toIndex: index) }
+        // A favorite isn't in a space, so only a pinned page's ⌘Z can put back just it.
+        pageChange(SavePath.unsaveName, puttingBack: !Library.shared.isFavorite(bookmarkID)) { [tabManager] in tabManager.unbookmark(bookmarkID, toIndex: index) }
     }
 
     /// A tab dropped on a pinned page: the two become one pinned split where the pinned page is, open side by side.

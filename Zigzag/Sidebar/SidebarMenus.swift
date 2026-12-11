@@ -489,7 +489,7 @@ enum SidebarMenus {
         ]
         // The folder goes; what was in it stays pinned, where it was.
         let close = [Item(String(localized: "Remove Folder", comment: "Item in a folder's context menu in the sidebar. The folder goes; its pinned tabs stay."), symbol: Symbol.remove) {
-            controller.libraryChange(String(localized: "Remove Folder", comment: "Undo action name, shown in Edit › Undo.")) { Library.shared.removeFolder(folder.id) }
+            controller.pageChange(String(localized: "Remove Folder", comment: "Undo action name, shown in Edit › Undo."), puttingBack: true) { Library.shared.removeFolder(folder.id) }
         }]
         // A private window opens and folds folders but leaves them as they are.
         if controller.tabManager.isPrivate { return menu([open, view]) }
@@ -885,7 +885,7 @@ extension BrowserWindowController {
     func unpinMarked(_ pins: [UUID]) {
         guard !tabManager.isPrivate else { return }
         var pages: [Tab] = []
-        pageChange(String(localized: "Unpin Tabs", comment: "Undo action name, shown in Edit › Undo.")) { [tabManager] in
+        pageChange(String(localized: "Unpin Tabs", comment: "Undo action name, shown in Edit › Undo."), puttingBack: true) { [tabManager] in
             pages = []
             // Each comes down to the top of the tabs, the last first, so they keep their order.
             Library.shared.together { for id in pins.reversed() { if let tab = tabManager.unbookmark(id, toIndex: 0) { pages.append(tab) } } }
@@ -976,7 +976,7 @@ extension BrowserWindowController {
     func removePinnedWithUndo(_ pins: [UUID]) {
         guard !tabManager.isPrivate, !pins.isEmpty else { return }
         let ids = markedPinPages(pins)
-        pageChange(String(localized: "Remove Pinned Pages", comment: "Undo action name, shown in Edit › Undo.")) { [tabManager] in
+        pageChange(String(localized: "Remove Pinned Pages", comment: "Undo action name, shown in Edit › Undo."), puttingBack: true) { [tabManager] in
             Library.shared.together {
                 tabManager.close(ids.compactMap(tabManager.bookmarkTab(for:)))
                 Library.shared.removeBookmarks(ids)

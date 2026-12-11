@@ -2136,6 +2136,57 @@ final class Library {
         commit()
     }
 
+    /// Puts back the pinned pages, folders and pinned splits a change took out of a space (`before` to `after`), each
+    /// where it was, and leaves the rest as it is now: a folder folded since, a live folder's fetch, a sync.
+    func putBack(_ before: Snapshot, removedBy after: Snapshot) {
+        var held = Set(spaces.flatMap { $0.bookmarks.map(\.id) })
+        var changed = false
+        for old in before.spaces {
+            guard let done = after.spaces.first(where: { $0.id == old.id }), let s = index(of: old.id) else { continue }
+            let doneIDs = Set(done.bookmarks.map(\.id)), doneFolders = Set((done.folders ?? []).map(\.id))
+            var folders = spaces[s].folders ?? []
+            let returning = Set(old.bookmarks.map(\.id).filter { !doneIDs.contains($0) && !held.contains($0) })
+            let gone = (old.folders ?? []).filter { folder in !doneFolders.contains(folder.id) && !folders.contains { $0.id == folder.id } }
+            guard !returning.isEmpty || !gone.isEmpty else { continue }
+            // Each page just after the one before it that's still there.
+            var list = spaces[s].bookmarks
+            for (i, page) in old.bookmarks.enumerated() where returning.contains(page.id) {
+                let previous = old.bookmarks[..<i].last { p in list.contains { $0.id == p.id } }
+                let at = previous.flatMap { p in list.firstIndex { $0.id == p.id } }.map { $0 + 1 } ?? 0
+                list.insert(page, at: at)
+                held.insert(page.id)
+            }
+            spaces[s].bookmarks = list
+            let here = Set(list.map(\.id))
+            // A folder takes back its pages from the folder they went up to, and its folders.
+            for folder in gone {
+                var folder = folder
+                folder.bookmarkIDs = folder.bookmarkIDs.filter(here.contains)
+                let own = Set(folder.bookmarkIDs)
+                if let parent = folder.parentID, let p = folders.firstIndex(where: { $0.id == parent }) { folders[p].bookmarkIDs.removeAll { own.contains($0) } }
+                for child in old.folders ?? [] where child.parentID == folder.id {
+                    if let c = folders.firstIndex(where: { $0.id == child.id }), folders[c].parentID == folder.parentID { folders[c].parentID = folder.id }
+                }
+                let at = (old.folders ?? []).firstIndex { $0.id == folder.id } ?? folders.count
+                folders.insert(folder, at: min(at, folders.count))
+            }
+            for folder in old.folders ?? [] {
+                let back = folder.bookmarkIDs.filter(returning.contains)
+                guard !back.isEmpty, let f = folders.firstIndex(where: { $0.id == folder.id }) else { continue }
+                folders[f].bookmarkIDs += back.filter { !folders[f].bookmarkIDs.contains($0) }
+            }
+            if spaces[s].folders != nil || !folders.isEmpty { spaces[s].folders = folders }
+            var splits = spaces[s].pinnedSplits ?? []
+            for split in old.pinnedSplits ?? [] where split.ids.contains(where: returning.contains) && split.ids.allSatisfy(here.contains) {
+                if !splits.contains(where: { !Set($0.ids).isDisjoint(with: split.ids) }) { splits.append(split) }
+            }
+            spaces[s].pinnedSplits = splits.isEmpty ? nil : splits
+            tidyFolders(s)
+            changed = true
+        }
+        if changed { commit() }
+    }
+
     /// Spaces, favorites, site rules and profiles together, for a backup to be made from or merged into.
     struct Contents {
         var spaces: [SpaceInfo]
