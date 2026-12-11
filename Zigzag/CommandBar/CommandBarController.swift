@@ -1312,7 +1312,7 @@ extension CommandBarController {
         case "bookmarks": BookmarksPage.open(in: controller)
         case "bookmark-page": controller.bookmarkPage(nil)
         case "site-controls": controller.showSiteControls(nil)
-        case "settings": SettingsPage.open(in: controller)
+        case "settings": SettingsPage.open(CommandRanker.settingsPane(for: typed), in: controller)
         case "show-headless": Headless.showWindow()
         case "give-ai": if let tab = controller.tabManager.selectedTab { controller.giveToAIApps(tab) }
         case "take-back-ai": if let tab = controller.tabManager.selectedTab { AgentControl.shared.takeBack(tab.id) }

@@ -6,6 +6,8 @@
   Test: EverydayFlowsTests.settingsOpensOnEachPane
 - ⌘F on Settings → its Find a setting field, wherever the keyboard was, not the find bar.
   Test: MenuShortcutsTests.commandFOnSettingsFindsASetting
+- Settings… in the command bar found by a pane's name (privacy, shortcuts, extensions; engine for Search) → Settings opens on that pane; by any other word, on General.
+  Test: CommandBarSettingsPaneTests.aWordForAPaneOpensThatPane
 
 ## Boxes that fold
 - A folded box → its rows are made the first time it opens, or when a search has words they could match; a box with nothing inside has no chevron.

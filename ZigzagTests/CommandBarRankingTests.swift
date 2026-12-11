@@ -47,3 +47,20 @@ struct CommandBarRankingTests {
                 == ["0", "1", "3", "4", "5"])
     }
 }
+
+/// Settings… found by a pane's word opens on that pane, not General.
+@MainActor
+struct CommandBarSettingsPaneTests {
+    @Test func aWordForAPaneOpensThatPane() {
+        #expect(CommandRanker.settingsPane(for: "privacy") == .privacy)
+        #expect(CommandRanker.settingsPane(for: "shortcuts") == .shortcuts)
+        #expect(CommandRanker.settingsPane(for: "ext") == .extensions)
+        #expect(CommandRanker.settingsPane(for: "engine") == .search)
+        #expect(CommandRanker.settingsPane(for: "settings privacy") == .privacy)
+        #expect(CommandRanker.settingsPane(for: "settings") == nil)
+        #expect(CommandRanker.settingsPane(for: "options") == nil)
+        for word in ["privacy", "shortcuts", "extensions", "appearance", "downloads"] {
+            #expect(CommandRanker.commands(for: word, context: CommandRanker.Context()).contains { $0.id == "settings" }, "\(word)")
+        }
+    }
+}

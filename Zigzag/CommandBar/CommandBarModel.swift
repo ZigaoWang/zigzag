@@ -204,7 +204,8 @@ enum CommandRanker {
         Action(id: "clear-cookies", title: String(localized: "Clear Cookies…", comment: "A command in the command bar, named as in the menu bar."),
                keywords: ["clear", "cookies", "sign", "out", "logout", "reset", "data"], symbol: "trash"),
         Action(id: "settings", title: String(localized: "Settings…", comment: "Zigzag menu item, and a command in the command bar."),
-               keywords: ["settings", "preferences", "options", "engine", "privacy", "extensions", "shortcuts"], symbol: "gearshape"),
+               keywords: ["settings", "preferences", "options", "engine", "privacy", "extensions", "shortcuts",
+                          "appearance", "downloads", "profiles", "translation", "automation"], symbol: "gearshape"),
         Action(id: "archive", title: String(localized: "Show Archive", comment: "History menu item, and a command in the command bar: opens the Archive page, the list of archived tabs."),
                keywords: ["archive", "archived", "tabs", "old", "tidy", "restore"], symbol: "archivebox"),
         Action(id: "bookmarks", title: BookmarksPage.showTitle,
@@ -220,6 +221,18 @@ enum CommandRanker {
         Action(id: "report", title: String(localized: "Report a Problem…", comment: "A command in the command bar, named as in the menu bar."),
                keywords: ["report", "bug", "issue", "problem", "crash", "freeze", "broken", "help"], symbol: "exclamationmark.bubble"),
     ]
+
+    /// The Settings pane a word typed for Settings… names ("privacy", "engine"); nil for General.
+    static func settingsPane(for query: String) -> SettingsPane? {
+        for word in query.lowercased().split(separator: " ").map(String.init) where word.count >= 3 {
+            if "engine".hasPrefix(word) { return .search }
+            let named = SettingsPane.allCases.filter {
+                $0 != .general && $0 != .websiteData && ($0.rawValue.hasPrefix(word) || $0.title.lowercased().hasPrefix(word))
+            }
+            if named.count == 1 { return named[0] }
+        }
+        return nil
+    }
 
     /// What the bar needs to know about the window to offer only the commands that would do something.
     struct Context {
