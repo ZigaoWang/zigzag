@@ -376,6 +376,7 @@ final class WhatsNewSheet: NSView, NSTextViewDelegate {
         [icon, titleLabel, versionLabel, buttons, scroll].forEach { panel.addSubview($0) }
         buttons.leading = [all]
         buttons.trailing = [done]
+        buttons.stacksWhenNarrow = true
         done.tint = controller.promptAccent
         scroll.documentView = notes
         scroll.drawsBackground = false
@@ -606,7 +607,7 @@ final class WhatsNewSheet: NSView, NSTextViewDelegate {
 
     private let iconSize: CGFloat = 52
     private var headerHeight: CGFloat { pad + iconSize + Tokens.Space.x5 }
-    private var footerHeight: CGFloat { Tokens.Dialog.gap + DialogButtons.height + pad }
+    private var footerHeight: CGFloat { Tokens.Dialog.gap + buttons.height(for: width - pad * 2) + pad }
 
     /// Lays the notes out in their scrolling column; returns how tall they are.
     @discardableResult
@@ -666,7 +667,8 @@ final class WhatsNewSheet: NSView, NSTextViewDelegate {
         topEdge.frame = NSRect(x: 0, y: scroll.frame.minY, width: width, height: line)
         bottomEdge.frame = NSRect(x: 0, y: scroll.frame.maxY - line, width: width, height: line)
         notesScrolled()
-        buttons.frame = NSRect(x: pad, y: panel.bounds.height - pad - DialogButtons.height, width: inner, height: DialogButtons.height)
+        let buttonsHeight = buttons.height(for: inner)
+        buttons.frame = NSRect(x: pad, y: panel.bounds.height - pad - buttonsHeight, width: inner, height: buttonsHeight)
     }
 }
 
