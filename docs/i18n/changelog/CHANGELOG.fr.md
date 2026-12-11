@@ -15,6 +15,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Un onglet rouvert avec ⇧⌘T retrouve ses extensions, comme Vimium et Dark Reader. Avant, elles ne s’y exécutaient pas tant qu’il n’était pas fermé puis rouvert. Les onglets qui reviennent quand on désépingle un groupe ou une vue partagée épinglés les ont aussi. ([#738](https://github.com/ZigaoWang/zigzag/issues/738))
 - Si vous cliquez sur un onglet en veille puis appuyez aussitôt sur ⌘T ou ⌘L, ce que vous tapez reste dans le champ pendant que la page se recharge. Avant, une page qui place le curseur dans un de ses champs en se chargeant lui prenait le clavier. ([#739](https://github.com/ZigaoWang/zigzag/issues/739))
 - Zigzag ne se fige plus une seconde ou plus pendant que les pages se connectent aux sites sur un Mac à court de mémoire. Il lisait le certificat de chaque site pour le comparer à ceux que vous avez choisi d’approuver, et le service de certificats de macOS pouvait le faire attendre. Il n’en lit plus un que pour un site que vous avez choisi d’approuver. ([#687](https://github.com/ZigaoWang/zigzag/issues/687))
+- Le panneau des téléchargements garde une seule largeur et ne s’agrandit plus en largeur ni en hauteur à chaque téléchargement. Un nom de fichier long est raccourci au milieu et un état long à la fin, et quand il y a plus de téléchargements que de place, la liste défile dans le panneau. ([#740](https://github.com/ZigaoWang/zigzag/issues/740))
 
 ## [1.0.0] - 2026-11-30
 

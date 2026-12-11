@@ -15,6 +15,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Un pannello riaperto con ⇧⌘T ha di nuovo le sue estensioni, come Vimium e Dark Reader. Prima non funzionavano finché non veniva chiuso e riaperto. Anche i pannelli che tornano quando si sgancia un gruppo o una vista divisa fissati le hanno. ([#738](https://github.com/ZigaoWang/zigzag/issues/738))
 - Se fai clic su un pannello in sospensione e premi subito ⌘T o ⌘L, quello che scrivi resta nel campo mentre la pagina si ricarica. Prima, una pagina che mette il cursore in un suo campo mentre si carica gli toglieva la tastiera. ([#739](https://github.com/ZigaoWang/zigzag/issues/739))
 - Zigzag non si blocca più per un secondo o più mentre le pagine si collegano ai siti su un Mac con poca memoria. Leggeva il certificato di ogni sito per confrontarlo con quelli di cui hai scelto di fidarti, e il servizio certificati di macOS poteva farlo aspettare. Ora ne legge uno solo per un sito di cui hai scelto di fidarti. ([#687](https://github.com/ZigaoWang/zigzag/issues/687))
+- Il pannello dei download mantiene una sola larghezza e non diventa più largo né più alto a ogni download. Un nome di file lungo si accorcia nel mezzo e uno stato lungo alla fine, e con più download di quanti ne entrino, l’elenco scorre dentro il pannello. ([#740](https://github.com/ZigaoWang/zigzag/issues/740))
 
 ## [1.0.0] - 2026-11-30
 

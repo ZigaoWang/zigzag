@@ -15,6 +15,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Een tabblad dat je met ⇧⌘T terughaalt heeft weer zijn extensies, zoals Vimium en Dark Reader. Eerder werkten ze er niet in tot je het sloot en opnieuw opende. Tabbladen die terugkomen als je een vastgezette groep of gesplitste weergave losmaakt hebben ze ook. ([#738](https://github.com/ZigaoWang/zigzag/issues/738))
 - Klik je op een slapend tabblad en druk je meteen op ⌘T of ⌘L, dan blijft wat je typt in het veld terwijl de pagina opnieuw laadt. Eerder nam een pagina die tijdens het laden de cursor in een eigen veld zet het toetsenbord over. ([#739](https://github.com/ZigaoWang/zigzag/issues/739))
 - Zigzag loopt niet meer een seconde of langer vast terwijl pagina's verbinding maken met sites op een Mac met weinig geheugen. Het las het certificaat van elke site om het te vergelijken met die je hebt gekozen te vertrouwen, en de certificaatdienst van macOS kon het laten wachten. Nu leest het er alleen een voor een site die je hebt gekozen te vertrouwen. ([#687](https://github.com/ZigaoWang/zigzag/issues/687))
+- Het downloadpaneel houdt één breedte en wordt niet meer breder of hoger bij elke download. Een lange bestandsnaam wordt in het midden ingekort en een lange status aan het eind, en bij meer downloads dan er passen, scrolt de lijst binnen het paneel. ([#740](https://github.com/ZigaoWang/zigzag/issues/740))
 
 ## [1.0.0] - 2026-11-30
 

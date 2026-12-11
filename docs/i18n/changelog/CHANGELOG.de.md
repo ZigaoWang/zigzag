@@ -15,6 +15,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Ein mit ⇧⌘T zurückgeholter Tab hat wieder seine Erweiterungen, etwa Vimium und Dark Reader. Bisher liefen sie darin nicht, bis er geschlossen und neu geöffnet wurde. Auch Tabs, die beim Lösen einer fixierten Gruppe oder einer fixierten Teilung zurückkommen, haben sie. ([#738](https://github.com/ZigaoWang/zigzag/issues/738))
 - Klickst du auf einen schlafenden Tab und drückst sofort ⌘T oder ⌘L, bleibt deine Eingabe im Feld, während die Seite neu lädt. Bisher nahm eine Seite, die beim Laden den Cursor in ein eigenes Feld setzt, ihm die Tastatur weg. ([#739](https://github.com/ZigaoWang/zigzag/issues/739))
 - Zigzag friert auf einem Mac mit knappem Arbeitsspeicher nicht mehr für eine Sekunde oder länger ein, während Seiten sich mit Websites verbinden. Es las das Zertifikat jeder Website, um es mit denen zu vergleichen, denen du vertrauen wolltest, und der Zertifikatsdienst von macOS konnte es warten lassen. Jetzt liest es eines nur noch für eine Website, der du vertrauen wolltest. ([#687](https://github.com/ZigaoWang/zigzag/issues/687))
+- Das Download-Fenster behält eine Breite und wird nicht mehr mit jedem Download breiter oder höher. Ein langer Dateiname wird in der Mitte gekürzt, ein langer Status am Ende, und gibt es mehr Downloads, als Platz haben, scrollt die Liste im Fenster. ([#740](https://github.com/ZigaoWang/zigzag/issues/740))
 
 ## [1.0.0] - 2026-11-30
 

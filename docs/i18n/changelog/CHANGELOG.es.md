@@ -15,6 +15,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Una pestaña recuperada con ⇧⌘T vuelve a tener sus extensiones, como Vimium y Dark Reader. Antes no funcionaban en ella hasta cerrarla y abrirla de nuevo. Las pestañas que vuelven al dejar de fijar un grupo o una vista dividida fijados también las tienen. ([#738](https://github.com/ZigaoWang/zigzag/issues/738))
 - Al hacer clic en una pestaña dormida y pulsar ⌘T o ⌘L enseguida, lo que escribes se queda en el campo mientras la página vuelve a cargar. Antes, una página que pone el cursor en un campo propio al cargar le quitaba el teclado. ([#739](https://github.com/ZigaoWang/zigzag/issues/739))
 - Zigzag ya no se congela un segundo o más mientras las páginas se conectan a los sitios en un Mac con poca memoria. Leía el certificado de cada sitio para compararlo con los que elegiste confiar, y el servicio de certificados de macOS podía hacerlo esperar. Ahora solo lee uno para un sitio en el que elegiste confiar. ([#687](https://github.com/ZigaoWang/zigzag/issues/687))
+- El panel de descargas mantiene un mismo ancho y ya no se hace más ancho ni más alto con cada descarga. Un nombre de archivo largo se acorta por el medio y un estado largo por el final, y con más descargas de las que caben, la lista se desplaza dentro del panel. ([#740](https://github.com/ZigaoWang/zigzag/issues/740))
 
 ## [1.0.0] - 2026-11-30
 

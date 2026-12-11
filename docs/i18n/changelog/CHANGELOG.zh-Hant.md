@@ -20,6 +20,7 @@
 - 用 ⇧⌘T 還原的分頁裡，Vimium、Dark Reader 等延伸功能又能用了。以前要關掉再重新開啟才行。取消固定已固定的群組或分割畫面時回來的分頁也一樣。([#738](https://github.com/ZigaoWang/zigzag/issues/738))
 - 點一個休眠的分頁後馬上按 ⌘T 或 ⌘L，頁面重新載入時輸入的內容仍留在輸入框裡。以前載入時把游標放進自己輸入框的頁面會把鍵盤搶走。([#739](https://github.com/ZigaoWang/zigzag/issues/739))
 - Mac 記憶體吃緊時，頁面連線到網站的過程中 Zigzag 不再卡住一秒多。之前它會讀取每個網站的憑證，和你選擇信任的憑證比對，而 macOS 的憑證服務可能讓它一直等；現在只讀取你選擇信任的網站的憑證。([#687](https://github.com/ZigaoWang/zigzag/issues/687))
+- 下載面板維持同一寬度，不再隨著每個下載變寬變高。長檔名在中間省略，長的狀態文字在結尾省略；下載多到放不下時，列表在面板內捲動。([#740](https://github.com/ZigaoWang/zigzag/issues/740))
 
 ## [1.0.0] - 2026-11-30
 

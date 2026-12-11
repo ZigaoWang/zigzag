@@ -23,6 +23,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 用 ⇧⌘T 恢复的标签页里，Vimium、Dark Reader 等扩展又能用了。以前要关掉再重新打开才行。取消固定已固定的分组或分屏时回来的标签页也一样。([#738](https://github.com/ZigaoWang/zigzag/issues/738))
 - 点一个休眠的标签页后马上按 ⌘T 或 ⌘L，页面重新载入时输入的内容仍留在输入框里。以前载入时把光标放进自己输入框的页面会把键盘抢走。([#739](https://github.com/ZigaoWang/zigzag/issues/739))
 - Mac 内存紧张时，页面连接网站的过程中 Zigzag 不再卡住一秒多。之前它会读取每个网站的证书，和你选择信任的证书比对，而 macOS 的证书服务可能让它一直等；现在只读取你选择信任的网站的证书。([#687](https://github.com/ZigaoWang/zigzag/issues/687))
+- 下载面板保持同一宽度，不再随着每个下载变宽变高。长文件名在中间省略，长的状态文字在末尾省略；下载多到放不下时，列表在面板里滚动。([#740](https://github.com/ZigaoWang/zigzag/issues/740))
 
 ## [1.0.0] - 2026-11-30
 

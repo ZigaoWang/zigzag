@@ -15,6 +15,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Uma aba reaberta com ⇧⌘T volta a ter suas extensões, como Vimium e Dark Reader. Antes, elas não funcionavam nela até ser fechada e aberta de novo. As abas que voltam ao desafixar um grupo ou uma divisão fixados também as têm. ([#738](https://github.com/ZigaoWang/zigzag/issues/738))
 - Ao clicar numa aba adormecida e apertar ⌘T ou ⌘L logo em seguida, o que você digita fica no campo enquanto a página carrega de novo. Antes, uma página que põe o cursor num campo próprio ao carregar tomava o teclado dele. ([#739](https://github.com/ZigaoWang/zigzag/issues/739))
 - O Zigzag não trava mais por um segundo ou mais enquanto as páginas se conectam aos sites em um Mac com pouca memória. Ele lia o certificado de cada site para compará-lo aos que você escolheu confiar, e o serviço de certificados do macOS podia fazê-lo esperar. Agora só lê um para um site em que você escolheu confiar. ([#687](https://github.com/ZigaoWang/zigzag/issues/687))
+- O painel de downloads mantém uma só largura e não fica mais largo nem mais alto a cada download. Um nome de arquivo longo é encurtado no meio e um status longo no final, e quando há mais downloads do que cabem, a lista rola dentro do painel. ([#740](https://github.com/ZigaoWang/zigzag/issues/740))
 
 ## [1.0.0] - 2026-11-30
 
