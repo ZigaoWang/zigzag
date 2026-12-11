@@ -481,7 +481,10 @@ enum FramePacing {
                 guard !shown else { return }
                 shown = true
                 webView?.isHidden = false
-                if let focus, let window = webView?.window, window.firstResponder !== focus { window.makeFirstResponder(focus) }
+                // Only if nothing took the keyboard meanwhile (#739).
+                if let focus, let window = webView?.window, window.firstResponder == nil || window.firstResponder === window {
+                    window.makeFirstResponder(focus)
+                }
             }
         }
     }
