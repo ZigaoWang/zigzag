@@ -2825,6 +2825,7 @@ final class MiniLinksNote: FloatingPanelView {
         }
         gotIt.tint = accent
         buttons.trailing = [useTabs, gotIt]
+        buttons.stacksWhenNarrow = true
         [title, line, buttons].forEach(addSubview)
         // No click for the first half second, so one meant for the page can't land on a button.
         useTabs.onClick = { [weak self] _ in self?.clicked(useTabs: true) }
@@ -2903,7 +2904,7 @@ final class MiniLinksNote: FloatingPanelView {
 
     private func height(for width: CGFloat) -> CGFloat {
         let text = width - Self.pad * 2
-        return titleTop + textHeight(title, width: text) + 2 + textHeight(line, width: text) + Tokens.Space.x4 + DialogButtons.height + Self.pad
+        return titleTop + textHeight(title, width: text) + 2 + textHeight(line, width: text) + Tokens.Space.x4 + buttons.height(for: text) + Self.pad
     }
 
     /// Under the button, inside the window, the arrow on the button's middle.
@@ -2922,6 +2923,7 @@ final class MiniLinksNote: FloatingPanelView {
         let pad = Self.pad, text = bounds.width - pad * 2
         title.frame = NSRect(x: pad - Label.inset, y: titleTop, width: text + Label.inset * 2, height: textHeight(title, width: text))
         line.frame = NSRect(x: pad - Label.inset, y: title.frame.maxY + 2, width: text + Label.inset * 2, height: textHeight(line, width: text))
-        buttons.frame = NSRect(x: pad, y: bounds.height - pad - DialogButtons.height, width: text, height: DialogButtons.height)
+        let buttonsHeight = buttons.height(for: text)
+        buttons.frame = NSRect(x: pad, y: bounds.height - pad - buttonsHeight, width: text, height: buttonsHeight)
     }
 }
