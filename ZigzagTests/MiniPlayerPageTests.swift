@@ -213,7 +213,7 @@ struct MiniPlayerPageTests {
           v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
           s(36, 'data'); v.setUint32(40, n * 2, true);
           return URL.createObjectURL(new Blob([b], { type: 'audio/wav' })); }
-        window.a = document.createElement('audio'); a.loop = true; a.src = wav(30); document.documentElement.appendChild(a);
+        window.a = document.createElement('audio'); a.loop = true; a.src = wav(0.5); document.documentElement.appendChild(a);
         window.webAudio = () => { window.c = new AudioContext(); c.createMediaElementSource(a).connect(c.destination); return 1; };
         addEventListener('message', (e) => { if (e.source === parent) parent.postMessage(String(eval(e.data)), '*'); });
         """
@@ -231,7 +231,7 @@ struct MiniPlayerPageTests {
     }
 
     /// A paused audio whose sound went through Web Audio, on the page and in another site's frame: WebKit may go on
-    /// saying the page plays, but the tab's sound ends. The page is muted and its audio is silence.
+    /// saying the page plays, but the tab's sound ends. The page is muted and its audio is silence, too short for Now Playing.
     @Test func aPausedAudioThroughWebAudioEndsTheSound() async throws {
         let window = NSWindow(contentRect: NSRect(x: -4000, y: -4000, width: 400, height: 300), styleMask: [.borderless], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
