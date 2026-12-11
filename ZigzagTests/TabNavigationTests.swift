@@ -363,4 +363,50 @@ import Testing
             #expect(manager.selectedTab === tabs[2])
         }
     }
+
+    /// With ⌃ held, ← and → step the switcher's cards and wrap as Tab does, Return switches, and macOS's own ⌃-arrow
+    /// keys wait meanwhile (#742).
+    @Test func controlArrowsStepTheSwitcher() throws {
+        let defaults = UserDefaults.standard
+        let saved = defaults.volatileDomain(forName: UserDefaults.argumentDomain)
+        defer { defaults.setVolatileDomain(saved, forName: UserDefaults.argumentDomain) }
+        defaults.setVolatileDomain(saved.merging([TabSwitcher.orderKey: TabSwitcher.Order.recent.rawValue]) { $1 }, forName: UserDefaults.argumentDomain)
+        try inWindow(["A", "B", "C"]) { controller, tabs, _ in
+            let manager = controller.tabManager
+            let window = try #require(controller.window)
+            func key(_ code: UInt16, _ character: Int, flags: NSEvent.ModifierFlags = [.control]) throws -> NSEvent {
+                let text = String(UnicodeScalar(character)!)
+                return try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: window.windowNumber,
+                                                     context: nil, characters: text, charactersIgnoringModifiers: text, isARepeat: false, keyCode: code))
+            }
+            let left = try key(123, NSLeftArrowFunctionKey, flags: [.control, .function, .numericPad])
+            let right = try key(124, NSRightArrowFunctionKey, flags: [.control, .function, .numericPad])
+            manager.select(tabs[1])
+            manager.select(tabs[2])
+            manager.select(tabs[0])
+            let recent = Array(manager.recentTabs.prefix(3))
+            #expect(recent.first === tabs[0])
+            #expect(!TabSwitcher.SystemKeys.isHeldBack)
+            #expect(controller.switcher.handle(try key(48, 9)))
+            #expect(controller.switcher.isActive)
+            #expect(TabSwitcher.SystemKeys.isHeldBack)
+            // Through the window, as typed: from the second card, → wraps to the first and ← back past it to the last.
+            window.sendEvent(right)
+            window.sendEvent(right)
+            window.sendEvent(left)
+            window.sendEvent(left)
+            window.sendEvent(right)
+            #expect(manager.selectedTab === tabs[0])
+            window.sendEvent(try key(36, 13))
+            #expect(!controller.switcher.isActive)
+            #expect(!TabSwitcher.SystemKeys.isHeldBack)
+            #expect(manager.selectedTab === recent[2])
+            // Esc leaves you where you were, and gives the keys back too.
+            #expect(controller.switcher.handle(try key(48, 9)))
+            window.sendEvent(left)
+            window.sendEvent(try key(53, 27))
+            #expect(!TabSwitcher.SystemKeys.isHeldBack)
+            #expect(manager.selectedTab === recent[2])
+        }
+    }
 }
