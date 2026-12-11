@@ -69,7 +69,7 @@ final class SafePDF {
 
     /// The PDFs that brought the helper down this session: each one's size and digest, and the addresses they came
     /// from. Only in memory.
-    private static var harmful: [(count: Int, digest: SHA256.Digest)] = []
+    private static var harmful: [(count: Int, digest: Task<SHA256.Digest, Never>)] = []
     private static var harmfulSources: Set<URL> = []
 
     /// A PDF from `url` brought the helper down this session: WebKit's viewer shows it from now on.
@@ -344,14 +344,17 @@ final class SafePDF {
         guard !digests.isEmpty else { return false }
         let data = self.data
         let digest = await Task.detached(priority: .userInitiated) { SHA256.hash(data: data) }.value
-        return digests.contains(digest)
+        for known in digests { if await known.value == digest { return true } }
+        return false
     }
 
     /// `harmful`: it crashed or stalled the helper, and is remembered so it never does again this session.
     private func fail(harmful: Bool) {
         guard !hasFailed else { return }
         if harmful {
-            Self.harmful.append((data.count, SHA256.hash(data: data)))
+            // Hashed off the main thread (up to 512 MB); a check meanwhile waits for it.
+            let data = self.data
+            Self.harmful.append((data.count, Task.detached(priority: .userInitiated) { SHA256.hash(data: data) }))
             if let source { Self.harmfulSources.insert(source) }
         }
         hasFailed = true

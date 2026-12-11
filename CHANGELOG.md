@@ -6,6 +6,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 ## [Unreleased]
 
 ### Fixed
+- Zigzag no longer freezes for up to a second or more when a large PDF breaks Zigzag's PDF viewer or takes too long in it. Before, it read the whole file to remember it while the window waited; it now reads it in the background.
 - With Pinned tabs as tiles on, your favorites look the same in every space. Before, they got narrower in a space with many pinned tiles and wider in one with few. The favorites and the pinned tiles now each fill the row by their own count, Favorites per row the most in a row. ([#730](https://github.com/ZigaoWang/zigzag/issues/730))
 - With Sidebar from the screen edge and Shorter floating sidebar both on, the sidebar that comes out over another app is two thirds of the screen's height with a sixth free above and below, as the floating sidebar in a window is. Before, it ran the screen's whole height. ([#732](https://github.com/ZigaoWang/zigzag/issues/732))
 - The site's name at the top of the floating mini player has round ends, as Zigzag's other buttons with words do, with its name a little further in from the end.
