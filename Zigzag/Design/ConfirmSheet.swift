@@ -279,9 +279,7 @@ final class ConfirmSheet: NSView {
     private var width: CGFloat {
         let room = bounds.width - Tokens.Space.x6 * 2
         guard icon == nil else { return min(Tokens.Dialog.compactWidth, room) }
-        let pad = Tokens.Dialog.padding
-        let wide = buttons.wantedWidth > Tokens.Dialog.width - pad * 2 && buttons.wantedWidth <= Tokens.Dialog.wideWidth - pad * 2
-        return min(wide ? Tokens.Dialog.wideWidth : Tokens.Dialog.width, room)
+        return min(buttons.dialogWidth(), room)
     }
 
     /// The compact card's corners: concentric with its buttons' corners, `compactInset` in from them.

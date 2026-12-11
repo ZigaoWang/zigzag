@@ -921,6 +921,13 @@ final class DialogButtons: NSView {
         return buttons.reduce(0, +) + spacing * CGFloat(max(0, buttons.count - 1))
     }
 
+    /// A dialog's width for these answers: `base`, or `wide` when a row of them fits there but not in `base`. Answers
+    /// that fit neither stack at `base`.
+    func dialogWidth(base: CGFloat = Tokens.Dialog.width, wide: CGFloat = Tokens.Dialog.wideWidth, padding: CGFloat = Tokens.Dialog.padding) -> CGFloat {
+        let wanted = wantedWidth
+        return wanted > base - padding * 2 && wanted <= wide - padding * 2 ? max(base, wide) : base
+    }
+
     /// Whether the answers stack at `width`: only with `stacksWhenNarrow`, when a row would cut a button's words.
     func isStacked(in width: CGFloat) -> Bool {
         guard stacksWhenNarrow else { return false }
