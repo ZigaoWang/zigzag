@@ -23,6 +23,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - En Mode développeur, saisir un nombre trop grand pour être une taille, comme 1e20, dans le champ à côté de Taille de la page ne fait plus planter Zigzag. Il devient la plus grande taille, comme 99999. Merci à [fatyzzz](https://github.com/fatyzzz). ([#743](https://github.com/ZigaoWang/zigzag/pull/743))
 - Un fichier Markdown très imbriqué, avec plus de 64 niveaux de citations, de listes ou d’emphase, s’ouvre maintenant dans un onglet en texte brut. Avant, un gros fichier de ce genre faisait planter Zigzag. Merci à [fatyzzz](https://github.com/fatyzzz). ([#744](https://github.com/ZigaoWang/zigzag/pull/744))
 - Un fichier CSV avec une ligne très large, comme une ligne de 100 000 virgules, ne fait plus utiliser des gigaoctets de mémoire à Zigzag pour l’afficher. Le tableau montre les 1 000 premières colonnes et l’indique, et Brut les affiche toutes. Merci à [fatyzzz](https://github.com/fatyzzz). ([#745](https://github.com/ZigaoWang/zigzag/pull/745))
+- Une fenêtre dont les boutons ont des noms longs, comme en allemand ou en russe, affiche les mots de chaque bouton en entier. La fenêtre s’élargit, ou les boutons s’empilent, le principal en haut et Annuler en dernier. Avant, les boutons se serraient sur une ligne et leurs mots se chevauchaient.
 
 ## [1.0.0] - 2026-11-30
 

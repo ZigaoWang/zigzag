@@ -23,6 +23,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 개발자 모드에서 페이지 크기 옆 크기 칸에 1e20처럼 크기로 쓰기에는 너무 큰 숫자를 입력해도 Zigzag가 더 이상 강제 종료되지 않습니다. 99999를 입력했을 때처럼 가장 큰 크기가 됩니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#743](https://github.com/ZigaoWang/zigzag/pull/743))
 - 인용, 목록, 강조가 64단계보다 깊게 중첩된 Markdown 파일은 이제 탭에서 일반 텍스트로 열립니다. 이전에는 이런 큰 파일 때문에 Zigzag가 강제 종료되었습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#744](https://github.com/ZigaoWang/zigzag/pull/744))
 - 쉼표 10만 개로 된 줄처럼 아주 넓은 행 하나가 있는 CSV 파일을 보여 줄 때 Zigzag가 더 이상 수 GB의 메모리를 쓰지 않습니다. 표에는 처음 1,000개 열이 표시되고 그렇다고 알려 주며, 원본에서 모두 볼 수 있습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#745](https://github.com/ZigaoWang/zigzag/pull/745))
+- 독일어나 러시아어처럼 버튼 이름이 긴 시트에서도 각 버튼의 글자가 잘리지 않고 모두 보입니다. 시트가 넓어지거나, 버튼이 위아래로 쌓이며 주 버튼이 맨 위, 취소가 맨 아래에 놓입니다. 이전에는 버튼이 한 줄에 몰려 글자가 서로 겹쳤습니다.
 
 ## [1.0.0] - 2026-11-30
 

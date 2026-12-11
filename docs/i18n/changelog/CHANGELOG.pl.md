@@ -23,6 +23,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - W Trybie programisty wpisanie liczby zbyt dużej na rozmiar, na przykład 1e20, w pole obok Rozmiaru strony nie powoduje już awarii Zigzaga. Staje się ona największym rozmiarem, tak jak 99999. Dziękujemy [fatyzzz](https://github.com/fatyzzz). ([#743](https://github.com/ZigaoWang/zigzag/pull/743))
 - Plik Markdown zagnieżdżony bardzo głęboko, z ponad 64 poziomami cytatów, list lub wyróżnień, otwiera się teraz w karcie jako zwykły tekst. Wcześniej duży taki plik powodował awarię Zigzaga. Dziękujemy [fatyzzz](https://github.com/fatyzzz). ([#744](https://github.com/ZigaoWang/zigzag/pull/744))
 - Plik CSV z jednym bardzo szerokim wierszem, na przykład linią 100 000 przecinków, nie sprawia już, że Zigzag zużywa gigabajty pamięci, by go pokazać. Tabela pokazuje pierwsze 1000 kolumn i o tym mówi, a widok Surowe pokazuje wszystkie. Dziękujemy [fatyzzz](https://github.com/fatyzzz). ([#745](https://github.com/ZigaoWang/zigzag/pull/745))
+- Okno z przyciskami o długich nazwach, jak po niemiecku czy rosyjsku, pokazuje cały tekst każdego przycisku. Okno się poszerza albo przyciski układają się jeden pod drugim, główny na górze, a Anuluj na końcu. Wcześniej przyciski ściskały się w jednym rzędzie, a ich teksty na siebie nachodziły.
 
 ## [1.0.0] - 2026-11-30
 

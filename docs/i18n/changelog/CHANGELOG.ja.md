@@ -23,6 +23,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 - デベロッパモードで、1e20 のようにサイズとしては大きすぎる数字を「ページサイズ」の横のサイズ欄に入力しても、Zigzag が強制終了しなくなりました。99999 と同じく、いちばん大きいサイズになります。[fatyzzz](https://github.com/fatyzzz) さんに感謝します。([#743](https://github.com/ZigaoWang/zigzag/pull/743))
 - 引用、リスト、強調が 64 階層を超えるほど深く入れ子になった Markdown ファイルは、タブでプレーンテキストとして開くようになりました。以前は、こうした大きなファイルで Zigzag が強制終了していました。[fatyzzz](https://github.com/fatyzzz) さんに感謝します。([#744](https://github.com/ZigaoWang/zigzag/pull/744))
 - 10 万個のカンマが並んだ行のように、1 行だけとても横に長い CSV ファイルを表示しても、Zigzag が何 GB ものメモリを使わなくなりました。表には最初の 1,000 列が表示されてその旨が示され、「生データ」ではすべて表示されます。[fatyzzz](https://github.com/fatyzzz) さんに感謝します。([#745](https://github.com/ZigaoWang/zigzag/pull/745))
+- ドイツ語やロシア語のようにボタン名が長いシートでも、各ボタンの文字が欠けずに表示されます。シートが広がるか、ボタンが縦に並び、メインのボタンが一番上、キャンセルが一番下になります。以前はボタンが1列に詰め込まれ、文字が重なっていました。([#720](https://github.com/ZigaoWang/zigzag/issues/720))
 
 ## [1.0.0] - 2026-11-30
 

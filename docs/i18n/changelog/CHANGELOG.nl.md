@@ -23,6 +23,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - In de Ontwikkelaarsmodus laat een getal dat te groot is voor een formaat, zoals 1e20, in het veld naast Paginagrootte Zigzag niet meer crashen. Het wordt het grootste formaat, net als 99999. Met dank aan [fatyzzz](https://github.com/fatyzzz). ([#743](https://github.com/ZigaoWang/zigzag/pull/743))
 - Een Markdown-bestand dat heel diep genest is, met meer dan 64 niveaus aan citaten, lijsten of nadruk, opent nu in een tabblad als platte tekst. Eerder liet een groot bestand van die soort Zigzag crashen. Met dank aan [fatyzzz](https://github.com/fatyzzz). ([#744](https://github.com/ZigaoWang/zigzag/pull/744))
 - Een CSV-bestand met één heel brede rij, zoals een regel van 100.000 komma’s, laat Zigzag niet meer gigabytes aan geheugen gebruiken om het te tonen. De tabel toont de eerste 1000 kolommen en zegt dat, en Onbewerkt toont ze allemaal. Met dank aan [fatyzzz](https://github.com/fatyzzz). ([#745](https://github.com/ZigaoWang/zigzag/pull/745))
+- Een venster met lange knopnamen, zoals in het Duits of Russisch, toont de woorden van elke knop volledig. Het venster wordt breder, of de knoppen staan onder elkaar, de belangrijkste bovenaan en Annuleer onderaan. Eerder werden de knoppen in één rij geperst en liepen hun woorden over elkaar.
 
 ## [1.0.0] - 2026-11-30
 

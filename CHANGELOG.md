@@ -24,6 +24,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - In Developer Mode, typing a number too big to be a size, like 1e20, into the size beside Page Size no longer crashes Zigzag. It becomes the largest size, as 99999 does. Thanks to [fatyzzz](https://github.com/fatyzzz). ([#743](https://github.com/ZigaoWang/zigzag/pull/743))
 - A Markdown file nested very deep, with more than 64 levels of quotes, lists or emphasis, now opens in a tab as plain text. Before, a large one crashed Zigzag. Thanks to [fatyzzz](https://github.com/fatyzzz). ([#744](https://github.com/ZigaoWang/zigzag/pull/744))
 - A CSV file with one very wide row, like a line of 100,000 commas, no longer makes Zigzag use gigabytes of memory to show it. The table shows the first 1,000 columns and says so, and Raw has them all. Thanks to [fatyzzz](https://github.com/fatyzzz). ([#745](https://github.com/ZigaoWang/zigzag/pull/745))
+- A sheet whose buttons have long names, as in German or Russian, shows each button's words whole. The sheet gets wider, or the buttons stack one above the other with the main one on top and Cancel last. Before, the buttons squeezed into one row and their words ran over each other.
 
 ## [1.0.0] - 2026-11-30
 

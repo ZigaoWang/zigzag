@@ -23,6 +23,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - En el Modo de desarrollo, escribir un número demasiado grande para ser un tamaño, como 1e20, en el campo junto a Tamaño de página ya no cierra Zigzag. Se convierte en el tamaño más grande, como pasa con 99999. Gracias a [fatyzzz](https://github.com/fatyzzz). ([#743](https://github.com/ZigaoWang/zigzag/pull/743))
 - Un archivo Markdown anidado a mucha profundidad, con más de 64 niveles de citas, listas o énfasis, ahora se abre en una pestaña como texto sin formato. Antes, uno grande cerraba Zigzag. Gracias a [fatyzzz](https://github.com/fatyzzz). ([#744](https://github.com/ZigaoWang/zigzag/pull/744))
 - Un archivo CSV con una fila muy ancha, como una línea de 100.000 comas, ya no hace que Zigzag use gigabytes de memoria para mostrarlo. La tabla muestra las primeras 1000 columnas y lo indica, y Sin formato las muestra todas. Gracias a [fatyzzz](https://github.com/fatyzzz). ([#745](https://github.com/ZigaoWang/zigzag/pull/745))
+- Una ventana cuyos botones tienen nombres largos, como en alemán o ruso, muestra completas las palabras de cada botón. La ventana se ensancha, o los botones se apilan uno sobre otro, el principal arriba y Cancelar al final. Antes, los botones se apretaban en una fila y sus palabras se montaban unas sobre otras.
 
 ## [1.0.0] - 2026-11-30
 

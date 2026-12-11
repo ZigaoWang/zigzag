@@ -23,6 +23,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - In Modalità sviluppatore, scrivere un numero troppo grande per essere una dimensione, come 1e20, nel campo accanto a Dimensione pagina non fa più chiudere Zigzag. Diventa la dimensione più grande, come succede con 99999. Grazie a [fatyzzz](https://github.com/fatyzzz). ([#743](https://github.com/ZigaoWang/zigzag/pull/743))
 - Un file Markdown annidato molto in profondità, con più di 64 livelli di citazioni, elenchi o enfasi, ora si apre in un pannello come testo semplice. Prima, uno grande faceva chiudere Zigzag. Grazie a [fatyzzz](https://github.com/fatyzzz). ([#744](https://github.com/ZigaoWang/zigzag/pull/744))
 - Un file CSV con una riga molto larga, come una riga di 100.000 virgole, non fa più usare a Zigzag gigabyte di memoria per mostrarlo. La tabella mostra le prime 1.000 colonne e lo dice, e Grezzo le mostra tutte. Grazie a [fatyzzz](https://github.com/fatyzzz). ([#745](https://github.com/ZigaoWang/zigzag/pull/745))
+- Una finestra con pulsanti dai nomi lunghi, come in tedesco o in russo, mostra per intero le parole di ogni pulsante. La finestra si allarga, oppure i pulsanti si impilano, il principale in alto e Annulla per ultimo. Prima i pulsanti si stringevano in una riga e le loro parole si sovrapponevano.
 
 ## [1.0.0] - 2026-11-30
 

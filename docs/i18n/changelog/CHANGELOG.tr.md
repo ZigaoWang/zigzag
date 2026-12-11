@@ -23,6 +23,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Geliştirici Modu’nda, Sayfa Boyutu’nun yanındaki alana 1e20 gibi bir boyut olamayacak kadar büyük bir sayı yazmak artık Zigzag’ı çökertmiyor. Sayı, 99999’da olduğu gibi en büyük boyuta dönüşüyor. Teşekkürler: [fatyzzz](https://github.com/fatyzzz). ([#743](https://github.com/ZigaoWang/zigzag/pull/743))
 - 64’ten fazla düzey alıntı, liste veya vurgu içeren, çok derin iç içe geçmiş bir Markdown dosyası artık sekmede düz metin olarak açılıyor. Önceden bu türden büyük bir dosya Zigzag’ı çökertiyordu. Teşekkürler: [fatyzzz](https://github.com/fatyzzz). ([#744](https://github.com/ZigaoWang/zigzag/pull/744))
 - 100.000 virgülden oluşan bir satır gibi çok geniş tek bir satırı olan bir CSV dosyası, artık Zigzag’ın onu göstermek için gigabaytlarca bellek kullanmasına yol açmıyor. Tablo ilk 1.000 sütunu gösteriyor ve bunu belirtiyor, Ham görünümde hepsi var. Teşekkürler: [fatyzzz](https://github.com/fatyzzz). ([#745](https://github.com/ZigaoWang/zigzag/pull/745))
+- Almanca ya da Rusçadaki gibi uzun adlı düğmeleri olan bir pencere, her düğmenin yazısını tam gösteriyor. Pencere genişliyor ya da düğmeler alt alta diziliyor; ana düğme en üstte, Vazgeç en altta. Önceden düğmeler tek sıraya sıkışıyor ve yazıları üst üste biniyordu.
 
 ## [1.0.0] - 2026-11-30
 
