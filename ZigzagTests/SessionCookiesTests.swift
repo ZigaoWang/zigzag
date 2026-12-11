@@ -104,6 +104,14 @@ struct SessionCookiesTests {
         #expect(NetworkProcessCookies.noted(store, cookies: [], process: 0))
     }
 
+    /// The periodic save writes only a profile whose cookies changed since its last save, not every profile in use.
+    @Test func onlyAProfileWithAChangeIsLeftForThePeriodicSave() {
+        let changed = UUID(), quiet = UUID()
+        SessionCookies.changed(changed)
+        #expect(SessionCookies.unsaved.contains(changed))
+        #expect(!SessionCookies.unsaved.contains(quiet))
+    }
+
     @Test func aHostOnlyCookieStaysOnItsHost() async throws {
         defer { cleanUp() }
         save([cookie("sid", domain: "www.example.com")])

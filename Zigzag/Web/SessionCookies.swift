@@ -232,13 +232,15 @@ enum SessionCookies {
     private(set) static var isOn = false
     private static var watchers: [UUID: Watcher] = [:]
     private static var waiting: Set<UUID> = []
+    /// Profiles with a change no save has read yet: the only ones the periodic save writes.
+    private(set) static var unsaved: Set<UUID> = []
     private static var generation: [UUID: Int] = [:]
     private static var timer: Timer?
     /// Zigzag is quitting: only the quit's own saves run, so none of them is passed over for one that won't finish.
     private static var quitting = false
     /// A change is saved this long after it, collecting the ones that follow.
     static let saveDelay: TimeInterval = 5
-    /// And every profile in use this often, whatever was heard.
+    /// And every profile in use with a change not yet read (a save that was passed over) this often.
     static let saveInterval: TimeInterval = 300
 
     /// From launch: each profile's saved file is put back or removed, then saving starts.
@@ -260,7 +262,9 @@ enum SessionCookies {
         isOn = true
         Profiles.shared.opened.forEach(watch)
         timer = Timer.scheduledTimer(withTimeInterval: saveInterval, repeats: true) { _ in
-            MainActor.assumeIsolated { Profiles.shared.opened.forEach { profile in Task { await save(profile) } } }
+            MainActor.assumeIsolated {
+                for profile in Profiles.shared.opened where unsaved.contains(profile.id) { Task { await save(profile) } }
+            }
         }
         NetworkProcessCookies.start()
     }
@@ -273,7 +277,8 @@ enum SessionCookies {
         watchers[profile.id] = watcher
     }
 
-    fileprivate static func changed(_ id: UUID) {
+    static func changed(_ id: UUID) {
+        unsaved.insert(id)
         guard isOn, waiting.insert(id).inserted else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + saveDelay) {
             waiting.remove(id)
@@ -288,6 +293,8 @@ enum SessionCookies {
         // Cookies an ended network process took go back before any are written.
         await NetworkProcessCookies.recover(store)
         let id = profile.id
+        // Changes from here on are in the read below; one passed over is marked again.
+        unsaved.remove(id)
         let turn = generation[id, default: 0] + 1
         generation[id] = turn
         let process = NetworkProcessCookies.process(of: store)
@@ -295,7 +302,7 @@ enum SessionCookies {
         // A later save is under way, or the profile was removed meanwhile.
         guard generation[id] == turn, Profiles.shared.listed(id) != nil else { return }
         // Read from a process that ended meanwhile: the next save writes them.
-        guard NetworkProcessCookies.noted(store, cookies: cookies, process: process) else { return }
+        guard NetworkProcessCookies.noted(store, cookies: cookies, process: process) else { unsaved.insert(id); return }
         let kept = KeptCookies.clearsOnQuit(in: id) ? KeptCookies.sites(in: id) : nil
         let candidates = candidates(cookies, keeping: kept)
         let url = file(in: profile.folder)

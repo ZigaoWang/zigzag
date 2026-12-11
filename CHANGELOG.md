@@ -47,6 +47,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - With Reduce motion on for your Mac, Settings › Appearance shows Reduce motion on, with a line saying why. Before, it showed off while motion was reduced.
 - Open All in Tabs on the Bookmarks page can be undone in one step with ⌘Z, as from a pinned folder in the sidebar.
 - Choosing a folder or an app for downloads opens on its window as a sheet, so other windows keep working. Before, it held up every window until it closed.
+- Every five minutes, Zigzag now saves the sign-ins that would end when it quits only for profiles whose cookies changed since the last save. Before, it read and wrote every open profile's cookies each time, even when nothing had changed.
 
 ## [1.0.0] - 2026-11-30
 
