@@ -1480,6 +1480,7 @@ final class TabManager {
         let parent = TabTree.parentForInsertion(at: at, in: treeNodes(in: space))
         halves.forEach { $0.tab.parentID = parent }
         tabsBySpace[space, default: []].insert(contentsOf: halves.map(\.tab), at: at)
+        if #available(macOS 15.4, *) { halves.forEach { ExtensionCenter.tabOpened($0.tab) } }
         if halves.count == pinned.ids.count, let pair = pinned.pair(of: halves.map(\.tab.id)), split(for: halves[0].tab)?.ids != pair.ids {
             halves.forEach { unsplit($0.tab, notify: false) }
             splits.append(pair)
@@ -1521,6 +1522,7 @@ final class TabManager {
             $0.tab.groupID = groupID
         }
         tabsBySpace[space, default: []].insert(contentsOf: pages.map(\.tab), at: at)
+        if #available(macOS 15.4, *) { pages.forEach { ExtensionCenter.tabOpened($0.tab) } }
         // Reopen pinned splits side by side.
         let tabsByMark = Dictionary(pages.map { ($0.id, $0.tab) }, uniquingKeysWith: { a, _ in a })
         for pinned in Library.shared.pinnedSplits(in: space) where pinned.ids.allSatisfy({ tabsByMark[$0] != nil }) {
