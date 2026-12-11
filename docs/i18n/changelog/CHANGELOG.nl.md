@@ -17,6 +17,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Zigzag loopt niet meer een seconde of langer vast terwijl pagina's verbinding maken met sites op een Mac met weinig geheugen. Het las het certificaat van elke site om het te vergelijken met die je hebt gekozen te vertrouwen, en de certificaatdienst van macOS kon het laten wachten. Nu leest het er alleen een voor een site die je hebt gekozen te vertrouwen. ([#687](https://github.com/ZigaoWang/zigzag/issues/687))
 - Het downloadpaneel houdt één breedte en wordt niet meer breder of hoger bij elke download. Een lange bestandsnaam wordt in het midden ingekort en een lange status aan het eind, en bij meer downloads dan er passen, scrolt de lijst binnen het paneel. ([#740](https://github.com/ZigaoWang/zigzag/issues/740))
 - Tijdens downloads maken de voortgangsbalk op het Dock-symbool en het downloadpaneel het symbool van elk bestand één keer, in plaats van er macOS een paar keer per seconde om te vragen, en Donkere pagina’s haalt de stijlbladen van een pagina op zonder het venster op te houden. Op een drukke Mac of een Mac met weinig geheugen kon beide Zigzag even laten wachten. ([#716](https://github.com/ZigaoWang/zigzag/issues/716))
+- De × op een geopende favoriet houdt zijn dunne rand in de juiste tint als Zigzag licht of donker wordt. Eerder hield hij de rand van het uiterlijk dat hij had toen je er voor het eerst naar wees.
 
 ## [1.0.0] - 2026-11-30
 
