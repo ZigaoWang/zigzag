@@ -50,6 +50,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - A second strong password suggested on a site, on another sign-up form or after the site turned the first one down, is now saved beside the first. Before, Zigzag said it couldn't save the new password, and if you didn't copy it you could lose it.
 - Zigzag left idle in front no longer wakes up several times a second to check whether it froze. It now checks only while it has work to do, and still notes a freeze of a second or more as before.
 - While a video is in the mini player, its page tells Zigzag where the video is only while it plays and the page is in view, and not at all while the player is folded into the sidebar. Before, it did so four times a second even with the video paused, the page out of sight or the player folded.
+- Every five minutes, Zigzag now saves the sign-ins that would end when it quits only for profiles whose cookies changed since the last save. Before, it read and wrote every open profile's cookies each time, even when nothing had changed.
 
 ## [1.0.0] - 2026-11-30
 
