@@ -217,6 +217,28 @@ import Testing
         #expect(images[0] === downloads.icon && images[1] === folder.icon)
         #expect(images[2] == nil && images[3] == nil)
     }
+
+    /// Progress ticks redraw the rows; a row's icon is made once for its file and kept, and made again when the
+    /// download finishes.
+    @Test func progressKeepsARowsIcon() throws {
+        let others = DownloadManager.shared.debugReplaceItems(with: [])
+        defer { DownloadManager.shared.debugReplaceItems(with: others) }
+        let item = coming("Installer.dmg")
+        let (controller, panel) = opened(on: [item])
+        defer { panel.close(); controller.window?.close(); controller.tabManager.invalidate() }
+        let row = try #require(panel.debugRows.first)
+        let made = row.debugIconsMade
+        let shown = row.debugIcon
+        for done in 1...5 {
+            DownloadManager.shared.debugSetProgress(185_400_000 + Int64(done) * 100_000, of: 187_000_000, speed: 2_000_000, on: item)
+            DownloadManager.shared.debugReplaceItems(with: [item])
+        }
+        #expect(row.debugIconsMade == made)
+        #expect(row.debugIcon === shown)
+        DownloadManager.shared.debugSetState(.finished, of: item)
+        DownloadManager.shared.debugReplaceItems(with: [item])
+        #expect(row.debugIconsMade == made + 1)
+    }
 }
 
 /// The downloads panel lists the newest first and keeps earlier ones behind Show All Downloads (#586).
