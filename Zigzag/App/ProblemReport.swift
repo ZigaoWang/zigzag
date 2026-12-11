@@ -160,6 +160,7 @@ enum ProblemReport {
         var lines = ["Zigzag problem report", "Written \(Date().formatted(date: .abbreviated, time: .standard))", ""]
         lines.append(Feedback.versions.trimmingCharacters(in: .whitespacesAndNewlines))
         lines.append("Mac: \(systemValue("hw.model") ?? "unknown"), \(ProcessInfo.processInfo.physicalMemory / 1_073_741_824) GB memory, \(ProcessInfo.processInfo.activeProcessorCount) cores")
+        lines.append(displays(NSScreen.screens.map(\.maximumFramesPerSecond), everyPageNear60: FeatureFlags.pagesStartNear60FPS))
         lines.append("Zigzag running for \(Duration.seconds(ProcessInfo.processInfo.systemUptime - launchUptime).formatted(.units(allowed: [.hours, .minutes], width: .wide)))")
 
         let controllers = WindowManager.shared.controllers
@@ -192,6 +193,12 @@ enum ProblemReport {
         }
 
         return lines.joined(separator: "\n") + "\n"
+    }
+
+    /// Each display's highest refresh rate, which pages draw at unless held near 60 fps (#687).
+    static func displays(_ rates: [Int], everyPageNear60: Bool) -> String {
+        let shown = rates.isEmpty ? "none" : rates.map { "\($0) Hz" }.joined(separator: ", ")
+        return "Displays: \(shown)" + (everyPageNear60 ? ", every page held near 60 fps by Feature Flags" : "")
     }
 
     /// The settings that decide whether sign-ins outlast a quit (#502): what comes back at launch, and the profiles
