@@ -610,6 +610,19 @@ struct SidebarRowMenuTests {
         }
     }
 
+    /// Either half of a pinned split removes both pages, and the item says so.
+    @Test func removingHalfAPinnedSplitCountsBothPages() throws {
+        try inWindow(["A"]) { controller, _, space in
+            let pages = pins(["x", "y"], in: space)
+            Library.shared.joinPinned(pages[1].id, beside: pages[0].id, onRight: true)
+            try #require(Library.shared.pinnedSplit(containing: pages[1].id) != nil)
+            let menu = SidebarMenus.bookmarkMenu(for: pages[1], controller: controller)
+            #expect(!titles(menu).contains("Remove Pinned Page"))
+            try run(menu.items.first { $0.title == "Remove 2 Pinned Pages" })
+            #expect(pages.allSatisfy { Library.shared.bookmark($0.id) == nil })
+        }
+    }
+
     @Test func aSplitLeadsWithSeparatingItAndEachPageGetsItsOwnMenu() throws {
         try inWindow(["A", "B", "C"]) { controller, tabs, _ in
             let manager = controller.tabManager
