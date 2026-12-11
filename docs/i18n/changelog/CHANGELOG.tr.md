@@ -34,6 +34,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - iCloud ile eşzamanlama, Zigzag iCloud’daki her şeyi yeniden okurken bir öğe gelmediğinde bu Mac’ten sabitlenmiş sekmeleri, favorileri veya Space’leri artık kaldırmaz. Önceden bu okumada eksik olan her şey başka bir Mac’te kaldırılmış sayılıyordu.
 - Tarayıcı uzantısının gönderdiklerini okumayı bırakan bir uygulama, örneğin takılan bir parola yöneticisi, artık Zigzag’i dondurmaz. Zigzag ona arka planda gönderir ve çok fazla şey beklediğinde ya da uygulama 1 MB’tan büyük tek bir ileti gönderdiğinde, Chrome gibi bağlantıyı sonlandırır.
 - Zigzag’den çıkarken çerezleri temizle açıkken, çıkışta temizlemeye vakit kalmayan çerezler bir sonraki açılışta, hiçbir sayfa yüklenmeden temizlenir. Önceden kalıyorlardı.
+- Bir tıklama veya tuşa basma, sayfanın sormadan bir açılır pencere açmasına izin verir. Önceden WebKit bunları tıklamayla ilişkilendirmediğinde bir sayfa ardından gelen saniyede istediği kadar açabiliyordu.
 
 ## [1.0.0] - 2026-11-30
 

@@ -34,6 +34,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Sincronizar com o iCloud não remove mais abas fixadas, favoritos ou espaços deste Mac quando um item não chega enquanto o Zigzag lê de novo tudo o que está no iCloud. Antes, o que faltava nessa leitura era tomado como removido em outro Mac.
 - Um app que para de ler o que a extensão do navegador envia, como um gerenciador de senhas travado, não congela mais o Zigzag. O Zigzag envia em segundo plano e encerra a conexão quando há coisa demais esperando, ou quando o app envia uma única mensagem de mais de 1 MB, como o Chrome.
 - Com Limpar cookies ao encerrar o Zigzag ativado, os cookies que não deu tempo de limpar ao encerrar são limpos na próxima abertura, antes de qualquer página carregar. Antes, eles ficavam.
+- Um clique ou toque de tecla permite que uma página abra um pop-up sem perguntar. Antes, uma página podia abrir quantos quisesse no segundo seguinte, quando o WebKit não os ligava ao clique.
 
 ## [1.0.0] - 2026-11-30
 

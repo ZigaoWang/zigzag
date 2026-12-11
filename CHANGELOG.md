@@ -35,6 +35,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Sync with iCloud no longer removes pinned tabs, favorites or spaces from this Mac when an item fails to come back while Zigzag reads everything in iCloud again. Before, anything missing from that read was taken as removed on another Mac.
 - An app that stops reading what its browser extension sends, like a stuck password manager, no longer freezes Zigzag. Zigzag sends to it in the background and ends the connection when too much is waiting, or when the app sends one message over 1 MB, as Chrome does.
 - With Clear cookies when Zigzag quits on, cookies a quit had no time to clear are cleared at the next launch, before any page loads. Before, they stayed.
+- A click or key press lets a page open one pop-up without asking. Before, a page could open any number of them in the second after it, when WebKit didn't tie them to the click.
 
 ## [1.0.0] - 2026-11-30
 

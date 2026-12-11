@@ -34,6 +34,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Sincronizar con iCloud ya no quita pestañas fijadas, favoritos ni espacios de este Mac cuando un elemento no llega mientras Zigzag vuelve a leer todo lo que hay en iCloud. Antes, lo que faltaba en esa lectura se tomaba como quitado en otro Mac.
 - Una app que deja de leer lo que envía su extensión del navegador, como un gestor de contraseñas bloqueado, ya no congela Zigzag. Zigzag le envía en segundo plano y cierra la conexión cuando hay demasiado esperando o cuando la app envía un solo mensaje de más de 1 MB, como hace Chrome.
 - Con Borrar las cookies al salir de Zigzag activado, las cookies que no dio tiempo a borrar al salir se borran en el siguiente inicio, antes de que cargue ninguna página. Antes, se quedaban.
+- Un clic o una pulsación de tecla permite a una página abrir una ventana emergente sin preguntar. Antes, una página podía abrir cualquier número en el segundo siguiente, cuando WebKit no las relacionaba con el clic.
 
 ## [1.0.0] - 2026-11-30
 

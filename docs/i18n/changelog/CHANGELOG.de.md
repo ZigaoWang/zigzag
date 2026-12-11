@@ -34,6 +34,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - „Mit iCloud synchronisieren“ entfernt keine fixierten Tabs, Favoriten oder Spaces mehr von diesem Mac, wenn ein Eintrag nicht ankommt, während Zigzag alles in iCloud neu liest. Bisher galt alles, was dabei fehlte, als auf einem anderen Mac entfernt.
 - Eine App, die nicht mehr liest, was ihre Browsererweiterung sendet, etwa ein hängender Passwortmanager, lässt Zigzag nicht mehr einfrieren. Zigzag sendet ihr im Hintergrund und beendet die Verbindung, wenn zu viel wartet oder die App eine einzelne Nachricht über 1 MB sendet, wie Chrome.
 - Ist „Cookies beim Beenden von Zigzag löschen“ an, werden Cookies, für deren Löschen beim Beenden keine Zeit blieb, beim nächsten Start gelöscht, bevor eine Seite lädt. Bisher blieben sie.
+- Ein Klick oder Tastendruck erlaubt einer Seite, ein Pop-up ohne Nachfrage zu öffnen. Bisher konnte eine Seite in der Sekunde danach beliebig viele öffnen, wenn WebKit sie nicht dem Klick zuordnete.
 
 ## [1.0.0] - 2026-11-30
 
