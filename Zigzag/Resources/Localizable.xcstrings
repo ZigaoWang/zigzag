@@ -6828,85 +6828,417 @@
         }
       }
     },
-    "The report has Zigzag’s version, your Mac’s model and what went wrong lately. Never your tabs, history or page addresses." : {
-      "comment" : "Message of the Report a Problem sheet, at most two lines: what the report holds and what it never does.",
+    "Open Settings" : {
+      "comment" : "Button in the toast saying the spaces couldn’t be read: opens Settings › General, where the backup from before the last update can be restored.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der Bericht enthält die Version von Zigzag, das Modell deines Mac und was zuletzt schiefging. Nie deine Tabs, deinen Verlauf oder Seitenadressen."
+            "value" : "Einstellungen öffnen"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El informe incluye la versión de Zigzag, el modelo de tu Mac y lo que ha fallado últimamente. Nunca tus pestañas, tu historial ni direcciones de páginas."
+            "value" : "Abrir Ajustes"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le rapport contient la version de Zigzag, le modèle de votre Mac et ce qui a mal fonctionné récemment. Jamais vos onglets, votre historique ni les adresses des pages."
+            "value" : "Ouvrir les Réglages"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il rapporto contiene la versione di Zigzag, il modello del tuo Mac e cosa non ha funzionato di recente. Mai i tuoi pannelli, la cronologia o gli indirizzi delle pagine."
+            "value" : "Apri Impostazioni"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "レポートには、Zigzagのバージョン、Macのモデル、最近起きた問題が含まれます。タブ、履歴、ページのアドレスは含まれません。"
+            "value" : "設定を開く"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "보고서에는 Zigzag 버전, Mac 모델, 최근에 생긴 문제가 담깁니다. 탭, 방문 기록, 페이지 주소는 절대 담기지 않습니다."
+            "value" : "설정 열기"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Het rapport bevat de versie van Zigzag, het model van je Mac en wat er onlangs misging. Nooit je tabbladen, geschiedenis of pagina-adressen."
+            "value" : "Open instellingen"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Raport zawiera wersję aplikacji Zigzag, model Twojego Maca i to, co ostatnio poszło nie tak. Nigdy Twoich kart, historii ani adresów stron."
+            "value" : "Otwórz ustawienia"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O relatório traz a versão do Zigzag, o modelo do seu Mac e o que deu errado recentemente. Nunca suas abas, seu histórico ou endereços de páginas."
+            "value" : "Abrir Ajustes"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "В отчёте версия Zigzag, модель вашего Mac и что недавно пошло не так. Никогда — ваши вкладки, история или адреса страниц."
+            "value" : "Открыть настройки"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rapor, Zigzag’ın sürümünü, Mac’inizin modelini ve son zamanlarda neyin ters gittiğini içerir. Sekmeleriniz, geçmişiniz veya sayfa adresleri asla içinde olmaz."
+            "value" : "Ayarları Aç"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "报告包含 Zigzag 的版本、你的 Mac 型号和最近出过的问题，绝不包含你的标签页、历史记录或网页地址。"
+            "value" : "打开设置"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "報告包含 Zigzag 的版本、你的 Mac 型號和最近出過的問題，絕不包含你的分頁、瀏覽記錄或網頁位址。"
+            "value" : "打開設定"
+          }
+        }
+      }
+    },
+    "The report has Zigzag’s version, your Mac’s model and what went wrong lately, naming a few sites involved. Never your tabs, history or full page addresses." : {
+      "comment" : "Message of the Report a Problem sheet, at most two lines: what the report holds and what it never does.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Bericht enthält die Version von Zigzag, das Modell deines Mac und was zuletzt schiefging, mit einigen beteiligten Websites. Nie deine Tabs, deinen Verlauf oder vollständige Seitenadressen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El informe incluye la versión de Zigzag, el modelo de tu Mac y lo que ha fallado últimamente, con algunos sitios implicados. Nunca tus pestañas, tu historial ni direcciones completas de páginas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le rapport contient la version de Zigzag, le modèle de votre Mac et ce qui a mal fonctionné récemment, en nommant quelques sites concernés. Jamais vos onglets, votre historique ni les adresses complètes des pages."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il rapporto contiene la versione di Zigzag, il modello del tuo Mac e cosa non ha funzionato di recente, con alcuni siti coinvolti. Mai i tuoi pannelli, la cronologia o gli indirizzi completi delle pagine."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "レポートには、Zigzagのバージョン、Macのモデル、最近起きた問題と関係するいくつかのサイト名が含まれます。タブ、履歴、ページの完全なアドレスは含まれません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "보고서에는 Zigzag 버전, Mac 모델, 최근에 생긴 문제와 관련된 몇몇 사이트 이름이 담깁니다. 탭, 방문 기록, 페이지 전체 주소는 절대 담기지 않습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het rapport bevat de versie van Zigzag, het model van je Mac en wat er onlangs misging, met een paar betrokken websites. Nooit je tabbladen, geschiedenis of volledige pagina-adressen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raport zawiera wersję aplikacji Zigzag, model Twojego Maca i to, co ostatnio poszło nie tak, z nazwami kilku powiązanych witryn. Nigdy Twoich kart, historii ani pełnych adresów stron."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O relatório traz a versão do Zigzag, o modelo do seu Mac e o que deu errado recentemente, com alguns sites envolvidos. Nunca suas abas, seu histórico ou endereços completos de páginas."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В отчёте версия Zigzag, модель вашего Mac и что недавно пошло не так, с названиями нескольких связанных сайтов. Никогда — ваши вкладки, история или полные адреса страниц."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rapor, Zigzag’ın sürümünü, Mac’inizin modelini ve son zamanlarda neyin ters gittiğini, ilgili birkaç sitenin adıyla içerir. Sekmeleriniz, geçmişiniz veya tam sayfa adresleri asla içinde olmaz."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "报告包含 Zigzag 的版本、你的 Mac 型号和最近出过的问题，并列出少数相关网站，绝不包含你的标签页、历史记录或完整网页地址。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "報告包含 Zigzag 的版本、你的 Mac 型號和最近出過的問題，並列出少數相關網站，絕不包含你的分頁、瀏覽記錄或完整網頁位址。"
+          }
+        }
+      }
+    },
+    "Your name and password will be sent unencrypted." : {
+      "comment" : "Second line of the message in the sheet a site's HTTP sign-in asks with, when the site isn't on https and Basic sign-in sends the password as it is.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Name und Passwort werden unverschlüsselt gesendet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu nombre y contraseña se enviarán sin cifrar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre nom et votre mot de passe seront envoyés sans chiffrement."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nome e password verranno inviati senza crittografia."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "名前とパスワードは暗号化されずに送信されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이름과 암호가 암호화되지 않은 상태로 전송됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je naam en wachtwoord worden onversleuteld verzonden."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nazwa i hasło zostaną wysłane bez szyfrowania."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seu nome e senha serão enviados sem criptografia."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Имя и пароль будут отправлены без шифрования."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adınız ve parolanız şifrelenmeden gönderilecek."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的名称和密码将以未加密的方式发送。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的名稱和密碼將以未加密的方式傳送。"
+          }
+        }
+      }
+    },
+    "Zigzag couldn’t read your spaces and pinned tabs, so it started afresh. The file was kept, and Settings › General can restore your backup." : {
+      "comment" : "Toast at launch when the file with the spaces, pinned tabs and favorites couldn't be read and was set aside, and a backup from before the last update can be restored in Settings › General.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag konnte deine Spaces und fixierten Tabs nicht lesen und hat neu begonnen. Die Datei wurde aufbewahrt, und unter Einstellungen › Allgemein kannst du dein Backup wiederherstellen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag no pudo leer tus espacios y pestañas fijadas, así que empezó de cero. Se conservó el archivo, y en Ajustes › General puedes restaurar tu copia de seguridad."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag n’a pas pu lire vos espaces et onglets épinglés : il est donc reparti de zéro. Le fichier a été conservé, et Réglages › Général permet de restaurer votre sauvegarde."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag non è riuscito a leggere i tuoi spazi e pannelli fissati, quindi è ripartito da zero. Il file è stato conservato e da Impostazioni › Generali puoi ripristinare il backup."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スペースと固定タブを読み込めなかったため、新しい状態で始めました。ファイルは保管されています。「設定 › 一般」からバックアップを復元できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag가 스페이스와 고정된 탭을 읽을 수 없어 처음부터 시작했습니다. 해당 파일은 보관되었으며, 설정 › 일반에서 백업을 복원할 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag kon je spaces en vastgezette tabbladen niet lezen en is opnieuw begonnen. Het bestand is bewaard, en via Instellingen › Algemeen kun je je reservekopie herstellen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag nie mógł odczytać przestrzeni i przypiętych kart, więc zaczął od nowa. Plik został zachowany, a w Ustawienia › Ogólne możesz przywrócić kopię zapasową."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Zigzag não conseguiu ler seus espaços e abas fixadas, então começou do zero. O arquivo foi mantido, e em Ajustes › Geral você pode restaurar seu backup."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag не удалось прочитать ваши пространства и закреплённые вкладки, поэтому он начал заново. Файл сохранён, а в «Настройки › Основные» можно восстановить резервную копию."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag Space’lerinizi ve sabitlenmiş sekmelerinizi okuyamadı, bu yüzden baştan başladı. Dosya saklandı; yedeğinizi Ayarlar › Genel’den geri yükleyebilirsiniz."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag 无法读取你的空间和已固定标签页，因此已重新开始。该文件已保留，可在“设置 › 通用”中恢复备份。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag 無法讀取你的空間和已固定分頁，因此已重新開始。該檔案已保留，可在「設定 › 一般」中還原備份。"
+          }
+        }
+      }
+    },
+    "Zigzag couldn’t read your spaces and pinned tabs, so it started afresh. The file was kept." : {
+      "comment" : "Toast at launch when the file with the spaces, pinned tabs and favorites couldn't be read and was set aside.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag konnte deine Spaces und fixierten Tabs nicht lesen und hat neu begonnen. Die Datei wurde aufbewahrt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag no pudo leer tus espacios y pestañas fijadas, así que empezó de cero. Se conservó el archivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag n’a pas pu lire vos espaces et onglets épinglés : il est donc reparti de zéro. Le fichier a été conservé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag non è riuscito a leggere i tuoi spazi e pannelli fissati, quindi è ripartito da zero. Il file è stato conservato."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スペースと固定タブを読み込めなかったため、新しい状態で始めました。ファイルは保管されています。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag가 스페이스와 고정된 탭을 읽을 수 없어 처음부터 시작했습니다. 해당 파일은 보관되었습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag kon je spaces en vastgezette tabbladen niet lezen en is opnieuw begonnen. Het bestand is bewaard."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag nie mógł odczytać przestrzeni i przypiętych kart, więc zaczął od nowa. Plik został zachowany."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Zigzag não conseguiu ler seus espaços e abas fixadas, então começou do zero. O arquivo foi mantido."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag не удалось прочитать ваши пространства и закреплённые вкладки, поэтому он начал заново. Файл сохранён."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag Space’lerinizi ve sabitlenmiş sekmelerinizi okuyamadı, bu yüzden baştan başladı. Dosya saklandı."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag 无法读取你的空间和已固定标签页，因此已重新开始。该文件已保留。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag 無法讀取你的空間和已固定分頁，因此已重新開始。該檔案已保留。"
           }
         }
       }

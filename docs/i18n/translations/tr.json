@@ -15920,6 +15920,30 @@
         "state": "translated",
         "value": "Slack eski Safari’yi reddediyor"
       }
+    },
+    "Zigzag couldn’t read your spaces and pinned tabs, so it started afresh. The file was kept, and Settings › General can restore your backup.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Zigzag Space’lerinizi ve sabitlenmiş sekmelerinizi okuyamadı, bu yüzden baştan başladı. Dosya saklandı; yedeğinizi Ayarlar › Genel’den geri yükleyebilirsiniz."
+      }
+    },
+    "Zigzag couldn’t read your spaces and pinned tabs, so it started afresh. The file was kept.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Zigzag Space’lerinizi ve sabitlenmiş sekmelerinizi okuyamadı, bu yüzden baştan başladı. Dosya saklandı."
+      }
+    },
+    "Your name and password will be sent unencrypted.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Adınız ve parolanız şifrelenmeden gönderilecek."
+      }
+    },
+    "The report has Zigzag’s version, your Mac’s model and what went wrong lately, naming a few sites involved. Never your tabs, history or full page addresses.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Rapor, Zigzag’ın sürümünü, Mac’inizin modelini ve son zamanlarda neyin ters gittiğini, ilgili birkaç sitenin adıyla içerir. Sekmeleriniz, geçmişiniz veya tam sayfa adresleri asla içinde olmaz."
+      }
     }
   },
   "InfoPlist": {

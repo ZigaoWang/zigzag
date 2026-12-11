@@ -15566,6 +15566,30 @@
         "state": "translated",
         "value": "Slack은 이전 Safari를 거부합니다"
       }
+    },
+    "Zigzag couldn’t read your spaces and pinned tabs, so it started afresh. The file was kept, and Settings › General can restore your backup.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Zigzag가 스페이스와 고정된 탭을 읽을 수 없어 처음부터 시작했습니다. 해당 파일은 보관되었으며, 설정 › 일반에서 백업을 복원할 수 있습니다."
+      }
+    },
+    "Zigzag couldn’t read your spaces and pinned tabs, so it started afresh. The file was kept.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Zigzag가 스페이스와 고정된 탭을 읽을 수 없어 처음부터 시작했습니다. 해당 파일은 보관되었습니다."
+      }
+    },
+    "Your name and password will be sent unencrypted.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "이름과 암호가 암호화되지 않은 상태로 전송됩니다."
+      }
+    },
+    "The report has Zigzag’s version, your Mac’s model and what went wrong lately, naming a few sites involved. Never your tabs, history or full page addresses.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "보고서에는 Zigzag 버전, Mac 모델, 최근에 생긴 문제와 관련된 몇몇 사이트 이름이 담깁니다. 탭, 방문 기록, 페이지 전체 주소는 절대 담기지 않습니다."
+      }
     }
   },
   "InfoPlist": {

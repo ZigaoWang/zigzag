@@ -15969,6 +15969,30 @@
         "state": "translated",
         "value": "Slack refuse les anciens Safari"
       }
+    },
+    "Zigzag couldn’t read your spaces and pinned tabs, so it started afresh. The file was kept, and Settings › General can restore your backup.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Zigzag n’a pas pu lire vos espaces et onglets épinglés : il est donc reparti de zéro. Le fichier a été conservé, et Réglages › Général permet de restaurer votre sauvegarde."
+      }
+    },
+    "Zigzag couldn’t read your spaces and pinned tabs, so it started afresh. The file was kept.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Zigzag n’a pas pu lire vos espaces et onglets épinglés : il est donc reparti de zéro. Le fichier a été conservé."
+      }
+    },
+    "Your name and password will be sent unencrypted.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Votre nom et votre mot de passe seront envoyés sans chiffrement."
+      }
+    },
+    "The report has Zigzag’s version, your Mac’s model and what went wrong lately, naming a few sites involved. Never your tabs, history or full page addresses.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Le rapport contient la version de Zigzag, le modèle de votre Mac et ce qui a mal fonctionné récemment, en nommant quelques sites concernés. Jamais vos onglets, votre historique ni les adresses complètes des pages."
+      }
     }
   },
   "language": "fr"
