@@ -251,6 +251,21 @@ for shard in $(ls "$logs" | grep -E '^shard-([0-9]+|pseudo)\.log$' | sed "s|^|$l
     echo "no test results in ${shard##*/}: the test host crashed or didn't start"
     status=1
   fi
+  # A test host that crashed or timed out mid-run is started again for the tests left: the test it was in failed.
+  # Noted as a failed suite in a log of its own, for whoever reruns the failed suites.
+  name=${shard##*/}; name=${name%.log}
+  grep -a -o -E '(◇ Test .* started|[✔✘] Test .* (passed|failed)|◇ Suite [A-Za-z0-9_]+ started|[✔✘] Suite [A-Za-z0-9_]+ (passed|failed)|Restarting after unexpected exit)' "$shard" | awk '
+    /^Restarting/ { best = 0; test = ""; for (t in open) if (open[t] > best) { best = open[t]; test = t }
+      best = 0; suite = ""; for (s in suites) if (suites[s] > best) { best = suites[s]; suite = s }
+      print (suite != "" ? suite : "unknown"), (test != "" ? test : "unknown"); delete open; delete suites; next }
+    /^◇ Suite/ { suites[$3] = ++n; next }
+    /^[✔✘] Suite/ { delete suites[$3]; next }
+    /^◇ Test/ { sub(/^◇ Test /, ""); sub(/ started$/, ""); if ($0 != "run") open[$0] = ++n; next }
+    { sub(/^[✔✘] Test /, ""); sub(/ (passed|failed).*$/, ""); delete open[$0] }' | while read -r suite test; do
+    echo "CRASHED: $suite $test in $name, its test host was started again"
+    echo "✘ Suite $suite failed: the test host crashed or timed out in $test" >> "$logs/$name-crash.log"
+  done
+  [ -s "$logs/$name-crash.log" ] && status=1
 done
 
 # Suite times for the next run's split, over the last ones, and the summary.
@@ -259,9 +274,24 @@ if [ ${#only[@]} -eq 0 ]; then
     | awk '{ print $(NF-1), $3 }' > "$logs/times"
   cat "$times" "$logs/times" 2>/dev/null | awk '{ t[$2] = $1 } END { for (s in t) print t[s], s }' | sort -k2 > "$times.$$" && mv "$times.$$" "$times"
 fi
+# Each process's tests and suites from its result bundle, which counts every launch of a restarted test host; its
+# last result line when the bundle can't be read.
+for shard in $(ls "$logs" | grep -E '^shard-([0-9]+|pseudo)\.log$' | sed "s|^|$logs/|"); do
+  xcrun xcresulttool get test-results tests --path "${shard%.log}.xcresult" 2>/dev/null | python3 -I -c '
+import json, sys
+counts = {"Test Case": 0, "Test Suite": 0}
+def walk(node):
+    if node.get("nodeType") in counts: counts[node["nodeType"]] += 1
+    for child in node.get("children", []): walk(child)
+for node in json.load(sys.stdin)["testNodes"]: walk(node)
+if not counts["Test Case"]: sys.exit(1)
+print("counted", counts["Test Case"], counts["Test Suite"])' 2>/dev/null \
+    || grep -a -o -E '[✔✘] Test run with [0-9]+ tests? in [0-9]+ suites?' "$shard" | tail -1 | awk '{ print "counted", $5, $8 }'
+done > "$logs/counts"
 # Matched anywhere on a line: other output can run into the result without a line break.
-cat "$logs"/shard-*.log | grep -a -o -E '[✔✘] Test run with [0-9]+ tests? in [0-9]+ suites? (passed|failed)( after [0-9.]+ seconds)?.*' | awk -v failed=$status '
-  { for (i = 1; i <= NF; i++) { if ($i ~ /^tests?$/) t += $(i-1); if ($i ~ /^suites?$/) s += $(i-1); if ($i == "after" && $(i+1) + 0 > secs) secs = $(i+1) + 0 }
+{ cat "$logs/counts"; cat "$logs"/shard-*.log | grep -a -o -E '[✔✘] Test run with [0-9]+ tests? in [0-9]+ suites? (passed|failed)( after [0-9.]+ seconds)?.*'; } | awk -v failed=$status '
+  $1 == "counted" { t += $2; s += $3; next }
+  { for (i = 1; i <= NF; i++) if ($i == "after" && $(i+1) + 0 > secs) secs = $(i+1) + 0
     if ($0 ~ /failed after/) failed = 1 }
   END { if (t == 0) failed = 1; printf "%d tests in %d suites %s, the slowest process %.1f s\n", t, s, failed ? "failed" : "passed", secs }'
 # No tests at all ran: whatever was asked for didn't run, which is never a pass.
