@@ -227,6 +227,8 @@ struct ShortsFeedTests {
         // Its viewport never changes size and its feed never scrolls, so it never snaps to another clip.
         #expect(round.allSatisfy { $0.height == height && $0.top == top && $0.type != "resize" && $0.type != "scroll" }, "\(player): \(round)")
         #expect(!round.contains { $0.type.hasPrefix("media ") || $0.type == "keydown" || $0.type == "wheel" }, "\(player): \(round)")
+        // A clip you can hear makes the test host the Mac's Now Playing app while it plays.
+        _ = try? await webView.callAsyncJavaScript("document.querySelectorAll('video').forEach((v) => v.pause()); return true", contentWorld: .page)
     }
 
     @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
@@ -323,5 +325,6 @@ struct ShortsFeedTests {
         try await wait("its video is scrolled into view") { await scrollY() < 140 }
         manager.select(tab)
         try await wait("the page is scrolled back") { await scrollY() == 140 }
+        _ = try? await webView.callAsyncJavaScript("document.querySelectorAll('video').forEach((v) => v.pause()); return true", contentWorld: .page)
     }
 }
