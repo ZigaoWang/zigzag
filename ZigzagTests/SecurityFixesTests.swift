@@ -864,6 +864,16 @@ struct PasswordSafetyTests {
         #expect(AuthenticationPrompt.prefill([exact, login("https://router.example.com", "guest")], for: here) == nil)
     }
 
+    /// Basic sign-in over plain http says the name and password go unencrypted, as Safari does; over https it doesn't.
+    @Test func plainHTTPSignInSaysItsUnencrypted() {
+        func space(_ scheme: String) -> URLProtectionSpace {
+            URLProtectionSpace(host: "router.example.com", port: scheme == "https" ? 443 : 80, protocol: scheme, realm: "Router",
+                               authenticationMethod: NSURLAuthenticationMethodHTTPBasic)
+        }
+        #expect(AuthenticationPrompt.unencryptedLine(space("http")) != nil)
+        #expect(AuthenticationPrompt.unencryptedLine(space("https")) == nil)
+    }
+
     @Test func savedSignInsAnswerOnlyTheirOwnSite() {
         // The page's site, other hosts included: answered from saved credentials or the sheet.
         #expect(AuthenticationPrompt.mayAnswer(pageHost: "intranet.example.com", askingHost: "intranet.example.com"))
@@ -875,7 +885,8 @@ struct PasswordSafetyTests {
         #expect(!AuthenticationPrompt.mayAnswer(pageHost: "evil.vercel.app", askingHost: "myapp.vercel.app"))
         // No page: as before.
         #expect(AuthenticationPrompt.mayAnswer(pageHost: nil, askingHost: "router.example.com"))
-        #expect(AuthenticationPrompt.mayAnswer(pageHost: "", askingHost: "router.example.com"))
+        // A page with no site of its own (about:blank, a file): nothing can sign in over it.
+        #expect(!AuthenticationPrompt.mayAnswer(pageHost: "", askingHost: "router.example.com"))
     }
 
     private func logins(_ items: [AutofillMenu.Item]) -> [String] {
