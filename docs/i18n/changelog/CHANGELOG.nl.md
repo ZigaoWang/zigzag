@@ -15,6 +15,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Met de adresbalk boven de pagina schuift bij vegen in de navigatiekolom naar een andere space diens pagina onder de balk, zoals bij een space zonder tabbladen, zodat Terug, Vooruit, het adres en de extensies in beeld blijven. ([#731](https://github.com/ZigaoWang/zigzag/issues/731))
 - Een veegbeweging tussen spaces loslaten flitst niet meer bij het landen: het woordmerk van een lege space wordt niet meer even lichter, en langs de rand van de navigatiekolom blijft geen schaduw achter die aan het eind verdwijnt. Met helder glas wordt het glas van de navigatiekolom bij het landen niet meer even wat matter. ([#736](https://github.com/ZigaoWang/zigzag/issues/736))
 - Een tabblad dat je met ⇧⌘T terughaalt heeft weer zijn extensies, zoals Vimium en Dark Reader. Eerder werkten ze er niet in tot je het sloot en opnieuw opende. Tabbladen die terugkomen als je een vastgezette groep of gesplitste weergave losmaakt hebben ze ook. ([#738](https://github.com/ZigaoWang/zigzag/issues/738))
+- Klik je op een slapend tabblad en druk je meteen op ⌘T of ⌘L, dan blijft wat je typt in het veld terwijl de pagina opnieuw laadt. Eerder nam een pagina die tijdens het laden de cursor in een eigen veld zet het toetsenbord over. ([#739](https://github.com/ZigaoWang/zigzag/issues/739))
 
 ## [1.0.0] - 2026-11-30
 

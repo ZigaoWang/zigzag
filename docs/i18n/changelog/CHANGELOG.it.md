@@ -15,6 +15,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Con la barra degli indirizzi sopra la pagina, scorrendo nella barra laterale verso un altro spazio la sua pagina entra sotto la barra, come per uno spazio senza schede, così Indietro, Avanti, l’indirizzo e le estensioni restano in vista. ([#731](https://github.com/ZigaoWang/zigzag/issues/731))
 - Lasciando uno scorrimento tra spazi, l’arrivo non lampeggia più: il logo di uno spazio vuoto non si schiarisce più per un attimo e lungo il bordo della barra laterale non resta un’ombra che sparisce alla fine. Con il vetro trasparente, il vetro della barra laterale non sembra più per un attimo un po’ più smerigliato all’arrivo. ([#736](https://github.com/ZigaoWang/zigzag/issues/736))
 - Un pannello riaperto con ⇧⌘T ha di nuovo le sue estensioni, come Vimium e Dark Reader. Prima non funzionavano finché non veniva chiuso e riaperto. Anche i pannelli che tornano quando si sgancia un gruppo o una vista divisa fissati le hanno. ([#738](https://github.com/ZigaoWang/zigzag/issues/738))
+- Se fai clic su un pannello in sospensione e premi subito ⌘T o ⌘L, quello che scrivi resta nel campo mentre la pagina si ricarica. Prima, una pagina che mette il cursore in un suo campo mentre si carica gli toglieva la tastiera. ([#739](https://github.com/ZigaoWang/zigzag/issues/739))
 
 ## [1.0.0] - 2026-11-30
 

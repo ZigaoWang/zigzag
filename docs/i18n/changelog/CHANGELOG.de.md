@@ -15,6 +15,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Mit der Adressleiste über der Seite gleitet beim Wischen in der Seitenleiste zu einem anderen Space dessen Seite unter die Leiste, wie bei einem Space ohne Tabs, sodass Zurück, Vorwärts, die Adresse und die Erweiterungen sichtbar bleiben. ([#731](https://github.com/ZigaoWang/zigzag/issues/731))
 - Das Loslassen eines Wischens zwischen Spaces blitzt beim Ankommen nicht mehr auf: Der Schriftzug eines leeren Space wird nicht mehr kurz heller, und am Rand der Seitenleiste bleibt kein Schatten zurück, der am Ende verschwindet. Mit klarem Glas wirkt das Glas der Seitenleiste beim Ankommen nicht mehr kurz etwas milchiger. ([#736](https://github.com/ZigaoWang/zigzag/issues/736))
 - Ein mit ⇧⌘T zurückgeholter Tab hat wieder seine Erweiterungen, etwa Vimium und Dark Reader. Bisher liefen sie darin nicht, bis er geschlossen und neu geöffnet wurde. Auch Tabs, die beim Lösen einer fixierten Gruppe oder einer fixierten Teilung zurückkommen, haben sie. ([#738](https://github.com/ZigaoWang/zigzag/issues/738))
+- Klickst du auf einen schlafenden Tab und drückst sofort ⌘T oder ⌘L, bleibt deine Eingabe im Feld, während die Seite neu lädt. Bisher nahm eine Seite, die beim Laden den Cursor in ein eigenes Feld setzt, ihm die Tastatur weg. ([#739](https://github.com/ZigaoWang/zigzag/issues/739))
 
 ## [1.0.0] - 2026-11-30
 

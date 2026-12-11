@@ -16,6 +16,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - With the address bar above the page, swiping on the sidebar to another space slides its page in under the bar, as for a space without tabs, so Back, Forward, the address and the extensions stay in sight. ([#731](https://github.com/ZigaoWang/zigzag/issues/731))
 - Letting go of a swipe between spaces no longer flashes as it lands: an empty space's wordmark no longer turns lighter for a moment, and no shadow is left along the sidebar's edge to vanish at the end. With clear glass, the sidebar's glass no longer turns a touch more frosted for a moment as the swipe settles. ([#736](https://github.com/ZigaoWang/zigzag/issues/736))
 - A tab brought back with ⇧⌘T has its extensions again, like Vimium and Dark Reader. Before, they didn't run in it until it was closed and opened fresh. Tabs that come back when a pinned group or pinned split is unpinned have them too. ([#738](https://github.com/ZigaoWang/zigzag/issues/738))
+- Clicking a sleeping tab and pressing ⌘T or ⌘L right away keeps what you type in the field while the page loads again. Before, a page that puts the cursor in a field of its own as it loads took the keyboard away from it. ([#739](https://github.com/ZigaoWang/zigzag/issues/739))
 
 ## [1.0.0] - 2026-11-30
 

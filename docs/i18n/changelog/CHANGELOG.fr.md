@@ -15,6 +15,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Avec la barre d’adresse au-dessus de la page, balayer dans la barre latérale vers un autre espace fait glisser sa page sous la barre, comme pour un espace sans onglets : Précédent, Suivant, l’adresse et les extensions restent visibles. ([#731](https://github.com/ZigaoWang/zigzag/issues/731))
 - Relâcher un balayage entre espaces ne clignote plus à l’arrivée : le logo d’un espace vide ne s’éclaircit plus un instant, et aucune ombre ne reste au bord de la barre latérale pour disparaître à la fin. Avec le verre clair, le verre de la barre latérale ne paraît plus un instant un peu plus dépoli à l’arrivée. ([#736](https://github.com/ZigaoWang/zigzag/issues/736))
 - Un onglet rouvert avec ⇧⌘T retrouve ses extensions, comme Vimium et Dark Reader. Avant, elles ne s’y exécutaient pas tant qu’il n’était pas fermé puis rouvert. Les onglets qui reviennent quand on désépingle un groupe ou une vue partagée épinglés les ont aussi. ([#738](https://github.com/ZigaoWang/zigzag/issues/738))
+- Si vous cliquez sur un onglet en veille puis appuyez aussitôt sur ⌘T ou ⌘L, ce que vous tapez reste dans le champ pendant que la page se recharge. Avant, une page qui place le curseur dans un de ses champs en se chargeant lui prenait le clavier. ([#739](https://github.com/ZigaoWang/zigzag/issues/739))
 
 ## [1.0.0] - 2026-11-30
 

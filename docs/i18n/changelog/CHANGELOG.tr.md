@@ -15,6 +15,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Adres çubuğu sayfanın üstündeyken kenar çubuğunda başka bir alana kaydırınca, sekmesiz bir alanda olduğu gibi onun sayfası çubuğun altından kayar; Geri, İleri, adres ve uzantılar görünür kalır. ([#731](https://github.com/ZigaoWang/zigzag/issues/731))
 - Space’ler arasında kaydırmayı bırakınca varışta artık yanıp sönme olmuyor: boş bir Space’in yazı logosu bir an açılmıyor ve kenar çubuğunun kenarında sonunda kaybolan bir gölge kalmıyor. Şeffaf camda, varışta kenar çubuğunun camı artık bir an daha buzlu görünmüyor. ([#736](https://github.com/ZigaoWang/zigzag/issues/736))
 - ⇧⌘T ile geri getirilen sekmede Vimium ve Dark Reader gibi uzantılar yeniden çalışır. Önceden sekme kapatılıp yeniden açılana kadar çalışmıyorlardı. Sabitlenmiş bir grubun veya bölünmüş görünümün sabitlemesi kaldırılınca geri gelen sekmelerde de çalışırlar. ([#738](https://github.com/ZigaoWang/zigzag/issues/738))
+- Uyuyan bir sekmeye tıklayıp hemen ⌘T veya ⌘L'ye bastığınızda, sayfa yeniden yüklenirken yazdıklarınız alanda kalır. Önceden yüklenirken imleci kendi alanına koyan bir sayfa klavyeyi ondan alıyordu. ([#739](https://github.com/ZigaoWang/zigzag/issues/739))
 
 ## [1.0.0] - 2026-11-30
 

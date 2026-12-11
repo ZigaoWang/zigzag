@@ -15,6 +15,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Gdy pasek adresu jest nad stroną, przesunięcie na pasku bocznym do innej przestrzeni wsuwa jej stronę pod pasek, jak w przestrzeni bez kart, więc Wstecz, Dalej, adres i rozszerzenia pozostają widoczne. ([#731](https://github.com/ZigaoWang/zigzag/issues/731))
 - Puszczenie przesunięcia między przestrzeniami nie migocze już przy lądowaniu: logo pustej przestrzeni nie rozjaśnia się na chwilę, a przy krawędzi paska bocznego nie zostaje cień, który znika na końcu. Przy przezroczystym szkle szkło paska bocznego nie staje się już na chwilę bardziej matowe przy lądowaniu. ([#736](https://github.com/ZigaoWang/zigzag/issues/736))
 - Karta przywrócona skrótem ⇧⌘T znów ma swoje rozszerzenia, takie jak Vimium i Dark Reader. Wcześniej nie działały w niej, dopóki nie zamknięto jej i nie otwarto na nowo. Karty, które wracają po odpięciu przypiętej grupy lub przypiętego podziału, też je mają. ([#738](https://github.com/ZigaoWang/zigzag/issues/738))
+- Po kliknięciu uśpionej karty i od razu ⌘T lub ⌘L to, co piszesz, zostaje w polu, gdy strona wczytuje się ponownie. Wcześniej strona, która podczas wczytywania ustawia kursor we własnym polu, zabierała mu klawiaturę. ([#739](https://github.com/ZigaoWang/zigzag/issues/739))
 
 ## [1.0.0] - 2026-11-30
 
