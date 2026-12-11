@@ -1918,6 +1918,13 @@ final class DropdownWidthGroup {
 
     var width: CGFloat { members.allObjects.filter { !$0.showsPictureOnly }.map(\.naturalWidth).max() ?? 0 }
 
+    /// Every menu here joins `other`, which sizes them all from then on.
+    func move(to other: DropdownWidthGroup) {
+        members.allObjects.forEach(other.add)
+        members.removeAllObjects()
+        other.changed()
+    }
+
     /// A member's choices changed: recompute the width.
     func changed() {
         guard !updating else { return }

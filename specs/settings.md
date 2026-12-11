@@ -8,6 +8,8 @@
   Test: MenuShortcutsTests.commandFOnSettingsFindsASetting
 - Settings… in the command bar found by a pane's name (privacy, shortcuts, extensions; engine for Search) → Settings opens on that pane; by any other word, on General.
   Test: CommandBarSettingsPaneTests.aWordForAPaneOpensThatPane
+- The menus in a pane's rows → one width across all its groups, the widest choice's, so their left edges line up.
+  Test: SettingsLayoutTests.menusInAPaneShareAWidth
 
 ## Boxes that fold
 - A folded box → its rows are made the first time it opens, or when a search has words they could match; a box with nothing inside has no chevron.

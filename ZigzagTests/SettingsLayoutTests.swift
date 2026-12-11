@@ -114,6 +114,15 @@ struct SettingsLayoutTests {
         #expect(zip(copy(), keys).allSatisfy { !$0.contains($1) })
     }
 
+    /// A pane's menus line up across its groups, not only within one.
+    @Test func menusInAPaneShareAWidth() {
+        for pane in [SettingsPane.appearance, .tabs] {
+            let widths = SettingsView(pane: pane).debugMenuWidths
+            #expect(widths.count > 2, "\(pane)")
+            #expect(Set(widths).count == 1, "\(pane): \(widths)")
+        }
+    }
+
     @Test func menusInAGroupShareAWidth() {
         let short = DropdownButton(), long = DropdownButton()
         short.options = [.init(title: "Small"), .init(title: "Medium")]

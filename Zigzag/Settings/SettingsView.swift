@@ -10,7 +10,14 @@ final class FormGroup: NSView {
     private var lines: [NSView] = []
     private let background = ColorView(color: Tokens.Color.surfaceGroup)
     /// Shared width so the row menus' left edges line up.
-    private let dropdowns = DropdownWidthGroup()
+    private var dropdowns = DropdownWidthGroup()
+
+    /// Menus here, and in rows added later, take one width with `other`'s, so a pane's menus line up across its groups.
+    func sharesMenuWidth(with other: FormGroup) {
+        guard other.dropdowns !== dropdowns else { return }
+        dropdowns.move(to: other.dropdowns)
+        dropdowns = other.dropdowns
+    }
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -1864,6 +1871,11 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     var debugMiniPlayerPlace: DropdownButton { miniPlayerPlace }
     var debugSleepAfter: DropdownButton { sleepAfter }
     var debugMotionRow: (toggle: Toggle, note: String)? { motionRow.map { (motionToggle, $0.detailText) } }
+    /// The widths of the menus in the pane's rows, in every group.
+    var debugMenuWidths: [CGFloat] {
+        func menus(_ view: NSView) -> [DropdownButton] { (view as? DropdownButton).map { [$0] } ?? view.subviews.flatMap(menus) }
+        return groups(of: pane).flatMap { menus($0.group) }.filter { !$0.showsPictureOnly }.map(\.intrinsicContentSize.width)
+    }
     var debugShortcutCopy: [String] { [controlTabRow?.detailText, newTabRow?.detailText, miniRow?.detailText].compactMap { $0 } }
     #endif
     private lazy var pinnedTilesToggle = Toggle()
@@ -2097,6 +2109,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         for key in new where !builtPanes.contains(key) {
             builtPanes.insert(key)
             build(key)
+            let shown = groups(of: key).map(\.group)
+            shown.dropFirst().forEach { $0.sharesMenuWidth(with: shown[0]) }
         }
         // Made after Settings first showed: its switches show what changed since.
         if window != nil { refresh() }
