@@ -37,6 +37,17 @@ struct TabMuteTests {
         #expect(webView.setPageAudioMuted(false) == false)
         #expect(webView.pageMutedState.map(WKWebView.isAudioMuted) == false)
     }
+
+    /// Tests never play a sound on the owner's Mac: WebKit keeps every page muted, whatever Zigzag asks.
+    @MainActor @Test func theTestHostKeepsEveryPageMutedInWebKit() throws {
+        try #require(TestHostSound.isInstalled)
+        let webView = WKWebView(frame: .zero, configuration: WKWebViewConfiguration())
+        #expect(TestHostSound.webKitMutedState(of: webView).map(WKWebView.isAudioMuted) == true)
+        #expect(webView.pageMutedState.map(WKWebView.isAudioMuted) == false)
+        #expect(webView.setPageAudioMuted(true) == true)
+        #expect(webView.setPageAudioMuted(false) == false)
+        #expect(TestHostSound.webKitMutedState(of: webView).map(WKWebView.isAudioMuted) == true)
+    }
 }
 
 /// The speaker after a page's title in its sidebar row: shown while it plays or is muted, and a click on it mutes or
