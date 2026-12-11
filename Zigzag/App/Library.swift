@@ -2074,22 +2074,24 @@ final class Library {
         var folders = folders
         let ids = bookmarks.map(\.id)
         // Only pages that still exist, in the space's order, and each in one folder at most (the first that has it).
-        var claimed: Set<UUID> = []
-        for f in folders.indices {
-            folders[f].bookmarkIDs = ids.filter { folders[f].bookmarkIDs.contains($0) && !claimed.contains($0) }
-            claimed.formUnion(folders[f].bookmarkIDs)
-        }
+        // Looked up in maps, not searched per page per folder: this runs on every load and change of the library.
+        var owner: [UUID: Int] = [:]
+        for f in folders.indices { for id in folders[f].bookmarkIDs where owner[id] == nil { owner[id] = f } }
+        var kept = Array(repeating: [UUID](), count: folders.count)
+        for id in ids { if let f = owner[id] { kept[f].append(id) } }
+        for f in folders.indices { folders[f].bookmarkIDs = kept[f] }
         // A folder's parent is a folder that's here, and never itself or one inside it.
-        let known = Set(folders.map(\.id))
+        let index = Dictionary(folders.indices.map { (folders[$0].id, $0) }, uniquingKeysWith: { a, _ in a })
         for f in folders.indices {
             guard let parent = folders[f].parentID else { continue }
             var seen: Set<UUID> = [folders[f].id], p: UUID? = parent, loops = false
             while let q = p {
-                if !known.contains(q) || !seen.insert(q).inserted { loops = true; break }
-                p = folders.first { $0.id == q }?.parentID
+                guard let at = index[q], seen.insert(q).inserted else { loops = true; break }
+                p = folders[at].parentID
             }
             if loops { folders[f].parentID = nil }
         }
+        let childrenOf = Dictionary(grouping: folders.indices, by: { folders[$0].parentID })
         // Each level in the order its first page comes; an empty folder at the top of where it sits. Pages of a folder
         // and of all its subfolders end up side by side, each subfolder's inside its parent's.
         let position = Dictionary(ids.enumerated().map { ($1, $0) }, uniquingKeysWith: { a, _ in a })
@@ -2099,8 +2101,8 @@ final class Library {
         func first(_ id: UUID) -> Int {
             if let known = firstAt[id] { return known }
             firstAt[id] = -1
-            let own = folders.first { $0.id == id }?.bookmarkIDs.compactMap { position[$0] } ?? []
-            let inner = folders.children(of: id).map { first($0.id) }.filter { $0 >= 0 }
+            let own = index[id].map { folders[$0].bookmarkIDs.compactMap { position[$0] } } ?? []
+            let inner = (childrenOf[id] ?? []).map { first(folders[$0].id) }.filter { $0 >= 0 }
             let at = (own + inner).min() ?? -1
             firstAt[id] = at
             return at
@@ -2109,10 +2111,11 @@ final class Library {
         var result: [Bookmark] = []
         var placed: Set<UUID> = []
         var emitted: Set<UUID> = []
+        let pagesIn = Dictionary(grouping: ids.indices, by: { folderOf[ids[$0]] })
         func emit(_ parent: UUID?) {
             var units: [(at: Int, order: Int, page: UUID?, folder: UUID?)] = []
-            for (i, id) in ids.enumerated() where folderOf[id] == parent { units.append((i, i, id, nil)) }
-            for (i, folder) in folders.enumerated() where folder.parentID == parent { units.append((first(folder.id), ids.count + i, nil, folder.id)) }
+            for i in pagesIn[parent] ?? [] { units.append((i, i, ids[i], nil)) }
+            for i in childrenOf[parent] ?? [] { units.append((first(folders[i].id), ids.count + i, nil, folders[i].id)) }
             units.sort { ($0.at, $0.order) < ($1.at, $1.order) }
             for unit in units {
                 if let page = unit.page, !placed.contains(page), let b = byID[page] { result.append(b); placed.insert(page) }
@@ -2122,7 +2125,9 @@ final class Library {
         emit(nil)
         // Anything a broken record left out still stays pinned, at the end.
         for bookmark in bookmarks where !placed.contains(bookmark.id) { result.append(bookmark) }
-        for f in folders.indices { folders[f].bookmarkIDs = result.map(\.id).filter { folders[f].bookmarkIDs.contains($0) } }
+        var inOrder = Array(repeating: [UUID](), count: folders.count)
+        for bookmark in result { if let f = owner[bookmark.id] { inOrder[f].append(bookmark.id) } }
+        for f in folders.indices { folders[f].bookmarkIDs = inOrder[f] }
         return (result, folders)
     }
 

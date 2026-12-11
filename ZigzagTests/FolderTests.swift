@@ -36,6 +36,89 @@ struct FolderTests {
         #expect(folders.count == 1 && folders[0].bookmarkIDs.isEmpty)
     }
 
+    /// The tidy built on lookups gives what the old page-by-folder search gave, on libraries a broken sync or import
+    /// could leave: pages in two folders or none, pages gone, doubled ids, and parents unknown, itself or in a loop.
+    @Test func tidyMatchesTheOldOneOnAMessyLibrary() {
+        var seed: UInt64 = 29
+        func roll(_ n: Int) -> Int {
+            seed = seed &* 6364136223846793005 &+ 1442695040888963407
+            return Int((seed >> 33) % UInt64(n))
+        }
+        for _ in 0..<40 {
+            var b = pins(1 + roll(40))
+            for _ in 0..<roll(3) { b.append(b[roll(b.count)]) }
+            let gone = (0..<3).map { _ in UUID() }
+            var folders = (0..<roll(12)).map { n in
+                BookmarkFolder(name: "\(n)", bookmarkIDs: (0..<roll(8)).map { _ in roll(6) == 0 ? gone[roll(3)] : b[roll(b.count)].id })
+            }
+            if folders.count > 2 { folders[1].id = folders[0].id }
+            for f in folders.indices {
+                switch roll(5) {
+                case 0: folders[f].parentID = nil
+                case 1: folders[f].parentID = UUID()
+                case 2: folders[f].parentID = folders[f].id
+                default: folders[f].parentID = folders[roll(folders.count)].id
+                }
+            }
+            let (pages, tidy) = Library.tidied(b, folders)
+            let (oldPages, oldTidy) = Self.oldTidied(b, folders)
+            #expect(pages == oldPages)
+            #expect(tidy == oldTidy)
+        }
+    }
+
+    /// `Library.tidied(_:_:)` as it was before it used lookups, to check the new one against.
+    private static func oldTidied(_ bookmarks: [Bookmark], _ folders: [BookmarkFolder]) -> ([Bookmark], [BookmarkFolder]) {
+        var folders = folders
+        let ids = bookmarks.map(\.id)
+        var claimed: Set<UUID> = []
+        for f in folders.indices {
+            folders[f].bookmarkIDs = ids.filter { folders[f].bookmarkIDs.contains($0) && !claimed.contains($0) }
+            claimed.formUnion(folders[f].bookmarkIDs)
+        }
+        let known = Set(folders.map(\.id))
+        for f in folders.indices {
+            guard let parent = folders[f].parentID else { continue }
+            var seen: Set<UUID> = [folders[f].id], p: UUID? = parent, loops = false
+            while let q = p {
+                if !known.contains(q) || !seen.insert(q).inserted { loops = true; break }
+                p = folders.first { $0.id == q }?.parentID
+            }
+            if loops { folders[f].parentID = nil }
+        }
+        let position = Dictionary(ids.enumerated().map { ($1, $0) }, uniquingKeysWith: { a, _ in a })
+        var folderOf: [UUID: UUID] = [:]
+        for folder in folders { for id in folder.bookmarkIDs { folderOf[id] = folder.id } }
+        var firstAt: [UUID: Int] = [:]
+        func first(_ id: UUID) -> Int {
+            if let known = firstAt[id] { return known }
+            firstAt[id] = -1
+            let own = folders.first { $0.id == id }?.bookmarkIDs.compactMap { position[$0] } ?? []
+            let inner = folders.children(of: id).map { first($0.id) }.filter { $0 >= 0 }
+            let at = (own + inner).min() ?? -1
+            firstAt[id] = at
+            return at
+        }
+        let byID = Dictionary(bookmarks.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        var result: [Bookmark] = []
+        var placed: Set<UUID> = []
+        var emitted: Set<UUID> = []
+        func emit(_ parent: UUID?) {
+            var units: [(at: Int, order: Int, page: UUID?, folder: UUID?)] = []
+            for (i, id) in ids.enumerated() where folderOf[id] == parent { units.append((i, i, id, nil)) }
+            for (i, folder) in folders.enumerated() where folder.parentID == parent { units.append((first(folder.id), ids.count + i, nil, folder.id)) }
+            units.sort { ($0.at, $0.order) < ($1.at, $1.order) }
+            for unit in units {
+                if let page = unit.page, !placed.contains(page), let b = byID[page] { result.append(b); placed.insert(page) }
+                if let folder = unit.folder, emitted.insert(folder).inserted { emit(folder) }
+            }
+        }
+        emit(nil)
+        for bookmark in bookmarks where !placed.contains(bookmark.id) { result.append(bookmark) }
+        for f in folders.indices { folders[f].bookmarkIDs = result.map(\.id).filter { folders[f].bookmarkIDs.contains($0) } }
+        return (result, folders)
+    }
+
     @Test func spaceFromBeforeFoldersOpens() throws {
         let space = SpaceInfo(name: "Old", color: .sage)
         var json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(space)) as! [String: Any]
