@@ -1,8 +1,9 @@
 import AppKit
 import os
 
-/// Notices Zigzag freezing as it happens, rather than a day later from macOS: while Zigzag is in front, the main
-/// thread ticks four times a second and another thread watches the ticks. A gap of a second or more is a freeze,
+/// Notices Zigzag freezing as it happens, rather than a day later from macOS: while Zigzag is in front, a run loop
+/// observer notes each turn of the main thread, and another thread looks four times a second while the main thread is
+/// busy (and not at all while it waits for work). A turn of a second or more is a freeze,
 /// noted with how long it lasted once it's over, and with what the main thread was running: while it's stuck, the
 /// watcher looks at its stack every half second, and the note names Zigzag's own functions most of those looks were
 /// in (MainThreadStack). The last few freezes' whole stacks are kept in "Freezes.log", for Help › Report a Problem.
@@ -12,14 +13,16 @@ import os
 /// that long goes to "stalls.log" in the data folder, with what ran, for measuring.
 nonisolated final class Freezes: @unchecked Sendable {
     static let shared = Freezes()
-    private let beat = OSAllocatedUnfairLock(initialState: (last: Date(), counts: false, stopped: false))
-    /// Wakes the watcher when Zigzag comes to the front.
+    /// `last`: the main thread's latest look at its run loop; `busy`: it's working rather than waiting for work;
+    /// `active`: Zigzag is in front; `sleeping`: the watcher waits on `wake`.
+    private let beat = OSAllocatedUnfairLock(initialState: (last: Date(), busy: false, active: false, stopped: false, sleeping: false))
+    /// Wakes the watcher when the main thread gets work while Zigzag is in front.
     private let wake = DispatchSemaphore(value: 0)
-    private var timer: Timer?
+    private var observer: CFRunLoopObserver?
     private var started = false
     private var tokens: [NSObjectProtocol] = []
 
-    /// The shortest stall that counts, and how often the main thread ticks and the watcher looks.
+    /// The shortest stall that counts, and how often the watcher looks while the main thread is busy.
     private let threshold: TimeInterval
     private let tick: TimeInterval
     private let lookEvery: TimeInterval
@@ -30,6 +33,18 @@ nonisolated final class Freezes: @unchecked Sendable {
     /// Where the stacks go: Freezes.log, or a test's own file.
     let log: URL
     private static let maxLooks = 12
+    #if DEBUG
+    /// How many times the watcher has woken to look at the main thread (tests).
+    private let looked = OSAllocatedUnfairLock(initialState: 0)
+    var debugLooks: Int { looked.withLock { $0 } }
+    /// Starts the watcher alone, with no run loop observer: a test says when the main thread works and when it waits,
+    /// since a test host's own main thread is never idle.
+    func debugStartByHand() {
+        beat.withLock { $0.active = true }
+        Thread { [weak self] in self?.watch() }.start()
+    }
+    func debugTurned(busy: Bool) { turned(busy: busy) }
+    #endif
     /// A freeze still going this long is written down while it lasts, and again at the second, so one that never
     /// ends (Zigzag force quit) is in the log too.
     static let stillFrozenAfter: [TimeInterval] = [3, 10]
@@ -98,21 +113,34 @@ nonisolated final class Freezes: @unchecked Sendable {
     }
 
     @MainActor private func resume() {
-        guard timer == nil else { return }
-        beat.withLock { $0.last = Date(); $0.counts = true }
-        let timer = Timer(timeInterval: tick, repeats: true) { [weak self] _ in
-            self?.beat.withLock { $0.last = Date(); $0.counts = true }
+        guard observer == nil else { return }
+        // Runs last, after Core Animation's commit, so drawing before a wait counts as busy; no wakeups of its own.
+        let activities: CFRunLoopActivity = [.beforeSources, .beforeWaiting, .afterWaiting]
+        let observer = CFRunLoopObserverCreateWithHandler(nil, activities.rawValue, true, CFIndex.max) { [weak self] _, activity in
+            self?.turned(busy: activity != .beforeWaiting)
         }
-        timer.tolerance = tick / 5
-        RunLoop.main.add(timer, forMode: .common)
-        self.timer = timer
-        wake.signal()
+        CFRunLoopAddObserver(CFRunLoopGetMain(), observer, .commonModes)
+        self.observer = observer
+        beat.withLock { $0.active = true }
+        turned(busy: true)
     }
 
     @MainActor private func rest() {
-        timer?.invalidate()
-        timer = nil
-        beat.withLock { $0.counts = false }
+        if let observer { CFRunLoopRemoveObserver(CFRunLoopGetMain(), observer, .commonModes) }
+        observer = nil
+        beat.withLock { $0.active = false }
+    }
+
+    /// The main thread looked at its run loop: about to work (`busy`) or to wait for work.
+    private func turned(busy: Bool) {
+        let wakeWatcher = beat.withLock { s -> Bool in
+            s.last = Date()
+            s.busy = busy
+            guard busy, s.active, s.sleeping else { return false }
+            s.sleeping = false
+            return true
+        }
+        if wakeWatcher { wake.signal() }
     }
 
     private func watch() {
@@ -121,14 +149,23 @@ nonisolated final class Freezes: @unchecked Sendable {
         var nextLook = Date.distantFuture
         var written = 0
         while true {
-            let (last, counts, stopped) = beat.withLock { $0 }
+            let frozen = frozenSince != nil
+            let (stopped, sleeping) = beat.withLock { s -> (Bool, Bool) in
+                // Waiting for work or in the background: wait to be woken, not on a clock.
+                if !s.stopped, !frozen, !(s.busy && s.active) { s.sleeping = true }
+                return (s.stopped, s.sleeping)
+            }
             if stopped { return }
-            guard counts || frozenSince != nil else {
-                // In the background: wait to be woken, not on a clock.
+            if sleeping {
                 wake.wait()
                 continue
             }
             Thread.sleep(forTimeInterval: tick)
+            #if DEBUG
+            looked.withLock { $0 += 1 }
+            #endif
+            let (last, busy, active) = beat.withLock { ($0.last, $0.busy, $0.active) }
+            let counts = busy && active
             let now = Date()
             let gap = now.timeIntervalSince(last)
             if frozenSince == nil {
@@ -137,10 +174,10 @@ nonisolated final class Freezes: @unchecked Sendable {
                 looks = [MainThreadStack.capture()]
                 nextLook = now.addingTimeInterval(lookEvery)
                 written = 0
-            } else if !counts {
+            } else if !active {
                 frozenSince = nil
                 looks = []
-            } else if gap >= min(threshold, 0.5) {
+            } else if busy, gap >= min(threshold, 0.5) {
                 // Still stuck: another look, to see where it's spending the time.
                 if now >= nextLook, looks.count < Self.maxLooks {
                     looks.append(MainThreadStack.capture())

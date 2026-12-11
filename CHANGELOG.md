@@ -48,6 +48,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Open All in Tabs on the Bookmarks page can be undone in one step with ⌘Z, as from a pinned folder in the sidebar.
 - Choosing a folder or an app for downloads opens on its window as a sheet, so other windows keep working. Before, it held up every window until it closed.
 - A second strong password suggested on a site, on another sign-up form or after the site turned the first one down, is now saved beside the first. Before, Zigzag said it couldn't save the new password, and if you didn't copy it you could lose it.
+- Zigzag left idle in front no longer wakes up several times a second to check whether it froze. It now checks only while it has work to do, and still notes a freeze of a second or more as before.
 
 ## [1.0.0] - 2026-11-30
 
