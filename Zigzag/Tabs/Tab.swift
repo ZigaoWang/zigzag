@@ -1171,6 +1171,8 @@ final class Tab: NSObject {
         let viewer = FilePages.viewer(forLocal: url)
         let url = viewer ?? Self.extensionPageAddress(url)
         let sender: LoadSender = viewer != nil && sender == .page ? .zigzag : sender
+        // Typed again, a file the viewer couldn't show tries the viewer again (#748).
+        if sender == .you { fileViewerFailures.remove(url.withoutFragment) }
         // A tab with no page yet: its new web view loads the viewer once, as Zigzag's own load. Loaded twice, the
         // second would no longer be Zigzag's, and one of Zigzag's pages is refused then.
         if viewer != nil, webView == nil {
@@ -2371,6 +2373,8 @@ extension Tab: WKNavigationDelegate {
         } == true
         let ownHistory = decidesMainFrame && (ownHistoryTarget != nil && navigationAction.request.url == ownHistoryTarget || keyHistory)
         if decidesMainFrame {
+            // A link to a file the viewer couldn't show tries the viewer again (#748).
+            if navigationAction.navigationType == .linkActivated, let url = navigationAction.request.url { fileViewerFailures.remove(url.withoutFragment) }
             // WebKit brings a restored page back from its cache, however old.
             if restoredPage == .waiting {
                 restoredPage = Self.revalidatesRestoredPage(url: navigationAction.request.url, method: navigationAction.request.httpMethod,
@@ -3769,7 +3773,7 @@ extension Tab {
 
 extension Tab {
     /// The viewer couldn't fetch or read its file (a sign-in it can't send, past its limit): the file opens here as it
-    /// would without the viewer, and keeps doing so in this tab.
+    /// would without the viewer, and keeps doing so in this tab until it's typed or linked to again.
     func fileViewerFailed(on source: URL) {
         fileViewerFailures.insert(source.withoutFragment)
         load(source, by: .zigzag)
