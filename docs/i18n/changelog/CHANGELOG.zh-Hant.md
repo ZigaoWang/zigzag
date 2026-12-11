@@ -9,6 +9,9 @@
 
 ## [Unreleased]
 
+### 新功能
+- 按 ⌘T 或 ⌘L 後，用 ↓ 或 ↑ 移到一條搜尋建議上，它的文字會填進輸入框，按 Return 前可以先改，和 Safari、Chrome、Firefox 一樣。回到最上面一行，或按 Esc，就恢復成你輸入的內容。感謝 [Lakeland97](https://github.com/Lakeland97)。([#749](https://github.com/ZigaoWang/zigzag/issues/749))
+
 ### 修正
 - 在 ⌃Tab 標籤頁切換器裡，按住 ⌃ 時可以用方向鍵在標籤頁之間移動，和 ⌘Tab 的 App 切換器一樣：← 和 → 移動一張，↑ 和 ↓ 移動一行。以前 macOS 會把 ⌃← 和 ⌃→ 用來切換桌面。([#742](https://github.com/ZigaoWang/zigzag/issues/742))
 - MetaMask 的視窗不再提示背景連線沒有回應。MetaMask 啟動後會把自己用不到的全域物件都藏起來，連 Zigzag 傳訊息給它要用的那個也藏了，所以它的背景一直收不到視窗傳來的訊息。感謝 [ethdev279](https://github.com/ethdev279)。([#741](https://github.com/ZigaoWang/zigzag/issues/741))

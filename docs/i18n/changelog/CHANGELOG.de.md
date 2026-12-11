@@ -4,6 +4,9 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
+### Neu
+- Nach ⌘T oder ⌘L setzt ↓ oder ↑ auf einen Suchvorschlag dessen Wörter ins Feld, sodass du sie vor dem Drücken des Zeilenschalters ändern kannst, wie in Safari, Chrome und Firefox. Zurück zur obersten Zeile oder Esc bringt deine Eingabe wieder. Danke an [Lakeland97](https://github.com/Lakeland97). ([#749](https://github.com/ZigaoWang/zigzag/issues/749))
+
 ### Behoben
 - Im ⌃Tab-Umschalter wechseln die Pfeiltasten zwischen den Tabs, solange du ⌃ hältst, wie im App-Umschalter mit ⌘Tab: ← und → gehen eine Karte weiter, ↑ und ↓ eine Reihe. Bisher nahm macOS ⌃← und ⌃→, um zu einem anderen Schreibtisch zu wechseln. ([#742](https://github.com/ZigaoWang/zigzag/issues/742))
 - Das Fenster von MetaMask meldet nicht mehr, dass die Verbindung zum Hintergrund nicht reagiert. Nach dem Start versteckt MetaMask alle globalen Objekte, die es nicht nutzt, auch das, über das Zigzag seine Nachrichten zustellt, sodass sein Hintergrund das Fenster nie hörte. Danke an [ethdev279](https://github.com/ethdev279). ([#741](https://github.com/ZigaoWang/zigzag/issues/741))

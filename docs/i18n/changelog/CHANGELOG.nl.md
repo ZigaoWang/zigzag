@@ -4,6 +4,9 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
+### Nieuw
+- Na ⌘T of ⌘L zet ↓ of ↑ naar een zoeksuggestie de woorden ervan in het veld, klaar om aan te passen voordat je op Return drukt, zoals in Safari, Chrome en Firefox. Terug naar de bovenste rij, of Esc, geeft terug wat je typte. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#749](https://github.com/ZigaoWang/zigzag/issues/749))
+
 ### Opgelost
 - In de ⌃Tab-wisselaar gaan de pijltoetsen van tab naar tab zolang je ⌃ ingedrukt houdt, zoals in de appwisselaar van ⌘Tab: ← en → gaan één kaart verder, ↑ en ↓ een rij. Eerder gebruikte macOS ⌃← en ⌃→ om naar een ander bureaublad te gaan. ([#742](https://github.com/ZigaoWang/zigzag/issues/742))
 - Het venster van MetaMask meldt niet meer dat de verbinding met de achtergrond niet reageert. Na het starten verbergt MetaMask elke globale variabele die het niet gebruikt, ook die waarlangs Zigzag zijn berichten bezorgt, zodat de achtergrond het venster nooit hoorde. Met dank aan [ethdev279](https://github.com/ethdev279). ([#741](https://github.com/ZigaoWang/zigzag/issues/741))

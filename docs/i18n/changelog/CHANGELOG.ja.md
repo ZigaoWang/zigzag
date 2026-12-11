@@ -4,6 +4,9 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 
 ## [Unreleased]
 
+### 新機能
+- ⌘T や ⌘L のあと、↓ や ↑ で検索候補に移ると、その語句がフィールドに入り、Return を押す前に書き換えられるようになりました。Safari、Chrome、Firefox と同じです。一番上の行に戻るか Esc を押すと、入力した内容に戻ります。[Lakeland97](https://github.com/Lakeland97) さんに感謝します。([#749](https://github.com/ZigaoWang/zigzag/issues/749))
+
 ### 修正
 - ⌃Tab の切り替え画面で、⌃ を押している間は矢印キーでタブを移動できるようになりました。⌘Tab のアプリ切り替えと同じく、← と → で1枚、↑ と ↓ で1行動きます。以前は macOS が ⌃← と ⌃→ を別のデスクトップへの移動に使っていました。([#742](https://github.com/ZigaoWang/zigzag/issues/742))
 - MetaMaskのウインドウに「Background connection unresponsive」と出なくなりました。MetaMaskは起動すると使わないグローバルをすべて隠し、Zigzagがメッセージを届けるのに使うものまで隠していたため、バックグラウンドにウインドウからの連絡が届いていませんでした。[ethdev279](https://github.com/ethdev279)さん、ありがとうございます。([#741](https://github.com/ZigaoWang/zigzag/issues/741))

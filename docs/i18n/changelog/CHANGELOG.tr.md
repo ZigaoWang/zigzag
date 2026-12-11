@@ -4,6 +4,9 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
+### Yeni Özellikler
+- ⌘T veya ⌘L'den sonra ↓ ya da ↑ ile bir arama önerisine gelmek, sözcüklerini alana koyar; Return'e basmadan önce değiştirebilirsiniz, Safari, Chrome ve Firefox'taki gibi. En üst satıra dönmek ya da Esc'e basmak yazdığınızı geri getirir. [Lakeland97](https://github.com/Lakeland97)'e teşekkürler. ([#749](https://github.com/ZigaoWang/zigzag/issues/749))
+
 ### Düzeltmeler
 - ⌃Tab sekme değiştiricisinde ⌃ basılıyken ok tuşları sekmeler arasında gezer, ⌘Tab'deki uygulama değiştiricisi gibi: ← ve → bir kart, ↑ ve ↓ bir sıra ilerler. Önceden macOS ⌃← ve ⌃→ tuşlarını başka bir masaüstüne geçmek için alıyordu. ([#742](https://github.com/ZigaoWang/zigzag/issues/742))
 - MetaMask penceresi artık arka plan bağlantısının yanıt vermediğini söylemiyor. MetaMask başlayınca kullanmadığı tüm genel nesneleri gizliyor, Zigzag'ın mesajlarını ilettiği nesne de buna dahildi; bu yüzden arka planı penceresini hiç duymuyordu. [ethdev279](https://github.com/ethdev279) kullanıcısına teşekkürler. ([#741](https://github.com/ZigaoWang/zigzag/issues/741))

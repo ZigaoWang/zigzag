@@ -4,6 +4,9 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ## [Unreleased]
 
+### Novità
+- Dopo ⌘T o ⌘L, spostarsi su un suggerimento di ricerca con ↓ o ↑ ne mette le parole nel campo, pronte da modificare prima di premere A capo, come in Safari, Chrome e Firefox. Tornare alla prima riga, o premere Esc, ripristina quello che avevi scritto. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#749](https://github.com/ZigaoWang/zigzag/issues/749))
+
 ### Correzioni
 - Nel selettore di ⌃Tab, le frecce passano da una scheda all'altra mentre tieni premuto ⌃, come nel selettore di app di ⌘Tab: ← e → spostano di una scheda, ↑ e ↓ di una riga. Prima macOS usava ⌃← e ⌃→ per passare a un'altra scrivania. ([#742](https://github.com/ZigaoWang/zigzag/issues/742))
 - La finestra di MetaMask non dice più che la connessione con il suo processo in background non risponde. All’avvio MetaMask nasconde tutte le variabili globali che non usa, compresa quella attraverso cui Zigzag gli consegna i messaggi, quindi il suo background non sentiva mai la sua finestra. Grazie a [ethdev279](https://github.com/ethdev279). ([#741](https://github.com/ZigaoWang/zigzag/issues/741))

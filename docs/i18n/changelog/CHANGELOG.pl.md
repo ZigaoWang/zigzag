@@ -4,6 +4,9 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
+### Nowe
+- Po ⌘T lub ⌘L przejście strzałką ↓ lub ↑ na podpowiedź wyszukiwania wstawia jej słowa do pola, gotowe do zmiany przed naciśnięciem Return, jak w Safari, Chrome i Firefoksie. Powrót do górnego wiersza albo Esc przywraca to, co wpisano. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#749](https://github.com/ZigaoWang/zigzag/issues/749))
+
 ### Naprawiono
 - W przełączniku ⌃Tab strzałki przechodzą między kartami, gdy trzymasz ⌃, jak w przełączniku aplikacji ⌘Tab: ← i → o jedną kartę, ↑ i ↓ o rząd. Wcześniej macOS używał ⌃← i ⌃→ do przejścia na inne biurko. ([#742](https://github.com/ZigaoWang/zigzag/issues/742))
 - Okno MetaMask nie pokazuje już, że połączenie z tłem nie odpowiada. Po uruchomieniu MetaMask ukrywa wszystkie zmienne globalne, których nie używa, także tę, przez którą Zigzag dostarcza mu wiadomości, więc jego tło nigdy nie słyszało okna. Podziękowania dla [ethdev279](https://github.com/ethdev279). ([#741](https://github.com/ZigaoWang/zigzag/issues/741))

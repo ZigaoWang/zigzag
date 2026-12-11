@@ -4,6 +4,9 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
+### Novo
+- Depois de ⌘T ou ⌘L, ir até uma sugestão de busca com ↓ ou ↑ põe as palavras dela no campo, prontas para mudar antes de apertar Return, como no Safari, no Chrome e no Firefox. Voltar à linha de cima, ou apertar Esc, devolve o que você digitou. Obrigado a [Lakeland97](https://github.com/Lakeland97). ([#749](https://github.com/ZigaoWang/zigzag/issues/749))
+
 ### Corrigido
 - No alternador do ⌃Tab, as setas passam de uma aba para outra enquanto você segura ⌃, como no alternador de apps do ⌘Tab: ← e → andam um cartão, ↑ e ↓ uma fileira. Antes, o macOS usava ⌃← e ⌃→ para ir para outra mesa. ([#742](https://github.com/ZigaoWang/zigzag/issues/742))
 - A janela do MetaMask não diz mais que a conexão com o segundo plano não responde. Ao iniciar, o MetaMask esconde todas as variáveis globais que não usa, inclusive aquela pela qual o Zigzag entrega as mensagens dele, então o segundo plano nunca ouvia a janela. Obrigado a [ethdev279](https://github.com/ethdev279). ([#741](https://github.com/ZigaoWang/zigzag/issues/741))

@@ -5,6 +5,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
+### New
+- After ⌘T or ⌘L, moving to a search suggestion with ↓ or ↑ puts its words in the field, ready to change before you press Return, as in Safari, Chrome and Firefox. Moving back to the top row, or pressing Esc, gives back what you typed. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#749](https://github.com/ZigaoWang/zigzag/issues/749))
+
 ### Fixed
 - In the ⌃Tab switcher, the arrow keys move between the tabs while you hold ⌃, as in the app switcher on ⌘Tab: ← and → go one card, ↑ and ↓ a row. Before, macOS took ⌃← and ⌃→ to move to another desktop. ([#742](https://github.com/ZigaoWang/zigzag/issues/742))
 - MetaMask's window no longer says its background connection is unresponsive. Once it starts, MetaMask hides every global it doesn't use, and that took the one Zigzag delivers its messages through, so its background never heard its window. Thanks to [ethdev279](https://github.com/ethdev279). ([#741](https://github.com/ZigaoWang/zigzag/issues/741))

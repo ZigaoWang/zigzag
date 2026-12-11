@@ -4,6 +4,9 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 
 ## [Unreleased]
 
+### 새로운 기능
+- ⌘T나 ⌘L 다음에 ↓ 또는 ↑로 검색 제안으로 이동하면 그 단어가 필드에 들어가, Return을 누르기 전에 고칠 수 있습니다. Safari, Chrome, Firefox와 같습니다. 맨 위 행으로 돌아가거나 Esc를 누르면 입력한 내용으로 돌아갑니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#749](https://github.com/ZigaoWang/zigzag/issues/749))
+
 ### 수정 사항
 - ⌃Tab 탭 전환기에서 ⌃를 누르고 있는 동안 화살표 키로 탭 사이를 이동할 수 있습니다. ⌘Tab의 앱 전환기처럼 ←와 →는 카드 하나, ↑와 ↓는 한 줄씩 이동합니다. 이전에는 macOS가 ⌃←와 ⌃→를 다른 데스크탑으로 이동하는 데 사용했습니다. ([#742](https://github.com/ZigaoWang/zigzag/issues/742))
 - MetaMask 창에 백그라운드 연결이 응답하지 않는다는 메시지가 더 이상 나오지 않습니다. MetaMask는 시작하면 쓰지 않는 전역 객체를 모두 숨기는데, Zigzag가 메시지를 전달하는 데 쓰는 것까지 숨겨서 백그라운드가 창의 요청을 받지 못했습니다. [ethdev279](https://github.com/ethdev279)님께 감사드립니다. ([#741](https://github.com/ZigaoWang/zigzag/issues/741))
