@@ -328,6 +328,11 @@ final class PageDialogSheet: NSView {
     static func debugCancel() {
         for sheet in open.compactMap(\.sheet) where sheet.isUp { sheet.finish(sheet.cancel.superview == nil ? .confirmed([]) : .cancelled) }
     }
+
+    /// Debug: the main button on every showing dialog, like Return.
+    static func debugConfirm() {
+        for sheet in open.compactMap(\.sheet) where sheet.isUp { sheet.finishChoosing() }
+    }
     #endif
 
     /// A page dialog (alert, sign-in) shows over `window` or over its front page.

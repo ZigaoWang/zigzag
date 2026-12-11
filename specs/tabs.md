@@ -43,6 +43,16 @@
   Test: PageReleaseTests.closedTabsLetGoOfTheirPagesAndScripts
   Test: PageReleaseTests.aPopUpKeepsItsOpenersScriptsUntilItCloses
   Test: PerformanceBudgetTests.openingAndClosingFiftyTabsKeepsMemoryFlat
+- A page with changes it may lose (a beforeunload handler, after you've clicked or typed in it) → a link, a reload or ⌘W asks “Leave this page?”; Stay keeps the page and its tab as they were, Leave goes on.
+  Test: LeavePageTests.aLinkAsksAndStayKeepsThePageLeaveFollowsIt
+  Test: LeavePageTests.commandWAsksAndStayKeepsTheTab
+- Close a window whose tabs close with it → each such page asks the same, one at a time, its tab brought to the front; Stay keeps the window open.
+  Test: LeavePageTests.closingTheWindowAsksAndStayKeepsItOpen
+- Quit → each such page in any window asks the same; Stay calls the quit off, and after Leave the Quit key's own “Quit Zigzag?” isn't asked too, unless files are downloading. Never when the Mac logs out, restarts or shuts down, nor for an update's restart.
+  No test yet.
+- Close a tab whose page doesn't ask, or one you haven't used → it closes at once.
+  Test: LeavePageTests.aPageThatNeverAsksClosesAtOnce
+  Test: LeavePageTests.aPageNotUsedYetClosesWithoutAsking
 - Tab pictures (for previews, the switcher and tabs asleep) kept in memory past each tab's own → under a budget of about twelve screenfuls, 48 to 192 MB, the latest kept; memory short, or Zigzag in the background for 10 minutes, lets them go, and each is read back from disk.
   Test: BookmarkFolderTests.tabPicturesInMemoryStayWithinTheirBudget
 
@@ -232,6 +242,8 @@
   Test: TabSleepTests.neverSleepsNoTabForTimeButMemoryAndCrowdsStillDo
 - A tab holding typed text, or one in use → it never sleeps on its own.
   Test: TabSleepTests.typedTextAndTabsInUseNeverSleep
+- A tab whose page would ask before you leave it → sleeping never asks, and closing it asleep closes at once.
+  Test: LeavePageTests.aSleepingTabNeverAsks
 - Suspend Page on a running tab → it sleeps now, and you move to its opener or a neighbor.
   Test: SidebarRowMenuTests.theTabYoureOnGoesOutOfSightAsItSleeps
 - A tab goes to sleep → its page is let go, not paused, so WebKit can end its process.
