@@ -97,6 +97,69 @@ import Testing
         #expect(widths.first == width)
     }
 
+    /// A status too long for its row, like why a download failed, wraps onto more lines and is drawn whole at the
+    /// narrowest sidebar, in English and German; the panel keeps its width, that row grows, a progress row doesn't (#740).
+    @Test(arguments: ["en", "de"]) func aLongStatusWrapsAndShowsWhole(language: String) throws {
+        let others = DownloadManager.shared.debugReplaceItems(with: [])
+        defer {
+            DownloadManager.shared.debugReplaceItems(with: others)
+            DownloadRowView.debugFailedStatus = nil
+        }
+        let path = try #require(Bundle.main.path(forResource: language, ofType: "lproj"))
+        let bundle = try #require(Bundle(path: path))
+        let t = { (key: String) in bundle.localizedString(forKey: key, value: nil, table: nil) }
+        DownloadRowView.debugFailedStatus = { String(format: t("Didn’t finish. %@."), $0 ?? "") }
+        let reasons = [t("Not enough space on your Mac"), t("Zigzag isn’t allowed to save in that folder"),
+                       String(format: t("“%@” is on a disk that isn’t connected"), "Downloads")]
+        let failed = reasons.enumerated().map { index, reason in
+            let item = DownloadItem(filename: "file \(index).zip", sourceURL: nil, isPrivate: false)
+            DownloadManager.shared.debugSetState(.failed, of: item)
+            DownloadManager.shared.debugSetFailure(reason, of: item)
+            return item
+        }
+        let progress = coming("Installer.dmg")
+        DownloadManager.shared.debugReplaceItems(with: [progress])
+
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: Tokens.Metric.windowMinSize.width, height: 600))
+        defer { controller.window?.close() }
+        controller.root.sidebarWidth = Tokens.Metric.sidebarMinWidth
+        controller.root.layoutSubtreeIfNeeded()
+        let panel = DownloadsPanelView(controller: controller)
+        panel.show(from: controller.sidebar.downloadsAnchor)
+        defer { panel.close() }
+        panel.layoutSubtreeIfNeeded()
+        let width = panel.frame.width
+        let height = panel.frame.height
+
+        DownloadManager.shared.debugReplaceItems(with: [progress] + failed)
+        panel.layoutSubtreeIfNeeded()
+        #expect(panel.frame.width == width)
+        #expect(panel.debugRows.count == 4)
+        let first = try #require(panel.debugRows.first)
+        #expect(first.debugStatusLines.lines == 1 && first.frame.height == DownloadRowView.height)
+        var wrapped = 0
+        for row in panel.debugRows.dropFirst() {
+            let status = row.debugStatusLines
+            let line = row.debugStatusLineHeight
+            // The whole text fits the lines it's given, inside the row, and its ink reaches its last line.
+            #expect(status.needs <= status.frame.height + 0.5, "\(language) \(row.debugStatus): needs \(status.needs), has \(status.frame.height)")
+            #expect(status.frame.minY >= 0 && status.frame.maxY <= row.bounds.height)
+            #expect(row.frame.height == DownloadRowView.height + CGFloat(status.lines - 1) * line)
+            #expect(status.inkBottom > status.frame.height - line, "\(language) \(row.debugStatus): ink to \(status.inkBottom)")
+            if status.lines > 1 { wrapped += 1 }
+        }
+        #expect(wrapped >= 2, "\(language)")
+        // The panel grows by the rows, every one in view with nothing to scroll.
+        let rows = panel.debugRows.map(\.frame.height).reduce(0, +)
+        #expect(panel.frame.height > height)
+        #expect(panel.debugScroll.frame.height >= rows)
+        #expect(panel.debugScroll.documentView?.frame.height == panel.debugScroll.frame.height)
+        try PanelPolishShots.save(panel, "downloads-failed-\(language)", dark: false)
+    }
+
     /// Many rows: the panel stops growing at the room above its button and the list scrolls inside it (#740).
     @Test func manyRowsScrollInsideThePanel() throws {
         let others = DownloadManager.shared.debugReplaceItems(with: [])

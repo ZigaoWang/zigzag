@@ -314,6 +314,7 @@ final class DownloadManager: NSObject {
     func debugSetFileHandoff(_ handoff: PendingFileHandoff?, on item: DownloadItem) { item.fileHandoff = handoff }
     func debugSetState(_ state: DownloadItem.State, of item: DownloadItem) { item.state = state }
     func debugSetHandoffLine(_ line: String?, of item: DownloadItem) { item.handoffLine = line }
+    func debugSetFailure(_ failure: String?, of item: DownloadItem) { item.failure = failure }
     /// For tests: writes the saved list now, waiting for it, so a fresh manager can read it.
     func debugSaveNow() { save(waiting: true) }
     func debugMoveOutOfHandoffFolder(_ item: DownloadItem) { moveOutOfHandoffFolder(item) }

@@ -35,6 +35,25 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
     var debugPromiseShown: Bool { !promiseMark.isHidden }
     var debugActionHidden: Bool { actionButton.isHidden }
     var debugBarHidden: Bool { bar.isHidden }
+    /// The status label as placed, the lines it may take, the height its whole text needs at its width, and how far
+    /// down its drawn text reaches.
+    var debugStatusLines: (frame: NSRect, lines: Int, needs: CGFloat, inkBottom: CGFloat) {
+        let probe = NSTextField(wrappingLabelWithString: status.stringValue)
+        probe.font = status.font
+        let needs = ceil(probe.sizeThatFits(NSSize(width: status.frame.width, height: 10_000)).height)
+        var inkBottom: CGFloat = 0
+        if let rep = status.bitmapImageRepForCachingDisplay(in: status.bounds) {
+            status.cacheDisplay(in: status.bounds, to: rep)
+            for y in 0..<rep.pixelsHigh {
+                for x in 0..<rep.pixelsWide where (rep.colorAt(x: x, y: y)?.alphaComponent ?? 0) > 0.3 {
+                    inkBottom = CGFloat(y + 1) * status.bounds.height / CGFloat(rep.pixelsHigh)
+                    break
+                }
+            }
+        }
+        return (status.frame, status.maximumNumberOfLines, needs, inkBottom)
+    }
+    var debugStatusLineHeight: CGFloat { status.lineHeight }
     #endif
     /// Whether its file was gone when the row was last set, looked at once per `configure`.
     private var fileMissing = false
@@ -117,10 +136,18 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
         return String(localized: "\(number) of \(b)", comment: "Under a download's name in the downloads panel: how much has come of how much, the unit said once, like 3.7 of 9 MB.")
     }
 
+    #if DEBUG
+    /// For tests: a failed download's line in another language.
+    static var debugFailedStatus: ((String?) -> String)?
+    #endif
+
     /// What a failed download says under its name: that it didn't finish, then why in a few words, like "Not enough
     /// space on your Mac" or "“Downloads” is on a disk that isn’t connected".
     static func failedStatus(_ failure: String?) -> String {
-        failure.map { String(localized: "Didn’t finish. \($0).", comment: "Under a download's name in the downloads panel: the download failed, then why, like Not enough space on your Mac.") }
+        #if DEBUG
+        if let debugFailedStatus { return debugFailedStatus(failure) }
+        #endif
+        return failure.map { String(localized: "Didn’t finish. \($0).", comment: "Under a download's name in the downloads panel: the download failed, then why, like Not enough space on your Mac.") }
             ?? String(localized: "Didn’t finish", comment: "Under a download's name in the downloads panel: the download failed.")
     }
 
@@ -301,6 +328,53 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
         return ceil(x + sample.inkWidth + Label.inset * 2 + Tokens.Space.x2 + buttons + iconColumn.x)
     }()
 
+    /// A row's height with its status on one line.
+    static let height = Tokens.Space.x12 + Tokens.Space.x2
+
+    /// The most lines a status takes: one too long for a line, like a failure's reason, wraps rather than being cut (#740).
+    static let statusLines = 3
+
+    /// Where the name and status start in a row this wide, and how wide they are, clear of the buttons.
+    private func textColumn(_ rowWidth: CGFloat) -> (x: CGFloat, width: CGFloat) {
+        let pad = Self.iconColumn.x
+        let x = pad + Self.iconColumn.width + CardRow.inset - Label.inset
+        var right = rowWidth - pad - actionButton.frame.width
+        // The glyph's slot is reserved so the name doesn't shorten when it appears.
+        if canPromise || !pauseButton.isHidden { right -= pauseButton.frame.width }
+        if canPromise { right -= promiseMark.frame.width }
+        return (x, max(0, right - Tokens.Space.x2 - x))
+    }
+
+    private var measuredLines: (text: String, width: CGFloat, lines: Int)?
+
+    /// The status's lines at this width: one under way or when it fits, else as many as it wraps to, up to `statusLines`.
+    private func statusLineCount(_ width: CGFloat) -> Int {
+        guard bar.isHidden, !status.fitsOneLine(width) else { return 1 }
+        let text = status.stringValue
+        if let measuredLines, measuredLines.text == text, measuredLines.width == width { return measuredLines.lines }
+        let probe = NSTextField(wrappingLabelWithString: text)
+        probe.font = status.font
+        let height = probe.sizeThatFits(NSSize(width: width, height: 10_000)).height
+        let lines = min(Self.statusLines, max(2, Int((height / status.lineHeight).rounded())))
+        measuredLines = (text, width, lines)
+        return lines
+    }
+
+    /// The row's height at this width: taller by a line for each extra line its status wraps to.
+    func height(forWidth rowWidth: CGFloat) -> CGFloat {
+        Self.height + CGFloat(statusLineCount(textColumn(rowWidth).width) - 1) * status.lineHeight
+    }
+
+    private func wrapStatus(_ lines: Int) {
+        guard status.maximumNumberOfLines != lines else { return }
+        let wraps = lines > 1
+        status.usesSingleLineMode = !wraps
+        status.maximumNumberOfLines = lines
+        status.lineBreakMode = wraps ? .byWordWrapping : .byTruncatingTail
+        status.cell?.wraps = wraps
+        status.cell?.truncatesLastVisibleLine = true
+    }
+
     override func layout() {
         super.layout()
         // The icon sits as far from the row's edge as a sidebar row's does; the buttons as far from the other end.
@@ -311,12 +385,10 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
         actionButton.frame.origin = NSPoint(x: bounds.width - pad - b.width, y: (bounds.height - b.height) / 2)
         pauseButton.frame.origin = NSPoint(x: actionButton.frame.minX - pauseButton.frame.width, y: actionButton.frame.minY)
         promiseMark.frame.origin = NSPoint(x: pauseButton.frame.minX - promiseMark.frame.width, y: actionButton.frame.minY)
-        let x = icon.frame.maxX + CardRow.inset - Label.inset
-        // The glyph's slot is reserved so the name doesn't shorten when it appears.
-        let right = canPromise ? promiseMark.frame.minX
-            : (!pauseButton.isHidden ? pauseButton.frame.minX : actionButton.frame.minX)
-        let width = max(0, right - Tokens.Space.x2 - x)
-        let nameH = name.lineHeight, statusH = status.lineHeight
+        let (x, width) = textColumn(bounds.width)
+        let lines = statusLineCount(width)
+        wrapStatus(lines)
+        let nameH = name.lineHeight, statusH = status.lineHeight * CGFloat(lines)
         let top = (bounds.height - nameH - statusH - 2) / 2
         name.frame = NSRect(x: x, y: top, width: width, height: nameH)
         status.frame = NSRect(x: x, y: name.frame.maxY + 2, width: width, height: statusH)
@@ -472,7 +544,7 @@ final class DownloadsPanelView: FloatingPanelView {
     /// In the edge panel: the view it sits in and the lane it takes there.
     private weak var host: NSView?
     private var hostLane: NSRect?
-    private let rowHeight = Tokens.Space.x12 + Tokens.Space.x2
+    private let rowHeight = DownloadRowView.height
     private let rowGap = Tokens.Metric.rowGap
     /// The title's strip, the rows inset `Metric.panelInset` from the panel's sides so their corners run with its corners.
     private let header = Tokens.Space.x10 + Tokens.Space.x1
@@ -785,30 +857,52 @@ final class DownloadsPanelView: FloatingPanelView {
         return row
     }
 
+    /// The height above the button that opened it left for rows.
+    private var roomAbove: CGFloat? {
+        guard let anchor, let space = host ?? controller?.root.overlay else { return nil }
+        return anchor.convert(anchor.bounds, to: space).minY - Tokens.Space.x2 - Tokens.Metric.cardInset - header - footer
+    }
+
     /// How many rows fit above the button that opened it, up to `allCount`.
     private var roomForRows: Int {
-        guard let anchor, let space = host ?? controller?.root.overlay else { return Self.recentCount }
-        let above = anchor.convert(anchor.bounds, to: space).minY - Tokens.Space.x2 - Tokens.Metric.cardInset - header - footer
+        guard let above = roomAbove else { return Self.recentCount }
         return min(Self.allCount, max(0, Int((above + rowGap) / (rowHeight + rowGap))))
     }
 
-    /// The rows it shows at once, as many as fit above its button up to `allCount`; more scroll (#740).
-    private var visibleRows: Int { min(rows.count, max(1, roomForRows)) }
+    /// Each row's height in a panel this wide: one whose status wraps is taller (#740).
+    private func rowHeights(width: CGFloat) -> [CGFloat] { rows.map { $0.height(forWidth: width - inset * 2) } }
 
-    /// The height of this many rows with the gaps between them.
-    private func rowsHeight(_ count: Int) -> CGFloat { count == 0 ? 0 : CGFloat(count) * (rowHeight + rowGap) - rowGap }
+    /// The height of these rows with the gaps between them.
+    private func rowsHeight(_ heights: ArraySlice<CGFloat>) -> CGFloat {
+        heights.isEmpty ? 0 : heights.reduce(0, +) + CGFloat(heights.count - 1) * rowGap
+    }
+
+    /// The height of the rows it shows at once: as many whole rows as fit above its button, up to `allCount` and at
+    /// least one; more scroll (#740).
+    private func shownRowsHeight(_ heights: [CGFloat]) -> CGFloat {
+        let room = roomAbove
+        var count = 0
+        while count < min(heights.count, Self.allCount) {
+            let next = rowsHeight(heights.prefix(count + 1))
+            if count > 0, next > (room ?? rowsHeight(heights.prefix(Self.recentCount))) + 0.5 { break }
+            count += 1
+        }
+        return rowsHeight(heights.prefix(count))
+    }
 
     /// Where the panel goes for the rows it has: above the button that opened it, its bottom edge fixed there.
     private func placement() -> NSRect? {
         guard let controller, let anchor else { return nil }
-        let body = rows.isEmpty ? emptyHeight : rowsHeight(visibleRows)
-        let height = header + body + footer
+        let heightFor = { (width: CGFloat) in
+            self.header + (self.rows.isEmpty ? self.emptyHeight : self.shownRowsHeight(self.rowHeights(width: width))) + self.footer
+        }
         // In the edge panel: the mirror's lane, above the button that opened it.
         if let host, let hostLane {
             let button = anchor.convert(anchor.bounds, to: host)
             // In the lane, its margins the rows' on both sides: there is no page beside it to run out over.
             let width = width(lane: hostLane.width, room: hostLane.width)
             let x = hostLane.minX
+            let height = heightFor(width)
             return NSRect(x: x, y: button.minY - Tokens.Space.x2 - height, width: width, height: height)
         }
         // Sidebar hidden: above the stand-in Downloads button in the same corner, at the sidebar's usual width.
@@ -820,6 +914,7 @@ final class DownloadsPanelView: FloatingPanelView {
                               room: onRight ? button.maxX - margin : overlay - margin - button.minX)
             // Its edge in line with the button's outer edge: the left one, or the right one for a sidebar on the right.
             let x = onRight ? button.maxX - width : button.minX
+            let height = heightFor(width)
             return NSRect(x: x, y: button.minY - Tokens.Space.x2 - height, width: width, height: height)
         }
         let anchorFrame = anchor.convert(anchor.bounds, to: controller.root.overlay)
@@ -829,6 +924,7 @@ final class DownloadsPanelView: FloatingPanelView {
         let overlay = controller.root.overlay.bounds.width, margin = Tokens.Metric.cardInset
         let width = width(lane: lane.width, room: onRight ? lane.x + lane.width - margin : overlay - margin - lane.x)
         let x = onRight ? lane.x + lane.width - width : lane.x
+        let height = heightFor(width)
         return NSRect(x: x, y: anchorFrame.minY - Tokens.Space.x2 - height, width: width, height: height)
     }
 
@@ -853,13 +949,14 @@ final class DownloadsPanelView: FloatingPanelView {
             emptyNote.frame = NSRect(x: x, y: y + emptyNote.centeredY(in: emptyHeight), width: bounds.width - x - Tokens.Space.x3, height: emptyNote.lineHeight)
             y += emptyHeight
         }
-        let shown = rowsHeight(visibleRows)
+        let heights = rowHeights(width: bounds.width)
+        let shown = shownRowsHeight(heights)
         scroll.frame = NSRect(x: 0, y: y, width: bounds.width, height: shown)
-        list.frame = NSRect(x: 0, y: 0, width: bounds.width, height: max(rowsHeight(rows.count), shown))
+        list.frame = NSRect(x: 0, y: 0, width: bounds.width, height: max(rowsHeight(heights[...]), shown))
         var rowY: CGFloat = 0
-        for row in rows {
-            row.frame = NSRect(x: inset, y: rowY, width: bounds.width - inset * 2, height: rowHeight)
-            rowY += rowHeight + rowGap
+        for (row, height) in zip(rows, heights) {
+            row.frame = NSRect(x: inset, y: rowY, width: bounds.width - inset * 2, height: height)
+            rowY += height + rowGap
         }
         y += shown
         folderButton.frame = NSRect(x: inset, y: y + Tokens.Space.x1, width: bounds.width - inset * 2, height: Tokens.Metric.rowHeight)
