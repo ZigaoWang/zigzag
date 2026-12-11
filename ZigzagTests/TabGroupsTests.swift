@@ -567,6 +567,17 @@ struct TabGroupRulesTests {
         #expect(manager.tabs(in: space).map(\.displayTitle) == ["0", "2"])
     }
 
+    /// A tab back with ⇧⌘T is told to its extensions, as a new tab is (#738).
+    @available(macOS 15.4, *)
+    @Test func aReopenedTabIsToldToItsExtensions() throws {
+        let (manager, t) = manager()
+        defer { manager.invalidate() }
+        manager.close(t[1])
+        #expect(t[1].toldTo == nil)
+        let back = try #require(manager.reopenClosedTab())
+        #expect(back.toldTo != nil && back.toldTo === back.extensionHost)
+    }
+
     @Test func aPrivateTabNeverComesBackInAnEverydayWindow() {
         let (secret, s) = manager(isPrivate: true)
         defer { secret.invalidate() }

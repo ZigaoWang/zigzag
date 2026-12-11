@@ -171,6 +171,24 @@ import Testing
         }
     }
 
+    /// A pinned group or split unpinned while its pages are closed: each page comes back told to its extensions (#738).
+    @available(macOS 15.4, *)
+    @Test(arguments: [false, true]) func unpinnedPagesAreToldToTheirExtensions(split: Bool) throws {
+        try withTabs(["0", "1"]) { manager, tabs, space in
+            if split { manager.makeSplit(tabs[0], with: tabs[1]) } else { _ = try #require(manager.makeGroup(with: tabs, name: "Told")) }
+            manager.bookmarkTab(tabs[0], in: space)
+            let page = try #require(tabs[0].bookmarkID)
+            let ids = try #require(split ? Library.shared.pinnedSplit(containing: page)?.ids : Library.shared.pinnedGroup(containing: page)?.bookmarkIDs)
+            #expect(ids.count == 2)
+            for id in ids { if let tab = manager.bookmarkTab(for: id) { manager.close(tab) } }
+            #expect(ids.allSatisfy { manager.bookmarkTab(for: $0) == nil })
+            manager.unbookmark(ids[0], toIndex: 0)
+            let back = manager.tabs(in: space)
+            #expect(back.count == 2)
+            #expect(back.allSatisfy { $0.toldTo != nil && $0.toldTo === $0.extensionHost })
+        }
+    }
+
     /// A one-tab group pins as a one-page folder and comes back as a group.
     @Test func aGroupOfOneTabPinsAsAGroupToo() throws {
         try withTabs(["0"]) { manager, tabs, space in
