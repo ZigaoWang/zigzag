@@ -606,7 +606,7 @@ final class PDFViewerView: NSView {
     }
 
     /// Same, with the charset the reply named, if any.
-    static func fetchNamingEncoding(_ url: URL, from webView: WKWebView, userAgent: String?, limit: Int) async -> (data: Data, encoding: String?)? {
+    static func fetchNamingEncoding(_ url: URL, from webView: WKWebView, userAgent: String?, limit: Int) async -> (data: Data, encoding: String?, type: String?)? {
         guard ["http", "https"].contains(url.scheme?.lowercased() ?? "") else { return nil }
         // Only the cookies a link from another site would carry too: a "Strict" one, held back from the page's own
         // load when another site sent you there, isn't sent behind its back now.
@@ -620,7 +620,7 @@ final class PDFViewerView: NSView {
         request.setValue(Self.userAgent(userAgent, of: webView), forHTTPHeaderField: "User-Agent")
         let download = CappedDownload(limit: limit)
         guard let data = await download.fetch(request, configuration: configuration) else { return nil }
-        return (data, download.textEncodingName)
+        return (data, download.textEncodingName, download.mimeType)
     }
 
     /// The user agent the page was loaded with: what it said, else what the web view sends. Never CFNetwork's own,
@@ -677,8 +677,11 @@ nonisolated final class CappedDownload: NSObject, URLSessionDataDelegate, @unche
     private var tooBig = false
     private var done: CheckedContinuation<Data?, Never>?
     private var encoding: String?
+    private var type: String?
     /// The charset the reply named, once it's in.
     var textEncodingName: String? { lock.withLock { encoding } }
+    /// The type the reply named, once it's in.
+    var mimeType: String? { lock.withLock { type } }
 
     init(limit: Int, mayFollow: (@Sendable (URL) async -> Bool)? = nil) {
         self.limit = limit
@@ -712,6 +715,7 @@ nonisolated final class CappedDownload: NSObject, URLSessionDataDelegate, @unche
         lock.withLock {
             if said > limit { tooBig = true }
             encoding = response.textEncodingName
+            type = response.mimeType
         }
         completionHandler(failed || said > limit ? .cancel : .allow)
     }

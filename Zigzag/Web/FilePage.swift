@@ -83,6 +83,26 @@ enum FilePage {
         return kind(ofType: (response.mimeType ?? "").lowercased(), at: url)
     }
 
+    /// Whether the viewer's own fetch got a web page, not the file WebKit was sent (#748): a site's service worker
+    /// that answered with text, while the site itself sends HTML. The tab shows the page then, as without the viewer.
+    nonisolated static func isWebPage(type: String?, data: Data, at url: URL) -> Bool {
+        let mime = (type ?? "").lowercased()
+        if !mime.isEmpty, mime != "application/octet-stream" { return kind(ofType: mime, at: url) == nil }
+        return looksLikeHTML(data)
+    }
+
+    /// The bytes start as an HTML document does, after any byte-order mark and white space.
+    nonisolated static func looksLikeHTML(_ data: Data) -> Bool {
+        var head = data.prefix(1024)
+        if head.starts(with: [0xEF, 0xBB, 0xBF]) { head = head.dropFirst(3) }
+        let text = String(decoding: head, as: UTF8.self).drop(while: \.isWhitespace).lowercased()
+        return ["<!doctype html", "<html", "<head", "<body"].contains { tag in
+            guard text.hasPrefix(tag) else { return false }
+            guard let next = text.dropFirst(tag.count).first else { return true }
+            return next == ">" || next.isWhitespace
+        }
+    }
+
     /// The start of a local file reads as text: no zero bytes, unless it's UTF-16 with its mark. A .ts video or a
     /// .log that's really binary opens as it would without the viewer.
     nonisolated static func looksLikeText(_ url: URL) -> Bool {
@@ -188,7 +208,8 @@ enum FilePage {
             var encoding: String?
             if source.isFileURL {
                 data = await Task.detached { readFile(source, limit: maxBytes) }.value
-            } else if let webView, let fetched = await PDFViewerView.fetchNamingEncoding(source, from: webView, userAgent: userAgent, limit: maxBytes) {
+            } else if let webView, let fetched = await PDFViewerView.fetchNamingEncoding(source, from: webView, userAgent: userAgent, limit: maxBytes),
+                      !isWebPage(type: fetched.type, data: fetched.data, at: source) {
                 (data, encoding) = (fetched.data, fetched.encoding)
             }
             guard !Task.isCancelled, running[id] != nil else { return }
