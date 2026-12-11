@@ -712,7 +712,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     private func reloadFavorites() {
         // The tiles are the profile's of the space you're in.
         let favorites = Library.shared.favorites(in: tabManager.profile.id)
-        let tabs = Dictionary(uniqueKeysWithValues: favorites.compactMap { favorite in tabManager.bookmarkTab(for: favorite.id).map { (favorite.id, $0) } })
+        // A library file with a favorite twice (a merged or restored copy) must not trap here: the first one counts.
+        let tabs = Dictionary(favorites.compactMap { favorite in tabManager.bookmarkTab(for: favorite.id).map { (favorite.id, $0) } }, uniquingKeysWith: { first, _ in first })
         bothSidebars {
             $0.favorites.reload(favorites: Library.shared.favoriteTiles(in: tabManager.profile.id), selectedID: tabManager.selectedTab?.isFavorite == true ? tabManager.selectedTab?.bookmarkID : nil, tabs: tabs)
             $0.needsLayout = true

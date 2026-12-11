@@ -63,6 +63,16 @@ struct FavoriteTests {
         #expect(Library.tidied(marks, splits: [across], directory: ProfileDirectory()).1.count == 1)
     }
 
+    /// A library file with one favorite twice (a merged or restored copy) keeps the first, so nothing downstream sees an id twice.
+    @Test func aFavoriteListedTwiceIsKeptOnce() {
+        let first = Bookmark(id: ids[0], url: URL(string: "https://example.com/first")!, title: "")
+        let again = Bookmark(id: ids[0], url: URL(string: "https://example.com/again")!, title: "")
+        let other = Bookmark(id: ids[1], url: URL(string: "https://example.com/other")!, title: "")
+        let kept = Library.tidied([first, other, again], splits: [], directory: ProfileDirectory()).0
+        #expect(kept.map(\.id) == [ids[0], ids[1]])
+        #expect(kept.first?.url == first.url)
+    }
+
     @Test func aSplitCountsAsOneTile() {
         // Tiles: [0], [1|2], [3]. Slot 2 is the tile of 3, after the split's right page.
         let split = PinnedSplit(left: ids[1], right: ids[2])
