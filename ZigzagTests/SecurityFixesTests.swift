@@ -82,6 +82,48 @@ struct SecurityFixesTests {
         #expect(NativeMessagingHost.host(in: ["path": folder.appendingPathComponent("gone").path, "allowed_origins": [origin]], for: id) == nil)
     }
 
+    /// A helper made of `script`, in a folder of its own.
+    private func helper(_ script: String) throws -> (NativeMessagingHost, URL) {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("SecurityFixesTests-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let program = folder.appendingPathComponent("helper")
+        try Data("#!/bin/sh\n\(script)\n".utf8).write(to: program)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: program.path)
+        return (NativeMessagingHost(executable: program, origin: "chrome-extension://\(id)/", extensionID: id), folder)
+    }
+
+    /// Waits up to `seconds` for the one-off message's answer.
+    private func answer(_ host: NativeMessagingHost, _ message: Any, seconds: Double) async -> String? {
+        var said: String?
+        host.sendOnce(message) { _, error in said = error?.localizedDescription ?? "answered" }
+        for _ in 0..<Int(seconds * 20) where said == nil { try? await Task.sleep(for: .milliseconds(50)) }
+        return said
+    }
+
+    /// A helper that never reads: writing to it doesn't hold up the app, and past the limit it ends.
+    @Test func aHelperThatDoesntReadNeverStallsTheApp() async throws {
+        let (host, folder) = try helper("exec sleep 20")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let started = Date()
+        var said: String?
+        // Far more than a pipe holds, so a write on the main thread would block here.
+        host.sendOnce(String(repeating: "x", count: 4_000_000)) { _, error in said = error?.localizedDescription }
+        #expect(Date().timeIntervalSince(started) < 1)
+        #expect(said == nil)
+        let (other, otherFolder) = try helper("exec sleep 20")
+        defer { try? FileManager.default.removeItem(at: otherFolder) }
+        #expect(await answer(other, String(repeating: "x", count: NativeMessagingHost.pendingLimit), seconds: 2) == "Native host has exited.")
+        NativeMessagingHost.terminateAll()
+    }
+
+    /// A message from a helper over 1 MB ends it, as in Chrome, without waiting for the rest.
+    @Test func aHelpersMessageOver1MBEndsIt() async throws {
+        // A length of 2 MB, then nothing.
+        let (host, folder) = try helper("printf '\\000\\000\\040\\000'; exec sleep 20")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        #expect(await answer(host, "hi", seconds: 5) == "Native host has exited.")
+    }
+
     @Test func manifestLookupRefusesBadNames() {
         #expect(NativeMessagingHost.manifest(named: "../../../../../etc/hosts") == nil)
         #expect(NativeMessagingHost.manifest(named: "/tmp/evil") == nil)
