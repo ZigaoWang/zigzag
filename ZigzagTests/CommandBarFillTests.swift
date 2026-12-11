@@ -1,0 +1,188 @@
+import AppKit
+import Foundation
+import Testing
+@testable import Zigzag
+
+/// Arrowing onto a search suggestion puts its text in the field, as Chrome, Safari and Firefox do (#749).
+@MainActor @Suite(.serialized) struct CommandBarFillTests {
+    private final class Host: CommandBarHost {
+        let window: NSWindow? = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 900, height: 600), styleMask: [.titled], backing: .buffered, defer: true)
+        let overlay = NSView(frame: NSRect(x: 0, y: 0, width: 900, height: 600))
+        var tab: Tab?
+        var opened: [CommandResult.Kind] = []
+        init() { window?.isReleasedWhenClosed = false; window?.contentView = overlay }
+        var commandBarOverlay: NSView { overlay }
+        var commandBarPageFrame: NSRect { overlay.bounds }
+        func commandBarAnchor(asked: NSView?) -> NSView? { asked }
+        var commandBarTabs: TabManager? { nil }
+        var commandBarProfile: Profile { Profiles.shared.default }
+        var commandBarTab: Tab? { tab }
+        var commandBarSpace: SpaceInfo? { nil }
+        var commandBarIsPrivate: Bool { false }
+        func commandBarWillShow() {}
+        func commandBarRestoreFocus() {}
+        func commandBarOpen(_ kind: CommandResult.Kind, modifiers: NSEvent.ModifierFlags, editing: Bool) -> Bool { opened.append(kind); return true }
+        func commandBarDidHide() {}
+    }
+
+    private static let none = NSRange(location: NSNotFound, length: 0)
+
+    private func key(_ characters: String, code: UInt16, in window: NSWindow, flags: NSEvent.ModifierFlags = []) throws -> NSEvent {
+        try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: window.windowNumber, context: nil,
+                                      characters: characters, charactersIgnoringModifiers: characters, isARepeat: false, keyCode: code))
+    }
+
+    private func type(_ text: String, in window: NSWindow) throws {
+        for c in text { window.sendEvent(try key(String(c), code: 0, in: window)) }
+    }
+
+    private func down(_ window: NSWindow) throws { window.sendEvent(try key("\u{F701}", code: 125, in: window)) }
+    private func up(_ window: NSWindow) throws { window.sendEvent(try key("\u{F700}", code: 126, in: window)) }
+    private func escape(_ window: NSWindow) throws { window.sendEvent(try key("\u{1B}", code: 53, in: window)) }
+
+    /// A bar whose engine answers "zqcat" with two suggestions, typed into with real keys.
+    private func bar(_ host: Host, mode: CommandBarController.Mode = .newTab) throws -> (CommandBarController, NSWindow, NSTextView) {
+        let bar = CommandBarController(host: host)
+        bar.debugFetcher.debugAnswer = { $0.hasPrefix("zqcat") ? [$0 + " videos", $0 + " food"] : [] }
+        bar.show(mode: mode)
+        let window = try #require(host.window)
+        let editor = try #require(window.firstResponder as? NSTextView)
+        return (bar, window, editor)
+    }
+
+    private func rows(_ bar: CommandBarController) -> [String] {
+        (bar.debugState["rows"] as? [[String: Any]] ?? []).map { $0["kind"] as? String ?? "" }
+    }
+
+    @Test func arrowingOntoASuggestionFillsTheFieldAndUpGivesBackWhatWasTyped() throws {
+        let host = Host()
+        let (bar, window, editor) = try bar(host)
+        defer { bar.dismiss(restoringFocus: false) }
+        try type("zqcat", in: window)
+        #expect(rows(bar).contains(String(describing: CommandResult.Kind.suggestion("zqcat videos"))))
+        let asked = bar.debugFetcher.debugAsked.count
+
+        try down(window)
+        let first = try #require(bar.debugState["selected"] as? Int)
+        #expect(editor.string == "zqcat videos")
+        #expect(editor.selectedRange == NSRange(location: 12, length: 0))
+        try down(window)
+        #expect(editor.string == "zqcat food")
+        #expect(editor.selectedRange == NSRange(location: 10, length: 0))
+        // Arrowing asks the engine nothing, so the list holds still.
+        #expect(bar.debugFetcher.debugAsked.count == asked)
+        #expect(bar.debugState["typed"] as? String == "zqcat")
+
+        try up(window)
+        #expect(bar.debugState["selected"] as? Int == first)
+        #expect(editor.string == "zqcat videos")
+        try up(window)
+        #expect(bar.debugState["selected"] as? Int == 0)
+        #expect(editor.string == "zqcat")
+        #expect(editor.selectedRange == NSRange(location: 5, length: 0))
+        #expect(bar.debugFetcher.debugAsked.count == asked)
+    }
+
+    @Test func escOnceGivesBackWhatWasTypedAndTheBarStays() throws {
+        let host = Host()
+        let (bar, window, editor) = try bar(host)
+        defer { bar.dismiss(restoringFocus: false) }
+        try type("zqcat", in: window)
+        try down(window)
+        #expect(editor.string == "zqcat videos")
+        try escape(window)
+        #expect(bar.isVisible)
+        #expect(editor.string == "zqcat")
+        #expect(bar.debugState["selected"] as? Int == 0)
+        try escape(window)
+        #expect(!bar.isVisible)
+    }
+
+    @Test func typingOnAFillGoesOnFromItAndAsksAgain() throws {
+        let host = Host()
+        let (bar, window, editor) = try bar(host)
+        defer { bar.dismiss(restoringFocus: false) }
+        try type("zqcat", in: window)
+        try down(window)
+        let asked = bar.debugFetcher.debugAsked.count
+        try type(" 4k", in: window)
+        #expect(editor.string == "zqcat videos 4k")
+        #expect(bar.debugState["typed"] as? String == "zqcat videos 4k")
+        #expect(bar.debugFetcher.debugAsked.count == asked + 3)
+        #expect(bar.debugFetcher.debugAsked.last == "zqcat videos 4k")
+        #expect(bar.debugState["selected"] as? Int == 0)
+        #expect(rows(bar).contains(String(describing: CommandResult.Kind.suggestion("zqcat videos 4k food"))))
+        // Undo takes back the letters typed on the fill, never what Undo held for the shorter text before it.
+        editor.undoManager?.undo()
+        #expect(editor.string == "zqcat videos")
+        editor.undoManager?.undo()
+        #expect(editor.string == "zqcat videos")
+    }
+
+    @Test func returnOnAFilledSuggestionSearchesIt() throws {
+        let host = Host()
+        let (bar, window, _) = try bar(host)
+        try type("zqcat", in: window)
+        try down(window)
+        try down(window)
+        window.sendEvent(try key("\r", code: 36, in: window))
+        #expect(host.opened == [.suggestion("zqcat food")])
+        #expect(!bar.isVisible)
+    }
+
+    /// Past the last suggestion the list wraps to the top row, and the field to what was typed.
+    @Test func wrappingToTheTopGivesBackWhatWasTyped() throws {
+        let host = Host()
+        let (bar, window, editor) = try bar(host)
+        defer { bar.dismiss(restoringFocus: false) }
+        try type("zqcat", in: window)
+        let count = rows(bar).count
+        for _ in 0..<(count - 1) { try down(window) }
+        #expect(editor.string == "zqcat food")
+        try down(window)
+        #expect(bar.debugState["selected"] as? Int == 0)
+        #expect(editor.string == "zqcat")
+    }
+
+    @Test func onlySearchSuggestionsFill() {
+        #expect(CommandResult(kind: .suggestion("cats"), title: "cats", detail: "").fillText == "cats")
+        #expect(CommandResult(kind: .searchOn(URL(string: "https://youtube.com/results?q=cats")!), title: "cats", detail: "").fillText == "cats")
+        #expect(CommandResult(kind: .omnibox(extensionID: "x", content: "cats board", isDefault: false), title: "cats board", detail: "",
+                              titleRuns: [OmniboxText.Run(range: NSRange(location: 0, length: 4), styles: [.match])]).fillText == "cats board")
+        #expect(CommandResult(kind: .omnibox(extensionID: "x", content: "cats", isDefault: true), title: "cats", detail: "").fillText == nil)
+        #expect(CommandResult(kind: .search("cats"), title: "cats", detail: "").fillText == nil)
+        #expect(CommandResult(kind: .history(URL(string: "https://cats.com")!), title: "Cats", detail: "").fillText == nil)
+        #expect(CommandResult(kind: .open(URL(string: "https://cats.com")!), title: "cats.com", detail: "").fillText == nil)
+        #expect(CommandResult(kind: .switchTo(UUID()), title: "Cats", detail: "").fillText == nil)
+        #expect(CommandResult(kind: .bookmark(UUID()), title: "Cats", detail: "").fillText == nil)
+        #expect(CommandResult(kind: .action("pin"), title: "Pin Tab", detail: "").fillText == nil)
+    }
+
+    /// While an input method composes, the arrows are its own: the field is left to it.
+    @Test func aCompositionIsLeftAlone() throws {
+        let host = Host()
+        let (bar, window, editor) = try bar(host)
+        defer { bar.dismiss(restoringFocus: false) }
+        try type("zqcat", in: window)
+        editor.setMarkedText("ni", selectedRange: NSRange(location: 2, length: 0), replacementRange: Self.none)
+        bar.step(1)
+        #expect(editor.hasMarkedText())
+        #expect(editor.string == "zqcatni")
+    }
+
+    /// Over the address (⌘L), a suggestion fills the same way.
+    @Test func theAddressFillsTheSameWay() throws {
+        let host = Host()
+        let tab = Tab(url: URL(string: "https://example.com/")!, spaceID: Library.shared.spaces[0].id)
+        defer { tab.close() }
+        host.tab = tab
+        let (bar, window, editor) = try bar(host, mode: .editCurrent)
+        defer { bar.dismiss(restoringFocus: false) }
+        #expect(editor.string == "https://example.com/")
+        try type("zqcat", in: window)
+        try down(window)
+        #expect(editor.string == "zqcat videos")
+        try escape(window)
+        #expect(editor.string == "zqcat")
+    }
+}

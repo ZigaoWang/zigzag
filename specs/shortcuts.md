@@ -46,6 +46,12 @@
 - ⌘L → the command bar opens over the address with the current URL selected; Return on it unchanged reloads.
   Test: MenuShortcutsTests.commandLSelectsTheAddressAndReturnUnchangedReloads
   Test: EverydayFlowsTests.typingAnAddressAndReturnLoadsItInTheTab
+- ↓ or ↑ onto a search suggestion in the command bar → its words in the field, caret at the end, to edit or send with Return; the top row again, or Esc once, gives back what you typed. Pages, tabs, bookmarks and commands leave the field as typed.
+  Test: CommandBarFillTests.arrowingOntoASuggestionFillsTheFieldAndUpGivesBackWhatWasTyped
+  Test: CommandBarFillTests.escOnceGivesBackWhatWasTypedAndTheBarStays
+  Test: CommandBarFillTests.onlySearchSuggestionsFill
+- Typing on a filled suggestion → goes on from it, and the suggestions follow the new words.
+  Test: CommandBarFillTests.typingOnAFillGoesOnFromItAndAsksAgain
 - ⌘R → reload. ⇧⌘R → reload ignoring the cache.
   Test: DeveloperToolTests.shiftCommandRReloadsIgnoringTheCache
 - ⌥⌘R → Reader on or off; on a loading page it waits, and ⌥⌘R again on that tab cancels the wait.
