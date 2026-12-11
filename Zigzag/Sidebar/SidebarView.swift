@@ -2102,7 +2102,7 @@ final class SidebarView: NSView {
     }
 
     private func labelThing(at point: NSPoint) {
-        guard foldedLabelBlocked?() != true, NSEvent.pressedMouseButtons == 0, swipeState != .tracking, swipeState != .deciding,
+        guard foldedLabelBlocked?() != true, Self.pressedButtons() == 0, swipeState != .tracking, swipeState != .deciding,
               let found = foldedName(at: point), !found.name.isEmpty, let host = foldedLabelHost?() else { hideFoldedLabel(); return }
         let label = foldedLabel ?? FoldedLabel()
         let isNew = foldedLabel == nil || label.superview !== host
