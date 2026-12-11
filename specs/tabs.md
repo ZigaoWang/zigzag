@@ -335,6 +335,8 @@
   Test: FramePacingTests.anotherSiteStartsOver
 - Help › Report a Problem → says how many sites are held near 60 and names only those held since Zigzag opened, never the month's list.
   Test: FreezeReportTests.theReportSaysWhatChangesHowPagesScroll
+- The same, for a site held since Zigzag opened → says why it was held: scrolling, or after clicks and keys.
+  Test: FreezeReportTests.theReportSaysWhyEachSiteIsHeld
 - Held near 60, a page that scrolls with fewer frames than it had at the full rate, and fewer than 60 → back at the full rate once scrolling stops, and its site isn't held again; one that keeps up near 60 stays held.
   Test: FramePacingTests.aHoldThatSlowsThePageIsLetGo
   Test: FramePacingTests.aHoldThatHelpsStays

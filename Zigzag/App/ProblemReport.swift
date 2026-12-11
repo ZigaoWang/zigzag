@@ -212,7 +212,7 @@ enum ProblemReport {
     }
 
     /// The settings that change how pages scroll and draw: dark pages, where the address bar is, swiping, and how many
-    /// sites are held near 60 fps, naming only those held `since` Zigzag opened, newest first.
+    /// sites are held near 60 fps, naming only those held `since` Zigzag opened, newest first, each with why.
     static func scrollSettings(dark: DarkPages.Mode, bar: AddressBarPlace, swipes: Bool, held: FramePacing.HeldSites, since: Date) -> [String] {
         let place = switch bar {
         case .off: "in the sidebar"
@@ -220,7 +220,13 @@ enum ProblemReport {
         case .always: "above the page"
         }
         let sites = held.sites.filter { held.contains($0.key) }
-        let lately = sites.filter { $0.value >= since }.sorted { $0.value > $1.value }.map(\.key)
+        let lately = sites.filter { $0.value >= since }.sorted { $0.value > $1.value }.map { site, _ in
+            switch held.reason(site) {
+            case .scrolling: "\(site) (scrolling)"
+            case .input: "\(site) (after clicks and keys)"
+            case nil: site
+            }
+        }
         let named = lately.prefix(20).joined(separator: ", ") + (lately.count > 20 ? " and \(lately.count - 20) more" : "")
         let count = "\(sites.count) site\(sites.count == 1 ? "" : "s")"
         return ["Dark pages \(dark.rawValue)", "Address bar \(place)", "Swipe between pages \(swipes ? "on" : "off")",
