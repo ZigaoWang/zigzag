@@ -96,9 +96,10 @@
   Test: DownloadsPanelListTests.aFinishedDownloadIsShownAloneWithTheRestBehindShowAll
 - The panel's width → wide enough for every label, at the narrowest sidebar, in English and Chinese.
   Test: DownloadsPanelLayoutTests.everyLabelFitsAtTheNarrowestSidebar
-- The panel's size with downloads in it → one width whatever its rows say, a long name shortened in the middle and a long status at its end; taller with each row until no more fit above the button, then the rows scroll inside it (#740).
+- The panel's size with downloads in it → one width whatever its rows say, a long name shortened in the middle and a long status wrapped onto up to three lines, its row taller for it; taller with each row until no more fit above the button, then the rows scroll inside it (#740).
   Test: DownloadsPanelLayoutTests.theWidthNeverFollowsTheRows
   Test: DownloadsPanelLayoutTests.manyRowsScrollInsideThePanel
+  Test: DownloadsPanelLayoutTests.aLongStatusWrapsAndShowsWhole
 - A download that stops arriving → within a quarter of a second, the ring and the row show the progress it last reached, not the figure from before it stopped; while it comes in, they change at most four times a second.
   Test: ProgressThrottleTests.theLastSampleOfAStallIsTheOneThatArrives
   Test: ProgressThrottleTests.aReportAfterTheWindowSendsAtOnceAndDropsTheFoldedOne
