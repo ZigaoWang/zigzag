@@ -767,6 +767,7 @@ final class TabSwitcher {
         guard tabs.count > 1 else { return }
         controller.tabManager.selectedTab?.captureSnapshot()
         isActive = true
+        SystemKeys.holdBack(true)
         index = backwards ? tabs.count - 1 : 1
         // A quick Control+Tab switches without flashing any UI, like Command+Tab.
         let work = DispatchWorkItem { [weak self] in MainActor.assumeIsolated { self?.show() } }
@@ -847,9 +848,34 @@ final class TabSwitcher {
 
     private func finish() {
         isActive = false
+        SystemKeys.holdBack(false)
         showWork?.cancel()
         // Letting go of Control is a key event of its own (flags changed), so the switcher simply goes.
         if shown { panel.dismiss(instantly: true) }
         shown = false
+    }
+
+    /// macOS keeps ⌃← ⌃→ ⌃↑ ⌃↓ for Mission Control and spaces, so its own keys wait while the switcher is up and the
+    /// arrows reach it (#742). There's no public call for this; macOS gives them back if Zigzag quits.
+    enum SystemKeys {
+        private typealias Connection = @convention(c) () -> Int32
+        private typealias SetMode = @convention(c) (Int32, Int32) -> Int32
+        private static let calls: (Connection, SetMode)? = {
+            let all = UnsafeMutableRawPointer(bitPattern: -2)
+            guard let connection = dlsym(all, "CGSMainConnectionID") ?? dlsym(all, "SLSMainConnectionID"),
+                  let setMode = dlsym(all, "CGSSetGlobalHotKeyOperatingMode") ?? dlsym(all, "SLSSetGlobalHotKeyOperatingMode") else { return nil }
+            return (unsafeBitCast(connection, to: Connection.self), unsafeBitCast(setMode, to: SetMode.self))
+        }()
+        /// Tests leave the Mac's own keys alone.
+        private static let isTesting = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+        private(set) static var isHeldBack = false
+
+        static func holdBack(_ hold: Bool) {
+            guard hold != isHeldBack else { return }
+            isHeldBack = hold
+            guard !isTesting, let calls else { return }
+            // 2 keeps the accessibility keys (VoiceOver, Zoom) working; 0 is macOS's usual.
+            _ = calls.1(calls.0(), hold ? 2 : 0)
+        }
     }
 }
