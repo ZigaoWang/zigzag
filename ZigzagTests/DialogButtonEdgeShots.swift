@@ -135,6 +135,88 @@ struct DialogButtonEdgeShots {
     }
 }
 
+/// Dialogs and notes in a short or narrow pane or window keep their buttons inside it.
+@MainActor @Suite(.serialized)
+struct DialogFitTests {
+    private func pump(_ seconds: TimeInterval) { RunLoop.main.run(until: Date().addingTimeInterval(seconds)) }
+    private func all(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(all) }
+
+    private func expectInside(_ row: DialogButtons, _ host: NSView, _ name: String) {
+        let buttons = (row.leading + row.trailing).filter { !$0.isHidden && $0.alphaValue > 0 }
+        #expect(!buttons.isEmpty)
+        for button in buttons {
+            let f = button.convert(button.bounds, to: host)
+            #expect(f.minX >= -0.5 && f.maxX <= host.bounds.width + 0.5 && f.minY >= -0.5 && f.maxY <= host.bounds.height + 0.5,
+                    "\(name): \(button.title) \(f) outside \(host.bounds)")
+        }
+    }
+
+    /// A long message in a short pane gives up lines; the stacked buttons stay in the pane.
+    @Test func aPageDialogInAShortPane() async throws {
+        let (controller, done) = BookmarkStoreTests.window()
+        defer { done() }
+        let content = try #require(controller.window?.contentView)
+        let page = WKWebView(frame: NSRect(x: 0, y: 0, width: 300, height: 280))
+        content.addSubview(page)
+        let message = String(repeating: "A long message from the page that goes on and on. ", count: 12)
+        let asking = Task { await PageDialogSheet.ask(in: controller.window!, title: "example.com says", message: message, showsCancel: true,
+                                                      offersBlock: true, page: page, savedLogins: nil) }
+        let deadline = Date().addingTimeInterval(2)
+        while !page.subviews.contains(where: { $0 is PageDialogSheet }), Date() < deadline { try await Task.sleep(for: .milliseconds(10)) }
+        pump(0.5)
+        let sheet = try #require(page.subviews.first { $0 is PageDialogSheet })
+        sheet.layoutSubtreeIfNeeded()
+        let row = try #require(all(sheet).compactMap { $0 as? DialogButtons }.first)
+        #expect(row.isStacked(in: row.bounds.width))
+        expectInside(row, page, "page dialog")
+        PageDialogSheet.cancel(for: page)
+        _ = await asking.value
+        page.removeFromSuperview()
+    }
+
+    /// In a narrow window the extension sheet is no wider than it, its buttons stacked when they can't sit in a row.
+    @Test func anExtensionSheetInANarrowWindow() throws {
+        let content = ExtensionSheet.Content(
+            icon: nil, title: "Dark Reader", subtitle: "4.9.96",
+            heading: "It will be able to",
+            report: ExtensionReport(requesting: ["tabs", "storage"], patterns: ["<all_urls>"], id: "eimadpbcbfnmbkopoojfekhnkhdbieeh"),
+            confirm: "Add Extension to This Profile Anyway", cancel: "Cancel")
+        let window = NSWindow(contentRect: NSRect(x: -6000, y: 200, width: 320, height: 640), styleMask: [.borderless], backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let host = FlippedView(frame: NSRect(x: 0, y: 0, width: 320, height: 640))
+        window.contentView = host
+        defer { ExtensionSheet.debugCancel() }
+        ExtensionSheet.present(content, over: host, onConfirm: {})
+        pump(0.4)
+        let sheet = try #require(host.subviews.first { $0 is ExtensionSheet })
+        sheet.layoutSubtreeIfNeeded()
+        #expect(sheet.frame.minX >= 0 && sheet.frame.maxX <= host.bounds.width, "\(sheet.frame)")
+        let row = try #require(all(sheet).compactMap { $0 as? DialogButtons }.first)
+        #expect(row.isStacked(in: row.bounds.width))
+        expectInside(row, host, "extension sheet")
+    }
+
+    /// Zigzag Mini's first-link note in the shortest Mini window: its buttons stay inside it.
+    @Test func theMiniLinksNoteInAShortWindow() throws {
+        let size = Tokens.Metric.miniWindowMinSize
+        let window = NSWindow(contentRect: NSRect(x: -6000, y: 200, width: size.width, height: size.height), styleMask: [.borderless], backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let overlay = FlippedView(frame: NSRect(origin: .zero, size: size))
+        window.contentView = overlay
+        let note = MiniLinksNote(accent: Tokens.Color.accent)
+        note.anchor = { NSRect(x: size.width - 60, y: 40, width: 40, height: 28) }
+        note.show(over: overlay)
+        defer { note.takeDown(instantly: true) }
+        pump(0.4)
+        note.layoutSubtreeIfNeeded()
+        #expect(note.frame.maxY <= overlay.bounds.height, "\(note.frame)")
+        let row = try #require(all(note).compactMap { $0 as? DialogButtons }.first)
+        expectInside(row, overlay, "mini note")
+    }
+}
+
 /// Every dialog on the shared button row, in the run's language (ZIGZAG_TEST_LANGUAGE, like de or ru), light and dark:
 /// each button as wide as its words, none on another, all inside the panel's padding, none stepped aside. Written to
 /// build/test-logs/shots as `rows-<dialog>-<language>-<light|dark>.png`.
