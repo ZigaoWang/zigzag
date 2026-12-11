@@ -2604,6 +2604,17 @@ final class ZoomStepper: NSView, NSTextFieldDelegate {
 
     // MARK: Typing a percentage (#395)
 
+    /// The field's fill and edge, in the panel's light or dark.
+    private func paintTypedField() {
+        typedField.layer?.backgroundColor = cgColor(Tokens.Color.chromeFill)
+        typedField.layer?.borderColor = cgColor(Tokens.Color.chromeEdge)
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        paintTypedField()
+    }
+
     /// Shift-click on the percentage: it becomes a field with the zoom now in it, selected, so a number replaces it.
     private func beginTyping() {
         stopHolding()
@@ -2613,9 +2624,8 @@ final class ZoomStepper: NSView, NSTextFieldDelegate {
         typedField.wantsLayer = true
         typedField.layer?.cornerRadius = Tokens.Radius.control
         typedField.layer?.cornerCurve = .continuous
-        typedField.layer?.backgroundColor = Tokens.Color.chromeFill.cgColor
         typedField.layer?.borderWidth = Tokens.Metric.hairline
-        typedField.layer?.borderColor = Tokens.Color.chromeEdge.cgColor
+        paintTypedField()
         typedField.isHidden = false
         percent.isHidden = true
         watchClicksOutside()
