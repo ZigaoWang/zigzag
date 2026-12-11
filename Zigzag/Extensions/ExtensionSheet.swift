@@ -69,7 +69,8 @@ final class ExtensionSheet: FloatingPanelView {
     private var onCancel: () -> Void = {}
     private var returnConfirms = true
 
-    static let width: CGFloat = Tokens.Dialog.width
+    /// The shared dialog width, or the wide one when its buttons need it.
+    private var width: CGFloat { buttons.dialogWidth() }
 
     private init(_ content: Content) {
         // The title wraps: an extension's name, or an update's sentence, can be longer than one line.
@@ -132,9 +133,10 @@ final class ExtensionSheet: FloatingPanelView {
         }
         addSubview(buttons)
         buttons.trailing = [cancelButton, confirmButton]
+        buttons.stacksWhenNarrow = true
         confirmButton.onClick = { [weak self] _ in self?.finish(confirmed: true) }
         cancelButton.onClick = { [weak self] _ in self?.finish(confirmed: false) }
-        frame.size = NSSize(width: Self.width, height: layoutContent(dryRun: true))
+        frame.size = NSSize(width: width, height: layoutContent(dryRun: true))
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -162,7 +164,7 @@ final class ExtensionSheet: FloatingPanelView {
         sheet.onConfirm = onConfirm
         sheet.onCancel = onCancel
         let top = host.isFlipped ? card.minY + Tokens.Space.x6 : card.maxY - Tokens.Space.x6 - sheet.frame.height
-        sheet.frame.origin = NSPoint(x: round(card.midX - width / 2), y: top)
+        sheet.frame.origin = NSPoint(x: round(card.midX - sheet.frame.width / 2), y: top)
         // Stays top-centered as the window resizes.
         if !host.isFlipped { sheet.autoresizingMask = [.minXMargin, .maxXMargin, .minYMargin] }
         host.addSubview(sheet)
@@ -212,7 +214,7 @@ final class ExtensionSheet: FloatingPanelView {
     /// Lays everything out top to bottom and returns the height it needs.
     private func layoutContent(dryRun: Bool) -> CGFloat {
         let pad = Tokens.Dialog.padding
-        let inner = Self.width - pad * 2
+        let inner = width - pad * 2
         func place(_ view: NSView, _ rect: NSRect) { if !dryRun { view.frame = rect } }
         var y = pad
         let headerHeight = header.height(for: inner)
@@ -261,8 +263,9 @@ final class ExtensionSheet: FloatingPanelView {
             place(destinationButton, NSRect(x: pad + inner - menuWidth, y: y, width: menuWidth, height: h))
             y += h + Tokens.Space.x4
         }
-        place(buttons, NSRect(x: pad, y: y, width: inner, height: DialogButtons.height))
-        y += DialogButtons.height + pad
+        let buttonsHeight = buttons.height(for: inner)
+        place(buttons, NSRect(x: pad, y: y, width: inner, height: buttonsHeight))
+        y += buttonsHeight + pad
         return y
     }
 }
