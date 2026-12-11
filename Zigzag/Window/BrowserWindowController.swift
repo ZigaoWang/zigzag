@@ -3818,8 +3818,21 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         inPageMiniEscMonitor = nil
     }
 
-    /// Closing the AI apps' window while they work hides it again instead (Headless).
-    func windowShouldClose(_ sender: NSWindow) -> Bool { !Headless.parksInsteadOfClosing(self) }
+    /// Closing the AI apps' window while they work hides it again instead (Headless). A window whose tabs close with it
+    /// asks their pages first, as closing each tab would; Stay keeps it open.
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        guard !Headless.parksInsteadOfClosing(self) else { return false }
+        guard tabManager.isLastView else { return true }
+        var answered: Bool?
+        var waiting = false
+        Tab.askToLeave(tabManager.allTabs) { leaves in
+            guard waiting else { answered = leaves; return }
+            if leaves { sender.close() }
+        }
+        if let answered { return answered }
+        waiting = true
+        return false
+    }
 
     func windowWillClose(_ notification: Notification) {
         EdgeSidebar.shared.windowClosed(self)
