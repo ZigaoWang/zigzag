@@ -55,6 +55,8 @@
   Test: LeavePageTests.aPageNotUsedYetClosesWithoutAsking
 - Tab pictures (for previews, the switcher and tabs asleep) kept in memory past each tab's own → under a budget of about twelve screenfuls, 48 to 192 MB, the latest kept; memory short, or Zigzag in the background for 10 minutes, lets them go, and each is read back from disk.
   Test: BookmarkFolderTests.tabPicturesInMemoryStayWithinTheirBudget
+- Tabs pictured as you leave them → only the 12 pictured last keep theirs ready to stand in at once on a switch back; the others keep theirs compressed, from disk, and a switch to one shows the page's color first.
+  Test: BookmarkFolderTests.onlyTheTabsPicturedLastKeepTheirPictureDrawn
 
 ## Reopening
 - ⇧⌘T → whatever closed last comes back, app-wide: a tab, a tab of a closed window, or a whole window.

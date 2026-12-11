@@ -447,6 +447,23 @@ struct BookmarkFolderTests {
         #expect(DiskWatch.count > before)
     }
 
+    /// tabs.md: only the tabs pictured last keep their picture drawn; the others swap it for their file's, compressed.
+    @MainActor @Test func onlyTheTabsPicturedLastKeepTheirPictureDrawn() async throws {
+        let extra = 3
+        let tabs = (0..<Tab.picturesKeptDrawn + extra).map { _ in Tab(url: nil, spaceID: UUID()) }
+        defer {
+            tabs.forEach { SnapshotStore.remove($0.id) }
+            SnapshotStore.finishWriting()
+        }
+        let pictures = try tabs.indices.map { NSImage(cgImage: try screenful((64, 48), seed: $0), size: NSSize(width: 32, height: 24)) }
+        for (tab, picture) in zip(tabs, pictures) { tab.debugKeepPicture(picture) }
+        let early = tabs.prefix(extra)
+        for _ in 0..<150 where early.contains(where: { $0.readySnapshot != nil }) { try await Task.sleep(for: .milliseconds(20)) }
+        for (tab, picture) in zip(early, pictures) {
+            #expect(tab.readySnapshot == nil && tab.snapshot != nil && tab.snapshot !== picture)
+        }
+    }
+
     /// A web view in `window` that has been to `pages` pages of its own.
     @MainActor private func history(_ pages: Int, from base: URL, in window: NSWindow) async throws -> WKWebView {
         let page = WKWebView(frame: NSRect(x: 0, y: 0, width: 400, height: 300))

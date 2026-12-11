@@ -35,6 +35,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - With hundreds of tabs open, the sidebar redraws without a pause. Before, it looked through every tab for each row it drew, so the wait grew with the square of the number of tabs. Thanks to [fatyzzz](https://github.com/fatyzzz). ([#768](https://github.com/ZigaoWang/zigzag/pull/768))
 - A translated page in a tab you aren't looking at no longer keeps translating the text it adds or changes, like a live feed. What arrived meanwhile is translated when you go back to the tab. Before, a busy page kept translation working in the background. Thanks to [fatyzzz](https://github.com/fatyzzz). ([#769](https://github.com/ZigaoWang/zigzag/pull/769))
 - With swiping between pages turned off, in Zigzag's settings or the Mac's, Zigzag no longer takes pictures of pages for a swipe back or forward after you scroll, click or load a page. Before, it kept taking them though no swipe could ever show them. Turning swiping back on brings the pictures back right away. Thanks to [fatyzzz](https://github.com/fatyzzz). ([#770](https://github.com/ZigaoWang/zigzag/pull/770))
+- With many tabs open, Zigzag no longer holds a full-size picture of every tab's page in memory for as long as the tab is open. Only the 12 tabs you left last keep theirs ready; going back to an older one shows the page's color for a moment before the page. Before, each tab you had looked at kept about 16 MB on a Retina display, so a hundred tabs held more than 1.5 GB of pictures.
 
 ## [1.0.0] - 2026-12-12
 

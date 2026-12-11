@@ -206,6 +206,7 @@ final class Tab: NSObject {
     private(set) var hasLoadedOnce = false
     private(set) var snapshot: NSImage? {
         didSet {
+            pictureOnDisk = false
             readySnapshot = nil
             pictured = nil
             pictureTurn += 1
@@ -226,6 +227,8 @@ final class Tab: NSObject {
     private var fileBarLook: String?
     /// Counts new pictures, so a picture still being drawn when a newer one came is dropped.
     private var pictureTurn = 0
+    /// Whether `snapshot` is the picture last written to disk, so it can be read back from there.
+    private var pictureOnDisk = false
     /// Where and when `readySnapshot` was taken, for a tab switch to show it (`PageHolder.cover`).
     private(set) var pictured: (url: URL?, at: Date)?
     /// Pictures asked of WebKit and not back yet.
@@ -1857,7 +1860,7 @@ final class Tab: NSObject {
             snapshot = image
             // Window appearance, as covering views draw in it.
             snapshotIsDark = webView.window?.effectiveAppearance.isDark
-            if keep, !isPrivate { SnapshotStore.save(image, for: id) }
+            if keep { savePicture() }
             changed.send(.snapshot)
             completion?()
             return
@@ -1899,7 +1902,7 @@ final class Tab: NSObject {
                 self.readySnapshot = picture.ready
                 // A page that arrived or finished loading out of sight meanwhile isn't the one pictured.
                 if let address, commits == self.pageCommits { self.pictured = (address, taken) }
-                if keep, !self.isPrivate { SnapshotStore.save(picture.image, for: self.id) }
+                if keep { self.savePicture() }
                 self.changed.send(.snapshot)
                 completion?()
             } dropped: { self.picturesAsked -= 1; completion?() }
@@ -1926,6 +1929,34 @@ final class Tab: NSObject {
         pictured = nil
     }
 
+    /// Writes the picture to disk, unless the tab is private. Only the `picturesKeptDrawn` tabs pictured last keep
+    /// theirs drawn.
+    private func savePicture() {
+        guard let snapshot, !isPrivate else { return }
+        SnapshotStore.save(snapshot, for: id)
+        pictureOnDisk = true
+        Self.drawnPictures.removeAll { $0.tab == nil || $0.tab === self }
+        Self.drawnPictures.append(WeakTab(tab: self))
+        while Self.drawnPictures.count > Self.picturesKeptDrawn { Self.drawnPictures.removeFirst().tab?.releasePicture() }
+    }
+
+    private struct WeakTab { weak var tab: Tab? }
+    /// Tabs whose drawn picture is on disk too, the one pictured last last.
+    private static var drawnPictures: [WeakTab] = []
+    /// How many tabs keep a drawn picture (about 16 MB each on a Retina screen) to stand in on a switch back.
+    static let picturesKeptDrawn = 12
+
+    /// A page out of sight swaps its drawn picture for its file's, which stays compressed until it's shown.
+    private func releasePicture() {
+        guard pictureOnDisk, webView?.window == nil else { return }
+        let turn = pictureTurn, dark = snapshotIsDark
+        SnapshotStore.reload(id) { [weak self] image in
+            guard let self, let image, self.pictureTurn == turn, self.webView?.window == nil else { return }
+            self.snapshot = image
+            self.snapshotIsDark = dark
+        }
+    }
+
     /// Makes `readySnapshot` in the background if it isn't ready (a picture read from disk, or of a PDF or Settings).
     func prepareReadySnapshot() {
         guard readySnapshot == nil, let snapshot else { return }
@@ -1938,6 +1969,12 @@ final class Tab: NSObject {
     #if DEBUG
     /// Gives the tab `image` as its picture, as one read from disk is: not ready until it's prepared.
     func debugUseSnapshot(_ image: NSImage?) { snapshot = image }
+    /// Gives the tab `image` as a picture just taken and kept: drawn, and written to disk.
+    func debugKeepPicture(_ image: NSImage) {
+        snapshot = image
+        readySnapshot = image.cgImage(forProposedRect: nil, context: nil, hints: nil)
+        savePicture()
+    }
     /// Marks the page as an article, as Reader's check finds one.
     func debugSetArticle(_ on: Bool) { isArticle = on }
     /// Makes the picture a tab switch would show `seconds` older.
@@ -1966,7 +2003,7 @@ final class Tab: NSObject {
             if let image {
                 snapshot = image
                 snapshotIsDark = host.effectiveAppearance.isDark
-                if !isPrivate { SnapshotStore.save(image, for: id) }
+                savePicture()
                 changed.send(.snapshot)
             }
             completion()
@@ -1992,7 +2029,7 @@ final class Tab: NSObject {
                         self.snapshot = picture.image
                         self.readySnapshot = picture.ready
                         self.snapshotIsDark = dark
-                        if !self.isPrivate { SnapshotStore.save(picture.image, for: self.id) }
+                        self.savePicture()
                         self.changed.send(.snapshot)
                     }
                     completion()
@@ -2052,7 +2089,7 @@ final class Tab: NSObject {
 
     /// Saves the picture last taken in memory only, so it's there after a relaunch.
     func keepSnapshot() {
-        if let snapshot, !isPrivate { SnapshotStore.save(snapshot, for: id) }
+        savePicture()
     }
 
     /// The address last written to history, so a load and its address change count as one visit.
