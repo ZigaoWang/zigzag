@@ -10,6 +10,8 @@ nonisolated final class LocalPageServer: @unchecked Sendable {
         var body = Data()
         /// Seconds before anything is sent back, a server slow to answer.
         var delay: Double = 0
+        /// Sends only this many bytes of the body, then keeps the connection open: a download cut off partway.
+        var sendsOnly: Int?
 
         static func html(_ text: String) -> Reply { Reply(body: Data(text.utf8)) }
     }
@@ -34,6 +36,11 @@ nonisolated final class LocalPageServer: @unchecked Sendable {
                 for (name, value) in reply.headers { head += "\(name): \(value)\r\n" }
                 head += "Content-Length: \(reply.body.count)\r\nConnection: close\r\n\r\n"
                 queue.asyncAfter(deadline: .now() + reply.delay) {
+                    if let part = reply.sendsOnly {
+                        connection.send(content: Data(head.utf8) + reply.body.prefix(part), completion: .contentProcessed { _ in })
+                        self?.held.append(connection)
+                        return
+                    }
                     connection.send(content: Data(head.utf8) + reply.body, completion: .contentProcessed { _ in connection.cancel() })
                 }
             }

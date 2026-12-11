@@ -5,6 +5,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 ## [Unreleased]
 
 ### Opgelost
+- Een download die nog bezig is, gepauzeerd is of halverwege is gestopt, wordt bewaard met .download achter de naam, zoals report.pdf.download, en krijgt zijn eigen naam zodra hij klaar is. Eerder zag een afgebroken installatieprogramma of archief in Downloads eruit als een afgerond bestand.
 - Een tweede sterk wachtwoord dat op een site wordt voorgesteld, in een ander aanmeldformulier of nadat de site het eerste weigerde, wordt nu naast het eerste bewaard. Eerder zei Zigzag dat het het nieuwe wachtwoord niet kon bewaren, en als je het niet had gekopieerd, kon je het kwijtraken. Met dank aan [fatyzzz](https://github.com/fatyzzz). ([#750](https://github.com/ZigaoWang/zigzag/pull/750))
 - Zigzag dat niets doet op de voorgrond wordt niet meer een paar keer per seconde wakker om te controleren of het vastloopt. Het controleert nu alleen als het werk heeft, en noteert een vastloper van een seconde of langer zoals voorheen. Met dank aan [fatyzzz](https://github.com/fatyzzz). ([#751](https://github.com/ZigaoWang/zigzag/pull/751))
 - Zolang een video in de minispeler staat, vertelt de pagina Zigzag alleen waar de video is terwijl die speelt en de pagina in beeld is, en helemaal niet als de speler in de navigatiekolom is ingeklapt. Eerder deed ze dat vier keer per seconde, ook met de video gepauzeerd, de pagina uit beeld of de speler ingeklapt. Met dank aan [fatyzzz](https://github.com/fatyzzz). ([#752](https://github.com/ZigaoWang/zigzag/pull/752))
@@ -26,7 +27,6 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Met honderden open tabbladen tekent de navigatiekolom zich opnieuw zonder pauze. Eerder liep het voor elke getekende rij alle tabbladen door, dus de wachttijd groeide met het kwadraat van het aantal tabbladen. Met dank aan [fatyzzz](https://github.com/fatyzzz). ([#768](https://github.com/ZigaoWang/zigzag/pull/768))
 - Een vertaalde pagina in een tabblad waar je niet naar kijkt, blijft niet meer de tekst vertalen die ze toevoegt of wijzigt, zoals een livefeed. Wat er intussen binnenkwam, wordt vertaald als je teruggaat naar het tabblad. Eerder hield een drukke pagina de vertaling op de achtergrond bezig. Met dank aan [fatyzzz](https://github.com/fatyzzz). ([#769](https://github.com/ZigaoWang/zigzag/pull/769))
 - Met vegen tussen pagina’s uit, in de instellingen van Zigzag of van de Mac, maakt Zigzag geen afbeeldingen van pagina’s meer voor terug- of vooruitvegen nadat je scrolt, klikt of een pagina laadt. Eerder bleef het ze maken, hoewel geen veeg ze ooit kon tonen. Zet je vegen weer aan, dan komen de afbeeldingen meteen terug. Met dank aan [fatyzzz](https://github.com/fatyzzz). ([#770](https://github.com/ZigaoWang/zigzag/pull/770))
-
 
 ## [1.0.0] - 2026-12-12
 

@@ -10,6 +10,7 @@
 ## [Unreleased]
 
 ### 修正
+- 正在下載、已暫停或中途停下的檔案，會在名稱後加上 .download 儲存，例如 report.pdf.download，下載完才換回原本的名稱。以前中途斷掉的安裝程式或壓縮檔放在「下載項目」裡，看起來跟下載完的一樣。
 - 在同一個網站上第二次建議的強密碼（在另一個註冊表單裡，或網站拒絕了第一個之後），現在會和第一個一起儲存。以前 Zigzag 會說無法儲存新密碼，如果你沒拷貝下來，它就可能不見了。感謝 [fatyzzz](https://github.com/fatyzzz)。([#750](https://github.com/ZigaoWang/zigzag/pull/750))
 - Zigzag 在前景閒著時，不再每秒醒來好幾次檢查自己有沒有卡住。現在它只在有事要做時檢查，卡住一秒或更久仍會像以前一樣記下來。感謝 [fatyzzz](https://github.com/fatyzzz)。([#751](https://github.com/ZigaoWang/zigzag/pull/751))
 - 影片在小播放器裡時，它的網頁只在影片播放、網頁可見時才告訴 Zigzag 影片播到哪了；小播放器收進側邊欄時完全不告訴。以前即使影片暫停、網頁看不見或小播放器收起，它也每秒告訴四次。感謝 [fatyzzz](https://github.com/fatyzzz)。([#752](https://github.com/ZigaoWang/zigzag/pull/752))
@@ -31,7 +32,6 @@
 - 開著幾百個分頁時，側邊欄重繪不再停頓。以前每畫一列都要把所有分頁找一遍，等待時間隨分頁數量的平方增加。感謝 [fatyzzz](https://github.com/fatyzzz)。([#768](https://github.com/ZigaoWang/zigzag/pull/768))
 - 在沒在看的分頁裡，已翻譯的網頁不再持續翻譯它新增或更動的文字（例如即時動態）。期間新來的內容會在你回到這個分頁時翻譯。以前內容一直在變的網頁會讓翻譯在背景一直執行。感謝 [fatyzzz](https://github.com/fatyzzz)。([#769](https://github.com/ZigaoWang/zigzag/pull/769))
 - 關閉了在網頁間輕掃（在 Zigzag 設定或 Mac 設定裡）時，Zigzag 不再在你捲動、點一下或載入網頁後為上一頁或下一頁的輕掃替網頁拍照。以前即使輕掃永遠不會顯示，它也一直在拍。重新開啟輕掃後，拍照會馬上恢復。感謝 [fatyzzz](https://github.com/fatyzzz)。([#770](https://github.com/ZigaoWang/zigzag/pull/770))
-
 
 ## [1.0.0] - 2026-12-12
 

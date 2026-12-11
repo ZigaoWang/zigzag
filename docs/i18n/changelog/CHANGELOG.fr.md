@@ -5,6 +5,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 ## [Unreleased]
 
 ### Corrections
+- Un téléchargement encore en cours, en pause ou arrêté en route est enregistré avec .download ajouté à son nom, comme report.pdf.download, et prend son propre nom une fois terminé. Avant, un programme d’installation ou une archive coupés en route dans Téléchargements avaient l’air complets.
 - Un deuxième mot de passe fort proposé sur un site, dans un autre formulaire d’inscription ou après que le site a refusé le premier, est maintenant enregistré à côté du premier. Avant, Zigzag disait ne pas pouvoir enregistrer le nouveau mot de passe, et si vous ne l’aviez pas copié, vous pouviez le perdre. Merci à [fatyzzz](https://github.com/fatyzzz). ([#750](https://github.com/ZigaoWang/zigzag/pull/750))
 - Zigzag laissé inactif au premier plan ne se réveille plus plusieurs fois par seconde pour vérifier s’il est figé. Il ne vérifie plus que lorsqu’il a du travail, et note toujours comme avant un blocage d’une seconde ou plus. Merci à [fatyzzz](https://github.com/fatyzzz). ([#751](https://github.com/ZigaoWang/zigzag/pull/751))
 - Quand une vidéo est dans le mini-lecteur, sa page n’indique à Zigzag où en est la vidéo que pendant la lecture et quand la page est visible, et plus du tout quand le lecteur est replié dans la barre latérale. Avant, elle le faisait quatre fois par seconde, même avec la vidéo en pause, la page hors de vue ou le lecteur replié. Merci à [fatyzzz](https://github.com/fatyzzz). ([#752](https://github.com/ZigaoWang/zigzag/pull/752))
@@ -26,7 +27,6 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Avec des centaines d’onglets ouverts, la barre latérale se redessine sans pause. Avant, elle parcourait tous les onglets pour chaque ligne dessinée, donc l’attente grandissait avec le carré du nombre d’onglets. Merci à [fatyzzz](https://github.com/fatyzzz). ([#768](https://github.com/ZigaoWang/zigzag/pull/768))
 - Une page traduite dans un onglet que vous ne regardez pas ne continue plus de traduire le texte qu’elle ajoute ou modifie, comme un fil en direct. Ce qui est arrivé entre-temps est traduit quand vous revenez à l’onglet. Avant, une page très active faisait tourner la traduction en arrière-plan. Merci à [fatyzzz](https://github.com/fatyzzz). ([#769](https://github.com/ZigaoWang/zigzag/pull/769))
 - Avec le balayage entre les pages désactivé, dans les réglages de Zigzag ou du Mac, Zigzag ne prend plus d’images des pages pour un balayage arrière ou avant après un défilement, un clic ou un chargement. Avant, il continuait à les prendre alors qu’aucun balayage ne pouvait les montrer. Réactiver le balayage rétablit les images tout de suite. Merci à [fatyzzz](https://github.com/fatyzzz). ([#770](https://github.com/ZigaoWang/zigzag/pull/770))
-
 
 ## [1.0.0] - 2026-12-12
 

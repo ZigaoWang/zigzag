@@ -5,6 +5,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 ## [Unreleased]
 
 ### 수정 사항
+- 다운로드 중이거나 일시 정지되었거나 중간에 멈춘 파일은 report.pdf.download처럼 이름 뒤에 .download가 붙어 저장되고, 다운로드가 끝나면 원래 이름이 됩니다. 이전에는 중간에 끊긴 설치 프로그램이나 압축 파일이 다운로드 폴더에서 완료된 파일처럼 보였습니다.
 - 한 사이트에서 두 번째로 제안된 강력한 암호는(다른 가입 양식에서, 또는 사이트가 첫 번째 암호를 거절한 뒤) 이제 첫 번째 암호 옆에 저장됩니다. 이전에는 Zigzag가 새 암호를 저장할 수 없다고 했고, 복사해 두지 않았다면 잃어버릴 수 있었습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#750](https://github.com/ZigaoWang/zigzag/pull/750))
 - 앞에 둔 채 아무것도 하지 않는 Zigzag가 멈췄는지 확인하려고 1초에 여러 번 깨어나지 않습니다. 이제 할 일이 있을 때만 확인하며, 1초 이상 멈춘 것은 전처럼 기록합니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#751](https://github.com/ZigaoWang/zigzag/pull/751))
 - 미니 플레이어에 비디오가 있는 동안, 그 페이지는 비디오가 재생 중이고 페이지가 보일 때만 비디오의 위치를 Zigzag에 알리고, 플레이어가 사이드바에 접혀 있을 때는 전혀 알리지 않습니다. 이전에는 비디오가 일시 정지되었거나 페이지가 보이지 않거나 플레이어가 접혀 있어도 1초에 네 번 알렸습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#752](https://github.com/ZigaoWang/zigzag/pull/752))
@@ -26,7 +27,6 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 탭을 수백 개 열어 두어도 사이드바가 멈칫하지 않고 다시 그려집니다. 이전에는 행을 하나 그릴 때마다 모든 탭을 살폈기 때문에, 기다리는 시간이 탭 수의 제곱으로 늘었습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#768](https://github.com/ZigaoWang/zigzag/pull/768))
 - 보고 있지 않은 탭의 번역된 페이지가 라이브 피드처럼 새로 추가하거나 바꾸는 텍스트를 계속 번역하지 않습니다. 그동안 들어온 내용은 탭으로 돌아갈 때 번역됩니다. 이전에는 내용이 자주 바뀌는 페이지 때문에 백그라운드에서 번역이 계속 돌아갔습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#769](https://github.com/ZigaoWang/zigzag/pull/769))
 - Zigzag 설정이나 Mac 설정에서 페이지 간 쓸어넘기기를 끄면, 스크롤, 클릭, 페이지 로드 후에 뒤로 또는 앞으로 쓸어넘기기용 페이지 이미지를 찍지 않습니다. 이전에는 쓸어넘기기로 보일 일이 없는데도 계속 찍었습니다. 쓸어넘기기를 다시 켜면 바로 다시 찍습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#770](https://github.com/ZigaoWang/zigzag/pull/770))
-
 
 ## [1.0.0] - 2026-12-12
 

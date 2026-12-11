@@ -30,6 +30,9 @@ final class DownloadItem {
     /// The file this download replaces once it's done; until then it goes to a hidden file beside it, so a failed
     /// or canceled download never costs you the one you had.
     fileprivate var replaces: URL?
+    /// Where the file comes in under a temporary name ("report.pdf.download") until it's done, when it then takes
+    /// `destination`'s name; nil once done, and for a download that replaces a file.
+    fileprivate(set) var partial: URL?
     /// Set by a rule's Open or a click on the row: open the finished file in its default app. Not saved.
     fileprivate(set) var opensWhenFinished = false
     /// A File handoff waiting for this download; nil for a URL handoff. Not saved with the item.
@@ -104,6 +107,9 @@ final class DownloadManager: NSObject {
         /// A paused download that replaces a file goes on into a hidden one beside it; this is the file it takes the
         /// place of once done. Missing in lists saved before it was kept.
         var replaces: URL?
+        /// A paused download's file under its temporary name, renamed to `destination` once done. Missing in lists
+        /// saved before downloads came in under a temporary name.
+        var partial: URL?
         /// The profile it was downloaded in, when that isn't the first: a paused one goes on with that profile's
         /// sign-ins, and only that profile's extensions see it. Missing in lists saved before there were profiles.
         var profile: UUID?
@@ -127,7 +133,8 @@ final class DownloadManager: NSObject {
                 item.handoffLine = entry.handoffLine
                 return item
             }
-            guard let destination = entry.destination, FileManager.default.fileExists(atPath: destination.path) else { return nil }
+            guard let destination = entry.destination,
+                  FileManager.default.fileExists(atPath: (entry.paused == true ? entry.partial ?? destination : destination).path) else { return nil }
             let item = DownloadItem(filename: entry.filename, sourceURL: entry.sourceURL, isPrivate: false, profile: profile)
             item.destination = destination
             item.totalBytes = entry.totalBytes
@@ -137,6 +144,7 @@ final class DownloadManager: NSObject {
                 item.state = .paused
                 item.resumeData = entry.resumeData
                 item.replaces = entry.replaces
+                item.partial = entry.partial
                 // One paused before there were profiles, or in the first, goes on in the first: never in whichever
                 // profile's page happens to be in front.
                 item.dataStore = Profiles.shared.profile(profile).store
@@ -167,13 +175,14 @@ final class DownloadManager: NSObject {
             if item.state == .handedOff {
                 // A link sent somewhere else has no file to save; the row is the record.
                 return Saved(filename: item.filename, destination: nil, sourceURL: item.sourceURL, started: item.started, totalBytes: 0,
-                             completedBytes: nil, paused: nil, resumeData: nil, replaces: nil, profile: profile,
+                             completedBytes: nil, paused: nil, resumeData: nil, replaces: nil, partial: nil, profile: profile,
                              handoffLine: item.handoffLine, handedOff: true)
             }
             return item.destination.map {
                 Saved(filename: item.filename, destination: $0, sourceURL: item.sourceURL, started: item.started, totalBytes: item.totalBytes,
                       completedBytes: item.completedBytes, paused: item.state == .paused ? true : nil, resumeData: item.state == .paused ? item.resumeData : nil,
                       replaces: item.state == .paused ? item.replaces : nil,
+                      partial: item.state == .paused ? item.partial : nil,
                       profile: profile,
                       handoffLine: item.handoffLine, handedOff: nil)
             }
@@ -505,7 +514,7 @@ final class DownloadManager: NSObject {
     /// A paused download given up on: the part already downloaded goes too.
     private func discardPartial(_ item: DownloadItem) {
         item.resumeData = nil
-        if let destination = item.destination { try? FileManager.default.removeItem(at: destination) }
+        if let file = item.partial ?? item.destination { try? FileManager.default.removeItem(at: file) }
     }
 
     func cancel(_ item: DownloadItem) {
@@ -597,7 +606,7 @@ final class DownloadManager: NSObject {
             webView.resumeDownload(fromResumeData: data, completionHandler: attach)
         } else if let url = item.sourceURL {
             // Starting over: the new copy goes to the same file.
-            if let destination = item.destination { restarts[url] = destination }
+            if let file = item.partial ?? item.destination { restarts[url] = file }
             item.completedBytes = 0
             item.fractionCompleted = 0
             webView.startDownload(using: URLRequest(url: url), completionHandler: attach)
@@ -637,7 +646,9 @@ final class DownloadManager: NSObject {
     }
 
     func reveal(_ item: DownloadItem) {
-        guard let url = item.destination else { return }
+        // Still coming in: the file under its temporary name.
+        let partial = item.partial.flatMap { FileManager.default.fileExists(atPath: $0.path) ? $0 : nil }
+        guard let url = partial ?? item.destination else { return }
         #if DEBUG
         if let debugRevealed = Self.debugRevealed { debugRevealed(url); return }
         #endif
@@ -719,6 +730,8 @@ final class DownloadManager: NSObject {
         { [weak self] download in
             MainActor.assumeIsolated {
                 guard let self else { return }
+                // Started over: the part a failed or cancelled attempt left goes, so its name is free again.
+                if [.failed, .cancelled].contains(item.state) { self.discardPartial(item) }
                 self.items.removeAll { $0 === item }
                 let new = self.track(download, window: webView.window)
                 if let helper = self.helpers.removeValue(forKey: item.id) { self.helpers[new.id] = helper }
@@ -932,7 +945,8 @@ final class DownloadManager: NSObject {
 
 extension DownloadManager: WKDownloadDelegate {
     func download(_ download: WKDownload, decideDestinationUsing response: URLResponse, suggestedFilename: String) async -> URL? {
-        let inProgress = Set(items.filter { $0.state == .downloading }.compactMap { $0.destination?.path })
+        // Names still to be taken: downloads coming in, and paused ones whose file waits under a temporary name.
+        let inProgress = Set(items.filter { $0.state == .downloading || $0.state == .paused }.compactMap { $0.destination?.path })
         let name = suggestedFilename.isEmpty ? "Download" : suggestedFilename
         let identifier = ObjectIdentifier(download)
         var destination = Self.uniqueDestination(for: name, avoiding: inProgress)
@@ -1055,13 +1069,17 @@ extension DownloadManager: WKDownloadDelegate {
             if FileManager.default.fileExists(atPath: chosen.path) { replacing = chosen }
         }
         let shownName = destination.lastPathComponent
+        // Comes in under a temporary name, so a file cut off partway never looks finished.
+        var partial = Self.partialFile(for: destination)
         if let replacing {
-            destination = replacing.deletingLastPathComponent().appendingPathComponent(".\(UUID().uuidString)-\(replacing.lastPathComponent).download")
+            partial = replacing.deletingLastPathComponent().appendingPathComponent(".\(UUID().uuidString)-\(replacing.lastPathComponent).download")
+            destination = partial
         }
         if let item = item(for: download) {
             item.filename = shownName
             item.replaces = replacing
             item.destination = destination
+            item.partial = replacing == nil ? partial : nil
             // Keeps a click on the row made before the place was chosen.
             item.opensWhenFinished = item.opensWhenFinished || opensWhenFinished
             item.fileHandoff = fileHandoff
@@ -1070,7 +1088,20 @@ extension DownloadManager: WKDownloadDelegate {
             changed.send(item)
             if !item.announced { announce(item, in: window) }
         }
-        return destination
+        return partial
+    }
+
+    /// The temporary name a download comes in under: its own name with ".download" added, shortened to fit, and
+    /// numbered when a file of that name is already there (one left by a crash).
+    static func partialFile(for file: URL) -> URL {
+        let folder = file.deletingLastPathComponent()
+        var candidate = folder.appendingPathComponent(fitting(file.lastPathComponent, extension: "download"))
+        var n = 2
+        while FileManager.default.fileExists(atPath: candidate.path) {
+            candidate = folder.appendingPathComponent(fitting(file.lastPathComponent, counter: n, extension: "download"))
+            n += 1
+        }
+        return candidate
     }
 
     /// A file Zigzag already has in hand (the PDF viewer's), saved as any download is: into Downloads, or where you
@@ -1191,6 +1222,22 @@ extension DownloadManager: WKDownloadDelegate {
                 if (try? fileManager.moveItem(at: temporary, to: beside)) != nil { item.destination = beside }
             }
             item.replaces = nil
+        }
+        // Done: it takes its own name, or one beside it when something took that name meanwhile.
+        if let partial = item.partial, let target = item.destination {
+            let fileManager = FileManager.default
+            let taken = Set(items.filter { $0 !== item && ($0.state == .downloading || $0.state == .paused) }.compactMap { $0.destination?.path })
+            let free = fileManager.fileExists(atPath: target.path) || taken.contains(target.path)
+                ? Self.uniqueDestination(for: target.lastPathComponent, in: target.deletingLastPathComponent(), avoiding: taken)
+                : target
+            if (try? fileManager.moveItem(at: partial, to: free)) != nil {
+                item.destination = free
+                item.filename = free.lastPathComponent
+            } else {
+                // Left where it is, so the row still points at the file.
+                item.destination = partial
+            }
+            item.partial = nil
         }
         item.state = .finished
         item.fractionCompleted = 1
@@ -1385,6 +1432,8 @@ extension DownloadManager: WKDownloadDelegate {
         if item.replaces != nil, resumeData == nil, let temporary = item.destination {
             try? FileManager.default.removeItem(at: temporary)
         }
+        // Nothing to go on from: the part under the temporary name goes too.
+        if resumeData == nil, let partial = item.partial { try? FileManager.default.removeItem(at: partial) }
         if item.state != .cancelled {
             item.state = .failed
             item.failure = Self.failure(error, savingInto: item.destination?.deletingLastPathComponent())

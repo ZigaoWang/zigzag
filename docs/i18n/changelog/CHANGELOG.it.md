@@ -5,6 +5,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 ## [Unreleased]
 
 ### Correzioni
+- Un download ancora in corso, in pausa o interrotto a metà viene salvato con .download aggiunto al nome, come report.pdf.download, e prende il suo nome quando è finito. Prima, un programma di installazione o un archivio interrotto in Download sembrava completo.
 - Una seconda password sicura suggerita su un sito, in un altro modulo di registrazione o dopo che il sito ha rifiutato la prima, ora viene salvata accanto alla prima. Prima Zigzag diceva di non poter salvare la nuova password, e se non l’avevi copiata potevi perderla. Grazie a [fatyzzz](https://github.com/fatyzzz). ([#750](https://github.com/ZigaoWang/zigzag/pull/750))
 - Zigzag lasciato inattivo in primo piano non si risveglia più più volte al secondo per controllare se si è bloccato. Ora controlla solo mentre ha del lavoro da fare, e continua a registrare come prima un blocco di un secondo o più. Grazie a [fatyzzz](https://github.com/fatyzzz). ([#751](https://github.com/ZigaoWang/zigzag/pull/751))
 - Mentre un video è nel mini player, la sua pagina dice a Zigzag a che punto è il video solo mentre è in riproduzione e la pagina è visibile, e per niente mentre il player è ripiegato nella barra laterale. Prima lo faceva quattro volte al secondo anche con il video in pausa, la pagina non visibile o il player ripiegato. Grazie a [fatyzzz](https://github.com/fatyzzz). ([#752](https://github.com/ZigaoWang/zigzag/pull/752))
@@ -26,7 +27,6 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Con centinaia di schede aperte, la barra laterale si ridisegna senza pause. Prima controllava tutte le schede per ogni riga disegnata, quindi l’attesa cresceva con il quadrato del numero di schede. Grazie a [fatyzzz](https://github.com/fatyzzz). ([#768](https://github.com/ZigaoWang/zigzag/pull/768))
 - Una pagina tradotta in una scheda che non stai guardando non continua più a tradurre il testo che aggiunge o cambia, come un feed in diretta. Ciò che è arrivato nel frattempo viene tradotto quando torni alla scheda. Prima una pagina molto attiva teneva la traduzione al lavoro in background. Grazie a [fatyzzz](https://github.com/fatyzzz). ([#769](https://github.com/ZigaoWang/zigzag/pull/769))
 - Con lo scorrimento tra le pagine disattivato, nelle impostazioni di Zigzag o del Mac, Zigzag non scatta più immagini delle pagine per scorrere indietro o avanti dopo uno scorrimento, un clic o un caricamento. Prima continuava a scattarle anche se nessuno scorrimento poteva mostrarle. Riattivando lo scorrimento, le immagini tornano subito. Grazie a [fatyzzz](https://github.com/fatyzzz). ([#770](https://github.com/ZigaoWang/zigzag/pull/770))
-
 
 ## [1.0.0] - 2026-12-12
 

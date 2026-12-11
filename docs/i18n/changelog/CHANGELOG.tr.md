@@ -5,6 +5,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 ## [Unreleased]
 
 ### Düzeltmeler
+- Hâlâ inen, duraklatılan ya da yarıda kalan bir indirme, report.pdf.download gibi adının sonuna .download eklenerek kaydedilir ve bitince kendi adını alır. Önceden İndirilenler'de yarıda kalmış bir yükleyici ya da arşiv bitmiş gibi görünüyordu.
 - Bir sitede önerilen ikinci güçlü parola, başka bir kayıt formunda ya da site ilkini reddettikten sonra, artık ilkinin yanına kaydediliyor. Önceden Zigzag yeni parolayı kaydedemediğini söylüyordu ve kopyalamadıysanız parolayı kaybedebiliyordunuz. Teşekkürler: [fatyzzz](https://github.com/fatyzzz). ([#750](https://github.com/ZigaoWang/zigzag/pull/750))
 - Önde boşta bekleyen Zigzag, donup donmadığını denetlemek için artık saniyede birkaç kez uyanmıyor. Yalnızca yapacak işi varken denetliyor ve bir saniye ya da daha uzun bir donmayı önceki gibi not ediyor. Teşekkürler: [fatyzzz](https://github.com/fatyzzz). ([#751](https://github.com/ZigaoWang/zigzag/pull/751))
 - Bir video mini oynatıcıdayken sayfası, videonun nerede olduğunu Zigzag’a yalnızca video oynarken ve sayfa görünürken söylüyor, oynatıcı kenar çubuğuna katlanmışken ise hiç söylemiyor. Önceden video duraklatılmışken, sayfa görünmezken ya da oynatıcı katlanmışken bile bunu saniyede dört kez yapıyordu. Teşekkürler: [fatyzzz](https://github.com/fatyzzz). ([#752](https://github.com/ZigaoWang/zigzag/pull/752))
@@ -26,7 +27,6 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Yüzlerce sekme açıkken kenar çubuğu duraklamadan yeniden çiziliyor. Önceden çizdiği her satır için tüm sekmelere bakıyordu; bu yüzden bekleme süresi sekme sayısının karesiyle artıyordu. Teşekkürler: [fatyzzz](https://github.com/fatyzzz). ([#768](https://github.com/ZigaoWang/zigzag/pull/768))
 - Bakmadığınız bir sekmedeki çevrilmiş bir sayfa, canlı bir akış gibi eklediği veya değiştirdiği metni artık sürekli çevirmiyor. Bu arada gelenler sekmeye döndüğünüzde çevriliyor. Önceden hareketli bir sayfa çeviriyi arka planda çalıştırıp duruyordu. Teşekkürler: [fatyzzz](https://github.com/fatyzzz). ([#769](https://github.com/ZigaoWang/zigzag/pull/769))
 - Sayfalar arasında kaydırma Zigzag’in veya Mac’in ayarlarında kapalıyken Zigzag artık kaydırma, tıklama veya sayfa yüklemesinden sonra geri ya da ileri kaydırma için sayfaların resmini çekmiyor. Önceden hiçbir kaydırma onları gösteremeyecek olsa da çekmeye devam ediyordu. Kaydırmayı yeniden açınca resimler hemen geri geliyor. Teşekkürler: [fatyzzz](https://github.com/fatyzzz). ([#770](https://github.com/ZigaoWang/zigzag/pull/770))
-
 
 ## [1.0.0] - 2026-12-12
 

@@ -13,6 +13,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 ## [Unreleased]
 
 ### 修复
+- 正在下载、已暂停或中途停下的文件，会在名字后加上 .download 保存，比如 report.pdf.download，下载完才换回本来的名字。以前中途断掉的安装包或压缩包放在“下载”里，看起来跟下载完的一样。
 - 在同一个网站上第二次建议的强密码（在另一个注册表单里，或网站拒绝了第一个之后），现在会和第一个一起保存。以前 Zigzag 会说无法保存新密码，如果你没复制下来，它就可能丢了。感谢 [fatyzzz](https://github.com/fatyzzz)。([#750](https://github.com/ZigaoWang/zigzag/pull/750))
 - Zigzag 在前台闲着时，不再每秒醒来好几次检查自己有没有卡住。现在它只在有事要做时检查，卡住一秒或更久仍会像以前一样记下来。感谢 [fatyzzz](https://github.com/fatyzzz)。([#751](https://github.com/ZigaoWang/zigzag/pull/751))
 - 视频在小播放器里时，它的网页只在视频播放、网页可见时才告诉 Zigzag 视频播到哪了；小播放器收进边栏时完全不告诉。以前即使视频暂停、网页看不见或小播放器收起，它也每秒告诉四次。感谢 [fatyzzz](https://github.com/fatyzzz)。([#752](https://github.com/ZigaoWang/zigzag/pull/752))
@@ -34,7 +35,6 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 开着几百个标签页时，边栏重绘不再停顿。以前每画一行都要把所有标签页找一遍，等待时间随标签页数量的平方增长。感谢 [fatyzzz](https://github.com/fatyzzz)。([#768](https://github.com/ZigaoWang/zigzag/pull/768))
 - 在没在看的标签页里，已翻译的网页不再持续翻译它新增或改动的文字（比如实时动态）。期间新来的内容会在你回到这个标签页时翻译。以前内容一直在变的网页会让翻译在后台一直运行。感谢 [fatyzzz](https://github.com/fatyzzz)。([#769](https://github.com/ZigaoWang/zigzag/pull/769))
 - 关闭了在页面间轻扫（在 Zigzag 设置或 Mac 设置里）时，Zigzag 不再在你滚动、点按或载入网页后为后退或前进的轻扫给网页拍照。以前即使轻扫永远不会显示，它也一直在拍。重新打开轻扫后，拍照会马上恢复。感谢 [fatyzzz](https://github.com/fatyzzz)。([#770](https://github.com/ZigaoWang/zigzag/pull/770))
-
 
 ## [1.0.0] - 2026-12-12
 

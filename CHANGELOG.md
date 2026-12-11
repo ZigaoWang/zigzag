@@ -6,6 +6,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 ## [Unreleased]
 
 ### Fixed
+- A download still coming in, paused or stopped partway is saved with .download added to its name, like report.pdf.download, and takes its own name once it's done. Before, a cut-off installer or archive in Downloads looked like a finished one.
 - A second strong password suggested on a site, on another sign-up form or after the site turned the first one down, is now saved beside the first. Before, Zigzag said it couldn't save the new password, and if you didn't copy it you could lose it. Thanks to [fatyzzz](https://github.com/fatyzzz). ([#750](https://github.com/ZigaoWang/zigzag/pull/750))
 - Zigzag left idle in front no longer wakes up several times a second to check whether it froze. It now checks only while it has work to do, and still notes a freeze of a second or more as before. Thanks to [fatyzzz](https://github.com/fatyzzz). ([#751](https://github.com/ZigaoWang/zigzag/pull/751))
 - While a video is in the mini player, its page tells Zigzag where the video is only while it plays and the page is in view, and not at all while the player is folded into the sidebar. Before, it did so four times a second even with the video paused, the page out of sight or the player folded. Thanks to [fatyzzz](https://github.com/fatyzzz). ([#752](https://github.com/ZigaoWang/zigzag/pull/752))
@@ -27,7 +28,6 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - With hundreds of tabs open, the sidebar redraws without a pause. Before, it looked through every tab for each row it drew, so the wait grew with the square of the number of tabs. Thanks to [fatyzzz](https://github.com/fatyzzz). ([#768](https://github.com/ZigaoWang/zigzag/pull/768))
 - A translated page in a tab you aren't looking at no longer keeps translating the text it adds or changes, like a live feed. What arrived meanwhile is translated when you go back to the tab. Before, a busy page kept translation working in the background. Thanks to [fatyzzz](https://github.com/fatyzzz). ([#769](https://github.com/ZigaoWang/zigzag/pull/769))
 - With swiping between pages turned off, in Zigzag's settings or the Mac's, Zigzag no longer takes pictures of pages for a swipe back or forward after you scroll, click or load a page. Before, it kept taking them though no swipe could ever show them. Turning swiping back on brings the pictures back right away. Thanks to [fatyzzz](https://github.com/fatyzzz). ([#770](https://github.com/ZigaoWang/zigzag/pull/770))
-
 
 ## [1.0.0] - 2026-12-12
 

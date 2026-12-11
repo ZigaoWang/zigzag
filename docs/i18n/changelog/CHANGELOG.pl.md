@@ -5,6 +5,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 ## [Unreleased]
 
 ### Naprawiono
+- Plik, który jeszcze się pobiera, jest wstrzymany albo przerwany w połowie, jest zapisywany z dopiskiem .download w nazwie, np. report.pdf.download, i dostaje własną nazwę po ukończeniu. Wcześniej przerwany instalator lub archiwum w Pobranych wyglądały na kompletne.
 - Drugie silne hasło zaproponowane w witrynie, w innym formularzu rejestracji lub po tym, jak witryna odrzuciła pierwsze, jest teraz zachowywane obok pierwszego. Wcześniej Zigzag mówił, że nie może zachować nowego hasła, i jeśli go nie skopiowałeś, mogłeś je stracić. Dziękujemy [fatyzzz](https://github.com/fatyzzz). ([#750](https://github.com/ZigaoWang/zigzag/pull/750))
 - Zigzag bezczynny na pierwszym planie nie budzi się już kilka razy na sekundę, by sprawdzić, czy się nie zawiesił. Sprawdza tylko wtedy, gdy ma coś do zrobienia, i jak wcześniej zapisuje zawieszenie trwające sekundę lub dłużej. Dziękujemy [fatyzzz](https://github.com/fatyzzz). ([#751](https://github.com/ZigaoWang/zigzag/pull/751))
 - Gdy wideo jest w miniodtwarzaczu, jego strona mówi Zigzagowi, gdzie jest wideo, tylko gdy ono gra, a strona jest widoczna, i wcale, gdy odtwarzacz jest zwinięty na pasku bocznym. Wcześniej robiła to cztery razy na sekundę, nawet gdy wideo było wstrzymane, strona niewidoczna lub odtwarzacz zwinięty. Dziękujemy [fatyzzz](https://github.com/fatyzzz). ([#752](https://github.com/ZigaoWang/zigzag/pull/752))
@@ -26,7 +27,6 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Przy setkach otwartych kart pasek boczny odświeża się bez przerw. Wcześniej dla każdego rysowanego wiersza przeglądał wszystkie karty, więc czas oczekiwania rósł z kwadratem liczby kart. Dziękujemy [fatyzzz](https://github.com/fatyzzz). ([#768](https://github.com/ZigaoWang/zigzag/pull/768))
 - Przetłumaczona strona w karcie, na którą nie patrzysz, nie tłumaczy już na bieżąco tekstu, który dodaje lub zmienia, na przykład w kanale na żywo. To, co przyszło w międzyczasie, zostanie przetłumaczone po powrocie do karty. Wcześniej ruchliwa strona utrzymywała tłumaczenie w tle. Dziękujemy [fatyzzz](https://github.com/fatyzzz). ([#769](https://github.com/ZigaoWang/zigzag/pull/769))
 - Gdy przesuwanie między stronami jest wyłączone, w ustawieniach Zigzaga lub Maca, Zigzag nie robi już zdjęć stron do przesuwania wstecz lub dalej po przewinięciu, kliknięciu czy wczytaniu strony. Wcześniej robił je dalej, choć żadne przesunięcie nie mogło ich pokazać. Po ponownym włączeniu przesuwania zdjęcia od razu wracają. Dziękujemy [fatyzzz](https://github.com/fatyzzz). ([#770](https://github.com/ZigaoWang/zigzag/pull/770))
-
 
 ## [1.0.0] - 2026-12-12
 

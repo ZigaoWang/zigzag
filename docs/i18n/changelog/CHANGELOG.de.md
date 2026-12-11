@@ -5,6 +5,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 ## [Unreleased]
 
 ### Behoben
+- Ein Download, der noch läuft, pausiert ist oder unterwegs abgebrochen wurde, wird mit angehängtem .download gespeichert, etwa report.pdf.download, und bekommt seinen eigenen Namen, sobald er fertig ist. Bisher sah ein abgebrochenes Installationsprogramm oder Archiv in „Downloads“ wie ein fertiges aus.
 - Ein zweites starkes Passwort, das auf einer Website vorgeschlagen wird, in einem anderen Registrierungsformular oder nachdem die Website das erste abgelehnt hat, wird jetzt neben dem ersten gesichert. Vorher meldete Zigzag, dass es das neue Passwort nicht sichern konnte, und wer es nicht kopiert hatte, konnte es verlieren. Danke an [fatyzzz](https://github.com/fatyzzz). ([#750](https://github.com/ZigaoWang/zigzag/pull/750))
 - Zigzag wacht im Vordergrund ohne zu tun nicht mehr mehrmals pro Sekunde auf, um zu prüfen, ob es hängt. Es prüft jetzt nur, solange es etwas zu tun hat, und hält ein Hängen von einer Sekunde oder mehr wie bisher fest. Danke an [fatyzzz](https://github.com/fatyzzz). ([#751](https://github.com/ZigaoWang/zigzag/pull/751))
 - Solange ein Video im Mini-Player ist, sagt seine Seite Zigzag nur dann, wo das Video steht, wenn es läuft und die Seite zu sehen ist, und gar nicht, solange der Player in die Seitenleiste eingeklappt ist. Vorher tat sie das viermal pro Sekunde, auch bei pausiertem Video, verdeckter Seite oder eingeklapptem Player. Danke an [fatyzzz](https://github.com/fatyzzz). ([#752](https://github.com/ZigaoWang/zigzag/pull/752))
@@ -26,7 +27,6 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Mit Hunderten offenen Tabs zeichnet sich die Seitenleiste ohne Pause neu. Vorher sah es für jede gezeichnete Zeile alle Tabs durch, sodass die Wartezeit mit dem Quadrat der Tab-Anzahl wuchs. Danke an [fatyzzz](https://github.com/fatyzzz). ([#768](https://github.com/ZigaoWang/zigzag/pull/768))
 - Eine übersetzte Seite in einem Tab, den du gerade nicht ansiehst, übersetzt nicht mehr laufend den Text, den sie hinzufügt oder ändert, etwa in einem Live-Feed. Was inzwischen kam, wird übersetzt, wenn du zum Tab zurückkehrst. Vorher hielt eine lebhafte Seite die Übersetzung im Hintergrund am Laufen. Danke an [fatyzzz](https://github.com/fatyzzz). ([#769](https://github.com/ZigaoWang/zigzag/pull/769))
 - Ist das Streichen zwischen Seiten aus, in den Einstellungen von Zigzag oder des Mac, macht Zigzag nach dem Scrollen, Klicken oder Laden einer Seite keine Bilder mehr von Seiten für ein Streichen vor oder zurück. Vorher machte es sie weiter, obwohl kein Streichen sie je zeigen konnte. Schaltest du das Streichen wieder ein, kommen die Bilder sofort zurück. Danke an [fatyzzz](https://github.com/fatyzzz). ([#770](https://github.com/ZigaoWang/zigzag/pull/770))
-
 
 ## [1.0.0] - 2026-12-12
 

@@ -5,6 +5,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 ## [Unreleased]
 
 ### Corrigido
+- Um download ainda em andamento, pausado ou interrompido no meio é salvo com .download no fim do nome, como report.pdf.download, e recebe seu próprio nome quando termina. Antes, um instalador ou arquivo compactado interrompido em Downloads parecia completo.
 - Uma segunda senha forte sugerida num site, em outro formulário de cadastro ou depois que o site recusou a primeira, agora é salva ao lado da primeira. Antes, o Zigzag dizia que não conseguia salvar a nova senha, e se você não tivesse copiado, podia perdê-la. Obrigado a [fatyzzz](https://github.com/fatyzzz). ([#750](https://github.com/ZigaoWang/zigzag/pull/750))
 - O Zigzag parado em primeiro plano não acorda mais várias vezes por segundo para ver se travou. Agora ele só verifica enquanto tem trabalho, e continua anotando como antes um travamento de um segundo ou mais. Obrigado a [fatyzzz](https://github.com/fatyzzz). ([#751](https://github.com/ZigaoWang/zigzag/pull/751))
 - Enquanto um vídeo está no mini player, a página dele só diz ao Zigzag onde o vídeo está enquanto ele toca e a página está à vista, e nada enquanto o player está recolhido na barra lateral. Antes, fazia isso quatro vezes por segundo mesmo com o vídeo pausado, a página fora de vista ou o player recolhido. Obrigado a [fatyzzz](https://github.com/fatyzzz). ([#752](https://github.com/ZigaoWang/zigzag/pull/752))
@@ -26,7 +27,6 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Com centenas de abas abertas, a barra lateral se redesenha sem pausas. Antes, ela percorria todas as abas para cada linha desenhada, então a espera crescia com o quadrado do número de abas. Obrigado a [fatyzzz](https://github.com/fatyzzz). ([#768](https://github.com/ZigaoWang/zigzag/pull/768))
 - Uma página traduzida em uma aba que você não está vendo não continua mais traduzindo o texto que adiciona ou muda, como um feed ao vivo. O que chegou nesse meio-tempo é traduzido quando você volta à aba. Antes, uma página movimentada mantinha a tradução trabalhando em segundo plano. Obrigado a [fatyzzz](https://github.com/fatyzzz). ([#769](https://github.com/ZigaoWang/zigzag/pull/769))
 - Com o deslizar entre páginas desativado, nos ajustes do Zigzag ou do Mac, o Zigzag não tira mais imagens das páginas para deslizar para trás ou para frente depois que você rola, clica ou carrega uma página. Antes, continuava tirando, embora nenhum deslize pudesse mostrá-las. Ao reativar o deslizar, as imagens voltam na hora. Obrigado a [fatyzzz](https://github.com/fatyzzz). ([#770](https://github.com/ZigaoWang/zigzag/pull/770))
-
 
 ## [1.0.0] - 2026-12-12
 

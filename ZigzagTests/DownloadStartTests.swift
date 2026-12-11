@@ -408,6 +408,154 @@ struct DownloadStartTests {
         DownloadsPanel.closeCurrent()
     }
 
+    // MARK: Temporary names
+
+    nonisolated private static let partBody = Data(repeating: 7, count: 200_000)
+
+    /// Whether `/held/` downloads stop partway; a test lets them through to finish.
+    nonisolated private final class Gate: @unchecked Sendable {
+        private let lock = NSLock()
+        private var holding = true
+        var isHolding: Bool {
+            get { lock.withLock { holding } }
+            set { lock.withLock { holding = newValue } }
+        }
+    }
+
+    nonisolated private static func inParts(_ gate: Gate) -> @Sendable (String, String) -> LocalPageServer.Reply? {
+        { _, path in
+            let name = (path as NSString).lastPathComponent
+            var reply = LocalPageServer.Reply(headers: ["Content-Type": "application/octet-stream",
+                                                        "Content-Disposition": "attachment; filename=\"\(name)\""],
+                                              body: partBody)
+            if path.hasPrefix("/held/"), gate.isHolding { reply.sendsOnly = 50_000 }
+            return reply
+        }
+    }
+
+    /// A folder of its own as Save downloads to, and a server that sends files whole or stops partway.
+    private final class Parts {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("DownloadParts-\(UUID().uuidString)", isDirectory: true)
+        let gate = Gate()
+        let server: LocalPageServer
+        let site: URL
+        let webView = WKWebView(frame: .zero)
+        let name = "cut-\(UUID().uuidString.prefix(8)).dmg"
+        private var items: [DownloadItem] = []
+
+        init() async throws {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            DownloadManager.folder = folder
+            DownloadManager.asksWhereToSave = false
+            server = try LocalPageServer(DownloadStartTests.inParts(gate))
+            site = try await server.start()
+        }
+
+        var names: [String] { ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []).sorted() }
+        var file: URL { folder.appendingPathComponent(name) }
+
+        func download(_ kind: String) async -> DownloadItem {
+            let url = site.appendingPathComponent(kind + "/" + name)
+            let item = await withCheckedContinuation { done in
+                webView.startDownload(using: URLRequest(url: url)) { download in
+                    done.resume(returning: DownloadManager.shared.track(download, window: nil))
+                }
+            }
+            items.append(item)
+            return item
+        }
+
+        func wait(_ seconds: Double = 10, until done: () -> Bool) async throws {
+            for _ in 0..<Int(seconds * 20) where !done() { try await Task.sleep(for: .milliseconds(50)) }
+        }
+
+        func end() {
+            items.forEach { DownloadManager.shared.remove($0) }
+            server.stop()
+            DownloadManager.folder = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0]
+            try? FileManager.default.removeItem(at: folder)
+        }
+    }
+
+    /// A download still coming in is saved under a temporary name, so a file cut off partway never looks finished;
+    /// cancelled, nothing takes its own name, and Remove takes the part away.
+    @Test func anUnfinishedDownloadHasATemporaryName() async throws {
+        let parts = try await Parts()
+        defer { parts.end() }
+        let item = await parts.download("held")
+        try await parts.wait { item.completedBytes > 0 && parts.names == [parts.name + ".download"] }
+        #expect(parts.names == [parts.name + ".download"])
+        #expect(item.filename == parts.name)
+        #expect(item.destination?.lastPathComponent == parts.name)
+        DownloadManager.shared.cancel(item)
+        try await parts.wait { item.state == .cancelled }
+        #expect(item.state == .cancelled)
+        #expect(!parts.names.contains(parts.name))
+        DownloadManager.shared.remove(item)
+        #expect(parts.names.isEmpty)
+    }
+
+    /// Done: the file takes its own name, marked as downloaded with where it came from, and no temporary file is left.
+    @Test func aFinishedDownloadTakesItsOwnNameAndMarks() async throws {
+        let parts = try await Parts()
+        defer { parts.end() }
+        let item = await parts.download("whole")
+        try await parts.wait { item.state == .finished }
+        #expect(item.state == .finished)
+        #expect(parts.names == [parts.name])
+        #expect(item.destination?.lastPathComponent == parts.name)
+        #expect((try? Data(contentsOf: parts.file))?.count == Self.partBody.count)
+        #expect(getxattr(parts.file.path, "com.apple.quarantine", nil, 0, 0, 0) > 0)
+        let size = getxattr(parts.file.path, "com.apple.metadata:kMDItemWhereFroms", nil, 0, 0, 0)
+        #expect(size > 0)
+        var froms = Data(count: max(size, 0))
+        _ = froms.withUnsafeMutableBytes { getxattr(parts.file.path, "com.apple.metadata:kMDItemWhereFroms", $0.baseAddress, size, 0, 0) }
+        let list = try PropertyListSerialization.propertyList(from: froms, format: nil) as? [String]
+        #expect(list?.contains { $0.hasSuffix("/whole/" + parts.name) } == true)
+    }
+
+    /// A temporary file left by a crash doesn't stop the same download: it comes in beside it and takes its own name.
+    @Test func aLeftoverTemporaryFileIsLeftAlone() async throws {
+        let parts = try await Parts()
+        defer { parts.end() }
+        let leftover = parts.folder.appendingPathComponent(parts.name + ".download")
+        try Data("old".utf8).write(to: leftover)
+        let item = await parts.download("whole")
+        try await parts.wait { item.state == .finished }
+        #expect(item.state == .finished)
+        #expect(parts.names == [parts.name, parts.name + ".download"])
+        #expect((try? Data(contentsOf: leftover)) == Data("old".utf8))
+        #expect((try? Data(contentsOf: parts.file))?.count == Self.partBody.count)
+    }
+
+    /// Paused, it waits under its temporary name; resumed, it finishes and takes its own name, whole.
+    @Test func aPausedDownloadFinishesUnderItsOwnName() async throws {
+        let parts = try await Parts()
+        defer { parts.end() }
+        let item = await parts.download("held")
+        try await parts.wait { DownloadManager.shared.canPause(item) }
+        DownloadManager.shared.pause(item)
+        #expect(item.state == .paused)
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(parts.names == [parts.name + ".download"])
+        parts.gate.isHolding = false
+        DownloadManager.shared.resume(item)
+        try await parts.wait { item.state == .finished }
+        #expect(item.state == .finished)
+        #expect(parts.names == [parts.name])
+        #expect((try? Data(contentsOf: parts.file))?.count == Self.partBody.count)
+    }
+
+    /// A temporary name for a name at the file system's limit still fits.
+    @Test func aTemporaryNameFitsTheLimit() {
+        let folder = FileManager.default.temporaryDirectory
+        let long = folder.appendingPathComponent(String(repeating: "a", count: 251) + ".bin")
+        let partial = DownloadManager.partialFile(for: long)
+        #expect(partial.lastPathComponent.utf8.count <= 255)
+        #expect(partial.pathExtension == "download")
+        #expect(partial.deletingLastPathComponent().standardizedFileURL.path == folder.standardizedFileURL.path)
+    }
+
     /// Pictures of the panel a landing opens, with the sidebar on the left, hidden and on the right, written to
     /// build/test-logs/shots for review.
     @Test func shotsOfTheLandingPanel() async throws {
