@@ -1821,6 +1821,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     }()
     private lazy var newTabPlace = DropdownButton()
     private var newTabRow: FormRow!
+    private var controlTabRow: FormRow?
+    private var miniRow: FormRow?
     private lazy var controlTabOrder = DropdownButton()
     private lazy var pinOfferToggle = Toggle()
     private lazy var nestToggle = Toggle()
@@ -1862,6 +1864,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     var debugMiniPlayerPlace: DropdownButton { miniPlayerPlace }
     var debugSleepAfter: DropdownButton { sleepAfter }
     var debugMotionRow: (toggle: Toggle, note: String)? { motionRow.map { (motionToggle, $0.detailText) } }
+    var debugShortcutCopy: [String] { [controlTabRow?.detailText, newTabRow?.detailText, miniRow?.detailText].compactMap { $0 } }
     #endif
     private lazy var pinnedTilesToggle = Toggle()
     private var sideToken: NSObjectProtocol?
@@ -2439,9 +2442,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         }
         controlTabOrder.onSelect = { index in TabSwitcher.order = TabSwitcher.Order.allCases[index] }
         let controlTabRow = FormRow(title: String(localized: "⌃Tab switches to", comment: "A setting in Settings › Tabs: what Control-Tab does. ⌃ is the Control key. Followed by Recent Tabs or Next Tab in the Sidebar."),
-                                    detail: String(localized: "Recent Tabs shows the tabs you used last, as ⌘Tab does with apps. ⌥⌘↓ and ⌥⌘↑ always go down and up the sidebar.",
-                                                   comment: "Explanation under “⌃Tab switches to” in Settings › Tabs. ⌘, ⌥ are the Command and Option keys."),
-                                    control: controlTabOrder)
+                                    detail: Self.controlTabDetail, control: controlTabOrder)
+        self.controlTabRow = controlTabRow
         controlTabRow.keywords = String(localized: "control tab ctrl tab switcher recent order next previous cycle keyboard shortcut chrome arc", comment: "Words that find the ⌃Tab switches to setting with Find a setting in Settings. Not shown.")
         movingGroup.add(controlTabRow)
         vimKeysToggle.onChange = { on in VimKeys.isOn = on }
@@ -2678,9 +2680,10 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     /// Zigzag Mini.
     private func buildMini() {
         // Zigzag Mini: what it is and how to open it, then where links from other apps go.
-        miniGroup.add(FormRow(title: String(localized: "New Zigzag Mini", comment: "A row in Settings › Zigzag Mini, showing its keyboard shortcut. Zigzag Mini is a name, kept in Latin letters."),
-                              detail: String(localized: "A small window for a quick look at a page. Esc closes it, and ⌘O moves it into your browser window to keep it.", comment: "Explanation under “New Zigzag Mini” in Settings › Zigzag Mini: what Zigzag Mini is."),
-                              control: miniKeys))
+        let miniRow = FormRow(title: String(localized: "New Zigzag Mini", comment: "A row in Settings › Zigzag Mini, showing its keyboard shortcut. Zigzag Mini is a name, kept in Latin letters."),
+                              detail: Self.miniDetail, control: miniKeys)
+        self.miniRow = miniRow
+        miniGroup.add(miniRow)
         miniToggle.onChange = { on in MiniWindowController.opensExternalLinks = on }
         miniGroup.add(FormRow(title: String(localized: "Open links from other apps in Zigzag Mini", comment: "A setting in Settings › Zigzag Mini."),
                               detail: String(localized: "Sign-in pages and links from scripts and other apps open in a small window instead of a new tab.", comment: "Explanation under “Open links from other apps in Zigzag Mini” in Settings › Zigzag Mini."),
@@ -5451,11 +5454,35 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         needsLayout = true
     }
 
+    /// Under ⌃Tab switches to, with Next Tab's and Previous Tab's keys as they are now.
+    private static var controlTabDetail: String {
+        let next = Shortcuts.keys(for: #selector(BrowserWindowController.selectNextTab(_:)))
+        let previous = Shortcuts.keys(for: #selector(BrowserWindowController.selectPreviousTab(_:)))
+        guard !next.isEmpty, !previous.isEmpty else {
+            return String(localized: "Recent Tabs shows the tabs you used last, as ⌘Tab does with apps.", comment: "Explanation under “⌃Tab switches to” in Settings › Tabs, when Next Tab or Previous Tab has no keyboard shortcut. ⌘Tab is the Mac's app switcher.")
+        }
+        return String(localized: "Recent Tabs shows the tabs you used last, as ⌘Tab does with apps. \(next) and \(previous) always go down and up the sidebar.",
+                      comment: "Explanation under “⌃Tab switches to” in Settings › Tabs. ⌘Tab is the Mac's app switcher; the placeholders are Next Tab's and Previous Tab's keyboard shortcuts, like ⌥⌘↓ and ⌥⌘↑.")
+    }
+
+    /// Under New Zigzag Mini, with the keys that move its page into a browser window as they are now.
+    private static var miniDetail: String {
+        let keys = Shortcuts.keys(for: #selector(BrowserWindowController.openDocument(_:)))
+        guard !keys.isEmpty else {
+            return String(localized: "A small window for a quick look at a page. Esc closes it.", comment: "Explanation under “New Zigzag Mini” in Settings › Zigzag Mini: what Zigzag Mini is, when Open in has no keyboard shortcut.")
+        }
+        return String(localized: "A small window for a quick look at a page. Esc closes it, and \(keys) moves it into your browser window to keep it.",
+                      comment: "Explanation under “New Zigzag Mini” in Settings › Zigzag Mini: what Zigzag Mini is. The placeholder is the keyboard shortcut of Open in, like ⌘O.")
+    }
+
     /// Pure black backgrounds shows only while dark pages are on.
     /// Under “New tabs open”: with Next to Tabs from the Same Site, where a page from a site with no tabs open goes.
     private func refreshNewTabPlace() {
         guard let newTabRow else { return }
-        let general = String(localized: "Where ⌘T and links put a new tab in the sidebar.", comment: "Explanation under “New tabs open” in Settings › Tabs.")
+        let keys = Shortcuts.keys(for: #selector(BrowserWindowController.newTab(_:)))
+        let general = keys.isEmpty
+            ? String(localized: "Where new tabs and links go in the sidebar.", comment: "Explanation under “New tabs open” in Settings › Tabs, when New Tab has no keyboard shortcut.")
+            : String(localized: "Where \(keys) and links put a new tab in the sidebar.", comment: "Explanation under “New tabs open” in Settings › Tabs. The placeholder is New Tab's keyboard shortcut, like ⌘T.")
         guard TabManager.newTabPlace == .sameSite else { newTabRow.detailText = general; return }
         newTabRow.detailText = switch TabManager.otherNewTabPlace {
         case .top: String(localized: "A page from a site with no tabs open goes at the top.", comment: "Explanation under “New tabs open” in Settings › Tabs when Next to Tabs from the Same Site is chosen.")
@@ -5527,6 +5554,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             cookieBanners.selectedIndex = CookieBanners.Mode.allCases.firstIndex(of: CookieBanners.mode) ?? 0
         }
         if isBuilt(.tabs) {
+            controlTabRow?.detailText = Self.controlTabDetail
             pipToggle.isOn = PictureInPicture.followsTabs
             leavePipToggle.isOn = AutoPictureInPicture.isOn
             miniPlayerPlace.selectedIndex = MiniPlayer.docks ? 1 : 0
@@ -5583,6 +5611,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             miniToggle.isOn = MiniWindowController.opensExternalLinks
             inPageMiniToggle.isOn = InPageMiniSettings.isEnabled
             miniKeys.keys = Shortcuts.allItems.first { $0.action == #selector(AppDelegate.newMiniWindow(_:)) }.map(Shortcuts.caps) ?? []
+            miniRow?.detailText = Self.miniDetail
         }
         if isBuilt(.passwords) {
             saveToggle.isOn = PasswordCapture.offersToSave(in: profile)

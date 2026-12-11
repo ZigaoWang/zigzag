@@ -22,6 +22,11 @@ final class GuidedTour: NSView {
     private let keepGoing = PillButton(title: String(localized: "Keep Going", comment: "Button in the getting-started guide, a card in the window, after its × was clicked: goes back to the step, the guide goes on."), style: .prominent)
     private let endTour = PillButton(title: endName)
     private static var askTitle: String { String(localized: "End the tour?", comment: "Question in the getting-started guide, a card in the window, after its × was clicked. Its buttons are Keep Going and End Tour.") }
+    /// Under Close it while a Mini is open: the keys that keep its page, as they are now; nothing when it has none.
+    private static var keepMiniNote: String {
+        let keys = Shortcuts.keys(for: #selector(BrowserWindowController.openDocument(_:)))
+        return keys.isEmpty ? "" : String(localized: "Or press \(keys) to keep it as a tab", comment: "Under the hint to close Zigzag Mini, the small window a shift-clicked link opened in, in the getting-started guide, a card in the window. The placeholder is a keyboard shortcut, like ⌘O.")
+    }
     private static var askNote: String { String(localized: "Help › Getting Started brings it back.", comment: "Under the question End the tour? in the getting-started guide, a card in the window. Help › Getting Started is the menu item that starts the guide again.") }
     /// × was clicked: the card asks whether to end, over the card it was, until answered or the guide moves on.
     private var asksToEnd = false
@@ -425,7 +430,7 @@ final class GuidedTour: NSView {
         }
         if task.id == "peek", controller.hasMiniFromPage {
             return Display(keys: ["Esc"], title: String(localized: "Close it", comment: "A hint in the middle of a step in the getting-started guide, a card in the window, while a link is open in Zigzag Mini, the small window over the page. The Esc key is shown beside it."),
-                           note: String(localized: "Or press ⌘O to keep it as a tab", comment: "Under the hint to close Zigzag Mini, the small window a shift-clicked link opened in, in the getting-started guide, a card in the window."), count: "", isDone: false, isFinal: false, target: "mini")
+                           note: Self.keepMiniNote, count: "", isDone: false, isFinal: false, target: "mini")
         }
         if task.id == "peek" { return Display(keys: task.keys, title: task.title, note: task.note, count: count, isDone: false, isFinal: false, target: "article", step: task.id) }
         // In the overview: what it's for is in front of you, so the hint is how to get back to a page.

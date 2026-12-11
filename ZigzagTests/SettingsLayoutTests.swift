@@ -92,6 +92,28 @@ struct SettingsLayoutTests {
         #expect(own.note.isEmpty)
     }
 
+    /// Copy naming a shortcut says the keys it has now, and leaves them out when it has none.
+    @Test func shortcutsInCopyFollowTheirKeys() throws {
+        let items = try [#selector(BrowserWindowController.openDocument(_:)), #selector(BrowserWindowController.newTab(_:)),
+                         #selector(BrowserWindowController.selectNextTab(_:))].map { try #require(Shortcuts.item(for: $0)) }
+        let before = items.map { ($0.keyEquivalent, $0.keyEquivalentModifierMask) }
+        defer { for (item, keys) in zip(items, before) { item.keyEquivalent = keys.0; item.keyEquivalentModifierMask = keys.1 } }
+        func copy() -> [String] { SettingsView(pane: .tabs).debugShortcutCopy + SettingsView(pane: .mini).debugShortcutCopy }
+        let shipped = copy()
+        #expect(shipped.count == 3)
+        #expect(shipped[0].contains("⌥⌘↓") && shipped[1].contains("⌘T ") && shipped[2].contains("⌘O"))
+        // Keys of their own each: the menu bar keeps one item per combo.
+        for (item, key) in zip(items, ["j", "k", "l"]) { item.keyEquivalent = key; item.keyEquivalentModifierMask = [.command, .option, .control] }
+        let keys = [#selector(BrowserWindowController.selectNextTab(_:)), #selector(BrowserWindowController.newTab(_:)),
+                    #selector(BrowserWindowController.openDocument(_:))].map { Shortcuts.keys(for: $0) }
+        #expect(keys.allSatisfy { !$0.isEmpty })
+        let rebound = copy()
+        #expect(!rebound[0].contains("⌥⌘↓") && !rebound[1].contains("⌘T ") && !rebound[2].contains("⌘O"))
+        #expect(zip(rebound, keys).allSatisfy { $0.contains($1) }, "\(keys): \(rebound)")
+        for item in items { item.keyEquivalent = "" }
+        #expect(zip(copy(), keys).allSatisfy { !$0.contains($1) })
+    }
+
     @Test func menusInAGroupShareAWidth() {
         let short = DropdownButton(), long = DropdownButton()
         short.options = [.init(title: "Small"), .init(title: "Medium")]

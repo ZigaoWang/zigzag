@@ -23702,7 +23702,8 @@
             "value" : "也可以按 ⌘O，將網頁保留為分頁。"
           }
         }
-      }
+      },
+      "extractionState" : "stale"
     },
     "Pine" : {
       "comment" : "Name of a curated space color, in the space editor. A deep pine green.",
@@ -24975,7 +24976,8 @@
             "value" : "決定按下 ⌘T 或透過連結開啟的分頁要放在側邊欄的哪個位置。"
           }
         }
-      }
+      },
+      "extractionState" : "stale"
     },
     "A page from a site with no tabs open goes at the top." : {
       "comment" : "Explanation under “New tabs open” in Settings › Tabs when Next to Tabs from the Same Site is chosen.",
@@ -43343,6 +43345,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "用一個小視窗快速看一眼網頁。按 Esc 關閉，按 ⌘O 移到瀏覽器視窗中留下。"
+          }
+        }
+      },
+      "extractionState" : "stale"
+    },
+    "A small window for a quick look at a page. Esc closes it." : {
+      "comment" : "Explanation under “New Zigzag Mini” in Settings › Zigzag Mini: what Zigzag Mini is, when Open in has no keyboard shortcut.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein kleines Fenster für einen kurzen Blick auf eine Seite. Esc schließt es."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una ventana pequeña para echar un vistazo rápido a una página. Esc la cierra."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une petite fenêtre pour jeter un coup d’œil à une page. Échap la ferme."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una piccola finestra per dare un’occhiata a una pagina. Esc la chiude."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ページをちょっと確認するための小さなウインドウです。Escで閉じます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "페이지를 빠르게 훑어보는 작은 윈도우입니다. Esc를 누르면 닫힙니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een klein venster om snel naar een pagina te kijken. Met Esc sluit je het."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Małe okno do szybkiego podglądu strony. Esc je zamyka."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma janela pequena para dar uma olhada rápida em uma página. Esc a fecha."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Небольшое окно для быстрого просмотра страницы. Esc закрывает его."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir sayfaya hızlıca göz atmak için küçük bir pencere. Esc onu kapatır."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用一个小窗口快速看一眼页面。按 Esc 关闭。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用一個小視窗快速看一眼網頁。按 Esc 關閉。"
           }
         }
       }
@@ -136262,6 +136348,89 @@
         }
       }
     },
+    "Or press %@ to keep it as a tab" : {
+      "comment" : "Under the hint to close Zigzag Mini, the small window a shift-clicked link opened in, in the getting-started guide, a card in the window. The placeholder is a keyboard shortcut, like ⌘O.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder drücke %@, um die Seite als Tab zu behalten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O pulsa %@ para conservarla como pestaña"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ou appuyez sur %@ pour la garder dans un onglet"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oppure premi %@ per tenerla come pannello"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "または%@を押してタブとして残す"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "또는 %@를 눌러 탭으로 유지하세요"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Of druk op %@ om het als tabblad te houden"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lub naciśnij %@, aby zachować jako kartę"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ou pressione %@ para mantê-lo como aba"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Или нажмите %@, чтобы оставить её как вкладку"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya da sekme olarak saklamak için %@ tuşlarına basın"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "或者按 %@ 把它留作标签页"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "也可以按 %@，將網頁保留為分頁。"
+          }
+        }
+      }
+    },
     "Or press Esc to go back" : {
       "comment" : "Under a hint in the getting-started guide, a card in the window, while the tab overview is open. Esc is the key.",
       "localizations" : {
@@ -198954,6 +199123,89 @@
         }
       }
     },
+    "Where %@ and links put a new tab in the sidebar." : {
+      "comment" : "Explanation under “New tabs open” in Settings › Tabs. The placeholder is New Tab's keyboard shortcut, like ⌘T.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wo %@ und Links einen neuen Tab in der Seitenleiste platzieren."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dónde se coloca en la barra lateral una pestaña nueva de %@ o de un enlace."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Où %@ et les liens placent un nouvel onglet dans la barre latérale."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dove %@ e i link inseriscono un nuovo pannello nella barra laterale."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@やリンクで開いた新規タブを、サイドバーのどこに置くかを選びます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@와 링크로 여는 새로운 탭이 사이드바에서 놓일 위치입니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waar %@ en links een nieuw tabblad in de navigatiekolom plaatsen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Miejsce, w którym %@ i linki umieszczają nową kartę na pasku bocznym."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Onde o %@ e os links colocam uma nova aba na barra lateral."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Куда %@ и ссылки помещают новую вкладку в боковом меню."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ve bağlantıların yeni bir sekmeyi kenar çubuğunda nereye koyduğu."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 和链接打开的新标签页在边栏中的位置。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "決定按下 %@ 或透過連結開啟的分頁要放在側邊欄的哪個位置。"
+          }
+        }
+      }
+    },
     "Where should this open" : {
       "comment" : "A download rule's question the first time an Open URL rule fires on a web address: which of Zigzag's own places to open it in. The card adds the question mark.",
       "localizations" : {
@@ -218181,6 +218433,178 @@
         }
       }
     },
+    "Recent Tabs shows the tabs you used last, as ⌘Tab does with apps." : {
+      "comment" : "Explanation under “⌃Tab switches to” in Settings › Tabs, when Next Tab or Previous Tab has no keyboard shortcut. ⌘Tab is the Mac's app switcher.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Letzte Tabs“ zeigt die zuletzt verwendeten Tabs, wie ⌘Tab bei Apps."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pestañas recientes muestra las pestañas que usaste hace poco, como ⌘Tab con las apps."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Onglets récents affiche les derniers onglets utilisés, comme ⌘Tab le fait pour les apps."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pannelli recenti mostra i pannelli usati per ultimi, come fa ⌘Tab con le app."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「最近使ったタブ」では、⌘TabでAppを切り替えるように、最後に使ったタブを表示します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘최근 탭’을 선택하면 ⌘Tab으로 앱을 전환하듯이 마지막으로 사용한 탭을 표시합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recente tabbladen toont de tabbladen die je het laatst hebt gebruikt, zoals ⌘Tab dat met apps doet. Met"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Ostatnie karty” pokazuje ostatnio używane karty, tak jak ⌘Tab robi to z aplikacjami."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abas recentes mostra as abas que você usou por último, como o ⌘Tab faz com apps."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Недавние вкладки» показывают вкладки, которыми вы пользовались последними, как ⌘Tab для приложений."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son Sekmeler, ⌘Tab’ın uygulamalarla yaptığı gibi en son kullandığınız sekmeleri gösterir."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“最近用过的标签页”按你用过的先后列出标签页，就像 ⌘Tab 切换 App。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「最近用過的分頁」按你用過的先後列出分頁，就像 ⌘Tab 切換 App。"
+          }
+        }
+      }
+    },
+    "Recent Tabs shows the tabs you used last, as ⌘Tab does with apps. %@ and %@ always go down and up the sidebar." : {
+      "comment" : "Explanation under “⌃Tab switches to” in Settings › Tabs. ⌘Tab is the Mac's app switcher; the placeholders are Next Tab's and Previous Tab's keyboard shortcuts, like ⌥⌘↓ and ⌥⌘↑.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Letzte Tabs“ zeigt die zuletzt verwendeten Tabs, wie ⌘Tab bei Apps. %1$@ und %2$@ gehen immer in der Seitenleiste nach unten und oben."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Recent Tabs shows the tabs you used last, as ⌘Tab does with apps. %1$@ and %2$@ always go down and up the sidebar."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pestañas recientes muestra las pestañas que usaste hace poco, como ⌘Tab con las apps. %1$@ y %2$@ siempre bajan y suben por la barra lateral."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Onglets récents affiche les derniers onglets utilisés, comme ⌘Tab le fait pour les apps. %1$@ et %2$@ parcourent toujours la barre latérale vers le bas et vers le haut."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pannelli recenti mostra i pannelli usati per ultimi, come fa ⌘Tab con le app. %1$@ e %2$@ scorrono sempre la barra laterale verso il basso e verso l’alto."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「最近使ったタブ」では、⌘TabでAppを切り替えるように、最後に使ったタブを表示します。%1$@と%2$@では常にサイドバーを上下に移動します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘최근 탭’을 선택하면 ⌘Tab으로 앱을 전환하듯이 마지막으로 사용한 탭을 표시합니다. %1$@ 및 %2$@는 항상 사이드바에서 아래와 위로 이동합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recente tabbladen toont de tabbladen die je het laatst hebt gebruikt, zoals ⌘Tab dat met apps doet. Met %1$@ en %2$@ ga je altijd omlaag en omhoog in de navigatiekolom."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Ostatnie karty” pokazuje ostatnio używane karty, tak jak ⌘Tab robi to z aplikacjami. %1$@ i %2$@ zawsze przechodzą w dół i w górę paska bocznego."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abas recentes mostra as abas que você usou por último, como o ⌘Tab faz com apps. %1$@ e %2$@ sempre descem e sobem pela barra lateral."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Недавние вкладки» показывают вкладки, которыми вы пользовались последними, как ⌘Tab для приложений. %1$@ и %2$@ всегда перемещают вниз и вверх по боковому меню."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son Sekmeler, ⌘Tab’ın uygulamalarla yaptığı gibi en son kullandığınız sekmeleri gösterir. %1$@ ve %2$@ her zaman kenar çubuğunda aşağı ve yukarı gider."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“最近用过的标签页”按你用过的先后列出标签页，就像 ⌘Tab 切换 App。%1$@ 和 %2$@ 总是在边栏里上下移动。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「最近用過的分頁」按你用過的先後列出分頁，就像 ⌘Tab 切換 App。%1$@ 和 %2$@ 總是在側邊欄裡上下移動。"
+          }
+        }
+      }
+    },
     "Next Tab in the Sidebar" : {
       "comment" : "A choice for “⌃Tab switches to” in Settings › Tabs: Control-Tab goes to the tab below in the sidebar, as in Chrome.",
       "localizations" : {
@@ -218594,7 +219018,8 @@
             "value" : "「最近用過的分頁」按你用過的先後列出分頁，就像 ⌘Tab 切換 App。⌥⌘↓ 和 ⌥⌘↑ 總是在側邊欄裡上下移動。"
           }
         }
-      }
+      },
+      "extractionState" : "stale"
     },
     "control tab ctrl tab switcher recent order next previous cycle keyboard shortcut chrome arc" : {
       "comment" : "Words that find the ⌃Tab switches to setting with Find a setting in Settings. Not shown.",
@@ -219505,6 +219930,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "固定位置"
+          }
+        }
+      }
+    },
+    "Where new tabs and links go in the sidebar." : {
+      "comment" : "Explanation under “New tabs open” in Settings › Tabs, when New Tab has no keyboard shortcut.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wo neue Tabs und Links in der Seitenleiste landen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dónde se colocan en la barra lateral las pestañas nuevas y los enlaces."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Où les nouveaux onglets et les liens se placent dans la barre latérale."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dove vanno nella barra laterale i nuovi pannelli e i link."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新規タブやリンクで開いたタブを、サイドバーのどこに置くかを選びます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새로운 탭과 링크로 연 탭이 사이드바에서 놓일 위치입니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waar nieuwe tabbladen en links in de navigatiekolom komen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Miejsce, w którym nowe karty i linki trafiają na pasku bocznym."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Onde novas abas e links ficam na barra lateral."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Куда в боковом меню попадают новые вкладки и ссылки."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeni sekmelerin ve bağlantıların kenar çubuğunda nereye gittiği."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新标签页和链接打开的标签页在边栏中的位置。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "決定新分頁或透過連結開啟的分頁要放在側邊欄的哪個位置。"
           }
         }
       }
@@ -242010,6 +242518,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你在「網站設定」中為其開⁠啟此項的網站，可以與這台 Mac 上執行的 App 通訊。絕不會連到你網路中的其他裝置，網站也不能自行開⁠啟。"
+          }
+        }
+      }
+    },
+    "A small window for a quick look at a page. Esc closes it, and %@ moves it into your browser window to keep it." : {
+      "comment" : "Explanation under “New Zigzag Mini” in Settings › Zigzag Mini: what Zigzag Mini is. The placeholder is the keyboard shortcut of Open in, like ⌘O.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein kleines Fenster für einen kurzen Blick auf eine Seite. Esc schließt es, und %@ bewegt es in dein Browserfenster, um die Seite zu behalten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una ventana pequeña para echar un vistazo rápido a una página. Esc la cierra y %@ la lleva a la ventana del navegador para conservarla."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une petite fenêtre pour jeter un coup d’œil à une page. Échap la ferme, et %@ la déplace dans votre fenêtre de navigation pour la conserver."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una piccola finestra per dare un’occhiata a una pagina. Esc la chiude e %@ la sposta nella finestra del browser per tenerla."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ページをちょっと確認するための小さなウインドウです。Escで閉じ、%@でブラウザウインドウに移して残せます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "페이지를 빠르게 훑어보는 작은 윈도우입니다. Esc를 누르면 닫히고, %@를 누르면 브라우저 윈도우로 옮겨 유지할 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een klein venster om snel naar een pagina te kijken. Met Esc sluit je het en met %@ verplaats je het naar je browservenster om het te houden."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Małe okno do szybkiego podglądu strony. Esc je zamyka, a %@ przenosi je do okna przeglądarki, aby je zachować."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma janela pequena para dar uma olhada rápida em uma página. Esc a fecha, e %@ a move para a janela do navegador para mantê-la."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Небольшое окно для быстрого просмотра страницы. Esc закрывает его, а %@ переносит в окно браузера, чтобы оставить."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir sayfaya hızlıca göz atmak için küçük bir pencere. Esc onu kapatır, %@ ise saklamak üzere tarayıcı pencerenize taşır."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用一个小窗口快速看一眼页面。按 Esc 关闭，按 %@ 移到浏览器窗口中留下。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用一個小視窗快速看一眼網頁。按 Esc 關閉，按 %@ 移到瀏覽器視窗中留下。"
           }
         }
       }

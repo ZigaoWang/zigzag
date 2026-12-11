@@ -101,6 +101,8 @@
   Test: SettingsLazyBuildTests.findASettingOpensTheMenuAShortcutIsIn
 
 ## Menus
+- Settings or the getting-started guide naming a shortcut (New Tab, Next Tab and Previous Tab, Zigzag Mini's Open in) → the keys it has now; changed in Settings › Shortcuts, the words follow; without keys, the words leave them out.
+  Test: SettingsLayoutTests.shortcutsInCopyFollowTheirKeys
 - File and View → their everyday items at the top; going through and arranging tabs, spaces, split view and the developer tools each in a submenu of View: Tabs, Spaces, Split View and Developer.
   Test: MenuShortcutsTests.fileAndViewKeepTheirCoreAndGroupTheRest
 - An item's keys, in a submenu or not → do what the item does, as from the top of a menu.
