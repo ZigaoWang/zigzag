@@ -574,6 +574,26 @@ import WebKit
         }
     }
 
+    /// The space editor goes with its space: leaving a new space by key closes it and keeps the space, so a later Esc
+    /// can't take away a space you've left.
+    @Test func leavingANewSpaceByKeyClosesItsEditorAndKeepsTheSpace() async throws {
+        let store = Tutorial.store
+        Tutorial.store = UserDefaults(suiteName: "EverydayFlowsTests.\(UUID().uuidString)")!
+        defer { Tutorial.store = store }
+        try await inWindow(["A"]) { controller, _ in
+            defer { SpaceEditorPanel.current?.close() }
+            let home = controller.tabManager.currentSpaceID
+            controller.newSpace(nil)
+            let made = controller.tabManager.currentSpaceID
+            #expect(made != home)
+            #expect(SpaceEditorPanel.current?.spaceID == made)
+            controller.tabManager.switchToSpace(home)
+            await settle()
+            #expect(SpaceEditorPanel.current == nil)
+            #expect(Library.shared.space(made) != nil)
+        }
+    }
+
     /// spaces.md: "Swipe sideways on the sidebar → the next space slides in with your fingers … calling it off goes
     /// back"; let go past half and the sidebar shows that space's rows and selection.
     @Test func swipingTheSidebarShowsTheNextSpace() async throws {
