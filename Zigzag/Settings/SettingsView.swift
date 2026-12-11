@@ -2391,7 +2391,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         }
         pdfPictures.onSelect = { index in PDFPictures.chosen = PDFPictures.allCases[index] }
         let picturesRow = FormRow(title: String(localized: "Pictures in dark PDFs", comment: "A setting in Settings › Appearance: how a PDF's pictures are shown while its pages are drawn dark."),
-                                  detail: String(localized: "How pictures look on a PDF's dark pages.", comment: "Explanation under “Pictures in dark PDFs” in Settings › Appearance."),
+                                  detail: String(localized: "How pictures look on a PDF’s dark pages.", comment: "Explanation under “Pictures in dark PDFs” in Settings › Appearance."),
                                   control: pdfPictures)
         picturesRow.keywords = String(localized: "pdf images photos dim dimmed gray grayscale black and white night dark mode", comment: "Words that find the Pictures in dark PDFs setting with Find a setting in Settings. Not shown.")
         websitesLookGroup.add(picturesRow)
@@ -2543,13 +2543,13 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         movingGroup.add(smoothWheelRow)
         paneStripsToggle.onChange = { on in PaneStrips.shown = on }
         let paneStripsRow = FormRow(title: String(localized: "Show bars above split pages", comment: "A setting in Settings › Tabs: each page of a split view has a small bar on top with its address and buttons. Off, the bar shows only when the pointer comes to the top of that page."),
-                                    detail: String(localized: "When off, a page's bar shows when you point at its top.", comment: "Explanation under “Show bars above split pages” in Settings › Tabs."),
+                                    detail: String(localized: "When off, a page’s bar shows when you point at its top.", comment: "Explanation under “Show bars above split pages” in Settings › Tabs."),
                                     control: paneStripsToggle)
         paneStripsRow.keywords = String(localized: "split view strip toolbar address hide header pane tile", comment: "Words that find the Show bars above split pages setting with Find a setting in Settings. Not shown.")
         tabsGroup.add(paneStripsRow)
         pinOfferToggle.onChange = { on in BrowserWindowController.offersToPinWanderedPage = on }
         tabsGroup.add(FormRow(title: String(localized: "Offer to pin the page you moved to", comment: "A setting in Settings › Tabs."),
-                              detail: String(localized: "After you close a pinned tab that went to another page, like a new chat.", comment: "Explanation under “Offer to pin the page you moved to” in Settings › Tabs."),
+                              detail: String(localized: "Asks when you close a pinned tab that moved away from its page, like to a new chat.", comment: "Explanation under “Offer to pin the page you moved to” in Settings › Tabs."),
                               control: pinOfferToggle))
     }
 
@@ -2682,7 +2682,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                               control: miniToggle))
         inPageMiniToggle.onChange = { on in InPageMiniSettings.isEnabled = on }
         miniGroup.add(FormRow(title: String(localized: "Open ⇧-clicked links in the page", comment: "A setting in Settings › Zigzag Mini."),
-                              detail: String(localized: "The Mini stays over the page you clicked from. When off, ⇧-clicked links open in a separate Mini window instead. Expand turns the inline one into a window.", comment: "Explanation under “Open ⇧-clicked links in the page” in Settings › Zigzag Mini."),
+                              detail: String(localized: "The Mini opens over the page you clicked from, and Expand makes it a window. When off, ⇧-clicked links open in a Mini window.", comment: "Explanation under “Open ⇧-clicked links in the page” in Settings › Zigzag Mini."),
                               control: inPageMiniToggle))
     }
 
@@ -5108,7 +5108,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                                     toolTip: String(localized: "Delete Rule", comment: "Tooltip of the button that deletes a download rule."))
             remove.onClick = { [weak self] _ in
                 self?.confirm(title: String(localized: "Delete “\(rule.name)”?", comment: "Title of the sheet that deletes a download rule. The placeholder is its name."),
-                              message: String(localized: "Its addresses are saved by Zigzag again, and nothing else changes.",
+                              message: String(localized: "Zigzag goes back to saving the downloads it matched. Nothing else changes.",
                                               comment: "Message of the sheet that deletes a download rule."),
                               action: String(localized: "Delete", comment: "Button of the sheet that deletes a download rule.")) {
                     DownloadRulesStore.shared.remove(id: rule.id)
@@ -5213,7 +5213,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         downloadTypesGroup.removeAllRows()
         let rules = DownloadRulesStore.shared.rules.filter { $0.action.kind.isDestination }
         guard !rules.isEmpty else {
-            let empty = FormRow.empty(String(localized: "Give a kind of file, like PDF, a folder of its own. Everything else goes to the folder above.",
+            let empty = FormRow.empty(String(localized: "Give a file type, like PDF, its own folder. Other files go to the folder above.",
                                              comment: "In Settings › Downloads, under File Types, when no file type has a destination of its own: what adding one does."))
             empty.keywords = String(localized: "extension type pdf epub save destination", comment: "Words that find the empty file types list with Find a setting. Not shown.")
             downloadTypesGroup.add(empty)
@@ -5902,8 +5902,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         // Site controls offer Keep cookies only while quitting clears them (#383).
         func keptDetail(clearsOnQuit: Bool) -> String {
             kept.isEmpty && clearsOnQuit
-                ? String(localized: "Clear Cookies… and quitting leave them alone, so you stay signed in. Add a site here, or turn on Keep cookies in its Site Controls.", comment: "Explanation under “Keep cookies for these sites” in Settings › Privacy, while no site is listed.")
-                : String(localized: "Clear Cookies… and quitting leave them alone, so you stay signed in.", comment: "Explanation under “Keep cookies for these sites” in Settings › Privacy, over the sites listed.")
+                ? String(localized: "Clear Cookies… and quitting don’t remove a listed site’s cookies, so you stay signed in. Add a site here, or turn on Keep cookies in its Site Controls.", comment: "Explanation under “Keep cookies for these sites” in Settings › Privacy, while no site is listed.")
+                : String(localized: "Clear Cookies… and quitting don’t remove these sites’ cookies, so you stay signed in.", comment: "Explanation under “Keep cookies for these sites” in Settings › Privacy, over the sites listed.")
         }
         let keptRow = FormRow(title: String(localized: "Keep cookies for these sites", comment: "A setting in Settings › Privacy: the sites whose cookies Clear Cookies… and quitting leave alone, listed under it."),
                               detail: keptDetail(clearsOnQuit: KeptCookies.clearsOnQuit(in: profile.id)),

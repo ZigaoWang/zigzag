@@ -17201,6 +17201,90 @@
             "value" : "關閉時，指標移到頁面頂端才會顯示該頁面的列。"
           }
         }
+      },
+      "extractionState" : "stale"
+    },
+    "When off, a page’s bar shows when you point at its top." : {
+      "comment" : "Explanation under “Show bars above split pages” in Settings › Tabs.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn aus, erscheint die Leiste einer Seite, sobald du auf ihren oberen Rand zeigst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si está desactivado, la barra de una página aparece al señalar su parte superior."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactivé, la barre d’une page apparaît quand vous pointez son haut."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se disattivato, la barra di una pagina appare quando punti la sua parte superiore."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オフのときは、ページの上端にポインタを合わせるとバーが表示されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "끄면 페이지 위쪽을 가리킬 때 막대가 나타납니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als dit uit staat, verschijnt de balk van een pagina als je naar de bovenkant wijst."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gdy wyłączone, pasek strony pojawia się po wskazaniu jej górnej krawędzi."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desativado, a barra de uma página aparece quando você aponta para o topo dela."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Если выключено, панель страницы появляется, когда вы наводите указатель на её верх."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kapalıyken bir sayfanın çubuğu, üst kısmına geldiğinizde görünür."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭时，指针移到页面顶部才会显示该页面的栏。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關閉時，指標移到頁面頂端才會顯示該頁面的列。"
+          }
+        }
       }
     },
     "With the sidebar hidden, it comes out over the page at two thirds of the window’s height." : {
@@ -48928,7 +49012,8 @@
             "value" : "固定分頁跳到了別的網頁（例如新對話）時，關閉它會提示你。"
           }
         }
-      }
+      },
+      "extractionState" : "stale"
     },
     "After you sign in. Kept in your Keychain, synced with iCloud." : {
       "comment" : "Explanation under “Offer to save passwords” in Settings › Passwords.",
@@ -54165,6 +54250,89 @@
         }
       }
     },
+    "Asks when you close a pinned tab that moved away from its page, like to a new chat." : {
+      "comment" : "Explanation under “Offer to pin the page you moved to” in Settings › Tabs.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fragt nach, wenn du einen fixierten Tab schließt, der von seiner Seite weggewechselt ist, etwa zu einem neuen Chat."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pregunta al cerrar una pestaña fijada que salió de su página, por ejemplo a un chat nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demande lorsque vous fermez un onglet épinglé qui a quitté sa page, par exemple pour une nouvelle conversation."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo chiede quando chiudi un pannello fissato che ha lasciato la sua pagina, ad esempio per una nuova chat."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "固定したページから別のページ（新しいチャットなど）に移動した固定タブを閉じたときに確認します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "고정된 탭이 새로운 채팅처럼 원래 페이지에서 다른 곳으로 이동한 뒤 닫으면 물어봅니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vraagt het als je een vastgezet tabblad sluit dat van zijn pagina is weggegaan, zoals naar een nieuwe chat."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pyta przy zamykaniu przypiętej karty, która opuściła swoją stronę, na przykład na nowy czat."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pergunta quando você fecha uma aba fixada que saiu da página dela, como para um novo chat."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спрашивает при закрытии закреплённой вкладки, которая ушла со своей страницы, например в новый чат."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sayfasından ayrılmış sabitlenmiş bir sekmeyi, örneğin yeni bir sohbete geçmişse, kapattığınızda sorar."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "固定标签页离开了它固定的页面（比如去了新对话）时，关闭它会问你。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "固定分頁離開了它固定的網頁（例如去了新對話）時，關閉它會問你。"
+          }
+        }
+      }
+    },
     "Asleep to save energy." : {
       "comment" : "Under a sleeping tab's title in its hover card, or its tooltip: Zigzag put it to sleep because it used a lot of energy in the background.",
       "localizations" : {
@@ -58396,7 +58564,8 @@
             "value" : "「清除 Cookie…」和結束時都不會清除它們，讓你保持登入。"
           }
         }
-      }
+      },
+      "extractionState" : "stale"
     },
     "Clear Cookies… and quitting leave them alone, so you stay signed in. Add a site here, or turn on Keep cookies in its Site Controls." : {
       "comment" : "Explanation under “Keep cookies for these sites” in Settings › Privacy, while no site is listed.",
@@ -58479,7 +58648,8 @@
             "value" : "「清除 Cookie…」和結束時都不會清除它們，讓你保持登入。可以在這裡新增網站，或在網站設定中開啟「保留 Cookie」。"
           }
         }
-      }
+      },
+      "extractionState" : "stale"
     },
     "Collapse All Folders" : {
       "comment" : "Item in the View menu and in a space's context menu in the sidebar: shuts every pinned folder in the space.",
@@ -71763,6 +71933,172 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "清除 Cookie…"
+          }
+        }
+      }
+    },
+    "Clear Cookies… and quitting don’t remove a listed site’s cookies, so you stay signed in. Add a site here, or turn on Keep cookies in its Site Controls." : {
+      "comment" : "Explanation under “Keep cookies for these sites” in Settings › Privacy, while no site is listed.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Cookies löschen …“ und das Beenden entfernen die Cookies der hier aufgeführten Websites nicht, damit du angemeldet bleibst. Füge hier eine Website hinzu oder schalte „Cookies behalten“ in ihren Website-Einstellungen ein."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Borrar cookies… y salir no eliminan las cookies de los sitios de esta lista, para que sigas con la sesión iniciada. Añade un sitio aquí o activa Conservar cookies en sus Ajustes del sitio."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effacer les cookies… et la fermeture de Zigzag ne suppriment pas les cookies des sites de cette liste, pour que vous restiez connecté. Ajoutez un site ici, ou activez Conserver les cookies dans ses Réglages du site."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Né Cancella cookie… né l’uscita da Zigzag rimuovono i cookie dei siti in questo elenco, così resti connesso. Aggiungi qui un sito, oppure attiva Conserva i cookie nei suoi Controlli del sito."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このリストにあるサイトのCookieは、「Cookieを消去…」を使ったときやZigzagを終了したときも消去されないため、ログインしたままでいられます。ここでサイトを追加するか、そのサイトのサイトコントロールで「Cookieを保持」をオンにしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘쿠키 지우기…’를 사용하거나 종료해도 이 목록에 있는 사이트의 쿠키는 지워지지 않으므로 로그인 상태가 유지됩니다. 여기에 사이트를 추가하거나 해당 사이트 제어에서 ‘쿠키 유지’를 켜세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Wis cookies…” en het stoppen van Zigzag verwijderen de cookies van websites in deze lijst niet, zodat je aangemeld blijft. Voeg hier een website toe, of zet “Behoud cookies” aan in de website-instellingen ervan."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ani polecenie „Wyczyść pliki cookie…”, ani zakończenie pracy Zigzag nie usuwają plików cookie witryn z tej listy, więc logowanie zostaje zachowane. Dodaj tutaj witrynę lub włącz „Zachowuj pliki cookie” w panelu „Ustawienia witryny”."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limpar cookies… e encerrar o Zigzag não removem os cookies dos sites desta lista, então você continua conectado. Adicione um site aqui ou ative Manter cookies em Ajustes do site."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Очистить cookie…» и выход не удаляют cookie сайтов из этого списка, поэтому вы остаётесь в системе. Добавьте сайт сюда или включите «Сохранять cookie» в его настройках сайта."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Çerezleri Temizle…” ve çıkış bu listedeki sitelerin çerezlerini silmez, böylece oturumunuz açık kalır. Buraya bir site ekleyin veya Site Ayarları’nda “Çerezleri tut” seçeneğini açın."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“清除 Cookie…”和退出时都不会清除列表中网站的 Cookie，让你保持登录。可以在这里添加网站，或在网站设置中打开“保留 Cookie”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「清除 Cookie…」和結束時都不會清除列表中網站的 Cookie，讓你保持登入。可以在這裡新增網站，或在網站設定中開啟「保留 Cookie」。"
+          }
+        }
+      }
+    },
+    "Clear Cookies… and quitting don’t remove these sites’ cookies, so you stay signed in." : {
+      "comment" : "Explanation under “Keep cookies for these sites” in Settings › Privacy, over the sites listed.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Cookies löschen …“ und das Beenden entfernen die Cookies dieser Websites nicht, damit du angemeldet bleibst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Borrar cookies… y salir no eliminan las cookies de estos sitios, para que sigas con la sesión iniciada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effacer les cookies… et la fermeture de Zigzag ne suppriment pas les cookies de ces sites, pour que vous restiez connecté."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Né Cancella cookie… né l’uscita da Zigzag rimuovono i cookie di questi siti, così resti connesso."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これらのサイトのCookieは、「Cookieを消去…」を使ったときやZigzagを終了したときも消去されないため、ログインしたままでいられます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘쿠키 지우기…’를 사용하거나 종료해도 이 사이트들의 쿠키는 지워지지 않으므로 로그인 상태가 유지됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Wis cookies…” en het stoppen van Zigzag verwijderen de cookies van deze websites niet, zodat je aangemeld blijft."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ani polecenie „Wyczyść pliki cookie…”, ani zakończenie pracy Zigzag nie usuwają plików cookie tych witryn, więc logowanie zostaje zachowane."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limpar cookies… e encerrar o Zigzag não removem os cookies desses sites, então você continua conectado."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Очистить cookie…» и выход не удаляют cookie этих сайтов, поэтому вы остаётесь в системе."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Çerezleri Temizle…” ve çıkış bu sitelerin çerezlerini silmez, böylece oturumunuz açık kalır."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“清除 Cookie…”和退出时都不会清除这些网站的 Cookie，让你保持登录。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「清除 Cookie…」和結束時都不會清除這些網站的 Cookie，讓你保持登入。"
           }
         }
       }
@@ -107793,6 +108129,90 @@
             "value" : "PDF 深色頁面上圖片的顯示方式。"
           }
         }
+      },
+      "extractionState" : "stale"
+    },
+    "How pictures look on a PDF’s dark pages." : {
+      "comment" : "Explanation under “Pictures in dark PDFs” in Settings › Appearance.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wie Bilder auf den dunklen Seiten eines PDFs aussehen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cómo se ven las imágenes en las páginas oscuras de un PDF."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’apparence des images sur les pages sombres d’un PDF."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’aspetto delle immagini sulle pagine scure di un PDF."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDFのダークページで画像をどのように表示するかを選びます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF의 다크 페이지에서 이미지가 표시되는 방식입니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoe afbeeldingen eruitzien op de donkere pagina’s van een pdf."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wygląd obrazów na ciemnych stronach pliku PDF."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Como as imagens aparecem nas páginas escuras de um PDF."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Как выглядят изображения на тёмных страницах PDF."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir PDF’nin koyu sayfalarında resimlerin nasıl göründüğü."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF 深色页面上图片的显示方式。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF 深色頁面上圖片的顯示方式。"
+          }
+        }
       }
     },
     "How large websites are shown. A site you zoom with ⌘+ or ⌘− keeps its own zoom." : {
@@ -111706,7 +112126,8 @@
             "value" : "它的網址會重新由 Zigzag 儲存，其他都不會改變。"
           }
         }
-      }
+      },
+      "extractionState" : "stale"
     },
     "Its certificate isn’t trusted. You chose to visit it anyway, until you quit Zigzag." : {
       "comment" : "Under the site's name at the top of the site panel, on a page whose certificate isn't trusted but you chose Visit this site anyway on the warning.",
@@ -177382,6 +177803,89 @@
         }
       }
     },
+    "The Mini opens over the page you clicked from, and Expand makes it a window. When off, ⇧-clicked links open in a Mini window." : {
+      "comment" : "Explanation under “Open ⇧-clicked links in the page” in Settings › Zigzag Mini.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Mini öffnet sich über der Seite, von der aus du geklickt hast, und „In Fenster öffnen“ macht daraus ein Fenster. Ist die Option aus, werden mit ⇧ angeklickte Links in einem Mini-Fenster geöffnet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El Mini se abre sobre la página desde la que hiciste clic, y Abrir en ventana lo convierte en una ventana. Si lo desactivas, los enlaces con ⇧-clic se abren en una ventana Mini."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La fenêtre Mini s’ouvre au-dessus de la page sur laquelle vous avez cliqué, et Ouvrir dans une fenêtre en fait une fenêtre. Si cette option est désactivée, les liens cliqués avec ⇧ s’ouvrent dans une fenêtre Mini."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il Mini si apre sopra la pagina da cui hai fatto clic, e Apri in finestra lo trasforma in una finestra. Se l’opzione è disattivata, i link con ⇧-clic si aprono in una finestra Mini."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Miniはクリックしたページの上に開き、「ウインドウで開く」でウインドウにできます。オフにすると、⇧クリックしたリンクはMiniウインドウで開きます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mini가 클릭한 페이지 위에 열리며, ‘윈도우로 열기’를 누르면 윈도우가 됩니다. 끄면 ⇧-클릭한 링크가 Mini 윈도우에서 열립니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De Mini opent over de pagina waarvandaan je klikte, en met Open in venster wordt het een venster. Als dit uit staat, openen met ⇧ aangeklikte links in een Mini-venster."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mini otwiera się nad stroną, z której kliknięto, a przycisk „Otwórz w oknie” zamienia je w okno. Gdy opcja jest wyłączona, linki kliknięte z ⇧ otwierają się w oknie Mini."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Mini abre sobre a página de onde você clicou, e Abrir em janela o transforma em uma janela. Com isto desativado, os links clicados com ⇧ abrem em uma janela Mini."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mini открывается поверх страницы, с которой вы перешли, а «Открыть в окне» превращает его в окно. Если выключить, ссылки по ⇧-щелчку открываются в окне Mini."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mini, tıkladığınız sayfanın üzerinde açılır ve Pencerede Aç onu pencereye dönüştürür. Kapalıyken ⇧ ile tıklanan bağlantılar bir Mini penceresinde açılır."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mini 会在你点击的页面上面打开，“在独立窗口中打开”会把它变成独立窗口。关闭后，按住 ⇧ 点击的链接会在 Mini 窗口中打开。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mini 會在你點擊的頁面上面開啟，「在獨立視窗中開啟」會把它變成獨立視窗。關閉後，按住 ⇧ 點擊的連結會在 Mini 視窗中開啟。"
+          }
+        }
+      }
+    },
     "The Page" : {
       "comment" : "A choice for “Full screen videos fill” in Settings › Tabs: a video in full screen fills the page's area in the window, with the sidebar and the rest of the window still there.",
       "localizations" : {
@@ -204378,6 +204882,89 @@
         }
       }
     },
+    "Zigzag goes back to saving the downloads it matched. Nothing else changes." : {
+      "comment" : "Message of the sheet that deletes a download rule.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag sichert die Downloads, die zu ihr passten, wieder selbst. Sonst ändert sich nichts."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag vuelve a guardar las descargas que coincidían con ella. No cambia nada más."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag enregistre de nouveau lui-même les téléchargements qu’elle concernait. Rien d’autre ne change."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag torna a salvare i download a cui si applicava. Nient’altro cambia."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このルールに一致していたダウンロードは、再びZigzagが保存します。ほかには何も変わりません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 규칙에 해당하던 다운로드는 다시 Zigzag가 저장합니다. 그 밖에는 아무것도 변경되지 않습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag bewaart de downloads die erbij pasten weer zelf. Verder verandert er niets."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pobrane pliki, których dotyczyła, Zigzag znowu będzie zachowywać sam. Nic więcej się nie zmienia."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Zigzag volta a salvar os downloads que correspondiam a ela. Nada mais muda."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag снова сам сохраняет загрузки, к которым оно относилось. Больше ничего не меняется."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag, kuralın eşleştiği indirmeleri yeniden kendisi kaydeder. Başka hiçbir şey değişmez."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "与它匹配的下载会重新由 Zigzag 存储，其他都不会改变。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "與它相符的下載會重新由 Zigzag 儲存，其他都不會改變。"
+          }
+        }
+      }
+    },
     "Zigzag has a blocker built in. Pages load faster, with fewer trackers." : {
       "comment" : "Line under the title of the welcome window’s ad blocking step.",
       "localizations" : {
@@ -226124,7 +226711,8 @@
             "value" : "Mini 會留在你點擊的頁面上面。關閉後，按住 ⇧ 點擊的連結會改為在獨立的 Mini 視窗中開啟；「在獨立視窗中開啟」按鈕會把頁面上的 Mini 變成獨立視窗。"
           }
         }
-      }
+      },
+      "extractionState" : "stale"
     },
     "Sync with iCloud" : {
       "comment" : "A setting in Settings › General: syncs spaces, pinned tabs, favorites and settings between your Macs through iCloud.",
@@ -235162,6 +235750,89 @@
         }
       }
     },
+    "Give a file type, like PDF, its own folder. Other files go to the folder above." : {
+      "comment" : "In Settings › Downloads, under File Types, when no file type has a destination of its own: what adding one does.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gib einem Dateityp wie PDF einen eigenen Ordner. Andere Dateien kommen in den Ordner oben."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Da a un tipo de archivo, como PDF, una carpeta propia. Los demás archivos van a la carpeta de arriba."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Donnez à un type de fichier, comme PDF, son propre dossier. Les autres fichiers vont dans le dossier ci-dessus."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assegna a un tipo di file, come PDF, una cartella tutta sua. Gli altri file vanno nella cartella qui sopra."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDFなどのファイルの種類ごとに専用のフォルダを指定できます。ほかのファイルは上のフォルダに保存されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF 같은 파일 유형에 전용 폴더를 지정할 수 있습니다. 다른 파일은 위의 폴더에 저장됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geef een bestandstype, zoals pdf, een eigen map. Andere bestanden gaan naar de map hierboven."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przypisz typowi pliku, np. PDF, osobny folder. Inne pliki trafiają do powyższego folderu."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dê a um tipo de arquivo, como PDF, uma pasta própria. Os outros arquivos vão para a pasta acima."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Назначьте типу файлов, например PDF, отдельную папку. Остальные файлы попадают в папку выше."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF gibi bir dosya türüne kendi klasörünü verin. Diğer dosyalar yukarıdaki klasöre gider."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可以为某类文件（如 PDF）指定单独的文件夹。其他文件会存储到上方文件夹。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可以為某類檔案（如 PDF）指定專屬資料夾。其他檔案會儲存到上方資料夾。"
+          }
+        }
+      }
+    },
     "Take This Tab Back from AI Apps" : {
       "comment" : "A command in the command bar, for the tab you're on when you gave it to AI apps.",
       "localizations" : {
@@ -242686,7 +243357,8 @@
             "value" : "可以為某類檔案（如 PDF）指定專屬資料夾。其他下載都會儲存到上方資料夾。"
           }
         }
-      }
+      },
+      "extractionState" : "stale"
     },
     "Grayscale" : {
       "comment" : "A choice for “Pictures in dark PDFs” in Settings › Appearance: pictures are drawn in shades of gray.",
