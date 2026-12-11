@@ -219,7 +219,24 @@ final class BrowserWindow: NSWindow {
     /// A text field or editor becoming first responder takes ⌘A back from the sidebar.
     override func makeFirstResponder(_ responder: NSResponder?) -> Bool {
         if responder is NSText || responder is NSTextField { sidebarHasTheClick = false }
-        return super.makeFirstResponder(responder)
+        let made = super.makeFirstResponder(responder)
+        keysMoved()
+        return made
+    }
+
+    /// Typing is in one of Zigzag's own fields (the command bar, find, a rename): a page asking for the keyboard as it
+    /// loads, an autofocus field say, doesn't take it (#739).
+    private(set) var fieldHasKeys = false
+
+    private func keysMoved() {
+        let now = (firstResponder as? NSView).map { $0 is NSText && !Self.isInPage($0) } ?? false
+        guard now != fieldHasKeys else { return }
+        fieldHasKeys = now
+        func walk(_ view: NSView) {
+            if let page = view as? BrowserWebView { page.holdsFocusRequests(now); return }
+            view.subviews.forEach(walk)
+        }
+        contentView.map(walk)
     }
 
     /// Select All with no page or field to take it after a sidebar click selects the sidebar's tabs. False otherwise.

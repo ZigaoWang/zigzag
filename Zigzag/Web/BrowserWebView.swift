@@ -82,6 +82,15 @@ final class BrowserWebView: WKWebView {
         if window == nil { swipe.leftWindow() }
         // In sight again: the pages one swipe away are drawn ready.
         if window != nil { snapshots.settle() }
+        holdsFocusRequests((window as? BrowserWindow)?.fieldHasKeys == true)
+    }
+
+    /// While on, the page's own requests for the keyboard are passed over; Zigzag can still give it the keyboard.
+    func holdsFocusRequests(_ on: Bool) {
+        let suppress = NSSelectorFromString("_setShouldSuppressFirstResponderChanges:")
+        guard responds(to: suppress) else { return }
+        typealias Suppress = @convention(c) (AnyObject, Selector, Bool) -> Void
+        unsafeBitCast(method(for: suppress), to: Suppress.self)(self, suppress, on)
     }
 
     #if DEBUG
