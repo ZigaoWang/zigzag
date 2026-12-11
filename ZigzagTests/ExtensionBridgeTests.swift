@@ -1320,6 +1320,13 @@ extension ExtensionBridgeTests {
             #expect(!WebSocketBridge.allows(URL(string: text)!, context: context), "\(text) is refused")
         }
     }
+
+    /// A port's socket opens once: a second open, or one after it closed, starts nothing.
+    @Test func aBackgroundSocketOpensOnce() {
+        #expect(WebSocketBridge.mayOpen(hasConnection: false, finished: false))
+        #expect(!WebSocketBridge.mayOpen(hasConnection: true, finished: false))
+        #expect(!WebSocketBridge.mayOpen(hasConnection: false, finished: true))
+    }
 }
 
 extension ExtensionBridgeTests {

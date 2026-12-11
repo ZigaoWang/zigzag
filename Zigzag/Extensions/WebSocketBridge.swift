@@ -42,6 +42,8 @@ import WebKit
         guard let message = message as? [String: Any], let op = message["op"] as? String else { return }
         switch op {
         case "open":
+            // One connection per port: a second open would leave the first running, unseen.
+            guard Self.mayOpen(hasConnection: task != nil, finished: finished) else { return }
             guard let text = message["url"] as? String, let url = URL(string: text),
                   ["ws", "wss"].contains(url.scheme?.lowercased() ?? ""), mayConnect(url) else {
                 send(["ev": "error"])
@@ -79,6 +81,9 @@ import WebKit
             break
         }
     }
+
+    /// Whether an open may start a connection: only the first on a port that hasn't closed.
+    nonisolated static func mayOpen(hasConnection: Bool, finished: Bool) -> Bool { !hasConnection && !finished }
 
     /// Allowed socket targets for a background. Chrome needs no host access here; Zigzag limits it to what the extension
     /// could reach anyway: this Mac (a companion app's server), or the hosts its site access grants now. `wss://host`
