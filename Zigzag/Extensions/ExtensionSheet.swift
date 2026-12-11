@@ -69,8 +69,9 @@ final class ExtensionSheet: FloatingPanelView {
     private var onCancel: () -> Void = {}
     private var returnConfirms = true
 
-    /// The shared dialog width, or the wide one when its buttons need it.
-    private var width: CGFloat { buttons.dialogWidth() }
+    /// The shared dialog width, or the wide one when its buttons need it, never past the window; there its buttons stack.
+    private var width: CGFloat { min(buttons.dialogWidth(), maxWidth) }
+    private var maxWidth = CGFloat.greatestFiniteMagnitude
 
     private init(_ content: Content) {
         // The title wraps: an extension's name, or an update's sentence, can be longer than one line.
@@ -161,6 +162,8 @@ final class ExtensionSheet: FloatingPanelView {
         // One sheet at a time: What's New is informational, so it closes.
         WhatsNewSheet.makeRoom(in: host.window)
         let sheet = ExtensionSheet(content)
+        sheet.maxWidth = max(240, card.width - Tokens.Space.x4 * 2)
+        sheet.frame.size = NSSize(width: sheet.width, height: sheet.layoutContent(dryRun: true))
         sheet.onConfirm = onConfirm
         sheet.onCancel = onCancel
         let top = host.isFlipped ? card.minY + Tokens.Space.x6 : card.maxY - Tokens.Space.x6 - sheet.frame.height
