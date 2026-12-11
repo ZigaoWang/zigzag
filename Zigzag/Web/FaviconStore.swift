@@ -834,6 +834,23 @@ enum SnapshotStore {
         return image
     }
 
+    /// `id`'s picture read from its file off the main thread, after the writes queued before, and left compressed;
+    /// nil when there's no file.
+    static func reload(_ id: UUID, completion: @escaping @MainActor (NSImage?) -> Void) {
+        let url = file(id)
+        nonisolated(unsafe) let done = completion
+        disk.async {
+            let data = try? Data(contentsOf: url), blank = blankness(ofFile: url)
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    let image = data.flatMap { NSImage(data: $0) }
+                    if let image, let blank { TabThumbnailView.remember(image, blank: blank) }
+                    done(image)
+                }
+            }
+        }
+    }
+
     /// Whether the picture in a file is blank, from a small thumbnail of it.
     nonisolated static func blankness(ofFile url: URL) -> Bool? {
         guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
