@@ -795,8 +795,9 @@ enum DarkPages {
     nonisolated private static let session = URLSession(configuration: configuration())
 
     /// A style sheet or image as type and base64, or nil if neither, too big or missing. `proxies`: the profile's own
-    /// (an extension's), used as for page requests.
-    nonisolated static func fetch(_ url: URL, proxies: [ProxyConfiguration] = []) async -> [String: String]? {
+    /// (an extension's), used as for page requests. `@concurrent`: the address check may read the Mac's proxy
+    /// settings, and the answer is encoded, both off the main thread.
+    @concurrent nonisolated static func fetch(_ url: URL, proxies: [ProxyConfiguration] = []) async -> [String: String]? {
         var request = URLRequest(url: url)
         request.setValue("text/css,image/*,*/*;q=0.1", forHTTPHeaderField: "Accept")
         let proxied = !proxies.isEmpty
