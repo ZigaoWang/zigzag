@@ -8247,91 +8247,85 @@
         }
       }
     },
-    "Zigzag puts %@ back in place of %@ and restarts. Your spaces, tabs, favorites and history go back to how they were before the update, and a copy of them as they are now is kept. Logins and passwords aren’t affected. The version you leave won’t install again on its own; newer ones still will." : {
-      "comment" : "Message of the sheet that goes back to the version from before the last update. The placeholders are that version, then the one running.",
+    "Zigzag restarts in %@ with your spaces, tabs and history from before the update. What you have now is saved in a backup." : {
+      "comment" : "Message of the sheet that goes back to the version from before the last update. The placeholder is that version.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag setzt %1$@ anstelle von %2$@ wieder ein und startet neu. Deine Spaces, Tabs, Favoriten und dein Verlauf werden auf den Stand vor dem Update zurückgesetzt, und eine Kopie ihres jetzigen Stands wird aufbewahrt. Anmeldungen und Passwörter sind nicht betroffen. Die Version, die du verlässt, wird nicht von selbst erneut installiert, neuere schon."
+            "value" : "Zigzag startet in %@ neu, mit deinen Spaces, Tabs und deinem Verlauf von vor dem Update. Dein jetziger Stand wird in einem Backup gesichert."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag vuelve a poner %1$@ en lugar de %2$@ y se reinicia. Tus espacios, pestañas, favoritos e historial vuelven a como estaban antes de la actualización, y se guarda una copia de cómo están ahora. Los inicios de sesión y las contraseñas no se ven afectados. La versión que dejas no se vuelve a instalar sola; las más nuevas sí."
+            "value" : "Zigzag se reinicia en %@ con tus espacios, pestañas e historial de antes de la actualización. Lo que tienes ahora se guarda en una copia de seguridad."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag remet %1$@ à la place de %2$@ et redémarre. Vos espaces, onglets, favoris et historique reviennent à leur état d’avant la mise à jour, et une copie de leur état actuel est conservée. Les identifiants et les mots de passe ne sont pas concernés. La version que vous quittez ne se réinstalle pas d’elle-même ; les plus récentes, si."
+            "value" : "Zigzag redémarre en %@ avec vos espaces, onglets et historique d’avant la mise à jour. Ce que vous avez maintenant est conservé dans une sauvegarde."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag rimette %1$@ al posto di %2$@ e si riavvia. Spazi, pannelli, preferiti e cronologia tornano com’erano prima dell’aggiornamento, e se ne conserva una copia com’è ora. Accessi e password non sono interessati. La versione che lasci non si reinstalla da sola; quelle più recenti sì."
+            "value" : "Zigzag si riavvia in %@ con spazi, pannelli e cronologia di prima dell’aggiornamento. Quello che hai ora viene salvato in un backup."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzagは%2$@の代わりに%1$@を元に戻して再起動します。スペース、タブ、お気に入り、履歴はアップデート前の状態に戻り、現在の状態のコピーも残ります。ログイン情報とパスワードには影響しません。戻る前のバージョンが自動で再びインストールされることはありませんが、より新しいバージョンはインストールされます。"
+            "value" : "Zigzagは%@で再起動し、スペース、タブ、履歴はアップデート前の状態に戻ります。今の状態はバックアップに保存されます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag가 %2$@ 대신 %1$@을(를) 되돌려 놓고 재시동합니다. 스페이스, 탭, 즐겨찾기 및 방문 기록은 업데이트 이전 상태로 돌아가며, 지금 상태의 사본도 보관됩니다. 로그인 정보와 암호에는 영향이 없습니다. 떠나는 버전은 저절로 다시 설치되지 않으며, 더 새로운 버전은 설치됩니다."
+            "value" : "Zigzag가 %@(으)로 재시동되며, 스페이스, 탭, 방문 기록은 업데이트 이전 상태로 돌아갑니다. 지금 상태는 백업에 저장됩니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag zet %1$@ terug in plaats van %2$@ en herstart. Je spaces, tabbladen, favorieten en geschiedenis gaan terug naar hoe ze vóór de update waren, en een kopie van hoe ze nu zijn wordt bewaard. Aanmeldingen en wachtwoorden worden niet beïnvloed. De versie die je verlaat wordt niet vanzelf opnieuw geïnstalleerd; nieuwere wel."
+            "value" : "Zigzag herstart in %@ met je spaces, tabbladen en geschiedenis van vóór de update. Wat je nu hebt, wordt bewaard in een reservekopie."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag przywróci wersję %1$@ w miejsce %2$@ i uruchomi się ponownie. Twoje przestrzenie, karty, ulubione i historia wrócą do stanu sprzed aktualizacji, a ich obecny stan zostanie zachowany w kopii. Logowania i hasła nie zostaną zmienione. Opuszczana wersja nie zainstaluje się ponownie sama; nowsze nadal tak."
+            "value" : "Zigzag uruchomi się ponownie w wersji %@ z przestrzeniami, kartami i historią sprzed aktualizacji. Obecny stan zostanie zapisany w kopii zapasowej."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Zigzag coloca a %1$@ de volta no lugar da %2$@ e reinicia. Seus espaços, abas, favoritos e histórico voltam a como estavam antes da atualização, e uma cópia de como estão agora é guardada. Logins e senhas não são afetados. A versão que você deixa não é instalada de novo sozinha; as mais novas continuam sendo."
+            "value" : "O Zigzag reinicia na %@ com seus espaços, abas e histórico de antes da atualização. O que você tem agora fica salvo em um backup."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag вернёт %1$@ вместо %2$@ и перезапустится. Ваши пространства, вкладки, избранное и история вернутся к состоянию до обновления, а копия их нынешнего состояния сохранится. Входы и пароли это не затронет. Покидаемая версия сама больше не установится; более новые — установятся."
+            "value" : "Zigzag перезапустится в %@ с пространствами, вкладками и историей до обновления. Текущее состояние сохранится в резервной копии."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag, %2$@ yerine %1$@ sürümünü geri koyar ve yeniden başlar. Space’leriniz, sekmeleriniz, favorileriniz ve geçmişiniz güncellemeden önceki hâline döner ve şimdiki hâllerinin bir kopyası saklanır. Girişler ve parolalar etkilenmez. Bıraktığınız sürüm kendiliğinden yeniden yüklenmez; daha yeni sürümler yine yüklenir."
+            "value" : "Zigzag, %@ sürümünde güncellemeden önceki Space’leriniz, sekmeleriniz ve geçmişinizle yeniden başlar. Şu anki hâli bir yedekte saklanır."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag 会用 %1$@ 换回 %2$@，然后重新启动。你的空间、标签页、收藏和历史记录会恢复到更新之前的样子，现在的样子也会另存一份。登录信息和密码不受影响。退回前的版本不会再自动安装，更新的版本照常会装。"
+            "value" : "Zigzag 会以 %@ 重新启动，空间、标签页和历史记录回到更新之前的样子。现在的内容会存进备份。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag 會用 %1$@ 換回 %2$@，然後重新啟動。你的空間、分頁、收藏和瀏覽記錄會恢復到更新之前的樣子，現在的樣子也會另存一份。登入資訊和密碼不受影響。退回前的版本不會再自動安裝，更新的版本照常會裝。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Zigzag puts %1$@ back in place of %2$@ and restarts. Your spaces, tabs, favorites and history go back to how they were before the update, and a copy of them as they are now is kept. Logins and passwords aren’t affected. The version you leave won’t install again on its own; newer ones still will."
+            "value" : "Zigzag 會以 %@ 重新啟動，空間、分頁和瀏覽記錄回到更新之前的樣子。現在的內容會存進備份。"
           }
         }
       }

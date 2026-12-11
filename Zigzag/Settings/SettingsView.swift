@@ -988,10 +988,9 @@ enum SettingsVersionRow {
     /// With the previous app kept (#720): going back to it with its data, or the data alone as before.
     private static func goBack(_ offer: PreviousApp.Offer, in host: NSView) {
         let old = VersionName.display(offer.app.version)
-        let current = VersionName.display(VersionName.running)
         ConfirmSheet.choose(in: host, title: String(localized: "Go back to \(old)?", comment: "Title of the sheet that restores the backup from before the last update, when the version from before it is kept too. The placeholder is that version."),
-                            message: String(localized: "Zigzag puts \(old) back in place of \(current) and restarts. Your spaces, tabs, favorites and history go back to how they were before the update, and a copy of them as they are now is kept. Logins and passwords aren’t affected. The version you leave won’t install again on its own; newer ones still will.",
-                                            comment: "Message of the sheet that goes back to the version from before the last update. The placeholders are that version, then the one running."),
+                            message: String(localized: "Zigzag restarts in \(old) with your spaces, tabs and history from before the update. What you have now is saved in a backup.",
+                                            comment: "Message of the sheet that goes back to the version from before the last update. The placeholder is that version."),
                             confirmTitle: String(localized: "Go Back and Restart", comment: "Button of the sheet that goes back to the version from before the last update, with its data."),
                             alternateTitle: String(localized: "Restore Data Only", comment: "Button of the sheet that goes back to the version from before the last update: puts back only the data, staying on this version.")) { choice in
             switch choice {
