@@ -149,18 +149,27 @@ final class SharedSoundCapture {
     }
     /// Starts a tap that sends each chunk it hears to `receive`, from any thread.
     typealias StartTap = (_ receive: @escaping @Sendable (Chunk) -> Void) throws -> Tap
+    /// Where a tap is started. Off the caller's thread by default: starting is XPC to coreaudiod, which can be wedged,
+    /// and this is reached from a timer on the main thread (#664). Tests run it inline so they don't have to wait.
+    typealias StartScheduler = (@escaping () -> Void) -> Void
 
     private(set) var gate: SharedSoundGate
     private(set) var tap: Tap?
     private var held: [Chunk] = []
     private let startTap: StartTap
+    private let startOn: StartScheduler
+    /// A tap is being started: a pause in the meantime mustn't start a second one.
+    private var isStarting = false
     /// Each tap started counts up: what a tap already taken down still sends is passed over.
     private(set) var generation = 0
     /// The tap couldn't start (macOS refused, WebKit's audio isn't running).
     private(set) var failure: Error?
 
-    init(_ sources: [SoundSource], now: TimeInterval, startTap: @escaping StartTap) {
+    init(_ sources: [SoundSource], now: TimeInterval,
+         startOn: @escaping StartScheduler = { work in DispatchQueue.global(qos: .userInitiated).async(execute: work) },
+         startTap: @escaping StartTap) {
         gate = SharedSoundGate(sources, now: now)
+        self.startOn = startOn
         self.startTap = startTap
     }
 
@@ -201,15 +210,43 @@ final class SharedSoundCapture {
     }
 
     private func startHearing() {
-        guard tap == nil else { return }
+        guard tap == nil, !isStarting else { return }
         generation += 1
         let current = generation
-        do {
-            tap = try startTap { [weak self] chunk in
-                DispatchQueue.main.async { MainActor.assumeIsolated { self?.receive(chunk, generation: current) } }
+        isStarting = true
+        let start = startTap
+        // Back here once the tap is made: on this thread when the start ran inline, as tests have it, else on the main.
+        let finish: (Result<Tap, Error>) -> Void = { [weak self] result in
+            if Thread.isMainThread {
+                MainActor.assumeIsolated { self?.started(result, generation: current) }
+            } else {
+                DispatchQueue.main.async { MainActor.assumeIsolated { self?.started(result, generation: current) } }
             }
-        } catch {
-            failure = error
+        }
+        startOn {
+            let result: Result<Tap, Error>
+            do {
+                result = .success(try start { [weak self] chunk in
+                    DispatchQueue.main.async { MainActor.assumeIsolated { self?.receive(chunk, generation: current) } }
+                })
+            } catch {
+                result = .failure(error)
+            }
+            finish(result)
+        }
+    }
+
+    /// The tap came back. Kept only if it's still the one wanted; a capture that paused or ended meanwhile takes it
+    /// straight back down, so a slow start can't leave a tap running behind a paused capture.
+    private func started(_ result: Result<Tap, Error>, generation: Int) {
+        isStarting = false
+        guard generation == self.generation, gate.isLive else {
+            if case .success(let tap) = result { tap.stop() }
+            return
+        }
+        switch result {
+        case .success(let tap): self.tap = tap
+        case .failure(let error): failure = error
         }
     }
 

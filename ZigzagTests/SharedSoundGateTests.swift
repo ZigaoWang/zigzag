@@ -177,9 +177,33 @@ struct SharedSoundGateTests {
         SharedSoundCapture.Chunk(rate: 48000, pcm: "", from: from, until: from + 0.02)
     }
 
+    /// Starting is slow when it runs off the main thread: a tap that arrives after the capture paused is taken straight
+    /// back down, so it can't go on hearing a tab that's no longer being captured (#664).
+    @Test func aTapThatArrivesAfterAPauseIsTakenDown() {
+        var pending: [() -> Void] = []
+        var taps: [FakeTap] = []
+        let capture = SharedSoundCapture([captured], now: 0, startOn: { work in pending.append(work) }) { _ in
+            let tap = FakeTap()
+            taps.append(tap)
+            return tap
+        }
+        // Alone: a start is asked for, and hasn't finished.
+        #expect(capture.update([captured], now: 0.5) == .resumed)
+        #expect(pending.count == 1)
+        #expect(!capture.isHearing)
+        // Another page has sound before the tap arrives.
+        #expect(capture.update([captured, otherPlaying], now: 1) == .paused)
+        pending.forEach { $0() }
+        #expect(taps.count == 1)
+        #expect(taps[0].stops == 1)
+        #expect(!capture.isHearing)
+        // The tap is gone, so nothing it was given is still waiting.
+        #expect(capture.take(now: 1.02).isEmpty)
+    }
+
     @Test func theTapRunsOnlyWhileLive() {
         var started: [FakeTap] = []
-        let capture = SharedSoundCapture([captured], now: 0) { _ in
+        let capture = SharedSoundCapture([captured], now: 0, startOn: { $0() }) { _ in
             let tap = FakeTap()
             started.append(tap)
             return tap
@@ -209,14 +233,14 @@ struct SharedSoundGateTests {
 
     @Test func neverStartsWhileAnotherPageHasSound() {
         var starts = 0
-        let capture = SharedSoundCapture([captured, otherPlaying], now: 0) { _ in starts += 1; return FakeTap() }
+        let capture = SharedSoundCapture([captured, otherPlaying], now: 0, startOn: { $0() }) { _ in starts += 1; return FakeTap() }
         for step in 1...20 { capture.update([captured, otherPlaying], now: Double(step) * 0.1) }
         #expect(starts == 0)
         #expect(capture.take(now: 3).isEmpty)
     }
 
     @Test func pausingDropsEverythingStillWaiting() {
-        let capture = SharedSoundCapture([captured], now: 0) { _ in FakeTap() }
+        let capture = SharedSoundCapture([captured], now: 0, startOn: { $0() }) { _ in FakeTap() }
         capture.update([captured], now: 0.5)
         capture.receive(chunk(0.6), generation: capture.generation)
         capture.receive(chunk(0.62), generation: capture.generation)
@@ -231,7 +255,7 @@ struct SharedSoundGateTests {
     }
 
     @Test func handsOverWhatWaitedWhileAlone() {
-        let capture = SharedSoundCapture([captured], now: 0) { _ in FakeTap() }
+        let capture = SharedSoundCapture([captured], now: 0, startOn: { $0() }) { _ in FakeTap() }
         capture.update([captured], now: 0.5)
         capture.receive(chunk(0.6), generation: capture.generation)
         capture.receive(chunk(0.62), generation: capture.generation)
@@ -242,7 +266,7 @@ struct SharedSoundGateTests {
     }
 
     @Test func whatAnEarlierTapStillSendsIsPassedOver() {
-        let capture = SharedSoundCapture([captured], now: 0) { _ in FakeTap() }
+        let capture = SharedSoundCapture([captured], now: 0, startOn: { $0() }) { _ in FakeTap() }
         capture.update([captured], now: 0.5)
         let first = capture.generation
         capture.update([captured, otherPlaying], now: 1)
@@ -257,7 +281,7 @@ struct SharedSoundGateTests {
     }
 
     @Test func nothingIsKeptOnceEnded() {
-        let capture = SharedSoundCapture([captured], now: 0) { _ in FakeTap() }
+        let capture = SharedSoundCapture([captured], now: 0, startOn: { $0() }) { _ in FakeTap() }
         capture.update([captured], now: 0.5)
         capture.receive(chunk(0.6), generation: capture.generation)
         capture.end()
@@ -268,7 +292,7 @@ struct SharedSoundGateTests {
 
     @Test func aTapThatCantStartIsReported() {
         struct Refused: Error {}
-        let capture = SharedSoundCapture([captured], now: 0) { _ in throw Refused() }
+        let capture = SharedSoundCapture([captured], now: 0, startOn: { $0() }) { _ in throw Refused() }
         capture.update([captured], now: 0.5)
         #expect(capture.failure is Refused)
         #expect(!capture.isHearing)

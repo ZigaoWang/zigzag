@@ -109,18 +109,30 @@ nonisolated final class SystemAudioTap: @unchecked Sendable {
         guard status == noErr else { stop(); throw Failure.status("Starting", status) }
     }
 
+    /// Takes the tap and the device it made down.
+    ///
+    /// Returns at once. These four are XPC to `coreaudiod`, and this is called whenever a capture pauses — a tab's sound
+    /// stopping is enough — from the main thread, so waiting here parks the whole window behind a daemon that can be
+    /// wedged (#664). The ids are cleared before the work is queued, so a second call is a no-op and nothing starts
+    /// before the teardown has run.
     func stop() {
-        if deviceID != kAudioObjectUnknown {
-            if let procID {
-                AudioDeviceStop(deviceID, procID)
-                AudioDeviceDestroyIOProcID(deviceID, procID)
-            }
-            AudioHardwareDestroyAggregateDevice(deviceID)
-        }
-        if tapID != kAudioObjectUnknown { AudioHardwareDestroyProcessTap(tapID) }
+        let device = deviceID
+        let proc = procID
+        let tap = tapID
         procID = nil
         deviceID = AudioObjectID(kAudioObjectUnknown)
         tapID = AudioObjectID(kAudioObjectUnknown)
+        guard device != kAudioObjectUnknown || tap != kAudioObjectUnknown else { return }
+        queue.async {
+            if device != kAudioObjectUnknown {
+                if let proc {
+                    AudioDeviceStop(device, proc)
+                    AudioDeviceDestroyIOProcID(device, proc)
+                }
+                AudioHardwareDestroyAggregateDevice(device)
+            }
+            if tap != kAudioObjectUnknown { AudioHardwareDestroyProcessTap(tap) }
+        }
     }
 
     deinit { stop() }
