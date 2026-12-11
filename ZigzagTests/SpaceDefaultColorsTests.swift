@@ -15,6 +15,18 @@ struct SpaceDefaultColorsTests {
         return spaces
     }
 
+    /// After a space is removed, a new one still gets a number no space is named with.
+    @MainActor @Test func aNewSpacesNumberIsNeverOneInUse() {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let first = Library.shared.addSpace()
+        let second = Library.shared.addSpace()
+        Library.shared.removeSpace(first.id)
+        let third = Library.shared.addSpace()
+        #expect(third.name != second.name)
+        #expect(third.name.hasPrefix("Space "))
+    }
+
     @Test func defaultIsTheColorTheSpaceWasMadeWith() {
         let spaces = made(9)
         #expect(Library.defaultColors(of: spaces) == spaces.map(\.color))
