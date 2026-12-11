@@ -62,8 +62,8 @@ final class PageDialogSheet: NSView {
     private static var open: [WeakBox] = []
     private struct WeakBox { weak var sheet: PageDialogSheet? }
     private var completion: (Result) -> Void
-    /// Narrower in a narrow pane, so it never runs past the page it belongs to.
-    private var width: CGFloat { min(Tokens.Dialog.width, max(240, bounds.width - Tokens.Space.x4 * 2)) }
+    /// Wider when its buttons need it, narrower in a narrow pane, so it never runs past the page it belongs to.
+    private var width: CGFloat { min(buttons.dialogWidth(), max(240, bounds.width - Tokens.Space.x4 * 2)) }
     private let pad = Tokens.Dialog.padding
 
     private init(title: String, message: String, fields: [Field], confirmTitle: String, showsCancel: Bool, offersBlock: Bool,
@@ -112,6 +112,7 @@ final class PageDialogSheet: NSView {
             }
         }
         buttons.trailing = showsCancel ? [cancel, confirm] : [confirm]
+        buttons.stacksWhenNarrow = true
         if offersBlock {
             block.toolTip = String(localized: "Don’t let this page show more dialogs", comment: "Tooltip of Block Dialogs in a page's JavaScript dialog sheet.")
             buttons.leading = [block]
@@ -422,7 +423,7 @@ final class PageDialogSheet: NSView {
         let fields = CGFloat(inputs.count) * (fieldHeight + Tokens.Space.x2)
         let inner = width - pad * 2
         let height = pad - header.topSlack(for: inner) + header.height(for: inner) + Tokens.Space.x2 + bodyHeight + Tokens.Dialog.gap + fields
-            + choicesHeight + rememberHeight + (inputs.isEmpty ? 0 : Tokens.Space.x2) + DialogButtons.height + pad
+            + choicesHeight + rememberHeight + (inputs.isEmpty ? 0 : Tokens.Space.x2) + buttons.height(for: inner) + pad
         panel.frame = NSRect(x: round((bounds.width - width) / 2), y: max(0, round((bounds.height - height) / 2.4)), width: width, height: height)
     }
 
@@ -454,7 +455,7 @@ final class PageDialogSheet: NSView {
                                         height: Tokens.Metric.controlHeight)
             y += rememberHeight
         }
-        buttons.frame = NSRect(x: pad, y: y, width: inner, height: DialogButtons.height)
+        buttons.frame = NSRect(x: pad, y: y, width: inner, height: buttons.height(for: inner))
     }
 }
 
