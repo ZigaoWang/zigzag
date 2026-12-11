@@ -334,6 +334,30 @@ struct MarkdownPageTests {
 
     // MARK: Big files
 
+    /// Nesting past `maxNesting` shows as plain text, rendered off the main thread as the viewer does, instead of
+    /// running out of stack; nesting up to it, and ordinary files, still render.
+    @Test func deepNestingShowsAsTextInsteadOfCrashing() async {
+        let base = fileBase
+        func render(_ text: String) async -> String {
+            await Task.detached { MarkdownHTML.render(text, base: base).body }.value
+        }
+        let lists = (0..<100).map { String(repeating: "  ", count: $0) + "- item" }.joined(separator: "\n")
+        let deep = [String(repeating: "> ", count: 100_000) + "deep", String(repeating: "1. ", count: 100_000) + "x", lists,
+                    String(repeating: "*", count: 100_000) + "x" + String(repeating: "*", count: 100_000),
+                    String(repeating: "![", count: 100_000) + "x" + String(repeating: "](u)", count: 100_000)]
+        for text in deep {
+            #expect(MarkdownHTML.nestsTooDeep(text))
+            #expect(await render(text).hasPrefix("<pre>"))
+        }
+        let atLimit = await render(String(repeating: "> ", count: MarkdownHTML.maxNesting) + "deep")
+        #expect(atLimit.components(separatedBy: "<blockquote>").count - 1 == MarkdownHTML.maxNesting)
+        let ordinary = "# Title\n\n- a\n  - b\n    1. c\n\n> quote\n\n**bold** [link](https://example.com)\n\n" + String(repeating: "*", count: 80) + "\n"
+        #expect(!MarkdownHTML.nestsTooDeep(ordinary))
+        // A long indent with no quote or list marker is no nesting.
+        #expect(!MarkdownHTML.nestsTooDeep("text\n" + String(repeating: " ", count: 400) + "far right\n"))
+        #expect(await render(ordinary).contains("<strong>bold</strong>"))
+    }
+
     @Test func aBigFileRendersQuicklyAndOffTheMainThread() async throws {
         var text = ""
         var n = 0

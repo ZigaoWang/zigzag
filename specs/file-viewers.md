@@ -29,6 +29,8 @@
   Test: MarkdownPageTests.sourceSwitchShowsTheTextAndIsKeptPerTab
 - A file of several MB → set off the main thread, Zigzag keeps answering while it opens.
   Test: MarkdownPageTests.aBigFileRendersQuicklyAndOffTheMainThread
+- A Markdown file nested more than 64 levels deep (quotes, lists, emphasis or brackets) → it shows as plain text instead of formatted.
+  Test: MarkdownPageTests.deepNestingShowsAsTextInsteadOfCrashing
 
 ## Text and code
 - Open a .txt, .log or source file (.swift, .py, .js, .json5, Makefile, Dockerfile and the like) on your Mac → it shows in the tab in monospace with line numbers, and the address bar names the file.
