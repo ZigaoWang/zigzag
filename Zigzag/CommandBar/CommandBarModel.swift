@@ -47,6 +47,16 @@ struct CommandResult: Equatable {
 
     var isActionable: Bool { kind != .note }
 
+    /// The plain text a search suggestion puts in the field when the arrows reach it; nil for pages and commands.
+    var fillText: String? {
+        switch kind {
+        case .suggestion(let text): text
+        case .searchOn: title
+        case .omnibox(_, let content, false): content
+        default: nil
+        }
+    }
+
     static func == (a: CommandResult, b: CommandResult) -> Bool { a.kind == b.kind && a.title == b.title && a.detail == b.detail }
 }
 
@@ -639,6 +649,9 @@ final class SuggestionFetcher {
 
     func fetch(_ query: String, completion: @escaping ([String]) -> Void) {
         task?.cancel()
+        #if DEBUG
+        if let debugAnswer { debugAsked.append(query); completion(debugAnswer(query)); return }
+        #endif
         guard let url = Self.url(for: query, engine: Library.shared.searchEngine, isOn: Self.isOn) else { completion([]); return }
         let session = isPrivate ? privateSession : Self.session
         task = Task {
@@ -650,6 +663,12 @@ final class SuggestionFetcher {
     }
 
     func cancel() { task?.cancel() }
+
+    #if DEBUG
+    /// Tests answer here instead of the engine, and see what was asked.
+    var debugAnswer: ((String) -> [String])?
+    private(set) var debugAsked: [String] = []
+    #endif
 
     nonisolated static func parse(_ data: Data) -> [String] {
         guard let json = try? JSONSerialization.jsonObject(with: data) else { return [] }

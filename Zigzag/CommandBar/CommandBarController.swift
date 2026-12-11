@@ -212,6 +212,8 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
     /// you've typed it all; either way it's the first row and where Return goes.
     private var completion: InlineCompletion.Match?
     private var completionURL: URL? { completion?.url }
+    /// A search suggestion the arrows put in the field, and the field as it was before, to give back.
+    private var fill: (text: String, before: String, selection: NSRange)?
     /// Takes the completion back before a letter replaces it, so the completion never enters Undo.
     private var typingMonitor: Any?
     /// The key event of the last delete command, so the change it makes is known to take away, not type.
@@ -368,6 +370,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
             field.stringValue = ""
         }
         unsent = nil
+        fill = nil
         typed = field.stringValue
         // A site search hint from the last time the bar was open never carries over.
         refreshHint()
@@ -817,9 +820,43 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
     func step(_ delta: Int) {
         guard !results.isEmpty else { return }
         select((selectedIndex + delta + results.count) % results.count)
+        fillSelected()
         // Focus stays in the field, so VoiceOver hears which row the arrows landed on.
         let result = results[selectedIndex]
         Announcement.post([result.title, result.detail, result.actionLabel].filter { !$0.isEmpty }.joined(separator: ", "))
+    }
+
+    /// A search suggestion reached with the keys goes in the field, caret at its end, to edit or send; any other row,
+    /// or the top one, gives back what was there. Nothing is fetched for it, so the list holds still.
+    private func fillSelected() {
+        guard let editor = field.currentEditor() as? NSTextView, !editor.hasMarkedText() else { return }
+        guard selectedIndex != 0, let text = results[selectedIndex].fillText else { unfill(); return }
+        if fill == nil {
+            fill = (text, field.stringValue, editor.selectedRange)
+            // Undo holds what was typed into the old text and can't apply to this.
+            editor.breakUndoCoalescing()
+            if let storage = editor.textStorage { editor.undoManager?.removeAllActions(withTarget: storage) }
+        }
+        fill?.text = text
+        replaceField(editor, with: text, selection: NSRange(location: (text as NSString).length, length: 0))
+    }
+
+    /// Back to the field as it was before a suggestion filled it.
+    @discardableResult
+    private func unfill() -> Bool {
+        guard let before = fill, let editor = field.currentEditor() as? NSTextView else { return false }
+        fill = nil
+        replaceField(editor, with: before.before, selection: before.selection)
+        return true
+    }
+
+    /// Outside Undo and without a text change, so nothing is looked up for it.
+    private func replaceField(_ editor: NSTextView, with text: String, selection: NSRange) {
+        editor.replaceCharacters(in: NSRange(location: 0, length: (editor.string as NSString).length), with: text)
+        editor.selectedRange = selection
+        editor.scrollRangeToVisible(selection)
+        panel.frame = panelFrame()
+        panel.needsLayout = true
     }
 
     /// A Vim key (`VimKeys`) pressed in a window whose bar this is: open, ⌃J and ⌃K step its list.
@@ -877,6 +914,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         chipLabel.textColor = theme.accent
         chipLabel.stringValue = named ?? ""
         completion = nil
+        fill = nil
         if named != nil {
             if entering { typedBeforeScope = typedBefore ?? typed }
             field.stringValue = text
@@ -1028,6 +1066,12 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
 
     func controlTextDidChange(_ obj: Notification) {
         guard let editor = field.currentEditor() as? NSTextView else { return }
+        // Typing on a filled suggestion goes on from it, as if it had been typed.
+        if let fill {
+            typed = fill.text
+            completion = nil
+            self.fill = nil
+        }
         let text = field.stringValue
         let length = (text as NSString).length
         // What the field held before this change: what you'd typed, and the completion after it.
@@ -1117,6 +1161,11 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         // ⌥↩ reaches a text field as this, not as a plain newline.
         case #selector(NSResponder.insertNewlineIgnoringFieldEditor(_:)):
             commit(modifiers: (NSApp.currentEvent?.modifierFlags ?? []).union(.option)); return true
+        // The first Esc gives back what was typed before a suggestion filled the field.
+        case #selector(NSResponder.cancelOperation(_:)) where fill != nil:
+            unfill()
+            select(0)
+            return true
         case #selector(NSResponder.cancelOperation(_:)) where isScoped:
             setScope(nil)
             return true
@@ -1130,7 +1179,9 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
             return true
         case #selector(NSResponder.insertTab(_:)):
             // Tab on a keyword or a site's name goes into it; otherwise it accepts the inline completion.
-            if !isScoped, let keyword = hintedKeyword {
+            if fill != nil {
+                step(1)
+            } else if !isScoped, let keyword = hintedKeyword {
                 setKeyword(keyword, typedBefore: typed)
             } else if !isScoped, let site = hinted {
                 setScope(site)
@@ -1151,7 +1202,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         case #selector(NSResponder.moveRight(_:)), #selector(NSResponder.moveToEndOfLine(_:)), #selector(NSResponder.moveToRightEndOfLine(_:)),
              #selector(NSResponder.moveToEndOfDocument(_:)), #selector(NSResponder.moveToEndOfParagraph(_:)),
              #selector(NSResponder.scrollToEndOfDocument(_:)):
-            guard completion != nil, field.stringValue != typed else { return false }
+            guard completion != nil, fill == nil, field.stringValue != typed else { return false }
             acceptCompletion(textView)
             return true
         default:
@@ -1168,7 +1219,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
 
     /// The completion is showing after what you typed, selected the way it was filled in.
     private func completionIsSelected(_ editor: NSTextView) -> Bool {
-        guard completion != nil, field.stringValue != typed, !editor.hasMarkedText() else { return false }
+        guard completion != nil, fill == nil, field.stringValue != typed, !editor.hasMarkedText() else { return false }
         let end = (typed as NSString).length
         return editor.selectedRange == NSRange(location: end, length: (field.stringValue as NSString).length - end)
     }
@@ -1177,7 +1228,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
     /// Undo and leaves the same way, so Undo only ever sees what you typed.
     @discardableResult
     private func takeBackCompletion() -> Bool {
-        guard completion != nil, field.stringValue != typed, let editor = field.currentEditor() as? NSTextView else { return false }
+        guard completion != nil, fill == nil, field.stringValue != typed, let editor = field.currentEditor() as? NSTextView else { return false }
         let end = (typed as NSString).length
         editor.replaceCharacters(in: NSRange(location: end, length: (field.stringValue as NSString).length - end), with: "")
         editor.selectedRange = NSRange(location: end, length: 0)
@@ -1198,6 +1249,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
 
     @objc private func undoWillChange(_ note: Notification) {
         guard isVisible, let editor = field.currentEditor(), note.object as? UndoManager === editor.undoManager else { return }
+        if unfill() { select(0) }
         if takeBackCompletion() { refreshResults(animated: false) }
     }
 
@@ -1349,6 +1401,8 @@ extension CommandBarController {
 #if DEBUG
 extension CommandBarController {
     func debugEnter(_ modifiers: NSEvent.ModifierFlags = []) { commit(modifiers: modifiers) }
+
+    var debugFetcher: SuggestionFetcher { fetcher }
 
     /// `barrows <path>`: the chip, what's typed, the hint and each row.
     var debugState: [String: Any] {
