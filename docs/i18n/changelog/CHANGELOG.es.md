@@ -26,6 +26,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Una ventana cuyos botones tienen nombres largos, como en alemán o ruso, muestra completas las palabras de cada botón. La ventana se ensancha, o los botones se apilan uno sobre otro, el principal arriba y Cancelar al final. Antes, los botones se apretaban en una fila y sus palabras se montaban unas sobre otras.
 - Un sitio cuya página llega a la pestaña como texto sin formato mientras el propio sitio envía una página web, como Microsoft Teams al despertar el Mac, muestra la página en lugar de su HTML en el visor de texto con números de línea, Ajustar y Sin formato. Antes, la pestaña seguía mostrando ese texto al recargar y al reiniciar. ([#748](https://github.com/ZigaoWang/zigzag/issues/748))
 - ⌘Z después de Quitar página fijada, Quitar carpeta, Eliminar carpeta dinámica o Dejar de fijar pestaña devuelve lo que se quitó a su sitio, aunque desde entonces se haya abierto o cerrado una carpeta, se haya actualizado una carpeta dinámica o haya llegado un cambio desde otro Mac. Antes decía que no se podía deshacer porque los espacios o las pestañas fijadas habían cambiado, y las páginas fijadas no volvían.
+- Quitar página fijada en una vista dividida fijada ahora dice Quitar 2 páginas fijadas, y el aviso de después dice que se quitaron 2, porque se van las dos páginas. Antes ambos decían una.
 
 ## [1.0.0] - 2026-11-30
 

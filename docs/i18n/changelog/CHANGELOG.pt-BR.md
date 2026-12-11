@@ -26,6 +26,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Uma janela com botões de nomes longos, como em alemão ou russo, mostra as palavras de cada botão inteiras. A janela fica mais larga, ou os botões se empilham, o principal em cima e Cancelar por último. Antes, os botões se espremiam numa linha e as palavras se sobrepunham.
 - Um site cuja página chega à aba como texto simples enquanto o próprio site envia uma página web, como o Microsoft Teams quando o Mac sai do repouso, mostra a página em vez do seu HTML no visualizador de texto com números de linha, Quebra de linha e Bruto. Antes, a aba continuava mostrando esse texto ao recarregar e ao reiniciar. ([#748](https://github.com/ZigaoWang/zigzag/issues/748))
 - ⌘Z depois de Remover página fixada, Remover pasta, Excluir pasta dinâmica ou Desafixar aba devolve o que foi tirado ao seu lugar, mesmo que nesse meio-tempo uma pasta tenha sido aberta ou fechada, uma pasta dinâmica tenha sido atualizada ou uma mudança tenha chegado de outro Mac. Antes, aparecia que não era possível desfazer porque os espaços ou as abas fixadas tinham mudado, e as páginas fixadas ficavam perdidas.
+- Numa divisão fixada, Remover página fixada agora diz Remover 2 páginas fixadas, e o aviso depois diz que 2 foram removidas, já que as duas páginas saem. Antes, os dois falavam em uma.
 
 ## [1.0.0] - 2026-11-30
 
