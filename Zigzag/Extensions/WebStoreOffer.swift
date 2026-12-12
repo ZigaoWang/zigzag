@@ -14,21 +14,43 @@ final class WebStoreOffer: FloatingPanelView {
     private let spinner = Spinner()
     private let done = NSImageView(image: Tokens.Symbol.image("checkmark.circle.fill", size: Tokens.TypeSize.display))
     private var tabToken: SignalToken?
+    private var frameObservers: [Any] = []
 
     static let size = NSSize(width: 400, height: 64)
+    /// Widest it grows for a long line before the line wraps.
+    static let maxWidth = CardOverThePage.maxWidth
 
     static func show(_ id: String, in controller: BrowserWindowController) {
         current?.dismiss()
         let offer = WebStoreOffer(id: id, controller: controller)
         current = offer
-        offer.place()
         controller.root.overlay.addSubview(offer)
+        offer.place()
+        // The window resizing, the sidebar coming or going, or a split: it stays over the page and fits it.
+        for card in controller.promptPageViews {
+            offer.frameObservers.append(NotificationCenter.default.addObserver(forName: NSView.frameDidChangeNotification, object: card, queue: .main) { [weak offer] _ in
+                MainActor.assumeIsolated { offer?.place() }
+            })
+        }
         offer.slidesFromTop = true
         offer.present(arrival: .pop)
     }
 
     #if DEBUG
     static func debugAdd() { current?.install() }
+
+    /// For tests: a line and the button's title (nil hides the button), as a stage would set them.
+    static func debugSay(_ text: String, button: String?) {
+        guard let current else { return }
+        current.add.isHidden = button == nil
+        if let button { current.add.title = button }
+        current.line.stringValue = text
+        current.place()
+    }
+
+    static var debugCurrent: WebStoreOffer? { current }
+    var debugLine: Label { line }
+    var debugButton: PillButton { add }
     #endif
 
     static func hide() {
@@ -50,6 +72,8 @@ final class WebStoreOffer: FloatingPanelView {
             add.title = String(localized: "Add to \(profile.displayName)", comment: "Button on the bar over a Chrome Web Store page, with more than one profile: installs the extension in the profile named.")
         }
         name.lineBreakMode = .byTruncatingTail
+        // A long line (a failure, the theme note, a longer language) wraps; the bar grows to show all of it.
+        line.wrapWhenLong()
         done.contentTintColor = Tokens.Color.success
         done.isHidden = true
         [icon, name, line, add, close, spinner, done].forEach { addSubview($0) }
@@ -115,7 +139,7 @@ final class WebStoreOffer: FloatingPanelView {
                 self.line.stringValue = ExtensionStore.InstallError.theme.reason
                 self.line.textColor = Tokens.Color.caution
             }
-            self.needsLayout = true
+            self.place()
         }
     }
 
@@ -130,7 +154,7 @@ final class WebStoreOffer: FloatingPanelView {
         spinner.startAnimation(nil)
         line.stringValue = text
         line.textColor = Tokens.Color.textSecondary
-        needsLayout = true
+        place()
     }
 
     /// The extension's own icon, from the store page.
@@ -167,14 +191,47 @@ final class WebStoreOffer: FloatingPanelView {
         }
     }
 
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        guard window == nil else { return }
+        frameObservers.forEach { NotificationCenter.default.removeObserver($0) }
+        frameObservers = []
+    }
+
+    private static let pad = Tokens.Space.x4
+    private static let gap = Tokens.Space.x2
+    private static let iconSide = Tokens.Space.x8 + Tokens.Space.x1
+
+    /// Where the text starts.
+    private var textX: CGFloat { Self.pad + Self.iconSide + Tokens.Space.x3 }
+
+    /// Room from the text's end to the bar's right edge: the button, check or spinner, and the ×.
+    private var rightRoom: CGFloat {
+        let thing = !add.isHidden ? add.fittingWidth : (done.isHidden ? Tokens.Space.x4 + 2 : Tokens.Space.x6)
+        return Tokens.Space.x3 + thing + Self.gap + close.frame.width + Self.pad - Tokens.Space.x1
+    }
+
+    /// Height of the name over the line at a text width.
+    private func block(for width: CGFloat) -> CGFloat {
+        line.fitLines(width)
+        return name.lineHeight + 1 + line.height(forWidth: width)
+    }
+
+    /// At the top of the page, in the middle: as wide as the line needs to stay on one line, up to the page's width,
+    /// and as tall as its lines once it wraps.
     private func place() {
         guard let card = controller?.root.cardFrame else { return }
-        frame.origin = NSPoint(x: card.midX - Self.size.width / 2, y: card.minY + Tokens.Space.x3)
+        let fixed = textX + rightRoom
+        let wanted = max(Self.size.width, ceil(fixed + line.inkWidth + Label.inset * 2))
+        let width = max(0, min(wanted, Self.maxWidth, card.width - Tokens.Space.x6))
+        let height = max(Self.size.height, ceil(block(for: width - fixed) + Tokens.Space.x3 * 2))
+        frame = NSRect(x: round(card.midX - width / 2), y: card.minY + Tokens.Space.x3, width: width, height: height)
+        needsLayout = true
     }
 
     private func layoutContent() {
-        let h = bounds.height, pad = Tokens.Space.x4, gap = Tokens.Space.x2
-        let iconSide = Tokens.Space.x8 + Tokens.Space.x1
+        let h = bounds.height, pad = Self.pad, gap = Self.gap
+        let iconSide = Self.iconSide
         icon.frame = NSRect(x: pad, y: (h - iconSide) / 2, width: iconSide, height: iconSide)
         icon.layer?.cornerRadius = iconSide * 0.26
         icon.layer?.borderColor = Tokens.Color.textPrimary.withAlphaComponent(0.1).cgColor
@@ -185,10 +242,9 @@ final class WebStoreOffer: FloatingPanelView {
         let spin = Tokens.Space.x4 + 2, check = Tokens.Space.x6
         spinner.frame = NSRect(x: close.frame.minX - gap - spin, y: (h - spin) / 2, width: spin, height: spin)
         done.frame = NSRect(x: close.frame.minX - gap - check, y: (h - check) / 2, width: check, height: check)
-        let right = add.isHidden ? (done.isHidden ? spinner.frame.minX : done.frame.minX) : add.frame.minX
-        let x = icon.frame.maxX + Tokens.Space.x3, w = right - x - Tokens.Space.x3
-        let block = name.lineHeight + 1 + line.lineHeight
-        name.frame = NSRect(x: x, y: (h - block) / 2, width: w, height: name.lineHeight)
-        line.frame = NSRect(x: x, y: name.frame.maxY + 1, width: w, height: line.lineHeight)
+        let x = textX, w = max(0, bounds.width - x - rightRoom)
+        let top = round((h - block(for: w)) / 2)
+        name.frame = NSRect(x: x, y: top, width: w, height: name.lineHeight)
+        line.frame = NSRect(x: x, y: name.frame.maxY + 1, width: w, height: line.height(forWidth: w))
     }
 }
