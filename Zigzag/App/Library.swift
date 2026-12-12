@@ -1280,7 +1280,8 @@ final class Library {
     /// other split, each page just after the one before it. An older Zigzag, which shows every profile's favorites
     /// together, can pair two that aren't one profile's; half of such a pair would show in neither, so it's undone.
     nonisolated static func tidied(_ favorites: [Bookmark], splits: [PinnedSplit], directory: ProfileDirectory) -> ([Bookmark], [PinnedSplit]) {
-        var favorites = favorites
+        var seen: Set<UUID> = []
+        var favorites = favorites.filter { seen.insert($0.id).inserted }  // a favorite twice keeps its first
         let ids = Set(favorites.map(\.id))
         var paired: Set<UUID> = []
         let splits = splits.filter { split in
