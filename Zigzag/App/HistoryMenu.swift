@@ -152,7 +152,8 @@ final class HistoryMenu: NSObject, NSMenuDelegate {
         reading = Task { [weak self, weak menu] in
             let since = Calendar.current.date(byAdding: .day, value: -7, to: day) ?? day
             let entries = await history.pages(since: since, limit: 3000)
-            let grouped = HistoryMenuDays.group(entries, now: now)
+            // Sorting and sifting a week of visits is the slow part: off the main thread too, like the read.
+            let grouped = await Task.detached(priority: .userInitiated) { HistoryMenuDays.group(entries, now: now) }.value
             guard let self, !Task.isCancelled else { return }
             let changed = self.shown.map { $0.profile != history.profile || $0.day != day || $0.grouped != grouped } ?? true
             self.shown = (history.profile, day, grouped)
