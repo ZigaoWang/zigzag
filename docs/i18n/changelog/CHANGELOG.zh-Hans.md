@@ -54,6 +54,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 开着几百个标签页时，边栏重绘不再停顿。以前每画一行都要把所有标签页找一遍，等待时间随标签页数量的平方增长。感谢 [fatyzzz](https://github.com/fatyzzz)。([#768](https://github.com/ZigaoWang/zigzag/pull/768))
 - 在没在看的标签页里，已翻译的网页不再持续翻译它新增或改动的文字（比如实时动态）。期间新来的内容会在你回到这个标签页时翻译。以前内容一直在变的网页会让翻译在后台一直运行。感谢 [fatyzzz](https://github.com/fatyzzz)。([#769](https://github.com/ZigaoWang/zigzag/pull/769))
 - 关闭了在页面间轻扫（在 Zigzag 设置或 Mac 设置里）时，Zigzag 不再在你滚动、点按或载入网页后为后退或前进的轻扫给网页拍照。以前即使轻扫永远不会显示，它也一直在拍。重新打开轻扫后，拍照会马上恢复。感谢 [fatyzzz](https://github.com/fatyzzz)。([#770](https://github.com/ZigaoWang/zigzag/pull/770))
+- 开着很多标签页时，Zigzag 不再在标签页开着的整段时间里，把每个标签页网页的全尺寸画面留在内存里。你最近离开的那些标签页会把画面留着随时可用，最多约 12 屏；更早的只留一份压缩的副本，回到这样的标签页时，网页出来前会先短暂显示网页的颜色。以前在 Retina 显示屏上，看过的每个标签页约占 16 MB，一百个标签页的画面就超过 1.5 GB。感谢 [fatyzzz](https://github.com/fatyzzz)。([#772](https://github.com/ZigaoWang/zigzag/issues/772))
 
 ## [1.0.0] - 2026-12-12
 

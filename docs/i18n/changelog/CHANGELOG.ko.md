@@ -46,6 +46,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 탭을 수백 개 열어 두어도 사이드바가 멈칫하지 않고 다시 그려집니다. 이전에는 행을 하나 그릴 때마다 모든 탭을 살폈기 때문에, 기다리는 시간이 탭 수의 제곱으로 늘었습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#768](https://github.com/ZigaoWang/zigzag/pull/768))
 - 보고 있지 않은 탭의 번역된 페이지가 라이브 피드처럼 새로 추가하거나 바꾸는 텍스트를 계속 번역하지 않습니다. 그동안 들어온 내용은 탭으로 돌아갈 때 번역됩니다. 이전에는 내용이 자주 바뀌는 페이지 때문에 백그라운드에서 번역이 계속 돌아갔습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#769](https://github.com/ZigaoWang/zigzag/pull/769))
 - Zigzag 설정이나 Mac 설정에서 페이지 간 쓸어넘기기를 끄면, 스크롤, 클릭, 페이지 로드 후에 뒤로 또는 앞으로 쓸어넘기기용 페이지 이미지를 찍지 않습니다. 이전에는 쓸어넘기기로 보일 일이 없는데도 계속 찍었습니다. 쓸어넘기기를 다시 켜면 바로 다시 찍습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#770](https://github.com/ZigaoWang/zigzag/pull/770))
+- 탭을 많이 열어 두어도 Zigzag가 탭이 열려 있는 동안 모든 탭 페이지의 원본 크기 그림을 메모리에 들고 있지 않습니다. 마지막으로 떠난 탭들은 화면 약 12개 분량까지 그림을 바로 쓸 수 있게 두고, 더 오래된 탭은 압축한 사본을 둡니다. 그런 탭으로 돌아가면 페이지가 나오기 전에 잠깐 페이지의 색이 보입니다. 이전에는 Retina 디스플레이에서 본 탭마다 약 16MB를 써서 탭 100개면 그림에만 1.5GB 넘게 썼습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#772](https://github.com/ZigaoWang/zigzag/issues/772))
 
 ## [1.0.0] - 2026-12-12
 
