@@ -38,6 +38,9 @@ final class SwipeNavigator {
     /// `leaning`: the slide shows while the page, with nothing sideways under the pointer, still gets the scroll until it answers.
     private enum State { case idle, deciding, leaning, tracking, ignoring, finishing }
     private var state = State.idle
+
+    /// For Help › Report a Problem (#775).
+    var reportState: String { "\(state)" + (showing ? ", slide showing" : "") }
     private var dx: CGFloat = 0
     private var dy: CGFloat = 0
     /// Fingers on the screen rather than the trackpad: their distance is real travel, not scrolled points.

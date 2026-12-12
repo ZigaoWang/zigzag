@@ -942,7 +942,25 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             root.landPages(side: side, leaving: leaving, split: leavingSplit, of: before, like: list?.landingSlide, arrived: tabManager.selectedTab)
         }
         list?.chromeSwitched()
+        lastSwipeSwitch = ProcessInfo.processInfo.systemUptime
         return true
+    }
+
+    /// When a swipe last switched space, for Help › Report a Problem (#775).
+    private var lastSwipeSwitch: TimeInterval?
+
+    /// For Help › Report a Problem: whether a scroll over the sidebar can reach its swipe, and where the swipe stands (#775).
+    var spaceSwipeStatus: ProblemReport.SpaceSwipeStatus {
+        var status = sidebar.swipeStatus
+        let now = ProcessInfo.processInfo.systemUptime
+        status.sidebarShown = root.chromeSidebarShown || root.isSidebarFloatingVisible
+        status.deskShown = desk.isVisible
+        let container = root.sidebarContainer
+        let middle = container.convert(NSPoint(x: container.bounds.midX, y: container.bounds.midY), to: root.superview)
+        if status.sidebarShown, let hit = root.hitTest(middle), !Self.isInSidebar(hit, container) { status.coveredBy = String(describing: type(of: hit)) }
+        status.lastSwitch = lastSwipeSwitch.map { now - $0 }
+        status.pageSwipe = (selectedWebView as? BrowserWebView)?.swipeNavigator.reportState
+        return status
     }
 
     /// The space and share the window's look was last drawn toward mid-swipe.

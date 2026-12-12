@@ -182,6 +182,9 @@ enum ProblemReport {
         lines.append("Mac proxy settings: \(ProxyCheck.summary)")
         if let proxy = Profiles.shared.default.startedExtensions?.bridge.proxy.summary { lines.append("Extension proxy: \(proxy)") }
 
+        lines += ["", "Space swipes"]
+        lines += swipeLines(controllers.map(\.spaceSwipeStatus))
+
         lines += ["", "Extensions"]
         let profile = Profiles.shared.default
         let ids = profile.installs.installedIDs
@@ -193,6 +196,47 @@ enum ProblemReport {
         }
 
         return lines.joined(separator: "\n") + "\n"
+    }
+
+    /// One window's space swipe (#775): what a scroll over the sidebar has to get past, and where the swipe stands.
+    /// Times are seconds ago; nil is never.
+    nonisolated struct SpaceSwipeStatus: Equatable {
+        var state: String
+        var lastScroll: TimeInterval?
+        var landing = false
+        var handOff = false
+        var listDragging = false
+        /// The finger swipe on a touch screen; nil without one.
+        var fingerSwipe: Bool?
+        var sidebarShown = true
+        var deskShown = false
+        /// What's under the pointer in the sidebar's middle when it isn't the sidebar.
+        var coveredBy: String?
+        var lastSwitch: TimeInterval?
+        /// The front page's back and forward swipe.
+        var pageSwipe: String?
+    }
+
+    /// A line per window, so a report shows why swipes between spaces stopped.
+    static func swipeLines(_ windows: [SpaceSwipeStatus]) -> [String] {
+        guard !windows.isEmpty else { return ["No windows"] }
+        func ago(_ seconds: TimeInterval?) -> String {
+            guard let seconds else { return "never" }
+            return seconds < 120 ? "\(Int(seconds)) s ago" : "\(Int(seconds / 60)) min ago"
+        }
+        return windows.enumerated().map { index, w in
+            var parts = ["sidebar \(w.sidebarShown ? "shown" : "hidden")", "swipe \(w.state)"]
+            if w.landing { parts.append("landing") }
+            if w.handOff { parts.append("handing off") }
+            if w.listDragging { parts.append("list dragging") }
+            if w.fingerSwipe == false { parts.append("finger swipe off") }
+            if w.deskShown { parts.append("desk shown") }
+            if let covered = w.coveredBy { parts.append("covered by \(covered)") }
+            parts.append("last sidebar scroll \(ago(w.lastScroll))")
+            parts.append("last switch by swipe \(ago(w.lastSwitch))")
+            if let page = w.pageSwipe { parts.append("page swipe \(page)") }
+            return "Window \(index + 1): " + parts.joined(separator: ", ")
+        }
     }
 
     /// Each display's highest refresh rate, which pages draw at unless held near 60 fps (#687).

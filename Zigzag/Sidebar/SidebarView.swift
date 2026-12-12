@@ -3866,6 +3866,14 @@ final class SidebarView: NSView {
     }
 
     private var lastSwipeEventTime: TimeInterval = 0
+
+    /// For Help › Report a Problem: where its space swipe stands, read only (#775).
+    var swipeStatus: ProblemReport.SpaceSwipeStatus {
+        let now = ProcessInfo.processInfo.systemUptime
+        return .init(state: "\(swipeState)", lastScroll: lastSwipeEventTime > 0 ? now - lastSwipeEventTime : nil,
+                     landing: landingPane != nil, handOff: handOff != nil, listDragging: list.isDragging,
+                     fingerSwipe: touchSwipe?.isEnabled)
+    }
     private var wheelAccumX: CGFloat = 0
     private var wheelAccumY: CGFloat = 0
     private var wheelTurnSwitched = false
