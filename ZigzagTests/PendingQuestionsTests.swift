@@ -16,6 +16,27 @@ import Testing
         #expect(PendingQuestions.waits(tabID: UUID(), isFront: false, windowVisible: true) == false, "another tab")
     }
 
+    /// The window root's edge glow lists a background tab's waiting question, and nothing once it is answered.
+    @Test func theRootViewListsOnlyTabsWithAWaitingQuestion() throws {
+        PendingQuestions.forgetAll()
+        let space = Library.shared.spaces[0].id
+        let before = Library.shared.snapshot
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate(); Library.shared.restore(before); PendingQuestions.forgetAll() }
+        let front = Tab(url: nil, title: "Front", spaceID: space), back = Tab(url: nil, title: "Back", spaceID: space)
+        manager.adopt([front, back], in: space)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 1000, height: 700))
+        defer { controller.window?.close() }
+        manager.select(front)
+        let root = controller.root
+        #expect(root.debugWaitingTabs.isEmpty)
+        let id = UUID()
+        PendingQuestions.enqueue(.init(id: id, tabID: back.id, origin: "https://a.com", title: "Open mpv"))
+        #expect(root.debugWaitingTabs.map(\.id) == [back.id])
+        PendingQuestions.answer(id)
+        #expect(root.debugWaitingTabs.isEmpty)
+    }
+
     @Test func answeringClearsTheMarker() {
         PendingQuestions.forgetAll()
         let tabID = UUID(), id = UUID()

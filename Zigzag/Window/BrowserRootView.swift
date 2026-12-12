@@ -3169,11 +3169,17 @@ final class BrowserRootView: SpaceFrameView {
 
     /// Tabs with a waiting question that nothing shows (background tab, hidden window); the glow is for them.
     private var waitingTabs: [Tab] {
-        guard let tabs = (window?.windowController as? BrowserWindowController)?.tabManager.allTabs else { return [] }
+        // Asked on every layout pass, and nearly always nothing waits: no walk through every tab's panes then.
+        guard PendingQuestions.total > 0,
+              let tabs = (window?.windowController as? BrowserWindowController)?.tabManager.allTabs else { return [] }
         let host = window?.windowController as? PromptHost
         let visible = window?.isVisible == true
-        return tabs.filter { PendingQuestions.waits(tabID: $0.id, isFront: host?.promptShows($0) ?? false, windowVisible: visible) }
+        return tabs.filter { PendingQuestions.hasPending(tabID: $0.id) && PendingQuestions.waits(tabID: $0.id, isFront: host?.promptShows($0) ?? false, windowVisible: visible) }
     }
+
+    #if DEBUG
+    var debugWaitingTabs: [Tab] { waitingTabs }
+    #endif
 
     /// How far down the docked sidebar's top row sits, to stay on the middle line of the bar above the page. Not
     /// where the frame comes and goes with the sidebar: there the row would move as the sidebar is shown, and its
