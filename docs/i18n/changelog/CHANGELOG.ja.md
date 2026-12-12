@@ -51,6 +51,22 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 - ミニプレーヤーにビデオがあるあいだ、そのページがビデオの位置を Zigzag に伝えるのは、再生中でページが見えているときだけになり、プレーヤーがサイドバーにたたまれているあいだは伝えません。以前は、ビデオが一時停止中でも、ページが見えていなくても、プレーヤーがたたまれていても、1 秒に 4 回伝えていました。[fatyzzz](https://github.com/fatyzzz) さんに感謝します。([#752](https://github.com/ZigaoWang/zigzag/pull/752))
 - 5 分ごとの保存で、終了すると消えるサインインを保存するのは、前回の保存からクッキーが変わったプロファイルだけになりました。以前は何も変わっていなくても、開いているすべてのプロファイルのクッキーを毎回読み書きしていました。[fatyzzz](https://github.com/fatyzzz) さんに感謝します。([#753](https://github.com/ZigaoWang/zigzag/pull/753))
 - 「ダークページ」がオンのとき、たくさんのタブを開いても Mac のメモリを使う量が減りました。ダーク表示のエンジンをすべてのタブで 1 つだけ持つようになりました。以前はタブごとに 1 つずつ持っていました。[fatyzzz](https://github.com/fatyzzz) さんに感謝します。([#754](https://github.com/ZigaoWang/zigzag/pull/754))
+- ライブラリファイルに同じお気に入りが 2 回入っていても（iCloud で統合したコピーや復元したバックアップで起こりえます）、Zigzag が起動するようになり、最初のものを残します。以前は起動のたびに終了していました。[fatyzzz](https://github.com/fatyzzz) さんに感謝します。([#755](https://github.com/ZigaoWang/zigzag/pull/755))
+- 保存された設定に同じ固定した機能拡張が 2 回入っていても（古いバージョンや読み込みから）、Zigzag が終了しなくなりました。機能拡張のボタンは 1 つだけ表示されます。以前は次のタブに切り替えるとクラッシュしていました。[fatyzzz](https://github.com/fatyzzz) さんに感謝します。([#756](https://github.com/ZigaoWang/zigzag/pull/756))
+- 壊れた Firefox プロファイルからパスワードを読み込んでも、Zigzag が終了したり固まったりしなくなりました。以前は壊れたキーファイルや保存済みパスワードのファイルを読むときにクラッシュすることがありました。今は壊れた部分で読み込みを止めます。[fatyzzz](https://github.com/fatyzzz) さんに感謝します。([#757](https://github.com/ZigaoWang/zigzag/pull/757))
+- ブックマークが多くても、コマンドバーでの入力やブックマークページでの検索がもたつかなくなりました。以前は 1 文字ごとに、最初の数件しか表示しなくてもすべてのブックマークをコピーしていました。[fatyzzz](https://github.com/fatyzzz) さんに感謝します。([#758](https://github.com/ZigaoWang/zigzag/pull/758))
+- アドレスバーで入力するとき、キーを押すたびにすべてのサイト内検索を設定から読み直さなくなりました。以前は 1 回のキー入力で何度もデコードしていました。今は読み込んだものを持っておき、どれかを変更したときだけ読み直します。[fatyzzz](https://github.com/fatyzzz) さんに感謝します。([#759](https://github.com/ZigaoWang/zigzag/pull/759))
+- 長いページで検索バーに入力しても、1 文字ごとに止まらなくなりました。以前は一致箇所に印を付けるため 1 文字ごとにページ全体を読み直していました。今は 1 回だけ読み、ページが変わったときだけ読み直します。[fatyzzz](https://github.com/fatyzzz) さんに感謝します。([#760](https://github.com/ZigaoWang/zigzag/pull/760))
+- サイドバーで多くのタブをまとめて選んでも（⌘A ですべて選ぶなど）、サイドバーが遅くならなくなりました。以前は選んだ行ごとにリスト全体から自分を探し直していたため、タブが多いと選ぶたび、リストが変わるたびに時間がかかっていました。[fatyzzz](https://github.com/fatyzzz) さんに感謝します。([#761](https://github.com/ZigaoWang/zigzag/pull/761))
+- 質問の返事を待っているタブがないとき、ウインドウをレイアウトするたびの処理が減り、タブの多いウインドウでも滑らかになりました。以前は表示するものがなくても、レイアウトのたびにすべてのタブのペインを調べていました。[fatyzzz](https://github.com/fatyzzz) さんに感謝します。([#762](https://github.com/ZigaoWang/zigzag/pull/762))
+- 大きな PDF で Zigzag の PDF ビューアが動かなくなったり時間がかかりすぎたりしても、Zigzag が 1 秒以上固まらなくなりました。以前はウインドウを待たせたままファイル全体を読んで記憶していました。今はバックグラウンドで読みます。[fatyzzz](https://github.com/fatyzzz) さんに感謝します。([#763](https://github.com/ZigaoWang/zigzag/pull/763))
+- ブックマークを使う機能拡張（ブックマーク管理など）があると、ブックマークが何千件あってもブックマークの追加、移動、名前の変更で Zigzag が止まらなくなりました。以前は何が変わったかを機能拡張に伝えるため、1 件ごとにすべてのブックマークを調べ直していました。[fatyzzz](https://github.com/fatyzzz) さんに感謝します。([#764](https://github.com/ZigaoWang/zigzag/pull/764))
+- 履歴が長くても、「履歴」メニューを開くときに Zigzag が一瞬止まらなくなりました。以前はメニューを開くたびに今週の訪問をメインスレッドで並べ替えて整理していました。今はバックグラウンドで行い、ウインドウはそのまま使えます。[fatyzzz](https://github.com/fatyzzz) さんに感謝します。([#765](https://github.com/ZigaoWang/zigzag/pull/765))
+- 固定ページやフォルダが多いスペース（Arc から大量に読み込んだときなど）で、固定ページの固定、移動、削除をしても Zigzag が一瞬止まらなくなり、起動時のスペースの表示も早くなりました。以前は変更のたびにすべてのページをすべてのフォルダと照らし合わせていました。[fatyzzz](https://github.com/fatyzzz) さんに感謝します。([#766](https://github.com/ZigaoWang/zigzag/pull/766))
+- タブを多く開いていても、コマンドバーでの入力がもたつかなくなりました。以前は入力した内容をすでに開いているタブを探すため、キーを押すたびに開いているすべてのタブのアドレスを読み直していました。今はページが変わったタブだけ読み直します。[fatyzzz](https://github.com/fatyzzz) さんに感謝します。([#767](https://github.com/ZigaoWang/zigzag/pull/767))
+- タブを何百も開いていても、サイドバーが止まらずに再描画されるようになりました。以前は 1 行描くたびにすべてのタブを調べていたため、待ち時間はタブの数の 2 乗で増えていました。[fatyzzz](https://github.com/fatyzzz) さんに感謝します。([#768](https://github.com/ZigaoWang/zigzag/pull/768))
+- 見ていないタブで翻訳したページが、追加や変更されたテキスト（ライブフィードなど）を翻訳し続けなくなりました。その間に届いた分は、タブに戻ったときに翻訳します。以前は動きの多いページだと、バックグラウンドで翻訳が動き続けていました。[fatyzzz](https://github.com/fatyzzz) さんに感謝します。([#769](https://github.com/ZigaoWang/zigzag/pull/769))
+- Zigzag の設定か Mac の設定でページ間のスワイプをオフにしていると、スクロール、クリック、ページの読み込みのあとに、戻る／進むスワイプ用のページの画像を撮らなくなりました。以前はスワイプで表示されることがないのに撮り続けていました。スワイプをオンに戻すと、すぐにまた撮るようになります。[fatyzzz](https://github.com/fatyzzz) さんに感謝します。([#770](https://github.com/ZigaoWang/zigzag/pull/770))
 
 ## [1.0.0] - 2026-11-30
 

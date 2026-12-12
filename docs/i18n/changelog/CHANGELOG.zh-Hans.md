@@ -59,6 +59,22 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 视频在小播放器里时，它的网页只在视频播放、网页可见时才告诉 Zigzag 视频播到哪了；小播放器收进边栏时完全不告诉。以前即使视频暂停、网页看不见或小播放器收起，它也每秒告诉四次。感谢 [fatyzzz](https://github.com/fatyzzz)。([#752](https://github.com/ZigaoWang/zigzag/pull/752))
 - 每五分钟的保存现在只保存上次保存后 Cookie 有变化的个人资料里那些退出时会消失的登录。以前即使什么都没变，每次都会读写所有打开的个人资料的 Cookie。感谢 [fatyzzz](https://github.com/fatyzzz)。([#753](https://github.com/ZigaoWang/zigzag/pull/753))
 - 打开“深色页面”时，开很多标签页占用的 Mac 内存更少了。Zigzag 现在让所有标签页共用一份深色外观的引擎。以前每个标签页各有一份。感谢 [fatyzzz](https://github.com/fatyzzz)。([#754](https://github.com/ZigaoWang/zigzag/pull/754))
+- 资料库文件里同一个收藏出现两次时（合并的 iCloud 副本或恢复的备份可能会这样），Zigzag 又能打开了，并保留第一个。以前它每次启动都会退出。感谢 [fatyzzz](https://github.com/fatyzzz)。([#755](https://github.com/ZigaoWang/zigzag/pull/755))
+- 保存的设置里同一个固定的扩展出现两次时（来自旧版本或导入），Zigzag 不再退出。这个扩展现在只显示一个按钮。以前切换到下一个标签页时就会崩溃。感谢 [fatyzzz](https://github.com/fatyzzz)。([#756](https://github.com/ZigaoWang/zigzag/pull/756))
+- 从损坏的 Firefox 个人资料导入密码时，Zigzag 不再退出或卡住。以前读取损坏的密钥文件或已存密码文件时可能会让 Zigzag 崩溃；现在它会在损坏的地方停下。感谢 [fatyzzz](https://github.com/fatyzzz)。([#757](https://github.com/ZigaoWang/zigzag/pull/757))
+- 书签很多时，在命令栏里输入或在书签页面搜索更跟手了。以前每输入一个字，Zigzag 都会把所有书签复制一遍，即使只显示前几个。感谢 [fatyzzz](https://github.com/fatyzzz)。([#758](https://github.com/ZigaoWang/zigzag/pull/758))
+- 在地址栏输入时，不再每按一个键都从设置里重新读取所有网站搜索。以前每次按键 Zigzag 要解码好几遍；现在它会记住，只在你改了某一项时才重新读取。感谢 [fatyzzz](https://github.com/fatyzzz)。([#759](https://github.com/ZigaoWang/zigzag/pull/759))
+- 在长网页上用查找栏输入时，不再每打一个字就卡一下。以前为了标出匹配项，每打一个字都要把整个网页重新读一遍；现在只读一次，网页变了才重新读。感谢 [fatyzzz](https://github.com/fatyzzz)。([#760](https://github.com/ZigaoWang/zigzag/pull/760))
+- 在边栏里一次选中很多标签页（比如用 ⌘A 全选）不再拖慢边栏。以前每个选中的行都要在整个列表里重新找自己，标签页一多，每次选中和列表的每次变化都会更慢。感谢 [fatyzzz](https://github.com/fatyzzz)。([#761](https://github.com/ZigaoWang/zigzag/pull/761))
+- 没有标签页在等你回答问题时，Zigzag 每次排版窗口做的事更少了，标签页很多的窗口也更流畅。以前即使没有要显示的，每次排版也要查看每个标签页的所有窗格。感谢 [fatyzzz](https://github.com/fatyzzz)。([#762](https://github.com/ZigaoWang/zigzag/pull/762))
+- 大 PDF 让 Zigzag 的 PDF 查看器出错或打开太久时，Zigzag 不再卡住一秒或更久。以前它会在窗口等待时读完整个文件来记住它；现在改在后台读取。感谢 [fatyzzz](https://github.com/fatyzzz)。([#763](https://github.com/ZigaoWang/zigzag/pull/763))
+- 使用会读取书签的扩展（比如书签管理器）时，即使有几千个书签，添加、移动或重命名书签也不再让 Zigzag 停顿。以前为了告诉扩展哪里变了，每个书签都要把所有书签再过一遍。感谢 [fatyzzz](https://github.com/fatyzzz)。([#764](https://github.com/ZigaoWang/zigzag/pull/764))
+- 历史记录很长时，打开“历史记录”菜单不再让 Zigzag 卡一下。以前每次打开菜单都在主线程上整理这一周的访问记录；现在改在后台进行，窗口照常可用。感谢 [fatyzzz](https://github.com/fatyzzz)。([#765](https://github.com/ZigaoWang/zigzag/pull/765))
+- 在有很多固定页面和文件夹的空间里（比如从 Arc 大量导入后），固定、移动或移除固定页面不再让 Zigzag 停顿片刻，启动时空间也打开得更快。以前每次改动都要拿每个页面和每个文件夹逐一比对。感谢 [fatyzzz](https://github.com/fatyzzz)。([#766](https://github.com/ZigaoWang/zigzag/pull/766))
+- 开着很多标签页时，在命令栏里输入更跟手了。以前为了找已经打开你输入内容的标签页，每按一个键都要重新读取所有打开的标签页的地址；现在只在某个标签页的网页变了以后才重新读它的。感谢 [fatyzzz](https://github.com/fatyzzz)。([#767](https://github.com/ZigaoWang/zigzag/pull/767))
+- 开着几百个标签页时，边栏重绘不再停顿。以前每画一行都要把所有标签页找一遍，等待时间随标签页数量的平方增长。感谢 [fatyzzz](https://github.com/fatyzzz)。([#768](https://github.com/ZigaoWang/zigzag/pull/768))
+- 在没在看的标签页里，已翻译的网页不再持续翻译它新增或改动的文字（比如实时动态）。期间新来的内容会在你回到这个标签页时翻译。以前内容一直在变的网页会让翻译在后台一直运行。感谢 [fatyzzz](https://github.com/fatyzzz)。([#769](https://github.com/ZigaoWang/zigzag/pull/769))
+- 关闭了在页面间轻扫（在 Zigzag 设置或 Mac 设置里）时，Zigzag 不再在你滚动、点按或载入网页后为后退或前进的轻扫给网页拍照。以前即使轻扫永远不会显示，它也一直在拍。重新打开轻扫后，拍照会马上恢复。感谢 [fatyzzz](https://github.com/fatyzzz)。([#770](https://github.com/ZigaoWang/zigzag/pull/770))
 
 ## [1.0.0] - 2026-11-30
 
