@@ -1727,6 +1727,17 @@ struct BookmarkReorderTests {
         #expect(!BridgeBookmarks.isOneMove(["a", "b", "c", "d"], ["b", "a", "d", "c"]))
     }
 
+    /// A node's place counts only the siblings there both times, so an added or removed one doesn't move the rest.
+    @Test func placesCountOnlyTheSiblingsKept() {
+        let kept: Set<String> = ["a", "b", "c", "x"]
+        let before = BridgeBookmarks.positions(["1": ["a", "gone", "b", "c"], "2": ["x"]], keeping: kept)
+        let after = BridgeBookmarks.positions(["1": ["new", "a", "b", "c"], "2": ["x"]], keeping: kept)
+        #expect(before == ["a": 0, "b": 1, "c": 2, "x": 0])
+        #expect(after == before)
+        #expect(BridgeBookmarks.positions(["1": ["b", "a", "c"]], keeping: kept) == ["b": 0, "a": 1, "c": 2])
+        #expect(BridgeBookmarks.positions(["1": ["gone"]], keeping: kept).isEmpty)
+    }
+
     @MainActor @Test func anImportIsBracketed() {
         let library = Library.shared, profile = UUID()
         var heard: [(started: Bool, profile: UUID)] = []

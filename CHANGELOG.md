@@ -61,6 +61,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Every five minutes, Zigzag now saves the sign-ins that would end when it quits only for profiles whose cookies changed since the last save. Before, it read and wrote every open profile's cookies each time, even when nothing had changed. Thanks to [fatyzzz](https://github.com/fatyzzz). ([#753](https://github.com/ZigaoWang/zigzag/pull/753))
 - With Dark Pages on, many open tabs take less of the Mac's memory. Zigzag now keeps one copy of the dark look's engine for all tabs. Before, every tab kept a copy of its own. Thanks to [fatyzzz](https://github.com/fatyzzz). ([#754](https://github.com/ZigaoWang/zigzag/pull/754))
 - Picking many tabs in the sidebar at once, like every tab with ⌘A, no longer slows the sidebar down. Before, each picked row looked itself up in the whole list again, so with many tabs every pick and every change to the list took longer.
+- With an extension that uses your bookmarks, like a bookmark manager, adding, moving or renaming a bookmark no longer makes Zigzag pause when you have thousands of bookmarks. Before, it went through all your bookmarks again for each one to tell the extension what changed.
 
 ## [1.0.0] - 2026-11-30
 
