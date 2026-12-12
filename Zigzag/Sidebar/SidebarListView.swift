@@ -2637,11 +2637,11 @@ final class SidebarListView: NSView {
         switch drag.targetSection {
         case .bookmarks:
             guard let drop = drag.drop else { return false }
-            // A folder's place can differ from its page index: above an empty folder the index is where the folder
-            // already is, while its place among the siblings changes. The line must show for that. The gap it sits in
-            // now, the rows either side of it, is that place, so the answer needs no second number line.
-            if case .folder(let id) = drag.item, case .gap(let above, let below, _) = drop.place {
-                let now = drag.snapshot.neighbours(of: .folder(id))
+            // A row's place can differ from its page index: above an empty folder the index is the page index, while
+            // its place among the siblings changes, for a pinned page as for a folder. The line must show for that. The
+            // gap it sits in now, the rows either side of it, is that place, so the answer needs no second number line.
+            if case .gap(let above, let below, _) = drop.place {
+                let now = drag.snapshot.neighbours(of: drag.item)
                 return above == now.above && below == now.below
             }
             return drop.index == drag.originIndex && drop.folder == drag.originFolder
@@ -3205,6 +3205,18 @@ final class SidebarListView: NSView {
             gapParent = tabDrop.folder
             gapGroup = drag.tabSnapshot.tabGapGroup(above: above, below: below, parent: gapParent, nestX: drag.nestX)
         }
+        // A group's tab let go back at its own index without a step across is still in its own place: the row's
+        // indent alone must not nest it under the row above or take it out of the group. Inside the row it changes
+        // nothing; just outside it, the tab leaves the group as the rows say.
+        let releasePoint = windowPoint
+        let insideOwnRow = drag.view.convert(drag.view.bounds, to: nil).contains(releasePoint)
+        let steppedAcross = abs(drag.nestX - Self.indent(depth: drag.grabDepth)) >= Self.folderIndent
+        if section == .tabs, case .tab = drag.item, let tab, tab.groupID != nil, !steppedAcross,
+           let tabDrop, case .gap = tabDrop.place, listIndex == drag.originIndex {
+            if insideOwnRow { return drag.view }
+            gapParent = drag.originParent
+            gapGroup = nil
+        }
         // The move itself. Among the tabs, a picked selection is one change: the primary row lands first and `carry`
         // places the rest around it, and the nested `pageChange` calls coalesce, so one ⌘Z puts every row back.
         func place() {
@@ -3367,4 +3379,11 @@ final class SidebarListView: NSView {
         showFolderTarget(nil)
         hideLine()
     }
+
+    #if DEBUG
+    func debugDragDropIndex() -> Int? { drag?.drop?.index }
+    func debugDragSection() -> String? {
+        drag?.targetSection.map { $0 == .bookmarks ? "bookmarks" : "tabs" }
+    }
+    #endif
 }
