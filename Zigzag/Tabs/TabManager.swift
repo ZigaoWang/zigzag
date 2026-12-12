@@ -253,6 +253,15 @@ final class TabManager {
     /// Whether the tab is selected in any space here.
     func hasChosen(_ tab: Tab) -> Bool { selectedBySpace.values.contains(tab.id) }
 
+    /// Whether a swipe in this window may show `tab`'s picture at once: a space's chosen tab or a page beside it, made
+    /// ready while the window is still (`TabPictures` never packs it).
+    func keepsPictureDrawn(_ tab: Tab) -> Bool {
+        selectedBySpace.values.contains { id in
+            guard let chosen = self.tab(with: id) else { return false }
+            return chosen === tab || (split(for: chosen) != nil && panes(of: chosen).contains { $0 === tab })
+        }
+    }
+
     /// Another sharing window shows this page; this one shows a placeholder offering to bring it here.
     func isShownElsewhere(_ tab: Tab) -> Bool { store.isShared && store.isShownElsewhere(tab, than: self) }
 

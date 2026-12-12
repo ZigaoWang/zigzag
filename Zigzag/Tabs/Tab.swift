@@ -1949,8 +1949,11 @@ final class Tab: NSObject {
 
     /// Whether its picture is being packed, or couldn't be.
     var pictureIsPacking: Bool { packingTurn == pictureTurn }
-    /// Whether `TabPictures` may pack its picture: its page is out of sight and it isn't being packed already.
-    var pictureCanBePacked: Bool { webView?.window == nil && !pictureIsPacking && drawnPictureBytes > 0 }
+    /// Whether `TabPictures` may pack its picture: its page is out of sight, no swipe may show it at once, and it isn't
+    /// being packed already.
+    var pictureCanBePacked: Bool {
+        webView?.window == nil && !pictureIsPacking && drawnPictureBytes > 0 && !TabPictures.keepsDrawn(self)
+    }
     /// Whether its picture could stand in for its page on a tab switch (`PageHolder.cover`).
     var pictureCanStandIn: Bool { webView != nil && pictured != nil }
     /// The `pictureTurn` whose picture is being packed, or couldn't be.
@@ -1973,7 +1976,7 @@ final class Tab: NSObject {
                     // A newer picture, or the tab used again meanwhile (`TabPictures.note`): it stays drawn.
                     guard let self, self.pictureTurn == turn, self.packingTurn == turn else { return }
                     // Come into sight meanwhile: it stays drawn. One that couldn't be compressed isn't tried again.
-                    guard self.webView?.window == nil else { self.packingTurn = nil; return }
+                    guard self.webView?.window == nil, !TabPictures.keepsDrawn(self) else { self.packingTurn = nil; return }
                     guard let packed, let image = NSImage(data: packed) else { return }
                     image.size = size
                     TabThumbnailView.remember(image, blank: blank)
@@ -4141,6 +4144,11 @@ enum TabPictures {
 
     /// What drawn pictures may take together: the same as `SnapshotStore.memoryBudget`, about twelve screenfuls.
     static let budget = SnapshotStore.memoryBudget
+
+    /// Whether a swipe in some window may show `tab`'s picture at once (`TabManager.keepsPictureDrawn`).
+    static func keepsDrawn(_ tab: Tab) -> Bool {
+        WindowManager.shared.everyController.contains { $0.tabManager.keepsPictureDrawn(tab) }
+    }
 
     /// `tab`'s picture changed or was drawn: it's the latest, and the oldest out of sight are packed past `budget`.
     static func note(_ tab: Tab) {
