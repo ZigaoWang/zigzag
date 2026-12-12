@@ -473,6 +473,18 @@ struct BookmarkFolderTests {
         #expect(tab.readySnapshot?.width == 640)
     }
 
+    /// A tab's picture used again while it's being packed stays drawn.
+    @MainActor @Test func aPictureUsedWhileItsPackedStaysDrawn() async throws {
+        let tab = Tab(url: nil, spaceID: UUID())
+        let picture = NSImage(cgImage: try screenful((640, 400), seed: 4), size: NSSize(width: 320, height: 200))
+        tab.debugTakePicture(picture)
+        let ready = try #require(tab.readySnapshot)
+        tab.packPicture()
+        tab.prepareReadySnapshot()
+        try await Task.sleep(for: .milliseconds(600))
+        #expect(tab.snapshot === picture && tab.readySnapshot === ready)
+    }
+
     /// A web view in `window` that has been to `pages` pages of its own.
     @MainActor private func history(_ pages: Int, from base: URL, in window: NSWindow) async throws -> WKWebView {
         let page = WKWebView(frame: NSRect(x: 0, y: 0, width: 400, height: 300))
