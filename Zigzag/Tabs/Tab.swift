@@ -206,29 +206,31 @@ final class Tab: NSObject {
     private(set) var hasLoadedOnce = false
     private(set) var snapshot: NSImage? {
         didSet {
-            pictureOnDisk = false
             readySnapshot = nil
             pictured = nil
             pictureTurn += 1
             snapshotIsDark = snapshot == nil ? nil : webView?.effectiveAppearance.isDark
             // Its card in the tab overview gets the new picture ready ahead of the next open.
             ReadyPictures.renew(snapshot, replacing: oldValue, in: webView?.window)
+            TabPictures.note(self)
         }
     }
+    /// `snapshot` when it's kept compressed (read from disk, or packed by `TabPictures`), drawn only as it's shown.
+    private weak var packedSnapshot: NSImage?
     /// Whether the app was dark when the snapshot was taken; nil when unknown (read from disk). A mismatch makes it
     /// stale.
     private(set) var snapshotIsDark: Bool?
     /// `snapshot` as a bitmap drawn off the main thread, ready to show at once (a swipe back to this tab); nil until
     /// it's made.
-    private(set) var readySnapshot: CGImage?
+    private(set) var readySnapshot: CGImage? {
+        didSet { if readySnapshot != nil { TabPictures.note(self) } }
+    }
     /// The file's bar over the page (`fileHeader`) as it was when the page was last pictured, for a space swipe.
     private(set) var fileBarPicture: CGImage?
     /// `FileHeaderView.look` when `fileBarPicture` was drawn.
     private var fileBarLook: String?
     /// Counts new pictures, so a picture still being drawn when a newer one came is dropped.
     private var pictureTurn = 0
-    /// Whether `snapshot` is the picture last written to disk, so it can be read back from there.
-    private var pictureOnDisk = false
     /// Where and when `readySnapshot` was taken, for a tab switch to show it (`PageHolder.cover`).
     private(set) var pictured: (url: URL?, at: Date)?
     /// Pictures asked of WebKit and not back yet.
@@ -512,6 +514,7 @@ final class Tab: NSObject {
         chosenIcon = SiteIcons.icon(for: self.url)
         isDevelopment = DeveloperTools.applies(to: self.url)
         snapshot = SnapshotStore.load(id)
+        packedSnapshot = snapshot
         if #available(macOS 15.4, *) {
             extensionToken = changed.observe { [weak self] change in
                 guard let self else { return }
@@ -1931,36 +1934,69 @@ final class Tab: NSObject {
         pictured = nil
     }
 
-    /// Writes the picture to disk, unless the tab is private. Only the `picturesKeptDrawn` tabs pictured last keep
-    /// theirs drawn.
+    /// Writes the picture to disk, unless the tab is private.
     private func savePicture() {
         guard let snapshot, !isPrivate else { return }
         SnapshotStore.save(snapshot, for: id)
-        pictureOnDisk = true
-        Self.drawnPictures.removeAll { $0.tab == nil || $0.tab === self }
-        Self.drawnPictures.append(WeakTab(tab: self))
-        while Self.drawnPictures.count > Self.picturesKeptDrawn { Self.drawnPictures.removeFirst().tab?.releasePicture() }
     }
 
-    private struct WeakTab { weak var tab: Tab? }
-    /// Tabs whose drawn picture is on disk too, the one pictured last last.
-    private static var drawnPictures: [WeakTab] = []
-    /// How many tabs keep a drawn picture (about 16 MB each on a Retina screen) to stand in on a switch back.
-    static let picturesKeptDrawn = 12
+    /// The bytes its drawn picture takes: `readySnapshot`, else `snapshot` unless it's kept compressed.
+    var drawnPictureBytes: Int {
+        if let readySnapshot { return readySnapshot.bytesPerRow * readySnapshot.height }
+        guard let snapshot, snapshot !== packedSnapshot else { return 0 }
+        return SnapshotStore.bytes(of: snapshot)
+    }
 
-    /// A page out of sight swaps its drawn picture for its file's, which stays compressed until it's shown.
-    private func releasePicture() {
-        guard pictureOnDisk, webView?.window == nil else { return }
-        let turn = pictureTurn, dark = snapshotIsDark
-        SnapshotStore.reload(id) { [weak self] image in
-            guard let self, let image, self.pictureTurn == turn, self.webView?.window == nil else { return }
-            self.snapshot = image
-            self.snapshotIsDark = dark
+    /// Whether its picture is being packed, or couldn't be.
+    var pictureIsPacking: Bool { packingTurn == pictureTurn }
+    /// Whether `TabPictures` may pack its picture: its page is out of sight and it isn't being packed already.
+    var pictureCanBePacked: Bool { webView?.window == nil && !pictureIsPacking && drawnPictureBytes > 0 }
+    /// Whether its picture could stand in for its page on a tab switch (`PageHolder.cover`).
+    var pictureCanStandIn: Bool { webView != nil && pictured != nil }
+    /// The `pictureTurn` whose picture is being packed, or couldn't be.
+    private var packingTurn: Int?
+
+    /// Swaps the drawn picture for a compressed copy, made off the main thread: a JPEG, or a PNG for one with
+    /// see-through parts. Where and when it was taken stay, so it stands in again once it's drawn (`prepareReadySnapshot`).
+    func packPicture() {
+        guard pictureCanBePacked, let snapshot,
+              let source = readySnapshot ?? snapshot.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return }
+        let turn = pictureTurn, size = snapshot.size
+        packingTurn = turn
+        nonisolated(unsafe) let bitmap = source
+        DispatchQueue.global(qos: .utility).async {
+            let packed = SwipeSnapshots.pack(bitmap) ?? Self.packLosslessly(bitmap), blank = TabThumbnailView.isBlank(bitmap)
+            DispatchQueue.main.async { [weak self] in
+                MainActor.assumeIsolated {
+                    guard let self, self.pictureTurn == turn else { return }
+                    // Come into sight meanwhile: it stays drawn. One that couldn't be compressed isn't tried again.
+                    guard self.webView?.window == nil else { self.packingTurn = nil; return }
+                    guard let packed, let image = NSImage(data: packed) else { return }
+                    image.size = size
+                    TabThumbnailView.remember(image, blank: blank)
+                    let dark = self.snapshotIsDark, pictured = self.pictured
+                    self.packedSnapshot = image
+                    self.snapshot = image
+                    self.snapshotIsDark = dark
+                    self.pictured = pictured
+                    SnapshotStore.letGo(self.id)
+                }
+            }
         }
     }
 
+    /// `image` as a PNG. Off the main thread.
+    nonisolated private static func packLosslessly(_ image: CGImage) -> Data? {
+        let data = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(data, "public.png" as CFString, 1, nil) else { return nil }
+        CGImageDestinationAddImage(destination, image, nil)
+        return CGImageDestinationFinalize(destination) ? data as Data : nil
+    }
+
     /// Makes `readySnapshot` in the background if it isn't ready (a picture read from disk, or of a PDF or Settings).
+    /// One already ready counts as just used, so it isn't packed while it's about to show.
     func prepareReadySnapshot() {
+        if readySnapshot != nil { TabPictures.note(self) }
         guard readySnapshot == nil, let snapshot else { return }
         ReadyPictures.settle(snapshot, in: webView?.window) { [weak self] _, ready in
             guard let self, self.snapshot === snapshot, self.readySnapshot == nil else { return }
@@ -1970,12 +2006,14 @@ final class Tab: NSObject {
 
     #if DEBUG
     /// Gives the tab `image` as its picture, as one read from disk is: not ready until it's prepared.
-    func debugUseSnapshot(_ image: NSImage?) { snapshot = image }
-    /// Gives the tab `image` as a picture just taken and kept: drawn, and written to disk.
-    func debugKeepPicture(_ image: NSImage) {
+    func debugUseSnapshot(_ image: NSImage?) {
+        packedSnapshot = image
+        snapshot = image
+    }
+    /// Gives the tab `image` as a picture just taken: drawn, and ready.
+    func debugTakePicture(_ image: NSImage) {
         snapshot = image
         readySnapshot = image.cgImage(forProposedRect: nil, context: nil, hints: nil)
-        savePicture()
     }
     /// Marks the page as an article, as Reader's check finds one.
     func debugSetArticle(_ on: Bool) { isArticle = on }
@@ -4089,3 +4127,47 @@ nonisolated enum TestHostSound {
     }
 }
 #endif
+
+/// Tabs holding a drawn picture of their page, least lately pictured first. Past `budget` together, the oldest out
+/// of sight keep theirs compressed instead (`Tab.packPicture`), drawn again only as they're shown; the tab in sight
+/// and those pictured lately keep theirs ready for a switch, a swipe or a preview.
+@MainActor
+enum TabPictures {
+    private struct Held { weak var tab: Tab? }
+    private static var held: [Held] = []
+
+    /// What drawn pictures may take together: the same as `SnapshotStore.memoryBudget`, about twelve screenfuls.
+    static let budget = SnapshotStore.memoryBudget
+
+    /// `tab`'s picture changed or was drawn: it's the latest, and the oldest out of sight are packed past `budget`.
+    static func note(_ tab: Tab) {
+        held.removeAll { $0.tab == nil || $0.tab === tab }
+        guard tab.drawnPictureBytes > 0 else { return }
+        held.append(Held(tab: tab))
+        let tabs = held.compactMap(\.tab)
+        let entries = tabs.map { (bytes: $0.pictureIsPacking ? 0 : $0.drawnPictureBytes, canPack: $0 !== tab && $0.pictureCanBePacked) }
+        for i in toPack(entries, budget: budget) { tabs[i].packPicture() }
+    }
+
+    /// Which of `held` (least lately pictured first) to pack for all of them to take `budget` at most: the oldest that
+    /// can be, in turn.
+    nonisolated static func toPack(_ held: [(bytes: Int, canPack: Bool)], budget: Int) -> [Int] {
+        var total = held.reduce(0) { $0 + $1.bytes }
+        var going: [Int] = []
+        for (i, entry) in held.enumerated() where total > budget && entry.canPack {
+            total -= entry.bytes
+            going.append(i)
+        }
+        return going
+    }
+
+    /// Memory is short, or Zigzag has been in the background a while: pictures out of sight that couldn't stand in
+    /// for their page on a switch are packed; the rest stay within `budget`.
+    static func trimMemory() {
+        for entry in held {
+            guard let tab = entry.tab, tab.pictureCanBePacked, !tab.pictureCanStandIn else { continue }
+            tab.packPicture()
+        }
+    }
+}
+
