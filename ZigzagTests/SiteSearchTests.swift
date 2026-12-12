@@ -33,6 +33,19 @@ import WebKit
         }
     }
 
+    @Test func theSitesFollowEveryChangeThoughTheyAreKept() async throws {
+        try await withStore {
+            let youTube = try #require(SiteSearch.builtIn.first { $0.name == "YouTube" })
+            #expect(SiteSearch.all.contains { $0.id == youTube.id })
+            SiteSearches.setOn(false, builtIn: youTube.id)
+            #expect(!SiteSearch.all.contains { $0.id == youTube.id })
+            SiteSearches.setOn(true, builtIn: youTube.id)
+            #expect(SiteSearch.all.contains { $0.id == youTube.id })
+            let saved = try #require(SiteSearches.save(CustomSiteSearch(name: "Taobao", keyword: "tb", template: Self.taobao)))
+            #expect(SiteSearch.all.contains { $0 == saved.site })
+        }
+    }
+
     @Test func editingASiteChangesItsKeywordAndAddress() async throws {
         try await withStore {
             var site = try #require(SiteSearches.save(CustomSiteSearch(name: "Taobao", keyword: "tb", template: Self.taobao)))
