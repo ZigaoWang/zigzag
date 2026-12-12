@@ -255,11 +255,13 @@ final class MemoryPressure {
     nonisolated static let awayTrim: TimeInterval = 10 * 60
     private var away: DispatchWorkItem?
 
-    /// Pictures kept only to be quick: tab pictures held only in memory (each is on disk too), and pictures for
-    /// swipes drawn for pages out of sight (each is kept compressed).
+    /// Pictures kept only to be quick: tab pictures held only in memory (each is on disk too), pictures for
+    /// swipes drawn for pages out of sight (each is kept compressed), and tabs' own drawn pictures that can't stand
+    /// in for their page.
     static func trimPictures() {
         SnapshotStore.trimMemory()
         SwipeSnapshots.trimMemory()
+        TabPictures.trimMemory()
     }
 
     func appWentToBackground() {
