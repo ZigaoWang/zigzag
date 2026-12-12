@@ -929,6 +929,7 @@ final class DownloadsPanelView: FloatingPanelView {
             let width = width(lane: controller.root.sidebarWidth - Tokens.Metric.sidebarPadding * 2,
                               room: onRight ? column.minX - gap - margin : overlay.width - margin - column.maxX - gap)
             let x = onRight ? column.minX - gap - width : column.maxX + gap
+            let height = heightFor(width)
             return NSRect(x: x, y: max(margin, button.maxY - height), width: width, height: height)
         }
         // Sidebar hidden: above the stand-in Downloads button in the same corner, at the sidebar's usual width.
