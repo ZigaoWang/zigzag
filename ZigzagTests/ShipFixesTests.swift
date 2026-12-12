@@ -447,21 +447,30 @@ struct BookmarkFolderTests {
         #expect(DiskWatch.count > before)
     }
 
-    /// tabs.md: only the tabs pictured last keep their picture drawn; the others swap it for their file's, compressed.
-    @MainActor @Test func onlyTheTabsPicturedLastKeepTheirPictureDrawn() async throws {
-        let extra = 3
-        let tabs = (0..<Tab.picturesKeptDrawn + extra).map { _ in Tab(url: nil, spaceID: UUID()) }
-        defer {
-            tabs.forEach { SnapshotStore.remove($0.id) }
-            SnapshotStore.finishWriting()
-        }
-        let pictures = try tabs.indices.map { NSImage(cgImage: try screenful((64, 48), seed: $0), size: NSSize(width: 32, height: 24)) }
-        for (tab, picture) in zip(tabs, pictures) { tab.debugKeepPicture(picture) }
-        let early = tabs.prefix(extra)
-        for _ in 0..<150 where early.contains(where: { $0.readySnapshot != nil }) { try await Task.sleep(for: .milliseconds(20)) }
-        for (tab, picture) in zip(early, pictures) {
-            #expect(tab.readySnapshot == nil && tab.snapshot != nil && tab.snapshot !== picture)
-        }
+    /// tabs.md: tabs' drawn pictures stay within a budget of bytes, the tabs pictured last kept; past it the oldest out
+    /// of sight are packed, never one in sight.
+    @Test func tabsPicturedLastKeepTheirPictureDrawnWithinTheBudget() {
+        let held: [(bytes: Int, canPack: Bool)] = [(10, true), (10, false), (10, true), (10, true), (10, false)]
+        #expect(TabPictures.toPack(held, budget: 30) == [0, 2])
+        #expect(TabPictures.toPack(held, budget: 50).isEmpty)
+        #expect(TabPictures.toPack(held, budget: 0) == [0, 2, 3])
+    }
+
+    /// A tab's picture packed: kept compressed at its size, no longer drawn, its blankness known; drawn again when asked.
+    @MainActor @Test func aPackedPictureIsCompressedAndDrawnAgainWhenAsked() async throws {
+        let tab = Tab(url: nil, spaceID: UUID())
+        let picture = NSImage(cgImage: try screenful((640, 400), seed: 3), size: NSSize(width: 320, height: 200))
+        tab.debugTakePicture(picture)
+        #expect(tab.drawnPictureBytes >= 640 * 400 * 4)
+        tab.packPicture()
+        for _ in 0..<150 where tab.drawnPictureBytes > 0 { try await Task.sleep(for: .milliseconds(20)) }
+        let packed = try #require(tab.snapshot)
+        #expect(tab.drawnPictureBytes == 0 && tab.readySnapshot == nil && packed !== picture)
+        #expect(packed.size == NSSize(width: 320, height: 200))
+        #expect(TabThumbnailView.knownBlank(packed) == false)
+        tab.prepareReadySnapshot()
+        for _ in 0..<150 where tab.readySnapshot == nil { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(tab.readySnapshot?.width == 640)
     }
 
     /// A web view in `window` that has been to `pages` pages of its own.
