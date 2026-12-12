@@ -1757,6 +1757,7 @@ final class Tab: NSObject {
     /// Pictures the page as it is after each of `delays`, unless a swipe is under way or the page is loading then.
     func refreshPictureForSwipes(after delays: TimeInterval...) {
         pictureRefresh.forEach { $0.cancel() }
+        guard SwipeNavigator.anyOn else { pictureRefresh = []; return }
         // Settings is pictured as it's left (`keepPictureForSwipes` before every way out); a picture of its 400 views
         // each time it loads or changes section would only hold the main thread.
         guard settingsView == nil else { pictureRefresh = []; return }
@@ -1823,9 +1824,10 @@ final class Tab: NSObject {
     }
 
     /// Pictures the page showing now for a swipe back or forward to it later (`SwipeSnapshots`): Reader, a PDF, a
-    /// Quick Look document or Settings as they cover it. None if it was pictured at this address within `unlessWithin`.
+    /// Quick Look document or Settings as they cover it. None if it was pictured at this address within `unlessWithin`,
+    /// nor while no swipe can go back or forward (`SwipeNavigator.anyOn`).
     func keepPictureForSwipes(unlessWithin: TimeInterval? = nil) {
-        guard let webView, let item = webView.backForwardList.currentItem, hasLoadedOnce else { return }
+        guard SwipeNavigator.anyOn, let webView, let item = webView.backForwardList.currentItem, hasLoadedOnce else { return }
         let cover = pdfViewer.flatMap { $0.window != nil ? $0.snapshot() : nil }
             ?? quickLookViewer.flatMap { $0.window != nil ? $0.snapshot() : nil }
             ?? settingsView.flatMap { $0.window != nil ? $0.snapshot() : nil }

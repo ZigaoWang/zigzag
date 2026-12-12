@@ -67,6 +67,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Pinning, moving or removing a pinned page in a space with many pinned pages and folders, like a big import from Arc, no longer holds Zigzag up for a moment, and the spaces open sooner at launch. Before, each change checked every page against every folder.
 - With hundreds of tabs open, the sidebar redraws without a pause. Before, it looked through every tab for each row it drew, so the wait grew with the square of the number of tabs.
 - A translated page in a tab you aren't looking at no longer keeps translating the text it adds or changes, like a live feed. What arrived meanwhile is translated when you go back to the tab. Before, a busy page kept translation working in the background.
+- With swiping between pages turned off, in Zigzag's settings or the Mac's, Zigzag no longer takes pictures of pages for a swipe back or forward after you scroll, click or load a page. Before, it kept taking them though no swipe could ever show them. Turning swiping back on brings the pictures back right away.
 
 ## [1.0.0] - 2026-11-30
 
