@@ -471,6 +471,8 @@ struct BookmarkFolderTests {
         tab.prepareReadySnapshot()
         for _ in 0..<150 where tab.readySnapshot == nil { try await Task.sleep(for: .milliseconds(20)) }
         #expect(tab.readySnapshot?.width == 640)
+        tab.packPicture()
+        #expect(tab.readySnapshot == nil && tab.snapshot === packed, "the compressed one kept, not made again")
     }
 
     /// Each space's chosen tab and the pages beside it keep their pictures drawn for a swipe; other tabs don't.

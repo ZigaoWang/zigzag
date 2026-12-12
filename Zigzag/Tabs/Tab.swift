@@ -1962,8 +1962,14 @@ final class Tab: NSObject {
     /// Swaps the drawn picture for a compressed copy, made off the main thread: a JPEG, or a PNG for one with
     /// see-through parts. Where and when it was taken stay, so it stands in again once it's drawn (`prepareReadySnapshot`).
     func packPicture() {
-        guard pictureCanBePacked, let snapshot,
-              let source = readySnapshot ?? snapshot.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return }
+        guard pictureCanBePacked, let snapshot else { return }
+        // Drawn from a compressed one already: that's kept, and the drawn copy goes.
+        if snapshot === packedSnapshot {
+            readySnapshot = nil
+            TabPictures.note(self)
+            return
+        }
+        guard let source = readySnapshot ?? snapshot.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return }
         let turn = pictureTurn, size = snapshot.size
         packingTurn = turn
         nonisolated(unsafe) let bitmap = source
