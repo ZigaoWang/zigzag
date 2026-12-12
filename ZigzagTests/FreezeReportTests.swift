@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Testing
 @testable import Zigzag
@@ -125,6 +126,34 @@ struct FreezeReportTests {
         held.insert("youtube.com", reason: .input)
         let lines = ProblemReport.scrollSettings(dark: .off, bar: .off, swipes: false, held: held, since: Date().addingTimeInterval(-30))
         #expect(lines.last == "Held near 60 fps: 2 sites, since Zigzag opened youtube.com (after clicks and keys), github.com (scrolling)")
+    }
+
+    /// A report says where each window's space swipe stands, so swipes that stopped can be told apart (#775).
+    @MainActor @Test func theReportSaysWhereSpaceSwipesStand() {
+        let fine = ProblemReport.SpaceSwipeStatus(state: "idle", lastScroll: 4.6, lastSwitch: 300, pageSwipe: "idle")
+        var stuck = ProblemReport.SpaceSwipeStatus(state: "finished", lastScroll: nil, landing: true, handOff: true, listDragging: true, fingerSwipe: false)
+        stuck.sidebarShown = false
+        stuck.deskShown = true
+        stuck.coveredBy = "FloatingPanelView"
+        #expect(ProblemReport.swipeLines([fine, stuck]) == [
+            "Window 1: sidebar shown, swipe idle, last sidebar scroll 4 s ago, last switch by swipe 5 min ago, page swipe idle",
+            "Window 2: sidebar hidden, swipe finished, landing, handing off, list dragging, finger swipe off, desk shown, covered by FloatingPanelView, last sidebar scroll never, last switch by swipe never",
+        ])
+        #expect(ProblemReport.swipeLines([]) == ["No windows"])
+    }
+
+    /// A fresh window's swipe reads idle, never scrolled, nothing covering the sidebar.
+    @MainActor @Test func aNewWindowsSpaceSwipeIsIdle() {
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1000, height: 680))
+        defer { controller.window?.close() }
+        controller.root.layoutSubtreeIfNeeded()
+        let status = controller.spaceSwipeStatus
+        #expect(status.state == "idle")
+        #expect(status.lastScroll == nil && status.lastSwitch == nil)
+        #expect(!status.landing && !status.handOff && !status.listDragging && !status.deskShown)
     }
 
     @MainActor @Test func theReportSaysHowFastEachDisplayDraws() {
