@@ -1953,6 +1953,8 @@ final class Tab: NSObject {
     var pictureCanStandIn: Bool { webView != nil && pictured != nil }
     /// The `pictureTurn` whose picture is being packed, or couldn't be.
     private var packingTurn: Int?
+    /// Used again: a packing under way leaves the picture drawn.
+    func keepPicture() { packingTurn = nil }
 
     /// Swaps the drawn picture for a compressed copy, made off the main thread: a JPEG, or a PNG for one with
     /// see-through parts. Where and when it was taken stay, so it stands in again once it's drawn (`prepareReadySnapshot`).
@@ -1966,7 +1968,8 @@ final class Tab: NSObject {
             let packed = SwipeSnapshots.pack(bitmap) ?? Self.packLosslessly(bitmap), blank = TabThumbnailView.isBlank(bitmap)
             DispatchQueue.main.async { [weak self] in
                 MainActor.assumeIsolated {
-                    guard let self, self.pictureTurn == turn else { return }
+                    // A newer picture, or the tab used again meanwhile (`TabPictures.note`): it stays drawn.
+                    guard let self, self.pictureTurn == turn, self.packingTurn == turn else { return }
                     // Come into sight meanwhile: it stays drawn. One that couldn't be compressed isn't tried again.
                     guard self.webView?.window == nil else { self.packingTurn = nil; return }
                     guard let packed, let image = NSImage(data: packed) else { return }
@@ -4140,6 +4143,7 @@ enum TabPictures {
     /// `tab`'s picture changed or was drawn: it's the latest, and the oldest out of sight are packed past `budget`.
     static func note(_ tab: Tab) {
         held.removeAll { $0.tab == nil || $0.tab === tab }
+        tab.keepPicture()
         guard tab.drawnPictureBytes > 0 else { return }
         held.append(Held(tab: tab))
         let tabs = held.compactMap(\.tab)
