@@ -39,6 +39,7 @@
 - 開著幾百個分頁時，側邊欄重繪不再停頓。以前每畫一列都要把所有分頁找一遍，等待時間隨分頁數量的平方增加。感謝 [fatyzzz](https://github.com/fatyzzz)。([#768](https://github.com/ZigaoWang/zigzag/pull/768))
 - 在沒在看的分頁裡，已翻譯的網頁不再持續翻譯它新增或更動的文字（例如即時動態）。期間新來的內容會在你回到這個分頁時翻譯。以前內容一直在變的網頁會讓翻譯在背景一直執行。感謝 [fatyzzz](https://github.com/fatyzzz)。([#769](https://github.com/ZigaoWang/zigzag/pull/769))
 - 關閉了在網頁間輕掃（在 Zigzag 設定或 Mac 設定裡）時，Zigzag 不再在你捲動、點一下或載入網頁後為上一頁或下一頁的輕掃替網頁拍照。以前即使輕掃永遠不會顯示，它也一直在拍。重新開啟輕掃後，拍照會馬上恢復。感謝 [fatyzzz](https://github.com/fatyzzz)。([#770](https://github.com/ZigaoWang/zigzag/pull/770))
+- 開著很多分頁時，Zigzag 不再在分頁開著的整段時間裡，把每個分頁網頁的全尺寸畫面留在記憶體裡。你最近離開的那些分頁會把畫面留著隨時可用，最多約 12 個畫面；更早的只留一份壓縮的副本，回到這樣的分頁時，網頁出來前會先短暫顯示網頁的顏色。以前在 Retina 顯示器上，看過的每個分頁約佔 16 MB，一百個分頁的畫面就超過 1.5 GB。感謝 [fatyzzz](https://github.com/fatyzzz)。([#772](https://github.com/ZigaoWang/zigzag/issues/772))
 
 ## [1.0.0] - 2026-12-12
 
