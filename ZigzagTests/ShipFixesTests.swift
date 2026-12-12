@@ -491,6 +491,21 @@ struct BookmarkFolderTests {
         #expect(manager.keepsPictureDrawn(b2) && !manager.keepsPictureDrawn(b3))
     }
 
+    /// The page that opened the tab in sight keeps its picture drawn, for a swipe back to it.
+    @MainActor @Test func theOpenerOfTheTabInSightKeepsItsPictureDrawn() {
+        let space = UUID()
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let url = URL(string: "http://127.0.0.1:9/")!
+        let (opener, opened, other) = (Tab(url: url, spaceID: space), Tab(url: url, spaceID: space), Tab(url: url, spaceID: space))
+        manager.adopt([opener, opened, other], in: space)
+        opened.opener = opener
+        manager.select(opened)
+        #expect(manager.keepsPictureDrawn(opener) && !manager.keepsPictureDrawn(other))
+        manager.select(other)
+        #expect(!manager.keepsPictureDrawn(opener))
+    }
+
     /// A tab's picture used again while it's being packed stays drawn.
     @MainActor @Test func aPictureUsedWhileItsPackedStaysDrawn() async throws {
         let tab = Tab(url: nil, spaceID: UUID())

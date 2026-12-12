@@ -254,9 +254,11 @@ final class TabManager {
     func hasChosen(_ tab: Tab) -> Bool { selectedBySpace.values.contains(tab.id) }
 
     /// Whether a swipe in this window may show `tab`'s picture at once: a space's chosen tab or a page beside it, made
-    /// ready while the window is still (`TabPictures` never packs it).
+    /// ready while the window is still, or the page that opened one in sight, for a swipe back to it (`TabPictures`
+    /// never packs it).
     func keepsPictureDrawn(_ tab: Tab) -> Bool {
-        selectedBySpace.values.contains { id in
+        if let shown = selectedTab, panes(of: shown).contains(where: { $0.opener === tab }) { return true }
+        return selectedBySpace.values.contains { id in
             guard let chosen = self.tab(with: id) else { return false }
             return chosen === tab || (split(for: chosen) != nil && panes(of: chosen).contains { $0 === tab })
         }
