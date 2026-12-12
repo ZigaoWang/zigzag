@@ -10,6 +10,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ### Fixed
 - In the ⌃Tab switcher, the arrow keys move between the tabs while you hold ⌃, as in the app switcher on ⌘Tab: ← and → go one card, ↑ and ↓ a row. Before, macOS took ⌃← and ⌃→ to move to another desktop. ([#742](https://github.com/ZigaoWang/zigzag/issues/742))
+- The bar over an extension's page in the Chrome Web Store now shows its whole message, like that the extension isn't in the store any more. Before, a longer message was cut off, more so in a narrow window or a longer language. ([#774](https://github.com/ZigaoWang/zigzag/issues/774))
 - MetaMask's window no longer says its background connection is unresponsive. Once it starts, MetaMask hides every global it doesn't use, and that took the one Zigzag delivers its messages through, so its background never heard its window. Thanks to [ethdev279](https://github.com/ethdev279). ([#741](https://github.com/ZigaoWang/zigzag/issues/741))
 - History is no longer cleared when its file is busy for a moment, like while another copy of Zigzag still has it open. Zigzag waits for the file, and if it stays busy, the pages you visit are kept until you quit while your saved history is left as it was. Before, it set the whole history aside as damaged and started empty.
 - A download still coming in, paused or stopped partway is saved with .download added to its name, like report.pdf.download, and takes its own name once it's done. Before, a cut-off installer or archive in Downloads looked like a finished one.

@@ -120,6 +120,70 @@ struct SmallSurfaceShots {
         }
     }
 
+    /// The store bar's line is never cut short (#774): every line it can show, in every language, at the narrowest
+    /// window, a middle one and a wide one, wraps or widens the bar until all of it shows.
+    @Test func webStoreOfferLineFits() throws {
+        let lines = ["Works in Zigzag", "Downloading…", "Review what it can do, then Add", "Adding to Zigzag…",
+                     "Added. Find it in Site Controls, by the address.", "This extension isn’t in the Chrome Web Store any more.",
+                     "Couldn’t download this extension. Check your connection and try again.",
+                     "This extension’s package couldn’t be verified, so it wasn’t installed.",
+                     "This extension’s package is damaged, so it wasn’t installed.", "This extension doesn’t work in Zigzag yet.",
+                     "The profile this was going to has been deleted. Nothing was added.", "A browser theme. Zigzag doesn’t use them."]
+        let languages = Bundle.main.localizations.filter { $0 != "Base" }
+        #expect(languages.count >= 13, "\(languages)")
+        for width: CGFloat in [Tokens.Metric.windowMinSize.width, 760, 1000] {
+            let (controller, _, done) = window(dark: false)
+            defer { WebStoreOffer.hide(); done() }
+            controller.window?.setContentSize(NSSize(width: width, height: 680))
+            controller.root.frame = NSRect(x: 0, y: 0, width: width, height: 680)
+            controller.root.sidebarWidth = Tokens.Metric.sidebarMinWidth
+            controller.root.layoutSubtreeIfNeeded()
+            WebStoreOffer.show("abcdefghijklmnopabcdefghijklmnop", in: controller)
+            let offer = try #require(WebStoreOffer.debugCurrent)
+            let card = controller.root.cardFrame
+            for language in languages {
+                let bundle = try #require(Bundle.main.path(forResource: language, ofType: "lproj").flatMap(Bundle.init(path:)))
+                let t = { (key: String) in bundle.localizedString(forKey: key, value: nil, table: nil) }
+                for key in lines {
+                    for button in [nil, t("Try Again"), t("Add to Zigzag")] {
+                        let text = t(key)
+                        WebStoreOffer.debugSay(text, button: button)
+                        offer.layoutSubtreeIfNeeded()
+                        let line = offer.debugLine
+                        // What the label's own cell draws at its width, every line.
+                        let cell = try #require(line.cell)
+                        let needs = ceil(cell.cellSize(forBounds: NSRect(x: 0, y: 0, width: line.frame.width, height: 10_000)).height)
+                        let tag = "\(language) at \(width): \(text)"
+                        #expect(line.frame.height >= needs, "\(tag): \(line.frame.height) tall, needs \(needs)")
+                        #expect(line.fitsOneLine(line.frame.width) || line.maximumNumberOfLines == 0, "\(tag): cut to one line")
+                        #expect(line.frame.maxY <= offer.bounds.height - Tokens.Space.x2, "\(tag): below the bar")
+                        if button != nil { #expect(line.frame.maxX <= offer.debugButton.frame.minX, "\(tag): under the button") }
+                        #expect(offer.frame.minX >= card.minX && offer.frame.maxX <= card.maxX, "\(tag): \(offer.frame) out of \(card)")
+                    }
+                }
+            }
+        }
+    }
+
+    @Test func webStoreOfferNotListedShot() throws {
+        try shoot("web-store-offer-not-listed") { controller, _, _ in
+            WebStoreOffer.show("abcdefghijklmnopabcdefghijklmnop", in: controller)
+            WebStoreOffer.debugSay(ExtensionStore.InstallError.notListed.message, button: Bundle.main.localizedString(forKey: "Try Again", value: nil, table: nil))
+        }
+        WebStoreOffer.hide()
+        // The narrowest window: the line wraps and the bar grows.
+        try shoot("web-store-offer-narrow") { controller, _, _ in
+            let width = Tokens.Metric.windowMinSize.width
+            controller.window?.setContentSize(NSSize(width: width, height: 680))
+            controller.root.frame = NSRect(x: 0, y: 0, width: width, height: 680)
+            controller.root.sidebarWidth = Tokens.Metric.sidebarMinWidth
+            controller.root.layoutSubtreeIfNeeded()
+            WebStoreOffer.show("abcdefghijklmnopabcdefghijklmnop", in: controller)
+            WebStoreOffer.debugSay(ExtensionStore.InstallError.notListed.message, button: Bundle.main.localizedString(forKey: "Try Again", value: nil, table: nil))
+        }
+        WebStoreOffer.hide()
+    }
+
     @Test func permissionQuestion() async throws {
         for dark in [false, true] {
             let (controller, tab, done) = window(dark: dark)
