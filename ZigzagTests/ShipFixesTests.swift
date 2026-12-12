@@ -473,6 +473,24 @@ struct BookmarkFolderTests {
         #expect(tab.readySnapshot?.width == 640)
     }
 
+    /// Each space's chosen tab and the pages beside it keep their pictures drawn for a swipe; other tabs don't.
+    @MainActor @Test func eachSpacesChosenTabKeepsItsPictureDrawn() {
+        let a = UUID(), b = UUID()
+        let manager = TabManager(spaceID: a)
+        defer { manager.invalidate() }
+        let url = URL(string: "http://127.0.0.1:9/")!
+        let (a1, a2) = (Tab(url: url, spaceID: a), Tab(url: url, spaceID: a))
+        let (b1, b2, b3) = (Tab(url: url, spaceID: b), Tab(url: url, spaceID: b), Tab(url: url, spaceID: b))
+        manager.adopt([a1, a2], in: a)
+        manager.adopt([b1, b2, b3], in: b)
+        manager.select(b1)
+        manager.select(a1)
+        #expect(manager.keepsPictureDrawn(a1) && manager.keepsPictureDrawn(b1))
+        #expect(!manager.keepsPictureDrawn(a2) && !manager.keepsPictureDrawn(b2) && !manager.keepsPictureDrawn(b3))
+        manager.makeSplit(b1, with: b2)
+        #expect(manager.keepsPictureDrawn(b2) && !manager.keepsPictureDrawn(b3))
+    }
+
     /// A tab's picture used again while it's being packed stays drawn.
     @MainActor @Test func aPictureUsedWhileItsPackedStaysDrawn() async throws {
         let tab = Tab(url: nil, spaceID: UUID())
