@@ -197,6 +197,28 @@ struct BookmarkStoreTests {
         #expect(lookup < .milliseconds(60), "a lookup took \(lookup)")
     }
 
+    @Test func aSearchStopsAtItsLimitInListOrder() async throws {
+        let store = BookmarkStore(file: Self.temporaryFile(), read: false)
+        let profile = UUID()
+        store.update(profile) { tree in
+            let folder = tree.folder(named: "Nested", in: tree.bar)
+            tree.add(Self.page("match a"), to: tree.bar)
+            tree.add(Self.page("match b"), to: folder)
+            tree.add(Self.page("other"), to: folder)
+            tree.add(Self.page("match c"), to: tree.other)
+            tree.add(Self.page("match d"), to: tree.other)
+        }
+        let tree = store.tree(profile)
+        let every = tree.allPages.filter { $0.title.hasPrefix("match") }.map(\.title)
+        // The same pages in the same order as a filter of every page, cut at the limit, across both roots.
+        for limit in 1...5 { #expect(store.search("match", in: profile, limit: limit).map(\.title) == Array(every.prefix(limit))) }
+        // The walk stops as soon as it's told to.
+        var handed = 0
+        #expect(!tree.walkPages(in: tree.bar) { _ in handed += 1; return handed < 2 })
+        #expect(handed == 2)
+        #expect(tree.walkPages(in: tree.other) { _ in true })
+    }
+
     @Test func eachProfileKeepsItsOwn() async throws {
         let store = BookmarkStore(file: Self.temporaryFile(), read: false)
         let work = UUID(), home = UUID()

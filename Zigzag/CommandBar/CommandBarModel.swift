@@ -176,7 +176,7 @@ enum CommandRanker {
         // Each place a site is kept at hand counts as much as a visit this week.
         // What you keep at hand in this profile: another's open pages, favorites and pinned tabs aren't suggested here.
         let kept = (manager?.allTabs ?? []).filter { $0.homeProfile === profile }.compactMap(\.url) + Library.shared.favorites(in: profile.id).map(\.url)
-            + Library.shared.allBookmarks.filter { Library.shared.profileID(ofSpace: $0.1.id) == profile.id }.map(\.0.url)
+            + Library.shared.spaces(in: profile.id).flatMap(\.bookmarks).map(\.url)
         // Whether its host or a shorter form of it matches is for `best` to say.
         for url in kept where HistoryStore.normalizedHost(url).contains(bare) {
             if let site = InlineCompletion.target(url, wholePage: false) { sites.append(InlineCompletion.Site(url: site, score: 1)) }
@@ -550,7 +550,7 @@ enum CommandRanker {
             // Favorites first: they're the sites you go to most.
             let shown = Library.shared.favorites(in: profile.id)
             let favorites = Set(shown.map(\.id))
-            let pinned = Library.shared.allBookmarks.filter { Library.shared.profileID(ofSpace: $0.1.id) == profile.id }.map(\.0)
+            let pinned = Library.shared.spaces(in: profile.id).flatMap(\.bookmarks)
             for bookmark in shown + pinned where bookmarkCount < 3 {
                 guard matches(words, bookmark.title, bookmark.url.absoluteString) else { continue }
                 let key = TabManager.normalize(bookmark.url)

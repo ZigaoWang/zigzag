@@ -105,9 +105,14 @@ final class BookmarkStore {
         let words = HistorySearch.words(query)
         guard !words.isEmpty else { return [] }
         var found: [BookmarkItem] = []
-        for page in tree(profile).allPages where HistorySearch.matches(words, entry(page).text) {
-            found.append(page)
-            if found.count == limit { break }
+        let pages = tree(profile)
+        // Walked in place, not copied out whole: the command bar asks on every letter.
+        for root in [pages.bar, pages.other] {
+            let more = pages.walkPages(in: root) { page in
+                if HistorySearch.matches(words, entry(page).text) { found.append(page) }
+                return found.count < limit
+            }
+            if !more { break }
         }
         return found
     }
