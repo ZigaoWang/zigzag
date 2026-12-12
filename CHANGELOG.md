@@ -63,6 +63,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Picking many tabs in the sidebar at once, like every tab with ⌘A, no longer slows the sidebar down. Before, each picked row looked itself up in the whole list again, so with many tabs every pick and every change to the list took longer.
 - With an extension that uses your bookmarks, like a bookmark manager, adding, moving or renaming a bookmark no longer makes Zigzag pause when you have thousands of bookmarks. Before, it went through all your bookmarks again for each one to tell the extension what changed.
 - Opening the History menu no longer makes Zigzag stall for a moment on a long history. It sorted and sifted the week's visits on the main thread each time the menu opened; that now happens in the background, and the window keeps working.
+- Pinning, moving or removing a pinned page in a space with many pinned pages and folders, like a big import from Arc, no longer holds Zigzag up for a moment, and the spaces open sooner at launch. Before, each change checked every page against every folder.
 
 ## [1.0.0] - 2026-11-30
 
