@@ -65,6 +65,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - With an extension that uses your bookmarks, like a bookmark manager, adding, moving or renaming a bookmark no longer makes Zigzag pause when you have thousands of bookmarks. Before, it went through all your bookmarks again for each one to tell the extension what changed.
 - Opening the History menu no longer makes Zigzag stall for a moment on a long history. It sorted and sifted the week's visits on the main thread each time the menu opened; that now happens in the background, and the window keeps working.
 - Pinning, moving or removing a pinned page in a space with many pinned pages and folders, like a big import from Arc, no longer holds Zigzag up for a moment, and the spaces open sooner at launch. Before, each change checked every page against every folder.
+- With hundreds of tabs open, the sidebar redraws without a pause. Before, it looked through every tab for each row it drew, so the wait grew with the square of the number of tabs.
 
 ## [1.0.0] - 2026-11-30
 

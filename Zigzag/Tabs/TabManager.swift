@@ -387,11 +387,8 @@ final class TabManager {
         return tab(with: id)
     }
 
-    /// Asked once per sidebar row on every refresh: looks through the lists in place rather than building `allTabs`.
-    func tab(with id: UUID) -> Tab? {
-        for list in tabsBySpace.values { if let tab = list.first(where: { $0.id == id }) { return tab } }
-        return bookmarkTabs.values.first { $0.id == id }
-    }
+    /// Asked once per sidebar row on every refresh: the store keeps its tabs by id (`TabStore.tab(with:)`).
+    func tab(with id: UUID) -> Tab? { store.tab(with: id) }
 
     func bookmarkTab(for bookmarkID: UUID) -> Tab? { bookmarkTabs[bookmarkID] }
 

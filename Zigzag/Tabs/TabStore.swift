@@ -9,8 +9,20 @@ import WebKit
 ///
 /// A page shows in one window at a time: the last to show it (`Tab.shownBy`); others show a placeholder.
 final class TabStore {
-    var tabsBySpace: [UUID: [Tab]] = [:]
-    var bookmarkTabs: [UUID: Tab] = [:]
+    var tabsBySpace: [UUID: [Tab]] = [:] { didSet { tabsByID = nil } }
+    var bookmarkTabs: [UUID: Tab] = [:] { didSet { tabsByID = nil } }
+    /// Every tab by id, built when first asked and dropped whenever either list changes, so it can't go stale.
+    private var tabsByID: [UUID: Tab]?
+
+    /// Asked once per sidebar row on every refresh. A tab in a space's list comes before a pinned page with its id.
+    func tab(with id: UUID) -> Tab? {
+        if let tabsByID { return tabsByID[id] }
+        var index: [UUID: Tab] = [:]
+        for list in tabsBySpace.values { for tab in list where index[tab.id] == nil { index[tab.id] = tab } }
+        for tab in bookmarkTabs.values where index[tab.id] == nil { index[tab.id] = tab }
+        tabsByID = index
+        return index[id]
+    }
     var splits: [TabManager.SplitPair] = []
     var closedTabs: [TabManager.ClosedTab] = [] {
         didSet { if !isPrivate { WindowManager.recentlyClosedChanged.send() } }
