@@ -7,6 +7,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ### Fixed
 - Zigzag opens again when your library file lists the same favorite twice, as a merged iCloud copy or a restored backup can. Before, it quit at launch every time, and now it keeps the first one.
+- Zigzag no longer quits when a pinned extension is listed twice in its saved settings, as from an older version or an import, and the next tab you switch to would have crashed it. The extension now shows as one button. Before, it crashed on the second switch.
 - With Pinned tabs as tiles on, your favorites look the same in every space. Before, they got narrower in a space with many pinned tiles and wider in one with few. The favorites and the pinned tiles now each fill the row by their own count, Favorites per row the most in a row. ([#730](https://github.com/ZigaoWang/zigzag/issues/730))
 - With Sidebar from the screen edge and Shorter floating sidebar both on, the sidebar that comes out over another app is two thirds of the screen's height with a sixth free above and below, as the floating sidebar in a window is. Before, it ran the screen's whole height. ([#732](https://github.com/ZigaoWang/zigzag/issues/732))
 - The site's name at the top of the floating mini player has round ends, as Zigzag's other buttons with words do, with its name a little further in from the end.

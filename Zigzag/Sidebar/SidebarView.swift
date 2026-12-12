@@ -187,6 +187,9 @@ final class AddressView: InteractiveView {
 
     /// The pins as they are now, left to right; `hidden`: those past the bar's three, also left to right.
     func setPins(_ pins: [Pin], hidden: [Pin] = [], animated: Bool) {
+        // An id twice (a pins list in defaults edited by hand or left by an older build) is one button: two trapped below.
+        var seen = Set<String>()
+        let pins = pins.filter { seen.insert($0.id).inserted }
         // Mid-drag, what a button says still changes at once; which buttons there are waits for the drop.
         if pinDrag != nil {
             for pin in pins { if let entry = pinEntries.first(where: { $0.pin.id == pin.id }) { update(entry, to: pin) } }
