@@ -4,6 +4,8 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-12
+
 ### 新機能
 - ⌘T や ⌘L のあと、↓ や ↑ で検索候補に移ると、その語句がフィールドに入り、Return を押す前に書き換えられるようになりました。Safari、Chrome、Firefox と同じです。一番上の行に戻るか Esc を押すと、入力した内容に戻ります。[Lakeland97](https://github.com/Lakeland97) さんに感謝します。([#749](https://github.com/ZigaoWang/zigzag/issues/749))
 

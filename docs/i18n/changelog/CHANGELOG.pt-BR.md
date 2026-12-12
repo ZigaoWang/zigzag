@@ -4,6 +4,8 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-12
+
 ### Novo
 - Depois de ⌘T ou ⌘L, ir até uma sugestão de busca com ↓ ou ↑ põe as palavras dela no campo, prontas para mudar antes de apertar Return, como no Safari, no Chrome e no Firefox. Voltar à linha de cima, ou apertar Esc, devolve o que você digitou. Obrigado a [Lakeland97](https://github.com/Lakeland97). ([#749](https://github.com/ZigaoWang/zigzag/issues/749))
 

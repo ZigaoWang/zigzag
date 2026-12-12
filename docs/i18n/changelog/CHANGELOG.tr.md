@@ -4,6 +4,8 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-12
+
 ### Yeni Özellikler
 - ⌘T veya ⌘L'den sonra ↓ ya da ↑ ile bir arama önerisine gelmek, sözcüklerini alana koyar; Return'e basmadan önce değiştirebilirsiniz, Safari, Chrome ve Firefox'taki gibi. En üst satıra dönmek ya da Esc'e basmak yazdığınızı geri getirir. [Lakeland97](https://github.com/Lakeland97)'e teşekkürler. ([#749](https://github.com/ZigaoWang/zigzag/issues/749))
 

@@ -4,6 +4,8 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-12
+
 ### Neu
 - Nach ⌘T oder ⌘L setzt ↓ oder ↑ auf einen Suchvorschlag dessen Wörter ins Feld, sodass du sie vor dem Drücken des Zeilenschalters ändern kannst, wie in Safari, Chrome und Firefox. Zurück zur obersten Zeile oder Esc bringt deine Eingabe wieder. Danke an [Lakeland97](https://github.com/Lakeland97). ([#749](https://github.com/ZigaoWang/zigzag/issues/749))
 

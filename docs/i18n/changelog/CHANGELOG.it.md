@@ -4,6 +4,8 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-12
+
 ### Novità
 - Dopo ⌘T o ⌘L, spostarsi su un suggerimento di ricerca con ↓ o ↑ ne mette le parole nel campo, pronte da modificare prima di premere A capo, come in Safari, Chrome e Firefox. Tornare alla prima riga, o premere Esc, ripristina quello che avevi scritto. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#749](https://github.com/ZigaoWang/zigzag/issues/749))
 

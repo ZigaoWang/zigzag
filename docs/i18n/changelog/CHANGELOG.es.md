@@ -4,6 +4,8 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-12
+
 ### Nuevo
 - Tras ⌘T o ⌘L, ir a una sugerencia de búsqueda con ↓ o ↑ pone sus palabras en el campo, listas para cambiarlas antes de pulsar Retorno, como en Safari, Chrome y Firefox. Volver a la fila de arriba, o pulsar Esc, devuelve lo que escribiste. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#749](https://github.com/ZigaoWang/zigzag/issues/749))
 

@@ -4,6 +4,8 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-12
+
 ### Nowe
 - Po ⌘T lub ⌘L przejście strzałką ↓ lub ↑ na podpowiedź wyszukiwania wstawia jej słowa do pola, gotowe do zmiany przed naciśnięciem Return, jak w Safari, Chrome i Firefoksie. Powrót do górnego wiersza albo Esc przywraca to, co wpisano. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#749](https://github.com/ZigaoWang/zigzag/issues/749))
 

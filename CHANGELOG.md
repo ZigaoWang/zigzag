@@ -5,6 +5,8 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-12
+
 ### New
 - After ⌘T or ⌘L, moving to a search suggestion with ↓ or ↑ puts its words in the field, ready to change before you press Return, as in Safari, Chrome and Firefox. Moving back to the top row, or pressing Esc, gives back what you typed. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#749](https://github.com/ZigaoWang/zigzag/issues/749))
 

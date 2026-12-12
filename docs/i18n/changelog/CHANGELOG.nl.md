@@ -4,6 +4,8 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-12
+
 ### Nieuw
 - Na ⌘T of ⌘L zet ↓ of ↑ naar een zoeksuggestie de woorden ervan in het veld, klaar om aan te passen voordat je op Return drukt, zoals in Safari, Chrome en Firefox. Terug naar de bovenste rij, of Esc, geeft terug wat je typte. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#749](https://github.com/ZigaoWang/zigzag/issues/749))
 
