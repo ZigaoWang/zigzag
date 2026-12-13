@@ -21,6 +21,11 @@ struct TabStateCache {
         return true
     }
 
+    /// A tab restored with the list just read from its file: the first save after launch doesn't write it back.
+    mutating func markSaved(_ id: UUID, with data: Data) {
+        saved[id] = data
+    }
+
     /// Lists that couldn't be written: encoded and written again at the next save.
     mutating func forget(_ ids: [UUID]) {
         for id in ids { saved[id] = nil }

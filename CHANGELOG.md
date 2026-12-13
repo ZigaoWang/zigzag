@@ -54,6 +54,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - A folder with hundreds of apps opened in a tab no longer redraws every icon over and over as you browse it: once Zigzag has 400 icons, it lets go of one for each new one instead of all of them.
 - Removing all pages from a site on the History page is now quick when you've visited that site thousands of times. Before, Zigzag deleted the pages one by one and could stop responding for a while. Thanks to [fatyzzz](https://github.com/fatyzzz).
 - Dragging the command bar around keeps up better. Before, Zigzag ranked your tabs, bookmarks and history again on every move of the mouse while you dragged, even when the list kept the same room. Thanks to [fatyzzz](https://github.com/fatyzzz).
+- The first save after Zigzag opens no longer writes every tab's back and forward history to disk again. Before, it rewrote them all though nothing had changed, so with many tabs open the first save did a lot of needless work. Thanks to [fatyzzz](https://github.com/fatyzzz).
 
 ## [1.0.0] - 2026-12-12
 
