@@ -48,6 +48,23 @@ class PlainTextField: NSTextField {
 
     required init?(coder: NSCoder) { fatalError() }
 
+    /// Typing undo, kept out of the window's: ⌘Z there never replays typing on text that has changed since (#786).
+    private let typingUndo = WindowUndoManager()
+
+    /// The field editor asks its delegate, this field, where its typing undo goes.
+    @objc(undoManagerForTextView:)
+    func undoManager(for view: NSTextView) -> UndoManager? { typingUndo }
+
+    override func textDidEndEditing(_ notification: Notification) {
+        typingUndo.removeAllActions()
+        super.textDidEndEditing(notification)
+    }
+
+    override var stringValue: String {
+        get { super.stringValue }
+        set { typingUndo.removeAllActions(); super.stringValue = newValue }
+    }
+
     /// `centeredY` depends on backing scale; re-place on scale change (as `Label` does).
     override func viewDidChangeBackingProperties() {
         super.viewDidChangeBackingProperties()
