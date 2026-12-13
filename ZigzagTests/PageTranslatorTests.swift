@@ -286,6 +286,28 @@ struct PageTranslatorTests {
         PageTranslator.restore(in: webView)
     }
 
+    /// With nothing near the screen left and nothing moved, a round measures about as many pieces as it hands out,
+    /// not every piece still waiting: a long page doesn't get slower with each round.
+    @Test func aRoundMeasuresOnlyWhatItHandsOut() async throws {
+        let paragraphs = (0..<2000).map { "<p>Paragraphe numéro \($0) de la page.</p>" }.joined()
+        let (webView, loading) = await page("<html><body style='margin:0'>\(paragraphs)</body></html>")
+        defer { _ = loading }
+        let first = await PageTranslator.text(in: webView)
+        #expect(first.more == 2000 - PageTranslator.firstPieces)
+        // Counts the boxes measured in Zigzag's script world.
+        _ = try await webView.runOwnScript("""
+        window.__measured = 0;
+        const box = Element.prototype.getBoundingClientRect;
+        Element.prototype.getBoundingClientRect = function () { window.__measured++; return box.call(this); };
+        0
+        """)
+        let next = await PageTranslator.more(in: webView, limit: 10)
+        #expect(next.pieces.first == "Paragraphe numéro \(PageTranslator.firstPieces) de la page.")
+        #expect(next.pieces.count == 10)
+        let measured = try await webView.runOwnScript("window.__measured") as? Int
+        #expect((measured ?? .max) <= 40)
+    }
+
     @Test func aTranslatedPageStaysTranslatedOnARouteOfItsOwn() async throws {
         let tab = Tab(url: URL(string: "https://example.com/a"), spaceID: UUID())
         let webView = tab.ensureWebView()

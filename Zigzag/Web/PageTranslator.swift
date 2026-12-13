@@ -715,6 +715,10 @@ enum PageTranslator {
       // Nodes holding a translation, for Show Original; nodes and added elements still to translate.
       let written = new Set(), queue = new Set(), roots = new Set(), pruneAt = 2000;
       let watching = false, timer = 0, firstChange = 0, observedRoots = new WeakSet();
+      // Where things stood after a round that took everything near the screen: until the queue grows or anything
+      // scrolls or resizes, nothing near is left, so a round stops once it has its far pieces.
+      let settled = '';
+      const spot = () => [queue.size, window.scrollX, window.scrollY, window.innerWidth, window.innerHeight].join(' ');
       const up = (el) => el.parentElement || (el.parentNode && el.parentNode.host) || null;
       const excluded = (el) => skip.has(el.tagName) || el.isContentEditable || el.getAttribute('translate') === 'no' || el.classList.contains('notranslate');
       const blocked = (node) => {
@@ -786,6 +790,8 @@ enum PageTranslator {
         }, Math.max(0, Math.min(300, firstChange + 1000 - now)));
       };
       document.addEventListener('visibilitychange', () => { if (watching && (queue.size || roots.size)) schedule(); });
+      // A box scrolling inside the page moves text on screen too.
+      window.addEventListener('scroll', () => { settled = ''; }, { capture: true, passive: true });
       const stop = () => {
         observer.disconnect();
         watching = false;
@@ -801,13 +807,16 @@ enum PageTranslator {
       const handout = (limit) => {
         const height = window.innerHeight, width = window.innerWidth;
         const near = [], far = [];
-        for (const node of [...queue]) {
+        const still = settled === spot();
+        for (const node of queue) {
+          if (still && far.length >= limit) break;
           if (!node.isConnected || ours.get(node) === node.nodeValue || !wanted(node)) { queue.delete(node); continue; }
           const box = boxOf(node);
           if (box && box.bottom > -height && box.top < height * 2) { near.push(node); if (near.length >= limit) break; }
           else if (far.length < limit) far.push(node);
         }
         const picked = near.concat(far.slice(0, Math.max(0, limit - near.length)));
+        const tookAllNear = near.length < limit;
         nodes = [];
         expected = [];
         const pieces = [], blocks = [], blockTexts = [], shown = [], places = new Map();
@@ -828,6 +837,7 @@ enum PageTranslator {
           pieces.push(text);
           blocks.push(place);
         }
+        settled = tookAllNear ? spot() : '';
         return JSON.stringify({ pieces, blocks, blockTexts, shown, more: queue.size });
       };
       return {
@@ -867,6 +877,7 @@ enum PageTranslator {
           stop();
           queue = new Set();
           roots.clear();
+          settled = '';
           if (watch) { watching = true; observe(document.documentElement); }
           gather(document.body || document.documentElement);
           return handout(limit);
