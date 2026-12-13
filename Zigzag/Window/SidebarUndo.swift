@@ -432,18 +432,26 @@ enum UndoClock {
     }
 }
 
-/// The window's undo manager, shared with page text editing. Undo or redo while a group is still open inside another
-/// raises in AppKit, which quit Zigzag on ⌘Z; then the step is skipped and noted instead.
+/// The window's undo manager, shared with page text editing, and each field's own. Undo or redo while a group is still
+/// open inside another raises in AppKit, which quit Zigzag on ⌘Z; then the step is skipped and noted instead.
 final class WindowUndoManager: UndoManager {
     override func undo() {
         guard groupingLevel <= 1 else { skipped("Undo"); return }
-        super.undo()
+        guarded("Undo") { super.undo() }
     }
 
     override func redo() {
         guard groupingLevel == 0 || (groupingLevel == 1 && groupsByEvent) else { skipped("Redo"); return }
         if groupingLevel == 1 { endUndoGrouping() }
-        super.redo()
+        guarded("Redo") { super.redo() }
+    }
+
+    /// A step AppKit can't replay (typing on text that has changed since, #786) raises; the steps are dropped instead.
+    private func guarded(_ what: String, _ step: () -> Void) {
+        guard let exception = catchingException(step) else { return }
+        removeAllActions()
+        AlertSound.beep()
+        Diagnostics.note("\(what) failed", "\(exception.name.rawValue): \(exception.reason ?? "")")
     }
 
     private func skipped(_ what: String) {
