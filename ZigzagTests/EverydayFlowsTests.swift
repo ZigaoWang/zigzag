@@ -231,6 +231,9 @@ import WebKit
                 halves = [left.id, mark.id]
                 controller.listJoinPinned(mark.id, onto: left.id, onRight: true)
             }
+            // The setup was an event of its own: ⌘Z below undoes the close, not the split too.
+            let undo = controller.sidebarUndo
+            if undo.groupingLevel > 0 { undo.endUndoGrouping(); undo.beginUndoGrouping() }
             controller.sidebar.list.reload(animated: false)
             controller.listSelect(tabs[2])
             controller.listOpenBookmark(mark)
