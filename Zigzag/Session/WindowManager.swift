@@ -580,7 +580,7 @@ final class WindowManager {
     /// Waits for the saves on their way to disk, before reading the session back.
     func finishSaving() { stateWriter.sync {} }
 
-    private var tabStates = TabStateCache()
+    private(set) var tabStates = TabStateCache()
     /// The tabs the last save kept back/forward files for.
     private var lastKept: Set<UUID>?
     /// One writer at a time, in order, so an older write can't delete a file a newer one just wrote.
@@ -988,6 +988,8 @@ final class WindowManager {
             var allIDs = Set<UUID>()
             let manager = TabManager(spaceID: windowState.currentSpaceID, store: store)
             let present = Set(manager.allTabs.map(\.id))
+            // What's read here is taken as on disk (`restoreTab`): a save on its way could still delete those files.
+            finishSaving()
             let files = RestoreFiles.read(for: (windowState.spaces.flatMap(\.tabs) + windowState.bookmarkTabs.map(\.tab)).filter { !present.contains($0.id) },
                                           skippingHistory: Set(history.keys))
             // A pinned page another window already restored: reuse that tab.
@@ -1036,6 +1038,8 @@ final class WindowManager {
 
     private func restoreTab(_ state: SessionState.TabState, spaceID: UUID, history: Data? = nil, files: RestoreFiles) -> Tab {
         let interaction = history ?? files.history[state.id]
+        // Read from its file, so already saved: the first save after launch writes only the lists that changed.
+        if history == nil, let interaction { tabStates.markSaved(state.id, with: interaction) }
         if let data = files.pictures[state.id] { _ = SnapshotStore.load(state.id, data: data) }
         let tab = Tab(id: state.id, url: state.url, title: state.title, spaceID: spaceID, interactionState: interaction,
                       lastActivated: state.lastActivated, createdAt: state.createdAt)
