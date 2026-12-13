@@ -27,6 +27,9 @@ struct BookmarkEditorTests {
         let panel = try #require(BookmarkPanel.current)
         #expect(panel.bookmarkID == made.id)
         #expect(panel.name.stringValue == tab.displayTitle)
+        // ⌘D was an event of its own: ⌘Z below undoes the edit, not the bookmark too.
+        let undo = controller.sidebarUndo
+        if undo.groupingLevel > 0 { undo.endUndoGrouping(); undo.beginUndoGrouping() }
         // A new name and a new folder, kept on Done, as one change.
         panel.name.stringValue = "Renamed"
         panel.debugNewFolder("Reading")
