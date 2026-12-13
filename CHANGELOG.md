@@ -52,6 +52,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - With many pinned pages, the sidebar no longer slows down while site icons arrive. Before, each pinned row searched your whole library again for every icon that came in, to see whether it was its own. Thanks to [fatyzzz](https://github.com/fatyzzz).
 - Checking what a site may do, which happens for every page and tab, no longer goes through all your kept site permissions again each time, so with many kept answers and tabs it takes less time on the main thread. They're gathered again only after something changes them.
 - A folder with hundreds of apps opened in a tab no longer redraws every icon over and over as you browse it: once Zigzag has 400 icons, it lets go of one for each new one instead of all of them.
+- Removing all pages from a site on the History page is now quick when you've visited that site thousands of times. Before, Zigzag deleted the pages one by one and could stop responding for a while. Thanks to [fatyzzz](https://github.com/fatyzzz).
 
 ## [1.0.0] - 2026-12-12
 

@@ -112,6 +112,22 @@ struct HistoryPageTests {
         #expect(store.recent().count == 3)
     }
 
+    /// A site with many pages goes in one go, and extensions hear every page of it, and nothing for a site not there.
+    @Test func removingABigSiteTakesEveryPage() {
+        let store = HistoryStore(path: ":memory:")
+        store.importVisits((0..<2000).map { (URL(string: "https://www.big.example/\($0)")!, "", 1, Date()) }
+                           + [(URL(string: "https://big.example.org/")!, "", 1, Date())])
+        var heard: [URL]?
+        store.onRemove = { heard = $0 }
+        let removal = store.remove(host: "BIG.example")
+        #expect(removal.visits.count == 2000)
+        #expect(heard?.count == 2000)
+        #expect(store.recent(limit: 10).map(\.url.absoluteString) == ["https://big.example.org/"])
+        heard = nil
+        #expect(store.remove(host: "nothing.example").isEmpty)
+        #expect(heard == nil)
+    }
+
     /// History, the Archive and Settings are light or dark with the window, as Settings' own views are: never darkened
     /// as a web page, never set to the Mac's look alone. A Markdown file stays a document.
     @Test func ownPagesFollowTheWindow() {
