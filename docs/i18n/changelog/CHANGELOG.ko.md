@@ -47,6 +47,13 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 보고 있지 않은 탭의 번역된 페이지가 라이브 피드처럼 새로 추가하거나 바꾸는 텍스트를 계속 번역하지 않습니다. 그동안 들어온 내용은 탭으로 돌아갈 때 번역됩니다. 이전에는 내용이 자주 바뀌는 페이지 때문에 백그라운드에서 번역이 계속 돌아갔습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#769](https://github.com/ZigaoWang/zigzag/pull/769))
 - Zigzag 설정이나 Mac 설정에서 페이지 간 쓸어넘기기를 끄면, 스크롤, 클릭, 페이지 로드 후에 뒤로 또는 앞으로 쓸어넘기기용 페이지 이미지를 찍지 않습니다. 이전에는 쓸어넘기기로 보일 일이 없는데도 계속 찍었습니다. 쓸어넘기기를 다시 켜면 바로 다시 찍습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#770](https://github.com/ZigaoWang/zigzag/pull/770))
 - 탭을 많이 열어 두어도 Zigzag가 탭이 열려 있는 동안 모든 탭 페이지의 원본 크기 그림을 메모리에 들고 있지 않습니다. 마지막으로 떠난 탭들은 화면 약 12개 분량까지 그림을 바로 쓸 수 있게 두고, 더 오래된 탭은 압축한 사본을 둡니다. 그런 탭으로 돌아가면 페이지가 나오기 전에 잠깐 페이지의 색이 보입니다. 이전에는 Retina 디스플레이에서 본 탭마다 약 16MB를 써서 탭 100개면 그림에만 1.5GB 넘게 썼습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#772](https://github.com/ZigaoWang/zigzag/issues/772))
+- 찾기에서 일치하는 항목이 많이 보이는 동안 PDF를 스크롤해도 부드럽습니다. 이전에는 화면에 들어오는 페이지마다 문서의 모든 일치 항목을 뒤져 자기 것을 찾았습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#776](https://github.com/ZigaoWang/zigzag/pull/776))
+- 고정된 페이지가 많아도 사이트 아이콘이 들어오는 동안 사이드바가 느려지지 않습니다. 이전에는 고정된 행마다 아이콘이 들어올 때마다 자기 것인지 보려고 라이브러리 전체를 다시 찾아봤습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#777](https://github.com/ZigaoWang/zigzag/pull/777))
+- 모든 페이지와 탭에서 일어나는, 사이트가 무엇을 할 수 있는지 확인하는 일이 더 이상 매번 저장된 사이트 권한을 모두 다시 훑지 않아, 저장된 답과 탭이 많을 때 메인 스레드에서 걸리는 시간이 줄었습니다. 권한이 바뀐 뒤에만 다시 모읍니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#778](https://github.com/ZigaoWang/zigzag/pull/778))
+- 앱이 수백 개 든 폴더를 탭에서 열어 둘러봐도 모든 아이콘을 계속 다시 그리지 않습니다. 아이콘이 400개가 되면 전부 버리는 대신 새 아이콘 하나마다 하나만 내보냅니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#779](https://github.com/ZigaoWang/zigzag/pull/779))
+- 방문 기록 페이지에서 사이트의 모든 페이지를 제거하는 일이, 그 사이트를 수천 번 방문했어도 빨라졌습니다. 이전에는 페이지를 하나씩 삭제해서 한동안 응답하지 않을 수 있었습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#780](https://github.com/ZigaoWang/zigzag/pull/780))
+- 명령 막대를 끌어 옮길 때 더 잘 따라옵니다. 이전에는 목록이 같은 공간을 유지할 때도 끄는 동안 마우스가 움직일 때마다 탭, 북마크, 방문 기록의 순위를 다시 매겼습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#782](https://github.com/ZigaoWang/zigzag/pull/782))
+- Zigzag를 연 뒤 첫 저장에서 각 탭의 뒤로 및 앞으로 기록을 디스크에 다시 쓰지 않습니다. 이전에는 바뀐 것이 없어도 모두 다시 써서, 탭을 많이 열어 두면 첫 저장에서 불필요한 일을 많이 했습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#783](https://github.com/ZigaoWang/zigzag/pull/783))
 
 ## [1.0.0] - 2026-12-12
 

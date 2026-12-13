@@ -55,6 +55,13 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 在没在看的标签页里，已翻译的网页不再持续翻译它新增或改动的文字（比如实时动态）。期间新来的内容会在你回到这个标签页时翻译。以前内容一直在变的网页会让翻译在后台一直运行。感谢 [fatyzzz](https://github.com/fatyzzz)。([#769](https://github.com/ZigaoWang/zigzag/pull/769))
 - 关闭了在页面间轻扫（在 Zigzag 设置或 Mac 设置里）时，Zigzag 不再在你滚动、点按或载入网页后为后退或前进的轻扫给网页拍照。以前即使轻扫永远不会显示，它也一直在拍。重新打开轻扫后，拍照会马上恢复。感谢 [fatyzzz](https://github.com/fatyzzz)。([#770](https://github.com/ZigaoWang/zigzag/pull/770))
 - 开着很多标签页时，Zigzag 不再在标签页开着的整段时间里，把每个标签页网页的全尺寸画面留在内存里。你最近离开的那些标签页会把画面留着随时可用，最多约 12 屏；更早的只留一份压缩的副本，回到这样的标签页时，网页出来前会先短暂显示网页的颜色。以前在 Retina 显示屏上，看过的每个标签页约占 16 MB，一百个标签页的画面就超过 1.5 GB。感谢 [fatyzzz](https://github.com/fatyzzz)。([#772](https://github.com/ZigaoWang/zigzag/issues/772))
+- 在“查找”显示很多匹配项时滚动 PDF 也很流畅。以前每个滚动进视野的页面都要把文档里所有匹配项过一遍，找出自己的。感谢 [fatyzzz](https://github.com/fatyzzz)。([#776](https://github.com/ZigaoWang/zigzag/pull/776))
+- 固定页面很多时，网站图标陆续到来的过程中边栏不再变慢。以前每来一个图标，每一行固定页面都要把整个资料库重新找一遍，看是不是自己的。感谢 [fatyzzz](https://github.com/fatyzzz)。([#777](https://github.com/ZigaoWang/zigzag/pull/777))
+- 检查网站能做什么（每个网页和标签页都会做）不再每次都把所有保存的网站权限重新过一遍，所以保存的答复和标签页很多时，占用主线程的时间更少。只有在权限有变化后才重新汇总。感谢 [fatyzzz](https://github.com/fatyzzz)。([#778](https://github.com/ZigaoWang/zigzag/pull/778))
+- 在标签页里打开装着几百个应用的文件夹浏览时，不再一遍遍重画每个图标：Zigzag 存够 400 个图标后，每来一个新的只放掉一个，而不是全部清空。感谢 [fatyzzz](https://github.com/fatyzzz)。([#779](https://github.com/ZigaoWang/zigzag/pull/779))
+- 在“历史记录”页面移除某个网站的所有页面现在很快，即使你访问过这个网站几千次。以前 Zigzag 一页一页地删，可能会有一阵子没有响应。感谢 [fatyzzz](https://github.com/fatyzzz)。([#780](https://github.com/ZigaoWang/zigzag/pull/780))
+- 拖动命令栏更跟手了。以前拖动时鼠标每动一下，Zigzag 都要把你的标签页、书签和历史记录重新排序一遍，即使列表的空间没变。感谢 [fatyzzz](https://github.com/fatyzzz)。([#782](https://github.com/ZigaoWang/zigzag/pull/782))
+- Zigzag 打开后的第一次保存不再把每个标签页的后退和前进记录重新写到磁盘上。以前即使什么都没变也会全部重写，开着很多标签页时第一次保存做了很多无用功。感谢 [fatyzzz](https://github.com/fatyzzz)。([#783](https://github.com/ZigaoWang/zigzag/pull/783))
 
 ## [1.0.0] - 2026-12-12
 

@@ -52,6 +52,13 @@
 - 在沒在看的分頁裡，已翻譯的網頁不再持續翻譯它新增或更動的文字（例如即時動態）。期間新來的內容會在你回到這個分頁時翻譯。以前內容一直在變的網頁會讓翻譯在背景一直執行。感謝 [fatyzzz](https://github.com/fatyzzz)。([#769](https://github.com/ZigaoWang/zigzag/pull/769))
 - 關閉了在網頁間輕掃（在 Zigzag 設定或 Mac 設定裡）時，Zigzag 不再在你捲動、點一下或載入網頁後為上一頁或下一頁的輕掃替網頁拍照。以前即使輕掃永遠不會顯示，它也一直在拍。重新開啟輕掃後，拍照會馬上恢復。感謝 [fatyzzz](https://github.com/fatyzzz)。([#770](https://github.com/ZigaoWang/zigzag/pull/770))
 - 開著很多分頁時，Zigzag 不再在分頁開著的整段時間裡，把每個分頁網頁的全尺寸畫面留在記憶體裡。你最近離開的那些分頁會把畫面留著隨時可用，最多約 12 個畫面；更早的只留一份壓縮的副本，回到這樣的分頁時，網頁出來前會先短暫顯示網頁的顏色。以前在 Retina 顯示器上，看過的每個分頁約佔 16 MB，一百個分頁的畫面就超過 1.5 GB。感謝 [fatyzzz](https://github.com/fatyzzz)。([#772](https://github.com/ZigaoWang/zigzag/issues/772))
+- 在「尋找」顯示很多符合項目時捲動 PDF 也很流暢。以前每個捲進視野的頁面都要把文件裡所有符合項目過一遍，找出自己的。感謝 [fatyzzz](https://github.com/fatyzzz)。([#776](https://github.com/ZigaoWang/zigzag/pull/776))
+- 固定網頁很多時，網站圖示陸續到來的過程中側邊欄不再變慢。以前每來一個圖示，每一列固定網頁都要把整個資料庫重新找一遍，看是不是自己的。感謝 [fatyzzz](https://github.com/fatyzzz)。([#777](https://github.com/ZigaoWang/zigzag/pull/777))
+- 檢查網站能做什麼（每個網頁和分頁都會做）不再每次都把所有保存的網站權限重新過一遍，所以保存的回覆和分頁很多時，佔用主執行緒的時間更少。只有在權限有變動後才重新彙整。感謝 [fatyzzz](https://github.com/fatyzzz)。([#778](https://github.com/ZigaoWang/zigzag/pull/778))
+- 在分頁裡打開裝著幾百個 App 的資料夾瀏覽時，不再一遍遍重畫每個圖示：Zigzag 存夠 400 個圖示後，每來一個新的只放掉一個，而不是全部清空。感謝 [fatyzzz](https://github.com/fatyzzz)。([#779](https://github.com/ZigaoWang/zigzag/pull/779))
+- 在「瀏覽記錄」頁面移除某個網站的所有網頁現在很快，即使你造訪過這個網站幾千次。以前 Zigzag 一頁一頁地刪，可能會有一陣子沒有回應。感謝 [fatyzzz](https://github.com/fatyzzz)。([#780](https://github.com/ZigaoWang/zigzag/pull/780))
+- 拖移指令列更跟手了。以前拖移時滑鼠每動一下，Zigzag 都要把你的分頁、書籤和瀏覽記錄重新排序一遍，即使列表的空間沒變。感謝 [fatyzzz](https://github.com/fatyzzz)。([#782](https://github.com/ZigaoWang/zigzag/pull/782))
+- Zigzag 打開後的第一次儲存不再把每個分頁的上一頁和下一頁記錄重新寫到磁碟上。以前即使什麼都沒變也會全部重寫，開著很多分頁時第一次儲存做了很多白工。感謝 [fatyzzz](https://github.com/fatyzzz)。([#783](https://github.com/ZigaoWang/zigzag/pull/783))
 
 ## [1.0.0] - 2026-12-12
 
