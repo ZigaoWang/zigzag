@@ -1,5 +1,6 @@
 import AppKit
 import WebKit
+import os
 
 /// A site as permissions know it: its origin, scheme://host[:port], the way the web itself tells sites apart.
 /// http://localhost:62699 and http://localhost:62700 are two sites, and so are http:// and https:// of one host,
@@ -101,9 +102,20 @@ enum SitePermissions {
         return body()
     }
 
+    /// Bumped by every defaults write in this process (from any thread), so the merged store is rebuilt only after one.
+    private nonisolated static let generation = OSAllocatedUnfairLock(initialState: 0)
+    private static let generationWatch = NotificationCenter.default.addObserver(
+        forName: UserDefaults.didChangeNotification, object: nil, queue: nil) { _ in SitePermissions.generation.withLock { $0 += 1 } }
+    /// The merged store as last read, for the defaults and generation it was read at.
+    private static var cached: (defaults: UserDefaults, generation: Int, store: [String: String])?
+
     private static var stored: [String: String] {
         get {
             if let held { return held }
+            _ = generationWatch
+            // Read before the defaults, so a write landing in between makes the next read start over.
+            let now = generation.withLock { $0 }
+            if let cached, cached.defaults === defaults, cached.generation == now { return cached.store }
             var actions: [String: String] = [:]
             // Also reads a mixed store from builds that wrote actions beside Bools; the next write splits it.
             for (entry, value) in defaults.dictionary(forKey: key) ?? [:] {
@@ -113,10 +125,12 @@ enum SitePermissions {
             for (entry, value) in defaults.dictionary(forKey: actionsKey) ?? [:] {
                 if let action = value as? String { actions[entry] = action }
             }
+            cached = (defaults, now, actions)
             return actions
         }
         set {
             if held != nil { held = newValue }
+            cached = nil
             // Yes/no goes in the Bool store, everything else in the actions store. Rebuilding both on every write
             // moves stray actions out and drops keys that changed kind.
             var simple: [String: Bool] = [:]

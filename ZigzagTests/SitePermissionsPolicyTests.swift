@@ -88,6 +88,26 @@ import WebKit
         }
     }
 
+    /// Checking sites again and again reads the kept answers once, and a write made elsewhere is still seen.
+    @MainActor @Test func repeatedChecksReadTheStoreOnceUntilItChanges() throws {
+        let suite = "SitePermissionsPolicyTests-\(UUID().uuidString)"
+        let defaults = try #require(CountingDefaults(suiteName: suite))
+        let before = SitePermissions.defaults
+        SitePermissions.defaults = defaults
+        defer {
+            SitePermissions.defaults = before
+            defaults.removeScratchSuite(suite)
+        }
+        SitePermissions.setNotifications(true, origin: "https://a.com")
+        #expect(SitePermissions.notifications(origin: "https://a.com") == true)
+        let reads = defaults.reads
+        for _ in 0..<10 { #expect(SitePermissions.notifications(origin: "https://a.com") == true) }
+        #expect(defaults.reads == reads)
+        defaults.set(["https://b.com|\(PermissionSubject.notifications)": false], forKey: "SitePermissions")
+        #expect(SitePermissions.notifications(origin: "https://b.com") == false)
+        #expect(SitePermissions.notifications(origin: "https://a.com") == nil)
+    }
+
     /// Reset all clears both stores, including destinations.
     @Test func forgetAllClearsBothStores() throws {
         try withDefaults { defaults in
@@ -838,4 +858,13 @@ private final class QuestionHostStub: PromptHost {
     var promptIsCovered: Bool { false }
     var promptAnchor: NSView? { nil }
     func promptToast(_ text: String, symbol: String, duration: TimeInterval) {}
+}
+
+/// Counts reads of the permission stores.
+private nonisolated final class CountingDefaults: UserDefaults, @unchecked Sendable {
+    var reads = 0
+    override func dictionary(forKey defaultName: String) -> [String: Any]? {
+        reads += 1
+        return super.dictionary(forKey: defaultName)
+    }
 }
