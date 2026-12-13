@@ -268,6 +268,34 @@ import Testing
         }
     }
 
+    /// An icon reaches a pinned page's row by the page's address, and by its new address once the page is changed.
+    @Test func anIconReachesAPinnedRowByItsAddressNow() throws {
+        try inWindow(["0"]) { controller, _, space in
+            // Pinned pages shown as tiles have no rows.
+            guard !SidebarView.pinnedTabsAsTiles else { return }
+            let list = controller.sidebar.list
+            let old = try #require(URL(string: "http://icon-before.invalid/"))
+            let new = try #require(URL(string: "http://icon-after.invalid/"))
+            let pin = try #require(Library.shared.addBookmark(url: old, title: "Pin", to: space))
+            list.reload(animated: false)
+            // Whether an icon for `url`'s site sets the row up again, which takes the mark put on it here away.
+            @MainActor func reaches(_ url: URL) throws -> Bool {
+                let row = try #require(list.bookmarkRow(pin.id) as? TabRowView)
+                row.isMarked = true
+                defer { row.isMarked = false }
+                let key = try #require(FaviconStore.shared.iconKey(for: url))
+                FaviconStore.shared.updated.send(key)
+                return !row.isMarked
+            }
+            #expect(try reaches(old))
+            #expect(try !reaches(new))
+            Library.shared.updateBookmark(pin.id, url: new)
+            list.reload(animated: false)
+            #expect(try reaches(new))
+            #expect(try !reaches(old))
+        }
+    }
+
     /// ⌘D (File › Save Group) on a tab of a group saves the group as one folder, and ⌘Z brings the group back.
     @Test func commandDSavesTheWholeGroupAndUndoes() throws {
         try inWindow(["0", "1", "2"]) { controller, tabs, space in

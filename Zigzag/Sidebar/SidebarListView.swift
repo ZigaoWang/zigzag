@@ -541,6 +541,7 @@ final class SidebarListView: NSView {
         #endif
         // Re-place the space name after a reload, which may recreate its row at a new size.
         defer { followMarks(); pinHeader(); rowsAsIs = false; onRowsChanged?() }
+        libraryIconKeys = [:]
         guard drag == nil else { return }
         // A window's own list reloads whenever its tabs or spaces change, the space it shows mid-switch or not: a list
         // filled ahead for a neighbor space knows by this whether it may be out of date.
@@ -1740,6 +1741,7 @@ final class SidebarListView: NSView {
 
     /// Refreshes selection, fading and content without changing layout.
     func refreshRows() {
+        libraryIconKeys = [:]
         for (item, view) in rows { configure(view, for: item) }
         slideCard()
         onRowsChanged?()
@@ -1831,7 +1833,22 @@ final class SidebarListView: NSView {
             urls = [tab?.url] + (tab.flatMap { manager?.partners(of: $0) } ?? []).map(\.url)
         case .bookmark(let id):
             let tab = manager?.bookmarkTab(for: id)
-            urls = [Library.shared.bookmark(id)?.url, tab?.url, tab.flatMap { manager?.partner(of: $0) }?.url]
+            urls = [tab?.url, tab.flatMap { manager?.partner(of: $0) }?.url]
+        default:
+            break
+        }
+        return libraryIconKeys(for: item).union(urls.compactMap { store.iconKey(for: $0) })
+    }
+
+    /// The sites of a row's saved pages, kept until the rows are next set up: finding them searches the whole Library,
+    /// which every row did for every icon that arrived. Open pages' sites are asked each time, as they move on.
+    private var libraryIconKeys: [SidebarItem: Set<String>] = [:]
+    private func libraryIconKeys(for item: SidebarItem) -> Set<String> {
+        if let keys = libraryIconKeys[item] { return keys }
+        var urls: [URL?] = []
+        switch item {
+        case .bookmark(let id):
+            urls = [Library.shared.bookmark(id)?.url]
             if let pair = Library.shared.pinnedSplit(containing: id) {
                 urls += pair.ids.map { Library.shared.bookmark($0)?.url }
             }
@@ -1840,7 +1857,9 @@ final class SidebarListView: NSView {
         default:
             break
         }
-        return Set(urls.compactMap { store.iconKey(for: $0) })
+        let keys = Set(urls.compactMap { FaviconStore.shared.iconKey(for: $0) })
+        libraryIconKeys[item] = keys
+        return keys
     }
 
     override func viewDidMoveToWindow() {
