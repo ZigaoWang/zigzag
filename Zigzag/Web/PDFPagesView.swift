@@ -929,10 +929,11 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
             [layers.found, layers.current, layers.selection].forEach { $0.path = nil }
             return
         }
-        let matchesHere = findMatches.enumerated().filter { $0.element.page == page }
-        layers.found.path = path(matchesHere.filter { $0.offset != currentMatch }.flatMap { PDFText.lines(Range($0.element.range) ?? 0..<0, in: text.boxes) })
+        let matchesHere = matchesByPage[page] ?? []
+        func lines(_ index: Int) -> [CGRect] { PDFText.lines(Range(findMatches[index].range) ?? 0..<0, in: text.boxes) }
+        layers.found.path = path(matchesHere.filter { $0 != currentMatch }.flatMap(lines))
         layers.found.fillColor = CGColor(srgbRed: 1, green: 0.84, blue: 0.1, alpha: isDark ? 0.4 : 0.38)
-        layers.current.path = path(matchesHere.filter { $0.offset == currentMatch }.flatMap { PDFText.lines(Range($0.element.range) ?? 0..<0, in: text.boxes) })
+        layers.current.path = path(matchesHere.filter { $0 == currentMatch }.flatMap(lines))
         layers.current.fillColor = CGColor(srgbRed: 1, green: 0.78, blue: 0, alpha: isDark ? 0.75 : 0.7)
         layers.selection.path = path(selectedRange(on: page).map { PDFText.lines($0, in: text.boxes) } ?? [])
         layers.selection.fillColor = selectionColor
@@ -1139,7 +1140,11 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
 
     private var findStrings: [String]?
     private var stringsTask: Task<[String]?, Never>?
-    private var findMatches: [(page: Int, range: NSRange)] = []
+    private var findMatches: [(page: Int, range: NSRange)] = [] {
+        // Each page's matches found once, not looked for among them all on every scroll.
+        didSet { matchesByPage = Dictionary(grouping: findMatches.indices, by: { findMatches[$0].page }) }
+    }
+    private var matchesByPage: [Int: [Int]] = [:]
     private var currentMatch: Int?
     private var pendingFind: (page: Int, range: NSRange)?
     private var search: Task<[(page: Int, range: NSRange)], Never>?
