@@ -51,6 +51,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - With many tabs open, Zigzag no longer keeps a full-size picture of every tab's page drawn in memory for as long as the tab is open. The tabs you left last keep theirs ready, up to about twelve screenfuls; older ones keep a compressed copy, and going back to one shows the page's color for a moment before the page. Before, each tab you had looked at kept about 16 MB on a Retina display, so a hundred tabs held more than 1.5 GB of pictures. Thanks to [fatyzzz](https://github.com/fatyzzz). ([#772](https://github.com/ZigaoWang/zigzag/issues/772))
 - With many pinned pages, the sidebar no longer slows down while site icons arrive. Before, each pinned row searched your whole library again for every icon that came in, to see whether it was its own. Thanks to [fatyzzz](https://github.com/fatyzzz).
 - Checking what a site may do, which happens for every page and tab, no longer goes through all your kept site permissions again each time, so with many kept answers and tabs it takes less time on the main thread. They're gathered again only after something changes them.
+- A folder with hundreds of apps opened in a tab no longer redraws every icon over and over as you browse it: once Zigzag has 400 icons, it lets go of one for each new one instead of all of them.
 
 ## [1.0.0] - 2026-12-12
 

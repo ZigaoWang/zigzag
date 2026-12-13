@@ -243,6 +243,34 @@ struct FileViewerTests {
         #expect(archive.source.resolvingSymlinksInPath() == folder.appendingPathComponent("d.zip").resolvingSymlinksInPath())
     }
 
+    /// A request for an icon, keeping what it's answered.
+    @MainActor private final class IconRequest: NSObject, WKURLSchemeTask {
+        let request: URLRequest
+        var data = Data()
+        var failed = false
+        init(_ url: URL, page: URL) {
+            var request = URLRequest(url: url)
+            request.mainDocumentURL = page
+            self.request = request
+        }
+        func didReceive(_ response: URLResponse) {}
+        func didReceive(_ data: Data) { self.data.append(data) }
+        func didFinish() {}
+        func didFailWithError(_ error: any Error) { failed = true }
+    }
+
+    @Test func aFullIconCacheMakesRoomForOneInsteadOfEmptying() {
+        let kept = FolderPage.icons
+        defer { FolderPage.icons = kept }
+        FolderPage.icons = Dictionary(uniqueKeysWithValues: (0...400).map { ("test.kind.\($0)", Data([1])) })
+        let page = FolderPage.address(for: URL(fileURLWithPath: "/tmp/notes", isDirectory: true))
+        let request = IconRequest(URL(string: "\(FilePage.scheme)://\(FolderPage.iconHost)?type=public.plain-text")!, page: page)
+        FolderPage.serveIcon(request)
+        #expect(!request.failed && !request.data.isEmpty)
+        #expect(FolderPage.icons["public.plain-text"] == request.data)
+        #expect(FolderPage.icons.count == 401)
+    }
+
     @Test func aFolderPageSendsItsTabOnlyToItselfOrItsFiles() {
         let folder = URL(fileURLWithPath: "/tmp/notes", isDirectory: true)
         let page = FolderPage.address(for: folder)

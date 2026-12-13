@@ -189,7 +189,8 @@ enum FolderPage {
         }
     }
 
-    private static var icons: [String: Data] = [:]
+    /// Drawn icons by kind or app, at most 400; internal only so tests can see it.
+    static var icons: [String: Data] = [:]
 
     /// A file's icon in the list: its kind's, as Finder draws it, or an app's own, only for an app in the folder
     /// the page lists.
@@ -219,7 +220,8 @@ enum FolderPage {
             data = kept
         } else {
             guard let png = png(image, side: 32) else { task.didFailWithError(URLError(.cannotDecodeContentData)); return }
-            if icons.count > 400 { icons.removeAll() }
+            // One out for each in past the limit, so a folder of many apps doesn't empty the cache and redraw every icon.
+            if icons.count >= 400, let any = icons.keys.first { icons[any] = nil }
             icons[key] = png
             data = png
         }
