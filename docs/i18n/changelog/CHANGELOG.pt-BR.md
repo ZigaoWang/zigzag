@@ -4,9 +4,6 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
-### Corrigido
-- ⌘Z em uma página não pode mais fechar o Zigzag depois que você digitou no campo de endereço, na barra de comandos, na barra de busca ou ao renomear. Ao sair de um campo, o que você digitou sai do desfazer da janela, então ⌘Z desfaz sua última mudança na barra lateral como antes. Antes, ele podia repetir a digitação antiga em um texto que já tinha mudado e travar. ([#786](https://github.com/ZigaoWang/zigzag/issues/786))
-
 ## [1.0.1] - 2026-12-12
 
 ### Novo
@@ -40,6 +37,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Uma página traduzida em uma aba que você não está vendo não continua mais traduzindo o texto que adiciona ou muda, como um feed ao vivo. O que chegou nesse meio-tempo é traduzido quando você volta à aba. Antes, uma página movimentada mantinha a tradução trabalhando em segundo plano. Obrigado a [fatyzzz](https://github.com/fatyzzz). ([#769](https://github.com/ZigaoWang/zigzag/pull/769))
 - Com o deslizar entre páginas desativado, nos ajustes do Zigzag ou do Mac, o Zigzag não tira mais imagens das páginas para deslizar para trás ou para frente depois que você rola, clica ou carrega uma página. Antes, continuava tirando, embora nenhum deslize pudesse mostrá-las. Ao reativar o deslizar, as imagens voltam na hora. Obrigado a [fatyzzz](https://github.com/fatyzzz). ([#770](https://github.com/ZigaoWang/zigzag/pull/770))
 - Com muitas abas abertas, o Zigzag não guarda mais na memória uma imagem em tamanho real da página de cada aba enquanto ela estiver aberta. As abas que você deixou por último mantêm a sua pronta, até umas doze telas; as mais antigas mantêm uma cópia comprimida, e voltar a uma delas mostra a cor da página por um instante antes da página. Antes, cada aba que você tinha visto ocupava uns 16 MB numa tela Retina, então cem abas guardavam mais de 1,5 GB em imagens. Obrigado a [fatyzzz](https://github.com/fatyzzz). ([#772](https://github.com/ZigaoWang/zigzag/issues/772))
+- ⌘Z em uma página não pode mais fechar o Zigzag depois que você digitou no campo de endereço, na barra de comandos, na barra de busca ou ao renomear. Ao sair de um campo, o que você digitou sai do desfazer da janela, então ⌘Z desfaz sua última mudança na barra lateral como antes. Antes, ele podia repetir a digitação antiga em um texto que já tinha mudado e travar. ([#786](https://github.com/ZigaoWang/zigzag/issues/786))
 
 ## [1.0.0] - 2026-12-12
 

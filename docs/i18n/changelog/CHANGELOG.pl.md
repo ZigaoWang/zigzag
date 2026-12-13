@@ -4,9 +4,6 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
-### Naprawiono
-- ⌘Z na stronie nie może już zamknąć Zigzaga po pisaniu w polu adresu, pasku poleceń, pasku wyszukiwania lub przy zmianie nazwy. Po opuszczeniu pola to, co wpisano, znika z cofania okna, więc ⌘Z jak dawniej cofa ostatnią zmianę na pasku bocznym. Wcześniej mogło odtworzyć stare pisanie na tekście, który się w międzyczasie zmienił, i spowodować awarię. ([#786](https://github.com/ZigaoWang/zigzag/issues/786))
-
 ## [1.0.1] - 2026-12-12
 
 ### Nowe
@@ -40,6 +37,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Przetłumaczona strona w karcie, na którą nie patrzysz, nie tłumaczy już na bieżąco tekstu, który dodaje lub zmienia, na przykład w kanale na żywo. To, co przyszło w międzyczasie, zostanie przetłumaczone po powrocie do karty. Wcześniej ruchliwa strona utrzymywała tłumaczenie w tle. Dziękujemy [fatyzzz](https://github.com/fatyzzz). ([#769](https://github.com/ZigaoWang/zigzag/pull/769))
 - Gdy przesuwanie między stronami jest wyłączone, w ustawieniach Zigzaga lub Maca, Zigzag nie robi już zdjęć stron do przesuwania wstecz lub dalej po przewinięciu, kliknięciu czy wczytaniu strony. Wcześniej robił je dalej, choć żadne przesunięcie nie mogło ich pokazać. Po ponownym włączeniu przesuwania zdjęcia od razu wracają. Dziękujemy [fatyzzz](https://github.com/fatyzzz). ([#770](https://github.com/ZigaoWang/zigzag/pull/770))
 - Przy wielu otwartych kartach Zigzag nie trzyma już w pamięci pełnowymiarowego obrazu strony każdej karty, dopóki jest otwarta. Karty, które opuściłeś ostatnio, trzymają swój gotowy, do około dwunastu ekranów; starsze trzymają skompresowaną kopię, a powrót do takiej karty pokazuje przez chwilę kolor strony przed stroną. Wcześniej każda karta, którą oglądałeś, zajmowała na ekranie Retina około 16 MB, więc sto kart trzymało ponad 1,5 GB obrazów. Dziękujemy [fatyzzz](https://github.com/fatyzzz). ([#772](https://github.com/ZigaoWang/zigzag/issues/772))
+- ⌘Z na stronie nie może już zamknąć Zigzaga po pisaniu w polu adresu, pasku poleceń, pasku wyszukiwania lub przy zmianie nazwy. Po opuszczeniu pola to, co wpisano, znika z cofania okna, więc ⌘Z jak dawniej cofa ostatnią zmianę na pasku bocznym. Wcześniej mogło odtworzyć stare pisanie na tekście, który się w międzyczasie zmienił, i spowodować awarię. ([#786](https://github.com/ZigaoWang/zigzag/issues/786))
 
 ## [1.0.0] - 2026-12-12
 

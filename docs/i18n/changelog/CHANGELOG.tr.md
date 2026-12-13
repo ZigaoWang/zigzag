@@ -4,9 +4,6 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
-### Düzeltmeler
-- Adres alanına, komut çubuğuna, bulma çubuğuna ya da yeniden adlandırırken yazdıktan sonra bir sayfada ⌘Z artık Zigzag’ı kapatamaz. Bir alandan çıkınca yazdıkların pencerenin geri alma listesinden çıkar, böylece ⌘Z eskisi gibi kenar çubuğundaki son değişikliğini geri alır. Önceden, o arada değişmiş metne eski yazmayı yeniden uygulayıp çökebiliyordu. ([#786](https://github.com/ZigaoWang/zigzag/issues/786))
-
 ## [1.0.1] - 2026-12-12
 
 ### Yeni Özellikler
@@ -40,6 +37,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Bakmadığınız bir sekmedeki çevrilmiş bir sayfa, canlı bir akış gibi eklediği veya değiştirdiği metni artık sürekli çevirmiyor. Bu arada gelenler sekmeye döndüğünüzde çevriliyor. Önceden hareketli bir sayfa çeviriyi arka planda çalıştırıp duruyordu. Teşekkürler: [fatyzzz](https://github.com/fatyzzz). ([#769](https://github.com/ZigaoWang/zigzag/pull/769))
 - Sayfalar arasında kaydırma Zigzag’in veya Mac’in ayarlarında kapalıyken Zigzag artık kaydırma, tıklama veya sayfa yüklemesinden sonra geri ya da ileri kaydırma için sayfaların resmini çekmiyor. Önceden hiçbir kaydırma onları gösteremeyecek olsa da çekmeye devam ediyordu. Kaydırmayı yeniden açınca resimler hemen geri geliyor. Teşekkürler: [fatyzzz](https://github.com/fatyzzz). ([#770](https://github.com/ZigaoWang/zigzag/pull/770))
 - Çok sayıda sekme açıkken Zigzag artık her sekmenin sayfasının tam boyutlu resmini sekme açık kaldıkça bellekte tutmuyor. En son ayrıldığın sekmeler kendi resimlerini yaklaşık on iki ekranlık bir sınıra kadar hazır tutar; daha eskiler sıkıştırılmış bir kopya tutar ve onlardan birine dönünce sayfadan önce bir an sayfanın rengi görünür. Önceden baktığın her sekme Retina ekranda yaklaşık 16 MB tutuyordu, yani yüz sekme 1,5 GB'tan fazla resim tutuyordu. Teşekkürler: [fatyzzz](https://github.com/fatyzzz). ([#772](https://github.com/ZigaoWang/zigzag/issues/772))
+- Adres alanına, komut çubuğuna, bulma çubuğuna ya da yeniden adlandırırken yazdıktan sonra bir sayfada ⌘Z artık Zigzag’ı kapatamaz. Bir alandan çıkınca yazdıkların pencerenin geri alma listesinden çıkar, böylece ⌘Z eskisi gibi kenar çubuğundaki son değişikliğini geri alır. Önceden, o arada değişmiş metne eski yazmayı yeniden uygulayıp çökebiliyordu. ([#786](https://github.com/ZigaoWang/zigzag/issues/786))
 
 ## [1.0.0] - 2026-12-12
 

@@ -5,9 +5,6 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
-### Fixed
-- ⌘Z on a page can no longer quit Zigzag after you typed in the address field, command bar, find bar or a rename. Leaving a field now drops its typing from the window's undo, so ⌘Z undoes your last sidebar change as before. Before, it could replay the old typing on text that had changed since and crash. ([#786](https://github.com/ZigaoWang/zigzag/issues/786))
-
 ## [1.0.1] - 2026-12-12
 
 ### New
@@ -41,6 +38,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - A translated page in a tab you aren't looking at no longer keeps translating the text it adds or changes, like a live feed. What arrived meanwhile is translated when you go back to the tab. Before, a busy page kept translation working in the background. Thanks to [fatyzzz](https://github.com/fatyzzz). ([#769](https://github.com/ZigaoWang/zigzag/pull/769))
 - With swiping between pages turned off, in Zigzag's settings or the Mac's, Zigzag no longer takes pictures of pages for a swipe back or forward after you scroll, click or load a page. Before, it kept taking them though no swipe could ever show them. Turning swiping back on brings the pictures back right away. Thanks to [fatyzzz](https://github.com/fatyzzz). ([#770](https://github.com/ZigaoWang/zigzag/pull/770))
 - With many tabs open, Zigzag no longer keeps a full-size picture of every tab's page drawn in memory for as long as the tab is open. The tabs you left last keep theirs ready, up to about twelve screenfuls; older ones keep a compressed copy, and going back to one shows the page's color for a moment before the page. Before, each tab you had looked at kept about 16 MB on a Retina display, so a hundred tabs held more than 1.5 GB of pictures. Thanks to [fatyzzz](https://github.com/fatyzzz). ([#772](https://github.com/ZigaoWang/zigzag/issues/772))
+- ⌘Z on a page can no longer quit Zigzag after you typed in the address field, command bar, find bar or a rename. Leaving a field now drops its typing from the window's undo, so ⌘Z undoes your last sidebar change as before. Before, it could replay the old typing on text that had changed since and crash. ([#786](https://github.com/ZigaoWang/zigzag/issues/786))
 
 ## [1.0.0] - 2026-12-12
 

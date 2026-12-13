@@ -4,9 +4,6 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
-### Opgelost
-- ⌘Z op een pagina kan Zigzag niet meer laten stoppen nadat je in het adresveld, de opdrachtbalk, de zoekbalk of bij het hernoemen hebt getypt. Als je een veld verlaat, verdwijnt wat je typte uit het ongedaan maken van het venster, dus ⌘Z maakt zoals voorheen je laatste wijziging in de zijbalk ongedaan. Eerder kon het oude typen opnieuw worden toegepast op tekst die intussen was veranderd en crashte Zigzag. ([#786](https://github.com/ZigaoWang/zigzag/issues/786))
-
 ## [1.0.1] - 2026-12-12
 
 ### Nieuw
@@ -40,6 +37,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Een vertaalde pagina in een tabblad waar je niet naar kijkt, blijft niet meer de tekst vertalen die ze toevoegt of wijzigt, zoals een livefeed. Wat er intussen binnenkwam, wordt vertaald als je teruggaat naar het tabblad. Eerder hield een drukke pagina de vertaling op de achtergrond bezig. Met dank aan [fatyzzz](https://github.com/fatyzzz). ([#769](https://github.com/ZigaoWang/zigzag/pull/769))
 - Met vegen tussen pagina’s uit, in de instellingen van Zigzag of van de Mac, maakt Zigzag geen afbeeldingen van pagina’s meer voor terug- of vooruitvegen nadat je scrolt, klikt of een pagina laadt. Eerder bleef het ze maken, hoewel geen veeg ze ooit kon tonen. Zet je vegen weer aan, dan komen de afbeeldingen meteen terug. Met dank aan [fatyzzz](https://github.com/fatyzzz). ([#770](https://github.com/ZigaoWang/zigzag/pull/770))
 - Met veel tabbladen open houdt Zigzag niet langer van de pagina van elk tabblad een afbeelding op volle grootte in het geheugen zolang het tabblad open is. De tabbladen die je het laatst verliet houden de hunne klaar, tot ongeveer twaalf schermen; oudere houden een gecomprimeerde kopie, en terug naar zo'n tabblad toont even de kleur van de pagina voor de pagina. Voorheen hield elk tabblad dat je had bekeken op een Retina-scherm zo'n 16 MB vast, dus honderd tabbladen meer dan 1,5 GB aan afbeeldingen. Met dank aan [fatyzzz](https://github.com/fatyzzz). ([#772](https://github.com/ZigaoWang/zigzag/issues/772))
+- ⌘Z op een pagina kan Zigzag niet meer laten stoppen nadat je in het adresveld, de opdrachtbalk, de zoekbalk of bij het hernoemen hebt getypt. Als je een veld verlaat, verdwijnt wat je typte uit het ongedaan maken van het venster, dus ⌘Z maakt zoals voorheen je laatste wijziging in de zijbalk ongedaan. Eerder kon het oude typen opnieuw worden toegepast op tekst die intussen was veranderd en crashte Zigzag. ([#786](https://github.com/ZigaoWang/zigzag/issues/786))
 
 ## [1.0.0] - 2026-12-12
 
