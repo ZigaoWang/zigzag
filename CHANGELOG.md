@@ -5,6 +5,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
+### Fixed
+- ⌘Z on a page can no longer quit Zigzag after you typed in the address field, command bar, find bar or a rename. Leaving a field now drops its typing from the window's undo, so ⌘Z undoes your last sidebar change as before. Before, it could replay the old typing on text that had changed since and crash. ([#786](https://github.com/ZigaoWang/zigzag/issues/786))
+
 ## [1.0.1] - 2026-12-12
 
 ### New

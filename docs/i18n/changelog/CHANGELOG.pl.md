@@ -4,6 +4,9 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
+### Naprawiono
+- ⌘Z na stronie nie może już zamknąć Zigzaga po pisaniu w polu adresu, pasku poleceń, pasku wyszukiwania lub przy zmianie nazwy. Po opuszczeniu pola to, co wpisano, znika z cofania okna, więc ⌘Z jak dawniej cofa ostatnią zmianę na pasku bocznym. Wcześniej mogło odtworzyć stare pisanie na tekście, który się w międzyczasie zmienił, i spowodować awarię. ([#786](https://github.com/ZigaoWang/zigzag/issues/786))
+
 ## [1.0.1] - 2026-12-12
 
 ### Nowe

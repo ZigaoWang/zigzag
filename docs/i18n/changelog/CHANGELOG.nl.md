@@ -4,6 +4,9 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
+### Opgelost
+- ⌘Z op een pagina kan Zigzag niet meer laten stoppen nadat je in het adresveld, de opdrachtbalk, de zoekbalk of bij het hernoemen hebt getypt. Als je een veld verlaat, verdwijnt wat je typte uit het ongedaan maken van het venster, dus ⌘Z maakt zoals voorheen je laatste wijziging in de zijbalk ongedaan. Eerder kon het oude typen opnieuw worden toegepast op tekst die intussen was veranderd en crashte Zigzag. ([#786](https://github.com/ZigaoWang/zigzag/issues/786))
+
 ## [1.0.1] - 2026-12-12
 
 ### Nieuw

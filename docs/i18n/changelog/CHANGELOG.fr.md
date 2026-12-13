@@ -4,6 +4,9 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
+### Corrections
+- ⌘Z sur une page ne peut plus faire quitter Zigzag après avoir tapé dans le champ d’adresse, la barre de commandes, la barre de recherche ou en renommant. Quitter un champ retire sa saisie de l’annulation de la fenêtre, donc ⌘Z annule votre dernière modification de la barre latérale comme avant. Avant, il pouvait rejouer l’ancienne saisie sur un texte qui avait changé depuis et planter. ([#786](https://github.com/ZigaoWang/zigzag/issues/786))
+
 ## [1.0.1] - 2026-12-12
 
 ### Nouveautés

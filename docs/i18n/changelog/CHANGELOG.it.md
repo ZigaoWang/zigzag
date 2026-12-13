@@ -4,6 +4,9 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ## [Unreleased]
 
+### Correzioni
+- ⌘Z su una pagina non può più chiudere Zigzag dopo aver scritto nel campo indirizzo, nella barra dei comandi, nella barra di ricerca o rinominando. Uscendo da un campo, ciò che hai scritto viene tolto dall’annulla della finestra, quindi ⌘Z annulla l’ultima modifica nella barra laterale come prima. Prima poteva riapplicare la vecchia digitazione su un testo nel frattempo cambiato e andare in crash. ([#786](https://github.com/ZigaoWang/zigzag/issues/786))
+
 ## [1.0.1] - 2026-12-12
 
 ### Novità

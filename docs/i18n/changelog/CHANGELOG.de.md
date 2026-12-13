@@ -4,6 +4,9 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
+### Behoben
+- ⌘Z auf einer Seite kann Zigzag nicht mehr beenden, nachdem du in der Adresszeile, der Befehlsleiste, der Suchleiste oder beim Umbenennen getippt hast. Beim Verlassen eines Felds wird sein Tippen aus dem Widerrufen des Fensters entfernt, sodass ⌘Z wie bisher deine letzte Änderung in der Seitenleiste widerruft. Vorher konnte es das alte Tippen auf inzwischen geänderten Text anwenden und abstürzen. ([#786](https://github.com/ZigaoWang/zigzag/issues/786))
+
 ## [1.0.1] - 2026-12-12
 
 ### Neu

@@ -4,6 +4,9 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
+### Corrigido
+- ⌘Z em uma página não pode mais fechar o Zigzag depois que você digitou no campo de endereço, na barra de comandos, na barra de busca ou ao renomear. Ao sair de um campo, o que você digitou sai do desfazer da janela, então ⌘Z desfaz sua última mudança na barra lateral como antes. Antes, ele podia repetir a digitação antiga em um texto que já tinha mudado e travar. ([#786](https://github.com/ZigaoWang/zigzag/issues/786))
+
 ## [1.0.1] - 2026-12-12
 
 ### Novo

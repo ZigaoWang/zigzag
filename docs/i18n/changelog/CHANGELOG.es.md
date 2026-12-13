@@ -4,6 +4,9 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ## [Unreleased]
 
+### Correcciones
+- ⌘Z en una página ya no puede cerrar Zigzag después de escribir en el campo de dirección, la barra de comandos, la barra de búsqueda o al renombrar. Al salir de un campo, lo que escribiste deja de estar en el deshacer de la ventana, así que ⌘Z deshace tu último cambio en la barra lateral como antes. Antes podía repetir lo escrito sobre un texto que ya había cambiado y fallar. ([#786](https://github.com/ZigaoWang/zigzag/issues/786))
+
 ## [1.0.1] - 2026-12-12
 
 ### Nuevo

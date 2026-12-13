@@ -4,6 +4,9 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
+### Düzeltmeler
+- Adres alanına, komut çubuğuna, bulma çubuğuna ya da yeniden adlandırırken yazdıktan sonra bir sayfada ⌘Z artık Zigzag’ı kapatamaz. Bir alandan çıkınca yazdıkların pencerenin geri alma listesinden çıkar, böylece ⌘Z eskisi gibi kenar çubuğundaki son değişikliğini geri alır. Önceden, o arada değişmiş metne eski yazmayı yeniden uygulayıp çökebiliyordu. ([#786](https://github.com/ZigaoWang/zigzag/issues/786))
+
 ## [1.0.1] - 2026-12-12
 
 ### Yeni Özellikler
