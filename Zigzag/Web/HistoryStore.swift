@@ -174,8 +174,21 @@ final class HistoryStore {
     /// Takes every page on one site out of History, with or without "www.".
     func remove(host: String) -> HistoryRemoval {
         let site = host.lowercased().withoutWWW
-        let urls = database.sync { db in HistoryDatabase.select(db, "host = ?1") { HistoryDatabase.bind($0, 1, site) } }.map(\.url)
-        return remove(urls)
+        // By host in one statement, here and in the backups: a site with thousands of pages is one delete, not one per
+        // page and a backup statement listing every address.
+        let visits = database.sync { db -> [HistoryEntry] in
+            let visits = HistoryDatabase.select(db, "host = ?1") { HistoryDatabase.bind($0, 1, site) }
+            HistoryDatabase.run(db, "DELETE FROM visits WHERE host = ?1") { HistoryDatabase.bind($0, 1, site) }
+            return visits
+        }
+        let urls = visits.map(\.url)
+        if !urls.isEmpty {
+            let backups = backupFiles
+            let quoted = "'" + site.replacingOccurrences(of: "'", with: "''") + "'"
+            database.write { _ in HistoryDatabase.scrub(backups, "DELETE FROM visits WHERE host = \(quoted)") }
+            onRemove?(urls)
+        }
+        return HistoryRemoval(visits: visits, archive: TabArchive.shared.take(urls, where: isOurs), pdfPlaces: [:], icons: nil, profile: profile)
     }
 
     /// Puts back what a removal took, as it was.
