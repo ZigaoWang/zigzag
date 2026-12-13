@@ -225,6 +225,8 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
     /// Searching one site: its chip sits in front of the field, and Return searches there.
     private var scope: SiteSearch?
     private var shrinkWork: DispatchWorkItem?
+    /// `rowsThatFit` when the list was last shown.
+    private var shownFit = 0
     /// What you'd typed before Tab took you into a site, so Esc can give it back.
     private var typedBeforeScope = ""
     /// The site's own color, a capsule in front of the field.
@@ -609,6 +611,10 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
 
     /// Fit as many rows as the new height allows.
     private func refitRows() {
+        // A drag calls this on every mouse move: rank again only when the room for rows changed.
+        let fit = rowsThatFit
+        guard fit != shownFit else { return }
+        shownFit = fit
         guard let fresh = currentResults(), fresh.count != results.count else { return }
         display(fresh, animated: false)
     }
@@ -768,6 +774,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
 
     private func display(_ fresh: [CommandResult], animated: Bool) {
         results = fresh
+        shownFit = rowsThatFit
         while rows.count < results.count {
             let row = CommandRowView()
             row.onClick = { [weak self, weak row] event in
