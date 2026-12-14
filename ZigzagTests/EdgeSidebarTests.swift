@@ -398,11 +398,12 @@ struct EdgeSidebarTests {
         #expect(await until { mini.asleepCardTitle == tabs[1].displayTitle })
     }
 
-    /// A click on a sleeping row's card does what a click on its row does: the panel goes and the window comes forward
-    /// with that tab, its page woken there.
-    @Test func clickingAnAsleepCardOpensItsTabInTheWindow() async throws {
+    /// A click on a sleeping row's card wakes its page there, in the panel: the card is the page's place, so the page
+    /// comes out in it and the browser window is left where it was.
+    @Test func clickingAnAsleepCardWakesItInThePanel() async throws {
         let (controller, manager, tabs, done) = panelWithTabs(["https://example.test/first", "https://example.test/second"])
         defer { done() }
+        let selectedBefore = manager.selectedTab
         tabs[1].ensureWebView()
         tabs[1].suspend(because: "test", chosen: true)
         #expect(await until { tabs[1].isAsleep && !tabs[1].isLoaded })
@@ -418,9 +419,16 @@ struct EdgeSidebarTests {
                                                              windowNumber: window.windowNumber, context: nil, eventNumber: 0,
                                                              clickCount: 1, pressure: 1)))
         }
-        #expect(await until(3) { !EdgeSidebar.shared.isShowing })
-        #expect(manager.selectedTab === tabs[1])
-        #expect(await until(3) { tabs[1].host === controller && !tabs[1].isAsleep })
+        // The panel and the preview stay; the page is the preview's, woken in the card's place.
+        #expect(EdgeSidebar.shared.isShowing)
+        #expect(EdgeSidebar.shared.pagePreview === mini)
+        #expect(await until(3) { mini.asleepCardTitle == nil })
+        #expect(await until(3) { tabs[1].isLoaded && !tabs[1].isAsleep })
+        #expect(tabs[1].host === mini)
+        #expect(tabs[1].webView?.window === mini.window)
+        #expect(MiniWindowController.shows(tabs[1]))
+        // The browser's list is untouched: this was a preview, not a row pick.
+        #expect(manager.selectedTab === selectedBefore)
     }
 
     /// Closing the panel while the preview is already folding finishes the fold: the page goes back to its tab rather
