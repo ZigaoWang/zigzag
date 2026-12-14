@@ -543,11 +543,9 @@ final class EdgeSidebar {
             return
         }
         if !live {
-            // A click on the card is a click on its row.
-            mini.showAsleepCard { [weak controller, weak tab] in
-                guard let controller, let tab else { return }
-                DispatchQueue.main.async { controller.listSelect(tab) }
-            }
+            // The card is the page's place, so a click on it wakes the page there, in the panel. Resting on it still
+            // never wakes anything; only a click does.
+            mini.showAsleepCard { [weak mini] in mini?.takeFocusForPage() }
         }
         mini.onInPageMiniClosed = { [weak self, weak mini] in self?.previewClosed(mini) }
         mini.onInPageMiniDetached = { [weak self, weak mini] in self?.previewDetached(mini) }

@@ -146,7 +146,8 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
 
     let tab: Tab
     /// A preview of a tab whose page isn't running: it shows the tab's card and never takes its page.
-    private let startedWithoutPage: Bool
+    /// A preview that started without its page, showing the asleep card. It ends when the page is woken here.
+    private(set) var startedWithoutPage: Bool
     let root = MiniRootView()
     private var strip: MiniStripView { root.strip }
     /// The Mini is presented in a page: dimmed page, click-out and Esc, the same root and page.
@@ -1219,6 +1220,22 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         }, completionHandler: Tokens.Motion.completion(done))
     }
 
+    /// Wakes the page here, in the preview's own room, and gives it the keyboard: a click on a sleeping row's card
+    /// does this, so the card's place becomes the page's without the browser window coming forward (#edge).
+    @discardableResult
+    func takeFocusForPage() -> Bool {
+        guard isDockedInPage, let window else { return false }
+        window.makeKeyAndOrderFront(nil)
+        if startedWithoutPage || tab.isAsleep {
+            startedWithoutPage = false
+            // `showPage` takes the card away and puts the page card where it was; `ensureWebView` wakes the tab.
+            showPage()
+            layoutInDock(force: true)
+        }
+        window.makeFirstResponder(tab.webView)
+        return true
+    }
+
     // MARK: The page
 
     private func showPage() {
@@ -1275,7 +1292,11 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
             if change == .webView, tab.webView == nil, tab.isAsleep, !movedOut, asleepCard == nil {
                 showAsleepCard { [weak self] in
                     guard let self else { return }
-                    if self.isBorrowingPage, let browser = self.source {
+                    // Docked in the panel, the page has a place to wake into: the card's. Elsewhere it has none but
+                    // the browser window.
+                    if self.isDockedInPage {
+                        self.takeFocusForPage()
+                    } else if self.isBorrowingPage, let browser = self.source {
                         let tab = self.tab
                         DispatchQueue.main.async { browser.listSelect(tab) }
                     } else {
