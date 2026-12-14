@@ -563,7 +563,11 @@ final class EdgeSidebar {
             guard let previous else { return }
             previous.onInPageMiniClosed = nil
             previous.onInPageMiniDetached = nil
-            previous.closeInPage(focusBack: self?.pageHasKeyboard(previous) == true, animated: false)
+            if previous.isLeavingDock {
+                previous.endBorrowingNow()
+            } else {
+                previous.closeInPage(focusBack: self?.pageHasKeyboard(previous) == true, animated: false)
+            }
         }
     }
 
@@ -644,9 +648,16 @@ final class EdgeSidebar {
             self.blank = nil
             if preview == nil { narrowPanel() }
         }
-        guard let mini = preview, !mini.isLeavingDock else { return }
+        guard let mini = preview else { return }
         preview = nil
         previewTab = nil
+        // A Mini already leaving may have lost its fade's completion. Finish it here, so the page goes back to its
+        // tab rather than staying lent to a window that can no longer be closed.
+        if mini.isLeavingDock {
+            mini.endBorrowingNow()
+            narrowPanel()
+            return
+        }
         let focusBack = panelStays && pageHasKeyboard(mini)
         if animated {
             mini.closeInPage(focusBack: focusBack, animated: true)
