@@ -40257,6 +40257,252 @@
               }
             }
           }
+        },
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ein Download läuft noch. Er kann nicht angehalten werden und wird daher beim Beenden von Zigzag abgebrochen."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Downloads laufen noch. Sie können nicht angehalten werden und werden daher beim Beenden von Zigzag abgebrochen."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Hay %lld descargas en curso. No se pueden pausar, así que se cancelarán cuando salgas de Zigzag."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Hay una descarga en curso. No se puede pausar, así que se cancelará cuando salgas de Zigzag."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Hay %lld descargas en curso. No se pueden pausar, así que se cancelarán cuando salgas de Zigzag."
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Un téléchargement est toujours en cours. Il ne peut pas être mis en pause et sera donc annulé quand vous quitterez Zigzag."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld téléchargements sont toujours en cours. Ils ne peuvent pas être mis en pause et seront donc annulés quand vous quitterez Zigzag."
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Un download è ancora in corso. Non può essere messo in pausa e verrà quindi annullato quando esci da Zigzag."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld download sono ancora in corso. Non possono essere messi in pausa e verranno quindi annullati quando esci da Zigzag."
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld件のダウンロードが進行中です。一時停止できないため、Zigzagを終了するとキャンセルされます。"
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "다운로드 %lld개가 아직 진행 중입니다. 일시 정지할 수 없어 Zigzag를 종료하면 취소됩니다."
+                }
+              }
+            }
+          }
+        },
+        "nl" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Er is nog een download bezig. Die kan niet worden gepauzeerd en wordt daarom geannuleerd wanneer je Zigzag stopt."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Er zijn nog %lld downloads bezig. Ze kunnen niet worden gepauzeerd en worden daarom geannuleerd wanneer je Zigzag stopt."
+                }
+              }
+            }
+          }
+        },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Trwają %lld pobierania. Nie można ich wstrzymać, więc zostaną anulowane po zakończeniu Zigzag."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Trwa %lld pobrań. Nie można ich wstrzymać, więc zostaną anulowane po zakończeniu Zigzag."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Trwa jedno pobieranie. Nie można go wstrzymać, więc zostanie anulowane po zakończeniu Zigzag."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Trwa %lld pobrania. Nie można ich wstrzymać, więc zostaną anulowane po zakończeniu Zigzag."
+                }
+              }
+            }
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld downloads ainda estão em andamento. Eles não podem ser pausados e serão cancelados ao encerrar o Zigzag."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Um download ainda está em andamento. Ele não pode ser pausado e será cancelado ao encerrar o Zigzag."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld downloads ainda estão em andamento. Eles não podem ser pausados e serão cancelados ao encerrar o Zigzag."
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld загрузки ещё выполняются. Их нельзя приостановить, поэтому при завершении Zigzag они будут отменены."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld загрузок ещё выполняются. Их нельзя приостановить, поэтому при завершении Zigzag они будут отменены."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld загрузка ещё выполняется. Её нельзя приостановить, поэтому при завершении Zigzag она будет отменена."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld загрузки ещё выполняются. Их нельзя приостановить, поэтому при завершении Zigzag они будут отменены."
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Bir indirme hâlâ sürüyor. Duraklatılamaz, bu yüzden Zigzag’den çıktığınızda iptal edilecek."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld indirme hâlâ sürüyor. Duraklatılamaz, bu yüzden Zigzag’den çıktığınızda iptal edilecek."
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "还有 %lld 个下载正在进行。它们无法暂停，退出 Zigzag 时会被取消。"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "還有 %lld 項下載正在進行。它們無法暫停，結束 Zigzag 時會被取消。"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -40276,6 +40522,252 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld more downloads can’t be paused, so they will be cancelled when you quit."
+                }
+              }
+            }
+          }
+        },
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "1 weiterer Download kann nicht angehalten werden und wird daher beim Beenden von Zigzag abgebrochen."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld weitere Downloads können nicht angehalten werden und werden daher beim Beenden von Zigzag abgebrochen."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Hay %lld descargas más que no se pueden pausar, así que se cancelarán cuando salgas de Zigzag."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Hay 1 descarga más que no se puede pausar, así que se cancelará cuando salgas de Zigzag."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Hay %lld descargas más que no se pueden pausar, así que se cancelarán cuando salgas de Zigzag."
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "1 téléchargement de plus ne peut pas être mis en pause et sera donc annulé quand vous quitterez Zigzag."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld téléchargements de plus ne peuvent pas être mis en pause et seront donc annulés quand vous quitterez Zigzag."
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "1 altro download non può essere messo in pausa e verrà quindi annullato quando esci da Zigzag."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld altri download non possono essere messi in pausa e verranno quindi annullati quando esci da Zigzag."
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "ほかに%lld件のダウンロードも一時停止できないため、Zigzagを終了するとキャンセルされます。"
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "추가 다운로드 %lld개는 일시 정지할 수 없어 Zigzag를 종료하면 취소됩니다."
+                }
+              }
+            }
+          }
+        },
+        "nl" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "1 extra download kan niet worden gepauzeerd en wordt daarom geannuleerd wanneer je Zigzag stopt."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld extra downloads kunnen niet worden gepauzeerd en worden daarom geannuleerd wanneer je Zigzag stopt."
+                }
+              }
+            }
+          }
+        },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Nie można wstrzymać %lld dodatkowych pobrań, więc zostaną one anulowane po zakończeniu Zigzag."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Nie można wstrzymać %lld dodatkowych pobrań, więc zostaną one anulowane po zakończeniu Zigzag."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Nie można wstrzymać 1 dodatkowego pobierania, więc zostanie ono anulowane po zakończeniu Zigzag."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Nie można wstrzymać %lld dodatkowego pobrania, więc zostanie ono anulowane po zakończeniu Zigzag."
+                }
+              }
+            }
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld downloads a mais não podem ser pausados e serão cancelados ao encerrar o Zigzag."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "1 download a mais não pode ser pausado e será cancelado ao encerrar o Zigzag."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld downloads a mais não podem ser pausados e serão cancelados ao encerrar o Zigzag."
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ещё %lld загрузки нельзя приостановить, поэтому при завершении Zigzag они будут отменены."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ещё %lld загрузок нельзя приостановить, поэтому при завершении Zigzag они будут отменены."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ещё %lld загрузку нельзя приостановить, поэтому при завершении Zigzag она будет отменена."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ещё %lld загрузки нельзя приостановить, поэтому при завершении Zigzag они будут отменены."
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "1 indirme daha duraklatılamaz, bu yüzden Zigzag’den çıktığınızda iptal edilecek."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld indirme daha duraklatılamaz, bu yüzden Zigzag’den çıktığınızda iptal edilecek."
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "另有 %lld 个下载无法暂停，退出 Zigzag 时会被取消。"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "另有 %lld 項下載無法暫停，結束 Zigzag 時會被取消。"
                 }
               }
             }
