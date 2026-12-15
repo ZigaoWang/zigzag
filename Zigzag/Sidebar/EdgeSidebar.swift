@@ -141,7 +141,22 @@ final class EdgeSidebar {
     static var debugPointer: NSPoint?
     /// Whether tests count the page as having the keyboard, which a test host behind other apps can't give it.
     static var debugPageHasKeyboard: Bool?
+    /// The app the panel should give the keyboard back to, and the one it did, for tests.
+    static var debugAppBeforePanel: NSRunningApplication?
+    static var debugRestoredApp: NSRunningApplication?
+    /// Tests record the restore instead of activating another app.
+    static var debugRecordsRestore = false
     #endif
+
+    /// The app in front, unless it's Zigzag: there is nowhere to give the keyboard back to, then.
+    private static func appInFront() -> NSRunningApplication? {
+        #if DEBUG
+        if let app = debugAppBeforePanel { return app }
+        #endif
+        guard let app = NSWorkspace.shared.frontmostApplication,
+              app.processIdentifier != ProcessInfo.processInfo.processIdentifier else { return nil }
+        return app
+    }
 
     /// Whether the page beside the panel has the keyboard.
     private func pageHasKeyboard(_ mini: MiniWindowController) -> Bool {
@@ -195,6 +210,9 @@ final class EdgeSidebar {
     private var generation = 0
     /// An activation change waiting to settle.
     private var activationWork: DispatchWorkItem?
+    /// The app in front when the panel came out, to give the keyboard back to if the panel leaves while its page has
+    /// it. Nil when Zigzag was already in front.
+    private var appInFrontBeforePanel: NSRunningApplication?
     /// The page beside the sidebar: a docked Mini borrowing the row's page, or showing its card.
     private var preview: MiniWindowController?
     private var previewTab: Tab?
@@ -314,6 +332,21 @@ final class EdgeSidebar {
         if Self.debugHoldsOpen { return }
         #endif
         hide(animated: false)
+    }
+
+    /// Puts the panel away, then gives the keyboard back to the app that was in front when it came out, if the page
+    /// had it. A collapse is not a request to switch to the browser window.
+    private func orderOutAndRestore(_ hadPageKeyboard: Bool) {
+        panel?.orderOut(nil)
+        defer { appInFrontBeforePanel = nil }
+        guard hadPageKeyboard, let app = appInFrontBeforePanel, !app.isTerminated else { return }
+        #if DEBUG
+        if Self.debugRecordsRestore {
+            Self.debugRestoredApp = app
+            return
+        }
+        #endif
+        app.activate()
     }
 
     /// The preview's Mini takes the keyboard a moment after a click activates Zigzag, so the verdict waits.
@@ -436,7 +469,7 @@ final class EdgeSidebar {
             return
         }
         guard let leftAt else { leftAt = now; return }
-        if now - leftAt > EdgeSidebarLayout.leaveDelay { hide() }
+        if now - leftAt > EdgeSidebarLayout.leaveDelay { hide(restoringFocus: true) }
     }
 
     // MARK: The preview
@@ -762,6 +795,11 @@ final class EdgeSidebar {
         shownVisible = visible
         panel.setFrame(cardPanelFrame, display: true)
         host.placeCard()
+        if !isShowing {
+            // The panel comes out under the app you're in, not over it. Remember that app, so the panel can leave the
+            // keyboard with it rather than handing it to the browser window when it goes.
+            appInFrontBeforePanel = Self.appInFront()
+        }
         isShowing = true
         shownOnRight = onRight
         leftAt = nil
@@ -779,7 +817,9 @@ final class EdgeSidebar {
     }
 
     /// Puts the panel away; without the slide when Zigzag is coming forward.
-    func hide(animated: Bool = true) {
+    func hide(animated: Bool = true, restoringFocus: Bool = false) {
+        // Read before the preview goes: whether its page had the keyboard decides where the keyboard goes next.
+        let hadPageKeyboard = restoringFocus && (preview.map(pageHasKeyboard) ?? false)
         followTimer?.invalidate()
         followTimer = nil
         activationWork?.cancel()
@@ -800,17 +840,17 @@ final class EdgeSidebar {
         host?.overlay.subviews.forEach { ($0 as? FormSheet)?.close(); ($0 as? SpaceEditorPanel)?.close() }
         host?.overlay.subviews.forEach { $0.removeFromSuperview() }
         if DownloadsPanel.isOpen(in: panel) { DownloadsPanel.closeCurrent() }
-        guard animated, let host, let container = host.container else { panel.orderOut(nil); return }
+        guard animated, let host, let container = host.container else { orderOutAndRestore(hadPageKeyboard); return }
         let card = host.cardFrame
         let out = card.offsetBy(dx: (shownOnRight ? 1 : -1) * (card.width + host.inset), dy: 0)
         Tokens.Motion.withoutAnimation { container.frame = out }
         let duration = Tokens.Motion.slide(container, fromOffsetX: card.minX - out.minX, curve: Tokens.Motion.edgeTuck)
-        guard duration > 0 else { panel.orderOut(nil); return }
+        guard duration > 0 else { orderOutAndRestore(hadPageKeyboard); return }
         let current = generation
         DispatchQueue.main.asyncAfter(deadline: .now() + duration) { [weak self] in
             MainActor.assumeIsolated {
                 guard let self, self.generation == current else { return }
-                self.panel?.orderOut(nil)
+                self.orderOutAndRestore(hadPageKeyboard)
             }
         }
     }

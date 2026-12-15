@@ -932,4 +932,43 @@ struct EdgeSidebarTests {
         }
         return condition()
     }
+
+    /// Collapsing the panel after clicking into the preview gives the keyboard back to the app that was in front,
+    /// rather than leaving it to the browser window.
+    @Test func collapsingAFocusedPreviewGivesTheKeyboardBack() throws {
+        let front = NSRunningApplication.current
+        EdgeSidebar.debugAppBeforePanel = front
+        EdgeSidebar.debugRecordsRestore = true
+        EdgeSidebar.debugPageHasKeyboard = true
+        let (controller, _, tabs, done) = panelWithTabs(["https://example.test/focus"])
+        defer {
+            done()
+            EdgeSidebar.debugAppBeforePanel = nil
+            EdgeSidebar.debugRestoredApp = nil
+            EdgeSidebar.debugRecordsRestore = false
+            EdgeSidebar.debugPageHasKeyboard = nil
+        }
+        EdgeSidebar.shared.previewNow(tabs[0], in: controller)
+        EdgeSidebar.shared.hide(animated: false, restoringFocus: true)
+        #expect(EdgeSidebar.debugRestoredApp === front)
+    }
+
+    /// A hide that isn't the pointer leaving the panel — a row pick, a space switch — still brings the browser
+    /// forward; only the collapse gives the keyboard back.
+    @Test func aRowPickDoesNotGiveTheKeyboardAway() throws {
+        EdgeSidebar.debugAppBeforePanel = NSRunningApplication.current
+        EdgeSidebar.debugRecordsRestore = true
+        EdgeSidebar.debugPageHasKeyboard = true
+        let (controller, _, tabs, done) = panelWithTabs(["https://example.test/pick"])
+        defer {
+            done()
+            EdgeSidebar.debugAppBeforePanel = nil
+            EdgeSidebar.debugRestoredApp = nil
+            EdgeSidebar.debugRecordsRestore = false
+            EdgeSidebar.debugPageHasKeyboard = nil
+        }
+        EdgeSidebar.shared.previewNow(tabs[0], in: controller)
+        EdgeSidebar.shared.hide(animated: false)
+        #expect(EdgeSidebar.debugRestoredApp == nil)
+    }
 }
