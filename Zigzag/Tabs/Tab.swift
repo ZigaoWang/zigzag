@@ -1107,6 +1107,8 @@ final class Tab: NSObject {
     /// `keepingSettings`: the page may come back as it was (a sleep), so the Settings view stays for it: building one
     /// again costs the whole first-open time (#357).
     private func tearDown(_ webView: BrowserWebView, keepingSettings: Bool = false) {
+        // Its page is going: the mini player asks nothing more of it.
+        (host as? BrowserWindowController)?.miniPlayer.cancelSecondLook(for: self)
         if webView === self.webView, let color = pageColor { lastPageColor = color }
         loadTimings.forget()
         webView.snapshots.removeAll()

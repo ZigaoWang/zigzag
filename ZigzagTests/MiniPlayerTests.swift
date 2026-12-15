@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import Testing
+import WebKit
 @testable import Zigzag
 
 /// The mini player's arithmetic and its rules: which video follows you out of a tab, the card's size and corner, how
@@ -697,6 +698,27 @@ struct MiniPlayerTests {
         button.isPressed = false
         button.isHovered = false
         #expect(button.layer?.shadowOpacity == 0.6)
+    }
+
+    // MARK: Second looks
+
+    /// A second look asks its tab's page only while the tab is open and still shows it; closing the tab or calling
+    /// the look off stops it before another ask.
+    @MainActor @Test func aSecondLookStopsWithItsPage() {
+        let tab = Tab(url: nil, title: "Video", spaceID: Library.shared.spaces[0].id)
+        let page = tab.ensureWebView()
+        let look = MiniPlayer.SecondLook(tab: tab, page: page)
+        #expect(look.goesOn)
+        // Another page in its place (a swap): not asked.
+        #expect(!MiniPlayer.SecondLook(tab: tab, page: WKWebView(frame: .zero)).goesOn)
+        // Called off as its page goes.
+        look.cancel()
+        #expect(!look.goesOn)
+        // Its tab closed.
+        let closing = MiniPlayer.SecondLook(tab: tab, page: page)
+        #expect(closing.goesOn)
+        tab.close()
+        #expect(!closing.goesOn)
     }
 }
 

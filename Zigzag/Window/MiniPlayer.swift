@@ -204,8 +204,8 @@ final class MiniPlayer {
 
     /// The page you just left hasn't said its video would follow, but plays one, can be heard, or was pressed in
     /// since it last spoke: it's asked until `secondLookLimit`, and its video shows the moment what it says
-    /// qualifies, unless you've come back to the tab, left it again since, or the player has taken another video
-    /// meanwhile. An answer later than that changes nothing: a video never turns up long after you left.
+    /// qualifies, unless you've come back to the tab, left it again since, its page goes, or the player has taken
+    /// another video meanwhile. An answer later than that changes nothing: a video never turns up long after you left.
     private func takeAfterLeaving(_ tab: Tab, after wait: TimeInterval = 0) {
         guard let webView = tab.webView as? BrowserWebView else { return }
         let frames = PageVideos.shared.frames(in: webView)
@@ -216,20 +216,26 @@ final class MiniPlayer {
         // Out of the window a video won't start: kept in it, out of sight, for the second look, as a page you can hear is.
         let kept = !tab.isPlayingAudio && webView.window != nil && Self.isInPageCard(tab.pageHolder)
         if kept { keepInWindow(webView, of: tab) }
-        let taken = model.tab, leftAt = Date()
-        lastLeft[tab.id] = leftAt
+        let id = tab.id, taken = model.tab, leftAt = Date()
+        lastLeft[id] = leftAt
+        let look = SecondLook(tab: tab, page: webView)
+        secondLooks[id]?.cancel()
+        secondLooks[id] = look
         Task { [weak self, weak tab] in
             var took = false
             defer {
-                if let self, let tab, self.lastLeft[tab.id] == leftAt { self.lastLeft[tab.id] = nil }
+                if let self {
+                    if self.lastLeft[id] == leftAt { self.lastLeft[id] = nil }
+                    if self.secondLooks[id] === look { self.secondLooks[id] = nil }
+                }
                 // Nothing followed: a page you can't hear goes out of the window, as it would have.
                 if kept, !took, let self, tab?.isPlayingAudio != true, !(tab.map(self.isOnScreen) ?? false) { self.unpark { $0.webView === webView } }
             }
             var asked = Date.distantPast
             if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
             while Date().timeIntervalSince(leftAt) < Self.secondLookLimit {
-                // Back on it, or left again since: that leave has its own turn.
-                guard let self, let tab, !self.isOnScreen(tab), self.lastLeft[tab.id] == leftAt else { return }
+                // Its tab closed, its page went, or the player finished meanwhile: nothing more is asked of it.
+                guard look.goesOn, let self, let tab, !self.isOnScreen(tab), self.lastLeft[id] == leftAt else { return }
                 // The page is asked again every 150 ms: a video just pressed may take a moment to start.
                 if Date().timeIntervalSince(asked) >= 0.15 {
                     asked = Date()
@@ -243,7 +249,7 @@ final class MiniPlayer {
                     if Self.debugSecondLookDelay > 0 { try? await Task.sleep(for: .seconds(Self.debugSecondLookDelay)) }
                     #endif
                 }
-                guard let controller = self.controller, !tab.isClosed, tab.webView === webView, self.model.tab == taken,
+                guard look.goesOn, let controller = self.controller, self.model.tab == taken,
                       PictureInPicture.followsTabs, !self.isOnScreen(tab), self.lastLeft[tab.id] == leftAt, controller.tabManager.tab(with: tab.id) === tab,
                       Date().timeIntervalSince(leftAt) <= Self.secondLookLimit else { return }
                 // Its sound may reach the tab a moment after the video starts.
@@ -263,6 +269,31 @@ final class MiniPlayer {
             }
         }
     }
+
+    /// One leave's second look: its page is asked only while the tab is open and still shows that page, until it's
+    /// called off as the page goes.
+    @MainActor
+    final class SecondLook {
+        private weak var tab: Tab?
+        private weak var page: WKWebView?
+        private(set) var isCancelled = false
+
+        init(tab: Tab, page: WKWebView) {
+            self.tab = tab
+            self.page = page
+        }
+
+        /// Its tab is open and still shows the page, and nothing called it off meanwhile.
+        var goesOn: Bool { !isCancelled && tab?.isClosed == false && tab?.webView === page }
+
+        func cancel() { isCancelled = true }
+    }
+
+    /// Its page is going (closed, asleep, or swapped for another): the second look stops asking it.
+    func cancelSecondLook(for tab: Tab) {
+        secondLooks[tab.id]?.cancel()
+    }
+
     #if DEBUG
     /// Scripted checks: how many videos showed only after the page was asked again.
     private(set) var debugSecondLooks = 0
@@ -273,6 +304,8 @@ final class MiniPlayer {
     static let stayDelay: TimeInterval = 0.3
     /// When each tab waiting for its video to follow was last left.
     private var lastLeft: [UUID: Date] = [:]
+    /// The second looks waiting on tabs' videos, by tab: called off as a page goes or the player finishes.
+    private var secondLooks: [UUID: SecondLook] = [:]
     /// When the tabs of the last switch were left, for `stayDelay`.
     private var leftAt: [UUID: Date] = [:]
     #if DEBUG
@@ -919,6 +952,7 @@ final class MiniPlayer {
         lostWait = nil
         takeWait?.cancel()
         takeWait = nil
+        for look in secondLooks.values { look.cancel() }
         tokens = []
         let webView = live ? webView : nil, frame = currentFrame, isolated = isolatedFrame
         isolatedFrame = nil
