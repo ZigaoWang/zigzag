@@ -1738,7 +1738,7 @@ final class Tab: NSObject {
 
     /// The web view goes, as when the tab sleeps, and a new one comes.
     func replaceWebViewForTesting() {
-        webView = nil
+        if let webView { tearDown(webView) }
         ensureWebView()
     }
     #endif

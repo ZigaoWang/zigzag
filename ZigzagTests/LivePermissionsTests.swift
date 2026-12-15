@@ -352,6 +352,16 @@ struct LiveBlockTests {
         #expect(tab.mutedByYou == (camera: false, microphone: false))
     }
 
+    /// Replacing a test page's web view runs the production detach, so the old page's delegates and owner let go.
+    @Test func aReplacedWebViewLetsGoOfTheOldPage() {
+        let tab = Tab(url: URL(string: site + "/"), spaceID: UUID())
+        let old = tab.ensureWebView()
+        #expect(old.owner != nil && old.navigationDelegate != nil && old.uiDelegate != nil)
+        tab.replaceWebViewForTesting()
+        #expect(tab.webView !== old)
+        #expect(old.owner == nil && old.navigationDelegate == nil && old.uiDelegate == nil)
+    }
+
     @Test func aBlockedLocationAnswersLaterAndCantBeUndoneByThePage() async throws {
         let tab = Tab(url: URL(string: site + "/"), spaceID: UUID())
         let webView = try await load("", in: tab)
