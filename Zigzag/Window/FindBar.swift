@@ -1197,9 +1197,9 @@ enum Toast {
     static func show(_ text: String, symbol: String? = nil, action: (title: String, run: () -> Void)? = nil,
                      actionMenu: (() -> NSMenu?)? = nil, options: (() -> [MenuPanel.Entry])? = nil,
                      duration: TimeInterval = 1.3, closes: Bool = false, owner: AnyObject? = nil, announces: Bool = true,
-                     onClose: (() -> Void)? = nil, in controller: BrowserWindowController) {
+                     onClose: (() -> Void)? = nil, in controller: BrowserWindowController, busy: Bool = false) {
         show(text, symbol: symbol, action: action, actionMenu: actionMenu, options: options, duration: duration, closes: closes, over: controller.root.overlay, area: area(in: controller),
-             announces: announces, onClose: onClose)
+             busy: busy, announces: announces, onClose: onClose)
         state(for: controller.root.overlay).owner = owner
     }
 

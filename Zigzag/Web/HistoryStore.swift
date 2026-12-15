@@ -229,6 +229,56 @@ final class HistoryStore {
         }
     }
 
+    /// The newest visits, for a backup, read on History's own queue a page at a time: call it off the main actor.
+    /// `progress` hears how many are carried so far, and `cancelled` is asked after each page, so a long History can be
+    /// stopped between pages. Never more than `limit`; newest first.
+    nonisolated func exportedVisits(limit: Int, page: Int = 20_000, progress: @Sendable (Int) -> Void = { _ in },
+                                    cancelled: @Sendable () -> Bool = { Task.isCancelled }) -> [HistoryEntry] {
+        guard limit > 0, page > 0 else { return [] }
+        var carried: [HistoryEntry] = []
+        // The last row of the page before: the next page continues strictly after it, newest first.
+        var after: (when: Double, url: String)? = nil
+        while carried.count < limit {
+            let count = min(page, limit - carried.count)
+            let batch = database.sync { db in Self.visitPage(db, after: after, limit: count) }
+            after = batch.after
+            guard batch.rows > 0 else { return carried }
+            carried += batch.entries
+            progress(carried.count)
+            if cancelled() || batch.rows < count { return carried }
+        }
+        return carried
+    }
+
+    /// One page of visits, newest first, strictly after `after` (a `last_visit` and its address): the visits, the last
+    /// row read, and how many rows the file returned.
+    nonisolated private static func visitPage(_ db: OpaquePointer?, after: (when: Double, url: String)?,
+                                              limit: Int) -> (entries: [HistoryEntry], after: (when: Double, url: String)?, rows: Int) {
+        var statement: OpaquePointer?
+        guard sqlite3_prepare_v2(db, """
+        SELECT url, title, visit_count, last_visit FROM visits
+        WHERE last_visit < ?1 OR (last_visit = ?1 AND url < ?2)
+        ORDER BY last_visit DESC, url DESC LIMIT ?3
+        """, -1, &statement, nil) == SQLITE_OK, let statement else { return ([], nil, 0) }
+        defer { sqlite3_finalize(statement) }
+        sqlite3_bind_double(statement, 1, after?.when ?? .greatestFiniteMagnitude)
+        HistoryDatabase.bind(statement, 2, after?.url ?? "")
+        sqlite3_bind_int(statement, 3, Int32(clamping: limit))
+        var entries: [HistoryEntry] = [], rows = 0
+        var last: (when: Double, url: String)? = nil
+        while sqlite3_step(statement) == SQLITE_ROW {
+            guard let cURL = sqlite3_column_text(statement, 0) else { continue }
+            let address = String(cString: cURL)
+            rows += 1
+            last = (sqlite3_column_double(statement, 3), address)
+            guard let url = URL(string: address) else { continue }
+            let title = sqlite3_column_text(statement, 1).map { String(cString: $0) } ?? ""
+            entries.append(HistoryEntry(url: url, title: title, visitCount: Int(sqlite3_column_int(statement, 2)),
+                                        lastVisit: Date(timeIntervalSince1970: sqlite3_column_double(statement, 3))))
+        }
+        return (entries, last, rows)
+    }
+
     /// A visit's History title: the page title; for local files and web PDFs (which have none), the file name; else
     /// the site.
     nonisolated static func shownTitle(_ title: String, url: URL) -> String {
