@@ -39070,6 +39070,24 @@
     "%lld downloads are still in progress. They can’t be paused, so they will be cancelled when you quit." : {
       "comment" : "Message of the sheet that asks before quitting while files download that can’t be kept: a file the page made itself, one still waiting for its place, or a private window’s.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ein Download läuft noch. Er kann nicht angehalten werden und wird beim Beenden abgebrochen."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Downloads laufen noch. Sie können nicht angehalten werden und werden beim Beenden abgebrochen."
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -39087,12 +39105,258 @@
               }
             }
           }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Hay %lld descargas en curso. No se pueden pausar, así que se cancelarán al salir."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Hay una descarga en curso. No se puede pausar, así que se cancelará al salir."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Hay %lld descargas en curso. No se pueden pausar, así que se cancelarán al salir."
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Un téléchargement est toujours en cours. Il ne peut pas être mis en pause et sera annulé quand vous quitterez."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld téléchargements sont toujours en cours. Ils ne peuvent pas être mis en pause et seront annulés quand vous quitterez."
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Un download è ancora in corso. Non può essere messo in pausa, quindi verrà annullato quando esci."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld download sono ancora in corso. Non possono essere messi in pausa, quindi verranno annullati quando esci."
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld件のダウンロードが進行中です。一時停止できないため、終了するとキャンセルされます。"
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "다운로드 %lld개가 아직 진행 중입니다. 일시 정지할 수 없어 종료하면 취소됩니다."
+                }
+              }
+            }
+          }
+        },
+        "nl" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Er is nog een download bezig. Die kan niet worden gepauzeerd en wordt geannuleerd als je stopt."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Er zijn nog %lld downloads bezig. Ze kunnen niet worden gepauzeerd en worden geannuleerd als je stopt."
+                }
+              }
+            }
+          }
+        },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Trwają %lld pobierania. Nie można ich wstrzymać, więc zostaną anulowane po zamknięciu."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Trwa %lld pobrań. Nie można ich wstrzymać, więc zostaną anulowane po zamknięciu."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Trwa jedno pobieranie. Nie można go wstrzymać, więc zostanie anulowane po zamknięciu."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Trwa %lld pobrania. Nie można ich wstrzymać, więc zostaną anulowane po zamknięciu."
+                }
+              }
+            }
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld downloads ainda estão em andamento. Eles não podem ser pausados, então serão cancelados quando você sair."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Um download ainda está em andamento. Ele não pode ser pausado, então será cancelado quando você sair."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld downloads ainda estão em andamento. Eles não podem ser pausados, então serão cancelados quando você sair."
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld загрузки ещё выполняются. Их нельзя приостановить, поэтому при выходе они будут отменены."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld загрузок ещё выполняются. Их нельзя приостановить, поэтому при выходе они будут отменены."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld загрузка ещё выполняется. Её нельзя приостановить, поэтому при выходе она будет отменена."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld загрузки ещё выполняются. Их нельзя приостановить, поэтому при выходе они будут отменены."
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Bir indirme hâlâ sürüyor. Duraklatılamadığı için çıktığınızda iptal edilir."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld indirme hâlâ sürüyor. Duraklatılamadıkları için çıktığınızda iptal edilir."
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "还有 %lld 个下载正在进行。它们无法暂停，退出时会被取消。"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "還有 %lld 項下載正在進行。這些下載無法暫停，結束時會被取消。"
+                }
+              }
+            }
+          }
         }
       }
     },
     "%lld more downloads can’t be paused, so they will be cancelled when you quit." : {
       "comment" : "Ends the message of the sheet that asks before quitting while files download: the downloads that can’t pause, after the ones that do. A file the page made itself, one still waiting for its place, or a private window’s.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ein weiterer Download kann nicht angehalten werden und wird beim Beenden abgebrochen."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld weitere Downloads können nicht angehalten werden und werden beim Beenden abgebrochen."
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -39106,6 +39370,234 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld more downloads can’t be paused, so they will be cancelled when you quit."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Otras %lld descargas no se pueden pausar, así que se cancelarán al salir."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Otra descarga no se puede pausar, así que se cancelará al salir."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Otras %lld descargas no se pueden pausar, así que se cancelarán al salir."
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Un autre téléchargement ne peut pas être mis en pause et sera annulé quand vous quitterez."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld autres téléchargements ne peuvent pas être mis en pause et seront annulés quand vous quitterez."
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Un altro download non può essere messo in pausa, quindi verrà annullato quando esci."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Altri %lld download non possono essere messi in pausa, quindi verranno annullati quando esci."
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "ほかの%lld件のダウンロードは一時停止できないため、終了するとキャンセルされます。"
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "다른 다운로드 %lld개는 일시 정지할 수 없어 종료하면 취소됩니다."
+                }
+              }
+            }
+          }
+        },
+        "nl" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Nog een download kan niet worden gepauzeerd en wordt geannuleerd als je stopt."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Nog %lld downloads kunnen niet worden gepauzeerd en worden geannuleerd als je stopt."
+                }
+              }
+            }
+          }
+        },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Jeszcze %lld pobierań nie można wstrzymać, więc zostaną anulowane po zamknięciu."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Jeszcze %lld pobrań nie można wstrzymać, więc zostaną anulowane po zamknięciu."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Jeszcze jednego pobierania nie można wstrzymać, więc zostanie anulowane po zamknięciu."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Jeszcze %lld pobrania nie można wstrzymać, więc zostaną anulowane po zamknięciu."
+                }
+              }
+            }
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Mais %lld downloads não podem ser pausados, então serão cancelados quando você sair."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Mais um download não pode ser pausado, então será cancelado quando você sair."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Mais %lld downloads não podem ser pausados, então serão cancelados quando você sair."
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ещё %lld загрузки нельзя приостановить, поэтому при выходе они будут отменены."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ещё %lld загрузок нельзя приостановить, поэтому при выходе они будут отменены."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ещё %lld загрузку нельзя приостановить, поэтому при выходе она будет отменена."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ещё %lld загрузки нельзя приостановить, поэтому при выходе они будут отменены."
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Bir indirme daha duraklatılamadığı için çıktığınızda iptal edilir."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld indirme daha duraklatılamadığı için çıktığınızda iptal edilir."
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "另有 %lld 个下载无法暂停，退出时会被取消。"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "另有 %lld 項下載無法暫停，結束時會被取消。"
                 }
               }
             }
