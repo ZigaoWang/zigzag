@@ -63,6 +63,10 @@
 - ⌥⌘R → Reader on or off; on a loading page it waits, and ⌥⌘R again on that tab cancels the wait.
   Test: ReaderWaitTests.onlyTheSameTabCallsTheWaitOff
   Test: EverydayFlowsTests.readerComesOnOverThePageAndGoesOff
+- The page redirects, moves to another route or loads a new document while its article is read → that page's article is not shown under the old page's address; leaving the page, closing its tab or closing its window stops the pending read.
+  Test: ReaderReadTests.anArticleReadAfterThePageMovedToAnotherRouteIsNotShown
+  Test: ReaderReadTests.anArticleReadAfterANewDocumentAtTheSameAddressIsNotShown
+  Test: ReaderReadTests.leavingThePageStopsItsRead
 - ⌘[ / ⌘] (or ⌘← / ⌘→ when nothing is being edited) → back and forward.
   Test: MenuShortcutsTests.commandBracketsGoBackAndForward
   Test: PageShortcutsTests.commandLeftGoesBackOnePage
