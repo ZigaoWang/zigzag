@@ -76,6 +76,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - ZeroOmega（Proxy SwitchyOmega 3）在重启 Zigzag 后不再丢失代理配置。它添加的一个菜单项写了 ftp:// 页面，WebKit 不认，这个报错让 ZeroOmega 把设置重置了。现在 Zigzag 会去掉 WebKit 不认的规则再创建菜单项，对所有扩展都生效，以前只对 Firefox 附加组件生效。感谢 [chiimagnus](https://github.com/chiimagnus)。([#788](https://github.com/ZigaoWang/zigzag/issues/788))
 - 在 Zigzag Mini 或已安装应用的窗口里打开的 PDF，现在和标签页里一样用 Zigzag 的 PDF 查看器显示，工具栏、查找、缩放和深色页面都一样。以前除非标签页移过去时已经在显示这个 PDF，否则会用 WebKit 自带的查看器显示。 ([#901](https://github.com/ZigaoWang/zigzag/issues/901))
 - 页面在阅读器读取时变了（比如网站把你转到了别的页面），阅读器不会再显示错的文章。现在只有你还在打开阅读器的那个页面上时，它才会打开。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#850](https://github.com/ZigaoWang/zigzag/issues/850))
+- 清除 Cookie 时，现在会说明网站存储的数据也会删除，比如草稿和离线副本，而且无法撤销；按钮叫“清除 Cookie 和存储的数据”。以前只说你会退出登录。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#870](https://github.com/ZigaoWang/zigzag/issues/870))
 
 ## [1.0.0] - 2026-12-12
 

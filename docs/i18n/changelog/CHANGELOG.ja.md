@@ -68,6 +68,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 - ZeroOmega（Proxy SwitchyOmega 3）が、Zigzagを再起動してもプロキシのプロファイルを保つようになりました。ZeroOmegaが追加するメニュー項目にはWebKitが受け付けないftp://のページが含まれていて、そのエラーでZeroOmegaが設定をリセットしていました。Zigzagは、WebKitが受け付けないパターンを除いて項目を作るようになり、これがすべての拡張機能に適用されます。以前はFirefoxのアドオンだけでした。[chiimagnus](https://github.com/chiimagnus)さん、ありがとうございます。([#788](https://github.com/ZigaoWang/zigzag/issues/788))
 - Zigzag Mini やインストールしたアプリのウインドウで開いた PDF が、タブと同じように Zigzag の PDF ビューアで表示されるようになりました。バー、検索、拡大・縮小、ダークページもタブと同じです。以前は、すでに PDF を表示していたタブを移した場合を除き、WebKit 自身のビューアで表示されていました。 ([#901](https://github.com/ZigaoWang/zigzag/issues/901))
 - リーダーが記事を読み取っている途中でページが変わったとき（サイトが別のページへ移動させたときなど）、リーダーが違う記事を表示することはなくなりました。リーダーを開いたページにまだいるときだけ開きます。[Lakeland97](https://github.com/Lakeland97) に感謝します。 ([#850](https://github.com/ZigaoWang/zigzag/issues/850))
+- Cookieを消去するときに、下書きやオフライン用のコピーなどサイトの保存されたデータも削除され、取り消せないことが表示されるようになりました。ボタンは「Cookieと保存されたデータを消去」です。以前はログアウトされることしか書かれていませんでした。[Lakeland97](https://github.com/Lakeland97) に感謝します。 ([#870](https://github.com/ZigaoWang/zigzag/issues/870))
 
 ## [1.0.0] - 2026-12-12
 
