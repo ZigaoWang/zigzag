@@ -57,6 +57,7 @@ enum SessionCookies {
     }
 
     nonisolated struct File: Codable, Sendable {
+        static let currentVersion = 1
         var version = 1
         var cookies: [Saved]
     }
@@ -115,16 +116,25 @@ enum SessionCookies {
     @discardableResult
     nonisolated static func write(_ data: Data?, to url: URL, keys: any SessionFileCipher.KeyStore = SessionFileCipher.keys) -> Bool {
         DiskWatch.note()
+        // A newer Zigzag's file, found when it was read, stays as it is.
+        guard !JSONStore.isProtected(url) else { return false }
         return SessionFileCipher.write(data, to: url, keys: keys)
     }
 
     nonisolated static func read(_ url: URL, keys: any SessionFileCipher.KeyStore = SessionFileCipher.keys) -> [Saved] {
-        guard let data = SessionFileCipher.read(url, keys: keys), let file = try? JSONDecoder().decode(File.self, from: data),
-              file.version == 1 else { return [] }
+        guard let data = SessionFileCipher.read(url, keys: keys) else { return [] }
+        if let version = JSONStore.version(in: data), version > File.currentVersion {
+            JSONStore.keepNewerFile(at: url)
+            return []
+        }
+        guard let file = try? JSONDecoder().decode(File.self, from: data), file.version == File.currentVersion else { return [] }
         return Array(file.cookies.prefix(maxCount))
     }
 
-    nonisolated static func remove(_ url: URL) { try? FileManager.default.removeItem(at: url) }
+    nonisolated static func remove(_ url: URL) {
+        guard !JSONStore.isProtected(url) else { return }
+        try? FileManager.default.removeItem(at: url)
+    }
 
     /// A session file from before files were sealed is written sealed now, so it isn't left readable until the next
     /// save; when no key can be had it stays as it is, and plaintext keeps working (#807).
@@ -138,7 +148,7 @@ enum SessionCookies {
     nonisolated static func forget(site: String?, keeping kept: Set<String> = [], in url: URL,
                                    keys: any SessionFileCipher.KeyStore = SessionFileCipher.keys) {
         // Clearing every site is the person's choice, so it removes the file even when its key can't be had.
-        if site == nil, kept.isEmpty { remove(url); return }
+        if site == nil, kept.isEmpty { try? FileManager.default.removeItem(at: url); return }
         guard FileManager.default.fileExists(atPath: url.path) else { return }
         let saved = read(url, keys: keys)
         let left = saved.filter { cookie in
@@ -498,6 +508,7 @@ enum SavedSessionStorage {
     }
 
     nonisolated struct File: Codable, Sendable {
+        static let currentVersion = 1
         var version = 1
         var tabs: [Saved]
     }
@@ -548,7 +559,12 @@ enum SavedSessionStorage {
     nonisolated static func write(_ saved: [Saved], to url: URL) -> Bool { SessionCookies.write(encode(saved), to: url) }
 
     nonisolated static func read(_ url: URL) -> [Saved] {
-        guard let data = SessionFileCipher.read(url), let file = try? JSONDecoder().decode(File.self, from: data), file.version == 1 else { return [] }
+        guard let data = SessionFileCipher.read(url) else { return [] }
+        if let version = JSONStore.version(in: data), version > File.currentVersion {
+            JSONStore.keepNewerFile(at: url)
+            return []
+        }
+        guard let file = try? JSONDecoder().decode(File.self, from: data), file.version == File.currentVersion else { return [] }
         return toSave(file.tabs)
     }
 

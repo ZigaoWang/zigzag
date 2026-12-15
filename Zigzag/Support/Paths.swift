@@ -111,31 +111,114 @@ nonisolated enum Paths {
     }
 }
 
+/// A file whose top level says which shape it holds. A newer one is left as it is: this Zigzag can't read it, and
+/// mustn't write its own shape over it.
+nonisolated protocol VersionedStoreFile: Codable {
+    static var currentVersion: Int { get }
+    var version: Int { get set }
+}
+
 nonisolated enum JSONStore {
+    /// What a read found: the file was read, was unreadable and set aside, or is a newer Zigzag's and was left alone.
+    enum Status: Sendable, Equatable { case ok, setAside, newer }
+
     static func load<T: Decodable>(_ type: T.Type, from url: URL, read: (URL) throws -> Data = { try Data(contentsOf: $0) }) -> T? {
+        guard let data = readData(url, read) else { return nil }
+        if let value = decode(type, from: data) { return value }
+        // There, but unreadable (cut short, or written by a newer Zigzag): kept aside, never written over, so
+        // starting fresh can't erase it and it can still be recovered.
+        setAside(url)
+        return nil
+    }
+
+    /// Reads a file that says its version. A file from a newer Zigzag is kept where it is: not read, not set aside,
+    /// and `write` refuses to save over it. A file with no version is the first shape.
+    static func loadVersioned<T: VersionedStoreFile>(_ type: T.Type, from url: URL, read: (URL) throws -> Data = { try Data(contentsOf: $0) })
+        -> (value: T?, status: Status) {
+        guard let data = readData(url, read) else { return (nil, wasSetAside(url) ? .setAside : .ok) }
+        if let version = version(in: data), version > T.currentVersion {
+            remember(url, newer: true)
+            return (nil, .newer)
+        }
+        remember(url, newer: false)
+        guard let value = decode(type, from: data) else {
+            setAside(url)
+            return (nil, .setAside)
+        }
+        return (value, .ok)
+    }
+
+    /// Reads `url`, trying again when a read failed for a moment; set aside when it can't be read at all.
+    private static func readData(_ url: URL, _ read: (URL) throws -> Data) -> Data? {
         DiskWatch.note()
-        var data: Data?
         for attempt in 0..<3 {
             do {
-                data = try read(url)
-                break
+                return try read(url)
             } catch {
                 // A moment's failure (too many files open): read again shortly.
                 if isMomentary(error), attempt < 2 { usleep(50_000); continue }
                 break
             }
         }
-        guard let data else {
-            // There but can't be read (its permissions, a disk error, or still failing): set aside too, so a fresh
-            // start can't save over it.
-            if FileManager.default.fileExists(atPath: url.path) { setAside(url) }
-            return nil
-        }
-        if let value = decode(type, from: data) { return value }
-        // There, but unreadable (cut short, or written by a newer Zigzag): kept aside, never written over, so
-        // starting fresh can't erase it and it can still be recovered.
-        setAside(url)
+        // There but can't be read (its permissions, a disk error, or still failing): set aside too, so a fresh
+        // start can't save over it.
+        if FileManager.default.fileExists(atPath: url.path) { setAside(url) }
         return nil
+    }
+
+    /// The version at the top of `data`, when the file says one.
+    static func version(in data: Data) -> Int? {
+        (try? JSONDecoder().decode(VersionProbe.self, from: data))?.version
+    }
+
+    private struct VersionProbe: Decodable { var version: Int? }
+
+    /// A file whose version was read this run, and whether it was newer than this Zigzag's.
+    private struct VersionCheck: Sendable {
+        var modified: Date?
+        var size: Int?
+        var isNewer: Bool
+    }
+
+    private static let versionChecks = OSAllocatedUnfairLock(initialState: [String: VersionCheck]())
+
+    private static func fingerprint(of url: URL) -> (modified: Date?, size: Int?) {
+        guard let values = try? url.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey]) else { return (nil, nil) }
+        return (values.contentModificationDate, values.fileSize)
+    }
+
+    /// Whether the file at `url` is a newer Zigzag's than `current`. Asked again when the file changes; false when
+    /// there's no file or no version (the first shape).
+    static func isNewerFile(_ url: URL, than current: Int) -> Bool {
+        DiskWatch.note()
+        let key = url.standardizedFileURL.path
+        let now = fingerprint(of: url)
+        if let checked = versionChecks.withLock({ $0[key] }), checked.modified == now.modified, checked.size == now.size {
+            return checked.isNewer
+        }
+        guard now.modified != nil || now.size != nil, let data = try? Data(contentsOf: url), let version = version(in: data) else {
+            remember(url, newer: false, fingerprint: now)
+            return false
+        }
+        let newer = version > current
+        remember(url, newer: newer, fingerprint: now)
+        return newer
+    }
+
+    /// Keeps a file found to be a newer Zigzag's, so this one writes nothing over it.
+    static func keepNewerFile(at url: URL) { remember(url, newer: true) }
+
+    /// Whether a newer Zigzag's file is at `url`.
+    static func isProtected(_ url: URL) -> Bool {
+        versionChecks.withLock { $0[url.standardizedFileURL.path]?.isNewer ?? false }
+    }
+
+    private static func remember(_ url: URL, newer: Bool, fingerprint: (modified: Date?, size: Int?)? = nil) {
+        let key = url.standardizedFileURL.path
+        let checked = fingerprint ?? Self.fingerprint(of: url)
+        versionChecks.withLock {
+            $0[key] = VersionCheck(modified: checked.modified, size: checked.size, isNewer: newer)
+        }
     }
 
     static func decode<T: Decodable>(_ type: T.Type, from data: Data) -> T? {
@@ -174,6 +257,13 @@ nonisolated enum JSONStore {
         return write(data, to: url)
     }
 
+    /// Writes a file that says its version, unless a newer Zigzag's is there.
+    @discardableResult
+    static func saveVersioned<T: VersionedStoreFile>(_ value: T, to url: URL) -> Bool {
+        guard let data = encode(value) else { return false }
+        return write(data, to: url, keepingNewerThan: T.currentVersion)
+    }
+
     /// What `save` writes, for comparing with what was written last.
     static func encode<T: Encodable>(_ value: T) -> Data? {
         let encoder = JSONEncoder()
@@ -185,7 +275,9 @@ nonisolated enum JSONStore {
     }
 
     @discardableResult
-    static func write(_ data: Data, to url: URL) -> Bool {
+    static func write(_ data: Data, to url: URL, keepingNewerThan current: Int? = nil) -> Bool {
+        if let current, isNewerFile(url, than: current) { return false }
+        guard !isProtected(url) else { return false }
         DiskWatch.note()
         do {
             try data.write(to: url, options: .atomic)

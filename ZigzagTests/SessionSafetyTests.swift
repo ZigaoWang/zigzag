@@ -126,6 +126,7 @@ import Testing
         let read = Library.read(file)
         #expect(read.stored == nil)
         #expect(read.wasSetAside)
+        #expect(!read.wasNewer)
         #expect(try setAside(in: dir).count == 1)
     }
 
@@ -163,6 +164,21 @@ import Testing
         #expect(!read.wasSetAside)
         #expect(FileManager.default.fileExists(atPath: file.path))
         #expect(try setAside(in: dir).isEmpty)
+    /// A Library.json written by a newer Zigzag is left where it is, and this one writes nothing over it.
+    @Test func aNewerLibraryIsLeftAsItIs() throws {
+        let dir = try folder()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let file = dir.appendingPathComponent("Library.json")
+        let future = Data(#"{"version":2,"spaces":[],"searchEngine":"google","later":true}"#.utf8)
+        try future.write(to: file)
+        let read = Library.read(file)
+        #expect(read.stored == nil)
+        #expect(!read.wasSetAside)
+        #expect(read.wasNewer)
+        #expect(FileManager.default.fileExists(atPath: file.path))
+        #expect(try Data(contentsOf: file) == future)
+        #expect(!JSONStore.saveVersioned(Library.Stored(spaces: [], searchEngine: .google), to: file))
+        #expect(try Data(contentsOf: file) == future)
     }
 
     /// tabs.md: "One of Zigzag's files that can't be opened for a moment (too many files open) → read again a few

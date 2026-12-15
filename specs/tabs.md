@@ -140,6 +140,10 @@
   Test: SessionSafetyTests.aBackAndForwardWriteThatFailsAtQuitIsWrittenAgainAtOnce
 - One of Zigzag's files that can't be opened for a moment (too many files open) → read again a few times, a moment apart; still unreadable, it's set aside like any file that can't be read, never saved over.
   Test: SessionSafetyTests.aFileThatCantBeOpenedForAMomentIsReadAgain
+- One of Zigzag's files written by a newer Zigzag → left where it is, never read empty and saved over, and a toast says so; a session cookies or sessionStorage file is kept the same way.
+  Test: SessionSafetyTests.aNewerLibraryIsLeftAsItIs
+  Test: SessionCookiesTests.aNewerCookiesFileIsLeftAsItIs
+  Test: SessionCookiesTests.aNewerSessionStorageFileIsLeftAsItIs
 
 ## New tabs
 - ⌘T → the command bar opens centered on the window, near the top of the page.

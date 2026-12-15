@@ -155,11 +155,27 @@ struct BookmarkStoreTests {
         let store = BookmarkStore(file: file)
         await withCheckedContinuation { done in store.whenLoaded { done.resume() } }
         #expect(store.tree(UUID()).count == 0)
+        #expect(store.fileStatus == .setAside)
         let folder = file.deletingLastPathComponent()
         let stem = file.deletingPathExtension().lastPathComponent
         let aside = try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { $0.hasPrefix(stem + ".unreadable-") }
         #expect(aside.count == 1)
         aside.forEach { try? FileManager.default.removeItem(at: folder.appendingPathComponent($0)) }
+    }
+
+    @Test func aNewerFileIsLeftAsItIs() async throws {
+        let file = Self.temporaryFile()
+        defer { try? FileManager.default.removeItem(at: file) }
+        let future = Data(#"{"version":2,"profiles":[],"later":"kept"}"#.utf8)
+        try future.write(to: file)
+        let store = BookmarkStore(file: file)
+        await withCheckedContinuation { done in store.whenLoaded { done.resume() } }
+        #expect(store.fileStatus == .newer)
+        #expect(store.tree(UUID()).count == 0)
+        // A change is worked out, but never written over the newer file.
+        store.update(UUID()) { tree in tree.add(Self.page("kept"), to: tree.bar) }
+        store.finishWriting()
+        #expect(try Data(contentsOf: file) == future)
     }
 
     @Test func aChangeBeforeTheReadWaitsForIt() async throws {

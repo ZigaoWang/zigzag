@@ -208504,6 +208504,89 @@
         }
       }
     },
+    "Zigzag couldn’t read some of its saved data, so those lists start empty. The files were kept." : {
+      "comment" : "Toast at launch when a bookmarks, downloads or download rules file couldn't be read and was set aside.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag konnte einige seiner gespeicherten Daten nicht lesen, daher beginnen diese Listen leer. Die Dateien wurden behalten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag no pudo leer algunos de sus datos guardados, así que esas listas empiezan vacías. Se conservaron los archivos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag n’a pas pu lire certaines de ses données enregistrées, donc ces listes démarrent vides. Les fichiers ont été conservés."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag non è riuscito a leggere alcuni dei suoi dati salvati, quindi questi elenchi iniziano vuoti. I file sono stati conservati."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag は保存されたデータの一部を読み取れなかったため、これらのリストは空のまま開始します。ファイルは保持されています。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag이 저장된 데이터 일부를 읽지 못해 해당 목록이 비어 있는 상태로 시작합니다. 파일은 보관되었습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag kon sommige van zijn opgeslagen gegevens niet lezen, dus die lijsten beginnen leeg. De bestanden zijn bewaard."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag nie mógł odczytać niektórych zapisanych danych, więc te listy zaczynają się puste. Pliki zostały zachowane."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Zigzag não conseguiu ler alguns dos seus dados salvos, então essas listas começam vazias. Os arquivos foram mantidos."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag не удалось прочитать часть сохранённых данных, поэтому эти списки начнут пустыми. Файлы сохранены."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag kaydedilmiş verilerinin bir kısmını okuyamadı, bu yüzden bu listeler boş başlıyor. Dosyalar korundu."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag 无法读取部分已保存的数据，因此这些列表会从空白开始。文件已保留。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag 無法讀取部分已儲存的資料，因此這些清單會從空白開始。檔案已保留。"
+          }
+        }
+      }
+    },
     "Zigzag couldn’t read the passwords it already has, so it didn’t add any. Try again." : {
       "comment" : "Problem in the Import window.",
       "localizations" : {
@@ -208832,6 +208915,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zigzag 無法儲存你的分頁和空間"
+          }
+        }
+      }
+    },
+    "Zigzag found saved data from a newer version, so it left it as it is. Update Zigzag to use it." : {
+      "comment" : "Toast at launch when saved data was written by a newer Zigzag and was kept as it is.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag hat gespeicherte Daten aus einer neueren Version gefunden und sie daher unverändert gelassen. Aktualisiere Zigzag, um sie zu verwenden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag encontró datos guardados de una versión más reciente, así que los dejó tal como están. Actualiza Zigzag para usarlos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag a trouvé des données enregistrées par une version plus récente et les a laissées telles quelles. Mettez Zigzag à jour pour les utiliser."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag ha trovato dati salvati da una versione più recente e li ha lasciati così come sono. Aggiorna Zigzag per usarli."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag は新しいバージョンで保存されたデータを見つけたため、そのままにしました。使用するには Zigzag をアップデートしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag이 더 새로운 버전에서 저장한 데이터를 찾아 그대로 두었습니다. 사용하려면 Zigzag을 업데이트하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag heeft opgeslagen gegevens van een nieuwere versie gevonden en heeft deze ongewijzigd gelaten. Werk Zigzag bij om ze te gebruiken."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag znalazł dane zapisane przez nowszą wersję i pozostawił je bez zmian. Zaktualizuj Zigzag, aby z nich korzystać."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Zigzag encontrou dados salvos de uma versão mais recente e os deixou como estão. Atualize o Zigzag para usá-los."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag обнаружил сохранённые данные более новой версии и оставил их как есть. Обновите Zigzag, чтобы использовать их."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag daha yeni bir sürüm tarafından kaydedilmiş veriler buldu ve bunları olduğu gibi bıraktı. Kullanmak için Zigzag'i güncelleyin."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag 发现了由较新版本保存的数据，因此保持原样。请更新 Zigzag 以使用这些数据。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag 發現了由較新版本儲存的資料，因此保持原樣。請更新 Zigzag 以使用這些資料。"
           }
         }
       }

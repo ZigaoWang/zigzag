@@ -116,7 +116,7 @@ final class DownloadManager: NSObject {
     /// Finished downloads are remembered between launches (never private ones), the newest 50, while the file is there.
     /// Paused ones too, with what WebKit needs to go on from where they stopped; a URL handoff, which has no file,
     /// is kept as the record of where its link went.
-    private struct Saved: Codable, Sendable {
+    nonisolated private struct Saved: Codable, Sendable {
         var filename: String
         var destination: URL?
         var sourceURL: URL?
@@ -140,9 +140,43 @@ final class DownloadManager: NSObject {
         var handedOff: Bool?
     }
 
-    override init() {
+    nonisolated private struct Stored: Codable, Sendable, VersionedStoreFile {
+        static let currentVersion = 1
+        var version = 1
+        var downloads: [Saved]
+
+        private enum CodingKeys: String, CodingKey { case version, downloads }
+
+        init(downloads: [Saved], version: Int = 1) {
+            self.version = version
+            self.downloads = downloads
+        }
+
+        /// A file from before there was a version is the first shape: a bare list.
+        init(from decoder: Decoder) throws {
+            if let list = try? decoder.singleValueContainer().decode([Saved].self) {
+                version = 1
+                downloads = list
+                return
+            }
+            let values = try decoder.container(keyedBy: CodingKeys.self)
+            version = try values.decodeIfPresent(Int.self, forKey: .version) ?? 1
+            downloads = try values.decode([Saved].self, forKey: .downloads)
+        }
+    }
+
+    private let file: URL
+    /// What the file was when it was read: unreadable and set aside, a newer Zigzag's and left as it is, or read.
+    private(set) var fileStatus = JSONStore.Status.ok
+
+    override convenience init() { self.init(file: Paths.downloads) }
+
+    init(file: URL) {
+        self.file = file
         super.init()
-        let saved = JSONStore.load([Saved].self, from: Paths.downloads) ?? []
+        let read = JSONStore.loadVersioned(Stored.self, from: file)
+        fileStatus = read.status
+        let saved = read.value?.downloads ?? []
         items = saved.compactMap { entry in
             // One whose profile is gone is the first's, as its spaces are.
             let profile = entry.profile.flatMap { Library.shared.directory.profile($0) != nil ? $0 : nil } ?? Profile.defaultID
@@ -208,20 +242,22 @@ final class DownloadManager: NSObject {
                       handoffLine: item.handoffLine, handedOff: nil)
             }
         }
-        let list = Array(kept), url = Paths.downloads
-        if waiting { Self.writer.sync { Self.write(list, to: url) } } else { Self.writer.async { Self.write(list, to: url) } }
+        let stored = Stored(downloads: Array(kept)), url = file
+        if waiting { Self.writer.sync { Self.write(stored, to: url) } } else { Self.writer.async { Self.write(stored, to: url) } }
     }
 
     /// Writes the list, and once more if the first write fails: a disk that's busy for a moment shouldn't lose it.
-    private nonisolated static func write(_ list: [Saved], to url: URL) {
+    private nonisolated static func write(_ stored: Stored, to url: URL) {
         #if DEBUG
         if let write = debugWriteList {
             if !write(url) { _ = write(url) }
             return
         }
         #endif
-        guard let data = JSONStore.encode(list) else { return }
-        if !JSONStore.write(data, to: url) { _ = JSONStore.write(data, to: url) }
+        guard let data = JSONStore.encode(stored) else { return }
+        if !JSONStore.write(data, to: url, keepingNewerThan: Stored.currentVersion) {
+            _ = JSONStore.write(data, to: url, keepingNewerThan: Stored.currentVersion)
+        }
     }
 
     /// Writes the list now and waits for it: when Zigzag quits.
