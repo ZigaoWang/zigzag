@@ -23,6 +23,7 @@
 ### 變更
 - 在側邊欄拖動固定頁面和檔案夾時，會正好落在線條指示的位置。在開啟的檔案夾名稱正下方放開，會放進它的最上面；在它最後一行下方，往右移一格就留在檔案夾裡。拖著停在關著的檔案夾上它會打開，靠近列表上下邊緣時列表會捲動，空檔案夾保持原位，一次 ⌘Z 就能復原移動。感謝 [datarip](https://github.com/datarip)。([#729](https://github.com/ZigaoWang/zigzag/pull/729))
 - 把分頁或固定列拖到另一個視窗的側邊欄，會落在那個視窗線條指示的位置，選取的分頁也會一起過去。在那個視窗的固定列之間放開的分頁會固定在那裡，放在它的收藏上的會變成收藏。感謝 [datarip](https://github.com/datarip)。 ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
+- 在從螢幕邊緣拉出的側邊欄裡，點按休眠分頁的卡片，現在會在面板裡原地喚醒它的頁面，直接就能輸入，和點按沒在休眠的頁面一樣。以前面板會收起，瀏覽器視窗帶著那個分頁跳到前面。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#797](https://github.com/ZigaoWang/zigzag/issues/797))
 
 ### 修正
 - 擴充功能開始的下載和擷取圖片的檔名，現在和其他下載一樣經過檔名檢查：移除看不見的字元和改變文字方向的字元，名稱不能以點或連字號開頭，過長的名稱依位元組大小截短，確保一定能存到磁碟上。 ([#813](https://github.com/ZigaoWang/zigzag/issues/813), [#814](https://github.com/ZigaoWang/zigzag/issues/814))
