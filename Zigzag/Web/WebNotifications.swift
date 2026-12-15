@@ -86,9 +86,9 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
             // get to it (a click elsewhere, the page moving on) leaves no other way back.
             SitePermissions.noteAsked(.notifications, origin: origin, isPrivate: tab.isPrivate)
             let state = permission(origin: origin, tab: tab)
-            // Only right after a click or key: the page's own word for it isn't enough, as a script can say anything.
-            let clicked = body["gesture"] as? Bool == true && Date().timeIntervalSince(UndoClock.lastPageInput) < 5
-            guard state == "default", clicked, !putOff.contains("\(tab.id)|\(origin)") else { return (state, nil) }
+            // Only right after your own click or key in this page: the page's word for it isn't trusted, and a click
+            // in another page or window doesn't count for this one.
+            guard state == "default", PageInput.isRecent(in: webView), !putOff.contains("\(tab.id)|\(origin)") else { return (state, nil) }
             let answer = await SitePermissions.requestNotifications(origin: origin, window: tab.host?.hostWindow, isPrivate: tab.isPrivate, tab: tab)
             if answer == nil { putOff.insert("\(tab.id)|\(origin)") }
             // A private window asks, so the page isn't left waiting, but it still never shows one.
@@ -352,10 +352,7 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
         listen.call(window, 'zigzag-notification-' + state, () => { if (usable && !denied) permission = state; }, true);
       }
       tell.call(window, new NativeEvent('zigzag-notification-ask'));
-      // A question only follows a click or a key: a page can't ask the moment it opens.
-      let lastGesture = 0;
-      for (const type of ['pointerdown', 'keydown', 'click']) window.addEventListener(type, (e) => { if (e.isTrusted) lastGesture = Date.now(); }, true);
-      const gesture = () => (navigator.userActivation && navigator.userActivation.isActive) || Date.now() - lastGesture < 1000;
+      // Whether the page may ask is Zigzag's to decide, from your own click or key in it; nothing here says otherwise.
       const send = (body) => { try { return Promise.resolve(handler.postMessage(body)); } catch (e) { return Promise.resolve(null); } };
       const live = new Map();
       const page = Math.random().toString(36).slice(2, 10);
@@ -414,7 +411,7 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
         static get maxActions() { return 0; }
         static requestPermission(callback) {
           const ask = permission === 'default' && usable && !denied
-            ? send({ kind: 'request', gesture: gesture() }).then((answer) => { if (answer === 'granted' || answer === 'denied' || answer === 'default') permission = answer; return permission; })
+            ? send({ kind: 'request' }).then((answer) => { if (answer === 'granted' || answer === 'denied' || answer === 'default') permission = answer; return permission; })
             : Promise.resolve(permission);
           return ask.then((answer) => { if (typeof callback === 'function') { try { callback(answer); } catch (e) { setTimeout(() => { throw e; }); } } return answer; });
         }

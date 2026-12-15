@@ -10,6 +10,8 @@
   Test: WebRTCProtectionTests.theDecision
 - A page calls `Notification.requestPermission()` → it gets a promise of the answer, never an error, even as it loads.
   Test: WebNotificationsTests.askingReturnsAPromise
+- A notification or WebRTC question follows only your own click or key in that page, within five seconds: a page that asks on its own, or right after you used another tab or window, gets no question. A private window still never shows notifications.
+  Test: SitePermissionsPolicyTests.aQuestionNeedsRecentInputInItsOwnPage
 - Camera and microphone → two questions, one answer each; a call that wants both gets them only if both are allowed.
   Test: SiteControlsPermissionTests.aRequestForBothTakesTwoAnswers
 - Screen sharing → Don't Allow, Share Screen… or Share Window…, then macOS's own picker.

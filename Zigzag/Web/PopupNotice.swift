@@ -1,6 +1,40 @@
 import AppKit
 import WebKit
 
+/// Your own clicks and keys, kept web view by web view: what a page may point to when it asks something that needs
+/// one. Only events Zigzag itself sees set it, so a page's script can't claim a gesture, and a click in another page
+/// or window doesn't count for this one.
+@MainActor
+enum PageInput {
+    private static let last = NSMapTable<WKWebView, NSNumber>.weakToStrongObjects()
+    /// How long after your click or key a page may ask for something that needs one (a notification, WebRTC), as
+    /// Chrome's transient activation. A pop-up counts for a second instead (`PopupNotice.inputGrace`).
+    nonisolated static let questionWindow: TimeInterval = 5
+
+    /// A click or key of yours in this page, at `time` on `ProcessInfo`'s clock.
+    static func note(in webView: WKWebView, at time: TimeInterval = ProcessInfo.processInfo.systemUptime) {
+        last.setObject(NSNumber(value: time), forKey: webView)
+    }
+
+    /// A new document in the web view: input on the page before it doesn't count for this one.
+    static func forget(in webView: WKWebView) { last.removeObject(forKey: webView) }
+
+    /// Seconds since your last click or key in this page; nil if none.
+    static func since(in webView: WKWebView, now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> TimeInterval? {
+        last.object(forKey: webView).map { now - $0.doubleValue }
+    }
+
+    /// Whether this page had your own click or key within `questionWindow`. The page's word for a gesture doesn't
+    /// count, and input in another page or window doesn't either.
+    static func isRecent(in webView: WKWebView, now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> Bool {
+        guard let since = since(in: webView, now: now) else { return false }
+        return since >= 0 && since < questionWindow
+    }
+
+    /// The time itself, for `PopupNotice`'s one-pop-up-per-input check.
+    static func stamp(in webView: WKWebView) -> NSNumber? { last.object(forKey: webView) }
+}
+
 /// Unclicked `window.open` asks where to go (this tab, a new tab, or Mini), and the answer can be kept for the site.
 /// Clicked pop-ups and Zigzag's own windows (Open in New Tab, New Window, Zigzag Mini) open at once.
 @MainActor
@@ -75,8 +109,6 @@ enum PopupNotice {
         return [.leftMouseUp, .leftMouseDown, .otherMouseUp, .keyDown].contains(event.type)
     }
 
-    /// Each page's last click or key from you, by its web view, so a pop-up can only count its own page's input.
-    private static let lastInput = NSMapTable<WKWebView, NSNumber>.weakToStrongObjects()
     /// How long after your click or key a page's pop-up still counts as clicked when WebKit didn't see it so.
     nonisolated static let inputGrace: TimeInterval = 1
 
@@ -107,17 +139,17 @@ enum PopupNotice {
     }
 
     static func noteInput(in webView: WKWebView, at time: TimeInterval = ProcessInfo.processInfo.systemUptime) {
-        lastInput.setObject(NSNumber(value: time), forKey: webView)
+        PageInput.note(in: webView, at: time)
     }
 
     /// A new document in the web view: input on the page before it doesn't count for its pop-ups.
     static func forgetInput(in webView: WKWebView) {
-        lastInput.removeObject(forKey: webView)
+        PageInput.forget(in: webView)
     }
 
     /// Seconds since your last click or key in this page; nil if none.
     static func sinceInput(in webView: WKWebView, now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> TimeInterval? {
-        lastInput.object(forKey: webView).map { now - $0.doubleValue }
+        PageInput.since(in: webView, now: now)
     }
 
     /// A main-frame pop-up counts as clicked within `inputGrace` of your own click or key in its page while its
@@ -143,12 +175,12 @@ enum PopupNotice {
     private static let spentInput = NSMapTable<WKWebView, NSNumber>.weakToStrongObjects()
 
     static func spendInput(in webView: WKWebView) {
-        if let input = lastInput.object(forKey: webView) { spentInput.setObject(input, forKey: webView) }
+        if let input = PageInput.stamp(in: webView) { spentInput.setObject(input, forKey: webView) }
     }
 
     /// `sinceInput`, or nil when that input already opened a pop-up.
     static func sinceUnspentInput(in webView: WKWebView, now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> TimeInterval? {
-        guard let input = lastInput.object(forKey: webView), spentInput.object(forKey: webView)?.doubleValue != input.doubleValue else { return nil }
+        guard let input = PageInput.stamp(in: webView), spentInput.object(forKey: webView)?.doubleValue != input.doubleValue else { return nil }
         return now - input.doubleValue
     }
 
