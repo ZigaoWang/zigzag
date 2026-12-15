@@ -87,6 +87,7 @@
 - 開啟一個被搬移、刪除或無法啟動的已安裝 App 時，現在會說明原因，並提供「重新安裝」和「在 Finder 中顯示」，而不是什麼也不做。已安裝 App 的小 App 也只會在程式碼簽署有效的 Zigzag 中開啟。 ([#875](https://github.com/ZigaoWang/zigzag/issues/875), [#835](https://github.com/ZigaoWang/zigzag/issues/835))
 - WebKit 更新拿掉它所用的私有開關時，「防止 WebRTC 洩漏 IP 位址」不會再悄悄失效：如果你開著這項保護，WebRTC 會在所有網站上繼續封鎖，「設定 › 隱私」會說明這個開關已經沒了，你仍可在那裡關閉保護。保護關閉時，網頁照常可以使用 WebRTC。感謝 [Lakeland97](https://github.com/Lakeland97)。([#812](https://github.com/ZigaoWang/zigzag/issues/812))
 - 你選擇信任的本機伺服器憑證，現在只在你信任它的那個個人資料裡有效，不會再讓其他個人資料也不再警告。以前信任過的伺服器，在你現有的每個個人資料裡都繼續受信任。開發者模式現在只為這台 Mac 上的頁面接受本機伺服器的憑證，不再為別處列出的網站接受。感謝 [Lakeland97](https://github.com/Lakeland97)。([#810](https://github.com/ZigaoWang/zigzag/issues/810), [#811](https://github.com/ZigaoWang/zigzag/issues/811))
+- 網站權限和記住的用戶端憑證現在屬於你給出它們的那個個人資料。在一個個人資料裡對相機、麥克風、位置、通知、彈出式視窗、下載、App 或憑證的回答，不再在其他個人資料裡生效；「重設權限」和「全部重設…」也只清除那個個人資料的回答。你以前給出的回答會保留在你現有的每個個人資料裡，所以不會有網站再問一次。感謝 [Lakeland97](https://github.com/Lakeland97)。([#802](https://github.com/ZigaoWang/zigzag/issues/802))
 - 「設定 › 搜尋 › 編輯網站」中搜尋位址欄位裡的範例搜尋，現在會用你的語言顯示，和下方範例是同一個字。感謝 [Lakeland97](https://github.com/Lakeland97)。([#792](https://github.com/ZigaoWang/zigzag/issues/792))
 - 網址列自動完成的結果剛好是「用 Tab 鍵搜尋」的關鍵字時，按 Tab 現在會直接進入該網站的搜尋，和完整輸入關鍵字一樣。以前只會補完這個字。感謝 [Lakeland97](https://github.com/Lakeland97)。([#790](https://github.com/ZigaoWang/zigzag/issues/790))
 - 從其他 App 打開、在 Zigzag Mini 中顯示的連結，現在會遵循你的網站規則：Mini 在規則指定的空間裡打開，使用該空間的設定檔和登入狀態，而不是主視窗目前顯示的空間。在 Mini 裡點開的連結仍然留在原處。感謝 [kzbt](https://github.com/kzbt)。([#884](https://github.com/ZigaoWang/zigzag/issues/884))
