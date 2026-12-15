@@ -168,8 +168,9 @@
   Test: CertificateTrustTests.aChoiceKeptBeforeProfilesIsTheFirstProfiles
 - A choice kept when choices were one list for every profile → every profile there was then keeps it, so nobody is asked again; a profile made later starts with none.
   Test: CertificateTrustTests.aChoiceKeptBeforeIsEveryExistingProfiles
-- Developer Mode's local servers → only a page on this Mac may have a local server's certificate accepted, even when a remote page's site is listed; anything else gets the warning.
+- Developer Mode's local servers → only a page on this Mac by address (a loopback name or address, or a name that resolves only to this Mac, as a .test development name does) may have a local server's certificate accepted, even when a remote page's site is listed; anything else gets the warning.
   Test: LocalServerTrustTests.aListedSiteElsewhereNeverGetsALocalServersCertificate
+  Test: LocalServerTrustTests.aDevelopmentNameOnThisMacIsTrustedAndAPublicOneIsNot
 
 ## User agent
 - Nothing chosen for a site → its pages get Zigzag's own user agent, as before.

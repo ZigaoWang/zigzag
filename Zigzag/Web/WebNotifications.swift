@@ -494,6 +494,23 @@ nonisolated enum IconAddress {
         return !addresses.isEmpty && addresses.allSatisfy { !isPublic($0) && !isFakeIP($0) }
     }
 
+    /// Whether a page's name resolves only to this Mac (127.x, ::1), as a development name in /etc/hosts or a .test
+    /// name from Valet or Herd does. An address as written is not judged here.
+    static func resolvesToThisMac(_ page: URL, resolver: (@Sendable (String) -> [[UInt8]])? = nil) async -> Bool {
+        guard ["http", "https"].contains(page.scheme?.lowercased() ?? ""), let host = page.host(percentEncoded: false),
+              !host.isEmpty, bytes(of: host) == nil else { return false }
+        let addresses = await addresses(of: host, resolver: resolver)
+        return !addresses.isEmpty && addresses.allSatisfy(isLoopback)
+    }
+
+    /// 127.0.0.0/8, ::1, or 127.x carried in IPv6.
+    private static func isLoopback(_ a: [UInt8]) -> Bool {
+        if a.count == 4 { return a[0] == 127 }
+        guard a.count == 16 else { return false }
+        if a[0..<15].allSatisfy({ $0 == 0 }), a[15] == 1 { return true }
+        return a[0..<10].allSatisfy({ $0 == 0 }) && a[10] == 0xff && a[11] == 0xff && a[12] == 127
+    }
+
     /// Whether two addresses are on the same site, by registrable domain.
     static func sameSite(_ a: URL, _ b: URL) -> Bool {
         guard let one = a.host(percentEncoded: false)?.lowercased(), let other = b.host(percentEncoded: false)?.lowercased() else { return false }

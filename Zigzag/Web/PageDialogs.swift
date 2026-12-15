@@ -367,16 +367,26 @@ enum PageDialogs {
     /// later gets the warning as anywhere. `page`: the address of the page that asks. Only a development page on
     /// this Mac gets that: a page from anywhere else, a listed site included, that reaches for a server on this Mac
     /// gets the warning, so no remote page has a local server's certificate accepted for it (#811).
-    /// The certificate is read only for such a server (#687).
-    static func allowsLocalServer(_ host: String, port: Int, leaf: @autoclosure () -> Data?, askedBy page: URL?, in store: WKWebsiteDataStore) -> Bool {
-        guard DeveloperTools.trustsServer(host), let page, ErrorPage.isOnThisMac(page), DeveloperTools.applies(to: page),
-              let leaf = leaf() else { return false }
+    /// The certificate is read only for such a server (#687). `pageOnThisMac`: what `isOnThisMac` found for `page`;
+    /// without it, only a loopback name or address counts.
+    static func allowsLocalServer(_ host: String, port: Int, leaf: @autoclosure () -> Data?, askedBy page: URL?,
+                                  pageOnThisMac: Bool? = nil, in store: WKWebsiteDataStore) -> Bool {
+        guard DeveloperTools.trustsServer(host), let page, pageOnThisMac ?? ErrorPage.isOnThisMac(page),
+              DeveloperTools.applies(to: page), let leaf = leaf() else { return false }
         let key = "\(host.lowercased()):\(port)"
         let servers = localServers.object(forKey: store) ?? NSMutableDictionary()
         if let shown = servers[key] as? Data { return shown == leaf }
         servers[key] = leaf
         localServers.setObject(servers, forKey: store)
         return true
+    }
+
+    /// Whether the page asking is on this Mac by address: a loopback name or address, or a name that resolves only to
+    /// this Mac, as a development name does (#811). A public page never is.
+    static func isOnThisMac(_ page: URL?, resolver: (@Sendable (String) -> [[UInt8]])? = nil) async -> Bool {
+        guard let page else { return false }
+        if ErrorPage.isOnThisMac(page) { return true }
+        return await IconAddress.resolvesToThisMac(page, resolver: resolver)
     }
 
     /// The site's own certificate (not its issuers'), as data to compare.
@@ -439,10 +449,16 @@ enum AuthenticationPrompt {
             return (.useCredential, URLCredential(trust: trust))
         }
         // A development server on this Mac, asked for by a development page (Settings › Developer › Local Servers).
+        // The page's name is looked up only for such a server.
         if method == NSURLAuthenticationMethodServerTrust, let trust = challenge.protectionSpace.serverTrust,
-           CertificateExceptions.allowsLocalServer(challenge.protectionSpace.host, port: challenge.protectionSpace.port,
-                                                   leaf: CertificateExceptions.leaf(of: trust), askedBy: page?.url, in: store) {
-            return (.useCredential, URLCredential(trust: trust))
+           DeveloperTools.trustsServer(challenge.protectionSpace.host) {
+            let asking = page?.url
+            let onThisMac = await CertificateExceptions.isOnThisMac(asking)
+            if CertificateExceptions.allowsLocalServer(challenge.protectionSpace.host, port: challenge.protectionSpace.port,
+                                                       leaf: CertificateExceptions.leaf(of: trust), askedBy: asking,
+                                                       pageOnThisMac: onThisMac, in: store) {
+                return (.useCredential, URLCredential(trust: trust))
+            }
         }
         // Client certificate from the Keychain, as in Safari.
         if method == NSURLAuthenticationMethodClientCertificate {
