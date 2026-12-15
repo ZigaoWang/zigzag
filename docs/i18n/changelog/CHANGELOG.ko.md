@@ -15,6 +15,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 설정 › 탭 › ⌃Tab으로 전환할 대상에 세 번째 선택지인 '이 스페이스의 최근 탭'이 추가되었습니다. ⌃Tab이 지금 있는 스페이스에서 최근에 사용한 탭을 즐겨찾기와 고정된 탭까지 포함해 차례로 오가며, 다른 스페이스로 넘어가지 않습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#746](https://github.com/ZigaoWang/zigzag/issues/746))
 - ⌘T나 ⌘L 다음에 ↓ 또는 ↑로 검색 제안으로 이동하면 그 단어가 필드에 들어가, Return을 누르기 전에 고칠 수 있습니다. Safari, Chrome, Firefox와 같습니다. 맨 위 행으로 돌아가거나 Esc를 누르면 입력한 내용으로 돌아갑니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#749](https://github.com/ZigaoWang/zigzag/issues/749))
 - 설정 › 개인정보 보호에 개인 정보 보호 윈도우에서 즐겨찾기 및 고정된 탭 보기가 생겼습니다. 끄지 않는 한 켜져 있습니다. 끄면 개인 정보 보호 윈도우의 사이드바에 해당 윈도우의 탭만 표시되고 즐겨찾기, 고정된 탭, 폴더는 보이지 않으며, ⌘1–⌘9도 그 탭만 셉니다. 일반 윈도우에는 항상 표시됩니다. [pranitnaik43](https://github.com/pranitnaik43) 님께 감사드립니다. ([#885](https://github.com/ZigaoWang/zigzag/issues/885))
+- 보기 › Split View › 새로운 Split View(⌃⇧=)로 Arc처럼 지금 보고 있는 페이지 옆에 페이지를 엽니다. ⌘T처럼 명령 막대가 열리고, 고르거나 입력한 것이 오른쪽에 Split View로 열립니다. Esc를 누르면 아무것도 바뀌지 않습니다. 설정 › 단축키에서 다른 키를 지정할 수 있습니다. ([#931](https://github.com/ZigaoWang/zigzag/issues/931))
 
 ### 변경 사항
 - 사이드바에서 고정 페이지와 폴더를 드래그하면 선이 보여 주는 곳에 정확히 놓입니다. 열린 폴더 이름 바로 아래에 놓으면 맨 위로 들어가고, 마지막 행 아래에서는 오른쪽으로 한 칸 옮기면 폴더 안에 남습니다. 닫힌 폴더 위에서 드래그를 잠시 멈추면 폴더가 열리고, 목록 위나 아래 가장자리에 가까워지면 목록이 스크롤되며, 빈 폴더는 자리를 지키고, ⌘Z 한 번으로 이동을 되돌릴 수 있습니다. [datarip](https://github.com/datarip) 님께 감사드립니다. ([#729](https://github.com/ZigaoWang/zigzag/pull/729))
