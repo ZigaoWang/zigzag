@@ -3,7 +3,8 @@ import Testing
 import WebKit
 @testable import Zigzag
 
-/// WebRTC IP protection (#229): which pages get WebRTC, the Site Controls row, private window choices, and WebKit's switch.
+/// WebRTC IP protection (#229): which pages get WebRTC, the Site Controls row, private window choices, WebKit's switch,
+/// and what happens when a WebKit update takes it away (#812).
 @MainActor
 @Suite(.serialized)
 struct WebRTCProtectionTests {
@@ -35,6 +36,9 @@ struct WebRTCProtectionTests {
         #expect(!WebRTCProtection.allows(protectionOn: true, kept: false, here: true))
         #expect(WebRTCProtection.allows(protectionOn: true, kept: nil, here: true))
         #expect(!WebRTCProtection.allows(protectionOn: false, kept: true, here: false))
+        // Without WebKit's switch nothing can be allowed, so on means none anywhere; off still means all.
+        #expect(!WebRTCProtection.allows(protectionOn: true, kept: true, here: true, supported: false))
+        #expect(WebRTCProtection.allows(protectionOn: false, kept: false, here: false, supported: false))
     }
 
     @Test func offUnlessTurnedOn() async throws {
@@ -42,7 +46,67 @@ struct WebRTCProtectionTests {
             #expect(!WebRTCProtection.isOn)
             #expect(WebRTCProtection.allows(URL(string: site), in: nil))
             #expect(SitePermissions.shown(origin: site, isPrivate: false).isEmpty)
+            WebRTCProtection.isOn = true
+            #expect(WebRTCProtection.isOn)
+            #expect(!WebRTCProtection.allows(URL(string: site), in: nil))
+            #expect(SitePermissions.shown(origin: site, isPrivate: false) == (WebRTCProtection.isAvailable ? [.webRTC] : []))
         }
+    }
+
+    @Test func withoutWebKitsSwitchProtectionIsUnsupported() async throws {
+        #if DEBUG
+        guard WebRTCProtection.isAvailable else { return }
+        WebRTCProtection.debugAvailability = false
+        defer { WebRTCProtection.debugAvailability = nil }
+        try await withDefaults {
+            WebRTCProtection.isOn = true
+            // The switch going away doesn't turn a stored on into off.
+            #expect(WebRTCProtection.isOn)
+            #expect(!WebRTCProtection.isAvailable)
+            #expect(!WebRTCProtection.allows(URL(string: site), in: nil))
+            #expect(WebRTCProtection.choice(origin: site, in: nil) == .block)
+            #expect(SitePermissions.shown(origin: site, isPrivate: false).isEmpty)
+            // Off, as it was before the switch went away, leaves every page as it was.
+            WebRTCProtection.isOn = false
+            #expect(!WebRTCProtection.isOn)
+            #expect(WebRTCProtection.allows(URL(string: site), in: nil))
+        }
+        #endif
+    }
+
+    @Test func withoutTheSwitchPagesHaveNoPeerConnection() async throws {
+        #if DEBUG
+        guard WebRTCProtection.isAvailable else { return }
+        WebRTCProtection.debugAvailability = false
+        defer { WebRTCProtection.debugAvailability = nil }
+        try await withDefaults {
+            WebRTCProtection.isOn = true
+            let configuration = WKWebViewConfiguration()
+            // The page would have WebRTC without the fallback.
+            configuration.preferences.setValue(true, forKey: "peerConnectionEnabled")
+            WebRTCProtection.attach(to: configuration)
+            let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 200, height: 200), configuration: configuration)
+            let blocked = try await Self.peerConnectionType(in: webView)
+            #expect(blocked == "undefined")
+        }
+        #endif
+    }
+
+    @Test func withoutTheSwitchSettingsSaysSo() async throws {
+        #if DEBUG
+        guard WebRTCProtection.isAvailable else { return }
+        WebRTCProtection.debugAvailability = false
+        defer { WebRTCProtection.debugAvailability = nil }
+        try await withDefaults {
+            WebRTCProtection.isOn = true
+            let settings = SettingsView(pane: .privacy)
+            settings.frame = NSRect(x: 0, y: 0, width: 1040, height: 776)
+            settings.debugReadNow()
+            let row = try #require(settings.debugBlockingFormRows.first { $0.debugTitle == "Protect IP address from WebRTC" })
+            #expect(!(row.control is Toggle))
+            #expect(row.debugDetail.stringValue.contains("WebRTC is blocked everywhere"))
+        }
+        #endif
     }
 
     @Test func onBlocksAllButSitesAllowed() async throws {
