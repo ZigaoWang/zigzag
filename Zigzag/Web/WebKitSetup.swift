@@ -374,6 +374,14 @@ enum PageScripts {
     """
 }
 
+/// The name of a handler a page's own scripts post to. A page can ask whether a name is there
+/// (`'zigzagPageError' in window.webkit.messageHandlers`), so a fixed one says Zigzag on every site. Each gets a name
+/// at random, made once per launch, and the script that posts to it carries the name (#804).
+nonisolated enum PageBridgeName {
+    /// A name for one handler, a property name in JavaScript: `_` and random hex digits.
+    static func random() -> String { "_" + String(format: "%016llx", UInt64.random(in: 0 ... UInt64.max)) }
+}
+
 /// The page's own scrolls for Autohide: one report a frame, from the main frame only (#359). The script listens only
 /// while Autohide is on for its page.
 final class ScrollMessages: NSObject, WKScriptMessageHandler {
@@ -528,9 +536,9 @@ final class PageMessages: NSObject, WKScriptMessageHandler {
 /// (`counts(in:)`, a development tab's pages): on every other page the script stops at those few, as it always has.
 final class PageErrors: NSObject, WKScriptMessageHandler {
     static let shared = PageErrors()
-    static let messageName = "zigzagPageError"
+    nonisolated static let messageName = PageBridgeName.random()
     /// What a development tab's pages say how many more errors on (`counts(in:)`).
-    static let countName = "zigzagPageErrorCount"
+    nonisolated static let countName = PageBridgeName.random()
 
     static let script = WKUserScript(source: """
     (() => {
@@ -643,7 +651,7 @@ final class PageErrors: NSObject, WKScriptMessageHandler {
 /// error's message and where it was thrown, nothing from the page's data. Ordinary websites never send these.
 final class ExtensionPageErrors: NSObject, WKScriptMessageHandler {
     static let shared = ExtensionPageErrors()
-    static let messageName = "zigzagExtensionError"
+    nonisolated static let messageName = PageBridgeName.random()
 
     static let script = WKUserScript(source: """
     (() => {
@@ -679,7 +687,7 @@ final class ExtensionPageErrors: NSObject, WKScriptMessageHandler {
 /// a site's process (#248). Only the extension's own frame can post this.
 final class FramedExtensionPopups: NSObject, WKScriptMessageHandlerWithReply {
     static let shared = FramedExtensionPopups()
-    static let messageName = "zigzagOpenPopup"
+    nonisolated static let messageName = PageBridgeName.random()
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage,
                                replyHandler: @escaping @MainActor (Any?, String?) -> Void) {

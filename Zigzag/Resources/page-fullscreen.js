@@ -170,7 +170,7 @@
   };
   const report = () => {
     if (!isTop) return;
-    try { window.webkit.messageHandlers.zigzagFullScreen.postMessage(!!current); } catch (e) {}
+    try { window.webkit.messageHandlers.__HANDLER__.postMessage(!!current); } catch (e) {}
   };
   const frameFor = (source) => {
     for (const f of document.querySelectorAll('iframe, frame')) { if (f.contentWindow === source) return f; }

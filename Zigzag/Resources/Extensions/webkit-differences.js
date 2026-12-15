@@ -564,7 +564,7 @@
     // itself on a click in the frame.
     const framedOnSite = !isWorker && typeof window !== 'undefined' && window.top !== window && location.ancestorOrigins
       && Array.from(location.ancestorOrigins).some((origin) => !/^(webkit|chrome)-extension:/.test(origin));
-    const openPopupHandler = framedOnSite && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.zigzagOpenPopup;
+    const openPopupHandler = framedOnSite && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.__HANDLER__;
     if (framedOnSite) {
       for (const name of ['action', 'browserAction']) {
         if (!api[name] || typeof api[name].openPopup !== 'function') continue;

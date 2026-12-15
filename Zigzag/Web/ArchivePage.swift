@@ -49,6 +49,7 @@ enum ArchivePage {
 
     final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
         static let shared = Bridge()
+        nonisolated static let messageName = PageBridgeName.random()
 
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage,
                                    replyHandler: @escaping @MainActor @Sendable (Any?, String?) -> Void) {
@@ -143,6 +144,7 @@ enum ArchivePage {
             .replacingOccurrences(of: "%SEARCH%", with: PageStyle.search(id: "query", placeholder: escape(String(localized: "Search archive", comment: "Placeholder of the search field on the Archive page."))))
             .replacingOccurrences(of: "%MARK%", with: WordmarkView.svg(class: "mark", label: nil))
             .replacingOccurrences(of: "%GLOBE%", with: HistoryPage.globe?.base64EncodedString() ?? "")
+            .replacingOccurrences(of: "%HANDLER%", with: Bridge.messageName)
     }
 
     private static var words: String {
@@ -208,7 +210,7 @@ main { max-width: calc(var(--max) + 2 * var(--gutter)); margin: 0 auto; }
   <div class="empty" id="empty" hidden>%MARK%<div id="emptyText"></div><button class="button" id="settingsButton" hidden>%SETTINGS%</button></div>
 </main>
 <script>
-const ask = (body) => window.webkit.messageHandlers.zigzagArchive.postMessage(body);
+const ask = (body) => window.webkit.messageHandlers.%HANDLER%.postMessage(body);
 const words = %WORDS%;
 const fill = (text, values) => text.replace(/\{(\w+)\}/g, (m, k) => (k in values ? String(values[k]) : m));
 const list = document.getElementById('list');

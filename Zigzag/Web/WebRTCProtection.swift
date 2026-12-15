@@ -10,7 +10,7 @@ import WebKit
 @MainActor
 final class WebRTCProtection: NSObject, WKScriptMessageHandler {
     static let shared = WebRTCProtection()
-    static let messageName = "zigzagWebRTC"
+    nonisolated static let messageName = PageBridgeName.random()
     private static let settingKey = "ProtectsIPFromWebRTC"
     private static let setter = NSSelectorFromString("_setPeerConnectionEnabled:")
     private static let getter = NSSelectorFromString("_peerConnectionEnabled")

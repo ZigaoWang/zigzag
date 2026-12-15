@@ -46,7 +46,7 @@ struct BookmarksPageTests {
         let browser = Browser()
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .nonPersistent()
-        configuration.userContentController.addScriptMessageHandler(browser, contentWorld: .page, name: "zigzagBookmarks")
+        configuration.userContentController.addScriptMessageHandler(browser, contentWorld: .page, name: BookmarksPage.Bridge.messageName)
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 900, height: 700), styleMask: [.titled], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 900, height: 700), configuration: configuration)

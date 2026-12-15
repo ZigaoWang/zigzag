@@ -91,7 +91,7 @@ enum PageFullScreen {
 
     // MARK: Pages
 
-    static let messageName = "zigzagFullScreen"
+    nonisolated static let messageName = PageBridgeName.random()
     /// The first line of the page script, to tell it from a web view's other scripts.
     static let scriptMark = "/* zigzag page full screen */\n"
 
@@ -103,6 +103,7 @@ enum PageFullScreen {
     /// The page script.
     static func source() -> String {
         scriptMark + template.replacingOccurrences(of: "__PAGE_CALLS__", with: PageCalls.runtime)
+            .replacingOccurrences(of: "__HANDLER__", with: messageName)
     }
 
     /// In the page's own world, where a site's player asks for full screen, and in every frame, for embedded players.

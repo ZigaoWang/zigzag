@@ -497,7 +497,8 @@ enum ExtensionBridgeScript {
     static let webLocksMark = "zigzag.webLocks"
 
     private static let differencesSource: String = {
-        Bundle.main.url(forResource: "webkit-differences", withExtension: "js").flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
+        let file = Bundle.main.url(forResource: "webkit-differences", withExtension: "js").flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
+        return file.replacingOccurrences(of: "__HANDLER__", with: FramedExtensionPopups.messageName)
     }()
 
     /// Zigzag's own version, which a Firefox extension asking runtime.getBrowserInfo is told as the browser's. Read as

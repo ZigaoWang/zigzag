@@ -7,7 +7,7 @@ import WebKit
 /// block would have given it.
 @MainActor
 enum LocalReceiverShim {
-    static let name = "localReceivers"
+    nonisolated static let name = PageBridgeName.random()
 
     /// Whether a page at `origin` may use this door: the Settings switch and the site's own. The script goes only
     /// into such pages, so every other page keeps WebKit's own `fetch`, `XMLHttpRequest` and `WebSocket` untouched
@@ -85,6 +85,7 @@ enum LocalReceiverShim {
     static func source(for origin: String) -> String {
         sourceTemplate.replacingOccurrences(of: "__ZIGZAG_SERVED_ORIGIN__", with: quoted(origin))
             .replacingOccurrences(of: "__PAGE_CALLS__", with: PageCalls.runtime)
+            .replacingOccurrences(of: "__ZIGZAG_MESSAGE_NAME__", with: name)
     }
 
     /// `text` as a JavaScript string literal, so an origin can't end the string it is written into.
@@ -107,10 +108,10 @@ enum LocalReceiverShim {
       if (location.origin !== __ZIGZAG_SERVED_ORIGIN__) return;
       const calls = __PAGE_CALLS__;
       if (calls.find('localReceivers')) return;
-      const messages = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.localReceivers;
+      const messages = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.__ZIGZAG_MESSAGE_NAME__;
       if (!messages) return;
       // Looked up per call: a page back from the back-forward cache gets a new handler.
-      const door = () => window.webkit.messageHandlers.localReceivers || messages;
+      const door = () => window.webkit.messageHandlers.__ZIGZAG_MESSAGE_NAME__ || messages;
       const nativeFetch = window.fetch.bind(window);
 
       // This Mac by the names loopback is reached by; http only, because that is what WebKit blocks from https.
