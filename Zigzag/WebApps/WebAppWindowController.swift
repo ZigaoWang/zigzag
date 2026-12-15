@@ -249,10 +249,7 @@ final class WebAppWindowController: NSWindowController, NSWindowDelegate {
     @objc func reloadPage(_ sender: Any?) { tab.reload() }
     @objc func reloadPageFromOrigin(_ sender: Any?) { tab.reloadFromOrigin() }
     @objc func stopLoading(_ sender: Any?) { tab.stopLoading() }
-    @objc func printPage(_ sender: Any?) {
-        guard let webView = tab.webView else { return }
-        PagePrinting.print(webView, in: window, completion: {})
-    }
+    @objc func printPage(_ sender: Any?) { PagePrinting.print(tab, in: window) }
 
     @objc func copyPageURL(_ sender: Any?) {
         guard let url = tab.url else { return }
@@ -289,16 +286,19 @@ final class WebAppWindowController: NSWindowController, NSWindowDelegate {
     }
 
     @objc func zoomIn(_ sender: Any?) {
-        guard let webView = tab.webView else { return }
+        guard !tab.zoomPDF(1), let webView = tab.webView else { return }
         setZoom(ZoomLevels.step(webView.pageZoom, by: 1))
     }
 
     @objc func zoomOut(_ sender: Any?) {
-        guard let webView = tab.webView else { return }
+        guard !tab.zoomPDF(-1), let webView = tab.webView else { return }
         setZoom(ZoomLevels.step(webView.pageZoom, by: -1))
     }
 
-    @objc func actualSize(_ sender: Any?) { setZoom(ZoomLevels.defaultZoom) }
+    @objc func actualSize(_ sender: Any?) {
+        if tab.zoomPDF(0) { return }
+        setZoom(ZoomLevels.defaultZoom)
+    }
 
     private func setZoom(_ zoom: CGFloat) {
         guard let webView = tab.webView, let url = tab.url else { return }

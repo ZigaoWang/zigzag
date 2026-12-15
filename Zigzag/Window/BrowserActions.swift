@@ -103,16 +103,7 @@ extension BrowserWindowController: NSMenuItemValidation {
 
     @objc func printPage(_ sender: Any?) {
         guard let webView = printableWebView, let window else { return }
-        // A PDF prints as itself, page for page, from WebKit's copy underneath Zigzag's viewer: WebKit reads it in
-        // the page's sandboxed process, and paper is never dark.
-        if webView === selectedWebView, selectedTab?.showsPDF == true {
-            let operation = webView.printOperation(with: NSPrintInfo.shared.copy() as! NSPrintInfo)
-            operation.view?.frame = webView.bounds
-            operation.showsPrintPanel = true
-            operation.showsProgressPanel = true
-            operation.runModal(for: window, delegate: nil, didRun: nil, contextInfo: nil)
-            return
-        }
+        if webView === selectedWebView, let tab = selectedTab { PagePrinting.print(tab, in: window); return }
         PagePrinting.print(webView, in: window, completion: {})
     }
 
@@ -271,14 +262,14 @@ extension BrowserWindowController: NSMenuItemValidation {
 
     @objc func zoomIn(_ sender: Any?) {
         if zoomReader(1) { return }
-        if let pdf = selectedTab?.pdfViewer { pdf.zoomIn(); return }
+        if selectedTab?.zoomPDF(1) == true { return }
         guard let zoom = shownZoom else { return }
         setZoom(ZoomLevels.step(zoom, by: 1))
     }
 
     @objc func zoomOut(_ sender: Any?) {
         if zoomReader(-1) { return }
-        if let pdf = selectedTab?.pdfViewer { pdf.zoomOut(); return }
+        if selectedTab?.zoomPDF(-1) == true { return }
         guard let zoom = shownZoom else { return }
         setZoom(ZoomLevels.step(zoom, by: -1))
     }
@@ -286,7 +277,7 @@ extension BrowserWindowController: NSMenuItemValidation {
     /// Back to how the page or document opened: the default page zoom, or a document fitting the width.
     @objc func actualSize(_ sender: Any?) {
         if zoomReader(0) { return }
-        if let pdf = selectedTab?.pdfViewer { pdf.fitWidth(); return }
+        if selectedTab?.zoomPDF(0) == true { return }
         if selectedTab?.quickLookViewer != nil { setZoom(1); return }
         setZoom(ZoomLevels.defaultZoom)
         selectedWebView?.magnification = 1

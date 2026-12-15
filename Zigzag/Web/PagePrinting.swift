@@ -69,6 +69,18 @@ import WebKit
                            contextInfo: Unmanaged.passRetained(done).toOpaque())
     }
 
+    /// File › Print… for the tab's page: a PDF prints as itself, page for page, from WebKit's copy underneath Zigzag's
+    /// viewer (read in the page's sandboxed process, and paper is never dark); any other page as Print… lays it out.
+    static func print(_ tab: Tab, in window: NSWindow?) {
+        guard let webView = tab.webView else { return }
+        guard tab.showsPDF, let window = window ?? webView.window else { print(webView, in: window, completion: {}); return }
+        let operation = webView.printOperation(with: NSPrintInfo.shared.copy() as! NSPrintInfo)
+        operation.view?.frame = webView.bounds
+        operation.showsPrintPanel = true
+        operation.showsProgressPanel = true
+        operation.runModal(for: window, delegate: nil, didRun: nil, contextInfo: nil)
+    }
+
     /// Takes the window's one print place; false while its print sheet is already up.
     static func claim(_ id: ObjectIdentifier) -> Bool { printing.insert(id).inserted }
     static func release(_ id: ObjectIdentifier) { printing.remove(id) }

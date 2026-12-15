@@ -3895,6 +3895,13 @@ extension Tab {
         }
     }
 
+    /// ⌘+ (1), ⌘− (-1) or ⌘0 (0) on Zigzag's PDF viewer, whichever window shows the tab; false when it shows none.
+    func zoomPDF(_ step: Int) -> Bool {
+        guard let pdfViewer else { return false }
+        if step > 0 { pdfViewer.zoomIn() } else if step < 0 { pdfViewer.zoomOut() } else { pdfViewer.fitWidth() }
+        return true
+    }
+
     fileprivate func setPDFViewer(_ viewer: PDFViewerView?) {
         guard viewer !== pdfViewer else { return }
         // The old viewer's fetch has nowhere to go.
