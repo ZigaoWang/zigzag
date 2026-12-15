@@ -94,6 +94,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 - ZeroOmega などの拡張機能のプロキシ経由でページを開いているときも、サイトのアイコンが読み込まれるようになりました。Zigzag はページと同じプロキシ経由でアイコンを取得し、アドレスの確認はこれまでどおり行います。[chiimagnus](https://github.com/chiimagnus) に感謝します。([#789](https://github.com/ZigaoWang/zigzag/issues/789))
 - アドレスバーが入力を「Tabキーで検索」のサイト（キーワードや yandex.com のようなアドレス）に補完したとき、「検索」とサイト名が表示され、Tab でそのサイトの検索に入るようになりました。最後まで入力したときと同じ動作です。これまでは Tab で語が補完されるだけでした。→ と End はこれまでどおり補完を確定するだけです。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#790](https://github.com/ZigaoWang/zigzag/issues/790))
 - ウインドウを閉じたときに表示されていたタブのプレビューが、Zigzag を起こし続けたり、バックグラウンドでそのタブを撮り続けたりしなくなりました。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#851](https://github.com/ZigaoWang/zigzag/issues/851))
+- ポップアップ、インストールした App のウインドウ、Zigzag Mini を閉じるとき、失われるかもしれない変更があるページでは、タブを閉じるときと同じように「このページを離れますか？」と確認するようになりました。「留まる」を選ぶとウインドウは開いたままです。終了するときもポップアップのページに確認します。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#871](https://github.com/ZigaoWang/zigzag/issues/871))
 
 ## [1.0.0] - 2026-12-12
 

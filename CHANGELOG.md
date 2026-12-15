@@ -95,6 +95,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Site icons now load when your pages go through an extension's proxy, such as ZeroOmega's. Zigzag fetches them through the same proxy as the page, with the same address checks as before. Thanks to [chiimagnus](https://github.com/chiimagnus). ([#789](https://github.com/ZigaoWang/zigzag/issues/789))
 - When the address bar completes what you typed to a site you search with Tab, its keyword or its address such as yandex.com, it now says Search and the site's name, and Tab goes into that site's search, as typing it in full does. Before, Tab only filled in the word. → and End still just take the completion. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#790](https://github.com/ZigaoWang/zigzag/issues/790))
 - A tab's preview that was showing as its window closed no longer keeps waking Zigzag and taking pictures of that tab in the background. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#851](https://github.com/ZigaoWang/zigzag/issues/851))
+- Closing a pop-up, an installed app's window or a Zigzag Mini now asks “Leave this page?” when its page has changes it may lose, as closing a tab does, and Stay keeps the window open. Quitting asks pop-ups' pages too. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#871](https://github.com/ZigaoWang/zigzag/issues/871))
 
 ## [1.0.0] - 2026-12-12
 

@@ -94,6 +94,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Sayfalarınız ZeroOmega gibi bir uzantının proxy’sinden geçtiğinde site simgeleri artık yükleniyor. Zigzag bunları sayfayla aynı proxy üzerinden, önceki adres denetimleriyle alır. [chiimagnus](https://github.com/chiimagnus)’ya teşekkürler. ([#789](https://github.com/ZigaoWang/zigzag/issues/789))
 - Adres çubuğu yazdığınızı Sekme ile ara’da kullandığınız bir sitenin anahtar sözcüğüne ya da yandex.com gibi adresine tamamladığında artık Ara ve sitenin adını gösteriyor, Tab de tam yazmış gibi o sitenin aramasına geçiyor. Önceden Tab yalnızca sözcüğü dolduruyordu. → ve End yine yalnızca tamamlamayı kabul eder. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#790](https://github.com/ZigaoWang/zigzag/issues/790))
 - Penceresi kapanırken açık olan bir sekme önizlemesi artık Zigzag'ı sürekli uyandırmıyor ve o sekmenin arka planda görüntüsünü almaya devam etmiyor. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#851](https://github.com/ZigaoWang/zigzag/issues/851))
+- Bir açılır pencereyi, yüklü bir uygulamanın penceresini ya da bir Zigzag Mini'yi kapatmak artık sayfada kaybolabilecek değişiklikler varsa, bir sekmeyi kapatırken olduğu gibi “Bu sayfadan ayrılınsın mı?” diye soruyor; Kal pencereyi açık tutuyor. Çıkarken açılır pencerelerdeki sayfalara da soruluyor. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#871](https://github.com/ZigaoWang/zigzag/issues/871))
 
 ## [1.0.0] - 2026-12-12
 

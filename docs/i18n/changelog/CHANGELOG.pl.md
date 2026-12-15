@@ -94,6 +94,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Ikony stron ładują się teraz, gdy Twoje strony przechodzą przez proxy rozszerzenia, na przykład ZeroOmega. Zigzag pobiera je przez to samo proxy co strona, z tymi samymi sprawdzeniami adresów co wcześniej. Dziękujemy [chiimagnus](https://github.com/chiimagnus). ([#789](https://github.com/ZigaoWang/zigzag/issues/789))
 - Gdy pasek adresu uzupełnia wpisany tekst do strony, którą przeszukujesz klawiszem Tab, jej słowa kluczowego lub adresu takiego jak yandex.com, pokazuje teraz Szukaj i nazwę strony, a Tab przechodzi do wyszukiwania na niej, tak jak po wpisaniu całości. Wcześniej Tab tylko uzupełniał słowo. → i End nadal tylko przyjmują uzupełnienie. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#790](https://github.com/ZigaoWang/zigzag/issues/790))
 - Podgląd karty otwarty w chwili zamknięcia okna nie budzi już Zigzaga bez przerwy i nie robi w tle zdjęć tej karty. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#851](https://github.com/ZigaoWang/zigzag/issues/851))
+- Zamknięcie wyskakującego okna, okna zainstalowanej aplikacji lub Zigzag Mini pyta teraz „Opuścić tę stronę?”, gdy strona ma zmiany, które może stracić, tak jak przy zamykaniu karty, a „Zostań” zostawia okno otwarte. Zamykanie Zigzaga pyta też strony w wyskakujących oknach. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#871](https://github.com/ZigaoWang/zigzag/issues/871))
 
 ## [1.0.0] - 2026-12-12
 

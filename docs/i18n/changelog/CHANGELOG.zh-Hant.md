@@ -99,6 +99,7 @@
 - 網頁透過擴充功能的代理（例如 ZeroOmega）連線時，網站圖像現在也能載入了。Zigzag 會透過和網頁相同的代理取得圖像，位址檢查和以前一樣。感謝 [chiimagnus](https://github.com/chiimagnus)。([#789](https://github.com/ZigaoWang/zigzag/issues/789))
 - 網址列把你輸入的內容自動完成成一個「用 Tab 鍵搜尋」的網站（它的關鍵字，或 yandex.com 這樣的位址）時，現在會顯示「搜尋」和網站名稱，按 Tab 就進入該網站的搜尋，和完整輸入一樣。以前按 Tab 只會補完這個字。→ 和 End 仍然只是接受自動完成。感謝 [Lakeland97](https://github.com/Lakeland97)。([#790](https://github.com/ZigaoWang/zigzag/issues/790))
 - 視窗關閉時正在顯示的分頁預覽，不會再不停喚醒 Zigzag，也不會在背景一直替那個分頁拍圖了。感謝 [Lakeland97](https://github.com/Lakeland97)。([#851](https://github.com/ZigaoWang/zigzag/issues/851))
+- 關閉彈出式視窗、已安裝 App 的視窗或 Zigzag Mini 時，如果頁面有可能遺失的變更，現在會像關閉分頁一樣詢問「要離開此頁面嗎？」，選「留下」視窗就保持開啟。結束時也會詢問彈出式視窗裡的頁面。感謝 [Lakeland97](https://github.com/Lakeland97)。([#871](https://github.com/ZigaoWang/zigzag/issues/871))
 
 ## [1.0.0] - 2026-12-12
 

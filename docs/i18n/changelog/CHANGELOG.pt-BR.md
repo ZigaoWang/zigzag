@@ -94,6 +94,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Os ícones dos sites agora carregam quando suas páginas passam pelo proxy de uma extensão, como o do ZeroOmega. O Zigzag os busca pelo mesmo proxy da página, com as mesmas verificações de endereço de antes. Agradecimentos a [chiimagnus](https://github.com/chiimagnus). ([#789](https://github.com/ZigaoWang/zigzag/issues/789))
 - Quando a barra de endereço completa o que você digitou com um site que você busca com Tab, sua palavra-chave ou um endereço como yandex.com, ela agora mostra Buscar e o nome do site, e Tab entra na busca desse site, como ao digitar tudo. Antes, Tab só completava a palavra. → e End continuam só aceitando o preenchimento. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#790](https://github.com/ZigaoWang/zigzag/issues/790))
 - A prévia de uma aba que estava aberta quando a janela fechou não fica mais acordando o Zigzag nem tirando imagens dessa aba em segundo plano. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#851](https://github.com/ZigaoWang/zigzag/issues/851))
+- Fechar uma janela pop-up, a janela de um app instalado ou um Zigzag Mini agora pergunta “Sair desta página?” quando a página tem alterações que pode perder, como ao fechar uma aba, e Ficar mantém a janela aberta. Sair do Zigzag também pergunta às páginas das janelas pop-up. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#871](https://github.com/ZigaoWang/zigzag/issues/871))
 
 ## [1.0.0] - 2026-12-12
 

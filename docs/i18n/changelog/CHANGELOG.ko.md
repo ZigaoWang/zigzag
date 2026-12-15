@@ -94,6 +94,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - ZeroOmega 같은 확장 프로그램의 프록시를 거쳐 페이지를 열 때도 이제 사이트 아이콘이 로드됩니다. Zigzag는 페이지와 같은 프록시로 아이콘을 가져오며, 주소 확인은 전과 같습니다. [chiimagnus](https://github.com/chiimagnus) 님께 감사드립니다. ([#789](https://github.com/ZigaoWang/zigzag/issues/789))
 - 주소창이 입력한 내용을 Tab으로 검색하는 사이트의 키워드나 yandex.com 같은 주소로 자동 완성하면, 이제 검색과 사이트 이름이 표시되고 Tab을 누르면 끝까지 입력했을 때처럼 그 사이트 검색으로 들어갑니다. 전에는 Tab이 단어만 채웠습니다. →와 End는 여전히 자동 완성만 받아들입니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#790](https://github.com/ZigaoWang/zigzag/issues/790))
 - 창을 닫을 때 떠 있던 탭 미리보기가 더 이상 Zigzag를 계속 깨우거나 백그라운드에서 그 탭을 계속 찍지 않습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#851](https://github.com/ZigaoWang/zigzag/issues/851))
+- 팝업, 설치된 앱의 창, Zigzag Mini를 닫을 때 페이지에 잃을 수 있는 변경 사항이 있으면 이제 탭을 닫을 때처럼 '이 페이지를 떠나겠습니까?'라고 묻고, '머무르기'를 누르면 창이 그대로 열려 있습니다. 종료할 때도 팝업의 페이지에 묻습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#871](https://github.com/ZigaoWang/zigzag/issues/871))
 
 ## [1.0.0] - 2026-12-12
 

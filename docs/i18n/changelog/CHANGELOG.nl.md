@@ -94,6 +94,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Sitepictogrammen laden nu als je pagina’s via de proxy van een extensie gaan, zoals die van ZeroOmega. Zigzag haalt ze op via dezelfde proxy als de pagina, met dezelfde adrescontroles als voorheen. Met dank aan [chiimagnus](https://github.com/chiimagnus). ([#789](https://github.com/ZigaoWang/zigzag/issues/789))
 - Als de adresbalk je invoer aanvult tot een site die je met Tab doorzoekt, het trefwoord of een adres zoals yandex.com, toont hij nu Zoek en de naam van de site, en gaat Tab naar de zoekfunctie van die site, net als wanneer je het helemaal typt. Eerder vulde Tab alleen het woord in. → en End nemen de aanvulling nog steeds alleen over. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#790](https://github.com/ZigaoWang/zigzag/issues/790))
 - Een voorvertoning van een tabblad die openstond toen het venster sloot, houdt Zigzag niet langer wakker en maakt op de achtergrond geen beelden meer van dat tabblad. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#851](https://github.com/ZigaoWang/zigzag/issues/851))
+- Een pop-up, het venster van een geïnstalleerde app of een Zigzag Mini sluiten vraagt nu “Deze pagina verlaten?” als de pagina wijzigingen kan verliezen, zoals bij het sluiten van een tabblad, en Blijven houdt het venster open. Stoppen vraagt het ook aan de pagina's in pop-ups. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#871](https://github.com/ZigaoWang/zigzag/issues/871))
 
 ## [1.0.0] - 2026-12-12
 

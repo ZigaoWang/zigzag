@@ -102,6 +102,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 网页通过扩展的代理（比如 ZeroOmega）访问时，网站图标现在也能加载了。Zigzag 会通过和网页相同的代理获取图标，地址检查和以前一样。感谢 [chiimagnus](https://github.com/chiimagnus)。([#789](https://github.com/ZigaoWang/zigzag/issues/789))
 - 地址栏把你输入的内容自动补全成一个“用 Tab 键搜索”的网站（它的关键词，或 yandex.com 这样的地址）时，现在会显示“搜索”和网站名称，按 Tab 就进入该网站的搜索，和完整输入一样。以前按 Tab 只会补全这个词。→ 和 End 仍然只是接受补全。感谢 [Lakeland97](https://github.com/Lakeland97)。([#790](https://github.com/ZigaoWang/zigzag/issues/790))
 - 窗口关闭时正在显示的标签页预览，不会再不停唤醒 Zigzag，也不会在后台一直给那个标签页拍图了。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#851](https://github.com/ZigaoWang/zigzag/issues/851))
+- 关闭弹出式窗口、已安装 App 的窗口或 Zigzag Mini 时，如果页面有可能丢失的更改，现在会像关闭标签页一样询问“要离开此页面吗？”，选“留下”窗口就保持打开。退出时也会询问弹出式窗口里的页面。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#871](https://github.com/ZigaoWang/zigzag/issues/871))
 
 ## [1.0.0] - 2026-12-12
 
