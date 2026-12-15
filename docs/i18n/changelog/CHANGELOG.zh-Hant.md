@@ -25,12 +25,16 @@
 - 把分頁或固定列拖到另一個視窗的側邊欄，會落在那個視窗線條指示的位置，選取的分頁也會一起過去。在那個視窗的固定列之間放開的分頁會固定在那裡，放在它的收藏上的會變成收藏。感謝 [datarip](https://github.com/datarip)。 ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 
 ### 修正
+- 瀏覽記錄、書籤和封存頁面現在只執行自己的腳本，不從網路載入任何內容，頁面上顯示的名稱永遠無法在那裡執行程式碼。這些頁面中的文字現在統一在一處跳脫，包括單引號。 ([#864](https://github.com/ZigaoWang/zigzag/issues/864), [#880](https://github.com/ZigaoWang/zigzag/issues/880), [#881](https://github.com/ZigaoWang/zigzag/issues/881))
 - 擴充功能開始的下載和擷取圖片的檔名，現在和其他下載一樣經過檔名檢查：移除看不見的字元和改變文字方向的字元，名稱不能以點或連字號開頭，過長的名稱依位元組大小截短，確保一定能存到磁碟上。 ([#813](https://github.com/ZigaoWang/zigzag/issues/813), [#814](https://github.com/ZigaoWang/zigzag/issues/814))
 - 網站不能再在你剛在別的標籤頁或視窗裡點按或輸入之後，或把腳本說成點按，就跳出通知或 WebRTC 的詢問。現在只有你在這個頁面裡親自點按或按鍵之後才會詢問。 ([#806](https://github.com/ZigaoWang/zigzag/issues/806))
 - 網站的圖示現在只會從真正公開的位址取得，依它的名稱解析到的位址來檢查。以前 Zigzag 只看名稱，網頁可以把圖示指向這台 Mac，或它所在網路裡的路由器、印表機、NAS，讓 Zigzag 自己送出請求；重新導向現在也同樣檢查。在自行解析名稱的代理伺服器後面，例如 Clash 的 fake-IP 模式，圖示照樣透過代理伺服器取得。 ([#803](https://github.com/ZigaoWang/zigzag/issues/803))
 - 擴充功能的「覆寫」現在只會取代這個擴充功能真正存下的那個檔案，不會取代之後佔用這個名稱的檔案，例如它的下載失敗了，或那個檔案是你自己建立的。這時下載會用新名稱存在旁邊。 ([#815](https://github.com/ZigaoWang/zigzag/issues/815))
 - 頁面的深色外觀從一開始就是對的。以前標籤頁的第一個頁面會用「沒有位址」的設定開始，網站自己的修正（例如 IMDb 的）要等關掉再打開深色頁面才會生效，已經變深的頁面也不會接受之後才到的修正。 ([#794](https://github.com/ZigaoWang/zigzag/issues/794))
 - 網站不能再透過頁面腳本傳送訊息的處理常式名稱認出 Zigzag：每個名稱都在 Zigzag 啟動時隨機產生，網站找 `zigzagPageError` 或任何它知道的名稱都找不到。 ([#804](https://github.com/ZigaoWang/zigzag/issues/804))
+- 沒有任何空間的資料庫檔案現在會像無法讀取的檔案一樣被放到一旁，啟動時顯示提示，而不會被新的資料庫覆蓋。以前，其中的所有收藏、分割畫面和設定都會被取代。 ([#841](https://github.com/ZigaoWang/zigzag/issues/841))
+- 打開 Zigzag 時如果瀏覽記錄檔案被佔用，你瀏覽的頁面在結束時不會再遺失：Zigzag 會繼續嘗試開啟檔案，開啟後儲存這些頁面，如果一直被佔用會提示一次。匯入瀏覽記錄現在要麼全部加入，要麼一頁都不加，失敗時會告訴你。 ([#844](https://github.com/ZigaoWang/zigzag/issues/844), [#845](https://github.com/ZigaoWang/zigzag/issues/845))
+- 結束時的提示現在只計算會暫停、下次啟動後能繼續的下載，並清楚說明哪些會被取消，例如頁面自己產生的檔案或私密視窗裡的下載。下載項目列表也會在 Zigzag 結束前寫入磁碟。 ([#846](https://github.com/ZigaoWang/zigzag/issues/846), [#869](https://github.com/ZigaoWang/zigzag/issues/869))
 - 在網址列、命令列、尋找列或重新命名時輸入過之後，在頁面上按 ⌘Z 不會再讓 Zigzag 結束。離開輸入框後，它的輸入會從視窗的還原中移除，⌘Z 會像以前一樣還原你在側邊欄的上一次變更。以前它可能會把舊的輸入重新套用到已經改變的文字上，導致當機。 ([#786](https://github.com/ZigaoWang/zigzag/issues/786))
 - 從螢幕邊緣拉出的側邊欄裡的頁面，不會再讓瀏覽器頁面一片空白、沒有分頁能接收鍵盤，直到重新啟動 Zigzag。收起途中被打斷的頁面現在總會回到它的分頁。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#798](https://github.com/ZigaoWang/zigzag/issues/798))
 - 點進從螢幕邊緣拉出的側邊欄裡的頁面後，把指標移開，鍵盤會回到你原本在用的 App，而不是把瀏覽器視窗帶到前面。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#799](https://github.com/ZigaoWang/zigzag/issues/799))

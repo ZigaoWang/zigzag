@@ -20,12 +20,16 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 탭이나 고정된 행을 다른 창의 사이드바로 끌면 그 창의 선이 보여 주는 곳에 놓이고, 고른 탭도 함께 옮겨집니다. 그 창의 고정된 행 사이에 놓은 탭은 거기에 고정되고, 즐겨찾기 위에 놓은 탭은 즐겨찾기가 됩니다. [datarip](https://github.com/datarip) 님께 감사드립니다. ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 
 ### 수정 사항
+- 방문 기록, 책갈피, 보관함은 이제 자체 스크립트만 실행하고 웹에서 아무것도 불러오지 않으므로, 여기에 표시되는 이름이 코드를 실행할 수 없습니다. 이 페이지의 텍스트는 이제 한곳에서 이스케이프되며, 작은따옴표도 포함됩니다. ([#864](https://github.com/ZigaoWang/zigzag/issues/864), [#880](https://github.com/ZigaoWang/zigzag/issues/880), [#881](https://github.com/ZigaoWang/zigzag/issues/881))
 - 확장 프로그램이 시작한 다운로드와 캡처한 이미지의 이름에 다른 다운로드와 같은 파일 이름 검사가 적용됩니다. 보이지 않는 문자와 글자 방향을 바꾸는 문자는 빠지고, 이름은 점이나 하이픈으로 시작할 수 없으며, 긴 이름은 바이트 크기로 잘라 항상 디스크에 저장될 수 있습니다. ([#813](https://github.com/ZigaoWang/zigzag/issues/813), [#814](https://github.com/ZigaoWang/zigzag/issues/814))
 - 다른 탭이나 윈도우에서 클릭하거나 입력한 직후에, 또는 스크립트를 클릭이라고 Zigzag에 알려서 사이트가 알림이나 WebRTC 질문을 띄울 수 없습니다. 이제 질문은 그 페이지에서 직접 한 클릭이나 키 입력 뒤에만 나타납니다. ([#806](https://github.com/ZigaoWang/zigzag/issues/806))
 - 사이트 아이콘은 이제 이름이 가리키는 주소를 확인해 정말 공개된 주소에서만 가져옵니다. 전에는 이름만 보고 판단해서, 페이지가 아이콘을 이 Mac이나 네트워크의 공유기, 프린터, NAS로 가리켜 Zigzag가 직접 요청을 보내게 할 수 있었습니다. 리디렉션도 같은 방식으로 확인합니다. Clash의 fake-IP 모드처럼 이름을 스스로 응답하는 프록시 뒤에서는 아이콘이 계속 프록시를 통해 옵니다. ([#803](https://github.com/ZigaoWang/zigzag/issues/803))
 - 확장 프로그램의 ‘덮어쓰기’는 이제 그 확장 프로그램이 실제로 저장한 파일만 바꿉니다. 다운로드가 실패했거나 직접 그 파일을 만든 경우처럼 나중에 그 이름을 가진 파일은 바꾸지 않습니다. 대신 다운로드는 새 이름으로 옆에 저장됩니다. ([#815](https://github.com/ZigaoWang/zigzag/issues/815))
 - 페이지의 어두운 모습이 처음부터 올바르게 보입니다. 전에는 탭의 첫 페이지가 주소 없는 설정으로 시작해서, 사이트 자체 수정(IMDb 등)이 어두운 페이지를 껐다 켤 때까지 빠져 있었고, 이미 어두워진 페이지는 나중에 온 수정을 받아들이지 않았습니다. ([#794](https://github.com/ZigaoWang/zigzag/issues/794))
 - 웹사이트가 페이지 스크립트가 메시지를 보내는 핸들러 이름으로 Zigzag를 알아볼 수 없습니다. 각 이름은 Zigzag가 시작할 때 무작위로 정해지므로, 사이트가 `zigzagPageError`나 알고 있는 다른 이름을 찾아도 찾을 수 없습니다. ([#804](https://github.com/ZigaoWang/zigzag/issues/804))
+- 스페이스가 하나도 없는 라이브러리 파일은 이제 읽을 수 없는 파일처럼 실행 시 메시지와 함께 따로 보관되며, 새 라이브러리로 덮어쓰지 않습니다. 이전에는 그 안의 즐겨찾기, 분할, 설정이 모두 바뀌었습니다. ([#841](https://github.com/ZigaoWang/zigzag/issues/841))
+- Zigzag를 열 때 방문 기록 파일이 사용 중이어도 방문한 페이지가 종료 시 사라지지 않습니다. Zigzag가 파일을 계속 다시 시도해 열리면 저장하고, 계속 사용 중이면 한 번 알려 줍니다. 방문 기록 가져오기는 이제 모든 페이지를 추가하거나 아무것도 추가하지 않으며, 실패하면 알려 줍니다. ([#844](https://github.com/ZigaoWang/zigzag/issues/844), [#845](https://github.com/ZigaoWang/zigzag/issues/845))
+- 종료 시트는 이제 일시 정지되어 다음 실행 후 돌아오는 다운로드만 세고, 페이지가 직접 만든 파일이나 비공개 윈도우의 다운로드처럼 취소될 다운로드가 있으면 분명히 알려 줍니다. 다운로드 목록도 Zigzag가 끝나기 전에 디스크에 저장됩니다. ([#846](https://github.com/ZigaoWang/zigzag/issues/846), [#869](https://github.com/ZigaoWang/zigzag/issues/869))
 - 주소 필드, 명령 막대, 찾기 막대나 이름 바꾸기에서 입력한 뒤 페이지에서 ⌘Z를 눌러도 더 이상 Zigzag가 종료되지 않습니다. 필드를 벗어나면 그 입력이 창의 실행 취소에서 빠지므로, ⌘Z는 이전처럼 사이드바에서 마지막으로 바꾼 것을 취소합니다. 이전에는 그사이 바뀐 텍스트에 예전 입력을 다시 적용하려다 충돌할 수 있었습니다. ([#786](https://github.com/ZigaoWang/zigzag/issues/786))
 - 화면 가장자리에서 꺼내는 사이드바의 페이지 때문에 Zigzag를 다시 시작할 때까지 브라우저 페이지가 비고 어떤 탭도 키보드를 받지 못하는 일이 더 이상 없습니다. 접히는 도중에 끊긴 페이지도 이제 항상 탭으로 돌아갑니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#798](https://github.com/ZigaoWang/zigzag/issues/798))
 - 화면 가장자리에서 꺼낸 사이드바의 페이지를 클릭한 뒤 포인터를 치우면, 브라우저 창이 앞으로 오는 대신 쓰던 앱으로 키보드가 돌아갑니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#799](https://github.com/ZigaoWang/zigzag/issues/799))
