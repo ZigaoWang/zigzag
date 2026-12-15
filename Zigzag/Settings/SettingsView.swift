@@ -3993,13 +3993,20 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                                  detail: bannersDetail, control: cookieBanners)
         bannersRow.keywords = String(localized: "cookies consent gdpr pop-up popup notice reject accept privacy banner", comment: "Words that find the Cookie banners setting with Find a setting in Settings. Not shown.")
         blockingGroup.add(bannersRow)
-        // WebRTC (#229): only where WebKit still has the switch.
+        // WebRTC (#229): a switch where WebKit has one; if protection was on when the switch went, explain.
         if WebRTCProtection.isAvailable {
             webRTCToggle.isOn = WebRTCProtection.isOn
             let webRTCRow = FormRow(title: String(localized: "Protect IP address from WebRTC", comment: "A setting in Settings › Privacy: turns WebRTC off, except on sites you allow. WebRTC is a name: keep it as it is."),
                                     detail: String(localized: "WebRTC, which sites use for calls, can show them your real IP address even while you use a proxy or VPN. When on, it’s off except on sites you allow in Site Controls.",
                                                    comment: "Explanation under “Protect IP address from WebRTC” in Settings › Privacy. WebRTC is a name: keep it as it is. Site Controls is the panel from the address."),
                                     control: webRTCToggle)
+            webRTCRow.keywords = String(localized: "webrtc ip address leak proxy vpn calls privacy", comment: "Words that find the Protect IP address from WebRTC setting with Find a setting in Settings. Not shown.")
+            blockingGroup.add(webRTCRow)
+        } else if WebRTCProtection.isOn {
+            let detail = String(localized: "This version of macOS doesn’t have WebKit’s switch to allow WebRTC on a site, so WebRTC is blocked everywhere.",
+                                comment: "In Settings › Privacy, under “Protect IP address from WebRTC”, when WebKit no longer has the private switch Zigzag uses and protection is on. WebRTC is a name: keep it as it is.")
+            let webRTCRow = FormRow(title: String(localized: "Protect IP address from WebRTC", comment: "A setting in Settings › Privacy: turns WebRTC off, except on sites you allow. WebRTC is a name: keep it as it is."),
+                                    detail: detail, control: NSView())
             webRTCRow.keywords = String(localized: "webrtc ip address leak proxy vpn calls privacy", comment: "Words that find the Protect IP address from WebRTC setting with Find a setting in Settings. Not shown.")
             blockingGroup.add(webRTCRow)
         }
@@ -4576,6 +4583,9 @@ final class SettingsView: NSView, NSTextFieldDelegate {
 
     /// Site Permissions' rows themselves.
     var debugSiteFormRows: [FormRow] { debugRows(sitesGroup) }
+
+    /// Privacy's blocking rows, WebRTC's included.
+    var debugBlockingFormRows: [FormRow] { debugRows(blockingGroup) }
 
     /// Picks a choice in a site's permission dropdown, as a click there does.
     func debugChooseSitePermission(_ title: String, _ choice: String) {
