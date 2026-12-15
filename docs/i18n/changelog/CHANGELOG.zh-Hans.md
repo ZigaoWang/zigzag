@@ -113,6 +113,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - “恢复…”只能放回部分数据时，Zigzag 现在会在启动时说明，而不是当作已经成功，恢复前数据的备份也会保留。恢复根本无法开始时，比如磁盘已满，Zigzag 会说明，并且不会重新启动。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#837](https://github.com/ZigaoWang/zigzag/issues/837))
 - 弹出式窗口里的证书警告现在也有能用的“仍然访问此网站”，和标签页里一样。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#856](https://github.com/ZigaoWang/zigzag/issues/856))
 - “安装为 App”现在只会从网站图标可以来自的地方获取 App 的清单和图标，网上的页面不能再把它们指向这台 Mac 或它所在网络里的设备。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#886](https://github.com/ZigaoWang/zigzag/issues/886))
+- 移除个人资料后，现在也会把它从 Zigzag 为更新保留的备份中清除。如果其中某个备份无法更改，移除会保持待完成状态，Zigzag 会在下次启动时再试。以前，该个人资料的页面和历史记录可能会留在这些备份里。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#842](https://github.com/ZigaoWang/zigzag/issues/842))
 - 在历史记录、书签和归档页面上，包含 %TITLE% 这类占位符的名称或标签现在会按原样显示。以前，Zigzag 可能会在那里放入页面的一部分。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#907](https://github.com/ZigaoWang/zigzag/issues/907))
 
 ## [1.0.0] - 2026-12-12

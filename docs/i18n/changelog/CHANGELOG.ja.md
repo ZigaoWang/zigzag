@@ -105,6 +105,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 - 「復元…」でデータの一部しか元に戻せなかったときは、うまくいったかのように振る舞わず、起動時にそう伝えるようになりました。復元前のデータのバックアップは残ります。ディスクがいっぱいのときなど復元を始められない場合は、そう伝えて再起動しません。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#837](https://github.com/ZigaoWang/zigzag/issues/837))
 - ポップアップでの証明書の警告にも、タブと同じように使える「このサイトにアクセスする」が付きました。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#856](https://github.com/ZigaoWang/zigzag/issues/856))
 - 「App としてインストール」は、App のマニフェストとアイコンを、サイトのアイコンを取得できる場所からだけ取得するようになりました。Web 上のページが、それらをこの Mac やネットワーク上の機器に向けることはできなくなりました。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#886](https://github.com/ZigaoWang/zigzag/issues/886))
+- プロファイルを削除すると、Zigzag がアップデートのために保管しているバックアップからも削除されるようになりました。そのいずれかを変更できない場合は削除が保留され、次回の起動時にもう一度試します。以前は、プロファイルのページや履歴がそれらのバックアップに残ることがありました。[Lakeland97](https://github.com/Lakeland97) さんに感謝します。 ([#842](https://github.com/ZigaoWang/zigzag/issues/842))
 - 履歴、ブックマーク、アーカイブのページで、%TITLE% のようなプレースホルダを含む名前やラベルが書いたとおりに表示されるようになりました。以前は、Zigzag がその場所にページの一部を入れてしまうことがありました。[Lakeland97](https://github.com/Lakeland97) さんに感謝します。 ([#907](https://github.com/ZigaoWang/zigzag/issues/907))
 
 ## [1.0.0] - 2026-12-12

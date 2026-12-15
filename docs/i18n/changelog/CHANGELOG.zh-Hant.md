@@ -110,6 +110,7 @@
 - 「還原…」只能放回部分資料時，Zigzag 現在會在啟動時說明，而不是當作已經成功，還原前資料的備份也會保留。還原根本無法開始時，例如磁碟已滿，Zigzag 會說明，並且不會重新啟動。感謝 [Lakeland97](https://github.com/Lakeland97)。([#837](https://github.com/ZigaoWang/zigzag/issues/837))
 - 彈出式視窗裡的憑證警告現在也有能用的「仍要造訪此網站」，和分頁裡一樣。感謝 [Lakeland97](https://github.com/Lakeland97)。([#856](https://github.com/ZigaoWang/zigzag/issues/856))
 - 「安裝為 App」現在只會從網站圖示可以來自的地方取得 App 的資訊清單和圖示，網路上的頁面不能再把它們指向這台 Mac 或它所在網路裡的裝置。感謝 [Lakeland97](https://github.com/Lakeland97)。([#886](https://github.com/ZigaoWang/zigzag/issues/886))
+- 移除設定檔後，現在也會把它從 Zigzag 為更新保留的備份中清除。如果其中某個備份無法更改，移除會維持待完成狀態，Zigzag 會在下次啟動時再試。以前，該設定檔的頁面和瀏覽記錄可能會留在這些備份裡。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#842](https://github.com/ZigaoWang/zigzag/issues/842))
 - 在瀏覽記錄、書籤和封存頁面上，包含 %TITLE% 這類預留位置的名稱或標籤現在會照原樣顯示。以前，Zigzag 可能會在那裡放入頁面的一部分。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#907](https://github.com/ZigaoWang/zigzag/issues/907))
 
 ## [1.0.0] - 2026-12-12
