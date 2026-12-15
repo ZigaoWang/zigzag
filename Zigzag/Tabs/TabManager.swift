@@ -2847,9 +2847,10 @@ final class TabManager {
     }
 
     private func checkIdleTabs() {
-        // Kept awake: what's on screen (both halves of a split), calls, floating pages and notifying sites. Favorites
-        // and keep-awake sites too, unless memory is critical (TabSleep). Other spaces sleep normally; snapshots cover
-        // swipes. With shared tabs (#162) the oldest window checks for all, keeping each one's visible pages.
+        // Kept awake: what's on screen (both halves of a split), calls, floating pages and notifying sites. A page
+        // holding a file you picked stays awake too, so its upload isn't cut short (#877). Favorites and keep-awake
+        // sites too, unless memory is critical (TabSleep). Other spaces sleep normally; snapshots cover swipes. With
+        // shared tabs (#162) the oldest window checks for all, keeping each one's visible pages.
         let windows = store.managers.isEmpty ? [self] : store.managers
         guard windows.first === self else { return }
         var selectedIDs = Set<UUID>()
@@ -2864,8 +2865,8 @@ final class TabManager {
             TabSleep.Candidate(id: $0.id, unseen: now.timeIntervalSince($0.lastActivated),
                                mustStay: selectedIDs.contains($0.id) || MiniWindowController.shows($0) || $0.isPlayingAudio
                                    || $0.isInUse || $0.notifiesUser,
-                               hasTypedText: $0.pageState?.hasTypedText == true, isFavorite: $0.isFavorite,
-                               keptAwake: KeepAwake.isOn(for: $0.url), isLoading: $0.isLoading)
+                               hasTypedText: $0.pageState?.hasTypedText == true, hasChosenFile: $0.holdsChosenFile,
+                               isFavorite: $0.isFavorite, keptAwake: KeepAwake.isOn(for: $0.url), isLoading: $0.isLoading)
         }
         let byID = Dictionary(live.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let after = TabSleep.after
@@ -2896,9 +2897,9 @@ final class TabManager {
 
     /// Puts tabs to sleep that you chose (Suspend Page), as Zigzag puts one to sleep: its page let go, where you were
     /// and its history kept, loaded again when you click it. One you're on goes out of sight first, once its page has
-    /// said it holds nothing you typed: one page of a split leaves the split, which stays on the rest, as closing it
-    /// does; a page alone, or a whole split, goes to where closing it would go, and stays when there's nowhere.
-    /// `refused` hears each that stayed awake, and why.
+    /// said it holds nothing you typed or a file you picked: one page of a split leaves the split, which stays on the
+    /// rest, as closing it does; a page alone, or a whole split, goes to where closing it would go, and stays when
+    /// there's nowhere. `refused` hears each that stayed awake, and why.
     func suspend(chosen: [Tab], refused: @escaping (Tab, Tab.StaysAwake) -> Void) {
         var sleepers: [Tab] = []
         for tab in chosen where maySuspend(tab) {
@@ -2909,15 +2910,15 @@ final class TabManager {
         for tab in sleepers where !onScreen.contains(where: { $0 === tab }) { putToSleep(tab, refused: refused) }
         guard !onScreen.isEmpty else { return }
         // Asked before you're moved, so a page that stays awake never takes you off it.
-        var typed: [Tab] = []
+        var holding: [(tab: Tab, why: Tab.StaysAwake)] = []
         var waiting = onScreen.count
         for tab in onScreen {
-            tab.checkTypedText { [weak self] hasTyped in
-                if hasTyped { typed.append(tab) }
+            tab.checkStaysAwake { [weak self] why in
+                if let why { holding.append((tab, why)) }
                 waiting -= 1
                 guard waiting == 0, let self else { return }
-                for tab in typed { refused(tab, .typedText) }
-                self.leaveScreen(onScreen.filter { tab in !typed.contains { $0 === tab } && self.maySuspend(tab) }, refused: refused)
+                for refusal in holding { refused(refusal.tab, refusal.why) }
+                self.leaveScreen(onScreen.filter { tab in !holding.contains { $0.tab === tab } && self.maySuspend(tab) }, refused: refused)
             }
         }
     }

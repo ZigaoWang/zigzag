@@ -97,6 +97,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Set as Default Browser now says when macOS didn’t change your default browser, as when its question is cancelled or a managed Mac refuses, and points to System Settings › Desktop & Dock. Before, nothing happened and the button looked broken. ([#873](https://github.com/ZigaoWang/zigzag/issues/873))
 - Esc with the find bar open now closes only the find bar, leaving the article open in Reader and your place in it. ([#918](https://github.com/ZigaoWang/zigzag/issues/918))
 - The mini player's second look at a video you just left now stops as soon as that tab closes or its page goes, so a closed tab's page is no longer kept and asked for a video after it's gone. ([#852](https://github.com/ZigaoWang/zigzag/issues/852))
+- A tab with a file you picked in it, perhaps uploading, no longer sleeps out of sight and reloads, which canceled the upload. It stays awake like one with text you typed, and is asked about the file again after half an hour. Fixes #877 ([#877](https://github.com/ZigaoWang/zigzag/issues/877))
 
 ## [1.0.0] - 2026-12-12
 

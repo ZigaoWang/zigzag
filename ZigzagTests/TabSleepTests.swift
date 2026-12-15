@@ -44,6 +44,24 @@ struct TabSleepTests {
         #expect(TabSleep.sleepers(tabs, awake: 40, memory: .low).isEmpty)
     }
 
+    @Test func aChosenFileStaysAwakeToo() {
+        // A file picked into a page, uploading or waiting to be sent: a sleep reloads the page and cuts it short (#877).
+        var uploading = tab(5 * 60 * minute)
+        uploading.hasChosenFile = true
+        let other = tab(5 * 60 * minute)
+        #expect(TabSleep.sleepers([uploading], awake: 40, memory: .critical).isEmpty)
+        #expect(TabSleep.sleepers([uploading, other], awake: 3, memory: .low) == [other.id])
+    }
+
+    @Test func aChosenFileIsAskedAboutAgainAfterHalfAnHour() {
+        let now = Date()
+        #expect(TabSleep.holdsChosenFile(seenAt: now, now: now))
+        #expect(TabSleep.holdsChosenFile(seenAt: now.addingTimeInterval(-29 * minute), now: now))
+        #expect(!TabSleep.holdsChosenFile(seenAt: now.addingTimeInterval(-31 * minute), now: now))
+        #expect(!TabSleep.holdsChosenFile(seenAt: nil, now: now))
+        #expect(TabSleep.chosenFileStay == 30 * minute)
+    }
+
     @Test func onlyAPageThatComesBackOnItsOwnStartsQuietly() {
         #expect(TabSleep.startsQuietly(restored: true, asleep: false, openedByPage: false))
         #expect(TabSleep.startsQuietly(restored: false, asleep: true, openedByPage: false))
@@ -199,8 +217,17 @@ struct TabSleepTests {
         #expect(state.fields == [PageState.Field(selector: "#reply", value: "half written")])
         // A field you typed in counts as typed text, so the tab stays awake.
         #expect(state.hasTypedText)
+        #expect(!state.hasChosenFile)
         #expect(PageState(nil, url: url) == nil)
         #expect(PageState(result, url: nil) == nil)
+    }
+
+    @Test func pageStateReadsAPickedFile() throws {
+        let url = try #require(URL(string: "https://example.com/upload"))
+        let result: [String: Any] = ["x": 0.0, "y": 0.0, "fields": [], "typed": false, "file": true, "manual": false]
+        let state = try #require(PageState(result, url: url))
+        #expect(state.hasChosenFile)
+        #expect(!state.hasTypedText)
     }
 
     @Test func aPageThatPlacesItselfIsGivenTheChanceFirst() throws {

@@ -81,6 +81,10 @@ import WebKit
         tab.close()
     }
 
+    @Test func aPageHoldingAPickedFileSaysWhy() {
+        #expect(Tab.StaysAwake.chosenFile.note == "Not put to sleep while it has a file you picked")
+    }
+
     @Test func wokenItIsLoadedAgainAndQuiet() {
         let tab = restored()
         tab.ensureWebView()

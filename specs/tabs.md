@@ -260,6 +260,9 @@
   Test: TabSleepTests.neverSleepsNoTabForTimeButMemoryAndCrowdsStillDo
 - A tab holding typed text, or one in use → it never sleeps on its own.
   Test: TabSleepTests.typedTextAndTabsInUseNeverSleep
+- A tab holding a file you picked, perhaps uploading → it stays awake too, so a sleep doesn't reload the page and cut the upload short; half an hour after the file was last seen, its page is asked again.
+  Test: TabSleepTests.aChosenFileStaysAwakeToo
+  Test: TabSleepTests.aChosenFileIsAskedAboutAgainAfterHalfAnHour
 - A tab whose page would ask before you leave it → sleeping never asks, and closing it asleep closes at once.
   Test: LeavePageTests.aSleepingTabNeverAsks
 - Suspend Page on a running tab → it sleeps now, and you move to its opener or a neighbor.
