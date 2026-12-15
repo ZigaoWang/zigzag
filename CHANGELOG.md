@@ -110,6 +110,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Install as App now fetches an app's manifest and icon only from where a site's icon may come from, so a page on the web can no longer point them at this Mac or a device on its network. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#886](https://github.com/ZigaoWang/zigzag/issues/886))
 - Removing a profile now also clears it from the backups Zigzag keeps for updates. If one of them can't be changed, the removal stays pending and Zigzag tries again at the next launch. Before, the profile's pages and history could stay in those backups. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#842](https://github.com/ZigaoWang/zigzag/issues/842))
 - On the History, Bookmarks and Archive pages, a name or label that contains a placeholder such as %TITLE% now shows as written. Before, Zigzag could put part of the page in its place. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#907](https://github.com/ZigaoWang/zigzag/issues/907))
+- A Zigzag backup with a damaged entry now restores everything it can read and says that some entries were skipped, instead of refusing the whole file. ([#838](https://github.com/ZigaoWang/zigzag/issues/838))
 
 ## [1.0.0] - 2026-12-12
 

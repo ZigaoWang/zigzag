@@ -84,19 +84,286 @@ struct ZigzagBackup {
         return try encoder.encode(self)
     }
 
+    struct Decoded {
+        var backup: ZigzagBackup
+        /// How many entries were malformed and left out, or sections unreadable, instead of rejecting the whole file
+        /// (#838). Fields reset to their defaults, and a backup's own metadata, are repaired silently and not counted.
+        var skippedEntries = 0
+    }
+
     static func decode(_ data: Data) -> Result<ZigzagBackup, ReadError> {
+        decodeReporting(data).map(\.backup)
+    }
+
+    static func decodeReporting(_ data: Data) -> Result<Decoded, ReadError> {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         struct Header: Decodable { var format: String; var version: Int }
         guard let header = try? decoder.decode(Header.self, from: data), header.format == formatName else { return .failure(.unreadable) }
         guard header.version <= currentVersion else { return .failure(.newer) }
-        guard let backup = try? decoder.decode(ZigzagBackup.self, from: data) else { return .failure(.unreadable) }
-        return .success(backup)
+        // A sound backup reads in one go, without touching every entry.
+        if var backup = try? decoder.decode(ZigzagBackup.self, from: data) {
+            let skipped = backup.removeNonWebAddresses()
+            return .success(Decoded(backup: backup, skippedEntries: skipped))
+        }
+        guard let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return .failure(.unreadable) }
+        var reader = TolerantBackupReader(decoder: decoder)
+        guard var backup = reader.read(object, format: header.format, version: header.version) else { return .failure(.unreadable) }
+        let skipped = backup.removeNonWebAddresses()
+        return .success(Decoded(backup: backup, skippedEntries: reader.skipped + skipped))
+    }
+
+    /// A `URL` decodes from any string, relative ones included; a backup only carries web pages, as
+    /// `BookmarkAddress.canBookmark` has it, so anything else is left out and counted (#838).
+    private mutating func removeNonWebAddresses() -> Int {
+        var dropped = 0
+        for index in spaces.indices {
+            let before = spaces[index].bookmarks.count
+            spaces[index].bookmarks.removeAll { !BookmarkAddress.canBookmark($0.url) }
+            dropped += before - spaces[index].bookmarks.count
+        }
+        let favoritesBefore = favorites.count
+        favorites.removeAll { !BookmarkAddress.canBookmark($0.url) }
+        dropped += favoritesBefore - favorites.count
+        if let openTabs {
+            self.openTabs = openTabs.compactMap { space in
+                var rows: [[Page]] = []
+                for row in space.rows {
+                    let pages = row.filter { BookmarkAddress.canBookmark($0.url) }
+                    dropped += row.count - pages.count
+                    if !pages.isEmpty { rows.append(pages) }
+                }
+                return rows.isEmpty ? nil : SpaceTabs(spaceID: space.spaceID, rows: rows)
+            }
+        }
+        if let history {
+            self.history = history.compactMap { profile in
+                let visits = profile.visits.filter { BookmarkAddress.canBookmark($0.url) }
+                dropped += profile.visits.count - visits.count
+                return visits.isEmpty ? nil : ProfileHistory(profile: profile.profile, visits: visits)
+            }
+        }
+        return dropped
     }
 
     static func read(_ url: URL) -> Result<ZigzagBackup, ReadError> {
+        readReporting(url).map(\.backup)
+    }
+
+    static func readReporting(_ url: URL) -> Result<Decoded, ReadError> {
         guard let data = try? Data(contentsOf: url) else { return .failure(.unreadable) }
-        return decode(data)
+        return decodeReporting(data)
+    }
+
+    /// Reading a damaged backup entry by entry: what is sound is kept, and malformed entries are counted and left
+    /// out instead of failing the whole file (#838).
+    private struct TolerantBackupReader {
+        let decoder: JSONDecoder
+        var skipped = 0
+
+        /// Sections `encoded()` always writes. Missing or null ones count as skipped; optional open tabs, History and
+        /// settings may be left out and do not. A header with no section key at all is not a backup.
+        private static let requiredSections = ["profiles", "spaces", "spaceProfiles", "favorites", "favoriteProfiles",
+                                               "favoriteSplits", "siteRoutes", "pageIcons", "backgrounds"]
+        private static let contentSections = Set(requiredSections + ["openTabs", "history", "settings"])
+
+        func decodeValue<T: Decodable>(_ type: T.Type, from object: Any?) -> T? {
+            guard let object, !(object is NSNull) else { return nil }
+            return Self.decode(type, from: object, decoder: decoder)
+        }
+
+        private static func decode<T: Decodable>(_ type: T.Type, from object: Any, decoder: JSONDecoder) -> T? {
+            guard JSONSerialization.isValidJSONObject(object) || object is String || object is NSNumber else { return nil }
+            guard let data = try? JSONSerialization.data(withJSONObject: object, options: [.fragmentsAllowed]) else { return nil }
+            return try? decoder.decode(type, from: data)
+        }
+
+        mutating func array<T: Decodable>(_ type: T.Type, from raw: Any?, sanitize: ((inout [String: Any]) -> Int)? = nil) -> [T] {
+            guard let raw, !(raw is NSNull) else { return [] }
+            guard let values = raw as? [Any] else { skipped += 1; return [] }
+            if let all = decodeValue([T].self, from: values) { return all }
+            var result: [T] = []
+            for item in values {
+                if let value = decodeValue(T.self, from: item) { result.append(value); continue }
+                if var dict = item as? [String: Any], let sanitize {
+                    let removed = sanitize(&dict)
+                    if let value = decodeValue(T.self, from: dict) {
+                        result.append(value); skipped += removed; continue
+                    }
+                }
+                skipped += 1
+            }
+            return result
+        }
+
+        mutating func dictionary<T: Decodable>(_ type: T.Type, from raw: Any?) -> [String: T] {
+            guard let raw, !(raw is NSNull) else { return [:] }
+            guard let dict = raw as? [String: Any] else { skipped += 1; return [:] }
+            var result: [String: T] = [:]
+            for (key, value) in dict {
+                if let decoded = decodeValue(T.self, from: value) { result[key] = decoded } else { skipped += 1 }
+            }
+            return result
+        }
+
+        private static func isMissing(_ value: Any?) -> Bool {
+            guard let value else { return true }
+            return value is NSNull
+        }
+
+        mutating func read(_ object: [String: Any], format: String, version: Int) -> ZigzagBackup? {
+            guard object.keys.contains(where: { Self.contentSections.contains($0) }) else { return nil }
+            for key in Self.requiredSections where Self.isMissing(object[key]) { skipped += 1 }
+            var backup = ZigzagBackup()
+            backup.format = format
+            backup.version = version
+            // Stamps and the app version are metadata, not entries: unreadable ones take defaults without a count.
+            backup.created = decodeValue(Date.self, from: object["created"]) ?? Date()
+            backup.appVersion = object["appVersion"] as? String
+            let decoder = self.decoder
+            backup.profiles = array(ProfileInfo.self, from: object["profiles"]) { Self.sanitizeProfile(&$0, decoder: decoder) }
+            backup.spaces = array(SpaceInfo.self, from: object["spaces"]) { Self.sanitizeSpace(&$0, decoder: decoder) }
+            backup.spaceProfiles = dictionary(UUID.self, from: object["spaceProfiles"])
+            backup.favorites = array(Bookmark.self, from: object["favorites"])
+            backup.favoriteProfiles = dictionary(UUID.self, from: object["favoriteProfiles"])
+            backup.favoriteSplits = array(PinnedSplit.self, from: object["favoriteSplits"])
+            backup.siteRoutes = array(SiteRoutes.Route.self, from: object["siteRoutes"]) { Self.sanitizeRoute(&$0) }
+            backup.pageIcons = dictionary(Data.self, from: object["pageIcons"])
+            backup.backgrounds = dictionary(Data.self, from: object["backgrounds"])
+            backup.openTabs = readOpenTabs(from: object["openTabs"])
+            backup.history = readHistory(from: object["history"])
+            backup.settings = readSettings(from: object["settings"])
+            return backup
+        }
+
+        private mutating func readOpenTabs(from raw: Any?) -> [SpaceTabs]? {
+            guard let raw, !(raw is NSNull) else { return nil }
+            guard let values = raw as? [Any] else { skipped += 1; return [] }
+            if let all = decodeValue([SpaceTabs].self, from: values) { return all }
+            var result: [SpaceTabs] = []
+            for item in values {
+                guard let dict = item as? [String: Any], let spaceID = decodeValue(UUID.self, from: dict["spaceID"]) else { skipped += 1; continue }
+                guard let rawRows = dict["rows"] as? [Any] else { skipped += 1; continue }
+                var rows: [[Page]] = []
+                for row in rawRows {
+                    guard let rawPages = row as? [Any] else { skipped += 1; continue }
+                    var pages: [Page] = []
+                    if let all = decodeValue([Page].self, from: rawPages) { pages = all } else {
+                        for page in rawPages {
+                            if let value = decodeValue(Page.self, from: page) { pages.append(value) } else { skipped += 1 }
+                        }
+                    }
+                    if !pages.isEmpty { rows.append(pages) }
+                }
+                result.append(SpaceTabs(spaceID: spaceID, rows: rows))
+            }
+            return result
+        }
+
+        private mutating func readHistory(from raw: Any?) -> [ProfileHistory]? {
+            guard let raw, !(raw is NSNull) else { return nil }
+            guard let values = raw as? [Any] else { skipped += 1; return [] }
+            if let all = decodeValue([ProfileHistory].self, from: values) { return all }
+            var result: [ProfileHistory] = []
+            for item in values {
+                if let whole = decodeValue(ProfileHistory.self, from: item) {
+                    result.append(whole)
+                    continue
+                }
+                guard let dict = item as? [String: Any], let profile = decodeValue(UUID.self, from: dict["profile"]) else { skipped += 1; continue }
+                guard let rawVisits = dict["visits"] as? [Any] else { skipped += 1; continue }
+                var visits: [Visit] = []
+                if let all = decodeValue([Visit].self, from: rawVisits) { visits = all } else {
+                    for visit in rawVisits {
+                        if let value = decodeValue(Visit.self, from: visit) { visits.append(value) } else { skipped += 1 }
+                    }
+                }
+                result.append(ProfileHistory(profile: profile, visits: visits))
+            }
+            return result
+        }
+
+        private mutating func readSettings(from raw: Any?) -> Settings? {
+            guard let raw, !(raw is NSNull) else { return nil }
+            if let settings = decodeValue(Settings.self, from: raw) { return settings }
+            guard var dict = raw as? [String: Any] else { skipped += 1; return nil }
+            var removed = 0
+            // An unknown string engine or language reads as SearchEngine/optional tolerant decoders allow; only a
+            // non-string value is reset, and the settings entry stays, so neither counts as a skipped entry.
+            if let engine = dict["searchEngine"] {
+                if engine is NSNull { dict.removeValue(forKey: "searchEngine") }
+                else if !(engine is String) { dict.removeValue(forKey: "searchEngine") }
+            }
+            if let language = dict["language"] {
+                if language is NSNull { dict.removeValue(forKey: "language") }
+                else if !(language is String) { dict.removeValue(forKey: "language") }
+            }
+            // Bad preference values are dropped and counted; a missing or null map becomes the empty default.
+            if let values = dict["values"] {
+                if values is NSNull { dict["values"] = [String: Any]() }
+                else if let entries = values as? [String: Any] {
+                    var good: [String: Any] = [:]
+                    for (key, value) in entries {
+                        if Self.decode(SettingValue.self, from: value, decoder: decoder) != nil { good[key] = value } else { removed += 1 }
+                    }
+                    dict["values"] = good
+                } else { dict["values"] = [String: Any](); removed += 1 }
+            } else {
+                dict["values"] = [String: Any]()
+            }
+            let settings = Self.decode(Settings.self, from: dict, decoder: decoder)
+            if settings == nil { skipped += 1; return nil }
+            skipped += removed
+            return settings
+        }
+
+        /// Resets a profile's unreadable fields to defaults and keeps the profile, so it counts no skipped entry; an
+        /// unknown color string is already read as graphite by `SpaceColor`.
+        private static func sanitizeProfile(_ dict: inout [String: Any], decoder: JSONDecoder) -> Int {
+            if let color = dict["color"] {
+                if color is NSNull { dict.removeValue(forKey: "color") }
+                else if !(color is String) { dict.removeValue(forKey: "color") }
+            }
+            if let created = dict["created"] {
+                if created is NSNull { dict.removeValue(forKey: "created") }
+                else if Self.decode(Date.self, from: created, decoder: decoder) == nil { dict.removeValue(forKey: "created") }
+            }
+            return 0
+        }
+
+        private static func sanitizeSpace(_ dict: inout [String: Any], decoder: JSONDecoder) -> Int {
+            var removed = 0
+            removed += filterArray(Bookmark.self, in: &dict, key: "bookmarks", decoder: decoder)
+            removed += filterArray(BookmarkFolder.self, in: &dict, key: "folders", decoder: decoder)
+            removed += filterArray(PinnedSplit.self, in: &dict, key: "pinnedSplits", decoder: decoder)
+            return removed
+        }
+
+        private static func filterArray<T: Decodable>(_ type: T.Type, in dict: inout [String: Any], key: String, decoder: JSONDecoder) -> Int {
+            guard let value = dict[key] else { return 0 }
+            if value is NSNull { dict.removeValue(forKey: key); return 0 }
+            guard let items = value as? [Any] else { dict.removeValue(forKey: key); return 1 }
+            var good: [Any] = []
+            var removed = 0
+            for item in items {
+                if Self.decode(T.self, from: item, decoder: decoder) != nil { good.append(item) } else { removed += 1 }
+            }
+            dict[key] = good
+            return removed
+        }
+
+        /// Resets an unknown or missing match to the rule's own default and keeps the rule, so it counts no skipped
+        /// entry.
+        private static func sanitizeRoute(_ dict: inout [String: Any]) -> Int {
+            if let match = dict["match"] {
+                if (match as? String).flatMap(SiteRoutes.Match.init(rawValue:)) == nil {
+                    dict["match"] = SiteRoutes.Match.domain.rawValue
+                }
+            } else {
+                dict["match"] = SiteRoutes.Match.domain.rawValue
+            }
+            return 0
+        }
     }
 
     // MARK: Making one

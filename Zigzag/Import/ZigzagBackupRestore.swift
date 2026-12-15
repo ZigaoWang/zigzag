@@ -186,8 +186,9 @@ extension ZigzagBackup {
     static func restore(_ url: URL, settings useSettings: Bool) async -> ImportCoordinator.Summary {
         var summary = ImportCoordinator.Summary(source: url.lastPathComponent)
         let backup: ZigzagBackup
-        switch read(url) {
-        case .success(let read): backup = read
+        let skipped: Int
+        switch readReporting(url) {
+        case .success(let read): backup = read.backup; skipped = read.skippedEntries
         case .failure(.newer):
             summary.problems.append(ImportProblem(message: String(localized: "\(url.lastPathComponent) was made by a newer Zigzag. Update Zigzag, then import it again.",
                                                                   comment: "Problem in the Import window, for a Zigzag backup. The placeholder is the file's name."), fix: .none))
@@ -223,6 +224,10 @@ extension ZigzagBackup {
             if let language = settings.language, Bundle.main.localizations.contains(language) { AppLanguage.chosen = language }
             summary.notes.append(String(localized: "Your settings came over too. Some take effect the next time Zigzag opens.",
                                         comment: "Note in the Import window after a Zigzag backup's settings were restored."))
+        }
+        if skipped > 0 {
+            summary.notes.append(String(localized: "Some entries in the backup couldn’t be read, so they were skipped.",
+                                        comment: "Note in the Import window after restoring a Zigzag backup that had unreadable entries."))
         }
         return summary
     }
