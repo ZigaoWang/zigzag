@@ -152,6 +152,20 @@ enum ClientCertificates {
 
     static func forgetAll(profile: UUID) { defaults.removeObject(forKey: key(in: profile)) }
 
+    /// Set once the choices kept before they were per profile were given to every profile there was then.
+    private static let sharedOldChoicesKey = "ClientCertificateChoicesPerProfile"
+
+    /// Choices kept before this were every profile's, so each profile there is now gets a copy once and nobody is
+    /// asked again (#802). A profile made later starts with none.
+    static func shareOldChoices(with profiles: [UUID]) {
+        guard !defaults.bool(forKey: sharedOldChoicesKey) else { return }
+        defaults.set(true, forKey: sharedOldChoicesKey)
+        guard let old = defaults.dictionary(forKey: key(in: Profile.defaultID)), !old.isEmpty else { return }
+        for id in profiles where id != Profile.defaultID && defaults.object(forKey: key(in: id)) == nil {
+            defaults.set(old, forKey: key(in: id))
+        }
+    }
+
     /// Per data store, so a private window's answers go with it.
     private static let sessions = NSMapTable<WKWebsiteDataStore, SessionBox>.weakToStrongObjects()
     private final class SessionBox {

@@ -179,6 +179,8 @@
   Test: LocalServerTrustTests.aDevelopmentNameOnThisMacIsTrustedAndAPublicOneIsNot
 - A client certificate you always send → kept for the profile whose page chose it; another profile is asked again.
   Test: ClientCertificatesTests.aKeptCertificateBelongsToItsProfile
+- A client certificate kept when choices were one list for every profile → every profile there was then keeps it; a profile made later starts with none.
+  Test: ClientCertificatesTests.aChoiceKeptBeforeIsEveryExistingProfiles
 
 ## User agent
 - Nothing chosen for a site → its pages get Zigzag's own user agent, as before.

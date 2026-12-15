@@ -72,9 +72,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             DispatchQueue.global(qos: .utility).async { PreviousApp.clearLeftovers() }
             // Site permissions kept by host alone become per origin before any page can ask, in each profile: only the
             // first has answers kept before profiles, which are under the plain names.
-            // Answers kept before they were per profile stay with every profile there is.
+            // Answers and certificate choices kept before they were per profile stay with every profile there is.
             let keeping = Library.shared.profiles.filter { !$0.isHeadless }.map(\.id)
             SitePermissions.shareOldAnswers(with: keeping)
+            ClientCertificates.shareOldChoices(with: keeping)
             for profile in Profiles.shared.all {
                 SitePermissions.migrateHostOnlyAnswers(profile: profile.id)
                 SitePermissions.migrateMediaAnswers(profile: profile.id)

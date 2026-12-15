@@ -139,6 +139,26 @@ struct ClientCertificatesTests {
         }
     }
 
+    /// #802: a certificate kept when choices were one list for every profile stays with every profile there was.
+    @Test func aChoiceKeptBeforeIsEveryExistingProfiles() {
+        withDefaults {
+            let store = WKWebsiteDataStore.default()
+            let work = UUID(), own = UUID(), later = UUID()
+            ClientCertificates.noteChosen(info("Old ID", sha: "AA"), host: "login.example.com", store: store, always: true,
+                                          profile: Profile.defaultID)
+            ClientCertificates.noteChosen(info("Own ID", sha: "BB"), host: "own.example.com", store: store, always: true, profile: own)
+            ClientCertificates.shareOldChoices(with: [Profile.defaultID, work, own])
+            #expect(ClientCertificates.kept(host: "login.example.com", profile: work)?.sha256 == "AA")
+            #expect(ClientCertificates.kept(host: "login.example.com", profile: Profile.defaultID)?.sha256 == "AA")
+            // A profile that already has its own keeps them as they are.
+            #expect(ClientCertificates.kept(host: "login.example.com", profile: own) == nil)
+            #expect(ClientCertificates.kept(host: "own.example.com", profile: own)?.sha256 == "BB")
+            // Once only: a profile made later starts with none.
+            ClientCertificates.shareOldChoices(with: [Profile.defaultID, work, own, later])
+            #expect(ClientCertificates.sites(profile: later).isEmpty)
+        }
+    }
+
     @Test func privateWindowsNeverKeepAChoice() {
         withDefaults {
             let privateStore = WKWebsiteDataStore.nonPersistent()
