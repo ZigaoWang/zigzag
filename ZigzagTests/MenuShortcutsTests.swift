@@ -136,7 +136,14 @@ import Testing
                                     "Duplicate Tab", "Move Tab to New Window", "Suspend Page", "-",
                                     SidebarMenus.collapseAllFoldersTitle, SidebarMenus.expandAllFoldersTitle])
         #expect(try sub("Spaces") == ["Next Space", "Previous Space", "Switch Space…", "-", "New Space", "Edit Space…"])
-        #expect(try sub("Split View") == ["New Split View", "-", "Stack Vertically", "Separate Tabs", PaneHeaderView.zoomTitle(false)])
+        #expect(try sub("Split View") == ["New Split View", "-", "Stack Vertically", "Separate Tabs", PaneHeaderView.zoomTitle(false), "-",
+                                          "Next Tab in Pane", "Previous Tab in Pane"])
+    }
+
+    /// Next and Previous Tab in Pane sit beside Separate Tabs' ⌃⌘\, clear of Back and Forward's ⌘[ and ⌘].
+    @Test func nextTabInPaneIsControlCommandBracket() {
+        #expect(keys(#selector(BrowserWindowController.showNextTabInPane(_:))) == ["⌃⌘]"])
+        #expect(keys(#selector(BrowserWindowController.showPreviousTabInPane(_:))) == ["⌃⌘["])
     }
 
     /// Every item with keys, in a submenu or not, answers them through the menu bar, as a key press does; and

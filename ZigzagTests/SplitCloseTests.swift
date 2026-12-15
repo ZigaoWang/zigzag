@@ -483,4 +483,92 @@ import Testing
         #expect((try await left.webView?.evaluateJavaScript("typeof window.zigzagMark")) as? String == "number")
         #expect(manager.selectedTab === left)
     }
+
+    // MARK: Next and Previous Tab in Pane (#932)
+
+    /// Notes on the left stay; the right pane steps through the tabs, skipping the notes, wrapping both ways. The
+    /// page that leaves is a tab in its own place again, and a tab that never loaded wakes as it comes in.
+    @Test func aPaneStepsThroughTheTabsAndWraps() throws {
+        try inWindow(["Notes", "P1", "P2", "P3"]) { controller, tabs in
+            let manager = controller.tabManager
+            let notes = tabs[0]
+            manager.makeSplit(notes, with: tabs[1])
+            manager.select(tabs[1])
+            #expect(!tabs[2].isLoaded)
+            @MainActor func step(_ offset: Int, to expected: Tab) {
+                controller.stepPane(by: offset)
+                #expect(manager.split(for: notes)?.ids == [notes.id, expected.id])
+                #expect(manager.selectedTab === expected)
+                #expect(manager.currentTabs.map(\.displayTitle) == ["Notes", "P1", "P2", "P3"])
+            }
+            step(1, to: tabs[2])
+            #expect(tabs[2].isLoaded)
+            #expect(manager.split(for: tabs[1]) == nil)
+            step(1, to: tabs[3])
+            step(1, to: tabs[1])
+            step(-1, to: tabs[3])
+            step(-1, to: tabs[2])
+        }
+    }
+
+    /// In a group of three, only the pane you're in changes: the same place, the same lines.
+    @Test func theOtherPanesStayAsTheyAre() throws {
+        try inWindow(["A", "B", "C", "X"]) { controller, tabs in
+            let manager = controller.tabManager
+            let shape = TileShape(regions: [.left, .topRight, .bottomRight], column: 0.4, row: 0.3)
+            manager.makeGroup(Array(tabs[0...2]), shape: shape)
+            manager.select(tabs[1])
+            let before = try #require(manager.split(for: tabs[0])?.shape)
+            controller.stepPane(by: 1)
+            let group = try #require(manager.split(for: tabs[0]))
+            #expect(group.ids == [tabs[0].id, tabs[3].id, tabs[2].id])
+            #expect(group.shape == before)
+            #expect(manager.selectedTab === tabs[3])
+            #expect(manager.split(for: tabs[1]) == nil)
+        }
+    }
+
+    /// Tabs in another split, pinned pages and tabs with no page yet are passed over; a pinned page beside it stays.
+    @Test func onlyPlainTabsComeIn() throws {
+        try inWindow(["A", "Y", "Z", "B"]) { controller, tabs in
+            let manager = controller.tabManager
+            let space = Library.shared.spaces[0].id
+            let pin = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/split/pin")!, title: "Pin", to: space))
+            let pinned = manager.pageTab(for: pin)
+            manager.makeSplit(pinned, with: tabs[0])
+            manager.makeSplit(tabs[1], with: tabs[2])
+            let blank = Tab(url: nil, title: "New", spaceID: space)
+            manager.adopt([blank], in: space)
+            manager.select(tabs[0])
+            #expect(manager.paneStep(from: tabs[0], by: 1) === tabs[3])
+            controller.stepPane(by: 1)
+            #expect(manager.split(for: pinned)?.ids.contains(tabs[3].id) == true)
+            #expect(manager.split(for: tabs[1])?.ids == [tabs[1].id, tabs[2].id])
+            #expect(manager.paneStep(from: tabs[3], by: 1) === tabs[0])
+            // The pinned page's own pane has no tabs to step through.
+            #expect(manager.paneStep(from: pinned, by: 1) == nil)
+        }
+    }
+
+    /// Off with no split in front, or no other tab to show; ⌘Z puts the page back in the pane.
+    @Test func offWithoutASplitAndUndoable() throws {
+        try inWindow(["A", "B", "C"]) { controller, tabs in
+            let manager = controller.tabManager
+            let next = NSMenuItem(title: "", action: #selector(BrowserWindowController.showNextTabInPane(_:)), keyEquivalent: "")
+            let previous = NSMenuItem(title: "", action: #selector(BrowserWindowController.showPreviousTabInPane(_:)), keyEquivalent: "")
+            #expect(!controller.validateMenuItem(next) && !controller.validateMenuItem(previous))
+            manager.makeSplit(tabs[0], with: tabs[1])
+            manager.select(tabs[1])
+            #expect(controller.validateMenuItem(next) && controller.validateMenuItem(previous))
+            controller.showNextTabInPane(nil)
+            #expect(manager.split(for: tabs[0])?.ids == [tabs[0].id, tabs[2].id])
+            controller.sidebarUndo.undo()
+            #expect(manager.split(for: tabs[0])?.ids == [tabs[0].id, tabs[1].id])
+            #expect(manager.split(for: tabs[2]) == nil)
+            #expect(manager.currentTabs.map(\.displayTitle) == ["A", "B", "C"])
+            // Every other tab in the split: nothing to step to.
+            manager.makeGroup(tabs, shape: TileShape(regions: [.left, .topRight, .bottomRight]))
+            #expect(!controller.validateMenuItem(next))
+        }
+    }
 }
