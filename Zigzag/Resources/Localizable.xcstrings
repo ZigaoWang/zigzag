@@ -85225,6 +85225,21 @@
         }
       }
     },
+    "Couldn’t open %@" : {
+      "comment" : "Title of the sheet shown when an installed app can’t be opened. The placeholder is the app’s name."
+    },
+    "It may have been moved or deleted. Reinstall makes a new copy." : {
+      "comment" : "Message of the sheet shown when an installed app can’t be opened because its app is gone."
+    },
+    "It may have been moved or deleted, or it didn’t start. Reinstall makes a new copy, or Show in Finder opens the app that’s there." : {
+      "comment" : "Message of the sheet shown when an installed app can’t be opened because macOS couldn’t start it."
+    },
+    "It couldn’t be installed again. Check that its folder can be written to, then try Open again." : {
+      "comment" : "Message of the sheet shown when reinstalling an installed app failed."
+    },
+    "Reinstall" : {
+      "comment" : "Button of the sheet shown when an installed app can’t be opened: makes the app again."
+    },
     "Couldn’t put it back" : {
       "comment" : "Toast when undoing a deleted login failed.",
       "localizations" : {

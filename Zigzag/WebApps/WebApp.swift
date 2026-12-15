@@ -36,12 +36,12 @@ nonisolated struct WebApp: Codable, Equatable {
 /// The links between an installed app and Zigzag: "zigzag-webapp://open/<id>" when the app is opened or chosen, and
 /// "zigzag-webapp://close/<id>" when it's quit from its Dock menu. Only the app sends them, to the Zigzag that made it.
 nonisolated enum WebAppLink {
-    static let scheme = "zigzag-webapp"
+    static let scheme = WebAppLauncher.scheme
 
-    enum Action: String { case open, close }
+    typealias Action = WebAppLauncher.Action
 
     static func make(_ action: Action, id: String) -> URL {
-        URL(string: "\(scheme)://\(action.rawValue)/\(id)")!
+        WebAppLauncher.link(action, id: id)!
     }
 
     /// The action and the app's id, or nil for anything else, an id that isn't one included.

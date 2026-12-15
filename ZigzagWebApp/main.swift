@@ -9,12 +9,16 @@ import AppKit
 //   ZigzagWebAppID              the app's id in Zigzag's list
 //   ZigzagHostBundleIdentifier  the Zigzag that made it (the dev build and test copies have their own)
 //   ZigzagHostPath              where that Zigzag was, in case Launch Services doesn't know it
+//   ZigzagHostTeamIdentifier    the team that signed that Zigzag, when it has one
 //   ZigzagMissingHostMessage    what to say when that Zigzag is gone, in the language Zigzag spoke
 
 final class Launcher: NSObject, NSApplicationDelegate {
     private let info = Bundle.main.infoDictionary ?? [:]
     private var appID: String { info["ZigzagWebAppID"] as? String ?? "" }
     private var hostID: String { info["ZigzagHostBundleIdentifier"] as? String ?? "wang.zigao.zigzag" }
+    private var hostTeam: String? { info["ZigzagHostTeamIdentifier"] as? String }
+    /// Hosts checked this launch: a code signature is checked once, not on every click in the Dock.
+    private var trustedHosts: Set<String> = []
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Zigzag quitting or crashing takes the app's window with it: the app goes too.
@@ -25,21 +29,21 @@ final class Launcher: NSObject, NSApplicationDelegate {
                 if self.runningHost == nil { exit(0) }
             }
         }
-        send("open")
+        send(.open)
     }
 
     /// Clicked in the Dock, chosen with ⌘Tab, opened again from Finder: Zigzag brings the window forward.
-    func applicationDidBecomeActive(_ notification: Notification) { send("open") }
+    func applicationDidBecomeActive(_ notification: Notification) { send(.open) }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        send("open")
+        send(.open)
         return false
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         // Quit from its Dock menu: the window in Zigzag closes too. Not when Zigzag itself asked (its window closed,
         // the app was removed, or Zigzag is quitting), and never by starting a Zigzag that isn't running.
-        if let host = runningHost, !isFromHost(NSAppleEventManager.shared().currentAppleEvent) { send("close", to: host) }
+        if let host = runningHost, !isFromHost(NSAppleEventManager.shared().currentAppleEvent) { send(.close, to: host) }
         return .terminateNow
     }
 
@@ -50,26 +54,39 @@ final class Launcher: NSObject, NSApplicationDelegate {
     }
 
     private func isFromHost(_ event: NSAppleEventDescriptor?) -> Bool {
-        guard let pid = event?.attributeDescriptor(forKeyword: AEKeyword(keySenderPIDAttr))?.int32Value else { return false }
-        return NSRunningApplication(processIdentifier: pid)?.bundleIdentifier == hostID
+        guard let pid = event?.attributeDescriptor(forKeyword: AEKeyword(keySenderPIDAttr))?.int32Value,
+              let sender = NSRunningApplication(processIdentifier: pid), sender.bundleIdentifier == hostID,
+              let bundle = sender.bundleURL else { return false }
+        return isTrustedHost(bundle)
     }
 
     /// The Zigzag that made this app: the one running, else where it was, else wherever Launch Services has it.
+    /// Each is held to its signature and the team recorded when the app was made before it may be opened.
     private var hostURL: URL? {
-        if let url = runningHost?.bundleURL { return url }
-        if let path = info["ZigzagHostPath"] as? String, let bundle = Bundle(path: path), bundle.bundleIdentifier == hostID {
+        if let url = runningHost?.bundleURL, isTrustedHost(url) { return url }
+        if let path = info["ZigzagHostPath"] as? String, let bundle = Bundle(path: path), bundle.bundleIdentifier == hostID,
+           isTrustedHost(bundle.bundleURL) {
             return bundle.bundleURL
         }
-        return NSWorkspace.shared.urlForApplication(withBundleIdentifier: hostID)
+        if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: hostID), isTrustedHost(url) { return url }
+        return nil
     }
 
-    /// Hands `action` ("open" or "close") for this app to Zigzag, as a zigzag-webapp: link only Zigzag is asked to open.
-    private func send(_ action: String, to running: NSRunningApplication? = nil) {
+    private func isTrustedHost(_ bundle: URL) -> Bool {
+        let path = bundle.standardizedFileURL.path
+        if trustedHosts.contains(path) { return true }
+        guard WebAppLauncher.isTrustedHost(bundle, identifier: hostID, team: hostTeam) else { return false }
+        trustedHosts.insert(path)
+        return true
+    }
+
+    /// Hands `action` for this app to Zigzag, as a zigzag-webapp: link only Zigzag is asked to open.
+    private func send(_ action: WebAppLauncher.Action, to running: NSRunningApplication? = nil) {
         // Launching and becoming active both ask: Zigzag takes the second as bringing the window forward again, which
         // it can only do once this app is active and steps aside for it.
-        guard !appID.isEmpty, let link = URL(string: "zigzag-webapp://\(action)/\(appID)") else { exit(1) }
-        guard let host = running?.bundleURL ?? hostURL else {
-            if action == "open" { tellHostMissing() }
+        guard !appID.isEmpty, let link = WebAppLauncher.link(action, id: appID) else { exit(1) }
+        guard let host = running?.bundleURL ?? hostURL, isTrustedHost(host) else {
+            if action == .open { tellHostMissing() }
             return
         }
         let configuration = NSWorkspace.OpenConfiguration()
@@ -80,13 +97,13 @@ final class Launcher: NSObject, NSApplicationDelegate {
         configuration.promptsUserIfNeeded = false
         // Only the app in front can step aside, so this counts once this app is active: opened from Finder, the Dock
         // or Spotlight it becomes so a moment after launching, and asks again then (`applicationDidBecomeActive`).
-        if action == "open", NSApp.isActive {
+        if action == .open, NSApp.isActive {
             if let running = running ?? runningHost { NSApp.yieldActivation(to: running) }
             else { NSApp.yieldActivation(toApplicationWithBundleIdentifier: hostID) }
         }
-        if action == "close", runningHost == nil { return }
+        if action == .close, runningHost == nil { return }
         NSWorkspace.shared.open([link], withApplicationAt: host, configuration: configuration) { _, error in
-            guard error != nil, action == "open" else { return }
+            guard error != nil, action == .open else { return }
             DispatchQueue.main.async { MainActor.assumeIsolated { self.tellHostMissing() } }
         }
     }
