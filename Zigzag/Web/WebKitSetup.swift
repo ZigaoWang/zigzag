@@ -189,23 +189,29 @@ enum WebKitSetup {
     /// WebKit's tracking prevention keeps cookies from any site embedded in another, as Safari does by default. That
     /// breaks sign-ins that check quietly in a hidden frame: Teams' Assignments asks Microsoft's sign-in page whether
     /// you're signed in, hears no, and its Continue gives up without opening anything. Chrome and Arc send them, and
-    /// so does Zigzag; the content blocker still stops trackers loading at all. Each store has its own setting, so
-    /// each profile's is told once, when the profile is made. Private windows keep their own store, untouched.
-    static func allowCrossSiteCookies(in store: WKWebsiteDataStore) {
-        // Not public API, but how Safari's own "Prevent cross-site tracking" switch is made.
+    /// so does Zigzag. Tracking prevention stays on: third-party cookies are blocked on a site until you've used it,
+    /// and on sites you have used WebKit's own list still blocks known trackers. CFNetwork's cookie jar would drop a
+    /// sign-in frame's first cookie from a site it has none for yet, so it takes those; without that, the artifact a
+    /// site loads in a frame says the browser isn't supported. The trade-off is that on a site you've used, a
+    /// third-party frame not yet classified can set a cookie even if its site was never opened on its own. The
+    /// content blocker still stops trackers loading at all. Each store has its own setting, so each profile's is told
+    /// once, when the profile is made. Private windows keep their own store, untouched.
+    static func scopeCrossSiteCookies(in store: WKWebsiteDataStore) {
+        // Not public API, but how Safari's own "Prevent cross-site tracking" switch is made. On, as WebKit starts
+        // it: the blocking below is only applied while statistics are on.
         let statistics = NSSelectorFromString("_setResourceLoadStatisticsEnabled:")
         if store.responds(to: statistics) {
             typealias SetEnabled = @convention(c) (AnyObject, Selector, Bool) -> Void
-            unsafeBitCast(store.method(for: statistics), to: SetEnabled.self)(store, statistics, false)
+            unsafeBitCast(store.method(for: statistics), to: SetEnabled.self)(store, statistics, true)
         }
+        // Third-party cookies wait for the site's first user interaction; WebKit's per-site list decides after.
         let blocking = NSSelectorFromString("_setThirdPartyCookieBlockingMode:onlyOnSitesWithoutUserInteraction:completionHandler:")
         if store.responds(to: blocking) {
             typealias SetMode = @convention(c) (AnyObject, Selector, Bool, Bool, @escaping @convention(block) () -> Void) -> Void
-            unsafeBitCast(store.method(for: blocking), to: SetMode.self)(store, blocking, false, false) {}
+            unsafeBitCast(store.method(for: blocking), to: SetMode.self)(store, blocking, true, true) {}
         }
-        // With the two above alone, a site you've never opened on its own still gets no cookies when embedded:
-        // the store only takes cookies from sites it already has some for. Claude loads an artifact in a frame on
-        // such a site, which then says "This browser isn't supported". Every site's cookies are taken now.
+        // Which third-party cookies may be used is tracking prevention's decision; this only lets a permitted
+        // frame's first cookie be stored, which CFNetwork would otherwise drop for a site it has none for.
         let accept = NSSelectorFromString("_setCookieAcceptPolicy:completionHandler:")
         let cookies = store.httpCookieStore
         if cookies.responds(to: accept) {
