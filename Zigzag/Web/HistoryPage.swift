@@ -420,23 +420,24 @@ enum HistoryPage {
         // Between tags in the title, and inside the list's aria-label: escaped for the attribute.
         let heading = HTMLEscape.attribute(history)
         let clear = HTMLEscape.attribute(clearHistory)
-        return template
-            .replacingOccurrences(of: "%LANG%", with: HTMLEscape.attribute(Bundle.main.preferredLocalizations.first ?? "en"))
-            .replacingOccurrences(of: "%CSP%", with: policy(nonce: nonce))
-            .replacingOccurrences(of: "%NONCE%", with: HTMLEscape.attribute(nonce))
-            .replacingOccurrences(of: "%PAGETITLE%", with: heading)
-            .replacingOccurrences(of: "%CLEAR%", with: clear)
-            .replacingOccurrences(of: "%LASTHOUR%", with: HTMLEscape.text(String(localized: "The Last Hour…", comment: "Item in the Clear History menu on the History page.")))
-            .replacingOccurrences(of: "%TODAY%", with: HTMLEscape.text(String(localized: "Today…", comment: "Item in the Clear History menu on the History page.")))
-            .replacingOccurrences(of: "%YESTERDAY%", with: HTMLEscape.text(String(localized: "Today and Yesterday…", comment: "Item in the Clear History menu on the History page.")))
-            .replacingOccurrences(of: "%ALL%", with: HTMLEscape.text(String(localized: "All History…", comment: "Item in the Clear History menu on the History page.")))
-            .replacingOccurrences(of: "%WORDS%", with: words)
-            .replacingOccurrences(of: "%STYLE%", with: PageStyle.css(theme: theme(for: webView)))
-            .replacingOccurrences(of: "%TITLE%", with: PageStyle.title(heading))
-            .replacingOccurrences(of: "%SEARCH%", with: PageStyle.search(id: "query", placeholder: HTMLEscape.attribute(String(localized: "Search history", comment: "Placeholder of the search field on the History page."))))
-            .replacingOccurrences(of: "%MARK%", with: WordmarkView.svg(class: "mark", label: nil))
-            .replacingOccurrences(of: "%GLOBE%", with: globe?.base64EncodedString() ?? "")
-            .replacingOccurrences(of: "%HANDLER%", with: Bridge.messageName)
+        return PageTemplate.fill(template, with: [
+            "LANG": HTMLEscape.attribute(Bundle.main.preferredLocalizations.first ?? "en"),
+            "CSP": policy(nonce: nonce),
+            "NONCE": HTMLEscape.attribute(nonce),
+            "PAGETITLE": heading,
+            "CLEAR": clear,
+            "LASTHOUR": HTMLEscape.text(String(localized: "The Last Hour…", comment: "Item in the Clear History menu on the History page.")),
+            "TODAY": HTMLEscape.text(String(localized: "Today…", comment: "Item in the Clear History menu on the History page.")),
+            "YESTERDAY": HTMLEscape.text(String(localized: "Today and Yesterday…", comment: "Item in the Clear History menu on the History page.")),
+            "ALL": HTMLEscape.text(String(localized: "All History…", comment: "Item in the Clear History menu on the History page.")),
+            "WORDS": words,
+            "STYLE": PageStyle.css(theme: theme(for: webView)),
+            "TITLE": PageStyle.title(heading),
+            "SEARCH": PageStyle.search(id: "query", placeholder: HTMLEscape.attribute(String(localized: "Search history", comment: "Placeholder of the search field on the History page."))),
+            "MARK": WordmarkView.svg(class: "mark", label: nil),
+            "GLOBE": globe?.base64EncodedString() ?? "",
+            "HANDLER": Bridge.messageName,
+        ])
     }
 
     /// What the page's script says, in Zigzag's language: {n}, {from}, {to} and {query} stand for what it fills in.

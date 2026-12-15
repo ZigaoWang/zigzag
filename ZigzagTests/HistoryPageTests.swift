@@ -158,6 +158,15 @@ struct HistoryPageTests {
         #expect(element == "<p title='x&#39; onmouseover=&#39;alert(1)'>")
     }
 
+    /// Each placeholder is filled once from the template, so a value that contains another placeholder stays as text (#907).
+    @Test func pageTemplatesFillEveryPlaceholderOnce() {
+        let page = PageTemplate.fill("<title>%TITLE%</title><p>%BODY%</p>%UNKNOWN% 100%", with: [
+            "TITLE": "Heading",
+            "BODY": "A name with %TITLE% inside &lt;b&gt;",
+        ])
+        #expect(page == "<title>Heading</title><p>A name with %TITLE% inside &lt;b&gt;</p>%UNKNOWN% 100%")
+    }
+
     // MARK: The page
 
     /// Stands in for the browser: serves `entries` and keeps what the page asked for.
