@@ -83,6 +83,17 @@ nonisolated enum PictureFormat: String, CaseIterable, Sendable {
     /// The largest bitmap read at all: past this a picture is too big to be an icon, and too big to decode safely.
     static let maxSourcePixels = 4096 * 4096
 
+    /// How many pixels a picture's header says it has, or nil if that is not a size to read: a width and height
+    /// that aren't positive, or more than `maxSourcePixels` in all. The size comes from the picture, so the two
+    /// are multiplied with overflow checked rather than as they are: an overflowing size is turned away like any
+    /// other.
+    static func sourcePixels(width: Int, height: Int) -> Int? {
+        guard width > 0, height > 0 else { return nil }
+        let (pixels, overflow) = width.multipliedReportingOverflow(by: height)
+        guard !overflow, pixels <= maxSourcePixels else { return nil }
+        return pixels
+    }
+
     /// The type ImageIO must find in the data too; nil for SVG, which ImageIO doesn't read.
     var imageIOType: String? {
         switch self {

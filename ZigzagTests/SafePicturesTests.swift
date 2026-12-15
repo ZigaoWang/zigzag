@@ -60,6 +60,22 @@ struct SafePicturesTests {
         #expect(PictureFormat.sniff(Data(count: PictureFormat.maxInputBytes + 1)) == nil)
     }
 
+    // MARK: The sizes read
+
+    @Test func aSizeTooBigToMultiplyIsTurnedAway() {
+        // The dimensions come from the picture's own header, so they are multiplied with overflow checked: a pair
+        // whose product is past Int reads as too big to read, not a trap.
+        #expect(PictureFormat.sourcePixels(width: Int(UInt32.max), height: Int(UInt32.max)) == nil)
+        #expect(PictureFormat.sourcePixels(width: Int.max, height: 2) == nil)
+        #expect(PictureFormat.sourcePixels(width: 0, height: 16) == nil)
+        #expect(PictureFormat.sourcePixels(width: 16, height: -1) == nil)
+        // The limit itself is read; one pixel or one row past it is not.
+        #expect(PictureFormat.sourcePixels(width: 4096, height: 4096) == PictureFormat.maxSourcePixels)
+        #expect(PictureFormat.sourcePixels(width: 4097, height: 4096) == nil)
+        #expect(PictureFormat.sourcePixels(width: 1, height: PictureFormat.maxSourcePixels) == PictureFormat.maxSourcePixels)
+        #expect(PictureFormat.sourcePixels(width: 1, height: PictureFormat.maxSourcePixels + 1) == nil)
+    }
+
     // MARK: The helper
 
     @Test func aPictureComesBackAsItsPixels() async throws {
