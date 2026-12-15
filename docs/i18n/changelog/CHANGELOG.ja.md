@@ -61,6 +61,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 - 履歴ページでサイトのすべてのページを削除するのが、そのサイトを何千回も訪れていても速くなりました。以前は 1 ページずつ削除していたため、しばらく応答しなくなることがありました。[fatyzzz](https://github.com/fatyzzz) さんに感謝します。([#780](https://github.com/ZigaoWang/zigzag/pull/780))
 - コマンドバーをドラッグして動かすときの追従がよくなりました。以前はドラッグ中のマウスの動きごとに、リストに使える広さが変わらなくても、タブやブックマーク、履歴を並べ直していました。[fatyzzz](https://github.com/fatyzzz) さんに感謝します。([#782](https://github.com/ZigaoWang/zigzag/pull/782))
 - Zigzag を開いた後の最初の保存で、各タブの戻る・進むの履歴をディスクに書き直さなくなりました。以前は何も変わっていなくてもすべて書き直していたため、タブを多く開いていると最初の保存で無駄な作業が多くなっていました。[fatyzzz](https://github.com/fatyzzz) さんに感謝します。([#783](https://github.com/ZigaoWang/zigzag/pull/783))
+- ZeroOmega（Proxy SwitchyOmega 3）が、Zigzagを再起動してもプロキシのプロファイルを保つようになりました。ZeroOmegaが追加するメニュー項目にはWebKitが受け付けないftp://のページが含まれていて、そのエラーでZeroOmegaが設定をリセットしていました。Zigzagは、WebKitが受け付けないパターンを除いて項目を作るようになり、これがすべての拡張機能に適用されます。以前はFirefoxのアドオンだけでした。[chiimagnus](https://github.com/chiimagnus)さん、ありがとうございます。([#788](https://github.com/ZigaoWang/zigzag/issues/788))
 
 ## [1.0.0] - 2026-12-12
 

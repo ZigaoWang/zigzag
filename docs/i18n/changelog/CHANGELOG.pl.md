@@ -61,6 +61,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Usuwanie wszystkich stron witryny na stronie Historia jest teraz szybkie, nawet gdy odwiedziłeś ją tysiące razy. Wcześniej Zigzag usuwał strony po kolei i mógł na chwilę przestać odpowiadać. Dziękujemy [fatyzzz](https://github.com/fatyzzz). ([#780](https://github.com/ZigaoWang/zigzag/pull/780))
 - Przeciąganie paska poleceń nadąża lepiej. Wcześniej podczas przeciągania Zigzag przy każdym ruchu myszy na nowo układał karty, zakładki i historię, nawet gdy lista miała tyle samo miejsca. Dziękujemy [fatyzzz](https://github.com/fatyzzz). ([#782](https://github.com/ZigaoWang/zigzag/pull/782))
 - Pierwsze zapisywanie po otwarciu Zigzaga nie zapisuje już na nowo na dysku historii Wstecz i Dalej każdej karty. Wcześniej zapisywał je wszystkie, choć nic się nie zmieniło, więc przy wielu otwartych kartach pierwsze zapisywanie wykonywało dużo zbędnej pracy. Dziękujemy [fatyzzz](https://github.com/fatyzzz). ([#783](https://github.com/ZigaoWang/zigzag/pull/783))
+- ZeroOmega (Proxy SwitchyOmega 3) zachowuje swoje profile proxy po ponownym uruchomieniu Zigzaga. Element menu, który dodaje, wskazuje strony ftp://, których WebKit nie przyjmuje, a ten błąd sprawiał, że ZeroOmega resetował ustawienia. Zigzag tworzy teraz element bez wzorców, których WebKit nie przyjmuje, dla każdego rozszerzenia. Wcześniej dotyczyło to tylko dodatków do Firefoksa. Podziękowania dla [chiimagnus](https://github.com/chiimagnus). ([#788](https://github.com/ZigaoWang/zigzag/issues/788))
 
 ## [1.0.0] - 2026-12-12
 

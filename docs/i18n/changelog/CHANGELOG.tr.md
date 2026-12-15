@@ -61,6 +61,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Geçmiş sayfasında bir sitenin tüm sayfalarını kaldırmak, o siteyi binlerce kez ziyaret etmiş olsanız da artık hızlı. Önceden Zigzag sayfaları tek tek siliyordu ve bir süre yanıt vermeyebiliyordu. Teşekkürler: [fatyzzz](https://github.com/fatyzzz). ([#780](https://github.com/ZigaoWang/zigzag/pull/780))
 - Komut çubuğunu sürüklemek daha akıcı. Önceden Zigzag, sürüklerken farenin her hareketinde liste aynı yeri korusa bile sekmelerinizi, yer imlerinizi ve geçmişinizi yeniden sıralıyordu. Teşekkürler: [fatyzzz](https://github.com/fatyzzz). ([#782](https://github.com/ZigaoWang/zigzag/pull/782))
 - Zigzag açıldıktan sonraki ilk kayıt artık her sekmenin geri ve ileri geçmişini diske yeniden yazmıyor. Önceden hiçbir şey değişmemiş olsa da hepsini yeniden yazıyordu, bu yüzden çok sayıda sekme açıkken ilk kayıt çok fazla gereksiz iş yapıyordu. Teşekkürler: [fatyzzz](https://github.com/fatyzzz). ([#783](https://github.com/ZigaoWang/zigzag/pull/783))
+- ZeroOmega (Proxy SwitchyOmega 3), Zigzag yeniden başlatıldığında proxy profillerini koruyor. Eklediği bir menü öğesi WebKit'in kabul etmediği ftp:// sayfalarını içeriyordu ve bu hata ZeroOmega'nın ayarlarını sıfırlamasına yol açıyordu. Zigzag artık öğeyi WebKit'in kabul etmediği kalıplar olmadan oluşturuyor, bu her eklenti için geçerli. Önceden yalnızca Firefox eklentileri için böyleydi. [chiimagnus](https://github.com/chiimagnus) kullanıcısına teşekkürler. ([#788](https://github.com/ZigaoWang/zigzag/issues/788))
 
 ## [1.0.0] - 2026-12-12
 
