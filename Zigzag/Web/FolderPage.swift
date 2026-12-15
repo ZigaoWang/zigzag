@@ -189,8 +189,61 @@ enum FolderPage {
         }
     }
 
-    /// Drawn icons by kind or app, at most 400; internal only so tests can see it.
-    static var icons: [String: Data] = [:]
+    /// Drawn icons by kind or app, at most 400, the one served least recently out first; internal only so tests can see it.
+    static var icons: [String: Data] {
+        get { iconCache.icons }
+        set { iconCache.replaceAll(newValue) }
+    }
+
+    private static var iconCache = IconCache(limit: 400)
+
+    /// Drawn icons, at most `limit`: serving one again makes it the most recent, and a new one at the limit lets go of
+    /// the one served least recently, so a folder of many apps doesn't empty the cache and redraw every icon.
+    /// Internal so tests can drive it without drawing.
+    struct IconCache {
+        private(set) var icons: [String: Data] = [:]
+        private var served: [String] = []
+        private let limit: Int
+
+        init(limit: Int) { self.limit = limit }
+
+        mutating func icon(for key: String) -> Data? {
+            guard let kept = icons[key] else { return nil }
+            touch(key)
+            return kept
+        }
+
+        mutating func keep(_ data: Data, for key: String) {
+            let isNew = icons[key] == nil
+            icons[key] = data
+            touch(key)
+            guard isNew, icons.count > limit,
+                  let oldest = served.first(where: { $0 != key && icons[$0] != nil }) ?? icons.keys.first(where: { $0 != key })
+            else { return }
+            icons[oldest] = nil
+            served.removeAll { $0 == oldest }
+        }
+
+        /// Puts a test's own icons in place, as if none had been served yet.
+        mutating func replaceAll(_ new: [String: Data]) {
+            icons = new
+            served = []
+        }
+
+        private mutating func touch(_ key: String) {
+            served.removeAll { $0 == key }
+            served.append(key)
+        }
+    }
+
+    /// An app's icon key: its path and when its bundle last changed, so an app updated in place gets its new icon
+    /// drawn instead of the old one. Internal so tests can see it.
+    nonisolated static func appIconKey(_ app: URL) -> String {
+        let path = app.standardizedFileURL.path
+        guard let changed = (try? app.appendingPathComponent("Contents/Info.plist")
+            .resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate else { return path }
+        return "\(path)#\(changed.timeIntervalSince1970)"
+    }
 
     /// A file's icon in the list: its kind's, as Finder draws it, or an app's own, only for an app in the folder
     /// the page lists.
@@ -206,7 +259,7 @@ enum FolderPage {
         if let text = query.first(where: { $0.name == "app" })?.value, let app = URL(string: text), app.isFileURL,
            asFolder(app.deletingLastPathComponent()).standardizedFileURL == folder,
            (try? app.resourceValues(forKeys: [.contentTypeKey]))?.contentType?.conforms(to: .application) == true {
-            key = app.standardizedFileURL.path
+            key = appIconKey(app)
             image = NSWorkspace.shared.icon(forFile: app.path)
         } else if let identifier = query.first(where: { $0.name == "type" })?.value, let type = UTType(identifier) {
             key = identifier
@@ -216,13 +269,11 @@ enum FolderPage {
             return
         }
         let data: Data
-        if let kept = icons[key] {
+        if let kept = iconCache.icon(for: key) {
             data = kept
         } else {
             guard let png = png(image, side: 32) else { task.didFailWithError(URLError(.cannotDecodeContentData)); return }
-            // One out for each in past the limit, so a folder of many apps doesn't empty the cache and redraw every icon.
-            if icons.count >= 400, let any = icons.keys.first { icons[any] = nil }
-            icons[key] = png
+            iconCache.keep(png, for: key)
             data = png
         }
         respond(task, url: url, type: "image/png", data: data)
