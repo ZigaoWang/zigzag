@@ -95,6 +95,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 - アドレスバーが入力を「Tabキーで検索」のサイト（キーワードや yandex.com のようなアドレス）に補完したとき、「検索」とサイト名が表示され、Tab でそのサイトの検索に入るようになりました。最後まで入力したときと同じ動作です。これまでは Tab で語が補完されるだけでした。→ と End はこれまでどおり補完を確定するだけです。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#790](https://github.com/ZigaoWang/zigzag/issues/790))
 - ウインドウを閉じたときに表示されていたタブのプレビューが、Zigzag を起こし続けたり、バックグラウンドでそのタブを撮り続けたりしなくなりました。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#851](https://github.com/ZigaoWang/zigzag/issues/851))
 - ポップアップ、インストールした App のウインドウ、Zigzag Mini を閉じるとき、失われるかもしれない変更があるページでは、タブを閉じるときと同じように「このページを離れますか？」と確認するようになりました。「留まる」を選ぶとウインドウは開いたままです。終了するときもポップアップのページに確認します。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#871](https://github.com/ZigaoWang/zigzag/issues/871))
+- 「復元…」でデータの一部しか元に戻せなかったときは、うまくいったかのように振る舞わず、起動時にそう伝えるようになりました。復元前のデータのバックアップは残ります。ディスクがいっぱいのときなど復元を始められない場合は、そう伝えて再起動しません。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#837](https://github.com/ZigaoWang/zigzag/issues/837))
 
 ## [1.0.0] - 2026-12-12
 
