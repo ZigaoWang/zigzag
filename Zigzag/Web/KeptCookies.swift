@@ -204,9 +204,9 @@ enum KeptCookies {
 
     static func clearMessage(keeping count: Int) -> String {
         count == 1
-            ? String(localized: "You’ll be signed out of every site except the one you keep, and the other sites’ saved data and files are deleted, including drafts and anything saved for offline use. This can’t be undone. Your passwords, pinned tabs and history stay.",
+            ? String(localized: "You’ll be signed out of every site except the one you keep, and the others’ saved data is deleted, like drafts and offline copies. This can’t be undone. Your passwords, pinned tabs and history stay.",
                      comment: "Message of the sheet that clears every site's cookies and saved data, when one site keeps its data.")
-            : String(localized: "You’ll be signed out of every site except the \(count) sites you keep, and the other sites’ saved data and files are deleted, including drafts and anything saved for offline use. This can’t be undone. Your passwords, pinned tabs and history stay.",
+            : String(localized: "You’ll be signed out of every site except the \(count) sites you keep, and the others’ saved data is deleted, like drafts and offline copies. This can’t be undone. Your passwords, pinned tabs and history stay.",
                      comment: "Message of the sheet that clears every site's cookies and saved data, when some sites keep theirs. The number is how many, always more than one.")
     }
 }

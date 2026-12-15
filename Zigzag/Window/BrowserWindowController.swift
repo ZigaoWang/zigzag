@@ -1297,7 +1297,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         // Sites you keep cookies for are left alone; a private window keeps none.
         let kept = tabManager.isPrivate ? [] : KeptCookies.sites(in: tabManager.profile.id)
         ConfirmSheet.show(in: root.overlay, title: kept.isEmpty ? String(localized: "Clear cookies and saved data for every site?", comment: "Title of the sheet that asks before clearing every site's cookies and saved data.") : KeptCookies.clearTitle,
-                          message: Words.sentences(kept.isEmpty ? String(localized: "You’ll be signed out of every site, and each site’s saved data and files are deleted, including drafts and anything saved for offline use. This can’t be undone. Your passwords, pinned tabs and history stay.", comment: "Message of the sheet that asks before clearing every site's cookies and saved data.")
+                          message: Words.sentences(kept.isEmpty ? String(localized: "You’ll be signed out of every site, and their saved data is deleted, like drafts and offline copies. This can’t be undone. Your passwords, pinned tabs and history stay.", comment: "Message of the sheet that asks before clearing every site's cookies and saved data.")
                                                                 : KeptCookies.clearMessage(keeping: kept.count), only),
                           confirmTitle: String(localized: "Clear Cookies and Saved Data", comment: "Button that clears cookies and saved data, in the sheet that asks first."), destructive: true) { [weak self] confirmed in
             guard confirmed else { return }
@@ -1324,7 +1324,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     static func confirmClear(_ kind: WebsiteData.Kind, of tab: Tab, over overlay: NSView, done: @escaping @MainActor (String) -> Void) {
         guard let url = tab.url, ["http", "https"].contains(url.scheme?.lowercased() ?? ""), let site = ContentBlocker.site(of: url) else { return }
         let cookies = kind == .cookies
-        let message = cookies ? String(localized: "You’ll be signed out of \(site), and its saved data and files are deleted, including drafts and anything saved for offline use. This can’t be undone. Other sites aren’t touched.", comment: "Message of the sheet that asks before clearing one site's cookies and saved data.")
+        let message = cookies ? String(localized: "You’ll be signed out of \(site), and its saved data is deleted, like drafts and offline copies. This can’t be undone. Other sites aren’t touched.", comment: "Message of the sheet that asks before clearing one site's cookies and saved data.")
                               : String(localized: "It loads a little slower the first time. You stay signed in.", comment: "Message of the sheet that asks before clearing one site's cache.")
         ConfirmSheet.show(in: overlay,
                           title: cookies ? String(localized: "Clear cookies and saved data for \(site)?", comment: "Title of the sheet that asks before clearing one site's cookies and saved data. The site is a domain, like example.com.")
