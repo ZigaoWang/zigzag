@@ -77,7 +77,7 @@
   Test: DownloadsPanelListTests.openedYourselfItListsTheRecentOnesNewestFirst
 - Show All Downloads → every download, newest at the top, as many as fit above the button (five at least, twelve at most), and Open Downloads Folder at the bottom.
   Test: DownloadsPanelListTests.showAllListsAsManyAsFitNewestFirst
-- The saved list → a file that says its version; an older file still reads, one from a newer Zigzag is left as it is and said, and one that can't be read is set aside and said, never saved over.
+- The saved list → still the list an older Zigzag reads; one from a newer Zigzag, which says its version, is left as it is and said, and one that can't be read is set aside and said, never saved over.
   Test: DownloadStoreVersionTests.aDownloadsFileFromBeforeTheVersionStillReads
   Test: DownloadStoreVersionTests.aNewerDownloadsFileIsLeftAsItIs
 - While something downloads, the button's circle → a progress ring that reads on every space color, light or dark: a 2pt ring over a full track as heavy, on the icon's own circle and centered on its arrow, in the space's accent where it stands out from the sidebar and its ink where it wouldn't; it eases forward, then fills, fades and shows a check when done.
@@ -154,7 +154,7 @@
 ## Download rules
 - Rules in Settings › Downloads → the first one that matches, top to bottom, takes the download.
   Test: DownloadRuleTests.firstMatchWinsTopToBottom
-- The rules file → says its version; one from before the version still reads, one from a newer Zigzag is left as it is and said, and one that can't be read is set aside and said.
+- The rules file → still the list an older Zigzag reads; one from a newer Zigzag, which says its version, is left as it is and said, and one that can't be read is set aside and said.
   Test: DownloadStoreVersionTests.aRulesFileFromBeforeTheVersionStillReads
   Test: DownloadStoreVersionTests.aNewerRulesFileIsLeftAsItIs
   Test: DownloadStoreVersionTests.anUnreadableRulesFileIsSetAsideAndSaid

@@ -1063,6 +1063,14 @@ nonisolated private struct DownloadRulesFile: Codable, Sendable, VersionedStoreF
         version = try values.decodeIfPresent(Int.self, forKey: .version) ?? 1
         rules = try values.decode([DownloadRule].self, forKey: .rules)
     }
+
+    /// The first shape stays a bare list, so an older Zigzag still reads it.
+    func encode(to encoder: Encoder) throws {
+        guard version > 1 else { var list = encoder.singleValueContainer(); try list.encode(rules); return }
+        var values = encoder.container(keyedBy: CodingKeys.self)
+        try values.encode(version, forKey: .version)
+        try values.encode(rules, forKey: .rules)
+    }
 }
 
 /// Rules in order, stored in DownloadRules.json and shared by all profiles. Cookies and space come from the

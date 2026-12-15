@@ -163,6 +163,14 @@ final class DownloadManager: NSObject {
             version = try values.decodeIfPresent(Int.self, forKey: .version) ?? 1
             downloads = try values.decode([Saved].self, forKey: .downloads)
         }
+
+        /// The first shape stays a bare list, so an older Zigzag still reads it.
+        func encode(to encoder: Encoder) throws {
+            guard version > 1 else { var list = encoder.singleValueContainer(); try list.encode(downloads); return }
+            var values = encoder.container(keyedBy: CodingKeys.self)
+            try values.encode(version, forKey: .version)
+            try values.encode(downloads, forKey: .downloads)
+        }
     }
 
     private let file: URL

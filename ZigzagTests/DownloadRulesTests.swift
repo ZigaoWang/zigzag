@@ -2190,11 +2190,10 @@ struct DownloadStoreVersionTests {
         let manager = DownloadManager(file: file)
         #expect(manager.fileStatus == .ok)
         #expect(manager.items.map(\.filename) == ["old.bin"])
-        // The next save writes the shape with its version.
+        // The next save keeps the list an older Zigzag reads.
         manager.debugSaveNow()
-        let saved = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
-        #expect(saved["version"] as? Int == 1)
-        #expect((saved["downloads"] as? [[String: Any]])?.first?["filename"] as? String == "old.bin")
+        let saved = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [[String: Any]])
+        #expect(saved.first?["filename"] as? String == "old.bin")
     }
 
     @Test func aNewerDownloadsFileIsLeftAsItIs() throws {
@@ -2218,11 +2217,10 @@ struct DownloadStoreVersionTests {
         let store = DownloadRulesStore(file: file)
         #expect(store.fileStatus == .ok)
         #expect(store.rules.map(\.name) == ["Old"])
-        // The next save writes the shape with its version.
+        // The next save keeps the list an older Zigzag reads.
         store.add(rule("New"))
-        let saved = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
-        #expect(saved["version"] as? Int == 1)
-        #expect((saved["rules"] as? [[String: Any]])?.count == 2)
+        let saved = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [[String: Any]])
+        #expect(saved.count == 2)
     }
 
     @Test func aNewerRulesFileIsLeftAsItIs() throws {
