@@ -8,6 +8,20 @@ nonisolated struct HistoryEntry: Sendable {
     let lastVisit: Date
 }
 
+/// What importing history changed: pages new to History, pages left out because one import was over its cap, and
+/// whether it failed and rolled back instead of changing anything.
+nonisolated struct HistoryImport: Equatable, Sendable {
+    let imported: Int
+    let skipped: Int
+    let failed: Bool
+
+    init(imported: Int = 0, skipped: Int = 0, failed: Bool = false) {
+        self.imported = imported
+        self.skipped = skipped
+        self.failed = failed
+    }
+}
+
 /// What taking pages out of History took with them, kept so ⌘Z can put it all back (`HistoryStore.restore`).
 struct HistoryRemoval {
     let visits: [HistoryEntry]
@@ -44,12 +58,17 @@ final class HistoryStore {
 
     /// Every store opened since Zigzag started, to finish their writes as it quits.
     private static let opened = NSHashTable<HistoryStore>.weakObjects()
+    /// Posted once when a history file stays unavailable past its first background retry, so the app can say so.
+    nonisolated static let historyOnlyInMemory = Notification.Name("ZigzagHistoryOnlyInMemory")
 
     /// Profiles open theirs; tests open their own, ":memory:", so they never see your history.
-    init(path: String, profile: UUID = Profile.defaultID) {
+    init(path: String, profile: UUID = Profile.defaultID,
+         busyWaits: [TimeInterval] = [0.25, 0.5, 1], busyTimeout: Int32 = 2000,
+         retryWaits: [TimeInterval] = [2, 4, 8, 16, 30], retriesBeforeNotice: Int = 1) {
         self.profile = profile
         reader = path == ":memory:" ? nil : HistoryReader(path: path)
-        database = HistoryDatabase(path: path)
+        database = HistoryDatabase(path: path, busyWaits: busyWaits, busyTimeout: busyTimeout,
+                                   retryWaits: retryWaits, retriesBeforeNotice: retriesBeforeNotice)
         Self.opened.add(self)
     }
 
@@ -67,19 +86,7 @@ final class HistoryStore {
         guard Self.shouldRecord(url) else { return }
         let address = url.absoluteString, host = Self.normalizedHost(url), title = title ?? "", count = Int32(count)
         let when = date.timeIntervalSince1970
-        database.write { [weak self] db in
-            HistoryDatabase.run(db, """
-            INSERT INTO visits (url, host, title, visit_count, last_visit) VALUES (?1, ?2, ?3, ?4, ?5)
-            ON CONFLICT(url) DO UPDATE SET visit_count = visit_count + ?4,
-                last_visit = MAX(last_visit, ?5),
-                title = CASE WHEN ?3 = '' THEN title ELSE ?3 END
-            """) { statement in
-                HistoryDatabase.bind(statement, 1, address)
-                HistoryDatabase.bind(statement, 2, host)
-                HistoryDatabase.bind(statement, 3, title)
-                sqlite3_bind_int(statement, 4, count)
-                sqlite3_bind_double(statement, 5, when)
-            }
+        database.writeVisit(url: address, host: host, title: title, count: count, when: when) { [weak self] in
             // Once it's in: whoever hears of it can look it up.
             DispatchQueue.main.async {
                 MainActor.assumeIsolated { self?.onVisit?(url) }
@@ -94,23 +101,32 @@ final class HistoryStore {
 
     func updateTitle(_ title: String, for url: URL) {
         guard Self.shouldRecord(url) else { return }
-        let address = url.absoluteString
-        database.write { db in
-            HistoryDatabase.run(db, "UPDATE visits SET title = ?1 WHERE url = ?2") { statement in
-                HistoryDatabase.bind(statement, 1, title)
-                HistoryDatabase.bind(statement, 2, address)
-            }
-        }
+        database.writeTitle(title, for: url.absoluteString)
     }
 
     /// Bulk import inside one transaction, with one statement. A page already here keeps the larger count, not
     /// the sum: importing the same browser again never doubles its visits. Returns how many pages are new here,
-    /// so importing the same browser again says it brought nothing new rather than every page once more.
+    /// how many valid pages were left out by the cap, and whether it failed and rolled back instead of changing
+    /// anything. `limit`: tests pass a small one.
     @discardableResult
-    func importVisits(_ entries: [(URL, String, Int, Date)]) -> Int {
-        let rows = entries.filter { Self.shouldRecord($0.0) }
-            .map { (url: $0.0.absoluteString, host: Self.normalizedHost($0.0), title: $0.1, count: Int32(clamping: max(1, $0.2)), when: $0.3.timeIntervalSince1970) }
-        return database.sync { db in HistoryDatabase.importRows(rows, into: db) }
+    func importVisits(_ entries: [(URL, String, Int, Date)], limit: Int = HistoryDatabase.maximumImportRows) -> HistoryImport {
+        database.sync { db in
+            // Pages only in memory are dropped when the real file opens, so an import there would say it worked and
+            // then vanish: say it failed, and let the Import window offer trying again once History's file is free.
+            guard !database.isOnlyInMemory else { return HistoryImport(failed: true) }
+            let cap = max(0, limit)
+            var rows: [HistoryDatabase.ImportRow] = []
+            rows.reserveCapacity(min(entries.count, cap))
+            var skipped = 0
+            for (url, title, count, date) in entries {
+                guard Self.shouldRecord(url) else { continue }
+                guard rows.count < cap else { skipped += 1; continue }
+                rows.append((url: url.absoluteString, host: Self.normalizedHost(url), title: title,
+                             count: Int32(clamping: max(1, count)), when: date.timeIntervalSince1970))
+            }
+            let result = HistoryDatabase.importRows(rows, into: db)
+            return HistoryImport(imported: result.imported, skipped: result.skipped + skipped, failed: result.failed)
+        }
     }
 
     /// Takes everything visited out of History, or everything since `date`. Archived tabs go with it (they're pages
@@ -191,9 +207,9 @@ final class HistoryStore {
         return HistoryRemoval(visits: visits, archive: TabArchive.shared.take(urls, where: isOurs), pdfPlaces: [:], icons: nil, profile: profile)
     }
 
-    /// Puts back what a removal took, as it was.
+    /// Puts back what a removal took, as it was: all of it, never stopping at an import's cap.
     func restore(_ removal: HistoryRemoval) {
-        importVisits(removal.visits.map { ($0.url, $0.title, $0.visitCount, $0.lastVisit) })
+        importVisits(removal.visits.map { ($0.url, $0.title, $0.visitCount, $0.lastVisit) }, limit: .max)
         TabArchive.shared.putBack(removal.archive)
         PDFViewerView.putBackPlaces(removal.pdfPlaces)
         if let icons = removal.icons { FaviconStore.shared.putBack(icons) }
@@ -422,25 +438,74 @@ final class HistoryStore {
 /// on; reads wait there for the writes before them. Opening the file (and taking out a year's old visits) happens
 /// there too, so a profile's history opening for the first time never holds anything up.
 nonisolated final class HistoryDatabase: @unchecked Sendable {
+    typealias ImportRow = (url: String, host: String, title: String, count: Int32, when: Double)
+    /// More pages than this in one import are left out, and counted as skipped, so a huge history can't take all
+    /// the memory or grow the file without bound in one go.
+    static let maximumImportRows = 100_000
+
     private let queue = DispatchQueue(label: "app.zigzag.history", qos: .utility)
     // Only touched on `queue`.
     private var db: OpaquePointer?
+    private let path: String
 
     /// Waits between tries while another connection holds the file; tests pass shorter ones.
     private let busyWaits: [TimeInterval]
     private let busyTimeout: Int32
+    /// Waits between tries once the file is only in memory; the last wait repeats.
+    private let retryWaits: [TimeInterval]
+    /// Background tries that have to fail before saying once that History is only in memory.
+    private let retriesBeforeNotice: Int
+    private let retries = DispatchQueue(label: "app.zigzag.history.retry", qos: .utility)
 
-    init(path: String, busyWaits: [TimeInterval] = [0.25, 0.5, 1], busyTimeout: Int32 = 2000) {
-        self.busyWaits = busyWaits
-        self.busyTimeout = busyTimeout
-        queue.async { self.open(path) }
+    // Only touched on `queue`.
+    private var fallback = false
+    private var pending: [PendingWrite] = []
+    private var retryScheduled = false
+    private var retryAttempts = 0
+    private var toldUser = false
+
+    private enum PendingWrite {
+        case visit(url: String, host: String, title: String, count: Int32, when: Double)
+        case title(String, url: String)
     }
 
-    deinit { sqlite3_close(db) }
+    init(path: String, busyWaits: [TimeInterval] = [0.25, 0.5, 1], busyTimeout: Int32 = 2000,
+         retryWaits: [TimeInterval] = [2, 4, 8, 16, 30], retriesBeforeNotice: Int = 1) {
+        self.path = path
+        self.busyWaits = busyWaits
+        self.busyTimeout = busyTimeout
+        self.retryWaits = retryWaits
+        self.retriesBeforeNotice = retriesBeforeNotice
+        queue.async { self.open() }
+    }
+
+    deinit { Self.close(db) }
+
+    /// Whether the file is still closed and every page is only in memory. Read on `queue`.
+    var isOnlyInMemory: Bool { fallback }
 
     /// Done on the queue, in order, without waiting for it.
     func write(_ work: @escaping @Sendable (OpaquePointer?) -> Void) {
         queue.async { work(self.db) }
+    }
+
+    /// A visit, written on the queue. While the file is only in memory it's kept too, to write once the file opens.
+    func writeVisit(url: String, host: String, title: String, count: Int32, when: Double, then: @escaping @Sendable () -> Void) {
+        queue.async {
+            if self.fallback {
+                self.pending.append(.visit(url: url, host: host, title: title, count: count, when: when))
+            }
+            Self.insertVisit(self.db, url: url, host: host, title: title, count: count, when: when)
+            then()
+        }
+    }
+
+    /// A page's new title, kept with the visits while the file is only in memory.
+    func writeTitle(_ title: String, for url: String) {
+        queue.async {
+            if self.fallback { self.pending.append(.title(title, url: url)) }
+            Self.updateTitle(self.db, title: title, url: url)
+        }
     }
 
     /// Done on the queue, after what's already there, waiting for the answer.
@@ -464,50 +529,161 @@ nonisolated final class HistoryDatabase: @unchecked Sendable {
 
     /// Opens the file. A damaged one (a disk error, a half-copied restore) would leave history off for good, silently:
     /// it's set aside, named for when, and history starts afresh. A file that's only busy, or can't be opened for
-    /// another reason, is kept as it is, and this session's history stays in memory.
-    private func open(_ path: String) {
-        var result = openFile(path)
-        for wait in busyWaits where Self.isBusy(result) {
-            closeFile()
-            Thread.sleep(forTimeInterval: wait)
-            result = openFile(path)
+    /// another reason, is kept as it is: this session's history stays in memory while the file is tried again in the
+    /// background, and pages visited meanwhile are written once it opens.
+    private func open() {
+        guard path != ":memory:" else {
+            let (memory, result) = Self.openFile(path, busyTimeout: busyTimeout)
+            db = result == SQLITE_OK ? memory : nil
+            if result != SQLITE_OK { Self.close(memory) }
+            return
         }
-        guard result != SQLITE_OK else { return }
-        closeFile()
+        var (opened, result) = Self.openFile(path, busyTimeout: busyTimeout)
+        for wait in busyWaits where Self.isBusy(result) {
+            Self.close(opened)
+            opened = nil
+            Thread.sleep(forTimeInterval: wait)
+            (opened, result) = Self.openFile(path, busyTimeout: busyTimeout)
+        }
+        if result == SQLITE_OK, let opened {
+            db = opened
+            return
+        }
+        Self.close(opened)
         if Self.isDamaged(result) {
-            let stamp = Int(Date().timeIntervalSince1970)
-            for suffix in ["", "-wal", "-shm"] {
-                try? FileManager.default.moveItem(atPath: path + suffix, toPath: "\(path).damaged-\(stamp)\(suffix)")
+            setAsideDamaged()
+            let (fresh, freshResult) = Self.openFile(path, busyTimeout: busyTimeout)
+            if freshResult == SQLITE_OK, let fresh {
+                db = fresh
+                return
             }
-            Diagnostics.note("History was damaged and started afresh")
-            if openFile(path) == SQLITE_OK { return }
-            closeFile()
+            Self.close(fresh)
+            result = freshResult
         } else {
             Diagnostics.note("History could not be opened (\(result)); kept in memory for now")
         }
-        if openFile(":memory:") != SQLITE_OK { closeFile() }
+        let (memory, memoryResult) = Self.openFile(":memory:", busyTimeout: busyTimeout)
+        db = memoryResult == SQLITE_OK ? memory : nil
+        if memoryResult != SQLITE_OK { Self.close(memory) }
+        fallback = true
+        scheduleRetry()
+    }
+
+    /// Keeps trying the file in the background while visits go to memory, and writes them once it opens.
+    private func scheduleRetry() {
+        guard fallback, !retryScheduled, !retryWaits.isEmpty else { return }
+        retryScheduled = true
+        let wait = retryWaits[min(retryAttempts, retryWaits.count - 1)]
+        retries.asyncAfter(deadline: .now() + wait) { [weak self] in
+            guard let self else { return }
+            let (candidate, result) = Self.openFile(self.path, busyTimeout: self.busyTimeout)
+            self.queue.async { self.retryFinished(candidate, result) }
+        }
+    }
+
+    private func retryFinished(_ candidate: OpaquePointer?, _ result: Int32) {
+        retryScheduled = false
+        guard fallback else { Self.close(candidate); return }
+        if result == SQLITE_OK, let candidate {
+            adopt(candidate)
+            return
+        }
+        Self.close(candidate)
+        if Self.isDamaged(result) {
+            setAsideDamaged()
+            let (fresh, freshResult) = Self.openFile(path, busyTimeout: busyTimeout)
+            if freshResult == SQLITE_OK, let fresh {
+                adopt(fresh)
+                return
+            }
+            Self.close(fresh)
+        }
+        retryFailed()
+    }
+
+    /// Opens the file and puts the pages visited meanwhile into it; if that can't be done, stays in memory.
+    private func adopt(_ candidate: OpaquePointer) {
+        guard applyPending(to: candidate) else {
+            Self.close(candidate)
+            retryFailed()
+            return
+        }
+        closeFile()
+        db = candidate
+        fallback = false
+        pending.removeAll()
+        retryAttempts = 0
+    }
+
+    private func applyPending(to db: OpaquePointer) -> Bool {
+        guard !pending.isEmpty else { return true }
+        guard sqlite3_exec(db, "BEGIN", nil, nil, nil) == SQLITE_OK else { return false }
+        for write in pending {
+            let done: Bool
+            switch write {
+            case .visit(let url, let host, let title, let count, let when):
+                done = Self.insertVisit(db, url: url, host: host, title: title, count: count, when: when)
+            case .title(let title, let url):
+                done = Self.updateTitle(db, title: title, url: url)
+            }
+            guard done else {
+                Self.exec(db, "ROLLBACK")
+                return false
+            }
+        }
+        guard sqlite3_exec(db, "COMMIT", nil, nil, nil) == SQLITE_OK else {
+            Self.exec(db, "ROLLBACK")
+            return false
+        }
+        return true
+    }
+
+    private func retryFailed() {
+        retryAttempts += 1
+        if !toldUser, retryAttempts >= retriesBeforeNotice {
+            toldUser = true
+            DispatchQueue.main.async { NotificationCenter.default.post(name: HistoryStore.historyOnlyInMemory, object: nil) }
+        }
+        scheduleRetry()
+    }
+
+    private func setAsideDamaged() {
+        let stamp = Int(Date().timeIntervalSince1970)
+        for suffix in ["", "-wal", "-shm"] {
+            try? FileManager.default.moveItem(atPath: path + suffix, toPath: "\(path).damaged-\(stamp)\(suffix)")
+        }
+        Diagnostics.note("History was damaged and started afresh")
     }
 
     static func isBusy(_ code: Int32) -> Bool { code & 0xFF == SQLITE_BUSY || code & 0xFF == SQLITE_LOCKED }
     static func isDamaged(_ code: Int32) -> Bool { code & 0xFF == SQLITE_CORRUPT || code & 0xFF == SQLITE_NOTADB }
 
+    private static func close(_ pointer: OpaquePointer?) {
+        if let pointer { sqlite3_close(pointer) }
+    }
+
     private func closeFile() {
-        sqlite3_close(db)
+        Self.close(db)
         db = nil
     }
 
-    /// Opens the file and makes sure it holds History's table; SQLITE_OK, or the code it failed with.
-    private func openFile(_ path: String) -> Int32 {
-        let opened = sqlite3_open(path, &db)
-        guard opened == SQLITE_OK else { return opened }
+    /// Opens the file and makes sure it holds History's table; SQLITE_OK, or the code it failed with. The
+    /// connection is its own, so a background retry can try without disturbing the one in memory.
+    private static func openFile(_ path: String, busyTimeout: Int32) -> (OpaquePointer?, Int32) {
+        var opened: OpaquePointer?
+        let result = sqlite3_open(path, &opened)
+        guard result == SQLITE_OK, let opened else {
+            close(opened)
+            return (nil, result)
+        }
         // Another Zigzag writing (an update relaunching) waits its turn instead of losing the visit.
-        sqlite3_busy_timeout(db, busyTimeout)
-        Self.exec(db, "PRAGMA journal_mode=WAL")
+        sqlite3_busy_timeout(opened, busyTimeout)
+        exec(opened, "PRAGMA journal_mode=WAL")
         // With WAL this is still safe across a crash, without a full disk sync on every page visited.
-        Self.exec(db, "PRAGMA synchronous=NORMAL")
+        exec(opened, "PRAGMA synchronous=NORMAL")
         // What's cleared is overwritten, not just unlinked, so a cleared page can't be read back out of the file.
-        Self.exec(db, "PRAGMA secure_delete=ON")
-        let created = sqlite3_exec(db, """
+        exec(opened, "PRAGMA secure_delete=ON")
+        let created = sqlite3_exec(opened, """
         CREATE TABLE IF NOT EXISTS visits (
             url TEXT PRIMARY KEY,
             host TEXT NOT NULL,
@@ -516,14 +692,20 @@ nonisolated final class HistoryDatabase: @unchecked Sendable {
             last_visit REAL NOT NULL
         )
         """, nil, nil, nil)
-        guard created == SQLITE_OK else { return created }
-        let readable = sqlite3_exec(db, "SELECT 1 FROM visits LIMIT 1", nil, nil, nil)
-        guard readable == SQLITE_OK else { return readable }
-        Self.exec(db, "CREATE INDEX IF NOT EXISTS visits_last ON visits(last_visit DESC)")
-        Self.exec(db, "CREATE INDEX IF NOT EXISTS visits_host ON visits(host)")
+        guard created == SQLITE_OK else {
+            close(opened)
+            return (nil, created)
+        }
+        let readable = sqlite3_exec(opened, "SELECT 1 FROM visits LIMIT 1", nil, nil, nil)
+        guard readable == SQLITE_OK else {
+            close(opened)
+            return (nil, readable)
+        }
+        exec(opened, "CREATE INDEX IF NOT EXISTS visits_last ON visits(last_visit DESC)")
+        exec(opened, "CREATE INDEX IF NOT EXISTS visits_host ON visits(host)")
         // A year of history is plenty to search; older single visits go, so typing stays quick as it grows.
-        Self.exec(db, "DELETE FROM visits WHERE last_visit < strftime('%s','now') - 31536000 AND visit_count <= 1")
-        return SQLITE_OK
+        exec(opened, "DELETE FROM visits WHERE last_visit < strftime('%s','now') - 31536000 AND visit_count <= 1")
+        return (opened, SQLITE_OK)
     }
 
     // MARK: Statements, on the queue
@@ -542,13 +724,39 @@ nonisolated final class HistoryDatabase: @unchecked Sendable {
         word.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "%", with: "\\%").replacingOccurrences(of: "_", with: "\\_")
     }
 
-    /// Runs a statement that returns no rows.
-    static func run(_ db: OpaquePointer?, _ sql: String, bind: (OpaquePointer) -> Void) {
+    /// Runs a statement that returns no rows; false when it couldn't be prepared or stepped to its end.
+    @discardableResult
+    static func run(_ db: OpaquePointer?, _ sql: String, bind: (OpaquePointer) -> Void) -> Bool {
         var statement: OpaquePointer?
-        guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK, let statement else { return }
+        guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK, let statement else { return false }
         defer { sqlite3_finalize(statement) }
         bind(statement)
-        sqlite3_step(statement)
+        return sqlite3_step(statement) == SQLITE_DONE
+    }
+
+    /// One page's visit, added to its count as a page visited now does.
+    @discardableResult
+    private static func insertVisit(_ db: OpaquePointer?, url: String, host: String, title: String, count: Int32, when: Double) -> Bool {
+        run(db, """
+        INSERT INTO visits (url, host, title, visit_count, last_visit) VALUES (?1, ?2, ?3, ?4, ?5)
+        ON CONFLICT(url) DO UPDATE SET visit_count = visit_count + ?4,
+            last_visit = MAX(last_visit, ?5),
+            title = CASE WHEN ?3 = '' THEN title ELSE ?3 END
+        """) { statement in
+            bind(statement, 1, url)
+            bind(statement, 2, host)
+            bind(statement, 3, title)
+            sqlite3_bind_int(statement, 4, count)
+            sqlite3_bind_double(statement, 5, when)
+        }
+    }
+
+    @discardableResult
+    private static func updateTitle(_ db: OpaquePointer?, title: String, url: String) -> Bool {
+        run(db, "UPDATE visits SET title = ?1 WHERE url = ?2") { statement in
+            bind(statement, 1, title)
+            bind(statement, 2, url)
+        }
     }
 
     /// The visits a statement returns, as url, title, visit_count, last_visit.
@@ -564,29 +772,42 @@ nonisolated final class HistoryDatabase: @unchecked Sendable {
         query(db, "SELECT url, title, visit_count, last_visit FROM visits" + (condition.map { " WHERE " + $0 } ?? ""), bind: bind)
     }
 
-    static func importRows(_ rows: [(url: String, host: String, title: String, count: Int32, when: Double)], into db: OpaquePointer?) -> Int {
+    /// Every page in one transaction, or none of them: a step or commit that fails rolls the whole batch back and
+    /// reports zero imported, so a summary never says more came over than the file holds.
+    static func importRows(_ rows: [ImportRow], into db: OpaquePointer?) -> HistoryImport {
+        guard !rows.isEmpty else { return HistoryImport() }
         var statement: OpaquePointer?
         guard sqlite3_prepare_v2(db, """
         INSERT INTO visits (url, host, title, visit_count, last_visit) VALUES (?1, ?2, ?3, ?4, ?5)
         ON CONFLICT(url) DO UPDATE SET visit_count = MAX(visit_count, ?4),
             last_visit = MAX(last_visit, ?5),
             title = CASE WHEN ?3 = '' THEN title ELSE ?3 END
-        """, -1, &statement, nil) == SQLITE_OK, let statement else { return 0 }
+        """, -1, &statement, nil) == SQLITE_OK, let statement else {
+            return HistoryImport(failed: true)
+        }
         defer { sqlite3_finalize(statement) }
-        exec(db, "BEGIN")
+        guard sqlite3_exec(db, "BEGIN", nil, nil, nil) == SQLITE_OK else {
+            return HistoryImport(failed: true)
+        }
         let before = pageCount(db)
         for row in rows {
-            sqlite3_reset(statement)
+            guard sqlite3_reset(statement) == SQLITE_OK else { return rollbackImport(db) }
             bind(statement, 1, row.url)
             bind(statement, 2, row.host)
             bind(statement, 3, row.title)
             sqlite3_bind_int(statement, 4, row.count)
             sqlite3_bind_double(statement, 5, row.when)
-            sqlite3_step(statement)
+            guard sqlite3_step(statement) == SQLITE_DONE else { return rollbackImport(db) }
         }
-        let added = pageCount(db) - before
-        exec(db, "COMMIT")
-        return max(0, added)
+        guard sqlite3_exec(db, "COMMIT", nil, nil, nil) == SQLITE_OK else {
+            return rollbackImport(db)
+        }
+        return HistoryImport(imported: max(0, pageCount(db) - before))
+    }
+
+    private static func rollbackImport(_ db: OpaquePointer?) -> HistoryImport {
+        sqlite3_exec(db, "ROLLBACK", nil, nil, nil)
+        return HistoryImport(failed: true)
     }
 
     private static func pageCount(_ db: OpaquePointer?) -> Int {

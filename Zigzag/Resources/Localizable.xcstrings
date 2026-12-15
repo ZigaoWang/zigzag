@@ -10828,6 +10828,9 @@
         }
       }
     },
+    "Zigzag couldn’t open your saved history, so this session’s pages are only in memory. Zigzag keeps trying and saves them when the file is free." : {
+      "comment" : "Toast when the history database stayed busy past the first retry, so pages visited now are kept only in memory."
+    },
     "Zigzag couldn’t put back your data from before the update, so your spaces, tabs and history are as you left them. Restore… in Settings › General can try again." : {
       "comment" : "Toast at launch when a restore asked for before restarting, like going back to the previous version, couldn't put the backup back.",
       "localizations" : {
@@ -40233,6 +40236,17 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "%lld pages were left out because one import brings over up to %lld pages of history." : {
+      "comment" : "Note in the Import window when a browser has more history than one import brings over. The first placeholder is how many pages were left out; the second is the limit.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld pages were left out because one import brings over up to %2$lld pages of history."
           }
         }
       }
@@ -207370,6 +207384,9 @@
           }
         }
       }
+    },
+    "Zigzag couldn’t add the history it read, so none of it was imported. Try again." : {
+      "comment" : "Problem in the Import window when adding the history failed and nothing was saved."
     },
     "Zigzag couldn’t read Arc’s spaces and pinned tabs. Try again." : {
       "comment" : "Problem in the Import window. Arc is a browser's name.",

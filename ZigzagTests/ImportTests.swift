@@ -328,9 +328,22 @@ struct ImportAgainTests {
     @Test func historyAgainCountsOnlyNewPages() {
         let store = HistoryStore(path: ":memory:")
         let visits = [(URL(string: "https://example.com/")!, "Example", 2, Date()), (URL(string: "https://example.org/")!, "Org", 1, Date())]
-        #expect(store.importVisits(visits) == 2)
-        #expect(store.importVisits(visits) == 0)
-        #expect(store.importVisits(visits + [(URL(string: "https://example.net/")!, "Net", 1, Date())]) == 1)
+        #expect(store.importVisits(visits).imported == 2)
+        #expect(store.importVisits(visits).imported == 0)
+        #expect(store.importVisits(visits + [(URL(string: "https://example.net/")!, "Net", 1, Date())]).imported == 1)
+    }
+
+    /// History that failed to go in says so, and one over the cap says how many pages were left out.
+    @Test func aHistoryImportSaysWhatItCouldAndCouldntAdd() {
+        var failed = ImportCoordinator.Summary(source: "Chrome")
+        failed.addHistory(HistoryImport(failed: true))
+        #expect(failed.history == 0)
+        #expect(failed.problems.count == 1 && failed.problems[0].fix == .retry)
+
+        var capped = ImportCoordinator.Summary(source: "Chrome")
+        capped.addHistory(HistoryImport(imported: 2, skipped: 5))
+        #expect(capped.history == 2)
+        #expect(capped.notes.count == 1)
     }
 
     /// A finished Import window asked for again starts over, so importing again really imports.
