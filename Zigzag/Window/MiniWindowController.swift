@@ -127,6 +127,18 @@ extension BrowserWindowController: MiniDockHosting {
     }
 }
 
+/// Runs its work once, whichever comes first: the animation's completion, or the deadline that backs it up.
+@MainActor
+private final class OneShot {
+    private var work: (@MainActor () -> Void)?
+    init(_ work: @escaping @MainActor () -> Void) { self.work = work }
+    func run() {
+        let work = self.work
+        self.work = nil
+        work?()
+    }
+}
+
 final class MiniWindowController: NSWindowController, NSWindowDelegate {
     /// The last to be asked about a key: one nothing took goes by quietly (`QuietKeys`).
     override func noResponder(for eventSelector: Selector) {
@@ -616,7 +628,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         CATransaction.commit()
         DispatchQueue.main.asyncAfter(deadline: .now() + duration) { [weak self] in
             MainActor.assumeIsolated {
-                guard let self, self.pageSlideGeneration == generation else { return }
+                guard let self, self.pageSlideGeneration == generation else { done(); return }
                 done()
             }
         }
@@ -752,10 +764,14 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
             return true
         }
         dim.passesClicks = true
+        let once = OneShot { finish() }
         Tokens.Motion.animate(Tokens.Motion.leaving, evenFromKeyboard: true, {
             window.animator().alphaValue = 0
             dim.animator().alphaValue = 0
-        }, completion: { finish() })
+        }, completion: { once.run() })
+        DispatchQueue.main.asyncAfter(deadline: .now() + Tokens.Motion.leaving.duration * Tokens.Motion.debugSlowdown + 0.25) {
+            MainActor.assumeIsolated { once.run() }
+        }
         return true
     }
 
@@ -1212,11 +1228,17 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
             shrink.isRemovedOnCompletion = false
             layer.add(shrink, forKey: "leave")
         }
+        // AppKit's completion is the usual way out, but ordering the window out mid-fade can drop it, and the page
+        // would stay lent to a window nobody can reach. The deadline makes the finish certain.
+        let once = OneShot { done() }
         NSAnimationContext.runAnimationGroup({ context in
             context.duration = Tokens.Motion.exit * Tokens.Motion.debugSlowdown
             context.timingFunction = Tokens.Motion.easeOut
             window.animator().alphaValue = 0
-        }, completionHandler: Tokens.Motion.completion(done))
+        }, completionHandler: Tokens.Motion.completion { once.run() })
+        DispatchQueue.main.asyncAfter(deadline: .now() + Tokens.Motion.exit * Tokens.Motion.debugSlowdown + 0.25) {
+            MainActor.assumeIsolated { once.run() }
+        }
     }
 
     // MARK: The page
@@ -1582,7 +1604,16 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     /// Open in Zigzag from the edge preview: the page is already the browser's tab, so it goes back to its card, its
     /// row is selected, and the sidebar has finished its errand.
     private func returnBorrowedPageToBrowser() {
-        guard isBorrowingPage, !movedOut, !isLeaving, let browser = source else { return }
+        guard isBorrowingPage, !movedOut else { return }
+        let browser = source ?? browserTarget
+        // Already leaving: the fade that would have finished it may have lost its completion. Finish now, rather than
+        // answering the click with nothing.
+        if isLeaving {
+            endBorrowingNow()
+            if let still = browser.tabManager.tab(with: tab.id), still === tab { browser.tabManager.select(tab) }
+            Self.bringForward(browser)
+            return
+        }
         returnTo = nil
         commandBar.dismiss(restoringFocus: false)
         linkStatus.hide()
@@ -1780,7 +1811,12 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
 
     /// Closing fades it away first, however it's closed (⌘W, the red light, an extension); the page goes with it.
     func windowShouldClose(_ sender: NSWindow) -> Bool {
-        guard !isLeaving else { return false }
+        if isLeaving {
+            // Asked to close while already leaving: a lost fade completion must not leave the page lent to a window
+            // nobody can reach, so finish it now.
+            if isBorrowingPage { endBorrowingNow() }
+            return false
+        }
         // Opened from another app and closed straight from here: back to that app, before this one fades, so no
         // browser window comes forward in its place.
         if let app = returnTo, !app.isTerminated, NSApp.keyWindow === window, Self.all.count == 1, !ZigzagApplication.staysBehind {

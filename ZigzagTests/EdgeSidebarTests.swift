@@ -423,6 +423,35 @@ struct EdgeSidebarTests {
         #expect(await until(3) { tabs[1].host === controller && !tabs[1].isAsleep })
     }
 
+    /// Closing the panel while the preview is already folding finishes the fold: the page goes back to its tab rather
+    /// than staying lent to a window that can no longer be reached.
+    @Test func closingDuringTheFoldGivesThePageBack() async throws {
+        let (controller, _ , tabs, done) = panelWithTabs(["https://example.test/a", "https://example.test/b"])
+        defer { done() }
+        EdgeSidebar.shared.previewNow(tabs[0], in: controller)
+        #expect(EdgeSidebar.shared.dismissPreview())
+        // The panel goes while the preview is still folding. The panel has already let go of the Mini, so the fold
+        // has to finish on its own — the page comes back rather than staying lent to the hidden window.
+        EdgeSidebar.shared.hide(animated: false)
+        #expect(EdgeSidebar.shared.pagePreview == nil)
+        #expect(await until(3) { tabs[0].host === controller })
+        #expect(await until(3) { !MiniWindowController.all.contains { $0.isBorrowingPage } })
+    }
+
+    /// Open in pressed while the preview is already folding finishes now: the page is in the browser window, its row
+    /// selected, and nothing still borrows it.
+    @Test func openInDuringTheFoldGivesThePageBackAtOnce() throws {
+        let (controller, manager, tabs, done) = panelWithTabs(["https://example.test/a", "https://example.test/b"])
+        defer { done() }
+        EdgeSidebar.shared.previewNow(tabs[0], in: controller)
+        let mini = try #require(EdgeSidebar.shared.pagePreview)
+        #expect(EdgeSidebar.shared.dismissPreview())
+        mini.openInZigzag()
+        #expect(tabs[0].host === controller)
+        #expect(manager.selectedTab === tabs[0])
+        #expect(!MiniWindowController.all.contains { $0.isBorrowingPage })
+    }
+
     /// Expand in the preview's strip takes the page out of the row into a Mini of its own; the panel goes.
     @Test func expandingTheEdgePreviewLeavesAnIndependentMini() async throws {
         let (controller, manager, tabs, done) = panelWithTabs(["https://example.test/expand"])
