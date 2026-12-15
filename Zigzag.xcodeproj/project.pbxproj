@@ -809,6 +809,8 @@
 		FE46343574613F7074592E31 /* PDFService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E59FDCE08F5D924D2BB0AA3A /* PDFService.swift */; };
 		FF3A59F09A81A84DD90E8110 /* ZigzagCLI in Embed Dependencies */ = {isa = PBXBuildFile; fileRef = 1968EFC8D281AF732575B40E /* ZigzagCLI */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		FFEC9019416141845865D228 /* MarkdownHTML.swift in Sources */ = {isa = PBXBuildFile; fileRef = B579F6CFB47C1FD93D88FFC4 /* MarkdownHTML.swift */; };
+		DCD3A5CE089DE52CB722ACD4 /* InternalPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 923B21E6E6D205BA28B995E8 /* InternalPage.swift */; };
+		D4FAD963BBAC555D2C8E850E /* InternalPageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A6F18B87BFE2ACF6D014DD3 /* InternalPageTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1686,6 +1688,8 @@
 		FF6561D97C1118FF165D0FF8 /* AddonsStoreButtonTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddonsStoreButtonTests.swift; sourceTree = "<group>"; };
 		FFDA1E0EB0FD9E32176DFF97 /* DragZoneTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DragZoneTests.swift; sourceTree = "<group>"; };
 		FFECE70F3F7034FC01C49C53 /* HistoryPageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryPageTests.swift; sourceTree = "<group>"; };
+		923B21E6E6D205BA28B995E8 /* InternalPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InternalPage.swift; sourceTree = "<group>"; };
+		8A6F18B87BFE2ACF6D014DD3 /* InternalPageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InternalPageTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -2175,6 +2179,7 @@
 				D2EFB5AC2A624266268504D9 /* HandoffNotice.swift */,
 				05040A784BBF98D3612C0A6A /* HistoryClusters.swift */,
 				9318C9D9C45049E8105EA1CE /* HistoryPage.swift */,
+				923B21E6E6D205BA28B995E8 /* InternalPage.swift */,
 				D20799B218264BF5DCEEB6EB /* HistorySearch.swift */,
 				C88AED5826C66F3EF3876CA0 /* HistoryStore.swift */,
 				36EC38CB1B05CB2212E976AB /* IMECommit.swift */,
@@ -2551,6 +2556,7 @@
 				9B09FDD82E339C4D35FD657C /* InlineCompletionTests.swift */,
 				3FBB582EB52A8F487CE01AB7 /* InPageMiniHostTests.swift */,
 				5B209C1163087A8AF33C953D /* InPageMiniPolicyTests.swift */,
+				8A6F18B87BFE2ACF6D014DD3 /* InternalPageTests.swift */,
 				027487FE51DBB648D6C491C0 /* KeepOnTopTests.swift */,
 				27C6B60D88D8E4126E09FA34 /* KeptCookiesTests.swift */,
 				F9B78920C71E7588BF044C57 /* LanguageShots.swift */,
@@ -3315,6 +3321,7 @@
 				63392082D00360175C202F9A /* HistoryLookup.swift in Sources */,
 				7CE7860B87B15575B3C746D3 /* HistoryMenu.swift in Sources */,
 				2D55489310DC30BCEAE9D9C3 /* HistoryPage.swift in Sources */,
+				DCD3A5CE089DE52CB722ACD4 /* InternalPage.swift in Sources */,
 				E24D17E5C482FF96E668D635 /* HistorySearch.swift in Sources */,
 				01AF8CAE8DC01BC74B382DCA /* HistoryStore.swift in Sources */,
 				8A3C09720A513455A8558735 /* HostText.swift in Sources */,
@@ -3698,6 +3705,7 @@
 				038B1D66977B38EB772C0ECD /* HistoryClustersTests.swift in Sources */,
 				ED065F475E4A4DFF4FCF494D /* HistoryMenuTests.swift in Sources */,
 				BFA5760D6BF5492D5B22124D /* HistoryPageTests.swift in Sources */,
+				D4FAD963BBAC555D2C8E850E /* InternalPageTests.swift in Sources */,
 				B09D1913AC2A768692EAF240 /* HistoryStoreTests.swift in Sources */,
 				A698488EDA6EA723DE9A51C8 /* HostTextTests.swift in Sources */,
 				5B7F136039DAA580ED3ED82D /* IMECommitTests.swift in Sources */,

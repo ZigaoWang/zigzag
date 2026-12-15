@@ -13,23 +13,10 @@ enum ArchivePage {
     /// Used for the page, its tab and the address.
     static var title: String { String(localized: "Archive", comment: "Title of the Archive page, the list of tabs that were archived; also its tab's name.") }
 
-    /// Reuses this window's Archive tab in the space, or opens one. Private windows archive nothing, so it opens in a
-    /// normal window, like Settings.
+    /// Reuses this window's Archive tab, in this space or another, or opens one. Private windows archive nothing, so
+    /// it opens in a normal window.
     static func open(in controller: BrowserWindowController) {
-        if controller.tabManager.isPrivate {
-            let normal = NSApp.orderedWindows.lazy.compactMap { window in
-                WindowManager.shared.controllers.first { $0.window === window && !$0.tabManager.isPrivate }
-            }.first
-            open(in: normal ?? WindowManager.shared.restoreIfNoWindows() ?? WindowManager.shared.newWindow(showCommandBar: false))
-            return
-        }
-        if let existing = controller.tabManager.currentTabs.first(where: { isArchive($0.url) }) {
-            controller.tabManager.select(existing)
-            existing.reload()
-        } else {
-            controller.open(url, disposition: .foregroundTab)
-        }
-        controller.window?.makeKeyAndOrderFront(nil)
+        _ = InternalPage.archive.open(in: controller)
     }
 
     /// Refreshes every open Archive page.

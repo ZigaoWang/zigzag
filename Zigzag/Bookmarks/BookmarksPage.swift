@@ -14,22 +14,10 @@ enum BookmarksPage {
     static var title: String { String(localized: "Bookmarks", comment: "Title of the Bookmarks page; also its tab's name and a menu in the menu bar.") }
     static var showTitle: String { String(localized: "Show Bookmarks", comment: "Bookmarks menu item, with ⌥⌘B, and a command in the command bar: opens the Bookmarks page.") }
 
-    /// The Bookmarks tab this space has, or a new one. Private windows keep nothing, so it opens in a normal window,
-    /// as Settings does.
+    /// The Bookmarks tab this window already has, in this space or another, or a new one. Private windows keep
+    /// nothing, so it opens in a normal window.
     static func open(in controller: BrowserWindowController) {
-        if controller.tabManager.isPrivate {
-            let normal = NSApp.orderedWindows.lazy.compactMap { window in
-                WindowManager.shared.controllers.first { $0.window === window && !$0.tabManager.isPrivate }
-            }.first
-            open(in: normal ?? WindowManager.shared.restoreIfNoWindows() ?? WindowManager.shared.newWindow(showCommandBar: false))
-            return
-        }
-        if let existing = controller.tabManager.currentTabs.first(where: { isBookmarks($0.url) }) {
-            controller.tabManager.select(existing)
-        } else {
-            controller.open(url, disposition: .foregroundTab)
-        }
-        controller.window?.makeKeyAndOrderFront(nil)
+        _ = InternalPage.bookmarks.open(in: controller)
     }
 
     /// Every open Bookmarks page shows the bookmarks as they are now, where it was.

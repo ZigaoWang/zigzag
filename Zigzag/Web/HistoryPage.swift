@@ -5,10 +5,11 @@ import WebKit
 /// space's own accent, light or dark with the window. The page asks for its rows through a message only it can send.
 @MainActor
 enum HistoryPage {
-    static let url = URL(string: "zigzag://history")!
-    static let scheme = "zigzag"
+    static let host = "history"
+    static let url = URL(string: "\(InternalPage.scheme)://\(host)")!
+    static let scheme = InternalPage.scheme
 
-    static func isHistory(_ url: URL?) -> Bool { isInternal(url) && url?.host() == "history" }
+    static func isHistory(_ url: URL?) -> Bool { isInternal(url) && url?.host() == host }
     /// One of Zigzag's own pages (History, Settings): never a visit, never fetched from the network.
     static func isInternal(_ url: URL?) -> Bool { url?.scheme == scheme }
     /// Zigzag's own pages that are part of the app, not a document: History, the Archive, Settings, a folder's list
@@ -28,15 +29,10 @@ enum HistoryPage {
         configuration.userContentController.addScriptMessageHandler(BookmarksPage.Bridge.shared, contentWorld: .page, name: BookmarksPage.Bridge.messageName)
     }
 
-    /// ⌘Y: the History tab you already have in this space, or a new one.
+    /// ⌘Y: the History tab this window already has, in this space or another, or a new one. Private windows keep no
+    /// History, so it opens in a normal window.
     static func open(in controller: BrowserWindowController) {
-        if let existing = controller.tabManager.currentTabs.first(where: { isHistory($0.url) }) {
-            controller.tabManager.select(existing)
-            existing.reload()
-        } else {
-            controller.open(url, disposition: .foregroundTab)
-        }
-        controller.window?.makeKeyAndOrderFront(nil)
+        _ = InternalPage.history.open(in: controller)
     }
 
     // MARK: Serving
