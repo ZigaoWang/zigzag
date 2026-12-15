@@ -22,9 +22,12 @@
 
 ### 變更
 - 在側邊欄拖動固定頁面和檔案夾時，會正好落在線條指示的位置。在開啟的檔案夾名稱正下方放開，會放進它的最上面；在它最後一行下方，往右移一格就留在檔案夾裡。拖著停在關著的檔案夾上它會打開，靠近列表上下邊緣時列表會捲動，空檔案夾保持原位，一次 ⌘Z 就能復原移動。感謝 [datarip](https://github.com/datarip)。([#729](https://github.com/ZigaoWang/zigzag/pull/729))
+- 把分頁或固定列拖到另一個視窗的側邊欄，會落在那個視窗線條指示的位置，選取的分頁也會一起過去。在那個視窗的固定列之間放開的分頁會固定在那裡，放在它的收藏上的會變成收藏。感謝 [datarip](https://github.com/datarip)。 ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 
 ### 修正
 - 在網址列、命令列、尋找列或重新命名時輸入過之後，在頁面上按 ⌘Z 不會再讓 Zigzag 結束。離開輸入框後，它的輸入會從視窗的還原中移除，⌘Z 會像以前一樣還原你在側邊欄的上一次變更。以前它可能會把舊的輸入重新套用到已經改變的文字上，導致當機。 ([#786](https://github.com/ZigaoWang/zigzag/issues/786))
+- 從螢幕邊緣拉出的側邊欄裡的頁面，不會再讓瀏覽器頁面一片空白、沒有分頁能接收鍵盤，直到重新啟動 Zigzag。收起途中被打斷的頁面現在總會回到它的分頁。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#798](https://github.com/ZigaoWang/zigzag/issues/798))
+- 點進從螢幕邊緣拉出的側邊欄裡的頁面後，把指標移開，鍵盤會回到你原本在用的 App，而不是把瀏覽器視窗帶到前面。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#799](https://github.com/ZigaoWang/zigzag/issues/799))
 - ⌘L 會在網址顯示的地方直接編輯網址，並選取它：在網頁上方的列中，或在側邊欄中。隱藏側邊欄、網頁上方也沒有列時，現在會在你所在的分割頁面上方的列中打開，或在網頁頂端、列中網址所在的位置打開，而不是在視窗中間打開指令列。 ([#733](https://github.com/ZigaoWang/zigzag/issues/733))
 - 在 ⌃Tab 標籤頁切換器裡，按住 ⌃ 時可以用方向鍵在標籤頁之間移動，和 ⌘Tab 的 App 切換器一樣：← 和 → 移動一張，↑ 和 ↓ 移動一行。以前 macOS 會把 ⌃← 和 ⌃→ 用來切換桌面。([#742](https://github.com/ZigaoWang/zigzag/issues/742))
 - Chrome 線上應用程式商店裡延伸功能頁面上方的提示列現在會顯示完整的訊息，例如這個延伸功能已不在商店中。以前較長的訊息會被截斷，視窗窄或語言較長時截得更多。([#774](https://github.com/ZigaoWang/zigzag/issues/774))

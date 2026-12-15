@@ -25,9 +25,12 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 
 ### 更改
 - 在侧边栏拖动固定页面和文件夹时，会正好落在线条指示的位置。在打开的文件夹名称正下方松开，会放进它的最上面；在它最后一行下方，往右移一格就留在文件夹里。拖着停在关着的文件夹上它会打开，靠近列表上下边缘时列表会滚动，空文件夹保持原位，一次 ⌘Z 就能撤销移动。感谢 [datarip](https://github.com/datarip)。([#729](https://github.com/ZigaoWang/zigzag/pull/729))
+- 把标签页或固定行拖到另一个窗口的侧边栏，会落在那个窗口线条指示的位置，选中的标签页也会一起过去。在那个窗口的固定行之间松开的标签页会固定在那里，松在它的收藏上的会变成收藏。感谢 [datarip](https://github.com/datarip)。 ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 
 ### 修复
 - 在地址栏、命令栏、查找栏或重命名时输入过之后，在页面上按 ⌘Z 不会再让 Zigzag 退出。离开输入框后，它的输入会从窗口的撤销里去掉，⌘Z 会像以前一样撤销你在边栏里的上一次改动。以前它可能会把旧的输入重放到已经变了的文字上，导致崩溃。 ([#786](https://github.com/ZigaoWang/zigzag/issues/786))
+- 从屏幕边缘拉出的侧边栏里的页面，不会再让浏览器页面一片空白、没有标签页能接收键盘，直到重启 Zigzag。收起途中被打断的页面现在总会回到它的标签页。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#798](https://github.com/ZigaoWang/zigzag/issues/798))
+- 点进从屏幕边缘拉出的侧边栏里的页面后，把指针移开，键盘会回到你原来在用的应用，而不是把浏览器窗口带到前面。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#799](https://github.com/ZigaoWang/zigzag/issues/799))
 - ⌘L 在地址显示的地方直接编辑地址，并选中它：在页面上方的栏里，或者在边栏里。隐藏边栏、页面上方也没有栏时，现在会在你所在的分屏页面上方的栏里打开，或在页面顶部、栏里地址所在的位置打开，而不是在窗口中间打开命令栏。 ([#733](https://github.com/ZigaoWang/zigzag/issues/733))
 - 在 ⌃Tab 标签页切换器里，按住 ⌃ 时可以用方向键在标签页之间移动，和 ⌘Tab 的应用切换器一样：← 和 → 移动一张，↑ 和 ↓ 移动一行。以前 macOS 会把 ⌃← 和 ⌃→ 用来切换桌面。([#742](https://github.com/ZigaoWang/zigzag/issues/742))
 - Chrome 网上应用店里扩展页面上方的提示条现在会显示完整的消息，比如这个扩展已不在应用店中。以前较长的消息会被截断，窗口窄或语言较长时截得更多。([#774](https://github.com/ZigaoWang/zigzag/issues/774))
