@@ -164,6 +164,8 @@ import Testing
         #expect(!read.wasSetAside)
         #expect(FileManager.default.fileExists(atPath: file.path))
         #expect(try setAside(in: dir).isEmpty)
+    }
+
     /// A Library.json written by a newer Zigzag is left where it is, and this one writes nothing over it.
     @Test func aNewerLibraryIsLeftAsItIs() throws {
         let dir = try folder()
