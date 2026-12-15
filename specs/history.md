@@ -1,5 +1,16 @@
 # History
 
+## Its file
+- History's file busy at launch → pages visited this session stay in memory while Zigzag keeps trying the file in the background, are written when it opens, and Zigzag says once if it stays busy.
+  Test: HistoryStoreTests.pagesVisitedWhileTheFileIsBusyAreSavedWhenItOpens
+  Test: HistoryStoreTests.whenTheFileStaysBusyTheAppIsToldOnce
+- An import while History's file is only in memory → says it failed rather than counting pages that would be dropped when the file opens.
+  Test: HistoryStoreTests.anImportWhileTheFileIsBusySaysItFailed
+- A history import with a page that can't be saved → nothing is imported and nothing is reported as new; one over 100,000 pages imports the first 100,000 and says how many were left out.
+  Test: HistoryStoreTests.anImportThatFailsPartwayChangesNothing
+  Test: HistoryStoreTests.anImportWhoseCommitFailsChangesNothing
+  Test: HistoryStoreTests.anImportOverItsCapReportsWhatItLeftOut
+
 ## The list
 - History → pages newest first under one heading per part of a day ("This morning", "Yesterday evening"); a heading never shows twice in a row.
   Test: HistoryClustersTests.aBreakEndsAStackAndEachPartOfTheDayHasOneHeading

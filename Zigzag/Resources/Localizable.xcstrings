@@ -9575,6 +9575,89 @@
         }
       }
     },
+    "Zigzag couldn’t open your saved history, so this session’s pages are only in memory. Zigzag keeps trying and saves them when the file is free." : {
+      "comment" : "Toast when the history database stayed busy past the first retry, so pages visited now are kept only in memory.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag konnte deinen gespeicherten Verlauf nicht öffnen, deshalb sind die Seiten dieser Sitzung nur im Arbeitsspeicher. Zigzag versucht es weiter und speichert sie, sobald die Datei frei ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag no pudo abrir tu historial guardado, así que las páginas de esta sesión solo están en memoria. Zigzag seguirá intentándolo y las guardará cuando el archivo esté libre."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag n’a pas pu ouvrir votre historique enregistré, donc les pages de cette session sont uniquement en mémoire. Zigzag continue d’essayer et les enregistrera dès que le fichier sera libre."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag non è riuscito ad aprire la cronologia salvata, quindi le pagine di questa sessione sono solo in memoria. Zigzag continua a provare e le salverà quando il file sarà libero."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存された履歴を開けなかったため、このセッションのページはメモリ内にのみあります。Zigzagは引き続き試行し、ファイルが空き次第保存します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장된 방문 기록을 열 수 없어 이 세션의 페이지는 메모리에만 있습니다. Zigzag가 계속 시도하며 파일이 비는 대로 저장합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag kon je opgeslagen geschiedenis niet openen, dus de pagina’s van deze sessie staan alleen in het geheugen. Zigzag blijft het proberen en slaat ze op zodra het bestand vrij is."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag nie mógł otworzyć zapisanej historii, więc strony z tej sesji są tylko w pamięci. Zigzag będzie próbować dalej i zapisze je, gdy plik będzie wolny."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Zigzag não conseguiu abrir seu histórico salvo, então as páginas desta sessão estão apenas na memória. O Zigzag continua tentando e as salvará quando o arquivo estiver livre."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag не удалось открыть сохранённую историю, поэтому страницы этого сеанса находятся только в памяти. Zigzag продолжает пытаться и сохранит их, когда файл освободится."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag kaydedilmiş geçmişinizi açamadı, bu yüzden bu oturumdaki sayfalar yalnızca bellekte. Zigzag denemeye devam ediyor ve dosya boşalınca bunları kaydedecek."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag 未能打开已保存的历史记录，因此本次会话的页面仅保存在内存中。Zigzag 会继续尝试，并在文件空闲时保存它们。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag 無法開啟已儲存的瀏覽記錄，因此本次工作階段的網頁僅保存在記憶體中。Zigzag 會繼續嘗試，並在檔案閒置時儲存它們。"
+          }
+        }
+      }
+    },
     "Zigzag couldn’t put back your data from before the update, so your spaces, tabs and history are as you left them. Restore… in Settings › General can try again." : {
       "comment" : "Toast at launch when a restore asked for before restarting, like going back to the previous version, couldn't put the backup back.",
       "localizations" : {
@@ -38977,6 +39060,269 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "還有 %lld 項下載正在進行。結束 Zigzag 會暫停下載；再次開啟時，可從「下載項目」繼續。"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld pages were left out because one import brings over up to %lld pages of history." : {
+      "comment" : "Note in the Import window when a browser has more history than one import brings over. The first placeholder is how many pages were left out; the second is the limit.",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld Seite wurde ausgelassen, weil ein Import höchstens %2$lld Seiten im Verlauf übernimmt."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld Seiten wurden ausgelassen, weil ein Import höchstens %2$lld Seiten im Verlauf übernimmt."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld page was left out because one import brings over up to %2$lld pages of history."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld pages were left out because one import brings over up to %2$lld pages of history."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Se omitieron %1$lld páginas porque una importación trae como máximo %2$lld páginas de historial."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Se omitió %1$lld página porque una importación trae como máximo %2$lld páginas de historial."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Se omitieron %1$lld páginas porque una importación trae como máximo %2$lld páginas de historial."
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld page a été ignorée, car une importation apporte au maximum %2$lld pages d’historique."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld pages ont été ignorées, car une importation apporte au maximum %2$lld pages d’historique."
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "È stata esclusa %1$lld pagina perché un’importazione porta al massimo %2$lld pagine di cronologia."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Sono state escluse %1$lld pagine perché un’importazione porta al massimo %2$lld pagine di cronologia."
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "1回のインポートで取り込める履歴は最大%2$lldページのため、%1$lldページを除外しました。"
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "가져오기 한 번에 방문 기록을 최대 %2$lld페이지까지 가져오므로 %1$lld페이지를 제외했습니다."
+                }
+              }
+            }
+          }
+        },
+        "nl" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld pagina is overgeslagen omdat één import maximaal %2$lld pagina’s geschiedenis meeneemt."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld pagina’s zijn overgeslagen omdat één import maximaal %2$lld pagina’s geschiedenis meeneemt."
+                }
+              }
+            }
+          }
+        },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Pominięto %1$lld strony, ponieważ jeden import przenosi maksymalnie %2$lld stron historii."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Pominięto %1$lld stron, ponieważ jeden import przenosi maksymalnie %2$lld stron historii."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Pominięto %1$lld stronę, ponieważ jeden import przenosi maksymalnie %2$lld stron historii."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Pominięto %1$lld stron, ponieważ jeden import przenosi maksymalnie %2$lld stron historii."
+                }
+              }
+            }
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld página foi ignorada porque uma importação traz no máximo %2$lld páginas do histórico."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld páginas foram ignoradas porque uma importação traz no máximo %2$lld páginas do histórico."
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld страницы пропущено, так как один импорт переносит не более %2$lld страниц истории."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld страниц пропущено, так как один импорт переносит не более %2$lld страниц истории."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld страница пропущена, так как один импорт переносит не более %2$lld страниц истории."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld страниц пропущено, так как один импорт переносит не более %2$lld страниц истории."
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Bir içe aktarma en fazla %2$lld sayfalık geçmiş getirdiği için %1$lld sayfa dışarıda bırakıldı."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Bir içe aktarma en fazla %2$lld sayfalık geçmiş getirdiği için %1$lld sayfa dışarıda bırakıldı."
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "因为一次导入最多只能带入 %2$lld 个历史记录页面，所以有 %1$lld 个页面被略过。"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "因為一次匯入最多只能帶入 %2$lld 個瀏覽記錄網頁，所以有 %1$lld 個網頁被略過。"
                 }
               }
             }
@@ -207284,6 +207630,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zigzag 無法讀取 Arc 的瀏覽記錄。請再試一次。"
+          }
+        }
+      }
+    },
+    "Zigzag couldn’t add the history it read, so none of it was imported. Try again." : {
+      "comment" : "Problem in the Import window when adding the history failed and nothing was saved.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag konnte den gelesenen Verlauf nicht hinzufügen, deshalb wurde nichts importiert. Versuche es erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag no pudo añadir el historial que leyó, así que no se importó nada. Inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag n’a pas pu ajouter l’historique qu’il a lu, donc rien n’a été importé. Réessayez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag non è riuscito ad aggiungere la cronologia che ha letto, quindi non è stato importato nulla. Riprova."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "読み込んだ履歴を追加できなかったため、何もインポートされませんでした。もう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag가 읽은 방문 기록을 추가할 수 없어 아무것도 가져오지 못했습니다. 다시 시도하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag kon de gelezen geschiedenis niet toevoegen, dus er is niets geïmporteerd. Probeer het opnieuw."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag nie mógł dodać odczytanej historii, więc nic nie zostało zaimportowane. Spróbuj ponownie."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Zigzag não conseguiu adicionar o histórico que leu, então nada foi importado. Tente novamente."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag не удалось добавить прочитанную историю, поэтому ничего не было импортировано. Повторите попытку."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag okuduğu geçmişi ekleyemedi, bu yüzden hiçbir şey içe aktarılmadı. Yeniden deneyin."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag 未能添加读取到的历史记录，因此没有导入任何内容。请再试一次。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag 無法新增讀取到的瀏覽記錄，因此沒有匯入任何內容。請再試一次。"
           }
         }
       }
