@@ -141,8 +141,8 @@ struct QuitDownloadsTests {
         #expect(AppDelegate.downloadsNote(pausing: 2, losing: 0)
                 == "2 downloads are still in progress. They pause, and you can resume them from Downloads when you open Zigzag again.")
         #expect(AppDelegate.downloadsNote(pausing: 0, losing: 1)
-                == "A download is still in progress. It can’t be paused, so it will be cancelled when you quit.")
+                == "A download is still in progress. It can’t be paused, so it will be canceled when you quit.")
         #expect(AppDelegate.downloadsNote(pausing: 1, losing: 2)
-                == "A download is still in progress. It pauses, and you can resume it from Downloads when you open Zigzag again. 2 more downloads can’t be paused, so they will be cancelled when you quit.")
+                == "A download is still in progress. It pauses, and you can resume it from Downloads when you open Zigzag again. 2 more downloads can’t be paused, so they will be canceled when you quit.")
     }
 }

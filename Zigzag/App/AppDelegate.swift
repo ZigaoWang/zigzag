@@ -465,13 +465,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     static func downloadsNote(pausing: Int, losing: Int) -> String? {
         guard pausing > 0 || losing > 0 else { return nil }
         guard pausing > 0 else {
-            return String(localized: "\(losing) downloads are still in progress. They can’t be paused, so they will be cancelled when you quit.",
+            return String(localized: "\(losing) downloads are still in progress. They can’t be paused, so they will be canceled when you quit.",
                           comment: "Message of the sheet that asks before quitting while files download that can’t be kept: a file the page made itself, one still waiting for its place, or a private window’s.")
         }
         let pauses = String(localized: "\(pausing) downloads are still in progress. They pause, and you can resume them from Downloads when you open Zigzag again.",
                             comment: "Message of the sheet that asks before quitting while files download.")
         guard losing > 0 else { return pauses }
-        let loses = String(localized: "\(losing) more downloads can’t be paused, so they will be cancelled when you quit.",
+        let loses = String(localized: "\(losing) more downloads can’t be paused, so they will be canceled when you quit.",
                            comment: "Ends the message of the sheet that asks before quitting while files download: the downloads that can’t pause, after the ones that do. A file the page made itself, one still waiting for its place, or a private window’s.")
         return Words.sentences(pauses, loses)
     }
