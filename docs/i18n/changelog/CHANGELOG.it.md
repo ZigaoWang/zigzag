@@ -66,6 +66,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Il primo salvataggio dopo l’apertura di Zigzag non riscrive più su disco la cronologia Indietro e Avanti di ogni scheda. Prima le riscriveva tutte anche se nulla era cambiato, così con molte schede aperte il primo salvataggio faceva molto lavoro inutile. Grazie a [fatyzzz](https://github.com/fatyzzz). ([#783](https://github.com/ZigaoWang/zigzag/pull/783))
 - ZeroOmega (Proxy SwitchyOmega 3) mantiene i suoi profili proxy dopo il riavvio di Zigzag. Una voce di menu che aggiunge indica le pagine ftp://, che WebKit rifiuta, e l’errore faceva ripristinare a ZeroOmega le sue impostazioni. Ora Zigzag crea la voce senza i pattern che WebKit non accetta, per ogni estensione. Prima valeva solo per i componenti aggiuntivi di Firefox. Grazie a [chiimagnus](https://github.com/chiimagnus). ([#788](https://github.com/ZigaoWang/zigzag/issues/788))
 - Un PDF aperto in Zigzag Mini o nella finestra di un’app installata ora si vede nel visore PDF di Zigzag, come in un pannello, con la sua barra, la ricerca, lo zoom e le pagine scure. Prima si vedeva nel visore di WebKit, a meno che il pannello non lo mostrasse già quando ci è stato spostato. ([#901](https://github.com/ZigaoWang/zigzag/issues/901))
+- Quando Zigzag chiama un’app su questo Mac per un sito, invia un cookie solo al suo percorso e a ciò che sta sotto: uno per /a va a /a e /a/b, non più a /abc. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#821](https://github.com/ZigaoWang/zigzag/issues/821))
 
 ## [1.0.0] - 2026-12-12
 

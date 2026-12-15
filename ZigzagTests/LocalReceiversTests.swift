@@ -390,6 +390,20 @@ struct LocalReceiversTests {
         #expect(LocalReceivers.sendable(cookies, to: answerURL, crossSite: false).map(\.name) == ["none", "lax", "strict"])
     }
 
+    /// A cookie's path covers its own path and what's below it, never a sibling that only starts the same (#821).
+    @Test func aCookiePathStopsAtTheSlash() throws {
+        func cookie(_ path: String) throws -> HTTPCookie {
+            try #require(HTTPCookie(properties: [.name: path, .value: "1", .domain: "localhost", .path: path]))
+        }
+        let cookies = [try cookie("/a"), try cookie("/a/"), try cookie("/")]
+        func sent(_ path: String) -> [String] {
+            LocalReceivers.sendable(cookies, to: URL(string: "http://localhost:9\(path)")!, crossSite: false).map(\.name)
+        }
+        #expect(sent("/abc") == ["/"])
+        #expect(sent("/a") == ["/a", "/"])
+        #expect(sent("/a/b") == ["/a", "/a/", "/"])
+    }
+
     /// The helper's cookies are never the page's to read, even when it lists them as exposed.
     @MainActor @Test func aPageNeverReadsTheHelpersCookies() {
         let answer = LocalReceivers.Response(url: answerURL, status: 200,

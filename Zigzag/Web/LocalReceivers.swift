@@ -353,7 +353,9 @@ nonisolated enum LocalReceivers {
             if crossSite, cookie.sameSitePolicy == .sameSiteLax || cookie.sameSitePolicy == .sameSiteStrict { return false }
             let domain = cookie.domain.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "."))
             guard !domain.isEmpty, host == domain || host.hasSuffix("." + domain) else { return false }
-            return path.hasPrefix(cookie.path.isEmpty ? "/" : cookie.path)
+            // A cookie's path covers itself and what's below it: Path=/a covers /a/b, not /abc.
+            let cp = cookie.path.isEmpty ? "/" : cookie.path
+            return path == cp || path.hasPrefix(cp.hasSuffix("/") ? cp : cp + "/")
         }
     }
 
