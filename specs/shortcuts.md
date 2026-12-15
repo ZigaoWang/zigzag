@@ -4,6 +4,8 @@
 - ⌘T → the command bar opens for a new tab; ⌘T again closes it.
   Test: MenuShortcutsTests.commandTOpensTheNewTabBarAndAgainClosesIt
   Test: EverydayFlowsTests.commandTThenCommandWGoesBackToTheTabYouWereOn
+- ⌃⇧= → New Split View: the command bar opens for a page on the right of the current one; ⌃⇧= again closes it. Where New Split View isn't offered, the item is off and ⌃⇧= does nothing, as with the other items.
+  Test: MenuShortcutsTests.controlShiftEqualsOpensNewSplitView
 - ⌘N → a new window; with no window open, the last closed one comes back instead.
   No test yet.
 - ⇧⌘N → a new private window.

@@ -16,6 +16,13 @@
 - Open in Split View in a tab's sidebar menu or the command bar → it opens on the right of the current page.
   Test: SplitCloseTests.openInSplitViewFromTheMenuOpensOnTheRight
   Test: EverydayFlowsTests.splitViewOpensClosesOnePageAndSeparates
+- View › Split View › New Split View (⌃⇧=) → the command bar opens as for a new tab; what you pick or type opens on the right of the current page, an open tab coming over as Open in Split View brings it. A tab in another split stays there and its page opens instead. Esc, or ⌃⇧= again, closes the bar and nothing changes.
+  Test: SplitCloseTests.newSplitViewOpensWhatYouPickOnTheRight
+  Test: SplitCloseTests.newSplitViewEscChangesNothing
+- New Split View on a page of a split of tabs → the new page joins it as a tab dropped on the right half of the split's row does, up to four; at four, it opens beside the current page as Open in Split View puts it.
+  Test: SplitCloseTests.newSplitViewGrowsASplitOfTabs
+- New Split View → offered where Open in Split View can put a page beside the current one: not on a new tab's empty page, a favorite or a page of a pinned split, nor in Zigzag Mini or an installed app's window.
+  Test: SplitCloseTests.newSplitViewIsOfferedWhereOpenInSplitViewIs
 - Drag a tab or pinned row over the page → the half or quarter it would take is shaded, with a card naming the page and where it opens, kept clear of the pointer; it fades away off the page.
   Test: SplitDragTests.theHintFadesAndNamesThePageComingIn
 - Touch and hold a tab, then drag it onto the page, across its menu or not → it opens there as with the mouse.
