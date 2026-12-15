@@ -109,7 +109,7 @@ enum Passkeys {
 
     // MARK: - One request at a time
 
-    static let messageName = "zigzagPasskeyRequests"
+    nonisolated static let messageName = PageBridgeName.random()
 
     /// By its first line, as `isOurs`.
     static func isRequests(_ script: WKUserScript) -> Bool { (script.source as NSString).hasPrefix(requestsMarker) }

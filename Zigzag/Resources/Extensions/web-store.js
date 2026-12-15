@@ -4,7 +4,7 @@
 // Zigzag's own "Add to Zigzag" / "Remove from Zigzag". The user agent stays Safari's. Every other page, and every frame, is left as it was.
 (() => {
   if (location.protocol !== 'https:' || location.host !== 'chromewebstore.google.com' || window.top !== window) return;
-  const handler = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.zigzagWebStore;
+  const handler = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.__HANDLER__;
   if (!handler) return;
   const ask = (kind, id) => handler.postMessage(id ? { kind, id } : { kind });
   // Filled in by Zigzag (WebStoreButton.source): the button's words in Zigzag's language, and its Chrome version.

@@ -55,6 +55,7 @@ enum BookmarksPage {
 
     final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
         static let shared = Bridge()
+        nonisolated static let messageName = PageBridgeName.random()
 
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage,
                                    replyHandler: @escaping @MainActor @Sendable (Any?, String?) -> Void) {
@@ -164,6 +165,7 @@ enum BookmarksPage {
             .replacingOccurrences(of: "%SEARCH%", with: PageStyle.search(id: "query", placeholder: escape(String(localized: "Search bookmarks", comment: "Placeholder of the search field on the Bookmarks page."))))
             .replacingOccurrences(of: "%MARK%", with: WordmarkView.svg(class: "mark", label: nil))
             .replacingOccurrences(of: "%GLOBE%", with: HistoryPage.globe?.base64EncodedString() ?? "")
+            .replacingOccurrences(of: "%HANDLER%", with: Bridge.messageName)
     }
 
     /// What the page's script says, in Zigzag's language; {n} and {query} stand for what it fills in.
@@ -279,7 +281,7 @@ mark { background: none; color: inherit; font-weight: 600; }
   </section>
 </main>
 <script>
-const ask = (body) => window.webkit.messageHandlers.zigzagBookmarks.postMessage(body);
+const ask = (body) => window.webkit.messageHandlers.%HANDLER%.postMessage(body);
 const words = %WORDS%;
 const fill = (text, values) => text.replace(/\{(\w+)\}/g, (m, k) => (k in values ? String(values[k]) : m));
 const counted = (n) => fill(n === 1 ? words.one : words.many, { n });

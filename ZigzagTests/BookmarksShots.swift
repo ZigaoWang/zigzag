@@ -220,7 +220,7 @@ struct BookmarksShots {
                     replyHandler(body?["action"] as? String == "list" ? BookmarksPage.list(profile: BookmarksPageTests.profile, folder: nil, query: "") : true, nil)
                 }
             }
-            configuration.userContentController.addScriptMessageHandler(Answers(), contentWorld: .page, name: "zigzagBookmarks")
+            configuration.userContentController.addScriptMessageHandler(Answers(), contentWorld: .page, name: BookmarksPage.Bridge.messageName)
             let window = NSWindow(contentRect: NSRect(x: -6000, y: 0, width: 1000, height: 560), styleMask: [.titled], backing: .buffered, defer: false)
             window.isReleasedWhenClosed = false
             window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)

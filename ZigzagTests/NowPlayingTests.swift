@@ -355,7 +355,7 @@ struct NowPlayingCaptureTests {
             """,
         "a page saying it plays only its capture without using one": """
             window.a = new Audio(wav(0.5)); a.loop = true; await a.play();
-            setInterval(() => webkit.messageHandlers.zigzagCaptureSound.postMessage({ id: 'made-up', heard: 'capture' }), 100);
+            setInterval(() => webkit.messageHandlers.\(CaptureSound.messageName).postMessage({ id: 'made-up', heard: 'capture' }), 100);
             """,
     ]
 

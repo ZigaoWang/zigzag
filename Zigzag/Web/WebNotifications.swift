@@ -10,7 +10,7 @@ import os
 @MainActor
 final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserNotificationCenterDelegate {
     static let shared = WebNotifications()
-    static let messageName = "zigzagNotification"
+    nonisolated static let messageName = PageBridgeName.random()
     private static let category = "zigzag.web"
 
     /// What a delivered notification belongs to, so a click finds its tab and tells the page.
