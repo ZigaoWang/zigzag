@@ -647,8 +647,8 @@ final class PDFViewerView: NSView {
         return data.count <= SafePDF.maxInputBytes ? .data(data) : .tooLarge
     }
 
-    /// The PDF opened in the helper. Nil when the helper can't read it (not a PDF, behind a password, or it failed):
-    /// WebKit's viewer, which asks for a password, shows it instead.
+    /// The PDF opened in the helper. Nil when the helper can't read it (not a PDF, behind a password, or it failed),
+    /// or the open budget is full: WebKit's viewer, which asks for a password, shows it instead.
     static func open(_ data: Data, from url: URL? = nil) async -> (SafePDF, SafePDF.Info)? {
         let document = SafePDF(data: data, source: url)
         guard let info = await document.open() else { return nil }
