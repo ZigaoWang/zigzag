@@ -1814,7 +1814,7 @@ struct ExtensionWindowTests {
 /// uBlock Origin's Firefox build in real WebKit, with Zigzag's page prelude as ExtensionHost adds it (#629).
 @MainActor
 struct FirefoxBuildPageTests {
-    private static func page(_ manifest: String, script: String) async throws -> String {
+    private static func page(_ manifest: String, script: String, firefox: Bool = true) async throws -> String {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -1824,7 +1824,7 @@ struct FirefoxBuildPageTests {
         let ext = try await WKWebExtension(resourceBaseURL: folder)
         let configuration = WKWebExtensionController.Configuration.nonPersistent()
         configuration.webViewConfiguration.userContentController.addUserScript(WKUserScript(
-            source: "if (location.protocol === 'webkit-extension:') {\nglobalThis.__zigzagFirefoxPackage = true;\n\(ExtensionBridgeScript.source)\n\(ExtensionShims.compatibility)\n\(ExtensionBridgeScript.afterCompatibility)\n}",
+            source: "if (location.protocol === 'webkit-extension:') {\n\(firefox ? "globalThis.__zigzagFirefoxPackage = true;" : "")\n\(ExtensionBridgeScript.source)\n\(ExtensionShims.compatibility)\n\(ExtensionBridgeScript.afterCompatibility)\n}",
             injectionTime: .atDocumentStart, forMainFrameOnly: false))
         let controller = WKWebExtensionController(configuration: configuration)
         let context = WKWebExtensionContext(for: ext)
@@ -1860,6 +1860,21 @@ struct FirefoxBuildPageTests {
             } catch (e) { answer = 'threw ' + e.message; }
             document.title = answer;
             """)
+        #expect(title == "created")
+    }
+
+    /// ZeroOmega's menu item lists 'ftp://*/*', which WebKit refuses; the throw reset its saved settings (#788).
+    @Test func aChromeMenuItemWithAnFtpPatternIsCreated() async throws {
+        let manifest = #"{"manifest_version":3,"name":"C","version":"1.0","permissions":["contextMenus"]}"#
+        let title = try await Self.page(manifest, script: """
+            let answer;
+            try {
+              chrome.contextMenus.create({ id: 'inspect', title: 'Inspect', contexts: ['page'], documentUrlPatterns: ['http://*/*', 'https://*/*', 'ftp://*/*'] });
+              chrome.contextMenus.update('inspect', { documentUrlPatterns: ['ftp://*/*', 'https://*/*'] });
+              answer = 'created';
+            } catch (e) { answer = 'threw ' + e.message; }
+            document.title = answer;
+            """, firefox: false)
         #expect(title == "created")
     }
 
