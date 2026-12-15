@@ -90,6 +90,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 - リーダーが記事を読み取っている途中でページが変わったとき（サイトが別のページへ移動させたときなど）、リーダーが違う記事を表示することはなくなりました。リーダーを開いたページにまだいるときだけ開きます。[Lakeland97](https://github.com/Lakeland97) に感謝します。 ([#850](https://github.com/ZigaoWang/zigzag/issues/850))
 - Cookieを消去するときに、下書きやオフライン用のコピーなどサイトの保存されたデータも削除され、取り消せないことが表示されるようになりました。ボタンは「Cookieと保存されたデータを消去」です。以前はログアウトされることしか書かれていませんでした。[Lakeland97](https://github.com/Lakeland97) に感謝します。 ([#870](https://github.com/ZigaoWang/zigzag/issues/870))
 - 別のMacで変更したお気に入りの分割のレイアウトが、このMacにも届くようになりました。分割のページが同じでも比率、向き、タイルの配置が違う2台のMacが、それぞれ自分のレイアウトを保ったまま送り返し合うことはなくなりました。 ([#847](https://github.com/ZigaoWang/zigzag/issues/847))
+- スペースに固定した分割も同様に、別のMacで変更したレイアウトが送り返されずにこのMacに届くようになりました。[Lakeland97](https://github.com/Lakeland97) さんに感謝します。 ([#914](https://github.com/ZigaoWang/zigzag/issues/914))
 - 移動や削除をされた、または起動しなかったインストール済みのAppで「開く」を選ぶと、何もしないのではなく、「再インストール」と「Finderに表示」とともにその旨を表示するようになりました。インストール済みのAppの小さなAppは、コード署名が確認できたZigzagでのみ開くようにもなりました。 ([#875](https://github.com/ZigaoWang/zigzag/issues/875), [#835](https://github.com/ZigaoWang/zigzag/issues/835))
 - WebKitのアップデートで、Zigzagが使っている非公開のスイッチがなくなっても、「WebRTCからIPアドレスを保護」が知らないうちにオフになることはなくなりました。保護をオンにしていた場合、WebRTCはすべてのサイトでブロックされたままになり、「設定」›「プライバシー」にスイッチがなくなったことが表示されます。保護はそこで引き続きオフにできます。保護がオフなら、ページでは今まで通りWebRTCを使えます。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#812](https://github.com/ZigaoWang/zigzag/issues/812))
 - 信頼することにしたローカルサーバの証明書は、信頼したプロファイルだけで有効になりました。ほかのプロファイルで警告が出なくなることはありません。以前に信頼したサーバは、今あるすべてのプロファイルで引き続き信頼されます。デベロッパモードでローカルサーバの証明書を受け入れるのは、このMac上のページに対してだけになり、リストにあるほかの場所のサイトに対しては受け入れません。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#810](https://github.com/ZigaoWang/zigzag/issues/810), [#811](https://github.com/ZigaoWang/zigzag/issues/811))
@@ -104,6 +105,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 - 「復元…」でデータの一部しか元に戻せなかったときは、うまくいったかのように振る舞わず、起動時にそう伝えるようになりました。復元前のデータのバックアップは残ります。ディスクがいっぱいのときなど復元を始められない場合は、そう伝えて再起動しません。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#837](https://github.com/ZigaoWang/zigzag/issues/837))
 - ポップアップでの証明書の警告にも、タブと同じように使える「このサイトにアクセスする」が付きました。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#856](https://github.com/ZigaoWang/zigzag/issues/856))
 - 「App としてインストール」は、App のマニフェストとアイコンを、サイトのアイコンを取得できる場所からだけ取得するようになりました。Web 上のページが、それらをこの Mac やネットワーク上の機器に向けることはできなくなりました。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#886](https://github.com/ZigaoWang/zigzag/issues/886))
+- 履歴、ブックマーク、アーカイブのページで、%TITLE% のようなプレースホルダを含む名前やラベルが書いたとおりに表示されるようになりました。以前は、Zigzag がその場所にページの一部を入れてしまうことがありました。[Lakeland97](https://github.com/Lakeland97) さんに感謝します。 ([#907](https://github.com/ZigaoWang/zigzag/issues/907))
 
 ## [1.0.0] - 2026-12-12
 

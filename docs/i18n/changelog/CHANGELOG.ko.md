@@ -90,6 +90,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 읽는 도중 페이지가 바뀔 때(사이트가 다른 페이지로 보낼 때 등) 읽기 도우미가 엉뚱한 글을 보여 주지 않습니다. 이제 요청한 페이지에 아직 있을 때만 열립니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#850](https://github.com/ZigaoWang/zigzag/issues/850))
 - 쿠키를 지울 때 임시 저장한 글이나 오프라인 사본 같은 사이트의 저장된 데이터도 삭제되며 실행 취소할 수 없다고 이제 알려 줍니다. 버튼 이름은 '쿠키 및 저장된 데이터 지우기'입니다. 이전에는 로그아웃된다고만 했습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#870](https://github.com/ZigaoWang/zigzag/issues/870))
 - 다른 Mac에서 바꾼 즐겨찾기 분할의 레이아웃이 이제 여기에도 반영됩니다. 분할의 페이지는 같지만 비율, 방향 또는 타일 배치가 다른 두 Mac이 더 이상 각자 자기 레이아웃을 유지한 채 서로 되돌려 보내지 않습니다. ([#847](https://github.com/ZigaoWang/zigzag/issues/847))
+- 스페이스에 고정한 분할도 마찬가지로, 다른 Mac에서 바꾼 레이아웃이 되돌려 보내지지 않고 이 Mac에 도착합니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#914](https://github.com/ZigaoWang/zigzag/issues/914))
 - 옮겨졌거나 삭제되었거나 시작되지 않는 설치된 앱에서 열기를 누르면 아무 일도 일어나지 않는 대신 다시 설치 및 Finder에서 보기와 함께 그 사실을 알려 줍니다. 설치된 앱의 작은 앱은 이제 코드 서명이 확인된 Zigzag에서만 열립니다. ([#875](https://github.com/ZigaoWang/zigzag/issues/875), [#835](https://github.com/ZigaoWang/zigzag/issues/835))
 - WebKit 업데이트로 Zigzag가 쓰는 비공개 스위치가 사라져도 'WebRTC로부터 IP 주소 보호'가 몰래 꺼지지 않습니다. 보호를 켜 두었다면 WebRTC는 모든 사이트에서 계속 차단되고, 설정 › 개인정보 보호에 스위치가 사라졌다고 표시되며 거기서 보호를 끌 수 있습니다. 보호가 꺼져 있으면 페이지는 전처럼 WebRTC를 씁니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#812](https://github.com/ZigaoWang/zigzag/issues/812))
 - 신뢰하도록 선택한 로컬 서버의 인증서는 이제 신뢰한 프로필에서만 유효하므로, 다른 프로필의 경고까지 사라지지 않습니다. 전에 신뢰한 서버는 지금 있는 모든 프로필에서 계속 신뢰됩니다. 개발자 모드는 이제 이 Mac의 페이지에 대해서만 로컬 서버의 인증서를 받아들이고, 목록에 있는 다른 곳의 사이트에 대해서는 받아들이지 않습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#810](https://github.com/ZigaoWang/zigzag/issues/810), [#811](https://github.com/ZigaoWang/zigzag/issues/811))
@@ -104,6 +105,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - '복원…'이 데이터의 일부만 되돌릴 수 있을 때, 이제 Zigzag는 성공한 것처럼 굴지 않고 실행할 때 그렇다고 알려 주며, 이전 데이터의 백업은 그대로 남습니다. 디스크가 가득 찬 경우처럼 복원을 시작할 수 없을 때는 그렇다고 알리고 다시 시작하지 않습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#837](https://github.com/ZigaoWang/zigzag/issues/837))
 - 팝업의 인증서 경고에도 이제 탭에서처럼 작동하는 '그래도 이 사이트 방문하기'가 있습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#856](https://github.com/ZigaoWang/zigzag/issues/856))
 - '앱으로 설치'는 이제 앱의 매니페스트와 아이콘을 사이트 아이콘을 가져올 수 있는 곳에서만 가져오므로, 웹의 페이지가 이를 이 Mac이나 네트워크의 기기로 가리킬 수 없습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#886](https://github.com/ZigaoWang/zigzag/issues/886))
+- 방문 기록, 북마크, 보관함 페이지에서 %TITLE% 같은 자리 표시자가 들어간 이름이나 레이블이 이제 쓴 그대로 표시됩니다. 이전에는 Zigzag가 그 자리에 페이지 일부를 넣을 수 있었습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#907](https://github.com/ZigaoWang/zigzag/issues/907))
 
 ## [1.0.0] - 2026-12-12
 

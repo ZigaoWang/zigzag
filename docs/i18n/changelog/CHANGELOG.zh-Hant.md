@@ -95,6 +95,7 @@
 - 頁面在閱讀器讀取時變了（例如網站把你轉到別的頁面），閱讀器不會再顯示錯的文章。現在只有你還在打開閱讀器的那個頁面上時，它才會打開。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#850](https://github.com/ZigaoWang/zigzag/issues/850))
 - 清除 Cookie 時，現在會說明網站已儲存的資料也會刪除，例如草稿和離線副本，而且無法復原；按鈕叫「清除 Cookie 與已儲存的資料」。以前只說你會結束登入。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#870](https://github.com/ZigaoWang/zigzag/issues/870))
 - 在另一台 Mac 上更改的收藏分割版面配置現在會同步過來：兩台 Mac 的分割頁面相同，但比例、方向或拼貼布局不同時，不再各自保留自己的版面配置並互相傳回。 ([#847](https://github.com/ZigaoWang/zigzag/issues/847))
+- 釘選在空間裡的分割也一樣：在另一台 Mac 上更改的版面配置現在會同步過來，不再被傳回去。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#914](https://github.com/ZigaoWang/zigzag/issues/914))
 - 開啟一個被搬移、刪除或無法啟動的已安裝 App 時，現在會說明原因，並提供「重新安裝」和「在 Finder 中顯示」，而不是什麼也不做。已安裝 App 的小 App 也只會在程式碼簽署有效的 Zigzag 中開啟。 ([#875](https://github.com/ZigaoWang/zigzag/issues/875), [#835](https://github.com/ZigaoWang/zigzag/issues/835))
 - WebKit 更新拿掉它所用的私有開關時，「防止 WebRTC 洩漏 IP 位址」不會再悄悄失效：如果你開著這項保護，WebRTC 會在所有網站上繼續封鎖，「設定 › 隱私」會說明這個開關已經沒了，你仍可在那裡關閉保護。保護關閉時，網頁照常可以使用 WebRTC。感謝 [Lakeland97](https://github.com/Lakeland97)。([#812](https://github.com/ZigaoWang/zigzag/issues/812))
 - 你選擇信任的本機伺服器憑證，現在只在你信任它的那個個人資料裡有效，不會再讓其他個人資料也不再警告。以前信任過的伺服器，在你現有的每個個人資料裡都繼續受信任。開發者模式現在只為這台 Mac 上的頁面接受本機伺服器的憑證，不再為別處列出的網站接受。感謝 [Lakeland97](https://github.com/Lakeland97)。([#810](https://github.com/ZigaoWang/zigzag/issues/810), [#811](https://github.com/ZigaoWang/zigzag/issues/811))
@@ -109,6 +110,7 @@
 - 「還原…」只能放回部分資料時，Zigzag 現在會在啟動時說明，而不是當作已經成功，還原前資料的備份也會保留。還原根本無法開始時，例如磁碟已滿，Zigzag 會說明，並且不會重新啟動。感謝 [Lakeland97](https://github.com/Lakeland97)。([#837](https://github.com/ZigaoWang/zigzag/issues/837))
 - 彈出式視窗裡的憑證警告現在也有能用的「仍要造訪此網站」，和分頁裡一樣。感謝 [Lakeland97](https://github.com/Lakeland97)。([#856](https://github.com/ZigaoWang/zigzag/issues/856))
 - 「安裝為 App」現在只會從網站圖示可以來自的地方取得 App 的資訊清單和圖示，網路上的頁面不能再把它們指向這台 Mac 或它所在網路裡的裝置。感謝 [Lakeland97](https://github.com/Lakeland97)。([#886](https://github.com/ZigaoWang/zigzag/issues/886))
+- 在瀏覽記錄、書籤和封存頁面上，包含 %TITLE% 這類預留位置的名稱或標籤現在會照原樣顯示。以前，Zigzag 可能會在那裡放入頁面的一部分。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#907](https://github.com/ZigaoWang/zigzag/issues/907))
 
 ## [1.0.0] - 2026-12-12
 

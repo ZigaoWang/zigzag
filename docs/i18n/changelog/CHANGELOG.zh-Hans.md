@@ -98,6 +98,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 页面在阅读器读取时变了（比如网站把你转到了别的页面），阅读器不会再显示错的文章。现在只有你还在打开阅读器的那个页面上时，它才会打开。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#850](https://github.com/ZigaoWang/zigzag/issues/850))
 - 清除 Cookie 时，现在会说明网站存储的数据也会删除，比如草稿和离线副本，而且无法撤销；按钮叫“清除 Cookie 和存储的数据”。以前只说你会退出登录。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#870](https://github.com/ZigaoWang/zigzag/issues/870))
 - 在另一台 Mac 上更改的收藏分屏布局现在会同步过来：两台 Mac 的分屏页面相同，但比例、方向或拼贴布局不同时，不再各自保留自己的布局并互相传回。 ([#847](https://github.com/ZigaoWang/zigzag/issues/847))
+- 固定在空间里的分屏也一样：在另一台 Mac 上更改的布局现在会同步过来，不再被传回去。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#914](https://github.com/ZigaoWang/zigzag/issues/914))
 - 打开一个被移动、删除或无法启动的已安装 App 时，现在会说明原因，并提供“重新安装”和“在‘访达’中显示”，而不是什么也不做。已安装 App 的小 App 也只会在代码签名有效的 Zigzag 中打开。 ([#875](https://github.com/ZigaoWang/zigzag/issues/875), [#835](https://github.com/ZigaoWang/zigzag/issues/835))
 - WebKit 更新去掉它所用的私有开关时，“防止 WebRTC 泄露 IP 地址”不会再悄悄失效：如果你开着这项保护，WebRTC 会在所有网站上继续被阻止，“设置 › 隐私”会说明这个开关没了，你仍可以在那里关掉保护。保护关着时，网页照常可以用 WebRTC。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#812](https://github.com/ZigaoWang/zigzag/issues/812))
 - 你选择信任的本地服务器证书，现在只在你信任它的那个个人资料里有效，不会再让其他个人资料也不再警告。以前信任过的服务器，在你现有的每个个人资料里都继续受信任。开发者模式现在只为这台 Mac 上的页面接受本地服务器的证书，不再为别处列出的网站接受。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#810](https://github.com/ZigaoWang/zigzag/issues/810), [#811](https://github.com/ZigaoWang/zigzag/issues/811))
@@ -112,6 +113,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - “恢复…”只能放回部分数据时，Zigzag 现在会在启动时说明，而不是当作已经成功，恢复前数据的备份也会保留。恢复根本无法开始时，比如磁盘已满，Zigzag 会说明，并且不会重新启动。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#837](https://github.com/ZigaoWang/zigzag/issues/837))
 - 弹出式窗口里的证书警告现在也有能用的“仍然访问此网站”，和标签页里一样。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#856](https://github.com/ZigaoWang/zigzag/issues/856))
 - “安装为 App”现在只会从网站图标可以来自的地方获取 App 的清单和图标，网上的页面不能再把它们指向这台 Mac 或它所在网络里的设备。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#886](https://github.com/ZigaoWang/zigzag/issues/886))
+- 在历史记录、书签和归档页面上，包含 %TITLE% 这类占位符的名称或标签现在会按原样显示。以前，Zigzag 可能会在那里放入页面的一部分。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#907](https://github.com/ZigaoWang/zigzag/issues/907))
 
 ## [1.0.0] - 2026-12-12
 
