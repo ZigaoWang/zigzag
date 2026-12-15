@@ -4,9 +4,6 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
-### Behoben
-- ZeroOmega (Proxy SwitchyOmega 3) behält seine Proxy-Profile nach einem Neustart von Zigzag. Ein Menüeintrag, den es anlegt, nennt ftp://-Seiten, die WebKit ablehnt, und der Fehler ließ ZeroOmega seine Einstellungen zurücksetzen. Zigzag legt den Eintrag jetzt ohne die Muster an, die WebKit nicht annimmt, für jede Erweiterung. Vorher galt das nur für Firefox-Add-ons. Danke an [chiimagnus](https://github.com/chiimagnus). ([#788](https://github.com/ZigaoWang/zigzag/issues/788))
-
 ## [1.0.1] - 2026-12-12
 
 ### Neu
@@ -41,6 +38,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Ist das Streichen zwischen Seiten aus, in den Einstellungen von Zigzag oder des Mac, macht Zigzag nach dem Scrollen, Klicken oder Laden einer Seite keine Bilder mehr von Seiten für ein Streichen vor oder zurück. Vorher machte es sie weiter, obwohl kein Streichen sie je zeigen konnte. Schaltest du das Streichen wieder ein, kommen die Bilder sofort zurück. Danke an [fatyzzz](https://github.com/fatyzzz). ([#770](https://github.com/ZigaoWang/zigzag/pull/770))
 - Mit vielen offenen Tabs hält Zigzag nicht mehr von jeder Tab-Seite ein Bild in voller Größe im Speicher, solange der Tab offen ist. Die Tabs, die du zuletzt verlassen hast, behalten ihres bereit, bis zu etwa zwölf Bildschirmen; ältere behalten eine komprimierte Kopie, und gehst du zu einem zurück, zeigt er kurz die Farbe der Seite vor der Seite. Vorher hielt jeder Tab, den du angesehen hattest, auf einem Retina-Display etwa 16 MB, hundert Tabs also mehr als 1,5 GB an Bildern. Danke an [fatyzzz](https://github.com/fatyzzz). ([#772](https://github.com/ZigaoWang/zigzag/issues/772))
 - ⌘Z auf einer Seite kann Zigzag nicht mehr beenden, nachdem du in der Adresszeile, der Befehlsleiste, der Suchleiste oder beim Umbenennen getippt hast. Beim Verlassen eines Felds wird sein Tippen aus dem Widerrufen des Fensters entfernt, sodass ⌘Z wie bisher deine letzte Änderung in der Seitenleiste widerruft. Vorher konnte es das alte Tippen auf inzwischen geänderten Text anwenden und abstürzen. ([#786](https://github.com/ZigaoWang/zigzag/issues/786))
+- ZeroOmega (Proxy SwitchyOmega 3) behält seine Proxy-Profile nach einem Neustart von Zigzag. Ein Menüeintrag, den es anlegt, nennt ftp://-Seiten, die WebKit ablehnt, und der Fehler ließ ZeroOmega seine Einstellungen zurücksetzen. Zigzag legt den Eintrag jetzt ohne die Muster an, die WebKit nicht annimmt, für jede Erweiterung. Vorher galt das nur für Firefox-Add-ons. Danke an [chiimagnus](https://github.com/chiimagnus). ([#788](https://github.com/ZigaoWang/zigzag/issues/788))
 
 ## [1.0.0] - 2026-12-12
 

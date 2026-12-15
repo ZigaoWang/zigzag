@@ -4,9 +4,6 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
-### Corrigido
-- O ZeroOmega (Proxy SwitchyOmega 3) mantém seus perfis de proxy depois que você reinicia o Zigzag. Um item de menu que ele cria inclui páginas ftp://, que o WebKit recusa, e o erro fazia o ZeroOmega redefinir as configurações. Agora o Zigzag cria o item sem os padrões que o WebKit não aceita, para qualquer extensão. Antes, só os complementos do Firefox tinham isso. Obrigado a [chiimagnus](https://github.com/chiimagnus). ([#788](https://github.com/ZigaoWang/zigzag/issues/788))
-
 ## [1.0.1] - 2026-12-12
 
 ### Novo
@@ -41,6 +38,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Com o deslizar entre páginas desativado, nos ajustes do Zigzag ou do Mac, o Zigzag não tira mais imagens das páginas para deslizar para trás ou para frente depois que você rola, clica ou carrega uma página. Antes, continuava tirando, embora nenhum deslize pudesse mostrá-las. Ao reativar o deslizar, as imagens voltam na hora. Obrigado a [fatyzzz](https://github.com/fatyzzz). ([#770](https://github.com/ZigaoWang/zigzag/pull/770))
 - Com muitas abas abertas, o Zigzag não guarda mais na memória uma imagem em tamanho real da página de cada aba enquanto ela estiver aberta. As abas que você deixou por último mantêm a sua pronta, até umas doze telas; as mais antigas mantêm uma cópia comprimida, e voltar a uma delas mostra a cor da página por um instante antes da página. Antes, cada aba que você tinha visto ocupava uns 16 MB numa tela Retina, então cem abas guardavam mais de 1,5 GB em imagens. Obrigado a [fatyzzz](https://github.com/fatyzzz). ([#772](https://github.com/ZigaoWang/zigzag/issues/772))
 - ⌘Z em uma página não pode mais fechar o Zigzag depois que você digitou no campo de endereço, na barra de comandos, na barra de busca ou ao renomear. Ao sair de um campo, o que você digitou sai do desfazer da janela, então ⌘Z desfaz sua última mudança na barra lateral como antes. Antes, ele podia repetir a digitação antiga em um texto que já tinha mudado e travar. ([#786](https://github.com/ZigaoWang/zigzag/issues/786))
+- O ZeroOmega (Proxy SwitchyOmega 3) mantém seus perfis de proxy depois que você reinicia o Zigzag. Um item de menu que ele cria inclui páginas ftp://, que o WebKit recusa, e o erro fazia o ZeroOmega redefinir as configurações. Agora o Zigzag cria o item sem os padrões que o WebKit não aceita, para qualquer extensão. Antes, só os complementos do Firefox tinham isso. Obrigado a [chiimagnus](https://github.com/chiimagnus). ([#788](https://github.com/ZigaoWang/zigzag/issues/788))
 
 ## [1.0.0] - 2026-12-12
 

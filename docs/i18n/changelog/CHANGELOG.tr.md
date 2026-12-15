@@ -4,9 +4,6 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
-### Düzeltmeler
-- ZeroOmega (Proxy SwitchyOmega 3), Zigzag yeniden başlatıldığında proxy profillerini koruyor. Eklediği bir menü öğesi WebKit'in kabul etmediği ftp:// sayfalarını içeriyordu ve bu hata ZeroOmega'nın ayarlarını sıfırlamasına yol açıyordu. Zigzag artık öğeyi WebKit'in kabul etmediği kalıplar olmadan oluşturuyor, bu her eklenti için geçerli. Önceden yalnızca Firefox eklentileri için böyleydi. [chiimagnus](https://github.com/chiimagnus) kullanıcısına teşekkürler. ([#788](https://github.com/ZigaoWang/zigzag/issues/788))
-
 ## [1.0.1] - 2026-12-12
 
 ### Yeni Özellikler
@@ -41,6 +38,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Sayfalar arasında kaydırma Zigzag’in veya Mac’in ayarlarında kapalıyken Zigzag artık kaydırma, tıklama veya sayfa yüklemesinden sonra geri ya da ileri kaydırma için sayfaların resmini çekmiyor. Önceden hiçbir kaydırma onları gösteremeyecek olsa da çekmeye devam ediyordu. Kaydırmayı yeniden açınca resimler hemen geri geliyor. Teşekkürler: [fatyzzz](https://github.com/fatyzzz). ([#770](https://github.com/ZigaoWang/zigzag/pull/770))
 - Çok sayıda sekme açıkken Zigzag artık her sekmenin sayfasının tam boyutlu resmini sekme açık kaldıkça bellekte tutmuyor. En son ayrıldığın sekmeler kendi resimlerini yaklaşık on iki ekranlık bir sınıra kadar hazır tutar; daha eskiler sıkıştırılmış bir kopya tutar ve onlardan birine dönünce sayfadan önce bir an sayfanın rengi görünür. Önceden baktığın her sekme Retina ekranda yaklaşık 16 MB tutuyordu, yani yüz sekme 1,5 GB'tan fazla resim tutuyordu. Teşekkürler: [fatyzzz](https://github.com/fatyzzz). ([#772](https://github.com/ZigaoWang/zigzag/issues/772))
 - Adres alanına, komut çubuğuna, bulma çubuğuna ya da yeniden adlandırırken yazdıktan sonra bir sayfada ⌘Z artık Zigzag’ı kapatamaz. Bir alandan çıkınca yazdıkların pencerenin geri alma listesinden çıkar, böylece ⌘Z eskisi gibi kenar çubuğundaki son değişikliğini geri alır. Önceden, o arada değişmiş metne eski yazmayı yeniden uygulayıp çökebiliyordu. ([#786](https://github.com/ZigaoWang/zigzag/issues/786))
+- ZeroOmega (Proxy SwitchyOmega 3), Zigzag yeniden başlatıldığında proxy profillerini koruyor. Eklediği bir menü öğesi WebKit'in kabul etmediği ftp:// sayfalarını içeriyordu ve bu hata ZeroOmega'nın ayarlarını sıfırlamasına yol açıyordu. Zigzag artık öğeyi WebKit'in kabul etmediği kalıplar olmadan oluşturuyor, bu her eklenti için geçerli. Önceden yalnızca Firefox eklentileri için böyleydi. [chiimagnus](https://github.com/chiimagnus) kullanıcısına teşekkürler. ([#788](https://github.com/ZigaoWang/zigzag/issues/788))
 
 ## [1.0.0] - 2026-12-12
 

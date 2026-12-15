@@ -4,9 +4,6 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 
 ## [Unreleased]
 
-### 修正
-- ZeroOmega（Proxy SwitchyOmega 3）が、Zigzagを再起動してもプロキシのプロファイルを保つようになりました。ZeroOmegaが追加するメニュー項目にはWebKitが受け付けないftp://のページが含まれていて、そのエラーでZeroOmegaが設定をリセットしていました。Zigzagは、WebKitが受け付けないパターンを除いて項目を作るようになり、これがすべての拡張機能に適用されます。以前はFirefoxのアドオンだけでした。[chiimagnus](https://github.com/chiimagnus)さん、ありがとうございます。([#788](https://github.com/ZigaoWang/zigzag/issues/788))
-
 ## [1.0.1] - 2026-12-12
 
 ### 新機能
@@ -41,6 +38,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 - Zigzag の設定か Mac の設定でページ間のスワイプをオフにしていると、スクロール、クリック、ページの読み込みのあとに、戻る／進むスワイプ用のページの画像を撮らなくなりました。以前はスワイプで表示されることがないのに撮り続けていました。スワイプをオンに戻すと、すぐにまた撮るようになります。[fatyzzz](https://github.com/fatyzzz) さんに感謝します。([#770](https://github.com/ZigaoWang/zigzag/pull/770))
 - たくさんのタブを開いていても、各タブのページの原寸の画像を、タブを開いている間ずっとメモリに保持しなくなりました。最後に離れたタブは画面約12枚分まで画像をすぐ使える状態で保ち、それより古いタブは圧縮したコピーを保ちます。古いタブに戻ると、ページが表示される前に一瞬ページの色が表示されます。以前は Retina ディスプレイで見たタブごとに約 16 MB を使い、100 個のタブで 1.5 GB を超える画像を保持していました。[fatyzzz](https://github.com/fatyzzz) さんに感謝します。([#772](https://github.com/ZigaoWang/zigzag/issues/772))
 - アドレス欄、コマンドバー、検索バー、名前の変更で入力したあと、ページで ⌘Z を押しても Zigzag が終了しなくなりました。欄を離れると、その入力はウインドウの取り消しから外れるので、⌘Z はこれまでどおりサイドバーでの最後の変更を取り消します。以前は、その後に変わったテキストに古い入力を再生しようとしてクラッシュすることがありました。 ([#786](https://github.com/ZigaoWang/zigzag/issues/786))
+- ZeroOmega（Proxy SwitchyOmega 3）が、Zigzagを再起動してもプロキシのプロファイルを保つようになりました。ZeroOmegaが追加するメニュー項目にはWebKitが受け付けないftp://のページが含まれていて、そのエラーでZeroOmegaが設定をリセットしていました。Zigzagは、WebKitが受け付けないパターンを除いて項目を作るようになり、これがすべての拡張機能に適用されます。以前はFirefoxのアドオンだけでした。[chiimagnus](https://github.com/chiimagnus)さん、ありがとうございます。([#788](https://github.com/ZigaoWang/zigzag/issues/788))
 
 ## [1.0.0] - 2026-12-12
 

@@ -4,9 +4,6 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ## [Unreleased]
 
-### Correzioni
-- ZeroOmega (Proxy SwitchyOmega 3) mantiene i suoi profili proxy dopo il riavvio di Zigzag. Una voce di menu che aggiunge indica le pagine ftp://, che WebKit rifiuta, e l’errore faceva ripristinare a ZeroOmega le sue impostazioni. Ora Zigzag crea la voce senza i pattern che WebKit non accetta, per ogni estensione. Prima valeva solo per i componenti aggiuntivi di Firefox. Grazie a [chiimagnus](https://github.com/chiimagnus). ([#788](https://github.com/ZigaoWang/zigzag/issues/788))
-
 ## [1.0.1] - 2026-12-12
 
 ### Novità
@@ -41,6 +38,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Con lo scorrimento tra le pagine disattivato, nelle impostazioni di Zigzag o del Mac, Zigzag non scatta più immagini delle pagine per scorrere indietro o avanti dopo uno scorrimento, un clic o un caricamento. Prima continuava a scattarle anche se nessuno scorrimento poteva mostrarle. Riattivando lo scorrimento, le immagini tornano subito. Grazie a [fatyzzz](https://github.com/fatyzzz). ([#770](https://github.com/ZigaoWang/zigzag/pull/770))
 - Con molte schede aperte, Zigzag non tiene più in memoria un'immagine a grandezza piena della pagina di ogni scheda finché resta aperta. Le schede che hai lasciato per ultime tengono la loro pronta, fino a circa dodici schermate; le più vecchie ne tengono una copia compressa, e tornando a una si vede il colore della pagina per un attimo prima della pagina. Prima ogni scheda che avevi guardato occupava circa 16 MB su uno schermo Retina, quindi cento schede tenevano più di 1,5 GB di immagini. Grazie a [fatyzzz](https://github.com/fatyzzz). ([#772](https://github.com/ZigaoWang/zigzag/issues/772))
 - ⌘Z su una pagina non può più chiudere Zigzag dopo aver scritto nel campo indirizzo, nella barra dei comandi, nella barra di ricerca o rinominando. Uscendo da un campo, ciò che hai scritto viene tolto dall’annulla della finestra, quindi ⌘Z annulla l’ultima modifica nella barra laterale come prima. Prima poteva riapplicare la vecchia digitazione su un testo nel frattempo cambiato e andare in crash. ([#786](https://github.com/ZigaoWang/zigzag/issues/786))
+- ZeroOmega (Proxy SwitchyOmega 3) mantiene i suoi profili proxy dopo il riavvio di Zigzag. Una voce di menu che aggiunge indica le pagine ftp://, che WebKit rifiuta, e l’errore faceva ripristinare a ZeroOmega le sue impostazioni. Ora Zigzag crea la voce senza i pattern che WebKit non accetta, per ogni estensione. Prima valeva solo per i componenti aggiuntivi di Firefox. Grazie a [chiimagnus](https://github.com/chiimagnus). ([#788](https://github.com/ZigaoWang/zigzag/issues/788))
 
 ## [1.0.0] - 2026-12-12
 

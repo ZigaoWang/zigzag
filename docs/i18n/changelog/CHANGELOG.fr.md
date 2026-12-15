@@ -4,9 +4,6 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
-### Corrections
-- ZeroOmega (Proxy SwitchyOmega 3) garde ses profils de proxy après un redémarrage de Zigzag. Un élément de menu qu’il ajoute vise les pages ftp://, que WebKit refuse, et l’erreur faisait réinitialiser ses réglages à ZeroOmega. Zigzag crée maintenant l’élément sans les motifs que WebKit n’accepte pas, pour toutes les extensions. Avant, seuls les modules Firefox en profitaient. Merci à [chiimagnus](https://github.com/chiimagnus). ([#788](https://github.com/ZigaoWang/zigzag/issues/788))
-
 ## [1.0.1] - 2026-12-12
 
 ### Nouveautés
@@ -41,6 +38,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Avec le balayage entre les pages désactivé, dans les réglages de Zigzag ou du Mac, Zigzag ne prend plus d’images des pages pour un balayage arrière ou avant après un défilement, un clic ou un chargement. Avant, il continuait à les prendre alors qu’aucun balayage ne pouvait les montrer. Réactiver le balayage rétablit les images tout de suite. Merci à [fatyzzz](https://github.com/fatyzzz). ([#770](https://github.com/ZigaoWang/zigzag/pull/770))
 - Avec beaucoup d'onglets ouverts, Zigzag ne garde plus en mémoire une image en taille réelle de la page de chaque onglet tant qu'il reste ouvert. Les onglets que vous avez quittés en dernier gardent la leur prête, jusqu'à une douzaine d'écrans environ ; les plus anciens en gardent une copie compressée, et revenir à l'un d'eux montre la couleur de la page un instant avant la page. Avant, chaque onglet que vous aviez regardé occupait environ 16 Mo sur un écran Retina, si bien que cent onglets prenaient plus de 1,5 Go d'images. Merci à [fatyzzz](https://github.com/fatyzzz). ([#772](https://github.com/ZigaoWang/zigzag/issues/772))
 - ⌘Z sur une page ne peut plus faire quitter Zigzag après avoir tapé dans le champ d’adresse, la barre de commandes, la barre de recherche ou en renommant. Quitter un champ retire sa saisie de l’annulation de la fenêtre, donc ⌘Z annule votre dernière modification de la barre latérale comme avant. Avant, il pouvait rejouer l’ancienne saisie sur un texte qui avait changé depuis et planter. ([#786](https://github.com/ZigaoWang/zigzag/issues/786))
+- ZeroOmega (Proxy SwitchyOmega 3) garde ses profils de proxy après un redémarrage de Zigzag. Un élément de menu qu’il ajoute vise les pages ftp://, que WebKit refuse, et l’erreur faisait réinitialiser ses réglages à ZeroOmega. Zigzag crée maintenant l’élément sans les motifs que WebKit n’accepte pas, pour toutes les extensions. Avant, seuls les modules Firefox en profitaient. Merci à [chiimagnus](https://github.com/chiimagnus). ([#788](https://github.com/ZigaoWang/zigzag/issues/788))
 
 ## [1.0.0] - 2026-12-12
 
