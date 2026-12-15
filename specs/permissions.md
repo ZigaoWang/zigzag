@@ -156,8 +156,14 @@
 ## Certificates
 - Visit anyway on a public site's certificate warning → trusted until Zigzag quits, a day at most.
   Test: CertificateTrustTests.anExceptionRunsOut
-- Visit anyway on a local server (this Mac, a .local name, a home network address) → kept across launches in Settings › Developer, per port, until its certificate changes or you remove it; never from a private window.
+- Visit anyway on a local server (this Mac, a .local name, a home network address) → kept across launches in Settings › Developer for that profile, per port, until its certificate changes or you remove it; never from a private window.
   Test: CertificateTrustTests.aLocalServersCertificateIsRemembered
+- A choice made in one profile → never read in another profile.
+  Test: CertificateTrustTests.aRememberedChoiceIsTheProfilesOwn
+- A choice kept before there were profiles → still the first profile's choice.
+  Test: CertificateTrustTests.aChoiceKeptBeforeProfilesIsTheFirstProfiles
+- Developer Mode's local servers → only a page on this Mac may have a local server's certificate accepted, even when a remote page's site is listed; anything else gets the warning.
+  Test: LocalServerTrustTests.aListedSiteElsewhereNeverGetsALocalServersCertificate
 
 ## User agent
 - Nothing chosen for a site → its pages get Zigzag's own user agent, as before.

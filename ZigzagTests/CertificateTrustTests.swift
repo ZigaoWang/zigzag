@@ -522,7 +522,7 @@ extension CertificateTrustTests {
             withStore { store in
                 let leaf = Data([1, 2, 3])
                 #expect(CertificateExceptions.allow("10.0.0.10", port: 8443, certificate: leaf, in: store))
-                #expect(CertificateExceptions.rememberedSites.map(\.name) == ["10.0.0.10:8443"])
+                #expect(CertificateExceptions.rememberedSites(in: Profile.defaultID).map(\.name) == ["10.0.0.10:8443"])
                 #expect(CertificateExceptions.allows("10.0.0.10", port: 8443, leaf: leaf, in: store))
                 // A remembered choice has no time limit, unlike the ones that last a launch.
                 #expect(CertificateExceptions.allows("10.0.0.10", port: 8443, leaf: leaf, in: store, now: Date(timeIntervalSinceNow: 60 * 60 * 24 * 400)))
@@ -538,9 +538,54 @@ extension CertificateTrustTests {
                 // Another port on the same host is another server, with its own choice.
                 #expect(!CertificateExceptions.allows("10.0.0.10", port: 8081, leaf: leaf, in: store))
                 // Removing it brings the warning back, in this window too.
-                CertificateExceptions.forgetRemembered(host: "10.0.0.10", port: 8443)
-                #expect(CertificateExceptions.rememberedSites.isEmpty)
+                CertificateExceptions.forgetRemembered(host: "10.0.0.10", port: 8443, of: Profile.defaultID)
+                #expect(CertificateExceptions.rememberedSites(in: Profile.defaultID).isEmpty)
                 #expect(!CertificateExceptions.allows("10.0.0.10", port: 8443, leaf: leaf, in: store))
+            }
+        }
+    }
+
+    /// A choice is one profile's: trusting a local server in one profile never warns less in another (#810).
+    @Test func aRememberedChoiceIsTheProfilesOwn() {
+        let library = Library.shared
+        let info = library.addProfile(name: "Certificate trust test")
+        let other = Profiles.shared.profile(info.id), first = Profiles.shared.default
+        defer {
+            library.removeProfile(info.id)
+            library.finishedRemovingProfile(info.id)
+        }
+        withDefaults { _ in
+            let mine = Data([1, 2, 3]), theirs = Data([4, 5, 6])
+            #expect(CertificateExceptions.allow("10.0.0.10", port: 8443, certificate: mine, in: first.store))
+            #expect(CertificateExceptions.rememberedSites(in: first.id).map(\.name) == ["10.0.0.10:8443"])
+            #expect(CertificateExceptions.rememberedSites(in: other.id).isEmpty)
+            #expect(CertificateExceptions.allows("10.0.0.10", port: 8443, leaf: mine, in: first.store))
+            #expect(!CertificateExceptions.allows("10.0.0.10", port: 8443, leaf: mine, in: other.store))
+            #expect(CertificateExceptions.hasException(for: "10.0.0.10", port: 8443, in: first.store))
+            #expect(!CertificateExceptions.hasException(for: "10.0.0.10", port: 8443, in: other.store))
+            // Trusting it in the other profile is the other's, not the first's.
+            #expect(CertificateExceptions.allow("10.0.0.10", port: 8443, certificate: theirs, in: other.store))
+            #expect(CertificateExceptions.rememberedSites(in: other.id).map(\.name) == ["10.0.0.10:8443"])
+            #expect(!CertificateExceptions.allows("10.0.0.10", port: 8443, leaf: theirs, in: first.store))
+            #expect(CertificateExceptions.allows("10.0.0.10", port: 8443, leaf: mine, in: first.store))
+            // Removing it in the first profile leaves the other profile's.
+            CertificateExceptions.forgetRemembered(host: "10.0.0.10", port: 8443, of: first.id)
+            #expect(!CertificateExceptions.hasException(for: "10.0.0.10", port: 8443, in: first.store))
+            #expect(CertificateExceptions.rememberedSites(in: first.id).isEmpty)
+            #expect(CertificateExceptions.allows("10.0.0.10", port: 8443, leaf: theirs, in: other.store))
+            #expect(CertificateExceptions.hasException(for: "10.0.0.10", port: 8443, in: other.store))
+        }
+    }
+
+    /// A choice kept before there were profiles, app-wide, is still the first profile's choice.
+    @Test func aChoiceKeptBeforeProfilesIsTheFirstProfiles() {
+        withDefaults { defaults in
+            withStore { store in
+                let leaf = Data([6, 1, 2])
+                defaults.set(["10.0.0.10|8443": leaf.base64EncodedString()], forKey: "TrustedCertificates")
+                #expect(CertificateExceptions.hasException(for: "10.0.0.10", port: 8443, in: store))
+                #expect(CertificateExceptions.allows("10.0.0.10", port: 8443, leaf: leaf, in: store))
+                #expect(CertificateExceptions.rememberedSites(in: Profile.defaultID).map(\.name) == ["10.0.0.10:8443"])
             }
         }
     }
@@ -551,18 +596,18 @@ extension CertificateTrustTests {
                 let first = Data([1, 1, 1]), second = Data([2, 2, 2])
                 #expect(CertificateExceptions.allow("10.0.0.10", port: 8443, certificate: first, in: store))
                 #expect(CertificateExceptions.allow("10.0.0.10", port: 8081, certificate: second, in: store))
-                #expect(CertificateExceptions.rememberedSites.map(\.name) == ["10.0.0.10:8081", "10.0.0.10:8443"])
+                #expect(CertificateExceptions.rememberedSites(in: Profile.defaultID).map(\.name) == ["10.0.0.10:8081", "10.0.0.10:8443"])
                 #expect(CertificateExceptions.allows("10.0.0.10", port: 8443, leaf: first, in: store))
                 #expect(CertificateExceptions.allows("10.0.0.10", port: 8081, leaf: second, in: store))
                 #expect(!CertificateExceptions.allows("10.0.0.10", port: 8443, leaf: second, in: store))
                 // Removing one service leaves the other one trusted.
-                CertificateExceptions.forgetRemembered(host: "10.0.0.10", port: 8443)
-                #expect(CertificateExceptions.rememberedSites.map(\.name) == ["10.0.0.10:8081"])
+                CertificateExceptions.forgetRemembered(host: "10.0.0.10", port: 8443, of: Profile.defaultID)
+                #expect(CertificateExceptions.rememberedSites(in: Profile.defaultID).map(\.name) == ["10.0.0.10:8081"])
                 #expect(!CertificateExceptions.allows("10.0.0.10", port: 8443, leaf: first, in: store))
                 #expect(CertificateExceptions.allows("10.0.0.10", port: 8081, leaf: second, in: store))
                 // Clearing the site's data removes every port it has.
                 CertificateExceptions.forget(in: store, site: "10.0.0.10")
-                #expect(CertificateExceptions.rememberedSites.isEmpty)
+                #expect(CertificateExceptions.rememberedSites(in: Profile.defaultID).isEmpty)
                 #expect(!CertificateExceptions.allows("10.0.0.10", port: 8081, leaf: second, in: store))
             }
         }
@@ -573,7 +618,7 @@ extension CertificateTrustTests {
             withStore { store in
                 let leaf = Data([4, 5, 6])
                 #expect(CertificateExceptions.allow("example.com", certificate: leaf, in: store))
-                #expect(CertificateExceptions.rememberedSites.isEmpty)
+                #expect(CertificateExceptions.rememberedSites(in: Profile.defaultID).isEmpty)
                 #expect(CertificateExceptions.allows("example.com", leaf: leaf, in: store))
                 #expect(CertificateExceptions.allows("example.com", leaf: leaf, in: store, now: Date(timeIntervalSinceNow: 60)))
                 #expect(!CertificateExceptions.allows("example.com", leaf: leaf, in: store, now: Date(timeIntervalSinceNow: CertificateExceptions.lifetime + 1)))
@@ -629,7 +674,7 @@ extension CertificateTrustTests {
                 #expect(CertificateExceptions.allow("app.nas.local", port: 8443, certificate: leaf, in: store))
                 #expect(CertificateExceptions.allow("other.local", port: 8443, certificate: leaf, in: store))
                 CertificateExceptions.forget(in: store, site: "nas.local")
-                #expect(CertificateExceptions.rememberedSites.map(\.name) == ["other.local:8443"])
+                #expect(CertificateExceptions.rememberedSites(in: Profile.defaultID).map(\.name) == ["other.local:8443"])
                 #expect(!CertificateExceptions.allows("nas.local", port: 8443, leaf: leaf, in: store))
                 #expect(!CertificateExceptions.allows("app.nas.local", port: 8443, leaf: leaf, in: store))
                 #expect(CertificateExceptions.allows("other.local", port: 8443, leaf: leaf, in: store))
