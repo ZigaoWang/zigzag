@@ -3,7 +3,7 @@ import Testing
 @testable import Zigzag
 
 /// The rules the four internal pages share when opened (#859): their addresses, normal-window requirement, one tab
-/// per window across spaces, and Settings' pane.
+/// per space (Settings one per window), and Settings' pane.
 @MainActor
 @Suite(.serialized)
 struct InternalPageTests {
@@ -29,8 +29,11 @@ struct InternalPageTests {
         for page in Self.pages {
             #expect(page.requiresNormalWindow)
             #expect(page.singletonPolicy == .onePerWindow)
-            #expect(page.existingTabScope == .allSpaces)
         }
+        #expect(InternalPage.history.existingTabScope == .currentSpace)
+        #expect(InternalPage.archive.existingTabScope == .currentSpace)
+        #expect(InternalPage.bookmarks.existingTabScope == .currentSpace)
+        #expect(InternalPage.settings(nil).existingTabScope == .allSpaces)
         #expect(InternalPage.history.reloadsExisting)
         #expect(InternalPage.archive.reloadsExisting)
         #expect(!InternalPage.bookmarks.reloadsExisting)
@@ -38,7 +41,9 @@ struct InternalPageTests {
         #expect(!InternalPage.settings(.privacy).reloadsExisting)
     }
 
-    @Test func openingReusesAPageInAnotherSpace() throws {
+    /// History, the Archive and Bookmarks are the space's own: one in another space stays there and this space gets its
+    /// own (specs/bookmarks.md); Settings comes forward from wherever it is.
+    @Test func onlySettingsIsReusedFromAnotherSpace() throws {
         let snapshot = Library.shared.snapshot
         defer { Library.shared.restore(snapshot) }
         let (controller, done) = BookmarkStoreTests.window()
@@ -51,11 +56,17 @@ struct InternalPageTests {
             let existing = Tab(url: page.url, spaceID: other)
             manager.adopt([existing], in: other)
             let count = manager.allTabs.count
-            _ = page.open(in: controller)
-            #expect(manager.allTabs.filter { page.matches($0.url) }.count == 1)
-            #expect(manager.allTabs.count == count)
-            #expect(manager.selectedTab === existing)
-            #expect(manager.currentSpaceID == other)
+            let opened = page.open(in: controller)
+            if case .settings = page {
+                #expect(manager.allTabs.count == count)
+                #expect(opened === existing)
+                #expect(manager.currentSpaceID == other)
+            } else {
+                #expect(manager.allTabs.filter { page.matches($0.url) }.count == 2)
+                #expect(opened !== existing && opened?.spaceID == home)
+                #expect(manager.currentSpaceID == home)
+                if let opened { manager.close(opened) }
+            }
             manager.close(existing)
         }
     }

@@ -14,7 +14,7 @@ enum BookmarksPage {
     static var title: String { String(localized: "Bookmarks", comment: "Title of the Bookmarks page; also its tab's name and a menu in the menu bar.") }
     static var showTitle: String { String(localized: "Show Bookmarks", comment: "Bookmarks menu item, with ⌥⌘B, and a command in the command bar: opens the Bookmarks page.") }
 
-    /// The Bookmarks tab this window already has, in this space or another, or a new one. Private windows keep
+    /// The Bookmarks tab this space has, or a new one. Private windows keep
     /// nothing, so it opens in a normal window.
     static func open(in controller: BrowserWindowController) {
         _ = InternalPage.bookmarks.open(in: controller)

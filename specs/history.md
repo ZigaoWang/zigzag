@@ -1,5 +1,11 @@
 # History
 
+## Opening it
+- ⌘Y or History › Show History → the History tab this space has, or a new one; one in another space stays there.
+  Test: InternalPageTests.onlySettingsIsReusedFromAnotherSpace
+- ⌘Y in a private window → History opens in a normal window, which keeps it; the private window gets no History tab.
+  Test: InternalPageTests.aPrivateWindowSendsHistoryToANormalOne
+
 ## Its file
 - History's file busy at launch → pages visited this session stay in memory while Zigzag keeps trying the file in the background, are written when it opens, and Zigzag says once if it stays busy.
   Test: HistoryStoreTests.pagesVisitedWhileTheFileIsBusyAreSavedWhenItOpens

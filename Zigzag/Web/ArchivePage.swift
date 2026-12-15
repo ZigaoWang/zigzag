@@ -13,7 +13,7 @@ enum ArchivePage {
     /// Used for the page, its tab and the address.
     static var title: String { String(localized: "Archive", comment: "Title of the Archive page, the list of tabs that were archived; also its tab's name.") }
 
-    /// Reuses this window's Archive tab, in this space or another, or opens one. Private windows archive nothing, so
+    /// Reuses this space's Archive tab, or opens one. Private windows archive nothing, so
     /// it opens in a normal window.
     static func open(in controller: BrowserWindowController) {
         _ = InternalPage.archive.open(in: controller)

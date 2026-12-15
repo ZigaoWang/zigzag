@@ -1,7 +1,7 @@
 import AppKit
 
 /// The four pages Zigzag serves itself that open as tabs (History, the Archive, Bookmarks and Settings), and the
-/// rules each follows to open: in a normal window, one per window across all its spaces, reloading an existing page
+/// rules each follows to open: in a normal window, one per space (Settings one per window), reloading an existing page
 /// only where its data isn't kept live, and Settings at the pane it was asked for.
 @MainActor
 enum InternalPage {
@@ -49,7 +49,11 @@ enum InternalPage {
     /// Private windows keep nothing of these pages' data, so all four open in a normal window.
     var requiresNormalWindow: Bool { true }
     var singletonPolicy: SingletonPolicy { .onePerWindow }
-    var existingTabScope: ExistingTabScope { .allSpaces }
+    /// History, the Archive and Bookmarks are the space's own (specs/bookmarks.md); Settings is the window's.
+    var existingTabScope: ExistingTabScope {
+        if case .settings = self { return .allSpaces }
+        return .currentSpace
+    }
     /// History and the Archive reload an existing page to show what's changed since; Bookmarks and Settings keep
     /// themselves up to date while open, and Settings keeps the pane it shows.
     var reloadsExisting: Bool {

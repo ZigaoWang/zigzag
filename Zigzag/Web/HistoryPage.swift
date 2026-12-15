@@ -29,7 +29,7 @@ enum HistoryPage {
         configuration.userContentController.addScriptMessageHandler(BookmarksPage.Bridge.shared, contentWorld: .page, name: BookmarksPage.Bridge.messageName)
     }
 
-    /// ⌘Y: the History tab this window already has, in this space or another, or a new one. Private windows keep no
+    /// ⌘Y: the History tab this space has, or a new one. Private windows keep no
     /// History, so it opens in a normal window.
     static func open(in controller: BrowserWindowController) {
         _ = InternalPage.history.open(in: controller)
