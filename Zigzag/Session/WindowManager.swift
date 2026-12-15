@@ -1052,7 +1052,7 @@ final class WindowManager {
     func prepareForTermination() {
         saveNow(synchronously: true)
         isTerminating = true
-        Library.shared.saveNow()
+        Library.shared.flush()
     }
 }
 
