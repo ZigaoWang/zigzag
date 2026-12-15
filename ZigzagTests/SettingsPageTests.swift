@@ -41,6 +41,7 @@ struct SettingsPageTests {
     }
 
     @Test func theColumnKeepsItsOrder() {
+        // The enum's order is the column's: a section added to it needs no second list, only its place.
         #expect(SettingsPane.allCases == [.general, .downloads, .appearance, .tabs, .spaces, .profiles, .search, .mini, .translation, .passwords,
                                           .privacy, .websiteData, .extensions, .shortcuts, .automation, .developer])
     }
@@ -63,10 +64,16 @@ struct SettingsPageTests {
     }
 
     @Test func eachGroupHasAHeading() {
-        #expect(SettingsPane.headed(manyProfiles: false) == [.general, .search, .passwords, .extensions])
-        #expect(SettingsPane.headed(manyProfiles: true) == [.general, .search, .passwords, .shortcuts])
-        #expect(SettingsPane.groupTitle(startingAt: .extensions) == SettingsPane.groupTitle(startingAt: .shortcuts))
-        #expect(SettingsPane.groupTitle(startingAt: .tabs) == nil)
+        let one = SettingsPane.headings(manyProfiles: false)
+        #expect(one.map { $0.pane } == [.general, .search, .passwords, .extensions])
+        #expect(SettingsPane.headings(manyProfiles: true).map { $0.pane } == [.general, .search, .passwords, .shortcuts])
+        // Each group's heading, in the column's order.
+        #expect(one.map { $0.title } == SettingsPane.Group.allCases.map { $0.title })
+        // Extensions starts the last group alone, and Shortcuts starts it with more than one profile: the same heading.
+        #expect(one.last?.title == SettingsPane.headings(manyProfiles: true).last?.title)
+        // A section after the first in its group has no heading over it.
+        #expect(!one.map { $0.pane }.contains(.tabs))
+        #expect(!one.map { $0.pane }.contains(.shortcuts))
     }
 
     @Test func withOneProfileTheColumnIsAsItWasBeforeProfiles() {
@@ -85,11 +92,19 @@ struct SettingsPageTests {
         #expect(column.profile == [.extensions, .websiteData])
         #expect(column.shared == [.general, .downloads, .appearance, .tabs, .spaces, .profiles, .search, .mini, .translation, .passwords, .privacy,
                                   .shortcuts, .automation, .developer])
-        // Every section is listed once.
-        #expect(Set(column.shared + column.profile) == Set(SettingsPane.allCases))
         #expect(SettingsPane.websiteData(manyProfiles: true) == .websiteData)
         #expect(SettingsPane.websiteData.shown(manyProfiles: true) == .websiteData)
         #expect(SettingsPage.url(for: .websiteData).absoluteString == "zigzag://settings/website-data")
+    }
+
+    @Test func everySectionIsInTheColumn() {
+        // With more than one profile, the column is every section there is.
+        let many = SettingsPane.column(manyProfiles: true)
+        #expect(Set(many.shared + many.profile) == Set(SettingsPane.allCases))
+        // With one, every section but Website Data is in the column: what it holds is in Privacy.
+        let one = SettingsPane.column(manyProfiles: false)
+        #expect(Set(one.shared) == Set(SettingsPane.allCases.filter { $0.place.placement != .profileOnly }))
+        #expect(one.profile.isEmpty)
     }
 
     @Test func onlyItsOwnAddressIsSettings() {

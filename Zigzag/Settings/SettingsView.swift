@@ -1539,18 +1539,60 @@ enum SettingsPane: String, CaseIterable {
     /// Its name in the page's address: zigzag://settings/privacy.
     var path: String { rawValue }
 
+    /// The group a section is in, in the column: a gap and a heading between each, in the order they show.
+    enum Group: CaseIterable {
+        case browser, tools, privacy, advanced
+
+        /// The heading over the group, in the column with names beside the symbols.
+        var title: String {
+            switch self {
+            case .browser: String(localized: "Browser", comment: "A heading in the column of Settings, over General, Appearance, Tabs, Spaces and Profiles.")
+            case .tools: String(localized: "Tools", comment: "A heading in the column of Settings, over Search, Zigzag Mini and Translation.")
+            case .privacy: String(localized: "Privacy & Security", comment: "A heading in the column of Settings, over Passwords and Privacy.")
+            case .advanced: String(localized: "Advanced", comment: "A heading in the column of Settings, over Extensions, Shortcuts, Automation and Developer.")
+            }
+        }
+    }
+
+    /// Where a section is once there's more than one profile: among the others as ever, under the profile's heading,
+    /// or only there, because with one profile it's part of another section (Website Data is in Privacy).
+    enum Placement { case shared, profile, profileOnly }
+
+    /// Where the section sits in the column: its group, and what a second profile does with it. A switch over every
+    /// case, so a section the enum gains doesn't compile until it says where it goes.
+    var place: (group: Group, placement: Placement) {
+        switch self {
+        case .general, .downloads, .appearance, .tabs, .spaces, .profiles: (.browser, .shared)
+        case .search, .mini, .translation: (.tools, .shared)
+        case .passwords, .privacy: (.privacy, .shared)
+        case .extensions: (.advanced, .profile)
+        // What websites keep is part of Privacy until there's a second profile, a section of its own then.
+        case .websiteData: (.privacy, .profileOnly)
+        case .shortcuts, .automation, .developer: (.advanced, .shared)
+        }
+    }
+
     /// The sections that show one profile's things. With a single profile there's nothing to tell apart: Extensions
     /// sits among the others and what Website Data holds stays in Privacy, as before there were profiles.
-    static let perProfile: [SettingsPane] = [.extensions, .websiteData]
+    static let perProfile: [SettingsPane] = allCases.filter { $0.place.placement != .shared }
 
     /// The column's sections in groups, a small gap between each, as System Settings has them: the browser itself,
     /// finding and reading, what's kept safe, and adding to Zigzag. With more than one profile, the sections about
-    /// the profile chosen there follow under their own heading.
+    /// the profile chosen there follow under their own heading. Each section's place says its group, and the enum's
+    /// order says where it is in it, so every section is in the column without a list to keep beside the enum.
     static func columnGroups(manyProfiles: Bool) -> (shared: [[SettingsPane]], profile: [SettingsPane]) {
-        let groups: [[SettingsPane]] = [[.general, .downloads, .appearance, .tabs, .spaces, .profiles], [.search, .mini, .translation],
-                                        [.passwords, .privacy], [.extensions, .shortcuts, .automation, .developer]]
+        let groups = Group.allCases.map { group in
+            allCases.filter { pane in
+                guard pane.place.group == group else { return false }
+                switch pane.place.placement {
+                case .shared: return true
+                case .profile: return !manyProfiles
+                case .profileOnly: return false
+                }
+            }
+        }.filter { !$0.isEmpty }
         guard manyProfiles else { return (groups, []) }
-        return (groups.map { $0.filter { !perProfile.contains($0) } }.filter { !$0.isEmpty }, perProfile)
+        return (groups, perProfile)
     }
 
     /// The column's sections: the ones every profile shares, then, with more than one profile, the ones about
@@ -1565,20 +1607,11 @@ enum SettingsPane: String, CaseIterable {
         Set(columnGroups(manyProfiles: manyProfiles).shared.dropFirst().compactMap(\.first))
     }
 
-    /// The heading over the group a section starts, in the column with names beside the symbols.
-    static func groupTitle(startingAt pane: SettingsPane) -> String? {
-        switch pane {
-        case .general: String(localized: "Browser", comment: "A heading in the column of Settings, over General, Appearance, Tabs, Spaces and Profiles.")
-        case .search: String(localized: "Tools", comment: "A heading in the column of Settings, over Search, Zigzag Mini and Translation.")
-        case .passwords: String(localized: "Privacy & Security", comment: "A heading in the column of Settings, over Passwords and Privacy.")
-        case .extensions, .shortcuts: String(localized: "Advanced", comment: "A heading in the column of Settings, over Extensions, Shortcuts, Automation and Developer.")
-        default: nil
+    /// The headings in the column, and the section each starts: the first of each group, one with a heading.
+    static func headings(manyProfiles: Bool) -> [(pane: SettingsPane, title: String)] {
+        columnGroups(manyProfiles: manyProfiles).shared.compactMap { group in
+            group.first.map { ($0, $0.place.group.title) }
         }
-    }
-
-    /// The sections that have a heading over them: the first of each group.
-    static func headed(manyProfiles: Bool) -> [SettingsPane] {
-        columnGroups(manyProfiles: manyProfiles).shared.compactMap(\.first).filter { groupTitle(startingAt: $0) != nil }
     }
 
     /// The section that's shown when this one is asked for: Website Data is part of Privacy until there's a
@@ -3286,13 +3319,11 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         columnHasProfiles = many
         groupStarts = SettingsPane.groupStarts(manyProfiles: many)
         groupHeadings.values.forEach { $0.removeFromSuperview() }
-        groupHeadings = Dictionary(uniqueKeysWithValues: SettingsPane.headed(manyProfiles: many).compactMap { pane in
-            SettingsPane.groupTitle(startingAt: pane).map { title in
-                let label = Label.groupHeading(title)
-                label.wrapWhenLong()
-                column.addSubview(label)
-                return (pane, label)
-            }
+        groupHeadings = Dictionary(uniqueKeysWithValues: SettingsPane.headings(manyProfiles: many).map { heading in
+            let label = Label.groupHeading(heading.title)
+            label.wrapWhenLong()
+            column.addSubview(label)
+            return (heading.pane, label)
         })
         items = (sections.shared + sections.profile).map { pane in
             let item = SectionItem(pane)
