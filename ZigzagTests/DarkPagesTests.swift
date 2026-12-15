@@ -459,7 +459,8 @@ struct DarkPagesTests {
             DarkPages.setSiteChoice(.on, for: tab.url)
             #expect(webView.appearance?.name == .darkAqua)
             DarkPages.setSiteChoice(.automatic, for: tab.url)
-            #expect(webView.appearance?.name == .aqua)
+            // Following the Mac, as a site not turned Off does: light on a light Mac, dark on a dark one.
+            #expect(webView.appearance?.name == (DarkPages.systemIsDark ? .darkAqua : .aqua))
         }
     }
 
@@ -589,6 +590,132 @@ struct DarkPagesTests {
             ExtensionHost.followsTheMac(popup)
             for _ in 0..<40 where try await prefersDark(popup) != [dark, dark] { try await Task.sleep(for: .milliseconds(50)) }
             #expect(try await prefersDark(popup) == [dark, dark], "\(mac.rawValue)")
+        }
+    }
+}
+
+
+// MARK: #794: the choices a page is given are for its address
+
+/// A page's choices — whether it's darkened, its site's own fixes, its own dark — are the ones for the address it's
+/// going to, known before its web view has one (#794): a tab made for an address knows it, the web view made for the
+/// tab's first page doesn't. And a page already dark takes its site's fixes when they change: Dark Reader is started
+/// with the fixes it is given, and a page darkened with another address's fixes (or none) stayed so until dark pages
+/// were turned off and on, which started Dark Reader again.
+@MainActor
+@Suite(.serialized)
+struct DarkPages794Tests {
+    private final class Loading: NSObject, WKNavigationDelegate {
+        var done: CheckedContinuation<Void, Never>?
+        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { done?.resume(); done = nil }
+    }
+
+    private func withDefaults(_ body: () throws -> Void) rethrows {
+        let name = "DarkPagesTests-\(UUID().uuidString)"
+        let saved = DarkPages.defaults
+        DarkPages.defaults = UserDefaults(suiteName: name)!
+        defer {
+            DarkPages.defaults.removeScratchSuite(name)
+            DarkPages.defaults = saved
+            DarkPages.refreshAll()
+        }
+        try body()
+    }
+
+    /// A tab's web view as `ensureWebView` makes it: the tab owns it, the page scripts go in, and no page is asked for
+    /// yet, so the web view has no address of its own.
+    private func firstWebView(of tab: Tab) -> (BrowserWebView, WKWebViewConfiguration) {
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = .nonPersistent()
+        let webView = BrowserWebView(frame: NSRect(x: 0, y: 0, width: 800, height: 600), configuration: configuration)
+        webView.owner = tab
+        DarkPages.attach(to: webView)
+        return (webView, configuration)
+    }
+
+    /// Dark Reader's own sheet for a site's fixes.
+    private func overrideCSS(_ webView: WKWebView) async throws -> String {
+        let css = try await webView.callAsyncJavaScript(
+            "return (document.head && document.head.querySelector('style.darkreader--override')?.textContent) || ''",
+            arguments: [:], in: nil, contentWorld: .page) as? String
+        return css ?? ""
+    }
+
+    /// A page is darkened before its site's fixes are known (the first document of a tab, #794), then given them: Dark
+    /// Reader is started again with the new fixes, rather than left with the ones it began with.
+    @Test func aDarkPageIsDrawnWithFixesThatChange() async throws {
+        let name = "DarkPagesTests-\(UUID().uuidString)"
+        let saved = DarkPages.defaults
+        DarkPages.defaults = UserDefaults(suiteName: name)!
+        defer {
+            DarkPages.defaults.removeScratchSuite(name)
+            DarkPages.defaults = saved
+            DarkPages.refreshAll()
+        }
+        DarkPages.mode = .always
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = .nonPersistent()
+        let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 800, height: 600), configuration: configuration)
+        DarkPages.attach(to: webView)
+        let loading = Loading()
+        webView.navigationDelegate = loading
+        await withCheckedContinuation { done in
+            loading.done = done
+            webView.loadHTMLString("<html><body style='background:#fff;color:#222'><main><p>Light page</p></main></body></html>",
+                                   baseURL: URL(string: "https://fixes-change.test/")!)
+        }
+        // Dark Reader's pass, with the fixes for no address the script began with.
+        var drawn = false
+        for _ in 0..<100 {
+            let mode = try await webView.callAsyncJavaScript(
+                "return document.documentElement.getAttribute('data-darkreader-mode') || ''",
+                arguments: [:], in: nil, contentWorld: .page) as? String
+            if mode == "dynamic" { drawn = true; break }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        try #require(drawn, "Dark Reader drew the page")
+        let before = try await overrideCSS(webView)
+        #expect(!before.contains("zigzag-794"))
+        let fix: [String: Any] = ["css": "#zigzag-794 { background-color: rgb(1, 2, 3) !important; }", "invert": [],
+                                  "ignoreInlineStyle": [], "ignoreImageAnalysis": [], "ignoreCSSUrl": []]
+        _ = try await webView.callAsyncJavaScript("window.__zigzagDark.set({fix: fix, frameFix: fix})",
+                                                  arguments: ["fix": fix], in: nil, contentWorld: DarkPages.world)
+        try await Task.sleep(for: .milliseconds(300))
+        let after = try await overrideCSS(webView)
+        #expect(after.contains("zigzag-794"), "the page took the fixes that changed")
+    }
+
+    /// A tab's first page gets the script its address wants, not the one for the web view's no address: dark pages off
+    /// everywhere, this site on, and the first document still gets Dark Reader rather than the plain script (#794).
+    @Test func aTabsFirstPageGetsTheScriptItsAddressWants() {
+        withDefaults {
+            DarkPages.mode = .off
+            let url = URL(string: "https://first-page.test/")!
+            DarkPages.setSiteChoice(.on, for: url)
+            let tab = Tab(url: url, spaceID: UUID())
+            tab.isOutsideTabList = true
+            defer { tab.close() }
+            let (webView, configuration) = firstWebView(of: tab)
+            #expect(webView.url == nil, "the web view has no address yet")
+            // Dark Reader, its proxy and the page script, as for any page where dark pages are wanted.
+            #expect(configuration.userContentController.userScripts.filter(DarkPages.isOurs).count == 3)
+        }
+    }
+
+    /// A tab's first page starts with its site's fixes (#794): the block only IMDb's address gets is in the page script
+    /// its first document runs, not only the fixes for every address.
+    @Test func aTabsFirstPageStartsWithItsSitesFixes() {
+        withDefaults {
+            DarkReaderFixes.loadNow()
+            #expect(DarkReaderFixes.isRead)
+            DarkPages.mode = .always
+            let tab = Tab(url: URL(string: "https://www.imdb.com/title/tt0000001/")!, spaceID: UUID())
+            tab.isOutsideTabList = true
+            defer { tab.close() }
+            let (webView, configuration) = firstWebView(of: tab)
+            #expect(webView.url == nil, "the web view has no address yet")
+            let sources = configuration.userContentController.userScripts.filter(DarkPages.isOurs).map(\.source)
+            #expect(sources.contains { $0.contains("ipc-watchlist-ribbon") }, "the site's fixes are in the page script")
         }
     }
 }

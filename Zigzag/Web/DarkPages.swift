@@ -337,6 +337,13 @@ enum DarkPages {
     /// and every open tab at once when a page taught it a site (#89).
     static func isOurs(_ script: WKUserScript) -> Bool { (script.source as NSString).hasPrefix(scriptMark) }
 
+    /// The address a page is going to: the web view's own, or the one its tab was made for before the web view had one.
+    /// A tab's first page is asked for after its web view is made (`Tab.ensureWebView`), so the web view has no address
+    /// yet when its scripts are put in; the tab does. The page's choices are the ones for this address (#794).
+    private static func address(of webView: WKWebView) -> URL? {
+        webView.url ?? (webView as? BrowserWebView)?.owner?.url
+    }
+
     /// Puts the page scripts, with the choices as they are now, into a web view's set of scripts, in place of the
     /// ones it had: Dark Reader only where dark pages are wanted for the page it's going to, since it's a few hundred
     /// kilobytes for every frame to read; elsewhere the plain script, which only says how the page looks. Pages already open hear of a change from `refresh`; this is for the pages
@@ -346,16 +353,17 @@ enum DarkPages {
         if !DarkReaderFixes.isRead { pagesWithoutFixes = true; readFixes() }
         OwnScripts.remove(from: controller, where: isOurs)
         let store = webView.configuration.websiteDataStore
+        let url = address(of: webView)
         let wanted = wanted(in: webView)
         if wanted {
             controller.addUserScript(proxyScript)
             controller.addUserScript(libraryScript)
-            controller.addUserScript(script(for: store, url: webView.url))
+            controller.addUserScript(script(for: store, url: url))
         } else {
-            controller.addUserScript(plainScript(for: store, url: webView.url))
+            controller.addUserScript(plainScript(for: store, url: url))
         }
         installed[ObjectIdentifier(controller)] = Installed(generation: generation, wanted: wanted, native: nativeSites(in: nativeScope(of: store)),
-                                                            seen: seenKey(seen(for: store, url: webView.url)), fix: fixKey(webView.url))
+                                                            seen: seenKey(seen(for: store, url: url)), fix: fixKey(url))
     }
 
     /// Starts reading Dark Reader's fixes in the background, at launch. Pages made before they're read start without
@@ -410,7 +418,7 @@ enum DarkPages {
     private static func installIfStale(in webView: WKWebView) {
         let key = ObjectIdentifier(webView.configuration.userContentController)
         guard let given = installed[key], given.generation == generation else { install(in: webView); return }
-        let url = webView.url
+        let url = address(of: webView)
         // Going somewhere dark pages are wanted, or aren't, while the last place was the other way.
         if given.wanted != wanted(in: webView) { install(in: webView); return }
         guard given.wanted else { return }
@@ -429,8 +437,6 @@ enum DarkPages {
         /// The look again a moment after the address last changed: a single-page app changing its address as you
         /// scroll is looked at once it settles, not for every change.
         var recheck: DispatchWorkItem?
-        /// `generation` when its last page committed (`pageCommitted`).
-        var committed = 0
         /// The site whose page the script has looked at here, so the page has drawn in its own colors.
         var drawnSite: String?
         init(_ webView: WKWebView) { self.webView = webView }
@@ -453,7 +459,6 @@ enum DarkPages {
         controller.removeScriptMessageHandler(forName: imageMessageName, contentWorld: world)
         controller.addScriptMessageHandler(Images.shared, contentWorld: world, name: imageMessageName)
         let entry = Entry(webView)
-        entry.committed = generation
         // Going to another site, its own choice applies before its page starts.
         entry.observation = webView.observe(\.url, options: [.new]) { [weak entry] webView, _ in
             MainActor.assumeIsolated {
@@ -491,7 +496,7 @@ enum DarkPages {
     /// the page's own dark theme is the one used, and dark behind the page while it loads. Otherwise light, or the
     /// Mac's (`look`).
     private static func applyLook(to webView: WKWebView) {
-        let url = webView.url
+        let url = address(of: webView)
         let wanted = wanted(in: webView)
         // Forced dark, the site is asked for its light look, which is darkened as a light site's is: its own dark
         // look, which drew parts of it light, is what Force dark is for. A look chosen for the page is the page's,
@@ -541,7 +546,7 @@ enum DarkPages {
     /// Dark pages then leave the page as its site made it for that look. Asked for the address the web view is at,
     /// as every choice here is, so the page it's going to starts the right way.
     static func chosenLook(of webView: WKWebView) -> NSAppearance.Name? {
-        (webView as? BrowserWebView)?.owner?.chosenLook(at: webView.url)
+        (webView as? BrowserWebView)?.owner?.chosenLook(at: address(of: webView))
     }
 
     /// Whether dark pages stand back from a web view's pages: its look was chosen. A page and the pop-ups it opened
@@ -558,21 +563,24 @@ enum DarkPages {
 
     /// Whether the page is as its site made it (`Tab.pageIsUntouched`): nothing is learned from one that isn't.
     private static func isUntouched(_ webView: WKWebView) -> Bool {
-        (webView as? BrowserWebView)?.owner?.pageIsUntouched(at: webView.url) ?? true
+        (webView as? BrowserWebView)?.owner?.pageIsUntouched(at: address(of: webView)) ?? true
     }
 
     /// Whether dark pages are wanted for the page a web view is at: for its address, and not where they stand back.
     private static func wanted(in webView: WKWebView) -> Bool {
-        !standsBack(for: webView) && applies(to: webView.url) && wants(webView.url)
+        let url = address(of: webView)
+        return !standsBack(for: webView) && applies(to: url) && wants(url)
     }
 
     /// A page committed: WebKit tells only the page showing of a new look, so one on its way in another process kept the old.
     static func pageCommitted(in webView: WKWebView) {
         // Resent to the page now showing; WebKit drops it when the look is the same.
         webView.viewDidChangeEffectiveAppearance()
-        guard let entry = entries[ObjectIdentifier(webView)], entry.committed != generation else { return }
-        // The choices changed while it was on its way: what was sent then went to the page before it.
-        entry.committed = generation
+        guard entries[ObjectIdentifier(webView)] != nil else { return }
+        // The page now showing hears the choices for the address it's really at: its first document may have started
+        // with the script for no address (a tab's first page, before its web view had one), or with the one before it
+        // (a tab WebKit made for a page's new window), and Dark Reader takes a site's fixes only when it's started with
+        // them (#794).
         refresh(webView)
     }
 
@@ -628,8 +636,9 @@ enum DarkPages {
     /// pages just turned on there) is given it.
     private static func refresh(_ webView: WKWebView) {
         let store = webView.configuration.websiteDataStore
+        let url = address(of: webView)
         let wanted = wanted(in: webView)
-        let config = config(for: store, url: webView.url, standsBack: standsBack(for: webView))
+        let config = config(for: store, url: url, standsBack: standsBack(for: webView))
         let frames: [WKFrameInfo?] = [nil] + PageFrames.shared.frames(in: webView)
         for frame in frames {
             // The plain script steps aside for Dark Reader's where dark pages are now wanted.
@@ -643,7 +652,7 @@ enum DarkPages {
                 MainActor.assumeIsolated {
                     webView.runOwnScript(proxyScript.source, in: frame, world: .page)
                     webView.runOwnScript(libraryScript.source, in: frame, world: world)
-                    webView.runOwnScript(script(for: store, url: webView.url).source, in: frame, world: world)
+                    webView.runOwnScript(script(for: store, url: url).source, in: frame, world: world)
                 }
             }
         }
@@ -740,7 +749,7 @@ enum DarkPages {
             learnLook(state, look: look, in: nativeScope(of: webView.configuration.websiteDataStore))
         }
         if let tab = (webView as? BrowserWebView)?.owner { tab.darkPageChanged(state) }
-        if state.looked, state.site == site(of: webView.url) ?? "" { entries[ObjectIdentifier(webView)]?.drawnSite = state.site }
+        if state.looked, state.site == site(of: address(of: webView)) ?? "" { entries[ObjectIdentifier(webView)]?.drawnSite = state.site }
         applyLook(to: webView)
     }
 
