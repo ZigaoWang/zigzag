@@ -1765,6 +1765,9 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private lazy var backgroundTabsGroup = FormGroup()
     private lazy var videoGroup = FormGroup()
     private lazy var searchGroup = FormGroup()
+    /// Which local sources the command bar searches.
+    private lazy var searchIncludesGroup = FormGroup()
+    private var sourceToggles: [CommandBarSource: Toggle] = [:]
     /// The sites Tab searches from the address bar: yours, then Zigzag's own (#583).
     private lazy var siteSearchGroup = FormGroup()
     private lazy var learnedSiteGroup = FormGroup()
@@ -2707,6 +2710,20 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         searchGroup.add(FormRow(title: String(localized: "Search suggestions", comment: "A setting in Settings › Search."),
                                 detail: String(localized: "What you type in the address bar is sent to your search engine for suggestions.", comment: "Explanation under “Search suggestions” in Settings › Search."),
                                 control: suggestionsToggle))
+        for source in CommandBarSource.allCases {
+            let toggle = Toggle()
+            toggle.isOn = CommandBarSources.current[source]
+            toggle.setAccessibilityLabel(source.title)
+            toggle.onChange = { on in
+                var sources = CommandBarSources.current
+                sources[source] = on
+                sources.write()
+            }
+            sourceToggles[source] = toggle
+            let row = FormRow(title: source.title, control: toggle)
+            row.keywords = source.keywords
+            searchIncludesGroup.add(row)
+        }
         addSiteSearchButton.onClick = { [weak self] _ in if let self { SiteSearchSheet.show(.new, in: self) } }
         // Changed here, in another window's Settings or by sync: the list follows.
         siteSearchToken = SiteSearches.changed.observe { [weak self] in
@@ -4535,6 +4552,9 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     var debugRuleBoxes: [FoldBox] { downloadRuleRows.map(\.row) }
     var debugDeveloperSitesBox: FoldBox? { developmentSitesGroup.rows.first as? FoldBox }
     /// Site Search's rows, the box of Zigzag's own and the rows in it included.
+    /// Search Includes' source rows and toggles.
+    var debugSearchIncludeRows: [FormRow] { searchIncludesGroup.rows.compactMap { $0 as? FormRow } }
+    func debugSearchIncludeToggle(for source: CommandBarSource) -> Toggle? { sourceToggles[source] }
     /// The site search lists' rows, top to bottom: each site's name and a box's header (not what's folded in it), and
     /// not what an empty list says.
     var debugSiteSearchRows: [String] {
@@ -4795,6 +4815,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private static var backgroundTabsHeading: String { String(localized: "Background Tabs", comment: "A heading in Settings › Tabs, over archiving unused tabs and putting busy ones to sleep.") }
     private static var videoHeading: String { String(localized: "Video", comment: "A heading in Settings › Tabs, over the mini player and full screen video settings.") }
     private static var updatesHeading: String { String(localized: "Updates", comment: "A heading in Settings › General: Zigzag's version and how it updates.") }
+    static let searchIncludesHeading = String(localized: "Search Includes", comment: "A heading in Settings › Search, over switches that choose which local sources the command bar searches.")
+    private static let searchIncludesNote = String(localized: "The typed address and web search always work.", comment: "Under Search Includes in Settings › Search: these switches never turn off addresses or web search.")
     private static var yourSitesHeading: String { String(localized: "Your Sites", comment: "A heading in Settings › Search, over the sites you added to search from the address bar by typing their shortcut and pressing Tab.") }
     private static var learnedSitesHeading: String { String(localized: "Learned from Your Searches", comment: "A heading in Settings › Search, over the sites Zigzag remembered because you searched on them.") }
     private static var builtInSitesHeading: String { String(localized: "Built In", comment: "A heading in Settings › Search, over the sites Zigzag can search with Tab out of the box.") }
@@ -4859,7 +4881,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         case .downloads: [(nil, downloadPlaceGroup), (Self.downloadTypesHeading, downloadTypesGroup), (Self.downloadRulesHeading, downloadRulesGroup)] + (DownloadRulesStore.shared.rules.isEmpty ? [] : [(nil, downloadTestGroup)])
         case .appearance: [(nil, appearanceGroup), (Self.sidebarHeading, sidebarLookGroup), (Self.websitesHeading, websitesLookGroup)]
         case .tabs: [(nil, tabsGroup), (Self.movingHeading, movingGroup), (Self.backgroundTabsHeading, backgroundTabsGroup), (Self.videoHeading, videoGroup)]
-        case .search: [(nil, searchGroup), (Self.yourSitesHeading, siteSearchGroup), (Self.learnedSitesHeading, learnedSiteGroup), (Self.builtInSitesHeading, builtInSiteGroup)]
+        case .search: [(nil, searchGroup), (Self.searchIncludesHeading, searchIncludesGroup), (Self.yourSitesHeading, siteSearchGroup), (Self.learnedSitesHeading, learnedSiteGroup), (Self.builtInSitesHeading, builtInSiteGroup)]
         case .mini: [(nil, miniGroup)]
         case .spaces: [(nil, newSpacesGroup), (Self.spacesHeading, spacesGroup)] + (Library.shared.yourSpaces.count > 1 ? [(Self.routesHeading, routesGroup)] : [])
         case .profiles: [(Self.profilesHeading, profilesGroup), (Self.unlistedHeading, unlistedGroup)]
@@ -5032,6 +5054,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             if !DownloadRulesStore.shared.rules.isEmpty { section(nil, downloadTestGroup) }
         case .search:
             section(nil, searchGroup)
+            section(Self.searchIncludesHeading, searchIncludesGroup)
+            note(Self.searchIncludesNote)
             section(Self.yourSitesHeading, siteSearchGroup, accessory: addSiteSearchButton)
             section(Self.learnedSitesHeading, learnedSiteGroup)
             // The sentence that explains the list, under it once it has sites; until then it's the list.
@@ -5703,7 +5727,11 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             sleepAfter.selectedIndex = TabSleep.After.allCases.firstIndex(of: TabSleep.after) ?? 0
         }
         refreshNewTabPlace()
-        if isBuilt(.search) { suggestionsToggle.isOn = SuggestionFetcher.isOn }
+        if isBuilt(.search) {
+            suggestionsToggle.isOn = SuggestionFetcher.isOn
+            let sources = CommandBarSources.current
+            for (source, toggle) in sourceToggles { toggle.isOn = sources[source] }
+        }
         if isBuilt(.appearance) {
             borderlessToggle.isOn = BrowserRootView.isBorderless
             addressPlaceMenu.selectedIndex = BrowserRootView.addressBarPlace.menuIndex

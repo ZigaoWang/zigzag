@@ -34,6 +34,8 @@ nonisolated struct CommandBarSearchIndex: Sendable {
         let host: String
         let address: String
         var count: Int
+        var favoriteCount: Int
+        var pinnedCount: Int
         let order: Int
     }
 
@@ -119,10 +121,12 @@ nonisolated struct CommandBarSearchIndex: Sendable {
             let address = port.map { host + ":" + String($0) } ?? host
             if let existing = groups[address] {
                 hostGroups[existing].count += 1
+                if page.isFavorite { hostGroups[existing].favoriteCount += 1 } else { hostGroups[existing].pinnedCount += 1 }
             } else {
                 groups[address] = hostGroups.count
                 hostGroups.append(HostGroup(scheme: scheme, rawHost: rawHost, port: port, host: host,
-                                            address: address, count: 1, order: order))
+                                            address: address, count: 1, favoriteCount: page.isFavorite ? 1 : 0,
+                                            pinnedCount: page.isFavorite ? 0 : 1, order: order))
             }
         }
         var forms: [HostForm] = []
@@ -217,10 +221,10 @@ nonisolated struct CommandBarSearchIndex: Sendable {
     }
 
     /// Matching entry indices in row order, capped at `limit` when given.
-    func matchingIndices(query: String, limit: Int?) -> [Int] {
+    func matchingIndices(query: String, limit: Int?, includeFavorites: Bool = true, includePinned: Bool = true) -> [Int] {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         let words = trimmed.lowercased().split(separator: " ").map(String.init)
-        guard !words.isEmpty, !rows.isEmpty else { return [] }
+        guard !words.isEmpty, !rows.isEmpty, includeFavorites || includePinned else { return [] }
 
         var needles: [UInt8] = []
         var spans: [(offset: Int, length: Int)] = []
@@ -247,6 +251,11 @@ nonisolated struct CommandBarSearchIndex: Sendable {
                 let firstNeedle = needleBase.advanced(by: first.offset)
                 for index in rows.indices {
                     let row = rows[index]
+                    if row.isFavorite {
+                        guard includeFavorites else { continue }
+                    } else {
+                        guard includePinned else { continue }
+                    }
                     let start = base.advanced(by: row.start)
                     guard memmem(start, row.length, firstNeedle, first.length) != nil else { continue }
                     var all = true
@@ -271,9 +280,9 @@ nonisolated struct CommandBarSearchIndex: Sendable {
     }
 
     /// Kept sites whose full or shortened host form starts with `bare`, in the original row order.
-    func hostSites(prefix bare: String) -> [InlineCompletion.Site] {
+    func hostSites(prefix bare: String, includeFavorites: Bool = true, includePinned: Bool = true) -> [InlineCompletion.Site] {
         let bare = bare.lowercased()
-        guard !bare.isEmpty, !hostForms.isEmpty else { return [] }
+        guard !bare.isEmpty, !hostForms.isEmpty, includeFavorites || includePinned else { return [] }
         var low = 0, high = hostForms.count
         while low < high {
             let mid = (low + high) / 2
@@ -287,8 +296,9 @@ nonisolated struct CommandBarSearchIndex: Sendable {
             // Keep the old prefilter for port queries; best only accepts a prefix match anyway.
             if form.host.contains(bare), seen.insert(form.group).inserted {
                 let group = hostGroups[form.group]
-                if let site = Self.siteURL(scheme: group.scheme, host: group.rawHost, port: group.port) {
-                    found.append((group.order, InlineCompletion.Site(url: site, score: Double(group.count),
+                let count = (includeFavorites ? group.favoriteCount : 0) + (includePinned ? group.pinnedCount : 0)
+                if count > 0, let site = Self.siteURL(scheme: group.scheme, host: group.rawHost, port: group.port) {
+                    found.append((group.order, InlineCompletion.Site(url: site, score: Double(count),
                                                                      addressText: group.address, hostText: group.address)))
                 }
             }
@@ -311,6 +321,8 @@ final class CommandBarSearchIndexStore {
         let profileID: UUID
         let query: String
         let generation: UInt64
+        let includeFavorites: Bool
+        let includePinned: Bool
         let indices: [Int]
     }
 
@@ -402,25 +414,30 @@ final class CommandBarSearchIndexStore {
     }
 
     /// Kept sites for an inline completion prefix, or nil when the index is not ready yet.
-    func hostSites(prefix bare: String, profileID: UUID) -> [InlineCompletion.Site]? {
+    func hostSites(prefix bare: String, profileID: UUID, includeFavorites: Bool = true, includePinned: Bool = true) -> [InlineCompletion.Site]? {
+        guard includeFavorites || includePinned else { return [] }
         guard let index = currentIndex(for: profileID) else { return nil }
         #if DEBUG
         debugHostLookups += 1
         #endif
-        return index.hostSites(prefix: bare)
+        return index.hostSites(prefix: bare, includeFavorites: includeFavorites, includePinned: includePinned)
     }
 
     /// Matching bookmark rows for a query, or nil when the index is not ready yet.
-    func rows(for query: String, profileID: UUID, excluding seen: Set<String>, limit: Int = 3) -> [CommandBarSearchIndex.Row]? {
+    func rows(for query: String, profileID: UUID, excluding seen: Set<String>, limit: Int = 3,
+              includeFavorites: Bool = true, includePinned: Bool = true) -> [CommandBarSearchIndex.Row]? {
+        guard includeFavorites || includePinned else { return [] }
         guard let index = currentIndex(for: profileID) else { return nil }
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return [] }
         let indices: [Int]
-        if let memo, memo.profileID == profileID, memo.query == trimmed, memo.generation == index.generation {
+        if let memo, memo.profileID == profileID, memo.query == trimmed, memo.generation == index.generation,
+           memo.includeFavorites == includeFavorites, memo.includePinned == includePinned {
             indices = memo.indices
         } else {
-            indices = index.matchingIndices(query: trimmed, limit: 32)
-            memo = Memo(profileID: profileID, query: trimmed, generation: index.generation, indices: indices)
+            indices = index.matchingIndices(query: trimmed, limit: 32, includeFavorites: includeFavorites, includePinned: includePinned)
+            memo = Memo(profileID: profileID, query: trimmed, generation: index.generation,
+                        includeFavorites: includeFavorites, includePinned: includePinned, indices: indices)
             #if DEBUG
             debugSearchScans += 1
             #endif
@@ -443,7 +460,7 @@ final class CommandBarSearchIndexStore {
             #if DEBUG
             debugSearchScans += 1
             #endif
-            result = collect(index.matchingIndices(query: trimmed, limit: nil))
+            result = collect(index.matchingIndices(query: trimmed, limit: nil, includeFavorites: includeFavorites, includePinned: includePinned))
         }
         return result
     }
