@@ -25,7 +25,7 @@ final class Profile {
         #if DEBUG
         if !isDefault { TestStores.note(id) }
         #endif
-        WebKitSetup.allowCrossSiteCookies(in: store)
+        WebKitSetup.scopeCrossSiteCookies(in: store)
         madeStore = store
         SessionCookies.watch(self)
         return store
