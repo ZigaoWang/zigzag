@@ -780,6 +780,33 @@ import WebKit
         }
     }
 
+    /// The helper's numbers arrive as bare bytes: nothing promises a `Data` starts at byte zero or that its bytes are
+    /// aligned for a `Double` or a `Float32`. Sliced at an odd offset, they still read as what was packed.
+    @Test func numbersAreReadFromSlicedBytes() {
+        func packed(_ bytes: Data) -> Data { (Data([0xFF]) + bytes).dropFirst() }
+        func sizes(_ values: [Double]) -> Data {
+            var bytes = Data(capacity: values.count * 8)
+            for value in values { withUnsafeBytes(of: value.bitPattern.littleEndian) { bytes.append(contentsOf: $0) } }
+            return packed(bytes)
+        }
+        func boxes(_ values: [Float32]) -> Data {
+            var bytes = Data(capacity: values.count * 4)
+            for value in values { withUnsafeBytes(of: value.bitPattern.littleEndian) { bytes.append(contentsOf: $0) } }
+            return packed(bytes)
+        }
+
+        let info = RemotePDFInfo(pageCount: 1, sizes: sizes([300, 400]), title: nil, outline: [], allowsCopying: true)
+        #expect(SafePDF.info(from: info)?.pageSizes == [CGSize(width: 300, height: 400)])
+        let half = RemotePDFInfo(pageCount: 1, sizes: sizes([300]), title: nil, outline: [], allowsCopying: true)
+        #expect(half.pageSizes.isEmpty)
+        #expect(!half.isWellFormed)
+
+        let text = RemotePageText(string: "a", boxes: boxes([1, 2, 3, 4]), links: [])
+        #expect(text.isWellFormed(pages: 1))
+        #expect(SafePDF.pageText(from: text).boxes == [CGRect(x: 1, y: 2, width: 3, height: 4)])
+        #expect(!RemotePageText(string: "a", boxes: boxes([1, 2, 3]), links: []).isWellFormed(pages: 1))
+    }
+
     // MARK: Where the pages sit
 
     @Test func pagesSitInOneColumnOrTwoAsInABook() {
