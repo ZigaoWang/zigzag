@@ -202,6 +202,38 @@ struct FaviconSourceTests {
         #expect(await FaviconStore.mayFetch(URL(string: "http://192.168.1.1/favicon.ico")!, for: URL(string: "http://192.168.1.1/")!))
     }
 
+    /// An intranet page whose name resolves to its network (split-horizon DNS) gets its own site's icons from there;
+    /// a page on the web never does, nor a page behind a fake-IP proxy (#803).
+    @Test func anIntranetPageGetsItsOwnSitesIconsFromItsNetwork() async {
+        let corp = "corp-\(UUID().uuidString.lowercased().prefix(8)).com"
+        let intranet = URL(string: "https://jira.\(corp)/browse/X-1")!
+        await pointing("jira.\(corp)", at: [[10, 0, 0, 5]])
+        await pointing("assets.\(corp)", at: [[10, 0, 0, 6]])
+        #expect(await FaviconStore.mayFetch(URL(string: "https://jira.\(corp)/favicon.ico")!, for: intranet))
+        #expect(await FaviconStore.mayFetch(URL(string: "https://assets.\(corp)/icon.png")!, for: intranet))
+        // Another site on the network, or this Mac, is still refused.
+        let other = "other-\(UUID().uuidString.lowercased().prefix(8)).com"
+        await pointing("nas.\(other)", at: [[10, 0, 0, 7]])
+        #expect(await !FaviconStore.mayFetch(URL(string: "http://nas.\(other)/i.png")!, for: intranet))
+        #expect(await !FaviconStore.mayFetch(URL(string: "http://127.0.0.1/i.png")!, for: intranet))
+
+        // A page on the web can't point at its own site's name on the network.
+        let web = "web-\(UUID().uuidString.lowercased().prefix(8)).com"
+        await pointing("www.\(web)", at: [[93, 184, 216, 34]])
+        await pointing("lan.\(web)", at: [[192, 168, 1, 1]])
+        #expect(await !FaviconStore.mayFetch(URL(string: "http://lan.\(web)/i.png")!, for: URL(string: "https://www.\(web)/")!))
+
+        // Behind a fake-IP proxy the page answers 198.18.x.x, a public site: its network icons stay refused, its
+        // proxied ones still come.
+        let proxied = "proxied-\(UUID().uuidString.lowercased().prefix(8)).com"
+        await pointing("www.\(proxied)", at: [[198, 18, 0, 20]])
+        await pointing("lan.\(proxied)", at: [[192, 168, 1, 2]])
+        await pointing("cdn.\(proxied)", at: [[198, 18, 0, 21]])
+        let proxiedPage = URL(string: "https://www.\(proxied)/")!
+        #expect(await !FaviconStore.mayFetch(URL(string: "http://lan.\(proxied)/i.png")!, for: proxiedPage))
+        #expect(await FaviconStore.mayFetch(URL(string: "https://cdn.\(proxied)/i.png")!, for: proxiedPage))
+    }
+
     /// A proxy that answers names itself, SOCKS or a fake-IP DNS that answers nothing here: with nothing resolved,
     /// only a proxy may be trusted with a name. Never without one, which could answer this Mac on the next lookup.
     @Test func anIconNameOnlyTheProxyCanAnswerIsFetchedThroughIt() async {

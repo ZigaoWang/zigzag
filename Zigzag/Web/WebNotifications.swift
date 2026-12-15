@@ -485,6 +485,21 @@ nonisolated enum IconAddress {
         return bytes(of: host).map { !isPublic($0) } ?? false
     }
 
+    /// Whether a page with a public-looking name is on this Mac or its network by what the name resolves to, as an
+    /// office intranet's jira.company.com is to 10.x. Fake-IP proxy answers don't count: they stand for public sites.
+    static func resolvesLocally(_ page: URL) async -> Bool {
+        guard ["http", "https"].contains(page.scheme?.lowercased() ?? ""), let host = page.host(percentEncoded: false),
+              isPublicName(host), bytes(of: host) == nil else { return false }
+        let addresses = await addresses(of: host)
+        return !addresses.isEmpty && addresses.allSatisfy { !isPublic($0) && !isFakeIP($0) }
+    }
+
+    /// Whether two addresses are on the same site, by registrable domain.
+    static func sameSite(_ a: URL, _ b: URL) -> Bool {
+        guard let one = a.host(percentEncoded: false)?.lowercased(), let other = b.host(percentEncoded: false)?.lowercased() else { return false }
+        return (PublicSuffix.registrableDomain(one) ?? one) == (PublicSuffix.registrableDomain(other) ?? other)
+    }
+
     /// For fetches a page asks Zigzag to make for it, its styles (Dark Pages reads them) and its icons: checks every
     /// resolved address like `mayFetch`, except that a proxy fake-IP range address (198.18.0.0/15, never a LAN
     /// device) counts as the public site it stands for. `proxied`: whether the fetch uses a proxy (the profile's, set

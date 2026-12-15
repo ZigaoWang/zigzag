@@ -56,6 +56,8 @@ final class FaviconStore {
     nonisolated static func mayFetch(_ icon: URL, for page: URL) async -> Bool {
         guard ["http", "https"].contains(icon.scheme?.lowercased() ?? "") else { return false }
         if IconAddress.isLocal(page) { return true }
+        // An intranet page (split-horizon DNS) may have its own site's icons on its network, which it reaches itself.
+        if IconAddress.sameSite(icon, page), await IconAddress.resolvesLocally(page) { return true }
         // By what the name resolves to, not as written: a page writes the link, and its name can answer this Mac's
         // address or a router's. Behind a proxy in fake-IP mode every name answers one in 198.18.0.0/15, the proxy's
         // own, and those are fetched through it (`IconAddress.mayFetchIcon`), so a proxy's icons still come.

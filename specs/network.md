@@ -24,3 +24,5 @@
   Test: FaviconSourceTests.aPageOnTheWebGetsNoIconFromThisMacOrItsNetwork
   Test: FaviconSourceTests.aRedirectIsCheckedAsTheIconItself
   Test: FaviconSourceTests.anIconNameOnlyTheProxyCanAnswerIsFetchedThroughIt
+- A page whose name resolves to this Mac's network (an intranet's jira.company.com at 10.x) → its own site's icons come from there too; another site's, this Mac's, or any on the network for a page on the web or behind a fake-IP proxy are still refused.
+  Test: FaviconSourceTests.anIntranetPageGetsItsOwnSitesIconsFromItsNetwork
