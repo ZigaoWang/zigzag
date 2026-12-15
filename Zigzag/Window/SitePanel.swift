@@ -598,7 +598,7 @@ final class SitePanel: FloatingPanelView {
         guard canClear else { MenuPanel.show(entries, from: moreButton); return }
         // Clearing asks first: cookies sign you out of the site, and neither can be taken back.
         MenuPanel.show(entries + [
-            .item(.init(title: String(localized: "Clear Cookies and Data…", comment: "Item in the … menu of the site panel: clears the site's cookies and what it keeps on this Mac, after asking.")) { [weak self] in self?.clear(.cookies) }),
+            .item(.init(title: String(localized: "Clear Cookies and Saved Data…", comment: "Item in the … menu of the site panel: clears the site's cookies and the saved data and files it keeps on this Mac, after asking.")) { [weak self] in self?.clear(.cookies) }),
             .item(.init(title: String(localized: "Clear Cache for This Site…", comment: "Item in the … menu of the site panel.")) { [weak self] in self?.clear(.cache) }),
         ], from: moreButton)
     }

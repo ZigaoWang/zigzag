@@ -5943,10 +5943,10 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         cookies.onClick = { [weak self, weak cookies] _ in
             // The sites you keep cookies for are left alone, and the sheet says so.
             let kept = KeptCookies.sites(in: profile.id)
-            self?.confirm(title: kept.isEmpty ? String(localized: "Clear cookies for every site?", comment: "Title of the sheet that clears cookies.") : KeptCookies.clearTitle,
-                          message: Words.sentences(kept.isEmpty ? String(localized: "You’ll be signed out of every site. Your passwords, pinned tabs and history stay.", comment: "Message of the sheet that clears cookies.")
+            self?.confirm(title: kept.isEmpty ? String(localized: "Clear cookies and saved data for every site?", comment: "Title of the sheet that clears cookies and saved data.") : KeptCookies.clearTitle,
+                          message: Words.sentences(kept.isEmpty ? String(localized: "You’ll be signed out of every site, and each site’s saved data and files are deleted, including drafts and anything saved for offline use. This can’t be undone. Your passwords, pinned tabs and history stay.", comment: "Message of the sheet that clears cookies and saved data.")
                                                                 : KeptCookies.clearMessage(keeping: kept.count), only),
-                          action: String(localized: "Clear Cookies", comment: "Button of the sheet that clears cookies.")) {
+                          action: String(localized: "Clear Cookies and Saved Data", comment: "Button of the sheet that clears cookies and saved data.")) {
                 Task { @MainActor in
                     await WebsiteData.clear(.cookies, keeping: kept, in: store)
                     cookies?.flash(Self.cleared)
@@ -6645,10 +6645,10 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                 Task { @MainActor in await model.clear(.cache, of: entry) }
             }
         case .cookies:
-            confirm(title: String(localized: "Clear cookies for \(site)?", comment: "Title of the sheet that clears one site's cookies and saved data, from its box in Settings › Privacy › Stored by Websites; the site, like apple.com."),
-                    message: String(localized: "You’ll be signed out of \(site). Its cache stays, and your passwords, pinned tabs and history stay too.",
+            confirm(title: String(localized: "Clear cookies and saved data for \(site)?", comment: "Title of the sheet that clears one site's cookies and saved data, from its box in Settings › Privacy › Stored by Websites; the site, like apple.com."),
+                    message: String(localized: "You’ll be signed out of \(site), and its saved data and files are deleted, including drafts and anything saved for offline use. This can’t be undone. Its cache stays, and your passwords, pinned tabs and history stay too.",
                                     comment: "Message of the sheet that clears one site's cookies and saved data, from its box in Settings › Privacy › Stored by Websites; the site, like apple.com."),
-                    action: String(localized: "Clear Cookies", comment: "Button of the sheet that clears cookies.")) {
+                    action: String(localized: "Clear Cookies and Saved Data", comment: "Button of the sheet that clears cookies and saved data.")) {
                 Task { @MainActor in await model.clear(.cookies, of: entry) }
             }
         }
