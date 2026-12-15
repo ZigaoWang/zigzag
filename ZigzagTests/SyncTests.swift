@@ -2232,6 +2232,46 @@ extension SyncLibrary {
 // MARK: - Found in review
 
 extension SyncTests {
+    /// A favorite split's pages can arrive unchanged while its ratio, direction or tile lines did: `applySynced` has to
+    /// tell, or the other Mac's layout is never applied and this Mac's is sent back.
+    @Test func aSyncedFavoriteSplitsLayoutIsApplied() throws {
+        let library = Library.shared
+        let before = library.snapshot
+        defer { library.restore(before) }
+
+        let left = Sample.page("left"), right = Sample.page("right")
+        let groupPages = (0..<4).map { Sample.page("group\($0)") }
+        let groupShape = TileShape(regions: [.topLeft, .topRight, .bottomLeft, .bottomRight], column: 0.3, row: 0.7)
+        let groupPair = try #require(TabManager.SplitPair(ids: groupPages.map(\.id), shape: groupShape))
+        let group = try #require(PinnedSplit(groupPages.map(\.id), as: groupPair))
+        var contents = library.contents
+        contents.favorites = [left, right] + groupPages
+        contents.favoriteSplits = [PinnedSplit(left: left.id, right: right.id), group]
+        library.replaceContents(contents)
+
+        // The same pages in the same order, with the other Mac's lines and direction.
+        var synced = library.contents
+        synced.favoriteSplits[0].ratio = 0.32
+        synced.favoriteSplits[0].vertical = true
+        var movedShape = groupShape
+        movedShape.columnShares = [0.4, 0.6]
+        movedShape.normalize()
+        let movedPair = try #require(TabManager.SplitPair(ids: groupPages.map(\.id), shape: movedShape))
+        synced.favoriteSplits[1] = try #require(PinnedSplit(groupPages.map(\.id), as: movedPair))
+
+        library.applySynced(synced)
+        let here = library.favoriteSplits
+        #expect(here[0].ids == [left.id, right.id] && here[0].ratio == 0.32 && here[0].vertical)
+        #expect(here[1].ids == group.ids && here[1].shares == [0.4, 0.6, 0.7, 0.7])
+
+        // What's already here again is no change: nothing is saved or announced to send.
+        var told = 0
+        let token = library.changed.observe { told += 1 }
+        defer { token.cancel() }
+        library.applySynced(library.contents)
+        #expect(told == 0)
+    }
+
     @Test func aFetchStillOnItsWayWhenSyncIsTurnedOffChangesNothing() {
         let (cloud, a, b) = twoMacs(Sample.library([Sample.space("Personal", [Sample.page("a")])]))
         b.edit { $0.editSpace("Personal") { $0.bookmarks.append(Sample.page("new")) } }
