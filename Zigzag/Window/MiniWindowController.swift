@@ -1244,7 +1244,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     }
 
     /// Wakes the page here, in the preview's own room, and gives it the keyboard: a click on a sleeping row's card
-    /// does this, so the card's place becomes the page's without the browser window coming forward (#edge).
+    /// does this, so the card's place becomes the page's without the browser window coming forward (#797).
     @discardableResult
     func takeFocusForPage() -> Bool {
         guard isDockedInPage, let window else { return false }
@@ -1308,10 +1308,9 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
             refreshStrip()
             window?.title = tab.displayTitle
             // A new web view (the page crashed and came back, or crossed into an extension's page) takes the old one's place.
-            // A card preview stays a card: the page, if it wakes, is the browser window's.
+            // A card preview stays a card until a click on it wakes the page here.
             if change == .webView, tab.webView != nil, !movedOut, !startedWithoutPage { showPage() }
-            // Put to sleep while out here anyway: its card, never an empty room. A click on it does what the row's
-            // would for a preview, and wakes the page here for a Mini of its own.
+            // Put to sleep while out here anyway: its card, never an empty room. A click on it wakes the page here.
             if change == .webView, tab.webView == nil, tab.isAsleep, !movedOut, asleepCard == nil {
                 showAsleepCard { [weak self] in
                     guard let self else { return }
