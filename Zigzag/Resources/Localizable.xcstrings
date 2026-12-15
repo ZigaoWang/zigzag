@@ -3234,7 +3234,7 @@
       }
     },
     "Zigzag couldn’t make the link: %@" : {
-      "comment" : "Message of the notice when linking the zigzag command failed. The placeholder is the system's reason.",
+      "comment" : "Message of the notice when linking the zigzag command failed. The placeholder is the reason: the system's error, or Zigzag's own sentence.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -181370,6 +181370,9 @@
           }
         }
       }
+    },
+    "The command isn't in this copy of Zigzag." : {
+      "comment" : "Reason in the notice when linking the zigzag command failed: this copy of Zigzag has no command in it."
     },
     "The connection dropped" : {
       "comment" : "Why a download failed, under its name in the downloads panel.",

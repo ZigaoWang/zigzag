@@ -23,7 +23,9 @@ enum CommandLineTool {
     nonisolated static func install(binary: URL, in folder: URL, name: String, appInPlace: Bool) -> Outcome {
         let manager = FileManager.default
         guard appInPlace else { return .appNotInPlace }
-        guard manager.isExecutableFile(atPath: binary.path) else { return .failed("The command isn't in this copy of Zigzag.") }
+        guard manager.isExecutableFile(atPath: binary.path) else {
+            return .failed(String(localized: "The command isn't in this copy of Zigzag.", comment: "Reason in the notice when linking the zigzag command failed: this copy of Zigzag has no command in it."))
+        }
         let link = folder.appendingPathComponent(name)
         if let existing = try? manager.destinationOfSymbolicLink(atPath: link.path) {
             guard existing == binary.path || existing.hasSuffix(".app/Contents/Helpers/zigzag") else { return .somethingElseThere }
@@ -75,7 +77,7 @@ enum CommandLineTool {
             String(localized: "Something else is already at \(shownPath). Zigzag leaves it as it is.",
                    comment: "Message of the notice when another file already has the zigzag command's place. The placeholder is the place, like ~/.local/bin/zigzag.")
         case .failed(let reason):
-            String(localized: "Zigzag couldn’t make the link: \(reason)", comment: "Message of the notice when linking the zigzag command failed. The placeholder is the system's reason.")
+            String(localized: "Zigzag couldn’t make the link: \(reason)", comment: "Message of the notice when linking the zigzag command failed. The placeholder is the reason: the system's error, or Zigzag's own sentence.")
         }
     }
 }
