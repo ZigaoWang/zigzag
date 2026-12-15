@@ -322,6 +322,125 @@ import Testing
         #expect(view.stage == .choose)
         #expect(Library.shared.snapshot == before)
     }
+
+    // MARK: Made off the main thread
+
+    /// Making a backup doesn't need the main actor: the pictures' and History's contents are read and the whole file
+    /// encoded on whatever task calls `prepared` (#839).
+    @Test func aBackupIsMadeAndEncodedOffTheMainThread() async throws {
+        var backup = ZigzagBackup()
+        backup.spaces = [sampleSpace()]
+        backup.history = [ZigzagBackup.ProfileHistory(profile: Profile.defaultID, visits: [
+            ZigzagBackup.Visit(url: URL(string: "https://example.com/a")!, title: "A", count: 2, lastVisit: Date(timeIntervalSince1970: 1_700_000_000)),
+        ])]
+        let folder = FileManager.default.temporaryDirectory
+        let draft = ZigzagBackup.Draft(backup: backup, iconFolder: folder, backgroundFolder: folder)
+        let data = try await Task.detached(priority: .userInitiated) {
+            try ZigzagBackup.prepared(draft, histories: [])
+        }.value
+        let read = try ZigzagBackup.decode(data).get()
+        #expect(read.spaces == backup.spaces)
+        #expect(read.history?.first?.visits == backup.history?.first?.visits)
+    }
+
+    /// History goes in the backup newest first, and stops at the limit: older visits are left out (#839).
+    @Test func historyCarriesTheNewestPagesUpToTheLimit() {
+        let store = HistoryStore(path: ":memory:")
+        for visit in 0..<6 {
+            store.recordVisit(url: URL(string: "https://example.com/\(visit)")!, title: "Page \(visit)",
+                              at: Date().addingTimeInterval(Double(visit) * 60))
+        }
+        let visits = store.exportedVisits(limit: 3)
+        #expect(visits.map { $0.url.lastPathComponent } == ["5", "4", "3"])
+    }
+
+    /// History is read a page at a time, and a cancelled read stops after the page it's on (#839).
+    @Test func cancellingHistoryStopsAtThePage() {
+        let store = HistoryStore(path: ":memory:")
+        for visit in 0..<6 {
+            store.recordVisit(url: URL(string: "https://example.com/\(visit)")!, title: "Page \(visit)",
+                              at: Date().addingTimeInterval(Double(visit) * 60))
+        }
+        let pages = ExportCounter()
+        let visits = store.exportedVisits(limit: 6, page: 2, progress: { _ in pages.value += 1 }, cancelled: { pages.value >= 1 })
+        #expect(pages.value == 1)
+        #expect(visits.map { $0.url.lastPathComponent } == ["5", "4"])
+    }
+
+    /// A picture over the per-picture cap, a picture over the total, and a name that tries to leave the folder are
+    /// left out; the ones that fit are carried (#839).
+    @Test func picturesOverTheCapAreLeftOut() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-export-pictures-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try Data(count: 40).write(to: folder.appendingPathComponent("first.png"))
+        try Data(count: 40).write(to: folder.appendingPathComponent("second.png"))
+        try Data(count: 400).write(to: folder.appendingPathComponent("huge.png"))
+        let pictures = ZigzagBackup.pictures(["first.png", "second.png", "huge.png", "../escape.png"], in: folder, limit: 60, each: 100)
+        #expect(pictures.keys.sorted() == ["first.png"])
+        #expect(pictures["first.png"]?.count == 40)
+    }
+
+    // MARK: Writing the files
+
+    /// Both files go in or neither does: the first is taken back out when the second can't be put in place (#876).
+    @Test func anExportThatFailsPartwayLeavesNoFilesBehind() throws {
+        let folder = try temporaryExportFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let bookmarks = folder.appendingPathComponent("Bookmarks.html"), backup = folder.appendingPathComponent("Backup.zigzagbackup")
+        var placed = 0
+        let failure = ExportWriter.write([(url: bookmarks, data: Data("bookmarks".utf8)), (url: backup, data: Data("backup".utf8))]) { staged, url in
+            placed += 1
+            if placed == 2 { throw CocoaError(.fileWriteUnknown) }
+            try FileManager.default.moveItem(at: staged, to: url)
+        }
+        #expect(failure?.failed == "Backup.zigzagbackup")
+        #expect(failure?.leftBehind.isEmpty == true)
+        // Nothing says an export is here when it isn't, and the staging folder went too.
+        let left = try FileManager.default.contentsOfDirectory(atPath: folder.path)
+        #expect(left.isEmpty)
+    }
+
+    /// When even taking the first file back out fails, the failure names it, so the message can (#876).
+    @Test func anExportNamesFilesItCouldntTakeBack() throws {
+        let folder = try temporaryExportFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let bookmarks = folder.appendingPathComponent("Bookmarks.html"), backup = folder.appendingPathComponent("Backup.zigzagbackup")
+        let failure = ExportWriter.write([(url: bookmarks, data: Data("bookmarks".utf8)), (url: backup, data: Data("backup".utf8))],
+                                         place: { staged, url in
+                                             if url.lastPathComponent == "Backup.zigzagbackup" { throw CocoaError(.fileWriteUnknown) }
+                                             try FileManager.default.moveItem(at: staged, to: url)
+                                         },
+                                         remove: { _ in throw CocoaError(.fileWriteNoPermission) })
+        #expect(failure?.failed == "Backup.zigzagbackup")
+        #expect(failure?.leftBehind == ["Bookmarks.html"])
+    }
+
+    /// When both can be put in place, both are there under their names and the staging folder is gone.
+    @Test func anExportWritesEveryFile() throws {
+        let folder = try temporaryExportFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let bookmarks = folder.appendingPathComponent("Bookmarks.html"), backup = folder.appendingPathComponent("Backup.zigzagbackup")
+        let failure = ExportWriter.write([(url: bookmarks, data: Data("bookmarks".utf8)), (url: backup, data: Data("backup".utf8))])
+        #expect(failure == nil)
+        let bookmarksText = try String(contentsOf: bookmarks, encoding: .utf8)
+        let backupText = try String(contentsOf: backup, encoding: .utf8)
+        #expect(bookmarksText == "bookmarks")
+        #expect(backupText == "backup")
+        let names = try FileManager.default.contentsOfDirectory(atPath: folder.path).sorted()
+        #expect(names == ["Backup.zigzagbackup", "Bookmarks.html"])
+    }
+
+    private func temporaryExportFolder() throws -> URL {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-export-write-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        return folder
+    }
+}
+
+/// A counter History's page callbacks write: Sendable, as those closures are, though a test calls them in turn.
+private nonisolated final class ExportCounter: @unchecked Sendable {
+    var value = 0
 }
 
 private extension BookmarksExport.Node {
