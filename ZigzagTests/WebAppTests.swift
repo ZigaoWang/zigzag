@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import os
 import Testing
 @testable import Zigzag
 
@@ -205,6 +206,31 @@ struct WebAppTests {
         #expect(read.shortName == "Wiki")
         #expect(read.icons.map(\.url.absoluteString) == ["https://en.wikipedia.org/w/icons/192.png", "https://cdn.example/m.png"])
         #expect(read.icons.last?.fillsSquare == true)
+    }
+
+    /// Add to Dock fetches the manifest and icons a page names as site icons are fetched: a page on the web can't
+    /// point them at this Mac; a page on this Mac gets its own (#886).
+    @Test func aPageOnTheWebCantPointItsManifestAtThisMac() async throws {
+        let hits = OSAllocatedUnfairLock(initialState: [String]())
+        let server = try LocalPageServer { _, path in
+            hits.withLock { $0.append(path) }
+            return .html(#"{"name":"Local App","icons":[]}"#)
+        }
+        defer { server.stop() }
+        let local = try await server.start()
+        let manifest = local.appendingPathComponent("manifest.json")
+        var facts = WebAppIcon.PageFacts(title: "Example Domain")
+        facts.manifest = manifest
+        facts.icons = [WebAppIcon.Candidate(url: local.appendingPathComponent("icon.png"), size: 512, fillsSquare: true)]
+        let web = try #require(URL(string: "https://example.com/"))
+        let fromWeb = await WebAppIconFinder.look(facts: facts, url: web)
+        #expect(fromWeb.name == "Example Domain")
+        #expect(fromWeb.picture == nil)
+        #expect(hits.withLock { $0 }.isEmpty)
+
+        let fromHere = await WebAppIconFinder.look(facts: facts, url: local)
+        #expect(fromHere.name == "Local App")
+        #expect(hits.withLock { $0 }.contains("/manifest.json"))
     }
 
     @Test func fileNamesAreSafe() {
