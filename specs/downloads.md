@@ -27,6 +27,9 @@
   Test: DownloadStartTests.aLeftoverTemporaryFileIsLeftAlone
   Test: DownloadStartTests.aPausedDownloadFinishesUnderItsOwnName
   Test: DownloadStartTests.aTemporaryNameFitsTheLimit
+- An extension's "overwrite" → replaces only the file that same extension saved itself, and only while that file is still the one there; a file that took the name since (its download failed, or you made one) keeps its place, and the download is saved under a new name beside it.
+  Test: ExtensionDownloadOwnershipTests.onlyAFinishedDownloadsFileIsItsOwn
+  Test: DownloadBesideTests.aFileThatTookTheNameMeanwhileKeepsItsPlace
 - An extension's "overwrite" that can't replace what's there (a folder, a package, a link) → saved under a new name beside the file the extension chose, not in Downloads.
   Test: DownloadBesideTests.anOverwriteBlockedByAFolderSavesBesideIt
 
