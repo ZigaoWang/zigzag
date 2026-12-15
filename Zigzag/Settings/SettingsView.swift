@@ -5187,6 +5187,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     /// Rule boxes in order; each toggles, drags, edits or deletes its rule, its saved answers inside (#536).
     private func reloadDownloadRules() {
         downloadRulesGroup.removeAllRows()
+        // A rule's saved site answers are each profile's (#802): the boxes show and forget the profile Settings is on.
+        let profile = self.profile
         downloadRuleRows = []
         updateDownloadRuleTest()
         reloadDownloadTypes()
@@ -5239,7 +5241,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             // refusal doesn't read as a handoff. Each can be forgotten alone.
             let own = rule.handoffAnswer.map { Self.handoffAnswerRow(ruleNamed: rule.name, answer: Self.handoffAnswerName($0),
                                                                      sites: String(localized: "Every site", comment: "Under a download rule in Settings › Downloads: the answer beside it was given for every site, not just one.")) }
-            let groups = Self.handoffAnswerGroups(SitePermissions.decisions(prefix: PermissionSubject.handoff(rule.id)))
+            let groups = Self.handoffAnswerGroups(SitePermissions.decisions(prefix: PermissionSubject.handoff(rule.id),
+                                                                           profile: profile.id))
             let answers = groups.map { group in
                 (group, Self.handoffAnswerRow(ruleNamed: rule.name, answer: group.title, sites: group.sites.map(SiteOrigin.label).joined(separator: ", ")))
             }
@@ -5268,7 +5271,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                         let forget = IconButton(symbol: "xmark", size: .compact,
                                                 toolTip: String(localized: "Forget \(SiteOrigin.label(site))", comment: "Tooltip of the button that forgets one site's answer about a download rule. The placeholder is the site's name."))
                         forget.onClick = { _ in
-                            SitePermissions.remember(nil, subject: PermissionSubject.handoff(rule.id), origin: site)
+                            SitePermissions.remember(nil, subject: PermissionSubject.handoff(rule.id), origin: site,
+                                                     profile: profile.id)
                             reload()
                         }
                         perSite.addArrangedSubview(forget)
@@ -6044,10 +6048,10 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         clearOnQuitToggle = quitToggle
 
         // The choices made one site at a time, which otherwise have nowhere to be seen.
-        let nothingChosen = permissionsChangedHere.isEmpty && ContentBlocker.allowedSites.isEmpty && ExtensionStore.extensionsOffSites(in: profile).isEmpty && SitePermissions.sites.isEmpty
+        let nothingChosen = permissionsChangedHere.isEmpty && ContentBlocker.allowedSites.isEmpty && ExtensionStore.extensionsOffSites(in: profile).isEmpty && SitePermissions.sites(profile: profile.id).isEmpty
             && ZoomLevels.count == 0 && DarkPages.sitesOn.isEmpty && DarkPages.sitesOff.isEmpty && DarkPages.sitesForced.isEmpty && KeepAwake.sites.isEmpty
             && PageFullScreen.pageSites.isEmpty && PageFullScreen.screenSites.isEmpty && CookieBanners.sitesHandled.isEmpty && CookieBanners.sitesLeft.isEmpty
-            && SiteJavaScript.sitesOn.isEmpty && SiteJavaScript.sitesOff.isEmpty && ClientCertificates.sites.isEmpty && SiteBoosts.sites.isEmpty
+            && SiteJavaScript.sitesOn.isEmpty && SiteJavaScript.sitesOff.isEmpty && ClientCertificates.sites(profile: profile.id).isEmpty && SiteBoosts.sites.isEmpty
             && SiteIcons.sites.isEmpty && SiteUserAgents.sites.isEmpty && kept.isEmpty
         // A user agent Zigzag sends a site by itself lists like a choice, though Reset All has nothing to forget there.
         let builtInAgentSites = Set(SiteUserAgents.builtIns().map(\.site))
@@ -6061,15 +6065,15 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                 ContentBlocker.allowedSites = []
                 ExtensionStore.setExtensionsOffSites([], in: profile)
                 self?.permissionsChangedHere = []
-                SitePermissions.forgetAll()
+                SitePermissions.forgetAll(profile: profile.id)
                 ZoomLevels.resetAll()
                 DarkPages.forgetAll()
                 KeepAwake.sites = []
                 PageFullScreen.forgetAll()
                 CookieBanners.forgetAll()
                 SiteJavaScript.forgetAll()
-                ClientCertificates.forgetAll()
-                ClientCertificates.forgetAllSessions()
+                ClientCertificates.forgetAll(profile: profile.id)
+                ClientCertificates.forgetAllSessions(in: profile.storeIfMade)
                 SiteBoosts.forgetAll()
                 SiteIcons.forgetAll()
                 SiteUserAgents.forgetAll()
@@ -6085,12 +6089,12 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         // Then each site, one row per choice; × forgets only that one. Permissions are per origin, labeled by host for
         // https on any port (sharing a row with the host's other choices) and in full otherwise
         // (http://localhost:3000). A permission reset to Ask here keeps its row until Settings closes.
-        let origins = Dictionary((SitePermissions.sites + permissionsChangedHere.compactMap { $0.split(separator: "|", maxSplits: 1).first.map(String.init) })
+        let origins = Dictionary((SitePermissions.sites(profile: profile.id) + permissionsChangedHere.compactMap { $0.split(separator: "|", maxSplits: 1).first.map(String.init) })
             .map { (SiteOrigin.label($0), $0) }, uniquingKeysWith: { a, _ in a })
         let sites = Set(origins.keys).union(ContentBlocker.allowedSites).union(ExtensionStore.extensionsOffSites(in: profile)).union(ZoomLevels.all.keys)
             .union(DarkPages.sitesOn).union(DarkPages.sitesOff).union(DarkPages.sitesForced).union(KeepAwake.sites)
             .union(PageFullScreen.pageSites).union(PageFullScreen.screenSites).union(CookieBanners.sitesHandled).union(CookieBanners.sitesLeft)
-            .union(SiteJavaScript.sitesOn).union(SiteJavaScript.sitesOff).union(ClientCertificates.sites).union(SiteBoosts.sites)
+            .union(SiteJavaScript.sitesOn).union(SiteJavaScript.sitesOff).union(ClientCertificates.sites(profile: profile.id)).union(SiteBoosts.sites)
             .union(SiteIcons.sites).union(SiteUserAgents.sites).union(builtInAgentSites).union(kept)
         var listed = 0, more = 0
         // Each site's header and rows, boxed once it's known how many there are.
@@ -6131,11 +6135,12 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             }
 
             if let origin {
-                for permission in SitePermissions.rows(origin: origin, recentlyChanged: permissionsChangedHere) {
+                for permission in SitePermissions.rows(origin: origin, recentlyChanged: permissionsChangedHere,
+                                                       profile: profile.id) {
                     // Open apps names the app the site always opens, in one sentence.
                     var detail: String?
                     if permission == .apps {
-                        let apps = SitePermissions.choices(origin: origin).sorted { $0.key < $1.key }
+                        let apps = SitePermissions.choices(origin: origin, profile: profile.id).sorted { $0.key < $1.key }
                             .filter { $0.value && $0.key.hasPrefix("app:") }
                             .map { String(localized: "opens \(ExternalLinks.appName(forScheme: String($0.key.dropFirst(4))))", comment: "A choice made for a site in Settings › Privacy: its links of this kind open in an app, by name.") }
                         if !apps.isEmpty {
@@ -6147,7 +6152,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                         }
                     }
                     // Found by the permission's name and by its choice, as the menu and the site panel say it (#532).
-                    let choice = SitePermissions.choice(permission, origin: origin)
+                    let choice = SitePermissions.choice(permission, origin: origin, profile: profile.id)
                     let choiceWords = "\(choice.title) \(PermissionChoice.summary([choice]))"
                     add(permission.title, detail ?? "", choiceWords) { [weak self] in
                         let options = permission.choices
@@ -6155,13 +6160,13 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                         dropdown.options = options.map { DropdownButton.Option(title: $0.title) }
                         dropdown.selectedIndex = options.firstIndex(of: choice) ?? 0
                         dropdown.onSelect = { [weak self] index in
-                            SitePermissions.setChoice(options[index], for: permission, origin: origin)
+                            SitePermissions.setChoice(options[index], for: permission, origin: origin, profile: profile.id)
                             self?.permissionsChangedHere.insert("\(origin)|\(permission.rawValue)")
                             self?.reloadPrivacy()
                             self?.layoutDocument()
                         }
                         return [makeRow(permission.title, detail: detail, keywords: choiceWords, control: dropdown) { [weak self] in
-                            SitePermissions.setChoice(.ask, for: permission, origin: origin)
+                            SitePermissions.setChoice(.ask, for: permission, origin: origin, profile: profile.id)
                             self?.permissionsChangedHere.remove("\(origin)|\(permission.rawValue)")
                         }]
                     }
@@ -6366,12 +6371,12 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                 let title = String(localized: "Site icon", comment: "Row in Settings › Privacy › Sites: an icon you set for this site in Site Controls (Change Site Icon…), shown for its tabs, pinned tabs and favorites.")
                 add(title) { [makeRow(title, control: NSView()) { SiteIcons.forget(site: site) }] }
             }
-            if let certificate = ClientCertificates.kept(host: site) {
+            if let certificate = ClientCertificates.kept(host: site, profile: profile.id) {
                 let title = String(localized: "Certificate", comment: "Row in Settings › Privacy › Sites: the certificate from your Keychain this site is always sent.")
                 add(title, certificate.name) {
                     [makeRow(title, detail: certificate.name, control: NSView()) {
-                        ClientCertificates.forget(site: site)
-                        ClientCertificates.forgetSessions(site: site)
+                        ClientCertificates.forget(site: site, profile: profile.id)
+                        ClientCertificates.forgetSessions(site: site, in: profile.storeIfMade)
                     }]
                 }
             }
@@ -6383,11 +6388,11 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             let forget = PillButton(title: String(localized: "Forget", comment: "Button on a site's row in Settings › Privacy › Sites: forgets every choice made for it."))
             forget.onClick = { [weak self] _ in
                 if let origin {
-                    SitePermissions.forgetEverything(origin: origin)
+                    SitePermissions.forgetEverything(origin: origin, profile: profile.id)
                     // Also clears session answers the card reads (postponed or denied apps, Site Controls rows).
                     ExternalLinks.forgetAnswers(origin: origin)
                     PopupNotice.forgetAnswers(origin: origin)
-                    WebNotifications.shared.removeAll(origin: origin)
+                    WebNotifications.shared.removeAll(origin: origin, profile: profile.id)
                 }
                 self?.forgetPermissionsChanged(for: site)
                 ContentBlocker.allowedSites.remove(site)
@@ -6402,8 +6407,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                 PageFullScreen.setChoice(nil, for: URL(string: "https://\(site)"))
                 CookieBanners.setChoice(nil, for: URL(string: "https://\(site)"))
                 SiteJavaScript.forget(site: site)
-                ClientCertificates.forget(site: site)
-                ClientCertificates.forgetSessions(site: site)
+                ClientCertificates.forget(site: site, profile: profile.id)
+                ClientCertificates.forgetSessions(site: site, in: profile.storeIfMade)
                 SiteBoosts.forget(site: site)
                 SiteIcons.forget(site: site)
                 SiteUserAgents.forget(site: site)

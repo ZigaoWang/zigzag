@@ -367,7 +367,7 @@ final class Tab: NSObject {
     /// From a site you've let send notifications: kept awake and out of the archive, so they keep coming.
     var notifiesUser: Bool {
         guard !WebNotifications.alwaysDenies(self), let origin = SiteOrigin.of(url) else { return false }
-        return SitePermissions.notifications(origin: origin) == true
+        return SitePermissions.notifications(origin: origin, profile: profile.id) == true
     }
     /// The tab that opened this one, so closing it can return there.
     weak var opener: Tab? { didSet { opener?.openedHere.add(self) } }
@@ -747,7 +747,7 @@ final class Tab: NSObject {
             FeatureFlags.applyOwn(to: configuration.preferences)
         } else if !fromWebKit {
             WebKitSetup.configure(configuration, for: profile)
-            WebNotifications.attach(to: configuration, alwaysDenies: WebNotifications.alwaysDenies(self))
+            WebNotifications.attach(to: configuration, alwaysDenies: WebNotifications.alwaysDenies(self), profile: profile.id)
             Passkeys.attach(to: configuration, isPrivate: privateStore != nil, profile: profile)
             HistoryPage.attach(to: configuration)
             WebRTCProtection.attach(to: configuration)
@@ -2945,7 +2945,7 @@ extension Tab: WKNavigationDelegate {
                 case .install(let published):
                     addonsInstall = (click, published)
                     // The install sheet is the one question, as on the Chrome Web Store; a kept Block for AMO still wins.
-                    if Self.skipsDownloadQuestion(kept: SiteOrigin.of(webView.url ?? target).flatMap { SitePermissions.downloads(origin: $0, tab: self) }) { return policy }
+                    if Self.skipsDownloadQuestion(kept: SiteOrigin.of(webView.url ?? target).flatMap { SitePermissions.downloads(origin: $0, tab: self, profile: profile.id) }) { return policy }
                 case .unreachable:
                     if let host = webView.window?.contentView {
                         DownloadManager.noticeCouldNotAdd(String(localized: "Firefox Add-ons didn’t answer, so this extension couldn’t be checked and wasn’t added. Try again in a moment.",
@@ -2990,7 +2990,7 @@ extension Tab: WKNavigationDelegate {
             return false
         }
         let allowed = await SitePermissions.downloadsAllowed(origin: origin, frameSites: frameSites, window: host?.hostWindow,
-                                                             isPrivate: isPrivate, tab: self, asking: asking)
+                                                             isPrivate: isPrivate, tab: self, asking: asking, profile: profile.id)
         if !allowed {
             refusedDownload(in: webView, text: DownloadPolicy.blockedText, note: "This site is not allowed to save files",
                             action: askAgain(origin: origin, request: retry, in: webView))
@@ -3067,7 +3067,8 @@ extension Tab: WKNavigationDelegate {
                                               mime: mime, space: Library.shared.space(spaceID)?.name ?? "",
                                               dataStore: webView.configuration.websiteDataStore, isPrivate: isPrivate,
                                               window: host?.hostWindow, tab: self, wasClicked: wasClicked)
-        let decision = await DownloadHandoff.decide(rule, request: handoff, tab: self, forDownload: !appliesToLinks)
+        let decision = await DownloadHandoff.decide(rule, request: handoff, tab: self, forDownload: !appliesToLinks,
+                                                    profile: profile.id)
         handoff.place = decision.place
         // Declined for a download: Zigzag keeps the file and the download manager must not ask again.
         if decision.declined {
@@ -3575,7 +3576,7 @@ extension Tab: WKUIDelegate {
             }
             // A saved destination covers the whole site, including frame and blank pop-ups, but only Allow and Zigzag
             // Mini open those: This Tab or New Tab would navigate without a click.
-            if !isPrivate, let stored = PopupNotice.storedAction(origin: SiteOrigin.of(url)) {
+            if !isPrivate, let stored = PopupNotice.storedAction(origin: SiteOrigin.of(url), profile: profile.id) {
                 let destination = PopupNotice.destination(for: stored)
                 guard PopupNotice.storedDestinationMayOpen(destination, forBlankOrFrame: isBlank || !navigationAction.sourceFrame.isMainFrame) else {
                     return nil
@@ -3609,8 +3610,8 @@ extension Tab: WKUIDelegate {
                              PopupNotice.unclickedNote(inMini: host is MiniWindowController,
                                                        sinceInput: PageInput.since(in: webView) ?? -1),
                              isPrivate: isPrivate)
-            return PopupNotice.ask(navigationAction, from: url, isPrivate: isPrivate, tab: self, in: host as? PromptHost,
-                                   configuration: configuration, features: windowFeatures)
+            return PopupNotice.ask(navigationAction, from: url, isPrivate: isPrivate, profile: profile.id, tab: self,
+                                   in: host as? PromptHost, configuration: configuration, features: windowFeatures)
         }
         // Zigzag's own pages never open as a page's new window: Settings would show over it before anything loaded.
         guard Self.mayOpenInNewWebView(navigationAction.request.url) else {
@@ -3642,7 +3643,7 @@ extension Tab: WKUIDelegate {
                                            window: host?.hostWindow, tab: self, wasClicked: wasClicked)
         Task { @MainActor in
             var handoff = base
-            let decision = await DownloadHandoff.decide(rule, request: handoff, tab: self)
+            let decision = await DownloadHandoff.decide(rule, request: handoff, tab: self, profile: profile.id)
             handoff.place = decision.place
             switch decision.gate {
             case .handOff:
@@ -3790,14 +3791,14 @@ extension Tab: WKUIDelegate {
     @objc(_webView:requestGeolocationPermissionForOrigin:initiatedByFrame:decisionHandler:)
     private func webView(_ webView: WKWebView, requestGeolocationPermissionFor origin: WKSecurityOrigin, initiatedBy frame: WKFrameInfo,
                  decisionHandler: @escaping @MainActor (WKPermissionDecision) -> Void) {
-        Task { decisionHandler(await SitePermissions.requestLocation(origin: origin, window: promptWindow, isPrivate: isPrivate, tab: self)) }
+        Task { decisionHandler(await SitePermissions.requestLocation(origin: origin, window: promptWindow, isPrivate: isPrivate, tab: self, profile: profile.id)) }
     }
 
     // The completion-handler form: its Swift async name differs between SDKs, and a near miss is never called.
     func webView(_ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin, initiatedByFrame frame: WKFrameInfo,
                  type: WKMediaCaptureType, decisionHandler: @escaping @MainActor (WKPermissionDecision) -> Void) {
         // Camera and microphone don't need WebRTC; it's only offered when a page starts a call (`WebRTCProtection`).
-        Task { decisionHandler(await SitePermissions.request(origin: origin, type: type, window: promptWindow, isPrivate: isPrivate, tab: self)) }
+        Task { decisionHandler(await SitePermissions.request(origin: origin, type: type, window: promptWindow, isPrivate: isPrivate, tab: self, profile: profile.id)) }
     }
 
     /// Screen sharing (Meet, Zoom, Teams). WebKit asks the browser through this unpublished method; the answer
@@ -3806,7 +3807,7 @@ extension Tab: WKUIDelegate {
     func webView(_ webView: WKWebView, requestDisplayCapturePermissionFor origin: WKSecurityOrigin, initiatedByFrame frame: WKFrameInfo,
                  withSystemAudio: Bool, decisionHandler: @escaping (Int) -> Void) {
         Task { @MainActor in
-            decisionHandler(await SitePermissions.requestDisplayCapture(origin: origin, window: promptWindow, tab: self).rawValue)
+            decisionHandler(await SitePermissions.requestDisplayCapture(origin: origin, window: promptWindow, tab: self, profile: profile.id).rawValue)
         }
     }
 }

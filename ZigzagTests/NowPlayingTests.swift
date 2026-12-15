@@ -367,8 +367,8 @@ struct NowPlayingCaptureTests {
         let was = SitePermissions.defaults
         SitePermissions.defaults = defaults
         defer { SitePermissions.defaults = was; defaults.removePersistentDomain(forName: suite) }
-        SitePermissions.setChoice(.allow, for: .camera, origin: site)
-        SitePermissions.setChoice(.allow, for: .microphone, origin: site)
+        SitePermissions.setChoice(.allow, for: .camera, origin: site, profile: Profile.defaultID)
+        SitePermissions.setChoice(.allow, for: .microphone, origin: site, profile: Profile.defaultID)
         let tab = Tab(url: URL(string: site + "/"), spaceID: UUID())
         let webView = tab.ensureWebView()
         let preferences = webView.configuration.preferences

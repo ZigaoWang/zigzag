@@ -13,8 +13,8 @@ enum LocalReceiverShim {
     /// into such pages, so every other page keeps WebKit's own `fetch`, `XMLHttpRequest` and `WebSocket` untouched
     /// (a localhost dev page keeps its own `/api` and HMR socket), and nothing of this door is visible to it.
     @MainActor
-    static func serves(origin: String) -> Bool {
-        LocalReceivers.allowsSite(origin: origin)
+    static func serves(origin: String, profile: UUID) -> Bool {
+        LocalReceivers.allowsSite(origin: origin, profile: profile)
     }
 
     /// Adds the page script and the handler that answers it, for a page at `origin` the person has allowed. Every
@@ -27,7 +27,7 @@ enum LocalReceiverShim {
         let controller = configuration.userContentController
         // The script is per page, not per tab: a page that navigates to another site is decided again.
         guard !controller.userScripts.contains(where: { $0.source.hasPrefix(marker) }) else { return nil }
-        guard !isPrivate, tab.profile.getsYourData, let origin, serves(origin: origin) else { return nil }
+        guard !isPrivate, tab.profile.getsYourData, let origin, serves(origin: origin, profile: tab.profile.id) else { return nil }
         let messages = LocalReceiverMessages(tab: tab)
         controller.addScriptMessageHandler(messages, contentWorld: .page, name: name)
         controller.addUserScript(WKUserScript(source: source(for: origin), injectionTime: .atDocumentStart,
@@ -58,8 +58,10 @@ enum LocalReceiverShim {
     @discardableResult
     static func sync(controller: WKUserContentController, tab: Tab?, origin: String?, isPrivate: Bool,
                      current: LocalReceiverMessages? = nil) -> LocalReceiverMessages? {
-        // Never in AI apps' pages: the switch is yours (`Profile.getsYourData`).
-        guard !isPrivate, tab?.profile.getsYourData != false, let origin, serves(origin: origin) else {
+        // Never in AI apps' pages: the switch is yours (`Profile.getsYourData`). Without a tab (tests) the first
+        // profile is read.
+        let profile = tab?.profile.id ?? Profile.defaultID
+        guard !isPrivate, tab?.profile.getsYourData != false, let origin, serves(origin: origin, profile: profile) else {
             // The page has left the site it was allowed on (or is private): the script and the handler go, so the
             // page it becomes keeps WebKit's own fetch, XHR and WebSocket, with nothing of this door in reach.
             current?.closeAllSockets()
@@ -540,7 +542,7 @@ final class LocalReceiverMessages: NSObject, WKScriptMessageHandlerWithReply {
         guard let tab, message.frameInfo.isMainFrame,
               let origin = SiteOrigin.of(message.frameInfo.securityOrigin),
               !tab.isPrivate, tab.profile.getsYourData,
-              LocalReceivers.allowsSite(origin: origin) else {
+              LocalReceivers.allowsSite(origin: origin, profile: tab.profile.id) else {
             replyHandler(["error": "denied"], nil)
             return
         }

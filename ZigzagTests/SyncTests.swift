@@ -1181,6 +1181,8 @@ extension SyncLibrary {
     @Test func permissionsPasswordFillingAndCookieClearingStayOnEachMac() {
         let work = UUID()
         for key in ["SitePermissions", "SitePermissionActions", "SiteAsksBeforeDownloads", "JavaScriptOnSites",
+                    "SitePermissions.\(work.uuidString)", "SitePermissionActions.\(work.uuidString)",
+                    "ClientCertificateChoices.\(work.uuidString)",
                     "PasswordsAutofill.\(work.uuidString)", "PasswordsOfferToSave.\(work.uuidString)",
                     "CookiesClearOnQuit.\(work.uuidString)", "CookiesKeptSites.\(work.uuidString)", "CookiesClearOnQuit"] {
             #expect(!SyncPreferences.owner(key).carried, "\(key)")

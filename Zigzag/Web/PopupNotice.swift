@@ -41,9 +41,9 @@ enum PageInput {
 enum PopupNotice {
     /// The site's kept pop-up destination: `"automatic"` (tab for a plain `window.open`, window for a sized one),
     /// `"mini"`, `"thisTab"`, `"newTab"` or `"deny"`. Private windows always ask.
-    static func storedAction(origin: String?) -> String? {
+    static func storedAction(origin: String?, profile: UUID) -> String? {
         guard let origin else { return nil }
-        return SitePermissions.action(PermissionSubject.popups, origin: origin)
+        return SitePermissions.action(PermissionSubject.popups, origin: origin, profile: profile)
     }
 
     /// Keyed per request, so two pop-ups to two addresses are two questions.
@@ -58,9 +58,9 @@ enum PopupNotice {
 
     /// Records an answer. This time is keyed by request, matching `pageAction`; shared with tests so the keys can't
     /// drift.
-    static func remember(_ answer: PermissionAnswer, url: URL, key: String, tab: Tab?, isPrivate: Bool) {
+    static func remember(_ answer: PermissionAnswer, url: URL, key: String, tab: Tab?, isPrivate: Bool, profile: UUID) {
         SitePermissions.rememberAnswer(answer, subject: PermissionSubject.popups, origin: key,
-                                       pageSubject: requestKind(url), tab: tab, isPrivate: isPrivate)
+                                       pageSubject: requestKind(url), tab: tab, isPrivate: isPrivate, profile: profile)
     }
 
     /// Only the main frame asks, and only for a web address or `window.open()`'s blank page. Frames, data:, scripts,
@@ -248,7 +248,7 @@ enum PopupNotice {
     /// skips the question. `configuration` and `features` are WebKit's: the viewer must use its data store (so a
     /// private pop-up doesn't open a persistent window) and the real pop-up its size.
     @discardableResult
-    static func ask(_ action: WKNavigationAction, from page: URL?, isPrivate: Bool, tab: Tab?, in host: PromptHost?,
+    static func ask(_ action: WKNavigationAction, from page: URL?, isPrivate: Bool, profile: UUID, tab: Tab?, in host: PromptHost?,
                     configuration: WKWebViewConfiguration? = nil, features: WKWindowFeatures? = nil) -> WKWebView? {
         let origin = SiteOrigin.of(page)
         let frameOrigin = SiteOrigin.of(action.sourceFrame.securityOrigin)
@@ -280,7 +280,7 @@ enum PopupNotice {
         }
         guard mayAsk(origin: origin) else { return nil }
         noteAsked(origin: origin)
-        SitePermissions.noteAsked(.popups, origin: origin, isPrivate: isPrivate)
+        SitePermissions.noteAsked(.popups, origin: origin, isPrivate: isPrivate, profile: profile)
         // Made now so Mini can use it, kept off screen and unfetched until `revealHeldPage`.
         let cancellation = QuestionCancellation()
         let held = configuration.flatMap { configuration in
@@ -303,7 +303,7 @@ enum PopupNotice {
                 cancellation: cancellation,
                 answered: {
                     // May have been answered while queued; the site's answer wins.
-                    if !isPrivate, let kept = storedAction(origin: origin) {
+                    if !isPrivate, let kept = storedAction(origin: origin, profile: profile) {
                         return PermissionAnswer(action: kept, remember: true)
                     }
                     if let key, let kept = pageAction(tab: tab, origin: key, url: url, isPrivate: isPrivate) {
@@ -320,7 +320,7 @@ enum PopupNotice {
             }
             guard held?.isClosed != true else { return }
             if let key {
-                remember(answer, url: url, key: key, tab: tab, isPrivate: isPrivate)
+                remember(answer, url: url, key: key, tab: tab, isPrivate: isPrivate, profile: profile)
             }
             switch heldOutcome(for: answer.action, sized: features.map(PopupNotice.isSized) ?? false) {
             case .reveal:

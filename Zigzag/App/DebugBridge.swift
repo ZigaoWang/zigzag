@@ -309,7 +309,8 @@ enum DebugBridge {
             guard let tab = mini?.tab ?? browser?.tabManager.selectedTab, let origin = SiteOrigin.of(tab.url) else { break }
             let window = mini?.window ?? browser?.window
             Task {
-                let answer = await SitePermissions.requestNotifications(origin: origin, window: window, isPrivate: tab.isPrivate, tab: tab)
+                let answer = await SitePermissions.requestNotifications(origin: origin, window: window, isPrivate: tab.isPrivate,
+                                                                       tab: tab, profile: tab.profile.id)
                 debugLog("miniask \(arg): \(answer.map { $0 ? "allowed" : "not allowed" } ?? "put off")")
             }
         case "minianswer":
@@ -2442,7 +2443,9 @@ enum DebugBridge {
             }
         case "allowpopups":
             // allowpopups <url>: that page's site may open pop-ups without a click, as Site Controls allows them.
-            if let origin = SiteOrigin.of(URL(string: arg)) { SitePermissions.setPopups(true, origin: origin) }
+            if let origin = SiteOrigin.of(URL(string: arg)) {
+                SitePermissions.setPopups(true, origin: origin, profile: controller.tabManager.profile.id)
+            }
         case "tabinfo":
             // tabinfo <path>: each tab in this window as the chrome names it, the page WebKit is on, and whether
             // Settings shows over it (JSON).
@@ -3025,9 +3028,9 @@ enum DebugBridge {
             let kinds: [String: SitePermission] = ["camera": .camera, "microphone": .microphone, "location": .location, "notifications": .notifications, "popups": .popups, "downloads": .downloads, "apps": .apps, "webrtc": .webRTC]
             guard f.count == 2, let permission = kinds[f[0]], let origin = SiteOrigin.of(controller.tabManager.selectedTab?.url) else { debugLog("siteperm refused"); break }
             if f[1] == "asked" {
-                SitePermissions.noteAsked(permission, origin: origin, isPrivate: false)
+                SitePermissions.noteAsked(permission, origin: origin, isPrivate: false, profile: controller.tabManager.profile.id)
             } else if let choice = ["ask": PermissionChoice.ask, "allow": .allow, "block": .block][f[1]] {
-                SitePermissions.setChoice(choice, for: permission, origin: origin)
+                SitePermissions.setChoice(choice, for: permission, origin: origin, profile: controller.tabManager.profile.id)
             }
         case "confirmsheet":
             // Confirms any open confirmation, in every window. Only in a test copy: what's asked first is asked
@@ -3095,7 +3098,8 @@ enum DebugBridge {
             PageDialogSheet.debugChoose(Int(f.first ?? "") ?? 0, remember: f.count > 1 ? f[1] == "on" : nil)
         case "clientcerts":
             // clientcerts: logs the saved site certificates.
-            debugLog("clientcerts \(ClientCertificates.sites.sorted().map { "\($0)=\(ClientCertificates.kept(host: $0)?.name ?? "")" })")
+            let profile = controller.tabManager.profile.id
+            debugLog("clientcerts \(ClientCertificates.sites(profile: profile).sorted().map { "\($0)=\(ClientCertificates.kept(host: $0, profile: profile)?.name ?? "")" })")
         case "windowshot":
             // windowshot <path>: the window's own drawing, as a PNG; web content may be blank.
             guard let view = controller.window?.contentView?.superview, let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { break }
