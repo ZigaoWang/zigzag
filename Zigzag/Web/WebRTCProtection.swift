@@ -5,8 +5,9 @@ import WebKit
 /// WebKit hides only local addresses. With Settings › Privacy › Protect IP address from WebRTC on, pages get no
 /// `RTCPeerConnection` except on sites allowed in Site Controls (Meet, Zoom, Teams, Discord). Off by default; then
 /// only blocked sites lose it. Uses WKPreferences' private `peerConnectionEnabled`, set per page on navigation, so a
-/// change takes a reload. If WebKit drops the switch, nothing is offered. Private windows follow the setting and kept
-/// choices; anything allowed there is for that tab only.
+/// change takes a reload. If WebKit drops the switch while protection is on, pages get no WebRTC either, and Settings
+/// says so, rather than every site silently keeping it. Private windows follow the setting and kept choices; anything
+/// allowed there is for that tab only.
 @MainActor
 final class WebRTCProtection: NSObject, WKScriptMessageHandler {
     static let shared = WebRTCProtection()
@@ -16,21 +17,35 @@ final class WebRTCProtection: NSObject, WKScriptMessageHandler {
     private static let getter = NSSelectorFromString("_peerConnectionEnabled")
     private static let preferenceKey = "peerConnectionEnabled"
 
-    /// Without WebKit's switch there's nothing to offer.
-    static let isAvailable: Bool = {
+    private static let hasSwitch: Bool = {
         let preferences = WKPreferences()
         return preferences.responds(to: setter) && preferences.responds(to: getter)
     }()
 
-    /// Stored with site permissions (`SitePermissions.defaults`). Off by default.
+    #if DEBUG
+    /// For tests: as if this WebKit had no switch.
+    static var debugAvailability: Bool?
+    #endif
+
+    /// Whether WebKit still has the switch. Without it, WebRTC can't be allowed on one site, so it's blocked everywhere.
+    static var isAvailable: Bool {
+        #if DEBUG
+        if let debugAvailability { return debugAvailability }
+        #endif
+        return hasSwitch
+    }
+
+    /// Stored with site permissions (`SitePermissions.defaults`). Off by default, and still on if WebKit takes the
+    /// switch away.
     static var isOn: Bool {
-        get { isAvailable && SitePermissions.defaults.bool(forKey: settingKey) }
+        get { SitePermissions.defaults.bool(forKey: settingKey) }
         set { SitePermissions.defaults.set(newValue, forKey: settingKey) }
     }
 
     /// A kept Block first, as for every other permission; then the tab's own choice, the site's kept one and the
-    /// setting.
-    nonisolated static func allows(protectionOn: Bool, kept: Bool?, here: Bool?) -> Bool {
+    /// setting. Without WebKit's switch there's no per-site choice to make: protection on keeps WebRTC from every page.
+    nonisolated static func allows(protectionOn: Bool, kept: Bool?, here: Bool?, supported: Bool = true) -> Bool {
+        guard supported else { return !protectionOn }
         if kept == false { return false }
         return here ?? kept ?? !protectionOn
     }
@@ -42,7 +57,7 @@ final class WebRTCProtection: NSObject, WKScriptMessageHandler {
 
     /// With a tab's own choices (`Tab.webRTCHere`), as a pop-up keeps its opener's.
     static func allows(_ url: URL?, here choices: [String: Bool]?, readsKept: Bool = true) -> Bool {
-        guard isAvailable else { return true }
+        guard isAvailable else { return !isOn }
         let origin = SiteOrigin.of(url)
         return allows(protectionOn: isOn, kept: readsKept ? origin.flatMap(SitePermissions.webRTC(origin:)) : nil,
                       here: origin.flatMap { choices?[$0] })
@@ -51,6 +66,7 @@ final class WebRTCProtection: NSObject, WKScriptMessageHandler {
     /// Allow, Don't Allow, or Ask, like every other permission (#545): Ask is what a site with nothing kept reads, so
     /// its row can offer the same three as the rest.
     static func choice(origin: String, in tab: Tab?) -> PermissionChoice {
+        guard isAvailable else { return isOn ? .block : .allow }
         let kept = tab?.profile.getsYourData == false ? nil : SitePermissions.webRTC(origin: origin)
         if kept == false { return .block }
         if let here = tab?.webRTCHere[origin] { return here ? .allow : .block }
@@ -136,10 +152,31 @@ final class WebRTCProtection: NSObject, WKScriptMessageHandler {
     """
 
     private static let marker = "/* zigzag webrtc */"
+    private static let noSwitchMarker = "/* zigzag webrtc no switch */"
+
+    /// No switch to turn WebRTC off per page: takes it away before the page's scripts can use it.
+    private static let noSwitch = """
+    (() => {
+      for (const name of ['RTCPeerConnection', 'webkitRTCPeerConnection']) {
+        try {
+          const own = Object.getOwnPropertyDescriptor(window, name);
+          if (!own) continue;
+          if (own.configurable) delete window[name];
+          else if (own.writable) window[name] = undefined;
+        } catch (e) {}
+      }
+    })();
+    """
 
     static func attach(to configuration: WKWebViewConfiguration) {
-        guard isAvailable else { return }
         let controller = configuration.userContentController
+        guard isAvailable else {
+            // Protection was on when WebKit took the switch away: take WebRTC away before the page runs.
+            guard isOn, !controller.userScripts.contains(where: { $0.source.hasPrefix(noSwitchMarker) }) else { return }
+            controller.addUserScript(WKUserScript(source: noSwitchMarker + "\n" + noSwitch, injectionTime: .atDocumentStart,
+                                                  forMainFrameOnly: false, in: .page))
+            return
+        }
         guard !controller.userScripts.contains(where: { $0.source.hasPrefix(marker) }) else { return }
         controller.addUserScript(WKUserScript(source: marker + "\n" + script, injectionTime: .atDocumentStart, forMainFrameOnly: false, in: .page))
         controller.add(shared, contentWorld: .page, name: messageName)
