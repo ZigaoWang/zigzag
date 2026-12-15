@@ -647,6 +647,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     private weak var favoriteDropWindow: BrowserWindowController?
     /// Settings › Appearance › Pinned tabs as tiles turned on or off (#539).
     private var pinnedTilesToken: NSObjectProtocol?
+    private var privatePinsToken: NSObjectProtocol?
 
     /// Another window whose list is in front at a screen point, to take a favorite carried from here. Never to or
     /// from a private window: its pages stay in it.
@@ -740,13 +741,20 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         return tab.bookmarkID
     }
 
+    /// The favorite tiles this window shows: the profile's of the space you're in, none in a private window with the
+    /// setting off (#885).
+    var shownFavoriteTiles: [(Bookmark, partners: [Bookmark])] {
+        guard SidebarView.showsSavedPages(isPrivate: tabManager.isPrivate) else { return [] }
+        return Library.shared.favoriteTiles(in: tabManager.profile.id)
+    }
+
     private func reloadFavorites() {
         // The tiles are the profile's of the space you're in.
-        let favorites = Library.shared.favorites(in: tabManager.profile.id)
+        let favorites = SidebarView.showsSavedPages(isPrivate: tabManager.isPrivate) ? Library.shared.favorites(in: tabManager.profile.id) : []
         // A library file with a favorite twice (a merged or restored copy) must not trap here: the first one counts.
         let tabs = Dictionary(favorites.compactMap { favorite in tabManager.bookmarkTab(for: favorite.id).map { (favorite.id, $0) } }, uniquingKeysWith: { first, _ in first })
         bothSidebars {
-            $0.favorites.reload(favorites: Library.shared.favoriteTiles(in: tabManager.profile.id), selectedID: tabManager.selectedTab?.isFavorite == true ? tabManager.selectedTab?.bookmarkID : nil, tabs: tabs)
+            $0.favorites.reload(favorites: shownFavoriteTiles, selectedID: tabManager.selectedTab?.isFavorite == true ? tabManager.selectedTab?.bookmarkID : nil, tabs: tabs)
             $0.needsLayout = true
         }
         reloadPinnedTiles()
@@ -3993,6 +4001,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         autohidePointerMonitor = nil
         pinnedTilesToken.map(NotificationCenter.default.removeObserver)
         pinnedTilesToken = nil
+        privatePinsToken.map(NotificationCenter.default.removeObserver)
+        privatePinsToken = nil
         // Its page is no longer on offer to your other devices.
         handoff = HandoffPage.update(handoff, to: nil)
         onClose?(self)
@@ -5522,6 +5532,7 @@ enum HandoffPage: Equatable {
 extension BrowserWindowController {
     /// The space's pinned tiles as shown: folded, only open ones (not asleep or waiting since a relaunch) and the page you're on, as rows would be.
     var shownPinnedTiles: [(Bookmark, partners: [Bookmark])] {
+        guard SidebarView.showsSavedPages(isPrivate: tabManager.isPrivate) else { return [] }
         let space = tabManager.currentSpaceID
         let tiles = Library.shared.pinnedTiles(in: space)
         guard SidebarListView.isCollapsed(space) else { return tiles }
@@ -5557,6 +5568,15 @@ extension BrowserWindowController {
                 guard let self else { return }
                 self.bothSidebars { $0.list.reload(animated: self.window?.isVisible == true) }
                 self.reloadPinnedTiles()
+                self.numberHints?.placesChanged()
+            }
+        }
+        // Only a private window's sidebar changes.
+        privatePinsToken = NotificationCenter.default.addObserver(forName: SidebarView.privatePinsChanged, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.tabManager.isPrivate else { return }
+                self.bothSidebars { $0.list.reload(animated: false) }
+                self.reloadFavorites()
                 self.numberHints?.placesChanged()
             }
         }

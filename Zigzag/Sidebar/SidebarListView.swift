@@ -384,6 +384,11 @@ final class SidebarListView: NSView {
             bookmarks.removeAll { live.contains($0.id) }
             folders.removeAll { $0.live != nil }
         }
+        // A private window with Show Favorites and pinned tabs off shows a space with none (#885).
+        if !SidebarView.showsSavedPages(isPrivate: manager.isPrivate) {
+            bookmarks = []
+            folders = []
+        }
         rowDepth = [:]
         folderPageCounts = [:]
         // The right page of a pinned split rides in its left page's row, as a split among tabs does.
@@ -1477,8 +1482,9 @@ final class SidebarListView: NSView {
         case .header:
             let spaceID = shownSpaceID ?? manager.currentSpaceID
             let spaceName = Library.shared.space(spaceID)?.name ?? ""
-            (view as? SpaceHeaderView)?.canCollapse = !Library.shared.bookmarks(in: spaceID).isEmpty
-            (view as? SpaceHeaderView)?.isCollapsed = Self.isCollapsed(spaceID)
+            let showsPins = SidebarView.showsSavedPages(isPrivate: manager.isPrivate)
+            (view as? SpaceHeaderView)?.canCollapse = showsPins && !Library.shared.bookmarks(in: spaceID).isEmpty
+            (view as? SpaceHeaderView)?.isCollapsed = showsPins && Self.isCollapsed(spaceID)
             (view as? SpaceHeaderView)?.name = privateLabel ? String(localized: "Private", comment: "The heading at the top of a private window's sidebar, where a space's name would be.") : spaceName
             (view as? SpaceHeaderView)?.refreshInk()
             (view as? SpaceHeaderView)?.icon = privateLabel ? nil : Library.shared.space(spaceID)?.icon
@@ -2055,7 +2061,8 @@ final class SidebarListView: NSView {
     var onFold: (() -> Void)?
 
     private func toggleCollapsed() {
-        guard let manager, !Library.shared.bookmarks(in: manager.currentSpaceID).isEmpty else { return }
+        guard let manager, SidebarView.showsSavedPages(isPrivate: manager.isPrivate),
+              !Library.shared.bookmarks(in: manager.currentSpaceID).isEmpty else { return }
         Self.setCollapsed(manager.currentSpaceID, !Self.isCollapsed(manager.currentSpaceID))
         forgetHeldPins()
         reload(animated: true)

@@ -3897,6 +3897,172 @@
         }
       }
     },
+    "private incognito favorites pinned tabs folders hide sidebar" : {
+      "comment" : "Words that find the Show Favorites and pinned tabs in private windows setting with Find a setting in Settings. Not shown.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "private incognito favorites pinned tabs folders hide sidebar privat inkognito favoriten fixierte tabs ordner ausblenden seitenleiste"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "private incognito favorites pinned tabs folders hide sidebar privada incógnito favoritos pestañas fijadas carpetas ocultar barra lateral"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "private incognito favorites pinned tabs folders hide sidebar privée navigation privée favoris onglets épinglés dossiers masquer barre latérale"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "private incognito favorites pinned tabs folders hide sidebar privata incognito preferiti pannelli fissati cartelle nascondi barra laterale"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "private incognito favorites pinned tabs folders hide sidebar プライベート シークレット お気に入り 固定タブ フォルダ 隠す サイドバー"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "private incognito favorites pinned tabs folders hide sidebar 개인 정보 보호 시크릿 즐겨찾기 고정된 탭 폴더 숨기기 사이드바"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "private incognito favorites pinned tabs folders hide sidebar privé incognito favorieten vastgezette tabbladen mappen verbergen navigatiekolom"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "private incognito favorites pinned tabs folders hide sidebar prywatne incognito ulubione przypięte karty foldery ukryj pasek boczny"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "private incognito favorites pinned tabs folders hide sidebar privada anônima favoritos abas fixadas pastas ocultar barra lateral"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "private incognito favorites pinned tabs folders hide sidebar частное инкогнито избранное закреплённые вкладки папки скрыть боковое меню"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "private incognito favorites pinned tabs folders hide sidebar özel gizli favoriler sabitlenmiş sekmeler klasörler gizle kenar çubuğu"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "private incognito favorites pinned tabs folders hide sidebar 无痕浏览 收藏 已固定 标签页 文件夹 隐藏 边栏"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "private incognito favorites pinned tabs folders hide sidebar 私密瀏覽 收藏 已固定 分頁 資料夾 隱藏 側邊欄"
+          }
+        }
+      }
+    },
+    "Show Favorites and pinned tabs in private windows" : {
+      "comment" : "A setting in Settings › Privacy. On at first.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favoriten und fixierte Tabs in privaten Fenstern zeigen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar favoritos y pestañas fijadas en ventanas privadas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher les favoris et les onglets épinglés dans les fenêtres privées"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra preferiti e pannelli fissati nelle finestre private"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プライベートウインドウでお気に入りと固定タブを表示"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "개인 정보 보호 윈도우에서 즐겨찾기 및 고정된 탭 보기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favorieten en vastgezette tabbladen tonen in privévensters"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pokazuj ulubione i przypięte karty w oknach prywatnych"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar favoritos e abas fixadas em janelas privadas"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показывать избранное и закреплённые вкладки в частных окнах"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Özel pencerelerde favorileri ve sabitlenmiş sekmeleri göster"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在无痕浏览窗口中显示收藏和已固定标签页"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在私密瀏覽視窗中顯示收藏和已固定分頁"
+          }
+        }
+      }
+    },
     "Something else is already at %@. Zigzag leaves it as it is." : {
       "comment" : "Message of the notice when another file already has the zigzag command's place. The placeholder is the place, like ~/.local/bin/zigzag.",
       "localizations" : {
@@ -4142,6 +4308,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這份 Zigzag 中沒有 zigzag 指令。請重新下載 Zigzag，然後再試一次。"
+          }
+        }
+      }
+    },
+    "When off, a private window’s sidebar shows only its own tabs." : {
+      "comment" : "Explanation under “Show Favorites and pinned tabs in private windows” in Settings › Privacy.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn aus, zeigt die Seitenleiste eines privaten Fensters nur seine eigenen Tabs."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si está desactivado, la barra lateral de una ventana privada solo muestra sus propias pestañas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactivé, la barre latérale d’une fenêtre privée n’affiche que ses propres onglets."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se disattivato, la barra laterale di una finestra privata mostra solo i suoi pannelli."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オフにすると、プライベートウインドウのサイドバーにはそのウインドウのタブだけが表示されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "끄면 개인 정보 보호 윈도우의 사이드바에 해당 윈도우의 탭만 표시됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als dit uit staat, toont de navigatiekolom van een privévenster alleen zijn eigen tabbladen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Po wyłączeniu pasek boczny okna prywatnego pokazuje tylko jego własne karty."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando desativado, a barra lateral de uma janela privada mostra só as próprias abas."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Если выключено, в боковом меню частного окна видны только его собственные вкладки."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kapalıyken özel pencerenin kenar çubuğunda yalnızca kendi sekmeleri görünür."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭后，无痕浏览窗口的边栏只显示它自己的标签页。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關閉後，私密瀏覽視窗的側邊欄只會顯示它自己的分頁。"
           }
         }
       }

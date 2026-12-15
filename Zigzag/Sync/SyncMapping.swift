@@ -64,7 +64,7 @@ enum SyncPreferences {
         "SearchSuggestions", "CustomSearchTemplate", "SiteSearches", "LearnedSiteSearches", "BuiltInSiteSearches", "pdfTwoPages",
         // Privacy
         "BlockAdsAndTrackers", "AdsAllowedSites", "ProtectsIPFromWebRTC", "JavaScriptAllowed", "JavaScriptOffSites",
-        "CookieBanners", "CookieBannersHandledSites", "CookieBannersLeftSites",
+        "CookieBanners", "CookieBannersHandledSites", "CookieBannersLeftSites", "PinsInPrivateWindows",
         // Translation and Reader
         "TranslateInto", "TranslateOffers", "TranslateAlways", "TranslateNever", "TranslateNeverSites",
         "ReaderFace", "ReaderSize", "ReaderTheme", "ReaderWidth",

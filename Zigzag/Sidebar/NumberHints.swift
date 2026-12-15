@@ -276,7 +276,7 @@ final class NumberHints {
     func show(force: Bool = false) {
         guard let controller, force || canShow(focused: true) else { return }
         // The pinned tiles (#539) count after the favorites, as they show.
-        let favorites = Library.shared.favoriteTiles(in: controller.tabManager.profile.id).map(\.0.id) + controller.sidebar.pinnedTiles.tileIDs
+        let favorites = controller.shownFavoriteTiles.map(\.0.id) + controller.sidebar.pinnedTiles.tileIDs
         let rows = controller.sidebar.list.pageRows
         let labels = TabNumbers.labels(count: favorites.count + rows.count)
         var tileNumbers: [UUID: Int] = [:]

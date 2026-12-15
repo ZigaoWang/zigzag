@@ -1928,6 +1928,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private let defaultStatus = StatusLabel(String(localized: "Zigzag is your default browser", comment: "In Settings › General, in place of Set as Default once it's done."))
     private lazy var blockingToggle = Toggle()
     private lazy var webRTCToggle = Toggle()
+    private lazy var privatePinsToggle = Toggle()
     private lazy var javaScript = DropdownButton()
     private lazy var downloadsAskToggle = Toggle()
     private lazy var cookieBanners = DropdownButton()
@@ -2801,6 +2802,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         }
         // Open pages keep their setting until reload (`WebRTCProtection`).
         webRTCToggle.onChange = { on in WebRTCProtection.isOn = on }
+        privatePinsToggle.onChange = { on in SidebarView.pinsInPrivateWindows = on }
         // Same for JavaScript (#282): applies on reload.
         javaScript.options = [SitePanel.javaScriptAllowed, SitePanel.javaScriptNotAllowed].map { DropdownButton.Option(title: $0) }
         javaScript.onSelect = { index in SiteJavaScript.isAllowed = index == 0 }
@@ -4059,6 +4061,14 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                                     control: javaScript)
         javaScriptRow.keywords = String(localized: "javascript js scripts disable block noscript privacy", comment: "Words that find the JavaScript setting with Find a setting in Settings. Not shown.")
         blockingGroup.add(javaScriptRow)
+        // #885: on by default, so private windows keep your saved pages one click away.
+        privatePinsToggle.isOn = SidebarView.pinsInPrivateWindows
+        let privatePinsRow = FormRow(title: String(localized: "Show Favorites and pinned tabs in private windows", comment: "A setting in Settings › Privacy. On at first."),
+                                     detail: String(localized: "When off, a private window’s sidebar shows only its own tabs.",
+                                                    comment: "Explanation under “Show Favorites and pinned tabs in private windows” in Settings › Privacy."),
+                                     control: privatePinsToggle)
+        privatePinsRow.keywords = String(localized: "private incognito favorites pinned tabs folders hide sidebar", comment: "Words that find the Show Favorites and pinned tabs in private windows setting with Find a setting in Settings. Not shown.")
+        blockingGroup.add(privatePinsRow)
     }
 
     private func reloadPasswords() {
