@@ -271,6 +271,31 @@ struct FileViewerTests {
         #expect(FolderPage.icons.count == 401)
     }
 
+    @Test func anIconCacheForgetsTheLeastRecentlyServedAndAnAppsOldIcon() throws {
+        var cache = FolderPage.IconCache(limit: 2)
+        cache.keep(Data([1]), for: "public.plain-text")
+        cache.keep(Data([2]), for: "public.png")
+        #expect(cache.icon(for: "public.plain-text") == Data([1]))
+        cache.keep(Data([3]), for: "public.data")
+        #expect(cache.icon(for: "public.png") == nil)
+        #expect(cache.icon(for: "public.plain-text") == Data([1]))
+        #expect(cache.icon(for: "public.data") == Data([3]))
+
+        let folder = try scratch()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let app = folder.appendingPathComponent("Notes.app", isDirectory: true)
+        let plist = app.appendingPathComponent("Contents/Info.plist")
+        try FileManager.default.createDirectory(at: plist.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data().write(to: plist)
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: 1_000_000)], ofItemAtPath: plist.path)
+        let before = FolderPage.appIconKey(app)
+        cache.keep(Data([4]), for: before)
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: 2_000_000)], ofItemAtPath: plist.path)
+        let updated = FolderPage.appIconKey(app)
+        #expect(updated != before)
+        #expect(cache.icon(for: updated) == nil)
+    }
+
     @Test func aFolderPageSendsItsTabOnlyToItselfOrItsFiles() {
         let folder = URL(fileURLWithPath: "/tmp/notes", isDirectory: true)
         let page = FolderPage.address(for: folder)
