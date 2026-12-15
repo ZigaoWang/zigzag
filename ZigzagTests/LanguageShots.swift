@@ -400,11 +400,11 @@ struct LanguageShots {
         defer { controller.window?.close() }
         pump(0.4)
         let host = try #require(controller.window?.contentView)
-        AppDelegate.askToQuit(in: host, downloading: 0) { _ in }
+        AppDelegate.askToQuit(in: host, pausing: 0) { _ in }
         pump(0.6)
         let sheet = try #require(host.subviews.last as? ConfirmSheet)
         try shot(host, "quit-card", words: sheet)
-        AppDelegate.askToQuit(in: host, downloading: 2) { _ in }
+        AppDelegate.askToQuit(in: host, pausing: 2) { _ in }
         pump(0.6)
         if let downloading = host.subviews.last as? ConfirmSheet, downloading !== sheet {
             try shot(host, "quit-card-downloading", words: downloading)

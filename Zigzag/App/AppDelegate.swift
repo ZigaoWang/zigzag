@@ -403,7 +403,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 return .terminateCancel
             }
         }
-        let downloading = DownloadManager.shared.activeCount
+        let quitting = DownloadManager.shared.quittingDownloads
+        let downloading = quitting.pausing + quitting.losing
         // Going for good: downloads still coming in pause first, so they go on from Downloads after the next launch.
         func quitNow() -> NSApplication.TerminateReply {
             guard downloading > 0 || !KeptCookies.profilesClearingOnQuit().isEmpty || SessionCookies.isOn || SavedSessionStorage.isOn else { return .terminateNow }
@@ -430,7 +431,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Self.quitConfirmed = true
             Self.finishBeforeQuitting(downloading: downloading)
         }
-        Self.askToQuit(in: host, downloading: downloading) { answer($0) }
+        Self.askToQuit(in: host, pausing: quitting.pausing, losing: quitting.losing) { answer($0) }
         // While it asks, the Quit key again means yes (macOS doesn't ask the app a second time on its own).
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
             guard Self.isQuitKey(event) else { return event }
@@ -442,20 +443,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// The sheet that asks before quitting, with what quitting keeps.
-    static func askToQuit(in host: NSView, downloading: Int, completion: @escaping (Bool) -> Void) {
+    static func askToQuit(in host: NSView, pausing: Int, losing: Int = 0, completion: @escaping (Bool) -> Void) {
         // Under Start Fresh the next launch won't bring these back by itself, so the sheet doesn't promise it does.
         let fresh = LaunchChoice.choice == .fresh
         let keepsTabs = String(localized: "Your tabs and spaces will be right here when you open it again.",
                                comment: "Message of the sheet that asks before quitting; “it” is Zigzag.")
         let freshTabs = String(localized: "Your tabs and spaces are saved, and History › Reopen Last Session brings them back.",
                                comment: "Message of the sheet that asks before quitting, with On launch set to Start Fresh: the next launch opens a new window, and the session is reopened from the History menu.")
-        let message = downloading == 0
-            ? (fresh ? freshTabs : keepsTabs)
-            : String(localized: "\(downloading) downloads are still in progress. They pause, and you can resume them from Downloads when you open Zigzag again.",
-                     comment: "Message of the sheet that asks before quitting while files download.")
+        let message = downloadsNote(pausing: pausing, losing: losing) ?? (fresh ? freshTabs : keepsTabs)
         ConfirmSheet.show(in: host, title: String(localized: "Quit Zigzag?", comment: "Title of the sheet that asks before quitting."), message: message,
                           confirmTitle: String(localized: "Quit", comment: "Button of the sheet that asks before quitting."),
                           picture: NSApp.applicationIconImage) { completion($0) }
+    }
+
+    /// What the quit sheet says about the downloads still coming in: the ones that pause and resume, then the ones
+    /// quitting will cancel. Nil when none are coming in.
+    static func downloadsNote(pausing: Int, losing: Int) -> String? {
+        guard pausing > 0 || losing > 0 else { return nil }
+        guard pausing > 0 else {
+            return String(localized: "\(losing) downloads are still in progress. They can’t be paused, so they will be cancelled when you quit.",
+                          comment: "Message of the sheet that asks before quitting while files download that can’t be kept: a file the page made itself, one still waiting for its place, or a private window’s.")
+        }
+        let pauses = String(localized: "\(pausing) downloads are still in progress. They pause, and you can resume them from Downloads when you open Zigzag again.",
+                            comment: "Message of the sheet that asks before quitting while files download.")
+        guard losing > 0 else { return pauses }
+        let loses = String(localized: "\(losing) more downloads can’t be paused, so they will be cancelled when you quit.",
+                           comment: "Ends the message of the sheet that asks before quitting while files download: the downloads that can’t pause, after the ones that do. A file the page made itself, one still waiting for its place, or a private window’s.")
+        return Words.sentences(pauses, loses)
     }
 
     /// Pauses downloads and clears the cookies chosen to go at quit (#334), then saves session cookies, and saves tabs'
@@ -486,6 +500,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         SessionFileQueue.shared.finish()
         LiveFolders.shared.saveNow()
         BookmarkStore.shared.finishWriting()
+        DownloadManager.shared.finishWriting()
         ICloudSync.shared.saveNow()
         // Undo ends with Zigzag, and the icons clearing history set aside for it go now (or at the next start).
         try? FileManager.default.removeItem(at: Paths.setAsideIcons)

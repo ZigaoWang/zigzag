@@ -38901,6 +38901,52 @@
         }
       }
     },
+    "%lld downloads are still in progress. They can’t be paused, so they will be cancelled when you quit." : {
+      "comment" : "Message of the sheet that asks before quitting while files download that can’t be kept: a file the page made itself, one still waiting for its place, or a private window’s.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "A download is still in progress. It can’t be paused, so it will be cancelled when you quit."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld downloads are still in progress. They can’t be paused, so they will be cancelled when you quit."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld more downloads can’t be paused, so they will be cancelled when you quit." : {
+      "comment" : "Ends the message of the sheet that asks before quitting while files download: the downloads that can’t pause, after the ones that do. A file the page made itself, one still waiting for its place, or a private window’s.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "1 more download can’t be paused, so it will be cancelled when you quit."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld more downloads can’t be paused, so they will be cancelled when you quit."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld entries had no website or no password, so they were left out." : {
       "comment" : "Problem in the Import window after reading a passwords file: how many entries were left out.",
       "localizations" : {
