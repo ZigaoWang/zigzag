@@ -375,6 +375,35 @@ struct SettingsSitePermissionsTests {
         }
     }
 
+    /// With more than one profile, the heading names the profile whose permissions it lists (#802), and a long name
+    /// wraps beside Reset All rather than running under it.
+    @Test func withProfilesTheHeadingNamesTheProfile() throws {
+        let library = Library.shared
+        let info = library.addProfile(name: "Work Profile With A Rather Long Name For Its Heading")
+        defer {
+            _ = library.removeProfile(info.id)
+            library.finishedRemovingProfile(info.id)
+        }
+        try withStore { _ in
+            SitePermissions.setChoice(.allow, for: .camera, origin: "https://example.com", profile: info.id)
+            let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1040, height: 776), styleMask: [.borderless], backing: .buffered, defer: false)
+            let settings = SettingsView(pane: .privacy)
+            settings.frame = NSRect(x: 0, y: 0, width: 1040, height: 776)
+            window.contentView?.addSubview(settings)
+            settings.choose(profile: info.id)
+            settings.debugReadNow()
+            settings.layoutSubtreeIfNeeded()
+            let heading = "Site Permissions in \(info.displayName)"
+            #expect(settings.debugHeadings.filter { $0 == heading }.count == 1)
+            #expect(!settings.debugHeadings.contains("Site Permissions"))
+            #expect(settings.debugSiteRows.contains("example.com"))
+            let parts = try #require(settings.debugHeadingControls[heading])
+            #expect(parts.label.maxX <= parts.controls.minX, "the heading runs under Reset All")
+            let gap = try #require(settings.debugSitesGap)
+            #expect(gap >= 0)
+        }
+    }
+
     @Test func listsWhatSiteControlsKeeps() {
         withStore { _ in
             SitePermissions.setChoice(.allow, for: .camera, origin: "https://example.com", profile: Profile.defaultID)

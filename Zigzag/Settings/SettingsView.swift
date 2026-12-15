@@ -4604,7 +4604,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
 
     /// The space between the Site Permissions heading and its rows.
     var debugSitesGap: CGFloat? {
-        documentView.subviews.compactMap { $0 as? Label }.first { $0.stringValue == Self.sitesHeading }
+        documentView.subviews.compactMap { $0 as? Label }.first { $0.stringValue == sitesHeading }
             .map { sitesGroup.frame.minY - $0.frame.maxY }
     }
 
@@ -4788,7 +4788,6 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private static var routesHeading: String { String(localized: "Sites in Spaces", comment: "A heading in Settings › Spaces, over the sites that always open in a space you chose, whatever space or app the link came from.") }
     private static var profilesHeading: String { String(localized: "Your Profiles", comment: "A heading in Settings › Profiles.") }
     private static var unlistedHeading: String { String(localized: "Not Listed", comment: "A heading in Settings › Profiles, over data left on this Mac by profiles that are no longer in the list.") }
-    private static var sitesHeading: String { String(localized: "Site Permissions", comment: "A heading in Settings › Privacy: camera, location, pop-ups and other choices made for single sites.") }
     private static var localReceiversHeading: String {
         String(localized: "Apps on This Mac", comment: "A heading in Settings › Privacy, over the master switch that lets websites reach programs on this Mac.")
     }
@@ -4803,6 +4802,10 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private var browsingDataHeading: String {
         hasManyProfiles ? String(localized: "Clear Browsing Data in \(profileName)", comment: "A heading in Settings › Website Data, with more than one profile: buttons that clear history, cache and cookies. The placeholder is a profile's name.")
             : String(localized: "Clear Browsing Data", comment: "A heading in Settings › Privacy: buttons that clear history, cache and cookies.")
+    }
+    private var sitesHeading: String {
+        hasManyProfiles ? String(localized: "Site Permissions in \(profileName)", comment: "A heading in Settings › Privacy, with more than one profile: camera, location, pop-ups and other choices made for single sites, kept for this profile. The placeholder is a profile's name.")
+            : String(localized: "Site Permissions", comment: "A heading in Settings › Privacy: camera, location, pop-ups and other choices made for single sites.")
     }
     private var siteDataHeading: String {
         hasManyProfiles ? String(localized: "Stored by Websites in \(profileName)", comment: "A heading in Settings › Website Data, with more than one profile: what each site keeps on this Mac, with a Remove button each. The placeholder is a profile's name.")
@@ -4837,7 +4840,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         case .spaces: [(nil, newSpacesGroup), (Self.spacesHeading, spacesGroup)] + (Library.shared.yourSpaces.count > 1 ? [(Self.routesHeading, routesGroup)] : [])
         case .profiles: [(Self.profilesHeading, profilesGroup), (Self.unlistedHeading, unlistedGroup)]
         case .passwords: [(nil, passwordsWindowGroup), (savingHeading, passwordsGroup)] + (hasManyProfiles ? [(Self.formsHeading, cardGroup)] : [])
-        case .privacy: [(nil, blockingGroup), (Self.localReceiversHeading, localReceiversGroup), (Self.sitesHeading, sitesGroup)] + (SettingsPane.websiteData(manyProfiles: hasManyProfiles) == .privacy ? websiteDataGroups : [])
+        case .privacy: [(nil, blockingGroup), (Self.localReceiversHeading, localReceiversGroup), (sitesHeading, sitesGroup)] + (SettingsPane.websiteData(manyProfiles: hasManyProfiles) == .privacy ? websiteDataGroups : [])
         case .websiteData: SettingsPane.websiteData(manyProfiles: hasManyProfiles) == .websiteData ? websiteDataGroups : []
         case .translation: [(nil, translationGroup), (Self.alwaysTranslateHeading, alwaysGroup), (Self.neverTranslateHeading, neverGroup)]
         case .extensions: [(installedHeading, extensionsGroup), (Self.appExtensionsHeading, appExtensionsGroup), (Self.otherProfilesHeading, otherProfilesGroup)]
