@@ -62,6 +62,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 - コマンドバーをドラッグして動かすときの追従がよくなりました。以前はドラッグ中のマウスの動きごとに、リストに使える広さが変わらなくても、タブやブックマーク、履歴を並べ直していました。[fatyzzz](https://github.com/fatyzzz) さんに感謝します。([#782](https://github.com/ZigaoWang/zigzag/pull/782))
 - Zigzag を開いた後の最初の保存で、各タブの戻る・進むの履歴をディスクに書き直さなくなりました。以前は何も変わっていなくてもすべて書き直していたため、タブを多く開いていると最初の保存で無駄な作業が多くなっていました。[fatyzzz](https://github.com/fatyzzz) さんに感謝します。([#783](https://github.com/ZigaoWang/zigzag/pull/783))
 - ZeroOmega（Proxy SwitchyOmega 3）が、Zigzagを再起動してもプロキシのプロファイルを保つようになりました。ZeroOmegaが追加するメニュー項目にはWebKitが受け付けないftp://のページが含まれていて、そのエラーでZeroOmegaが設定をリセットしていました。Zigzagは、WebKitが受け付けないパターンを除いて項目を作るようになり、これがすべての拡張機能に適用されます。以前はFirefoxのアドオンだけでした。[chiimagnus](https://github.com/chiimagnus)さん、ありがとうございます。([#788](https://github.com/ZigaoWang/zigzag/issues/788))
+- Zigzag Mini やインストールしたアプリのウインドウで開いた PDF が、タブと同じように Zigzag の PDF ビューアで表示されるようになりました。バー、検索、拡大・縮小、ダークページもタブと同じです。以前は、すでに PDF を表示していたタブを移した場合を除き、WebKit 自身のビューアで表示されていました。 ([#901](https://github.com/ZigaoWang/zigzag/issues/901))
 
 ## [1.0.0] - 2026-12-12
 
