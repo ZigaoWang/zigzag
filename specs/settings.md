@@ -151,6 +151,11 @@
   Test: MiniPlayerDockTests.theSettingIsTheSameChoiceAsTheDockButton
 
 ## Installed Apps
+- Open an installed app whose bundle was moved or deleted, or which won't start → a sheet says it couldn't open, naming the app, with Reinstall and Show in Finder instead of nothing; Reinstall makes the app again in its folder and opens it, Show in Finder shows the app or its folder.
+  Test: WebAppTests.openingAnAppThatCantBeOpenedSaysWhy
+- An installed app's small app asks Zigzag for its window with a `zigzag-webapp:` link whose id is percent-encoded as one path part, and only opens it with a Zigzag whose bundle id, code signature and recorded signing team check out.
+  Test: WebAppTests.launcherLinksEscapeTheIDAsOnePathPart
+  Test: WebAppTests.hostMustBeValidlySignedWithTheRecordedBundleID
 - An installed app on a disk that isn't connected → it stays in Settings › General › Installed Apps and in what's saved, marked On a disk that isn't connected, with Open and Show in Finder off until the disk is back.
   Test: WebAppTests.anAppOnADiskThatIsntConnectedStaysListed
 - A folder of apps linked to a disk that isn't connected, like ~/Applications on an external disk → its apps count as on that disk and stay listed.

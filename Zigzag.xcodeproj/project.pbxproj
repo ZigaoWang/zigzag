@@ -220,6 +220,7 @@
 		45DB5724896F8B0B56478A3E /* PaneDrag.swift in Sources */ = {isa = PBXBuildFile; fileRef = B44BD209A49B5F5B73ECE2BD /* PaneDrag.swift */; };
 		45ED7328BDA3420EC5EAEFCC /* AIUseStrip.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF677EB245AC6F3839A6C514 /* AIUseStrip.swift */; };
 		460CA84D79A128E0FA584DEC /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66EBD45517A6D288CBC8DFC7 /* main.swift */; };
+		BF280DCCF4F12B41E08A3503 /* WebAppLauncher.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE59179F9E0A961CB039F50C /* WebAppLauncher.swift */; };
 		473630690BB4A43DD003CB90 /* autoconsent.playwright.js in Resources */ = {isa = PBXBuildFile; fileRef = 8E07B70991B676D8FF0867A2 /* autoconsent.playwright.js */; };
 		47481B98A075C26B774A694A /* PageStatePrivacyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46D2E0F2330CC776A71AC19D /* PageStatePrivacyTests.swift */; };
 		47740AB4A93E54F853D38B78 /* GrowingPageScrollTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA5B3FEDCB77BF8318440300 /* GrowingPageScrollTests.swift */; };
@@ -735,6 +736,7 @@
 		E7852808B024A993C28139CD /* HelperLifetime.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7CEE55CBC7D511D51AB17B6 /* HelperLifetime.swift */; };
 		E7E71F580428AFC67EE93EA2 /* SignInImporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 146D98C93CFFD5EA35B991D8 /* SignInImporter.swift */; };
 		E7F3E262C5A4F9691F5B7517 /* WebAppBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD3FFD0E9842AC75846BD4EB /* WebAppBundle.swift */; };
+		FD87266D0D26519F0F27F525 /* WebAppLauncher.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE59179F9E0A961CB039F50C /* WebAppLauncher.swift */; };
 		E81980017434711481EA11BC /* ExtensionSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC57DDCE27AFE0FDF383357E /* ExtensionSearch.swift */; };
 		E8AB26E83632DEF367D6F9AC /* CLIOutput.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77236D2DAB4224ADB4B5170C /* CLIOutput.swift */; };
 		E8C4FE93204783B7BF9A6F13 /* ExtensionSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B8D72D98D3D83950CEE4AC3 /* ExtensionSheet.swift */; };
@@ -1463,6 +1465,7 @@
 		BD2664CEA2397AB72FA6371E /* ExternalLinks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExternalLinks.swift; sourceTree = "<group>"; };
 		BD3E507FE9CD5CD3025750FE /* chrome-bookmarks-work.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "chrome-bookmarks-work.json"; sourceTree = "<group>"; };
 		BD3FFD0E9842AC75846BD4EB /* WebAppBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebAppBundle.swift; sourceTree = "<group>"; };
+		DE59179F9E0A961CB039F50C /* WebAppLauncher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebAppLauncher.swift; sourceTree = "<group>"; };
 		BD42A0A68E58665548147DC9 /* AppBundledExtensionsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppBundledExtensionsTests.swift; sourceTree = "<group>"; };
 		BD4ECE270CC4C69F5CDF0489 /* SafePicturesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafePicturesTests.swift; sourceTree = "<group>"; };
 		BD62D56AFEE6D731C47491A1 /* FirefoxManifest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirefoxManifest.swift; sourceTree = "<group>"; };
@@ -1821,6 +1824,7 @@
 				BD3FFD0E9842AC75846BD4EB /* WebAppBundle.swift */,
 				3C0617D63CB7D0886FC367E5 /* WebAppIcon.swift */,
 				946C16FE0634A5AE372B5725 /* WebAppInstallSheet.swift */,
+				DE59179F9E0A961CB039F50C /* WebAppLauncher.swift */,
 				B90000E68477F4ECCB4BEFC5 /* WebAppMenuBar.swift */,
 				A45729EC68E69DC16773C6CA /* WebAppWindowController.swift */,
 			);
@@ -3517,6 +3521,7 @@
 				E7F3E262C5A4F9691F5B7517 /* WebAppBundle.swift in Sources */,
 				21DA496E027D0DB086F085DD /* WebAppIcon.swift in Sources */,
 				3B807A8BC2378803BB35B954 /* WebAppInstallSheet.swift in Sources */,
+				FD87266D0D26519F0F27F525 /* WebAppLauncher.swift in Sources */,
 				8203470E656D60826F9AA74B /* WebAppMenuBar.swift in Sources */,
 				23B478D43B7412702A5848F6 /* WebAppWindowController.swift in Sources */,
 				82FC26C29ED58C84FDC746B3 /* WebKitSetup.swift in Sources */,
@@ -3545,6 +3550,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				460CA84D79A128E0FA584DEC /* main.swift in Sources */,
+				BF280DCCF4F12B41E08A3503 /* WebAppLauncher.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

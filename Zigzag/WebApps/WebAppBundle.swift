@@ -9,9 +9,10 @@ nonisolated enum WebAppBundle {
         var id: String
         var name: String
         var url: URL
-        /// The Zigzag the app opens in: its bundle id and where it is.
+        /// The Zigzag the app opens in: its bundle id, where it is, and the team that signed it, when it has one.
         var host: String
         var hostPath: String
+        var hostTeam: String?
         /// Zigzag's own copy of the launcher.
         var launcher: URL
         var icns: Data
@@ -25,7 +26,7 @@ nonisolated enum WebAppBundle {
     }
 
     static func infoPlist(_ spec: Spec) -> [String: Any] {
-        [
+        var plist: [String: Any] = [
             "CFBundleIdentifier": WebApps.bundleIdentifier(host: spec.host, id: spec.id),
             "CFBundleName": spec.name,
             "CFBundleDisplayName": spec.name,
@@ -53,6 +54,8 @@ nonisolated enum WebAppBundle {
             "ZigzagHostPath": spec.hostPath,
             "ZigzagMissingHostMessage": spec.missingHostMessage,
         ]
+        if let team = spec.hostTeam { plist["ZigzagHostTeamIdentifier"] = team }
+        return plist
     }
 
     static func marker(_ spec: Spec) -> WebApps.Marker {
@@ -139,6 +142,28 @@ nonisolated enum WebAppBundle {
     }
 }
 
+/// Why Open didn't open an installed app, and what the sheet that says so reads.
+nonisolated enum WebAppOpenFailure: Equatable {
+    case bundleGone
+    case launchFailed
+    case reinstallFailed
+
+    func title(for app: WebApp) -> String {
+        String(localized: "Couldn’t open \(app.name)", comment: "Title of the sheet shown when an installed app can’t be opened. The placeholder is the app’s name.")
+    }
+
+    var message: String {
+        switch self {
+        case .bundleGone:
+            String(localized: "It may have been moved or deleted. Reinstall makes a new copy.", comment: "Message of the sheet shown when an installed app can’t be opened because its app is gone.")
+        case .launchFailed:
+            String(localized: "It may have been moved or deleted, or it didn’t start. Reinstall makes a new copy, or Show in Finder opens the app that’s there.", comment: "Message of the sheet shown when an installed app can’t be opened because macOS couldn’t start it.")
+        case .reinstallFailed:
+            String(localized: "It couldn’t be installed again. Check that its folder can be written to, then try Open again.", comment: "Message of the sheet shown when reinstalling an installed app failed.")
+        }
+    }
+}
+
 /// Installing from a tab: the icon drawn, the app made off the main thread, the list updated.
 @MainActor
 enum WebAppInstaller {
@@ -150,12 +175,17 @@ enum WebAppInstaller {
 
     /// Opens the app just installed, as Chrome does: its small app starts and its window comes forward. The one it
     /// replaced may still be on its way out; it waits for that first (briefly), so the new one isn't taken for it.
+    /// When its app is gone or won't start, a sheet says so with Reinstall and Show in Finder (#875).
     static func launch(_ app: WebApp, attempt: Int = 0) {
+        guard let bundle = WebAppStore.shared.bundle(of: app) else {
+            Diagnostics.note("Opening an installed app failed", site: app.url.host(), "The app is missing from \(app.bundlePath)")
+            present(.bundleGone, for: app)
+            return
+        }
         if !WebAppStore.runningLauncher(of: app.id).allSatisfy(\.isTerminated), attempt < 20 {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { launch(app, attempt: attempt + 1) }
             return
         }
-        guard let bundle = WebAppStore.shared.bundle(of: app) else { return }
         #if DEBUG
         // A test copy kept behind opens the window itself: the small app would come to the front.
         if ZigzagApplication.staysBehind { WebAppWindowController.show(app); return }
@@ -165,21 +195,75 @@ enum WebAppInstaller {
         configuration.promptsUserIfNeeded = false
         NSWorkspace.shared.openApplication(at: bundle, configuration: configuration) { _, error in
             guard let error else { return }
-            DispatchQueue.main.async { Diagnostics.note("Opening an installed app failed", site: app.url.host(), "\(error)") }
+            DispatchQueue.main.async {
+                Diagnostics.note("Opening an installed app failed", site: app.url.host(), "\(error)")
+                present(.launchFailed, for: app)
+            }
         }
     }
 
-    /// Makes the app for `url` on `space`'s profile, named `name`, with `icon` (the 1024 one). `done` hears the record,
+    /// Shows why Open didn't open `app`: Reinstall (the default), Show in Finder, or Cancel; a failed reinstall is
+    /// only acknowledged.
+    private static func present(_ failure: WebAppOpenFailure, for app: WebApp) {
+        guard let host = NSApp.keyWindow?.contentView ?? NSApp.windows.first(where: { $0.isVisible && $0.contentView != nil })?.contentView else { return }
+        guard failure != .reinstallFailed else {
+            ConfirmSheet.notice(in: host, title: failure.title(for: app), message: failure.message)
+            return
+        }
+        ConfirmSheet.choose(in: host, title: failure.title(for: app), message: failure.message,
+                            confirmTitle: String(localized: "Reinstall", comment: "Button of the sheet shown when an installed app can’t be opened: makes the app again."),
+                            alternateTitle: String(localized: "Show in Finder", comment: "Button of the sheet shown when an installed app can’t be opened: shows the app or its folder in Finder.")) { choice in
+            switch choice {
+            case .confirm: reinstall(app)
+            case .alternate: showInFinder(app)
+            case .cancel: break
+            }
+        }
+    }
+
+    /// Installs `app` again in place, with the same name, site, profile and icon, then opens it.
+    static func reinstall(_ app: WebApp) {
+        guard let icon = WebAppIcon.render(nil, name: app.name) else {
+            present(.reinstallFailed, for: app)
+            return
+        }
+        let originalFolder = URL(fileURLWithPath: app.bundlePath, isDirectory: true).deletingLastPathComponent()
+        let folder = FileManager.default.fileExists(atPath: originalFolder.path) ? originalFolder : WebApps.folder
+        install(name: app.name, url: app.url, spaceID: app.spaceID, icon: icon, themeColor: app.themeColor, folder: folder,
+                replacing: app) { installed in
+            guard let installed else {
+                present(.reinstallFailed, for: app)
+                return
+            }
+            launch(installed)
+        }
+    }
+
+    /// Show in Finder for an app that couldn't be opened: the app itself when it's there, else its folder when that
+    /// exists, else Zigzag's folder for installed apps.
+    private static func showInFinder(_ app: WebApp) {
+        if WebAppStore.shared.revealInFinder(app) { return }
+        let folder = URL(fileURLWithPath: app.bundlePath, isDirectory: true).deletingLastPathComponent()
+        if FileManager.default.fileExists(atPath: folder.path) {
+            NSWorkspace.shared.open(folder)
+        } else if FileManager.default.fileExists(atPath: WebApps.folder.path) {
+            NSWorkspace.shared.open(WebApps.folder)
+        }
+    }
+
+    /// Makes the app for `url` on `space`'s profile, named `name`, with `icon` (the 1024 one). `replacing`: the app
+    /// being reinstalled, whose id and profile are kept even if its space or profile is gone. `done` hears the record,
     /// or nil if it couldn't be made.
     static func install(name: String, url: URL, spaceID: UUID, icon: CGImage, themeColor: String? = nil, folder: URL = WebApps.folder,
-                        done: @escaping (WebApp?) -> Void) {
-        let profileID = Library.shared.profileID(ofSpace: spaceID)
-        let id = WebApps.makeID(url: url, profileID: profileID)
+                        replacing known: WebApp? = nil, done: @escaping (WebApp?) -> Void) {
+        let profileID = known?.profileID ?? Library.shared.profileID(ofSpace: spaceID)
+        let id = known?.id ?? WebApps.makeID(url: url, profileID: profileID)
         let host = Bundle.main.bundleIdentifier ?? "wang.zigao.zigzag"
-        let previous = WebAppStore.shared.app(id)
+        let previous = known ?? WebAppStore.shared.app(id)
         let old = previous.flatMap { WebAppStore.shared.bundle(of: $0) }
         guard let icns = WebAppIcon.icns(from: icon) else { done(nil); return }
         let spec = WebAppBundle.Spec(id: id, name: name, url: url, host: host, hostPath: Bundle.main.bundlePath,
+                                     hostTeam: WebAppLauncher.team(of: Bundle.main.bundleURL),
                                      launcher: launcher, icns: icns, missingHostMessage: missingHostMessage)
         // Open already: its window and its small app close first, so the new one takes their place.
         WebAppWindowController.controller(for: id)?.window?.close()
@@ -189,8 +273,8 @@ enum WebAppInstaller {
             switch result {
             case .success(let bundle):
                 // Installed again, it keeps the toolbar as you had it.
-                let app = WebApp(id: id, name: name, url: url, profileID: profileID, spaceID: spaceID, bundlePath: bundle.path, created: Date(),
-                                 hidesToolbar: previous?.hidesToolbar, themeColor: themeColor)
+                let app = WebApp(id: id, name: name, url: url, profileID: profileID, spaceID: spaceID, bundlePath: bundle.path,
+                                 created: known?.created ?? Date(), hidesToolbar: previous?.hidesToolbar, themeColor: themeColor)
                 WebAppStore.shared.save(app)
                 Diagnostics.note("Installed as app", site: url.host())
                 done(app)

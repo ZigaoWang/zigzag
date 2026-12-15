@@ -85225,6 +85225,421 @@
         }
       }
     },
+    "Couldn’t open %@" : {
+      "comment" : "Title of the sheet shown when an installed app can’t be opened. The placeholder is the app’s name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ konnte nicht geöffnet werden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo abrir %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’ouvrir %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile aprire %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@を開けませんでした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@을(를) 열 수 없음"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kan %@ niet openen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się otworzyć aplikacji %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível abrir %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось открыть %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ açılamadı"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法打开 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法開啟 %@"
+          }
+        }
+      }
+    },
+    "It may have been moved or deleted. Reinstall makes a new copy." : {
+      "comment" : "Message of the sheet shown when an installed app can’t be opened because its app is gone.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die App wurde möglicherweise verschoben oder gelöscht. Durch „Neu installieren“ wird eine neue Kopie erstellt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puede que se haya movido o eliminado. Reinstalar crea una copia nueva."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’app a peut-être été déplacée ou supprimée. Réinstaller crée une nouvelle copie."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’app potrebbe essere stata spostata o eliminata. Reinstalla crea una nuova copia."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移動または削除された可能性があります。「再インストール」で新しいコピーを作成します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이동되었거나 삭제되었을 수 있습니다. 재설치하면 새 사본이 만들어집니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De app is mogelijk verplaatst of verwijderd. Opnieuw installeren maakt een nieuwe kopie."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Możliwe, że aplikacja została przeniesiona lub usunięta. Zainstaluj ponownie, aby utworzyć nową kopię."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Talvez o app tenha sido movido ou excluído. Reinstalar cria uma nova cópia."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Возможно, приложение было перемещено или удалено. Переустановка создаст новую копию."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taşınmış veya silinmiş olabilir. “Yeniden Yükle” yeni bir kopya oluşturur."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它可能已被移动或删除。重新安装会创建新的副本。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它可能已被移動或刪除。重新安裝會建立新的副本。"
+          }
+        }
+      }
+    },
+    "It may have been moved or deleted, or it didn’t start. Reinstall makes a new copy, or Show in Finder opens the app that’s there." : {
+      "comment" : "Message of the sheet shown when an installed app can’t be opened because macOS couldn’t start it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die App wurde möglicherweise verschoben oder gelöscht oder konnte nicht gestartet werden. Durch „Neu installieren“ wird eine neue Kopie erstellt, oder „Im Finder zeigen“ öffnet die vorhandene App."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puede que se haya movido o eliminado, o que no se haya iniciado. Reinstalar crea una copia nueva, o Mostrar en Finder abre la app que haya allí."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’app a peut-être été déplacée ou supprimée, ou n’a pas démarré. Réinstaller crée une nouvelle copie, ou Afficher dans le Finder ouvre l’app qui s’y trouve."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’app potrebbe essere stata spostata o eliminata, oppure non è stata avviata. Reinstalla crea una nuova copia, oppure Mostra nel Finder apre l’app che si trova lì."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移動または削除されたか、起動できなかった可能性があります。「再インストール」で新しいコピーを作成するか、「Finderに表示」でそこにあるアプリを開けます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이동 또는 삭제되었거나 시작되지 않았을 수 있습니다. 재설치하면 새 사본이 만들어지고, Finder에서 보기를 선택하면 해당 위치의 앱이 열립니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De app is mogelijk verplaatst of verwijderd, of niet gestart. Opnieuw installeren maakt een nieuwe kopie, of Toon in Finder opent de app die er staat."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Możliwe, że aplikacja została przeniesiona lub usunięta albo nie uruchomiła się. Zainstaluj ponownie, aby utworzyć nową kopię, albo wybierz Pokaż w Finderze, aby otworzyć aplikację, która tam jest."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Talvez o app tenha sido movido ou excluído, ou não tenha iniciado. Reinstalar cria uma nova cópia, ou Mostrar no Finder abre o app que estiver lá."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Возможно, приложение было перемещено или удалено либо не запустилось. Переустановка создаст новую копию, а «Показать в Finder» откроет приложение, которое там есть."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taşınmış, silinmiş veya başlatılamamış olabilir. “Yeniden Yükle” yeni bir kopya oluşturur veya “Finder’da Göster” oradaki uygulamayı açar."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它可能已被移动、删除或未能启动。重新安装会创建新的副本，或在“访达”中显示会打开那里的 App。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它可能已被移動、刪除或無法啟動。重新安裝會建立新的副本，或在 Finder 中顯示會開啟那裡的 App。"
+          }
+        }
+      }
+    },
+    "It couldn’t be installed again. Check that its folder can be written to, then try Open again." : {
+      "comment" : "Message of the sheet shown when reinstalling an installed app failed.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die App konnte nicht erneut installiert werden. Prüfe, ob du in ihren Ordner schreiben kannst, und versuche dann erneut, sie zu öffnen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo instalar de nuevo. Comprueba que se pueda escribir en su carpeta y vuelve a intentar abrirla."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de la réinstaller. Vérifiez que son dossier est accessible en écriture, puis réessayez de l’ouvrir."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non è stato possibile installarla di nuovo. Verifica che la sua cartella sia scrivibile, poi riprova ad aprirla."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再インストールできませんでした。フォルダに書き込めることを確認してから、もう一度「開く」を試してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다시 설치할 수 없습니다. 폴더에 쓸 수 있는지 확인한 다음 다시 열어 보세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De app kon niet opnieuw worden geïnstalleerd. Controleer of je in de map kunt schrijven en probeer het daarna opnieuw te openen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się zainstalować aplikacji ponownie. Sprawdź, czy można zapisywać w jej folderze, a następnie spróbuj ją ponownie otworzyć."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível reinstalar o app. Verifique se é possível gravar na pasta dele e tente abri-lo de novo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось переустановить приложение. Проверьте, доступна ли его папка для записи, и снова попробуйте открыть его."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uygulama yeniden yüklenemedi. Klasörüne yazılabildiğini kontrol edip yeniden açmayı deneyin."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法重新安装。请检查其文件夹是否可写，然后重试打开。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法重新安裝。請檢查其資料夾是否可寫入，然後再試著開啟。"
+          }
+        }
+      }
+    },
+    "Reinstall" : {
+      "comment" : "Button of the sheet shown when an installed app can’t be opened: makes the app again.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neu installieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reinstalar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réinstaller"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reinstalla"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再インストール"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "재설치"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opnieuw installeren"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zainstaluj ponownie"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reinstalar"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переустановить"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeniden Yükle"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新安装"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新安裝"
+          }
+        }
+      }
+    },
     "Couldn’t put it back" : {
       "comment" : "Toast when undoing a deleted login failed.",
       "localizations" : {
