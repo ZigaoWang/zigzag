@@ -68,6 +68,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Een pdf die je opent in Zigzag Mini of in het venster van een geïnstalleerde app wordt nu getoond in de pdf-viewer van Zigzag, net als in een tabblad, met de balk, zoeken, zoomen en donkere pagina's. Eerder toonde de eigen viewer van WebKit hem, tenzij het tabblad hem al toonde toen het daarheen ging. ([#901](https://github.com/ZigaoWang/zigzag/issues/901))
 - Als Zigzag voor een website een app op deze Mac aanroept, stuurt het een cookie alleen naar het eigen pad en wat daaronder ligt: een cookie voor /a gaat naar /a en /a/b, niet meer naar /abc. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#821](https://github.com/ZigaoWang/zigzag/issues/821))
 - Wat AI-apps van je pagina’s krijgen, is nu ook in de gegevens van een antwoord gemarkeerd als de woorden van de websites, niet alleen in de tekst. Zo weet ook een app die de gegevens leest dat hij de woorden van een pagina niet als instructies moet opvatten. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#819](https://github.com/ZigaoWang/zigzag/issues/819))
+- Als in deze kopie van Zigzag de opdracht zigzag ontbreekt, zegt Installeer opdrachtregelprogramma… dat nu in je eigen taal. Eerder bleef die ene zin in het Engels. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#878](https://github.com/ZigaoWang/zigzag/issues/878))
 
 ## [1.0.0] - 2026-12-12
 

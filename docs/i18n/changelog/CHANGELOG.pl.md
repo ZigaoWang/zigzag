@@ -68,6 +68,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - PDF otwarty w Zigzag Mini lub w oknie zainstalowanej aplikacji wyświetla się teraz w przeglądarce PDF Zigzaga, tak jak w karcie, z jej paskiem, wyszukiwaniem, powiększaniem i ciemnymi stronami. Wcześniej pokazywała go własna przeglądarka WebKit, chyba że karta już go wyświetlała, gdy tam trafiła. ([#901](https://github.com/ZigaoWang/zigzag/issues/901))
 - Gdy Zigzag wywołuje aplikację na tym Macu dla witryny, wysyła ciasteczko tylko do jego własnej ścieżki i tego, co pod nią: ciasteczko dla /a trafia do /a i /a/b, a już nie do /abc. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#821](https://github.com/ZigaoWang/zigzag/issues/821))
 - To, co aplikacje AI dostają z twoich stron, jest teraz oznaczone jako słowa witryn także w danych odpowiedzi, nie tylko w jej tekście, więc aplikacja czytająca dane też wie, że nie ma brać słów strony za polecenia. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#819](https://github.com/ZigaoWang/zigzag/issues/819))
+- Gdy w tej kopii Zigzag brakuje polecenia zigzag, Zainstaluj narzędzie wiersza poleceń… mówi to teraz w twoim języku. Wcześniej to jedno zdanie zostawało po angielsku. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#878](https://github.com/ZigaoWang/zigzag/issues/878))
 
 ## [1.0.0] - 2026-12-12
 

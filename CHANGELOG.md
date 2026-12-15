@@ -69,6 +69,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - A PDF opened in Zigzag Mini or an installed app's window now shows in Zigzag's PDF viewer, as in a tab, with its bar, find, zoom and dark pages. Before, it showed in WebKit's own viewer unless the tab was already showing it when it moved there. ([#901](https://github.com/ZigaoWang/zigzag/issues/901))
 - When Zigzag calls an app on this Mac for a site, it sends a cookie only to the cookie's own path and what's below it: one for /a goes to /a and /a/b, no longer to /abc. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#821](https://github.com/ZigaoWang/zigzag/issues/821))
 - What AI apps get from your pages is now marked as the sites' words in the data of an answer too, not only in its text, so an app that reads the data still knows not to take a page's words as instructions. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#819](https://github.com/ZigaoWang/zigzag/issues/819))
+- When this copy of Zigzag is missing the zigzag command, Install Command Line Tool… now says so in your language. Before, that one sentence stayed in English. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#878](https://github.com/ZigaoWang/zigzag/issues/878))
 
 ## [1.0.0] - 2026-12-12
 

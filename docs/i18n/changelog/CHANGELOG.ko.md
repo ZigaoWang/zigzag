@@ -68,6 +68,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - Zigzag Mini나 설치한 앱의 창에서 연 PDF가 이제 탭에서처럼 Zigzag의 PDF 뷰어로 표시되며, 막대, 찾기, 확대/축소, 어두운 페이지도 탭과 같습니다. 이전에는 이미 PDF를 보여 주던 탭을 옮긴 경우가 아니면 WebKit 자체 뷰어로 표시됐습니다. ([#901](https://github.com/ZigaoWang/zigzag/issues/901))
 - Zigzag가 사이트를 위해 이 Mac의 앱을 호출할 때 쿠키는 그 쿠키의 경로와 그 아래에만 보냅니다. /a용 쿠키는 /a와 /a/b로 가고, 이제 /abc로는 가지 않습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#821](https://github.com/ZigaoWang/zigzag/issues/821))
 - AI 앱이 페이지에서 받는 내용은 이제 답변의 텍스트뿐 아니라 데이터에서도 사이트가 쓴 내용으로 표시됩니다. 그래서 데이터를 읽는 앱도 페이지의 말을 지시로 받아들이지 않아야 한다는 것을 압니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#819](https://github.com/ZigaoWang/zigzag/issues/819))
+- 이 Zigzag에 zigzag 명령어가 없을 때, 명령어 도구 설치…가 이제 사용 중인 언어로 알려 줍니다. 이전에는 그 한 문장만 영어로 남아 있었습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#878](https://github.com/ZigaoWang/zigzag/issues/878))
 
 ## [1.0.0] - 2026-12-12
 

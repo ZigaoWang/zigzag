@@ -9,6 +9,8 @@ enum CommandLineTool {
         case appNotInPlace
         /// A file, or a link to something other than a Zigzag, is already there; it's left alone.
         case somethingElseThere
+        /// This copy of Zigzag has no command inside it.
+        case commandMissing
         case failed(String)
     }
 
@@ -23,7 +25,7 @@ enum CommandLineTool {
     nonisolated static func install(binary: URL, in folder: URL, name: String, appInPlace: Bool) -> Outcome {
         let manager = FileManager.default
         guard appInPlace else { return .appNotInPlace }
-        guard manager.isExecutableFile(atPath: binary.path) else { return .failed("The command isn't in this copy of Zigzag.") }
+        guard manager.isExecutableFile(atPath: binary.path) else { return .commandMissing }
         let link = folder.appendingPathComponent(name)
         if let existing = try? manager.destinationOfSymbolicLink(atPath: link.path) {
             guard existing == binary.path || existing.hasSuffix(".app/Contents/Helpers/zigzag") else { return .somethingElseThere }
@@ -59,7 +61,7 @@ enum CommandLineTool {
         switch outcome {
         case .installed: String(localized: "The zigzag command is installed", comment: "Title of the notice after Zigzag › Install Command Line Tool… worked. zigzag is the command's name: keep it as is.")
         case .appNotInPlace: String(localized: "Move Zigzag to Applications first", comment: "Title of the notice when the zigzag command can't be installed because Zigzag runs from its disk image or a download.")
-        case .somethingElseThere, .failed: String(localized: "Couldn’t install the zigzag command", comment: "Title of the notice when Zigzag › Install Command Line Tool… didn't work. zigzag is the command's name: keep it as is.")
+        case .somethingElseThere, .commandMissing, .failed: String(localized: "Couldn’t install the zigzag command", comment: "Title of the notice when Zigzag › Install Command Line Tool… didn't work. zigzag is the command's name: keep it as is.")
         }
     }
 
@@ -74,6 +76,9 @@ enum CommandLineTool {
         case .somethingElseThere:
             String(localized: "Something else is already at \(shownPath). Zigzag leaves it as it is.",
                    comment: "Message of the notice when another file already has the zigzag command's place. The placeholder is the place, like ~/.local/bin/zigzag.")
+        case .commandMissing:
+            String(localized: "This copy of Zigzag doesn’t have the zigzag command. Download Zigzag again, then try once more.",
+                   comment: "Message of the notice when the zigzag command can't be installed because it's missing from the app. zigzag is the command's name: keep it as is.")
         case .failed(let reason):
             String(localized: "Zigzag couldn’t make the link: \(reason)", comment: "Message of the notice when linking the zigzag command failed. The placeholder is the system's reason.")
         }

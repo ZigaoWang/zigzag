@@ -68,6 +68,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Un PDF abierto en Zigzag Mini o en la ventana de una app instalada ahora se ve en el visor de PDF de Zigzag, como en una pestaña, con su barra, búsqueda, zoom y páginas oscuras. Antes se veía en el visor propio de WebKit, salvo que la pestaña ya lo mostrara al moverse allí. ([#901](https://github.com/ZigaoWang/zigzag/issues/901))
 - Cuando Zigzag llama a una app de este Mac para un sitio, envía una cookie solo a su propia ruta y lo que hay debajo: una para /a va a /a y /a/b, ya no a /abc. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#821](https://github.com/ZigaoWang/zigzag/issues/821))
 - Lo que las apps de IA reciben de tus páginas ahora se marca como palabras de los sitios también en los datos de una respuesta, no solo en su texto, así que una app que lee los datos sabe igualmente que no debe tomar las palabras de una página como instrucciones. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#819](https://github.com/ZigaoWang/zigzag/issues/819))
+- Cuando a esta copia de Zigzag le falta el comando zigzag, Instalar herramienta de línea de comandos… ahora lo dice en tu idioma. Antes, esa frase quedaba en inglés. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#878](https://github.com/ZigaoWang/zigzag/issues/878))
 
 ## [1.0.0] - 2026-12-12
 

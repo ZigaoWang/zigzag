@@ -55,6 +55,17 @@ struct CommandLineToolTests {
                 != .installed)
     }
 
+    /// A copy without the command says so in a sentence of its own, translated whole, not with English inside (#878).
+    @Test func aMissingCommandIsSaidInItsOwnWords() throws {
+        let (_, folder) = place()
+        #expect(CommandLineTool.install(binary: folder.appendingPathComponent("missing"), in: folder, name: "zigzag", appInPlace: true)
+                == .commandMissing)
+        let key = "This copy of Zigzag doesn’t have the zigzag command. Download Zigzag again, then try once more."
+        #expect(CommandLineTool.message(.commandMissing) == key)
+        let japanese = try #require(Bundle.main.path(forResource: "ja", ofType: "lproj").flatMap(Bundle.init(path:)))
+        #expect(japanese.localizedString(forKey: key, value: nil, table: nil) != key)
+    }
+
     /// The command ships inside the app, where the link points.
     @Test func theAppCarriesTheCommand() {
         #expect(FileManager.default.isExecutableFile(atPath: CommandLineTool.binary.path))

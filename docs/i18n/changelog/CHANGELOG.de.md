@@ -68,6 +68,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Ein PDF in Zigzag Mini oder im Fenster einer installierten App wird jetzt wie in einem Tab in Zigzags PDF-Viewer angezeigt, mit seiner Leiste, Suche, Zoom und dunklen Seiten. Vorher zeigte es WebKits eigener Viewer, außer der Tab zeigte es schon, als er dorthin kam. ([#901](https://github.com/ZigaoWang/zigzag/issues/901))
 - Wenn Zigzag für eine Website eine App auf diesem Mac aufruft, sendet es ein Cookie nur an seinen eigenen Pfad und alles darunter: eines für /a geht an /a und /a/b, nicht mehr an /abc. Danke an [Lakeland97](https://github.com/Lakeland97). ([#821](https://github.com/ZigaoWang/zigzag/issues/821))
 - Was KI-Apps von deinen Seiten bekommen, ist jetzt auch in den Daten einer Antwort als Worte der Websites gekennzeichnet, nicht nur im Text. So weiß auch eine App, die die Daten liest, dass sie die Worte einer Seite nicht als Anweisungen nehmen soll. Danke an [Lakeland97](https://github.com/Lakeland97). ([#819](https://github.com/ZigaoWang/zigzag/issues/819))
+- Wenn in dieser Kopie von Zigzag der Befehl „zigzag“ fehlt, sagt „Befehlszeilenprogramm installieren …“ das jetzt in deiner Sprache. Bisher blieb dieser eine Satz auf Englisch. Danke an [Lakeland97](https://github.com/Lakeland97). ([#878](https://github.com/ZigaoWang/zigzag/issues/878))
 
 ## [1.0.0] - 2026-12-12
 
