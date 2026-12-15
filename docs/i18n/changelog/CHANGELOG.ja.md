@@ -18,6 +18,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 ### 変更
 - サイドバーで固定ページやフォルダをドラッグすると、ラインが示す場所にそのまま入るようになりました。開いたフォルダの名前のすぐ下で離すと先頭に入り、最後の行の下では右へ一段動かすとフォルダ内にとどまります。閉じたフォルダはドラッグしたまま置いておくと開き、リストは上端や下端に近づくとスクロールし、空のフォルダは位置を保ち、移動は ⌘Z 一回で取り消せます。[datarip](https://github.com/datarip)さん、ありがとうございます。([#729](https://github.com/ZigaoWang/zigzag/pull/729))
 - タブや固定した行を別のウインドウのサイドバーにドラッグすると、そのウインドウの線が示す位置に入り、選んだタブも一緒に移ります。そのウインドウの固定した行のあいだで離したタブはそこで固定され、お気に入りの上で離したタブはお気に入りになります。[datarip](https://github.com/datarip) さんに感謝します。 ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
+- 画面の端から出すサイドバーで、スリープ中のタブのカードをクリックすると、そのページがパネルのその場で起き、すぐに入力できるようになりました。起きているページをクリックしたときと同じです。以前はパネルが消え、そのタブでブラウザウインドウが手前に出ていました。[Lakeland97](https://github.com/Lakeland97) に感謝します。 ([#797](https://github.com/ZigaoWang/zigzag/issues/797))
 
 ### 修正
 - 履歴、ブックマーク、アーカイブは自分のスクリプトだけを実行し、Webから何も読み込まないようになりました。そこに表示される名前がコードを実行することはありません。これらのページの文字は一か所でエスケープされ、一重引用符も含まれます。 ([#864](https://github.com/ZigaoWang/zigzag/issues/864), [#880](https://github.com/ZigaoWang/zigzag/issues/880), [#881](https://github.com/ZigaoWang/zigzag/issues/881))
@@ -70,6 +71,8 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 - Zigzag を開いた後の最初の保存で、各タブの戻る・進むの履歴をディスクに書き直さなくなりました。以前は何も変わっていなくてもすべて書き直していたため、タブを多く開いていると最初の保存で無駄な作業が多くなっていました。[fatyzzz](https://github.com/fatyzzz) さんに感謝します。([#783](https://github.com/ZigaoWang/zigzag/pull/783))
 - ZeroOmega（Proxy SwitchyOmega 3）が、Zigzagを再起動してもプロキシのプロファイルを保つようになりました。ZeroOmegaが追加するメニュー項目にはWebKitが受け付けないftp://のページが含まれていて、そのエラーでZeroOmegaが設定をリセットしていました。Zigzagは、WebKitが受け付けないパターンを除いて項目を作るようになり、これがすべての拡張機能に適用されます。以前はFirefoxのアドオンだけでした。[chiimagnus](https://github.com/chiimagnus)さん、ありがとうございます。([#788](https://github.com/ZigaoWang/zigzag/issues/788))
 - Zigzag Mini やインストールしたアプリのウインドウで開いた PDF が、タブと同じように Zigzag の PDF ビューアで表示されるようになりました。バー、検索、拡大・縮小、ダークページもタブと同じです。以前は、すでに PDF を表示していたタブを移した場合を除き、WebKit 自身のビューアで表示されていました。 ([#901](https://github.com/ZigaoWang/zigzag/issues/901))
+- リーダーが記事を読み取っている途中でページが変わったとき（サイトが別のページへ移動させたときなど）、リーダーが違う記事を表示することはなくなりました。リーダーを開いたページにまだいるときだけ開きます。[Lakeland97](https://github.com/Lakeland97) に感謝します。 ([#850](https://github.com/ZigaoWang/zigzag/issues/850))
+- Cookieを消去するときに、下書きやオフライン用のコピーなどサイトの保存されたデータも削除され、取り消せないことが表示されるようになりました。ボタンは「Cookieと保存されたデータを消去」です。以前はログアウトされることしか書かれていませんでした。[Lakeland97](https://github.com/Lakeland97) に感謝します。 ([#870](https://github.com/ZigaoWang/zigzag/issues/870))
 - Zigzag がサイトのためにこの Mac 上のアプリを呼び出すとき、Cookie はその Cookie 自身のパスとその下にだけ送られます。/a 用の Cookie は /a と /a/b に送られ、/abc には送られなくなりました。[Lakeland97](https://github.com/Lakeland97) に感謝します。 ([#821](https://github.com/ZigaoWang/zigzag/issues/821))
 - AI App がページから受け取る内容は、回答のテキストだけでなくデータでもサイトが書いたものとして示されるようになりました。データを読む App も、ページの言葉を指示として扱わないことがわかります。[Lakeland97](https://github.com/Lakeland97) に感謝します。 ([#819](https://github.com/ZigaoWang/zigzag/issues/819))
 - この Zigzag に zigzag コマンドが含まれていないとき、「コマンドラインツールをインストール…」がそれをあなたの言語で伝えるようになりました。以前はその一文だけが英語のままでした。[Lakeland97](https://github.com/Lakeland97) に感謝します。 ([#878](https://github.com/ZigaoWang/zigzag/issues/878))

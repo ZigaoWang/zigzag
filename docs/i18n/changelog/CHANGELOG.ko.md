@@ -18,6 +18,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 ### 변경 사항
 - 사이드바에서 고정 페이지와 폴더를 드래그하면 선이 보여 주는 곳에 정확히 놓입니다. 열린 폴더 이름 바로 아래에 놓으면 맨 위로 들어가고, 마지막 행 아래에서는 오른쪽으로 한 칸 옮기면 폴더 안에 남습니다. 닫힌 폴더 위에서 드래그를 잠시 멈추면 폴더가 열리고, 목록 위나 아래 가장자리에 가까워지면 목록이 스크롤되며, 빈 폴더는 자리를 지키고, ⌘Z 한 번으로 이동을 되돌릴 수 있습니다. [datarip](https://github.com/datarip) 님께 감사드립니다. ([#729](https://github.com/ZigaoWang/zigzag/pull/729))
 - 탭이나 고정된 행을 다른 창의 사이드바로 끌면 그 창의 선이 보여 주는 곳에 놓이고, 고른 탭도 함께 옮겨집니다. 그 창의 고정된 행 사이에 놓은 탭은 거기에 고정되고, 즐겨찾기 위에 놓은 탭은 즐겨찾기가 됩니다. [datarip](https://github.com/datarip) 님께 감사드립니다. ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
+- 화면 가장자리에서 꺼내는 사이드바에서 잠자는 탭의 카드를 클릭하면 이제 그 페이지가 패널 안 바로 그 자리에서 깨어나 바로 입력할 수 있습니다. 깨어 있는 페이지를 클릭할 때와 같습니다. 이전에는 패널이 사라지고 그 탭과 함께 브라우저 윈도우가 앞으로 나왔습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#797](https://github.com/ZigaoWang/zigzag/issues/797))
 
 ### 수정 사항
 - 방문 기록, 책갈피, 보관함은 이제 자체 스크립트만 실행하고 웹에서 아무것도 불러오지 않으므로, 여기에 표시되는 이름이 코드를 실행할 수 없습니다. 이 페이지의 텍스트는 이제 한곳에서 이스케이프되며, 작은따옴표도 포함됩니다. ([#864](https://github.com/ZigaoWang/zigzag/issues/864), [#880](https://github.com/ZigaoWang/zigzag/issues/880), [#881](https://github.com/ZigaoWang/zigzag/issues/881))
@@ -70,6 +71,8 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - Zigzag를 연 뒤 첫 저장에서 각 탭의 뒤로 및 앞으로 기록을 디스크에 다시 쓰지 않습니다. 이전에는 바뀐 것이 없어도 모두 다시 써서, 탭을 많이 열어 두면 첫 저장에서 불필요한 일을 많이 했습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#783](https://github.com/ZigaoWang/zigzag/pull/783))
 - ZeroOmega(Proxy SwitchyOmega 3)가 Zigzag를 다시 시작해도 프록시 프로필을 유지합니다. ZeroOmega가 추가하는 메뉴 항목에 WebKit이 받지 않는 ftp:// 페이지가 들어 있었고, 그 오류 때문에 ZeroOmega가 설정을 초기화했습니다. 이제 Zigzag는 WebKit이 받지 않는 패턴을 빼고 항목을 만들며, 모든 확장 프로그램에 적용됩니다. 이전에는 Firefox 부가 기능에만 적용되었습니다. [chiimagnus](https://github.com/chiimagnus)님께 감사드립니다. ([#788](https://github.com/ZigaoWang/zigzag/issues/788))
 - Zigzag Mini나 설치한 앱의 창에서 연 PDF가 이제 탭에서처럼 Zigzag의 PDF 뷰어로 표시되며, 막대, 찾기, 확대/축소, 어두운 페이지도 탭과 같습니다. 이전에는 이미 PDF를 보여 주던 탭을 옮긴 경우가 아니면 WebKit 자체 뷰어로 표시됐습니다. ([#901](https://github.com/ZigaoWang/zigzag/issues/901))
+- 읽는 도중 페이지가 바뀔 때(사이트가 다른 페이지로 보낼 때 등) 읽기 도우미가 엉뚱한 글을 보여 주지 않습니다. 이제 요청한 페이지에 아직 있을 때만 열립니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#850](https://github.com/ZigaoWang/zigzag/issues/850))
+- 쿠키를 지울 때 임시 저장한 글이나 오프라인 사본 같은 사이트의 저장된 데이터도 삭제되며 실행 취소할 수 없다고 이제 알려 줍니다. 버튼 이름은 '쿠키 및 저장된 데이터 지우기'입니다. 이전에는 로그아웃된다고만 했습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#870](https://github.com/ZigaoWang/zigzag/issues/870))
 - Zigzag가 사이트를 위해 이 Mac의 앱을 호출할 때 쿠키는 그 쿠키의 경로와 그 아래에만 보냅니다. /a용 쿠키는 /a와 /a/b로 가고, 이제 /abc로는 가지 않습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#821](https://github.com/ZigaoWang/zigzag/issues/821))
 - AI 앱이 페이지에서 받는 내용은 이제 답변의 텍스트뿐 아니라 데이터에서도 사이트가 쓴 내용으로 표시됩니다. 그래서 데이터를 읽는 앱도 페이지의 말을 지시로 받아들이지 않아야 한다는 것을 압니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#819](https://github.com/ZigaoWang/zigzag/issues/819))
 - 이 Zigzag에 zigzag 명령어가 없을 때, 명령어 도구 설치…가 이제 사용 중인 언어로 알려 줍니다. 이전에는 그 한 문장만 영어로 남아 있었습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#878](https://github.com/ZigaoWang/zigzag/issues/878))

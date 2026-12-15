@@ -19,6 +19,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 ### Changed
 - Dragging pinned pages and folders in the sidebar lands exactly where the line shows. Let go just under an open folder's name and the row goes in at its top; below its last row, move a step right to stay inside. A shut folder opens when you hold a drag on it, the list scrolls as you near its top or bottom, an empty folder keeps its place, and one ⌘Z undoes a move. Thanks to [datarip](https://github.com/datarip). ([#729](https://github.com/ZigaoWang/zigzag/pull/729))
 - Dragging a tab or pinned row into another window's sidebar lands it where that window's line shows, and picked tabs go together. A tab let go among that window's pinned rows is pinned there, and one let go on its favorites becomes a favorite. Thanks to [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
+- Clicking the card of a sleeping tab in the sidebar from the screen edge now wakes its page right there in the panel, ready to type in, as clicking a page that's awake does. Before, the panel went away and the browser window came forward with that tab. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#797](https://github.com/ZigaoWang/zigzag/issues/797))
 
 ### Fixed
 - History, Bookmarks and the Archive now run only their own script and load nothing from the web, so a name shown on them can never run code there. Text on these pages is escaped in one place now, single quotes included. ([#864](https://github.com/ZigaoWang/zigzag/issues/864), [#880](https://github.com/ZigaoWang/zigzag/issues/880), [#881](https://github.com/ZigaoWang/zigzag/issues/881))
@@ -74,6 +75,8 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - When Zigzag calls an app on this Mac for a site, it sends a cookie only to the cookie's own path and what's below it: one for /a goes to /a and /a/b, no longer to /abc. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#821](https://github.com/ZigaoWang/zigzag/issues/821))
 - What AI apps get from your pages is now marked as the sites' words in the data of an answer too, not only in its text, so an app that reads the data still knows not to take a page's words as instructions. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#819](https://github.com/ZigaoWang/zigzag/issues/819))
 - When this copy of Zigzag is missing the zigzag command, Install Command Line Tool… now says so in your language. Before, that one sentence stayed in English. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#878](https://github.com/ZigaoWang/zigzag/issues/878))
+- Reader no longer shows the wrong article when the page changes while it's being read, as when a site sends you on to another page. It now opens only if you're still on the page you asked it for. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#850](https://github.com/ZigaoWang/zigzag/issues/850))
+- Clearing cookies now says that sites' saved data goes too, like drafts and offline copies, and that this can't be undone; its button reads Clear Cookies and Saved Data. Before, it only said you'd be signed out. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#870](https://github.com/ZigaoWang/zigzag/issues/870))
 
 ## [1.0.0] - 2026-12-12
 

@@ -386,6 +386,120 @@ struct ReaderInSplitTests {
     }
 }
 
+/// Reader reads its article from the page it was pressed on. If that page moves to another route or loads a new
+/// document while the article is read, or its tab, its window or Reader closes, the article never lands on another
+/// page (#850).
+@MainActor @Suite(.serialized)
+struct ReaderReadTests {
+    private var space: UUID { Library.shared.spaces[0].id }
+
+    private func until(_ seconds: Double = 10, _ condition: () -> Bool) async -> Bool {
+        for _ in 0..<Int(seconds / 0.02) {
+            if condition() { return true }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return condition()
+    }
+
+    /// Holds the article where the page's own would be read, so the page can change meanwhile.
+    @MainActor
+    private final class Reading {
+        var started = false
+        var letGo = false
+        private let article = Reader.Article(title: "Read", byline: "", site: "Site", content: "<p>Read</p>", length: 1, lang: "en")
+
+        func read() async -> Reader.Article? {
+            started = true
+            while !letGo, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(10)) }
+            return article
+        }
+    }
+
+    private func startReading(_ controller: BrowserWindowController) async -> Reading {
+        let reading = Reading()
+        controller.debugReaderArticle = { _ in await reading.read() }
+        controller.toggleReader()
+        #expect(await until { reading.started })
+        return reading
+    }
+
+    /// A window with one tab at a page of its own, loaded.
+    private func page(_ body: (BrowserWindowController, Tab, URL) async throws -> Void) async throws {
+        let server = try LocalPageServer { _, path in .html("<!doctype html><title>\(path)</title><p>\(path)</p>") }
+        let site = try await server.start()
+        defer { server.stop() }
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let url = site.appendingPathComponent("article")
+        let tab = Tab(url: url, title: "Article", spaceID: space)
+        manager.adopt([tab], in: space)
+        manager.select(tab)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 100, y: 100, width: 900, height: 600))
+        defer {
+            controller.debugReaderArticle = nil
+            controller.window?.close()
+        }
+        #expect(await until { tab.webView?.url == url && tab.webView?.isLoading == false })
+        try await body(controller, tab, url)
+    }
+
+    @Test func anArticleReadAfterThePageMovedToAnotherRouteIsNotShown() async throws {
+        try await page { controller, tab, _ in
+            let reading = await startReading(controller)
+            let webView = try #require(tab.webView)
+            _ = try await webView.evaluateJavaScript("history.replaceState(null, '', '/moved'); 0")
+            #expect(await until { tab.url?.path == "/moved" })
+            reading.letGo = true
+            #expect(await until { !controller.debugReaderReadPending })
+            try await Task.sleep(for: .milliseconds(150))
+            #expect(!controller.isShowingReader, "the article from the route left is not shown under it")
+        }
+    }
+
+    @Test func anArticleReadAfterANewDocumentAtTheSameAddressIsNotShown() async throws {
+        try await page { controller, tab, url in
+            let reading = await startReading(controller)
+            let documents = tab.documentCommits
+            tab.load(url, by: .you)
+            #expect(await until { tab.documentCommits > documents && tab.webView?.isLoading == false })
+            reading.letGo = true
+            #expect(await until { !controller.debugReaderReadPending })
+            try await Task.sleep(for: .milliseconds(150))
+            #expect(!controller.isShowingReader, "a reload's article is not the article read before it")
+        }
+    }
+
+    /// Leaving the page for another, closing its tab or closing its window stops the read at once.
+    @Test(arguments: Ending.allCases)
+    func leavingThePageStopsItsRead(_ ending: Ending) async throws {
+        try await page { controller, tab, url in
+            let reading = await startReading(controller)
+            switch ending {
+            case .anotherPage:
+                let other = controller.tabManager.newTab(url: url.appendingPathComponent("other"), select: true)
+                #expect(await until { controller.tabManager.selectedTab === other })
+            case .tab:
+                controller.closeWithUndo(tab, alone: true, asking: false)
+                #expect(await until { tab.isClosed })
+            case .window:
+                controller.window?.close()
+            }
+            #expect(await until { !controller.debugReaderReadPending }, "the read is stopped without waiting for the page")
+            reading.letGo = true
+            try await Task.sleep(for: .milliseconds(200))
+            #expect(!controller.isShowingReader)
+        }
+    }
+
+    enum Ending: String, CaseIterable, CustomTestStringConvertible {
+        case anotherPage, tab, window
+
+        var testDescription: String { rawValue }
+    }
+}
+
 /// Reader pressed while waiting for a load cancels the wait only on that tab.
 @MainActor
 struct ReaderWaitTests {

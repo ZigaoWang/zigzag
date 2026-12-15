@@ -1296,16 +1296,16 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         let only = ProfileSheets.onlyNote(tabManager.isPrivate ? nil : tabManager.profile.id)
         // Sites you keep cookies for are left alone; a private window keeps none.
         let kept = tabManager.isPrivate ? [] : KeptCookies.sites(in: tabManager.profile.id)
-        ConfirmSheet.show(in: root.overlay, title: kept.isEmpty ? String(localized: "Clear cookies for every site?", comment: "Title of the sheet that asks before clearing every site's cookies.") : KeptCookies.clearTitle,
-                          message: Words.sentences(kept.isEmpty ? String(localized: "You’ll be signed out of every site. Your passwords, pinned tabs and history stay.", comment: "Message of the sheet that asks before clearing every site's cookies.")
+        ConfirmSheet.show(in: root.overlay, title: kept.isEmpty ? String(localized: "Clear cookies and saved data for every site?", comment: "Title of the sheet that asks before clearing every site's cookies and saved data.") : KeptCookies.clearTitle,
+                          message: Words.sentences(kept.isEmpty ? String(localized: "You’ll be signed out of every site, and their saved data is deleted, like drafts and offline copies. This can’t be undone. Your passwords, pinned tabs and history stay.", comment: "Message of the sheet that asks before clearing every site's cookies and saved data.")
                                                                 : KeptCookies.clearMessage(keeping: kept.count), only),
-                          confirmTitle: String(localized: "Clear Cookies", comment: "Button that clears cookies, in the sheet that asks first."), destructive: true) { [weak self] confirmed in
+                          confirmTitle: String(localized: "Clear Cookies and Saved Data", comment: "Button that clears cookies and saved data, in the sheet that asks first."), destructive: true) { [weak self] confirmed in
             guard confirmed else { return }
             Task { @MainActor in
                 await WebsiteData.clear(.cookies, keeping: kept, in: store)
                 self?.tabManager.selectedTab?.reload()
-                let toast = kept.isEmpty ? String(localized: "Cookies cleared. You’re signed out everywhere.", comment: "Toast after every site's cookies are cleared.")
-                                         : String(localized: "Cookies cleared, except for the sites you keep", comment: "Toast after every site's cookies are cleared but those of the sites that keep theirs (Settings › Privacy).")
+                let toast = kept.isEmpty ? String(localized: "Cookies and saved data cleared. You’re signed out everywhere.", comment: "Toast after every site's cookies and saved data are cleared.")
+                                         : String(localized: "Cookies and saved data cleared, except for the sites you keep", comment: "Toast after every site's cookies and saved data are cleared but those of the sites that keep theirs (Settings › Privacy).")
                 if let self { Toast.show(toast, symbol: "trash", duration: 2.4, in: self) }
             }
         }
@@ -1324,20 +1324,20 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     static func confirmClear(_ kind: WebsiteData.Kind, of tab: Tab, over overlay: NSView, done: @escaping @MainActor (String) -> Void) {
         guard let url = tab.url, ["http", "https"].contains(url.scheme?.lowercased() ?? ""), let site = ContentBlocker.site(of: url) else { return }
         let cookies = kind == .cookies
-        let message = cookies ? String(localized: "You’ll be signed out of \(site). Other sites aren’t touched.", comment: "Message of the sheet that asks before clearing one site's cookies.")
+        let message = cookies ? String(localized: "You’ll be signed out of \(site), and its saved data is deleted, like drafts and offline copies. This can’t be undone. Other sites aren’t touched.", comment: "Message of the sheet that asks before clearing one site's cookies and saved data.")
                               : String(localized: "It loads a little slower the first time. You stay signed in.", comment: "Message of the sheet that asks before clearing one site's cache.")
         ConfirmSheet.show(in: overlay,
-                          title: cookies ? String(localized: "Clear cookies for \(site)?", comment: "Title of the sheet that asks before clearing one site's cookies. The site is a domain, like example.com.")
+                          title: cookies ? String(localized: "Clear cookies and saved data for \(site)?", comment: "Title of the sheet that asks before clearing one site's cookies and saved data. The site is a domain, like example.com.")
                                          : String(localized: "Clear the cache for \(site)?", comment: "Title of the sheet that asks before clearing one site's cache. The site is a domain, like example.com."),
                           message: Words.sentences(message, tab.isDevelopment ? Self.everyPortNote(for: url, site: site) : nil),
-                          confirmTitle: cookies ? String(localized: "Clear Cookies", comment: "Button that clears cookies, in the sheet that asks first.")
+                          confirmTitle: cookies ? String(localized: "Clear Cookies and Saved Data", comment: "Button that clears cookies and saved data, in the sheet that asks first.")
                                                 : String(localized: "Clear Cache", comment: "Button that clears the cache, in the sheet that asks first."), destructive: cookies) { [weak tab] confirmed in
             guard confirmed, let tab else { return }
             Task { @MainActor in
                 await WebsiteData.clear(kind, site: site, in: tab.privateStore ?? tab.profile.store)
                 tab.reload()
                 done(kind == .cache ? String(localized: "Cache cleared for \(site)", comment: "Toast after one site's cache is cleared. The site is a domain, like example.com.")
-                                    : String(localized: "Cookies cleared for \(site)", comment: "Toast after one site's cookies are cleared. The site is a domain, like example.com."))
+                                    : String(localized: "Cookies and saved data cleared for \(site)", comment: "Toast after one site's cookies and saved data are cleared. The site is a domain, like example.com."))
             }
         }
     }
@@ -3023,6 +3023,37 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     #if DEBUG
     var debugReaderWebView: WKWebView? { reader?.webView }
     #endif
+    /// One article being read from one page. Reader, its tab or its window closing stops it, and an answer from
+    /// another page is never shown (#850).
+    private final class ReaderRead {
+        let page: Reader.Page
+        weak var tab: Tab?
+        weak var webView: WKWebView?
+        var task: Task<Void, Never>?
+
+        init(page: Reader.Page, tab: Tab, webView: WKWebView) {
+            self.page = page
+            self.tab = tab
+            self.webView = webView
+        }
+
+        /// Still the page it was asked for: the same tab, web view, address and document.
+        var isCurrent: Bool {
+            guard let tab, let webView else { return false }
+            return page.isStillShown(in: tab, webView: webView)
+        }
+
+        func cancel() {
+            task?.cancel()
+            task = nil
+        }
+    }
+    private var readerRead: ReaderRead?
+    #if DEBUG
+    /// For tests: whether an article is still being read, and what reading it answers, so a page can change in between.
+    var debugReaderReadPending: Bool { readerRead != nil }
+    var debugReaderArticle: (@MainActor (WKWebView) async -> Reader.Article?)?
+    #endif
     private weak var readerTab: Tab?
     /// The pane the reading page covers: in a split, the one its tab is in.
     private weak var readerCard: PageCardView?
@@ -3104,15 +3135,38 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
 
     private func openReader(in tab: Tab) {
         // The tab changed while waiting: skip.
-        guard reader == nil, tabManager.selectedTab === tab, let webView = tab.webView, let url = tab.url else { return }
-        Task { [weak self] in
-            guard let article = await Reader.article(in: webView), let self else {
-                if let self { Toast.show(String(localized: "This page doesn’t have an article to read", comment: "Toast when Reader can't find an article on the page."), symbol: "doc.plaintext", duration: 2, in: self) }
+        guard reader == nil, tabManager.selectedTab === tab, let webView = tab.webView,
+              let page = Reader.Page(tab: tab, webView: webView) else { return }
+        endReaderRead()
+        let read = ReaderRead(page: page, tab: tab, webView: webView)
+        readerRead = read
+        read.task = Task { [weak self, weak read] in
+            guard let self else { return }
+            let article = await self.readArticle(in: webView)
+            // Another read took its place: this answer is for a page Reader no longer waits on.
+            guard let read, self.readerRead === read else { return }
+            self.readerRead = nil
+            // Reader closed, its tab or window closed, or the page moved on: stale.
+            guard !Task.isCancelled, read.isCurrent else { return }
+            guard let tab = read.tab, let webView = read.webView, self.tabManager.selectedTab === tab, self.reader == nil else { return }
+            guard let article else {
+                Toast.show(String(localized: "This page doesn’t have an article to read", comment: "Toast when Reader can't find an article on the page."), symbol: "doc.plaintext", duration: 2, in: self)
                 return
             }
-            guard self.tabManager.selectedTab === tab, self.reader == nil else { return }
-            self.showReader(article, in: tab, from: url, store: webView.configuration.websiteDataStore)
+            self.showReader(article, in: tab, from: page.url, store: webView.configuration.websiteDataStore)
         }
+    }
+
+    private func readArticle(in webView: WKWebView) async -> Reader.Article? {
+        #if DEBUG
+        if let debugReaderArticle { return await debugReaderArticle(webView) }
+        #endif
+        return await Reader.article(in: webView)
+    }
+
+    private func endReaderRead() {
+        readerRead?.cancel()
+        readerRead = nil
     }
 
     /// Reader over `tab`'s card with `article`, once it's been read from the page.
@@ -3172,6 +3226,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     }
 
     private func closeReader() {
+        endReaderRead()
         guard let view = reader else { return }
         ReaderOptions.close(for: view)
         reader = nil
@@ -4163,6 +4218,12 @@ extension BrowserWindowController: TabHost {
 
     func tabDidRequestClose(_ tab: Tab) {
         tabManager.close(tab)
+    }
+
+    /// The page closed: an article still being read for it isn't shown in another's place.
+    func tabDidClose(_ tab: Tab) {
+        guard readerRead?.tab === tab else { return }
+        endReaderRead()
     }
 
     func tabWantsToReturnToOpener(_ tab: Tab) {

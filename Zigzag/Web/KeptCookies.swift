@@ -199,15 +199,15 @@ enum KeptCookies {
 
     /// Over the sheet that clears every site's cookies, when some are kept.
     static var clearTitle: String {
-        String(localized: "Clear cookies for every site you don’t keep?", comment: "Title of the sheet that clears every site's cookies, when some sites keep theirs (Settings › Privacy › Keep Cookies).")
+        String(localized: "Clear cookies and saved data for every site you don’t keep?", comment: "Title of the sheet that clears every site's cookies and saved data, when some sites keep theirs (Settings › Privacy › Keep Cookies).")
     }
 
     static func clearMessage(keeping count: Int) -> String {
         count == 1
-            ? String(localized: "You’ll be signed out of every site except the one you keep. Your passwords, pinned tabs and history stay.",
-                     comment: "Message of the sheet that clears every site's cookies, when one site keeps its cookies.")
-            : String(localized: "You’ll be signed out of every site except the \(count) sites you keep. Your passwords, pinned tabs and history stay.",
-                     comment: "Message of the sheet that clears every site's cookies, when some sites keep theirs. The number is how many, always more than one.")
+            ? String(localized: "You’ll be signed out of every site except the one you keep, and the others’ saved data is deleted, like drafts and offline copies. This can’t be undone. Your passwords, pinned tabs and history stay.",
+                     comment: "Message of the sheet that clears every site's cookies and saved data, when one site keeps its data.")
+            : String(localized: "You’ll be signed out of every site except the \(count) sites you keep, and the others’ saved data is deleted, like drafts and offline copies. This can’t be undone. Your passwords, pinned tabs and history stay.",
+                     comment: "Message of the sheet that clears every site's cookies and saved data, when some sites keep theirs. The number is how many, always more than one.")
     }
 }
 

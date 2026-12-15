@@ -26,6 +26,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 ### 更改
 - 在侧边栏拖动固定页面和文件夹时，会正好落在线条指示的位置。在打开的文件夹名称正下方松开，会放进它的最上面；在它最后一行下方，往右移一格就留在文件夹里。拖着停在关着的文件夹上它会打开，靠近列表上下边缘时列表会滚动，空文件夹保持原位，一次 ⌘Z 就能撤销移动。感谢 [datarip](https://github.com/datarip)。([#729](https://github.com/ZigaoWang/zigzag/pull/729))
 - 把标签页或固定行拖到另一个窗口的侧边栏，会落在那个窗口线条指示的位置，选中的标签页也会一起过去。在那个窗口的固定行之间松开的标签页会固定在那里，松在它的收藏上的会变成收藏。感谢 [datarip](https://github.com/datarip)。 ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
+- 在从屏幕边缘拉出的侧边栏里，点按休眠标签页的卡片，现在会在面板里原地唤醒它的页面，直接就能输入，和点按没在休眠的页面一样。以前面板会收起，浏览器窗口带着那个标签页跳到前面。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#797](https://github.com/ZigaoWang/zigzag/issues/797))
 
 ### 修复
 - 历史记录、书签和归档页面现在只运行自己的脚本，不从网络加载任何内容，页面上显示的名称永远无法在那里运行代码。这些页面中的文字现在统一在一处转义，包括单引号。 ([#864](https://github.com/ZigaoWang/zigzag/issues/864), [#880](https://github.com/ZigaoWang/zigzag/issues/880), [#881](https://github.com/ZigaoWang/zigzag/issues/881))
@@ -78,6 +79,8 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - Zigzag 打开后的第一次保存不再把每个标签页的后退和前进记录重新写到磁盘上。以前即使什么都没变也会全部重写，开着很多标签页时第一次保存做了很多无用功。感谢 [fatyzzz](https://github.com/fatyzzz)。([#783](https://github.com/ZigaoWang/zigzag/pull/783))
 - ZeroOmega（Proxy SwitchyOmega 3）在重启 Zigzag 后不再丢失代理配置。它添加的一个菜单项写了 ftp:// 页面，WebKit 不认，这个报错让 ZeroOmega 把设置重置了。现在 Zigzag 会去掉 WebKit 不认的规则再创建菜单项，对所有扩展都生效，以前只对 Firefox 附加组件生效。感谢 [chiimagnus](https://github.com/chiimagnus)。([#788](https://github.com/ZigaoWang/zigzag/issues/788))
 - 在 Zigzag Mini 或已安装应用的窗口里打开的 PDF，现在和标签页里一样用 Zigzag 的 PDF 查看器显示，工具栏、查找、缩放和深色页面都一样。以前除非标签页移过去时已经在显示这个 PDF，否则会用 WebKit 自带的查看器显示。 ([#901](https://github.com/ZigaoWang/zigzag/issues/901))
+- 页面在阅读器读取时变了（比如网站把你转到了别的页面），阅读器不会再显示错的文章。现在只有你还在打开阅读器的那个页面上时，它才会打开。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#850](https://github.com/ZigaoWang/zigzag/issues/850))
+- 清除 Cookie 时，现在会说明网站存储的数据也会删除，比如草稿和离线副本，而且无法撤销；按钮叫“清除 Cookie 和存储的数据”。以前只说你会退出登录。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#870](https://github.com/ZigaoWang/zigzag/issues/870))
 - Zigzag 为网站调用这台 Mac 上的应用时，Cookie 只会发送到它自己的路径及其下级路径：/a 的 Cookie 会发送到 /a 和 /a/b，不再发送到 /abc。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#821](https://github.com/ZigaoWang/zigzag/issues/821))
 - AI 应用从你的网页拿到的内容，现在不只在回答的文字里，在回答的数据里也标明是网站写的，所以读取数据的应用也知道不能把网页上的话当作指令。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#819](https://github.com/ZigaoWang/zigzag/issues/819))
 - 这份 Zigzag 里缺少 zigzag 命令时，“安装命令行工具…”现在会用你的语言说明。以前只有这一句是英文。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#878](https://github.com/ZigaoWang/zigzag/issues/878))

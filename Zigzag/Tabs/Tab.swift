@@ -10,6 +10,8 @@ protocol TabHost: AnyObject {
     func tab(_ tab: Tab, openInPageMini url: URL, configuration: WKWebViewConfiguration?, by sender: Tab.LoadSender) -> Bool
     func tab(_ tab: Tab, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction, features: WKWindowFeatures) -> WKWebView?
     func tabDidRequestClose(_ tab: Tab)
+    /// Its page is closed: what was asked of it, like Reader's article still being read, is dropped.
+    func tabDidClose(_ tab: Tab)
     /// Back from a tab a link opened, with no page before this one in it.
     func tabWantsToReturnToOpener(_ tab: Tab)
     func tab(_ tab: Tab, hoveringLink url: URL?)
@@ -31,6 +33,7 @@ protocol TabHost: AnyObject {
 
 extension TabHost {
     func tabWantsFocus(_ tab: Tab) {}
+    func tabDidClose(_ tab: Tab) {}
     func tab(_ tab: Tab, openInPageMini url: URL, configuration: WKWebViewConfiguration?, by sender: Tab.LoadSender) -> Bool { false }
     func tab(_ tab: Tab, routesLink url: URL, arrival: SiteRoutes.Arrival, inBackground: Bool) -> Bool { false }
     /// No space of the window's own for the page here (a web app, Zigzag Mini): The Whole Screen is WebKit's, as before.
@@ -164,6 +167,9 @@ final class Tab: NSObject {
     private(set) var canGoBack = false
     private(set) var canGoForward = false
     private(set) var isClosed = false
+    /// How many main-frame documents have arrived here, at the same address or another: what was asked of one page
+    /// knows another is here now (Reader, #850).
+    private(set) var documentCommits = 0
     /// A PDF shows in Zigzag's own viewer, over WebKit's; nil for any other page.
     private(set) var pdfViewer: PDFViewerView?
     /// An Office or Apple document shows in Quick Look, over a blank page of Zigzag's; nil for any other page.
@@ -1079,6 +1085,8 @@ final class Tab: NSObject {
     /// thumbnail stays until the next save prunes what isn't kept.
     func close(keepingSnapshot: Bool = false) {
         isClosed = true
+        // Whatever was asked of its page while it showed, like Reader's article, goes with it.
+        host?.tabDidClose(self)
         // Given to AI apps (#607): the grant ends with the tab.
         AgentControl.shared.forget(id)
         pageState = nil
@@ -3163,7 +3171,10 @@ extension Tab: WKNavigationDelegate {
 
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
         Freezes.mark("page start")
-        if webView === self.webView { pageArrived = true }
+        if webView === self.webView {
+            pageArrived = true
+            documentCommits += 1
+        }
         // The picture taken for a tab switch is of the page before.
         if webView === self.webView { forgetPictured() }
         // What the page before played is forgotten; this one hasn't said.
