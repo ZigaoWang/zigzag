@@ -96,6 +96,8 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - L’anteprima di un pannello aperta mentre la sua finestra si chiude non continua più a risvegliare Zigzag né a fotografare quel pannello in background. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#851](https://github.com/ZigaoWang/zigzag/issues/851))
 - Chiudere un pop-up, la finestra di un’app installata o uno Zigzag Mini ora chiede “Uscire da questa pagina?” quando la pagina ha modifiche che potrebbe perdere, come quando si chiude un pannello, e Rimani lascia la finestra aperta. Anche uscire da Zigzag lo chiede alle pagine dei pop-up. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#871](https://github.com/ZigaoWang/zigzag/issues/871))
 - Quando Ripristina… riesce a rimettere solo una parte dei tuoi dati, Zigzag ora lo dice all’avvio invece di comportarsi come se fosse andato tutto bene, e il backup di ciò che avevi prima resta. Quando il ripristino non può partire, per esempio con il disco pieno, Zigzag lo dice e non si riavvia. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#837](https://github.com/ZigaoWang/zigzag/issues/837))
+- Un avviso sul certificato in un pop-up ora ha un Visita comunque questo sito funzionante, come in un pannello. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#856](https://github.com/ZigaoWang/zigzag/issues/856))
+- Installa come app ora scarica il manifest e l’icona di un’app solo da dove può arrivare l’icona di un sito, quindi una pagina sul web non può più puntarli a questo Mac o a un dispositivo della sua rete. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#886](https://github.com/ZigaoWang/zigzag/issues/886))
 
 ## [1.0.0] - 2026-12-12
 

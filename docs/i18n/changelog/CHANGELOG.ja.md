@@ -96,6 +96,8 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 - ウインドウを閉じたときに表示されていたタブのプレビューが、Zigzag を起こし続けたり、バックグラウンドでそのタブを撮り続けたりしなくなりました。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#851](https://github.com/ZigaoWang/zigzag/issues/851))
 - ポップアップ、インストールした App のウインドウ、Zigzag Mini を閉じるとき、失われるかもしれない変更があるページでは、タブを閉じるときと同じように「このページを離れますか？」と確認するようになりました。「留まる」を選ぶとウインドウは開いたままです。終了するときもポップアップのページに確認します。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#871](https://github.com/ZigaoWang/zigzag/issues/871))
 - 「復元…」でデータの一部しか元に戻せなかったときは、うまくいったかのように振る舞わず、起動時にそう伝えるようになりました。復元前のデータのバックアップは残ります。ディスクがいっぱいのときなど復元を始められない場合は、そう伝えて再起動しません。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#837](https://github.com/ZigaoWang/zigzag/issues/837))
+- ポップアップでの証明書の警告にも、タブと同じように使える「このサイトにアクセスする」が付きました。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#856](https://github.com/ZigaoWang/zigzag/issues/856))
+- 「App としてインストール」は、App のマニフェストとアイコンを、サイトのアイコンを取得できる場所からだけ取得するようになりました。Web 上のページが、それらをこの Mac やネットワーク上の機器に向けることはできなくなりました。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#886](https://github.com/ZigaoWang/zigzag/issues/886))
 
 ## [1.0.0] - 2026-12-12
 

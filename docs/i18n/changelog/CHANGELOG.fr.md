@@ -96,6 +96,8 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - L’aperçu d’un onglet affiché au moment où sa fenêtre se ferme ne réveille plus Zigzag sans arrêt et ne prend plus de captures de cet onglet en arrière-plan. Merci à [Lakeland97](https://github.com/Lakeland97). ([#851](https://github.com/ZigaoWang/zigzag/issues/851))
 - Fermer un pop-up, la fenêtre d’une app installée ou un Zigzag Mini demande maintenant « Quitter cette page ? » quand sa page a des modifications qu’elle pourrait perdre, comme pour un onglet, et Rester garde la fenêtre ouverte. Quitter Zigzag le demande aussi aux pages des pop-ups. Merci à [Lakeland97](https://github.com/Lakeland97). ([#871](https://github.com/ZigaoWang/zigzag/issues/871))
 - Quand Restaurer… ne peut remettre qu’une partie de vos données, Zigzag le dit maintenant au lancement au lieu de faire comme si tout s’était bien passé, et la sauvegarde de ce que vous aviez avant est gardée. Quand la restauration ne peut pas démarrer, par exemple sur un disque plein, Zigzag le dit et ne redémarre pas. Merci à [Lakeland97](https://github.com/Lakeland97). ([#837](https://github.com/ZigaoWang/zigzag/issues/837))
+- Un avertissement de certificat dans un pop-up a maintenant un Consulter ce site quand même qui fonctionne, comme dans un onglet. Merci à [Lakeland97](https://github.com/Lakeland97). ([#856](https://github.com/ZigaoWang/zigzag/issues/856))
+- Installer en tant qu’app ne récupère plus le manifeste et l’icône d’une app que là d’où l’icône d’un site peut venir : une page du web ne peut plus les pointer vers ce Mac ou un appareil de son réseau. Merci à [Lakeland97](https://github.com/Lakeland97). ([#886](https://github.com/ZigaoWang/zigzag/issues/886))
 
 ## [1.0.0] - 2026-12-12
 

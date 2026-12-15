@@ -104,6 +104,8 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 窗口关闭时正在显示的标签页预览，不会再不停唤醒 Zigzag，也不会在后台一直给那个标签页拍图了。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#851](https://github.com/ZigaoWang/zigzag/issues/851))
 - 关闭弹出式窗口、已安装 App 的窗口或 Zigzag Mini 时，如果页面有可能丢失的更改，现在会像关闭标签页一样询问“要离开此页面吗？”，选“留下”窗口就保持打开。退出时也会询问弹出式窗口里的页面。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#871](https://github.com/ZigaoWang/zigzag/issues/871))
 - “恢复…”只能放回部分数据时，Zigzag 现在会在启动时说明，而不是当作已经成功，恢复前数据的备份也会保留。恢复根本无法开始时，比如磁盘已满，Zigzag 会说明，并且不会重新启动。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#837](https://github.com/ZigaoWang/zigzag/issues/837))
+- 弹出式窗口里的证书警告现在也有能用的“仍然访问此网站”，和标签页里一样。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#856](https://github.com/ZigaoWang/zigzag/issues/856))
+- “安装为 App”现在只会从网站图标可以来自的地方获取 App 的清单和图标，网上的页面不能再把它们指向这台 Mac 或它所在网络里的设备。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#886](https://github.com/ZigaoWang/zigzag/issues/886))
 
 ## [1.0.0] - 2026-12-12
 

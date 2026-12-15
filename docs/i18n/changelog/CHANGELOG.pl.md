@@ -96,6 +96,8 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Podgląd karty otwarty w chwili zamknięcia okna nie budzi już Zigzaga bez przerwy i nie robi w tle zdjęć tej karty. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#851](https://github.com/ZigaoWang/zigzag/issues/851))
 - Zamknięcie wyskakującego okna, okna zainstalowanej aplikacji lub Zigzag Mini pyta teraz „Opuścić tę stronę?”, gdy strona ma zmiany, które może stracić, tak jak przy zamykaniu karty, a „Zostań” zostawia okno otwarte. Zamykanie Zigzaga pyta też strony w wyskakujących oknach. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#871](https://github.com/ZigaoWang/zigzag/issues/871))
 - Gdy „Przywróć…” może przywrócić tylko część danych, Zigzag mówi o tym teraz przy uruchomieniu, zamiast udawać, że się udało, a kopia zapasowa tego, co było wcześniej, zostaje. Gdy przywracania nie da się zacząć, na przykład przy pełnym dysku, Zigzag o tym mówi i nie uruchamia się ponownie. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#837](https://github.com/ZigaoWang/zigzag/issues/837))
+- Ostrzeżenie o certyfikacie w wyskakującym oknie ma teraz działające „Odwiedź tę witrynę mimo to”, jak w karcie. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#856](https://github.com/ZigaoWang/zigzag/issues/856))
+- „Zainstaluj jako aplikację” pobiera teraz manifest i ikonę aplikacji tylko stamtąd, skąd może pochodzić ikona strony, więc strona w sieci nie może już wskazać ich na tego Maca ani na urządzenie w jego sieci. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#886](https://github.com/ZigaoWang/zigzag/issues/886))
 
 ## [1.0.0] - 2026-12-12
 

@@ -101,6 +101,8 @@
 - 視窗關閉時正在顯示的分頁預覽，不會再不停喚醒 Zigzag，也不會在背景一直替那個分頁拍圖了。感謝 [Lakeland97](https://github.com/Lakeland97)。([#851](https://github.com/ZigaoWang/zigzag/issues/851))
 - 關閉彈出式視窗、已安裝 App 的視窗或 Zigzag Mini 時，如果頁面有可能遺失的變更，現在會像關閉分頁一樣詢問「要離開此頁面嗎？」，選「留下」視窗就保持開啟。結束時也會詢問彈出式視窗裡的頁面。感謝 [Lakeland97](https://github.com/Lakeland97)。([#871](https://github.com/ZigaoWang/zigzag/issues/871))
 - 「還原…」只能放回部分資料時，Zigzag 現在會在啟動時說明，而不是當作已經成功，還原前資料的備份也會保留。還原根本無法開始時，例如磁碟已滿，Zigzag 會說明，並且不會重新啟動。感謝 [Lakeland97](https://github.com/Lakeland97)。([#837](https://github.com/ZigaoWang/zigzag/issues/837))
+- 彈出式視窗裡的憑證警告現在也有能用的「仍要造訪此網站」，和分頁裡一樣。感謝 [Lakeland97](https://github.com/Lakeland97)。([#856](https://github.com/ZigaoWang/zigzag/issues/856))
+- 「安裝為 App」現在只會從網站圖示可以來自的地方取得 App 的資訊清單和圖示，網路上的頁面不能再把它們指向這台 Mac 或它所在網路裡的裝置。感謝 [Lakeland97](https://github.com/Lakeland97)。([#886](https://github.com/ZigaoWang/zigzag/issues/886))
 
 ## [1.0.0] - 2026-12-12
 

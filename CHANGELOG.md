@@ -97,6 +97,8 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - A tab's preview that was showing as its window closed no longer keeps waking Zigzag and taking pictures of that tab in the background. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#851](https://github.com/ZigaoWang/zigzag/issues/851))
 - Closing a pop-up, an installed app's window or a Zigzag Mini now asks “Leave this page?” when its page has changes it may lose, as closing a tab does, and Stay keeps the window open. Quitting asks pop-ups' pages too. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#871](https://github.com/ZigaoWang/zigzag/issues/871))
 - When Restore… can put back only part of your data, Zigzag now says so at launch instead of acting as if it worked, and the backup of what you had before stays. When the restore can't be started, as on a full disk, Zigzag says so and doesn't restart. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#837](https://github.com/ZigaoWang/zigzag/issues/837))
+- A certificate warning in a pop-up now has a working Visit this site anyway, as in a tab. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#856](https://github.com/ZigaoWang/zigzag/issues/856))
+- Install as App now fetches an app's manifest and icon only from where a site's icon may come from, so a page on the web can no longer point them at this Mac or a device on its network. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#886](https://github.com/ZigaoWang/zigzag/issues/886))
 
 ## [1.0.0] - 2026-12-12
 

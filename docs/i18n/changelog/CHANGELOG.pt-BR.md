@@ -96,6 +96,8 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - A prévia de uma aba que estava aberta quando a janela fechou não fica mais acordando o Zigzag nem tirando imagens dessa aba em segundo plano. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#851](https://github.com/ZigaoWang/zigzag/issues/851))
 - Fechar uma janela pop-up, a janela de um app instalado ou um Zigzag Mini agora pergunta “Sair desta página?” quando a página tem alterações que pode perder, como ao fechar uma aba, e Ficar mantém a janela aberta. Sair do Zigzag também pergunta às páginas das janelas pop-up. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#871](https://github.com/ZigaoWang/zigzag/issues/871))
 - Quando Restaurar… só consegue pôr de volta parte dos seus dados, o Zigzag agora avisa ao abrir em vez de agir como se tivesse dado certo, e o backup do que você tinha antes continua guardado. Quando a restauração não consegue começar, como com o disco cheio, o Zigzag avisa e não reinicia. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#837](https://github.com/ZigaoWang/zigzag/issues/837))
+- Um aviso de certificado numa janela pop-up agora tem um Visitar este site mesmo assim que funciona, como numa aba. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#856](https://github.com/ZigaoWang/zigzag/issues/856))
+- Instalar como app agora busca o manifesto e o ícone de um app só de onde o ícone de um site pode vir, então uma página da web não pode mais apontá-los para este Mac ou para um aparelho da rede. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#886](https://github.com/ZigaoWang/zigzag/issues/886))
 
 ## [1.0.0] - 2026-12-12
 
