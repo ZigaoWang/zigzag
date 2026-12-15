@@ -257,6 +257,93 @@ import Testing
         }
     }
 
+    /// New Split View (⌃⇧=): the new tab bar, and what you type opens on the right of the page you're on (#931).
+    @Test func newSplitViewOpensWhatYouPickOnTheRight() throws {
+        try inWindow(["A", "B"]) { controller, tabs in
+            let manager = controller.tabManager
+            controller.newSplitView(nil)
+            #expect(controller.commandBar.isVisible)
+            #expect(controller.commandBar.mode == .split)
+            controller.commandBar.debugType("https://example.com/beside")
+            controller.commandBar.debugEnter()
+            #expect(!controller.commandBar.isVisible)
+            let pair = try #require(manager.split(for: tabs[0]))
+            #expect(pair.ids.count == 2 && pair.ids.first == tabs[0].id && !pair.vertical)
+            let added = try #require(manager.tab(with: pair.ids[1]))
+            #expect(added.url?.absoluteString == "https://example.com/beside")
+            #expect(manager.selectedTab === added)
+            // An open tab picked from the bar comes over, as Open in Split View brings it.
+            manager.unsplit(tabs[0])
+            manager.select(tabs[1])
+            manager.select(tabs[0])
+            controller.newSplitView(nil)
+            controller.commandBar.debugEnter()
+            #expect(manager.split(for: tabs[0])?.ids == [tabs[0].id, tabs[1].id])
+        }
+    }
+
+    /// Esc, or ⌃⇧= again, closes New Split View's bar and nothing changes.
+    @Test func newSplitViewEscChangesNothing() throws {
+        try inWindow(["A", "B"]) { controller, tabs in
+            let manager = controller.tabManager
+            controller.newSplitView(nil)
+            controller.commandBar.debugEscape()
+            #expect(!controller.commandBar.isVisible)
+            controller.newSplitView(nil)
+            controller.newSplitView(nil)
+            #expect(!controller.commandBar.isVisible)
+            #expect(manager.currentTabs.map(\.displayTitle) == ["A", "B"])
+            #expect(manager.split(for: tabs[0]) == nil)
+            #expect(manager.selectedTab === tabs[0])
+            // ⌘T after it is a plain new tab bar again.
+            controller.newSplitView(nil)
+            controller.newTab(nil)
+            #expect(controller.commandBar.mode == .newTab)
+            controller.commandBar.debugType("https://example.com/plain")
+            controller.commandBar.debugEnter()
+            #expect(manager.split(for: tabs[0]) == nil)
+        }
+    }
+
+    /// On a page of a split of tabs, the new page joins it, up to four; at four, it's beside the page you're on.
+    @Test func newSplitViewGrowsASplitOfTabs() throws {
+        try inWindow(["A", "B"]) { controller, tabs in
+            let manager = controller.tabManager
+            manager.makeSplit(tabs[0], with: tabs[1])
+            manager.select(tabs[0])
+            for (i, count) in [3, 4].enumerated() {
+                controller.newSplitView(nil)
+                controller.commandBar.debugType("https://example.com/more/\(i)")
+                controller.commandBar.debugEnter()
+                #expect(manager.split(for: tabs[0])?.ids.count == count)
+                manager.select(tabs[0])
+            }
+            controller.newSplitView(nil)
+            controller.commandBar.debugType("https://example.com/fifth")
+            controller.commandBar.debugEnter()
+            let pair = try #require(manager.split(for: tabs[0]))
+            #expect(pair.ids.count == 2 && pair.ids.first == tabs[0].id)
+            #expect(manager.tab(with: pair.ids[1])?.url?.absoluteString == "https://example.com/fifth")
+        }
+    }
+
+    /// Offered where Open in Split View would put a page beside this one: not on a new tab's empty page or a favorite.
+    @Test func newSplitViewIsOfferedWhereOpenInSplitViewIs() throws {
+        try inWindow(["A"]) { controller, tabs in
+            let item = NSMenuItem(title: "", action: #selector(BrowserWindowController.newSplitView(_:)), keyEquivalent: "")
+            #expect(controller.validateMenuItem(item))
+            let blank = controller.tabManager.newTab(url: nil)
+            #expect(!controller.validateMenuItem(item))
+            controller.newSplitView(nil)
+            #expect(!controller.commandBar.isVisible)
+            controller.tabManager.select(tabs[0])
+            controller.favoriteWithUndo(tabs[0])
+            #expect(tabs[0].isFavorite)
+            #expect(!controller.validateMenuItem(item))
+            _ = blank
+        }
+    }
+
     /// Dropped on the middle of a tab's row, a tab opens beside it, on the half it was let go over; on a pinned
     /// page's row, the two become a pinned split.
     @Test func aRowDroppedOnAnotherRowsMiddleOpensBesideIt() throws {

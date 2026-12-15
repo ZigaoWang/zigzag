@@ -136,7 +136,7 @@ import Testing
                                     "Duplicate Tab", "Move Tab to New Window", "Suspend Page", "-",
                                     SidebarMenus.collapseAllFoldersTitle, SidebarMenus.expandAllFoldersTitle])
         #expect(try sub("Spaces") == ["Next Space", "Previous Space", "Switch Space…", "-", "New Space", "Edit Space…"])
-        #expect(try sub("Split View") == ["Stack Vertically", "Separate Tabs", PaneHeaderView.zoomTitle(false)])
+        #expect(try sub("Split View") == ["New Split View", "-", "Stack Vertically", "Separate Tabs", PaneHeaderView.zoomTitle(false)])
     }
 
     /// Every item with keys, in a submenu or not, answers them through the menu bar, as a key press does; and
@@ -287,6 +287,36 @@ import Testing
             #expect(controller.commandBar.isVisible)
             #expect(controller.commandBar.mode == .newTab)
             controller.newTab(nil)
+            #expect(!controller.commandBar.isVisible)
+        }
+    }
+
+    /// ⌃⇧= is New Split View, as in Arc (#931): it opens the command bar, and again closes it. Where it isn't offered,
+    /// the item is off and the keys do nothing, as with the other items.
+    @Test func controlShiftEqualsOpensNewSplitView() async throws {
+        #expect(keys(#selector(BrowserWindowController.newSplitView(_:))) == ["⌃⇧="])
+        try await inWindow([URL(string: "https://example.com/a"), nil]) { controller, tabs in
+            let main = MainMenu.build()
+            func find(_ menu: NSMenu) -> NSMenuItem? {
+                for item in menu.items {
+                    if let sub = item.submenu, let found = find(sub) { return found }
+                    if item.action == #selector(BrowserWindowController.newSplitView(_:)) { return item }
+                }
+                return nil
+            }
+            let item = try #require(find(main))
+            item.target = controller
+            let event = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [.control, .shift], timestamp: 0,
+                                                      windowNumber: 0, context: nil, characters: "=", charactersIgnoringModifiers: "=",
+                                                      isARepeat: false, keyCode: 24))
+            #expect(main.performKeyEquivalent(with: event))
+            #expect(controller.commandBar.isVisible && controller.commandBar.mode == .split)
+            #expect(main.performKeyEquivalent(with: event))
+            #expect(!controller.commandBar.isVisible)
+            // A new tab's empty page has nothing to put a page beside.
+            controller.tabManager.select(tabs[1])
+            #expect(!controller.validateMenuItem(item))
+            _ = main.performKeyEquivalent(with: event)
             #expect(!controller.commandBar.isVisible)
         }
     }
