@@ -49,11 +49,14 @@ struct TabSleepTests {
         var uploading = tab(5 * 60 * minute)
         uploading.hasChosenFile = true
         let other = tab(5 * 60 * minute)
-        #expect(TabSleep.sleepers([uploading], awake: 40, memory: .critical).isEmpty)
-        #expect(TabSleep.sleepers([uploading, other], awake: 3, memory: .low) == [other.id])
+        #expect(TabSleep.sleepers([uploading], awake: 40, memory: .normal).isEmpty)
+        #expect(TabSleep.sleepers([uploading, other], awake: 40, memory: .normal) == [other.id])
+        // Memory running short still puts it to sleep.
+        #expect(TabSleep.sleepers([uploading], awake: 3, memory: .low) == [uploading.id])
+        #expect(TabSleep.sleepers([uploading], awake: 3, memory: .critical) == [uploading.id])
     }
 
-    @Test func aChosenFileIsAskedAboutAgainAfterHalfAnHour() {
+    @Test func aChosenFileHoldsATabForHalfAnHourAtMost() {
         let now = Date()
         #expect(TabSleep.holdsChosenFile(seenAt: now, now: now))
         #expect(TabSleep.holdsChosenFile(seenAt: now.addingTimeInterval(-29 * minute), now: now))

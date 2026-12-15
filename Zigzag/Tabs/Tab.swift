@@ -430,8 +430,8 @@ final class Tab: NSObject {
     private(set) var pageState: PageState? {
         didSet { if oldValue?.session != pageState?.session { SavedSessionStorage.changed() } }
     }
-    /// When its page last said it held a file you picked, or one uploading: its tab stays awake from then for
-    /// `TabSleep.chosenFileStay`, and is asked again after that (#877).
+    /// When its page first said it held a file you picked, or one uploading: its tab stays awake from then for
+    /// `TabSleep.chosenFileStay`, unless memory runs short (#877).
     private(set) var chosenFileAt: Date?
     /// Whether its page holds a file you picked, as last read. A sleep would reload the page, lose the file and cut
     /// its upload short.
@@ -940,14 +940,18 @@ final class Tab: NSObject {
         guard sleepTicket == ticket, self.webView === webView else { return }
         sleepTicket += 1
         guard state?.hasTypedText != true else { refused?(.typedText); return }
-        // A file you picked is in the page, or was a moment ago: the page was asked for such a file, and it's asked
-        // again once `TabSleep.chosenFileStay` is up (#877).
+        // A file you picked is in the page, or was a moment ago. It holds the page for `TabSleep.chosenFileStay` from
+        // when it was first seen, and never against memory running short.
         if state?.hasChosenFile == true {
-            chosenFileAt = Date()
-            refused?(.chosenFile)
-            return
+            let first = chosenFileAt ?? Date()
+            chosenFileAt = first
+            if chosen || (MemoryPressure.shared.level == .normal && TabSleep.holdsChosenFile(seenAt: first, now: Date())) {
+                refused?(.chosenFile)
+                return
+            }
+        } else {
+            chosenFileAt = nil
         }
-        chosenFileAt = nil
         // Let a loading page finish (a redirect after wake, #305); retry next time. Not one stuck in a loop.
         guard !webView.isLoading || chosen || reason == EnergyWatch.sleepReason else { return }
         // Shown again while the page was asked: it stays.
@@ -997,7 +1001,7 @@ final class Tab: NSObject {
             // The sessionStorage goes only to the caller: a tab that then stays awake keeps none of it.
             if case .success(let value) = result, let state = PageState(value, url: webView.url) {
                 self.pageState = state.withoutSession
-                self.chosenFileAt = state.hasChosenFile ? Date() : nil
+                self.chosenFileAt = state.hasChosenFile ? (self.chosenFileAt ?? Date()) : nil
                 completion?(state)
                 return
             }

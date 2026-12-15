@@ -10,8 +10,8 @@ import Foundation
 /// process). Never while something you typed is still in it. Settings › Tabs changes the hour (`After`); the crowded
 /// time follows it, a quarter of it but never under a quarter of an hour.
 ///
-/// A page holding a file you picked, perhaps uploading, stays awake a while too, asked again after half an hour: a
-/// reload would lose the file or cut the upload short (#877).
+/// A page holding a file you picked, perhaps uploading, stays awake for half an hour from when it was first seen,
+/// unless memory runs short: a reload would lose the file or cut the upload short (#877).
 ///
 /// A favorite never sleeps for being idle or one of many, as in Arc: it's the page you keep coming back to, so it
 /// stays as you left it. Only memory running critically short puts it to sleep; macOS's first warning, which a Mac
@@ -53,8 +53,8 @@ nonisolated enum TabSleep {
     static let crowd = 20
     static let crowdedIdle: TimeInterval = 15 * 60
     static let lowOnMemoryIdle: TimeInterval = 5 * 60
-    /// How long a tab stays awake on what its page last said of a picked file, before it asks the page again: an
-    /// upload can take a while, and once the page has the files out of the input it can't say (#877).
+    /// How long a tab stays awake on a picked file from when it was first seen: an upload can take a while, and a page
+    /// that keeps the file in its input after the upload says nothing more (#877).
     static let chosenFileStay: TimeInterval = 30 * 60
 
     /// Whether a tab whose page last held a picked file at `seen` stays awake at `now`.
@@ -107,7 +107,7 @@ nonisolated enum TabSleep {
         var keptAwake: UUID?
         let lowOnMemory = memory != .normal
         let idle = after.idle ?? .infinity, crowdedIdle = after.crowdedIdle
-        for tab in tabs.sorted(by: { $0.unseen > $1.unseen }) where !tab.mustStay && !tab.hasTypedText && !tab.hasChosenFile && !tab.isLoading {
+        for tab in tabs.sorted(by: { $0.unseen > $1.unseen }) where !tab.mustStay && !tab.hasTypedText && !(tab.hasChosenFile && memory == .normal) && !tab.isLoading {
             if tab.keptAwake {
                 if memory == .critical, tab.unseen > lowOnMemoryIdle, keptAwake == nil { keptAwake = tab.id }
                 continue

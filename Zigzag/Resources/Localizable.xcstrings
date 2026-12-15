@@ -63730,7 +63730,87 @@
       }
     },
     "Not put to sleep while it has a file you picked" : {
-      "comment" : "Toast after Suspend Page in a tab's menu: the page stays awake so the file you chose, perhaps uploading, isn't lost."
+      "comment" : "Toast after Suspend Page in a tab's menu: the page stays awake so the file you chose, perhaps uploading, isn't lost.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht im Ruhezustand, solange sie eine gewählte Datei enthält"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se suspende mientras tenga un archivo que has elegido"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non mise en veille, car elle contient un fichier choisi"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non sospesa perché contiene un file scelto"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択したファイルがあるためスリープしませんでした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택한 파일이 있어 잠자기 상태로 전환하지 않음"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niet in de slaapstand gezet omdat je een bestand hebt gekozen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie uśpiono, bo zawiera wybrany plik"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continua ativa porque tem um arquivo que você escolheu"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Страница не переведена в спящий режим: в ней есть выбранный вами файл"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seçtiğiniz bir dosya varken uykuya alınmadı"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "里面有你选择的文件，没有休眠"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "裡面有你選擇的檔案，沒有休眠"
+          }
+        }
+      }
     },
     "Not put to sleep while it has text you typed" : {
       "comment" : "Toast after Suspend Page in a tab's menu: the page stays awake so what you typed into it isn't lost.",
