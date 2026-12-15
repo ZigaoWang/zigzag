@@ -72,7 +72,7 @@ final class WebAppWindowController: NSWindowController, NSWindowDelegate {
     private init(app: WebApp) {
         self.app = app
         tab = Tab(url: app.url, spaceID: Self.space(for: app))
-        // As in Zigzag Mini: no PDF viewer or mini player of a browser window's tabs.
+        // As in Zigzag Mini: no mini player of a browser window's tabs.
         tab.isOutsideTabList = true
         tab.keepsSite = true
         let area = NSScreen.main?.visibleFrame ?? NSRect(origin: .zero, size: Tokens.Metric.windowDefaultSize)

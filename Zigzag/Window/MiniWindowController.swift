@@ -988,8 +988,8 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     private init(tab: Tab, frame: NSRect, overFullScreen: Bool, docked: Bool = false, deferPage: Bool = false) {
         self.tab = tab
         self.startedWithoutPage = deferPage
-        // Zigzag's own PDF viewer and Back to the page that opened it belong to a browser window's tabs; here the page
-        // is shown outside a tab list, and becomes a full tab once it moves.
+        // Back to the page that opened it belongs to a browser window's tabs; here the page is shown outside a tab list,
+        // and becomes a full tab once it moves.
         tab.isOutsideTabList = true
 
         let window = BrowserWindow(contentRect: frame)

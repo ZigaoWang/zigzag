@@ -241,13 +241,10 @@ final class Tab: NSObject {
     let createdAt: Date
     /// True for a tab opened by a search from the command bar, until the user leaves the results page.
     var isSearchTab = false
-    /// True while the page lives outside a tab list (Zigzag Mini, an installed app). A PDF there is WebKit's; it gets
-    /// Zigzag's viewer once it's a tab.
     /// A site installed as an app (`WebAppWindowController`): a link you click to another site goes to the browser.
     var keepsSite = false
-    var isOutsideTabList = false {
-        didSet { if oldValue, !isOutsideTabList, let webView { checkForPDF(webView) } }
-    }
+    /// True while the page lives outside a tab list (Zigzag Mini, an installed app).
+    var isOutsideTabList = false
     /// The last ⇧ or ⌥ link click the page kept, for its own navigation right after (#322).
     var followedClick: (url: URL, activation: LinkActivation, at: Date)?
     /// Set for tabs in a private window: their own throwaway storage, and nothing remembered.
@@ -3854,9 +3851,9 @@ extension Tab {
             self.title = pdfName(of: url)
             self.changed.send(.title)
         }
-        // Outside a tab list, a form's reply, or one ours couldn't open (on this page, or one that brought the helper down this
-        // session, which a reload would only bring down again): WebKit's own viewer shows it.
-        guard !self.isOutsideTabList, self.pageIsGet, !self.pdfFailed.contains(url), !SafePDF.broughtDownTheHelper(url),
+        // A form's reply, or one ours couldn't open (on this page, or one that brought the helper down this session, which
+        // a reload would only bring down again): WebKit's own viewer shows it.
+        guard self.pageIsGet, !self.pdfFailed.contains(url), !SafePDF.broughtDownTheHelper(url),
               !(self.pdfResponseURL == url && self.pdfResponseTooLarge) else {
             if self.pdfViewer != nil { self.setPDFViewer(nil) }
             return
