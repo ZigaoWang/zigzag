@@ -334,12 +334,11 @@ final class EdgeSidebar {
         hide(animated: false)
     }
 
-    /// Puts the panel away, then gives the keyboard back to the app that was in front when it came out, if the page
-    /// had it. A collapse is not a request to switch to the browser window.
-    private func orderOutAndRestore(_ hadPageKeyboard: Bool) {
-        panel?.orderOut(nil)
+    /// Gives the keyboard back to the app that was in front when the panel came out. A collapse is not a request to
+    /// switch to the browser window.
+    private func restoreAppInFront() {
         defer { appInFrontBeforePanel = nil }
-        guard hadPageKeyboard, let app = appInFrontBeforePanel, !app.isTerminated else { return }
+        guard let app = appInFrontBeforePanel, !app.isTerminated else { return }
         #if DEBUG
         if Self.debugRecordsRestore {
             Self.debugRestoredApp = app
@@ -818,8 +817,9 @@ final class EdgeSidebar {
 
     /// Puts the panel away; without the slide when Zigzag is coming forward.
     func hide(animated: Bool = true, restoringFocus: Bool = false) {
-        // Read before the preview goes: whether its page had the keyboard decides where the keyboard goes next.
-        let hadPageKeyboard = restoringFocus && (preview.map(pageHasKeyboard) ?? false)
+        // Before the page closes: closing it while Zigzag is active would bring the browser window forward.
+        if restoringFocus, preview.map(pageHasKeyboard) == true { restoreAppInFront() }
+        appInFrontBeforePanel = nil
         followTimer?.invalidate()
         followTimer = nil
         activationWork?.cancel()
@@ -840,17 +840,17 @@ final class EdgeSidebar {
         host?.overlay.subviews.forEach { ($0 as? FormSheet)?.close(); ($0 as? SpaceEditorPanel)?.close() }
         host?.overlay.subviews.forEach { $0.removeFromSuperview() }
         if DownloadsPanel.isOpen(in: panel) { DownloadsPanel.closeCurrent() }
-        guard animated, let host, let container = host.container else { orderOutAndRestore(hadPageKeyboard); return }
+        guard animated, let host, let container = host.container else { panel.orderOut(nil); return }
         let card = host.cardFrame
         let out = card.offsetBy(dx: (shownOnRight ? 1 : -1) * (card.width + host.inset), dy: 0)
         Tokens.Motion.withoutAnimation { container.frame = out }
         let duration = Tokens.Motion.slide(container, fromOffsetX: card.minX - out.minX, curve: Tokens.Motion.edgeTuck)
-        guard duration > 0 else { orderOutAndRestore(hadPageKeyboard); return }
+        guard duration > 0 else { panel.orderOut(nil); return }
         let current = generation
         DispatchQueue.main.asyncAfter(deadline: .now() + duration) { [weak self] in
             MainActor.assumeIsolated {
                 guard let self, self.generation == current else { return }
-                self.orderOutAndRestore(hadPageKeyboard)
+                self.panel?.orderOut(nil)
             }
         }
     }
