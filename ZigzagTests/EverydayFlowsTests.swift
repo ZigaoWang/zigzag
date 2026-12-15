@@ -2850,4 +2850,32 @@ extension EverydayFlowsTests {
         second.move(to: NSPoint(x: folderRow.midX, y: window.frame.height - (folderRow.minY + 1)))
         #expect(list.debugInsertionLine != nil, "the line shows under the space's name")
     }
+
+    /// A tab from another window let go among this window's pinned rows is pinned here, at the place the line showed,
+    /// and one ⌘Z takes the pin back.
+    @Test func aTabFromAnotherWindowLetGoAmongThePinnedRowsIsPinnedThere() async throws {
+        try await inWindow(["A", "B"], addressed: [0, 1]) { source, tabs in
+            let first = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/pin/first")!,
+                                                                title: "First", to: space))
+            let manager = TabManager(spaceID: space)
+            defer { manager.invalidate() }
+            let target = BrowserWindowController(tabManager: manager, frame: NSRect(x: 300, y: 100, width: 900, height: 600))
+            defer { target.window?.close() }
+            await settle()
+            let firstAt = try #require(Library.shared.space(space)?.bookmarks.firstIndex { $0.id == first.id })
+            let drop = SidebarDrop(section: .bookmarks, index: firstAt, folder: nil,
+                                   place: .gap(above: nil, below: .bookmark(first.id), depth: 0))
+            _ = target.listPinTabToWindow(tabs[1], from: source, at: drop)
+            await settle()
+            let pinned = try #require(tabs[1].bookmarkID)
+            #expect(manager.tab(with: tabs[1].id) === tabs[1], "the tab is this window's now")
+            let pages = Library.shared.space(space)?.bookmarks.map(\.id) ?? []
+            let at = try #require(pages.firstIndex(of: pinned), "B is pinned in this space")
+            #expect(pages.firstIndex(of: first.id) == at + 1, "it lands just above First, where the line was")
+            #expect(Library.shared.bookmark(pinned) != nil)
+            target.sidebarUndo.undo()
+            await settle()
+            #expect(Library.shared.bookmark(pinned) == nil, "one undo takes the pin back")
+        }
+    }
 }
