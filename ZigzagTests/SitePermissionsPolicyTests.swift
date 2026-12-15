@@ -508,6 +508,19 @@ import WebKit
         #expect(PopupNotice.countedNote(sinceInput: 0.34) == "counted as clicked: input 0.3 s before")
     }
 
+    /// A notification or WebRTC question follows your own click or key in that page, within five seconds. Input in
+    /// another page doesn't count, an older one doesn't, and the page's own word for a gesture never does.
+    @MainActor @Test func aQuestionNeedsRecentInputInItsOwnPage() {
+        let used = WKWebView(), other = WKWebView()
+        PopupNotice.noteInput(in: used, at: 100)
+        #expect(PageInput.isRecent(in: used, now: 100.1))
+        #expect(PageInput.isRecent(in: used, now: 104.9))
+        #expect(!PageInput.isRecent(in: used, now: 105))
+        #expect(!PageInput.isRecent(in: used, now: 99.9))
+        #expect(!PageInput.isRecent(in: other, now: 100.1))
+        #expect(!PageInput.isRecent(in: WKWebView(), now: 100.1))
+    }
+
     /// Input is kept per page: a click in one doesn't count for another's pop-up.
     @MainActor @Test func yourInputCountsOnlyForItsOwnPage() throws {
         let clicked = WKWebView(), other = WKWebView()

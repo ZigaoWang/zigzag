@@ -121,10 +121,10 @@ final class WebRTCProtection: NSObject, WKScriptMessageHandler {
           Object.defineProperty(window, name, {
             configurable: true, enumerable: false,
             get() {
-              const clicked = navigator.userActivation?.isActive !== false;
-              if (clicked ? !told : !noted) {
-                if (clicked) told = true; else noted = true;
-                try { window.webkit.messageHandlers.\(messageName).postMessage({ clicked }); } catch (e) {}
+              const active = navigator.userActivation?.isActive !== false;
+              if (active ? !told : !noted) {
+                if (active) told = true; else noted = true;
+                try { window.webkit.messageHandlers.\(messageName).postMessage({}); } catch (e) {}
               }
               return undefined;
             },
@@ -214,10 +214,9 @@ final class WebRTCProtection: NSObject, WKScriptMessageHandler {
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
         guard message.name == Self.messageName, let webView = message.webView else { return }
         let tab = (webView as? BrowserWebView)?.owner.flatMap { $0.webView === webView ? $0 : nil }
-        // Only ask right after a real click or key; the page's own claim isn't trusted. Otherwise show the quiet
-        // notice.
-        let clicked = (message.body as? [String: Any])?["clicked"] as? Bool ?? true
-        guard clicked, Date().timeIntervalSince(UndoClock.lastPageInput) < 5 else {
+        // Only ask right after a real click or key in this page; the page's own claim isn't trusted, and a click in
+        // another page or window doesn't count. Otherwise show the quiet notice.
+        guard PageInput.isRecent(in: webView) else {
             if let tab { Self.notice(in: tab, isMainFrame: message.frameInfo.isMainFrame) }
             return
         }

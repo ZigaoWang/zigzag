@@ -294,7 +294,6 @@ final class BrowserWindow: NSWindow {
         }
         if event.type == .keyDown, !event.modifierFlags.contains(.command), firstResponder is WKWebView {
             UndoClock.lastPageEdit = Date()
-            UndoClock.lastPageInput = Date()
             sidebarHasTheClick = false
         }
         if dropsSpentClick(event) { return }
@@ -374,7 +373,6 @@ final class BrowserWindow: NSWindow {
         // A click in a page counts too: a web app (Figma, Docs) keeps its own undo, which a click can change.
         if hit.map(Self.isInPage) == true {
             UndoClock.lastPageEdit = Date()
-            UndoClock.lastPageInput = Date()
         }
     }
 
