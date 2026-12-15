@@ -21,6 +21,11 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 - 画面の端から出すサイドバーで、スリープ中のタブのカードをクリックすると、そのページがパネルのその場で起き、すぐに入力できるようになりました。起きているページをクリックしたときと同じです。以前はパネルが消え、そのタブでブラウザウインドウが手前に出ていました。[Lakeland97](https://github.com/Lakeland97) に感謝します。 ([#797](https://github.com/ZigaoWang/zigzag/issues/797))
 
 ### 修正
+- Zigzag自体のアップデートフィードと広告フィルタリストは、httpsでのみ取得するようになりました。ページはこれまでどおり通常のhttpを読み込めます。このMacやネットワーク上のサービスもこれまでどおりです。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#809](https://github.com/ZigaoWang/zigzag/issues/809))
+- その場でアップデートされたAppは、フォルダのリストで、Zigzagを再起動するまで古いアイコンのままではなく、新しいアイコンを表示するようになりました。アイコンのキャッシュがいっぱいのときは、最も長く使われていないアイコンから削除します。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#866](https://github.com/ZigaoWang/zigzag/issues/866))
+- ヘッダに数えきれないほど大きいサイズが書かれた画像は、ほかの読めない画像と同じように拒否するようになりました。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#828](https://github.com/ZigaoWang/zigzag/issues/828))
+- Webサイトのために、ZigzagがこのMac上のAppを呼び出すとき、Appの応答は届くそばから32 MBで打ち切り、ヘッダは64 KBで打ち切るようになりました。送信をやめないAppがメモリを使い果たすことはありません。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#822](https://github.com/ZigaoWang/zigzag/issues/822))
+- PDFのページサイズとテキストの位置は、バイトの配置に関係なく正しく読むようになりました。サイズや矩形が途中で終わる応答は、半分だけ使うのではなく拒否します。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#834](https://github.com/ZigaoWang/zigzag/issues/834))
 - 履歴、ブックマーク、アーカイブは自分のスクリプトだけを実行し、Webから何も読み込まないようになりました。そこに表示される名前がコードを実行することはありません。これらのページの文字は一か所でエスケープされ、一重引用符も含まれます。 ([#864](https://github.com/ZigaoWang/zigzag/issues/864), [#880](https://github.com/ZigaoWang/zigzag/issues/880), [#881](https://github.com/ZigaoWang/zigzag/issues/881))
 - セッションCookieとタブのsessionStorageは、プロファイルごとにキーチェーンの鍵で暗号化して保存するようになりました。Zigzagのフォルダをコピーしても、ログイン状態は一緒にコピーされません。以前のファイルはそのまま読み込まれ、次回の起動時に暗号化されます。キーチェーンを読めないときはファイルを残し、読める形のコピーに置き換えることはありません。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#807](https://github.com/ZigaoWang/zigzag/issues/807))
 - 拡張機能が開始したダウンロードと、キャプチャした画像の名前に、ほかのダウンロードと同じファイル名のチェックがかかるようになりました。見えない文字や文字の向きを変える文字は取り除かれ、名前をドットやハイフンで始めることはできず、長い名前はバイト数で切り詰められるので、常にディスクに保存できます。 ([#813](https://github.com/ZigaoWang/zigzag/issues/813), [#814](https://github.com/ZigaoWang/zigzag/issues/814))

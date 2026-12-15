@@ -26,6 +26,11 @@
 - 在從螢幕邊緣拉出的側邊欄裡，點按休眠分頁的卡片，現在會在面板裡原地喚醒它的頁面，直接就能輸入，和點按沒在休眠的頁面一樣。以前面板會收起，瀏覽器視窗帶著那個分頁跳到前面。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#797](https://github.com/ZigaoWang/zigzag/issues/797))
 
 ### 修正
+- Zigzag 自己的更新來源和廣告過濾列表現在只透過 https 取得。網頁仍像以前一樣可以載入一般 http，你的 Mac 或網路上的服務也照常可用。感謝 [Lakeland97](https://github.com/Lakeland97)。([#809](https://github.com/ZigaoWang/zigzag/issues/809))
+- 就地更新的 App 現在會在檔案夾列表裡顯示新圖像，不會一直顯示舊圖像直到 Zigzag 重新啟動；圖像快取滿了時，最久沒用過的圖像先移除。感謝 [Lakeland97](https://github.com/Lakeland97)。([#866](https://github.com/ZigaoWang/zigzag/issues/866))
+- 檔頭裡寫著大到無法計數的尺寸的圖片，現在會像其他讀不了的圖片一樣被拒絕。感謝 [Lakeland97](https://github.com/Lakeland97)。([#828](https://github.com/ZigaoWang/zigzag/issues/828))
+- Zigzag 為網站呼叫這台 Mac 上的 App 時，App 的回應現在會在接收過程中到 32 MB 就截斷，標頭到 64 KB 就截斷，所以一直傳個不停的 App 沒辦法佔滿記憶體。感謝 [Lakeland97](https://github.com/Lakeland97)。([#822](https://github.com/ZigaoWang/zigzag/issues/822))
+- PDF 的頁面尺寸和文字位置現在無論位元組怎麼對齊都能正確讀取，以半個尺寸或半個方框結尾的回應會被拒絕，不會只用一半。感謝 [Lakeland97](https://github.com/Lakeland97)。([#834](https://github.com/ZigaoWang/zigzag/issues/834))
 - 瀏覽記錄、書籤和封存頁面現在只執行自己的腳本，不從網路載入任何內容，頁面上顯示的名稱永遠無法在那裡執行程式碼。這些頁面中的文字現在統一在一處跳脫，包括單引號。 ([#864](https://github.com/ZigaoWang/zigzag/issues/864), [#880](https://github.com/ZigaoWang/zigzag/issues/880), [#881](https://github.com/ZigaoWang/zigzag/issues/881))
 - 工作階段 Cookie 和分頁的 sessionStorage 現在用鑰匙圈裡的密鑰加密保存，每個個人資料一把，所以複製 Zigzag 的資料夾不會再連帶複製登入狀態。之前的檔案照常讀取，並在下次啟動時加密；讀不到鑰匙圈時，檔案會保留，絕不會換成可讀的副本。感謝 [Lakeland97](https://github.com/Lakeland97)。([#807](https://github.com/ZigaoWang/zigzag/issues/807))
 - 擴充功能開始的下載和擷取圖片的檔名，現在和其他下載一樣經過檔名檢查：移除看不見的字元和改變文字方向的字元，名稱不能以點或連字號開頭，過長的名稱依位元組大小截短，確保一定能存到磁碟上。 ([#813](https://github.com/ZigaoWang/zigzag/issues/813), [#814](https://github.com/ZigaoWang/zigzag/issues/814))

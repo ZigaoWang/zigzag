@@ -21,6 +21,11 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 화면 가장자리에서 꺼내는 사이드바에서 잠자는 탭의 카드를 클릭하면 이제 그 페이지가 패널 안 바로 그 자리에서 깨어나 바로 입력할 수 있습니다. 깨어 있는 페이지를 클릭할 때와 같습니다. 이전에는 패널이 사라지고 그 탭과 함께 브라우저 윈도우가 앞으로 나왔습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#797](https://github.com/ZigaoWang/zigzag/issues/797))
 
 ### 수정 사항
+- Zigzag 자체의 업데이트 피드와 광고 필터 목록을 이제 https로만 가져옵니다. 페이지는 전처럼 일반 http를 불러오고, Mac이나 네트워크의 서비스도 전처럼 작동합니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#809](https://github.com/ZigaoWang/zigzag/issues/809))
+- 제자리에서 업데이트된 앱이 이제 폴더 목록에서 Zigzag를 다시 시작할 때까지 예전 아이콘이 아니라 새 아이콘으로 보이며, 아이콘 캐시가 가득 차면 가장 오래 사용하지 않은 아이콘부터 비웁니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#866](https://github.com/ZigaoWang/zigzag/issues/866))
+- 헤더에 셀 수 없을 만큼 큰 크기가 적힌 그림은 이제 읽을 수 없는 다른 그림처럼 거부됩니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#828](https://github.com/ZigaoWang/zigzag/issues/828))
+- Zigzag가 사이트를 위해 이 Mac의 앱을 호출할 때 앱의 응답은 이제 도착하는 대로 32MB에서, 헤더는 64KB에서 끊기므로, 보내기를 멈추지 않는 앱이 메모리를 가득 채울 수 없습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#822](https://github.com/ZigaoWang/zigzag/issues/822))
+- PDF의 페이지 크기와 텍스트 위치를 이제 바이트 정렬과 상관없이 올바르게 읽으며, 크기나 상자가 절반에서 끝나는 응답은 절반만 쓰는 대신 거부합니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#834](https://github.com/ZigaoWang/zigzag/issues/834))
 - 방문 기록, 책갈피, 보관함은 이제 자체 스크립트만 실행하고 웹에서 아무것도 불러오지 않으므로, 여기에 표시되는 이름이 코드를 실행할 수 없습니다. 이 페이지의 텍스트는 이제 한곳에서 이스케이프되며, 작은따옴표도 포함됩니다. ([#864](https://github.com/ZigaoWang/zigzag/issues/864), [#880](https://github.com/ZigaoWang/zigzag/issues/880), [#881](https://github.com/ZigaoWang/zigzag/issues/881))
 - 세션 쿠키와 탭의 sessionStorage가 이제 프로필마다 키체인의 키로 암호화되어 저장되므로, Zigzag 폴더를 복사해도 로그인 상태가 함께 복사되지 않습니다. 이전에 저장된 파일은 그대로 읽히고 다음 실행 때 암호화됩니다. 키체인을 읽을 수 없을 때는 파일을 그대로 두며, 읽을 수 있는 사본으로 바꾸지 않습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#807](https://github.com/ZigaoWang/zigzag/issues/807))
 - 확장 프로그램이 시작한 다운로드와 캡처한 이미지의 이름에 다른 다운로드와 같은 파일 이름 검사가 적용됩니다. 보이지 않는 문자와 글자 방향을 바꾸는 문자는 빠지고, 이름은 점이나 하이픈으로 시작할 수 없으며, 긴 이름은 바이트 크기로 잘라 항상 디스크에 저장될 수 있습니다. ([#813](https://github.com/ZigaoWang/zigzag/issues/813), [#814](https://github.com/ZigaoWang/zigzag/issues/814))

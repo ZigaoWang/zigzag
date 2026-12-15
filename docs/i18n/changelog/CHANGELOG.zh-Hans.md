@@ -29,6 +29,11 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 在从屏幕边缘拉出的侧边栏里，点按休眠标签页的卡片，现在会在面板里原地唤醒它的页面，直接就能输入，和点按没在休眠的页面一样。以前面板会收起，浏览器窗口带着那个标签页跳到前面。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#797](https://github.com/ZigaoWang/zigzag/issues/797))
 
 ### 修复
+- Zigzag 自己的更新源和广告过滤列表现在只通过 https 获取。网页仍像以前一样可以加载普通 http，你的 Mac 或网络上的服务也照常可用。感谢 [Lakeland97](https://github.com/Lakeland97)。([#809](https://github.com/ZigaoWang/zigzag/issues/809))
+- 就地更新的 App 现在会在文件夹列表里显示新图标，不会一直显示旧图标直到 Zigzag 重新启动；图标缓存满了时，最久没用过的图标先移除。感谢 [Lakeland97](https://github.com/Lakeland97)。([#866](https://github.com/ZigaoWang/zigzag/issues/866))
+- 文件头里写着大到无法计数的尺寸的图片，现在会像其他读不了的图片一样被拒绝。感谢 [Lakeland97](https://github.com/Lakeland97)。([#828](https://github.com/ZigaoWang/zigzag/issues/828))
+- Zigzag 为网站调用这台 Mac 上的 App 时，App 的回应现在会在接收过程中到 32 MB 就截断，标头到 64 KB 就截断，所以一直发个不停的 App 没法占满内存。感谢 [Lakeland97](https://github.com/Lakeland97)。([#822](https://github.com/ZigaoWang/zigzag/issues/822))
+- PDF 的页面尺寸和文字位置现在无论字节怎么对齐都能正确读取，以半个尺寸或半个方框结尾的回应会被拒绝，不会只用一半。感谢 [Lakeland97](https://github.com/Lakeland97)。([#834](https://github.com/ZigaoWang/zigzag/issues/834))
 - 历史记录、书签和归档页面现在只运行自己的脚本，不从网络加载任何内容，页面上显示的名称永远无法在那里运行代码。这些页面中的文字现在统一在一处转义，包括单引号。 ([#864](https://github.com/ZigaoWang/zigzag/issues/864), [#880](https://github.com/ZigaoWang/zigzag/issues/880), [#881](https://github.com/ZigaoWang/zigzag/issues/881))
 - 会话 Cookie 和标签页的 sessionStorage 现在用钥匙串里的密钥加密保存，每个个人资料一把，所以复制 Zigzag 的文件夹不会再连带复制登录状态。之前的文件照常读取，并在下次启动时加密；读不到钥匙串时，文件会保留，绝不会换成可读的副本。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#807](https://github.com/ZigaoWang/zigzag/issues/807))
 - 扩展开始的下载和截取图片的文件名，现在和其他下载一样经过文件名检查：去掉看不见的字符和改变文字方向的字符，名称不能以点或短横线开头，过长的名称按字节大小截短，保证总能存到磁盘上。 ([#813](https://github.com/ZigaoWang/zigzag/issues/813), [#814](https://github.com/ZigaoWang/zigzag/issues/814))
