@@ -906,6 +906,19 @@ extension ExtensionBridgeTests {
         #expect(BridgeDownloads.safeName("..\\..\\x.txt") == "x.txt")
         #expect(BridgeDownloads.safeName(".hidden") == "hidden")
         #expect(BridgeDownloads.safeName("a:b.txt") == "a-b.txt")
+        // No leading dot or dash in any mix.
+        #expect(BridgeDownloads.safeName("-rf") == "rf")
+        #expect(BridgeDownloads.safeName(". -..hidden") == "hidden")
+        #expect(BridgeDownloads.safeName("../../-rf") == "rf")
+        // Invisible and direction-changing characters come out, as for page downloads.
+        #expect(BridgeDownloads.safeName("invoice\u{202E}fdp.exe") == "invoicefdp.exe")
+        #expect(BridgeDownloads.safeName("re\u{200B}port.pdf") == "report.pdf")
+        #expect(BridgeDownloads.safeName("two\nlines.txt") == "twolines.txt")
+        // Cut by UTF-8 size, never through a character.
+        let long = BridgeDownloads.safeName(String(repeating: "😀", count: 100) + ".pdf")
+        #expect(long.utf8.count <= 255)
+        #expect(long.count == 63)
+        #expect(!long.unicodeScalars.contains { $0.value == 0xFFFD })
     }
 
     /// A blob: download names the extension that made it, so only that extension's own page is used to read it. A page's
