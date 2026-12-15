@@ -667,7 +667,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         root.setChromeRevealed(false, animated: false)
         strip.trafficLightsWidth = 0
         refreshStrip()
-        if let dim = host.dockShowDim(owner: self, onClick: { [weak self] in self?.closeInPage() }) {
+        if let dim = host.dockShowDim(owner: self, onClick: { [weak self] in self?.closeInPage(asking: true) }) {
             inPageMiniDim = dim
         }
         // A borderless child over the page area: no title bar, never a main window or one to manage. The edge preview
@@ -747,9 +747,18 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
 
     /// Closes the docked Mini and its page, and gives the keyboard back to the page it was over. The window closes
     /// first, so the page still exists when the extension host hears `tabClosed`; the window's own close closes the page.
+    /// `asking`: you closed it (Esc, ⌘W, a click on the dim), so a page with changes it may lose asks first, as
+    /// closing its window does; Stay keeps it.
     @discardableResult
-    func closeInPage(focusBack: Bool = true, animated: Bool = true) -> Bool {
+    func closeInPage(focusBack: Bool = true, animated: Bool = true, asking: Bool = false) -> Bool {
         guard isDockedInPage, !isLeaving, let host = dockedHost, let window else { return false }
+        if asking {
+            askToClosePage { [weak self] leaves in
+                guard leaves else { return }
+                self?.closeInPage(focusBack: focusBack, animated: animated)
+            }
+            return true
+        }
         isLeaving = true
         let finish = { [weak self, weak host, weak window] in
             guard let self else { return }
@@ -1420,7 +1429,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     private var presentationWindow: NSWindow? { window }
 
     private func closeFromEscape() {
-        if isDockedInPage { closeInPage() } else { window?.performClose(nil) }
+        if isDockedInPage { closeInPage(asking: true) } else { window?.performClose(nil) }
     }
 
     private func escape() {
@@ -1841,6 +1850,15 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     /// The page may go without asking: it closed itself, or Leave was the answer.
     private var pageMayLeave = false
 
+    /// Asks a page of its own whether it may go, as its tab would; at once for a borrowed tab's page, which stays.
+    func askToClosePage(_ done: @escaping (Bool) -> Void) {
+        guard !pageMayLeave, !isBorrowingPage, !isEndingBorrow, !movedOut else { done(true); return }
+        tab.askToLeave { [weak self] leaves in
+            if leaves { self?.pageMayLeave = true }
+            done(leaves)
+        }
+    }
+
     /// Closing fades it away first, however it's closed (⌘W, the red light, an extension); the page goes with it. A
     /// page of its own with changes it may lose asks first, as its tab would; Stay keeps the window.
     func windowShouldClose(_ sender: NSWindow) -> Bool {
@@ -1850,19 +1868,16 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
             if isBorrowingPage { endBorrowingNow() }
             return false
         }
-        if !pageMayLeave, !isBorrowingPage, !isEndingBorrow, !movedOut {
-            var answered: Bool?
-            var waiting = false
-            tab.askToLeave { [weak self] leaves in
-                guard waiting else { answered = leaves; return }
-                guard leaves, let self, !self.isClosing else { return }
-                self.pageMayLeave = true
-                _ = self.windowShouldClose(sender)
-            }
-            guard answered == true else {
-                waiting = answered == nil
-                return false
-            }
+        var answered: Bool?
+        var waiting = false
+        askToClosePage { [weak self] leaves in
+            guard waiting else { answered = leaves; return }
+            guard leaves, let self, !self.isClosing else { return }
+            _ = self.windowShouldClose(sender)
+        }
+        guard answered == true else {
+            waiting = answered == nil
+            return false
         }
         // Opened from another app and closed straight from here: back to that app, before this one fades, so no
         // browser window comes forward in its place.
