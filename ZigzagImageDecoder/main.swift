@@ -23,15 +23,15 @@ enum PictureReader {
         let count = CGImageSourceGetCount(source)
         guard count > 0 else { return nil }
         // An icon file holds several sizes: the largest, scaled down to fit. A GIF's first frame.
-        var sizes: [(index: Int, width: Int, height: Int)] = []
+        var sizes: [(index: Int, pixels: Int)] = []
         for index in 0..<(format == .ico ? min(count, 64) : 1) {
             guard let properties = CGImageSourceCopyPropertiesAtIndex(source, index, nil) as? [CFString: Any],
                   let width = (properties[kCGImagePropertyPixelWidth] as? NSNumber)?.intValue,
                   let height = (properties[kCGImagePropertyPixelHeight] as? NSNumber)?.intValue,
-                  width > 0, height > 0, width * height <= PictureFormat.maxSourcePixels else { continue }
-            sizes.append((index, width, height))
+                  let pixels = PictureFormat.sourcePixels(width: width, height: height) else { continue }
+            sizes.append((index, pixels))
         }
-        guard let pick = sizes.max(by: { $0.width * $0.height < $1.width * $1.height }) else { return nil }
+        guard let pick = sizes.max(by: { $0.pixels < $1.pixels }) else { return nil }
         let thumbnail = [kCGImageSourceCreateThumbnailFromImageAlways: true,
                          kCGImageSourceCreateThumbnailWithTransform: true,
                          kCGImageSourceShouldCacheImmediately: true,
