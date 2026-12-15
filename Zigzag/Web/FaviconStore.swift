@@ -56,9 +56,10 @@ final class FaviconStore {
     nonisolated static func mayFetch(_ icon: URL, for page: URL) async -> Bool {
         guard ["http", "https"].contains(icon.scheme?.lowercased() ?? "") else { return false }
         if IconAddress.isLocal(page) { return true }
-        // By its address as written, not by DNS: behind a proxy in fake-IP mode every site resolves to a private
-        // address, which refused every icon (`IconAddress.mayFetchByName`).
-        return IconAddress.mayFetchByName(icon)
+        // By what the name resolves to, not as written: a page writes the link, and its name can answer this Mac's
+        // address or a router's. Behind a proxy in fake-IP mode every name answers one in 198.18.0.0/15, the proxy's
+        // own, and those are fetched through it (`IconAddress.mayFetchIcon`), so a proxy's icons still come.
+        return await IconAddress.mayFetchIcon(icon)
     }
 
     /// An icon's bytes, checked by `mayFetch` here and at every redirect, and at most `maxIconBytes` of them.

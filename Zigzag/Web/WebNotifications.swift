@@ -447,10 +447,10 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
     """
 }
 
-/// Where Zigzag itself may fetch a notification's icon from. The fetch is Zigzag's, not the page's, so it could go
-/// where a page's own requests can't reach unseen: this Mac (localhost), the network it's on (a router's page, a
-/// printer), a link-local address. Only http and https to a public address, then, checked for every address the
-/// name resolves to, and again for any redirect.
+/// Where Zigzag itself may fetch a page's icons from, or the styles Dark Pages reads. The fetch is Zigzag's, not the
+/// page's, so it could go where a page's own requests can't reach unseen: this Mac (localhost), the network it's on (a
+/// router's page, a printer), a link-local address. Only http and https to a public address, then, checked for every
+/// address the name resolves to, and again for any redirect.
 nonisolated enum IconAddress {
     /// Whether `url` may be fetched: http or https, on a host that's a public address or resolves only to them.
     static func mayFetch(_ url: URL) async -> Bool {
@@ -460,9 +460,17 @@ nonisolated enum IconAddress {
         return !addresses.isEmpty && addresses.allSatisfy(isPublic)
     }
 
-    /// The same by the address as written alone, never by what DNS answers: behind a proxy in fake-IP mode (Clash,
-    /// common in China) every name resolves into 198.18.0.0/15, so checking what it resolves to refused every site.
-    /// For a fetch whose answer is only ever read as a picture (a site's icon), a public-looking name is enough.
+    /// Whether `url` may be fetched for a site's icon. A page picks its icon links, so an icon goes where a page's
+    /// own styles go (`mayFetchForPage`): only http or https, and only to a public address by what its name resolves
+    /// to, never to this Mac or a device on its network. A proxy in fake-IP mode answers every name from
+    /// 198.18.0.0/15 itself, and its icons are fetched through it.
+    static func mayFetchIcon(_ url: URL, proxied: Bool? = nil) async -> Bool {
+        await mayFetchForPage(url, proxied: proxied)
+    }
+
+    /// The same by the address as written alone, never by what DNS answers. Only for a fetch through a proxy that
+    /// answers names itself (in fake-IP mode, Clash and the like, every name is 198.18.0.0/15), where a lookup here
+    /// answers nothing or answers the proxy's address: a name judged on its own can answer anything.
     static func mayFetchByName(_ url: URL) -> Bool {
         guard ["http", "https"].contains(url.scheme?.lowercased() ?? ""), let host = url.host(percentEncoded: false), isPublicName(host) else { return false }
         if let literal = bytes(of: host) { return isPublic(literal) }
@@ -477,16 +485,16 @@ nonisolated enum IconAddress {
         return bytes(of: host).map { !isPublic($0) } ?? false
     }
 
-    /// For fetches whose result goes back to the page (a style sheet Dark Pages reads): checks every resolved address
-    /// like `mayFetch`, except that a proxy fake-IP range address (198.18.0.0/15, never a LAN device) counts as the
-    /// public site it stands for. `proxied`: whether the fetch uses a proxy (the profile's, set by an extension); nil
-    /// checks system settings only.
+    /// For fetches a page asks Zigzag to make for it, its styles (Dark Pages reads them) and its icons: checks every
+    /// resolved address like `mayFetch`, except that a proxy fake-IP range address (198.18.0.0/15, never a LAN
+    /// device) counts as the public site it stands for. `proxied`: whether the fetch uses a proxy (the profile's, set
+    /// by an extension); nil checks system settings only.
     static func mayFetchForPage(_ url: URL, proxied: Bool? = nil) async -> Bool {
         guard ["http", "https"].contains(url.scheme?.lowercased() ?? ""), let host = url.host(percentEncoded: false), isPublicName(host) else { return false }
         if let literal = bytes(of: host) { return isPublic(literal) }
         let addresses = await addresses(of: host)
-        // When only a proxy reaches the web, nothing resolves locally, so judge by name, as for icons. Only behind a
-        // proxy: otherwise a name that resolves to nothing could rebind to the local network a moment later.
+        // When only a proxy reaches the web, nothing resolves locally, so judge by name. Only behind a proxy: otherwise
+        // a name that resolves to nothing could rebind to the local network a moment later.
         guard !addresses.isEmpty else {
             let behindProxy = proxied ?? ProxyCheck.anyProxy(for: url)
             return behindProxy && mayFetchByName(url)
