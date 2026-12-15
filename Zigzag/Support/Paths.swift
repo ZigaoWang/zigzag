@@ -281,6 +281,8 @@ nonisolated enum JSONStore {
         DiskWatch.note()
         do {
             try data.write(to: url, options: .atomic)
+            // Its own file now: the next save needn't read it again to check its version.
+            if current != nil { remember(url, newer: false) }
             return true
         } catch {
             tellOnce(error)
