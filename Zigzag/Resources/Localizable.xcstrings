@@ -245414,38 +245414,856 @@
       }
     },
     "Clear Cookies and Saved Data" : {
-      "comment" : "Button of the sheet that clears cookies and saved data.\nButton that clears cookies and saved data, in the sheet that asks first."
+      "comment" : "Button of the sheet that clears cookies and saved data.\nButton that clears cookies and saved data, in the sheet that asks first.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cookies und gesicherte Daten löschen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Borrar cookies y datos guardados"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effacer les cookies et les données enregistrées"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancella cookie e dati salvati"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cookieと保存されたデータを消去"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "쿠키 및 저장된 데이터 지우기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wis cookies en bewaarde gegevens"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyczyść pliki cookie i zachowane dane"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limpar cookies e dados salvos"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Очистить cookie и сохранённые данные"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çerezleri ve Kayıtlı Verileri Temizle"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除 Cookie 和存储的数据"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除 Cookie 與已儲存的資料"
+          }
+        }
+      }
     },
     "Clear Cookies and Saved Data…" : {
-      "comment" : "Item in the … menu of the site panel: clears the site's cookies and the saved data and files it keeps on this Mac, after asking."
+      "comment" : "Item in the … menu of the site panel: clears the site's cookies and the saved data and files it keeps on this Mac, after asking.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cookies und gesicherte Daten löschen …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Borrar cookies y datos guardados…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effacer les cookies et les données enregistrées…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancella cookie e dati salvati…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cookieと保存されたデータを消去…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "쿠키 및 저장된 데이터 지우기…"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wis cookies en bewaarde gegevens…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyczyść pliki cookie i zachowane dane…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limpar cookies e dados salvos…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Очистить cookie и сохранённые данные…"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çerezleri ve Kayıtlı Verileri Temizle…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除 Cookie 和存储的数据…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除 Cookie 與已儲存的資料…"
+          }
+        }
+      }
     },
     "Clear cookies and saved data for %@?" : {
-      "comment" : "Title of the sheet that asks before clearing one site's cookies and saved data. The site is a domain, like example.com.\nTitle of the sheet that clears one site's cookies and saved data, from its box in Settings › Privacy › Stored by Websites; the site, like apple.com."
+      "comment" : "Title of the sheet that asks before clearing one site's cookies and saved data. The site is a domain, like example.com.\nTitle of the sheet that clears one site's cookies and saved data, from its box in Settings › Privacy › Stored by Websites; the site, like apple.com.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cookies und gesicherte Daten für %@ löschen?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Borrar las cookies y los datos guardados de %@?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effacer les cookies et les données enregistrées du site %@ ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancellare i cookie e i dati salvati di %@?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@のCookieと保存されたデータを消去しますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@의 쿠키 및 저장된 데이터를 지우겠습니까?"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cookies en bewaarde gegevens voor %@ wissen?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyczyścić pliki cookie i zachowane dane witryny %@?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limpar os cookies e os dados salvos de %@?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Очистить cookie и сохранённые данные для %@?"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ için çerezler ve kayıtlı veriler temizlensin mi?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要清除 %@ 的 Cookie 和存储的数据吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要清除 %@ 的 Cookie 與已儲存的資料嗎？"
+          }
+        }
+      }
     },
     "Clear cookies and saved data for every site you don’t keep?" : {
-      "comment" : "Title of the sheet that clears every site's cookies and saved data, when some sites keep theirs (Settings › Privacy › Keep Cookies)."
+      "comment" : "Title of the sheet that clears every site's cookies and saved data, when some sites keep theirs (Settings › Privacy › Keep Cookies).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cookies und gesicherte Daten für alle Websites löschen, die du nicht behältst?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Borrar las cookies y los datos guardados de todos los sitios que no conservas?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effacer les cookies et les données enregistrées de tous les sites non conservés ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancellare i cookie e i dati salvati di tutti i siti che non conservi?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保持していないすべてのサイトのCookieと保存されたデータを消去しますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "유지하지 않는 모든 사이트의 쿠키 및 저장된 데이터를 지우겠습니까?"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cookies en bewaarde gegevens wissen voor elke website die je niet behoudt?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyczyścić pliki cookie i zachowane dane wszystkich witryn, których nie zachowujesz?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limpar os cookies e os dados salvos de todos os sites que você não mantém?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Очистить cookie и сохранённые данные всех сайтов, кроме сохраняемых?"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutmadığınız her sitenin çerezleri ve kayıtlı verileri temizlensin mi?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要清除未保留网站的 Cookie 和存储的数据吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要清除未保留網站的 Cookie 與已儲存的資料嗎？"
+          }
+        }
+      }
     },
     "Clear cookies and saved data for every site?" : {
-      "comment" : "Title of the sheet that asks before clearing every site's cookies and saved data.\nTitle of the sheet that clears cookies and saved data."
+      "comment" : "Title of the sheet that asks before clearing every site's cookies and saved data.\nTitle of the sheet that clears cookies and saved data.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cookies und gesicherte Daten für alle Websites löschen?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Borrar las cookies y los datos guardados de todos los sitios?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effacer les cookies et les données enregistrées de tous les sites ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancellare i cookie e i dati salvati di tutti i siti?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべてのサイトのCookieと保存されたデータを消去しますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모든 사이트의 쿠키 및 저장된 데이터를 지우겠습니까?"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cookies en bewaarde gegevens voor elke website wissen?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyczyścić pliki cookie i zachowane dane wszystkich witryn?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limpar os cookies e os dados salvos de todos os sites?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Очистить cookie и сохранённые данные для всех сайтов?"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Her sitenin çerezleri ve kayıtlı verileri temizlensin mi?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要清除所有网站的 Cookie 和存储的数据吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要清除所有網站的 Cookie 與已儲存的資料嗎？"
+          }
+        }
+      }
     },
     "Cookies and saved data cleared for %@" : {
-      "comment" : "Toast after one site's cookies and saved data are cleared. The site is a domain, like example.com."
+      "comment" : "Toast after one site's cookies and saved data are cleared. The site is a domain, like example.com.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cookies und gesicherte Daten für %@ gelöscht"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cookies y datos guardados borrados para %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cookies et données enregistrées du site %@ effacés"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cookie e dati salvati cancellati per %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@のCookieと保存されたデータを消去しました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@의 쿠키 및 저장된 데이터를 지움"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cookies en bewaarde gegevens gewist voor %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyczyszczono pliki cookie i zachowane dane witryny %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cookies e dados salvos de %@ limpos"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cookie и сохранённые данные очищены для %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ için çerezler ve kayıtlı veriler temizlendi"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已清除 %@ 的 Cookie 和存储的数据"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已清除 %@ 的 Cookie 與已儲存的資料"
+          }
+        }
+      }
     },
     "Cookies and saved data cleared, except for the sites you keep" : {
-      "comment" : "Toast after every site's cookies and saved data are cleared but those of the sites that keep theirs (Settings › Privacy)."
+      "comment" : "Toast after every site's cookies and saved data are cleared but those of the sites that keep theirs (Settings › Privacy).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cookies und gesicherte Daten gelöscht, außer für die Websites, die du behältst"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cookies y datos guardados borrados, salvo los de los sitios que conservas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cookies et données enregistrées effacés, sauf pour les sites conservés"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cookie e dati salvati cancellati, tranne quelli dei siti che conservi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保持しているサイトを除いて、Cookieと保存されたデータを消去しました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "유지하는 사이트를 제외한 쿠키 및 저장된 데이터를 지움"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cookies en bewaarde gegevens gewist, behalve van de websites die je behoudt"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyczyszczono pliki cookie i zachowane dane, z wyjątkiem zachowywanych witryn"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cookies e dados salvos limpos, exceto os dos sites que você mantém"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cookie и сохранённые данные очищены, кроме сохраняемых сайтов"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tuttuğunuz siteler hariç çerezler ve kayıtlı veriler temizlendi"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已清除 Cookie 和存储的数据，保留的网站除外"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已清除 Cookie 與已儲存的資料，保留的網站除外"
+          }
+        }
+      }
     },
     "Cookies and saved data cleared. You’re signed out everywhere." : {
-      "comment" : "Toast after every site's cookies and saved data are cleared."
+      "comment" : "Toast after every site's cookies and saved data are cleared.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cookies und gesicherte Daten gelöscht. Du bist überall abgemeldet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cookies y datos guardados borrados. Tu sesión se ha cerrado en todas partes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cookies et données enregistrées effacés. Vous êtes déconnecté de tous les sites."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cookie e dati salvati cancellati. Sei uscito da tutti i siti."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cookieと保存されたデータを消去しました。すべてのサイトからログアウトしました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "쿠키 및 저장된 데이터를 지웠습니다. 모든 사이트에서 로그아웃되었습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cookies en bewaarde gegevens gewist. Je bent overal afgemeld."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyczyszczono pliki cookie i zachowane dane. Wylogowano ze wszystkich witryn."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cookies e dados salvos limpos. Você saiu de todos os sites."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cookie и сохранённые данные очищены. Вы вышли из учётных записей на всех сайтах."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çerezler ve kayıtlı veriler temizlendi. Her yerde oturumunuz kapandı."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已清除 Cookie 和存储的数据。你已在所有网站上退出登录。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已清除 Cookie 與已儲存的資料。你已在所有網站上結束登入。"
+          }
+        }
+      }
     },
     "You’ll be signed out of %@, and its saved data and files are deleted, including drafts and anything saved for offline use. This can’t be undone. Its cache stays, and your passwords, pinned tabs and history stay too." : {
-      "comment" : "Message of the sheet that clears one site's cookies and saved data, from its box in Settings › Privacy › Stored by Websites; the site, like apple.com."
+      "comment" : "Message of the sheet that clears one site's cookies and saved data, from its box in Settings › Privacy › Stored by Websites; the site, like apple.com.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du wirst bei %@ abgemeldet, und seine gesicherten Daten und Dateien werden gelöscht, einschließlich Entwürfen und allem, was für die Offline-Nutzung gespeichert wurde. Dies kann nicht widerrufen werden. Der Cache bleibt, ebenso deine Passwörter, fixierten Tabs und dein Verlauf."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se cerrará tu sesión en %@, y se eliminarán sus datos guardados y archivos, incluidos los borradores y todo lo guardado para usar sin conexión. Esta acción no se puede deshacer. Su caché se queda, y tus contraseñas, pestañas fijadas e historial también."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous serez déconnecté du site %@, et ses données enregistrées et fichiers seront supprimés, y compris les brouillons et tout ce qui est enregistré pour une utilisation hors ligne. Cette action est irréversible. Son cache est conservé, ainsi que vos mots de passe, onglets épinglés et historique."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uscirai da %@, e i suoi dati salvati e file verranno eliminati, comprese le bozze e tutto ciò che è salvato per l’uso offline. L’operazione non può essere annullata. La sua cache resta, così come password, pannelli fissati e cronologia."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@からログアウトされ、保存されたデータとファイルが削除されます。下書きやオフラインで使うために保存したものも含まれます。この操作は取り消せません。キャッシュは残り、パスワード、固定タブ、履歴もそのままです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@에서 로그아웃되며, 저장된 데이터와 파일이 삭제됩니다. 여기에는 임시 저장한 글과 오프라인에서 사용하기 위해 저장한 항목도 포함됩니다. 이 동작은 실행 취소할 수 없습니다. 캐시는 유지되며, 암호, 고정된 탭 및 방문 기록도 유지됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je wordt afgemeld bij %@, en de bewaarde gegevens en bestanden ervan worden verwijderd, inclusief concepten en alles wat voor offline gebruik is bewaard. Dit kan niet ongedaan worden gemaakt. De cache blijft staan en je wachtwoorden, vastgezette tabbladen en geschiedenis blijven ook behouden."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nastąpi wylogowanie z witryny %@, a jej zachowane dane i pliki zostaną usunięte, w tym szkice i wszystko, co zachowano do użytku offline. Tej czynności nie można cofnąć. Pamięć podręczna pozostaje, podobnie jak hasła, przypięte karty i historia."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você sairá de %@, e os dados salvos e arquivos dele serão excluídos, incluindo rascunhos e tudo o que foi salvo para uso off-line. Isto não pode ser desfeito. O cache dele permanece, e suas senhas, abas fixadas e histórico também."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вы выйдете из учётной записи на %@, а его сохранённые данные и файлы будут удалены, включая черновики и всё, что сохранено для использования офлайн. Это действие нельзя отменить. Кэш, ваши пароли, закреплённые вкладки и история останутся."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sitesindeki oturumunuz kapatılır; kayıtlı verileri ve dosyaları, taslaklar ve çevrimdışı kullanım için kaydedilenler dahil silinir. Bu işlem geri alınamaz. Önbelleği kalır; parolalarınız, sabitlenmiş sekmeleriniz ve geçmişiniz de kalır."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你将退出 %@ 的登录，它存储的数据和文件会被删除，包括草稿和保存以供离线使用的内容。此操作无法撤销。它的缓存会保留，你的密码、固定标签页和历史记录也会保留。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你將結束 %@ 的登入，它儲存的資料和檔案會被刪除，包括草稿和儲存以供離線使用的內容。此操作無法復原。它的快取會保留，你的密碼、已固定分頁和瀏覽記錄也會保留。"
+          }
+        }
+      }
     },
     "You’ll be signed out of %@, and its saved data and files are deleted, including drafts and anything saved for offline use. This can’t be undone. Other sites aren’t touched." : {
-      "comment" : "Message of the sheet that asks before clearing one site's cookies and saved data."
+      "comment" : "Message of the sheet that asks before clearing one site's cookies and saved data.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du wirst bei %@ abgemeldet, und seine gesicherten Daten und Dateien werden gelöscht, einschließlich Entwürfen und allem, was für die Offline-Nutzung gespeichert wurde. Dies kann nicht widerrufen werden. Andere Websites bleiben unberührt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se cerrará tu sesión en %@, y se eliminarán sus datos guardados y archivos, incluidos los borradores y todo lo guardado para usar sin conexión. Esta acción no se puede deshacer. Los demás sitios no se tocan."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous serez déconnecté du site %@, et ses données enregistrées et fichiers seront supprimés, y compris les brouillons et tout ce qui est enregistré pour une utilisation hors ligne. Cette action est irréversible. Les autres sites ne sont pas concernés."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uscirai da %@, e i suoi dati salvati e file verranno eliminati, comprese le bozze e tutto ciò che è salvato per l’uso offline. L’operazione non può essere annullata. Gli altri siti non vengono toccati."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@からログアウトされ、保存されたデータとファイルが削除されます。下書きやオフラインで使うために保存したものも含まれます。この操作は取り消せません。ほかのサイトには影響しません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@에서 로그아웃되며, 저장된 데이터와 파일이 삭제됩니다. 여기에는 임시 저장한 글과 오프라인에서 사용하기 위해 저장한 항목도 포함됩니다. 이 동작은 실행 취소할 수 없습니다. 다른 사이트에는 영향이 없습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je wordt afgemeld bij %@, en de bewaarde gegevens en bestanden ervan worden verwijderd, inclusief concepten en alles wat voor offline gebruik is bewaard. Dit kan niet ongedaan worden gemaakt. Andere websites blijven ongemoeid."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nastąpi wylogowanie z witryny %@, a jej zachowane dane i pliki zostaną usunięte, w tym szkice i wszystko, co zachowano do użytku offline. Tej czynności nie można cofnąć. Inne witryny pozostaną nietknięte."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você sairá de %@, e os dados salvos e arquivos dele serão excluídos, incluindo rascunhos e tudo o que foi salvo para uso off-line. Isto não pode ser desfeito. Os outros sites não são afetados."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вы выйдете из учётной записи на %@, а его сохранённые данные и файлы будут удалены, включая черновики и всё, что сохранено для использования офлайн. Это действие нельзя отменить. Другие сайты не затрагиваются."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sitesindeki oturumunuz kapatılır; kayıtlı verileri ve dosyaları, taslaklar ve çevrimdışı kullanım için kaydedilenler dahil silinir. Bu işlem geri alınamaz. Diğer sitelere dokunulmaz."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你将退出 %@ 的登录，它存储的数据和文件会被删除，包括草稿和保存以供离线使用的内容。此操作无法撤销。其他网站不受影响。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你將結束 %@ 的登入，它儲存的資料和檔案會被刪除，包括草稿和儲存以供離線使用的內容。此操作無法復原。其他網站不受影響。"
+          }
+        }
+      }
     },
     "You’ll be signed out of every site except the %lld sites you keep, and the other sites’ saved data and files are deleted, including drafts and anything saved for offline use. This can’t be undone. Your passwords, pinned tabs and history stay." : {
       "comment" : "Message of the sheet that clears every site's cookies and saved data, when some sites keep theirs. The number is how many, always more than one.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Du wirst bei allen Websites abgemeldet, außer bei der einen Website, die du behältst, und die gesicherten Daten und Dateien der anderen Websites werden gelöscht, einschließlich Entwürfen und allem, was für die Offline-Nutzung gespeichert wurde. Dies kann nicht widerrufen werden. Deine Passwörter, fixierten Tabs und dein Verlauf bleiben."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Du wirst bei allen Websites abgemeldet, außer bei den %lld Websites, die du behältst, und die gesicherten Daten und Dateien der anderen Websites werden gelöscht, einschließlich Entwürfen und allem, was für die Offline-Nutzung gespeichert wurde. Dies kann nicht widerrufen werden. Deine Passwörter, fixierten Tabs und dein Verlauf bleiben."
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -245463,14 +246281,390 @@
               }
             }
           }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Se cerrará tu sesión en todos los sitios salvo en el que conservas, y se eliminarán los datos guardados y archivos de los demás sitios, incluidos los borradores y todo lo guardado para usar sin conexión. Esta acción no se puede deshacer. Tus contraseñas, pestañas fijadas e historial se quedan."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Se cerrará tu sesión en todos los sitios salvo en los %lld sitios que conservas, y se eliminarán los datos guardados y archivos de los demás sitios, incluidos los borradores y todo lo guardado para usar sin conexión. Esta acción no se puede deshacer. Tus contraseñas, pestañas fijadas e historial se quedan."
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Vous serez déconnecté de tous les sites, sauf de celui que vous conservez, et les données enregistrées et fichiers des autres sites seront supprimés, y compris les brouillons et tout ce qui est enregistré pour une utilisation hors ligne. Cette action est irréversible. Vos mots de passe, onglets épinglés et historique sont conservés."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Vous serez déconnecté de tous les sites, sauf des %lld sites que vous conservez, et les données enregistrées et fichiers des autres sites seront supprimés, y compris les brouillons et tout ce qui est enregistré pour une utilisation hors ligne. Cette action est irréversible. Vos mots de passe, onglets épinglés et historique sont conservés."
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Uscirai da tutti i siti tranne quello che conservi, e i dati salvati e i file degli altri siti verranno eliminati, comprese le bozze e tutto ciò che è salvato per l’uso offline. L’operazione non può essere annullata. Password, pannelli fissati e cronologia restano."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Uscirai da tutti i siti tranne i %lld siti che conservi, e i dati salvati e i file degli altri siti verranno eliminati, comprese le bozze e tutto ciò che è salvato per l’uso offline. L’operazione non può essere annullata. Password, pannelli fissati e cronologia restano."
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "保持している%lld件のサイトを除いて、すべてのサイトからログアウトされます。ほかのサイトの保存されたデータとファイルが削除されます。下書きやオフラインで使うために保存したものも含まれます。この操作は取り消せません。パスワード、固定タブ、履歴は残ります。"
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "유지하는 %lld개 사이트를 제외한 모든 사이트에서 로그아웃되며, 다른 사이트의 저장된 데이터와 파일이 삭제됩니다. 여기에는 임시 저장한 글과 오프라인에서 사용하기 위해 저장한 항목도 포함됩니다. 이 동작은 실행 취소할 수 없습니다. 암호, 고정된 탭 및 방문 기록은 유지됩니다."
+                }
+              }
+            }
+          }
+        },
+        "nl" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Je wordt afgemeld bij elke website, behalve de website die je behoudt, en de bewaarde gegevens en bestanden van de andere websites worden verwijderd, inclusief concepten en alles wat voor offline gebruik is bewaard. Dit kan niet ongedaan worden gemaakt. Je wachtwoorden, vastgezette tabbladen en geschiedenis blijven behouden."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Je wordt afgemeld bij elke website, behalve de %lld websites die je behoudt, en de bewaarde gegevens en bestanden van de andere websites worden verwijderd, inclusief concepten en alles wat voor offline gebruik is bewaard. Dit kan niet ongedaan worden gemaakt. Je wachtwoorden, vastgezette tabbladen en geschiedenis blijven behouden."
+                }
+              }
+            }
+          }
+        },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Nastąpi wylogowanie ze wszystkich witryn oprócz %lld zachowywanych witryn, a zachowane dane i pliki pozostałych witryn zostaną usunięte, w tym szkice i wszystko, co zachowano do użytku offline. Tej czynności nie można cofnąć. Hasła, przypięte karty i historia pozostaną."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Nastąpi wylogowanie ze wszystkich witryn oprócz %lld zachowywanych witryn, a zachowane dane i pliki pozostałych witryn zostaną usunięte, w tym szkice i wszystko, co zachowano do użytku offline. Tej czynności nie można cofnąć. Hasła, przypięte karty i historia pozostaną."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Nastąpi wylogowanie ze wszystkich witryn oprócz %lld zachowywanej witryny, a zachowane dane i pliki pozostałych witryn zostaną usunięte, w tym szkice i wszystko, co zachowano do użytku offline. Tej czynności nie można cofnąć. Hasła, przypięte karty i historia pozostaną."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Nastąpi wylogowanie ze wszystkich witryn oprócz %lld zachowywanej witryny, a zachowane dane i pliki pozostałych witryn zostaną usunięte, w tym szkice i wszystko, co zachowano do użytku offline. Tej czynności nie można cofnąć. Hasła, przypięte karty i historia pozostaną."
+                }
+              }
+            }
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Você sairá de todos os sites, exceto do que você mantém, e os dados salvos e arquivos dos outros sites serão excluídos, incluindo rascunhos e tudo o que foi salvo para uso off-line. Isto não pode ser desfeito. Suas senhas, abas fixadas e histórico permanecem."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Você sairá de todos os sites, exceto dos %lld sites que você mantém, e os dados salvos e arquivos dos outros sites serão excluídos, incluindo rascunhos e tudo o que foi salvo para uso off-line. Isto não pode ser desfeito. Suas senhas, abas fixadas e histórico permanecem."
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Вы выйдете из учётных записей на всех сайтах, кроме %lld сохраняемых сайтов, а сохранённые данные и файлы остальных сайтов будут удалены, включая черновики и всё, что сохранено для использования офлайн. Это действие нельзя отменить. Пароли, закреплённые вкладки и история останутся."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Вы выйдете из учётных записей на всех сайтах, кроме %lld сохраняемых сайтов, а сохранённые данные и файлы остальных сайтов будут удалены, включая черновики и всё, что сохранено для использования офлайн. Это действие нельзя отменить. Пароли, закреплённые вкладки и история останутся."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Вы выйдете из учётных записей на всех сайтах, кроме %lld сохраняемого сайта, а сохранённые данные и файлы остальных сайтов будут удалены, включая черновики и всё, что сохранено для использования офлайн. Это действие нельзя отменить. Пароли, закреплённые вкладки и история останутся."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Вы выйдете из учётных записей на всех сайтах, кроме %lld сохраняемого сайта, а сохранённые данные и файлы остальных сайтов будут удалены, включая черновики и всё, что сохранено для использования офлайн. Это действие нельзя отменить. Пароли, закреплённые вкладки и история останутся."
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Tuttuğunuz site dışında her sitedeki oturumunuz kapatılır; diğer sitelerin kayıtlı verileri ve dosyaları, taslaklar ve çevrimdışı kullanım için kaydedilenler dahil silinir. Bu işlem geri alınamaz. Parolalarınız, sabitlenmiş sekmeleriniz ve geçmişiniz kalır."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Tuttuğunuz %lld site dışında her sitedeki oturumunuz kapatılır; diğer sitelerin kayıtlı verileri ve dosyaları, taslaklar ve çevrimdışı kullanım için kaydedilenler dahil silinir. Bu işlem geri alınamaz. Parolalarınız, sabitlenmiş sekmeleriniz ve geçmişiniz kalır."
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "除了你保留的 %lld 个网站，你将在所有网站上退出登录，其他网站存储的数据和文件会被删除，包括草稿和保存以供离线使用的内容。此操作无法撤销。你的密码、固定标签页和历史记录会保留。"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "除了你保留的 %lld 個網站，你將在所有網站上結束登入，其他網站儲存的資料和檔案會被刪除，包括草稿和儲存以供離線使用的內容。此操作無法復原。你的密碼、已固定分頁和瀏覽記錄會保留。"
+                }
+              }
+            }
+          }
         }
       }
     },
     "You’ll be signed out of every site except the one you keep, and the other sites’ saved data and files are deleted, including drafts and anything saved for offline use. This can’t be undone. Your passwords, pinned tabs and history stay." : {
-      "comment" : "Message of the sheet that clears every site's cookies and saved data, when one site keeps its data."
+      "comment" : "Message of the sheet that clears every site's cookies and saved data, when one site keeps its data.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du wirst bei allen Websites abgemeldet, außer bei der einen, die du behältst, und die gesicherten Daten und Dateien der anderen Websites werden gelöscht, einschließlich Entwürfen und allem, was für die Offline-Nutzung gespeichert wurde. Dies kann nicht widerrufen werden. Deine Passwörter, fixierten Tabs und dein Verlauf bleiben."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se cerrará tu sesión en todos los sitios salvo en el que conservas, y se eliminarán los datos guardados y archivos de los demás sitios, incluidos los borradores y todo lo guardado para usar sin conexión. Esta acción no se puede deshacer. Tus contraseñas, pestañas fijadas e historial se quedan."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous serez déconnecté de tous les sites, sauf de celui que vous conservez, et les données enregistrées et fichiers des autres sites seront supprimés, y compris les brouillons et tout ce qui est enregistré pour une utilisation hors ligne. Cette action est irréversible. Vos mots de passe, onglets épinglés et historique sont conservés."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uscirai da tutti i siti tranne quello che conservi, e i dati salvati e i file degli altri siti verranno eliminati, comprese le bozze e tutto ciò che è salvato per l’uso offline. L’operazione non può essere annullata. Password, pannelli fissati e cronologia restano."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保持しているサイトを除いて、すべてのサイトからログアウトされます。ほかのサイトの保存されたデータとファイルが削除されます。下書きやオフラインで使うために保存したものも含まれます。この操作は取り消せません。パスワード、固定タブ、履歴は残ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "유지하는 사이트 하나를 제외한 모든 사이트에서 로그아웃되며, 다른 사이트의 저장된 데이터와 파일이 삭제됩니다. 여기에는 임시 저장한 글과 오프라인에서 사용하기 위해 저장한 항목도 포함됩니다. 이 동작은 실행 취소할 수 없습니다. 암호, 고정된 탭 및 방문 기록은 유지됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je wordt afgemeld bij elke website, behalve de website die je behoudt, en de bewaarde gegevens en bestanden van de andere websites worden verwijderd, inclusief concepten en alles wat voor offline gebruik is bewaard. Dit kan niet ongedaan worden gemaakt. Je wachtwoorden, vastgezette tabbladen en geschiedenis blijven behouden."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nastąpi wylogowanie ze wszystkich witryn oprócz jednej zachowywanej, a zachowane dane i pliki pozostałych witryn zostaną usunięte, w tym szkice i wszystko, co zachowano do użytku offline. Tej czynności nie można cofnąć. Hasła, przypięte karty i historia pozostaną."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você sairá de todos os sites, exceto do que você mantém, e os dados salvos e arquivos dos outros sites serão excluídos, incluindo rascunhos e tudo o que foi salvo para uso off-line. Isto não pode ser desfeito. Suas senhas, abas fixadas e histórico permanecem."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вы выйдете из учётных записей на всех сайтах, кроме одного сохраняемого, а сохранённые данные и файлы других сайтов будут удалены, включая черновики и всё, что сохранено для использования офлайн. Это действие нельзя отменить. Пароли, закреплённые вкладки и история останутся."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tuttuğunuz site dışında her sitedeki oturumunuz kapatılır; diğer sitelerin kayıtlı verileri ve dosyaları, taslaklar ve çevrimdışı kullanım için kaydedilenler dahil silinir. Bu işlem geri alınamaz. Parolalarınız, sabitlenmiş sekmeleriniz ve geçmişiniz kalır."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "除了你保留的那个网站，你将在所有网站上退出登录，其他网站存储的数据和文件会被删除，包括草稿和保存以供离线使用的内容。此操作无法撤销。你的密码、固定标签页和历史记录会保留。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "除了你保留的那個網站，你將在所有網站上結束登入，其他網站儲存的資料和檔案會被刪除，包括草稿和儲存以供離線使用的內容。此操作無法復原。你的密碼、已固定分頁和瀏覽記錄會保留。"
+          }
+        }
+      }
     },
     "You’ll be signed out of every site, and each site’s saved data and files are deleted, including drafts and anything saved for offline use. This can’t be undone. Your passwords, pinned tabs and history stay." : {
-      "comment" : "Message of the sheet that asks before clearing every site's cookies and saved data.\nMessage of the sheet that clears cookies and saved data."
+      "comment" : "Message of the sheet that asks before clearing every site's cookies and saved data.\nMessage of the sheet that clears cookies and saved data.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du wirst bei allen Websites abgemeldet, und die gesicherten Daten und Dateien jeder Website werden gelöscht, einschließlich Entwürfen und allem, was für die Offline-Nutzung gespeichert wurde. Dies kann nicht widerrufen werden. Deine Passwörter, fixierten Tabs und dein Verlauf bleiben."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se cerrará tu sesión en todos los sitios, y se eliminarán los datos guardados y archivos de cada sitio, incluidos los borradores y todo lo guardado para usar sin conexión. Esta acción no se puede deshacer. Tus contraseñas, pestañas fijadas e historial se quedan."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous serez déconnecté de tous les sites, et les données enregistrées et fichiers de chaque site seront supprimés, y compris les brouillons et tout ce qui est enregistré pour une utilisation hors ligne. Cette action est irréversible. Vos mots de passe, onglets épinglés et historique sont conservés."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uscirai da tutti i siti, e i dati salvati e i file di ogni sito verranno eliminati, comprese le bozze e tutto ciò che è salvato per l’uso offline. L’operazione non può essere annullata. Password, pannelli fissati e cronologia restano."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべてのサイトからログアウトされます。各サイトの保存されたデータとファイルが削除されます。下書きやオフラインで使うために保存したものも含まれます。この操作は取り消せません。パスワード、固定タブ、履歴は残ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모든 사이트에서 로그아웃되며, 각 사이트의 저장된 데이터와 파일이 삭제됩니다. 여기에는 임시 저장한 글과 오프라인에서 사용하기 위해 저장한 항목도 포함됩니다. 이 동작은 실행 취소할 수 없습니다. 암호, 고정된 탭 및 방문 기록은 유지됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je wordt afgemeld bij elke website, en de bewaarde gegevens en bestanden van elke website worden verwijderd, inclusief concepten en alles wat voor offline gebruik is bewaard. Dit kan niet ongedaan worden gemaakt. Je wachtwoorden, vastgezette tabbladen en geschiedenis blijven behouden."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nastąpi wylogowanie ze wszystkich witryn, a zachowane dane i pliki każdej witryny zostaną usunięte, w tym szkice i wszystko, co zachowano do użytku offline. Tej czynności nie można cofnąć. Hasła, przypięte karty i historia pozostaną."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você sairá de todos os sites, e os dados salvos e arquivos de cada site serão excluídos, incluindo rascunhos e tudo o que foi salvo para uso off-line. Isto não pode ser desfeito. Suas senhas, abas fixadas e histórico permanecem."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вы выйдете из учётных записей на всех сайтах, а сохранённые данные и файлы каждого сайта будут удалены, включая черновики и всё, что сохранено для использования офлайн. Это действие нельзя отменить. Пароли, закреплённые вкладки и история останутся."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Her sitedeki oturumunuz kapatılır; her sitenin kayıtlı verileri ve dosyaları, taslaklar ve çevrimdışı kullanım için kaydedilenler dahil silinir. Bu işlem geri alınamaz. Parolalarınız, sabitlenmiş sekmeleriniz ve geçmişiniz kalır."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你将在所有网站上退出登录，每个网站存储的数据和文件会被删除，包括草稿和保存以供离线使用的内容。此操作无法撤销。你的密码、固定标签页和历史记录会保留。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你將在所有網站上結束登入，每個網站儲存的資料和檔案會被刪除，包括草稿和儲存以供離線使用的內容。此操作無法復原。你的密碼、已固定分頁和瀏覽記錄會保留。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
