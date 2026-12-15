@@ -92,6 +92,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 你选择信任的本地服务器证书，现在只在你信任它的那个个人资料里有效，不会再让其他个人资料也不再警告。以前信任过的服务器，在你现有的每个个人资料里都继续受信任。开发者模式现在只为这台 Mac 上的页面接受本地服务器的证书，不再为别处列出的网站接受。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#810](https://github.com/ZigaoWang/zigzag/issues/810), [#811](https://github.com/ZigaoWang/zigzag/issues/811))
 - “设置 › 搜索 › 编辑网站”中搜索地址输入框里的示例搜索，现在会用你的语言显示，和下方示例是同一个词。感谢 [Lakeland97](https://github.com/Lakeland97)。([#792](https://github.com/ZigaoWang/zigzag/issues/792))
 - 地址栏自动补全的结果正好是“用 Tab 键搜索”的关键词时，按 Tab 现在会直接进入该网站的搜索，和完整输入关键词一样。以前只会补全这个词。感谢 [Lakeland97](https://github.com/Lakeland97)。([#790](https://github.com/ZigaoWang/zigzag/issues/790))
+- 从其他应用打开、在 Zigzag Mini 中显示的链接，现在会遵循你的网站规则：Mini 在规则指定的空间里打开，使用该空间的配置文件和登录状态，而不是主窗口当前显示的空间。在 Mini 里点开的链接仍然留在原处。感谢 [kzbt](https://github.com/kzbt)。([#884](https://github.com/ZigaoWang/zigzag/issues/884))
 
 ## [1.0.0] - 2026-12-12
 

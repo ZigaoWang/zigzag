@@ -350,7 +350,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         let size = openingSize
         let frame = origin.map { Self.frame(size: size, under: $0, in: area) }
             ?? Self.frame(size: size, in: area, taken: Self.all.compactMap { $0.window?.frame })
-        let tab = Tab(url: url, spaceID: MiniQuickOpen.space.id)
+        let tab = Tab(url: url, spaceID: space(for: url, fromAnotherApp: fromAnotherApp))
         tab.isSearchTab = isSearch
         // Before the window is created, since it loads during setup.
         tab.firstLoad.httpFallback = httpFallback
@@ -394,6 +394,13 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         controller.appear(from: nil)
         if #available(macOS 15.4, *) { ExtensionCenter.miniOpened(controller) }
         return controller
+    }
+
+    /// The space a new one opens in, and so its profile: a link from another app goes to its site's space (#884),
+    /// anything else to the front window's.
+    static func space(for url: URL, fromAnotherApp: Bool) -> UUID {
+        if fromAnotherApp, let routed = Library.shared.siteRoute(for: url)?.spaceID, Library.shared.space(routed) != nil { return routed }
+        return MiniQuickOpen.space.id
     }
 
     /// Opens one for a link on a page (⇧-click, Open Link in Zigzag Mini), over the middle of that window's page, in the

@@ -85,6 +85,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - A local server's certificate you chose to trust is now kept for the profile you trusted it in, so it no longer stops the warning in your other profiles. Servers you trusted before stay trusted in every profile you have now. Developer Mode now accepts a local server's certificate only for a page on this Mac, never for a page on a listed site elsewhere. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#810](https://github.com/ZigaoWang/zigzag/issues/810), [#811](https://github.com/ZigaoWang/zigzag/issues/811))
 - The search address field in Settings › Search › Edit Site now shows its example search in your language, the same word as the example under it. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#792](https://github.com/ZigaoWang/zigzag/issues/792))
 - Tab on an address bar completion that is a Search with Tab keyword now goes into that site's search, as typing the keyword in full does. Before, it only filled in the word. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#790](https://github.com/ZigaoWang/zigzag/issues/790))
+- A link from another app that opens in Zigzag Mini now follows your site rules: the Mini opens in the rule's space, with that space's profile and sign-ins, not the space the main window shows. Links you click inside it still stay where they are. Thanks to [kzbt](https://github.com/kzbt). ([#884](https://github.com/ZigaoWang/zigzag/issues/884))
 
 ## [1.0.0] - 2026-12-12
 
