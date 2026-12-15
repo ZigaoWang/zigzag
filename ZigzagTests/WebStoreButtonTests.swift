@@ -82,7 +82,7 @@ struct WebStoreButtonTests {
         var document = { documentElement: {}, visibilityState: 'visible', adoptedStyleSheets: [], addEventListener: () => {},
           querySelectorAll: (selector) => selector === '[jscontroller="ri2s0b"] button' ? __buttons : [] };
         var __posted = [], __installed = \(installed);
-        window.webkit = { messageHandlers: { zigzagWebStore: { postMessage: (m) => {
+        window.webkit = { messageHandlers: { \(WebStoreButton.messageName): { postMessage: (m) => {
           __posted.push(m.kind);
           if (m.kind === 'list') return Promise.resolve(__installed ? [{ id: '\(id)', name: 'JSON Formatter', version: '1', enabled: true }] : []);
           if (m.kind === 'status') return Promise.resolve(__installed ? 'enabled' : 'installable');

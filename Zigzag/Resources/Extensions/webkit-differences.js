@@ -564,7 +564,7 @@
     // itself on a click in the frame.
     const framedOnSite = !isWorker && typeof window !== 'undefined' && window.top !== window && location.ancestorOrigins
       && Array.from(location.ancestorOrigins).some((origin) => !/^(webkit|chrome)-extension:/.test(origin));
-    const openPopupHandler = framedOnSite && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.zigzagOpenPopup;
+    const openPopupHandler = framedOnSite && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.__HANDLER__;
     if (framedOnSite) {
       for (const name of ['action', 'browserAction']) {
         if (!api[name] || typeof api[name].openPopup !== 'function') continue;
@@ -856,10 +856,10 @@
     }
 
     const menuNames = ['contextMenus', 'menus'].filter((name) => api[name] && typeof api[name].create === 'function');
-    // A Firefox add-on's menu URL patterns may use any scheme (uBlock's 'abp:*'); WebKit refuses the item, so it's retried without them (#629).
+    // Menu URL patterns WebKit can't read (uBlock's 'abp:*', ZeroOmega's 'ftp://*/*') make it refuse the item, so it's retried without them (#629, #788).
     {
       const urlKeys = ['targetUrlPatterns', 'documentUrlPatterns'];
-      const readable = (pattern) => pattern === '<all_urls>' || /^(\*|https?|wss?|ftp|file|webkit-extension|chrome-extension):\/\/[^/]*\/.*$/.test(String(pattern));
+      const readable = (pattern) => pattern === '<all_urls>' || /^(\*|https?|wss?|file|webkit-extension|chrome-extension):\/\/[^/]*\/.*$/.test(String(pattern));
       const unreadable = (props) => !!props && typeof props === 'object' && urlKeys.some((key) => Array.isArray(props[key]) && props[key].some((pattern) => !readable(pattern)));
       const nowhere = 'https://nowhere.invalid/*';
       const narrowed = (props) => {
@@ -878,7 +878,7 @@
           if (typeof original !== 'function' || done.has(original)) continue;
           const call = original.bind(api[name]);
           const patterned = (...args) => {
-            if (globalThis.__zigzagFirefoxPackage !== true || !unreadable(args[at])) return call(...args);
+            if (!unreadable(args[at])) return call(...args);
             try { return call(...args); } catch (error) {
               const again = args.slice();
               again[at] = narrowed(args[at]);

@@ -342,7 +342,7 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
 /// them when asked; the page's calls go through unchanged. Each frame has its own.
 final class MediaSessionActions: NSObject, WKScriptMessageHandler {
     static let shared = MediaSessionActions()
-    static let messageName = "zigzagMediaSession"
+    nonisolated static let messageName = PageBridgeName.random()
 
     enum Action: String, CaseIterable, Sendable {
         case previous = "previoustrack"
@@ -459,7 +459,7 @@ nonisolated struct PageSound: Equatable {
 /// keeps WebKit's word: a page playing its microphone back can still be muted there.
 final class CaptureSound: NSObject, WKScriptMessageHandler {
     static let shared = CaptureSound()
-    static let messageName = "zigzagCaptureSound"
+    nonisolated static let messageName = PageBridgeName.random()
 
     /// A frame said what it plays.
     let changed = Signal<WKWebView>()

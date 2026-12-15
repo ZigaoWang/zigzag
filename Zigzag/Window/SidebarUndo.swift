@@ -417,8 +417,6 @@ enum UndoClock {
     static var lastSidebarEdit = Date.distantPast
     /// Set by typing into a page or clicking in one (see BrowserWindow.sendEvent).
     static var lastPageEdit = Date.distantPast
-    /// The last click or key you gave a page yourself, which a page's script can't fake.
-    static var lastPageInput = Date.distantPast
     private static var token: NSObjectProtocol?
 
     static func start() {

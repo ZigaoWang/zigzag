@@ -23,9 +23,9 @@ enum HistoryPage {
     static func attach(to configuration: WKWebViewConfiguration) {
         guard configuration.urlSchemeHandler(forURLScheme: scheme) == nil else { return }
         configuration.setURLSchemeHandler(SchemeHandler.shared, forURLScheme: scheme)
-        configuration.userContentController.addScriptMessageHandler(Bridge.shared, contentWorld: .page, name: "zigzagHistory")
-        configuration.userContentController.addScriptMessageHandler(ArchivePage.Bridge.shared, contentWorld: .page, name: "zigzagArchive")
-        configuration.userContentController.addScriptMessageHandler(BookmarksPage.Bridge.shared, contentWorld: .page, name: "zigzagBookmarks")
+        configuration.userContentController.addScriptMessageHandler(Bridge.shared, contentWorld: .page, name: Bridge.messageName)
+        configuration.userContentController.addScriptMessageHandler(ArchivePage.Bridge.shared, contentWorld: .page, name: ArchivePage.Bridge.messageName)
+        configuration.userContentController.addScriptMessageHandler(BookmarksPage.Bridge.shared, contentWorld: .page, name: BookmarksPage.Bridge.messageName)
     }
 
     /// ⌘Y: the History tab you already have in this space, or a new one.
@@ -161,6 +161,7 @@ enum HistoryPage {
 
     final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
         static let shared = Bridge()
+        nonisolated static let messageName = PageBridgeName.random()
 
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage,
                                    replyHandler: @escaping @MainActor @Sendable (Any?, String?) -> Void) {
@@ -423,6 +424,7 @@ enum HistoryPage {
             .replacingOccurrences(of: "%SEARCH%", with: PageStyle.search(id: "query", placeholder: escape(String(localized: "Search history", comment: "Placeholder of the search field on the History page."))))
             .replacingOccurrences(of: "%MARK%", with: WordmarkView.svg(class: "mark", label: nil))
             .replacingOccurrences(of: "%GLOBE%", with: globe?.base64EncodedString() ?? "")
+            .replacingOccurrences(of: "%HANDLER%", with: Bridge.messageName)
     }
 
     /// What the page's script says, in Zigzag's language: {n}, {from}, {to} and {query} stand for what it fills in.
@@ -566,7 +568,7 @@ mark { background: none; color: inherit; font-weight: 600; }
   <div id="more"></div>
 </main>
 <script>
-const ask = (body) => window.webkit.messageHandlers.zigzagHistory.postMessage(body);
+const ask = (body) => window.webkit.messageHandlers.%HANDLER%.postMessage(body);
 // Zigzag's words, in its language; fill() puts in what {n}, {from}, {to} or {query} stand for.
 const words = %WORDS%;
 const fill = (text, values) => text.replace(/\{(\w+)\}/g, (m, k) => (k in values ? String(values[k]) : m));

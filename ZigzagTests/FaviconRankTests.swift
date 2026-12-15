@@ -154,6 +154,11 @@ struct FaviconSourceTests {
         return configuration
     }
 
+    /// A name answered here, as a lookup would answer it, so a test decides where an icon's name points.
+    private func pointing(_ host: String, at addresses: [[UInt8]]) async {
+        _ = await IconAddress.addresses(of: host, resolver: { _ in addresses })
+    }
+
     @Test func onlyWebAndPageIconsAreRanked() {
         let ranked = FaviconStore.rank(links: [
             ["rel": "icon", "href": "file:///etc/hosts", "sizes": "64x64"],
@@ -180,21 +185,82 @@ struct FaviconSourceTests {
             #expect(await !FaviconStore.mayFetch(URL(string: address)!, for: page), "\(address)")
         }
         #expect(await FaviconStore.mayFetch(URL(string: "https://93.184.216.34/i.png")!, for: page))
+        // A name a page links, answered here with this Mac's address: refused by what it answers, not as it's written.
+        let rebinding = "rebind-\(UUID().uuidString.lowercased()).example"
+        await pointing(rebinding, at: [[127, 0, 0, 1]])
+        #expect(await !FaviconStore.mayFetch(URL(string: "http://\(rebinding)/i.png")!, for: page))
+        // Behind a proxy in fake-IP mode every name answers 198.18.0.0/15, the proxy's own: its icons still come.
+        let proxied = "fake-ip-\(UUID().uuidString.lowercased()).example"
+        await pointing(proxied, at: [[198, 18, 0, 16]])
+        #expect(await FaviconStore.mayFetch(URL(string: "http://\(proxied)/favicon.ico")!, for: page))
+        // A name on the web still gets its icon.
+        let publicName = "public-\(UUID().uuidString.lowercased()).example"
+        await pointing(publicName, at: [[93, 184, 216, 34]])
+        #expect(await FaviconStore.mayFetch(URL(string: "https://\(publicName)/i.png")!, for: page))
         // A page that is itself there may have its icon there too.
         #expect(await FaviconStore.mayFetch(URL(string: "http://localhost:3000/favicon.ico")!, for: URL(string: "http://localhost:3000/")!))
         #expect(await FaviconStore.mayFetch(URL(string: "http://192.168.1.1/favicon.ico")!, for: URL(string: "http://192.168.1.1/")!))
     }
 
+    /// An intranet page whose name resolves to its network (split-horizon DNS) gets its own site's icons from there;
+    /// a page on the web never does, nor a page behind a fake-IP proxy (#803).
+    @Test func anIntranetPageGetsItsOwnSitesIconsFromItsNetwork() async {
+        let corp = "corp-\(UUID().uuidString.lowercased().prefix(8)).com"
+        let intranet = URL(string: "https://jira.\(corp)/browse/X-1")!
+        await pointing("jira.\(corp)", at: [[10, 0, 0, 5]])
+        await pointing("assets.\(corp)", at: [[10, 0, 0, 6]])
+        #expect(await FaviconStore.mayFetch(URL(string: "https://jira.\(corp)/favicon.ico")!, for: intranet))
+        #expect(await FaviconStore.mayFetch(URL(string: "https://assets.\(corp)/icon.png")!, for: intranet))
+        // Another site on the network, or this Mac, is still refused.
+        let other = "other-\(UUID().uuidString.lowercased().prefix(8)).com"
+        await pointing("nas.\(other)", at: [[10, 0, 0, 7]])
+        #expect(await !FaviconStore.mayFetch(URL(string: "http://nas.\(other)/i.png")!, for: intranet))
+        #expect(await !FaviconStore.mayFetch(URL(string: "http://127.0.0.1/i.png")!, for: intranet))
+
+        // A page on the web can't point at its own site's name on the network.
+        let web = "web-\(UUID().uuidString.lowercased().prefix(8)).com"
+        await pointing("www.\(web)", at: [[93, 184, 216, 34]])
+        await pointing("lan.\(web)", at: [[192, 168, 1, 1]])
+        #expect(await !FaviconStore.mayFetch(URL(string: "http://lan.\(web)/i.png")!, for: URL(string: "https://www.\(web)/")!))
+
+        // Behind a fake-IP proxy the page answers 198.18.x.x, a public site: its network icons stay refused, its
+        // proxied ones still come.
+        let proxied = "proxied-\(UUID().uuidString.lowercased().prefix(8)).com"
+        await pointing("www.\(proxied)", at: [[198, 18, 0, 20]])
+        await pointing("lan.\(proxied)", at: [[192, 168, 1, 2]])
+        await pointing("cdn.\(proxied)", at: [[198, 18, 0, 21]])
+        let proxiedPage = URL(string: "https://www.\(proxied)/")!
+        #expect(await !FaviconStore.mayFetch(URL(string: "http://lan.\(proxied)/i.png")!, for: proxiedPage))
+        #expect(await FaviconStore.mayFetch(URL(string: "https://cdn.\(proxied)/i.png")!, for: proxiedPage))
+    }
+
+    /// A proxy that answers names itself, SOCKS or a fake-IP DNS that answers nothing here: with nothing resolved,
+    /// only a proxy may be trusted with a name. Never without one, which could answer this Mac on the next lookup.
+    @Test func anIconNameOnlyTheProxyCanAnswerIsFetchedThroughIt() async {
+        let nowhere = "zigzag-test-\(UUID().uuidString.lowercased()).invalid"
+        await pointing(nowhere, at: [])
+        let icon = URL(string: "https://\(nowhere)/favicon.ico")!
+        #expect(await IconAddress.mayFetchIcon(icon, proxied: true))
+        #expect(await !IconAddress.mayFetchIcon(icon, proxied: false))
+    }
+
     @Test func aRedirectIsCheckedAsTheIconItself() async {
         Server.asked = []
+        // A redirect to a name that answers this Mac's address: refused by what the name resolves to.
+        let rebinding = "rebind-\(UUID().uuidString.lowercased()).example"
+        await pointing(rebinding, at: [[127, 0, 0, 1]])
         Server.answers = [
             "https://93.184.216.34/to-lan.png": (302, "http://192.168.1.1/secret", 0),
             "http://192.168.1.1/secret": (200, nil, 100),
+            "https://93.184.216.34/to-rebind.png": (302, "http://\(rebinding)/secret", 0),
+            "http://\(rebinding)/secret": (200, nil, 100),
             "https://93.184.216.34/moved.png": (301, "https://93.184.216.35/i.png", 0),
             "https://93.184.216.35/i.png": (200, nil, 100),
         ]
         #expect(await FaviconStore.download(URL(string: "https://93.184.216.34/to-lan.png")!, for: page, configuration: configuration()) == nil)
         #expect(!Server.asked.contains { $0.host() == "192.168.1.1" })
+        #expect(await FaviconStore.download(URL(string: "https://93.184.216.34/to-rebind.png")!, for: page, configuration: configuration()) == nil)
+        #expect(!Server.asked.contains { $0.host() == rebinding })
         #expect(await FaviconStore.download(URL(string: "https://93.184.216.34/moved.png")!, for: page, configuration: configuration())?.count == 100)
     }
 
@@ -209,9 +275,9 @@ struct FaviconSourceTests {
 }
 
 extension FaviconRankTests {
-    /// Behind a proxy in fake-IP mode every name resolves to 198.18.x.x; icons by name still load, while addresses
-    /// written as private ones are still refused.
-    @Test func iconsAreJudgedByTheirAddressAsWrittenNotByDNS() {
+    /// Only a fetch through a proxy is judged by the name as written: in fake-IP mode every name answers 198.18.x.x,
+    /// and a proxy that resolves names itself answers none here. Addresses written as private ones are still refused.
+    @Test func aProxysNamesAreJudgedAsWritten() {
         #expect(IconAddress.mayFetchByName(URL(string: "https://github.githubassets.com/favicon.svg")!))
         #expect(IconAddress.mayFetchByName(URL(string: "https://www.theguardian.com/favicon.ico")!))
         #expect(!IconAddress.mayFetchByName(URL(string: "http://198.18.0.16/i.png")!))

@@ -196,7 +196,7 @@ struct PageZigzagNamesTests {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .nonPersistent()
         let controller = configuration.userContentController
-        controller.add(Ignored(), contentWorld: .page, name: "localReceivers")
+        controller.add(Ignored(), contentWorld: .page, name: LocalReceiverShim.name)
         controller.addUserScript(WKUserScript(source: LocalReceiverShim.source(for: site), injectionTime: .atDocumentStart, forMainFrameOnly: true, in: .page))
         controller.addUserScript(Passkeys.requests)
         let page = WKWebView(frame: NSRect(x: 0, y: 0, width: 800, height: 600), configuration: configuration)
@@ -207,4 +207,63 @@ struct PageZigzagNamesTests {
         let found = "return [typeof \(PageCalls.find("localReceivers")), typeof \(PageCalls.find("passkeys"))].join(' ')"
         #expect(try await page.callAsyncJavaScript(found, contentWorld: .page) as? String == "function object")
     }
+
+    /// What a page asks with `name in window.webkit.messageHandlers`: not one of the names Zigzag's page-world
+    /// handlers used to have, and the names they have now are still there (#804).
+    @Test func aTabsPageFindsNoOldZigzagHandlerNames() async throws {
+        let server = try LocalPageServer { _, _ in
+            .init(headers: ["Content-Type": "text/html"], body: Data("<!doctype html><title>page</title>".utf8))
+        }
+        let site = try await server.start()
+        defer { server.stop() }
+        let tab = Tab(url: nil, spaceID: UUID())
+        defer { tab.close() }
+        tab.load(site)
+        let page = tab.ensureWebView()
+        for _ in 0..<100 where page.isLoading || page.title != "page" { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(page.title == "page")
+        let old = ["zigzagPageError", "zigzagPageErrorCount", "zigzagExtensionError", "zigzagOpenPopup", "zigzagWebStore",
+                   "zigzagPasskeyRequests", "zigzagNotification", "zigzagMediaSession", "zigzagCaptureSound", "zigzagWebRTC",
+                   "zigzagFullScreen", "zigzagHistory", "zigzagArchive", "zigzagBookmarks"]
+        // The handlers every page's configuration makes, before anything else is turned on for it.
+        let now = [PageErrors.messageName, ExtensionPageErrors.messageName, FramedExtensionPopups.messageName,
+                   WebStoreButton.messageName, MediaSessionActions.messageName, CaptureSound.messageName,
+                   HistoryPage.Bridge.messageName, ArchivePage.Bridge.messageName, BookmarksPage.Bridge.messageName]
+        let probe = """
+        const h = window.webkit.messageHandlers;
+        return [\(Self.list(old)).filter((n) => n in h), \(Self.list(now)).filter((n) => !(n in h))].map((a) => a.join(',')).join('|');
+        """
+        #expect(try await page.callAsyncJavaScript(probe, contentWorld: .page) as? String == "|")
+    }
+
+    /// Each page-world handler has a name of its own, made at random, and nothing in it says Zigzag (#804).
+    @Test func handlerNamesAreRandomAndDistinct() {
+        let names = [PageErrors.messageName, PageErrors.countName, ExtensionPageErrors.messageName,
+                     FramedExtensionPopups.messageName, WebStoreButton.messageName, Passkeys.messageName,
+                     WebNotifications.messageName, MediaSessionActions.messageName, CaptureSound.messageName,
+                     WebRTCProtection.messageName, PageFullScreen.messageName, LocalReceiverShim.name,
+                     HistoryPage.Bridge.messageName, ArchivePage.Bridge.messageName, BookmarksPage.Bridge.messageName]
+        #expect(Set(names).count == names.count)
+        #expect(names.allSatisfy { !$0.localizedCaseInsensitiveContains("zigzag") })
+        #expect(names.allSatisfy { $0.range(of: "^_[0-9a-f]{16}$", options: .regularExpression) != nil }, "\(names)")
+        #expect(PageBridgeName.random() != PageBridgeName.random())
+    }
+
+    /// Every script that posts to one of those handlers carries the name it has now, so the bridge still answers.
+    @Test func scriptsCarryTheirHandlerNames() {
+        #expect(PageErrors.script.source.contains("messageHandlers.\(PageErrors.messageName)"))
+        #expect(PageErrors.script.source.contains("messageHandlers.\(PageErrors.countName)"))
+        #expect(ExtensionPageErrors.script.source.contains("messageHandlers.\(ExtensionPageErrors.messageName)"))
+        #expect(ExtensionBridgeScript.differences.contains("messageHandlers.\(FramedExtensionPopups.messageName)"))
+        #expect(WebStoreButton.source.contains("messageHandlers.\(WebStoreButton.messageName)"))
+        #expect(PageFullScreen.source().contains("messageHandlers.\(PageFullScreen.messageName)"))
+        #expect(WebNotifications.pageSource(alwaysDenies: false).contains("messageHandlers.\(WebNotifications.messageName)"))
+        #expect(MediaSessionActions.script.source.contains("messageHandlers.\(MediaSessionActions.messageName)"))
+        #expect(CaptureSound.script.source.contains("messageHandlers.\(CaptureSound.messageName)"))
+        #expect(Passkeys.requests.source.contains("messageHandlers.\(Passkeys.messageName)"))
+        #expect(LocalReceiverShim.source(for: "https://names.test").contains("messageHandlers.\(LocalReceiverShim.name)"))
+    }
+
+    /// Names as a JavaScript array of strings.
+    private static func list(_ names: [String]) -> String { "[" + names.map { "'\($0)'" }.joined(separator: ",") + "]" }
 }

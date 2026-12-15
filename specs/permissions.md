@@ -10,6 +10,8 @@
   Test: WebRTCProtectionTests.theDecision
 - A page calls `Notification.requestPermission()` → it gets a promise of the answer, never an error, even as it loads.
   Test: WebNotificationsTests.askingReturnsAPromise
+- A notification or WebRTC question follows only your own click or key in that page, within five seconds: a page that asks on its own, or right after you used another tab or window, gets no question. A private window still never shows notifications.
+  Test: SitePermissionsPolicyTests.aQuestionNeedsRecentInputInItsOwnPage
 - Camera and microphone → two questions, one answer each; a call that wants both gets them only if both are allowed.
   Test: SiteControlsPermissionTests.aRequestForBothTakesTwoAnswers
 - Screen sharing → Don't Allow, Share Screen… or Share Window…, then macOS's own picker.
@@ -73,6 +75,8 @@
   Test: LiveBlockTests.aBlockedLocationAnswersLaterAndCantBeUndoneByThePage
 - A page's own script listing every name and symbol on `window` → none names Zigzag, whatever Zigzag's scripts do in the page.
   Test: PageZigzagNamesTests.aTabsPageFindsNoZigzagNamesOnWindow
+- A page asking `window.webkit.messageHandlers` for a name Zigzag's page scripts used before (#804) → not there: each handler is named at random when Zigzag starts, and the ones the page's scripts use still answer.
+  Test: PageZigzagNamesTests.aTabsPageFindsNoOldZigzagHandlerNames
 - Changed to Allow → location works again on the open page; the camera and microphone are given on the page's next request, and WebRTC on its next load.
   Test: LocationBlockTests.theGuardComesOffAgainForAnAllowedSite
 - Changed to Ask, or Reset Permissions → nothing the page holds ends; it's asked on its next request. Reset Permissions also forgets every open tab's own WebRTC answer for the site.

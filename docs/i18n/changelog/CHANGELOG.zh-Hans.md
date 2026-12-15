@@ -28,6 +28,12 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 把标签页或固定行拖到另一个窗口的侧边栏，会落在那个窗口线条指示的位置，选中的标签页也会一起过去。在那个窗口的固定行之间松开的标签页会固定在那里，松在它的收藏上的会变成收藏。感谢 [datarip](https://github.com/datarip)。 ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 
 ### 修复
+- 扩展开始的下载和截取图片的文件名，现在和其他下载一样经过文件名检查：去掉看不见的字符和改变文字方向的字符，名称不能以点或短横线开头，过长的名称按字节大小截短，保证总能存到磁盘上。 ([#813](https://github.com/ZigaoWang/zigzag/issues/813), [#814](https://github.com/ZigaoWang/zigzag/issues/814))
+- 网站不能再在你刚在别的标签页或窗口里点按或输入之后，或者把脚本说成点按，就弹出通知或 WebRTC 的询问。现在只有你在这个页面里亲自点按或按键之后才会询问。 ([#806](https://github.com/ZigaoWang/zigzag/issues/806))
+- 网站的图标现在只会从真正公开的地址获取，按它的名称解析到的地址来检查。以前 Zigzag 只看名称，网页可以把图标指向这台 Mac，或它所在网络里的路由器、打印机、NAS，让 Zigzag 自己去发请求；重定向现在也同样检查。在自己解析名称的代理后面，比如 Clash 的 fake-IP 模式，图标照样通过代理获取。 ([#803](https://github.com/ZigaoWang/zigzag/issues/803))
+- 扩展的“覆盖”现在只会替换这个扩展真正存下的那个文件，不会替换之后占用这个名称的文件，比如它的下载失败了，或者那个文件是你自己建的。这时下载会用新名称存在旁边。 ([#815](https://github.com/ZigaoWang/zigzag/issues/815))
+- 页面的深色外观从一开始就是对的。以前标签页的第一个页面会用“没有地址”的设置开始，网站自己的修正（比如 IMDb 的）要等关掉再打开深色页面才会生效，已经变深的页面也不会接受之后才到的修正。 ([#794](https://github.com/ZigaoWang/zigzag/issues/794))
+- 网站不能再通过页面脚本发送消息的处理程序名称认出 Zigzag：每个名称都在 Zigzag 启动时随机生成，网站找 `zigzagPageError` 或任何它知道的名称都找不到。 ([#804](https://github.com/ZigaoWang/zigzag/issues/804))
 - 在地址栏、命令栏、查找栏或重命名时输入过之后，在页面上按 ⌘Z 不会再让 Zigzag 退出。离开输入框后，它的输入会从窗口的撤销里去掉，⌘Z 会像以前一样撤销你在边栏里的上一次改动。以前它可能会把旧的输入重放到已经变了的文字上，导致崩溃。 ([#786](https://github.com/ZigaoWang/zigzag/issues/786))
 - 从屏幕边缘拉出的侧边栏里的页面，不会再让浏览器页面一片空白、没有标签页能接收键盘，直到重启 Zigzag。收起途中被打断的页面现在总会回到它的标签页。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#798](https://github.com/ZigaoWang/zigzag/issues/798))
 - 点进从屏幕边缘拉出的侧边栏里的页面后，把指针移开，键盘会回到你原来在用的应用，而不是把浏览器窗口带到前面。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#799](https://github.com/ZigaoWang/zigzag/issues/799))
@@ -66,6 +72,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 在“历史记录”页面移除某个网站的所有页面现在很快，即使你访问过这个网站几千次。以前 Zigzag 一页一页地删，可能会有一阵子没有响应。感谢 [fatyzzz](https://github.com/fatyzzz)。([#780](https://github.com/ZigaoWang/zigzag/pull/780))
 - 拖动命令栏更跟手了。以前拖动时鼠标每动一下，Zigzag 都要把你的标签页、书签和历史记录重新排序一遍，即使列表的空间没变。感谢 [fatyzzz](https://github.com/fatyzzz)。([#782](https://github.com/ZigaoWang/zigzag/pull/782))
 - Zigzag 打开后的第一次保存不再把每个标签页的后退和前进记录重新写到磁盘上。以前即使什么都没变也会全部重写，开着很多标签页时第一次保存做了很多无用功。感谢 [fatyzzz](https://github.com/fatyzzz)。([#783](https://github.com/ZigaoWang/zigzag/pull/783))
+- ZeroOmega（Proxy SwitchyOmega 3）在重启 Zigzag 后不再丢失代理配置。它添加的一个菜单项写了 ftp:// 页面，WebKit 不认，这个报错让 ZeroOmega 把设置重置了。现在 Zigzag 会去掉 WebKit 不认的规则再创建菜单项，对所有扩展都生效，以前只对 Firefox 附加组件生效。感谢 [chiimagnus](https://github.com/chiimagnus)。([#788](https://github.com/ZigaoWang/zigzag/issues/788))
 
 ## [1.0.0] - 2026-12-12
 
