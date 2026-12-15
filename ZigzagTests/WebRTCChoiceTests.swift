@@ -33,7 +33,7 @@ struct WebRTCChoiceTests {
         guard WebRTCProtection.isAvailable else { return }
         try await withDefaults {
             WebRTCProtection.isOn = true
-            #expect(WebRTCProtection.choice(origin: site, in: nil) == .ask)
+            #expect(WebRTCProtection.choice(origin: site, in: nil, profile: Profile.defaultID) == .ask)
         }
     }
 
@@ -41,10 +41,10 @@ struct WebRTCChoiceTests {
         guard WebRTCProtection.isAvailable else { return }
         try await withDefaults {
             WebRTCProtection.isOn = true
-            WebRTCProtection.choose(false, origin: site, in: nil)
-            #expect(WebRTCProtection.choice(origin: site, in: nil) == .block)
-            WebRTCProtection.choose(true, origin: site, in: nil)
-            #expect(WebRTCProtection.choice(origin: site, in: nil) == .allow)
+            WebRTCProtection.choose(false, origin: site, in: nil, profile: Profile.defaultID)
+            #expect(WebRTCProtection.choice(origin: site, in: nil, profile: Profile.defaultID) == .block)
+            WebRTCProtection.choose(true, origin: site, in: nil, profile: Profile.defaultID)
+            #expect(WebRTCProtection.choice(origin: site, in: nil, profile: Profile.defaultID) == .allow)
         }
     }
 
@@ -52,12 +52,12 @@ struct WebRTCChoiceTests {
         guard WebRTCProtection.isAvailable else { return }
         try await withDefaults {
             WebRTCProtection.isOn = true
-            WebRTCProtection.choose(true, origin: site, in: nil)
-            #expect(SitePermissions.webRTC(origin: site) == true)
+            WebRTCProtection.choose(true, origin: site, in: nil, profile: Profile.defaultID)
+            #expect(SitePermissions.webRTC(origin: site, profile: Profile.defaultID) == true)
             // Ask forgets, so the next attempt asks again rather than being refused or allowed for good.
-            WebRTCProtection.forget(origin: site)
-            #expect(SitePermissions.webRTC(origin: site) == nil)
-            #expect(WebRTCProtection.choice(origin: site, in: nil) == .ask)
+            WebRTCProtection.forget(origin: site, profile: Profile.defaultID)
+            #expect(SitePermissions.webRTC(origin: site, profile: Profile.defaultID) == nil)
+            #expect(WebRTCProtection.choice(origin: site, in: nil, profile: Profile.defaultID) == .ask)
         }
     }
 
@@ -65,8 +65,8 @@ struct WebRTCChoiceTests {
         guard WebRTCProtection.isAvailable else { return }
         try await withDefaults {
             WebRTCProtection.isOn = false
-            #expect(SitePermissions.webRTC(origin: site) == nil)
-            #expect(WebRTCProtection.choice(origin: site, in: nil) == .allow)
+            #expect(SitePermissions.webRTC(origin: site, profile: Profile.defaultID) == nil)
+            #expect(WebRTCProtection.choice(origin: site, in: nil, profile: Profile.defaultID) == .allow)
         }
     }
 
@@ -75,15 +75,15 @@ struct WebRTCChoiceTests {
         try await withDefaults {
             WebRTCProtection.isOn = true
             let tab = Tab(url: URL(string: site), spaceID: UUID())
-            WebRTCProtection.choose(true, origin: site, in: tab, remember: false)
-            #expect(SitePermissions.webRTC(origin: site) == nil)
+            WebRTCProtection.choose(true, origin: site, in: tab, remember: false, profile: Profile.defaultID)
+            #expect(SitePermissions.webRTC(origin: site, profile: Profile.defaultID) == nil)
             #expect(tab.webRTCHere[site] == true)
             #expect(WebRTCProtection.allows(URL(string: site), in: tab))
             #expect(!WebRTCProtection.allows(URL(string: site), in: Tab(url: URL(string: site), spaceID: UUID())))
             // Kept for the site later: the tab's own answer gives way to it.
-            WebRTCProtection.choose(false, origin: site, in: tab)
+            WebRTCProtection.choose(false, origin: site, in: tab, profile: Profile.defaultID)
             #expect(tab.webRTCHere[site] == nil)
-            #expect(SitePermissions.webRTC(origin: site) == false)
+            #expect(SitePermissions.webRTC(origin: site, profile: Profile.defaultID) == false)
         }
     }
 
@@ -91,7 +91,7 @@ struct WebRTCChoiceTests {
         guard WebRTCProtection.isAvailable else { return }
         try await withDefaults {
             WebRTCProtection.isOn = true
-            SitePermissions.setChoice(.block, for: .webRTC, origin: site)
+            SitePermissions.setChoice(.block, for: .webRTC, origin: site, profile: Profile.defaultID)
             let space = Library.shared.spaces[0].id
             let manager = TabManager(spaceID: space, isPrivate: true)
             defer { manager.invalidate() }
@@ -107,7 +107,7 @@ struct WebRTCChoiceTests {
         guard WebRTCProtection.isAvailable else { return }
         try await withDefaults {
             WebRTCProtection.isOn = true
-            SitePermissions.setChoice(.allow, for: .webRTC, origin: site)
+            SitePermissions.setChoice(.allow, for: .webRTC, origin: site, profile: Profile.defaultID)
             let space = Library.shared.spaces[0].id
             let manager = TabManager(spaceID: space, isPrivate: true)
             defer { manager.invalidate() }
@@ -115,7 +115,7 @@ struct WebRTCChoiceTests {
             tab.webRTCHere[site] = false
             WebRTCProtection.ask(origin: site, in: tab)
             #expect(tab.webRTCHere[site] == nil)
-            #expect(SitePermissions.webRTC(origin: site) == true)
+            #expect(SitePermissions.webRTC(origin: site, profile: Profile.defaultID) == true)
         }
     }
 
@@ -141,7 +141,7 @@ struct WebRTCChoiceTests {
                 library.finishedRemovingProfile(profile.id)
             }
             WebRTCProtection.isOn = true
-            SitePermissions.setChoice(.allow, for: .webRTC, origin: site)
+            SitePermissions.setChoice(.allow, for: .webRTC, origin: site, profile: Profile.defaultID)
             let theirs = Tab(url: URL(string: site), spaceID: space.id), yours = Tab(url: URL(string: site), spaceID: library.spaces[0].id)
             #expect(theirs.profile.isHeadless)
             #expect(WebRTCProtection.allows(URL(string: site), in: yours))

@@ -1142,7 +1142,9 @@ final class SitePanel: FloatingPanelView {
         context.cookieBanners = CookieBanners.applies(to: url)
             && (CookieBanners.outcome(in: tab.webView, site: site) != nil || CookieBanners.choice(for: url) != nil)
         // JavaScript has a row on every web page, so Permissions is never empty.
-        let hasPermissions = origin.map { !SitePermissions.shown(origin: $0, isPrivate: isPrivate || tab.isPrivate).isEmpty } ?? false
+        let hasPermissions = origin.map {
+            !SitePermissions.shown(origin: $0, isPrivate: isPrivate || tab.isPrivate, profile: tab.profile.id).isEmpty
+        } ?? false
         context.hasPermissions = hasPermissions || context.isWeb
         context.compatible = compatibleWhenOpened
         context.siteChoices = KeepAwake.isOffered(for: url, isPrivate: isPrivate)
@@ -1216,9 +1218,9 @@ final class SitePanel: FloatingPanelView {
             if permission == .webRTC, choices[index] == .ask {
                 WebRTCProtection.ask(origin: origin, in: tab)
             } else if permission == .webRTC {
-                WebRTCProtection.choose(choices[index] == .allow, origin: origin, in: tab)
+                WebRTCProtection.choose(choices[index] == .allow, origin: origin, in: tab, profile: tab.profile.id)
             } else {
-                SitePermissions.setChoice(choices[index], for: permission, origin: origin)
+                SitePermissions.setChoice(choices[index], for: permission, origin: origin, profile: tab.profile.id)
             }
             self?.rebuildRows()
         }
@@ -1331,9 +1333,10 @@ final class SitePanel: FloatingPanelView {
                 // This site's own scripts may reach a program listening on this Mac (LocalReceivers): a switch, never
                 // a question the page can raise. Off until it is turned on here.
                 guard let origin else { break }
+                let profile = tab.profile.id
                 rows.append(.toggle(String(localized: "Apps on this Mac", comment: "Row in the site panel's This Site group: lets this site's own scripts talk to a program listening on this Mac."),
-                                    on: SitePermissions.localReceivers(origin: origin)) { on in
-                    SitePermissions.setLocalReceivers(on, origin: origin)
+                                    on: SitePermissions.localReceivers(origin: origin, profile: profile)) { on in
+                    SitePermissions.setLocalReceivers(on, origin: origin, profile: profile)
                 })
             case .alwaysTranslate:
                 guard let language = tab.foreignLanguage else { break }
@@ -1377,7 +1380,7 @@ final class SitePanel: FloatingPanelView {
         permissionKinds = []
         javaScriptRow = nil
         if let origin {
-            for permission in SitePermissions.shown(origin: origin, isPrivate: isPrivate || tab.isPrivate) {
+            for permission in SitePermissions.shown(origin: origin, isPrivate: isPrivate || tab.isPrivate, profile: tab.profile.id) {
                 permissionRows.append(permissionRow(permission, origin: origin))
                 permissionKinds.append(permission)
             }
@@ -1421,13 +1424,14 @@ final class SitePanel: FloatingPanelView {
         permissionsEmpty.isHidden = !own.isEmpty || javaScriptRow != nil
         if resetPermissions == nil, let origin {
             let row = PanelLinkRow(String(localized: "Reset Permissions", comment: "Row under a site's permissions in the site panel: forgets every answer given to the site, so it asks again.")) { [weak self] in
-                SitePermissions.reset(origin: origin)
-                self?.tab.permissionAnswers.forget()
+                guard let self else { return }
+                SitePermissions.reset(origin: origin, profile: tab.profile.id)
+                tab.permissionAnswers.forget()
                 PopupNotice.forgetAnswers(origin: origin)
-                self?.tab.webRTCHere[origin] = nil
-                self?.rebuildRows()
+                tab.webRTCHere[origin] = nil
+                rebuildRows()
                 // Nothing left to show there.
-                self?.show(.main)
+                show(.main)
             }
             permissionsBox.addSubview(row)
             resetPermissions = row
@@ -1444,7 +1448,7 @@ final class SitePanel: FloatingPanelView {
     /// The Permissions row says what was chosen, in a few words ("2 allowed"), and is there only once there's something.
     private func refreshPermissionsRow() {
         guard let origin, let row = permissionsRow else { return }
-        let shown = SitePermissions.shown(origin: origin, isPrivate: isPrivate || tab.isPrivate)
+        let shown = SitePermissions.shown(origin: origin, isPrivate: isPrivate || tab.isPrivate, profile: tab.profile.id)
         let web = ["http", "https"].contains(url.scheme?.lowercased() ?? "")
         row.isHidden = shown.isEmpty && !web
         // Only the site's own answers: WebRTC blocked by the setting says nothing about this site.
@@ -1582,12 +1586,13 @@ final class SitePanel: FloatingPanelView {
     /// The site has its own answer, not just the setting (a private tab's WebRTC choice counts).
     private func isOwn(_ permission: SitePermission) -> Bool {
         guard let origin else { return false }
-        return SitePermissions.isOwn(permission, origin: origin, here: tab.webRTCHere[origin])
+        return SitePermissions.isOwn(permission, origin: origin, here: tab.webRTCHere[origin], profile: tab.profile.id)
     }
 
     /// A permission row's value: WebRTC as this tab has it, including a private window's choice.
     private func choice(_ permission: SitePermission, origin: String) -> PermissionChoice {
-        permission == .webRTC ? WebRTCProtection.choice(origin: origin, in: tab) : SitePermissions.choice(permission, origin: origin)
+        permission == .webRTC ? WebRTCProtection.choice(origin: origin, in: tab, profile: tab.profile.id)
+            : SitePermissions.choice(permission, origin: origin, profile: tab.profile.id)
     }
 
     /// Asks first: cookies sign you out of the site, and neither can be taken back.

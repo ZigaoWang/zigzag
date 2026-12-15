@@ -2,8 +2,7 @@
 
 **Status: shipped in 0.8.0** ([#61](https://github.com/ZigaoWang/zigzag/issues/61)). This is the plan as it was
 written, kept as the record of why profiles work the way they do; "As built" at the end says where the result
-differs. Still open from it: two copies of 1Password's helper running at once hasn't been tried by hand, and site
-permissions are still shared by every profile.
+differs. Still open from it: two copies of 1Password's helper running at once hasn't been tried by hand.
 
 Goal: a profile owns its extensions, sign-ins, history and favorites, and each space is attached to one profile, so two spaces can run two different wallets or two accounts of the same site. Saved passwords are one vault for every profile. Branch `feat/profiles`, a series of small commits on `main`. Ships once two wallets have been used side by side by hand and nothing changes for someone who never makes a second profile.
 
@@ -86,6 +85,7 @@ Still to try by hand: two copies of 1Password's helper running at once.
 - Choosing a profile in Settings to look at its extensions or website data opens that profile's store and starts its extensions. Listing profiles, in Settings or in a menu, never does.
 - A profile something is still writing into (an import) can't be removed until that's done: `Profiles.remove` refuses, and the sheet says why.
 - A profile's own preference keys (its pins, whether Zigzag saves and fills passwords there) are named in one place, `ProfileKey`; the first profile's are the names Zigzag has always used.
+- Site permissions and remembered client certificates are per profile too (#802): each key names its profile, the first keeps the plain names, every profile there was when they became per profile keeps a copy of what was kept before, and Reset Permissions, Forget and Reset All… act on the profile they're used in. A deleted download rule still forgets its kept answers in every profile, since the rule itself is shared.
 
 ## Rules while doing it
 

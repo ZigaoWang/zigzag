@@ -134,7 +134,7 @@ struct SitePanelShots {
             SitePanel.debugExtensionItems = fakeExtensions(name == "ext3" ? 3 : 8)
             SitePanel.debugPinned = ["ext0", "ext2"]
             tab.debugForeignLanguage(name == "foreign" ? Locale.Language(identifier: "ja") : nil)
-            SitePermissions.setChoice(name == "notifications" ? .allow : .ask, for: .notifications, origin: "https://github.com")
+            SitePermissions.setChoice(name == "notifications" ? .allow : .ask, for: .notifications, origin: "https://github.com", profile: Profile.defaultID)
             SiteCompatibility.set(name == "compatibility", for: url)
             for dark in [false, true] {
                 let window = host(dark, size: NSSize(width: 800, height: 1100))

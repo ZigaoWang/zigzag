@@ -116,7 +116,7 @@ struct CaptureMenuTests {
         tab.debugShowCapture(camera: .active, microphone: .muted)
         let camera = try #require(BrowserWindowController.captureMenu(.camera, of: tab))
         #expect(camera.items.map(\.title) == ["Stop Camera", "Always Allow on This Site"])
-        SitePermissions.setChoice(.allow, for: .microphone, origin: site)
+        SitePermissions.setChoice(.allow, for: .microphone, origin: site, profile: Profile.defaultID)
         let microphone = try #require(BrowserWindowController.captureMenu(.microphone, of: tab))
         #expect(microphone.items.map(\.title) == ["Stop Microphone", "Ask Every Time"])
     }
@@ -137,8 +137,8 @@ struct CaptureMenuTests {
         let menu = try #require(BrowserWindowController.captureMenu(.camera, of: tab))
         let index = try #require(menu.items.firstIndex { $0.title == "Always Allow on This Site" })
         menu.performActionForItem(at: index)
-        #expect(SitePermissions.action("camera", origin: frame) == "allow")
-        #expect(SitePermissions.action("camera", origin: site) == nil)
+        #expect(SitePermissions.action("camera", origin: frame, profile: Profile.defaultID) == "allow")
+        #expect(SitePermissions.action("camera", origin: site, profile: Profile.defaultID) == nil)
         let again = try #require(BrowserWindowController.captureMenu(.camera, of: tab))
         #expect(again.items.map(\.title).contains("Ask Every Time"))
     }

@@ -17,6 +17,8 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
     private struct Entry {
         let tabID: UUID
         let origin: String
+        /// The profile whose permission allowed it (#802), so a Block in one profile leaves the others' alone.
+        let profile: UUID
         let id: String
         weak var webView: WKWebView?
         let frame: WKFrameInfo
@@ -32,10 +34,10 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
     /// Adds the page script, plus site answers in Zigzag's own world, so `Notification.permission` is right before
     /// page scripts run. The page only learns its own answer, never the list. Per web view: `alwaysDenies` for a page
     /// that may never show one (`alwaysDenies(_:)`).
-    static func attach(to configuration: WKWebViewConfiguration, alwaysDenies: Bool) {
+    static func attach(to configuration: WKWebViewConfiguration, alwaysDenies: Bool, profile: UUID) {
         let controller = configuration.userContentController
         guard !controller.userScripts.contains(where: { $0.source.hasPrefix(marker) }) else { return }
-        let decisions = alwaysDenies ? [:] : SitePermissions.notificationDecisions
+        let decisions = alwaysDenies ? [:] : SitePermissions.notificationDecisions(profile: profile)
         controller.addUserScript(WKUserScript(source: answerSource(decisions: decisions), injectionTime: .atDocumentStart, forMainFrameOnly: false, in: world))
         controller.addUserScript(WKUserScript(source: pageSource(alwaysDenies: alwaysDenies), injectionTime: .atDocumentStart, forMainFrameOnly: false, in: .page))
         controller.addScriptMessageHandler(shared, contentWorld: .page, name: messageName)
@@ -84,12 +86,13 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
         case "request":
             // Noted answered or not, so Site Controls can offer the answer later: a question that goes before you
             // get to it (a click elsewhere, the page moving on) leaves no other way back.
-            SitePermissions.noteAsked(.notifications, origin: origin, isPrivate: tab.isPrivate)
+            SitePermissions.noteAsked(.notifications, origin: origin, isPrivate: tab.isPrivate, profile: tab.profile.id)
             let state = permission(origin: origin, tab: tab)
             // Only right after your own click or key in this page: the page's word for it isn't trusted, and a click
             // in another page or window doesn't count for this one.
             guard state == "default", PageInput.isRecent(in: webView), !putOff.contains("\(tab.id)|\(origin)") else { return (state, nil) }
-            let answer = await SitePermissions.requestNotifications(origin: origin, window: tab.host?.hostWindow, isPrivate: tab.isPrivate, tab: tab)
+            let answer = await SitePermissions.requestNotifications(origin: origin, window: tab.host?.hostWindow, isPrivate: tab.isPrivate,
+                                                                    tab: tab, profile: tab.profile.id)
             if answer == nil { putOff.insert("\(tab.id)|\(origin)") }
             // A private window asks, so the page isn't left waiting, but it still never shows one.
             return (answer.map { $0 && !Self.alwaysDenies(tab) ? "granted" : "denied" } ?? "default", nil)
@@ -114,7 +117,7 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
 
     private func permission(origin: String, tab: Tab) -> String {
         if Self.alwaysDenies(tab) { return "denied" }
-        return SitePermissions.notifications(origin: origin, tab: tab).map { $0 ? "granted" : "denied" } ?? "default"
+        return SitePermissions.notifications(origin: origin, tab: tab, profile: tab.profile.id).map { $0 ? "granted" : "denied" } ?? "default"
     }
 
     /// The frame's origin when it may use notifications: https (or http on this Mac), the page itself or a frame
@@ -148,7 +151,7 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
         if let attachment = await attachment(icon: icon, fallback: tab.favicon) { content.attachments = [attachment] }
         // The same tag in the same tab replaces the one before it.
         let key = "\(tab.id.uuidString)|" + (tag.isEmpty ? "id:\(id)" : "tag:\(tag)")
-        entries[key] = Entry(tabID: tab.id, origin: origin, id: id, webView: webView, frame: frame, posted: Date())
+        entries[key] = Entry(tabID: tab.id, origin: origin, profile: tab.profile.id, id: id, webView: webView, frame: frame, posted: Date())
         trim()
         do {
             try await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: key, content: content, trigger: nil))
@@ -264,9 +267,9 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
         center.removePendingNotificationRequests(withIdentifiers: keys)
     }
 
-    /// Notifications from a site you've just turned off go too.
-    func removeAll(origin: String) {
-        remove(entries.filter { $0.value.origin == origin }.map(\.key))
+    /// Notifications from a site you've just turned off go too, in the profile whose answer changed (#802).
+    func removeAll(origin: String, profile: UUID) {
+        remove(entries.filter { $0.value.origin == origin && $0.value.profile == profile }.map(\.key))
     }
 
     private func trim() {

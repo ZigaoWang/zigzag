@@ -123,11 +123,11 @@ nonisolated enum LocalReceivers {
         set { SitePermissions.defaults.set(newValue, forKey: enabledKey) }
     }
 
-    /// Whether a page at `origin` may use this door now: the person allowed websites in Settings, and allowed this
-    /// one in Site Controls. A private tab is refused by the caller before this is read.
+    /// Whether a page at `origin` in `profile` may use this door now: the person allowed websites in Settings, and
+    /// allowed this one in Site Controls. A private tab is refused by the caller before this is read.
     @MainActor
-    static func allowsSite(origin: String) -> Bool {
-        isEnabled && SitePermissions.localReceivers(origin: origin)
+    static func allowsSite(origin: String, profile: UUID) -> Bool {
+        isEnabled && SitePermissions.localReceivers(origin: origin, profile: profile)
     }
 
     /// The one thing a caller may replace, so the policy can be tested without a helper running.

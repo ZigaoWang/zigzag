@@ -189,6 +189,12 @@ struct ProfileChoiceTests {
         // Extension site settings are per profile too.
         #expect(ProfileKey.extensionsOffSites.name(in: Profile.defaultID) == "ExtensionsOffSites")
         #expect(ProfileKey.extensionsOffSites.name(in: work) == "ExtensionsOffSites.\(work.uuidString)")
+        // Site answers and remembered client certificates are a profile boundary (#802); the first keeps the old names.
+        #expect(ProfileKey.sitePermissions.name(in: Profile.defaultID) == "SitePermissions")
+        #expect(ProfileKey.sitePermissions.name(in: work) == "SitePermissions.\(work.uuidString)")
+        #expect(ProfileKey.sitePermissionActions.name(in: work) == "SitePermissionActions.\(work.uuidString)")
+        #expect(ProfileKey.clientCertificateChoices.name(in: Profile.defaultID) == "ClientCertificateChoices")
+        #expect(ProfileKey.clientCertificateChoices.name(in: work) == "ClientCertificateChoices.\(work.uuidString)")
     }
 
     @Test func aRemovedProfileLeavesNoChoiceBehindAndTheFirstKeepsIts() throws {
@@ -742,9 +748,9 @@ struct NothingOfYoursTests {
         }
         try await withTabs { theirs, yours in
             let origin = "https://news.example"
-            SitePermissions.remember("allow", subject: PermissionSubject.notifications, origin: origin)
-            #expect(await SitePermissions.requestNotifications(origin: origin, window: nil, isPrivate: false, tab: yours) == true)
-            #expect(SitePermissions.notifications(origin: origin, tab: theirs) == nil)
+            SitePermissions.remember("allow", subject: PermissionSubject.notifications, origin: origin, profile: Profile.defaultID)
+            #expect(await SitePermissions.requestNotifications(origin: origin, window: nil, isPrivate: false, tab: yours, profile: Profile.defaultID) == true)
+            #expect(SitePermissions.notifications(origin: origin, tab: theirs, profile: Profile.defaultID) == nil)
             // Notifications from their pages would land on your screen: never shown there, as in a private window.
             #expect(!WebNotifications.alwaysDenies(yours) && WebNotifications.alwaysDenies(theirs))
             yours.load(URL(string: origin)!)
@@ -806,7 +812,7 @@ struct NothingOfYoursTests {
         }
         let origin = "https://creator.zerowork.io"
         LocalReceivers.isEnabled = true
-        SitePermissions.setLocalReceivers(true, origin: origin)
+        SitePermissions.setLocalReceivers(true, origin: origin, profile: Profile.defaultID)
         try await withTabs { theirs, yours in
             for (tab, gets) in [(yours, true), (theirs, false)] {
                 let controller = WKUserContentController()

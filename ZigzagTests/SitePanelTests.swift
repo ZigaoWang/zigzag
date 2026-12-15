@@ -208,8 +208,8 @@ struct SitePanelLayoutTests {
     @Test func anAskedPermissionIsOnThePermissionsPage() throws {
         try withStores {
             let origin = try #require(SiteOrigin.of(url))
-            SitePermissions.noteAsked(.notifications, origin: origin, isPrivate: false)
-            SitePermissions.setChoice(.allow, for: .notifications, origin: origin)
+            SitePermissions.noteAsked(.notifications, origin: origin, isPrivate: false, profile: Profile.defaultID)
+            SitePermissions.setChoice(.allow, for: .notifications, origin: origin, profile: Profile.defaultID)
             let panel = try panel()
             defer { panel.close() }
             let notifications = SitePermission.notifications.title

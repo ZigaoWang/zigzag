@@ -364,7 +364,7 @@ struct SettingsSitePermissionsTests {
 
     @Test func eachSectionIsLaidOutOnceWithItsRowsUnderIt() throws {
         try withStore { _ in
-            SitePermissions.setChoice(.allow, for: .camera, origin: "https://example.com")
+            SitePermissions.setChoice(.allow, for: .camera, origin: "https://example.com", profile: Profile.defaultID)
             let settings = privacy()
             let headings = settings.debugHeadings
             #expect(headings.filter { $0 == "Site Permissions" }.count == 1)
@@ -375,10 +375,39 @@ struct SettingsSitePermissionsTests {
         }
     }
 
+    /// With more than one profile, the heading names the profile whose permissions it lists (#802), and a long name
+    /// wraps beside Reset All rather than running under it.
+    @Test func withProfilesTheHeadingNamesTheProfile() throws {
+        let library = Library.shared
+        let info = library.addProfile(name: "Work Profile With A Rather Long Name For Its Heading")
+        defer {
+            _ = library.removeProfile(info.id)
+            library.finishedRemovingProfile(info.id)
+        }
+        try withStore { _ in
+            SitePermissions.setChoice(.allow, for: .camera, origin: "https://example.com", profile: info.id)
+            let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1040, height: 776), styleMask: [.borderless], backing: .buffered, defer: false)
+            let settings = SettingsView(pane: .privacy)
+            settings.frame = NSRect(x: 0, y: 0, width: 1040, height: 776)
+            window.contentView?.addSubview(settings)
+            settings.choose(profile: info.id)
+            settings.debugReadNow()
+            settings.layoutSubtreeIfNeeded()
+            let heading = "Site Permissions in \(info.displayName)"
+            #expect(settings.debugHeadings.filter { $0 == heading }.count == 1)
+            #expect(!settings.debugHeadings.contains("Site Permissions"))
+            #expect(settings.debugSiteRows.contains("example.com"))
+            let parts = try #require(settings.debugHeadingControls[heading])
+            #expect(parts.label.maxX <= parts.controls.minX, "the heading runs under Reset All")
+            let gap = try #require(settings.debugSitesGap)
+            #expect(gap >= 0)
+        }
+    }
+
     @Test func listsWhatSiteControlsKeeps() {
         withStore { _ in
-            SitePermissions.setChoice(.allow, for: .camera, origin: "https://example.com")
-            SitePermissions.setChoice(.block, for: .notifications, origin: "https://example.org")
+            SitePermissions.setChoice(.allow, for: .camera, origin: "https://example.com", profile: Profile.defaultID)
+            SitePermissions.setChoice(.block, for: .notifications, origin: "https://example.org", profile: Profile.defaultID)
             let rows = privacy().debugSiteRows
             #expect(rows.contains("example.com"))
             #expect(rows.contains("Camera: Allow"))
@@ -395,24 +424,24 @@ struct SettingsSitePermissionsTests {
             #expect(rows.contains("example.com"))
             #expect(rows.contains("Camera: Allow"))
             #expect(rows.contains("Location: Block"))
-            #expect(SitePermissions.choice(.camera, origin: "https://example.com") == .allow)
-            #expect(SitePermissions.location(origin: "https://example.com") == false)
+            #expect(SitePermissions.choice(.camera, origin: "https://example.com", profile: Profile.defaultID) == .allow)
+            #expect(SitePermissions.location(origin: "https://example.com", profile: Profile.defaultID) == false)
         }
     }
 
     @Test func aChangeInEitherShowsInTheOther() {
         withStore { _ in
             let origin = "https://example.com"
-            SitePermissions.setChoice(.allow, for: .camera, origin: origin)
+            SitePermissions.setChoice(.allow, for: .camera, origin: origin, profile: Profile.defaultID)
             let settings = privacy()
 
             // Site Controls, while Settings shows: its row follows without Settings being opened again.
-            SitePermissions.setChoice(.block, for: .camera, origin: origin)
+            SitePermissions.setChoice(.block, for: .camera, origin: origin, profile: Profile.defaultID)
             #expect(settings.debugSiteRows.contains("Camera: Block"))
 
             // Settings: Site Controls reads the same choice.
             settings.debugChooseSitePermission("Camera", "Allow")
-            #expect(SitePermissions.choice(.camera, origin: origin) == .allow)
+            #expect(SitePermissions.choice(.camera, origin: origin, profile: Profile.defaultID) == .allow)
             #expect(settings.debugSiteRows.contains("Camera: Allow"))
         }
     }
@@ -607,8 +636,8 @@ struct SettingsFoldingTests {
             defaults.removeScratchSuite(name)
         }
         let sites = (0..<count).map { "fold-\($0).example" }
-        for site in sites { SitePermissions.setChoice(.allow, for: .camera, origin: "https://\(site)") }
-        SitePermissions.setChoice(.block, for: .notifications, origin: "https://\(sites[0])")
+        for site in sites { SitePermissions.setChoice(.allow, for: .camera, origin: "https://\(site)", profile: Profile.defaultID) }
+        SitePermissions.setChoice(.block, for: .notifications, origin: "https://\(sites[0])", profile: Profile.defaultID)
         try body(sites)
     }
 
@@ -912,7 +941,7 @@ struct SettingsLazyBuildTests {
         let answered = DownloadRule(name: "Answered", pattern: "answered.example", action: DownloadRuleAction(kind: .openURL))
         let plain = DownloadRule(name: "Plain", pattern: "plain.example", action: DownloadRuleAction(kind: .openURL))
         store.replace([answered, plain])
-        SitePermissions.remember("handOff", subject: PermissionSubject.handoff(answered.id), origin: "https://answered.example")
+        SitePermissions.remember("handOff", subject: PermissionSubject.handoff(answered.id), origin: "https://answered.example", profile: Profile.defaultID)
         let boxes = settings(.downloads).debugRuleBoxes
         #expect(boxes.map(\.headerRow.debugTitle) == ["Answered", "Plain"])
         // Its saved answer inside, under the rule's own row.

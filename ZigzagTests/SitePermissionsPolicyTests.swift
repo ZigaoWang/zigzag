@@ -32,27 +32,29 @@ import WebKit
 
     @Test func remembersAnActionPerSubjectAndOrigin() throws {
         try withDefaults { _ in
-            SitePermissions.remember("mini", subject: PermissionSubject.popups, origin: "https://example.com")
-            #expect(SitePermissions.action(PermissionSubject.popups, origin: "https://example.com") == "mini")
-            #expect(SitePermissions.action(PermissionSubject.popups, origin: "https://other.com") == nil)
+            SitePermissions.remember("mini", subject: PermissionSubject.popups, origin: "https://example.com", profile: Profile.defaultID)
+            #expect(SitePermissions.action(PermissionSubject.popups, origin: "https://example.com", profile: Profile.defaultID) == "mini")
+            #expect(SitePermissions.action(PermissionSubject.popups, origin: "https://other.com", profile: Profile.defaultID) == nil)
         }
     }
 
     @Test func forgetForgetsOnlyThatSubject() throws {
         try withDefaults { _ in
-            SitePermissions.remember("deny", subject: PermissionSubject.location, origin: "https://example.com")
-            SitePermissions.remember("allow", subject: PermissionSubject.notifications, origin: "https://example.com")
-            SitePermissions.remember(nil, subject: PermissionSubject.location, origin: "https://example.com")
-            #expect(SitePermissions.action(PermissionSubject.location, origin: "https://example.com") == nil)
-            #expect(SitePermissions.action(PermissionSubject.notifications, origin: "https://example.com") == "allow")
+            SitePermissions.remember("deny", subject: PermissionSubject.location, origin: "https://example.com", profile: Profile.defaultID)
+            SitePermissions.remember("allow", subject: PermissionSubject.notifications, origin: "https://example.com", profile: Profile.defaultID)
+            SitePermissions.remember(nil, subject: PermissionSubject.location, origin: "https://example.com", profile: Profile.defaultID)
+            #expect(SitePermissions.action(PermissionSubject.location, origin: "https://example.com", profile: Profile.defaultID) == nil)
+            #expect(SitePermissions.action(PermissionSubject.notifications, origin: "https://example.com", profile: Profile.defaultID) == "allow")
         }
     }
 
     /// The tab sleep check asks about every tab's site: read once for the pass, the answers are the same and the
-    /// pass doesn't read the whole store again for each tab.
+    /// pass doesn't read the whole store again for each tab. Counted, not timed: per-profile stores add one lookup per
+    /// tab, which says nothing about how many times the store was read, and a wall-clock ratio only says how fast this
+    /// machine's debug build is.
     @MainActor @Test func aPassOverEveryTabReadsTheStoreOnce() throws {
         let suite = "SitePermissionsPolicyTests-\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suite))
+        let defaults = try #require(CountingDefaults(suiteName: suite))
         let before = SitePermissions.defaults
         SitePermissions.defaults = defaults
         defer {
@@ -67,24 +69,24 @@ import WebKit
             defaults.set(simple, forKey: "SitePermissions")
             defaults.set(rich, forKey: "SitePermissionActions")
             let origins = (0..<300).map { "https://site\($0).com" }
-            func pass() -> [Bool?] { origins.map { SitePermissions.notifications(origin: $0) } }
-            let t0 = DispatchTime.now().uptimeNanoseconds
+            func pass() -> [Bool?] { origins.map { SitePermissions.notifications(origin: $0, profile: Profile.defaultID) } }
+            let start = defaults.reads
             let each = pass()
-            let t1 = DispatchTime.now().uptimeNanoseconds
+            // Outside a pass the profile's merged store is cached (#778): its two keys are read once, not per tab.
+            #expect(defaults.reads - start <= 2)
+            let readOnceFrom = defaults.reads
             let once = SitePermissions.reading { pass() }
-            let t2 = DispatchTime.now().uptimeNanoseconds
-            print("site answers for 300 tabs: \(Double(t1 - t0) / 1e6) ms read each time, \(Double(t2 - t1) / 1e6) ms read once")
             #expect(each == once)
-            #expect(t2 - t1 < (t1 - t0) / 5)
+            #expect(defaults.reads == readOnceFrom, "a pass reads the store once, not for each tab")
             // A change made during the pass is seen in it, and stays after it.
             SitePermissions.reading {
-                SitePermissions.setNotifications(true, origin: "https://new.com")
-                #expect(SitePermissions.notifications(origin: "https://new.com") == true)
+                SitePermissions.setNotifications(true, origin: "https://new.com", profile: Profile.defaultID)
+                #expect(SitePermissions.notifications(origin: "https://new.com", profile: Profile.defaultID) == true)
             }
-            #expect(SitePermissions.notifications(origin: "https://new.com") == true)
+            #expect(SitePermissions.notifications(origin: "https://new.com", profile: Profile.defaultID) == true)
             // After the pass, a change made elsewhere is read again.
             defaults.set(["https://later.com|\(PermissionSubject.notifications)": true], forKey: "SitePermissions")
-            #expect(SitePermissions.notifications(origin: "https://later.com") == true)
+            #expect(SitePermissions.notifications(origin: "https://later.com", profile: Profile.defaultID) == true)
         }
     }
 
@@ -98,26 +100,26 @@ import WebKit
             SitePermissions.defaults = before
             defaults.removeScratchSuite(suite)
         }
-        SitePermissions.setNotifications(true, origin: "https://a.com")
-        #expect(SitePermissions.notifications(origin: "https://a.com") == true)
+        SitePermissions.setNotifications(true, origin: "https://a.com", profile: Profile.defaultID)
+        #expect(SitePermissions.notifications(origin: "https://a.com", profile: Profile.defaultID) == true)
         let reads = defaults.reads
-        for _ in 0..<10 { #expect(SitePermissions.notifications(origin: "https://a.com") == true) }
+        for _ in 0..<10 { #expect(SitePermissions.notifications(origin: "https://a.com", profile: Profile.defaultID) == true) }
         #expect(defaults.reads == reads)
         defaults.set(["https://b.com|\(PermissionSubject.notifications)": false], forKey: "SitePermissions")
-        #expect(SitePermissions.notifications(origin: "https://b.com") == false)
-        #expect(SitePermissions.notifications(origin: "https://a.com") == nil)
+        #expect(SitePermissions.notifications(origin: "https://b.com", profile: Profile.defaultID) == false)
+        #expect(SitePermissions.notifications(origin: "https://a.com", profile: Profile.defaultID) == nil)
     }
 
     /// Reset all clears both stores, including destinations.
     @Test func forgetAllClearsBothStores() throws {
         try withDefaults { defaults in
-            SitePermissions.remember("deny", subject: PermissionSubject.location, origin: "https://example.com")
-            SitePermissions.remember("mini", subject: PermissionSubject.popups, origin: "https://example.com")
-            SitePermissions.forgetAll()
+            SitePermissions.remember("deny", subject: PermissionSubject.location, origin: "https://example.com", profile: Profile.defaultID)
+            SitePermissions.remember("mini", subject: PermissionSubject.popups, origin: "https://example.com", profile: Profile.defaultID)
+            SitePermissions.forgetAll(profile: Profile.defaultID)
             #expect(defaults.dictionary(forKey: "SitePermissions") == nil)
             #expect(defaults.dictionary(forKey: "SitePermissionActions") == nil)
-            #expect(SitePermissions.action(PermissionSubject.location, origin: "https://example.com") == nil)
-            #expect(SitePermissions.action(PermissionSubject.popups, origin: "https://example.com") == nil)
+            #expect(SitePermissions.action(PermissionSubject.location, origin: "https://example.com", profile: Profile.defaultID) == nil)
+            #expect(SitePermissions.action(PermissionSubject.popups, origin: "https://example.com", profile: Profile.defaultID) == nil)
         }
     }
 
@@ -125,26 +127,26 @@ import WebKit
         try withDefaults { defaults in
             defaults.set(["https://example.com|camera": true, "https://example.com|popups": false,
                           "https://example.com|app:zoommtg": true], forKey: "SitePermissions")
-            SitePermissions.migrateAnswersToActions()
-            #expect(SitePermissions.action(PermissionSubject.media(.camera), origin: "https://example.com") == "allow")
-            #expect(SitePermissions.action(PermissionSubject.popups, origin: "https://example.com") == "deny")
-            #expect(SitePermissions.action(PermissionSubject.app("zoommtg"), origin: "https://example.com") == "allow")
+            SitePermissions.migrateAnswersToActions(profile: Profile.defaultID)
+            #expect(SitePermissions.action(PermissionSubject.media(.camera), origin: "https://example.com", profile: Profile.defaultID) == "allow")
+            #expect(SitePermissions.action(PermissionSubject.popups, origin: "https://example.com", profile: Profile.defaultID) == "deny")
+            #expect(SitePermissions.action(PermissionSubject.app("zoommtg"), origin: "https://example.com", profile: Profile.defaultID) == "allow")
         }
     }
 
     @Test func siteWideAppDenyWinsOverAPerAppAllow() throws {
         try withDefaults { _ in
-            SitePermissions.remember("allow", subject: PermissionSubject.app("zoommtg"), origin: "https://example.com")
-            SitePermissions.remember("deny", subject: PermissionSubject.apps, origin: "https://example.com")
-            #expect(SitePermissions.action(PermissionSubject.app("zoommtg"), origin: "https://example.com") == "deny")
+            SitePermissions.remember("allow", subject: PermissionSubject.app("zoommtg"), origin: "https://example.com", profile: Profile.defaultID)
+            SitePermissions.remember("deny", subject: PermissionSubject.apps, origin: "https://example.com", profile: Profile.defaultID)
+            #expect(SitePermissions.action(PermissionSubject.app("zoommtg"), origin: "https://example.com", profile: Profile.defaultID) == "deny")
         }
     }
 
     @Test func aPerAppDenyBlocksOnlyThatApp() throws {
         try withDefaults { _ in
-            SitePermissions.remember("deny", subject: PermissionSubject.app("zoommtg"), origin: "https://example.com")
-            #expect(SitePermissions.appDecision(origin: "https://example.com", scheme: "zoommtg") == false)
-            #expect(SitePermissions.appDecision(origin: "https://example.com", scheme: "itms-apps") == nil)
+            SitePermissions.remember("deny", subject: PermissionSubject.app("zoommtg"), origin: "https://example.com", profile: Profile.defaultID)
+            #expect(SitePermissions.appDecision(origin: "https://example.com", scheme: "zoommtg", profile: Profile.defaultID) == false)
+            #expect(SitePermissions.appDecision(origin: "https://example.com", scheme: "itms-apps", profile: Profile.defaultID) == nil)
         }
     }
 
@@ -152,13 +154,13 @@ import WebKit
         try withDefaults { _ in
             let remember = SitePermissions.rememberAnswer(PermissionAnswer(action: "allow", remember: true),
                                                           subject: PermissionSubject.location, origin: "https://a.com",
-                                                          tab: nil, isPrivate: false)
+                                                          tab: nil, isPrivate: false, profile: Profile.defaultID)
             #expect(remember == true)
-            #expect(SitePermissions.action(PermissionSubject.location, origin: "https://a.com") == "allow")
+            #expect(SitePermissions.action(PermissionSubject.location, origin: "https://a.com", profile: Profile.defaultID) == "allow")
             _ = SitePermissions.rememberAnswer(PermissionAnswer(action: "deny", remember: false),
                                                subject: PermissionSubject.notifications, origin: "https://b.com",
-                                               tab: nil, isPrivate: false)
-            #expect(SitePermissions.action(PermissionSubject.notifications, origin: "https://b.com") == nil)
+                                               tab: nil, isPrivate: false, profile: Profile.defaultID)
+            #expect(SitePermissions.action(PermissionSubject.notifications, origin: "https://b.com", profile: Profile.defaultID) == nil)
         }
     }
 
@@ -168,16 +170,16 @@ import WebKit
             let tab = Tab(url: URL(string: "https://a.com"), spaceID: UUID())
             _ = SitePermissions.rememberAnswer(PermissionAnswer(action: "screen", remember: false),
                                                subject: PermissionSubject.screen, origin: "https://a.com",
-                                               tab: tab, isPrivate: false)
+                                               tab: tab, isPrivate: false, profile: Profile.defaultID)
             #expect(tab.permissionAnswers.action(key: "https://a.com", kind: PermissionSubject.screen) == "screen")
-            #expect(SitePermissions.action(PermissionSubject.screen, origin: "https://a.com") == nil)
+            #expect(SitePermissions.action(PermissionSubject.screen, origin: "https://a.com", profile: Profile.defaultID) == nil)
 
             let privateTab = Tab(url: URL(string: "https://a.com"), spaceID: UUID())
             privateTab.privateStore = WKWebsiteDataStore.nonPersistent()
             _ = SitePermissions.rememberAnswer(PermissionAnswer(action: "allow", remember: true),
                                                subject: PermissionSubject.location, origin: "https://a.com",
-                                               tab: privateTab, isPrivate: false)
-            #expect(SitePermissions.action(PermissionSubject.location, origin: "https://a.com") == nil)
+                                               tab: privateTab, isPrivate: false, profile: Profile.defaultID)
+            #expect(SitePermissions.action(PermissionSubject.location, origin: "https://a.com", profile: Profile.defaultID) == nil)
             #expect(privateTab.permissionAnswers.answer(key: "https://a.com", kind: "location") == true)
         }
     }
@@ -196,12 +198,12 @@ import WebKit
     @Test func aTurnedOffSettingAnswersYesWithoutAsking() async throws {
         try await withDefaultsAsync {
             SitePermissions.asksBeforeDownloads = false
-            #expect(SitePermissions.downloads(origin: "https://files.example") == nil)
-            #expect(await SitePermissions.downloadsAllowed(origin: "https://files.example", window: nil, isPrivate: false, tab: nil))
+            #expect(SitePermissions.downloads(origin: "https://files.example", profile: Profile.defaultID) == nil)
+            #expect(await SitePermissions.downloadsAllowed(origin: "https://files.example", window: nil, isPrivate: false, tab: nil, profile: Profile.defaultID))
 
             // Asking on asks again regardless of the default.
             SitePermissions.asksBeforeDownloads = true
-            #expect(await !SitePermissions.downloadsAllowed(origin: "https://files.example", window: nil, isPrivate: false, tab: nil))
+            #expect(await !SitePermissions.downloadsAllowed(origin: "https://files.example", window: nil, isPrivate: false, tab: nil, profile: Profile.defaultID))
         }
     }
 
@@ -223,12 +225,12 @@ import WebKit
             let origin = "https://files.example"
             SitePermissions.asksBeforeDownloads = true
             #expect(SitePermissions.asksBeforeDownloads)
-            #expect(SitePermissions.downloads(origin: origin) == nil)
+            #expect(SitePermissions.downloads(origin: origin, profile: Profile.defaultID) == nil)
             _ = SitePermissions.rememberAnswer(PermissionAnswer(action: "allow", remember: true),
                                                subject: PermissionSubject.downloads, origin: origin,
-                                               tab: nil, isPrivate: false)
-            #expect(SitePermissions.downloads(origin: origin) == true)
-            #expect(await SitePermissions.downloadsAllowed(origin: origin, window: nil, isPrivate: false, tab: nil))
+                                               tab: nil, isPrivate: false, profile: Profile.defaultID)
+            #expect(SitePermissions.downloads(origin: origin, profile: Profile.defaultID) == true)
+            #expect(await SitePermissions.downloadsAllowed(origin: origin, window: nil, isPrivate: false, tab: nil, profile: Profile.defaultID))
         }
     }
 
@@ -236,12 +238,12 @@ import WebKit
     @Test func aStoredBlockWinsWithTheSettingOff() async throws {
         try await withDefaultsAsync {
             SitePermissions.asksBeforeDownloads = false
-            SitePermissions.remember("deny", subject: PermissionSubject.downloads, origin: "https://files.example")
-            #expect(await !SitePermissions.downloadsAllowed(origin: "https://files.example", window: nil, isPrivate: false, tab: nil))
+            SitePermissions.remember("deny", subject: PermissionSubject.downloads, origin: "https://files.example", profile: Profile.defaultID)
+            #expect(await !SitePermissions.downloadsAllowed(origin: "https://files.example", window: nil, isPrivate: false, tab: nil, profile: Profile.defaultID))
 
             let tab = Tab(url: URL(string: "https://page.example"), spaceID: UUID())
             tab.permissionAnswers.note("deny", key: "https://page.example", kind: PermissionSubject.downloads)
-            #expect(await !SitePermissions.downloadsAllowed(origin: "https://page.example", window: nil, isPrivate: false, tab: tab))
+            #expect(await !SitePermissions.downloadsAllowed(origin: "https://page.example", window: nil, isPrivate: false, tab: tab, profile: Profile.defaultID))
         }
     }
 
@@ -259,10 +261,10 @@ import WebKit
 
             let origin = "https://page.example"
             #expect(await SitePermissions.downloadsAllowed(origin: origin, window: nil, isPrivate: false, tab: nil,
-                                                           asking: false))
-            SitePermissions.remember("deny", subject: PermissionSubject.downloads, origin: origin)
+                                                           asking: false, profile: Profile.defaultID))
+            SitePermissions.remember("deny", subject: PermissionSubject.downloads, origin: origin, profile: Profile.defaultID)
             #expect(await !SitePermissions.downloadsAllowed(origin: origin, window: nil, isPrivate: false, tab: nil,
-                                                            asking: false))
+                                                            asking: false, profile: Profile.defaultID))
         }
     }
 
@@ -271,17 +273,17 @@ import WebKit
         try await withDefaultsAsync {
             // Asking on: unanswered sites would be refused, so stored answers decide.
             SitePermissions.asksBeforeDownloads = true
-            SitePermissions.remember("allow", subject: PermissionSubject.downloads, origin: "https://files.example")
-            #expect(SitePermissions.downloads(origin: "https://files.example") == true)
-            #expect(await SitePermissions.downloadsAllowed(origin: "https://files.example", window: nil, isPrivate: false, tab: nil))
+            SitePermissions.remember("allow", subject: PermissionSubject.downloads, origin: "https://files.example", profile: Profile.defaultID)
+            #expect(SitePermissions.downloads(origin: "https://files.example", profile: Profile.defaultID) == true)
+            #expect(await SitePermissions.downloadsAllowed(origin: "https://files.example", window: nil, isPrivate: false, tab: nil, profile: Profile.defaultID))
 
-            SitePermissions.remember("deny", subject: PermissionSubject.downloads, origin: "https://files.example")
-            #expect(SitePermissions.downloads(origin: "https://files.example") == false)
-            #expect(await !SitePermissions.downloadsAllowed(origin: "https://files.example", window: nil, isPrivate: false, tab: nil))
+            SitePermissions.remember("deny", subject: PermissionSubject.downloads, origin: "https://files.example", profile: Profile.defaultID)
+            #expect(SitePermissions.downloads(origin: "https://files.example", profile: Profile.defaultID) == false)
+            #expect(await !SitePermissions.downloadsAllowed(origin: "https://files.example", window: nil, isPrivate: false, tab: nil, profile: Profile.defaultID))
 
             // Unanswered with nowhere to ask: refused, not saved silently.
-            #expect(SitePermissions.downloads(origin: "https://other.example") == nil)
-            #expect(await !SitePermissions.downloadsAllowed(origin: "https://other.example", window: nil, isPrivate: false, tab: nil))
+            #expect(SitePermissions.downloads(origin: "https://other.example", profile: Profile.defaultID) == nil)
+            #expect(await !SitePermissions.downloadsAllowed(origin: "https://other.example", window: nil, isPrivate: false, tab: nil, profile: Profile.defaultID))
         }
     }
 
@@ -291,10 +293,10 @@ import WebKit
             let tab = Tab(url: URL(string: "https://files.example"), spaceID: UUID())
             _ = SitePermissions.rememberAnswer(PermissionAnswer(action: "allow", remember: false),
                                                subject: PermissionSubject.downloads, origin: "https://files.example",
-                                               tab: tab, isPrivate: false)
-            #expect(SitePermissions.downloads(origin: "https://files.example", tab: tab) == true)
-            #expect(SitePermissions.action(PermissionSubject.downloads, origin: "https://files.example") == nil)
-            #expect(SitePermissions.downloads(origin: "https://files.example") == nil)
+                                               tab: tab, isPrivate: false, profile: Profile.defaultID)
+            #expect(SitePermissions.downloads(origin: "https://files.example", tab: tab, profile: Profile.defaultID) == true)
+            #expect(SitePermissions.action(PermissionSubject.downloads, origin: "https://files.example", profile: Profile.defaultID) == nil)
+            #expect(SitePermissions.downloads(origin: "https://files.example", profile: Profile.defaultID) == nil)
         }
     }
 
@@ -304,24 +306,24 @@ import WebKit
             let tab = Tab(url: URL(string: "https://files.example"), spaceID: UUID())
             _ = SitePermissions.rememberAnswer(PermissionAnswer(action: "deny", remember: false),
                                                subject: PermissionSubject.downloads, origin: "https://files.example",
-                                               tab: tab, isPrivate: false)
-            #expect(SitePermissions.downloads(origin: "https://files.example", tab: tab) == false)
+                                               tab: tab, isPrivate: false, profile: Profile.defaultID)
+            #expect(SitePermissions.downloads(origin: "https://files.example", tab: tab, profile: Profile.defaultID) == false)
 
             SitePermissions.allowThisDownload(origin: "https://files.example", tab: tab)
-            #expect(SitePermissions.downloads(origin: "https://files.example", tab: tab) == true)
-            #expect(SitePermissions.action(PermissionSubject.downloads, origin: "https://files.example") == nil)
+            #expect(SitePermissions.downloads(origin: "https://files.example", tab: tab, profile: Profile.defaultID) == true)
+            #expect(SitePermissions.action(PermissionSubject.downloads, origin: "https://files.example", profile: Profile.defaultID) == nil)
 
             // A blocked site stays blocked: one file at a time.
             _ = SitePermissions.rememberAnswer(PermissionAnswer(action: "deny", remember: true),
                                                subject: PermissionSubject.downloads, origin: "https://files.example",
-                                               tab: nil, isPrivate: false)
+                                               tab: nil, isPrivate: false, profile: Profile.defaultID)
             SitePermissions.allowThisDownload(origin: "https://files.example", tab: tab)
-            #expect(SitePermissions.downloads(origin: "https://files.example", tab: tab) == false)
+            #expect(SitePermissions.downloads(origin: "https://files.example", tab: tab, profile: Profile.defaultID) == false)
 
             // No page (tab gone): nothing written.
-            SitePermissions.remember(nil, subject: PermissionSubject.downloads, origin: "https://files.example")
+            SitePermissions.remember(nil, subject: PermissionSubject.downloads, origin: "https://files.example", profile: Profile.defaultID)
             SitePermissions.allowThisDownload(origin: "https://files.example", tab: nil)
-            #expect(SitePermissions.downloads(origin: "https://files.example") == nil)
+            #expect(SitePermissions.downloads(origin: "https://files.example", profile: Profile.defaultID) == nil)
         }
     }
 
@@ -330,30 +332,30 @@ import WebKit
         try withDefaults { _ in
             _ = SitePermissions.rememberAnswer(PermissionAnswer(action: "deny", remember: true),
                                                subject: PermissionSubject.downloads, origin: "https://files.example",
-                                               tab: nil, isPrivate: false)
-            #expect(SitePermissions.downloads(origin: "https://files.example") == false)
+                                               tab: nil, isPrivate: false, profile: Profile.defaultID)
+            #expect(SitePermissions.downloads(origin: "https://files.example", profile: Profile.defaultID) == false)
 
             let privateTab = Tab(url: URL(string: "https://files.example"), spaceID: UUID())
             privateTab.privateStore = WKWebsiteDataStore.nonPersistent()
-            SitePermissions.remember(nil, subject: PermissionSubject.downloads, origin: "https://files.example")
+            SitePermissions.remember(nil, subject: PermissionSubject.downloads, origin: "https://files.example", profile: Profile.defaultID)
             _ = SitePermissions.rememberAnswer(PermissionAnswer(action: "allow", remember: true),
                                                subject: PermissionSubject.downloads, origin: "https://files.example",
-                                               tab: privateTab, isPrivate: false)
-            #expect(SitePermissions.action(PermissionSubject.downloads, origin: "https://files.example") == nil)
+                                               tab: privateTab, isPrivate: false, profile: Profile.defaultID)
+            #expect(SitePermissions.action(PermissionSubject.downloads, origin: "https://files.example", profile: Profile.defaultID) == nil)
             #expect(privateTab.permissionAnswers.answer(key: "https://files.example", kind: "downloads") == true)
-            #expect(SitePermissions.downloads(origin: "https://files.example", tab: privateTab) == true)
+            #expect(SitePermissions.downloads(origin: "https://files.example", tab: privateTab, profile: Profile.defaultID) == true)
         }
     }
 
     /// The question and the Site Controls row write the same answer.
     @Test func theSiteControlsDownloadRowIsTheSameAnswerAsTheQuestion() throws {
         try withDefaults { _ in
-            SitePermissions.setChoice(.block, for: .downloads, origin: "https://files.example")
-            #expect(SitePermissions.downloads(origin: "https://files.example") == false)
-            SitePermissions.setChoice(.allow, for: .downloads, origin: "https://files.example")
-            #expect(SitePermissions.downloads(origin: "https://files.example") == true)
-            SitePermissions.setChoice(.ask, for: .downloads, origin: "https://files.example")
-            #expect(SitePermissions.downloads(origin: "https://files.example") == nil)
+            SitePermissions.setChoice(.block, for: .downloads, origin: "https://files.example", profile: Profile.defaultID)
+            #expect(SitePermissions.downloads(origin: "https://files.example", profile: Profile.defaultID) == false)
+            SitePermissions.setChoice(.allow, for: .downloads, origin: "https://files.example", profile: Profile.defaultID)
+            #expect(SitePermissions.downloads(origin: "https://files.example", profile: Profile.defaultID) == true)
+            SitePermissions.setChoice(.ask, for: .downloads, origin: "https://files.example", profile: Profile.defaultID)
+            #expect(SitePermissions.downloads(origin: "https://files.example", profile: Profile.defaultID) == nil)
         }
     }
 
@@ -363,9 +365,9 @@ import WebKit
         #expect(SitePermission.downloads.choices == PermissionChoice.allCases)
         #expect(SitePermission.downloads.inPrivate, "a private window still asks")
         try withDefaults { _ in
-            SitePermissions.remember("deny", subject: PermissionSubject.downloads, origin: "https://files.example")
-            #expect(SitePermissions.shown(origin: "https://files.example", isPrivate: false).contains(.downloads))
-            #expect(SitePermissions.shown(origin: "https://files.example", isPrivate: true).contains(.downloads))
+            SitePermissions.remember("deny", subject: PermissionSubject.downloads, origin: "https://files.example", profile: Profile.defaultID)
+            #expect(SitePermissions.shown(origin: "https://files.example", isPrivate: false, profile: Profile.defaultID).contains(.downloads))
+            #expect(SitePermissions.shown(origin: "https://files.example", isPrivate: true, profile: Profile.defaultID).contains(.downloads))
         }
     }
 
@@ -373,9 +375,9 @@ import WebKit
         try withDefaults { _ in
             let remembers = SitePermissions.rememberAnswer(PermissionAnswer(action: "deny", remember: true),
                                                            subject: PermissionSubject.media(.camera), origin: "https://a.com",
-                                                           tab: nil, isPrivate: false)
+                                                           tab: nil, isPrivate: false, profile: Profile.defaultID)
             #expect(remembers == false)
-            #expect(SitePermissions.action(PermissionSubject.media(.camera), origin: "https://a.com") == "deny")
+            #expect(SitePermissions.action(PermissionSubject.media(.camera), origin: "https://a.com", profile: Profile.defaultID) == "deny")
         }
     }
 
@@ -384,13 +386,13 @@ import WebKit
         try withDefaults { _ in
             let allowed = SitePermissions.rememberAnswer(PermissionAnswer(action: "allow", remember: true),
                                                          subject: PermissionSubject.location, origin: "https://a.com",
-                                                         tab: nil, isPrivate: true)
+                                                         tab: nil, isPrivate: true, profile: Profile.defaultID)
             #expect(allowed == true)
-            #expect(SitePermissions.action(PermissionSubject.location, origin: "https://a.com") == nil)
+            #expect(SitePermissions.action(PermissionSubject.location, origin: "https://a.com", profile: Profile.defaultID) == nil)
             _ = SitePermissions.rememberAnswer(PermissionAnswer(action: "deny", remember: true),
                                                subject: PermissionSubject.notifications, origin: "https://a.com",
-                                               tab: nil, isPrivate: true)
-            #expect(SitePermissions.action(PermissionSubject.notifications, origin: "https://a.com") == nil)
+                                               tab: nil, isPrivate: true, profile: Profile.defaultID)
+            #expect(SitePermissions.action(PermissionSubject.notifications, origin: "https://a.com", profile: Profile.defaultID) == nil)
         }
     }
 
@@ -458,18 +460,18 @@ import WebKit
 
     @Test func aStoredPopupDestinationIsUsedWithoutAsking() throws {
         try withDefaults { _ in
-            SitePermissions.remember("newTab", subject: PermissionSubject.popups, origin: "https://example.com")
-            #expect(PopupNotice.storedAction(origin: "https://example.com") == "newTab")
-            #expect(PopupNotice.storedAction(origin: nil) == nil)
-            #expect(PopupNotice.storedAction(origin: "https://other.example") == nil)
+            SitePermissions.remember("newTab", subject: PermissionSubject.popups, origin: "https://example.com", profile: Profile.defaultID)
+            #expect(PopupNotice.storedAction(origin: "https://example.com", profile: Profile.defaultID) == "newTab")
+            #expect(PopupNotice.storedAction(origin: nil, profile: Profile.defaultID) == nil)
+            #expect(PopupNotice.storedAction(origin: "https://other.example", profile: Profile.defaultID) == nil)
         }
     }
 
     @Test func everyPopupActionIsADistinctStandingAnswer() throws {
         try withDefaults { _ in
             for action in ["mini", "thisTab", "newTab", "deny"] {
-                SitePermissions.remember(action, subject: PermissionSubject.popups, origin: "https://example.com")
-                #expect(PopupNotice.storedAction(origin: "https://example.com") == action)
+                SitePermissions.remember(action, subject: PermissionSubject.popups, origin: "https://example.com", profile: Profile.defaultID)
+                #expect(PopupNotice.storedAction(origin: "https://example.com", profile: Profile.defaultID) == action)
             }
         }
     }
@@ -585,36 +587,36 @@ import WebKit
     @Test func aLegacyPopupYesKeepsTheOrdinaryRouting() throws {
         try withDefaults { defaults in
             defaults.set(["https://example.com|popups": true, "https://example.com|camera": true], forKey: "SitePermissions")
-            SitePermissions.migrateAnswersToActions()
-            #expect(SitePermissions.action(PermissionSubject.popups, origin: "https://example.com") == "automatic")
-            #expect(SitePermissions.action(PermissionSubject.media(.camera), origin: "https://example.com") == "allow")
+            SitePermissions.migrateAnswersToActions(profile: Profile.defaultID)
+            #expect(SitePermissions.action(PermissionSubject.popups, origin: "https://example.com", profile: Profile.defaultID) == "automatic")
+            #expect(SitePermissions.action(PermissionSubject.media(.camera), origin: "https://example.com", profile: Profile.defaultID) == "allow")
         }
     }
 
     /// Allowing popups stores the routing, so nothing writes a bare "allow" that opens nothing.
     @Test func allowingPopupsKeepsTheOrdinaryRouting() throws {
         try withDefaults { _ in
-            SitePermissions.setPopups(true, origin: "https://example.com")
-            #expect(SitePermissions.action(PermissionSubject.popups, origin: "https://example.com") == "automatic")
-            #expect(SitePermissions.popups(origin: "https://example.com") == true)
-            SitePermissions.setPopups(false, origin: "https://example.com")
-            #expect(SitePermissions.action(PermissionSubject.popups, origin: "https://example.com") == "deny")
-            SitePermissions.setPopups(nil, origin: "https://example.com")
-            #expect(SitePermissions.action(PermissionSubject.popups, origin: "https://example.com") == nil)
+            SitePermissions.setPopups(true, origin: "https://example.com", profile: Profile.defaultID)
+            #expect(SitePermissions.action(PermissionSubject.popups, origin: "https://example.com", profile: Profile.defaultID) == "automatic")
+            #expect(SitePermissions.popups(origin: "https://example.com", profile: Profile.defaultID) == true)
+            SitePermissions.setPopups(false, origin: "https://example.com", profile: Profile.defaultID)
+            #expect(SitePermissions.action(PermissionSubject.popups, origin: "https://example.com", profile: Profile.defaultID) == "deny")
+            SitePermissions.setPopups(nil, origin: "https://example.com", profile: Profile.defaultID)
+            #expect(SitePermissions.action(PermissionSubject.popups, origin: "https://example.com", profile: Profile.defaultID) == nil)
         }
     }
 
     /// Site Controls on the unified store: Allow is the ordinary yes (ordinary routing for popups), Block is deny, Ask removes it.
     @Test func siteControlsStillReadTheUnifiedAnswers() throws {
         try withDefaults { _ in
-            SitePermissions.remember("newTab", subject: PermissionSubject.popups, origin: "https://a.com")
-            #expect(SitePermissions.choice(.popups, origin: "https://a.com") == .allow)
-            SitePermissions.setChoice(.block, for: .popups, origin: "https://a.com")
-            #expect(SitePermissions.action(PermissionSubject.popups, origin: "https://a.com") == "deny")
-            SitePermissions.setChoice(.allow, for: .popups, origin: "https://a.com")
-            #expect(SitePermissions.action(PermissionSubject.popups, origin: "https://a.com") == "automatic")
-            SitePermissions.setChoice(.ask, for: .popups, origin: "https://a.com")
-            #expect(SitePermissions.action(PermissionSubject.popups, origin: "https://a.com") == nil)
+            SitePermissions.remember("newTab", subject: PermissionSubject.popups, origin: "https://a.com", profile: Profile.defaultID)
+            #expect(SitePermissions.choice(.popups, origin: "https://a.com", profile: Profile.defaultID) == .allow)
+            SitePermissions.setChoice(.block, for: .popups, origin: "https://a.com", profile: Profile.defaultID)
+            #expect(SitePermissions.action(PermissionSubject.popups, origin: "https://a.com", profile: Profile.defaultID) == "deny")
+            SitePermissions.setChoice(.allow, for: .popups, origin: "https://a.com", profile: Profile.defaultID)
+            #expect(SitePermissions.action(PermissionSubject.popups, origin: "https://a.com", profile: Profile.defaultID) == "automatic")
+            SitePermissions.setChoice(.ask, for: .popups, origin: "https://a.com", profile: Profile.defaultID)
+            #expect(SitePermissions.action(PermissionSubject.popups, origin: "https://a.com", profile: Profile.defaultID) == nil)
         }
     }
 
@@ -647,7 +649,7 @@ import WebKit
         let tab = Tab(url: URL(string: origin + "/"), spaceID: UUID())
         let popup = URL(string: origin + "/pop-up")!
         PopupNotice.remember(PermissionAnswer(action: "mini", remember: false), url: popup, key: origin,
-                             tab: tab, isPrivate: false)
+                             tab: tab, isPrivate: false, profile: Profile.defaultID)
         #expect(PopupNotice.pageAction(tab: tab, origin: origin, url: popup, isPrivate: false) == "mini")
         #expect(tab.permissionAnswers.action(key: origin, kind: PermissionSubject.popups) == nil,
                 "the page answer is keyed by the request, not by the bare subject")
@@ -735,9 +737,9 @@ import WebKit
     /// The old store stays [String: Bool] for older builds; destinations and handoff choices use a separate key.
     @Test func simpleAnswersStayReadableToAnOlderBuild() throws {
         try withDefaults { defaults in
-            SitePermissions.remember("allow", subject: PermissionSubject.media(.camera), origin: "https://a.com")
-            SitePermissions.remember("deny", subject: PermissionSubject.location, origin: "https://a.com")
-            SitePermissions.setPopups(true, origin: "https://a.com")
+            SitePermissions.remember("allow", subject: PermissionSubject.media(.camera), origin: "https://a.com", profile: Profile.defaultID)
+            SitePermissions.remember("deny", subject: PermissionSubject.location, origin: "https://a.com", profile: Profile.defaultID)
+            SitePermissions.setPopups(true, origin: "https://a.com", profile: Profile.defaultID)
             let raw = try #require(defaults.dictionary(forKey: "SitePermissions"))
             #expect(raw["https://a.com|camera"] as? Bool == true)
             #expect(raw["https://a.com|location"] as? Bool == false)
@@ -746,15 +748,15 @@ import WebKit
                     ["https://a.com|camera": true, "https://a.com|location": false, "https://a.com|popups": true])
 
             // Destinations and handoff choices keep their id under the separate key.
-            SitePermissions.remember("mini", subject: PermissionSubject.popups, origin: "https://b.com")
-            SitePermissions.remember("handOff", subject: "handoff:\(UUID().uuidString)", origin: "https://b.com")
+            SitePermissions.remember("mini", subject: PermissionSubject.popups, origin: "https://b.com", profile: Profile.defaultID)
+            SitePermissions.remember("handOff", subject: "handoff:\(UUID().uuidString)", origin: "https://b.com", profile: Profile.defaultID)
             #expect(defaults.dictionary(forKey: "SitePermissions") as? [String: Bool] ==
                     ["https://a.com|camera": true, "https://a.com|location": false, "https://a.com|popups": true])
             let actions = try #require(defaults.dictionary(forKey: "SitePermissionActions"))
             #expect(actions["https://b.com|popups"] as? String == "mini")
-            #expect(SitePermissions.action(PermissionSubject.popups, origin: "https://b.com") == "mini")
-            #expect(SitePermissions.action(PermissionSubject.media(.camera), origin: "https://a.com") == "allow")
-            #expect(SitePermissions.action(PermissionSubject.location, origin: "https://a.com") == "deny")
+            #expect(SitePermissions.action(PermissionSubject.popups, origin: "https://b.com", profile: Profile.defaultID) == "mini")
+            #expect(SitePermissions.action(PermissionSubject.media(.camera), origin: "https://a.com", profile: Profile.defaultID) == "allow")
+            #expect(SitePermissions.action(PermissionSubject.location, origin: "https://a.com", profile: Profile.defaultID) == "deny")
         }
     }
 
@@ -764,14 +766,14 @@ import WebKit
             defaults.set(["https://a.com|camera": true,
                           "https://b.com|popups": "mini",
                           "https://c.com|handoff:1": "browser"], forKey: "SitePermissions")
-            #expect(SitePermissions.action(PermissionSubject.popups, origin: "https://b.com") == "mini")
-            SitePermissions.migrateAnswersToActions()
+            #expect(SitePermissions.action(PermissionSubject.popups, origin: "https://b.com", profile: Profile.defaultID) == "mini")
+            SitePermissions.migrateAnswersToActions(profile: Profile.defaultID)
             #expect(defaults.dictionary(forKey: "SitePermissions") as? [String: Bool] ==
                     ["https://a.com|camera": true])
             let actions = try #require(defaults.dictionary(forKey: "SitePermissionActions"))
             #expect(actions["https://b.com|popups"] as? String == "mini")
             #expect(actions["https://c.com|handoff:1"] as? String == "browser")
-            #expect(SitePermissions.action(PermissionSubject.popups, origin: "https://b.com") == "mini")
+            #expect(SitePermissions.action(PermissionSubject.popups, origin: "https://b.com", profile: Profile.defaultID) == "mini")
         }
     }
 
@@ -812,11 +814,11 @@ import WebKit
     @Test func theDownloadsListGroupsSitesByTheirAnswer() throws {
         try withDefaults { _ in
             let rule = UUID()
-            SitePermissions.remember("handOff", subject: PermissionSubject.handoff(rule), origin: "https://a.com")
-            SitePermissions.remember("deny", subject: PermissionSubject.handoff(rule), origin: "https://b.com")
-            SitePermissions.remember("handOff", subject: PermissionSubject.handoff(rule), origin: "https://c.com")
-            SitePermissions.remember("browser", subject: PermissionSubject.handoff(rule), origin: "https://d.com")
-            let decided = SitePermissions.decisions(prefix: PermissionSubject.handoff(rule))
+            SitePermissions.remember("handOff", subject: PermissionSubject.handoff(rule), origin: "https://a.com", profile: Profile.defaultID)
+            SitePermissions.remember("deny", subject: PermissionSubject.handoff(rule), origin: "https://b.com", profile: Profile.defaultID)
+            SitePermissions.remember("handOff", subject: PermissionSubject.handoff(rule), origin: "https://c.com", profile: Profile.defaultID)
+            SitePermissions.remember("browser", subject: PermissionSubject.handoff(rule), origin: "https://d.com", profile: Profile.defaultID)
+            let decided = SitePermissions.decisions(prefix: PermissionSubject.handoff(rule), profile: Profile.defaultID)
             #expect(decided.map(\.origin) == ["https://a.com", "https://b.com", "https://c.com", "https://d.com"])
             let groups = SettingsView.handoffAnswerGroups(decided)
             #expect(groups.map(\.sites) == [["https://a.com", "https://c.com"], ["https://d.com"], ["https://b.com"]])
@@ -834,6 +836,95 @@ import WebKit
         #expect(row.detail.contains("youtube.com"))
         // Unnamed rules read as a rule, never an empty row.
         #expect(SettingsView.handoffAnswerRow(ruleNamed: "  ", answer: "Hand Off", sites: "youtube.com").title == "Untitled Rule")
+    }
+
+    /// #802: a site's answers belong to the profile that gave them. The question path reads each profile's own
+    /// answer, and the first profile keeps the plain key Zigzag always used.
+    @Test func eachProfileKeepsItsOwnAnswers() throws {
+        try withDefaults { defaults in
+            let work = UUID()
+            SitePermissions.remember("allow", subject: PermissionSubject.media(.camera), origin: "https://meet.example",
+                                     profile: Profile.defaultID)
+            SitePermissions.remember("deny", subject: PermissionSubject.notifications, origin: "https://meet.example",
+                                     profile: work)
+            #expect(SitePermissions.decision(origin: "https://meet.example", type: .camera, profile: Profile.defaultID) == true)
+            #expect(SitePermissions.decision(origin: "https://meet.example", type: .camera, profile: work) == nil)
+            #expect(SitePermissions.notifications(origin: "https://meet.example", profile: work) == false)
+            #expect(SitePermissions.notifications(origin: "https://meet.example", profile: Profile.defaultID) == nil)
+            #expect(defaults.dictionary(forKey: ProfileKey.sitePermissions.name(in: Profile.defaultID)) != nil)
+            #expect(defaults.dictionary(forKey: ProfileKey.sitePermissions.name(in: work)) != nil)
+        }
+    }
+
+    @Test func resettingOneProfileLeavesAnothersAnswers() throws {
+        try withDefaults { _ in
+            let work = UUID(), origin = "https://meet.example"
+            SitePermissions.setChoice(.allow, for: .camera, origin: origin, profile: Profile.defaultID)
+            SitePermissions.setChoice(.allow, for: .camera, origin: origin, profile: work)
+            SitePermissions.noteAsked(.location, origin: origin, isPrivate: false, profile: work)
+            SitePermissions.reset(origin: origin, profile: work, tabs: [])
+            #expect(SitePermissions.choice(.camera, origin: origin, profile: Profile.defaultID) == .allow)
+            #expect(SitePermissions.choice(.camera, origin: origin, profile: work) == .ask)
+            #expect(!SitePermissions.hasAsked(.location, origin: origin, profile: work))
+        }
+    }
+
+    /// A backup restores each profile's site answers, as it did when they were one store; certificates stay out, as
+    /// before.
+    @Test func aBackupCarriesEachProfilesSiteAnswers() {
+        let work = UUID()
+        let permissions = ZigzagBackup.settingOwner(ProfileKey.sitePermissions.name(in: work))
+        #expect(permissions.carried && permissions.profile == work)
+        let actions = ZigzagBackup.settingOwner(ProfileKey.sitePermissionActions.name(in: work))
+        #expect(actions.carried && actions.profile == work)
+        #expect(!ZigzagBackup.settingOwner(ProfileKey.clientCertificateChoices.name(in: work)).carried)
+        #expect(!ZigzagBackup.settingOwner(ProfileKey.clientCertificateChoices.rawValue).carried)
+    }
+
+    /// #802: answers kept when every profile shared them stay with every profile there was, so nobody is asked again.
+    @Test func answersKeptBeforeStayWithEveryExistingProfile() throws {
+        try withDefaults { defaults in
+            let work = UUID(), own = UUID(), later = UUID(), site = "https://meet.example"
+            // As an older build kept them: one Bool store and one actions store for every profile.
+            defaults.set(["\(site)|camera": true, "\(site)|notifications": false], forKey: "SitePermissions")
+            defaults.set(["\(site)|popups": "mini"], forKey: "SitePermissionActions")
+            SitePermissions.remember("allow", subject: PermissionSubject.location, origin: site, profile: own)
+            SitePermissions.shareOldAnswers(with: [Profile.defaultID, work, own])
+            for profile in [Profile.defaultID, work] {
+                #expect(SitePermissions.decision(origin: site, type: .camera, profile: profile) == true)
+                #expect(SitePermissions.notifications(origin: site, profile: profile) == false)
+                #expect(PopupNotice.storedAction(origin: site, profile: profile) == "mini")
+            }
+            // A profile that already has its own answers keeps them as they are.
+            #expect(SitePermissions.decision(origin: site, type: .camera, profile: own) == nil)
+            #expect(SitePermissions.location(origin: site, profile: own) == true)
+            // Once only: a profile made later starts with none, and one changed since isn't filled again.
+            SitePermissions.forgetAll(profile: work)
+            SitePermissions.shareOldAnswers(with: [Profile.defaultID, work, own, later])
+            #expect(SitePermissions.sites(profile: later).isEmpty)
+            #expect(SitePermissions.sites(profile: work).isEmpty)
+            #expect(SitePermissions.decision(origin: site, type: .camera, profile: Profile.defaultID) == true)
+        }
+    }
+
+    @Test func migrationAndDeletionWorkOnTheProfileThatNamesTheStore() throws {
+        try withDefaults { defaults in
+            let work = UUID(), rule = UUID(), origin = "https://video.example"
+            // An older build's combined answer in the second profile migrates in place, without touching the first's.
+            defaults.set(["https://meet.example|cameraAndMicrophone": true],
+                         forKey: ProfileKey.sitePermissions.name(in: work))
+            SitePermissions.migrateAnswersToActions(profile: work)
+            #expect(SitePermissions.action(PermissionSubject.media(.camera), origin: "https://meet.example", profile: work) == "allow")
+            #expect(SitePermissions.action(PermissionSubject.media(.camera), origin: "https://meet.example", profile: Profile.defaultID) == nil)
+            // A rule's kept answers go with the rule, in every profile that answered it.
+            for profile in [Profile.defaultID, work] {
+                SitePermissions.remember("handOff", subject: PermissionSubject.handoff(rule), origin: origin, profile: profile)
+            }
+            SitePermissions.forgetAnswers(prefix: PermissionSubject.handoff(rule))
+            #expect(SitePermissions.decisions(prefix: PermissionSubject.handoff(rule), profile: Profile.defaultID).isEmpty)
+            #expect(SitePermissions.decisions(prefix: PermissionSubject.handoff(rule), profile: work).isEmpty)
+            #expect(defaults.dictionary(forKey: ProfileKey.sitePermissionActions.name(in: work)) == nil)
+        }
     }
 }
 

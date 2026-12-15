@@ -20,7 +20,7 @@ struct WebNotificationsTests {
     private func page(_ html: String) async -> (WKWebView, Loading) {
         let configuration = WKWebViewConfiguration()
         configuration.userContentController.addUserScript(Self.errors)
-        WebNotifications.attach(to: configuration, alwaysDenies: false)
+        WebNotifications.attach(to: configuration, alwaysDenies: false, profile: Profile.defaultID)
         let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 800, height: 600), configuration: configuration)
         let loading = Loading()
         webView.navigationDelegate = loading
@@ -77,7 +77,7 @@ struct WebNotificationsTests {
     /// Asking (`Notification.requestPermission()`) returns a promise instead of throwing, as app.zoom.us does on load (#551).
     @Test func askingReturnsAPromise() async throws {
         let configuration = WKWebViewConfiguration()
-        WebNotifications.attach(to: configuration, alwaysDenies: false)
+        WebNotifications.attach(to: configuration, alwaysDenies: false, profile: Profile.defaultID)
         let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 800, height: 600), configuration: configuration)
         let loading = Loading()
         webView.navigationDelegate = loading
