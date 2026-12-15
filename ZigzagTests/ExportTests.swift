@@ -158,6 +158,124 @@ import Testing
         #expect(ZigzagBackup.decode(Data("not json".utf8)).failure == .unreadable)
     }
 
+    /// One malformed entry is skipped and counted, not allowed to reject the rest of the backup (#838).
+    @Test func aDamagedBackupKeepsWhatCanBeRead() throws {
+        let keep = page("keep", "Keep"), bad = page("bad", "Bad")
+        var space = SpaceInfo(name: "Personal", color: .sky)
+        space.bookmarks = [keep, bad]
+        var badColor = SpaceInfo(name: "Work", color: .rose)
+        badColor.bookmarks = [page("work", "Work")]
+        var backup = ZigzagBackup()
+        backup.spaces = [space, badColor]
+        backup.favorites = [page("keepfav", "Keep Fav"), page("badfav", "Bad Fav"), page("number", "Number 42")]
+
+        var object = try #require(try JSONSerialization.jsonObject(with: backup.encoded()) as? [String: Any])
+        var rawSpaces = try #require(object["spaces"] as? [[String: Any]])
+        var rawBookmarks = try #require(rawSpaces[0]["bookmarks"] as? [[String: Any]])
+        // A string URL decodes as a relative URL; a number fails to decode at all. Both are malformed here.
+        rawBookmarks[1]["url"] = "/not-a-page"
+        rawSpaces[0]["bookmarks"] = rawBookmarks
+        rawSpaces[1]["color"] = "rainbow"
+        object["spaces"] = rawSpaces
+        var rawFavorites = try #require(object["favorites"] as? [[String: Any]])
+        rawFavorites[1]["url"] = "javascript:alert(1)"
+        rawFavorites[2]["url"] = 42
+        object["favorites"] = rawFavorites
+        let data = try JSONSerialization.data(withJSONObject: object)
+
+        let read = try ZigzagBackup.decodeReporting(data).get()
+        #expect(read.backup.spaces.map(\.name) == ["Personal", "Work"])
+        #expect(read.backup.spaces[0].bookmarks.map(\.title) == ["Keep"])
+        #expect(read.backup.spaces[1].color == .graphite)
+        #expect(read.backup.favorites.map(\.title) == ["Keep Fav"])
+        #expect(read.skippedEntries == 3)
+        let merged = read.backup.merged(into: contents([]))
+        #expect(merged.contents.spaces.flatMap(\.bookmarks).map(\.title) == ["Keep", "Work"])
+    }
+
+    /// A relative or non-web URL is left out even when the whole backup decodes, and open tabs and History keep only
+    /// web addresses too (#838).
+    @Test func aNonWebAddressIsLeftOutEvenWhenTheRestDecodes() throws {
+        var space = sampleSpace()
+        space.bookmarks.append(Bookmark(url: URL(string: "/relative")!, title: "Relative"))
+        var backup = ZigzagBackup()
+        backup.spaces = [space]
+        backup.favorites = [Bookmark(url: URL(string: "javascript:alert(1)")!, title: "Script"),
+                             Bookmark(url: URL(string: "/relative")!, title: "Relative")]
+        backup.openTabs = [ZigzagBackup.SpaceTabs(spaceID: UUID(), rows: [
+            [ZigzagBackup.Page(url: URL(string: "https://example.com/")!, title: "Page"),
+             ZigzagBackup.Page(url: URL(string: "file:///etc/passwd")!, title: "File")],
+            [ZigzagBackup.Page(url: URL(string: "/relative")!, title: "Relative")],
+        ])]
+        backup.history = [ZigzagBackup.ProfileHistory(profile: Profile.defaultID, visits: [
+            ZigzagBackup.Visit(url: URL(string: "https://example.com/")!, title: "Page", count: 1, lastVisit: Date()),
+            ZigzagBackup.Visit(url: URL(string: "about:blank")!, title: "Blank", count: 1, lastVisit: Date()),
+        ])]
+
+        let read = try ZigzagBackup.decodeReporting(try backup.encoded()).get()
+        #expect(read.backup.spaces.first?.bookmarks.map(\.title) == space.bookmarks.dropLast().map(\.title))
+        #expect(read.backup.favorites.isEmpty)
+        #expect(read.backup.openTabs?.flatMap(\.rows).flatMap { $0 }.map(\.title) == ["Page"])
+        #expect(read.backup.history?.flatMap(\.visits).map(\.title) == ["Page"])
+        #expect(read.skippedEntries == 6)
+    }
+
+    /// A header with no sections is not a backup; a missing or null section is counted while the rest still reads.
+    @Test func aBackupWithoutSectionsIsNotReadButAMissingOneIsCounted() throws {
+        let headerOnly = Data("{\"format\": \"Zigzag Backup\", \"version\": 1}".utf8)
+        #expect(ZigzagBackup.decode(headerOnly).failure == .unreadable)
+        let headerAndStamp = Data("{\"format\": \"Zigzag Backup\", \"version\": 1, \"created\": \"2026-11-24T00:00:00Z\"}".utf8)
+        #expect(ZigzagBackup.decode(headerAndStamp).failure == .unreadable)
+
+        var backup = ZigzagBackup()
+        backup.spaces = [sampleSpace()]
+        backup.favorites = [page("mail", "Mail")]
+        let sound = try ZigzagBackup.decodeReporting(try backup.encoded()).get()
+        #expect(sound.skippedEntries == 0)
+
+        let object = try #require(try JSONSerialization.jsonObject(with: backup.encoded()) as? [String: Any])
+        var absent = object
+        absent.removeValue(forKey: "favorites")
+        let readAbsent = try ZigzagBackup.decodeReporting(try JSONSerialization.data(withJSONObject: absent)).get()
+        #expect(readAbsent.backup.spaces.map(\.name) == ["Work"])
+        #expect(readAbsent.backup.favorites.isEmpty)
+        #expect(readAbsent.skippedEntries == 1)
+
+        var nulled = object
+        nulled["favorites"] = NSNull()
+        let readNull = try ZigzagBackup.decodeReporting(try JSONSerialization.data(withJSONObject: nulled)).get()
+        #expect(readNull.backup.spaces.map(\.name) == ["Work"])
+        #expect(readNull.backup.favorites.isEmpty)
+        #expect(readNull.skippedEntries == 1)
+    }
+
+    /// Restoring says when entries were skipped, and says nothing of the sort for a sound backup (#838).
+    @Test func aRestoreSaysWhenEntriesWereSkipped() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-backup-restore-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+
+        let soundFile = folder.appendingPathComponent("Sound.zigzagbackup")
+        try ZigzagBackup().encoded().write(to: soundFile)
+        let sound = await ZigzagBackup.restore(soundFile, settings: false)
+        #expect(sound.notes.isEmpty)
+
+        var backup = ZigzagBackup()
+        backup.favorites = [page("keep", "Keep"), page("bad", "Bad")]
+        var object = try #require(try JSONSerialization.jsonObject(with: backup.encoded()) as? [String: Any])
+        var rawFavorites = try #require(object["favorites"] as? [[String: Any]])
+        rawFavorites[1]["url"] = 42
+        object["favorites"] = rawFavorites
+        let damagedFile = folder.appendingPathComponent("Damaged.zigzagbackup")
+        try JSONSerialization.data(withJSONObject: object).write(to: damagedFile)
+        let damaged = await ZigzagBackup.restore(damagedFile, settings: false)
+        let skippedNote = String(localized: "Some entries in the backup couldn’t be read, so they were skipped.",
+                                 comment: "Note in the Import window after restoring a Zigzag backup that had unreadable entries.")
+        #expect(damaged.notes.contains(skippedNote))
+    }
+
     @Test func settingsCarryPreferencesNeverSecretsOrCounters() throws {
         let name = "zigzag-export-test-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: name))

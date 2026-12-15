@@ -18410,6 +18410,89 @@
         }
       }
     },
+    "Some entries in the backup couldn’t be read, so they were skipped." : {
+      "comment" : "Note in the Import window after restoring a Zigzag backup that had unreadable entries.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einige Einträge im Backup konnten nicht gelesen werden und wurden übersprungen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron leer algunas entradas de la copia de seguridad, así que se omitieron."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certaines entrées de la sauvegarde n’ont pas pu être lues et ont été ignorées."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alcune voci del backup non sono state leggibili e sono state saltate."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "バックアップ内の一部の項目を読み取れなかったため、スキップしました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "백업의 일부 항목을 읽을 수 없어 건너뛰었습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sommige onderdelen van de back-up konden niet worden gelezen en zijn overgeslagen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niektórych wpisów w kopii zapasowej nie udało się odczytać, więc zostały pominięte."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algumas entradas do backup não puderam ser lidas e foram ignoradas."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Некоторые записи в резервной копии не удалось прочитать, поэтому они были пропущены."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yedekteki bazı girdiler okunamadığı için atlandı."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "备份中有一些条目无法读取，因此已跳过。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "備份中有一些項目無法讀取，因此已略過。"
+          }
+        }
+      }
+    },
     "Some of what syncs can’t sync yet. The rest of sync is working." : {
       "comment" : "Under “Last synced” in Settings › General › Sync with iCloud, when iCloud doesn't take a kind of record yet (new to iCloud); it's tried again later on its own, and everything else syncs.",
       "localizations" : {
