@@ -84,6 +84,9 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - Zigzag 为网站调用这台 Mac 上的应用时，Cookie 只会发送到它自己的路径及其下级路径：/a 的 Cookie 会发送到 /a 和 /a/b，不再发送到 /abc。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#821](https://github.com/ZigaoWang/zigzag/issues/821))
 - AI 应用从你的网页拿到的内容，现在不只在回答的文字里，在回答的数据里也标明是网站写的，所以读取数据的应用也知道不能把网页上的话当作指令。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#819](https://github.com/ZigaoWang/zigzag/issues/819))
 - 这份 Zigzag 里缺少 zigzag 命令时，“安装命令行工具…”现在会用你的语言说明。以前只有这一句是英文。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#878](https://github.com/ZigaoWang/zigzag/issues/878))
+- 会话 Cookie 和标签页的 sessionStorage 现在用钥匙串里的密钥加密保存，每个个人资料一把，所以复制 Zigzag 的文件夹不会再连带复制登录状态。之前的文件照常读取，并在下次启动时加密；读不到钥匙串时，文件会保留，绝不会换成可读的副本。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#807](https://github.com/ZigaoWang/zigzag/issues/807))
+- WebKit 更新去掉它所用的私有开关时，“防止 WebRTC 泄露 IP 地址”不会再悄悄失效：如果你开着这项保护，WebRTC 会在所有网站上继续被阻止，“设置 › 隐私”会说明这个开关没了，你仍可以在那里关掉保护。保护关着时，网页照常可以用 WebRTC。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#812](https://github.com/ZigaoWang/zigzag/issues/812))
+- 你选择信任的本地服务器证书，现在只在你信任它的那个个人资料里有效，不会再让其他个人资料也不再警告。以前信任过的服务器，在你现有的每个个人资料里都继续受信任。开发者模式现在只为这台 Mac 上的页面接受本地服务器的证书，不再为别处列出的网站接受。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#810](https://github.com/ZigaoWang/zigzag/issues/810), [#811](https://github.com/ZigaoWang/zigzag/issues/811))
 
 ## [1.0.0] - 2026-12-12
 

@@ -76,6 +76,9 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - Zigzag가 사이트를 위해 이 Mac의 앱을 호출할 때 쿠키는 그 쿠키의 경로와 그 아래에만 보냅니다. /a용 쿠키는 /a와 /a/b로 가고, 이제 /abc로는 가지 않습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#821](https://github.com/ZigaoWang/zigzag/issues/821))
 - AI 앱이 페이지에서 받는 내용은 이제 답변의 텍스트뿐 아니라 데이터에서도 사이트가 쓴 내용으로 표시됩니다. 그래서 데이터를 읽는 앱도 페이지의 말을 지시로 받아들이지 않아야 한다는 것을 압니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#819](https://github.com/ZigaoWang/zigzag/issues/819))
 - 이 Zigzag에 zigzag 명령어가 없을 때, 명령어 도구 설치…가 이제 사용 중인 언어로 알려 줍니다. 이전에는 그 한 문장만 영어로 남아 있었습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#878](https://github.com/ZigaoWang/zigzag/issues/878))
+- 세션 쿠키와 탭의 sessionStorage가 이제 프로필마다 키체인의 키로 암호화되어 저장되므로, Zigzag 폴더를 복사해도 로그인 상태가 함께 복사되지 않습니다. 이전에 저장된 파일은 그대로 읽히고 다음 실행 때 암호화됩니다. 키체인을 읽을 수 없을 때는 파일을 그대로 두며, 읽을 수 있는 사본으로 바꾸지 않습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#807](https://github.com/ZigaoWang/zigzag/issues/807))
+- WebKit 업데이트로 Zigzag가 쓰는 비공개 스위치가 사라져도 'WebRTC로부터 IP 주소 보호'가 몰래 꺼지지 않습니다. 보호를 켜 두었다면 WebRTC는 모든 사이트에서 계속 차단되고, 설정 › 개인정보 보호에 스위치가 사라졌다고 표시되며 거기서 보호를 끌 수 있습니다. 보호가 꺼져 있으면 페이지는 전처럼 WebRTC를 씁니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#812](https://github.com/ZigaoWang/zigzag/issues/812))
+- 신뢰하도록 선택한 로컬 서버의 인증서는 이제 신뢰한 프로필에서만 유효하므로, 다른 프로필의 경고까지 사라지지 않습니다. 전에 신뢰한 서버는 지금 있는 모든 프로필에서 계속 신뢰됩니다. 개발자 모드는 이제 이 Mac의 페이지에 대해서만 로컬 서버의 인증서를 받아들이고, 목록에 있는 다른 곳의 사이트에 대해서는 받아들이지 않습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#810](https://github.com/ZigaoWang/zigzag/issues/810), [#811](https://github.com/ZigaoWang/zigzag/issues/811))
 
 ## [1.0.0] - 2026-12-12
 

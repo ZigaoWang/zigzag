@@ -76,6 +76,9 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 - Zigzag がサイトのためにこの Mac 上のアプリを呼び出すとき、Cookie はその Cookie 自身のパスとその下にだけ送られます。/a 用の Cookie は /a と /a/b に送られ、/abc には送られなくなりました。[Lakeland97](https://github.com/Lakeland97) に感謝します。 ([#821](https://github.com/ZigaoWang/zigzag/issues/821))
 - AI App がページから受け取る内容は、回答のテキストだけでなくデータでもサイトが書いたものとして示されるようになりました。データを読む App も、ページの言葉を指示として扱わないことがわかります。[Lakeland97](https://github.com/Lakeland97) に感謝します。 ([#819](https://github.com/ZigaoWang/zigzag/issues/819))
 - この Zigzag に zigzag コマンドが含まれていないとき、「コマンドラインツールをインストール…」がそれをあなたの言語で伝えるようになりました。以前はその一文だけが英語のままでした。[Lakeland97](https://github.com/Lakeland97) に感謝します。 ([#878](https://github.com/ZigaoWang/zigzag/issues/878))
+- セッションCookieとタブのsessionStorageは、プロファイルごとにキーチェーンの鍵で暗号化して保存するようになりました。Zigzagのフォルダをコピーしても、ログイン状態は一緒にコピーされません。以前のファイルはそのまま読み込まれ、次回の起動時に暗号化されます。キーチェーンを読めないときはファイルを残し、読める形のコピーに置き換えることはありません。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#807](https://github.com/ZigaoWang/zigzag/issues/807))
+- WebKitのアップデートで、Zigzagが使っている非公開のスイッチがなくなっても、「WebRTCからIPアドレスを保護」が知らないうちにオフになることはなくなりました。保護をオンにしていた場合、WebRTCはすべてのサイトでブロックされたままになり、「設定」›「プライバシー」にスイッチがなくなったことが表示されます。保護はそこで引き続きオフにできます。保護がオフなら、ページでは今まで通りWebRTCを使えます。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#812](https://github.com/ZigaoWang/zigzag/issues/812))
+- 信頼することにしたローカルサーバの証明書は、信頼したプロファイルだけで有効になりました。ほかのプロファイルで警告が出なくなることはありません。以前に信頼したサーバは、今あるすべてのプロファイルで引き続き信頼されます。デベロッパモードでローカルサーバの証明書を受け入れるのは、このMac上のページに対してだけになり、リストにあるほかの場所のサイトに対しては受け入れません。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#810](https://github.com/ZigaoWang/zigzag/issues/810), [#811](https://github.com/ZigaoWang/zigzag/issues/811))
 
 ## [1.0.0] - 2026-12-12
 
