@@ -358,6 +358,46 @@ struct CertificateTrustTests {
         }
     }
 
+    /// A pop-up's certificate warning offers "Visit anyway" as a tab's does, and its click trusts that certificate
+    /// for that host (#856).
+    @Test func aPopUpsWarningLetsTheCertificateThrough() async throws {
+        let data = try #require(Data(base64Encoded: CertificateProblemTests.routerCertificate))
+        let certificate = try #require(SecCertificateCreateWithData(nil, data as CFData))
+        let configuration = WKWebViewConfiguration()
+        let store = WKWebsiteDataStore.nonPersistent()
+        configuration.websiteDataStore = store
+        let webView = PopupWindowController.open(configuration: configuration, features: WKWindowFeatures(), parent: nil, opener: nil)
+        let popup = try #require(PopupWindowController.all.first { $0.webView === webView })
+        defer { popup.window?.close() }
+        let page = try #require(URL(string: "https://router.example:8443/admin"))
+        let failure = NSError(domain: NSURLErrorDomain, code: NSURLErrorServerCertificateUntrusted,
+                              userInfo: [NSURLErrorFailingURLErrorKey: page, "NSErrorPeerCertificateChainKey": [certificate]])
+        popup.webView(webView, didFailProvisionalNavigation: nil, withError: failure)
+        func anyway() async -> [Double]? {
+            try? await webView.evaluateJavaScript("(() => { const a = document.querySelector('a.anyway'); if (!a) return null; a.closest('details').open = true; a.scrollIntoView({ block: 'center' }); const r = a.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] })()") as? [Double]
+        }
+        var spot: [Double]?
+        for _ in 0..<250 where spot == nil {
+            spot = await anyway()
+            if spot == nil { try await Task.sleep(for: .milliseconds(20)) }
+        }
+        let point = try #require(spot)
+        #expect(webView.url?.host() == "router.example")
+        #expect(!CertificateExceptions.allows("router.example", port: 8443, leaf: data, in: store))
+        let window = try #require(webView.window)
+        let inWindow = webView.convert(NSPoint(x: point[0], y: webView.isFlipped ? point[1] : webView.bounds.height - point[1]), to: nil)
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            let event = try #require(NSEvent.mouseEvent(with: type, location: inWindow, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                        windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+            if type == .leftMouseDown { webView.mouseDown(with: event) } else { webView.mouseUp(with: event) }
+        }
+        for _ in 0..<250 where !CertificateExceptions.allows("router.example", port: 8443, leaf: data, in: store) {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        #expect(CertificateExceptions.allows("router.example", port: 8443, leaf: data, in: store))
+        #expect(!CertificateExceptions.allows("other.example", port: 8443, leaf: data, in: store))
+    }
+
     /// The fetch itself: nothing for an address that isn't https, and no answer from a closed port is nil, not a hang.
     @Test func askingForACertificateGivesUpPlainly() async throws {
         #expect(await CertificateDetails.fetch(try #require(URL(string: "http://example.com/")), proxies: []) == nil)
