@@ -14,6 +14,9 @@ nonisolated final class LocalPageServer: @unchecked Sendable {
         var bodyDelay: Double = 0
         /// Sends only this many bytes of the body, then keeps the connection open: a download cut off partway.
         var sendsOnly: Int?
+        /// Sends the body again and again with an answer that never ends, until the client goes: a helper that
+        /// streams without a last byte.
+        var endless = false
 
         static func html(_ text: String) -> Reply { Reply(body: Data(text.utf8)) }
     }
@@ -36,8 +39,19 @@ nonisolated final class LocalPageServer: @unchecked Sendable {
                 }
                 var head = "HTTP/1.1 \(reply.status)\r\n"
                 for (name, value) in reply.headers { head += "\(name): \(value)\r\n" }
-                head += "Content-Length: \(reply.body.count)\r\nConnection: close\r\n\r\n"
+                // An endless answer says it is far longer than it will ever send, and then streams.
+                head += reply.endless ? "Content-Length: 1073741824\r\nConnection: close\r\n\r\n"
+                    : "Content-Length: \(reply.body.count)\r\nConnection: close\r\n\r\n"
                 queue.asyncAfter(deadline: .now() + reply.delay) {
+                    if reply.endless {
+                        // Kept so stopping the server closes it, and its streaming ends with the connection.
+                        self?.held.append(connection)
+                        let first = Data(head.utf8)
+                        connection.send(content: first, completion: .contentProcessed { _ in
+                            self?.stream(reply.body, to: connection)
+                        })
+                        return
+                    }
                     if let part = reply.sendsOnly {
                         connection.send(content: Data(head.utf8) + reply.body.prefix(part), completion: .contentProcessed { _ in })
                         self?.held.append(connection)
@@ -56,6 +70,17 @@ nonisolated final class LocalPageServer: @unchecked Sendable {
                 }
             }
         }
+    }
+
+    /// Sends `body` again and again until the client goes, as a helper that never finishes its answer.
+    private func stream(_ body: Data, to connection: NWConnection) {
+        connection.send(content: body, completion: .contentProcessed { error in
+            guard error == nil else {
+                connection.cancel()
+                return
+            }
+            self.stream(body, to: connection)
+        })
     }
 
     /// Starts listening; the address is on 127.0.0.1.

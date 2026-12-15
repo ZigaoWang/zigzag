@@ -404,6 +404,46 @@ struct LocalReceiversTests {
         #expect(sent("/a/b") == ["/a", "/a/", "/"])
     }
 
+    /// The answer is read a chunk at a time: the chunk that would pass the limit is refused, not kept.
+    @Test func aBodyIsReadUnderItsBudget() {
+        var budget = LocalReceivers.BodyBudget(limit: 6)
+        let first = budget.add(Data("abc".utf8))
+        let second = budget.add(Data("def".utf8))
+        #expect(first)
+        #expect(second, "an answer exactly at the limit is whole")
+        #expect(budget.body.count == 6)
+        let past = budget.add(Data("g".utf8))
+        #expect(!past)
+        #expect(budget.body.count == 6, "nothing past the limit is kept")
+    }
+
+    /// Headers are held to their own, much smaller budget: a reply cannot arrive with an answer's worth of them.
+    @Test func anAnswerWithHugeHeadersIsRefused() async {
+        let transport: LocalReceivers.Transport = { request in
+            (Data(), HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: "HTTP/1.1",
+                                     headerFields: ["Access-Control-Allow-Origin": self.page,
+                                                    "X-Big": String(repeating: "a", count: LocalReceivers.headerLimit)])!)
+        }
+        await expect(.tooLarge) {
+            _ = try await LocalReceivers.send(LocalReceivers.Request(url: answerURL), as: site, transport: transport)
+        }
+    }
+
+    /// A helper that never finishes its answer is cut off at the limit while it arrives, not after the whole of it
+    /// has been held in memory: the call fails with `tooLarge` while the helper is still sending.
+    @Test func aReplyThatNeverEndsIsCutOff() async throws {
+        let origin = page
+        let chunk = Data(repeating: 0x61, count: 64 * 1024)
+        let server = try LocalPageServer { _, _ in
+            LocalPageServer.Reply(headers: ["Access-Control-Allow-Origin": origin], body: chunk, endless: true)
+        }
+        let base = try await server.start()
+        defer { server.stop() }
+        await expect(.tooLarge) {
+            _ = try await LocalReceivers.send(LocalReceivers.Request(url: base.appendingPathComponent("stream")), as: site)
+        }
+    }
+
     /// The helper's cookies are never the page's to read, even when it lists them as exposed.
     @MainActor @Test func aPageNeverReadsTheHelpersCookies() {
         let answer = LocalReceivers.Response(url: answerURL, status: 200,

@@ -91,6 +91,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Site icons now load when your pages go through an extension's proxy, such as ZeroOmega's. Zigzag fetches them through the same proxy as the page, with the same address checks as before. Thanks to [chiimagnus](https://github.com/chiimagnus). ([#789](https://github.com/ZigaoWang/zigzag/issues/789))
 - When the address bar completes what you typed to a site you search with Tab, its keyword or its address such as yandex.com, it now says Search and the site's name, and Tab goes into that site's search, as typing it in full does. Before, Tab only filled in the word. → and End still just take the completion. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#790](https://github.com/ZigaoWang/zigzag/issues/790))
 - An app that updates its icon in place now gets the new one in a folder's list instead of the old one until Zigzag restarts, and a full icon cache now lets go of the icon served least recently. ([#866](https://github.com/ZigaoWang/zigzag/issues/866))
+- A helper's answer to a program on this Mac is now read under the 32 MB limit while it arrives, and its headers under 64 KB, so a helper that streams without end is cut off instead of the whole answer being held in memory before the limit is checked. Fixes #822.
 
 ## [1.0.0] - 2026-12-12
 

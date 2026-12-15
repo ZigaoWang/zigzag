@@ -156,6 +156,9 @@
   Test: LocalReceiversTests.theMasterSwitchShutsEverySiteDoor
 - A port browsers refuse (25, 587 and the like) → stays blocked, for sites and extensions.
   Test: LocalReceiversTests.aBlockedPortNeverLeaves
+- A helper's answer past 32 MB, or with more than 64 KB of headers → refused while it arrives, so a helper that streams without end cannot fill memory.
+  Test: LocalReceiversTests.aReplyThatNeverEndsIsCutOff
+  Test: LocalReceiversTests.anAnswerWithHugeHeadersIsRefused
 
 ## Certificates
 - Visit anyway on a public site's certificate warning → trusted until Zigzag quits, a day at most.
