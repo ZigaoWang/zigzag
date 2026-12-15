@@ -178,32 +178,28 @@
   Test: SiteUserAgentsTests.removalRestoresTheDefault
 - A choice → kept across launches and listed in Settings › Privacy › Site Permissions.
   Test: SiteUserAgentsTests.choicesReadBack
+  Test: SiteUserAgentsTests.settingsListsKeptChoicesAndForgetsThem
 - Custom… → the typed agent is trimmed to one line; an empty one, or one with characters a header can't carry, can't be used.
   Test: SiteUserAgentsTests.aTypedAgentIsTrimmedAndNeverEmpty
 - Chrome and Firefox → named at a current version, one more every four weeks.
   Test: SiteUserAgentsTests.browserVersionsMoveOn
-- Safari's version wherever Zigzag names one it isn't (Safari (Latest), Slack's, the iPhone and iPad presets) → worked out from the date, never typed: N.0 each September 15 from Safari 26 in 2025, then a point release every seven weeks; never lower than the installed Safari, compared as numbers (26.10 after 26.7); no network.
+- Safari's version wherever Zigzag names one it isn't (Safari (Latest), the iPhone and iPad presets) → worked out from the date, never typed: N.0 each September 15 from Safari 26 in 2025, then a point release every seven weeks; never lower than the installed Safari, compared as numbers (26.10 after 26.7); no network.
   Test: SiteUserAgentsTests.safariVersionsMoveOnWithItsReleases
 - Site Controls in a private window → no User agent row; its pages follow a choice kept for the site.
   Test: SiteUserAgentsTests.privateWindowsFollowKeptChoicesWithoutTheRow
-- addons.mozilla.org → still asked for as Firefox, whatever is chosen.
+- addons.mozilla.org → still asked for as Firefox, whatever is chosen: it is Zigzag's only compatibility override of its own, kept narrow because the store's Add to Firefox button is how an .xpi is installed.
   Test: SiteUserAgentsTests.theAddonsStoreIsStillAskedForAsFirefox
-- Slack, with the installed Safari more than one major behind the newest and nothing chosen → its pages are told the newest Safari; Site Controls' User agent names that version with a line saying why.
-  Test: SiteUserAgentsTests.slackIsToldSafari26AtLeast
-- User agent in Site Controls there → Recommended for Slack, Zigzag's Own, Safari, Safari (Latest), Chrome, Firefox, then Custom…; each is what Slack is then sent, Recommended being the newest Safari again. Every other site's menu is as before.
-  Test: SiteUserAgentsTests.whatSlackIsSentIsShownAndReplaceable
-  Test: SitePanelLayoutTests.theUserAgentRowSaysWhatSlackIsSent
-- Settings › Privacy › Site Permissions → lists Slack's the same way, with the line and no ×; its menu changes it. × on a kept choice, Forget or Reset All… → Slack is told the newest Safari again.
-  Test: SiteUserAgentsTests.settingsListsTheBuiltInAndChangesIt
-- Zigzag's Own → kept across launches; a kept value this build doesn't know is dropped, never read as another choice.
-  Test: SiteUserAgentsTests.zigzagsOwnOnSlackSurvivesRelaunch
+- Nothing chosen for Slack, whatever Safari is installed → its pages get Zigzag's own, the installed Safari's; Zigzag sends no site a newer Safari than the installed engine by itself.
+  Test: SiteUserAgentsTests.noSiteIsToldANewerSafariThanInstalledByZigzag
+- Zigzag's Own, kept by an earlier version → still read and shown as a choice; a kept value this build doesn't know is dropped, never read as another choice.
   Test: SiteUserAgentsTests.unknownStoredValuesAreDropped
+- A page sent Safari's user agent → no `window.safari` or `pushNotification`: Zigzag leaves them absent rather than fake Safari's push and extension APIs, which it has no certificates or bridge to back.
+  No test yet.
 - Safari (Latest), right after Safari in User agent in Site Controls and Settings › Privacy › Sites → the site is told the newest Safari, or the installed one when that's newer; kept, synced and read back like the others, and a build that doesn't know it drops it.
   Test: SiteUserAgentsTests.theChoicesAreDefaultSafariChromeFirefox
   Test: SiteUserAgentsTests.choicesReadBack
   Test: SiteUserAgentsTests.unknownStoredValuesAreDropped
-  Test: SitePanelLayoutTests.theUserAgentRowSaysWhatSlackIsSent
-  Test: SiteUserAgentsTests.settingsListsTheBuiltInAndChangesIt
+  Test: SiteUserAgentsTests.settingsListsKeptChoicesAndForgetsThem
 - A page that refuses Zigzag with an error status and says the browser is too old or not supported → a notice says so, with Site Controls to change the user agent; once per address. A bot check or an ad-block wall that refuses the page → no notice.
   Test: BrowserRefusalTests.aSiteSayingTheBrowserIsOldIsAnswered
   Test: BrowserRefusalTests.aRefusalAboutSomethingElseIsLeftAlone

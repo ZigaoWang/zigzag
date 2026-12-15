@@ -4,6 +4,12 @@ import WebKit
 enum WebKitSetup {
     /// Sites like Google refuse sign-in from "embedded" web views. A Safari version token
     /// (matching the installed Safari, since we run the same engine) makes us a real browser to them.
+    ///
+    /// The token never names a Safari newer than the installed one: an engine/version pair that can't exist is a
+    /// stable tell to anti-fraud systems (#805). For the same reason Safari's page extras (`window.safari` and its
+    /// `pushNotification`) are left absent rather than emulated: Zigzag has no Safari push certificates or extension
+    /// bridge to back them, and a fake would send pages down paths the app can't finish. Switching to an honest
+    /// `Zigzag` token instead waits for evidence that the sites which turn embedded web views away still work.
     static let applicationNameForUserAgent = applicationName(safari: safariVersion)
 
     /// The installed Safari's major and minor version, like "26.2".

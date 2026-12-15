@@ -4,14 +4,20 @@ import WebKit
 /// The browser a site's pages are told they're in (#392), for sites that turn Zigzag away by its user agent. Chosen in
 /// Site Controls and listed in Settings › Privacy › Sites. A site covers its subdomains and the most specific wins, as
 /// with JavaScript. Private windows follow kept choices and don't offer the row, as other site choices.
+///
+/// Only what someone chooses is applied. Zigzag sends no site a browser version it doesn't run by itself: the Safari
+/// it names is the installed one, and the one compatibility override left (addons.mozilla.org) is narrow and
+/// documented in `agent(for:)` (#805, #817).
 @MainActor
 enum SiteUserAgents {
     enum Choice: Equatable {
         case safari, chrome, firefox
-        /// Safari's newest version, never older than the installed one (#719).
+        /// Safari's newest version, never older than the installed one (#719). Someone choosing it knowingly asks for
+        /// a version the installed engine doesn't have; Zigzag doesn't choose it for a site by itself.
         case safariLatest
         case custom(String)
-        /// Zigzag's own where a built-in agent would apply (#715).
+        /// Zigzag's own, kept by earlier versions on a site they sent another browser's agent to by themselves (#715).
+        /// Still read and shown, so an existing choice isn't lost; it sends what Default sends.
         case own
 
         static let presets: [Choice] = [.safari, .safariLatest, .chrome, .firefox]
@@ -81,11 +87,7 @@ enum SiteUserAgents {
 
     static var safariLatestTitle: String { String(localized: "user-agent.safari-latest", defaultValue: "Safari (Latest)", comment: "Choice in the User agent dropdown of the site panel and Settings › Privacy › Sites: the site is told it's in Safari's newest version, or the installed one when that's newer.") }
 
-    static var ownTitle: String { String(localized: "user-agent.own", defaultValue: "Zigzag’s Own", comment: "Choice in the User agent dropdown of the site panel and Settings › Privacy › Sites, on a site Zigzag sends another browser's user agent to by itself (Slack): the site gets Zigzag's own user agent instead.") }
-
-    static func recommendedTitle(_ name: String) -> String {
-        String(localized: "Recommended for \(name)", comment: "First choice in the User agent dropdown of the site panel and Settings › Privacy › Sites, on a site Zigzag sends another browser's user agent to by itself. The placeholder is the site's name, like Slack.")
-    }
+    static var ownTitle: String { String(localized: "user-agent.own", defaultValue: "Zigzag’s Own", comment: "Choice in the User agent dropdown of the site panel and Settings › Privacy › Sites, on a site a choice kept by an earlier version sends Zigzag's own user agent to: the site gets Zigzag's own user agent.") }
 
     static var editCustomAction: String { String(localized: "user-agent.edit-custom-action", defaultValue: "Edit Custom…", comment: "Item at the end of the User agent dropdown in the site panel, once the site has a typed user agent: opens the sheet to change it.") }
 
@@ -120,95 +122,37 @@ enum SiteUserAgents {
         return kept.keys.filter { site == $0 || site.hasSuffix("." + $0) }.max { $0.count < $1.count }.flatMap { kept[$0] }
     }
 
-    /// A user agent Zigzag sends a site by itself, while nothing is chosen for it; shown and replaceable in Site
-    /// Controls and Settings like a choice (#715).
-    struct BuiltIn: Equatable {
-        /// Covers its subdomains.
-        let site: String
-        let name: String
-        /// What the dropdown shows while it's in effect.
-        let shown: String
-        let agent: String
-        /// Under User agent in Site Controls, beside what's shown.
-        let status: String
-        /// Under User agent in Settings, where there's room for why.
-        let note: String
-    }
-
-    /// The installed Safari's version, which built-in agents depend on. Tests set their own.
+    /// The installed Safari's version, which the Safari choices name. Tests set their own.
     static var installedSafari = WebKitSetup.safariVersion
 
     /// Safari's newest version as of `date`, or the installed one when that's newer (`DeveloperState.UserAgent.safari(on:)`).
+    /// Only Safari (Latest), a choice someone makes, sends a version newer than the installed engine.
     static func latestSafari(installed: String = installedSafari, on date: Date = Date()) -> String {
         DeveloperState.UserAgent.latestSafari(installed: installed, on: date)
     }
 
-    /// Built-in agents that apply with this Safari installed.
-    static func builtIns(safari: String = installedSafari, on date: Date = Date()) -> [BuiltIn] {
-        var table: [BuiltIn] = []
-        let latest = latestSafari(installed: safari, on: date)
-        let major = { (version: String) in DeveloperState.UserAgent.safariNumbers(version).first ?? 0 }
-        // Slack takes the newest Safari major and the one before (#708), so only older ones are told the newest (#719).
-        if major(safari) < major(latest) - 1 {
-            table.append(BuiltIn(site: "slack.com", name: "Slack", shown: "Safari \(latest)", agent: WebKitSetup.userAgent(safari: latest),
-                                 status: String(localized: "Slack refuses older Safari", comment: "Under User agent in the site panel, on slack.com while Zigzag sends it the newest Safari's user agent by itself; the dropdown beside it says that Safari, like Safari 27.1."),
-                                 note: String(localized: "Slack turns away older Safari, so Zigzag tells it Safari \(latest).", comment: "Under User agent in the site panel and Settings › Privacy › Sites, on slack.com while Zigzag sends it the newest Safari's user agent by itself. The placeholder is that Safari's version, like 27.1.")))
-        }
-        return table
-    }
-
-    /// The built-in agent covering the page, if any.
-    static func builtIn(for url: URL?, safari: String = installedSafari, on date: Date = Date()) -> BuiltIn? {
-        guard ["http", "https"].contains(url?.scheme?.lowercased() ?? ""), let site = ContentBlocker.site(of: url) else { return nil }
-        return builtIns(safari: safari, on: date).first { site == $0.site || site.hasSuffix("." + $0.site) }
-    }
-
-    /// What a page is sent and why.
-    enum Sent: Equatable {
-        /// Nothing chosen and nothing built in: Zigzag's own.
-        case own
-        case saved(Choice)
-        case builtIn(BuiltIn)
-
-        var agent: String? {
-            switch self {
-            case .own: nil
-            case .saved(let choice): choice.agent
-            case .builtIn(let builtIn): builtIn.agent
-            }
-        }
-    }
-
-    /// The site's choice, else a built-in agent, else Zigzag's own. Site Controls, Settings and `agent(for:)` all read
-    /// this.
-    static func sent(for url: URL?, safari: String = installedSafari) -> Sent {
-        if let choice = choice(for: url) { return .saved(choice) }
-        if let builtIn = builtIn(for: url, safari: safari) { return .builtIn(builtIn) }
-        return .own
-    }
-
-    /// What a page at `url` is sent outside the developer tools: Firefox's on addons.mozilla.org, else `sent(for:)`;
-    /// nil for Zigzag's own.
-    static func agent(for url: URL?, safari: String = installedSafari) -> String? {
+    /// What a page at `url` is sent outside the developer tools: Firefox's on addons.mozilla.org, else the site's
+    /// choice; nil for Zigzag's own.
+    ///
+    /// The store is the one compatibility override Zigzag still applies by itself, and it's narrow: addons.mozilla.org
+    /// shows its Add to Firefox button only to Firefox, and Zigzag's install sheet hangs on that button. Sending a
+    /// Gecko user agent from WebKit is still a combination no real browser has (#817); replacing it means changing how
+    /// an .xpi is installed, which waits for evidence the store still works without it.
+    static func agent(for url: URL?) -> String? {
         if let url, Tab.addonsPage(url) != nil { return DeveloperState.UserAgent.firefox.string }
-        return sent(for: url, safari: safari).agent
+        return choice(for: url)?.agent
     }
 
     /// Site Controls' and Settings' dropdown: Default (nil), the presets, and the site's typed one while it has one.
-    /// Where a built-in agent applies, nil is it, then Zigzag's own.
-    static func offered(with now: Choice?, builtIn: BuiltIn? = nil) -> [Choice?] {
-        guard builtIn == nil else { return [nil, .own] + Choice.presets + (now?.isCustom == true ? [now] : []) }
+    static func offered(with now: Choice?) -> [Choice?] {
         // A preset sending what Default sends is left out, unless it's the choice already made (#720).
         let presets = Choice.presets.filter { $0.string != Choice.own.string || $0 == now }
         return [nil] + presets + (now?.isCustom == true || now == .own ? [now] : [])
     }
 
-    /// A dropdown entry's menu title and, where it differs, what the closed dropdown shows.
-    static func option(_ choice: Choice?, builtIn: BuiltIn?) -> DropdownButton.Option {
-        guard let choice else {
-            return builtIn.map { DropdownButton.Option(title: recommendedTitle($0.name), shown: $0.shown) } ?? DropdownButton.Option(title: defaultTitle)
-        }
-        return DropdownButton.Option(title: choice.title)
+    /// A dropdown entry's menu title.
+    static func option(_ choice: Choice?) -> DropdownButton.Option {
+        choice.map { DropdownButton.Option(title: $0.title) } ?? DropdownButton.Option(title: defaultTitle)
     }
 
     /// A page's new window or pop-up, before its first request: sent the site's choice from the start.

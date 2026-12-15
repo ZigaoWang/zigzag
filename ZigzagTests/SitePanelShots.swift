@@ -162,7 +162,8 @@ struct SitePanelShots {
         try data.write(to: Self.shots.appendingPathComponent("sitepanel-cases.json"))
     }
 
-    /// More for This Site on Slack with an older Safari: User agent says the newest Safari, with its line under the name (#715).
+    /// More for This Site on Slack with an older Safari: User agent says Default (Safari 18.6), as Slack no longer gets
+    /// a newer Safari by itself (#805).
     @Test func userAgentOnSlack() throws {
         let suite = "zigzag-site-panel-ua-shots-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))

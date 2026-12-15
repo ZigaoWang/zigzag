@@ -1351,20 +1351,17 @@ final class SitePanel: FloatingPanelView {
     }
 
     /// The browser the site is told it's in (#392): Default, a preset, or one typed in Custom…; choosing reloads.
-    /// Where Zigzag sends one by itself (#715), the row shows it, with Zigzag's own as a choice.
     private func userAgentRow() -> PanelRow {
         let tab = tab, url = url
         let now = SiteUserAgents.choice(for: url)
-        let builtIn = SiteUserAgents.builtIn(for: url)
-        let choices = SiteUserAgents.offered(with: now, builtIn: builtIn)
+        let choices = SiteUserAgents.offered(with: now)
         let custom = DropdownButton.Action(title: now?.isCustom == true ? SiteUserAgents.editCustomAction : SiteUserAgents.customAction, symbol: nil) { [weak self] in
             guard let self, let host = (self.controller?.window ?? self.pageHost?.window)?.contentView else { return }
             self.close()
             SiteUserAgents.showCustomSheet(for: url, in: host, tab: tab)
         }
-        return PanelRow.choice(SiteUserAgents.title, options: choices.map { SiteUserAgents.option($0, builtIn: builtIn) },
-                               selected: choices.firstIndex(of: now) ?? 0, actions: [custom],
-                               status: builtIn.map { builtIn in { choices[$0] == nil ? builtIn.status : nil } }) { index in
+        return PanelRow.choice(SiteUserAgents.title, options: choices.map { SiteUserAgents.option($0) },
+                               selected: choices.firstIndex(of: now) ?? 0, actions: [custom]) { index in
             SiteUserAgents.choose(choices[index], for: url, in: tab)
         }
     }

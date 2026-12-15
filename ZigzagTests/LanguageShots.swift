@@ -208,7 +208,7 @@ struct LanguageShots {
         }
     }
 
-    /// More for This Site on Slack, with the line under User agent (#715).
+    /// More for This Site on Slack, where User agent is Default (Safari 18.6) as on any site (#805).
     @Test func siteControlsOnSlack() throws {
         let suite = "zigzag-language-shots-ua-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
