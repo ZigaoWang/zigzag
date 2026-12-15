@@ -202,11 +202,10 @@ final class BridgeDownloads: BridgeNamespace {
     /// Headers a page can't set either: they'd let an extension pass for someone else.
     private static let forbiddenHeaders: Set<String> = ["cookie", "cookie2", "host", "origin", "referer", "proxy-authorization", "authorization"]
 
-    /// The last part of whatever path the extension gave, with nothing that could climb out of the folder.
+    /// The last part of whatever path the extension gave, as a plain file name with nothing that could climb out.
     static func safeName(_ name: String) -> String {
         let last = name.split(whereSeparator: { $0 == "/" || $0 == "\\" }).last.map(String.init) ?? ""
-        let cleaned = last.replacingOccurrences(of: ":", with: "-").trimmingCharacters(in: .whitespacesAndNewlines)
-        return cleaned.hasPrefix(".") ? String(cleaned.drop(while: { $0 == "." })) : cleaned
+        return DownloadTokens.safeFileName(last)
     }
 
     // MARK: Reading

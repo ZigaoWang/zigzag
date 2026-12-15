@@ -846,6 +846,21 @@ nonisolated enum DownloadTokens {
         return String(name).trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    /// A plain file name from a page or an extension: `safeName`'s rules, no leading dot or dash in any mix, and at
+    /// most `maxBytes` of UTF-8, so a long title still makes a name the disk keeps. Empty when nothing is left.
+    static func safeFileName(_ name: String, maxBytes: Int = 255) -> String {
+        let cleaned = String(safeName(name).drop { $0 == "." || $0 == "-" || $0.isWhitespace })
+        var prefix = ""
+        var bytes = 0
+        for character in cleaned {
+            let size = String(character).utf8.count
+            if bytes + size > maxBytes { break }
+            bytes += size
+            prefix.append(character)
+        }
+        return prefix.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     /// Safe for Downloads, a header or an argument: no folder separators, control characters, leading dot, or leading
     /// dash a script would read as an option.
     static func filename(for url: URL, suggested: String) -> String {

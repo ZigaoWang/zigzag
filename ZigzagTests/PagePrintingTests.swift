@@ -186,8 +186,17 @@ struct PageCaptureGeometryTests {
         let date = Calendar.current.date(from: parts)!
         #expect(CaptureGeometry.fileName(title: "Docs: a/b", date: date) == "Docs- a-b 2026-11-21 at 14.03.22.png")
         #expect(CaptureGeometry.fileName(title: "  ", date: date) == "Capture 2026-11-21 at 14.03.22.png")
+        // A page can't hide a name behind a dot, a dash or invisible characters.
+        #expect(CaptureGeometry.fileName(title: " . -..hidden ", date: date) == "hidden 2026-11-21 at 14.03.22.png")
+        #expect(CaptureGeometry.fileName(title: "Invoice\u{202E}fdp", date: date) == "Invoicefdp 2026-11-21 at 14.03.22.png")
         let long = CaptureGeometry.fileName(title: String(repeating: "x", count: 200), date: date)
         #expect(long.hasPrefix(String(repeating: "x", count: 80) + " 2026"))
+        // The cap is in UTF-8 bytes, so an emoji-heavy title fits the disk without a half character.
+        let emoji = CaptureGeometry.fileName(title: String(repeating: "😀", count: 100), date: date)
+        #expect(emoji.utf8.count <= 255)
+        #expect(emoji.hasPrefix(String(repeating: "😀", count: 20)))
+        #expect(emoji.hasSuffix(" 2026-11-21 at 14.03.22.png"))
+        #expect(!emoji.unicodeScalars.contains { $0.value == 0xFFFD })
     }
 }
 

@@ -696,9 +696,7 @@ enum CaptureGeometry {
 
     /// "Page title 2026-11-21 at 14.03.22.png": the page's name and when, as macOS names its screenshots.
     static func fileName(title: String, date: Date) -> String {
-        var name = title.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-")
-            .components(separatedBy: .newlines).joined(separator: " ").trimmingCharacters(in: .whitespaces)
-        if name.count > 80 { name = String(name.prefix(80)).trimmingCharacters(in: .whitespaces) }
+        var name = DownloadTokens.safeFileName(title, maxBytes: 80)
         if name.isEmpty { name = String(localized: "Capture", comment: "Action in the site panel, under its icon: takes a screenshot of the whole page.") }
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
