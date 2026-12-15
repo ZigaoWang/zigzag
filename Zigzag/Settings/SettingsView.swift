@@ -977,12 +977,19 @@ enum SettingsVersionRow {
                               message: String(localized: "Your spaces, tabs, favorites and history go back to how they were before the last update, and Zigzag restarts. Logins and passwords aren’t affected.",
                                               comment: "Message of the sheet that restores the backup."),
                               confirmTitle: String(localized: "Restore and Restart", comment: "Button of the sheet that restores the backup.")) { confirmed in
-                if confirmed { UpdateBackup.restoreLatestAndRelaunch() }
+                if confirmed, !UpdateBackup.restoreLatestAndRelaunch() { restoreFailed(in: host) }
             }
         }
         let row = FormRow(title: String(localized: "Restore from before the last update", comment: "A setting in Settings › General."), detail: detail, control: button)
         row.keywords = String(localized: "backup undo update rollback", comment: "Words that find the restore row with Find a setting in Settings. Not shown.")
         return row
+    }
+
+    /// The restore couldn't be asked for (the disk full, say): nothing changed and Zigzag didn't restart (#837).
+    private static func restoreFailed(in host: NSView) {
+        ConfirmSheet.notice(in: host, title: String(localized: "Couldn’t restore", comment: "Title of the sheet when Restore… in Settings › General couldn't start."),
+                            message: String(localized: "Nothing was changed and Zigzag didn’t restart. Check that your Mac has free space, then try again.",
+                                            comment: "Message of the sheet when Restore… in Settings › General couldn't start."))
     }
 
     /// With the previous app kept (#720): going back to it with its data, or the data alone as before.
@@ -1000,7 +1007,7 @@ enum SettingsVersionRow {
                     ConfirmSheet.notice(in: host, title: String(localized: "Couldn’t go back to \(old)", comment: "Title of the sheet when going back to the version from before the last update failed. The placeholder is that version."),
                                         message: goBackFailure(failure, old: old))
                 }
-            case .alternate: UpdateBackup.restoreLatestAndRelaunch()
+            case .alternate: if !UpdateBackup.restoreLatestAndRelaunch() { restoreFailed(in: host) }
             case .cancel: break
             }
         }

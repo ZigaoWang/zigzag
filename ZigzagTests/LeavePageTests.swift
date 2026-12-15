@@ -60,7 +60,10 @@ import WebKit
 
     /// A real click `y` points from the page's top: WebKit asks only for a page that's been used.
     private func click(_ tab: Tab, y: Double) throws {
-        let webView = try #require(tab.webView)
+        try click(try #require(tab.webView), y: y)
+    }
+
+    private func click(_ webView: WKWebView, y: Double) throws {
         let window = try #require(webView.window)
         window.makeFirstResponder(webView)
         let point = webView.convert(NSPoint(x: 50, y: webView.isFlipped ? y : webView.bounds.height - y), to: nil)
@@ -169,5 +172,70 @@ import WebKit
             #expect(draft.isClosed)
             #expect(!asking(controller))
         }
+    }
+
+    // MARK: Windows of one page (#871)
+
+    /// The test server's draft page, used, in a window `open` makes; `closing` asks that window to close.
+    private func expectClosingAsks(open: (URL) -> (window: NSWindow?, webView: () -> WKWebView?), closing: (NSWindow) -> Bool,
+                                   isGone: @escaping () -> Bool) async throws {
+        let server = try LocalPageServer(Self.respond)
+        let site = try await server.start()
+        defer { server.stop() }
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let made = open(try #require(URL(string: site.absoluteString + "/draft")))
+        let window = try #require(made.window)
+        defer {
+            PageDialogSheet.debugConfirm()
+            if !isGone() { window.close() }
+        }
+        #expect(await until { made.webView()?.isLoading == false && made.webView()?.title == "draft" })
+        try click(try #require(made.webView()), y: 150)
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(!closing(window))
+        #expect(await until { PageDialogSheet.isShowing(in: window) })
+        #expect(PageDialogSheet.debugState().first?["title"] as? String == "Leave this page?")
+        PageDialogSheet.debugCancel()
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(!isGone())
+        #expect(made.webView()?.title == "draft")
+
+        #expect(!closing(window))
+        #expect(await until { PageDialogSheet.isShowing(in: window) })
+        PageDialogSheet.debugConfirm()
+        #expect(await until { isGone() })
+    }
+
+    @Test func closingAPopUpAsksAndStayKeepsItOpen() async throws {
+        var popup: PopupWindowController?
+        try await expectClosingAsks(open: { url in
+            let webView = PopupWindowController.open(configuration: WKWebViewConfiguration(), features: WKWindowFeatures(), parent: nil, opener: nil)
+            webView.load(URLRequest(url: url))
+            popup = PopupWindowController.all.first { $0.webView === webView }
+            return (popup?.window, { popup?.webView })
+        }, closing: { popup?.windowShouldClose($0) ?? true }, isGone: { popup?.isClosed ?? true })
+    }
+
+    @Test func closingZigzagMiniAsksAndStayKeepsItOpen() async throws {
+        var mini: MiniWindowController?
+        try await expectClosingAsks(open: { url in
+            mini = MiniWindowController.open(url: url)
+            return (mini?.window, { mini?.tab.webView })
+        }, closing: { mini?.windowShouldClose($0) ?? true }, isGone: { !MiniWindowController.all.contains { $0 === mini } })
+    }
+
+    @Test func closingAnInstalledAppAsksAndStayKeepsItOpen() async throws {
+        let space = self.space
+        let app = WebApp(id: "0000leavepage871", name: "Draft", url: URL(string: "about:blank")!,
+                         profileID: Library.shared.profileID(ofSpace: space), spaceID: space, bundlePath: "/nonexistent/Draft.app", created: Date())
+        var controller: WebAppWindowController?
+        try await expectClosingAsks(open: { url in
+            var draft = app
+            draft.url = url
+            WebAppWindowController.show(draft)
+            controller = WebAppWindowController.controller(for: draft.id)
+            return (controller?.window, { controller?.tab.webView })
+        }, closing: { controller?.windowShouldClose($0) ?? true }, isGone: { WebAppWindowController.controller(for: app.id) == nil })
     }
 }

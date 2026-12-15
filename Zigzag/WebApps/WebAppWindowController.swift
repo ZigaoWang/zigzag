@@ -308,6 +308,23 @@ final class WebAppWindowController: NSWindowController, NSWindowDelegate {
 
     // MARK: Closing
 
+    /// The page closed itself: closing the window doesn't ask it again.
+    private var pageClosedItself = false
+
+    /// A page with changes it may lose asks first, as its tab in a browser window would; Stay keeps the window open.
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        guard !pageClosedItself else { return true }
+        var answered: Bool?
+        var waiting = false
+        tab.askToLeave { leaves in
+            guard waiting else { answered = leaves; return }
+            if leaves { sender.close() }
+        }
+        if let answered { return answered }
+        waiting = true
+        return false
+    }
+
     func windowWillClose(_ notification: Notification) {
         isClosing = true
         if SitePanel.isOpen(in: window) { SitePanel.closeCurrent() }
@@ -431,7 +448,10 @@ extension WebAppWindowController: TabHost {
         return bare(url) == bare(here) || Tab.isSignIn(url)
     }
 
-    func tabDidRequestClose(_ tab: Tab) { window?.performClose(nil) }
+    func tabDidRequestClose(_ tab: Tab) {
+        pageClosedItself = true
+        window?.performClose(nil)
+    }
     func tabWantsToReturnToOpener(_ tab: Tab) {}
     func tabWantsToBeShown(_ tab: Tab) { bringForward() }
     func tab(_ tab: Tab, hoveringLink url: URL?) { linkStatus.show(url, in: overlay.bounds, corner: PageCardView.attachedRadius(in: window)) }

@@ -70,7 +70,7 @@ final class BrowserWindow: NSWindow {
     /// `window.close()` and an extension closing it all take this one way out.
     override func performClose(_ sender: Any?) {
         if let mini = windowController as? MiniWindowController, mini.isDockedInPage {
-            mini.closeInPage()
+            mini.closeInPage(asking: true)
             return
         }
         super.performClose(sender)

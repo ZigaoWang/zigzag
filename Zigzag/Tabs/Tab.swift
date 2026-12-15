@@ -3706,9 +3706,9 @@ extension Tab: WKUIDelegate {
     }
 
     /// Several pages, one after another; `done(false)` at the first that stays.
-    static func askToLeave(_ tabs: [Tab], done: @escaping (Bool) -> Void) {
-        guard let first = tabs.first else { done(true); return }
-        first.askToLeave { leaves in leaves ? askToLeave(Array(tabs.dropFirst()), done: done) : done(false) }
+    static func askToLeave(_ pages: [any AsksToLeave], done: @escaping (Bool) -> Void) {
+        guard let first = pages.first else { done(true); return }
+        first.askToLeave { leaves in leaves ? askToLeave(Array(pages.dropFirst()), done: done) : done(false) }
     }
 
     private func answerLeave(_ leaves: Bool) {
@@ -4090,6 +4090,13 @@ extension Tab {
         webView?.evaluateJavaScript("history.replaceState(null, '', '\(path)')")
     }
 }
+
+/// A page that asks "Leave this page?" before it closes: a tab's, or a pop-up's.
+@MainActor protocol AsksToLeave: AnyObject {
+    func askToLeave(_ done: @escaping (Bool) -> Void)
+}
+
+extension Tab: AsksToLeave {}
 
 extension WKWebView {
     /// WebKit's `_tryClose`: true when the page can close at once; else it asks the page and calls `webViewDidClose`

@@ -67,7 +67,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             WhatsNew.noteLaunch()
             let info = Bundle.main.infoDictionary
             let current = UpdateBackup.backUpIfUpdated(build: info?["CFBundleVersion"] as? String ?? "", version: info?["CFBundleShortVersionString"] as? String ?? "")
-            restoreDidntRun = UpdateBackup.restoreIfAsked(current: current) == .notRestored
+            restoreOutcome = UpdateBackup.restoreIfAsked(current: current)
             // A going back cut short leaves its copy beside the app.
             DispatchQueue.global(qos: .utility).async { PreviousApp.clearLeftovers() }
             // Site permissions kept by host alone become per origin before any page can ask, in each profile: only the
@@ -264,7 +264,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Updater.shared.start()
             // Just updated: what's new comes first, and the default browser offer waits for another launch. Profiles
             // that couldn't be read come before either: what's new waits a launch.
-            if self?.restoreDidntRun == true { self?.tellRestoreDidntRun() }
+            if let outcome = self?.restoreOutcome { self?.tellRestore(outcome) }
             if Library.shared.wasSetAside {
                 self?.tellLibrarySetAside()
             } else if Library.shared.wasNewer {
@@ -332,11 +332,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private static var pagesAgreedToQuit = false
     private static var askingPagesToQuit = false
 
-    /// Every open page's tab, once each: browser windows (sharing tabs or not), Zigzag Minis and installed sites.
-    private static var openPages: [Tab] {
+    /// Every open page, once each: browser windows (sharing tabs or not), Zigzag Minis, installed sites and pop-ups.
+    private static var openPages: [any AsksToLeave] {
         var seen = Set<ObjectIdentifier>()
         let tabs = WindowManager.shared.controllers.flatMap(\.tabManager.allTabs) + MiniWindowController.all.map(\.tab) + WebAppWindowController.all.map(\.tab)
-        return tabs.filter { seen.insert(ObjectIdentifier($0)).inserted }
+        let pages: [any AsksToLeave] = tabs.filter { seen.insert(ObjectIdentifier($0)).inserted }
+        return pages + PopupWindowController.all
     }
 
     /// Asks before quitting, in the window, like Zigzag's other confirmations. Never when the Mac is logging out,
@@ -675,18 +676,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         defaults.set(defaults.integer(forKey: "LaunchCount") > 0, forKey: "LargeSpaceNames")
     }
 
-    /// A restore asked for before restarting couldn't run, so the data is as it was.
-    private var restoreDidntRun = false
+    /// What a restore asked for before restarting came to.
+    private var restoreOutcome: UpdateBackup.RestoreOutcome = .notAsked
     /// History's file stayed busy after its first background retry: said once, so pages only in memory aren't a mystery.
     private var toldHistoryOnlyInMemory = false
 
-    /// Said once, so data from a newer version in an older one isn't a mystery (#720).
-    private func tellRestoreDidntRun() {
+    /// Said once, so data from a newer version in an older one, or a restore that only partly ran, isn't a mystery
+    /// (#720, #837).
+    private func tellRestore(_ outcome: UpdateBackup.RestoreOutcome) {
+        guard let message = Self.restoreNote(outcome) else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
             guard let controller = WindowManager.shared.keyController ?? WindowManager.shared.controllers.first else { return }
-            Toast.show(String(localized: "Zigzag couldn’t put back your data from before the update, so your spaces, tabs and history are as you left them. Restore… in Settings › General can try again.",
-                              comment: "Toast at launch when a restore asked for before restarting, like going back to the previous version, couldn't put the backup back."),
-                       symbol: "exclamationmark.triangle", duration: 12, closes: true, in: controller)
+            Toast.show(message, symbol: "exclamationmark.triangle", duration: 12, closes: true, in: controller)
+        }
+    }
+
+    /// What the launch toast says about a restore asked for before restarting; nothing when it went as asked.
+    nonisolated static func restoreNote(_ outcome: UpdateBackup.RestoreOutcome) -> String? {
+        switch outcome {
+        case .notAsked, .restored: nil
+        case .notRestored:
+            String(localized: "Zigzag couldn’t put back your data from before the update, so your spaces, tabs and history are as you left them. Restore… in Settings › General can try again.",
+                   comment: "Toast at launch when a restore asked for before restarting, like going back to the previous version, couldn't put the backup back.")
+        case .partlyRestored:
+            String(localized: "Zigzag could put back only part of your data from before the update. Restore… in Settings › General can try again.",
+                   comment: "Toast at launch when a restore asked for before restarting put back some of the backup's files but not all of them.")
         }
     }
 

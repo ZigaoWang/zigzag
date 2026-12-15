@@ -767,11 +767,12 @@ nonisolated enum UpdateBackup {
     }
 
     /// Puts the newest backup back the next time Zigzag starts, before anything reads your data, then restarts
-    /// Zigzag so that's now.
-    @MainActor static func restoreLatestAndRelaunch() {
-        guard let latest else { return }
-        askToRestore(latest.lastPathComponent)
-        relaunch()
+    /// Zigzag so that's now. False, without restarting, when the restore couldn't be asked for.
+    @MainActor @discardableResult
+    static func restoreLatestAndRelaunch(in root: URL = Paths.support, relaunch restart: (@MainActor () -> Void)? = nil) -> Bool {
+        guard let latest = restorable(in: root), askToRestore(latest.lastPathComponent, in: root) else { return false }
+        (restart ?? relaunch)()
+        return true
     }
 
     /// The backup the next launch puts back, before anything reads your data.
@@ -821,8 +822,9 @@ nonisolated enum UpdateBackup {
 
     /// At launch: if a restore was asked for, the backup's files replace the ones in use. What's there now is
     /// backed up first, and nothing live goes until its replacement is in place.
-    /// What a restore asked for came to: nothing asked, put back, or not put back with your data left as it was.
-    enum RestoreOutcome: Equatable { case notAsked, restored, notRestored }
+    /// What a restore asked for came to: nothing asked, put back, not put back with your data left as it was, or
+    /// only some files put back.
+    enum RestoreOutcome: Equatable { case notAsked, restored, notRestored, partlyRestored }
 
     /// `current` is a backup of the data now in place made this launch (`backUpIfUpdated`): if the usual backup
     /// before restoring can't be made, that one stands in for it.
@@ -860,7 +862,7 @@ nonisolated enum UpdateBackup {
         }
         // A file the backup doesn't have (the history's journal, say) wouldn't match what came back, so it goes,
         // once everything else is in place.
-        guard replacedAll else { return .restored }
+        guard replacedAll else { return .partlyRestored }
         for file in files where !keptWhenNotInBackup.contains(file) && !manager.fileExists(atPath: source.appendingPathComponent(file).path) {
             try? manager.removeItem(at: root.appendingPathComponent(file))
         }

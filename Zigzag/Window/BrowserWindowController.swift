@@ -3964,6 +3964,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         removeInPageMiniEscMonitor()
         // A shut folder's panel, and its pointer watch, go with the window.
         folderPeek.hide()
+        // So does a tab's preview, and its timers that keep snapshotting the tab.
+        previews.hide()
         fadeTimer?.invalidate()
         numberHints?.stop()
         Autofill.shared.forget(windowOf: window)
