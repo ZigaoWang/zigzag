@@ -4,6 +4,9 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 
 ## [Unreleased]
 
+### 修正
+- ZeroOmega（Proxy SwitchyOmega 3）が、Zigzagを再起動してもプロキシのプロファイルを保つようになりました。ZeroOmegaが追加するメニュー項目にはWebKitが受け付けないftp://のページが含まれていて、そのエラーでZeroOmegaが設定をリセットしていました。Zigzagは、WebKitが受け付けないパターンを除いて項目を作るようになり、これがすべての拡張機能に適用されます。以前はFirefoxのアドオンだけでした。[chiimagnus](https://github.com/chiimagnus)さん、ありがとうございます。([#788](https://github.com/ZigaoWang/zigzag/issues/788))
+
 ## [1.0.1] - 2026-12-12
 
 ### 新機能

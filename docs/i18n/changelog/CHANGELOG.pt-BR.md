@@ -4,6 +4,9 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
+### Corrigido
+- O ZeroOmega (Proxy SwitchyOmega 3) mantém seus perfis de proxy depois que você reinicia o Zigzag. Um item de menu que ele cria inclui páginas ftp://, que o WebKit recusa, e o erro fazia o ZeroOmega redefinir as configurações. Agora o Zigzag cria o item sem os padrões que o WebKit não aceita, para qualquer extensão. Antes, só os complementos do Firefox tinham isso. Obrigado a [chiimagnus](https://github.com/chiimagnus). ([#788](https://github.com/ZigaoWang/zigzag/issues/788))
+
 ## [1.0.1] - 2026-12-12
 
 ### Novo

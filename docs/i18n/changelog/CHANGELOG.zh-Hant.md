@@ -9,6 +9,9 @@
 
 ## [Unreleased]
 
+### 修正
+- ZeroOmega（Proxy SwitchyOmega 3）在重新啟動 Zigzag 後不再遺失代理設定。它新增的一個選單項目寫了 ftp:// 頁面，WebKit 不接受，這個錯誤讓 ZeroOmega 把設定重設了。現在 Zigzag 會去掉 WebKit 不接受的規則再建立選單項目，對所有延伸功能都有效，以前只對 Firefox 附加元件有效。感謝 [chiimagnus](https://github.com/chiimagnus)。([#788](https://github.com/ZigaoWang/zigzag/issues/788))
+
 ## [1.0.1] - 2026-12-12
 
 ### 新功能

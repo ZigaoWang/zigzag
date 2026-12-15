@@ -4,6 +4,9 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
+### Opgelost
+- ZeroOmega (Proxy SwitchyOmega 3) houdt zijn proxyprofielen na een herstart van Zigzag. Een menu-item dat het toevoegt noemt ftp://-pagina’s, die WebKit weigert, en door die fout zette ZeroOmega zijn instellingen terug. Zigzag maakt het item nu zonder de patronen die WebKit niet aanneemt, voor elke extensie. Eerst gold dat alleen voor Firefox-add-ons. Met dank aan [chiimagnus](https://github.com/chiimagnus). ([#788](https://github.com/ZigaoWang/zigzag/issues/788))
+
 ## [1.0.1] - 2026-12-12
 
 ### Nieuw

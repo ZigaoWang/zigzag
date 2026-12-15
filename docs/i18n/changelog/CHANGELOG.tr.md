@@ -4,6 +4,9 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
+### Düzeltmeler
+- ZeroOmega (Proxy SwitchyOmega 3), Zigzag yeniden başlatıldığında proxy profillerini koruyor. Eklediği bir menü öğesi WebKit'in kabul etmediği ftp:// sayfalarını içeriyordu ve bu hata ZeroOmega'nın ayarlarını sıfırlamasına yol açıyordu. Zigzag artık öğeyi WebKit'in kabul etmediği kalıplar olmadan oluşturuyor, bu her eklenti için geçerli. Önceden yalnızca Firefox eklentileri için böyleydi. [chiimagnus](https://github.com/chiimagnus) kullanıcısına teşekkürler. ([#788](https://github.com/ZigaoWang/zigzag/issues/788))
+
 ## [1.0.1] - 2026-12-12
 
 ### Yeni Özellikler

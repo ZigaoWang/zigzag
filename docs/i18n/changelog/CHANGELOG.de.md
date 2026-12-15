@@ -4,6 +4,9 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
+### Behoben
+- ZeroOmega (Proxy SwitchyOmega 3) behält seine Proxy-Profile nach einem Neustart von Zigzag. Ein Menüeintrag, den es anlegt, nennt ftp://-Seiten, die WebKit ablehnt, und der Fehler ließ ZeroOmega seine Einstellungen zurücksetzen. Zigzag legt den Eintrag jetzt ohne die Muster an, die WebKit nicht annimmt, für jede Erweiterung. Vorher galt das nur für Firefox-Add-ons. Danke an [chiimagnus](https://github.com/chiimagnus). ([#788](https://github.com/ZigaoWang/zigzag/issues/788))
+
 ## [1.0.1] - 2026-12-12
 
 ### Neu

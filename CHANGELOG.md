@@ -5,6 +5,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
+### Fixed
+- ZeroOmega (Proxy SwitchyOmega 3) keeps its proxy profiles after you restart Zigzag. A menu item it adds lists ftp:// pages, which WebKit refuses, and the error made ZeroOmega reset its settings. Zigzag now makes the item without the patterns WebKit can't take, for every extension. Before, only Firefox add-ons got this. Thanks to [chiimagnus](https://github.com/chiimagnus). ([#788](https://github.com/ZigaoWang/zigzag/issues/788))
+
 ## [1.0.1] - 2026-12-12
 
 ### New

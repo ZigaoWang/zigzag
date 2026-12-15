@@ -4,6 +4,9 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ## [Unreleased]
 
+### Correzioni
+- ZeroOmega (Proxy SwitchyOmega 3) mantiene i suoi profili proxy dopo il riavvio di Zigzag. Una voce di menu che aggiunge indica le pagine ftp://, che WebKit rifiuta, e l’errore faceva ripristinare a ZeroOmega le sue impostazioni. Ora Zigzag crea la voce senza i pattern che WebKit non accetta, per ogni estensione. Prima valeva solo per i componenti aggiuntivi di Firefox. Grazie a [chiimagnus](https://github.com/chiimagnus). ([#788](https://github.com/ZigaoWang/zigzag/issues/788))
+
 ## [1.0.1] - 2026-12-12
 
 ### Novità
