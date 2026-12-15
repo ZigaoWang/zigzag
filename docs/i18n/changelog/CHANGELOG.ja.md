@@ -108,6 +108,9 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 - ポップアップでの証明書の警告にも、タブと同じように使える「このサイトにアクセスする」が付きました。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#856](https://github.com/ZigaoWang/zigzag/issues/856))
 - 「App としてインストール」は、App のマニフェストとアイコンを、サイトのアイコンを取得できる場所からだけ取得するようになりました。Web 上のページが、それらをこの Mac やネットワーク上の機器に向けることはできなくなりました。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#886](https://github.com/ZigaoWang/zigzag/issues/886))
 - プロファイルを削除すると、Zigzag がアップデートのために保管しているバックアップからも削除されるようになりました。そのいずれかを変更できない場合は削除が保留され、次回の起動時にもう一度試します。以前は、プロファイルのページや履歴がそれらのバックアップに残ることがありました。[Lakeland97](https://github.com/Lakeland97) さんに感謝します。 ([#842](https://github.com/ZigaoWang/zigzag/issues/842))
+- Safari の書き出し zip からの読み込みに、別の展開ツールを使わなくなりました。Zigzag が自分で展開し、リンク、フォルダの外のファイル、または書き出しよりはるかに多い内容を含む zip は受け付けないため、不正な zip でディスクがいっぱいになったり、ほかの場所のファイルが読まれたりすることはありません。[Lakeland97](https://github.com/Lakeland97) さんに感謝します。 ([#824](https://github.com/ZigaoWang/zigzag/issues/824))
+- 壊れた項目のある Zigzag のバックアップを復元すると、ほかのすべてが戻り、一部の項目を飛ばしたことが表示されるようになりました。以前は、壊れた項目が1つあるだけでバックアップ全体が読めませんでした。[Lakeland97](https://github.com/Lakeland97) さんに感謝します。 ([#838](https://github.com/ZigaoWang/zigzag/issues/838))
+- プライベートウインドウから開いた履歴は、ブックマーク、アーカイブ、設定と同じく、通常のウインドウで開くようになりました。[Lakeland97](https://github.com/Lakeland97) さんに感謝します。 ([#859](https://github.com/ZigaoWang/zigzag/issues/859))
 - 履歴、ブックマーク、アーカイブのページで、%TITLE% のようなプレースホルダを含む名前やラベルが書いたとおりに表示されるようになりました。以前は、Zigzag がその場所にページの一部を入れてしまうことがありました。[Lakeland97](https://github.com/Lakeland97) さんに感謝します。 ([#907](https://github.com/ZigaoWang/zigzag/issues/907))
 
 ## [1.0.0] - 2026-12-12

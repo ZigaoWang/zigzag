@@ -113,6 +113,9 @@
 - 彈出式視窗裡的憑證警告現在也有能用的「仍要造訪此網站」，和分頁裡一樣。感謝 [Lakeland97](https://github.com/Lakeland97)。([#856](https://github.com/ZigaoWang/zigzag/issues/856))
 - 「安裝為 App」現在只會從網站圖示可以來自的地方取得 App 的資訊清單和圖示，網路上的頁面不能再把它們指向這台 Mac 或它所在網路裡的裝置。感謝 [Lakeland97](https://github.com/Lakeland97)。([#886](https://github.com/ZigaoWang/zigzag/issues/886))
 - 移除設定檔後，現在也會把它從 Zigzag 為更新保留的備份中清除。如果其中某個備份無法更改，移除會維持待完成狀態，Zigzag 會在下次啟動時再試。以前，該設定檔的頁面和瀏覽記錄可能會留在這些備份裡。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#842](https://github.com/ZigaoWang/zigzag/issues/842))
+- 從 Safari 輸出的 zip 讀入資料時，不再使用另外的解壓縮工具。Zigzag 會自己解壓縮，並拒絕包含連結、資料夾以外的檔案，或內容遠超過一份輸出的 zip，所以有問題的 zip 不會塞滿磁碟，也讀不到別處的檔案。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#824](https://github.com/ZigaoWang/zigzag/issues/824))
+- 回復含有損壞項目的 Zigzag 備份時，現在會回復其餘所有內容，並說明有些項目被略過了。以前，只要有一個壞項目，整個備份就讀不出來。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#838](https://github.com/ZigaoWang/zigzag/issues/838))
+- 從私密視窗打開的瀏覽記錄現在會在一般視窗中打開，和書籤、封存、設定一樣。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#859](https://github.com/ZigaoWang/zigzag/issues/859))
 - 在瀏覽記錄、書籤和封存頁面上，包含 %TITLE% 這類預留位置的名稱或標籤現在會照原樣顯示。以前，Zigzag 可能會在那裡放入頁面的一部分。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#907](https://github.com/ZigaoWang/zigzag/issues/907))
 
 ## [1.0.0] - 2026-12-12

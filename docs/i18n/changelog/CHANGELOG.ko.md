@@ -108,6 +108,9 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 팝업의 인증서 경고에도 이제 탭에서처럼 작동하는 '그래도 이 사이트 방문하기'가 있습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#856](https://github.com/ZigaoWang/zigzag/issues/856))
 - '앱으로 설치'는 이제 앱의 매니페스트와 아이콘을 사이트 아이콘을 가져올 수 있는 곳에서만 가져오므로, 웹의 페이지가 이를 이 Mac이나 네트워크의 기기로 가리킬 수 없습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#886](https://github.com/ZigaoWang/zigzag/issues/886))
 - 프로필을 제거하면 이제 Zigzag가 업데이트용으로 보관하는 백업에서도 지워집니다. 그중 하나를 변경할 수 없으면 제거가 보류되고 다음 실행 때 다시 시도합니다. 이전에는 프로필의 페이지와 방문 기록이 그 백업에 남을 수 있었습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#842](https://github.com/ZigaoWang/zigzag/issues/842))
+- Safari 내보내기 zip에서 가져올 때 더 이상 별도의 압축 해제 도구를 쓰지 않습니다. Zigzag가 직접 풀고, 링크나 폴더 밖의 파일, 또는 내보내기보다 훨씬 많은 내용을 담은 zip은 거부하므로 잘못된 zip이 디스크를 채우거나 다른 곳의 파일을 읽을 수 없습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#824](https://github.com/ZigaoWang/zigzag/issues/824))
+- 손상된 항목이 있는 Zigzag 백업을 복원하면 이제 나머지는 모두 돌아오고 일부 항목을 건너뛰었다고 알려 줍니다. 이전에는 잘못된 항목 하나 때문에 백업 전체를 읽을 수 없었습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#838](https://github.com/ZigaoWang/zigzag/issues/838))
+- 개인 정보 보호 창에서 연 방문 기록이 이제 북마크, 보관함, 설정처럼 일반 창에서 열립니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#859](https://github.com/ZigaoWang/zigzag/issues/859))
 - 방문 기록, 북마크, 보관함 페이지에서 %TITLE% 같은 자리 표시자가 들어간 이름이나 레이블이 이제 쓴 그대로 표시됩니다. 이전에는 Zigzag가 그 자리에 페이지 일부를 넣을 수 있었습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#907](https://github.com/ZigaoWang/zigzag/issues/907))
 
 ## [1.0.0] - 2026-12-12
