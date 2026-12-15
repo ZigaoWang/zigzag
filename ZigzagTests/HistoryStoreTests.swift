@@ -295,6 +295,36 @@ struct HistoryStoreTests {
         #expect(notices.withLock { $0 } == 0)
     }
 
+    /// A page taken out while the file is busy isn't written to it when it opens; one put back with ⌘Z is.
+    @Test func pagesTakenOutWhileTheFileIsBusyStayOut() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-history-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("History.sqlite").path
+        var holder: OpaquePointer? = try Self.lockedConnection(file, keeping: "https://kept.example/")
+        defer { if let holder { sqlite3_close(holder) } }
+
+        let store = HistoryStore(path: file, busyWaits: [0.01], busyTimeout: 20, retryWaits: [0.3, 0.05, 0.05],
+                                 retriesBeforeNotice: 100)
+        let gone = URL(string: "https://gone.example/")!, site = URL(string: "https://site.example/a")!
+        let back = URL(string: "https://back.example/")!, stays = URL(string: "https://stays.example/")!
+        for url in [gone, site, back, stays] { store.recordVisit(url: url, title: "Page", at: Date(), count: 1) }
+        _ = store.remove([gone])
+        _ = store.remove(host: "site.example")
+        store.restore(store.remove([back]))
+        #expect(Set(store.recent(limit: 10).map(\.url)) == [back, stays])
+
+        #expect(sqlite3_exec(holder, "COMMIT", nil, nil, nil) == SQLITE_OK)
+        sqlite3_close(holder)
+        holder = nil
+        var stored: [String] = []
+        for _ in 0..<100 where !stored.contains(stays.absoluteString) {
+            try await Task.sleep(for: .milliseconds(25))
+            stored = ((try? Self.rows(at: file)) ?? []).map(\.url)
+        }
+        #expect(Set(stored) == ["https://kept.example/", back.absoluteString, stays.absoluteString])
+    }
+
     /// A file still busy after its first background retry is tried again, and says once that pages are only in memory.
     @Test func whenTheFileStaysBusyTheAppIsToldOnce() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-history-\(UUID().uuidString)", isDirectory: true)

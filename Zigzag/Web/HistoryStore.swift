@@ -107,13 +107,13 @@ final class HistoryStore {
     /// Bulk import inside one transaction, with one statement. A page already here keeps the larger count, not
     /// the sum: importing the same browser again never doubles its visits. Returns how many pages are new here,
     /// how many valid pages were left out by the cap, and whether it failed and rolled back instead of changing
-    /// anything. `limit`: tests pass a small one.
+    /// anything. `limit`: tests pass a small one. `whileInMemory`: ⌘Z putting pages back, kept to write when the file opens.
     @discardableResult
-    func importVisits(_ entries: [(URL, String, Int, Date)], limit: Int = HistoryDatabase.maximumImportRows) -> HistoryImport {
+    func importVisits(_ entries: [(URL, String, Int, Date)], limit: Int = HistoryDatabase.maximumImportRows, whileInMemory: Bool = false) -> HistoryImport {
         database.sync { db in
             // Pages only in memory are dropped when the real file opens, so an import there would say it worked and
             // then vanish: say it failed, and let the Import window offer trying again once History's file is free.
-            guard !database.isOnlyInMemory else { return HistoryImport(failed: true) }
+            guard whileInMemory || !database.isOnlyInMemory else { return HistoryImport(failed: true) }
             let cap = max(0, limit)
             var rows: [HistoryDatabase.ImportRow] = []
             rows.reserveCapacity(min(entries.count, cap))
@@ -125,6 +125,7 @@ final class HistoryStore {
                              count: Int32(clamping: max(1, count)), when: date.timeIntervalSince1970))
             }
             let result = HistoryDatabase.importRows(rows, into: db)
+            if !result.failed { database.keepPending(rows) }
             return HistoryImport(imported: result.imported, skipped: result.skipped + skipped, failed: result.failed)
         }
     }
@@ -143,6 +144,7 @@ final class HistoryStore {
             } else {
                 HistoryDatabase.exec(db, "DELETE FROM visits")
             }
+            database.forgetPending(since == nil ? nil : Set(visits.map(\.url.absoluteString)))
             return visits
         }
         // The log the deleted rows passed through goes too, and the copies kept from before each update: cleared
@@ -176,6 +178,7 @@ final class HistoryStore {
                 visits += HistoryDatabase.select(db, "url = ?1") { HistoryDatabase.bind($0, 1, address) }
                 HistoryDatabase.run(db, "DELETE FROM visits WHERE url = ?1") { HistoryDatabase.bind($0, 1, address) }
             }
+            database.forgetPending(Set(addresses))
             return visits
         }
         let quoted = addresses.map { "'" + $0.replacingOccurrences(of: "'", with: "''") + "'" }.joined(separator: ",")
@@ -195,6 +198,7 @@ final class HistoryStore {
         let visits = database.sync { db -> [HistoryEntry] in
             let visits = HistoryDatabase.select(db, "host = ?1") { HistoryDatabase.bind($0, 1, site) }
             HistoryDatabase.run(db, "DELETE FROM visits WHERE host = ?1") { HistoryDatabase.bind($0, 1, site) }
+            database.forgetPending(Set(visits.map(\.url.absoluteString)))
             return visits
         }
         let urls = visits.map(\.url)
@@ -209,7 +213,7 @@ final class HistoryStore {
 
     /// Puts back what a removal took, as it was: all of it, never stopping at an import's cap.
     func restore(_ removal: HistoryRemoval) {
-        importVisits(removal.visits.map { ($0.url, $0.title, $0.visitCount, $0.lastVisit) }, limit: .max)
+        importVisits(removal.visits.map { ($0.url, $0.title, $0.visitCount, $0.lastVisit) }, limit: .max, whileInMemory: true)
         TabArchive.shared.putBack(removal.archive)
         PDFViewerView.putBackPlaces(removal.pdfPlaces)
         if let icons = removal.icons { FaviconStore.shared.putBack(icons) }
@@ -467,6 +471,14 @@ nonisolated final class HistoryDatabase: @unchecked Sendable {
     private enum PendingWrite {
         case visit(url: String, host: String, title: String, count: Int32, when: Double)
         case title(String, url: String)
+        case restored(ImportRow)
+
+        var url: String {
+            switch self {
+            case .visit(let url, _, _, _, _), .title(_, let url): url
+            case .restored(let row): row.url
+            }
+        }
     }
 
     init(path: String, busyWaits: [TimeInterval] = [0.25, 0.5, 1], busyTimeout: Int32 = 2000,
@@ -483,6 +495,19 @@ nonisolated final class HistoryDatabase: @unchecked Sendable {
 
     /// Whether the file is still closed and every page is only in memory. Read on `queue`.
     var isOnlyInMemory: Bool { fallback }
+
+    /// Pages taken out while the file is only in memory aren't written to it when it opens; nil takes them all. On `queue`.
+    func forgetPending(_ urls: Set<String>?) {
+        guard fallback else { return }
+        guard let urls else { return pending.removeAll() }
+        pending.removeAll { urls.contains($0.url) }
+    }
+
+    /// Pages ⌘Z put back while the file is only in memory, to write when it opens. On `queue`.
+    func keepPending(_ rows: [ImportRow]) {
+        guard fallback else { return }
+        pending += rows.map(PendingWrite.restored)
+    }
 
     /// Done on the queue, in order, without waiting for it.
     func write(_ work: @escaping @Sendable (OpaquePointer?) -> Void) {
@@ -625,6 +650,14 @@ nonisolated final class HistoryDatabase: @unchecked Sendable {
                 done = Self.insertVisit(db, url: url, host: host, title: title, count: count, when: when)
             case .title(let title, let url):
                 done = Self.updateTitle(db, title: title, url: url)
+            case .restored(let row):
+                done = Self.run(db, Self.importStatement) { statement in
+                    Self.bind(statement, 1, row.url)
+                    Self.bind(statement, 2, row.host)
+                    Self.bind(statement, 3, row.title)
+                    sqlite3_bind_int(statement, 4, row.count)
+                    sqlite3_bind_double(statement, 5, row.when)
+                }
             }
             guard done else {
                 Self.exec(db, "ROLLBACK")
@@ -772,17 +805,20 @@ nonisolated final class HistoryDatabase: @unchecked Sendable {
         query(db, "SELECT url, title, visit_count, last_visit FROM visits" + (condition.map { " WHERE " + $0 } ?? ""), bind: bind)
     }
 
+    /// An imported page: one already here keeps the larger count, not the sum.
+    private static let importStatement = """
+    INSERT INTO visits (url, host, title, visit_count, last_visit) VALUES (?1, ?2, ?3, ?4, ?5)
+    ON CONFLICT(url) DO UPDATE SET visit_count = MAX(visit_count, ?4),
+        last_visit = MAX(last_visit, ?5),
+        title = CASE WHEN ?3 = '' THEN title ELSE ?3 END
+    """
+
     /// Every page in one transaction, or none of them: a step or commit that fails rolls the whole batch back and
     /// reports zero imported, so a summary never says more came over than the file holds.
     static func importRows(_ rows: [ImportRow], into db: OpaquePointer?) -> HistoryImport {
         guard !rows.isEmpty else { return HistoryImport() }
         var statement: OpaquePointer?
-        guard sqlite3_prepare_v2(db, """
-        INSERT INTO visits (url, host, title, visit_count, last_visit) VALUES (?1, ?2, ?3, ?4, ?5)
-        ON CONFLICT(url) DO UPDATE SET visit_count = MAX(visit_count, ?4),
-            last_visit = MAX(last_visit, ?5),
-            title = CASE WHEN ?3 = '' THEN title ELSE ?3 END
-        """, -1, &statement, nil) == SQLITE_OK, let statement else {
+        guard sqlite3_prepare_v2(db, importStatement, -1, &statement, nil) == SQLITE_OK, let statement else {
             return HistoryImport(failed: true)
         }
         defer { sqlite3_finalize(statement) }
