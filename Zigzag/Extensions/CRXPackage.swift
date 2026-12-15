@@ -197,6 +197,20 @@ nonisolated enum PackageZip {
         case tooLarge
         /// Bytes that don't match what the index says of them.
         case damaged(String)
+        /// Reading or unpacking took longer than the caller allowed.
+        case timedOut
+    }
+
+    /// How much an archive may hold. Packages get room for a store-sized extension; Safari's export is a few text
+    /// files and passes much tighter limits.
+    struct Limits: Equatable {
+        var maxEntries: Int
+        var maxTotalSize: Int
+        var maxEntrySize: Int
+        var maxDeflateRatio: Int
+
+        static let standard = Limits(maxEntries: PackageZip.maxEntries, maxTotalSize: PackageZip.maxTotalSize,
+                                     maxEntrySize: PackageZip.maxEntrySize, maxDeflateRatio: PackageZip.maxDeflateRatio)
     }
 
     /// Far more than any extension: the largest in the store unpack to a few hundred megabytes.
@@ -208,7 +222,8 @@ nonisolated enum PackageZip {
     static let maxDeflateRatio = 1_032
 
     /// The entries, from the archive's index, each checked.
-    static func entries(_ data: Data) throws -> [Entry] {
+    static func entries(_ data: Data, limits: Limits = .standard, deadline: Date? = nil) throws -> [Entry] {
+        try checkDeadline(deadline)
         let bytes = [UInt8](data)
         // The end-of-index record: 22 bytes and a comment of up to 64 KB, at the very end.
         guard bytes.count >= 22 else { throw Failure.malformed }
@@ -224,7 +239,7 @@ nonisolated enum PackageZip {
         // One disk only, and no zip64, whose markers are these largest values.
         guard uint16(bytes, end + 4) == 0, uint16(bytes, end + 6) == 0, Int(uint16(bytes, end + 8)) == count else { throw Failure.unsupported }
         guard count != 0xFFFF, size != 0xFFFF_FFFF, offset != 0xFFFF_FFFF else { throw Failure.unsupported }
-        guard count <= maxEntries else { throw Failure.tooLarge }
+        guard count <= limits.maxEntries else { throw Failure.tooLarge }
         guard offset <= end, size <= end - offset else { throw Failure.malformed }
 
         var entries: [Entry] = []
@@ -232,6 +247,7 @@ nonisolated enum PackageZip {
         var total = 0
         var index = offset
         for _ in 0..<count {
+            try checkDeadline(deadline)
             guard index + 46 <= offset + size, uint32(bytes, index) == 0x0201_4B50 else { throw Failure.malformed }
             let madeBy = uint16(bytes, index + 4) >> 8
             let flags = uint16(bytes, index + 8), method = uint16(bytes, index + 10)
@@ -262,10 +278,10 @@ nonisolated enum PackageZip {
             guard seen.insert(path.joined(separator: "/").lowercased()).inserted else { throw Failure.duplicate(name) }
             guard localHeader < offset, compressedSize <= offset - localHeader else { throw Failure.malformed }
             if method == 0, compressedSize != entrySize { throw Failure.damaged(name) }
-            guard entrySize <= maxEntrySize else { throw Failure.tooLarge }
-            if method == 8, entrySize / maxDeflateRatio > compressedSize { throw Failure.damaged(name) }
+            guard entrySize <= limits.maxEntrySize else { throw Failure.tooLarge }
+            if method == 8, entrySize / limits.maxDeflateRatio > compressedSize { throw Failure.damaged(name) }
             total += entrySize
-            guard total <= maxTotalSize else { throw Failure.tooLarge }
+            guard total <= limits.maxTotalSize else { throw Failure.tooLarge }
             entries.append(Entry(path: path, isDirectory: isDirectory, method: method, compressedSize: compressedSize,
                                  size: entrySize, crc: crc, localHeader: localHeader))
         }
@@ -292,13 +308,14 @@ nonisolated enum PackageZip {
 
     /// Unpacks every entry into `folder`, which must be new or empty. Throws at the first entry that isn't right, with
     /// nothing written if the index itself isn't; the caller removes the folder.
-    static func unpack(_ data: Data, into folder: URL) throws {
-        let entries = try entries(data)
+    static func unpack(_ data: Data, into folder: URL, limits: Limits = .standard, deadline: Date? = nil) throws {
+        let entries = try entries(data, limits: limits, deadline: deadline)
         let fileManager = FileManager.default
         try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
         guard try fileManager.contentsOfDirectory(atPath: folder.path).isEmpty else { throw Failure.malformed }
         let bytes = [UInt8](data)
         for entry in entries {
+            try checkDeadline(deadline)
             let name = entry.path.joined(separator: "/")
             let url = entry.path.reduce(folder) { $0.appendingPathComponent($1, isDirectory: false) }
             if entry.isDirectory {
@@ -306,14 +323,16 @@ nonisolated enum PackageZip {
                 continue
             }
             try fileManager.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-            let content = try self.content(of: entry, in: bytes)
+            let content = try self.content(of: entry, in: bytes, deadline: deadline)
+            try checkDeadline(deadline)
             guard crc32(content) == entry.crc else { throw Failure.damaged(name) }
             // Never over something already there, so nothing written can be made to land through another entry.
             try Data(content).write(to: url, options: .withoutOverwriting)
         }
     }
 
-    static func content(of entry: Entry, in bytes: [UInt8]) throws -> [UInt8] {
+    static func content(of entry: Entry, in bytes: [UInt8], deadline: Date? = nil) throws -> [UInt8] {
+        try checkDeadline(deadline)
         let name = entry.path.joined(separator: "/")
         let header = entry.localHeader
         guard header + 30 <= bytes.count, uint32(bytes, header) == 0x0403_4B50 else { throw Failure.malformed }
@@ -343,6 +362,10 @@ nonisolated enum PackageZip {
         var crc: UInt32 = 0xFFFF_FFFF
         for byte in bytes { crc = crcTable[Int((crc ^ UInt32(byte)) & 0xFF)] ^ (crc >> 8) }
         return crc ^ 0xFFFF_FFFF
+    }
+
+    private static func checkDeadline(_ deadline: Date?) throws {
+        if let deadline, Date() >= deadline { throw Failure.timedOut }
     }
 
     private static func uint16(_ bytes: [UInt8], _ at: Int) -> UInt16 { UInt16(bytes[at]) | UInt16(bytes[at + 1]) << 8 }

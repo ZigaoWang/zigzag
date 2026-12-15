@@ -56,7 +56,7 @@ nonisolated struct XPIPackage {
         switch failure {
         case .unsafeName(let name): .unsafeName(name)
         case .tooLarge: .tooLarge
-        case .malformed, .unsupported, .notAFile, .duplicate, .damaged: .damaged
+        case .malformed, .unsupported, .notAFile, .duplicate, .damaged, .timedOut: .damaged
         }
     }
 
