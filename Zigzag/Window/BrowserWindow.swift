@@ -186,7 +186,7 @@ final class BrowserWindow: NSWindow {
     static let browserActions: Set<String> = [
         "showSettings:", "showPasswords:", "hide:", "hideOtherApplications:", "terminate:", "quitFromMenu:",
         "newTab:", "newWindow:", "newPrivateWindow:", "openLocation:", "closeTab:", "closeOtherTabs:", "performClose:",
-        "reopenClosedTab:", "selectNextTab:", "selectPreviousTab:", "selectTabByNumber:",
+        "reopenClosedTab:", "selectNextTab:", "selectPreviousTab:", "selectTabByNumber:", "showNextTabInPane:", "showPreviousTabInPane:",
         "nextSpace:", "previousSpace:", "selectSpaceByNumber:", "showSpaceSwitcher:", "newSpace:", "reloadPage:", "reloadPageFromOrigin:", "stopLoading:",
         "performMiniaturize:", "toggleFullScreen:", "toggleBrowserSidebar:", "toggleDeskView:", "showWebInspector:",
         "showDownloads:", "showHistory:", "hideWebApp:", "quitWebApp:",

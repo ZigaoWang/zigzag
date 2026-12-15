@@ -208,6 +208,10 @@ enum MainMenu {
                 item(String(localized: "Stack Vertically", comment: "View menu item."), #selector(C.toggleSplitOrientation(_:)), ""),
                 item(String(localized: "Separate Tabs", comment: "View menu item."), #selector(C.closeSplitView(_:)), "\\", [.control, .command]),
                 item(PaneHeaderView.zoomTitle(false), #selector(C.zoomPane(_:)), "\r", [.command, .shift]),
+                .separator(),
+                // Beside ⌃⌘\ (Separate Tabs); ⌘[ and ⌘] are Back and Forward.
+                item(String(localized: "Next Tab in Pane", comment: "View › Split View menu item: the next tab in the sidebar takes the place of the page in the pane you're in; that page goes back to being a tab."), #selector(C.showNextTabInPane(_:)), "]", [.control, .command]),
+                item(String(localized: "Previous Tab in Pane", comment: "View › Split View menu item: the previous tab in the sidebar takes the place of the page in the pane you're in; that page goes back to being a tab."), #selector(C.showPreviousTabInPane(_:)), "[", [.control, .command]),
             ]),
             submenu(String(localized: "Developer", comment: "Submenu of the View menu."), [
                 item(String(localized: "Web Inspector", comment: "View › Developer menu item."), #selector(C.showWebInspector(_:)), "i", [.command, .option]),

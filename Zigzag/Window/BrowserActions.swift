@@ -494,6 +494,19 @@ extension BrowserWindowController: NSMenuItemValidation {
         if let tab = selectedTab { toggleZoom(tab) }
     }
 
+    /// Next Tab in Pane (⌃⌘]): the next plain tab in the sidebar takes the place of the pane you're in (#932).
+    @objc func showNextTabInPane(_ sender: Any?) { stepPane(by: 1) }
+    @objc func showPreviousTabInPane(_ sender: Any?) { stepPane(by: -1) }
+
+    /// The page in the pane you're in goes back to its row as a tab, as when a drop takes its place; ⌘Z puts it back.
+    func stepPane(by offset: Int) {
+        guard let pane = selectedTab, let next = tabManager.paneStep(from: pane, by: offset),
+              let drop = tabManager.replacing(pane) else { return }
+        pageChange(String(localized: "Split View", comment: "Undo action name, shown in the Edit menu as Undo Split View.")) { [tabManager] in
+            tabManager.tile(next, beside: pane, drop)
+        }
+    }
+
     /// View › Developer: Settings › Developer › Tools above the page, the bar over a page in Developer Mode (#405).
     @objc func toggleDeveloperBar(_ sender: Any?) { DeveloperTools.showsInBar.toggle() }
 
@@ -1049,6 +1062,8 @@ extension BrowserWindowController: NSMenuItemValidation {
         case #selector(suspendPage(_:)): return tab.map(tabManager.maySuspend) ?? false
         case #selector(newSplitView(_:)): return (commandBar.isVisible && commandBar.mode == .split) || tab.map(canSplitBeside) == true
         case #selector(closeSplitView(_:)): return tab.map { tabManager.split(for: $0) != nil } ?? false
+        case #selector(showNextTabInPane(_:)), #selector(showPreviousTabInPane(_:)):
+            return tab.map { tabManager.paneStep(from: $0, by: 1) != nil } ?? false
         case #selector(zoomPane(_:)):
             item.title = PaneHeaderView.zoomTitle(paneZoom.isZoomed)
             return tab.map { tabManager.split(for: $0) != nil } ?? false
