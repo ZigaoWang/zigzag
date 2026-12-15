@@ -1,4 +1,5 @@
 import AppKit
+import Network
 import WebKit
 
 /// The icon of a site installed as an app: the site's own large icon (its manifest's, its Apple touch icon, or its
@@ -323,22 +324,26 @@ enum WebAppIconFinder {
             let json = (try? result.get()) as? String ?? ""
             var facts = WebAppIcon.facts(fromPage: json)
             if facts.title.isEmpty { facts.title = tab.displayTitle }
+            let proxies = webView.configuration.websiteDataStore.proxyConfigurations
             Task {
-                let found = await look(facts: facts, url: url)
+                let found = await look(facts: facts, url: url, proxies: proxies)
                 done(found)
             }
         }
     }
 
-    private static func look(facts: WebAppIcon.PageFacts, url: URL) async -> Found {
+    /// The most a manifest may be.
+    static let maxManifestBytes = 1_000_000
+
+    static func look(facts: WebAppIcon.PageFacts, url: URL, proxies: [ProxyConfiguration] = []) async -> Found {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.timeoutIntervalForRequest = 6
         configuration.timeoutIntervalForResource = 10
-        let session = URLSession(configuration: configuration)
-        defer { session.finishTasksAndInvalidate() }
+        configuration.proxyConfigurations = proxies
         var candidates = facts.icons
         var manifestName: String?, manifestShortName: String?, themeColor: String?
-        if let manifest = facts.manifest, let (data, _) = try? await session.data(from: manifest), data.count < 1_000_000 {
+        if let manifest = facts.manifest,
+           let data = await fetch(manifest, for: url, configuration: configuration, limit: maxManifestBytes) {
             let read = WebAppIcon.manifest(data, base: manifest)
             manifestName = read.name
             manifestShortName = read.shortName
@@ -348,11 +353,18 @@ enum WebAppIconFinder {
         let name = WebAppIcon.name(facts: facts, manifestName: manifestName, manifestShortName: manifestShortName, url: url)
         let origin = URL(string: "/", relativeTo: url)?.absoluteURL
         for candidate in WebAppIcon.ranked(candidates, origin: origin).prefix(5) {
-            guard let (data, response) = try? await session.data(from: candidate.url),
-                  (response as? HTTPURLResponse).map({ (200..<300).contains($0.statusCode) }) ?? true,
+            guard let data = await fetch(candidate.url, for: url, configuration: configuration, limit: FaviconStore.maxIconBytes),
                   let picture = await WebAppIcon.picture(from: data), min(picture.width, picture.height) >= 64 else { continue }
             return Found(name: name, picture: picture, themeColor: themeColor)
         }
         return Found(name: name, picture: nil, themeColor: themeColor)
+    }
+
+    /// An address the page named, fetched as its icons are (`FaviconStore.download`): never this Mac or its network
+    /// unless the page is there too, checked again at every redirect, and at most `limit` bytes; through the page's
+    /// proxies when it has its own. A data: address is the page's own bytes.
+    private static func fetch(_ address: URL, for page: URL, configuration: URLSessionConfiguration, limit: Int) async -> Data? {
+        if address.scheme?.lowercased() == "data" { return SafePictures.bytes(ofDataURL: address.absoluteString, limit: limit) }
+        return await FaviconStore.download(address, for: page, configuration: configuration, limit: limit)
     }
 }
