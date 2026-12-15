@@ -75,6 +75,48 @@ import Testing
         }
     }
 
+    // MARK: Taking a page's place
+
+    /// A and B side by side: C let go in A's middle takes A's place, and A is a tab of its own again (#933).
+    @Test func aTabInAPagesMiddleTakesItsPlace() throws {
+        try inWindow(["A", "B", "C"]) { controller, tabs in
+            let manager = controller.tabManager
+            manager.makeSplit(tabs[0], with: tabs[1])
+            manager.select(tabs[0])
+            controller.window?.contentView?.layoutSubtreeIfNeeded()
+            let hint = controller.root.splitDropHint
+            controller.listDragOverPage(at: page(controller, 0.25, 0.5), item: .tab(tabs[2].id))
+            #expect(hint.drop?.kind == .replace(0) && hint.incoming?.title == "C")
+            // The whole left page is shaded.
+            let frame = try #require(hint.drop?.frame)
+            #expect(frame.minX == 0 && frame.height == hint.bounds.height && frame.width < hint.bounds.width / 2)
+            #expect(controller.listDropOnPage(.tab(tabs[2].id)))
+            #expect(manager.split(for: tabs[2])?.ids == [tabs[2].id, tabs[1].id])
+            #expect(manager.split(for: tabs[0]) == nil && manager.tab(with: tabs[0].id) === tabs[0])
+            #expect(manager.currentTabs.map(\.displayTitle) == ["A", "B", "C"])
+            // ⌘Z: A back on the left.
+            controller.sidebarUndo.undo()
+            #expect(manager.split(for: tabs[0])?.ids == [tabs[0].id, tabs[1].id])
+            #expect(manager.split(for: tabs[2]) == nil)
+        }
+    }
+
+    @Test func aFingerInAPagesMiddleTakesItsPlace() throws {
+        try inWindow(["A", "B", "C"]) { controller, tabs in
+            controller.tabManager.makeSplit(tabs[0], with: tabs[1])
+            controller.tabManager.select(tabs[0])
+            controller.window?.contentView?.layoutSubtreeIfNeeded()
+            let row = try #require(controller.sidebar.list.row(for: tabs[2]) as? InteractiveView)
+            let hold = try #require(row.beginTouchHold(at: middle(of: row)))
+            let right = page(controller, 0.75, 0.5)
+            hold.moved(to: right)
+            #expect(controller.root.splitDropHint.drop?.kind == .replace(1))
+            hold.lifted(at: right)
+            #expect(controller.tabManager.split(for: tabs[0])?.ids == [tabs[0].id, tabs[2].id])
+            #expect(controller.tabManager.split(for: tabs[1]) == nil)
+        }
+    }
+
     // MARK: A finger, from the sidebar onto the page
 
     @Test func aFingerCarriesATabOntoThePageAndSplitsAsTheMouseDoes() throws {
