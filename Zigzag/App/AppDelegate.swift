@@ -83,6 +83,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             ExtensionStore.forgetServiceWorkerRegistrationsInBackground(in: stores)
             Library.shared.pruneProfileAssignments()
             Profiles.finishRemovals()
+            // History's file stayed busy in the background: said once, so pages only in memory aren't a mystery.
+            NotificationCenter.default.addObserver(forName: HistoryStore.historyOnlyInMemory, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.tellHistoryOnlyInMemory() }
+            }
         }
         // Dark Reader's site fixes are read in the background while launch goes on, not by the first tab (#651).
         DarkPages.readFixes()
@@ -647,6 +651,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// A restore asked for before restarting couldn't run, so the data is as it was.
     private var restoreDidntRun = false
+    /// History's file stayed busy after its first background retry: said once, so pages only in memory aren't a mystery.
+    private var toldHistoryOnlyInMemory = false
 
     /// Said once, so data from a newer version in an older one isn't a mystery (#720).
     private func tellRestoreDidntRun() {
@@ -668,6 +674,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                        action: (String(localized: "Show Profiles", comment: "Button in the toast saying the profiles couldn't be read: opens Settings › Profiles."),
                                 { [weak controller] in controller.map { SettingsPage.open(.profiles, in: $0) } }),
                        duration: 12, closes: true, in: controller)
+        }
+    }
+
+    /// History's file stayed busy and its pages are only in memory: said once, and the pages are saved if it opens.
+    private func tellHistoryOnlyInMemory() {
+        guard !toldHistoryOnlyInMemory else { return }
+        toldHistoryOnlyInMemory = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+            guard let controller = WindowManager.shared.keyController ?? WindowManager.shared.controllers.first else { return }
+            Toast.show(String(localized: "Zigzag couldn’t open your saved history, so this session’s pages are only in memory. Zigzag keeps trying and saves them when the file is free.",
+                              comment: "Toast when the history database stayed busy past the first retry, so pages visited now are kept only in memory."),
+                       symbol: "exclamationmark.triangle", duration: 12, closes: true, in: controller)
         }
     }
 
