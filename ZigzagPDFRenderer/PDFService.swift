@@ -92,6 +92,24 @@ nonisolated enum PDFLimits {
     static let stringsTime: TimeInterval = 40
 }
 
+nonisolated extension Data {
+    /// This data's bytes as little-endian `Double`s, at whatever alignment the bytes happen to have. A trailing
+    /// partial one isn't a number and is left out; callers that need every byte to be one check the count first.
+    var littleEndianDoubles: [Double] {
+        withUnsafeBytes { raw in
+            (0..<(raw.count / 8)).map { Double(bitPattern: raw.loadUnaligned(fromByteOffset: $0 * 8, as: UInt64.self).littleEndian) }
+        }
+    }
+
+    /// This data's bytes as little-endian `Float32`s, at whatever alignment the bytes happen to have. A trailing
+    /// partial one isn't a number and is left out.
+    var littleEndianFloat32s: [Float32] {
+        withUnsafeBytes { raw in
+            (0..<(raw.count / 4)).map { Float32(bitPattern: raw.loadUnaligned(fromByteOffset: $0 * 4, as: UInt32.self).littleEndian) }
+        }
+    }
+}
+
 /// The PDF as a whole.
 @objc(ZigzagRemotePDFInfo) nonisolated final class RemotePDFInfo: NSObject, NSSecureCoding, @unchecked Sendable {
     let pageCount: Int
@@ -132,10 +150,10 @@ nonisolated enum PDFLimits {
 
     /// The pages' sizes, read from `sizes`.
     var pageSizes: [CGSize] {
-        sizes.withUnsafeBytes { raw in
-            let values = raw.bindMemory(to: Double.self)
-            return stride(from: 0, to: values.count - 1, by: 2).map { CGSize(width: values[$0], height: values[$0 + 1]) }
-        }
+        let values = sizes.littleEndianDoubles
+        // A page's width and height come together: a lone Double is half a size, and no page's.
+        guard values.count.isMultiple(of: 2) else { return [] }
+        return (0..<(values.count / 2)).map { CGSize(width: values[$0 * 2], height: values[$0 * 2 + 1]) }
     }
 
     var isWellFormed: Bool { checkedPageSizes() != nil }
@@ -257,12 +275,11 @@ nonisolated enum PDFLimits {
         guard units <= PDFLimits.maxPageText, boxes.count == units * 16, links.count <= PDFLimits.maxLinks,
               links.allSatisfy({ $0.isWellFormed(pages: pages) }) else { return false }
         // Every box a real place: NaN or infinity would reach the layers that mark text, which refuse them.
-        return boxes.withUnsafeBytes { raw in
-            let values = raw.bindMemory(to: Float32.self)
-            return stride(from: 0, to: values.count, by: 4).allSatisfy { index in
-                values[index].isFinite && values[index + 1].isFinite && values[index + 2].isFinite && values[index + 3].isFinite
-                    && values[index + 2] >= 0 && values[index + 3] >= 0
-            }
+        let values = boxes.littleEndianFloat32s
+        return (0..<(values.count / 4)).allSatisfy { box in
+            let index = box * 4
+            return values[index].isFinite && values[index + 1].isFinite && values[index + 2].isFinite && values[index + 3].isFinite
+                && values[index + 2] >= 0 && values[index + 3] >= 0
         }
     }
 }

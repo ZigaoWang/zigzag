@@ -175,18 +175,12 @@ final class SafePDF {
 
     /// `pageSize`: the page's size as shown, to leave out links that cover most of it.
     nonisolated static func pageText(from remote: RemotePageText, pageSize: CGSize? = nil) -> PageText {
-        let boxes: [CGRect] = remote.boxes.withUnsafeBytes { raw in
-            let values = raw.bindMemory(to: Float32.self)
-            var rects: [CGRect] = []
-            rects.reserveCapacity(values.count / 4)
-            var i = 0
-            while i + 3 < values.count {
-                let rect = CGRect(x: CGFloat(values[i]), y: CGFloat(values[i + 1]),
-                                  width: CGFloat(values[i + 2]), height: CGFloat(values[i + 3]))
-                rects.append(rect)
-                i += 4
-            }
-            return rects
+        // Read whole boxes only: a box is four Float32s, and half of one isn't a place.
+        let values = remote.boxes.littleEndianFloat32s
+        let boxes: [CGRect] = (0..<(values.count / 4)).map { box in
+            let index = box * 4
+            return CGRect(x: CGFloat(values[index]), y: CGFloat(values[index + 1]),
+                          width: CGFloat(values[index + 2]), height: CGFloat(values[index + 3]))
         }
         let page = pageSize.map { CGRect(origin: .zero, size: $0) }
         let links = remote.links.compactMap { link -> Link? in
