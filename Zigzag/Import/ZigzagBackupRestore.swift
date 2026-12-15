@@ -215,7 +215,7 @@ extension ZigzagBackup {
         }
         for profile in backup.history ?? [] {
             let here = merge.profileIDs[profile.profile] ?? Profile.defaultID
-            summary.addHistory(Profiles.shared.profile(here).history.importVisits(profile.visits.map { ($0.url, $0.title, $0.count, $0.lastVisit) }))
+            summary.addHistory(Profiles.shared.profile(here).history.importVisits(profile.visits.map { ($0.url, $0.title, $0.count, $0.lastVisit) }, limit: .max))
         }
         if useSettings, let settings = backup.settings {
             apply(settings, to: .standard, profiles: Set(library.profiles.map(\.id)), icons: icons)
