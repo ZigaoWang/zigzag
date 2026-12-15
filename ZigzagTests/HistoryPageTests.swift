@@ -141,6 +141,23 @@ struct HistoryPageTests {
         #expect(!HistoryPage.followsWindow(URL(string: "https://history.example.com/")))
     }
 
+    // MARK: Escaping and the page's policy
+
+    /// The shared escaper knows where its text goes: between tags, or inside an attribute's quotes, single or double.
+    @Test func escapingKnowsWhereItsTextGoes() {
+        let hostile = #"<script>alert("x") & 'y'</script>"#
+        // Between tags a quote is only text; markup characters and the ampersand are not.
+        #expect(HTMLEscape.text(hostile) == #"&lt;script&gt;alert("x") &amp; 'y'&lt;/script&gt;"#)
+        #expect(HTMLEscape.attribute(hostile) == "&lt;script&gt;alert(&quot;x&quot;) &amp; &#39;y&#39;&lt;/script&gt;")
+        #expect(HTMLEscape.attribute("&<>\"'") == "&amp;&lt;&gt;&quot;&#39;")
+        // An ampersand is escaped once, not on a second pass.
+        #expect(HTMLEscape.attribute("&amp;") == "&amp;amp;")
+        // A single-quoted attribute can't be broken out of (#880).
+        let title = "x' onmouseover='alert(1)"
+        let element = "<p title='\(HTMLEscape.attribute(title))'>"
+        #expect(element == "<p title='x&#39; onmouseover=&#39;alert(1)'>")
+    }
+
     // MARK: The page
 
     /// Stands in for the browser: serves `entries` and keeps what the page asked for.
@@ -173,7 +190,7 @@ struct HistoryPageTests {
     }
 
     /// Two github.com pages, a stack of three on example.com, and one on news.com, a minute apart.
-    private func load() async throws -> (WKWebView, NSWindow, Browser) {
+    private func load(injecting extra: String = "") async throws -> (WKWebView, NSWindow, Browser) {
         let browser = Browser()
         browser.entries = [
             entry("https://github.com/a", "GitHub A", minutesAgo: 1),
@@ -190,7 +207,10 @@ struct HistoryPageTests {
         window.isReleasedWhenClosed = false
         let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 900, height: 800), configuration: configuration)
         window.contentView = webView
-        webView.loadHTMLString(HistoryPage.html(for: webView), baseURL: nil)
+        // A fixed nonce, so a test can name the policy the page carries.
+        var page = HistoryPage.html(for: webView, nonce: "n0nce")
+        if !extra.isEmpty, let body = page.range(of: "<body>") { page.replaceSubrange(body.upperBound..<body.upperBound, with: extra) }
+        webView.loadHTMLString(page, baseURL: nil)
         for _ in 0..<100 where try await rows(webView).count < 5 { try await Task.sleep(for: .milliseconds(50)) }
         return (webView, window, browser)
     }
@@ -282,6 +302,24 @@ struct HistoryPageTests {
         _ = try await run(webView, "document.getElementById('query').value = 'nothing here'; await search();")
         #expect(try await rows(webView) == [])
         #expect(try await run(webView, "return document.getElementById('empty').hidden") as? Bool == false)
+        withExtendedLifetime(window) {}
+    }
+
+    /// The policy: the page's one script runs because of its nonce and nothing else does, so a script or an inline
+    /// handler slipped into the page is refused while its rows, styles and keys work as before (#881).
+    @Test func thePolicyAllowsItsOwnScriptAndNothingElse() async throws {
+        let (webView, window, _) = try await load(injecting: #"<script>window.slipped = 'script'</script><img src="x" onerror="window.slipped = 'image'">"#)
+        let page = HistoryPage.html(for: webView, nonce: "n0nce")
+        #expect(page.contains(#"<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-n0nce'; img-src zigzag: data:; base-uri 'none'; form-action 'none'">"#))
+        #expect(page.contains(#"<script nonce="n0nce">"#))
+        #expect(page.components(separatedBy: "<script").count == 2)
+        // Its own script ran: the rows are drawn and its functions are there.
+        #expect(try await rows(webView) == ["GitHub A", "GitHub B", "example.com", "Café news"])
+        #expect(try await run(webView, "return typeof window.zigzagFocusSearch") as? String == "function")
+        // What was slipped in never ran, by script or by an inline handler.
+        #expect(try await run(webView, "return typeof window.slipped") as? String == "undefined")
+        // Its stylesheet is in force.
+        #expect(try await run(webView, "return getComputedStyle(document.documentElement).getPropertyValue('--bg').trim().length > 0") as? Bool == true)
         withExtendedLifetime(window) {}
     }
 }

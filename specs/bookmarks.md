@@ -53,6 +53,8 @@ bookmarks and folders in your order.
   Test: BookmarksPageTests.aPrivateWindowOpensThePageInANormalOne
 - The page → light or dark with the window, never darkened as a web page; with no bookmarks, the wordmark over one quiet line and Import Bookmarks….
   Test: BookmarksPageTests.thePageFollowsTheWindowAndSaysWhenItsEmpty
+- The page → read under History's policy: only its own script runs and nothing loads from the network.
+  Test: BookmarksPageTests.thePageRunsUnderItsPolicy
 
 ## The bookmarks bar
 - Bookmarks › Show Bookmarks Bar (⇧⌘B) or Settings › Appearance › Bookmarks bar → a row with the Bookmarks Bar's bookmarks and folders over the page and across its width, under the bar above the page when that's on. Off until turned on, and the choice is kept.

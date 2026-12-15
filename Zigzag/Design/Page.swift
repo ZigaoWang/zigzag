@@ -238,8 +238,44 @@ final class SelectionGlide: ColorView {
 
 // MARK: - HTML
 
+/// Makes text safe to put in a page Zigzag builds, in one place, so a page never has its own list of entities that
+/// drifts from the next. The caller says where the text goes: between tags, or inside an attribute's quotes.
+nonisolated enum HTMLEscape {
+    /// Where the escaped text sits in the page.
+    enum Context: Equatable, Sendable {
+        /// Between tags. `&`, `<` and `>` would end the text or open markup; quotes are only text there.
+        case text
+        /// Inside an attribute's quotes, single or double. Those three and the quotes that would end the value.
+        case attribute
+    }
+
+    /// `text` with the characters that would end `context` as entities, in one pass so an `&` is never escaped twice.
+    static func escape(_ text: String, in context: Context) -> String {
+        var out = ""
+        out.reserveCapacity(text.utf8.count)
+        for character in text {
+            switch character {
+            case "&": out += "&amp;"
+            case "<": out += "&lt;"
+            case ">": out += "&gt;"
+            case "\"" where context == .attribute: out += "&quot;"
+            case "'" where context == .attribute: out += "&#39;"
+            default: out.append(character)
+            }
+        }
+        return out
+    }
+
+    /// `text` between tags.
+    static func text(_ text: String) -> String { escape(text, in: .text) }
+
+    /// `text` inside an attribute's quotes, single or double.
+    static func attribute(_ text: String) -> String { escape(text, in: .attribute) }
+}
+
 /// The same design for Zigzag's HTML pages: the tokens as CSS custom properties for light and dark, in the space's
-/// accent, and the shared parts (the title with its wordmark, the search field, buttons, a menu).
+/// accent, and the shared parts (the title with its wordmark, the search field, buttons, a menu). The parts take text
+/// already escaped by `HTMLEscape`, for where it will sit.
 @MainActor
 enum PageStyle {
     /// A `<style>` body: the variables, then the shared parts. Put a page's own rules after it.
@@ -261,12 +297,12 @@ enum PageStyle {
                 "--motion-crossfade: \(ms(Tokens.Motion.crossfade))", "--motion-move: var(--motion-state)", "--ease-out: cubic-bezier(.23, 1, .32, 1)"]
     }
 
-    /// The wordmark and title, for the page's header.
+    /// The wordmark and title, for the page's header; `text` escaped for between tags.
     static func title(_ text: String) -> String {
         #"<div class="page-title"><h1>"# + text + "</h1></div>"
     }
 
-    /// The search field: a magnifying glass, then the input.
+    /// The search field: a magnifying glass, then the input; `placeholder` escaped for inside an attribute's quotes.
     static func search(id: String, placeholder: String) -> String {
         #"<label class="search"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5"/></svg>"#
             + #"<input id="\#(id)" type="search" placeholder="\#(placeholder)" aria-label="\#(placeholder)" autocomplete="off" autofocus></label>"#
