@@ -1343,6 +1343,42 @@ struct UpdateBackupTests {
         #expect(live == directory)
     }
 
+    /// `forget` reports when a backup can't be changed, so the caller keeps the removal pending instead of
+    /// clearing the record while the profile is still in a backup.
+    @Test func forgetReportsABackupThatCannotBeChanged() throws {
+        let root = try makeRoot()
+        let manager = FileManager.default
+        defer {
+            let backups = (try? manager.contentsOfDirectory(at: root.appendingPathComponent("Backups", isDirectory: true), includingPropertiesForKeys: nil)) ?? []
+            for backup in backups {
+                try? manager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: backup.path)
+                try? manager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: backup.appendingPathComponent("Profiles").path)
+            }
+            try? manager.removeItem(at: root)
+        }
+        var directory = ProfileDirectory()
+        let gone = directory.add(name: "Gone"), kept = directory.add(name: "Kept")
+        let space = UUID(), favorite = UUID()
+        directory.assign(space: space, to: gone.id)
+        directory.assign(favorite: favorite, to: gone.id)
+        try JSONEncoder().encode(directory).write(to: root.appendingPathComponent("Profiles.json"))
+        let library: [String: Any] = ["spaces": [], "searchEngine": "google",
+                                      "favorites": [["id": favorite.uuidString, "url": "https://example.com/", "title": ""]]]
+        try JSONSerialization.data(withJSONObject: library).write(to: root.appendingPathComponent("Library.json"))
+        let backup = try #require(UpdateBackup.make(from: "0.9.0", in: root))
+        let goneFolder = backup.appendingPathComponent("Profiles/\(gone.id.uuidString)", isDirectory: true)
+        try manager.createDirectory(at: goneFolder, withIntermediateDirectories: true)
+        try "secret".write(to: goneFolder.appendingPathComponent("History.sqlite"), atomically: true, encoding: .utf8)
+        try manager.setAttributes([.posixPermissions: 0o555], ofItemAtPath: backup.appendingPathComponent("Profiles").path)
+        try manager.setAttributes([.posixPermissions: 0o555], ofItemAtPath: backup.path)
+
+        #expect(!UpdateBackup.forget(profile: gone.id, in: root))
+        let profiles = try JSONDecoder().decode(ProfileDirectory.self, from: Data(contentsOf: backup.appendingPathComponent("Profiles.json")))
+        #expect(profiles.profileID(ofSpace: space) == gone.id)
+        #expect(manager.fileExists(atPath: goneFolder.path))
+        #expect(kept.id != gone.id)
+    }
+
     /// A backup from before profiles says nothing of the other profiles' histories: they stay.
     @Test func restoreLeavesOtherProfilesHistoriesWhenTheBackupHasNoProfiles() throws {
         let root = try makeRoot()

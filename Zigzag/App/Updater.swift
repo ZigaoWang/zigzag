@@ -635,17 +635,30 @@ nonisolated enum UpdateBackup {
     /// A removed profile goes from every backup too: its history, and its name in the backup's own lists, with
     /// the favorites that were its. Putting a backup back then never brings back an emptied profile, or what the
     /// removal said was gone for good; the spaces it had come back on the first profile, as they are now.
-    static func forget(profile: UUID, in root: URL = Paths.support) {
+    ///
+    /// Returns false when any backup or file could not be changed and verified by reading it back. The caller then
+    /// keeps the removal in `ProfileDirectory.deleting`, so the next launch tries again.
+    @discardableResult
+    static func forget(profile: UUID, in root: URL = Paths.support) -> Bool {
         let id = profile.uuidString
-        func edit(_ file: URL, _ change: (inout [String: Any]) -> Void) {
-            guard let data = try? Data(contentsOf: file), var json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return }
-            change(&json)
-            if let data = try? JSONSerialization.data(withJSONObject: json) { try? data.write(to: file, options: .atomic) }
-        }
-        for backup in all(in: root) {
-            try? FileManager.default.removeItem(at: backup.appendingPathComponent("Profiles/\(id)", isDirectory: true))
-            var favorites: Set<String> = []
-            edit(backup.appendingPathComponent("Profiles.json")) { json in
+        var forgotAll = true
+        for backup in all(in: root) where !forget(profile: id, in: backup) { forgotAll = false }
+        return forgotAll
+    }
+
+    private static func forget(profile id: String, in backup: URL) -> Bool {
+        let fm = FileManager.default
+        var ok = true
+        let folder = backup.appendingPathComponent("Profiles/\(id)", isDirectory: true)
+        do {
+            if fm.fileExists(atPath: folder.path) { try fm.removeItem(at: folder) }
+        } catch { ok = false }
+        if fm.fileExists(atPath: folder.path) { ok = false }
+
+        var favorites: Set<String> = []
+        let profilesFile = backup.appendingPathComponent("Profiles.json")
+        do {
+            try edit(profilesFile) { json in
                 let owned = (json["favorites"] as? [String: String]) ?? [:]
                 favorites = Set(owned.filter { $0.value == id }.keys)
                 if json["favorites"] != nil { json["favorites"] = owned.filter { $0.value != id } }
@@ -654,14 +667,49 @@ nonisolated enum UpdateBackup {
                     if let profiles = json[list] as? [[String: Any]] { json[list] = profiles.filter { $0["id"] as? String != id } }
                 }
             }
-            guard !favorites.isEmpty else { continue }
-            edit(backup.appendingPathComponent("Library.json")) { json in
+            if fm.fileExists(atPath: profilesFile.path) {
+                let json = try read(profilesFile)
+                let owned = (json["favorites"] as? [String: String]) ?? [:]
+                if owned.values.contains(id) { ok = false }
+                if let spaces = json["spaces"] as? [String: String], spaces.values.contains(id) { ok = false }
+                for list in ["others", "deleting"] {
+                    if let profiles = json[list] as? [[String: Any]], profiles.contains(where: { $0["id"] as? String == id }) { ok = false }
+                }
+            }
+        } catch { ok = false }
+
+        guard !favorites.isEmpty else { return ok }
+        let libraryFile = backup.appendingPathComponent("Library.json")
+        do {
+            try edit(libraryFile) { json in
                 if let kept = json["favorites"] as? [[String: Any]] { json["favorites"] = kept.filter { !favorites.contains($0["id"] as? String ?? "") } }
                 if let splits = json["favoriteSplits"] as? [[String: Any]] {
                     json["favoriteSplits"] = splits.filter { !favorites.contains($0["left"] as? String ?? "") && !favorites.contains($0["right"] as? String ?? "") }
                 }
             }
-        }
+            if fm.fileExists(atPath: libraryFile.path) {
+                let json = try read(libraryFile)
+                if let kept = json["favorites"] as? [[String: Any]], kept.contains(where: { favorites.contains($0["id"] as? String ?? "") }) { ok = false }
+                if let splits = json["favoriteSplits"] as? [[String: Any]],
+                   splits.contains(where: { favorites.contains($0["left"] as? String ?? "") || favorites.contains($0["right"] as? String ?? "") }) { ok = false }
+            }
+        } catch { ok = false }
+        return ok
+    }
+
+    private static func read(_ file: URL) throws -> [String: Any] {
+        let data = try Data(contentsOf: file)
+        guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { throw CocoaError(.fileReadCorruptFile) }
+        return json
+    }
+
+    private static func edit(_ file: URL, _ change: (inout [String: Any]) -> Void) throws {
+        let fm = FileManager.default
+        guard fm.fileExists(atPath: file.path) else { return }
+        var json = try read(file)
+        change(&json)
+        let data = try JSONSerialization.data(withJSONObject: json)
+        try data.write(to: file, options: .atomic)
     }
     private static let restoreMarker = "Restore"
     private static let lastBuildKey = "LastRunBuild"

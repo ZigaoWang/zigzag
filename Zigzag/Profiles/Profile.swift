@@ -161,7 +161,6 @@ final class Profiles {
         if let host = profile.startedExtensions { await host.shutDown() }
         ProfileKey.forget(id)
         try? FileManager.default.removeItem(at: profile.folder)
-        UpdateBackup.forget(profile: id)
         // A package no profile has any more goes too.
         for id in had where ExtensionStore.profiles(with: id).isEmpty && !ExtensionStore.isUnpacked(id) {
             try? FileManager.default.removeItem(at: ExtensionStore.folder(for: id))
@@ -192,7 +191,6 @@ final class Profiles {
     private static func erase(_ id: UUID) async {
         guard id != Profile.defaultID, Library.shared.directory.profile(id) == nil else { return }
         try? FileManager.default.removeItem(at: folder(of: id))
-        UpdateBackup.forget(profile: id)
         ProfileKey.forget(id)
         await eraseStore(id)
     }
@@ -240,6 +238,9 @@ final class Profiles {
             guard !FileManager.default.fileExists(atPath: ExtensionStore.websiteData(ofStore: id).deletingLastPathComponent().path) else { return }
         }
         try? FileManager.default.removeItem(at: ExtensionStore.extensionData(ofController: id))
+        // The profile is only finished once every update backup is clean too; if one can't be changed, the
+        // record stays and the next launch tries again.
+        guard UpdateBackup.forget(profile: id) else { return }
         Library.shared.finishedRemovingProfile(id)
     }
 }
