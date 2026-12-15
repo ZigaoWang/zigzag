@@ -29,6 +29,10 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 在从屏幕边缘拉出的侧边栏里，点按休眠标签页的卡片，现在会在面板里原地唤醒它的页面，直接就能输入，和点按没在休眠的页面一样。以前面板会收起，浏览器窗口带着那个标签页跳到前面。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#797](https://github.com/ZigaoWang/zigzag/issues/797))
 
 ### 修复
+- “设为默认浏览器”现在会在 macOS 没有更改你的默认浏览器时说明，例如在拒绝更改的受管理 Mac 上，并指向“系统设置 › 桌面与程序坞”。取消 macOS 的询问时，仍然什么都不提示。感谢 [Lakeland97](https://github.com/Lakeland97)。([#873](https://github.com/ZigaoWang/zigzag/issues/873))
+- 在阅读器中打开查找栏时按 Esc，现在只会关闭查找栏，文章保持打开。感谢 [Lakeland97](https://github.com/Lakeland97)。([#918](https://github.com/ZigaoWang/zigzag/issues/918))
+- 标签页关闭或其页面消失后，迷你播放器不再继续向已关闭标签页的页面询问视频。感谢 [Lakeland97](https://github.com/Lakeland97)。([#852](https://github.com/ZigaoWang/zigzag/issues/852))
+- 带有你所选文件（可能正在上传）的标签页，现在会保持唤醒半小时，而不是在不可见时休眠并重新载入、导致上传被取消。内存不足时仍会休眠。感谢 [Lakeland97](https://github.com/Lakeland97)。([#877](https://github.com/ZigaoWang/zigzag/issues/877))
 - Zigzag 自己的更新源和广告过滤列表现在只通过 https 获取。网页仍像以前一样可以加载普通 http，你的 Mac 或网络上的服务也照常可用。感谢 [Lakeland97](https://github.com/Lakeland97)。([#809](https://github.com/ZigaoWang/zigzag/issues/809))
 - 就地更新的 App 现在会在文件夹列表里显示新图标，不会一直显示旧图标直到 Zigzag 重新启动；图标缓存满了时，最久没用过的图标先移除。感谢 [Lakeland97](https://github.com/Lakeland97)。([#866](https://github.com/ZigaoWang/zigzag/issues/866))
 - 文件头里写着大到无法计数的尺寸的图片，现在会像其他读不了的图片一样被拒绝。感谢 [Lakeland97](https://github.com/Lakeland97)。([#828](https://github.com/ZigaoWang/zigzag/issues/828))
