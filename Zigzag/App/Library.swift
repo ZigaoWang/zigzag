@@ -2386,7 +2386,8 @@ final class Library {
     /// Puts in what iCloud sync laid out, each space's folders and splits kept honest; nothing happens when it's what's
     /// here already.
     func applySynced(_ new: Contents) {
-        guard new.spaces != spaces || new.favorites != favorites || new.favoriteSplits.map(\.ids) != favoriteSplits.map(\.ids)
+        // A split's pages can stay the same while its ratio, direction or tile lines change; its layout tells.
+        guard new.spaces != spaces || new.favorites != favorites || new.favoriteSplits.map(\.layout) != favoriteSplits.map(\.layout)
                 || new.siteRoutes != siteRoutes || new.directory != directory else { return }
         spaces = new.spaces
         favorites = new.favorites
