@@ -351,6 +351,37 @@ struct ReaderToggleTests {
         #expect(!ReaderOptions.isOpen(in: controller.window))
         #expect(!button.isSelected)
     }
+
+    /// Esc with the find bar over the article closes the bar, not Reader (#918).
+    @Test func theFindBarTakesEscBeforeReader() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let url = try #require(URL(string: "https://example.com/story"))
+        let tab = Tab(url: url, title: "Story", spaceID: space)
+        manager.adopt([tab], in: space)
+        manager.select(tab)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 600))
+        defer { controller.window?.close() }
+        let article = Reader.Article(title: "T", byline: "", site: "S", content: "<p>x</p>", length: 1, lang: "en")
+        controller.showReader(article, in: tab, from: url, store: .nonPersistent())
+        #expect(controller.isReaderOnHere)
+        func readerTakesEscape(markedText: Bool = false) -> Bool {
+            BrowserWindowController.readerTakesEscape(floatingPanel: controller.hasFloatingPanel,
+                                                      findBarVisible: controller.findBar.isVisible,
+                                                      markedText: markedText)
+        }
+        #expect(readerTakesEscape())
+        controller.findBar.show(focus: false, animated: false, searches: false)
+        #expect(controller.findBar.isVisible)
+        #expect(!readerTakesEscape())
+        controller.findBar.hide()
+        #expect(!controller.findBar.isVisible)
+        #expect(readerTakesEscape())
+        #expect(!readerTakesEscape(markedText: true))
+    }
 }
 
 /// Reader up over one page of a split, with the other page focused: the address's button, the menu bar and Site
