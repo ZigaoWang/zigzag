@@ -1941,8 +1941,10 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private lazy var borderlessToggle = Toggle()
     private lazy var addressPlaceMenu = DropdownButton()
     private lazy var sidebarSide = DropdownButton()
-    /// Sidebar position's choices, Left then Right, as whether the sidebar is on the right (#360).
-    static let sidebarSides = [false, true]
+    /// Sidebar position's choices, leading then trailing (#360), as the shared model's edges (#707).
+    static let sidebarEdges: [SidebarEdge] = SidebarEdge.allCases
+    /// The same choices as whether the sidebar is on the right, for callers that speak the old bool.
+    static let sidebarSides = sidebarEdges.map(\.isTrailing)
     private lazy var doubleClickTabToggle = Toggle()
     private lazy var linkStatusToggle = Toggle()
     private lazy var shortFloatingToggle = Toggle()
@@ -2356,7 +2358,10 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             DropdownButton.Option(title: String(localized: "Left", comment: "A choice for “Sidebar position” in Settings › Appearance: the sidebar along the window's left edge.")),
             DropdownButton.Option(title: String(localized: "Right", comment: "A choice for “Sidebar position” in Settings › Appearance: the sidebar along the window's right edge.")),
         ]
-        sidebarSide.onSelect = { index in BrowserRootView.sidebarOnRight = Self.sidebarSides[index] }
+        sidebarSide.onSelect = { index in
+            guard SidebarEdge.allCases.indices.contains(index) else { return }
+            BrowserRootView.sidebarEdge = SidebarEdge.allCases[index]
+        }
         let sideRow = FormRow(title: String(localized: "Sidebar position", comment: "A setting in Settings › Appearance: which edge of the window the sidebar runs along, Left or Right."),
                               control: sidebarSide)
         // 侧边栏 is what people type, though Zigzag says 边栏 (docs/i18n/glossaries/zh-Hans.md): found by it, never shown.
@@ -2369,7 +2374,9 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         doubleClickRow.keywords = String(localized: "double click new tab empty space zoom", comment: "Words that find the Double-click the sidebar for a new tab setting with Find a setting in Settings. Not shown.") + " 侧边栏 双击"
         // The View menu moves it too, with Settings open.
         sideToken = NotificationCenter.default.addObserver(forName: BrowserRootView.sidebarSideChanged, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.sidebarSide.selectedIndex = BrowserRootView.sidebarOnRight ? 1 : 0 }
+            MainActor.assumeIsolated {
+                self?.sidebarSide.selectedIndex = SidebarEdge.allCases.firstIndex(of: BrowserRootView.sidebarEdge) ?? 0
+            }
         }
         // As macOS's System Settings › Appearance › Sidebar icon size, and a size of your own (#361): Medium as
         // Zigzag has always been.
@@ -5700,7 +5707,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         if isBuilt(.appearance) {
             borderlessToggle.isOn = BrowserRootView.isBorderless
             addressPlaceMenu.selectedIndex = BrowserRootView.addressBarPlace.menuIndex
-            sidebarSide.selectedIndex = Self.sidebarSides.firstIndex(of: BrowserRootView.sidebarOnRight) ?? 0
+            sidebarSide.selectedIndex = SidebarEdge.allCases.firstIndex(of: BrowserRootView.sidebarEdge) ?? 0
             doubleClickTabToggle.isOn = SidebarView.doubleClickOpensNewTab
             linkStatusToggle.isOn = LinkStatusController.showsOnHover
             shortFloatingToggle.isOn = BrowserRootView.shortFloatingSidebar

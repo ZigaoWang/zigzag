@@ -247,13 +247,13 @@ extension BrowserWindowController: NSMenuItemValidation {
     /// View › Fold Sidebar to Icons, or Show Full Sidebar while it's folded (#737): as dragging its edge does.
     @objc func toggleSidebarFold(_ sender: Any?) {
         guard root.isSidebarShown, !root.isImmersive else { return }
-        root.setSidebarForm(root.sidebarForm == .folded ? .full : .folded, animated: true)
+        root.setSidebarForm(root.sidebarStyle == .compact ? .full : .folded, animated: true)
         onStateChange?()
     }
 
     /// View › Move Sidebar to Right (or Left): the same as Settings › Appearance › Sidebar position, for every window.
     @objc func toggleSidebarSide(_ sender: Any?) {
-        BrowserRootView.sidebarOnRight.toggle()
+        BrowserRootView.sidebarEdge = BrowserRootView.sidebarEdge.opposite
     }
 
     @objc func reloadPage(_ sender: Any?) { selectedTab?.reload() }
@@ -1094,7 +1094,7 @@ extension BrowserWindowController: NSMenuItemValidation {
             item.title = Self.developerBarTitle(shown: DeveloperTools.showsInBar)
             return DeveloperTools.isOn
         case #selector(toggleSidebarSide(_:)):
-            item.title = BrowserRootView.sidebarOnRight
+            item.title = BrowserRootView.sidebarEdge == .trailing
                 ? String(localized: "Move Sidebar to Left", comment: "View menu item: puts the sidebar back along the window's left edge.")
                 : String(localized: "Move Sidebar to Right", comment: "View menu item: puts the sidebar along the window's right edge.")
             return true
