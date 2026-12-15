@@ -767,7 +767,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc func checkForUpdates(_ sender: Any?) { Updater.shared.checkForUpdates() }
 
-    @objc func makeDefaultBrowser(_ sender: Any?) { DefaultBrowser.make() }
+    @objc func makeDefaultBrowser(_ sender: Any?) {
+        DefaultBrowser.make { [weak self] in
+            // macOS can leave the change unmade, as when its question is cancelled. The item stays in the menu then,
+            // so say the Mac didn't take it, and where the Mac keeps the setting instead.
+            guard !DefaultBrowser.isDefault, let self, let controller = self.frontBrowserWindow() else { return }
+            Toast.show(DefaultBrowser.notChanged, symbol: "exclamationmark.triangle", duration: 8, closes: true, in: controller)
+        }
+    }
 
     @objc func installCommandLineTool(_ sender: Any?) { frontBrowserWindow().map(CommandLineTool.offer(in:)) }
 
