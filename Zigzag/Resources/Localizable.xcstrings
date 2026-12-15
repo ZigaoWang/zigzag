@@ -246665,6 +246665,89 @@
           }
         }
       }
+    },
+    "This version of macOS doesn’t have WebKit’s switch to allow WebRTC on a site, so WebRTC is blocked everywhere." : {
+      "comment" : "In Settings › Privacy, under “Protect IP address from WebRTC”, when WebKit no longer has the private switch Zigzag uses and protection is on. WebRTC is a name: keep it as it is.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Version von macOS hat keinen WebKit-Schalter, um WebRTC auf einer Website zu erlauben, daher ist WebRTC überall blockiert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta versión de macOS no tiene el interruptor de WebKit para permitir WebRTC en un sitio, por lo que WebRTC está bloqueado en todas partes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette version de macOS n’a pas l’interrupteur de WebKit pour autoriser WebRTC sur un site, donc WebRTC est bloqué partout."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa versione di macOS non ha l’interruttore di WebKit per consentire WebRTC su un sito, quindi WebRTC è bloccato ovunque."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このバージョンのmacOSには、サイトでWebRTCを許可するためのWebKitのスイッチがないため、WebRTCはどこでもブロックされます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 버전의 macOS에는 사이트에서 WebRTC를 허용하는 WebKit 스위치가 없어서 WebRTC가 모든 곳에서 차단됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze versie van macOS heeft geen WebKit-schakelaar om WebRTC op een website toe te staan, dus WebRTC is overal geblokkeerd."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta wersja systemu macOS nie ma przełącznika WebKita, który pozwala włączyć WebRTC w witrynie, więc WebRTC jest wszędzie zablokowany."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta versão do macOS não tem o interruptor do WebKit para permitir WebRTC em um site, então o WebRTC fica bloqueado em todos os lugares."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В этой версии macOS нет переключателя WebKit, который разрешает WebRTC на сайте, поэтому WebRTC заблокирован везде."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu macOS sürümünde WebKit’in bir sitede WebRTC’ye izin vermesini sağlayan anahtar yok, bu yüzden WebRTC her yerde engelleniyor."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此版本的 macOS 没有 WebKit 的开关，无法在网站上允许 WebRTC，因此 WebRTC 在所有网站上都会被阻止。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此版本的 macOS 沒有 WebKit 的開關，無法在網站上允許 WebRTC，因此 WebRTC 在所有網站上都會被阻擋。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
