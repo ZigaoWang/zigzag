@@ -91,6 +91,7 @@
 - 網址列自動完成的結果剛好是「用 Tab 鍵搜尋」的關鍵字時，按 Tab 現在會直接進入該網站的搜尋，和完整輸入關鍵字一樣。以前只會補完這個字。感謝 [Lakeland97](https://github.com/Lakeland97)。([#790](https://github.com/ZigaoWang/zigzag/issues/790))
 - 從其他 App 打開、在 Zigzag Mini 中顯示的連結，現在會遵循你的網站規則：Mini 在規則指定的空間裡打開，使用該空間的設定檔和登入狀態，而不是主視窗目前顯示的空間。在 Mini 裡點開的連結仍然留在原處。感謝 [kzbt](https://github.com/kzbt)。([#884](https://github.com/ZigaoWang/zigzag/issues/884))
 - 網頁透過擴充功能的代理（例如 ZeroOmega）連線時，網站圖像現在也能載入了。Zigzag 會透過和網頁相同的代理取得圖像，位址檢查和以前一樣。感謝 [chiimagnus](https://github.com/chiimagnus)。([#789](https://github.com/ZigaoWang/zigzag/issues/789))
+- 網址列把你輸入的內容自動完成成一個「用 Tab 鍵搜尋」的網站（它的關鍵字，或 yandex.com 這樣的位址）時，現在會顯示「搜尋」和網站名稱，按 Tab 就進入該網站的搜尋，和完整輸入一樣。以前按 Tab 只會補完這個字。→ 和 End 仍然只是接受自動完成。感謝 [Lakeland97](https://github.com/Lakeland97)。([#790](https://github.com/ZigaoWang/zigzag/issues/790))
 
 ## [1.0.0] - 2026-12-12
 

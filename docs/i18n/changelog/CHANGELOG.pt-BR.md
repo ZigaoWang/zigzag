@@ -86,6 +86,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Tab sobre um preenchimento da barra de endereço que é uma palavra-chave de Buscar com Tab agora entra na busca desse site, como digitar a palavra-chave inteira. Antes, só completava a palavra. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#790](https://github.com/ZigaoWang/zigzag/issues/790))
 - Um link de outro app que abre no Zigzag Mini agora segue suas regras de sites: o Mini abre no espaço da regra, com o perfil e os logins desse espaço, e não no espaço mostrado pela janela principal. Links que você clica dentro dele continuam onde estão. Agradecimentos a [kzbt](https://github.com/kzbt). ([#884](https://github.com/ZigaoWang/zigzag/issues/884))
 - Os ícones dos sites agora carregam quando suas páginas passam pelo proxy de uma extensão, como o do ZeroOmega. O Zigzag os busca pelo mesmo proxy da página, com as mesmas verificações de endereço de antes. Agradecimentos a [chiimagnus](https://github.com/chiimagnus). ([#789](https://github.com/ZigaoWang/zigzag/issues/789))
+- Quando a barra de endereço completa o que você digitou com um site que você busca com Tab, sua palavra-chave ou um endereço como yandex.com, ela agora mostra Buscar e o nome do site, e Tab entra na busca desse site, como ao digitar tudo. Antes, Tab só completava a palavra. → e End continuam só aceitando o preenchimento. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#790](https://github.com/ZigaoWang/zigzag/issues/790))
 
 ## [1.0.0] - 2026-12-12
 

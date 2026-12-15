@@ -155,36 +155,52 @@ import WebKit
         }
     }
 
-    /// Tab on a completion that is a site's keyword goes into that site's search (#790).
-    @Test func tabOnACompletedKeywordSearchesTheSite() async throws {
+    /// The address bar completes a site's address from your open tabs: it offers that site's search, and Tab goes
+    /// into it, as typing the address in full does (#790).
+    @Test func tabOnACompletedSiteSearchesIt() async throws {
         try await withStore {
-            #expect(SiteSearches.save(CustomSiteSearch(name: "Taobao", keyword: "tbs", template: Self.taobao)) != nil)
+            #expect(SiteSearches.save(CustomSiteSearch(name: "Zq Search", keyword: "zqs", template: "https://zq-search.test/find?q=%s")) != nil)
             let space = Library.shared.spaces[0].id
             let manager = TabManager(spaceID: space)
             defer { manager.invalidate() }
             let tab = Tab(url: nil, title: "A", spaceID: space)
-            manager.adopt([tab], in: space)
+            let open = [Tab(url: URL(string: "https://zq-search.test/")!, title: "Zq", spaceID: space),
+                        Tab(url: URL(string: "https://xjother.test/")!, title: "Other", spaceID: space)]
+            manager.adopt([tab] + open, in: space)
             manager.select(tab)
             let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 100, y: 100, width: 900, height: 600))
             defer { controller.window?.close() }
             controller.newTab(nil)
             let bar = controller.commandBar
             defer { if bar.isVisible { bar.debugEscape(); bar.debugEscape() } }
-            bar.debugType("t")
-            bar.debugComplete("tbs")
-            #expect(bar.debugState["field"] as? String == "tbs")
-            bar.debugTabKey()
-            #expect(bar.debugState["chip"] as? String == "Taobao")
-            #expect(bar.isSearchingSite)
-            bar.debugBackspace()
-            #expect(bar.debugState["typed"] as? String == "tbs")
+            @MainActor func completes(_ typed: String, to text: String) async {
+                bar.debugType(typed)
+                for _ in 0..<200 where bar.debugState["field"] as? String != text { try? await Task.sleep(for: .milliseconds(50)) }
+                #expect(bar.debugState["field"] as? String == text)
+            }
 
-            // A completion that isn't a keyword is only accepted.
-            bar.debugType("e")
-            bar.debugComplete("example.com")
+            // Two letters name no site; the completion does.
+            await completes("zq", to: "zq-search.test")
+            #expect(bar.debugState["hint"] as? String == "Search Zq Search")
+            bar.debugTabKey()
+            #expect(bar.debugState["chip"] as? String == "Zq Search")
+            bar.debugType("shoes")
+            let rows = try #require(bar.debugState["rows"] as? [[String: Any]])
+            #expect(rows.first?["kind"] as? String == "searchOn(https://zq-search.test/find?q=shoes)")
+            bar.debugType("")
+            bar.debugBackspace()
+            #expect(bar.debugState["chip"] as? String == "")
+            #expect(bar.debugState["typed"] as? String == "zq-search.test")
+
+            // A completion that names no site is only accepted.
+            bar.debugEscape()
+            bar.debugEscape()
+            controller.newTab(nil)
+            await completes("xj", to: "xjother.test")
+            #expect(bar.debugState["hint"] as? String == "")
             bar.debugTabKey()
             #expect(bar.debugState["chip"] as? String == "")
-            #expect(bar.debugState["typed"] as? String == "example.com")
+            #expect(bar.debugState["typed"] as? String == "xjother.test")
         }
     }
 

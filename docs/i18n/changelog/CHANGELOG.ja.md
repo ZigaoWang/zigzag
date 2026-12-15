@@ -86,6 +86,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 - アドレスバーの補完が「Tabキーで検索」のキーワードと一致するとき、Tab を押すとそのサイトの検索に入るようになりました。キーワードを最後まで入力したときと同じ動作です。これまでは語が補完されるだけでした。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#790](https://github.com/ZigaoWang/zigzag/issues/790))
 - ほかのアプリから開いたリンクが Zigzag Mini で開くとき、サイトのルールに従うようになりました。Mini はメインウインドウに表示中のスペースではなく、ルールのスペースで、そのスペースのプロファイルとログイン状態で開きます。Mini の中でクリックしたリンクはこれまでどおりその場に留まります。[kzbt](https://github.com/kzbt) に感謝します。([#884](https://github.com/ZigaoWang/zigzag/issues/884))
 - ZeroOmega などの拡張機能のプロキシ経由でページを開いているときも、サイトのアイコンが読み込まれるようになりました。Zigzag はページと同じプロキシ経由でアイコンを取得し、アドレスの確認はこれまでどおり行います。[chiimagnus](https://github.com/chiimagnus) に感謝します。([#789](https://github.com/ZigaoWang/zigzag/issues/789))
+- アドレスバーが入力を「Tabキーで検索」のサイト（キーワードや yandex.com のようなアドレス）に補完したとき、「検索」とサイト名が表示され、Tab でそのサイトの検索に入るようになりました。最後まで入力したときと同じ動作です。これまでは Tab で語が補完されるだけでした。→ と End はこれまでどおり補完を確定するだけです。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#790](https://github.com/ZigaoWang/zigzag/issues/790))
 
 ## [1.0.0] - 2026-12-12
 

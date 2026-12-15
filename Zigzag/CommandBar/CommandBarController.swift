@@ -238,6 +238,8 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
     private let hint = Label("", font: Tokens.Font.body(), color: Tokens.Color.textTertiary)
     private let hintKey = KeyCap("Tab")
     private var hinted: SiteSearch?
+    /// The hint is for the inline completion, not what you typed: Tab takes the completion first (#790).
+    private var hintsCompletion = false
     /// For the guide: searching inside a site, or about to be (its name typed, Tab not yet pressed).
     var isSearchingSite: Bool { scope != nil }
     var isOfferingSiteSearch: Bool { hinted != nil }
@@ -883,6 +885,14 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
     private func refreshHint() {
         hintedKeyword = !isScoped && mode != .history ? OmniboxKeyword.named(typed, among: keywords()) : nil
         hinted = !isScoped && hintedKeyword == nil && mode != .history ? SiteSearch.match(typed) : nil
+        // A completion that names a keyword or a site whole offers it too, as typing it would (#790).
+        hintsCompletion = false
+        if !isScoped, mode != .history, hintedKeyword == nil, hinted == nil, completion != nil, fill == nil, field.stringValue != typed {
+            let shown = field.stringValue
+            hintedKeyword = OmniboxKeyword.named(shown, among: keywords())
+            hinted = hintedKeyword == nil ? SiteSearch.exact(shown) : nil
+            hintsCompletion = hintedKeyword != nil || hinted != nil
+        }
         let name = hintedKeyword?.name ?? hinted?.name
         hint.stringValue = name.map { String(localized: "Search \($0)", comment: "In the command bar, when what's typed names a site: Tab searches it. The name is the site's, like YouTube.") } ?? ""
         hint.isHidden = name == nil
@@ -1154,6 +1164,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         takeBackCompletion()
         completion = next
         fillCompletion(editor)
+        refreshHint()
         refreshResults(animated: true)
     }
 
@@ -1188,18 +1199,13 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
             // Tab on a keyword or a site's name goes into it; otherwise it accepts the inline completion.
             if fill != nil {
                 step(1)
-            } else if !isScoped, let keyword = hintedKeyword {
-                setKeyword(keyword, typedBefore: typed)
-            } else if !isScoped, let site = hinted {
-                setScope(site)
+            } else if !isScoped, hintedKeyword != nil || hinted != nil {
+                // The hint named the completion: it becomes what you typed, so Esc gives it back.
+                let keyword = hintedKeyword, site = hinted
+                if hintsCompletion, completion != nil { acceptCompletion(textView) }
+                if let keyword { setKeyword(keyword, typedBefore: typed) } else if let site { setScope(site) }
             } else if completion != nil {
                 acceptCompletion(textView)
-                // Completed to a keyword: into it, as typing the keyword would (#790).
-                if let keyword = OmniboxKeyword.named(typed, among: keywords()) {
-                    setKeyword(keyword, typedBefore: typed)
-                } else if let site = SiteSearch.keyword(typed) {
-                    setScope(site)
-                }
             } else {
                 step(1)
             }
@@ -1246,6 +1252,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         editor.replaceCharacters(in: NSRange(location: end, length: (field.stringValue as NSString).length - end), with: "")
         editor.selectedRange = NSRange(location: end, length: 0)
         completion = nil
+        refreshHint()
         return true
     }
 
@@ -1270,6 +1277,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
     private func acceptCompletion(_ textView: NSTextView) {
         textView.selectedRange = NSRange(location: (field.stringValue as NSString).length, length: 0)
         typed = field.stringValue
+        refreshHint()
     }
 
     private func commit(modifiers: NSEvent.ModifierFlags) {
@@ -1459,13 +1467,6 @@ extension CommandBarController {
     func debugTabKey() {
         guard let editor = field.currentEditor() as? NSTextView else { return }
         _ = control(field, textView: editor, doCommandBy: #selector(NSResponder.insertTab(_:)))
-    }
-
-    /// Shows `text` after what's typed as the inline completion, as History would.
-    func debugComplete(_ text: String) {
-        guard let editor = field.currentEditor() as? NSTextView, let url = URL(string: "https://\(text)") else { return }
-        completion = InlineCompletion.Match(text: text, url: url)
-        fillCompletion(editor)
     }
 
     /// Esc in the field, as the key would press it.

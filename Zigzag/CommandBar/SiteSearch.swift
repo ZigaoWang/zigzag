@@ -82,11 +82,11 @@ struct SiteSearch: Equatable {
         SiteSearch(name: "DuckDuckGo", keys: ["duckduckgo", "ddg", "duckduckgo.com"], template: "https://duckduckgo.com/?q=%s", home: URL(string: "https://duckduckgo.com")!, color: hex(0xDE5833)),
     ]
 
-    /// The site whose keyword the text is, ignoring case: the one you gave it, or the one Settings shows.
-    static func keyword(_ typed: String, among all: [SiteSearch] = all) -> SiteSearch? {
-        let text = typed.trimmingCharacters(in: .whitespaces).lowercased()
-        guard !text.isEmpty else { return nil }
-        return all.first { ($0.isCustom || $0.isLearned) && $0.keys.first == text } ?? all.first { $0.keyword == text }
+    /// The site the text names whole, ignoring case and "www.": one of its keys, the keyword of a site you added first.
+    static func exact(_ typed: String, among all: [SiteSearch] = all) -> SiteSearch? {
+        let bare = typed.trimmingCharacters(in: .whitespaces).lowercased().withoutWWW
+        guard !bare.isEmpty else { return nil }
+        return all.first(where: { $0.isCustom && $0.keys.first == bare }) ?? all.first(where: { $0.keys.contains(bare) })
     }
 
     /// The site what you've typed points at: at least two letters into one of its names, and only a name, not a
@@ -97,7 +97,7 @@ struct SiteSearch: Equatable {
         guard text.count >= 2 else { return nil }
         let bare = text.withoutWWW
         // Exact short forms first ("gh", "yt"), then the start of a name.
-        if let exact = all.first(where: { $0.isCustom && $0.keys.first == bare }) ?? all.first(where: { $0.keys.contains(bare) }) { return exact }
+        if let exact = exact(bare, among: all) { return exact }
         guard bare.count >= 3, !bare.contains(" ") || all.contains(where: { $0.keys.contains { $0.hasPrefix(bare) && $0.contains(" ") } }) else { return nil }
         return all.first { site in site.keys.contains { $0.hasPrefix(bare) } }
     }
