@@ -3274,6 +3274,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             reloadBlocking()
             if showsWebsiteData { reloadPrivacy(); reloadListedSiteData() }
             reloadPasswords()
+            reloadTrustedCertificates()
             layoutDocument()
         }
     }
@@ -5012,7 +5013,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             section(Self.localServersHeading, localServersGroup)
             section(Self.trustedCertificatesHeading, trustedCertificatesGroup, accessory: trustedCertificatesAddSite, groupTopInset: 7)
             // Said under the list once it has servers; until then its empty line says how it fills.
-            if !CertificateExceptions.rememberedSites.isEmpty { note(String(localized: "Local servers whose certificate you chose to trust. Zigzag doesn’t warn again while a server shows that certificate. Removing a server brings the warning back.",
+            if !CertificateExceptions.rememberedSites(in: profile.id).isEmpty { note(String(localized: "Local servers whose certificate you chose to trust in this profile. Zigzag doesn’t warn again while a server shows that certificate. Removing a server brings the warning back.",
                         comment: "Under Trusted Certificates in Settings › Developer.")) }
             section(Self.pageSizesHeading, pageSizesGroup, accessory: addSizeButton)
             guard DeveloperTools.isOn, let flags = FeatureFlags.flags, !flags.isEmpty else { break }
@@ -6573,10 +6574,12 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         }
     }
 
-    /// Settings › Developer's list of local servers whose certificate is trusted across launches, with Remove.
+    /// Settings › Developer's list of local servers whose certificate is trusted across launches, with Remove. The
+    /// list is the profile's chosen in the column: a choice is never another profile's.
     private func reloadTrustedCertificates() {
         trustedCertificatesGroup.removeAllRows()
-        let sites = CertificateExceptions.rememberedSites
+        let profileID = profile.id
+        let sites = CertificateExceptions.rememberedSites(in: profileID)
         // Empty, it says so as the lists beside it do, rather than leaving a gap under its heading.
         if sites.isEmpty {
             trustedCertificatesGroup.add(FormRow.empty(String(localized: "Servers whose certificate you trust show up here.", comment: "Explanation under “None yet” in Settings › Developer › Trusted Certificates.")))
@@ -6586,7 +6589,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             sites.map { site in
                 let remove = PillButton(title: String(localized: "Remove", comment: "Button on a row in Settings › Developer: takes the site or the page size off its list."))
                 remove.setAccessibilityLabel(String(localized: "Remove \(site.name)", comment: "VoiceOver name of the Remove button on a row in Settings › Developer: a local server whose certificate is trusted, like 10.0.0.10:8443."))
-                remove.onClick = { _ in CertificateExceptions.forgetRemembered(site) }
+                remove.onClick = { _ in CertificateExceptions.forgetRemembered(site, of: profileID) }
                 return FormRow(title: site.name, icon: SettingsIcon.symbol("lock"), control: remove)
             }
         }

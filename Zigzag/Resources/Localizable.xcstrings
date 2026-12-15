@@ -222642,85 +222642,85 @@
         }
       }
     },
-    "Local servers whose certificate you chose to trust. Zigzag doesn’t warn again while a server shows that certificate. Removing a server brings the warning back." : {
+    "Local servers whose certificate you chose to trust in this profile. Zigzag doesn’t warn again while a server shows that certificate. Removing a server brings the warning back." : {
       "comment" : "Under Trusted Certificates in Settings › Developer.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lokale Server, deren Zertifikat du vertraust. Zigzag warnt nicht erneut, solange ein Server dieses Zertifikat zeigt. Wenn du einen Server entfernst, kommt die Warnung zurück."
+            "value" : "Lokale Server, deren Zertifikat du in diesem Profil vertraust. Zigzag warnt nicht erneut, solange ein Server dieses Zertifikat zeigt. Wenn du einen Server entfernst, kommt die Warnung zurück."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Servidores locales en cuyo certificado decidiste confiar. Zigzag no vuelve a avisar mientras un servidor muestre ese certificado. Si quitas un servidor, vuelve el aviso."
+            "value" : "Servidores locales en cuyo certificado decidiste confiar en este perfil. Zigzag no vuelve a avisar mientras un servidor muestre ese certificado. Si quitas un servidor, vuelve el aviso."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Serveurs locaux dont vous avez choisi d’approuver le certificat. Zigzag ne vous avertit plus tant qu’un serveur présente ce certificat. Supprimer un serveur rétablit l’avertissement."
+            "value" : "Serveurs locaux dont vous avez choisi d’approuver le certificat dans ce profil. Zigzag ne vous avertit plus tant qu’un serveur présente ce certificat. Supprimer un serveur rétablit l’avertissement."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Server locali di cui hai scelto di considerare attendibile il certificato. Zigzag non avvisa di nuovo finché un server mostra quel certificato. Rimuovere un server riporta l’avviso."
+            "value" : "Server locali di cui hai scelto di considerare attendibile il certificato in questo profilo. Zigzag non avvisa di nuovo finché un server mostra quel certificato. Rimuovere un server riporta l’avviso."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "証明書を信頼することにしたローカルサーバです。サーバがその証明書を提示している間は、Zigzagは再び警告しません。サーバを削除すると、警告が戻ります。"
+            "value" : "このプロファイルで証明書を信頼することにしたローカルサーバです。サーバがその証明書を提示している間は、Zigzagは再び警告しません。サーバを削除すると、警告が戻ります。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "인증서를 신뢰하도록 선택한 로컬 서버입니다. 서버가 해당 인증서를 표시하는 동안 Zigzag는 다시 경고하지 않습니다. 서버를 제거하면 경고가 다시 표시됩니다."
+            "value" : "이 프로필에서 인증서를 신뢰하도록 선택한 로컬 서버입니다. 서버가 해당 인증서를 표시하는 동안 Zigzag는 다시 경고하지 않습니다. 서버를 제거하면 경고가 다시 표시됩니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lokale servers waarvan je het certificaat hebt vertrouwd. Zigzag waarschuwt niet opnieuw zolang een server dat certificaat toont. Als je een server verwijdert, komt de waarschuwing terug."
+            "value" : "Lokale servers waarvan je het certificaat in dit profiel hebt vertrouwd. Zigzag waarschuwt niet opnieuw zolang een server dat certificaat toont. Als je een server verwijdert, komt de waarschuwing terug."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Serwery lokalne, których certyfikatom postanowiono zaufać. Zigzag nie ostrzega ponownie, dopóki serwer przedstawia ten certyfikat. Usunięcie serwera przywraca ostrzeżenie."
+            "value" : "Serwery lokalne, których certyfikatom postanowiono zaufać w tym profilu. Zigzag nie ostrzega ponownie, dopóki serwer przedstawia ten certyfikat. Usunięcie serwera przywraca ostrzeżenie."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Servidores locais em cujo certificado você escolheu confiar. O Zigzag não avisa novamente enquanto um servidor mostrar esse certificado. Remover um servidor traz o aviso de volta."
+            "value" : "Servidores locais em cujo certificado você escolheu confiar neste perfil. O Zigzag não avisa novamente enquanto um servidor mostrar esse certificado. Remover um servidor traz o aviso de volta."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Локальные серверы, сертификату которых вы решили доверять. Пока сервер показывает этот сертификат, Zigzag не предупреждает снова. Если удалить сервер, предупреждение вернётся."
+            "value" : "Локальные серверы, сертификату которых вы решили доверять в этом профиле. Пока сервер показывает этот сертификат, Zigzag не предупреждает снова. Если удалить сервер, предупреждение вернётся."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sertifikasına güvenmeyi seçtiğiniz yerel sunucular. Bir sunucu bu sertifikayı gösterdiği sürece Zigzag yeniden uyarmaz. Bir sunucuyu kaldırmak uyarıyı geri getirir."
+            "value" : "Sertifikasına bu profilde güvenmeyi seçtiğiniz yerel sunucular. Bir sunucu bu sertifikayı gösterdiği sürece Zigzag yeniden uyarmaz. Bir sunucuyu kaldırmak uyarıyı geri getirir."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你选择信任其证书的本地服务器。只要服务器继续使用该证书，Zigzag 就不会再次发出警告。移除某个服务器后会重新显示警告。"
+            "value" : "你在此个人资料中选择信任其证书的本地服务器。只要服务器继续使用该证书，Zigzag 就不会再次发出警告。移除某个服务器后会重新显示警告。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你選取信任其憑證的本機伺服器。只要伺服器繼續使用該憑證，Zigzag 就不會再次發出警告。移除某個伺服器後會重新顯示警告。"
+            "value" : "你在此個人資料中選取信任其憑證的本機伺服器。只要伺服器繼續使用該憑證，Zigzag 就不會再次發出警告。移除某個伺服器後會重新顯示警告。"
           }
         }
       }

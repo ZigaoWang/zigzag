@@ -104,6 +104,24 @@ struct LocalServerTrustTests {
             #expect(!CertificateExceptions.allowsLocalServer("localhost", port: 8443, leaf: leaf, askedBy: elsewhere, in: store))
             #expect(!CertificateExceptions.allowsLocalServer("localhost", port: 8443, leaf: leaf, askedBy: nil, in: store))
             #expect(CertificateExceptions.allowsLocalServer("localhost", port: 8443, leaf: leaf, askedBy: page, in: store))
+            // A page on this Mac that isn't a development site gets the warning too.
+            DevelopmentSites.remove("localhost")
+            #expect(!CertificateExceptions.allowsLocalServer("127.0.0.1", port: 8443, leaf: leaf, askedBy: URL(string: "https://localhost:3000/"), in: store))
+            DevelopmentSites.add("localhost")
+            #expect(CertificateExceptions.allowsLocalServer("127.0.0.1", port: 8443, leaf: leaf, askedBy: URL(string: "https://localhost:3000/"), in: store))
+            // A page on this Mac by address, listed, is too.
+            #expect(CertificateExceptions.allowsLocalServer("127.0.0.1", port: 3000, leaf: Data([2]), askedBy: URL(string: "http://127.0.0.1:3000/"), in: store))
+        }
+    }
+
+    /// A listed site elsewhere asking for a local server's certificate gets the warning, not the certificate (#811).
+    @Test func aListedSiteElsewhereNeverGetsALocalServersCertificate() {
+        withDefaults {
+            DeveloperTools.trustsLocalServers = true
+            let store = WKWebsiteDataStore.nonPersistent()
+            DevelopmentSites.add("example.com")
+            #expect(DevelopmentSites.covers(elsewhere))
+            #expect(!CertificateExceptions.allowsLocalServer("localhost", port: 8443, leaf: Data([1]), askedBy: elsewhere, in: store))
         }
     }
 

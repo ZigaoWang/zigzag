@@ -104,7 +104,8 @@ enum PageDialogs {
 /// Sites whose certificate you chose to trust anyway, from the warning page. A choice for a local server (a NAS, a
 /// container on this Mac's network) is remembered in Settings › Developer until its certificate changes or you remove
 /// it. Every other choice lasts until Zigzag quits, as Safari's do, and never longer than `lifetime`, as Chrome's.
-/// Kept per website data store, so a private window's choices stay in that window and go when it does.
+/// Kept per website data store, so a private window's choices stay in that window and go when it does, and kept per
+/// profile across launches, so one profile's choice is never another's.
 @MainActor enum CertificateExceptions {
     /// How long a choice lasts at most, if Zigzag is left open that long.
     static let lifetime: TimeInterval = 24 * 60 * 60
@@ -127,9 +128,9 @@ enum PageDialogs {
     private static let trusted = NSMapTable<WKWebsiteDataStore, NSMutableDictionary>.weakToStrongObjects()
 
     /// Local servers whose certificate you chose to trust for good, by host and port, as base64. A private window
-    /// never reads or writes them, so its choices still go with it. One list for the whole app: Chromium and Firefox
-    /// keep their exceptions per profile. A future PR can store these per profile, with the profile named on each row,
-    /// if that isolation is wanted.
+    /// never reads or writes them, so its choices still go with it. Kept per profile, as Chromium and Firefox keep
+    /// theirs: a choice in one profile is never another's. The first profile's are where they were kept before there
+    /// were profiles, so a choice made then is still the first profile's and no other's.
     private static let rememberedKey = "TrustedCertificates"
 
     /// A local server whose certificate is trusted across launches: one web address, not one host with every port.
@@ -151,18 +152,37 @@ enum PageDialogs {
         return (host.contains(":") ? "[\(host)]" : host) + ":\(port)"
     }
 
-    private static var remembered: [String: String] {
-        get { defaults.dictionary(forKey: rememberedKey)?.compactMapValues { $0 as? String } ?? [:] }
-        set {
-            if newValue.isEmpty { defaults.removeObject(forKey: rememberedKey) }
-            else { defaults.set(newValue, forKey: rememberedKey) }
-        }
+    /// Where a profile keeps its remembered choices. The first profile's are where they were kept before profiles
+    /// existed, so an older choice is the first profile's and never a second profile's.
+    private static func rememberedKey(for profile: UUID) -> String {
+        profile == Profile.defaultID ? rememberedKey : "\(rememberedKey).\(profile.uuidString)"
     }
 
-    /// The local servers whose certificate is trusted across launches, as Settings › Developer lists them.
-    static var rememberedSites: [RememberedSite] {
-        remembered.keys.compactMap { key in
-            let parts = key.split(separator: "|", maxSplits: 1, omittingEmptySubsequences: false)
+    /// The profile a store's choices are kept for. A private window's store is no profile's, and never remembers; a
+    /// store that isn't a profile's at all (as in tests) reads the first profile's.
+    private static func profile(of store: WKWebsiteDataStore) -> UUID {
+        Profiles.shared.profile(ofStore: store)?.id ?? Profile.defaultID
+    }
+
+    private static func remembered(_ profile: UUID) -> [String: String] {
+        defaults.dictionary(forKey: rememberedKey(for: profile))?.compactMapValues { $0 as? String } ?? [:]
+    }
+
+    private static func setRemembered(_ sites: [String: String], for profile: UUID) {
+        if sites.isEmpty { defaults.removeObject(forKey: rememberedKey(for: profile)) }
+        else { defaults.set(sites, forKey: rememberedKey(for: profile)) }
+    }
+
+    private static func rememberedCertificate(for host: String, port: Int, of profile: UUID) -> Data? {
+        remembered(profile)[key(host: host, port: port)].flatMap { Data(base64Encoded: $0) }
+    }
+
+    /// The local servers whose certificate is trusted across launches, as Settings › Developer lists them for a
+    /// profile. A choice ends when its certificate changes or you remove it.
+    static func rememberedSites(in profile: UUID) -> [RememberedSite] {
+        remembered(profile).compactMap { stored, value in
+            guard Data(base64Encoded: value) != nil else { return nil }
+            let parts = stored.split(separator: "|", maxSplits: 1, omittingEmptySubsequences: false)
             guard parts.count == 2, let port = Int(parts[1]) else { return nil }
             return RememberedSite(host: String(parts[0]), port: port)
         }.sorted { $0.name < $1.name }
@@ -180,13 +200,14 @@ enum PageDialogs {
         return ErrorPage.isOnThisMac(url) || IconAddress.isLocal(url)
     }
 
-    /// Forgets one remembered certificate, in every window. The site's warning comes back the next time it loads.
-    static func forgetRemembered(_ site: RememberedSite) { forgetRemembered(host: site.host, port: site.port) }
+    /// Forgets one remembered certificate, in every window. The site's warning comes back the next time it loads,
+    /// in the profile whose list it was removed from.
+    static func forgetRemembered(_ site: RememberedSite, of profile: UUID) { forgetRemembered(host: site.host, port: site.port, of: profile) }
 
-    static func forgetRemembered(host: String, port: Int) {
-        var kept = remembered
+    static func forgetRemembered(host: String, port: Int, of profile: UUID) {
+        var kept = remembered(profile)
         let had = kept.removeValue(forKey: key(host: host, port: port)) != nil
-        if had { remembered = kept }
+        if had { setRemembered(kept, for: profile) }
         forgetSession(host: host, port: port)
         if had { changed.send() }
     }
@@ -196,15 +217,11 @@ enum PageDialogs {
         host == site || host.hasSuffix("." + site) || site.hasSuffix("." + host)
     }
 
-    private static func remember(_ host: String, port: Int, certificate: Data) {
-        var kept = remembered
+    private static func remember(_ host: String, port: Int, certificate: Data, of profile: UUID) {
+        var kept = remembered(profile)
         kept[key(host: host, port: port)] = certificate.base64EncodedString()
-        remembered = kept
+        setRemembered(kept, for: profile)
         changed.send()
-    }
-
-    private static func rememberedCertificate(for host: String, port: Int) -> Data? {
-        remembered[key(host: host, port: port)].flatMap { Data(base64Encoded: $0) }
     }
 
     private static func forgetSession(site: String?) {
@@ -251,7 +268,7 @@ enum PageDialogs {
         let hosts = trusted.object(forKey: store) ?? NSMutableDictionary()
         hosts[siteKey] = Exception(leaf: certificate, until: now.addingTimeInterval(lifetime))
         trusted.setObject(hosts, forKey: store)
-        if mayRemember(host: host, in: store) { remember(host, port: port, certificate: certificate) }
+        if mayRemember(host: host, in: store) { remember(host, port: port, certificate: certificate, of: profile(of: store)) }
         return true
     }
 
@@ -268,7 +285,7 @@ enum PageDialogs {
         guard let leaf = leaf(), !leaf.isEmpty, !StrictTransport.isKnown(host, in: store, now: now) else { return false }
         if let exception = trusted.object(forKey: store)?[key(host: host, port: port)] as? Exception,
            now < exception.until, exception.leaf == leaf { return true }
-        return store.isPersistent && rememberedCertificate(for: host, port: port) == leaf
+        return store.isPersistent && rememberedCertificate(for: host, port: port, of: profile(of: store)) == leaf
     }
 
     /// Whether the shown page was loaded through a certificate trusted from the warning page.
@@ -282,7 +299,7 @@ enum PageDialogs {
     /// The certificate is read only for a host with a choice (#687).
     static func wasTrusted(_ host: String, port: Int = 443, leaf: @autoclosure () -> Data?, in store: WKWebsiteDataStore) -> Bool {
         let exception = trusted.object(forKey: store)?[key(host: host, port: port)] as? Exception
-        let remembered = exception == nil && store.isPersistent ? rememberedCertificate(for: host, port: port) : nil
+        let remembered = exception == nil && store.isPersistent ? rememberedCertificate(for: host, port: port, of: profile(of: store)) : nil
         guard let chosen = exception?.leaf ?? remembered, let leaf = leaf(), !leaf.isEmpty else { return false }
         return chosen == leaf
     }
@@ -290,7 +307,7 @@ enum PageDialogs {
     /// Whether `host:port` has a choice to trust a certificate in `store` (it may be the one it shows, or not).
     static func hasException(for host: String, port: Int = 443, in store: WKWebsiteDataStore, now: Date = Date()) -> Bool {
         if let exception = trusted.object(forKey: store)?[key(host: host, port: port)] as? Exception, now < exception.until { return true }
-        return store.isPersistent && rememberedCertificate(for: host, port: port) != nil
+        return store.isPersistent && rememberedCertificate(for: host, port: port, of: profile(of: store)) != nil
     }
 
     /// Clears choices after site data is cleared: all, or one site's (its subdomains and parent domains, on every
@@ -298,16 +315,17 @@ enum PageDialogs {
     static func forget(in store: WKWebsiteDataStore, site: String? = nil) {
         var forgotRemembered = false
         if store.isPersistent {
+            let profile = profile(of: store)
             if let site = site?.lowercased() {
-                var kept = remembered
+                var kept = remembered(profile)
                 for key in Array(kept.keys) {
                     guard let host = host(of: key), covered(host, by: site) else { continue }
                     kept.removeValue(forKey: key)
                     forgotRemembered = true
                 }
-                if forgotRemembered { remembered = kept }
-            } else if !remembered.isEmpty {
-                defaults.removeObject(forKey: rememberedKey)
+                if forgotRemembered { setRemembered(kept, for: profile) }
+            } else if !remembered(profile).isEmpty {
+                setRemembered([:], for: profile)
                 forgotRemembered = true
             }
         }
@@ -330,12 +348,13 @@ enum PageDialogs {
 
     /// Whether a development server on this Mac is trusted with the certificate it shows (#141,
     /// `DeveloperTools.trustsServer`): the first one it shows is, and is the only one for the session, so another
-    /// later gets the warning as anywhere. `page`: the address of the page that asks. Only a development page's own
-    /// loads are trusted this way: a page from anywhere else that reaches for a server on this Mac gets what it
-    /// always got.
+    /// later gets the warning as anywhere. `page`: the address of the page that asks. Only a development page on
+    /// this Mac gets that: a page from anywhere else, a listed site included, that reaches for a server on this Mac
+    /// gets the warning, so no remote page has a local server's certificate accepted for it (#811).
     /// The certificate is read only for such a server (#687).
     static func allowsLocalServer(_ host: String, port: Int, leaf: @autoclosure () -> Data?, askedBy page: URL?, in store: WKWebsiteDataStore) -> Bool {
-        guard DeveloperTools.trustsServer(host), DeveloperTools.applies(to: page), let leaf = leaf() else { return false }
+        guard DeveloperTools.trustsServer(host), let page, ErrorPage.isOnThisMac(page), DeveloperTools.applies(to: page),
+              let leaf = leaf() else { return false }
         let key = "\(host.lowercased()):\(port)"
         let servers = localServers.object(forKey: store) ?? NSMutableDictionary()
         if let shown = servers[key] as? Data { return shown == leaf }

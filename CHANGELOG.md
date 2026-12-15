@@ -79,6 +79,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Reader no longer shows the wrong article when the page changes while it's being read, as when a site sends you on to another page. It now opens only if you're still on the page you asked it for. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#850](https://github.com/ZigaoWang/zigzag/issues/850))
 - Clearing cookies now says that sites' saved data goes too, like drafts and offline copies, and that this can't be undone; its button reads Clear Cookies and Saved Data. Before, it only said you'd be signed out. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#870](https://github.com/ZigaoWang/zigzag/issues/870))
 - Protect IP address from WebRTC no longer silently turns off when a WebKit update removes the private switch it uses: if you had protection on, WebRTC stays blocked everywhere and Settings › Privacy says the switch is gone. With protection off, pages keep WebRTC as before. ([#812](https://github.com/ZigaoWang/zigzag/issues/812))
+- Fixes #810, #811: a local server's remembered certificate is kept for the profile you trusted it in, so trusting one no longer stops the warning in every other profile; Developer Mode no longer accepts a local server's certificate for a page on a listed site elsewhere. ([#810](https://github.com/ZigaoWang/zigzag/issues/810), [#811](https://github.com/ZigaoWang/zigzag/issues/811))
 
 ## [1.0.0] - 2026-12-12
 
