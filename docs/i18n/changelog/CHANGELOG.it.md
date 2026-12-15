@@ -93,6 +93,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Un link da un’altra app che si apre in Zigzag Mini ora segue le tue regole dei siti: il Mini si apre nello spazio della regola, con il profilo e gli accessi di quello spazio, non nello spazio mostrato dalla finestra principale. I link su cui fai clic al suo interno restano dove sono. Grazie a [kzbt](https://github.com/kzbt). ([#884](https://github.com/ZigaoWang/zigzag/issues/884))
 - Le icone dei siti ora si caricano quando le tue pagine passano dal proxy di un’estensione, come quello di ZeroOmega. Zigzag le scarica tramite lo stesso proxy della pagina, con gli stessi controlli sugli indirizzi di prima. Grazie a [chiimagnus](https://github.com/chiimagnus). ([#789](https://github.com/ZigaoWang/zigzag/issues/789))
 - Quando la barra degli indirizzi completa ciò che digiti con un sito che cerchi con Tab, la sua parola chiave o il suo indirizzo come yandex.com, ora mostra Cerca e il nome del sito, e Tab entra nella ricerca di quel sito, come quando lo digiti per intero. Prima Tab completava solo la parola. → e Fine accettano ancora solo il completamento. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#790](https://github.com/ZigaoWang/zigzag/issues/790))
+- L’anteprima di un pannello aperta mentre la sua finestra si chiude non continua più a risvegliare Zigzag né a fotografare quel pannello in background. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#851](https://github.com/ZigaoWang/zigzag/issues/851))
 
 ## [1.0.0] - 2026-12-12
 

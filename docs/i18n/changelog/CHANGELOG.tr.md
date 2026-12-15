@@ -93,6 +93,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Başka bir uygulamadan gelen ve Zigzag Mini’de açılan bir bağlantı artık site kurallarınıza uyuyor: Mini, ana pencerede görünen alanda değil, kuralın alanında, o alanın profili ve oturumlarıyla açılır. İçinde tıkladığınız bağlantılar yine olduğu yerde kalır. [kzbt](https://github.com/kzbt)’ye teşekkürler. ([#884](https://github.com/ZigaoWang/zigzag/issues/884))
 - Sayfalarınız ZeroOmega gibi bir uzantının proxy’sinden geçtiğinde site simgeleri artık yükleniyor. Zigzag bunları sayfayla aynı proxy üzerinden, önceki adres denetimleriyle alır. [chiimagnus](https://github.com/chiimagnus)’ya teşekkürler. ([#789](https://github.com/ZigaoWang/zigzag/issues/789))
 - Adres çubuğu yazdığınızı Sekme ile ara’da kullandığınız bir sitenin anahtar sözcüğüne ya da yandex.com gibi adresine tamamladığında artık Ara ve sitenin adını gösteriyor, Tab de tam yazmış gibi o sitenin aramasına geçiyor. Önceden Tab yalnızca sözcüğü dolduruyordu. → ve End yine yalnızca tamamlamayı kabul eder. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#790](https://github.com/ZigaoWang/zigzag/issues/790))
+- Penceresi kapanırken açık olan bir sekme önizlemesi artık Zigzag'ı sürekli uyandırmıyor ve o sekmenin arka planda görüntüsünü almaya devam etmiyor. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#851](https://github.com/ZigaoWang/zigzag/issues/851))
 
 ## [1.0.0] - 2026-12-12
 

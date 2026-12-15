@@ -93,6 +93,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Ein Link aus einer anderen App, der in Zigzag Mini aufgeht, folgt jetzt deinen Website-Regeln: Das Mini öffnet sich im Space der Regel, mit dessen Profil und Anmeldungen, nicht im Space, den das Hauptfenster zeigt. Links, die du darin anklickst, bleiben weiterhin, wo sie sind. Danke an [kzbt](https://github.com/kzbt). ([#884](https://github.com/ZigaoWang/zigzag/issues/884))
 - Website-Symbole laden jetzt, wenn deine Seiten über den Proxy einer Erweiterung laufen, etwa den von ZeroOmega. Zigzag holt sie über denselben Proxy wie die Seite, mit denselben Adressprüfungen wie bisher. Danke an [chiimagnus](https://github.com/chiimagnus). ([#789](https://github.com/ZigaoWang/zigzag/issues/789))
 - Wenn die Adressleiste deine Eingabe zu einer Website vervollständigt, die du mit Tab durchsuchst, also zu ihrem Schlüsselwort oder ihrer Adresse wie yandex.com, zeigt sie jetzt „Suchen“ und den Namen der Website, und Tab wechselt in deren Suche, so wie bei vollständig getipptem Text. Vorher wurde mit Tab nur das Wort eingesetzt. → und Ende übernehmen weiterhin nur die Vervollständigung. Danke an [Lakeland97](https://github.com/Lakeland97). ([#790](https://github.com/ZigaoWang/zigzag/issues/790))
+- Eine Tab-Vorschau, die beim Schließen ihres Fensters offen war, weckt Zigzag nicht mehr ständig und macht im Hintergrund keine Bilder dieses Tabs mehr. Danke an [Lakeland97](https://github.com/Lakeland97). ([#851](https://github.com/ZigaoWang/zigzag/issues/851))
 
 ## [1.0.0] - 2026-12-12
 

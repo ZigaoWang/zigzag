@@ -93,6 +93,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Un enlace de otra app que se abre en Zigzag Mini ahora sigue tus reglas de sitios: el Mini se abre en el espacio de la regla, con el perfil y las sesiones de ese espacio, no en el espacio que muestra la ventana principal. Los enlaces en los que haces clic dentro siguen quedándose donde están. Gracias a [kzbt](https://github.com/kzbt). ([#884](https://github.com/ZigaoWang/zigzag/issues/884))
 - Los iconos de los sitios ahora cargan cuando tus páginas pasan por el proxy de una extensión, como el de ZeroOmega. Zigzag los descarga por el mismo proxy que la página, con las mismas comprobaciones de dirección que antes. Gracias a [chiimagnus](https://github.com/chiimagnus). ([#789](https://github.com/ZigaoWang/zigzag/issues/789))
 - Cuando la barra de direcciones completa lo que escribes con un sitio que buscas con Tab, su palabra clave o su dirección como yandex.com, ahora muestra Buscar y el nombre del sitio, y Tab entra en la búsqueda de ese sitio, igual que al escribirlo completo. Antes Tab solo rellenaba la palabra. → y Fin siguen aceptando solo el autocompletado. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#790](https://github.com/ZigaoWang/zigzag/issues/790))
+- La vista previa de una pestaña que estaba abierta al cerrar su ventana ya no sigue despertando a Zigzag ni haciendo capturas de esa pestaña en segundo plano. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#851](https://github.com/ZigaoWang/zigzag/issues/851))
 
 ## [1.0.0] - 2026-12-12
 

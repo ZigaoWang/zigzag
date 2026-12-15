@@ -94,6 +94,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - A link from another app that opens in Zigzag Mini now follows your site rules: the Mini opens in the rule's space, with that space's profile and sign-ins, not the space the main window shows. Links you click inside it still stay where they are. Thanks to [kzbt](https://github.com/kzbt). ([#884](https://github.com/ZigaoWang/zigzag/issues/884))
 - Site icons now load when your pages go through an extension's proxy, such as ZeroOmega's. Zigzag fetches them through the same proxy as the page, with the same address checks as before. Thanks to [chiimagnus](https://github.com/chiimagnus). ([#789](https://github.com/ZigaoWang/zigzag/issues/789))
 - When the address bar completes what you typed to a site you search with Tab, its keyword or its address such as yandex.com, it now says Search and the site's name, and Tab goes into that site's search, as typing it in full does. Before, Tab only filled in the word. → and End still just take the completion. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#790](https://github.com/ZigaoWang/zigzag/issues/790))
+- A tab's preview that was showing as its window closed no longer keeps waking Zigzag and taking pictures of that tab in the background. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#851](https://github.com/ZigaoWang/zigzag/issues/851))
 
 ## [1.0.0] - 2026-12-12
 
