@@ -5095,10 +5095,10 @@ extension BrowserWindowController: SidebarDelegate {
               tabManager.canPin(tab, keepingGroup: false) else { return nil }
         let space = tabManager.currentSpaceID
         window?.makeKeyAndOrderFront(nil)
-        // Another window's own list: the tab comes here first, then pins. Shared windows already have it.
-        if tabManager.tab(with: tab.id) !== tab { source.move([tab], to: self, at: 0) }
-        confirmProfileCrossing([tab], to: space) { [weak self] in
+        confirmProfileCrossing([tab], to: space) { [weak self, weak source] in
             guard let self else { return }
+            // Another window's own list: the tab comes here first, then pins. Shared windows already have it.
+            if self.tabManager.tab(with: tab.id) !== tab { source?.move([tab], to: self, at: 0) }
             self.pageChange(String(localized: "Pin Tab", comment: "Undo action name, shown in the Edit menu as Undo Pin Tab.")) {
                 self.tabManager.bookmarkTab(tab, at: drop.index, in: space, keepingGroup: false)
                 guard let bookmarkID = tab.bookmarkID else { return }
