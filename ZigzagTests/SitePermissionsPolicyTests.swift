@@ -70,7 +70,10 @@ import WebKit
             defaults.set(rich, forKey: "SitePermissionActions")
             let origins = (0..<300).map { "https://site\($0).com" }
             func pass() -> [Bool?] { origins.map { SitePermissions.notifications(origin: $0, profile: Profile.defaultID) } }
+            let start = defaults.reads
             let each = pass()
+            // Outside a pass the profile's merged store is cached (#778): its two keys are read once, not per tab.
+            #expect(defaults.reads - start <= 2)
             let readOnceFrom = defaults.reads
             let once = SitePermissions.reading { pass() }
             #expect(each == once)
