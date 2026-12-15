@@ -260,11 +260,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if self?.restoreDidntRun == true { self?.tellRestoreDidntRun() }
             if Library.shared.wasSetAside {
                 self?.tellLibrarySetAside()
+            } else if Library.shared.wasNewer {
+                self?.tellNewerData()
             } else if Library.shared.profilesWereSetAside {
                 self?.tellProfilesSetAside()
             } else if !WhatsNew.offerIfUpdated() {
                 self?.offerDefaultBrowserOnce()
             }
+            // Bookmarks are read off the main thread: said once they're in, if their file was set aside.
+            BookmarkStore.shared.whenLoaded { [weak self] in self?.tellStoreFilesIfKept() }
             DockProgress.shared.start()
             AppIconTint.shared.start()
             AutoPictureInPicture.shared.start()
@@ -701,6 +705,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Toast.show(String(localized: "Zigzag couldn’t open your saved history, so this session’s pages are only in memory. Zigzag keeps trying and saves them when the file is free.",
                               comment: "Toast when the history database stayed busy past the first retry, so pages visited now are kept only in memory."),
                        symbol: "exclamationmark.triangle", duration: 12, closes: true, in: controller)
+        }
+    }
+
+    /// A saved file was written by a newer Zigzag, so this one left it as it is and started that part afresh.
+    private func tellNewerData() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+            guard let controller = WindowManager.shared.keyController ?? WindowManager.shared.controllers.first else { return }
+            Toast.show(String(localized: "Zigzag found saved data from a newer version, so it left it as it is. Update Zigzag to use it.",
+                              comment: "Toast at launch when saved data was written by a newer Zigzag and was kept as it is."),
+                       symbol: "exclamationmark.triangle", duration: 12, closes: true, in: controller)
+        }
+    }
+
+    /// Bookmarks, downloads or rules that couldn't be read or were a newer Zigzag's: said once, so those lists
+    /// starting empty isn't a mystery. The library's own toast comes first.
+    private func tellStoreFilesIfKept() {
+        guard !Library.shared.wasSetAside, !Library.shared.wasNewer, !Library.shared.profilesWereSetAside else { return }
+        let statuses = [BookmarkStore.shared.fileStatus, DownloadManager.shared.fileStatus, DownloadRulesStore.shared.fileStatus]
+        guard statuses.contains(.setAside) || statuses.contains(.newer) else { return }
+        let text = statuses.contains(.newer)
+            ? String(localized: "Zigzag found saved data from a newer version, so it left it as it is. Update Zigzag to use it.",
+                     comment: "Toast at launch when saved data was written by a newer Zigzag and was kept as it is.")
+            : String(localized: "Zigzag couldn’t read some of its saved data, so those lists start empty. The files were kept.",
+                     comment: "Toast at launch when a bookmarks, downloads or download rules file couldn't be read and was set aside.")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+            guard let controller = WindowManager.shared.keyController ?? WindowManager.shared.controllers.first else { return }
+            Toast.show(text, symbol: "exclamationmark.triangle", duration: 12, closes: true, in: controller)
         }
     }
 

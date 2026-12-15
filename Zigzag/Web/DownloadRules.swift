@@ -1040,6 +1040,31 @@ nonisolated enum HandoffCookies {
 
 // MARK: - The list
 
+/// DownloadRules.json as it's written. A file from before there was a version is a bare list of rules.
+nonisolated private struct DownloadRulesFile: Codable, Sendable, VersionedStoreFile {
+    static let currentVersion = 1
+    var version = 1
+    var rules: [DownloadRule]
+
+    private enum CodingKeys: String, CodingKey { case version, rules }
+
+    init(rules: [DownloadRule], version: Int = 1) {
+        self.version = version
+        self.rules = rules
+    }
+
+    init(from decoder: Decoder) throws {
+        if let list = try? decoder.singleValueContainer().decode([DownloadRule].self) {
+            version = 1
+            rules = list
+            return
+        }
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        version = try values.decodeIfPresent(Int.self, forKey: .version) ?? 1
+        rules = try values.decode([DownloadRule].self, forKey: .rules)
+    }
+}
+
 /// Rules in order, stored in DownloadRules.json and shared by all profiles. Cookies and space come from the
 /// triggering tab.
 @MainActor
@@ -1047,13 +1072,17 @@ final class DownloadRulesStore {
     static let shared = DownloadRulesStore()
 
     private(set) var rules: [DownloadRule]
+    /// What the file was when it was read: unreadable and set aside, a newer Zigzag's and left as it is, or read.
+    private(set) var fileStatus = JSONStore.Status.ok
     let changed = Signal<Void>()
     /// Tests pass their own file.
     private let file: URL
 
     init(file: URL = Paths.downloadRules) {
         self.file = file
-        rules = JSONStore.load([DownloadRule].self, from: file) ?? []
+        let read = JSONStore.loadVersioned(DownloadRulesFile.self, from: file)
+        rules = read.value?.rules ?? []
+        fileStatus = read.status
         moveEndpointCredentialsToKeychain()
     }
 
@@ -1071,7 +1100,7 @@ final class DownloadRulesStore {
             rules[index].action.rpcEndpoint = clean
             moved = true
         }
-        if moved { JSONStore.save(rules, to: file) }
+        if moved { JSONStore.saveVersioned(DownloadRulesFile(rules: rules), to: file) }
     }
 
     /// First rule that matches. `appliesToLinks` is false for downloads; `filename` is the download's name (links
@@ -1219,7 +1248,7 @@ final class DownloadRulesStore {
     }
 
     private func save() {
-        JSONStore.save(rules, to: file)
+        JSONStore.saveVersioned(DownloadRulesFile(rules: rules), to: file)
         changed.send()
     }
 }
