@@ -76,6 +76,12 @@ struct CommandBarSearchIndexTests {
         let afterSynced = library.changeGeneration
         library.applySynced(remote)
         #expect(library.changeGeneration == afterSynced)
+
+        let removed = library.addProfile(name: "Generation removed")
+        let beforeRemove = library.changeGeneration
+        #expect(library.removeProfile(removed.id))
+        library.finishedRemovingProfile(removed.id)
+        #expect(library.changeGeneration > beforeRemove)
     }
 
     @Test func buildRunsSnapshotOnMainAndIndexingOffMain() async throws {

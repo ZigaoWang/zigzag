@@ -2723,6 +2723,7 @@ final class Library {
             (directory, favorites, favoriteSplits, spaces, siteRoutes) = before
             return false
         }
+        changeGeneration &+= 1
         changed.send()
         return true
     }
