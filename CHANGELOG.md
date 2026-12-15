@@ -95,6 +95,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Site icons now load when your pages go through an extension's proxy, such as ZeroOmega's. Zigzag fetches them through the same proxy as the page, with the same address checks as before. Thanks to [chiimagnus](https://github.com/chiimagnus). ([#789](https://github.com/ZigaoWang/zigzag/issues/789))
 - When the address bar completes what you typed to a site you search with Tab, its keyword or its address such as yandex.com, it now says Search and the site's name, and Tab goes into that site's search, as typing it in full does. Before, Tab only filled in the word. → and End still just take the completion. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#790](https://github.com/ZigaoWang/zigzag/issues/790))
 - Set as Default Browser now says when macOS didn’t change your default browser, as when its question is cancelled or a managed Mac refuses, and points to System Settings › Desktop & Dock. Before, nothing happened and the button looked broken. ([#873](https://github.com/ZigaoWang/zigzag/issues/873))
+- Esc with the find bar open now closes only the find bar, leaving the article open in Reader and your place in it. ([#918](https://github.com/ZigaoWang/zigzag/issues/918))
 
 ## [1.0.0] - 2026-12-12
 

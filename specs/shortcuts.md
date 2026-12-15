@@ -73,6 +73,8 @@
 - ⌘F → the find bar; ⌘F again with its field focused hides it.
   Test: MenuShortcutsTests.commandFShowsTheFindBarAndAgainHidesIt
   Test: EverydayFlowsTests.findInPageCountsWhatIsTyped
+- Esc with the find bar open → it closes and the page stays, the reading view included.
+  Test: ReaderToggleTests.theFindBarTakesEscBeforeReader
 - ⌘G / ⇧⌘G → next or previous match, opening the find bar if it's closed.
   Test: FindCountTests.findNextWithTheBarClosedStepsOnce
 - ⌘D → Pin Tab: pins the page to the end of the space's pinned pages without asking.
