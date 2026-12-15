@@ -3399,6 +3399,89 @@
         }
       }
     },
+    "Couldn’t restore" : {
+      "comment" : "Title of the sheet when Restore… in Settings › General couldn't start.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiederherstellen fehlgeschlagen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo restaurar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de restaurer"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile ripristinare"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "復元できませんでした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "복원할 수 없음"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kan niet herstellen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się przywrócić"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível restaurar"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось восстановить"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geri yüklenemedi"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未能恢复"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法還原"
+          }
+        }
+      }
+    },
     "Install Command Line Tool…" : {
       "comment" : "Zigzag menu item: links the zigzag command, for coding agents in a terminal, into ~/.local/bin after asking.",
       "localizations" : {
@@ -3644,6 +3727,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "請先將 Zigzag 移到「應用程式」資料夾"
+          }
+        }
+      }
+    },
+    "Nothing was changed and Zigzag didn’t restart. Check that your Mac has free space, then try again." : {
+      "comment" : "Message of the sheet when Restore… in Settings › General couldn't start.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es wurde nichts geändert und Zigzag wurde nicht neu gestartet. Prüfe, ob auf deinem Mac genug Speicherplatz frei ist, und versuche es erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se cambió nada y Zigzag no se reinició. Comprueba que tu Mac tiene espacio libre e inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien n’a été modifié et Zigzag n’a pas redémarré. Vérifiez qu’il reste de l’espace libre sur votre Mac, puis réessayez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non è cambiato nulla e Zigzag non si è riavviato. Controlla che sul Mac ci sia spazio libero, poi riprova."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "何も変更されず、Zigzagは再起動していません。Macの空き容量を確認してから、もう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아무것도 변경되지 않았고 Zigzag는 다시 시작되지 않았습니다. Mac에 여유 공간이 있는지 확인한 다음 다시 시도하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er is niets veranderd en Zigzag is niet opnieuw gestart. Controleer of je Mac vrije ruimte heeft en probeer het opnieuw."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nic nie zostało zmienione, a Zigzag nie uruchomił się ponownie. Sprawdź, czy na Macu jest wolne miejsce, i spróbuj ponownie."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada foi alterado e o Zigzag não reiniciou. Verifique se o Mac tem espaço livre e tente novamente."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ничего не изменилось, и Zigzag не перезапустился. Проверьте, что на Mac есть свободное место, и повторите попытку."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiçbir şey değişmedi ve Zigzag yeniden başlamadı. Mac’inizde boş alan olduğunu denetleyin, sonra yeniden deneyin."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "什么都没有更改，Zigzag 也没有重新启动。请检查 Mac 上是否有可用空间，然后再试一次。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有任何變更，Zigzag 也沒有重新啟動。請檢查 Mac 上是否有可用空間，然後再試一次。"
           }
         }
       }
@@ -4565,6 +4731,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你將在所有網站上結束登入，網站已儲存的資料也會刪除，例如草稿和離線副本。此操作無法復原。你的密碼、已固定分頁和瀏覽記錄會保留。"
+          }
+        }
+      }
+    },
+    "Zigzag could put back only part of your data from before the update. Restore… in Settings › General can try again." : {
+      "comment" : "Toast at launch when a restore asked for before restarting put back some of the backup's files but not all of them.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag konnte nur einen Teil deiner Daten von vor dem Update wiederherstellen. „Wiederherstellen …“ in Einstellungen › Allgemein kann es erneut versuchen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag solo pudo volver a poner una parte de tus datos de antes de la actualización. Restaurar… en Ajustes › General puede intentarlo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag n’a pu remettre qu’une partie de vos données d’avant la mise à jour. Restaurer… dans Réglages › Général peut réessayer."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag è riuscito a rimettere solo una parte dei tuoi dati di prima dell’aggiornamento. Ripristina… in Impostazioni › Generali può riprovare."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzagはアップデート前のデータの一部しか元に戻せませんでした。「設定」›「一般」の「復元…」でもう一度試せます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag가 업데이트 이전의 데이터 중 일부만 되돌렸습니다. 설정 › 일반의 복원…에서 다시 시도할 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag kon maar een deel van je gegevens van vóór de update terugzetten. Herstel… in Instellingen › Algemeen kan het opnieuw proberen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag zdołał przywrócić tylko część Twoich danych sprzed aktualizacji. Przywróć… w Ustawieniach › Ogólne może spróbować ponownie."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Zigzag só conseguiu pôr de volta parte dos seus dados de antes da atualização. Restaurar… em Ajustes › Geral pode tentar de novo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag смог вернуть только часть ваших данных из времени до обновления. «Восстановить…» в Настройках › Основные может попробовать ещё раз."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag güncellemeden önceki verilerinizin yalnızca bir kısmını geri koyabildi. Ayarlar › Genel’deki Geri Yükle… yeniden deneyebilir."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag 只放回了你更新前的部分数据。可以在“设置 › 通用”里用“恢复…”再试一次。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag 只放回了你更新前的部分資料。可以在「設定 › 一般」裡用「還原…」再試一次。"
           }
         }
       }
