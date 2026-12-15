@@ -93,6 +93,10 @@
   Test: WebRTCChoiceTests.itsRowOffersAskLikeEveryOtherPermission
   Test: WebRTCChoiceTests.backToAskForgetsTheKeptChoice
   Test: WebRTCChoiceTests.withProtectionOffItsRowHasNoAsk
+- WebKit without its private WebRTC switch → a protection that was on stays on and fails closed: WebRTC is blocked everywhere, Site Controls offers no WebRTC row, and Settings › Privacy says the switch is gone instead of offering a dead switch. With protection off, pages keep WebRTC.
+  Test: WebRTCProtectionTests.withoutWebKitsSwitchProtectionIsUnsupported
+  Test: WebRTCProtectionTests.withoutTheSwitchPagesHaveNoPeerConnection
+  Test: WebRTCProtectionTests.withoutTheSwitchSettingsSaysSo
 
 ## Private windows
 - Answer in a private window → nothing is kept for the site, Remember or not.
