@@ -1,3 +1,6 @@
+import CryptoKit
+import Foundation
+import Security
 import WebKit
 
 /// Cookies with no expiry date, which WebKit drops when Zigzag quits, kept across a relaunch that brings the last
@@ -106,42 +109,45 @@ enum SessionCookies {
 
     nonisolated static func encode(_ cookies: [Saved]) -> Data? { JSONStore.encode(File(cookies: cookies)) }
 
-    /// Writes the file owner-only (0600) from the first byte, through a file beside it; none at all when there's
-    /// nothing to keep.
+    /// Writes the file sealed with the Keychain's key, owner-only (0600) from the first byte, through a file beside it;
+    /// none at all when there's nothing to keep. A sealed file is never written over with plaintext, and is kept when its
+    /// key can't be read (#807).
     @discardableResult
-    nonisolated static func write(_ data: Data?, to url: URL) -> Bool {
+    nonisolated static func write(_ data: Data?, to url: URL, keys: any SessionFileCipher.KeyStore = SessionFileCipher.keys) -> Bool {
         DiskWatch.note()
-        guard let data else { remove(url); return true }
-        let manager = FileManager.default
-        try? manager.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        let temporary = url.deletingLastPathComponent().appendingPathComponent(".\(url.lastPathComponent).\(UUID().uuidString)")
-        guard manager.createFile(atPath: temporary.path, contents: data, attributes: [.posixPermissions: 0o600]) else { return false }
-        guard rename(temporary.path, url.path) == 0 else {
-            try? manager.removeItem(at: temporary)
-            return false
-        }
-        return true
+        return SessionFileCipher.write(data, to: url, keys: keys)
     }
 
-    nonisolated static func read(_ url: URL) -> [Saved] {
-        guard let data = try? Data(contentsOf: url), let file = try? JSONDecoder().decode(File.self, from: data), file.version == 1 else { return [] }
+    nonisolated static func read(_ url: URL, keys: any SessionFileCipher.KeyStore = SessionFileCipher.keys) -> [Saved] {
+        guard let data = SessionFileCipher.read(url, keys: keys), let file = try? JSONDecoder().decode(File.self, from: data),
+              file.version == 1 else { return [] }
         return Array(file.cookies.prefix(maxCount))
     }
 
     nonisolated static func remove(_ url: URL) { try? FileManager.default.removeItem(at: url) }
 
+    /// A session file from before files were sealed is written sealed now, so it isn't left readable until the next
+    /// save; when no key can be had it stays as it is, and plaintext keeps working (#807).
+    nonisolated static func sealPlaintextFile(_ url: URL) {
+        guard let data = try? Data(contentsOf: url), !SessionFileCipher.isSealed(data), SessionFileCipher.canSeal(url) else { return }
+        write(data, to: url)
+    }
+
     /// Takes a site's saved cookies out of the file ("youtube.com", covering its subdomains); every site's when `site`
     /// is nil, but the `kept` sites'.
-    nonisolated static func forget(site: String?, keeping kept: Set<String> = [], in url: URL) {
+    nonisolated static func forget(site: String?, keeping kept: Set<String> = [], in url: URL,
+                                   keys: any SessionFileCipher.KeyStore = SessionFileCipher.keys) {
+        // Clearing every site is the person's choice, so it removes the file even when its key can't be had.
+        if site == nil, kept.isEmpty { remove(url); return }
         guard FileManager.default.fileExists(atPath: url.path) else { return }
-        let saved = read(url)
+        let saved = read(url, keys: keys)
         let left = saved.filter { cookie in
             let host = cookie.domain.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "."))
             if let site { return !KeptCookies.covers([site.lowercased()], record: host) }
             return !kept.isEmpty && KeptCookies.covers(kept, record: host)
         }
         guard left != saved else { return }
-        write(left.isEmpty ? nil : encode(left), to: url)
+        write(left.isEmpty ? nil : encode(left), to: url, keys: keys)
     }
 
     // MARK: Putting them back
@@ -252,6 +258,8 @@ enum SessionCookies {
             let url = file(in: profile.folder)
             guard FileManager.default.fileExists(atPath: url.path) else { continue }
             if resumes {
+                // A file from before files were sealed is sealed now, so it isn't left readable until the next save.
+                sealPlaintextFile(url)
                 let store = profile.store
                 restoreAtLaunch(url, into: store)
                 Task { @MainActor in
@@ -534,12 +542,13 @@ enum SavedSessionStorage {
 
     nonisolated static func encode(_ saved: [Saved]) -> Data? { saved.isEmpty ? nil : JSONStore.encode(File(tabs: saved)) }
 
-    /// Owner-only from the first byte, as session cookies are; no file at all when there's nothing to keep.
+    /// Sealed with the Keychain's key as session cookies are, owner-only from the first byte; no file at all when
+    /// there's nothing to keep.
     @discardableResult
     nonisolated static func write(_ saved: [Saved], to url: URL) -> Bool { SessionCookies.write(encode(saved), to: url) }
 
     nonisolated static func read(_ url: URL) -> [Saved] {
-        guard let data = try? Data(contentsOf: url), let file = try? JSONDecoder().decode(File.self, from: data), file.version == 1 else { return [] }
+        guard let data = SessionFileCipher.read(url), let file = try? JSONDecoder().decode(File.self, from: data), file.version == 1 else { return [] }
         return toSave(file.tabs)
     }
 
@@ -576,7 +585,12 @@ enum SavedSessionStorage {
 
     /// From launch, before the session's tabs are made.
     static func start(resumes: Bool) {
-        for profile in Profiles.shared.all { prepare(file(in: profile.folder), resumes: resumes, profile: profile.id) }
+        for profile in Profiles.shared.all {
+            let url = file(in: profile.folder)
+            // A file from before files were sealed is sealed now, so it isn't left readable until the next save.
+            if resumes { SessionCookies.sealPlaintextFile(url) }
+            prepare(url, resumes: resumes, profile: profile.id)
+        }
     }
 
     /// The session's tabs are made: what none of them took is dropped, and the files are written for what they hold.
@@ -784,5 +798,205 @@ private final class Countdown {
         guard left <= 0, let call = done else { return }
         done = nil
         call()
+    }
+}
+
+/// Seals the session files (`SessionCookies.json`, `SessionStorage.json`) with a key from the Keychain, one key for each
+/// profile's folder, so a copy of the folder (a backup, another account, a sync tool) doesn't bring its sign-ins with it
+/// (#807). A file written before this is read as it is and sealed at the next launch or save; when the Keychain doesn't
+/// give a key, a plaintext file still works, and a sealed one is kept, never replaced with a readable copy.
+nonisolated enum SessionFileCipher {
+    /// Where a key comes from. Tests hand in their own.
+    nonisolated protocol KeyStore: Sendable {
+        /// The key for `scope`, made when there isn't one yet; nil when it can't be had.
+        func key(for scope: String) -> Data?
+    }
+
+    /// The first bytes of a sealed file: ZigZag Session File, then the format's version.
+    static let magic = Data("ZZSF".utf8)
+    static let format: UInt8 = 1
+    private static let header = magic + Data([format])
+
+    /// The group Zigzag's passwords are in is the one group its signature carries, so the keys are kept in it too, under
+    /// a service of their own. They never sync: the files are on this Mac only.
+    static let keychain = KeychainKeys()
+    /// Under tests, keys of their own in memory, so no run reads or writes the person's Keychain.
+    static let memory = MemoryKeys()
+
+    /// What seals the files: the Keychain, or under tests, memory.
+    static var keys: any KeyStore {
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil { return memory }
+        #endif
+        return keychain
+    }
+
+    /// The key a file in `url`'s folder is sealed with: its profile's, or one for the first profile's folder (and any
+    /// folder that isn't a profile's, as tests make).
+    static func scope(of url: URL) -> String {
+        let folder = url.deletingLastPathComponent().standardizedFileURL
+        if folder.deletingLastPathComponent().lastPathComponent == "Profiles", let id = UUID(uuidString: folder.lastPathComponent) {
+            return "profile." + id.uuidString.lowercased()
+        }
+        return "default"
+    }
+
+    /// Whether these bytes were sealed.
+    static func isSealed(_ data: Data) -> Bool { data.starts(with: magic) }
+
+    /// Whether a key can be had for the file now, making one when there is none yet.
+    static func canSeal(_ url: URL, keys: any KeyStore = SessionFileCipher.keys) -> Bool { keys.key(for: scope(of: url)) != nil }
+
+    // MARK: Reading and writing
+
+    /// What's in the file: its bytes when they aren't sealed, opened when they are. Nil when it isn't there, or its key
+    /// can't be had.
+    static func read(_ url: URL, keys: any KeyStore = SessionFileCipher.keys) -> Data? {
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        guard isSealed(data) else { return data }
+        return open(data, for: url, keys: keys)
+    }
+
+    /// Writes `data` sealed (nil removes the file), owner-only (0600) from the first byte, through a file beside it. With
+    /// no key it writes plaintext only where the file is plaintext already or isn't there: a sealed file stays as it is,
+    /// readable again when the Keychain answers.
+    @discardableResult
+    static func write(_ data: Data?, to url: URL, keys: any KeyStore = SessionFileCipher.keys) -> Bool {
+        guard let data else {
+            // Nothing to keep. A sealed file goes only once its key can be read, so a launch without the key doesn't
+            // throw away the session it couldn't open (#807).
+            if isSealedFile(url), keys.key(for: scope(of: url)) == nil { return false }
+            remove(url)
+            return true
+        }
+        let bytes: Data
+        if let sealed = seal(data, for: url, keys: keys) {
+            bytes = sealed
+        } else if isSealedFile(url) {
+            return false
+        } else {
+            bytes = data
+        }
+        let manager = FileManager.default
+        try? manager.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let temporary = url.deletingLastPathComponent().appendingPathComponent(".\(url.lastPathComponent).\(UUID().uuidString)")
+        guard manager.createFile(atPath: temporary.path, contents: bytes, attributes: [.posixPermissions: 0o600]) else { return false }
+        guard rename(temporary.path, url.path) == 0 else {
+            try? manager.removeItem(at: temporary)
+            return false
+        }
+        return true
+    }
+
+    static func remove(_ url: URL) { try? FileManager.default.removeItem(at: url) }
+
+    // MARK: Sealing
+
+    static func seal(_ data: Data, for url: URL, keys: any KeyStore = SessionFileCipher.keys) -> Data? {
+        guard let key = keys.key(for: scope(of: url)) else { return nil }
+        return seal(data, key: key)
+    }
+
+    static func seal(_ data: Data, key: Data) -> Data? {
+        guard let sealed = try? AES.GCM.seal(data, using: SymmetricKey(data: key), authenticating: header), let combined = sealed.combined else { return nil }
+        return header + combined
+    }
+
+    static func open(_ data: Data, for url: URL, keys: any KeyStore = SessionFileCipher.keys) -> Data? {
+        guard let key = keys.key(for: scope(of: url)) else { return nil }
+        return open(data, key: key)
+    }
+
+    static func open(_ data: Data, key: Data) -> Data? {
+        guard data.starts(with: header), let box = try? AES.GCM.SealedBox(combined: data.dropFirst(header.count)) else { return nil }
+        return try? AES.GCM.open(box, using: SymmetricKey(data: key), authenticating: header)
+    }
+
+    /// Whether the file on disk starts sealed, read without loading all of it.
+    private static func isSealedFile(_ url: URL) -> Bool {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return false }
+        defer { try? handle.close() }
+        return isSealed((try? handle.read(upToCount: magic.count)) ?? Data())
+    }
+}
+
+extension SessionFileCipher {
+    /// Keys in Zigzag's own Keychain group, one 256-bit key for each folder, made the first time it's needed and kept for
+    /// this run. A folder the Keychain can't answer for is asked about once, not on every read and write.
+    nonisolated final class KeychainKeys: KeyStore, @unchecked Sendable {
+        static let service = "app.zigzag.session-files"
+        private let ask: @Sendable (String) -> Data?
+        private let lock = NSLock()
+        private var kept: [String: Data] = [:]
+        private var failed: Set<String> = []
+
+        init(ask: @escaping @Sendable (String) -> Data? = KeychainKeys.fromKeychain) {
+            self.ask = ask
+        }
+
+        func key(for scope: String) -> Data? {
+            lock.lock()
+            defer { lock.unlock() }
+            if let key = kept[scope] { return key }
+            if failed.contains(scope) { return nil }
+            guard let key = ask(scope) else {
+                failed.insert(scope)
+                return nil
+            }
+            kept[scope] = key
+            return key
+        }
+
+        static func fromKeychain(_ scope: String) -> Data? { find(scope) ?? make(scope) }
+
+        private static func query(_ scope: String) -> [CFString: Any] {
+            [kSecClass: kSecClassGenericPassword,
+             kSecAttrService: service,
+             kSecAttrAccount: scope,
+             kSecUseDataProtectionKeychain: true,
+             kSecAttrAccessGroup: PasswordStore.accessGroup]
+        }
+
+        private static func find(_ scope: String) -> Data? {
+            var query = query(scope)
+            query[kSecReturnData] = true
+            query[kSecMatchLimit] = kSecMatchLimitOne
+            var found: CFTypeRef?
+            guard SecItemCopyMatching(query as CFDictionary, &found) == errSecSuccess else { return nil }
+            return found as? Data
+        }
+
+        private static func make(_ scope: String) -> Data? {
+            var bytes = Data(count: 32)
+            let made = bytes.withUnsafeMutableBytes { buffer in
+                SecRandomCopyBytes(kSecRandomDefault, buffer.count, buffer.baseAddress!)
+            }
+            guard made == errSecSuccess else { return nil }
+            var item = query(scope)
+            // Only this Mac, only while it's unlocked: a key that syncs would travel with the backup it protects.
+            item[kSecAttrAccessible] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+            item[kSecAttrSynchronizable] = false
+            item[kSecValueData] = bytes
+            let status = SecItemAdd(item as CFDictionary, nil)
+            // Another copy of Zigzag made it first.
+            if status == errSecDuplicateItem { return find(scope) }
+            return status == errSecSuccess ? bytes : nil
+        }
+    }
+
+    /// A key for each folder, kept for this run: what tests seal their files with, never the person's Keychain.
+    nonisolated final class MemoryKeys: KeyStore, @unchecked Sendable {
+        private let lock = NSLock()
+        private var kept: [String: Data] = [:]
+
+        func key(for scope: String) -> Data? {
+            lock.lock()
+            defer { lock.unlock() }
+            if let key = kept[scope] { return key }
+            var generator = SystemRandomNumberGenerator()
+            let key = Data((0..<32).map { _ in UInt8.random(in: .min ... .max, using: &generator) })
+            kept[scope] = key
+            return key
+        }
     }
 }

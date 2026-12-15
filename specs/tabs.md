@@ -95,6 +95,12 @@
 - Session cookies pile up past what's kept for the next launch (2,000 a profile, 1 MB) → the ones sites set or changed most recently stay, so a sign-in outlasts cookies left from sites visited long ago, whatever their names; a file from an earlier version still comes back.
   Test: SessionCookiesTests.pastTheLimitARecentSignInStaysOverOldCookies
   Test: SessionCookiesTests.anUndatedFileStillComesBack
+- The files that keep them are sealed with a key from the Keychain, one for each profile, so a copy of a profile's folder doesn't bring its sign-ins with it; a file from before this is read as it is and sealed at the next launch, and when the key can't be read the file is kept, never replaced with a readable copy.
+  Test: SessionCookiesTests.theFilesAreSealedWithAKeyThatIsNotInThem
+  Test: SessionCookiesTests.aSealedFileIsNeverMadeReadableWithoutItsKey
+  Test: SessionCookiesTests.anEmptySaveKeepsASealedFileWithoutItsKey
+  Test: SessionCookiesTests.aPlaintextFileStillWorksWithoutAKey
+  Test: SessionCookiesTests.theKeychainIsAskedOnceForEachProfile
 - The same with Open a new window → they're gone, as before.
   Test: SessionCookiesTests.openANewWindowDropsThemUnread
 - A private window → none are kept.
