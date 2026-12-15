@@ -41,8 +41,8 @@ enum ErrorPage {
         return true
     }
 
-    /// `proceedNonce`: the nonce for this warning's "Visit anyway" link. Without one (a popup, where a certificate
-    /// can't be let through) the page explains, with no way past.
+    /// `proceedNonce`: the nonce for this warning's "Visit anyway" link. Without one the page explains, with no way
+    /// past.
     /// Why a certificate warning has no "Visit anyway", said where the link would be.
     enum NoWayPast: Equatable {
         /// The site asked to be reached only over a secure connection (HSTS).

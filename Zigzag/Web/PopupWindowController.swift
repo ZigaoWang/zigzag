@@ -90,6 +90,11 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
     private(set) var isClosed = false
     /// Waiting on the page's answer to whether it may close (`askToLeave`).
     private var leaveAnswer: ((Bool) -> Void)?
+    /// The host, certificate and nonce of the certificate warning showing, as in a tab: only its own "Visit anyway"
+    /// link may trust that host, for that certificate.
+    private var certificateWarningHost: String?
+    private var certificateWarningCertificate: Data?
+    private var certificateWarningNonce: String?
 
     static func open(configuration: WKWebViewConfiguration, features: WKWindowFeatures, parent: NSWindow?, opener: Tab?) -> WKWebView {
         let controller = makeController(configuration: configuration, features: features, parent: parent, opener: opener)
@@ -754,6 +759,23 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
         // A rule's link opens in its app, not a blank pop-up page.
         if PopupNotice.isUserInitiated(navigationAction), let url = navigationAction.request.url,
            await handOffIfWanted(url, request: navigationAction.request, appliesToLinks: true, wasClicked: true) { return .cancel }
+        // "Visit this site anyway" on the certificate warning, as in a tab: only a click on the warning this window
+        // shows, in its main frame, for that host and with that warning's nonce.
+        if let url = navigationAction.request.url, url.scheme == CertificateExceptions.scheme {
+            let fromWarning = Tab.isClickOnWarning(targetsMainFrame: navigationAction.targetFrame?.isMainFrame == true,
+                                                   sourceIsMainFrame: navigationAction.sourceFrame.isMainFrame,
+                                                   sameWebView: navigationAction.sourceFrame.webView === webView, userInitiated: clicked,
+                                                   pageHost: webView.url?.host()?.lowercased(), warnedHost: certificateWarningHost)
+            if fromWarning, let nonce = certificateWarningNonce,
+               let real = CertificateExceptions.destination(of: url, warnedHost: certificateWarningHost, nonce: nonce), let host = real.host() {
+                CertificateExceptions.allow(host, port: real.port ?? 443, certificate: certificateWarningCertificate,
+                                            in: webView.configuration.websiteDataStore)
+                certificateWarningHost = nil
+                certificateWarningNonce = nil
+                DispatchQueue.main.async { [weak webView] in webView?.load(URLRequest(url: real)) }
+            }
+            return .cancel
+        }
         // Zigzag's own pages (History) open in its tabs, never in a page's pop-up.
         if navigationAction.request.url?.scheme?.lowercased() == HistoryPage.scheme { return .cancel }
         // Chrome's address for a page of the extension showing here, when it's at WebKit's address, goes to that
@@ -811,7 +833,17 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
         if nsError.code == NSURLErrorCancelled || (nsError.domain == "WebKitErrorDomain" && [102, 204].contains(nsError.code)) { return }
         let failingURL = (nsError.userInfo[NSURLErrorFailingURLErrorKey] as? URL) ?? webView.url
         Diagnostics.note("Pop-up didn’t load", site: failingURL?.host(), Diagnostics.describe(nsError), isPrivate: isPrivate)
-        ErrorPage.show(error: nsError, url: failingURL, in: webView)
+        // "Visit anyway" as in a tab: only with the very certificate it trusts, never for a site that asked to be
+        // reached only securely.
+        let failingHost = failingURL?.host()?.lowercased()
+        let certificate = ErrorPage.offersProceed(nsError) ? CertificateExceptions.certificate(in: nsError) : nil
+        let strict = failingHost.map { StrictTransport.isKnown($0, in: webView.configuration.websiteDataStore) } ?? false
+        let offers = ErrorPage.offersProceed(nsError) && failingHost != nil && CertificateExceptions.mayOffer(certificate: certificate, strictTransport: strict)
+        certificateWarningHost = offers ? failingHost : nil
+        certificateWarningCertificate = offers ? certificate : nil
+        certificateWarningNonce = offers ? CertificateExceptions.makeNonce() : nil
+        let noWayPast: ErrorPage.NoWayPast? = !ErrorPage.offersProceed(nsError) || offers ? nil : strict ? .strictTransport : .noCertificate
+        ErrorPage.show(error: nsError, url: failingURL, in: webView, proceedNonce: certificateWarningNonce, noWayPast: noWayPast)
     }
 
     /// The page's process crashed: load it again rather than leave a blank window, unless it just did the same.
