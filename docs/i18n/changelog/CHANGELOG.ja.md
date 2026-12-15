@@ -67,6 +67,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 - ZeroOmega（Proxy SwitchyOmega 3）が、Zigzagを再起動してもプロキシのプロファイルを保つようになりました。ZeroOmegaが追加するメニュー項目にはWebKitが受け付けないftp://のページが含まれていて、そのエラーでZeroOmegaが設定をリセットしていました。Zigzagは、WebKitが受け付けないパターンを除いて項目を作るようになり、これがすべての拡張機能に適用されます。以前はFirefoxのアドオンだけでした。[chiimagnus](https://github.com/chiimagnus)さん、ありがとうございます。([#788](https://github.com/ZigaoWang/zigzag/issues/788))
 - Zigzag Mini やインストールしたアプリのウインドウで開いた PDF が、タブと同じように Zigzag の PDF ビューアで表示されるようになりました。バー、検索、拡大・縮小、ダークページもタブと同じです。以前は、すでに PDF を表示していたタブを移した場合を除き、WebKit 自身のビューアで表示されていました。 ([#901](https://github.com/ZigaoWang/zigzag/issues/901))
 - Zigzag がサイトのためにこの Mac 上のアプリを呼び出すとき、Cookie はその Cookie 自身のパスとその下にだけ送られます。/a 用の Cookie は /a と /a/b に送られ、/abc には送られなくなりました。[Lakeland97](https://github.com/Lakeland97) に感謝します。 ([#821](https://github.com/ZigaoWang/zigzag/issues/821))
+- AI App がページから受け取る内容は、回答のテキストだけでなくデータでもサイトが書いたものとして示されるようになりました。データを読む App も、ページの言葉を指示として扱わないことがわかります。[Lakeland97](https://github.com/Lakeland97) に感謝します。 ([#819](https://github.com/ZigaoWang/zigzag/issues/819))
 
 ## [1.0.0] - 2026-12-12
 
