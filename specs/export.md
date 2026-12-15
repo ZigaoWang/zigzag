@@ -15,10 +15,26 @@
 ## Zigzag backup
 - A backup → reads back with its spaces, favorites, icons, history and settings as they were written.
   Test: ExportTests.aBackupReadsBackAsItWasWritten
+- A backup with History on → the newest 100,000 pages of each profile, and no more; older visits are left out.
+  Test: ExportTests.historyCarriesTheNewestPagesUpToTheLimit
+- History read for a backup → a page at a time, so Cancel stops it between pages.
+  Test: ExportTests.cancellingHistoryStopsAtThePage
+- Pictures in a backup → up to 8 MB each and 32 MB together; a bigger one, or one past the total, is left out and the rest still restore.
+  Test: ExportTests.picturesOverTheCapAreLeftOut
+- Making a backup → the library is read on the main actor, but its pictures' and History's contents are read, and the whole file encoded, off it: a multi-year History never freezes the window or has to fit in its memory.
+  Test: ExportTests.aBackupIsMadeAndEncodedOffTheMainThread
+- Export with History on → a notice says what's happening once it takes a moment, with Cancel; cancelling saves nothing.
+  No test yet.
 - A backup from a newer Zigzag, or a file that isn't one → not read; the Import window says why.
   Test: ExportTests.aNewerOrForeignFileIsNotRead
 - Settings in a backup → preferences and site settings only, never passwords, keys, counters or what lets other apps in; a backup that names more only ever restores those.
   Test: ExportTests.settingsCarryPreferencesNeverSecretsOrCounters
+
+## Writing the files
+- Saving both files → each is written into a staging folder beside the destination and moved into place; a failure leaves neither behind, so the message that nothing was saved is true.
+  Test: ExportTests.anExportThatFailsPartwayLeavesNoFilesBehind
+- A failure that can't take a file back out → the message names the files left in the folder.
+  Test: ExportTests.anExportNamesFilesItCouldntTakeBack
 
 ## Restoring
 - Choose File… in the Import window with a backup → its spaces, pinned tabs, folders, splits and favorites are added; restoring it again adds nothing.

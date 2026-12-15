@@ -4,11 +4,21 @@ import UniformTypeIdentifiers
 /// A Zigzag backup (File › Export Your Data…): one JSON file with spaces, pinned tabs, folders, splits, favorites,
 /// profiles, site rules, and optionally open tabs, history and settings. Restored from File › Import, merged into
 /// what's here without making copies. Never passwords, cookies or sign-ins.
-struct ZigzagBackup: Codable {
+struct ZigzagBackup {
     static let formatName = "Zigzag Backup"
     static let currentVersion = 1
     static let fileExtension = "zigzagbackup"
     static let contentType = UTType(exportedAs: "wang.zigao.zigzag.backup", conformingTo: .json)
+
+    /// The most visits one profile's History carries: the newest ones. A backup stays a size Import can take back and
+    /// a long History stays a file instead of a memory problem (#839).
+    nonisolated static let historyLimit = 100_000
+    /// How many visits a backup is read a page at a time, so it can show progress and stop when cancelled.
+    nonisolated static let historyPage = 20_000
+    /// The largest picture (an image icon or a space's background) a backup carries; bigger ones are left out.
+    nonisolated static let maxPictureBytes = 8 * 1024 * 1024
+    /// The most picture data a backup carries, both kinds together; pictures past it are left out.
+    nonisolated static let maxPictureBytesTotal = 32 * 1024 * 1024
 
     var format = Self.formatName
     var version = Self.currentVersion
@@ -32,31 +42,33 @@ struct ZigzagBackup: Codable {
     var history: [ProfileHistory]? = nil
     var settings: Settings? = nil
 
-    struct Page: Codable, Equatable {
+    // The parts a backup is read and written off the main actor carry, so a long History is encoded there, never on the
+    // window's thread (#839): what's saved is a value, not the library.
+    nonisolated struct Page: Codable, Equatable {
         var url: URL
         var title: String
         var customTitle: String? = nil
     }
 
     /// One space's open tabs, top to bottom: each row a page, or a split's pages.
-    struct SpaceTabs: Codable, Equatable {
+    nonisolated struct SpaceTabs: Codable, Equatable {
         var spaceID: UUID
         var rows: [[Page]]
     }
 
-    struct Visit: Codable, Equatable {
+    nonisolated struct Visit: Codable, Equatable {
         var url: URL
         var title: String
         var count: Int
         var lastVisit: Date
     }
 
-    struct ProfileHistory: Codable {
+    nonisolated struct ProfileHistory: Codable {
         var profile: UUID
         var visits: [Visit]
     }
 
-    struct Settings: Codable, Equatable {
+    nonisolated struct Settings: Codable, Equatable {
         var searchEngine: SearchEngine?
         var language: String?
         var values: [String: SettingValue] = [:]
@@ -68,7 +80,9 @@ struct ZigzagBackup: Codable {
 
     static func isBackup(_ url: URL) -> Bool { url.pathExtension.lowercased() == fileExtension }
 
-    func encoded() throws -> Data {
+    /// Encodes the backup as JSON anywhere: `prepared` calls it on a task of its own, so a long History doesn't hold
+    /// up the window (#839).
+    nonisolated func encoded() throws -> Data {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
         encoder.dateEncodingStrategy = .iso8601
@@ -92,10 +106,34 @@ struct ZigzagBackup: Codable {
 
     // MARK: Making one
 
-    /// What's here now. Private windows keep nothing in the library and their tabs are skipped. `pagesOnly` leaves out
-    /// settings and pictures, for the bookmarks file.
-    static func make(library: Library = .shared, managers: [TabManager], openTabs: Bool, history: Bool, pagesOnly: Bool = false, defaults: UserDefaults = .standard,
-                     iconFolder: URL = PageImageIcon.folder, backgroundFolder: URL = SpaceBackground.folder) -> ZigzagBackup {
+    /// What a backup is made of here, read on the main actor: the library, settings and tabs, and only the *names* of
+    /// the pictures and the profiles whose History it carries. `prepared` reads those and encodes it off the main
+    /// actor, so what makes exporting a long History slow never holds up the window (#839).
+    nonisolated struct Draft: Sendable {
+        var backup: ZigzagBackup
+        /// Image icon names, as `PageImageIcon.name(of:)` gives them.
+        var icons: [String] = []
+        /// Space background file names.
+        var backgrounds: [String] = []
+        /// Profiles whose History the backup carries, in the order it carries them.
+        var profiles: [UUID] = []
+        var iconFolder: URL
+        var backgroundFolder: URL
+    }
+
+    /// How making a backup is getting on, for the notice over the page.
+    nonisolated enum Stage: Sendable, Equatable {
+        /// Reading History: this many visits so far.
+        case history(visits: Int)
+        /// Encoding the backup as JSON.
+        case encoding
+    }
+
+    /// Everything a backup is made of that can be read at once: the library, settings, open tabs, and the names of the
+    /// pictures it carries. `pagesOnly` leaves out settings and pictures entirely, for the bookmarks file.
+    static func draft(library: Library = .shared, managers: [TabManager], openTabs: Bool, history: Bool, pagesOnly: Bool = false,
+                      defaults: UserDefaults = .standard, iconFolder: URL = PageImageIcon.folder,
+                      backgroundFolder: URL = SpaceBackground.folder) -> Draft {
         var backup = ZigzagBackup()
         let contents = library.contents
         backup.profiles = contents.directory.all
@@ -110,7 +148,8 @@ struct ZigzagBackup: Codable {
         backup.favoriteSplits = contents.favoriteSplits
         backup.siteRoutes = contents.siteRoutes
         if openTabs { backup.openTabs = Self.openTabs(of: managers, spaces: contents.spaces.map(\.id)) }
-        guard !pagesOnly else { return backup }
+        var draft = Draft(backup: backup, iconFolder: iconFolder, backgroundFolder: backgroundFolder)
+        guard !pagesOnly else { return draft }
 
         var icons = contents.favorites.compactMap(\.icon) + contents.spaces.flatMap { $0.bookmarks.compactMap(\.icon) + [$0.icon].compactMap { $0 } }
         backup.settings = settings(from: defaults, profiles: Set(contents.directory.all.map(\.id)))
@@ -119,22 +158,80 @@ struct ZigzagBackup: Codable {
         if case .dictionary(let sites)? = backup.settings?.values["SiteIcons"] {
             icons += sites.values.compactMap { if case .string(let icon) = $0 { icon } else { nil } }
         }
+        var seen: Set<String> = []
         for icon in icons {
-            guard let name = PageImageIcon.name(of: icon), backup.pageIcons[name] == nil,
-                  let data = try? Data(contentsOf: iconFolder.appendingPathComponent(name)) else { continue }
-            backup.pageIcons[name] = data
+            guard let name = PageImageIcon.name(of: icon), seen.insert(name).inserted else { continue }
+            draft.icons.append(name)
         }
-        for name in contents.spaces.compactMap(\.backgroundImage) where backup.backgrounds[name] == nil {
-            guard !name.contains("/"), let data = try? Data(contentsOf: backgroundFolder.appendingPathComponent(name)) else { continue }
-            backup.backgrounds[name] = data
+        var backgrounds: Set<String> = []
+        for name in contents.spaces.compactMap(\.backgroundImage) where backgrounds.insert(name).inserted {
+            guard !name.contains("/") else { continue }
+            draft.backgrounds.append(name)
         }
         if history {
-            backup.history = contents.directory.all.map { profile in
-                let visits = Profiles.shared.profile(profile.id).history.page(limit: 5_000_000)
-                return ProfileHistory(profile: profile.id, visits: visits.map { Visit(url: $0.url, title: $0.title, count: $0.visitCount, lastVisit: $0.lastVisit) })
+            backup.history = []
+            draft.profiles = contents.directory.all.map(\.id)
+        }
+        draft.backup = backup
+        return draft
+    }
+
+    /// What's here now, pictures and History and all, read where it's called. Tests and the backup kept before a
+    /// sync use it; exporting reads `draft` and then `prepared`, off the main actor (#839).
+    static func make(library: Library = .shared, managers: [TabManager], openTabs: Bool, history: Bool, pagesOnly: Bool = false, defaults: UserDefaults = .standard,
+                     iconFolder: URL = PageImageIcon.folder, backgroundFolder: URL = SpaceBackground.folder) -> ZigzagBackup {
+        var made = ZigzagBackup.draft(library: library, managers: managers, openTabs: openTabs, history: history, pagesOnly: pagesOnly,
+                                     defaults: defaults, iconFolder: iconFolder, backgroundFolder: backgroundFolder)
+        guard !pagesOnly else { return made.backup }
+        made.backup.pageIcons = pictures(made.icons, in: iconFolder)
+        made.backup.backgrounds = pictures(made.backgrounds, in: backgroundFolder)
+        if history {
+            made.backup.history = made.profiles.map { profile in
+                let visits = Profiles.shared.profile(profile).history.page(limit: Self.historyLimit)
+                return ProfileHistory(profile: profile, visits: visits.map { Visit(url: $0.url, title: $0.title, count: $0.visitCount, lastVisit: $0.lastVisit) })
             }.filter { !$0.visits.isEmpty }
         }
-        return backup
+        return made.backup
+    }
+
+    /// Reads the draft's pictures and History and encodes the backup: what takes seconds on a long History happens here,
+    /// on whatever task calls it, reporting `progress` and stopping with `CancellationError` when that task is cancelled.
+    nonisolated static func prepared(_ draft: Draft, histories: [HistoryStore],
+                                     progress: @Sendable (Stage) -> Void = { _ in }) throws -> Data {
+        var backup = draft.backup
+        backup.pageIcons = pictures(draft.icons, in: draft.iconFolder)
+        backup.backgrounds = pictures(draft.backgrounds, in: draft.backgroundFolder)
+        // History went in as an empty list, to be filled here, so an empty one stays `[]` as it always was.
+        if !draft.profiles.isEmpty {
+            backup.history = draft.profiles.compactMap { profile -> ProfileHistory? in
+                guard let store = histories.first(where: { $0.profile == profile }) else { return nil }
+                let visits = store.exportedVisits(limit: Self.historyLimit, page: Self.historyPage,
+                                                  progress: { progress(.history(visits: $0)) })
+                guard !visits.isEmpty else { return nil }
+                return ProfileHistory(profile: profile, visits: visits.map { Visit(url: $0.url, title: $0.title, count: $0.visitCount, lastVisit: $0.lastVisit) })
+            }
+        }
+        try Task.checkCancellation()
+        progress(.encoding)
+        return try backup.encoded()
+    }
+
+    /// The pictures named, read from `folder`: up to `each` bytes a picture and `limit` together; any past that, or
+    /// unreadable, are left out, so a library full of image icons never makes an enormous backup.
+    nonisolated static func pictures(_ names: [String], in folder: URL, limit: Int = maxPictureBytesTotal,
+                                     each: Int = maxPictureBytes) -> [String: Data] {
+        var pictures: [String: Data] = [:]
+        var total = 0
+        for name in names {
+            guard !name.contains("/"), name != ".", name != ".." else { continue }
+            let file = folder.appendingPathComponent(name)
+            guard let size = (try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize,
+                  size > 0, size <= each, total + size <= limit,
+                  let data = try? Data(contentsOf: file), data.count <= each, total + data.count <= limit else { continue }
+            pictures[name] = data
+            total += data.count
+        }
+        return pictures
     }
 
     /// Every everyday window's open tabs (not pinned pages or favorites), each space's in order, split pages in one row.
@@ -249,6 +346,11 @@ struct ZigzagBackup: Codable {
         return settings.values.contains { key, value in defaults.object(forKey: key).flatMap(SettingValue.init) != value }
     }
 }
+
+/// Written anywhere (a backup is a value), so a long History is encoded off the main actor (#839); read on the main
+/// actor, where what it names is merged into the library.
+nonisolated extension ZigzagBackup: Encodable {}
+extension ZigzagBackup: Decodable {}
 
 /// A preference value as JSON: what `UserDefaults` holds. Data and dates are tagged, the rest is plain JSON.
 nonisolated indirect enum SettingValue: Codable, Equatable, Sendable {

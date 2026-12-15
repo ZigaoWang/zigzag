@@ -1,6 +1,6 @@
 import AppKit
 
-struct Bookmark: Codable, Identifiable, Equatable {
+nonisolated struct Bookmark: Identifiable, Equatable {
     var id = UUID()
     var url: URL
     var title: String
@@ -11,12 +11,16 @@ struct Bookmark: Codable, Identifiable, Equatable {
     var tile: Bool? = nil
 
     /// Chosen icon, else the site's set icon (`SiteIcons`), else its favicon.
-    var displayIcon: NSImage? { (icon ?? SiteIcons.icon(for: url)).map(IconChoice.pageIcon) ?? FaviconStore.shared.cachedIcon(for: url) }
+    @MainActor var displayIcon: NSImage? { (icon ?? SiteIcons.icon(for: url)).map(IconChoice.pageIcon) ?? FaviconStore.shared.cachedIcon(for: url) }
 }
+
+/// Written off the main actor with the backup it's in (#839); read on it.
+nonisolated extension Bookmark: Encodable {}
+extension Bookmark: Decodable {}
 
 /// A named group of a space's pinned pages, folded open or shut in the sidebar. Its pages stay in the space's own list
 /// (kept next to each other, its subfolders' with them); the folder only says which ones it holds directly.
-struct BookmarkFolder: Codable, Identifiable, Equatable {
+nonisolated struct BookmarkFolder: Identifiable, Equatable {
     var id = UUID()
     var name: String
     var bookmarkIDs: [UUID] = []
@@ -111,6 +115,10 @@ extension Array where Element == BookmarkFolder {
     }
 }
 
+/// Written off the main actor with the backup it's in (#839); read on it.
+nonisolated extension BookmarkFolder: Encodable {}
+extension BookmarkFolder: Decodable {}
+
 /// Pinned pages that open side by side, as the split view or tile group (#160, #203) they were pinned from: two
 /// halves, or three or four pages in their places. Its pages stay in the space's own list in its order (the group's
 /// reading order), one right after another, in the same folder; its first page's row (or tile) carries the rest.
@@ -187,7 +195,9 @@ extension PinnedSplit: Equatable {
     static func == (a: PinnedSplit, b: PinnedSplit) -> Bool { a.ids == b.ids }
 }
 
-struct SpaceInfo: Codable, Identifiable, Equatable {
+/// A space: its look, its pinned pages and folders, and its background (#839 writes it off the main actor with the
+/// backup; it's still read there, where it's merged into the library).
+struct SpaceInfo: Identifiable, Equatable {
     var id = UUID()
     var name: String
     var color: SpaceColor
@@ -568,14 +578,15 @@ extension SpaceInfo {
         backgroundImage = try c.decodeIfPresent(String.self, forKey: .backgroundImage)
     }
 
-    func encode(to encoder: Encoder) throws {
+    /// Written anywhere (a backup is a value), so a long History is encoded off the main actor (#839).
+    nonisolated func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(id, forKey: .id)
         try c.encode(name, forKey: .name)
         try c.encode(color.nearestLegacy, forKey: .color)
-        if color != color.nearestLegacy { try c.encode(color, forKey: .paletteColor) }
+        if color.rawValue != color.nearestLegacy.rawValue { try c.encode(color, forKey: .paletteColor) }
         try c.encodeIfPresent(defaultColor?.nearestLegacy, forKey: .defaultColor)
-        if let defaultColor, defaultColor != defaultColor.nearestLegacy { try c.encode(defaultColor, forKey: .paletteDefaultColor) }
+        if let defaultColor, defaultColor.rawValue != defaultColor.nearestLegacy.rawValue { try c.encode(defaultColor, forKey: .paletteDefaultColor) }
         try c.encode(bookmarks, forKey: .bookmarks)
         try c.encodeIfPresent(folders, forKey: .folders)
         try c.encodeIfPresent(pinnedSplits, forKey: .pinnedSplits)
@@ -604,7 +615,11 @@ extension SpaceInfo {
     }
 }
 
-enum SearchEngine: String, Codable, CaseIterable {
+/// Written off the main actor with the backup it's in (#839); read on it.
+nonisolated extension SpaceInfo: Encodable {}
+extension SpaceInfo: Decodable {}
+
+enum SearchEngine: String, CaseIterable {
     case google, duckDuckGo, brave, bing, kagi, ecosia, startpage, perplexity, yahoo, baidu, yandex, custom
     /// The one an extension gives ("ChatGPT search"), while it's on: see ExtensionSearchProvider.
     case fromExtension
@@ -614,7 +629,7 @@ enum SearchEngine: String, Codable, CaseIterable {
 
     /// An engine this version doesn't know (saved by a newer one) reads as Google, rather than making the whole
     /// library unreadable and losing every space with it.
-    init(from decoder: Decoder) throws {
+    nonisolated init(from decoder: Decoder) throws {
         self = SearchEngine(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .google
     }
 
@@ -737,6 +752,9 @@ enum SearchEngine: String, Codable, CaseIterable {
         return components.url
     }
 }
+
+/// Written off the main actor with the backup it's in (#839); read anywhere too, the settings it's in being a value.
+nonisolated extension SearchEngine: Codable {}
 
 /// Everything the user keeps that is not a tab: spaces, bookmarks, and the two settings.
 final class Library {
