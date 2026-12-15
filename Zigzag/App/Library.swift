@@ -795,7 +795,7 @@ final class Library {
         savedDirectory = directory
         let read = Self.read(Paths.library)
         wasSetAside = read.wasSetAside
-        if let stored = read.stored, !stored.spaces.isEmpty {
+        if let stored = read.stored {
             spaces = Self.keepingDefaultColors(stored.spaces.map(\.upgraded))
             storedRoutes = stored.siteRoutes ?? SiteRoutes.StoredRules(SiteRoutes.migrated(from: spaces))
             // The rules are what counts now. The old lists are only written for an older Zigzag.
@@ -819,11 +819,16 @@ final class Library {
         }
     }
 
-    /// The library in `url`; `wasSetAside` when a file was there but couldn't be read.
+    /// The library in `url`; `wasSetAside` when a file was there but couldn't be read or had no spaces.
     static func read(_ url: URL) -> (stored: Stored?, wasSetAside: Bool) {
         let existed = FileManager.default.fileExists(atPath: url.path)
-        let stored = JSONStore.load(Stored.self, from: url)
-        return (stored, existed && stored == nil)
+        guard let stored = JSONStore.load(Stored.self, from: url) else { return (nil, existed) }
+        // Zigzag never writes a library with no spaces, so it's set aside and never saved over.
+        guard !stored.spaces.isEmpty else {
+            JSONStore.setAside(url)
+            return (nil, true)
+        }
+        return (stored, false)
     }
 
     private let saveDebouncer = Debouncer(delay: 0.5, maxWait: 5)

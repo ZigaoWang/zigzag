@@ -159,7 +159,8 @@ nonisolated enum JSONStore {
 
     private static let setAsideThisRun = OSAllocatedUnfairLock(initialState: Set<String>())
 
-    private static func setAside(_ url: URL) {
+    /// Moves a file that can't be used beside itself, and remembers it for `wasSetAside`.
+    static func setAside(_ url: URL) {
         setAsideThisRun.withLock { _ = $0.insert(url.standardizedFileURL.path) }
         let stamp = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "-")
         let aside = url.deletingPathExtension().appendingPathExtension("unreadable-\(stamp).\(url.pathExtension)")

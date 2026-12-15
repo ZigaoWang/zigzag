@@ -129,6 +129,42 @@ import Testing
         #expect(try setAside(in: dir).count == 1)
     }
 
+    /// A Library.json that decodes with no spaces is never one Zigzag wrote: set aside like an unreadable file, never
+    /// saved over, so the toast at launch can tell you and the kept file or a backup can bring it back.
+    @Test func aDecodableLibraryWithNoSpacesIsSetAside() throws {
+        let dir = try folder()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let file = dir.appendingPathComponent("Library.json")
+        let stored = Library.Stored(spaces: [], favorites: [Bookmark(url: URL(string: "https://example.com")!, title: "Kept")],
+                                    siteRoutes: nil, favoriteSplits: nil, searchEngine: .kagi, importedFromArc: true)
+        let bytes = try #require(JSONStore.encode(stored))
+        #expect(JSONStore.decode(Library.Stored.self, from: bytes) != nil)
+        try bytes.write(to: file)
+        let read = Library.read(file)
+        #expect(read.stored == nil)
+        #expect(read.wasSetAside)
+        #expect(!FileManager.default.fileExists(atPath: file.path))
+        let aside = try setAside(in: dir)
+        #expect(aside.count == 1)
+        let kept = try #require(aside.first)
+        #expect(try Data(contentsOf: dir.appendingPathComponent(kept)) == bytes)
+    }
+
+    /// A Library.json with a space is read and left where it is.
+    @Test func aReadableLibraryIsLeftAlone() throws {
+        let dir = try folder()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let file = dir.appendingPathComponent("Library.json")
+        let stored = Library.Stored(spaces: [SpaceInfo(name: "Personal", color: .sky)], favorites: nil, siteRoutes: nil,
+                                    favoriteSplits: nil, searchEngine: .google, importedFromArc: nil)
+        try #require(JSONStore.save(stored, to: file))
+        let read = Library.read(file)
+        #expect(read.stored?.spaces.map(\.name) == ["Personal"])
+        #expect(!read.wasSetAside)
+        #expect(FileManager.default.fileExists(atPath: file.path))
+        #expect(try setAside(in: dir).isEmpty)
+    }
+
     /// tabs.md: "One of Zigzag's files that can't be opened for a moment (too many files open) → read again a few
     /// times, a moment apart; still unreadable, it's set aside".
     @Test func aFileThatCantBeOpenedForAMomentIsReadAgain() throws {
