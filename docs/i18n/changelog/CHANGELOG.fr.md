@@ -85,6 +85,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Le champ de l’adresse de recherche dans Réglages › Recherche › Modifier le site affiche maintenant sa recherche d’exemple dans votre langue, avec le même mot que l’exemple en dessous. Merci à [Lakeland97](https://github.com/Lakeland97). ([#792](https://github.com/ZigaoWang/zigzag/issues/792))
 - Tab sur une complétion de la barre d’adresse qui est un mot-clé de Rechercher avec Tab entre maintenant dans la recherche de ce site, comme quand on tape le mot-clé en entier. Avant, il ne faisait que compléter le mot. Merci à [Lakeland97](https://github.com/Lakeland97). ([#790](https://github.com/ZigaoWang/zigzag/issues/790))
 - Un lien venu d’une autre app qui s’ouvre dans Zigzag Mini suit maintenant vos règles de sites : le Mini s’ouvre dans l’espace de la règle, avec le profil et les connexions de cet espace, et non dans l’espace affiché par la fenêtre principale. Les liens sur lesquels vous cliquez dedans restent toujours là où ils sont. Merci à [kzbt](https://github.com/kzbt). ([#884](https://github.com/ZigaoWang/zigzag/issues/884))
+- Les icônes des sites se chargent maintenant quand vos pages passent par le proxy d’une extension, comme celui de ZeroOmega. Zigzag les récupère par le même proxy que la page, avec les mêmes vérifications d’adresse qu’avant. Merci à [chiimagnus](https://github.com/chiimagnus). ([#789](https://github.com/ZigaoWang/zigzag/issues/789))
 
 ## [1.0.0] - 2026-12-12
 

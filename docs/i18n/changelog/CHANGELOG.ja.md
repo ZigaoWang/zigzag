@@ -85,6 +85,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 - 「設定」›「検索」›「サイトを編集」の検索アドレス欄に表示される検索例が、下の例と同じ語で、あなたの言語になりました。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#792](https://github.com/ZigaoWang/zigzag/issues/792))
 - アドレスバーの補完が「Tabキーで検索」のキーワードと一致するとき、Tab を押すとそのサイトの検索に入るようになりました。キーワードを最後まで入力したときと同じ動作です。これまでは語が補完されるだけでした。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#790](https://github.com/ZigaoWang/zigzag/issues/790))
 - ほかのアプリから開いたリンクが Zigzag Mini で開くとき、サイトのルールに従うようになりました。Mini はメインウインドウに表示中のスペースではなく、ルールのスペースで、そのスペースのプロファイルとログイン状態で開きます。Mini の中でクリックしたリンクはこれまでどおりその場に留まります。[kzbt](https://github.com/kzbt) に感謝します。([#884](https://github.com/ZigaoWang/zigzag/issues/884))
+- ZeroOmega などの拡張機能のプロキシ経由でページを開いているときも、サイトのアイコンが読み込まれるようになりました。Zigzag はページと同じプロキシ経由でアイコンを取得し、アドレスの確認はこれまでどおり行います。[chiimagnus](https://github.com/chiimagnus) に感謝します。([#789](https://github.com/ZigaoWang/zigzag/issues/789))
 
 ## [1.0.0] - 2026-12-12
 

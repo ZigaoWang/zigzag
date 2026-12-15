@@ -85,6 +85,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Pole adresu wyszukiwania w Ustawieniach › Wyszukiwanie › Edytuj witrynę pokazuje teraz przykładowe wyszukiwanie w Twoim języku, tym samym słowem co przykład pod nim. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#792](https://github.com/ZigaoWang/zigzag/issues/792))
 - Tab na uzupełnieniu w pasku adresu, które jest słowem kluczowym Szukaj klawiszem Tab, przechodzi teraz do wyszukiwania na tej stronie, tak jak wpisanie całego słowa kluczowego. Wcześniej tylko uzupełniał słowo. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#790](https://github.com/ZigaoWang/zigzag/issues/790))
 - Link z innej aplikacji, który otwiera się w Zigzag Mini, stosuje się teraz do reguł stron: Mini otwiera się w przestrzeni z reguły, z profilem i zalogowaniami tej przestrzeni, a nie w przestrzeni widocznej w głównym oknie. Linki klikane w jego wnętrzu nadal zostają na miejscu. Dziękujemy [kzbt](https://github.com/kzbt). ([#884](https://github.com/ZigaoWang/zigzag/issues/884))
+- Ikony stron ładują się teraz, gdy Twoje strony przechodzą przez proxy rozszerzenia, na przykład ZeroOmega. Zigzag pobiera je przez to samo proxy co strona, z tymi samymi sprawdzeniami adresów co wcześniej. Dziękujemy [chiimagnus](https://github.com/chiimagnus). ([#789](https://github.com/ZigaoWang/zigzag/issues/789))
 
 ## [1.0.0] - 2026-12-12
 

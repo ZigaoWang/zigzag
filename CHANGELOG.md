@@ -86,6 +86,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - The search address field in Settings › Search › Edit Site now shows its example search in your language, the same word as the example under it. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#792](https://github.com/ZigaoWang/zigzag/issues/792))
 - Tab on an address bar completion that is a Search with Tab keyword now goes into that site's search, as typing the keyword in full does. Before, it only filled in the word. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#790](https://github.com/ZigaoWang/zigzag/issues/790))
 - A link from another app that opens in Zigzag Mini now follows your site rules: the Mini opens in the rule's space, with that space's profile and sign-ins, not the space the main window shows. Links you click inside it still stay where they are. Thanks to [kzbt](https://github.com/kzbt). ([#884](https://github.com/ZigaoWang/zigzag/issues/884))
+- Site icons now load when your pages go through an extension's proxy, such as ZeroOmega's. Zigzag fetches them through the same proxy as the page, with the same address checks as before. Thanks to [chiimagnus](https://github.com/chiimagnus). ([#789](https://github.com/ZigaoWang/zigzag/issues/789))
 
 ## [1.0.0] - 2026-12-12
 

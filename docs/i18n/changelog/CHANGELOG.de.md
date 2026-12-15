@@ -85,6 +85,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Das Feld für die Suchadresse in Einstellungen › Suche › Website bearbeiten zeigt seine Beispielsuche jetzt in deiner Sprache, mit demselben Wort wie das Beispiel darunter. Danke an [Lakeland97](https://github.com/Lakeland97). ([#792](https://github.com/ZigaoWang/zigzag/issues/792))
 - Tab auf einer Vervollständigung in der Adressleiste, die ein Schlüsselwort von „Mit Tabulatortaste suchen“ ist, wechselt jetzt in die Suche dieser Website, so wie das vollständig getippte Schlüsselwort. Vorher wurde nur das Wort eingesetzt. Danke an [Lakeland97](https://github.com/Lakeland97). ([#790](https://github.com/ZigaoWang/zigzag/issues/790))
 - Ein Link aus einer anderen App, der in Zigzag Mini aufgeht, folgt jetzt deinen Website-Regeln: Das Mini öffnet sich im Space der Regel, mit dessen Profil und Anmeldungen, nicht im Space, den das Hauptfenster zeigt. Links, die du darin anklickst, bleiben weiterhin, wo sie sind. Danke an [kzbt](https://github.com/kzbt). ([#884](https://github.com/ZigaoWang/zigzag/issues/884))
+- Website-Symbole laden jetzt, wenn deine Seiten über den Proxy einer Erweiterung laufen, etwa den von ZeroOmega. Zigzag holt sie über denselben Proxy wie die Seite, mit denselben Adressprüfungen wie bisher. Danke an [chiimagnus](https://github.com/chiimagnus). ([#789](https://github.com/ZigaoWang/zigzag/issues/789))
 
 ## [1.0.0] - 2026-12-12
 

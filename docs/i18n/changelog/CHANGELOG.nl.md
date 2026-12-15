@@ -85,6 +85,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Het veld voor het zoekadres in Instellingen › Zoek › Wijzig website toont de voorbeeldzoekopdracht nu in jouw taal, met hetzelfde woord als het voorbeeld eronder. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#792](https://github.com/ZigaoWang/zigzag/issues/792))
 - Tab op een aanvulling in de adresbalk die een trefwoord van Zoeken met Tab is, gaat nu naar de zoekfunctie van die site, net als het trefwoord helemaal typen. Eerder werd alleen het woord ingevuld. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#790](https://github.com/ZigaoWang/zigzag/issues/790))
 - Een link uit een andere app die in Zigzag Mini opent, volgt nu je site-regels: de Mini opent in de space van de regel, met het profiel en de aanmeldingen van die space, niet in de space die het hoofdvenster toont. Links waarop je erin klikt, blijven nog steeds waar ze zijn. Met dank aan [kzbt](https://github.com/kzbt). ([#884](https://github.com/ZigaoWang/zigzag/issues/884))
+- Sitepictogrammen laden nu als je pagina’s via de proxy van een extensie gaan, zoals die van ZeroOmega. Zigzag haalt ze op via dezelfde proxy als de pagina, met dezelfde adrescontroles als voorheen. Met dank aan [chiimagnus](https://github.com/chiimagnus). ([#789](https://github.com/ZigaoWang/zigzag/issues/789))
 
 ## [1.0.0] - 2026-12-12
 

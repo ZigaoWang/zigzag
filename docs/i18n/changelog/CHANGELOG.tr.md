@@ -85,6 +85,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Ayarlar › Ara › Siteyi Düzenle’deki arama adresi alanı, örnek aramasını artık sizin dilinizde, altındaki örnekle aynı sözcükle gösteriyor. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#792](https://github.com/ZigaoWang/zigzag/issues/792))
 - Adres çubuğundaki bir tamamlama, Sekme ile ara anahtar sözcüğü olduğunda Tab artık o sitenin aramasına geçiyor, anahtar sözcüğü tam yazmış gibi. Önceden yalnızca sözcüğü dolduruyordu. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#790](https://github.com/ZigaoWang/zigzag/issues/790))
 - Başka bir uygulamadan gelen ve Zigzag Mini’de açılan bir bağlantı artık site kurallarınıza uyuyor: Mini, ana pencerede görünen alanda değil, kuralın alanında, o alanın profili ve oturumlarıyla açılır. İçinde tıkladığınız bağlantılar yine olduğu yerde kalır. [kzbt](https://github.com/kzbt)’ye teşekkürler. ([#884](https://github.com/ZigaoWang/zigzag/issues/884))
+- Sayfalarınız ZeroOmega gibi bir uzantının proxy’sinden geçtiğinde site simgeleri artık yükleniyor. Zigzag bunları sayfayla aynı proxy üzerinden, önceki adres denetimleriyle alır. [chiimagnus](https://github.com/chiimagnus)’ya teşekkürler. ([#789](https://github.com/ZigaoWang/zigzag/issues/789))
 
 ## [1.0.0] - 2026-12-12
 

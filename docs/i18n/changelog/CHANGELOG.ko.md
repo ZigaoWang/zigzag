@@ -85,6 +85,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 설정 › 검색 › 사이트 편집의 검색 주소 칸에 나오는 검색 예시가 이제 아래 예시와 같은 단어로, 사용하는 언어로 표시됩니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#792](https://github.com/ZigaoWang/zigzag/issues/792))
 - 주소창 자동 완성이 'Tab 키로 검색' 키워드일 때 Tab을 누르면 이제 키워드를 끝까지 입력했을 때처럼 그 사이트 검색으로 들어갑니다. 전에는 단어만 채워졌습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#790](https://github.com/ZigaoWang/zigzag/issues/790))
 - 다른 앱에서 연 링크가 Zigzag Mini로 열릴 때 이제 사이트 규칙을 따릅니다. Mini는 메인 창에 보이는 스페이스가 아니라 규칙의 스페이스에서, 그 스페이스의 프로필과 로그인으로 열립니다. Mini 안에서 클릭한 링크는 여전히 그 자리에 머뭅니다. [kzbt](https://github.com/kzbt) 님께 감사드립니다. ([#884](https://github.com/ZigaoWang/zigzag/issues/884))
+- ZeroOmega 같은 확장 프로그램의 프록시를 거쳐 페이지를 열 때도 이제 사이트 아이콘이 로드됩니다. Zigzag는 페이지와 같은 프록시로 아이콘을 가져오며, 주소 확인은 전과 같습니다. [chiimagnus](https://github.com/chiimagnus) 님께 감사드립니다. ([#789](https://github.com/ZigaoWang/zigzag/issues/789))
 
 ## [1.0.0] - 2026-12-12
 

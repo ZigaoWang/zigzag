@@ -1,4 +1,5 @@
 import Foundation
+import Network
 import Testing
 @testable import Zigzag
 
@@ -262,6 +263,30 @@ struct FaviconSourceTests {
         #expect(await FaviconStore.download(URL(string: "https://93.184.216.34/to-rebind.png")!, for: page, configuration: configuration()) == nil)
         #expect(!Server.asked.contains { $0.host() == rebinding })
         #expect(await FaviconStore.download(URL(string: "https://93.184.216.34/moved.png")!, for: page, configuration: configuration())?.count == 100)
+    }
+
+    /// A page behind an extension's proxy has its icons fetched through that proxy, and judged as a proxy's (#789).
+    @Test func aPagesProxyCarriesItsIcons() async throws {
+        let proxy = ProxyConfiguration(httpCONNECTProxy: .hostPort(host: "127.0.0.1", port: 9))
+        let proxied = FaviconStore.makeConfiguration(proxies: [proxy])
+        #expect(proxied.proxyConfigurations.count == 1)
+        #expect(FaviconStore.makeConfiguration().proxyConfigurations.isEmpty)
+        proxied.protocolClasses = [Server.self]
+        // A name only the proxy can answer comes through it.
+        let nowhere = "proxy-only-\(UUID().uuidString.lowercased()).example"
+        await pointing(nowhere, at: [])
+        Server.answers = [
+            "https://\(nowhere)/favicon.ico": (200, nil, 300),
+            "https://\(nowhere)/to-lan.png": (302, "http://192.168.1.1/secret", 0),
+            "http://192.168.1.1/secret": (200, nil, 100),
+        ]
+        Server.asked = []
+        #expect(await FaviconStore.download(URL(string: "https://\(nowhere)/favicon.ico")!, for: page, configuration: proxied)?.count == 300)
+        #expect(await !FaviconStore.mayFetch(URL(string: "https://\(nowhere)/favicon.ico")!, for: page, proxied: false))
+        // This Mac's network stays refused through the proxy, and so does a redirect to it.
+        #expect(await !FaviconStore.mayFetch(URL(string: "http://192.168.1.1/i.png")!, for: page, proxied: true))
+        #expect(await FaviconStore.download(URL(string: "https://\(nowhere)/to-lan.png")!, for: page, configuration: proxied) == nil)
+        #expect(!Server.asked.contains { $0.host() == "192.168.1.1" })
     }
 
     @Test func anIconPastTheLimitIsGivenUp() async {

@@ -85,6 +85,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Il campo dell’indirizzo di ricerca in Impostazioni › Cerca › Modifica sito ora mostra la ricerca di esempio nella tua lingua, con la stessa parola dell’esempio sotto. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#792](https://github.com/ZigaoWang/zigzag/issues/792))
 - Tab su un completamento della barra degli indirizzi che è una parola chiave di Cerca con Tab ora entra nella ricerca di quel sito, come quando digiti la parola chiave per intero. Prima completava solo la parola. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#790](https://github.com/ZigaoWang/zigzag/issues/790))
 - Un link da un’altra app che si apre in Zigzag Mini ora segue le tue regole dei siti: il Mini si apre nello spazio della regola, con il profilo e gli accessi di quello spazio, non nello spazio mostrato dalla finestra principale. I link su cui fai clic al suo interno restano dove sono. Grazie a [kzbt](https://github.com/kzbt). ([#884](https://github.com/ZigaoWang/zigzag/issues/884))
+- Le icone dei siti ora si caricano quando le tue pagine passano dal proxy di un’estensione, come quello di ZeroOmega. Zigzag le scarica tramite lo stesso proxy della pagina, con gli stessi controlli sugli indirizzi di prima. Grazie a [chiimagnus](https://github.com/chiimagnus). ([#789](https://github.com/ZigaoWang/zigzag/issues/789))
 
 ## [1.0.0] - 2026-12-12
 
