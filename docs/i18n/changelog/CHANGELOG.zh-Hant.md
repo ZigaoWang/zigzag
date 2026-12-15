@@ -21,6 +21,7 @@
 - 按 ⌘T 或 ⌘L 後，用 ↓ 或 ↑ 移到一條搜尋建議上，它的文字會填進輸入框，按 Return 前可以先改，和 Safari、Chrome、Firefox 一樣。回到最上面一行，或按 Esc，就恢復成你輸入的內容。感謝 [Lakeland97](https://github.com/Lakeland97)。([#749](https://github.com/ZigaoWang/zigzag/issues/749))
 - 設定 › 隱私新增「在私密瀏覽視窗中顯示收藏和已固定分頁」，預設開啟。關閉後，私密瀏覽視窗的側邊欄只會顯示它自己的分頁，不顯示收藏、已固定分頁和資料夾，⌘1–⌘9 也只算這些分頁。一般視窗始終照常顯示。感謝 [pranitnaik43](https://github.com/pranitnaik43)。([#885](https://github.com/ZigaoWang/zigzag/issues/885))
 - 「顯示 › 分割顯示 › 新增分割顯示」（⌃⇧=）可以像 Arc 一樣在目前頁面旁開啟一個頁面：命令列和按 ⌘T 時一樣出現，你選的或輸入的內容會以分割顯示在右邊開啟。按 Esc 則一切不變。可以在「設定 › 鍵盤快速鍵」裡改成別的按鍵。([#931](https://github.com/ZigaoWang/zigzag/issues/931))
+- 顯示 › 分割顯示新增「在窗格中顯示下一個分頁」和「在窗格中顯示上一個分頁」（⌃⌘] 和 ⌃⌘[）：你所在的窗格會顯示側邊欄中的下一個或上一個分頁，原本那個頁面回到它自己的那一列。其他頁面不變，所以可以一邊開著筆記，一邊在另一側逐一查看分頁。([#932](https://github.com/ZigaoWang/zigzag/issues/932))
 
 ### 變更
 - 在側邊欄拖動固定頁面和檔案夾時，會正好落在線條指示的位置。在開啟的檔案夾名稱正下方放開，會放進它的最上面；在它最後一行下方，往右移一格就留在檔案夾裡。拖著停在關著的檔案夾上它會打開，靠近列表上下邊緣時列表會捲動，空檔案夾保持原位，一次 ⌘Z 就能復原移動。感謝 [datarip](https://github.com/datarip)。([#729](https://github.com/ZigaoWang/zigzag/pull/729))

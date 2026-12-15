@@ -24,6 +24,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 按 ⌘T 或 ⌘L 后，用 ↓ 或 ↑ 移到一条搜索建议上，它的文字会填进输入框，按 Return 前可以先改，和 Safari、Chrome、Firefox 一样。回到最上面一行，或按 Esc，就恢复成你输入的内容。感谢 [Lakeland97](https://github.com/Lakeland97)。([#749](https://github.com/ZigaoWang/zigzag/issues/749))
 - 设置 › 隐私新增“在无痕浏览窗口中显示收藏和已固定标签页”，默认开启。关闭后，无痕浏览窗口的边栏只显示它自己的标签页，不显示收藏、已固定标签页和文件夹，⌘1–⌘9 也只数这些标签页。普通窗口始终照常显示。感谢 [pranitnaik43](https://github.com/pranitnaik43)。([#885](https://github.com/ZigaoWang/zigzag/issues/885))
 - “显示 › 分屏浏览 › 新建分屏浏览”（⌃⇧=）可以像 Arc 一样在当前页面旁边打开一个页面：命令栏和按 ⌘T 时一样弹出，你选的或输入的内容会以分屏的方式在右边打开。按 Esc 则一切不变。可以在“设置 › 快捷键”里改成别的按键。([#931](https://github.com/ZigaoWang/zigzag/issues/931))
+- 显示 › 分屏浏览新增“在窗格中显示下一个标签页”和“在窗格中显示上一个标签页”（⌃⌘] 和 ⌃⌘[）：你所在的窗格会显示边栏中的下一个或上一个标签页，原来那个页面回到它自己的那一行。其他页面不变，所以可以一边开着笔记，一边在另一侧逐个看标签页。([#932](https://github.com/ZigaoWang/zigzag/issues/932))
 
 ### 更改
 - 在侧边栏拖动固定页面和文件夹时，会正好落在线条指示的位置。在打开的文件夹名称正下方松开，会放进它的最上面；在它最后一行下方，往右移一格就留在文件夹里。拖着停在关着的文件夹上它会打开，靠近列表上下边缘时列表会滚动，空文件夹保持原位，一次 ⌘Z 就能撤销移动。感谢 [datarip](https://github.com/datarip)。([#729](https://github.com/ZigaoWang/zigzag/pull/729))

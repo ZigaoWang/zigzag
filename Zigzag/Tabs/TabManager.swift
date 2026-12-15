@@ -2206,7 +2206,7 @@ final class TabManager {
     /// `tab` into the group on screen with `current`, where `drop` puts it (`TileDrop`): beside a page alone, the two
     /// make a split. A page it takes the place of goes back to being a tab of its own, where it is in the list.
     func tile(_ tab: Tab, beside current: Tab, _ drop: TileDrop.Kind) {
-        guard canTile(tab, beside: current) else { return }
+        guard canTile(tab, beside: current) || drop == replacing(current) && canTake(tab, placeOf: current) else { return }
         guard let index = splits.firstIndex(where: { $0.contains(current.id) }) else {
             guard let pair = SplitPair.pair(current.id, tab.id, drop) else { return }
             makeSplit(current, with: tab, otherOnRight: pair.right == tab.id, vertical: pair.vertical)
@@ -2223,6 +2223,31 @@ final class TabManager {
         tab.ensureWebView()
         structureChanged()
         select(tab)
+    }
+
+    /// The drop that puts a page in `pane`'s own place in its split; nil when it's in none.
+    func replacing(_ pane: Tab) -> TileDrop.Kind? {
+        split(for: pane)?.ids.firstIndex(of: pane.id).map { .replace($0) }
+    }
+
+    /// Whether `tab` may take `pane`'s place in its split (#932): both plain tabs of one space, `tab` in no split, and
+    /// fit to be beside each page left there.
+    func canTake(_ tab: Tab, placeOf pane: Tab) -> Bool {
+        guard tab !== pane, tab.bookmarkID == nil, pane.bookmarkID == nil, tab.url != nil, tab.spaceID == pane.spaceID,
+              split(for: tab) == nil, split(for: pane) != nil else { return false }
+        return partners(of: pane).allSatisfy { canSplit(tab, with: $0) }
+    }
+
+    /// The plain tab `offset` rows from `pane` in its space's list, wrapping, that can take its place in its split
+    /// (#932); nil if there's none.
+    func paneStep(from pane: Tab, by offset: Int) -> Tab? {
+        let list = tabs(in: pane.spaceID)
+        guard offset != 0, let start = list.firstIndex(where: { $0 === pane }) else { return nil }
+        for step in 1..<max(list.count, 1) {
+            let tab = list[((start + offset.signum() * step) % list.count + list.count) % list.count]
+            if canTake(tab, placeOf: pane) { return tab }
+        }
+        return nil
     }
 
     /// Takes one page out of its tile group, which closes up around the gap; out of a split of two, the split ends.

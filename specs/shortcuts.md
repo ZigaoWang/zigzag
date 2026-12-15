@@ -19,6 +19,8 @@
   Test: TabNavigationTests.goesDownTheSidebarAndWraps
 - ⌥⌘→ / ⌥⌘← → next or previous space, stopping at the ends.
   Test: MenuShortcutsTests.optionCommandArrowsGoThroughTheSpacesAndStopAtTheEnds
+- ⌃⌘] / ⌃⌘[ in a pane of a split → Next Tab in Pane or Previous Tab in Pane, listed and changeable in Settings › Shortcuts.
+  Test: MenuShortcutsTests.nextTabInPaneIsControlCommandBracket
 - With Settings › Tabs › Vim keys on, ⌃J / ⌃K → next or previous row, ⌃H / ⌃L → previous or next space, beside the keys above; with the command bar open, ⌃J / ⌃K step its list instead. Off by default, and then the keys are the page's.
   Test: TabNavigationTests.vimKeysGoThroughTabsAndSpacesWhenOn
 - A Vim key you gave a menu item in Settings › Shortcuts stays that item's.
