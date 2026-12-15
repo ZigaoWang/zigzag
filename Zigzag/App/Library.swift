@@ -907,6 +907,8 @@ final class Library {
 
     /// Fires whenever spaces or bookmarks change.
     let changed = Signal<Void>()
+    /// Bumped on every committed library change, so caches like the command bar index know when to rebuild.
+    private(set) var changeGeneration: UInt64 = 0
     /// Whether the library was read from its file, not started afresh (a first run, or a file that couldn't be read).
     let wasRead: Bool
     /// Library.json was there but couldn't be read, so it was set aside (JSONStore) and Zigzag started afresh. Said
@@ -1001,6 +1003,7 @@ final class Library {
 
     private func commit() {
         if holding > 0 { held = true; return }
+        changeGeneration &+= 1
         save()
         changed.send()
     }
