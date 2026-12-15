@@ -1574,7 +1574,8 @@ enum SettingsPane: String, CaseIterable {
 
     /// The sections that show one profile's things. With a single profile there's nothing to tell apart: Extensions
     /// sits among the others and what Website Data holds stays in Privacy, as before there were profiles.
-    static let perProfile: [SettingsPane] = allCases.filter { $0.place.placement != .shared }
+    /// Extensions first, as it's in the column with one profile too; then Website Data, there only with more.
+    static let perProfile: [SettingsPane] = allCases.filter { $0.place.placement == .profile } + allCases.filter { $0.place.placement == .profileOnly }
 
     /// The column's sections in groups, a small gap between each, as System Settings has them: the browser itself,
     /// finding and reading, what's kept safe, and adding to Zigzag. With more than one profile, the sections about
