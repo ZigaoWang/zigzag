@@ -130,7 +130,7 @@
   Test: SettingsSitePermissionsTests.aChangeInEitherShowsInTheOther
 - Forget on a site's row → every choice made for that site goes.
   No test yet.
-- Reset All… → after asking, every choice made for single sites goes, permissions and the rest; permissions and certificates go in the profile Settings is showing, and the rest everywhere.
+- Reset All… → after asking, every choice made for single sites goes, permissions and the rest; permissions, certificates, extensions turned off and kept cookies go in the profile Settings is showing, and the rest everywhere.
   Test: SitePermissionsPolicyTests.forgetAllClearsBothStores
 - Each site → a box headed by its name, how many choices it has and Forget, its choices inside; folded when more than three sites are listed, open otherwise.
   Test: SettingsFoldingTests.eachSiteIsABoxHeadedByItsNameAndHowManyChoices
