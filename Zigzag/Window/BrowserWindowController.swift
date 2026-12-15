@@ -3125,6 +3125,11 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         waitingFor != nil && waitingFor === selected
     }
 
+    /// Esc belongs to Reader only when nothing over the article is using it (#918).
+    static func readerTakesEscape(floatingPanel: Bool, findBarVisible: Bool, markedText: Bool) -> Bool {
+        !floatingPanel && !findBarVisible && !markedText
+    }
+
     private func endReaderWait() {
         readerWait?.cancel()
         readerWait = nil
@@ -3196,9 +3201,10 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         // Opened again quickly: one listener, never two.
         if let old = readerKeyMonitor { NSEvent.removeMonitor(old) }
         readerKeyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            // The command bar or a panel over it, and mid-word in an input method, Esc belongs to that.
+            // The command bar or a panel over it, the find bar, and mid-word in an input method: Esc belongs to that.
             guard let self, event.keyCode == 53, event.window === self.window, self.reader != nil,
-                  !self.hasFloatingPanel, (self.window?.firstResponder as? NSTextInputClient)?.hasMarkedText() != true else { return event }
+                  Self.readerTakesEscape(floatingPanel: self.hasFloatingPanel, findBarVisible: self.findBar.isVisible,
+                                         markedText: (self.window?.firstResponder as? NSTextInputClient)?.hasMarkedText() == true) else { return event }
             self.closeReader()
             return nil
         }

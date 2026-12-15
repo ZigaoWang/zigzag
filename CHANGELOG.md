@@ -22,6 +22,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Clicking the card of a sleeping tab in the sidebar from the screen edge now wakes its page right there in the panel, ready to type in, as clicking a page that's awake does. Before, the panel went away and the browser window came forward with that tab. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#797](https://github.com/ZigaoWang/zigzag/issues/797))
 
 ### Fixed
+- Esc with the find bar open now closes only the find bar, leaving the article open in Reader and your place in it. ([#918](https://github.com/ZigaoWang/zigzag/issues/918))
 - Zigzag's own update feed and ad-filter lists are now fetched over https only. Pages still load plain http as before, and so do services on your Mac or your network. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#809](https://github.com/ZigaoWang/zigzag/issues/809))
 - An app updated in place now shows its new icon in a folder's list, not the old one until Zigzag restarts, and when the icon cache is full the icon used least recently goes first. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#866](https://github.com/ZigaoWang/zigzag/issues/866))
 - A picture whose header claims a size too large to count is now turned away like any other picture that can't be read. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#828](https://github.com/ZigaoWang/zigzag/issues/828))
