@@ -209,14 +209,14 @@ struct LocalReceiversTests {
         let origin = "https://creator.zerowork.io"
 
         LocalReceivers.isEnabled = false
-        SitePermissions.setLocalReceivers(true, origin: origin)
-        #expect(!LocalReceivers.allowsSite(origin: origin), "off for every site, even where the site said yes")
+        SitePermissions.setLocalReceivers(true, origin: origin, profile: Profile.defaultID)
+        #expect(!LocalReceivers.allowsSite(origin: origin, profile: Profile.defaultID), "off for every site, even where the site said yes")
 
         LocalReceivers.isEnabled = true
-        #expect(LocalReceivers.allowsSite(origin: origin))
+        #expect(LocalReceivers.allowsSite(origin: origin, profile: Profile.defaultID))
 
-        SitePermissions.setLocalReceivers(false, origin: origin)
-        #expect(!LocalReceivers.allowsSite(origin: origin))
+        SitePermissions.setLocalReceivers(false, origin: origin, profile: Profile.defaultID)
+        #expect(!LocalReceivers.allowsSite(origin: origin, profile: Profile.defaultID))
     }
 
     /// A helper must not be able to move a call off this Mac with a redirect. The transport refuses to follow one,
@@ -252,12 +252,12 @@ struct LocalReceiversTests {
             defaults.removeScratchSuite(name)
         }
         let origin = "https://creator.zerowork.io"
-        SitePermissions.setLocalReceivers(true, origin: origin)
+        SitePermissions.setLocalReceivers(true, origin: origin, profile: Profile.defaultID)
         LocalReceivers.isEnabled = false
-        #expect(!LocalReceiverShim.serves(origin: origin))
+        #expect(!LocalReceiverShim.serves(origin: origin, profile: Profile.defaultID))
         LocalReceivers.isEnabled = true
-        #expect(LocalReceiverShim.serves(origin: origin))
-        #expect(!LocalReceiverShim.serves(origin: "https://elsewhere.example"))
+        #expect(LocalReceiverShim.serves(origin: origin, profile: Profile.defaultID))
+        #expect(!LocalReceiverShim.serves(origin: "https://elsewhere.example", profile: Profile.defaultID))
     }
 
     /// A page that isn't allowed keeps WebKit's own fetch, XHR and WebSocket: its own dev server works as before.
@@ -275,11 +275,11 @@ struct LocalReceiversTests {
         let allowed = "https://creator.zerowork.io"
         let localhostPage = "http://localhost:3000"
         LocalReceivers.isEnabled = true
-        SitePermissions.setLocalReceivers(true, origin: allowed)
-        #expect(LocalReceiverShim.serves(origin: allowed))
-        #expect(!LocalReceiverShim.serves(origin: localhostPage), "a local dev page keeps its own fetch and HMR socket")
+        SitePermissions.setLocalReceivers(true, origin: allowed, profile: Profile.defaultID)
+        #expect(LocalReceiverShim.serves(origin: allowed, profile: Profile.defaultID))
+        #expect(!LocalReceiverShim.serves(origin: localhostPage, profile: Profile.defaultID), "a local dev page keeps its own fetch and HMR socket")
         LocalReceivers.isEnabled = false
-        #expect(!LocalReceiverShim.serves(origin: allowed))
+        #expect(!LocalReceiverShim.serves(origin: allowed, profile: Profile.defaultID))
     }
 
     @Test func theSiteDoorIsOffUntilItIsTurnedOn() {
@@ -328,8 +328,8 @@ struct LocalReceiversTests {
         let first = "https://creator.zerowork.io"
         let second = "https://second.example"
         LocalReceivers.isEnabled = true
-        SitePermissions.setLocalReceivers(true, origin: first)
-        SitePermissions.setLocalReceivers(true, origin: second)
+        SitePermissions.setLocalReceivers(true, origin: first, profile: Profile.defaultID)
+        SitePermissions.setLocalReceivers(true, origin: second, profile: Profile.defaultID)
 
         let controller = WKUserContentController()
         LocalReceiverShim.sync(controller: controller, tab: nil, origin: first, isPrivate: false)
@@ -431,7 +431,7 @@ struct LocalReceiversTests {
         }
         let allowed = "https://creator.zerowork.io"
         LocalReceivers.isEnabled = true
-        SitePermissions.setLocalReceivers(true, origin: allowed)
+        SitePermissions.setLocalReceivers(true, origin: allowed, profile: Profile.defaultID)
 
         let controller = WKUserContentController()
         let messages = LocalReceiverMessages(tab: Tab(url: nil, spaceID: UUID()))

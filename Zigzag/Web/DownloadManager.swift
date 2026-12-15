@@ -1113,7 +1113,8 @@ extension DownloadManager: WKDownloadDelegate {
                                                   dataStore: download.webView?.configuration.websiteDataStore,
                                                   isPrivate: Self.isPrivate(download),
                                                   window: window, tab: owner)
-            let decision = await DownloadHandoff.decide(rule, request: handoff, tab: owner, forDownload: true)
+            let decision = await DownloadHandoff.decide(rule, request: handoff, tab: owner, forDownload: true,
+                                                         profile: owner.profile.id)
             handoff.place = decision.place
             switch decision.gate {
             case .handOff:

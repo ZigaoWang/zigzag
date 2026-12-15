@@ -70,11 +70,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             restoreDidntRun = UpdateBackup.restoreIfAsked(current: current) == .notRestored
             // A going back cut short leaves its copy beside the app.
             DispatchQueue.global(qos: .utility).async { PreviousApp.clearLeftovers() }
-            // Site permissions kept by host alone become per origin before any page can ask.
-            SitePermissions.migrateHostOnlyAnswers()
-            SitePermissions.migrateMediaAnswers()
-            // Converts old yes/no answers to action ids once at launch.
-            SitePermissions.migrateAnswersToActions()
+            // Site permissions kept by host alone become per origin before any page can ask, in each profile: only the
+            // first has answers kept before profiles, which are under the plain names.
+            for profile in Profiles.shared.all {
+                SitePermissions.migrateHostOnlyAnswers(profile: profile.id)
+                SitePermissions.migrateMediaAnswers(profile: profile.id)
+                // Converts old yes/no answers to action ids once at launch.
+                SitePermissions.migrateAnswersToActions(profile: profile.id)
+            }
             // Extensions' service worker backgrounds start afresh, as in Chrome, before WebKit reads their registrations:
             // in every profile's store, each before WebKit has opened it. Off the main thread, while launch goes on; a
             // store waits for it as it's first made (Profile.store).

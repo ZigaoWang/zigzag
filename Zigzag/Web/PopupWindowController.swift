@@ -505,7 +505,9 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
         let window = WindowManager.shared.promptHost(for: parentWindow)?.window
             ?? opener.flatMap { WindowManager.shared.promptHost(holding: $0)?.window }
         let key = SitePermissions.answerKey(frame: frame, page: pageSite ?? frame)
-        let raises = window != nil && subjects.contains { subject in key.map { SitePermissions.action(subject, origin: $0) } == nil }
+        let raises = window != nil && subjects.contains { subject in
+            key.map { SitePermissions.action(subject, origin: $0, profile: answerProfile) } == nil
+        }
         if raises { window?.makeKeyAndOrderFront(nil) }
         let answer = await body(window)
         if raises, !isClosed { self.window?.makeKeyAndOrderFront(nil) }
@@ -515,12 +517,18 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
     /// The pop-up's own page's site: its questions and Site Controls answers are that site's, not the opener's.
     private var pageSite: String? { SiteOrigin.of(webView.url) }
 
+    /// The profile whose answers the pop-up's pages read and keep (#802): the opener's, or the one whose store the
+    /// page was made in. A private pop-up with no opener reads the first profile's, as a private window reads kept
+    /// answers and keeps nothing.
+    private var answerProfile: UUID { opener?.profile.id ?? Profiles.shared.profile(ofPage: webView).id }
+
     func webView(_ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin, initiatedByFrame frame: WKFrameInfo,
                  type: WKMediaCaptureType, decisionHandler: @escaping @MainActor (WKPermissionDecision) -> Void) {
         let subjects = SitePermissions.mediaTypes(for: type).map(PermissionSubject.media)
         Task {
             decisionHandler(await ask(frame: SiteOrigin.of(origin), subjects: subjects) { window in
-                await SitePermissions.request(origin: origin, type: type, window: window, isPrivate: isPrivate, pageSite: pageSite)
+                await SitePermissions.request(origin: origin, type: type, window: window, isPrivate: isPrivate, pageSite: pageSite,
+                                              profile: answerProfile)
             })
         }
     }
@@ -530,7 +538,8 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
                          decisionHandler: @escaping @MainActor (WKPermissionDecision) -> Void) {
         Task {
             decisionHandler(await ask(frame: SiteOrigin.of(origin), subjects: [PermissionSubject.location]) { window in
-                await SitePermissions.requestLocation(origin: origin, window: window, isPrivate: isPrivate, pageSite: pageSite)
+                await SitePermissions.requestLocation(origin: origin, window: window, isPrivate: isPrivate, pageSite: pageSite,
+                                                      profile: answerProfile)
             })
         }
     }
@@ -541,7 +550,7 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
         Task { @MainActor in
             decisionHandler(await ask(frame: SiteOrigin.of(origin), subjects: [PermissionSubject.screen]) { window in
                 await SitePermissions.requestDisplayCapture(origin: origin, window: window, tab: nil, isPrivate: isPrivate,
-                                                            pageSite: pageSite)
+                                                            pageSite: pageSite, profile: answerProfile)
             }.rawValue)
         }
     }
@@ -583,7 +592,7 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
             // A kept destination applies to frames and blank pop-ups too, but only Allow and Mini: This Tab or New
             // Tab from those would move the page without a click.
             var automatic = false
-            if !isPrivate, let stored = PopupNotice.storedAction(origin: SiteOrigin.of(webView.url)) {
+            if !isPrivate, let stored = PopupNotice.storedAction(origin: SiteOrigin.of(webView.url), profile: answerProfile) {
                 let destination = PopupNotice.destination(for: stored)
                 guard PopupNotice.storedDestinationMayOpen(destination, forBlankOrFrame: isBlank || !navigationAction.sourceFrame.isMainFrame) else {
                     return nil
@@ -612,8 +621,8 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
                 }
                 // Ask in the opener tab's window, brought forward so the card isn't behind the pop-up.
                 parent?.window?.makeKeyAndOrderFront(nil)
-                return PopupNotice.ask(navigationAction, from: webView.url, isPrivate: isPrivate, tab: opener, in: parent,
-                                       configuration: configuration, features: windowFeatures)
+                return PopupNotice.ask(navigationAction, from: webView.url, isPrivate: isPrivate, profile: answerProfile,
+                                       tab: opener, in: parent, configuration: configuration, features: windowFeatures)
             }
         }
         // A plain link (a help page, the terms) opens as a tab in the browser window, brought forward, as a
@@ -720,7 +729,7 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
         }
         // Set WebRTC for the destination before its page is made, as in a tab.
         if navigationAction.targetFrame?.isMainFrame == true, let url = navigationAction.request.url, !ExternalLinks.isExternal(url) {
-            WebRTCProtection.apply(to: webView, for: url, here: webRTCChoices)
+            WebRTCProtection.apply(to: webView, for: url, here: webRTCChoices, profile: answerProfile)
             // The site's user agent, as in a tab (#392): a request made as another browser is made again.
             let wanted = SiteUserAgents.agent(for: url)
             let again = Tab.asksAgain(sent: webView.customUserAgent, wanted: wanted, isGet: (navigationAction.request.httpMethod ?? "GET") == "GET",
@@ -802,7 +811,8 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
         }
         // WebRTC follows a redirect's destination.
         if navigationResponse.isForMainFrame {
-            WebRTCProtection.apply(to: webView, for: policy == .allow ? response.url : webView.url, here: webRTCChoices)
+            WebRTCProtection.apply(to: webView, for: policy == .allow ? response.url : webView.url, here: webRTCChoices,
+                                     profile: answerProfile)
         }
         return policy
     }
@@ -849,11 +859,12 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
             ?? opener.flatMap { WindowManager.shared.promptHost(holding: $0)?.window }
         // Bring the window forward only when the site still needs asking. With no window, a site that needs asking is
         // refused below.
-        if let window, SitePermissions.asksBeforeDownloads, SitePermissions.downloads(origin: origin, tab: opener) == nil {
+        if let window, SitePermissions.asksBeforeDownloads,
+           SitePermissions.downloads(origin: origin, tab: opener, profile: answerProfile) == nil {
             window.makeKeyAndOrderFront(nil)
         }
         let allowed = await SitePermissions.downloadsAllowed(origin: origin, frameSites: frameSites, window: window, isPrivate: isPrivate,
-                                                             tab: opener, asking: asking)
+                                                             tab: opener, asking: asking, profile: answerProfile)
         if !allowed {
             refusedDownload(text: DownloadPolicy.blockedText, note: "This site is not allowed to save files",
                             action: askAgain(origin: origin, request: request))
@@ -894,7 +905,8 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
                                               window: parentWindow, tab: nil, wasClicked: wasClicked, mayAsk: false)
         // Pop-ups have no page store for an answer (the opener's is another page's). Until the card supports pop-up
         // hosts, they never ask.
-        let decision = await DownloadHandoff.decide(rule, request: handoff, tab: nil, forDownload: !appliesToLinks)
+        let decision = await DownloadHandoff.decide(rule, request: handoff, tab: nil, forDownload: !appliesToLinks,
+                                                    profile: Profiles.shared.profile(ofPage: webView).id)
         switch decision.gate {
         case .handOff:
             // A File rule waits for WebKit's download; the download manager performs it on the saved file.

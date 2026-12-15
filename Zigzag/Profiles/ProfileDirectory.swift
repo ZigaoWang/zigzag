@@ -253,6 +253,12 @@ nonisolated enum ProfileKey: String, CaseIterable {
     case keptCookieSites = "CookiesKeptSites"
     /// Every other site's cookies are cleared as Zigzag quits.
     case clearsCookiesOnQuit = "CookiesClearOnQuit"
+    /// A site's kept permission answers, per profile (#802).
+    case sitePermissions = "SitePermissions"
+    /// The answers that aren't yes or no: a pop-up's destination, a handoff's choice, a screen picker's (#802).
+    case sitePermissionActions = "SitePermissionActions"
+    /// Certificates a site is always sent, per profile (#802).
+    case clientCertificateChoices = "ClientCertificateChoices"
 
     func name(in profile: UUID) -> String {
         profile == Profile.defaultID ? rawValue : "\(rawValue).\(profile.uuidString)"

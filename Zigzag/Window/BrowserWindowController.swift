@@ -773,12 +773,12 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         // Kept for whoever is capturing: the page, or a call embedded in it.
         let subject = permission.rawValue
         let key = tab.captureKeys[subject] ?? origin
-        let allowed = key == origin ? SitePermissions.choice(permission, origin: origin) == .allow
-            : SitePermissions.action(subject, origin: key) == "allow"
+        let allowed = key == origin ? SitePermissions.choice(permission, origin: origin, profile: tab.profile.id) == .allow
+            : SitePermissions.action(subject, origin: key, profile: tab.profile.id) == "allow"
         func keep(_ choice: PermissionChoice) {
-            if key == origin { return SitePermissions.setChoice(choice, for: permission, origin: origin) }
+            if key == origin { return SitePermissions.setChoice(choice, for: permission, origin: origin, profile: tab.profile.id) }
             // An embedded call's own answer: nothing on the page is cut for it.
-            SitePermissions.remember(choice == .allow ? "allow" : nil, subject: subject, origin: key)
+            SitePermissions.remember(choice == .allow ? "allow" : nil, subject: subject, origin: key, profile: tab.profile.id)
         }
         if allowed {
             menu.addItem(SidebarMenus.Item(String(localized: "Ask Every Time", comment: "Menu item of the address bar's camera button: the site, allowed the camera and microphone for good, asks again on every visit."), symbol: "arrow.counterclockwise") {

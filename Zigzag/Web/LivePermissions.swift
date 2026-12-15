@@ -45,6 +45,11 @@ enum LivePermissions {
         }
 
         var url: URL? { webView.url ?? address }
+
+        /// The profile whose answers the page reads and is cut by (#802): its tab's, or the profile whose store a
+        /// pop-up's page was made in. A private pop-up with no opener reads the first profile's, as a private window
+        /// reads kept answers and keeps nothing.
+        var profileID: UUID { tab?.profile.id ?? Profiles.shared.profile(ofPage: webView).id }
     }
 
     /// The pages of `origin` among `pages`. Pages without an origin (file:, about:) keep nothing and are never cut.
@@ -75,7 +80,7 @@ enum LivePermissions {
             guard !allowed else { return }
             page.tab?.webRTCHere[origin] = nil
             WebRTCProtection.block(webView, in: page.tab)
-        case .notifications: if !allowed { WebNotifications.shared.removeAll(origin: origin) }
+        case .notifications: if !allowed { WebNotifications.shared.removeAll(origin: origin, profile: page.profileID) }
         case .popups, .downloads, .apps, .screen: break
         }
         Diagnostics.note(permission.rawValue, site: SiteOrigin.label(origin), allowed ? "allowed on the open page" : "blocked on the open page",
@@ -117,17 +122,22 @@ enum LivePermissions {
 
     private static var token: SignalToken?
 
-    /// The stored answer changing: cut the open pages of that site on a Block, hand the right back on an Allow.
+    /// The stored answer changing: cut the open pages of that site on a Block, hand the right back on an Allow, each
+    /// page by its own profile's answer (#802), so a Block in one profile leaves the same site's pages in another as
+    /// they were.
     static func keptAnswerChanged(_ permission: SitePermission, origin: String) {
-        guard cutsLive(permission), let allowed = isAllowedNow(permission, origin: origin) else { return }
-        apply(permission, origin: origin, allowed: allowed, to: openPages)
+        guard cutsLive(permission) else { return }
+        for page in pages(of: origin, in: openPages) {
+            guard let allowed = isAllowedNow(permission, origin: origin, profile: page.profileID) else { continue }
+            apply(permission, origin: origin, to: page, allowed: allowed)
+        }
     }
 
-    /// What the site is allowed now, as the page would see it on its next use. Nil for Ask, which ends nothing: the
-    /// page keeps what it holds and is asked on its next request, as after Reset Permissions.
-    static func isAllowedNow(_ permission: SitePermission, origin: String) -> Bool? {
-        let choice = permission == .webRTC ? WebRTCProtection.choice(origin: origin, in: nil)
-            : SitePermissions.choice(permission, origin: origin)
+    /// What the site is allowed now in `profile`, as the page would see it on its next use. Nil for Ask, which ends
+    /// nothing: the page keeps what it holds and is asked on its next request, as after Reset Permissions.
+    static func isAllowedNow(_ permission: SitePermission, origin: String, profile: UUID) -> Bool? {
+        let choice = permission == .webRTC ? WebRTCProtection.choice(origin: origin, in: nil, profile: profile)
+            : SitePermissions.choice(permission, origin: origin, profile: profile)
         switch choice {
         case .allow: return true
         case .block: return false
