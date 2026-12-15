@@ -54,6 +54,7 @@ enum SessionCookies {
     }
 
     nonisolated struct File: Codable, Sendable {
+        static let currentVersion = 1
         var version = 1
         var cookies: [Saved]
     }
@@ -111,6 +112,7 @@ enum SessionCookies {
     @discardableResult
     nonisolated static func write(_ data: Data?, to url: URL) -> Bool {
         DiskWatch.note()
+        guard !JSONStore.isNewerFile(url, than: File.currentVersion) else { return false }
         guard let data else { remove(url); return true }
         let manager = FileManager.default
         try? manager.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -124,11 +126,19 @@ enum SessionCookies {
     }
 
     nonisolated static func read(_ url: URL) -> [Saved] {
-        guard let data = try? Data(contentsOf: url), let file = try? JSONDecoder().decode(File.self, from: data), file.version == 1 else { return [] }
+        guard let data = try? Data(contentsOf: url) else { return [] }
+        if let version = JSONStore.version(in: data), version > File.currentVersion {
+            JSONStore.keepNewerFile(at: url)
+            return []
+        }
+        guard let file = try? JSONDecoder().decode(File.self, from: data), file.version == File.currentVersion else { return [] }
         return Array(file.cookies.prefix(maxCount))
     }
 
-    nonisolated static func remove(_ url: URL) { try? FileManager.default.removeItem(at: url) }
+    nonisolated static func remove(_ url: URL) {
+        guard !JSONStore.isNewerFile(url, than: File.currentVersion) else { return }
+        try? FileManager.default.removeItem(at: url)
+    }
 
     /// Takes a site's saved cookies out of the file ("youtube.com", covering its subdomains); every site's when `site`
     /// is nil, but the `kept` sites'.
@@ -490,6 +500,7 @@ enum SavedSessionStorage {
     }
 
     nonisolated struct File: Codable, Sendable {
+        static let currentVersion = 1
         var version = 1
         var tabs: [Saved]
     }
@@ -539,7 +550,12 @@ enum SavedSessionStorage {
     nonisolated static func write(_ saved: [Saved], to url: URL) -> Bool { SessionCookies.write(encode(saved), to: url) }
 
     nonisolated static func read(_ url: URL) -> [Saved] {
-        guard let data = try? Data(contentsOf: url), let file = try? JSONDecoder().decode(File.self, from: data), file.version == 1 else { return [] }
+        guard let data = try? Data(contentsOf: url) else { return [] }
+        if let version = JSONStore.version(in: data), version > File.currentVersion {
+            JSONStore.keepNewerFile(at: url)
+            return []
+        }
+        guard let file = try? JSONDecoder().decode(File.self, from: data), file.version == File.currentVersion else { return [] }
         return toSave(file.tabs)
     }
 

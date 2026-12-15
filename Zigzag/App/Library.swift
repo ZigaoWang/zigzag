@@ -743,13 +743,42 @@ final class Library {
     static let shared = Library()
 
     /// Library.json as it's written; tests read older Zigzags' files with it.
-    struct Stored: Codable {
+    nonisolated struct Stored: Codable, VersionedStoreFile {
+        static let currentVersion = 1
+        var version = 1
         var spaces: [SpaceInfo]
         var favorites: [Bookmark]?
         var siteRoutes: SiteRoutes.StoredRules?
         var favoriteSplits: [PinnedSplit]?
         var searchEngine: SearchEngine
         var importedFromArc: Bool?
+
+        init(spaces: [SpaceInfo], favorites: [Bookmark]? = nil, siteRoutes: SiteRoutes.StoredRules? = nil,
+             favoriteSplits: [PinnedSplit]? = nil, searchEngine: SearchEngine, importedFromArc: Bool? = nil, version: Int = 1) {
+            self.version = version
+            self.spaces = spaces
+            self.favorites = favorites
+            self.siteRoutes = siteRoutes
+            self.favoriteSplits = favoriteSplits
+            self.searchEngine = searchEngine
+            self.importedFromArc = importedFromArc
+        }
+
+        private enum CodingKeys: String, CodingKey {
+            case version, spaces, favorites, siteRoutes, favoriteSplits, searchEngine, importedFromArc
+        }
+
+        /// A file from before there was a version is the first shape.
+        init(from decoder: Decoder) throws {
+            let values = try decoder.container(keyedBy: CodingKeys.self)
+            version = try values.decodeIfPresent(Int.self, forKey: .version) ?? 1
+            spaces = try values.decode([SpaceInfo].self, forKey: .spaces)
+            favorites = try values.decodeIfPresent([Bookmark].self, forKey: .favorites)
+            siteRoutes = try values.decodeIfPresent(SiteRoutes.StoredRules.self, forKey: .siteRoutes)
+            favoriteSplits = try values.decodeIfPresent([PinnedSplit].self, forKey: .favoriteSplits)
+            searchEngine = try values.decode(SearchEngine.self, forKey: .searchEngine)
+            importedFromArc = try values.decodeIfPresent(Bool.self, forKey: .importedFromArc)
+        }
     }
 
     private var storedRoutes = SiteRoutes.StoredRules()
@@ -785,6 +814,9 @@ final class Library {
     /// Library.json was there but couldn't be read, so it was set aside (JSONStore) and Zigzag started afresh. Said
     /// once, at launch.
     let wasSetAside: Bool
+    /// Library.json was written by a newer Zigzag, so it was left where it is and this one started afresh. Said once,
+    /// at launch.
+    let wasNewer: Bool
 
     private init() {
         let hadProfiles = FileManager.default.fileExists(atPath: Paths.profiles.path)
@@ -795,6 +827,7 @@ final class Library {
         savedDirectory = directory
         let read = Self.read(Paths.library)
         wasSetAside = read.wasSetAside
+        wasNewer = read.wasNewer
         if let stored = read.stored {
             spaces = Self.keepingDefaultColors(stored.spaces.map(\.upgraded))
             storedRoutes = stored.siteRoutes ?? SiteRoutes.StoredRules(SiteRoutes.migrated(from: spaces))
@@ -819,16 +852,18 @@ final class Library {
         }
     }
 
-    /// The library in `url`; `wasSetAside` when a file was there but couldn't be read or had no spaces.
-    static func read(_ url: URL) -> (stored: Stored?, wasSetAside: Bool) {
-        let existed = FileManager.default.fileExists(atPath: url.path)
-        guard let stored = JSONStore.load(Stored.self, from: url) else { return (nil, existed) }
+    /// The library in `url`; `wasSetAside` when a file was there but couldn't be read or had no spaces, `wasNewer`
+    /// when it was a newer Zigzag's and left as it is.
+    static func read(_ url: URL) -> (stored: Stored?, wasSetAside: Bool, wasNewer: Bool) {
+        let read = JSONStore.loadVersioned(Stored.self, from: url)
+        guard read.status != .newer else { return (nil, false, true) }
+        guard let stored = read.value else { return (nil, read.status == .setAside, false) }
         // Zigzag never writes a library with no spaces, so it's set aside and never saved over.
         guard !stored.spaces.isEmpty else {
             JSONStore.setAside(url)
-            return (nil, true)
+            return (nil, true, false)
         }
-        return (stored, false)
+        return (stored, false, false)
     }
 
     private let saveDebouncer = Debouncer(delay: 0.5, maxWait: 5)
@@ -848,8 +883,9 @@ final class Library {
                                               favoriteSplits: favoriteSplits.isEmpty ? nil : favoriteSplits,
                                               searchEngine: searchEngine, importedFromArc: importedFromArc)) {
             let url = Paths.library
-            // Written on a queue of its own, in order; saveNow waits for it.
-            if waiting { writer.sync { _ = JSONStore.write(data, to: url) } } else { writer.async { JSONStore.write(data, to: url) } }
+            // Written on a queue of its own, in order; saveNow waits for it. A newer Zigzag's file stays as it is.
+            if waiting { writer.sync { _ = JSONStore.write(data, to: url, keepingNewerThan: Stored.currentVersion) } }
+            else { writer.async { JSONStore.write(data, to: url, keepingNewerThan: Stored.currentVersion) } }
         }
         // Only what reached the disk counts as saved: a write that failed is tried again with the next save.
         if directory != savedDirectory, JSONStore.save(directory, to: Paths.profiles) { savedDirectory = directory }

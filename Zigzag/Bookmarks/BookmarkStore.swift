@@ -7,7 +7,8 @@ import AppKit
 final class BookmarkStore {
     static let shared = BookmarkStore(file: Paths.file("Bookmarks.json"))
 
-    nonisolated struct Stored: Codable, Sendable {
+    nonisolated struct Stored: Codable, Sendable, VersionedStoreFile {
+        static let currentVersion = 1
         var version = 1
         var profiles: [Profile]
 
@@ -37,6 +38,8 @@ final class BookmarkStore {
 
     let file: URL
     private(set) var isLoaded = false
+    /// What the file was when it was read: unreadable and set aside, a newer Zigzag's and left as it is, or read.
+    private(set) var fileStatus = JSONStore.Status.ok
     private var trees: [UUID: BookmarkTree] = [:]
     /// Search words for each bookmark, made off the main thread for what was read or imported, here for the odd one.
     private var entries: [UUID: Entry] = [:]
@@ -55,16 +58,18 @@ final class BookmarkStore {
         self.file = file
         guard read else { finishLoading(nil, [:]); return }
         Task.detached(priority: .userInitiated) { [file] in
-            let stored = FileManager.default.fileExists(atPath: file.path) ? JSONStore.load(Stored.self, from: file) : nil
+            let read = FileManager.default.fileExists(atPath: file.path) ? JSONStore.loadVersioned(Stored.self, from: file)
+                                                                         : (value: Stored?.none, status: JSONStore.Status.ok)
             var entries: [UUID: Entry] = [:]
-            for profile in stored?.profiles ?? [] {
+            for profile in read.value?.profiles ?? [] {
                 for page in profile.tree.allPages { entries[page.id] = Entry(page) }
             }
-            await MainActor.run { [entries] in self.finishLoading(stored, entries) }
+            await MainActor.run { [entries] in self.finishLoading(read.value, entries, status: read.status) }
         }
     }
 
-    private func finishLoading(_ stored: Stored?, _ read: [UUID: Entry]) {
+    private func finishLoading(_ stored: Stored?, _ read: [UUID: Entry], status: JSONStore.Status = .ok) {
+        fileStatus = status
         for profile in stored?.profiles ?? [] { trees[profile.profile] = profile.tree }
         entries = read
         isLoaded = true
@@ -161,7 +166,7 @@ final class BookmarkStore {
         let stored = Stored(profiles: trees.keys.sorted { $0.uuidString < $1.uuidString }.map { Stored.Profile(profile: $0, tree: trees[$0]!) })
         let file = self.file
         // Encoded on the writer's queue too: ten thousand bookmarks are a few milliseconds the main thread keeps.
-        writer.async { _ = JSONStore.save(stored, to: file) }
+        writer.async { _ = JSONStore.saveVersioned(stored, to: file) }
         if waiting { writer.sync {} }
     }
 

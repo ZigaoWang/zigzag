@@ -141,8 +141,9 @@ bookmarks and folders in your order.
 ## Saving
 - A change → written a moment later off the main thread, the whole file at once, so a crash leaves the last good copy; quitting writes what's waiting.
   Test: BookmarkStoreTests.writesAreWholeAndOffTheMainThread
-- A bookmarks file that can't be read → set aside beside it, never written over, and Zigzag starts with empty bookmarks.
+- A bookmarks file that can't be read → set aside beside it, never written over, and Zigzag starts with empty bookmarks, a toast saying so; one written by a newer Zigzag is left as it is and said.
   Test: BookmarkStoreTests.anUnreadableFileIsSetAside
+  Test: BookmarkStoreTests.aNewerFileIsLeftAsItIs
 - Opening Zigzag → bookmarks are read off the main thread; a change made before they're in waits for them, so nothing is lost.
   Test: BookmarkStoreTests.aChangeBeforeTheReadWaitsForIt
 - A search, the command bar or the bar over ten thousand bookmarks → answers in a few milliseconds.

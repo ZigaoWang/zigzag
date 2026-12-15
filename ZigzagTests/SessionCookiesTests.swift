@@ -139,6 +139,40 @@ struct SessionCookiesTests {
         #expect(!FileManager.default.fileExists(atPath: url.path))
     }
 
+    /// A file a newer Zigzag wrote is left as it is: not read empty, not saved over, not removed.
+    @Test func aNewerCookiesFileIsLeftAsItIs() throws {
+        defer { cleanUp() }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let future = try JSONSerialization.data(withJSONObject: [
+            "version": 2,
+            "cookies": [["name": "sid", "value": "future", "domain": "example.com", "path": "/", "secure": false, "httpOnly": false]]
+        ])
+        try future.write(to: url)
+        #expect(SessionCookies.read(url).isEmpty)
+        let kept = try #require(SessionCookies.encode([SessionCookies.Saved(name: "sid", value: "mine", domain: "example.com")]))
+        #expect(!SessionCookies.write(kept, to: url))
+        #expect(try Data(contentsOf: url) == future)
+        // As when Zigzag opens a new window.
+        let began = SessionCookies.prepare(url, resumes: false, for: NSObject()) { FakeJar() }
+        #expect(!began)
+        #expect(try Data(contentsOf: url) == future)
+        SessionCookies.remove(url)
+        #expect(try Data(contentsOf: url) == future)
+    }
+
+    @Test func aNewerSessionStorageFileIsLeftAsItIs() throws {
+        defer { cleanUp() }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let file = SavedSessionStorage.file(in: folder)
+        let future = try JSONSerialization.data(withJSONObject: ["version": 2, "tabs": [], "later": true])
+        try future.write(to: file)
+        #expect(SavedSessionStorage.read(file).isEmpty)
+        let entry = SavedSessionStorage.Saved(tab: UUID(), url: URL(string: "https://example.com/")!, origin: "https://example.com",
+                                              items: [["key", "mine"]])
+        #expect(!SavedSessionStorage.write([entry], to: file))
+        #expect(try Data(contentsOf: file) == future)
+    }
+
     @Test func theyreBackBeforeThePageAsksForAnything() async {
         defer { cleanUp() }
         save([cookie("wide", domain: ".youtube.com")])
