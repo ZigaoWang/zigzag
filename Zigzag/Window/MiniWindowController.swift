@@ -628,7 +628,8 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         CATransaction.commit()
         DispatchQueue.main.asyncAfter(deadline: .now() + duration) { [weak self] in
             MainActor.assumeIsolated {
-                guard let self, self.pageSlideGeneration == generation else { done(); return }
+                // `endBorrowingNow` has already finished it; the fold's own finish would focus and close it again.
+                guard let self, self.pageSlideGeneration == generation || !self.isEndingBorrow else { return }
                 done()
             }
         }
