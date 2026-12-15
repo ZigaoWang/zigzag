@@ -484,7 +484,9 @@ final class PageCapture {
             return data
         case .whole:
             let configuration = WKPDFConfiguration()
-            let page = found.css.offsetBy(dx: found.scroll[0], dy: found.scroll[1])
+            let css = CaptureGeometry.clamp(found.css, viewport: viewport)
+            guard css.width > 0, css.height > 0 else { return nil }
+            let page = css.offsetBy(dx: found.scroll[0], dy: found.scroll[1])
             configuration.rect = CaptureGeometry.viewRect(css: page, zoom: zoom)
             guard let pdf = try? await webView.pdf(configuration: configuration) else { return nil }
             let backing = webView.window?.backingScaleFactor ?? 2
@@ -659,6 +661,33 @@ enum CaptureGeometry {
     /// "640 × 360": the area's size in points, as macOS shows it while you drag.
     static func sizeText(_ size: NSSize) -> String {
         "\(Int(size.width.rounded())) × \(Int(size.height.rounded()))"
+    }
+
+    /// The most screenfuls an element capture may span; Full Page draws no more.
+    static let maxViewports: CGFloat = 40
+
+    /// An element's CSS rect kept to at most `maxViewports` screenfuls across and as many in area, its origin
+    /// bounded around the viewport, so a page can't ask WebKit for an absurd PDF page.
+    static func clamp(_ rect: NSRect, viewport: NSSize) -> NSRect {
+        guard viewport.width.isFinite, viewport.height.isFinite, viewport.width > 0, viewport.height > 0,
+              rect.minX.isFinite, rect.minY.isFinite, rect.width.isFinite, rect.height.isFinite,
+              rect.width > 0, rect.height > 0 else { return .zero }
+        let maxWidth = viewport.width * maxViewports, maxHeight = viewport.height * maxViewports
+        let maxArea = viewport.width * viewport.height * maxViewports
+        guard maxWidth.isFinite, maxHeight.isFinite, maxArea.isFinite, maxArea > 0 else { return .zero }
+        var width = min(rect.width, maxWidth), height = min(rect.height, maxHeight)
+        if width > maxArea / height {
+            let scale = (maxArea / width / height).squareRoot()
+            width *= scale
+            height *= scale
+        }
+        guard width > 0, height > 0 else { return .zero }
+        // A rect with a huge negative origin still overlaps the viewport: keep it touching the viewport instead.
+        let lowestX = width >= viewport.width ? viewport.width - width : -width
+        let lowestY = height >= viewport.height ? viewport.height - height : -height
+        let x = min(max(rect.minX, lowestX), viewport.width)
+        let y = min(max(rect.minY, lowestY), viewport.height)
+        return NSRect(x: x, y: y, width: width, height: height)
     }
 
     /// The page's CSS pixels in the web view's points.
