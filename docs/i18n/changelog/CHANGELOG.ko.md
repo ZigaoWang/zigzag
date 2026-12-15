@@ -65,6 +65,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 명령 막대를 끌어 옮길 때 더 잘 따라옵니다. 이전에는 목록이 같은 공간을 유지할 때도 끄는 동안 마우스가 움직일 때마다 탭, 북마크, 방문 기록의 순위를 다시 매겼습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#782](https://github.com/ZigaoWang/zigzag/pull/782))
 - Zigzag를 연 뒤 첫 저장에서 각 탭의 뒤로 및 앞으로 기록을 디스크에 다시 쓰지 않습니다. 이전에는 바뀐 것이 없어도 모두 다시 써서, 탭을 많이 열어 두면 첫 저장에서 불필요한 일을 많이 했습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#783](https://github.com/ZigaoWang/zigzag/pull/783))
 - ZeroOmega(Proxy SwitchyOmega 3)가 Zigzag를 다시 시작해도 프록시 프로필을 유지합니다. ZeroOmega가 추가하는 메뉴 항목에 WebKit이 받지 않는 ftp:// 페이지가 들어 있었고, 그 오류 때문에 ZeroOmega가 설정을 초기화했습니다. 이제 Zigzag는 WebKit이 받지 않는 패턴을 빼고 항목을 만들며, 모든 확장 프로그램에 적용됩니다. 이전에는 Firefox 부가 기능에만 적용되었습니다. [chiimagnus](https://github.com/chiimagnus)님께 감사드립니다. ([#788](https://github.com/ZigaoWang/zigzag/issues/788))
+- Zigzag Mini나 설치한 앱의 창에서 연 PDF가 이제 탭에서처럼 Zigzag의 PDF 뷰어로 표시되며, 막대, 찾기, 확대/축소, 어두운 페이지도 탭과 같습니다. 이전에는 이미 PDF를 보여 주던 탭을 옮긴 경우가 아니면 WebKit 자체 뷰어로 표시됐습니다. ([#901](https://github.com/ZigaoWang/zigzag/issues/901))
 
 ## [1.0.0] - 2026-12-12
 

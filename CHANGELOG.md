@@ -66,6 +66,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Dragging the command bar around keeps up better. Before, Zigzag ranked your tabs, bookmarks and history again on every move of the mouse while you dragged, even when the list kept the same room. Thanks to [fatyzzz](https://github.com/fatyzzz). ([#782](https://github.com/ZigaoWang/zigzag/pull/782))
 - The first save after Zigzag opens no longer writes every tab's back and forward history to disk again. Before, it rewrote them all though nothing had changed, so with many tabs open the first save did a lot of needless work. Thanks to [fatyzzz](https://github.com/fatyzzz). ([#783](https://github.com/ZigaoWang/zigzag/pull/783))
 - ZeroOmega (Proxy SwitchyOmega 3) keeps its proxy profiles after you restart Zigzag. A menu item it adds lists ftp:// pages, which WebKit refuses, and the error made ZeroOmega reset its settings. Zigzag now makes the item without the patterns WebKit can't take, for every extension. Before, only Firefox add-ons got this. Thanks to [chiimagnus](https://github.com/chiimagnus). ([#788](https://github.com/ZigaoWang/zigzag/issues/788))
+- A PDF opened in Zigzag Mini or an installed app's window now shows in Zigzag's PDF viewer, as in a tab, with its bar, find, zoom and dark pages. Before, it showed in WebKit's own viewer unless the tab was already showing it when it moved there. ([#901](https://github.com/ZigaoWang/zigzag/issues/901))
 
 ## [1.0.0] - 2026-12-12
 

@@ -1,0 +1,180 @@
+import AppKit
+import Testing
+import WebKit
+@testable import Zigzag
+
+/// A PDF in Zigzag Mini or an installed app's window gets Zigzag's PDF viewer, as in a tab, by every way it gets
+/// there (#901); find, zoom and ⌘0 go to the viewer.
+@MainActor @Suite(.serialized)
+struct MiniPDFTests {
+    /// A server with a PDF at /paper.pdf, the same one inline at an address without a file name, and a page linking to it.
+    private final class Site {
+        let server: LocalPageServer
+        let base: URL
+        init() async throws {
+            let pdf = SafePDFTests.pdf(pages: 3)
+            server = try LocalPageServer { _, path in
+                switch path {
+                case "/paper.pdf":
+                    return LocalPageServer.Reply(headers: ["Content-Type": "application/pdf"], body: pdf)
+                case "/report":
+                    return LocalPageServer.Reply(headers: ["Content-Type": "application/pdf", "Content-Disposition": "inline; filename=\"Report.pdf\""], body: pdf)
+                default:
+                    return .html("<a id=\"paper\" href=\"/paper.pdf\">Paper</a>")
+                }
+            }
+            base = try await server.start()
+        }
+        func url(_ path: String) -> URL { base.appendingPathComponent(path) }
+    }
+
+    private func viewer(in tab: Tab) async throws -> PDFViewerView {
+        for _ in 0..<200 where tab.pdfViewer?.document == nil { try await Task.sleep(for: .milliseconds(50)) }
+        return try #require(tab.pdfViewer, "WebKit's viewer showed the PDF, not Zigzag's")
+    }
+
+    /// Zigzag's viewer is in the Mini's own window, and its find, zoom and ⌘0 go to it.
+    private func expectViewer(in mini: MiniWindowController) async throws {
+        let viewer = try await viewer(in: mini.tab)
+        #expect(viewer.document != nil)
+        #expect(viewer.window === mini.window)
+        #expect(mini.findablePDF === viewer)
+        try await Task.sleep(for: .seconds(0.3))
+        let fit = viewer.pdfView.scale
+        mini.zoomIn(nil)
+        #expect(viewer.pdfView.scale > fit && !viewer.pdfView.autoScales)
+        mini.actualSize(nil)
+        #expect(viewer.pdfView.autoScales)
+    }
+
+    private func withLibrary(_ body: () async throws -> Void) async rethrows {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        try await body()
+    }
+
+    @Test func aPDFOpenedInZigzagMini() async throws {
+        try await withLibrary {
+            let site = try await Site()
+            defer { site.server.stop() }
+            let mini = MiniWindowController.open(url: site.url("paper.pdf"))
+            defer { mini.window?.close() }
+            try await expectViewer(in: mini)
+        }
+    }
+
+    @Test func aPDFGoneToInsideZigzagMini() async throws {
+        try await withLibrary {
+            let site = try await Site()
+            defer { site.server.stop() }
+            let mini = MiniWindowController.open(url: site.url("page"))
+            defer { mini.window?.close() }
+            for _ in 0..<200 where mini.tab.webView?.isLoading != false || mini.tab.url?.path != "/page" { try await Task.sleep(for: .milliseconds(50)) }
+            mini.tab.load(site.url("paper.pdf"))
+            try await expectViewer(in: mini)
+        }
+    }
+
+    @Test func aPDFLinkClickedInZigzagMini() async throws {
+        try await withLibrary {
+            let site = try await Site()
+            defer { site.server.stop() }
+            let mini = MiniWindowController.open(url: site.url("page"))
+            defer { mini.window?.close() }
+            let webView = try #require(mini.tab.webView)
+            for _ in 0..<200 where webView.isLoading || webView.url?.path != "/page" { try await Task.sleep(for: .milliseconds(50)) }
+            _ = try await webView.evaluateJavaScript("document.getElementById('paper').click()")
+            try await expectViewer(in: mini)
+            #expect(mini.tab.url?.path == "/paper.pdf")
+        }
+    }
+
+    @Test func aPDFSentInlineWithoutAFileNameInZigzagMini() async throws {
+        try await withLibrary {
+            let site = try await Site()
+            defer { site.server.stop() }
+            let mini = MiniWindowController.open(url: site.url("report"))
+            defer { mini.window?.close() }
+            try await expectViewer(in: mini)
+            #expect(mini.tab.title == "Report.pdf" || mini.tab.title == "Zigzag Test")
+        }
+    }
+
+    @Test func aPDFOnYourMacInZigzagMini() async throws {
+        try await withLibrary {
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent("MiniPDFTests-\(UUID().uuidString)", isDirectory: true)
+                .resolvingSymlinksInPath()
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            defer { try? FileManager.default.removeItem(at: folder) }
+            let file = folder.appendingPathComponent("Paper.pdf")
+            try SafePDFTests.pdf(pages: 2).write(to: file)
+            let mini = MiniWindowController.open(url: file)
+            defer { mini.window?.close() }
+            try await expectViewer(in: mini)
+        }
+    }
+
+    /// ⇧-click or Open Link in Zigzag Mini, docked over the browser window's page.
+    @Test func aPDFInZigzagMiniOverThePage() async throws {
+        try await withLibrary {
+            let site = try await Site()
+            defer { site.server.stop() }
+            let space = Library.shared.spaces[0].id
+            let manager = TabManager(spaceID: space)
+            defer { manager.invalidate() }
+            let tab = manager.newTab(url: URL(string: "about:blank"), spaceID: space)
+            manager.select(tab)
+            let browser = BrowserWindowController(tabManager: manager, frame: NSRect(x: 100, y: 100, width: 1000, height: 700))
+            defer { browser.window?.close() }
+            browser.window?.layoutIfNeeded()
+            let mini = MiniWindowController.open(fromPage: site.url("paper.pdf"), configuration: nil, opener: tab, in: browser, by: .page, dockedIn: browser)
+            defer { _ = mini.closeInPage(animated: false) }
+            #expect(mini.isDockedInPage)
+            try await expectViewer(in: mini)
+        }
+    }
+
+    /// A tab showing a PDF moved into Zigzag Mini keeps the viewer, and a Mini's PDF moved into a window keeps it too.
+    @Test func aPDFKeepsTheViewerMovingBetweenATabAndZigzagMini() async throws {
+        try await withLibrary {
+            let site = try await Site()
+            defer { site.server.stop() }
+            let space = Library.shared.spaces[0].id
+            let manager = TabManager(spaceID: space)
+            defer { manager.invalidate() }
+            let tab = manager.newTab(url: site.url("paper.pdf"), spaceID: space)
+            manager.select(tab)
+            let browser = BrowserWindowController(tabManager: manager, frame: NSRect(x: 100, y: 100, width: 1000, height: 700))
+            defer { browser.window?.close() }
+            browser.window?.layoutIfNeeded()
+            let shown = try await viewer(in: tab)
+            #expect(manager.release(tab) != nil)
+            let mini = MiniWindowController.open(moving: tab, from: browser.window)
+            defer { if mini.window?.isVisible == true { mini.window?.close() } }
+            try await expectViewer(in: mini)
+            #expect(mini.tab.pdfViewer === shown)
+        }
+    }
+
+    /// An installed app's page is outside a tab list too, and gets the viewer all the same.
+    @Test func aPDFInAnInstalledAppsPage() async throws {
+        try await withLibrary {
+            let site = try await Site()
+            defer { site.server.stop() }
+            let tab = Tab(url: site.url("paper.pdf"), spaceID: Library.shared.spaces[0].id)
+            tab.isOutsideTabList = true
+            tab.keepsSite = true
+            defer { tab.close() }
+            let window = NSWindow(contentRect: NSRect(x: -6000, y: 200, width: 900, height: 700), styleMask: [.titled], backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            defer { window.close() }
+            let card = PageCardView(frame: NSRect(x: 0, y: 0, width: 900, height: 700))
+            window.contentView = card
+            card.show(tab.ensureWebView())
+            let viewer = try await viewer(in: tab)
+            #expect(viewer.superview != nil && viewer.window === window)
+            #expect(tab.zoomPDF(1) && !viewer.pdfView.autoScales)
+            #expect(tab.zoomPDF(0) && viewer.pdfView.autoScales)
+        }
+    }
+}

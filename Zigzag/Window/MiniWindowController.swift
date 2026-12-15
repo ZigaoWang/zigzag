@@ -1005,8 +1005,8 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     private init(tab: Tab, frame: NSRect, overFullScreen: Bool, docked: Bool = false, deferPage: Bool = false) {
         self.tab = tab
         self.startedWithoutPage = deferPage
-        // Zigzag's own PDF viewer and Back to the page that opened it belong to a browser window's tabs; here the page
-        // is shown outside a tab list, and becomes a full tab once it moves.
+        // Back to the page that opened it belongs to a browser window's tabs; here the page is shown outside a tab list,
+        // and becomes a full tab once it moves.
         tab.isOutsideTabList = true
 
         let window = BrowserWindow(contentRect: frame)
@@ -1737,8 +1737,8 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     @objc func stopLoading(_ sender: Any?) { tab.stopLoading() }
 
     @objc func printPage(_ sender: Any?) {
-        guard let webView = tab.webView, !movedOut, !isLeaving else { return }
-        PagePrinting.print(webView, in: window, completion: {})
+        guard tab.webView != nil, !movedOut, !isLeaving else { return }
+        PagePrinting.print(tab, in: window)
     }
 
     @objc func showFindBar(_ sender: Any?) { findBar.toggle() }
@@ -1779,16 +1779,17 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     }
 
     @objc func zoomIn(_ sender: Any?) {
-        guard let webView = tab.webView else { return }
+        guard !tab.zoomPDF(1), let webView = tab.webView else { return }
         setZoom(ZoomLevels.step(webView.pageZoom, by: 1))
     }
 
     @objc func zoomOut(_ sender: Any?) {
-        guard let webView = tab.webView else { return }
+        guard !tab.zoomPDF(-1), let webView = tab.webView else { return }
         setZoom(ZoomLevels.step(webView.pageZoom, by: -1))
     }
 
     @objc func actualSize(_ sender: Any?) {
+        if tab.zoomPDF(0) { return }
         setZoom(ZoomLevels.defaultZoom)
         tab.webView?.magnification = 1
     }
@@ -1975,7 +1976,7 @@ extension MiniWindowController: FindBarHost {
     var findBarOverlay: NSView { overlay }
     var findBarIsCovered: Bool { commandBar.isVisible }
     var findableWebView: WKWebView? { movedOut ? nil : tab.webView }
-    var findablePDF: PDFViewerView? { nil }
+    var findablePDF: PDFViewerView? { movedOut ? nil : tab.pdfViewer }
 }
 
 // MARK: - Its space
