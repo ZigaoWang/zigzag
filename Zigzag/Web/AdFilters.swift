@@ -188,7 +188,10 @@ nonisolated final class AdEngine: @unchecked Sendable {
         }()
         self.session = session
         self.fetchScriptlets = fetchScriptlets ?? { revision in
-            guard let (data, response) = try? await session.data(from: AdFilterSources.scriptlets(revision: revision)),
+            let url = AdFilterSources.scriptlets(revision: revision)
+            // Zigzag's own service, so https only.
+            guard ServiceTransport.mayFetch(url),
+                  let (data, response) = try? await session.data(from: url),
                   (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
             return data
         }
@@ -622,6 +625,8 @@ nonisolated final class AdEngine: @unchecked Sendable {
     }
 
     private func get(_ url: URL, etag: String?, lastModified: String?) async -> (Data, HTTPURLResponse)? {
+        // Zigzag's own service lists, so https only.
+        guard ServiceTransport.mayFetch(url) else { return nil }
         var request = URLRequest(url: url)
         if let etag { request.setValue(etag, forHTTPHeaderField: "If-None-Match") }
         if let lastModified { request.setValue(lastModified, forHTTPHeaderField: "If-Modified-Since") }

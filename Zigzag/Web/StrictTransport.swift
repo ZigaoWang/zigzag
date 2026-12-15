@@ -287,3 +287,11 @@ import WebKit
         host.contains(":") || host.split(separator: ".").allSatisfy { !$0.isEmpty && $0.allSatisfy(\.isNumber) }
     }
 }
+
+/// Zigzag's own services: the update feed, its ad-filter lists and its scriptlet lists. They're https only, checked
+/// here rather than left to ATS, which web content and services on this Mac or its network may loosen. Anything a
+/// page or the person asks for isn't one of these and follows the page's own rules instead.
+nonisolated enum ServiceTransport {
+    /// Whether a service URL may be requested: https only.
+    static func mayFetch(_ url: URL) -> Bool { url.scheme?.lowercased() == "https" }
+}
