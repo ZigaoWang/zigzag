@@ -103,8 +103,13 @@ struct WebRTCProtectionTests {
             settings.frame = NSRect(x: 0, y: 0, width: 1040, height: 776)
             settings.debugReadNow()
             let row = try #require(settings.debugBlockingFormRows.first { $0.debugTitle == "Protect IP address from WebRTC" })
-            #expect(!(row.control is Toggle))
             #expect(row.debugDetail.stringValue.contains("WebRTC is blocked everywhere"))
+            // The switch stays, so protection can still be turned off and calls work again.
+            let toggle = try #require(row.control as? Toggle)
+            #expect(toggle.isOn)
+            toggle.onChange?(false)
+            #expect(!WebRTCProtection.isOn)
+            #expect(WebRTCProtection.allows(URL(string: site), in: nil))
         }
         #endif
     }
