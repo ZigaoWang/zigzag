@@ -152,6 +152,9 @@
   Test: SidebarRowMenuTests.aPrivateWindowNeitherFavoritesNorRenamesYourPins
 - Pinned pages and folders in a private window → no filing, moving or folder edits in their menus, and dragging them changes nothing.
   Test: SidebarRowMenuTests.aPrivateWindowLeavesYourPinsWhereTheyAre
+- Settings › Privacy › Show Favorites and pinned tabs in private windows, on at first. Turned off → a private window's sidebar shows no favorites, pinned tabs or folders, its tabs where they'd be in a space with none, and ⌘1–⌘9 count only its own tabs; turned on → they're back in the same window. Normal windows always show them.
+  Test: AppearanceSwitchesTests.aPrivateWindowLeavesOutYourPinsAndFavoritesWhenTurnedOff
+  Test: SidebarPolishShots.aPrivateWindowWithoutYourPins
 
 ## Live folders
 - New Live Folder… in the sidebar's +, its empty space, a space's menu or a folder's menu → a sheet for a feed or site address, or a GitHub list and username; the folder is named after the feed unless you name it.
