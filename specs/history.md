@@ -45,6 +45,14 @@
 - History and the Archive → light or dark with the window, as Settings is, never with the Mac alone, and never darkened as a web page.
   Test: HistoryPageTests.ownPagesFollowTheWindow
 
+## The page itself
+- History, the Archive and the Bookmarks page → read under a policy that runs only the page's own script, loads nothing from the network, and takes pictures only from Zigzag and `data:`.
+  Test: HistoryPageTests.thePolicyAllowsItsOwnScriptAndNothingElse
+  Test: BookmarksPageTests.thePageRunsUnderItsPolicy
+  Test: ArchiveTests.thePageRunsUnderItsPolicy
+- Text put in one of Zigzag's pages → escaped for where it sits: between tags, or inside an attribute's quotes, single or double.
+  Test: HistoryPageTests.escapingKnowsWhereItsTextGoes
+
 ## The History menu
 - History menu → Recently Closed, today's latest pages, Earlier Today, then a submenu per day of the last week, each at most 40 pages, newest first.
   Test: HistoryMenuTests.todayAndEarlierDays

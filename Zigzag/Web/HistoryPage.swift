@@ -404,24 +404,36 @@ enum HistoryPage {
         return controller.map { Brand.Theme.of($0.tabManager.currentSpace) } ?? .brand
     }
 
-    static func html(for webView: WKWebView) -> String {
+    /// The policy the pages served from here are read under, the Bookmarks and Archive pages too: nothing loads, except
+    /// the page's own script, allowed by its `nonce`, and the icons Zigzag serves and the pictures drawn as `data:`. A
+    /// page that one day slips markup past `HTMLEscape` still can't run it.
+    static func policy(nonce: String) -> String {
+        "default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-\(nonce)'; img-src \(scheme): data:; base-uri 'none'; form-action 'none'"
+    }
+
+    /// The page, its one script allowed by `nonce` and nothing else loaded. `nonce` is fixed here only by tests.
+    static func html(for webView: WKWebView, nonce: String = UUID().uuidString) -> String {
         // With more than one profile, the heading says whose history this is.
         let info = Library.shared.hasManyProfiles ? Library.shared.directory.profile(profile(of: webView).id) : nil
         let history = info.map { String(localized: "History in \($0.displayName)", comment: "Title of the History page when there's more than one profile. The placeholder is the profile's name.") }
             ?? String(localized: "History", comment: "Title of the History page.")
-        let clear = escape(clearHistory)
+        // Between tags in the title, and inside the list's aria-label: escaped for the attribute.
+        let heading = HTMLEscape.attribute(history)
+        let clear = HTMLEscape.attribute(clearHistory)
         return template
-            .replacingOccurrences(of: "%LANG%", with: Bundle.main.preferredLocalizations.first ?? "en")
-            .replacingOccurrences(of: "%PAGETITLE%", with: escape(history))
+            .replacingOccurrences(of: "%LANG%", with: HTMLEscape.attribute(Bundle.main.preferredLocalizations.first ?? "en"))
+            .replacingOccurrences(of: "%CSP%", with: policy(nonce: nonce))
+            .replacingOccurrences(of: "%NONCE%", with: HTMLEscape.attribute(nonce))
+            .replacingOccurrences(of: "%PAGETITLE%", with: heading)
             .replacingOccurrences(of: "%CLEAR%", with: clear)
-            .replacingOccurrences(of: "%LASTHOUR%", with: escape(String(localized: "The Last Hour…", comment: "Item in the Clear History menu on the History page.")))
-            .replacingOccurrences(of: "%TODAY%", with: escape(String(localized: "Today…", comment: "Item in the Clear History menu on the History page.")))
-            .replacingOccurrences(of: "%YESTERDAY%", with: escape(String(localized: "Today and Yesterday…", comment: "Item in the Clear History menu on the History page.")))
-            .replacingOccurrences(of: "%ALL%", with: escape(String(localized: "All History…", comment: "Item in the Clear History menu on the History page.")))
+            .replacingOccurrences(of: "%LASTHOUR%", with: HTMLEscape.text(String(localized: "The Last Hour…", comment: "Item in the Clear History menu on the History page.")))
+            .replacingOccurrences(of: "%TODAY%", with: HTMLEscape.text(String(localized: "Today…", comment: "Item in the Clear History menu on the History page.")))
+            .replacingOccurrences(of: "%YESTERDAY%", with: HTMLEscape.text(String(localized: "Today and Yesterday…", comment: "Item in the Clear History menu on the History page.")))
+            .replacingOccurrences(of: "%ALL%", with: HTMLEscape.text(String(localized: "All History…", comment: "Item in the Clear History menu on the History page.")))
             .replacingOccurrences(of: "%WORDS%", with: words)
             .replacingOccurrences(of: "%STYLE%", with: PageStyle.css(theme: theme(for: webView)))
-            .replacingOccurrences(of: "%TITLE%", with: PageStyle.title(escape(history)))
-            .replacingOccurrences(of: "%SEARCH%", with: PageStyle.search(id: "query", placeholder: escape(String(localized: "Search history", comment: "Placeholder of the search field on the History page."))))
+            .replacingOccurrences(of: "%TITLE%", with: PageStyle.title(heading))
+            .replacingOccurrences(of: "%SEARCH%", with: PageStyle.search(id: "query", placeholder: HTMLEscape.attribute(String(localized: "Search history", comment: "Placeholder of the search field on the History page."))))
             .replacingOccurrences(of: "%MARK%", with: WordmarkView.svg(class: "mark", label: nil))
             .replacingOccurrences(of: "%GLOBE%", with: globe?.base64EncodedString() ?? "")
             .replacingOccurrences(of: "%HANDLER%", with: Bridge.messageName)
@@ -455,16 +467,12 @@ enum HistoryPage {
         return json.replacingOccurrences(of: "</", with: "<\\/")
     }
 
-    static func escape(_ s: String) -> String {
-        s.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;").replacingOccurrences(of: ">", with: "&gt;")
-            .replacingOccurrences(of: "\"", with: "&quot;")
-    }
-
     static let template = #"""
 <!doctype html>
 <html lang="%LANG%">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="%CSP%">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>%PAGETITLE%</title>
 <style>
@@ -567,7 +575,7 @@ mark { background: none; color: inherit; font-weight: 600; }
   <div class="empty" id="empty" hidden>%MARK%<div id="emptyText"></div></div>
   <div id="more"></div>
 </main>
-<script>
+<script nonce="%NONCE%">
 const ask = (body) => window.webkit.messageHandlers.%HANDLER%.postMessage(body);
 // Zigzag's words, in its language; fill() puts in what {n}, {from}, {to} or {query} stand for.
 const words = %WORDS%;

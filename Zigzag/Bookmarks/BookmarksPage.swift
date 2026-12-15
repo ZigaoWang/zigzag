@@ -148,21 +148,25 @@ enum BookmarksPage {
 
     // MARK: The page
 
-    static func html(for webView: WKWebView) -> String {
-        let escape = HistoryPage.escape
+    /// The page, its one script allowed by `nonce` and nothing else loaded. `nonce` is fixed here only by tests.
+    static func html(for webView: WKWebView, nonce: String = UUID().uuidString) -> String {
         let info = Library.shared.hasManyProfiles ? Library.shared.directory.profile(HistoryPage.profile(of: webView).id) : nil
         let heading = info.map { String(localized: "Bookmarks in \($0.displayName)", comment: "Title of the Bookmarks page when there's more than one profile. The placeholder is the profile's name.") } ?? title
+        // Between tags in the title, and inside the column's aria-label: escaped for the attribute.
+        let pageTitle = HTMLEscape.attribute(heading)
         return template
-            .replacingOccurrences(of: "%LANG%", with: Bundle.main.preferredLocalizations.first ?? "en")
-            .replacingOccurrences(of: "%PAGETITLE%", with: escape(heading))
-            .replacingOccurrences(of: "%NEWFOLDER%", with: escape(String(localized: "New Folder", comment: "Button on the Bookmarks page: makes a folder in the folder shown.")))
-            .replacingOccurrences(of: "%MORE%", with: escape(String(localized: "More", comment: "VoiceOver name of the ⋯ button on the Bookmarks page, whose menu imports and exports bookmarks.")))
-            .replacingOccurrences(of: "%IMPORT%", with: escape(BookmarkExchange.importTitle))
-            .replacingOccurrences(of: "%EXPORT%", with: escape(BookmarkExchange.exportTitle))
+            .replacingOccurrences(of: "%LANG%", with: HTMLEscape.attribute(Bundle.main.preferredLocalizations.first ?? "en"))
+            .replacingOccurrences(of: "%CSP%", with: HistoryPage.policy(nonce: nonce))
+            .replacingOccurrences(of: "%NONCE%", with: HTMLEscape.attribute(nonce))
+            .replacingOccurrences(of: "%PAGETITLE%", with: pageTitle)
+            .replacingOccurrences(of: "%NEWFOLDER%", with: HTMLEscape.text(String(localized: "New Folder", comment: "Button on the Bookmarks page: makes a folder in the folder shown.")))
+            .replacingOccurrences(of: "%MORE%", with: HTMLEscape.attribute(String(localized: "More", comment: "VoiceOver name of the ⋯ button on the Bookmarks page, whose menu imports and exports bookmarks.")))
+            .replacingOccurrences(of: "%IMPORT%", with: HTMLEscape.text(BookmarkExchange.importTitle))
+            .replacingOccurrences(of: "%EXPORT%", with: HTMLEscape.text(BookmarkExchange.exportTitle))
             .replacingOccurrences(of: "%WORDS%", with: words)
             .replacingOccurrences(of: "%STYLE%", with: PageStyle.css(theme: HistoryPage.theme(for: webView)))
-            .replacingOccurrences(of: "%TITLE%", with: PageStyle.title(escape(heading)))
-            .replacingOccurrences(of: "%SEARCH%", with: PageStyle.search(id: "query", placeholder: escape(String(localized: "Search bookmarks", comment: "Placeholder of the search field on the Bookmarks page."))))
+            .replacingOccurrences(of: "%TITLE%", with: PageStyle.title(pageTitle))
+            .replacingOccurrences(of: "%SEARCH%", with: PageStyle.search(id: "query", placeholder: HTMLEscape.attribute(String(localized: "Search bookmarks", comment: "Placeholder of the search field on the Bookmarks page."))))
             .replacingOccurrences(of: "%MARK%", with: WordmarkView.svg(class: "mark", label: nil))
             .replacingOccurrences(of: "%GLOBE%", with: HistoryPage.globe?.base64EncodedString() ?? "")
             .replacingOccurrences(of: "%HANDLER%", with: Bridge.messageName)
@@ -193,6 +197,7 @@ enum BookmarksPage {
 <html lang="%LANG%">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="%CSP%">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>%PAGETITLE%</title>
 <style>
@@ -280,7 +285,7 @@ mark { background: none; color: inherit; font-weight: 600; }
     <div id="more"></div>
   </section>
 </main>
-<script>
+<script nonce="%NONCE%">
 const ask = (body) => window.webkit.messageHandlers.%HANDLER%.postMessage(body);
 const words = %WORDS%;
 const fill = (text, values) => text.replace(/\{(\w+)\}/g, (m, k) => (k in values ? String(values[k]) : m));
