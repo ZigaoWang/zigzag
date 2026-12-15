@@ -1640,6 +1640,51 @@ struct PreviousAppTests {
         #expect((try? String(contentsOf: library, encoding: .utf8)) == "spaces from 2026-12-07T18-52-00Z 1.0.0-beta.11")
     }
 
+    /// A file that can't be swapped in leaves a restore partly done: said as such, never as put back, and the
+    /// backup of the data from before it stays (#837).
+    @Test func aRestoreThatSwapsOnlySomeFilesSaysSo() throws {
+        let root = try makeRoot()
+        let session = root.appendingPathComponent("Session.json")
+        defer {
+            // A copy of the locked file may be locked too.
+            for case let file as URL in manager.enumerator(at: root, includingPropertiesForKeys: nil) ?? FileManager.DirectoryEnumerator() {
+                try? manager.setAttributes([.immutable: false], ofItemAtPath: file.path)
+            }
+            try? manager.removeItem(at: root)
+        }
+        let library = root.appendingPathComponent("Library.json")
+        try "beta 15's spaces".write(to: library, atomically: true, encoding: .utf8)
+        try "beta 15's tabs".write(to: session, atomically: true, encoding: .utf8)
+        let name = "2026-12-07T18-52-00Z 1.0.0-beta.11"
+        try makeBackup(name, in: root)
+        try "tabs from beta 11".write(to: root.appendingPathComponent("Backups/\(name)/Session.json"), atomically: true, encoding: .utf8)
+        #expect(UpdateBackup.askToRestore(name, in: root))
+        try manager.setAttributes([.immutable: true], ofItemAtPath: session.path)
+        #expect(UpdateBackup.restoreIfAsked(root: root) == .partlyRestored)
+        #expect((try? String(contentsOf: library, encoding: .utf8)) == "spaces from \(name)")
+        #expect((try? String(contentsOf: session, encoding: .utf8)) == "beta 15's tabs")
+        let before = try #require(UpdateBackup.all(in: root).first { $0.lastPathComponent.hasSuffix("before restore") })
+        #expect((try? String(contentsOf: before.appendingPathComponent("Library.json"), encoding: .utf8)) == "beta 15's spaces")
+        #expect(AppDelegate.restoreNote(.partlyRestored) != nil)
+        #expect(AppDelegate.restoreNote(.partlyRestored) != AppDelegate.restoreNote(.notRestored))
+        #expect(AppDelegate.restoreNote(.restored) == nil)
+    }
+
+    /// A restore that can't be asked for doesn't restart Zigzag as if it would run (#837).
+    @MainActor @Test func aRestoreThatCantBeAskedForDoesntRestart() throws {
+        let root = try makeRoot()
+        let backups = root.appendingPathComponent("Backups", isDirectory: true)
+        defer { try? manager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: backups.path); try? manager.removeItem(at: root) }
+        try makeBackup("2026-12-07T18-52-00Z 1.0.0-beta.11", in: root)
+        try manager.setAttributes([.posixPermissions: 0o555], ofItemAtPath: backups.path)
+        var restarted = false
+        #expect(!UpdateBackup.restoreLatestAndRelaunch(in: root) { restarted = true })
+        #expect(!restarted)
+        try manager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: backups.path)
+        #expect(UpdateBackup.restoreLatestAndRelaunch(in: root) { restarted = true })
+        #expect(restarted)
+    }
+
     @Test func goingBackNeedsRoomForTheDataAndTheCopy() throws {
         let root = try makeRoot(), apps = try makeRoot()
         defer { try? manager.removeItem(at: root); try? manager.removeItem(at: apps) }
