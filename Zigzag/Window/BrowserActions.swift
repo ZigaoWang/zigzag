@@ -502,6 +502,21 @@ extension BrowserWindowController: NSMenuItemValidation {
               : String(localized: "Show Tools Above the Page", comment: "View › Developer menu item: shows the bar of developer tools above a page in Developer Mode.")
     }
 
+    /// New Split View (⌃⇧=, #931): the new tab bar, and what you open goes on the right of this page. Again closes it.
+    @objc func newSplitView(_ sender: Any?) {
+        if commandBar.isVisible && commandBar.mode == .split { commandBar.dismiss(); return }
+        guard let tab = selectedTab, canSplitBeside(tab) else { return }
+        root.bringTopBarDown()
+        commandBar.show(mode: .split)
+    }
+
+    /// Where New Split View is offered: a page a new tab could open beside, as Open in Split View pairs them.
+    func canSplitBeside(_ tab: Tab) -> Bool {
+        guard tab.url != nil else { return false }
+        guard let id = tab.bookmarkID else { return true }
+        return !Library.shared.isFavorite(id) && Library.shared.pinnedSplit(containing: id) == nil
+    }
+
     @objc func closeSplitView(_ sender: Any?) {
         if let tab = selectedTab { unsplitWithUndo(tab) }
     }
@@ -1032,6 +1047,7 @@ extension BrowserWindowController: NSMenuItemValidation {
             return tab != nil && findBar.hasQuery
         case #selector(stopLoading(_:)): return tab?.isLoading ?? false
         case #selector(suspendPage(_:)): return tab.map(tabManager.maySuspend) ?? false
+        case #selector(newSplitView(_:)): return (commandBar.isVisible && commandBar.mode == .split) || tab.map(canSplitBeside) == true
         case #selector(closeSplitView(_:)): return tab.map { tabManager.split(for: $0) != nil } ?? false
         case #selector(zoomPane(_:)):
             item.title = PaneHeaderView.zoomTitle(paneZoom.isZoomed)

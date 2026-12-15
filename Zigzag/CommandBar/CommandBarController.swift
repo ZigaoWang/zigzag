@@ -177,7 +177,8 @@ extension CommandBarHost {
 
 /// The floating command bar: one field for addresses, searches, tabs, bookmarks and history.
 final class CommandBarController: NSObject, NSTextFieldDelegate {
-    enum Mode { case newTab, editCurrent, history }
+    /// `split`: New Split View, the new tab bar whose page opens beside the current one (#931).
+    enum Mode { case newTab, editCurrent, history, split }
 
     private weak var host: CommandBarHost?
     /// The browser window it's in, for what only a browser window does (its commands, its other panels).
@@ -200,6 +201,8 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
     private var results: [CommandResult] = []
     private var selectedIndex = 0
     private(set) var mode: Mode = .newTab
+    /// The page New Split View opens beside, taken when its bar opens.
+    private weak var splitTab: Tab?
     private var suggestions: [String] = []
     private let fetcher = SuggestionFetcher()
     /// History's pages and sites for what's typed, read off the main thread; they join the list as they arrive.
@@ -328,6 +331,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
             setScope(nil)
         }
         if !isVisible || mode != self.mode { isForEmptyWindow = mode == .newTab && host.commandBarTab == nil }
+        if mode != .split { splitTab = nil } else if mode != self.mode || !isVisible { splitTab = host.commandBarTab }
         self.mode = mode
         fetcher.isPrivate = host.commandBarIsPrivate
         mouseAtOpen = NSEvent.mouseLocation
@@ -398,6 +402,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
     func dismiss(restoringFocus: Bool = true) {
         guard isVisible, let host else { return }
         isVisible = false
+        splitTab = nil
         // Kept only for the new tab bar; opening something clears it (`activate`). In a keyword, with the keyword.
         unsent = mode == .newTab && !typed.isEmpty ? (keyword.map { "\($0.keyword) \(typed)" } ?? typed, Date()) : nil
         endKeyword()
@@ -1296,6 +1301,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         guard let host, result.isActionable else { return }
         let editing = mode == .editCurrent && host.commandBarTab != nil
         let searchedSite = scope
+        let beside = mode == .split ? splitTab : nil
         // An extension's keyword: the extension decides what happens, told where to open it.
         if case .omnibox(_, let content, _) = result.kind {
             let input = omniboxInput
@@ -1311,6 +1317,12 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         unsent = nil
         if host.commandBarOpen(result.kind, modifiers: modifiers, editing: editing) { return }
         guard let controller else { return }
+        if let beside {
+            if case .action(let id) = result.kind { runAction(id); return }
+            openBeside(beside, result.kind, in: controller, searchedSite: searchedSite)
+            if let webView = controller.selectedWebView { controller.window?.makeFirstResponder(webView) }
+            return
+        }
         let manager = controller.tabManager
         let inBackground = modifiers.contains(.command)
         // ⌥↩ on Switch to Tab: a second copy of that page in a new tab instead.
@@ -1370,6 +1382,51 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
 }
 
 extension CommandBarController {
+    /// New Split View: what was picked or typed opens on the right of `current`, as Open in Split View puts a tab there.
+    private func openBeside(_ current: Tab, _ kind: CommandResult.Kind, in controller: BrowserWindowController, searchedSite: SiteSearch?) {
+        let manager = controller.tabManager
+        func page(_ url: URL, search: Bool = false, httpFallback: Bool = false) {
+            let tab = manager.newTab(url: url, by: .you, httpFallback: httpFallback)
+            tab.isSearchTab = search
+            controller.splitBeside(current, with: tab)
+        }
+        switch kind {
+        case .open(let url, let httpFallback):
+            TabArchive.shared.remove(url: url)
+            page(url, httpFallback: httpFallback)
+        case .history(let url):
+            TabArchive.shared.remove(url: url)
+            page(url)
+        case .savedBookmark(let url):
+            page(url)
+        case .search(let query), .suggestion(let query):
+            page(Library.shared.searchEngine.searchURL(query), search: true)
+        case .searchOn(let url):
+            page(url, search: true)
+            if let searchedSite, !manager.isPrivate { SiteSearches.searched(searchedSite) }
+        case .switchTo(let id):
+            // A tab Open in Split View would offer comes over; one in another split stays there, its page opened here.
+            guard let tab = manager.tab(with: id) else { return }
+            if manager.split(for: tab) == nil, manager.canSplit(current, with: tab) {
+                controller.splitBeside(current, with: tab)
+            } else if let url = tab.url {
+                page(url)
+            }
+        case .bookmark(let id):
+            guard let bookmark = Library.shared.bookmark(id) else { return }
+            // As the pinned row's Open in Split View: beside a tab of its space that's on its own.
+            if current.bookmarkID == nil, manager.split(for: current) == nil, !Library.shared.isFavorite(id),
+               Library.shared.pinnedSplit(containing: id) == nil, Library.shared.spaceID(ofBookmark: id) == current.spaceID,
+               manager.bookmarkTabs[id].map({ manager.split(for: $0) == nil }) ?? true {
+                controller.splitWithUndo(current, withBookmark: bookmark)
+            } else {
+                page(bookmark.url)
+            }
+        case .action, .note, .omnibox:
+            return
+        }
+    }
+
     func runAction(_ id: String) {
         guard let controller else { return }
         switch id {

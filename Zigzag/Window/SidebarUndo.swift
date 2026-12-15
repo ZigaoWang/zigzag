@@ -126,6 +126,18 @@ extension BrowserWindowController {
         }
     }
 
+    /// New Split View (#931): `page` into the split of tabs `current` is in as its next page, up to four; otherwise
+    /// beside `current` as Open in Split View puts it.
+    func splitBeside(_ current: Tab, with page: Tab) {
+        guard tabManager.split(for: current) != nil, let kind = tabManager.joining(page, onto: current, onRight: true) else {
+            splitWithUndo(current, with: page)
+            return
+        }
+        pageChange(String(localized: "Split View", comment: "Undo action name, shown in the Edit menu as Undo Split View.")) { [tabManager] in
+            tabManager.tile(page, beside: current, kind)
+        }
+    }
+
     /// A pinned page beside `tab`; not loaded yet, it opens as part of the change, so ⌘Z puts it back unloaded.
     func splitWithUndo(_ tab: Tab, withBookmark bookmark: Bookmark) {
         pageChange(String(localized: "Split View", comment: "Undo action name, shown in the Edit menu as Undo Split View.")) { [tabManager] in

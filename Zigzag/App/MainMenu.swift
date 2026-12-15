@@ -202,6 +202,9 @@ enum MainMenu {
                 item(String(localized: "Edit Space…", comment: "View menu item."), #selector(C.renameSpace(_:)), ""),
             ]),
             submenu(String(localized: "Split View", comment: "Submenu of the View menu: the choices for two or more pages shown side by side."), [
+                // Arc's keys (#931).
+                item(String(localized: "New Split View", comment: "View › Split View menu item: opens the command bar, and the page you pick or type opens beside the current one."), #selector(C.newSplitView(_:)), "=", [.control, .shift]),
+                .separator(),
                 item(String(localized: "Stack Vertically", comment: "View menu item."), #selector(C.toggleSplitOrientation(_:)), ""),
                 item(String(localized: "Separate Tabs", comment: "View menu item."), #selector(C.closeSplitView(_:)), "\\", [.control, .command]),
                 item(PaneHeaderView.zoomTitle(false), #selector(C.zoomPane(_:)), "\r", [.command, .shift]),
