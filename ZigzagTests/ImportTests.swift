@@ -212,10 +212,136 @@ struct FirefoxDecryptionTests {
 private final class FixtureMarker {}
 
 struct SafariExportTests {
+    /// Zips a folder as Safari's export is: a plain zip holding its files.
+    private static func zip(_ folder: URL, to file: URL) throws {
+        let ditto = Process()
+        ditto.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
+        ditto.arguments = ["-c", "-k", folder.path, file.path]
+        try ditto.run()
+        ditto.waitUntilExit()
+        #expect(ditto.terminationStatus == 0)
+    }
+
     @Test func decodesEntitiesInBookmarks() {
         #expect(BookmarksHTML.decodeEntities("Tom &amp; Jerry&#39;s &#x263A; &lt;b&gt;") == "Tom & Jerry's ☺ <b>")
         #expect(BookmarksHTML.decodeEntities("a?x=1&amp;y=2") == "a?x=1&y=2")
         #expect(BookmarksHTML.decodeEntities("R&D & more &bogus;") == "R&D & more &bogus;")
+    }
+
+    @Test func readsASafariExportZip() throws {
+        let work = try FileManager.default.scratchFolder("SafariExportTests")
+        defer { try? FileManager.default.removeItem(at: work) }
+        let source = work.appendingPathComponent("export")
+        try FileManager.default.createDirectory(at: source, withIntermediateDirectories: true)
+        try Data("name,url,username,password\nExample,https://example.com/,alice,secret\n".utf8)
+            .write(to: source.appendingPathComponent("Passwords.csv"))
+        try Data(#"<DL><p><DT><A HREF="https://bookmark.example/">Bookmark</A></DL><p>"#.utf8)
+            .write(to: source.appendingPathComponent("Bookmarks.html"))
+        try Data(#"[{"url":"https://history.example/","title":"History","visit_count":2,"time_usec":1700000000000000}]"#.utf8)
+            .write(to: source.appendingPathComponent("History.json"))
+        let zip = work.appendingPathComponent("Safari Export.zip")
+        try Self.zip(source, to: zip)
+
+        let batch = SafariImporter.readExport(zip)
+        #expect(batch.problems.isEmpty)
+        #expect(batch.logins.count == 1)
+        #expect(batch.logins.first?.username == "alice")
+        #expect(batch.bookmarks.map(\.url.absoluteString) == ["https://bookmark.example/"])
+        #expect(batch.history.map { $0.0.absoluteString } == ["https://history.example/"])
+    }
+
+    /// A link in the zip isn't followed to a file outside it, nor unpacked at all.
+    @Test func refusesALinkedExportEntry() throws {
+        let work = try FileManager.default.scratchFolder("SafariExportTests")
+        defer { try? FileManager.default.removeItem(at: work) }
+        let secret = work.appendingPathComponent("secret.csv")
+        try Data("name,url,username,password\nSecret,https://secret.example/,mallory,outside\n".utf8).write(to: secret)
+        let source = work.appendingPathComponent("export")
+        try FileManager.default.createDirectory(at: source, withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(atPath: source.appendingPathComponent("Passwords.csv").path, withDestinationPath: secret.path)
+        let zip = work.appendingPathComponent("linked.zip")
+        try Self.zip(source, to: zip)
+
+        let batch = SafariImporter.readExport(zip)
+        #expect(batch.logins.isEmpty)
+        #expect(batch.bookmarks.isEmpty)
+        #expect(batch.history.isEmpty)
+        #expect(batch.problems.count == 1)
+    }
+
+    /// A zip claiming more entries or bytes than the export allows is refused before anything is unpacked.
+    @Test func refusesAnExportOverItsQuotas() throws {
+        let work = try FileManager.default.scratchFolder("SafariExportTests")
+        defer { try? FileManager.default.removeItem(at: work) }
+
+        let oversized = SafariExportZip(items: [
+            .init(name: "History.json", data: Data([0x03, 0x00]), method: 8,
+                  claimedSize: UInt32(SafariImporter.exportLimits.maxEntrySize + 1)),
+        ])
+        let oversizeZip = work.appendingPathComponent("oversized.zip")
+        try oversized.data.write(to: oversizeZip)
+        #expect(SafariImporter.readExport(oversizeZip).problems.count == 1)
+
+        // Each under the per-file cap, three together over the total cap.
+        let chunk = Data(repeating: 0, count: 102_000)
+        let block = UInt32(100 << 20)
+        let total = SafariExportZip(items: (0..<3).map { .init(name: "part\($0).json", data: chunk, method: 8, claimedSize: block) })
+        let totalZip = work.appendingPathComponent("total.zip")
+        try total.data.write(to: totalZip)
+        #expect(SafariImporter.readExport(totalZip).problems.count == 1)
+
+        let many = SafariExportZip(items: (0...SafariImporter.exportLimits.maxEntries).map { .init(name: "file\($0).txt") })
+        let manyZip = work.appendingPathComponent("many.zip")
+        try many.data.write(to: manyZip)
+        #expect(SafariImporter.readExport(manyZip).problems.count == 1)
+    }
+
+    /// Extraction gives up once its deadline has passed, before writing anything.
+    @Test func anExportPastItsTimeoutIsRefused() throws {
+        let work = try FileManager.default.scratchFolder("SafariExportTests")
+        defer { try? FileManager.default.removeItem(at: work) }
+        let folder = work.appendingPathComponent("out")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let archive = SafariExportZip(items: [.init(name: "History.json", data: Data("[]".utf8))])
+        #expect(throws: PackageZip.Failure.timedOut) {
+            try SafariImporter.unpackExport(archive.data, into: folder,
+                                            now: Date(timeIntervalSinceNow: -SafariImporter.exportTimeout - 1))
+        }
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path).isEmpty)
+    }
+}
+
+/// A zip made byte by byte, as a zip bomb would be: an entry's claimed size is independent of the bytes stored.
+private struct SafariExportZip {
+    struct Item {
+        var name: String
+        var data = Data()
+        var mode: UInt32 = 0o100644
+        var method: UInt16 = 0
+        var claimedSize: UInt32? = nil
+    }
+
+    var items: [Item]
+
+    var data: Data {
+        var out = Data(), index = Data()
+        func u16(_ value: UInt16, _ into: inout Data) { withUnsafeBytes(of: value.littleEndian) { into.append(contentsOf: $0) } }
+        func u32(_ value: UInt32, _ into: inout Data) { withUnsafeBytes(of: value.littleEndian) { into.append(contentsOf: $0) } }
+        for item in items {
+            let name = Data(item.name.utf8), crc = PackageZip.crc32([UInt8](item.data)), offset = UInt32(out.count)
+            u32(0x0403_4B50, &out); u16(20, &out); u16(0, &out); u16(item.method, &out); u16(0, &out); u16(0, &out)
+            u32(crc, &out); u32(UInt32(item.data.count), &out); u32(item.claimedSize ?? UInt32(item.data.count), &out)
+            u16(UInt16(name.count), &out); u16(0, &out); out.append(name); out.append(item.data)
+            u32(0x0201_4B50, &index); u16(0x0314, &index); u16(20, &index); u16(0, &index); u16(item.method, &index)
+            u16(0, &index); u16(0, &index); u32(crc, &index); u32(UInt32(item.data.count), &index); u32(item.claimedSize ?? UInt32(item.data.count), &index)
+            u16(UInt16(name.count), &index); u16(0, &index); u16(0, &index); u16(0, &index); u16(0, &index)
+            u32(item.mode << 16, &index); u32(offset, &index); index.append(name)
+        }
+        let start = UInt32(out.count)
+        out.append(index)
+        u32(0x0605_4B50, &out); u16(0, &out); u16(0, &out); u16(UInt16(items.count), &out); u16(UInt16(items.count), &out)
+        u32(UInt32(index.count), &out); u32(start, &out); u16(0, &out)
+        return out
     }
 }
 

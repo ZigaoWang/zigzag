@@ -72,21 +72,39 @@ nonisolated enum SafariImporter {
 
     // MARK: Safari's export
 
+    /// The most a Safari export may hold: a few text files. Zip entries that are linked, named outside the folder,
+    /// duplicate, encrypted, or larger or more numerous than this are refused before anything is written.
+    static let exportLimits = PackageZip.Limits(maxEntries: 256, maxTotalSize: 256 << 20, maxEntrySize: 128 << 20,
+                                                 maxDeflateRatio: PackageZip.maxDeflateRatio)
+    /// Seconds an export may take to unpack.
+    static let exportTimeout: TimeInterval = 30
+    /// The picked zip itself, before it is read into memory. Headers and the index make it a little larger than its
+    /// contents, never by this much.
+    static let exportArchiveLimit = exportLimits.maxTotalSize + (16 << 20)
+
+    /// Unpacks a Safari export under its quotas and timeout. `now` lets a test pin the deadline without waiting.
+    static func unpackExport(_ data: Data, into folder: URL, now: Date = Date()) throws {
+        try PackageZip.unpack(data, into: folder, limits: exportLimits, deadline: now.addingTimeInterval(exportTimeout))
+    }
+
     /// Safari's "Export Browsing Data" zip: its passwords CSV, bookmarks HTML and history JSON, whichever are in it.
     static func readExport(_ zip: URL) -> ImportBatch {
         var batch = ImportBatch()
         let unreadable = ImportProblem(message: String(localized: "\(zip.lastPathComponent) isn’t a Safari export Zigzag can open. In Safari, choose File › Export Browsing Data, then choose the zip it makes.",
                                                               comment: "Problem in the Import window. The placeholder is the file's name; File › Export Browsing Data is Safari's own menu wording."),
                                        fix: .none)
+        guard let data = try? Data(contentsOf: zip, options: .mappedIfSafe), data.count <= exportArchiveLimit else {
+            batch.problems.append(unreadable); return batch
+        }
         // Unzipped into a folder only you can open: the export's passwords are in plain text.
         guard let folder = try? ImportScratch.makeFolder("zigzag-safari-") else { batch.problems.append(unreadable); return batch }
         defer { try? FileManager.default.removeItem(at: folder) }
-        let unzip = Process()
-        unzip.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
-        unzip.arguments = ["-x", "-k", zip.path, folder.path]
-        guard (try? unzip.run()) != nil else { batch.problems.append(unreadable); return batch }
-        unzip.waitUntilExit()
-        guard unzip.terminationStatus == 0 else { batch.problems.append(unreadable); return batch }
+        do {
+            try unpackExport(data, into: folder)
+        } catch {
+            batch.problems.append(unreadable)
+            return batch
+        }
         let files = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil)?.compactMap { $0 as? URL } ?? []
         for file in files {
             switch file.pathExtension.lowercased() {
