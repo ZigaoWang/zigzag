@@ -138,7 +138,7 @@
   Test: FoldBoxTests.keysOpenFoldAndMoveBetweenBoxes
 
 ## Settings › Privacy › Stored by Websites (Settings › Website Data with more than one profile)
-- A site → a box with what it keeps inside: its cookies and saved data, and its cache, each with Clear… that asks first; the trash still removes everything the site keeps.
+- A site → a box with its cookies and its cache inside, each with Clear… that asks first; the trash still removes everything the site keeps.
   Test: SiteDataListTests.aBoxIsADisclosureTriangleWithItsKindsInside
 - Clearing one kind → the site stays listed with what's left, and goes once nothing is.
   Test: SiteDataListTests.clearingOneKindLeavesTheRestListed
