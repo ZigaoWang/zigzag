@@ -41,7 +41,7 @@ struct WebRTCProtectionTests {
         try await withDefaults {
             #expect(!WebRTCProtection.isOn)
             #expect(WebRTCProtection.allows(URL(string: site), in: nil))
-            #expect(SitePermissions.shown(origin: site, isPrivate: false).isEmpty)
+            #expect(SitePermissions.shown(origin: site, isPrivate: false, profile: Profile.defaultID).isEmpty)
         }
     }
 
@@ -52,11 +52,11 @@ struct WebRTCProtectionTests {
             #expect(!WebRTCProtection.allows(URL(string: site + "/abc"), in: nil))
             // Pages without a site follow the setting.
             #expect(!WebRTCProtection.allows(URL(string: "about:blank"), in: nil))
-            WebRTCProtection.choose(true, origin: site, in: nil)
+            WebRTCProtection.choose(true, origin: site, in: nil, profile: Profile.defaultID)
             #expect(WebRTCProtection.allows(URL(string: site + "/abc"), in: nil))
             // Another origin on the host is a separate site.
             #expect(!WebRTCProtection.allows(URL(string: "http://meet.example.com"), in: nil))
-            #expect(SitePermissions.webRTC(origin: site) == true)
+            #expect(SitePermissions.webRTC(origin: site, profile: Profile.defaultID) == true)
         }
     }
 
@@ -67,19 +67,19 @@ struct WebRTCProtectionTests {
             // On: every site shows the row, Ask until chosen, with Ask among its choices like every other permission.
             WebRTCProtection.isOn = true
             #expect(SitePermission.webRTC.choices == PermissionChoice.allCases)
-            #expect(SitePermissions.shown(origin: site, isPrivate: false) == [.webRTC])
-            #expect(SitePermissions.shown(origin: site, isPrivate: true) == [.webRTC])
-            #expect(SitePermissions.choice(.webRTC, origin: site) == .ask)
-            SitePermissions.setChoice(.allow, for: .webRTC, origin: site)
-            #expect(SitePermissions.choice(.webRTC, origin: site) == .allow)
+            #expect(SitePermissions.shown(origin: site, isPrivate: false, profile: Profile.defaultID) == [.webRTC])
+            #expect(SitePermissions.shown(origin: site, isPrivate: true, profile: Profile.defaultID) == [.webRTC])
+            #expect(SitePermissions.choice(.webRTC, origin: site, profile: Profile.defaultID) == .ask)
+            SitePermissions.setChoice(.allow, for: .webRTC, origin: site, profile: Profile.defaultID)
+            #expect(SitePermissions.choice(.webRTC, origin: site, profile: Profile.defaultID) == .allow)
             // Off: only sites with a kept choice show the row.
             WebRTCProtection.isOn = false
-            #expect(SitePermissions.shown(origin: site, isPrivate: false) == [.webRTC])
-            #expect(SitePermissions.shown(origin: "https://other.example.com", isPrivate: false).isEmpty)
+            #expect(SitePermissions.shown(origin: site, isPrivate: false, profile: Profile.defaultID) == [.webRTC])
+            #expect(SitePermissions.shown(origin: "https://other.example.com", isPrivate: false, profile: Profile.defaultID).isEmpty)
             // Reset Permissions returns it to the setting.
-            SitePermissions.reset(origin: site)
-            #expect(SitePermissions.webRTC(origin: site) == nil)
-            #expect(SitePermissions.shown(origin: site, isPrivate: false).isEmpty)
+            SitePermissions.reset(origin: site, profile: Profile.defaultID)
+            #expect(SitePermissions.webRTC(origin: site, profile: Profile.defaultID) == nil)
+            #expect(SitePermissions.shown(origin: site, isPrivate: false, profile: Profile.defaultID).isEmpty)
         }
     }
 
@@ -88,20 +88,20 @@ struct WebRTCProtectionTests {
         try await withDefaults {
             // On: every site has the row so calls can be allowed in advance, but the setting's Block isn't a site answer: not counted, nothing to reset.
             WebRTCProtection.isOn = true
-            #expect(SitePermissions.shown(origin: site, isPrivate: false) == [.webRTC])
-            #expect(!SitePermissions.isOwn(.webRTC, origin: site))
+            #expect(SitePermissions.shown(origin: site, isPrivate: false, profile: Profile.defaultID) == [.webRTC])
+            #expect(!SitePermissions.isOwn(.webRTC, origin: site, profile: Profile.defaultID))
             // A private tab's choice counts as the site's there.
-            #expect(SitePermissions.isOwn(.webRTC, origin: site, here: true))
+            #expect(SitePermissions.isOwn(.webRTC, origin: site, here: true, profile: Profile.defaultID))
             // Asked (a call tried to start) or chosen: the site's own.
-            SitePermissions.noteAsked(.webRTC, origin: site, isPrivate: false)
-            #expect(SitePermissions.isOwn(.webRTC, origin: site))
+            SitePermissions.noteAsked(.webRTC, origin: site, isPrivate: false, profile: Profile.defaultID)
+            #expect(SitePermissions.isOwn(.webRTC, origin: site, profile: Profile.defaultID))
             SitePermissions.forgetAsked()
-            SitePermissions.setChoice(.allow, for: .webRTC, origin: site)
-            #expect(SitePermissions.isOwn(.webRTC, origin: site))
+            SitePermissions.setChoice(.allow, for: .webRTC, origin: site, profile: Profile.defaultID)
+            #expect(SitePermissions.isOwn(.webRTC, origin: site, profile: Profile.defaultID))
             // Reset returns it to the setting.
-            SitePermissions.reset(origin: site)
-            #expect(!SitePermissions.isOwn(.webRTC, origin: site))
-            #expect(SitePermissions.shown(origin: site, isPrivate: false) == [.webRTC])
+            SitePermissions.reset(origin: site, profile: Profile.defaultID)
+            #expect(!SitePermissions.isOwn(.webRTC, origin: site, profile: Profile.defaultID))
+            #expect(SitePermissions.shown(origin: site, isPrivate: false, profile: Profile.defaultID) == [.webRTC])
         }
     }
 
@@ -111,14 +111,14 @@ struct WebRTCProtectionTests {
             WebRTCProtection.isOn = true
             let tab = Tab(url: URL(string: site), title: "Meet", spaceID: UUID())
             tab.privateStore = .nonPersistent()
-            WebRTCProtection.choose(true, origin: site, in: tab)
+            WebRTCProtection.choose(true, origin: site, in: tab, profile: Profile.defaultID)
             #expect(WebRTCProtection.allows(URL(string: site), in: tab))
-            #expect(WebRTCProtection.choice(origin: site, in: tab) == .allow)
+            #expect(WebRTCProtection.choice(origin: site, in: tab, profile: Profile.defaultID) == .allow)
             // Nothing kept for the site or other tabs.
-            #expect(SitePermissions.webRTC(origin: site) == nil)
+            #expect(SitePermissions.webRTC(origin: site, profile: Profile.defaultID) == nil)
             #expect(!WebRTCProtection.allows(URL(string: site), in: Tab(url: URL(string: site), spaceID: UUID())))
             // Follows choices kept for other sites.
-            SitePermissions.setChoice(.allow, for: .webRTC, origin: "https://call.example.com")
+            SitePermissions.setChoice(.allow, for: .webRTC, origin: "https://call.example.com", profile: Profile.defaultID)
             #expect(WebRTCProtection.allows(URL(string: "https://call.example.com"), in: tab))
         }
     }
@@ -130,13 +130,13 @@ struct WebRTCProtectionTests {
             WebRTCProtection.isOn = true
             var tab: Tab? = Tab(url: URL(string: site), title: "Meet", spaceID: UUID())
             tab?.privateStore = .nonPersistent()
-            WebRTCProtection.choose(true, origin: site, in: tab)
+            WebRTCProtection.choose(true, origin: site, in: tab, profile: Profile.defaultID)
             let kept = tab?.webRTCHere
             tab = nil
-            #expect(WebRTCProtection.allows(URL(string: site + "/call"), here: kept))
-            #expect(!WebRTCProtection.allows(URL(string: site + "/call"), here: nil))
+            #expect(WebRTCProtection.allows(URL(string: site + "/call"), here: kept, profile: Profile.defaultID))
+            #expect(!WebRTCProtection.allows(URL(string: site + "/call"), here: nil, profile: Profile.defaultID))
             let page = WKWebView(frame: .zero, configuration: WKWebViewConfiguration())
-            WebRTCProtection.apply(to: page, for: URL(string: site), here: kept)
+            WebRTCProtection.apply(to: page, for: URL(string: site), here: kept, profile: Profile.defaultID)
             #expect(page.configuration.preferences.value(forKey: "peerConnectionEnabled") as? Bool == true)
         }
     }
@@ -162,7 +162,7 @@ struct WebRTCProtectionTests {
             WebRTCProtection.apply(to: webView, for: URL(string: site), in: nil)
             let blocked = try await Self.peerConnectionType(in: webView)
             #expect(blocked == "undefined")
-            WebRTCProtection.choose(true, origin: site, in: nil)
+            WebRTCProtection.choose(true, origin: site, in: nil, profile: Profile.defaultID)
             WebRTCProtection.apply(to: webView, for: URL(string: site), in: nil)
             let allowed = try await Self.peerConnectionType(in: webView)
             #expect(allowed == "function")
@@ -213,9 +213,9 @@ struct WebRTCProtectionTests {
             let tab = Tab(url: URL(string: origin), title: "Call", spaceID: UUID())
             #expect(WebRTCProtection.notice(in: tab, isMainFrame: true))
             // Allow for This Site: kept for the site, shown in Site Controls.
-            WebRTCProtection.choose(true, origin: origin, in: tab)
-            #expect(SitePermissions.webRTC(origin: origin) == true)
-            #expect(SitePermissions.choice(.webRTC, origin: origin) == .allow)
+            WebRTCProtection.choose(true, origin: origin, in: tab, profile: Profile.defaultID)
+            #expect(SitePermissions.webRTC(origin: origin, profile: Profile.defaultID) == true)
+            #expect(SitePermissions.choice(.webRTC, origin: origin, profile: Profile.defaultID) == .allow)
             tab.permissionAnswers.forget()
             #expect(!WebRTCProtection.notice(in: tab, isMainFrame: true))
             // In a private window: for that tab only.
@@ -223,8 +223,8 @@ struct WebRTCProtectionTests {
             let privateTab = Tab(url: URL(string: other), title: "Call", spaceID: UUID())
             privateTab.privateStore = .nonPersistent()
             #expect(WebRTCProtection.notice(in: privateTab, isMainFrame: true))
-            WebRTCProtection.choose(true, origin: other, in: privateTab)
-            #expect(SitePermissions.webRTC(origin: other) == nil)
+            WebRTCProtection.choose(true, origin: other, in: privateTab, profile: Profile.defaultID)
+            #expect(SitePermissions.webRTC(origin: other, profile: Profile.defaultID) == nil)
             #expect(privateTab.webRTCHere[other] == true)
             privateTab.permissionAnswers.forget()
             #expect(!WebRTCProtection.notice(in: privateTab, isMainFrame: true))

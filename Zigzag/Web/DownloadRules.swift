@@ -1179,10 +1179,9 @@ final class DownloadRulesStore {
         save()
     }
 
-    /// Forgets the `handoff:<id>` answers, which applied to the rule's old behavior.
+    /// Forgets the `handoff:<id>` answers, which applied to the rule's old behavior, in every profile (#802).
     private static func forgetHandoffAnswers(for id: UUID) {
-        let subject = PermissionSubject.handoff(id)
-        for site in SitePermissions.sites(prefix: subject) { SitePermissions.remember(nil, subject: subject, origin: site) }
+        SitePermissions.forgetAnswers(prefix: PermissionSubject.handoff(id))
     }
 
     /// Moves rule `id` before `beforeID` (`nil` puts it last). Static so a drag's result can be tested; a filtered

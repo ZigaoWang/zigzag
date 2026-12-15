@@ -50,6 +50,10 @@
   Test: SiteControlsPermissionTests.aFrameFromElsewhereOnlyFollowsBlock
 - Always allow on an app question → that one app; Don't Allow stays with its app; a Block for the site covers every app.
   Test: SiteControlsPermissionTests.anAnsweredDenyStaysWithItsApp
+- A profile keeps its own answers → a grant kept in one profile is not in force in another; the site is asked there. Reset Permissions and Reset All… forget only the profile they're in, while a deleted download rule forgets its kept answers in every profile.
+  Test: SitePermissionsPolicyTests.eachProfileKeepsItsOwnAnswers
+  Test: SitePermissionsPolicyTests.resettingOneProfileLeavesAnothersAnswers
+  Test: SitePermissionsPolicyTests.migrationAndDeletionWorkOnTheProfileThatNamesTheStore
 
 ## Changes while a page is open
 - A permission changed to Block, in Site Controls or by answering Don't Allow with Remember → the site's pages that are open lose it at once, without a reload, in every frame, Mini and pop-up: the camera and microphone end, location watches end with the permission error and new requests fail a moment later, WebRTC's calls close and new ones are refused, and notifications go.
@@ -120,7 +124,7 @@
   Test: SettingsSitePermissionsTests.aChangeInEitherShowsInTheOther
 - Forget on a site's row → every choice made for that site goes.
   No test yet.
-- Reset All… → after asking, every choice made for single sites goes, permissions and the rest.
+- Reset All… → after asking, every choice made for single sites goes, permissions and the rest; permissions and certificates go in the profile Settings is showing, and the rest everywhere.
   Test: SitePermissionsPolicyTests.forgetAllClearsBothStores
 - Each site → a box headed by its name, how many choices it has and Forget, its choices inside; folded when more than three sites are listed, open otherwise.
   Test: SettingsFoldingTests.eachSiteIsABoxHeadedByItsNameAndHowManyChoices
@@ -158,6 +162,8 @@
   Test: CertificateTrustTests.anExceptionRunsOut
 - Visit anyway on a local server (this Mac, a .local name, a home network address) → kept across launches in Settings › Developer, per port, until its certificate changes or you remove it; never from a private window.
   Test: CertificateTrustTests.aLocalServersCertificateIsRemembered
+- A client certificate you always send → kept for the profile whose page chose it; another profile is asked again.
+  Test: ClientCertificatesTests.aKeptCertificateBelongsToItsProfile
 
 ## User agent
 - Nothing chosen for a site → its pages get Zigzag's own user agent, as before.

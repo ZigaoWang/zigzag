@@ -1619,11 +1619,11 @@ struct DownloadRuleTests {
         let request = DownloadHandoff.Request(url: URL(string: "https://example.com/file.zip")!, pageOrigin: origin)
 
         tab.permissionAnswers.note("deny", key: origin, kind: kind)
-        #expect(await DownloadHandoff.decide(rule, request: request, tab: tab, forDownload: true).gate == .cancel)
+        #expect(await DownloadHandoff.decide(rule, request: request, tab: tab, forDownload: true, profile: Profile.defaultID).gate == .cancel)
         tab.permissionAnswers.note("handOff", key: origin, kind: kind)
-        #expect(await DownloadHandoff.decide(rule, request: request, tab: tab, forDownload: true).gate == .handOff)
+        #expect(await DownloadHandoff.decide(rule, request: request, tab: tab, forDownload: true, profile: Profile.defaultID).gate == .handOff)
         tab.permissionAnswers.note("browser", key: origin, kind: kind)
-        #expect(await DownloadHandoff.decide(rule, request: request, tab: tab, forDownload: true).gate == .browser)
+        #expect(await DownloadHandoff.decide(rule, request: request, tab: tab, forDownload: true, profile: Profile.defaultID).gate == .browser)
     }
 
     /// Pages without a site (file, data URL) are asked every time and never borrow a kept answer.
@@ -1634,7 +1634,7 @@ struct DownloadRuleTests {
         let kind = DownloadHandoff.handoffKind(rule)
         tab.permissionAnswers.note("deny", key: "https://example.com", kind: kind)
         let request = DownloadHandoff.Request(url: URL(string: "https://example.com/file.zip")!)
-        #expect(await DownloadHandoff.decide(rule, request: request, tab: tab, forDownload: true).gate == .browser)
+        #expect(await DownloadHandoff.decide(rule, request: request, tab: tab, forDownload: true, profile: Profile.defaultID).gate == .browser)
     }
 
     /// Popups don't ask, but kept answers still apply.
@@ -1646,9 +1646,9 @@ struct DownloadRuleTests {
         var quiet = DownloadHandoff.Request(url: URL(string: "https://example.com/file.zip")!,
                                             pageOrigin: "https://example.com")
         quiet.mayAsk = false
-        #expect(await DownloadHandoff.decide(rule, request: quiet, tab: tab, forDownload: true).gate == .browser)
+        #expect(await DownloadHandoff.decide(rule, request: quiet, tab: tab, forDownload: true, profile: Profile.defaultID).gate == .browser)
         tab.permissionAnswers.note("deny", key: "https://example.com", kind: kind)
-        #expect(await DownloadHandoff.decide(rule, request: quiet, tab: tab, forDownload: true).gate == .cancel)
+        #expect(await DownloadHandoff.decide(rule, request: quiet, tab: tab, forDownload: true, profile: Profile.defaultID).gate == .cancel)
     }
 
     // MARK: The App field's menu
@@ -1829,15 +1829,15 @@ extension DownloadRuleTests {
         }
         let rule = DownloadRule(name: "Files", applies: .downloads, match: .contains, pattern: "file.zip",
                                 action: DownloadRuleAction(kind: .openURL))
-        SitePermissions.remember("deny", subject: PermissionSubject.handoff(rule.id), origin: "https://site.example")
+        SitePermissions.remember("deny", subject: PermissionSubject.handoff(rule.id), origin: "https://site.example", profile: Profile.defaultID)
         let request = DownloadHandoff.Request(url: URL(string: "https://cdn.example/file.zip")!,
                                               referrer: URL(string: "https://site.example/other")!,
                                               pageOrigin: "https://site.example")
-        #expect(await DownloadHandoff.decide(rule, request: request).gate == .cancel)
+        #expect(await DownloadHandoff.decide(rule, request: request, profile: Profile.defaultID).gate == .cancel)
 
         var privateRequest = request
         privateRequest.isPrivate = true
-        #expect(await DownloadHandoff.decide(rule, request: privateRequest).gate == .browser,
+        #expect(await DownloadHandoff.decide(rule, request: privateRequest, profile: Profile.defaultID).gate == .browser,
                 "a private window is not the site the answer was given to")
     }
 
@@ -1849,21 +1849,21 @@ extension DownloadRuleTests {
                                               referrer: URL(string: "https://site.example/page")!,
                                               pageOrigin: "https://site.example")
         // Never answered and no window to ask: the rule doesn't run.
-        #expect(await DownloadHandoff.decide(rule, request: request).gate == .browser)
+        #expect(await DownloadHandoff.decide(rule, request: request, profile: Profile.defaultID).gate == .browser)
 
         rule.handoffAnswer = "handOff"
-        #expect(await DownloadHandoff.decide(rule, request: request).gate == .handOff)
+        #expect(await DownloadHandoff.decide(rule, request: request, profile: Profile.defaultID).gate == .handOff)
         rule.handoffAnswer = "deny"
-        #expect(await DownloadHandoff.decide(rule, request: request).gate == .cancel)
+        #expect(await DownloadHandoff.decide(rule, request: request, profile: Profile.defaultID).gate == .cancel)
 
         var privateRequest = request
         privateRequest.isPrivate = true
-        #expect(await DownloadHandoff.decide(rule, request: privateRequest).gate == .browser,
+        #expect(await DownloadHandoff.decide(rule, request: privateRequest, profile: Profile.defaultID).gate == .browser,
                 "a private window runs no rule that hasn't been let in")
         rule.runsInPrivateWindows = true
-        #expect(await DownloadHandoff.decide(rule, request: privateRequest).gate == .cancel)
+        #expect(await DownloadHandoff.decide(rule, request: privateRequest, profile: Profile.defaultID).gate == .cancel)
         rule.handoffAnswer = "handOff"
-        #expect(await DownloadHandoff.decide(rule, request: privateRequest).gate == .handOff)
+        #expect(await DownloadHandoff.decide(rule, request: privateRequest, profile: Profile.defaultID).gate == .handOff)
     }
 
     /// The site answer outranks the rule's; the rule's is still saved with it.
@@ -1879,11 +1879,11 @@ extension DownloadRuleTests {
         var rule = DownloadRule(name: "Files", applies: .downloads, match: .contains, pattern: "file.zip",
                                 action: DownloadRuleAction(kind: .openURL))
         rule.handoffAnswer = "handOff"
-        SitePermissions.remember("deny", subject: PermissionSubject.handoff(rule.id), origin: "https://site.example")
+        SitePermissions.remember("deny", subject: PermissionSubject.handoff(rule.id), origin: "https://site.example", profile: Profile.defaultID)
         let request = DownloadHandoff.Request(url: URL(string: "https://cdn.example/file.zip")!,
                                               referrer: URL(string: "https://site.example/page")!,
                                               pageOrigin: "https://site.example")
-        #expect(await DownloadHandoff.decide(rule, request: request).gate == .cancel)
+        #expect(await DownloadHandoff.decide(rule, request: request, profile: Profile.defaultID).gate == .cancel)
     }
 
     /// The rule's answer survives JSON; no answer decodes as none.
@@ -1933,7 +1933,7 @@ extension DownloadRuleTests {
         let request = DownloadHandoff.Request(url: URL(string: "https://cdn.example/file.zip")!,
                                               referrer: URL(string: "https://site.example/page")!,
                                               pageOrigin: "https://site.example")
-        #expect(await DownloadHandoff.decide(rule, request: request, tab: tab).gate == .browser)
+        #expect(await DownloadHandoff.decide(rule, request: request, tab: tab, profile: Profile.defaultID).gate == .browser)
         #expect(DownloadHandoff.handoffKind(rule) == "handoff:\(rule.id.uuidString)")
     }
 }
@@ -1972,18 +1972,18 @@ extension DownloadRuleTests {
             let store = DownloadRulesStore(file: file)
             store.add(rule)
             store.add(other)
-            SitePermissions.remember("browser", subject: PermissionSubject.handoff(rule.id), origin: "https://a.example")
-            SitePermissions.remember("deny", subject: PermissionSubject.handoff(other.id), origin: "https://b.example")
+            SitePermissions.remember("browser", subject: PermissionSubject.handoff(rule.id), origin: "https://a.example", profile: Profile.defaultID)
+            SitePermissions.remember("deny", subject: PermissionSubject.handoff(other.id), origin: "https://b.example", profile: Profile.defaultID)
 
             var edited = rule
             edited.action.scriptPath = "/usr/bin/false"
             store.update(edited)
 
             #expect(store.rules.first { $0.id == rule.id }?.handoffAnswer == nil)
-            #expect(SitePermissions.decisions(prefix: PermissionSubject.handoff(rule.id)).isEmpty)
+            #expect(SitePermissions.decisions(prefix: PermissionSubject.handoff(rule.id), profile: Profile.defaultID).isEmpty)
             // Other rules' answers and this rule's row are untouched.
             #expect(store.rules.first { $0.id == other.id }?.handoffAnswer == "browser")
-            #expect(SitePermissions.decisions(prefix: PermissionSubject.handoff(other.id)).count == 1)
+            #expect(SitePermissions.decisions(prefix: PermissionSubject.handoff(other.id), profile: Profile.defaultID).count == 1)
         }
     }
 
@@ -1997,14 +1997,14 @@ extension DownloadRuleTests {
             rule.handoffAnswer = "deny"
             let store = DownloadRulesStore(file: file)
             store.add(rule)
-            SitePermissions.remember("handOff", subject: PermissionSubject.handoff(rule.id), origin: "https://video.example")
+            SitePermissions.remember("handOff", subject: PermissionSubject.handoff(rule.id), origin: "https://video.example", profile: Profile.defaultID)
 
             var edited = rule
             edited.action.urlTemplate = "iina://{encoded_link}"
             store.update(edited)
 
             #expect(store.rules.first { $0.id == rule.id }?.handoffAnswer == nil)
-            #expect(SitePermissions.decisions(prefix: PermissionSubject.handoff(rule.id)).isEmpty)
+            #expect(SitePermissions.decisions(prefix: PermissionSubject.handoff(rule.id), profile: Profile.defaultID).isEmpty)
         }
     }
 
@@ -2020,14 +2020,14 @@ extension DownloadRuleTests {
             rule.handoffAnswer = "handOff"
             let store = DownloadRulesStore(file: file)
             store.add(rule)
-            SitePermissions.remember("deny", subject: PermissionSubject.handoff(rule.id), origin: "https://tracker.example")
+            SitePermissions.remember("deny", subject: PermissionSubject.handoff(rule.id), origin: "https://tracker.example", profile: Profile.defaultID)
 
             var edited = rule
             edited.handoffType = .file
             store.update(edited)
 
             #expect(store.rules.first { $0.id == rule.id }?.handoffAnswer == nil)
-            #expect(SitePermissions.decisions(prefix: PermissionSubject.handoff(rule.id)).isEmpty)
+            #expect(SitePermissions.decisions(prefix: PermissionSubject.handoff(rule.id), profile: Profile.defaultID).isEmpty)
         }
     }
 
@@ -2041,7 +2041,7 @@ extension DownloadRuleTests {
             rule.handoffAnswer = "handOff"
             let store = DownloadRulesStore(file: file)
             store.add(rule)
-            SitePermissions.remember("browser", subject: PermissionSubject.handoff(rule.id), origin: "https://video.example")
+            SitePermissions.remember("browser", subject: PermissionSubject.handoff(rule.id), origin: "https://video.example", profile: Profile.defaultID)
 
             var edited = rule
             edited.name = "Renamed"
@@ -2050,7 +2050,7 @@ extension DownloadRuleTests {
             store.update(edited)
 
             #expect(store.rules.first { $0.id == rule.id }?.handoffAnswer == "handOff")
-            #expect(SitePermissions.decisions(prefix: PermissionSubject.handoff(rule.id)).count == 1)
+            #expect(SitePermissions.decisions(prefix: PermissionSubject.handoff(rule.id), profile: Profile.defaultID).count == 1)
         }
     }
 
@@ -2063,12 +2063,12 @@ extension DownloadRuleTests {
             rule.handoffAnswer = "handOff"
             let store = DownloadRulesStore(file: file)
             store.add(rule)
-            SitePermissions.remember("deny", subject: PermissionSubject.handoff(rule.id), origin: "https://a.example")
+            SitePermissions.remember("deny", subject: PermissionSubject.handoff(rule.id), origin: "https://a.example", profile: Profile.defaultID)
 
             store.remove(id: rule.id)
 
             #expect(store.rules.isEmpty)
-            #expect(SitePermissions.decisions(prefix: PermissionSubject.handoff(rule.id)).isEmpty)
+            #expect(SitePermissions.decisions(prefix: PermissionSubject.handoff(rule.id), profile: Profile.defaultID).isEmpty)
         }
     }
 }

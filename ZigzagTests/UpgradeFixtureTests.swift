@@ -248,14 +248,14 @@ import Testing
 
         // Launch, in AppDelegate.applicationWillFinishLaunching's order.
         UpdateBackup.backUpIfUpdated(build: "204", version: "1.0.0", defaults: defaults, root: data)
-        SitePermissions.migrateHostOnlyAnswers()
-        SitePermissions.migrateMediaAnswers()
-        SitePermissions.migrateAnswersToActions()
+        SitePermissions.migrateHostOnlyAnswers(profile: Profile.defaultID)
+        SitePermissions.migrateMediaAnswers(profile: Profile.defaultID)
+        SitePermissions.migrateAnswersToActions(profile: Profile.defaultID)
 
-        #expect(SitePermissions.choice(.camera, origin: "https://meet.example.com") == .allow)
-        #expect(SitePermissions.choice(.notifications, origin: "https://spam.example.com") == .block)
-        #expect(SitePermissions.choice(.popups, origin: "https://bank.example.com") == .allow)
-        #expect(SitePermissions.choice(.location, origin: "https://maps.example.com") == .block)
+        #expect(SitePermissions.choice(.camera, origin: "https://meet.example.com", profile: Profile.defaultID) == .allow)
+        #expect(SitePermissions.choice(.notifications, origin: "https://spam.example.com", profile: Profile.defaultID) == .block)
+        #expect(SitePermissions.choice(.popups, origin: "https://bank.example.com", profile: Profile.defaultID) == .allow)
+        #expect(SitePermissions.choice(.location, origin: "https://maps.example.com", profile: Profile.defaultID) == .block)
         #expect(SiteUserAgents.all == ["example.com": .chrome, "legacy.example.org": .custom("Mozilla/5.0 Custom")])
         #expect(defaults.string(forKey: "ArchiveTabsAfter") == "week")
         // Every setting 0.10.4 kept is still there as it was.
