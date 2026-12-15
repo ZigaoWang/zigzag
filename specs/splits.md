@@ -51,6 +51,15 @@
 - Stack Vertically on a split of two → one above the other; the item then reads Side by Side.
   Test: SplitCloseTests.stackVerticallyThenReadsSideBySide
 
+## Stepping one pane through the tabs
+- Next Tab in Pane or Previous Tab in Pane (⌃⌘] / ⌃⌘[) in View › Split View, in a pane of a split → the next or previous tab in the sidebar takes that pane's place at the same size; the page that was there is a plain tab again in its own row; the other pages stay; it wraps around.
+  Test: SplitCloseTests.aPaneStepsThroughTheTabsAndWraps
+  Test: SplitCloseTests.theOtherPanesStayAsTheyAre
+- Tabs in a split, pinned pages and favorites → passed over; only plain tabs come in, and a pinned page beside the pane stays.
+  Test: SplitCloseTests.onlyPlainTabsComeIn
+- No split in front, or no other tab to show → both items are off; ⌘Z puts the previous page back in the pane.
+  Test: SplitCloseTests.offWithoutASplitAndUndoable
+
 ## Pinned splits
 - Pin a split of two, three or four pages → one pinned split with every page in its place; opened or unpinned, it comes back in that shape.
   Test: PinnedGroupTests.aSplitPinsReopensAndUnpinsWhole
