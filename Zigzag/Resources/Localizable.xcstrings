@@ -61675,6 +61675,9 @@
         }
       }
     },
+    "Not put to sleep while it has a file you picked" : {
+      "comment" : "Toast after Suspend Page in a tab's menu: the page stays awake so the file you chose, perhaps uploading, isn't lost."
+    },
     "Not put to sleep while it has text you typed" : {
       "comment" : "Toast after Suspend Page in a tab's menu: the page stays awake so what you typed into it isn't lost.",
       "localizations" : {

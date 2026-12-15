@@ -427,6 +427,12 @@ final class Tab: NSObject {
     private(set) var pageState: PageState? {
         didSet { if oldValue?.session != pageState?.session { SavedSessionStorage.changed() } }
     }
+    /// When its page last said it held a file you picked, or one uploading: its tab stays awake from then for
+    /// `TabSleep.chosenFileStay`, and is asked again after that (#877).
+    private(set) var chosenFileAt: Date?
+    /// Whether its page holds a file you picked, as last read. A sleep would reload the page, lose the file and cut
+    /// its upload short.
+    var holdsChosenFile: Bool { TabSleep.holdsChosenFile(seenAt: chosenFileAt, now: Date()) }
     /// The script putting the woken page's sessionStorage back, until it has run on its origin or a page has loaded.
     private var sessionScript: WKUserScript?
     /// The origin `sessionScript` puts its sessionStorage back on.
@@ -851,7 +857,7 @@ final class Tab: NSObject {
 
     /// What keeps its page awake when you'd put it to sleep (Suspend Page), as it keeps it from sleeping on its own.
     enum StaysAwake: Equatable {
-        case sound, call, miniPlayer, pictureInPicture, typedText
+        case sound, call, miniPlayer, pictureInPicture, typedText, chosenFile
 
         /// Said in the toast when it stays awake.
         var note: String {
@@ -861,6 +867,7 @@ final class Tab: NSObject {
             case .miniPlayer: String(localized: "Not put to sleep while it plays in the mini player", comment: "Toast after Suspend Page in a tab's menu: the page stays awake because its video plays in the window's mini player.")
             case .pictureInPicture: String(localized: "Not put to sleep while its video is in Picture in Picture", comment: "Toast after Suspend Page in a tab's menu: the page stays awake because its video floats in Picture in Picture.")
             case .typedText: String(localized: "Not put to sleep while it has text you typed", comment: "Toast after Suspend Page in a tab's menu: the page stays awake so what you typed into it isn't lost.")
+            case .chosenFile: String(localized: "Not put to sleep while it has a file you picked", comment: "Toast after Suspend Page in a tab's menu: the page stays awake so the file you chose, perhaps uploading, isn't lost.")
             }
         }
     }
@@ -902,10 +909,12 @@ final class Tab: NSObject {
     /// The asking for `suspend` still waiting, so whichever of the page's answer and the wait for it comes first decides.
     private var sleepTicket = 0
 
-    /// Whether the page holds text you typed, asked as `suspend` asks: a page that doesn't answer in two seconds goes
-    /// by what was read as you left it.
-    func checkTypedText(_ completion: @escaping (Bool) -> Void) {
-        let answer = Once { (state: PageState?) in completion(state?.hasTypedText == true) }
+    /// Whether the page holds something a sleep would lose, asked as `suspend` asks: text you typed, or a file you
+    /// picked, perhaps uploading. A page that doesn't answer in two seconds goes by what was read as you left it.
+    func checkStaysAwake(_ completion: @escaping (StaysAwake?) -> Void) {
+        let answer = Once { (state: PageState?) in
+            completion(state?.hasTypedText == true ? .typedText : state?.hasChosenFile == true ? .chosenFile : nil)
+        }
         readPageState { answer.call($0) }
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
             MainActor.assumeIsolated { answer.call(self?.pageState) }
@@ -928,6 +937,14 @@ final class Tab: NSObject {
         guard sleepTicket == ticket, self.webView === webView else { return }
         sleepTicket += 1
         guard state?.hasTypedText != true else { refused?(.typedText); return }
+        // A file you picked is in the page, or was a moment ago: the page was asked for such a file, and it's asked
+        // again once `TabSleep.chosenFileStay` is up (#877).
+        if state?.hasChosenFile == true {
+            chosenFileAt = Date()
+            refused?(.chosenFile)
+            return
+        }
+        chosenFileAt = nil
         // Let a loading page finish (a redirect after wake, #305); retry next time. Not one stuck in a loop.
         guard !webView.isLoading || chosen || reason == EnergyWatch.sleepReason else { return }
         // Shown again while the page was asked: it stays.
@@ -977,6 +994,7 @@ final class Tab: NSObject {
             // The sessionStorage goes only to the caller: a tab that then stays awake keeps none of it.
             if case .success(let value) = result, let state = PageState(value, url: webView.url) {
                 self.pageState = state.withoutSession
+                self.chosenFileAt = state.hasChosenFile ? Date() : nil
                 completion?(state)
                 return
             }
@@ -1061,7 +1079,9 @@ final class Tab: NSObject {
 
     /// Shown again: unless its page is loading back, what was read as you left it isn't needed.
     func shown() {
-        if !restoresPageState { pageState = nil }
+        guard !restoresPageState else { return }
+        pageState = nil
+        chosenFileAt = nil
     }
 
     private func restorePageState(in webView: WKWebView) {

@@ -19,6 +19,8 @@ nonisolated struct PageState: Equatable, Sendable {
     let fields: [Field]
     /// Something you typed is still there: a field above, or text in an editor (a rich reply box) you wrote in.
     let hasTypedText: Bool
+    /// A file you picked into a file input, maybe uploading: a reload would lose it or cut the upload short (#877).
+    let hasChosenFile: Bool
     /// The page handles its own scrolling (history.scrollRestoration = "manual"), as a forum that keeps the post
     /// you're reading in its address does: it's given a moment to put itself there, and only a page that stays at
     /// the top (a topic list, which never does) is scrolled back for it.
@@ -54,12 +56,13 @@ nonisolated struct PageState: Equatable, Sendable {
         var withoutWhole: Session? { items.isEmpty ? nil : Session(origin: origin, items: items) }
     }
 
-    init(url: URL, scroll: CGPoint, fields: [Field] = [], hasTypedText: Bool = false, placesItself: Bool = false,
-         session: Session? = nil) {
+    init(url: URL, scroll: CGPoint, fields: [Field] = [], hasTypedText: Bool = false, hasChosenFile: Bool = false,
+         placesItself: Bool = false, session: Session? = nil) {
         self.url = url
         self.scroll = scroll
         self.fields = fields
         self.hasTypedText = hasTypedText || !fields.isEmpty
+        self.hasChosenFile = hasChosenFile
         self.placesItself = placesItself
         self.session = session
     }
@@ -69,7 +72,8 @@ nonisolated struct PageState: Equatable, Sendable {
 
     /// The same, holding `session`.
     func with(session: Session?) -> PageState {
-        PageState(url: url, scroll: scroll, fields: fields, hasTypedText: hasTypedText, placesItself: placesItself, session: session)
+        PageState(url: url, scroll: scroll, fields: fields, hasTypedText: hasTypedText, hasChosenFile: hasChosenFile,
+                  placesItself: placesItself, session: session)
     }
 
     /// From what `reader` returns.
@@ -81,8 +85,8 @@ nonisolated struct PageState: Equatable, Sendable {
             (stored?["items"] as? [[String]]).map { Session(origin: origin, items: $0.filter { $0.count == 2 }) }
         }
         self.init(url: url, scroll: CGPoint(x: result["x"] as? Double ?? 0, y: result["y"] as? Double ?? 0), fields: fields,
-                  hasTypedText: result["typed"] as? Bool ?? false, placesItself: result["manual"] as? Bool ?? false,
-                  session: session?.items.isEmpty == false ? session : nil)
+                  hasTypedText: result["typed"] as? Bool ?? false, hasChosenFile: result["file"] as? Bool ?? false,
+                  placesItself: result["manual"] as? Bool ?? false, session: session?.items.isEmpty == false ? session : nil)
     }
 
     /// Whether this is the page now loaded: the same address, give or take its #fragment.
@@ -106,8 +110,9 @@ nonisolated struct PageState: Equatable, Sendable {
       }, true);
     """
 
-    /// Notes which fields you typed into (the page's own script filling one in doesn't count). In Zigzag's own
-    /// world, so the page can't see it.
+    /// Notes which fields you typed into (the page's own script filling one in doesn't count), and when a file was
+    /// picked into a file input, which an uploader may take straight out of it. In Zigzag's own world, so the page
+    /// can't see it.
     @MainActor static let script = WKUserScript(source: """
     (() => {
     \(secretWatch)
@@ -115,6 +120,10 @@ nonisolated struct PageState: Equatable, Sendable {
       addEventListener('input', (e) => {
         if (!e.isTrusted || !(e.target instanceof Element)) return;
         typed.add(e.target);
+      }, true);
+      addEventListener('change', (e) => {
+        if (!e.isTrusted || !(e.target instanceof HTMLInputElement) || e.target.type !== 'file') return;
+        window.__zigzagFileAt = Date.now();
       }, true);
     })();
     """, injectionTime: .atDocumentStart, forMainFrameOnly: true, in: .defaultClient)
@@ -137,7 +146,7 @@ nonisolated struct PageState: Equatable, Sendable {
       };
     """
 
-    /// Reads the page's scroll and what you typed, as an object `init?(_:url:)` reads.
+    /// Reads the page's scroll, what you typed and a file you picked, as an object `init?(_:url:)` reads.
     static let reader = """
     (() => {
     \(fieldRules)
@@ -161,7 +170,14 @@ nonisolated struct PageState: Equatable, Sendable {
         size += el.value.length;
         fields.push([path(el), el.value]);
       }
-      return { x: scrollX, y: scrollY, fields, typed: editing, manual: history.scrollRestoration === 'manual' };
+      // A file still in its input, or one picked in the last ten minutes that the page took out to upload it (#877).
+      let file = Date.now() - (window.__zigzagFileAt || 0) < 600000;
+      if (!file) {
+        for (const el of document.querySelectorAll('input[type=file]')) {
+          if (el.files && el.files.length) { file = true; break; }
+        }
+      }
+      return { x: scrollX, y: scrollY, fields, typed: editing, file, manual: history.scrollRestoration === 'manual' };
     })()
     """
 
