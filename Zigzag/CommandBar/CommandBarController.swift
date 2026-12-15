@@ -1,5 +1,21 @@
 import AppKit
 
+#if DEBUG
+/// Debug-only timings for the live command bar baseline. Off unless ZIGZAG_COMMAND_BAR_TIMING=1.
+enum CommandBarTiming {
+    static let isOn = ProcessInfo.processInfo.environment["ZIGZAG_COMMAND_BAR_TIMING"] == "1"
+    static func now() -> UInt64 { DispatchTime.now().uptimeNanoseconds }
+    static func log(_ phase: String, typed: String, source: String, start: UInt64, rows: Int) {
+        guard isOn else { return }
+        let ms = Double(DispatchTime.now().uptimeNanoseconds - start) / 1_000_000
+        let text = typed.replacingOccurrences(of: "\\", with: "\\\\")
+            .replacingOccurrences(of: "\"", with: "\\\"")
+            .replacingOccurrences(of: "\n", with: "\\n")
+        debugLog("cbtime phase=\(phase) source=\(source) typed=\"\(text)\" ms=\(String(format: "%.3f", ms)) rows=\(rows)")
+    }
+}
+#endif
+
 /// One result row: an icon, the title, quiet detail after it, and on the chosen row what Return does, with its key.
 /// The chosen row is a soft wash of the space's accent, so you always see where Return goes.
 final class CommandRowView: InteractiveView {
@@ -294,7 +310,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         panel.onLayout = { [weak self] in self?.layoutPanel() }
         panel.onBarePress = { [weak self] event in self?.barePress(event) }
         scrim.onClick = { [weak self] in self?.dismiss() }
-        history.onPages = { [weak self] in self?.mergeArrived() }
+        history.onPages = { [weak self] in self?.mergeArrived(source: "history") }
         history.onSites = { [weak self] in self?.completionArrived() }
     }
 
@@ -384,7 +400,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         refreshHint()
         completion = nil
         suggestions = []
-        refreshResults(animated: false)
+        refreshResults(animated: false, source: "show")
         panel.frame = panelFrame()
         // Arrives once; asked again while open (⌘T twice), it simply stays. From a key (⌘T, ⌘L, the thing you do
         // most) it's simply there; clicked open, it grows out of the page's top, or fades in place over the address
@@ -430,7 +446,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         guard isVisible, let host else { return }
         scrim.frame = isAnchored ? host.commandBarOverlay.bounds : host.commandBarPageFrame
         // The window got shorter than the list: drop the rows that no longer fit.
-        if results.count > rowsThatFit { refreshResults(animated: false) }
+        if results.count > rowsThatFit { refreshResults(animated: false, source: "reposition") }
         panel.frame = panelFrame()
     }
 
@@ -622,7 +638,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         let fit = rowsThatFit
         guard fit != shownFit else { return }
         shownFit = fit
-        guard let fresh = currentResults(), fresh.count != results.count else { return }
+        guard let fresh = currentResults(source: "refit"), fresh.count != results.count else { return }
         display(fresh, animated: false)
     }
 
@@ -708,16 +724,16 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
 
     // MARK: Results
 
-    private func refreshResults(animated: Bool) {
-        guard let fresh = currentResults() else { return }
+    private func refreshResults(animated: Bool, source: String) {
+        guard let fresh = currentResults(source: source) else { return }
         display(fresh, animated: animated)
     }
 
     /// Something read in the background arrived (History's pages, web suggestions) and joins the list. A row you've
     /// moved to stays the one picked; when it would go, the list waits for your next letter instead, so the selection
     /// never jumps under you and Return does what's showing.
-    private func mergeArrived() {
-        guard isVisible, let fresh = currentResults() else { return }
+    private func mergeArrived(source: String) {
+        guard isVisible, let fresh = currentResults(source: source) else { return }
         guard selectedIndex != 0, results.indices.contains(selectedIndex) else { display(fresh, animated: true); return }
         guard let index = fresh.firstIndex(of: results[selectedIndex]) else { return }
         display(fresh, animated: true)
@@ -725,15 +741,32 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
     }
 
     /// The rows for what's typed now, from what's at hand: History's part as far as it's been read.
-    private func currentResults() -> [CommandResult]? {
+    private func currentResults(source: String) -> [CommandResult]? {
         guard let host else { return nil }
-        if let keyword { return Array(keywordResults(keyword).prefix(rowsThatFit)) }
+        #if DEBUG
+        let started = CommandBarTiming.now()
+        var timingRows = -1
+        defer { CommandBarTiming.log("currentResults", typed: typed, source: source, start: started, rows: timingRows) }
+        #endif
+        if let keyword {
+            let found = Array(keywordResults(keyword).prefix(rowsThatFit))
+            #if DEBUG
+            timingRows = found.count
+            #endif
+            return found
+        }
         let editing = mode == .editCurrent && typed == host.commandBarTab?.shownURL?.absoluteString
         let query = editing || scope != nil ? "" : typed
         let pages = query.isEmpty ? (mode == .history ? history.recent(limit: 8) : []) : history.pages(for: query, limit: CommandRanker.historyLimit(historyOnly: mode == .history))
+        #if DEBUG
+        let resultsStarted = CommandBarTiming.now()
+        #endif
         var results = CommandRanker.results(for: query, manager: host.commandBarTabs, profile: host.commandBarProfile, suggestions: suggestions, history: pages,
                                             editingCurrent: mode == .editCurrent, historyOnly: mode == .history,
                                             leavingOutFailed: controller == nil)
+        #if DEBUG
+        CommandBarTiming.log("results", typed: typed, source: source, start: resultsStarted, rows: results.count)
+        #endif
         if editing { results = [] }
         // Zigzag's commands act on a browser window's tabs: outside one there's nothing for them to act on.
         if controller == nil { results.removeAll { if case .action = $0.kind { true } else { false } } }
@@ -776,7 +809,11 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
             }
         }
         // A short window shows fewer rows rather than letting the list run off its bottom edge.
-        return Array(results.prefix(rowsThatFit))
+        let found = Array(results.prefix(rowsThatFit))
+        #if DEBUG
+        timingRows = found.count
+        #endif
+        return found
     }
 
     private func display(_ fresh: [CommandResult], animated: Bool) {
@@ -960,7 +997,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         let icon = next != nil ? omniboxInput?.icon : nil
         fieldIcon.image = icon ?? Tokens.Symbol.image("magnifyingglass", size: Tokens.TypeSize.title)
         refreshHint()
-        refreshResults(animated: true)
+        refreshResults(animated: true, source: "scope")
         if entering || leaving { animateScope(entering: entering, fieldFrom: before) }
     }
 
@@ -979,7 +1016,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         let input = omnibox.start(keyword, isPrivate: host?.commandBarIsPrivate ?? false)
         input.onChange = { [weak self, weak input] in
             guard let self, self.isVisible, let input, self.omniboxInput === input else { return }
-            self.mergeArrived()
+            self.mergeArrived(source: "keyword")
         }
         omniboxInput = input
         if !text.isEmpty { input.change(text) }
@@ -1115,7 +1152,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         if keyword != nil {
             history.stopSites()
             fetcher.cancel()
-            refreshResults(animated: true)
+            refreshResults(animated: true, source: "keyword")
             keywordTyped(text)
             return
         }
@@ -1123,28 +1160,35 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         if allowed, !isScoped, host != nil, mode != .history {
             // A letter that agrees with the completion keeps it, unless it finished a host you've been to. One lookup per
             // keystroke, off the main thread: until History answers, only the completion already showing can stay.
-            completion = InlineCompletion.next(previous: previous, found: foundCompletion(for: text), typed: text)
+            completion = InlineCompletion.next(previous: previous, found: foundCompletion(for: text, source: "typed"), typed: text)
             fillCompletion(editor)
         } else {
             history.stopSites()
         }
         refreshHint()
-        refreshResults(animated: true)
+        refreshResults(animated: true, source: "typed")
         // Searching history stays on this Mac: nothing you type there goes to the search engine.
         guard mode != .history else { fetcher.cancel(); return }
         fetcher.fetch(text) { [weak self] list in
             guard let self, self.isVisible, self.typed == text else { return }
             self.suggestions = list
-            self.mergeArrived()
+            self.mergeArrived(source: "suggestions")
         }
     }
 
     /// What History's sites complete the text to, once they're read; nil meanwhile (`completionArrived` follows up).
-    private func foundCompletion(for text: String) -> InlineCompletion.Match? {
+    private func foundCompletion(for text: String, source: String) -> InlineCompletion.Match? {
         guard let bare = CommandRanker.completionPrefix(for: text) else { return nil }
         guard let sites = history.completionSites(for: bare) else { completionAsked = text; return nil }
         guard let host else { return nil }
-        return CommandRanker.inlineCompletion(for: text, manager: host.commandBarTabs, profile: host.commandBarProfile, history: sites)
+        #if DEBUG
+        let started = CommandBarTiming.now()
+        #endif
+        let match = CommandRanker.inlineCompletion(for: text, manager: host.commandBarTabs, profile: host.commandBarProfile, history: sites)
+        #if DEBUG
+        CommandBarTiming.log("inlineCompletion", typed: text, source: source, start: started, rows: match == nil ? 0 : 1)
+        #endif
+        return match
     }
 
     /// What you typed stays as you typed it; the rest of the completion follows, selected, so the next letter replaces it.
@@ -1164,13 +1208,13 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         let atEnd = field.stringValue == typed && editor.selectedRange == NSRange(location: (typed as NSString).length, length: 0)
         guard atEnd || completionIsSelected(editor) else { return }
         completionAsked = nil
-        let next = InlineCompletion.next(previous: completion, found: foundCompletion(for: typed), typed: typed)
+        let next = InlineCompletion.next(previous: completion, found: foundCompletion(for: typed, source: "completion"), typed: typed)
         guard next != completion else { return }
         takeBackCompletion()
         completion = next
         fillCompletion(editor)
         refreshHint()
-        refreshResults(animated: true)
+        refreshResults(animated: true, source: "completion")
     }
 
     func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
@@ -1195,7 +1239,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         case #selector(NSResponder.cancelOperation(_:)):
             // The first Esc takes back the completion, leaving what you typed; the next closes the bar.
             if takeBackCompletion() {
-                refreshResults(animated: true)
+                refreshResults(animated: true, source: "escape")
             } else {
                 dismiss()
             }
@@ -1233,7 +1277,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
             guard NSStringFromSelector(selector).hasPrefix("delete") else { return false }
             // Deleting the selected completion takes it back, the way Esc does, so Undo never brings it back as text.
             if completionIsSelected(textView), takeBackCompletion() {
-                refreshResults(animated: true)
+                refreshResults(animated: true, source: "delete")
                 return true
             }
             deleteEvent = NSApp.currentEvent
@@ -1275,7 +1319,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
     @objc private func undoWillChange(_ note: Notification) {
         guard isVisible, let editor = field.currentEditor(), note.object as? UndoManager === editor.undoManager else { return }
         if unfill() { select(0) }
-        if takeBackCompletion() { refreshResults(animated: false) }
+        if takeBackCompletion() { refreshResults(animated: false, source: "undo") }
     }
 
     /// The completion becomes what you typed: the caret goes after it and it stays the first row.
