@@ -208955,7 +208955,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag이 저장된 데이터 일부를 읽지 못해 해당 목록이 비어 있는 상태로 시작합니다. 파일은 보관되었습니다."
+            "value" : "Zigzag가 저장된 데이터 일부를 읽지 못해 해당 목록이 비어 있는 상태로 시작합니다. 파일은 보관되었습니다."
           }
         },
         "nl" : {
@@ -209370,7 +209370,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag이 더 새로운 버전에서 저장한 데이터를 찾아 그대로 두었습니다. 사용하려면 Zigzag을 업데이트하세요."
+            "value" : "Zigzag가 더 새로운 버전에서 저장한 데이터를 찾아 그대로 두었습니다. 사용하려면 Zigzag를 업데이트하세요."
           }
         },
         "nl" : {
@@ -209400,7 +209400,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag daha yeni bir sürüm tarafından kaydedilmiş veriler buldu ve bunları olduğu gibi bıraktı. Kullanmak için Zigzag'i güncelleyin."
+            "value" : "Zigzag daha yeni bir sürüm tarafından kaydedilmiş veriler buldu ve bunları olduğu gibi bıraktı. Kullanmak için Zigzag’i güncelleyin."
           }
         },
         "zh-Hans" : {
