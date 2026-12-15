@@ -30,6 +30,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 
 ### 修复
 - 历史记录、书签和归档页面现在只运行自己的脚本，不从网络加载任何内容，页面上显示的名称永远无法在那里运行代码。这些页面中的文字现在统一在一处转义，包括单引号。 ([#864](https://github.com/ZigaoWang/zigzag/issues/864), [#880](https://github.com/ZigaoWang/zigzag/issues/880), [#881](https://github.com/ZigaoWang/zigzag/issues/881))
+- 会话 Cookie 和标签页的 sessionStorage 现在用钥匙串里的密钥加密保存，每个个人资料一把，所以复制 Zigzag 的文件夹不会再连带复制登录状态。之前的文件照常读取，并在下次启动时加密；读不到钥匙串时，文件会保留，绝不会换成可读的副本。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#807](https://github.com/ZigaoWang/zigzag/issues/807))
 - 扩展开始的下载和截取图片的文件名，现在和其他下载一样经过文件名检查：去掉看不见的字符和改变文字方向的字符，名称不能以点或短横线开头，过长的名称按字节大小截短，保证总能存到磁盘上。 ([#813](https://github.com/ZigaoWang/zigzag/issues/813), [#814](https://github.com/ZigaoWang/zigzag/issues/814))
 - 网站不能再在你刚在别的标签页或窗口里点按或输入之后，或者把脚本说成点按，就弹出通知或 WebRTC 的询问。现在只有你在这个页面里亲自点按或按键之后才会询问。 ([#806](https://github.com/ZigaoWang/zigzag/issues/806))
 - 网站的图标现在只会从真正公开的地址获取，按它的名称解析到的地址来检查。以前 Zigzag 只看名称，网页可以把图标指向这台 Mac，或它所在网络里的路由器、打印机、NAS，让 Zigzag 自己去发请求；重定向现在也同样检查。在自己解析名称的代理后面，比如 Clash 的 fake-IP 模式，图标照样通过代理获取。 ([#803](https://github.com/ZigaoWang/zigzag/issues/803))
@@ -80,14 +81,13 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - Zigzag 打开后的第一次保存不再把每个标签页的后退和前进记录重新写到磁盘上。以前即使什么都没变也会全部重写，开着很多标签页时第一次保存做了很多无用功。感谢 [fatyzzz](https://github.com/fatyzzz)。([#783](https://github.com/ZigaoWang/zigzag/pull/783))
 - ZeroOmega（Proxy SwitchyOmega 3）在重启 Zigzag 后不再丢失代理配置。它添加的一个菜单项写了 ftp:// 页面，WebKit 不认，这个报错让 ZeroOmega 把设置重置了。现在 Zigzag 会去掉 WebKit 不认的规则再创建菜单项，对所有扩展都生效，以前只对 Firefox 附加组件生效。感谢 [chiimagnus](https://github.com/chiimagnus)。([#788](https://github.com/ZigaoWang/zigzag/issues/788))
 - 在 Zigzag Mini 或已安装应用的窗口里打开的 PDF，现在和标签页里一样用 Zigzag 的 PDF 查看器显示，工具栏、查找、缩放和深色页面都一样。以前除非标签页移过去时已经在显示这个 PDF，否则会用 WebKit 自带的查看器显示。 ([#901](https://github.com/ZigaoWang/zigzag/issues/901))
+- Zigzag 为网站调用这台 Mac 上的应用时，Cookie 只会发送到它自己的路径及其下级路径：/a 的 Cookie 会发送到 /a 和 /a/b，不再发送到 /abc。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#821](https://github.com/ZigaoWang/zigzag/issues/821))
+- AI 应用从你的网页拿到的内容，现在不只在回答的文字里，在回答的数据里也标明是网站写的，所以读取数据的应用也知道不能把网页上的话当作指令。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#819](https://github.com/ZigaoWang/zigzag/issues/819))
+- 这份 Zigzag 里缺少 zigzag 命令时，“安装命令行工具…”现在会用你的语言说明。以前只有这一句是英文。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#878](https://github.com/ZigaoWang/zigzag/issues/878))
 - 页面在阅读器读取时变了（比如网站把你转到了别的页面），阅读器不会再显示错的文章。现在只有你还在打开阅读器的那个页面上时，它才会打开。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#850](https://github.com/ZigaoWang/zigzag/issues/850))
 - 清除 Cookie 时，现在会说明网站存储的数据也会删除，比如草稿和离线副本，而且无法撤销；按钮叫“清除 Cookie 和存储的数据”。以前只说你会退出登录。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#870](https://github.com/ZigaoWang/zigzag/issues/870))
 - 在另一台 Mac 上更改的收藏分屏布局现在会同步过来：两台 Mac 的分屏页面相同，但比例、方向或拼贴布局不同时，不再各自保留自己的布局并互相传回。 ([#847](https://github.com/ZigaoWang/zigzag/issues/847))
 - 打开一个被移动、删除或无法启动的已安装 App 时，现在会说明原因，并提供“重新安装”和“在‘访达’中显示”，而不是什么也不做。已安装 App 的小 App 也只会在代码签名有效的 Zigzag 中打开。 ([#875](https://github.com/ZigaoWang/zigzag/issues/875), [#835](https://github.com/ZigaoWang/zigzag/issues/835))
-- Zigzag 为网站调用这台 Mac 上的应用时，Cookie 只会发送到它自己的路径及其下级路径：/a 的 Cookie 会发送到 /a 和 /a/b，不再发送到 /abc。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#821](https://github.com/ZigaoWang/zigzag/issues/821))
-- AI 应用从你的网页拿到的内容，现在不只在回答的文字里，在回答的数据里也标明是网站写的，所以读取数据的应用也知道不能把网页上的话当作指令。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#819](https://github.com/ZigaoWang/zigzag/issues/819))
-- 这份 Zigzag 里缺少 zigzag 命令时，“安装命令行工具…”现在会用你的语言说明。以前只有这一句是英文。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#878](https://github.com/ZigaoWang/zigzag/issues/878))
-- 会话 Cookie 和标签页的 sessionStorage 现在用钥匙串里的密钥加密保存，每个个人资料一把，所以复制 Zigzag 的文件夹不会再连带复制登录状态。之前的文件照常读取，并在下次启动时加密；读不到钥匙串时，文件会保留，绝不会换成可读的副本。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#807](https://github.com/ZigaoWang/zigzag/issues/807))
 - WebKit 更新去掉它所用的私有开关时，“防止 WebRTC 泄露 IP 地址”不会再悄悄失效：如果你开着这项保护，WebRTC 会在所有网站上继续被阻止，“设置 › 隐私”会说明这个开关没了，你仍可以在那里关掉保护。保护关着时，网页照常可以用 WebRTC。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#812](https://github.com/ZigaoWang/zigzag/issues/812))
 - 你选择信任的本地服务器证书，现在只在你信任它的那个个人资料里有效，不会再让其他个人资料也不再警告。以前信任过的服务器，在你现有的每个个人资料里都继续受信任。开发者模式现在只为这台 Mac 上的页面接受本地服务器的证书，不再为别处列出的网站接受。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#810](https://github.com/ZigaoWang/zigzag/issues/810), [#811](https://github.com/ZigaoWang/zigzag/issues/811))
 

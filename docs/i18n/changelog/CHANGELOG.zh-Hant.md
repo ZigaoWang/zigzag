@@ -27,6 +27,7 @@
 
 ### 修正
 - 瀏覽記錄、書籤和封存頁面現在只執行自己的腳本，不從網路載入任何內容，頁面上顯示的名稱永遠無法在那裡執行程式碼。這些頁面中的文字現在統一在一處跳脫，包括單引號。 ([#864](https://github.com/ZigaoWang/zigzag/issues/864), [#880](https://github.com/ZigaoWang/zigzag/issues/880), [#881](https://github.com/ZigaoWang/zigzag/issues/881))
+- 工作階段 Cookie 和分頁的 sessionStorage 現在用鑰匙圈裡的密鑰加密保存，每個個人資料一把，所以複製 Zigzag 的資料夾不會再連帶複製登入狀態。之前的檔案照常讀取，並在下次啟動時加密；讀不到鑰匙圈時，檔案會保留，絕不會換成可讀的副本。感謝 [Lakeland97](https://github.com/Lakeland97)。([#807](https://github.com/ZigaoWang/zigzag/issues/807))
 - 擴充功能開始的下載和擷取圖片的檔名，現在和其他下載一樣經過檔名檢查：移除看不見的字元和改變文字方向的字元，名稱不能以點或連字號開頭，過長的名稱依位元組大小截短，確保一定能存到磁碟上。 ([#813](https://github.com/ZigaoWang/zigzag/issues/813), [#814](https://github.com/ZigaoWang/zigzag/issues/814))
 - 網站不能再在你剛在別的標籤頁或視窗裡點按或輸入之後，或把腳本說成點按，就跳出通知或 WebRTC 的詢問。現在只有你在這個頁面裡親自點按或按鍵之後才會詢問。 ([#806](https://github.com/ZigaoWang/zigzag/issues/806))
 - 網站的圖示現在只會從真正公開的位址取得，依它的名稱解析到的位址來檢查。以前 Zigzag 只看名稱，網頁可以把圖示指向這台 Mac，或它所在網路裡的路由器、印表機、NAS，讓 Zigzag 自己送出請求；重新導向現在也同樣檢查。在自行解析名稱的代理伺服器後面，例如 Clash 的 fake-IP 模式，圖示照樣透過代理伺服器取得。 ([#803](https://github.com/ZigaoWang/zigzag/issues/803))
@@ -77,14 +78,13 @@
 - Zigzag 打開後的第一次儲存不再把每個分頁的上一頁和下一頁記錄重新寫到磁碟上。以前即使什麼都沒變也會全部重寫，開著很多分頁時第一次儲存做了很多白工。感謝 [fatyzzz](https://github.com/fatyzzz)。([#783](https://github.com/ZigaoWang/zigzag/pull/783))
 - ZeroOmega（Proxy SwitchyOmega 3）在重新啟動 Zigzag 後不再遺失代理設定。它新增的一個選單項目寫了 ftp:// 頁面，WebKit 不接受，這個錯誤讓 ZeroOmega 把設定重設了。現在 Zigzag 會去掉 WebKit 不接受的規則再建立選單項目，對所有延伸功能都有效，以前只對 Firefox 附加元件有效。感謝 [chiimagnus](https://github.com/chiimagnus)。([#788](https://github.com/ZigaoWang/zigzag/issues/788))
 - 在 Zigzag Mini 或已安裝 App 的視窗裡打開的 PDF，現在和分頁裡一樣用 Zigzag 的 PDF 檢視器顯示，工具列、尋找、縮放和深色頁面都一樣。以前除非分頁移過去時已經在顯示這個 PDF，否則會用 WebKit 內建的檢視器顯示。 ([#901](https://github.com/ZigaoWang/zigzag/issues/901))
+- Zigzag 為網站呼叫這台 Mac 上的 App 時，Cookie 只會傳送到它自己的路徑及其下層路徑：/a 的 Cookie 會傳送到 /a 和 /a/b，不再傳送到 /abc。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#821](https://github.com/ZigaoWang/zigzag/issues/821))
+- AI App 從你的網頁取得的內容，現在不只在回覆的文字中，在回覆的資料中也標明是網站寫的，所以讀取資料的 App 也知道不能把網頁上的話當作指令。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#819](https://github.com/ZigaoWang/zigzag/issues/819))
+- 這份 Zigzag 中缺少 zigzag 指令時，「安裝命令列工具…」現在會用你的語言說明。以前只有這一句是英文。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#878](https://github.com/ZigaoWang/zigzag/issues/878))
 - 頁面在閱讀器讀取時變了（例如網站把你轉到別的頁面），閱讀器不會再顯示錯的文章。現在只有你還在打開閱讀器的那個頁面上時，它才會打開。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#850](https://github.com/ZigaoWang/zigzag/issues/850))
 - 清除 Cookie 時，現在會說明網站已儲存的資料也會刪除，例如草稿和離線副本，而且無法復原；按鈕叫「清除 Cookie 與已儲存的資料」。以前只說你會結束登入。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#870](https://github.com/ZigaoWang/zigzag/issues/870))
 - 在另一台 Mac 上更改的收藏分割版面配置現在會同步過來：兩台 Mac 的分割頁面相同，但比例、方向或拼貼布局不同時，不再各自保留自己的版面配置並互相傳回。 ([#847](https://github.com/ZigaoWang/zigzag/issues/847))
 - 開啟一個被搬移、刪除或無法啟動的已安裝 App 時，現在會說明原因，並提供「重新安裝」和「在 Finder 中顯示」，而不是什麼也不做。已安裝 App 的小 App 也只會在程式碼簽署有效的 Zigzag 中開啟。 ([#875](https://github.com/ZigaoWang/zigzag/issues/875), [#835](https://github.com/ZigaoWang/zigzag/issues/835))
-- Zigzag 為網站呼叫這台 Mac 上的 App 時，Cookie 只會傳送到它自己的路徑及其下層路徑：/a 的 Cookie 會傳送到 /a 和 /a/b，不再傳送到 /abc。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#821](https://github.com/ZigaoWang/zigzag/issues/821))
-- AI App 從你的網頁取得的內容，現在不只在回覆的文字中，在回覆的資料中也標明是網站寫的，所以讀取資料的 App 也知道不能把網頁上的話當作指令。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#819](https://github.com/ZigaoWang/zigzag/issues/819))
-- 這份 Zigzag 中缺少 zigzag 指令時，「安裝命令列工具…」現在會用你的語言說明。以前只有這一句是英文。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#878](https://github.com/ZigaoWang/zigzag/issues/878))
-- 工作階段 Cookie 和分頁的 sessionStorage 現在用鑰匙圈裡的密鑰加密保存，每個個人資料一把，所以複製 Zigzag 的資料夾不會再連帶複製登入狀態。之前的檔案照常讀取，並在下次啟動時加密；讀不到鑰匙圈時，檔案會保留，絕不會換成可讀的副本。感謝 [Lakeland97](https://github.com/Lakeland97)。([#807](https://github.com/ZigaoWang/zigzag/issues/807))
 - WebKit 更新拿掉它所用的私有開關時，「防止 WebRTC 洩漏 IP 位址」不會再悄悄失效：如果你開著這項保護，WebRTC 會在所有網站上繼續封鎖，「設定 › 隱私」會說明這個開關已經沒了，你仍可在那裡關閉保護。保護關閉時，網頁照常可以使用 WebRTC。感謝 [Lakeland97](https://github.com/Lakeland97)。([#812](https://github.com/ZigaoWang/zigzag/issues/812))
 - 你選擇信任的本機伺服器憑證，現在只在你信任它的那個個人資料裡有效，不會再讓其他個人資料也不再警告。以前信任過的伺服器，在你現有的每個個人資料裡都繼續受信任。開發者模式現在只為這台 Mac 上的頁面接受本機伺服器的憑證，不再為別處列出的網站接受。感謝 [Lakeland97](https://github.com/Lakeland97)。([#810](https://github.com/ZigaoWang/zigzag/issues/810), [#811](https://github.com/ZigaoWang/zigzag/issues/811))
 
