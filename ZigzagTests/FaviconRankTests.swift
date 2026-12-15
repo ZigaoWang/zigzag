@@ -132,6 +132,8 @@ struct FaviconSourceTests {
             let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: headers)!
             if let location, let next = URL(string: location) {
                 client?.urlProtocol(self, wasRedirectedTo: URLRequest(url: next), redirectResponse: response)
+                // Ended here, as Apple's own protocols do: a refused redirect fails now rather than at the request timeout.
+                client?.urlProtocol(self, didFailWithError: URLError(.cancelled))
                 return
             }
             client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
