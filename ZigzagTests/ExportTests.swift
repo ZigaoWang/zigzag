@@ -343,7 +343,7 @@ import Testing
         #expect(read.history?.first?.visits == backup.history?.first?.visits)
     }
 
-    /// History goes in the backup newest first, and stops at the limit: older visits are left out (#839).
+    /// History goes in the backup newest first, and stops at the limit it's given (#839).
     @Test func historyCarriesTheNewestPagesUpToTheLimit() {
         let store = HistoryStore(path: ":memory:")
         for visit in 0..<6 {
@@ -367,17 +367,15 @@ import Testing
         #expect(visits.map { $0.url.lastPathComponent } == ["5", "4"])
     }
 
-    /// A picture over the per-picture cap, a picture over the total, and a name that tries to leave the folder are
-    /// left out; the ones that fit are carried (#839).
-    @Test func picturesOverTheCapAreLeftOut() throws {
+    /// A name that tries to leave the folder is left out; the pictures that are there are carried (#839).
+    @Test func picturesAreCarriedAndNamesOutOfTheFolderAreNot() throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-export-pictures-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
         try Data(count: 40).write(to: folder.appendingPathComponent("first.png"))
-        try Data(count: 40).write(to: folder.appendingPathComponent("second.png"))
-        try Data(count: 400).write(to: folder.appendingPathComponent("huge.png"))
-        let pictures = ZigzagBackup.pictures(["first.png", "second.png", "huge.png", "../escape.png"], in: folder, limit: 60, each: 100)
-        #expect(pictures.keys.sorted() == ["first.png"])
+        try Data(count: 400).write(to: folder.appendingPathComponent("big.png"))
+        let pictures = ZigzagBackup.pictures(["first.png", "big.png", "../escape.png"], in: folder)
+        #expect(pictures.keys.sorted() == ["big.png", "first.png"])
         #expect(pictures["first.png"]?.count == 40)
     }
 

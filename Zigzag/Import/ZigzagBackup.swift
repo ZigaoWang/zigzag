@@ -10,15 +10,10 @@ struct ZigzagBackup {
     static let fileExtension = "zigzagbackup"
     static let contentType = UTType(exportedAs: "wang.zigao.zigzag.backup", conformingTo: .json)
 
-    /// The most visits one profile's History carries: the newest ones. A backup stays a size Import can take back and
-    /// a long History stays a file instead of a memory problem (#839).
-    nonisolated static let historyLimit = 100_000
+    /// The most visits one profile's History carries: the newest ones, as many as a backup always took.
+    nonisolated static let historyLimit = 5_000_000
     /// How many visits a backup is read a page at a time, so it can show progress and stop when cancelled.
     nonisolated static let historyPage = 20_000
-    /// The largest picture (an image icon or a space's background) a backup carries; bigger ones are left out.
-    nonisolated static let maxPictureBytes = 8 * 1024 * 1024
-    /// The most picture data a backup carries, both kinds together; pictures past it are left out.
-    nonisolated static let maxPictureBytesTotal = 32 * 1024 * 1024
 
     var format = Self.formatName
     var version = Self.currentVersion
@@ -216,20 +211,13 @@ struct ZigzagBackup {
         return try backup.encoded()
     }
 
-    /// The pictures named, read from `folder`: up to `each` bytes a picture and `limit` together; any past that, or
-    /// unreadable, are left out, so a library full of image icons never makes an enormous backup.
-    nonisolated static func pictures(_ names: [String], in folder: URL, limit: Int = maxPictureBytesTotal,
-                                     each: Int = maxPictureBytes) -> [String: Data] {
+    /// The pictures named, read from `folder`; a name that tries to leave it, or a file that can't be read, is left out.
+    nonisolated static func pictures(_ names: [String], in folder: URL) -> [String: Data] {
         var pictures: [String: Data] = [:]
-        var total = 0
         for name in names {
             guard !name.contains("/"), name != ".", name != ".." else { continue }
-            let file = folder.appendingPathComponent(name)
-            guard let size = (try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize,
-                  size > 0, size <= each, total + size <= limit,
-                  let data = try? Data(contentsOf: file), data.count <= each, total + data.count <= limit else { continue }
+            guard let data = try? Data(contentsOf: folder.appendingPathComponent(name)) else { continue }
             pictures[name] = data
-            total += data.count
         }
         return pictures
     }

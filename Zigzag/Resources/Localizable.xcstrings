@@ -24026,6 +24026,89 @@
         }
       }
     },
+    "Every page you’ve visited, in the backup only." : {
+      "comment" : "Under the History choice in the Export Your Data sheet.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle besuchten Seiten, nur im Backup."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todas las páginas que has visitado, solo en la copia de seguridad."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toutes les pages que vous avez consultées, uniquement dans la sauvegarde."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni pagina che hai visitato, solo nel backup."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これまでに閲覧したすべてのページ。バックアップにのみ含まれます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "방문한 모든 페이지입니다. 백업에만 포함됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elke pagina die je hebt bezocht, alleen in de reservekopie."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Każda odwiedzona strona, tylko w kopii zapasowej."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todas as páginas que você visitou, apenas no backup."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Все посещённые вами страницы, только в резервной копии."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ziyaret ettiğiniz her sayfa, yalnızca yedekte."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你访问过的所有页面，只放进备份。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你造訪過的所有網頁，只放進備份。"
+          }
+        }
+      }
+    },
     "Export Your Data" : {
       "comment" : "Title of the Export Your Data sheet.",
       "localizations" : {
@@ -249289,89 +249372,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此版本的 macOS 沒有 WebKit 的開關，無法在網站上允許 WebRTC，因此 WebRTC 在所有網站上都會被阻擋。"
-          }
-        }
-      }
-    },
-    "The latest 100,000 pages you’ve visited, in the backup only." : {
-      "comment" : "Under the History choice in the Export Your Data sheet. 100,000 is the most pages a backup carries (ZigzagBackup.historyLimit).",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die neuesten 100.000 besuchten Seiten, nur im Backup."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Las 100.000 páginas más recientes que has visitado, solo en la copia de seguridad."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les 100 000 pages les plus récentes que vous avez consultées, uniquement dans la sauvegarde."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le ultime 100.000 pagine che hai visitato, solo nel backup."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最近閲覧した10万ページまで。バックアップにのみ含まれます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "최근 방문한 최대 100,000개 페이지입니다. 백업에만 포함됩니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "De nieuwste 100.000 pagina’s die je hebt bezocht, alleen in de reservekopie."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Najnowsze 100 000 odwiedzonych stron, tylko w kopii zapasowej."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "As 100.000 páginas mais recentes que você visitou, apenas no backup."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Последние 100 000 посещённых вами страниц, только в резервной копии."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ziyaret ettiğiniz en son 100.000 sayfa, yalnızca yedekte."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你最近访问的 100,000 个页面，只放进备份。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你最近造訪的 100,000 個網頁，只放進備份。"
           }
         }
       }

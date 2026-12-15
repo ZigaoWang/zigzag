@@ -15,13 +15,13 @@
 ## Zigzag backup
 - A backup → reads back with its spaces, favorites, icons, history and settings as they were written.
   Test: ExportTests.aBackupReadsBackAsItWasWritten
-- A backup with History on → the newest 100,000 pages of each profile, and no more; older visits are left out.
+- A backup with History on → each profile's pages, newest first, read a page at a time.
   Test: ExportTests.historyCarriesTheNewestPagesUpToTheLimit
 - History read for a backup → a page at a time, so Cancel stops it between pages.
   Test: ExportTests.cancellingHistoryStopsAtThePage
-- Pictures in a backup → up to 8 MB each and 32 MB together; a bigger one, or one past the total, is left out and the rest still restore.
-  Test: ExportTests.picturesOverTheCapAreLeftOut
-- Making a backup → the library is read on the main actor, but its pictures' and History's contents are read, and the whole file encoded, off it: a multi-year History never freezes the window or has to fit in its memory.
+- Pictures in a backup → each one that's there; a name that tries to leave the folder is left out and the rest still restore.
+  Test: ExportTests.picturesAreCarriedAndNamesOutOfTheFolderAreNot
+- Making a backup → the library is read on the main actor, but its pictures' and History's contents are read, and the whole file encoded, off it: a multi-year History never freezes the window.
   Test: ExportTests.aBackupIsMadeAndEncodedOffTheMainThread
 - Export with History on → a notice says what's happening once it takes a moment, with Cancel; cancelling saves nothing.
   No test yet.

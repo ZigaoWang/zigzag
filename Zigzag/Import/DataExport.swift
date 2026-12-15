@@ -28,8 +28,7 @@ enum DataExport {
         let openTabs = ExportChoice(title: String(localized: "Open tabs", comment: "Choice in the Export Your Data sheet."),
                                     detail: String(localized: "The tabs open in each space, besides the pinned ones.", comment: "Under the Open tabs choice in the Export Your Data sheet."), isOn: false)
         let history = ExportChoice(title: String(localized: "History", comment: "Choice in the Export Your Data sheet."),
-                                   detail: String(localized: "The latest 100,000 pages you’ve visited, in the backup only.",
-                                                  comment: "Under the History choice in the Export Your Data sheet. 100,000 is the most pages a backup carries (ZigzagBackup.historyLimit)."), isOn: false)
+                                   detail: String(localized: "Every page you’ve visited, in the backup only.", comment: "Under the History choice in the Export Your Data sheet."), isOn: false)
         let line = ColorView(color: Tokens.Color.separator)
         let passwords = ExportPasswordsRow()
         let rows = [
