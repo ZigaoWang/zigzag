@@ -27,7 +27,8 @@ enum BookmarkExchange {
     // MARK: Merging
 
     /// `incoming` added to `tree`: a browser's bar into the Bookmarks Bar, the rest into Other Bookmarks, each in its
-    /// folders (made where they aren't yet). One already in the same folder isn't added again. How many came.
+    /// folders (made where they aren't yet). One already in the same folder isn't added again. Only web addresses come
+    /// in, as `BookmarkAddress.canBookmark` has it, whatever a source hands over. How many came.
     @discardableResult
     nonisolated static func merge(_ incoming: [Incoming], into tree: inout BookmarkTree) -> Int {
         var folders: [String: UUID] = [:]
@@ -45,6 +46,9 @@ enum BookmarkExchange {
         }
         var added = 0
         for page in incoming {
+            // The sources already keep to web addresses; this guard keeps a new one from making a `javascript:` or
+            // `file:` bookmark the page would later open.
+            guard BookmarkAddress.canBookmark(page.url) else { continue }
             let target = folder(Array(page.folders.prefix(32)), under: page.onBar ? tree.bar : tree.other)
             if known[target] == nil {
                 known[target] = Set(tree.children(of: target).compactMap { $0.url.map(BookmarkAddress.key) })

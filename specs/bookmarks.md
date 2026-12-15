@@ -110,6 +110,8 @@ bookmarks and folders in your order.
   Test: BookmarkImportTests.safariKeepsItsOrderAndBookmarksWithoutAName
   Test: BookmarkImportTests.orionKeepsItsOrderAndBookmarksWithoutAName
   Test: BookmarkImportTests.anHTMLFileKeepsItsOrderAndBookmarksWithoutAName
+- Importing → only web addresses come in: a javascript: or file: entry in a browser's or a file's bookmarks is left out, as bookmarking a page already leaves out everything that isn't http or https.
+  Test: BookmarkImportTests.onlyWebAddressesComeIn
 - Importing again → only what isn't there yet comes, nothing twice.
   Test: BookmarkImportTests.importingAgainAddsNothingTwice
 - From Arc → each space's pinned tabs as a folder named after the space, their folders inside, and its favorites in an Arc Favorites folder; Arc's file is read and parsed off the main thread.
