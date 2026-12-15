@@ -103,6 +103,38 @@ import Testing
         #expect(shown.url == nil)
     }
 
+    // MARK: Only private windows
+
+    /// tabs.md: "Quitting with only private windows open → an empty session replaces the last one, with the session
+    /// before kept as the earlier copy, so its tabs don't come back at the next launch; nothing from a private window
+    /// is saved."
+    @Test func quittingWithOnlyPrivateWindowsEmptiesTheSession() async throws {
+        let windows = WindowManager.shared
+        defer { windows.forgetClosedForTesting() }
+        try await closeLeftoverWindows(windows)
+        try #require(!windows.freshStartUnused && !windows.sessionWaiting)
+        // A window with one tab, and a private window beside it.
+        let kept = windows.newWindow(url: URL(string: "http://127.0.0.1:9/session/before-private")!, showCommandBar: false, placement: .behind)
+        let keptID = try #require(kept.tabManager.selectedTab?.id)
+        let secret = windows.newWindow(url: URL(string: "http://127.0.0.1:9/session/secret")!, showCommandBar: false, isPrivate: true, placement: .behind)
+        let secretID = try #require(secret.tabManager.selectedTab?.id)
+        defer { secret.window?.close() }
+        windows.saveNow(synchronously: true)
+        // Only the everyday window is written down.
+        let both = try #require(JSONStore.load(SessionState.self, from: Paths.session))
+        #expect(WindowManager.tabIDs(of: both).contains(keptID))
+        #expect(!WindowManager.tabIDs(of: both).contains(secretID))
+        // The private window is the only one left: quitting from it writes an empty session, so its tabs never come
+        // back and the everyday window's don't either.
+        kept.window?.close()
+        await settle()
+        windows.saveNow(synchronously: true)
+        let saved = try #require(JSONStore.load(SessionState.self, from: Paths.session))
+        #expect(saved.windows.isEmpty)
+        #expect(!WindowManager.tabIDs(of: saved).contains(keptID))
+        #expect(!windows.restoreSession())
+    }
+
     // MARK: Files that can't be read
 
     /// A folder of its own, removed afterwards.
@@ -214,6 +246,23 @@ import Testing
         // Its tabs' back/forward lists stay though they're closed now; the ones in between go.
         for id in first { #expect(FileManager.default.fileExists(atPath: files.history(id).path)) }
         for id in second { #expect(!FileManager.default.fileExists(atPath: files.history(id).path)) }
+    }
+
+    /// tabs.md: "Quitting with only private windows open → an empty session replaces the last one, with the session
+    /// before kept as the earlier copy".
+    @Test func anEmptySessionKeepsTheEarlierCopy() throws {
+        let files = Files(dir: try folder())
+        defer { try? FileManager.default.removeItem(at: files.dir) }
+        try FileManager.default.createDirectory(at: files.tabStates, withIntermediateDirectories: true)
+        let before = [UUID(), UUID()]
+        _ = launch(saving: [session(before)], in: files)
+        let writer = launch(saving: [SessionState(windows: [])], in: files)
+        #expect(JSONStore.load(SessionState.self, from: files.session)?.windows.isEmpty == true)
+        let earlier = try #require(JSONStore.load(SessionState.self, from: files.earlier))
+        #expect(WindowManager.tabIDs(of: earlier) == Set(before))
+        #expect(writer.earlierTabIDs == Set(before))
+        // Its tabs' back/forward lists stay with it.
+        for id in before { #expect(FileManager.default.fileExists(atPath: files.history(id).path)) }
     }
 
     /// tabs.md: "A saved session that can't be read (cut short when the Mac lost power) → the earlier copy comes back

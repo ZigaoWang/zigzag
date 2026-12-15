@@ -536,9 +536,9 @@ final class WindowManager {
         guard !controllers.isEmpty, !sessionWaiting else { return }
         // Started fresh and nothing done yet: the session from before is still the one to bring back.
         if freshStartUnused { return }
-        // Private windows are never written down.
+        // Private windows are never written down. With only them open, an empty session replaces the last one so its
+        // tabs don't come back next launch.
         let saved = controllers.filter { !$0.tabManager.isPrivate }
-        guard !saved.isEmpty else { return }
         // Collected here; encoded and written on the writer's queue, only when changed (a page can flip its address
         // back and forth). With shared tabs (#162), the first window carries the list, the others only their selection.
         var listed = Set<ObjectIdentifier>()

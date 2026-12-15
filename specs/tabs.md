@@ -124,6 +124,9 @@
   Test: SessionSafetyTests.aScriptedWindowGetsATabOfItsOwn
 - The first save of each launch keeps the session that launch found beside it as an earlier copy, with its tabs' back and forward lists and the time it was saved.
   Test: SessionSafetyTests.theFirstSaveOfALaunchKeepsAnEarlierCopy
+- Quitting with only private windows open → an empty session replaces the last one, with the session before kept as the earlier copy, so its tabs don't come back at the next launch; nothing from a private window is saved.
+  Test: SessionSafetyTests.quittingWithOnlyPrivateWindowsEmptiesTheSession
+  Test: SessionSafetyTests.anEmptySessionKeepsTheEarlierCopy
 - A saved session that can't be read (cut short when the Mac lost power) → the earlier copy comes back instead, with its back and forward lists, and a toast says the last session couldn't be read and an earlier one was opened; the unreadable file is set aside, not deleted.
   Test: SessionSafetyTests.aCutShortSessionOpensTheEarlierCopyWithItsHistory
 - No saved session at all (the file deleted, or left out of a backup an update restored) → no earlier copy and no toast; Zigzag starts as it would with nothing saved.
