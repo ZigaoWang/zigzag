@@ -83,6 +83,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - WebKit 업데이트로 Zigzag가 쓰는 비공개 스위치가 사라져도 'WebRTC로부터 IP 주소 보호'가 몰래 꺼지지 않습니다. 보호를 켜 두었다면 WebRTC는 모든 사이트에서 계속 차단되고, 설정 › 개인정보 보호에 스위치가 사라졌다고 표시되며 거기서 보호를 끌 수 있습니다. 보호가 꺼져 있으면 페이지는 전처럼 WebRTC를 씁니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#812](https://github.com/ZigaoWang/zigzag/issues/812))
 - 신뢰하도록 선택한 로컬 서버의 인증서는 이제 신뢰한 프로필에서만 유효하므로, 다른 프로필의 경고까지 사라지지 않습니다. 전에 신뢰한 서버는 지금 있는 모든 프로필에서 계속 신뢰됩니다. 개발자 모드는 이제 이 Mac의 페이지에 대해서만 로컬 서버의 인증서를 받아들이고, 목록에 있는 다른 곳의 사이트에 대해서는 받아들이지 않습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#810](https://github.com/ZigaoWang/zigzag/issues/810), [#811](https://github.com/ZigaoWang/zigzag/issues/811))
 - 설정 › 검색 › 사이트 편집의 검색 주소 칸에 나오는 검색 예시가 이제 아래 예시와 같은 단어로, 사용하는 언어로 표시됩니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#792](https://github.com/ZigaoWang/zigzag/issues/792))
+- 주소창 자동 완성이 'Tab 키로 검색' 키워드일 때 Tab을 누르면 이제 키워드를 끝까지 입력했을 때처럼 그 사이트 검색으로 들어갑니다. 전에는 단어만 채워졌습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#790](https://github.com/ZigaoWang/zigzag/issues/790))
 
 ## [1.0.0] - 2026-12-12
 

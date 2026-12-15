@@ -82,6 +82,13 @@ struct SiteSearch: Equatable {
         SiteSearch(name: "DuckDuckGo", keys: ["duckduckgo", "ddg", "duckduckgo.com"], template: "https://duckduckgo.com/?q=%s", home: URL(string: "https://duckduckgo.com")!, color: hex(0xDE5833)),
     ]
 
+    /// The site whose keyword the text is, ignoring case: the one you gave it, or the one Settings shows.
+    static func keyword(_ typed: String, among all: [SiteSearch] = all) -> SiteSearch? {
+        let text = typed.trimmingCharacters(in: .whitespaces).lowercased()
+        guard !text.isEmpty else { return nil }
+        return all.first { ($0.isCustom || $0.isLearned) && $0.keys.first == text } ?? all.first { $0.keyword == text }
+    }
+
     /// The site what you've typed points at: at least two letters into one of its names, and only a name, not a
     /// sentence. "you" and "youtube.com" both mean YouTube; "youtube cats" means a search. The keyword of a site you
     /// added, typed whole, comes first.

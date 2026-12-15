@@ -91,6 +91,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - WebKit 更新去掉它所用的私有开关时，“防止 WebRTC 泄露 IP 地址”不会再悄悄失效：如果你开着这项保护，WebRTC 会在所有网站上继续被阻止，“设置 › 隐私”会说明这个开关没了，你仍可以在那里关掉保护。保护关着时，网页照常可以用 WebRTC。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#812](https://github.com/ZigaoWang/zigzag/issues/812))
 - 你选择信任的本地服务器证书，现在只在你信任它的那个个人资料里有效，不会再让其他个人资料也不再警告。以前信任过的服务器，在你现有的每个个人资料里都继续受信任。开发者模式现在只为这台 Mac 上的页面接受本地服务器的证书，不再为别处列出的网站接受。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#810](https://github.com/ZigaoWang/zigzag/issues/810), [#811](https://github.com/ZigaoWang/zigzag/issues/811))
 - “设置 › 搜索 › 编辑网站”中搜索地址输入框里的示例搜索，现在会用你的语言显示，和下方示例是同一个词。感谢 [Lakeland97](https://github.com/Lakeland97)。([#792](https://github.com/ZigaoWang/zigzag/issues/792))
+- 地址栏自动补全的结果正好是“用 Tab 键搜索”的关键词时，按 Tab 现在会直接进入该网站的搜索，和完整输入关键词一样。以前只会补全这个词。感谢 [Lakeland97](https://github.com/Lakeland97)。([#790](https://github.com/ZigaoWang/zigzag/issues/790))
 
 ## [1.0.0] - 2026-12-12
 

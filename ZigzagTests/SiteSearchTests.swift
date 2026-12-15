@@ -155,6 +155,39 @@ import WebKit
         }
     }
 
+    /// Tab on a completion that is a site's keyword goes into that site's search (#790).
+    @Test func tabOnACompletedKeywordSearchesTheSite() async throws {
+        try await withStore {
+            #expect(SiteSearches.save(CustomSiteSearch(name: "Taobao", keyword: "tbs", template: Self.taobao)) != nil)
+            let space = Library.shared.spaces[0].id
+            let manager = TabManager(spaceID: space)
+            defer { manager.invalidate() }
+            let tab = Tab(url: nil, title: "A", spaceID: space)
+            manager.adopt([tab], in: space)
+            manager.select(tab)
+            let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 100, y: 100, width: 900, height: 600))
+            defer { controller.window?.close() }
+            controller.newTab(nil)
+            let bar = controller.commandBar
+            defer { if bar.isVisible { bar.debugEscape(); bar.debugEscape() } }
+            bar.debugType("t")
+            bar.debugComplete("tbs")
+            #expect(bar.debugState["field"] as? String == "tbs")
+            bar.debugTabKey()
+            #expect(bar.debugState["chip"] as? String == "Taobao")
+            #expect(bar.isSearchingSite)
+            bar.debugBackspace()
+            #expect(bar.debugState["typed"] as? String == "tbs")
+
+            // A completion that isn't a keyword is only accepted.
+            bar.debugType("e")
+            bar.debugComplete("example.com")
+            bar.debugTabKey()
+            #expect(bar.debugState["chip"] as? String == "")
+            #expect(bar.debugState["typed"] as? String == "example.com")
+        }
+    }
+
     @Test func settingsListsYourSitesThenZigzagsOwn() async throws {
         try await withStore {
             #expect(SiteSearches.save(CustomSiteSearch(name: "Taobao", keyword: "tb", template: Self.taobao)) != nil)

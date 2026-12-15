@@ -83,6 +83,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 - WebKitのアップデートで、Zigzagが使っている非公開のスイッチがなくなっても、「WebRTCからIPアドレスを保護」が知らないうちにオフになることはなくなりました。保護をオンにしていた場合、WebRTCはすべてのサイトでブロックされたままになり、「設定」›「プライバシー」にスイッチがなくなったことが表示されます。保護はそこで引き続きオフにできます。保護がオフなら、ページでは今まで通りWebRTCを使えます。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#812](https://github.com/ZigaoWang/zigzag/issues/812))
 - 信頼することにしたローカルサーバの証明書は、信頼したプロファイルだけで有効になりました。ほかのプロファイルで警告が出なくなることはありません。以前に信頼したサーバは、今あるすべてのプロファイルで引き続き信頼されます。デベロッパモードでローカルサーバの証明書を受け入れるのは、このMac上のページに対してだけになり、リストにあるほかの場所のサイトに対しては受け入れません。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#810](https://github.com/ZigaoWang/zigzag/issues/810), [#811](https://github.com/ZigaoWang/zigzag/issues/811))
 - 「設定」›「検索」›「サイトを編集」の検索アドレス欄に表示される検索例が、下の例と同じ語で、あなたの言語になりました。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#792](https://github.com/ZigaoWang/zigzag/issues/792))
+- アドレスバーの補完が「Tabキーで検索」のキーワードと一致するとき、Tab を押すとそのサイトの検索に入るようになりました。キーワードを最後まで入力したときと同じ動作です。これまでは語が補完されるだけでした。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#790](https://github.com/ZigaoWang/zigzag/issues/790))
 
 ## [1.0.0] - 2026-12-12
 

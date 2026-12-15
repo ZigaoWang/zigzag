@@ -88,6 +88,7 @@
 - WebKit 更新拿掉它所用的私有開關時，「防止 WebRTC 洩漏 IP 位址」不會再悄悄失效：如果你開著這項保護，WebRTC 會在所有網站上繼續封鎖，「設定 › 隱私」會說明這個開關已經沒了，你仍可在那裡關閉保護。保護關閉時，網頁照常可以使用 WebRTC。感謝 [Lakeland97](https://github.com/Lakeland97)。([#812](https://github.com/ZigaoWang/zigzag/issues/812))
 - 你選擇信任的本機伺服器憑證，現在只在你信任它的那個個人資料裡有效，不會再讓其他個人資料也不再警告。以前信任過的伺服器，在你現有的每個個人資料裡都繼續受信任。開發者模式現在只為這台 Mac 上的頁面接受本機伺服器的憑證，不再為別處列出的網站接受。感謝 [Lakeland97](https://github.com/Lakeland97)。([#810](https://github.com/ZigaoWang/zigzag/issues/810), [#811](https://github.com/ZigaoWang/zigzag/issues/811))
 - 「設定 › 搜尋 › 編輯網站」中搜尋位址欄位裡的範例搜尋，現在會用你的語言顯示，和下方範例是同一個字。感謝 [Lakeland97](https://github.com/Lakeland97)。([#792](https://github.com/ZigaoWang/zigzag/issues/792))
+- 網址列自動完成的結果剛好是「用 Tab 鍵搜尋」的關鍵字時，按 Tab 現在會直接進入該網站的搜尋，和完整輸入關鍵字一樣。以前只會補完這個字。感謝 [Lakeland97](https://github.com/Lakeland97)。([#790](https://github.com/ZigaoWang/zigzag/issues/790))
 
 ## [1.0.0] - 2026-12-12
 

@@ -1194,6 +1194,12 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
                 setScope(site)
             } else if completion != nil {
                 acceptCompletion(textView)
+                // Completed to a keyword: into it, as typing the keyword would (#790).
+                if let keyword = OmniboxKeyword.named(typed, among: keywords()) {
+                    setKeyword(keyword, typedBefore: typed)
+                } else if let site = SiteSearch.keyword(typed) {
+                    setScope(site)
+                }
             } else {
                 step(1)
             }
@@ -1448,6 +1454,19 @@ extension CommandBarController {
 
     /// Typing lands in the field: its editor has the window's keyboard.
     var debugFieldHasKeys: Bool { field.currentEditor().map { field.window?.firstResponder === $0 } ?? false }
+
+    /// Tab in the field, as the key would press it.
+    func debugTabKey() {
+        guard let editor = field.currentEditor() as? NSTextView else { return }
+        _ = control(field, textView: editor, doCommandBy: #selector(NSResponder.insertTab(_:)))
+    }
+
+    /// Shows `text` after what's typed as the inline completion, as History would.
+    func debugComplete(_ text: String) {
+        guard let editor = field.currentEditor() as? NSTextView, let url = URL(string: "https://\(text)") else { return }
+        completion = InlineCompletion.Match(text: text, url: url)
+        fillCompletion(editor)
+    }
 
     /// Esc in the field, as the key would press it.
     func debugEscape() {
