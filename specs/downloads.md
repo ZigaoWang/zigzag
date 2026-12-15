@@ -252,6 +252,16 @@
 - Allow with Remember on a private window's download question → holds for that page; nothing is kept for the site.
   Test: SitePermissionsPolicyTests.aDownloadDenyIsKeptForTheSiteAndAPrivateTabKeepsNothing
 
+## Quitting
+- Quit while files download → the sheet counts the ones that will be in Downloads after the next launch, pauses them where they are and writes them down before Zigzag ends; a finished download whose list save is still queued is on disk too.
+  Test: QuitDownloadsTests.quittingPausesAndKeepsWhatItCanResume
+  Test: QuitDownloadsTests.theListIsOnDiskBeforeZigzagEnds
+- A download that can't be kept (a file the page made itself, one still waiting for its place, or a private window's) → the quit sheet says it will be cancelled instead of promising it resumes, and AI apps' downloads are never counted.
+  Test: QuitDownloadsTests.theQuitSheetCountsOnlyDownloadsThatComeBack
+  Test: QuitDownloadsTests.theQuitSheetSaysWhatWillBeLost
+- A list save that fails at quit → tried once more, so a disk busy for a moment doesn't lose the list.
+  Test: QuitDownloadsTests.aFailedWriteIsTriedOnceMore
+
 ## Extensions
 - An extension's download → shows in Downloads like any other, under a plain file name that stays in the folder.
   Test: ExtensionBridgeTests.downloadNamesCantClimbOut

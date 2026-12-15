@@ -209,10 +209,37 @@ final class DownloadManager: NSObject {
             }
         }
         let list = Array(kept), url = Paths.downloads
-        if waiting { Self.writer.sync { _ = JSONStore.save(list, to: url) } } else { Self.writer.async { JSONStore.save(list, to: url) } }
+        if waiting { Self.writer.sync { Self.write(list, to: url) } } else { Self.writer.async { Self.write(list, to: url) } }
+    }
+
+    /// Writes the list, and once more if the first write fails: a disk that's busy for a moment shouldn't lose it.
+    private nonisolated static func write(_ list: [Saved], to url: URL) {
+        #if DEBUG
+        if let write = debugWriteList {
+            if !write(url) { _ = write(url) }
+            return
+        }
+        #endif
+        guard let data = JSONStore.encode(list) else { return }
+        if !JSONStore.write(data, to: url) { _ = JSONStore.write(data, to: url) }
+    }
+
+    /// Writes the list now and waits for it: when Zigzag quits.
+    func finishWriting() {
+        save(waiting: true)
     }
 
     var activeCount: Int { items.filter { $0.state == .downloading }.count }
+
+    /// The downloads still coming in that quitting pauses and keeps, and the ones it loses: waiting for their place,
+    /// made by the page (blob:, data:), or in a private window. AI apps' downloads are never listed, so they aren't
+    /// counted.
+    var quittingDownloads: (pausing: Int, losing: Int) {
+        let active = items.filter { $0.state == .downloading && !$0.isForAIApps }
+        let pausing = active.filter(pausesForQuit).count
+        return (pausing, active.count - pausing)
+    }
+
     /// The downloads the Dock shows: all but AI apps'.
     private var yourActive: [DownloadItem] { items.filter { $0.state == .downloading && !$0.isForAIApps && !$0.waitsForSheet } }
     var yourActiveCount: Int { yourActive.count }
@@ -352,6 +379,8 @@ final class DownloadManager: NSObject {
     func debugSetFailure(_ failure: String?, of item: DownloadItem) { item.failure = failure }
     /// For tests: writes the saved list now, waiting for it, so a fresh manager can read it.
     func debugSaveNow() { save(waiting: true) }
+    /// For tests: stands in for writing the saved list, returning whether it reached disk.
+    nonisolated(unsafe) static var debugWriteList: (@Sendable (URL) -> Bool)?
     func debugMoveOutOfHandoffFolder(_ item: DownloadItem) { moveOutOfHandoffFolder(item) }
     func debugSetProgress(_ completed: Int64, of total: Int64, speed: Double = 0, on item: DownloadItem) {
         item.completedBytes = completed
@@ -588,8 +617,14 @@ final class DownloadManager: NSObject {
         }
     }
 
-    /// Quitting: every download still coming in pauses where it is, and is written down with what's needed to go on
-    /// after the next launch. `done` runs once they've all stopped, or after two seconds at most.
+    /// Whether quitting pauses this download and writes it down: one from a web address, already under way, not in a
+    /// private window and not for AI apps (neither is ever saved).
+    private func pausesForQuit(_ item: DownloadItem) -> Bool {
+        !item.isPrivate && !item.isForAIApps && canPause(item)
+    }
+
+    /// Quitting: every download that can pause and be kept stops where it is, and is written down with what's needed to
+    /// go on after the next launch. `done` runs once they've all stopped, or after two seconds at most.
     func pauseAllForQuit(then done: @escaping () -> Void) {
         final class Countdown { var left = 0; var finished = false }
         let countdown = Countdown()
@@ -599,11 +634,13 @@ final class DownloadManager: NSObject {
             self?.save(waiting: true)
             done()
         }
-        for item in items where !item.isPrivate && canPause(item) {
-            guard let download = item.download else { continue }
-            countdown.left += 1
+        for item in items where pausesForQuit(item) {
             item.state = .paused
             item.progressObservation = nil
+            item.speed = 0
+            item.lastSample = nil
+            guard let download = item.download else { continue }
+            countdown.left += 1
             download.cancel { data in
                 MainActor.assumeIsolated {
                     item.resumeData = data

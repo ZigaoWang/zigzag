@@ -1181,7 +1181,7 @@ struct PanelPolishShots {
                                         ("small", Tokens.Metric.windowMinSize, true)] {
             for dark in [false, true] {
                 try Self.onQuitWindow(space: space, size: size, sidebar: sidebar, dark: dark) { host in
-                    AppDelegate.askToQuit(in: host, downloading: 0) { _ in }
+                    AppDelegate.askToQuit(in: host, pausing: 0) { _ in }
                     try Self.measureQuit(in: host, name: "\(layout) \(dark ? "dark" : "light")", file: "quit-\(layout)-\(dark ? "dark" : "light")",
                                          measured: layout == "wide" ? dark : nil, twoLines: true)
                 }
