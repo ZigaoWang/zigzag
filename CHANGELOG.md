@@ -106,6 +106,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - When Restore… can put back only part of your data, Zigzag now says so at launch instead of acting as if it worked, and the backup of what you had before stays. When the restore can't be started, as on a full disk, Zigzag says so and doesn't restart. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#837](https://github.com/ZigaoWang/zigzag/issues/837))
 - A certificate warning in a pop-up now has a working Visit this site anyway, as in a tab. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#856](https://github.com/ZigaoWang/zigzag/issues/856))
 - Install as App now fetches an app's manifest and icon only from where a site's icon may come from, so a page on the web can no longer point them at this Mac or a device on its network. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#886](https://github.com/ZigaoWang/zigzag/issues/886))
+- The History, Bookmarks and Archive pages now fill each placeholder in their template once, so a name or label that contains another placeholder stays as typed instead of turning into page markup. ([#907](https://github.com/ZigaoWang/zigzag/issues/907))
 
 ## [1.0.0] - 2026-12-12
 

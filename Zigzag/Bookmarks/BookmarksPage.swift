@@ -154,22 +154,23 @@ enum BookmarksPage {
         let heading = info.map { String(localized: "Bookmarks in \($0.displayName)", comment: "Title of the Bookmarks page when there's more than one profile. The placeholder is the profile's name.") } ?? title
         // Between tags in the title, and inside the column's aria-label: escaped for the attribute.
         let pageTitle = HTMLEscape.attribute(heading)
-        return template
-            .replacingOccurrences(of: "%LANG%", with: HTMLEscape.attribute(Bundle.main.preferredLocalizations.first ?? "en"))
-            .replacingOccurrences(of: "%CSP%", with: HistoryPage.policy(nonce: nonce))
-            .replacingOccurrences(of: "%NONCE%", with: HTMLEscape.attribute(nonce))
-            .replacingOccurrences(of: "%PAGETITLE%", with: pageTitle)
-            .replacingOccurrences(of: "%NEWFOLDER%", with: HTMLEscape.text(String(localized: "New Folder", comment: "Button on the Bookmarks page: makes a folder in the folder shown.")))
-            .replacingOccurrences(of: "%MORE%", with: HTMLEscape.attribute(String(localized: "More", comment: "VoiceOver name of the ⋯ button on the Bookmarks page, whose menu imports and exports bookmarks.")))
-            .replacingOccurrences(of: "%IMPORT%", with: HTMLEscape.text(BookmarkExchange.importTitle))
-            .replacingOccurrences(of: "%EXPORT%", with: HTMLEscape.text(BookmarkExchange.exportTitle))
-            .replacingOccurrences(of: "%WORDS%", with: words)
-            .replacingOccurrences(of: "%STYLE%", with: PageStyle.css(theme: HistoryPage.theme(for: webView)))
-            .replacingOccurrences(of: "%TITLE%", with: PageStyle.title(pageTitle))
-            .replacingOccurrences(of: "%SEARCH%", with: PageStyle.search(id: "query", placeholder: HTMLEscape.attribute(String(localized: "Search bookmarks", comment: "Placeholder of the search field on the Bookmarks page."))))
-            .replacingOccurrences(of: "%MARK%", with: WordmarkView.svg(class: "mark", label: nil))
-            .replacingOccurrences(of: "%GLOBE%", with: HistoryPage.globe?.base64EncodedString() ?? "")
-            .replacingOccurrences(of: "%HANDLER%", with: Bridge.messageName)
+        return PageTemplate.fill(template, with: [
+            "LANG": HTMLEscape.attribute(Bundle.main.preferredLocalizations.first ?? "en"),
+            "CSP": HistoryPage.policy(nonce: nonce),
+            "NONCE": HTMLEscape.attribute(nonce),
+            "PAGETITLE": pageTitle,
+            "NEWFOLDER": HTMLEscape.text(String(localized: "New Folder", comment: "Button on the Bookmarks page: makes a folder in the folder shown.")),
+            "MORE": HTMLEscape.attribute(String(localized: "More", comment: "VoiceOver name of the ⋯ button on the Bookmarks page, whose menu imports and exports bookmarks.")),
+            "IMPORT": HTMLEscape.text(BookmarkExchange.importTitle),
+            "EXPORT": HTMLEscape.text(BookmarkExchange.exportTitle),
+            "WORDS": words,
+            "STYLE": PageStyle.css(theme: HistoryPage.theme(for: webView)),
+            "TITLE": PageStyle.title(pageTitle),
+            "SEARCH": PageStyle.search(id: "query", placeholder: HTMLEscape.attribute(String(localized: "Search bookmarks", comment: "Placeholder of the search field on the Bookmarks page."))),
+            "MARK": WordmarkView.svg(class: "mark", label: nil),
+            "GLOBE": HistoryPage.globe?.base64EncodedString() ?? "",
+            "HANDLER": Bridge.messageName,
+        ])
     }
 
     /// What the page's script says, in Zigzag's language; {n} and {query} stand for what it fills in.

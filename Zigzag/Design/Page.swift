@@ -273,6 +273,36 @@ nonisolated enum HTMLEscape {
     static func attribute(_ text: String) -> String { escape(text, in: .attribute) }
 }
 
+/// Fills the `%TOKEN%` placeholders of a page template in one pass. Tokens are read only from the template, never from
+/// a value already put in, so a name that contains `%TITLE%` stays text instead of becoming markup.
+nonisolated enum PageTemplate {
+    /// Replaces each `%TOKEN%` present in `values`; an unknown token and a percent sign that isn't a token stay as they are.
+    static func fill(_ template: String, with values: [String: String]) -> String {
+        var out = ""
+        out.reserveCapacity(template.count)
+        var index = template.startIndex
+        while index < template.endIndex {
+            if template[index] == "%" {
+                var end = template.index(after: index)
+                while end < template.endIndex, isTokenCharacter(template[end]) { end = template.index(after: end) }
+                if end > template.index(after: index), end < template.endIndex, template[end] == "%",
+                   let value = values[String(template[template.index(after: index)..<end])] {
+                    out += value
+                    index = template.index(after: end)
+                    continue
+                }
+            }
+            out.append(template[index])
+            index = template.index(after: index)
+        }
+        return out
+    }
+
+    private static func isTokenCharacter(_ character: Character) -> Bool {
+        ("A"..."Z").contains(character) || character == "_"
+    }
+}
+
 /// The same design for Zigzag's HTML pages: the tokens as CSS custom properties for light and dark, in the space's
 /// accent, and the shared parts (the title with its wordmark, the search field, buttons, a menu). The parts take text
 /// already escaped by `HTMLEscape`, for where it will sit.
