@@ -283,8 +283,9 @@
   Test: FirefoxBuildPageTests.aCopyTakenAsThePageLoadsAnswersTheRoot
 - An extension page that asks `i18n.getMessage('')`, as uBlock Origin's popup does for an empty label → gets an empty string, as in Chrome and Firefox, and the page goes on loading.
   Test: FirefoxBuildPageTests.anEmptyMessageNameAnswersEmpty
-- A Firefox add-on's `menus.create` or `menus.update` with a URL pattern WebKit can't read, like `abp:*` → the item is still made with the patterns it can; one left with none matches no link.
+- A Firefox add-on's `menus.create` or `menus.update` with a URL pattern WebKit can't read, like `abp:*` → the item is still made with the patterns it can; one left with none matches no link. The same holds for every extension's `menus` and `contextMenus`, like ZeroOmega's `ftp://*/*`.
   Test: FirefoxBuildPageTests.aMenuItemWithAnAbpPatternIsCreated
+  Test: FirefoxBuildPageTests.aChromeMenuItemWithAnFtpPatternIsCreated
 - A Firefox add-on → has `browser.contentScripts.register`; a Chrome extension doesn't.
   Test: FirefoxBuildPageTests.browserHasContentScriptsRegister
   Test: FirefoxSurfaceTests.aBackgroundsRegistrationsAreItsOwn
