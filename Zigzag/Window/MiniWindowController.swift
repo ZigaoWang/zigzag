@@ -1838,13 +1838,31 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
 
     // MARK: Closing
 
-    /// Closing fades it away first, however it's closed (⌘W, the red light, an extension); the page goes with it.
+    /// The page may go without asking: it closed itself, or Leave was the answer.
+    private var pageMayLeave = false
+
+    /// Closing fades it away first, however it's closed (⌘W, the red light, an extension); the page goes with it. A
+    /// page of its own with changes it may lose asks first, as its tab would; Stay keeps the window.
     func windowShouldClose(_ sender: NSWindow) -> Bool {
         if isLeaving {
             // Asked to close while already leaving: a lost fade completion must not leave the page lent to a window
             // nobody can reach, so finish it now.
             if isBorrowingPage { endBorrowingNow() }
             return false
+        }
+        if !pageMayLeave, !isBorrowingPage, !isEndingBorrow, !movedOut {
+            var answered: Bool?
+            var waiting = false
+            tab.askToLeave { [weak self] leaves in
+                guard waiting else { answered = leaves; return }
+                guard leaves, let self, !self.isClosing else { return }
+                self.pageMayLeave = true
+                _ = self.windowShouldClose(sender)
+            }
+            guard answered == true else {
+                waiting = answered == nil
+                return false
+            }
         }
         // Opened from another app and closed straight from here: back to that app, before this one fades, so no
         // browser window comes forward in its place.
@@ -2137,7 +2155,10 @@ extension MiniWindowController: TabHost {
         return newTab.ensureWebView()
     }
 
-    func tabDidRequestClose(_ tab: Tab) { window?.performClose(nil) }
+    func tabDidRequestClose(_ tab: Tab) {
+        pageMayLeave = true
+        window?.performClose(nil)
+    }
     func tabWantsToReturnToOpener(_ tab: Tab) {}
     func tabWantsToBeShown(_ tab: Tab) {
         NSApp.activate()

@@ -3,7 +3,7 @@ import WebKit
 
 /// Sign-in and payment popups (window.open with a size). A small real window that shows
 /// which site you are talking to, keeps window.opener working, and closes itself when the page does.
-final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDelegate, WKNavigationDelegate {
+final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDelegate, WKNavigationDelegate, AsksToLeave {
     /// The last to be asked about a key: one nothing took goes by quietly (`QuietKeys`).
     override func noResponder(for eventSelector: Selector) {
         if QuietKeys.answer(eventSelector, NSApp.currentEvent) { return }
@@ -88,6 +88,8 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
     /// Called when the page closes the held pop-up while its question is up.
     var onClose: (() -> Void)?
     private(set) var isClosed = false
+    /// Waiting on the page's answer to whether it may close (`askToLeave`).
+    private var leaveAnswer: ((Bool) -> Void)?
 
     static func open(configuration: WKWebViewConfiguration, features: WKWindowFeatures, parent: NSWindow?, opener: Tab?) -> WKWebView {
         let controller = makeController(configuration: configuration, features: features, parent: parent, opener: opener)
@@ -484,7 +486,36 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
         popover.show(relativeTo: spot, of: header, preferredEdge: .maxY)
     }
 
+    /// A page with changes it may lose asks first, as its tab would; Stay keeps the window open.
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        var answered: Bool?
+        var waiting = false
+        askToLeave { leaves in
+            guard waiting else { answered = leaves; return }
+            if leaves { sender.close() }
+        }
+        if let answered { return answered }
+        waiting = true
+        return false
+    }
+
+    /// Asks the page whether it may close, as a tab does: "Leave this page?" for a page with changes it may lose, at
+    /// once for any other. `done(false)`: you chose to stay, or it's already asking.
+    func askToLeave(_ done: @escaping (Bool) -> Void) {
+        guard leaveAnswer == nil else { done(false); return }
+        guard !isClosed, !isHoldingFirstLoad, !webView.tryClose() else { done(true); return }
+        leaveAnswer = done
+    }
+
+    private func answerLeave(_ leaves: Bool) {
+        let done = leaveAnswer
+        leaveAnswer = nil
+        done?(leaves)
+    }
+
     func windowWillClose(_ notification: Notification) {
+        // Closed another way while asked: whoever asked doesn't close it again.
+        answerLeave(false)
         madeFindBar?.hide()
         noteClosed()
         observations.forEach { $0.invalidate() }
@@ -556,6 +587,8 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
     }
 
     func webViewDidClose(_ webView: WKWebView) {
+        // The page agreed to close when asked (`askToLeave`): whoever asked closes it.
+        if leaveAnswer != nil { answerLeave(true); return }
         Diagnostics.note("Pop-up closed itself", site: webView.url?.host(), isPrivate: isPrivate)
         noteClosed()
         window?.close()
@@ -648,7 +681,14 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
     @objc(_webView:runBeforeUnloadConfirmPanelWithMessage:initiatedByFrame:completionHandler:)
     func webView(_ webView: WKWebView, runBeforeUnloadConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo,
                  completionHandler: @escaping (Bool) -> Void) {
-        Task { @MainActor in completionHandler(await PageDialogs.leave(webView, window: window)) }
+        // Asked as it closes: the window comes to the front, so the question isn't asked out of sight.
+        if leaveAnswer != nil { window?.makeKeyAndOrderFront(nil) }
+        Task { @MainActor in
+            let leaves = await PageDialogs.leave(webView, window: window)
+            completionHandler(leaves)
+            // Staying: WebKit says nothing more, so the close is called off here.
+            if !leaves { answerLeave(false) }
+        }
     }
 
     func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?, initiatedByFrame frame: WKFrameInfo) async -> String? {
@@ -776,6 +816,8 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
 
     /// The page's process crashed: load it again rather than leave a blank window, unless it just did the same.
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        // Its process ended while asked: the close is called off.
+        answerLeave(false)
         let again = lastCrash.map { Date().timeIntervalSince($0) < 10 } ?? false
         Diagnostics.note("Pop-up page stopped", site: webView.url?.host(), isPrivate: isPrivate)
         lastCrash = Date()

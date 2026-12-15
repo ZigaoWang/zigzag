@@ -332,11 +332,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private static var pagesAgreedToQuit = false
     private static var askingPagesToQuit = false
 
-    /// Every open page's tab, once each: browser windows (sharing tabs or not), Zigzag Minis and installed sites.
-    private static var openPages: [Tab] {
+    /// Every open page, once each: browser windows (sharing tabs or not), Zigzag Minis, installed sites and pop-ups.
+    private static var openPages: [any AsksToLeave] {
         var seen = Set<ObjectIdentifier>()
         let tabs = WindowManager.shared.controllers.flatMap(\.tabManager.allTabs) + MiniWindowController.all.map(\.tab) + WebAppWindowController.all.map(\.tab)
-        return tabs.filter { seen.insert(ObjectIdentifier($0)).inserted }
+        let pages: [any AsksToLeave] = tabs.filter { seen.insert(ObjectIdentifier($0)).inserted }
+        return pages + PopupWindowController.all
     }
 
     /// Asks before quitting, in the window, like Zigzag's other confirmations. Never when the Mac is logging out,
