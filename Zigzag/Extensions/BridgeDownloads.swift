@@ -13,7 +13,12 @@ final class BridgeDownloads: BridgeNamespace {
     weak var host: ExtensionHost?
     /// Kept, so what it reads after shutdown is still only this profile's.
     private let profileID: UUID
-    init(host: ExtensionHost) { self.host = host; profileID = host.profileID }
+    init(host: ExtensionHost) {
+        self.host = host
+        profileID = host.profileID
+        // A download's file is noted when it finishes, and only then: a name it asked for and never got isn't its own.
+        finishes = manager.changed.observe { [weak self] item in self?.noteFinished(item) }
+    }
     private let manager = DownloadManager.shared
     /// Chrome's download IDs are numbers that last the session; each Zigzag download gets one when first seen.
     private var numbers: [UUID: Int] = [:]
@@ -93,13 +98,35 @@ final class BridgeDownloads: BridgeNamespace {
 
     // MARK: Starting
 
-    /// Files each extension saved this session, by name; the only ones its "overwrite" may replace.
-    private var savedByExtension: [String: Set<String>] = [:]
+    /// The files each extension saved this session, by path: what each one is, so its "overwrite" replaces the file it
+    /// wrote and never one that took the name since (#815).
+    private var savedByExtension: [String: [String: FileIdentity]] = [:]
+    /// The downloads this profile's extensions started, by id, to note the file once one finishes.
+    private var startedBy: [UUID: String] = [:]
+    /// Tells a download's finish, to note the file it wrote.
+    private var finishes: SignalToken?
 
-    /// Whether "overwrite" may replace `target`: nothing there, or a file this extension saved this session (`savedBefore`,
-    /// standardized paths).
-    nonisolated static func mayOverwrite(_ target: URL, savedBefore: Set<String>) -> Bool {
-        !FileManager.default.fileExists(atPath: target.path) || savedBefore.contains(target.standardizedFileURL.path)
+    /// Whether "overwrite" may replace `target`: nothing there, or the very file this extension saved this session
+    /// (`savedBefore`: path → what was written there).
+    nonisolated static func mayOverwrite(_ target: URL, savedBefore: [String: FileIdentity]) -> Bool {
+        guard let there = FileIdentity(target) else { return !FileManager.default.fileExists(atPath: target.path) }
+        return savedBefore[target.standardizedFileURL.path] == there
+    }
+
+    /// Notes the file a download wrote, once it has one, and says nothing for one that stopped without: only a
+    /// finished download makes its file the extension's to replace later.
+    private func noteFinished(_ item: DownloadItem?) {
+        guard let item, let extensionID = startedBy[item.id] else { return }
+        switch item.state {
+        case .finished:
+            startedBy[item.id] = nil
+            guard let destination = item.destination, let identity = FileIdentity(destination) else { return }
+            savedByExtension[extensionID, default: [:]][destination.standardizedFileURL.path] = identity
+        case .failed, .cancelled, .handedOff:
+            startedBy[item.id] = nil
+        case .downloading, .paused:
+            break
+        }
     }
 
     private func start(_ options: [String: Any], extensionID: String) async throws -> Int {
@@ -116,24 +143,33 @@ final class BridgeDownloads: BridgeNamespace {
         // A name the extension gave: only a file name, inside Downloads (its folders, if it names some, are flattened).
         // "overwrite" only replaces this extension's own files; otherwise uniquify, so your files are kept.
         var destination: URL?
+        var replacing: FileIdentity?
         if let name = options.string("filename").map(Self.safeName), !name.isEmpty {
             let target = DownloadManager.folder.appendingPathComponent(name)
-            let overwrite = options.string("conflictAction") == "overwrite" && Self.mayOverwrite(target, savedBefore: savedByExtension[extensionID, default: []])
+            let overwrite = options.string("conflictAction") == "overwrite" && Self.mayOverwrite(target, savedBefore: savedByExtension[extensionID, default: [:]])
             destination = overwrite ? target : DownloadManager.uniqueDestination(for: name)
-            if let destination { savedByExtension[extensionID, default: []].insert(destination.standardizedFileURL.path) }
+            // Which file it may replace: that same one, checked again when the bytes have come (#815).
+            if overwrite { replacing = FileIdentity(target) }
         }
         if options["saveAs"] as? Bool == true, let window = askingWindow {
             let panel = NSSavePanel()
             panel.nameFieldStringValue = destination?.lastPathComponent ?? (url.lastPathComponent.isEmpty ? "Download" : url.lastPathComponent)
             guard await panel.beginSheetModal(for: window) == .OK, let chosen = panel.url else { throw BridgeError("Download canceled") }
             destination = chosen
+            // The sheet's answer is the one to replace by, not the name the extension asked for.
+            replacing = nil
         }
         let webView = try await downloadView(for: url, extensionID: extensionID)
         let window = WindowManager.shared.keyController?.window
         let manager = manager, profile = profileID
         // Tracked in the handler: a blob answers at once, and WebKit drops a download with no delegate yet.
         let item: DownloadItem = await withCheckedContinuation { done in
-            webView.startDownload(using: request) { done.resume(returning: manager.track($0, window: window, saveTo: destination, profile: profile)) }
+            webView.startDownload(using: request) {
+                let item = manager.track($0, window: window, saveTo: destination, replacing: replacing, profile: profile)
+                // Noted before it can finish: only a finished download makes its file the extension's.
+                self.startedBy[item.id] = extensionID
+                done.resume(returning: item)
+            }
         }
         return number(for: item)
     }
@@ -332,6 +368,8 @@ final class BridgeDownloads: BridgeNamespace {
 
     func shutDown() {
         watching = nil
+        finishes?.cancel()
+        finishes = nil
         made = nil
         originLoads.values.forEach { $0.cancel() }
         originLoads = [:]
@@ -366,6 +404,13 @@ final class BridgeDownloads: BridgeNamespace {
     func release(_ extensionID: String) {
         originViews.removeValue(forKey: extensionID)?.stopLoading()
     }
+
+    #if DEBUG
+    /// For tests: notes a download as started by `extensionID`, as `start` does before it can finish.
+    func debugStart(_ item: DownloadItem, for extensionID: String) { startedBy[item.id] = extensionID }
+    /// For tests: what each extension has saved so far, by path.
+    func debugSaved() -> [String: [String: FileIdentity]] { savedByExtension }
+    #endif
 }
 
 /// Waits for the hidden page a blob download starts in to load, or to fail, or for a few seconds.

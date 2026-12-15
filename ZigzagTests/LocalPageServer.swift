@@ -10,6 +10,8 @@ nonisolated final class LocalPageServer: @unchecked Sendable {
         var body = Data()
         /// Seconds before anything is sent back, a server slow to answer.
         var delay: Double = 0
+        /// Seconds between the headers and the body, a server slow to finish sending.
+        var bodyDelay: Double = 0
         /// Sends only this many bytes of the body, then keeps the connection open: a download cut off partway.
         var sendsOnly: Int?
 
@@ -39,6 +41,15 @@ nonisolated final class LocalPageServer: @unchecked Sendable {
                     if let part = reply.sendsOnly {
                         connection.send(content: Data(head.utf8) + reply.body.prefix(part), completion: .contentProcessed { _ in })
                         self?.held.append(connection)
+                        return
+                    }
+                    // The headers go at once, the body later: a download under way while its file changes.
+                    if reply.bodyDelay > 0 {
+                        connection.send(content: Data(head.utf8), completion: .contentProcessed { _ in
+                            queue.asyncAfter(deadline: .now() + reply.bodyDelay) {
+                                connection.send(content: reply.body, completion: .contentProcessed { _ in connection.cancel() })
+                            }
+                        })
                         return
                     }
                     connection.send(content: Data(head.utf8) + reply.body, completion: .contentProcessed { _ in connection.cancel() })

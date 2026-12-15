@@ -171,6 +171,22 @@ struct ExtensionDownloadsTests {
         #expect(replaced.first?.state == "complete")
         #expect(try Data(contentsOf: saved) == Self.expected(2000))
 
+        // Again, over the file it just wrote: the name is still its own (#815).
+        let replacedAgain = try await save("blob", size: 2500, names: ["Page (29.11.2026).html"], conflictAction: "overwrite", from: offscreen)
+        #expect(replacedAgain.first?.state == "complete")
+        #expect(try Data(contentsOf: saved) == Self.expected(2500))
+
+        // A file you put at that name since isn't its own: it keeps yours, and the download is saved beside it.
+        try FileManager.default.removeItem(at: saved)
+        try Data("mine".utf8).write(to: saved)
+        let yours = try await save("blob", size: 500, names: ["Page (29.11.2026).html"], conflictAction: "overwrite", from: offscreen)
+        #expect(yours.first?.state == "complete")
+        #expect(try Data(contentsOf: saved) == Data("mine".utf8), "your file keeps its place")
+        let beside = URL(fileURLWithPath: try #require(yours.first?.item?.filename)).standardizedFileURL
+        #expect(beside != saved.standardizedFileURL)
+        #expect(beside.deletingLastPathComponent() == work.downloads.standardizedFileURL)
+        #expect(try Data(contentsOf: beside) == Self.expected(500))
+
         // Asked where, with no window to ask in: saved under its name all the same.
         let asked = try await save("blob", size: 3000, names: ["SingleFile/asked.html"], saveAs: true, from: offscreen)
         #expect(asked.first?.state == "complete")
