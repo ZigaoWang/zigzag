@@ -1100,3 +1100,13 @@ nonisolated private final class SignInServer: @unchecked Sendable {
         }
     }
 }
+
+struct ServiceTransportTests {
+    /// Zigzag's own services, the update feed and its filter lists, are https only; a local service isn't one of them.
+    @Test func zigzagsOwnServicesAreHTTPSOnly() throws {
+        #expect(ServiceTransport.mayFetch(try #require(URL(string: "https://zigzagbrowser.com/updates/appcast.xml"))))
+        #expect(ServiceTransport.mayFetch(try #require(URL(string: "https://ublockorigin.github.io/uAssetsCDN/filters/filters.min.txt"))))
+        #expect(!ServiceTransport.mayFetch(try #require(URL(string: "http://zigzagbrowser.com/updates/appcast.xml"))))
+        #expect(!ServiceTransport.mayFetch(try #require(URL(string: "http://127.0.0.1:8080/filters.txt"))))
+    }
+}

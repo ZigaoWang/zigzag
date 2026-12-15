@@ -317,11 +317,14 @@ final class Updater {
         }
     }
 
-    fileprivate func failed() {
+    fileprivate func failed(insecureFeed: Bool = false) {
         activity = nil
         guard manualCheck || restart != .none else { return }
-        say(String(localized: "Couldn’t check for updates. Try again later.", comment: "Toast when Check for Updates… or Restart to Update can't reach the update feed."),
-            symbol: "exclamationmark.triangle")
+        let said = insecureFeed
+            ? String(localized: "Couldn’t check for updates. Zigzag’s update feed must use https.",
+                     comment: "Toast when Check for Updates… finds that the update feed’s address isn’t https.")
+            : String(localized: "Couldn’t check for updates. Try again later.", comment: "Toast when Check for Updates… or Restart to Update can't reach the update feed.")
+        say(said, symbol: "exclamationmark.triangle")
     }
 
     fileprivate func cycleFinished() {
@@ -394,9 +397,14 @@ final class Updater {
     /// One shared cookieless session; per-check sessions would leak.
     private static let feedSession = URLSession.cookieless
 
-    /// Newest version on the feed, or nil if unreadable.
+    /// Newest version on the feed, or nil if unreadable. Zigzag's own service, so https only.
     private func newestOnFeed(_ done: @escaping (UpdateFeed.Item?) -> Void) {
         guard let url = updater?.feedURL else { done(nil); return }
+        guard ServiceTransport.mayFetch(url) else {
+            failed(insecureFeed: true)
+            done(nil)
+            return
+        }
         let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30)
         Task {
             let answer = try? await Self.feedSession.data(for: request)

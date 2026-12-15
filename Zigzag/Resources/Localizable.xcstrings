@@ -84312,6 +84312,89 @@
         }
       }
     },
+    "Couldn’t check for updates. Zigzag’s update feed must use https." : {
+      "comment" : "Toast when Check for Updates… finds that the update feed’s address isn’t https.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suche nach Updates fehlgeschlagen. Der Update-Feed von Zigzag muss https verwenden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo comprobar si hay actualizaciones. La fuente de actualizaciones de Zigzag debe usar https."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de rechercher les mises à jour. Le flux de mises à jour de Zigzag doit utiliser https."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile controllare gli aggiornamenti. Il feed degli aggiornamenti di Zigzag deve usare https."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アップデートを確認できませんでした。Zigzagのアップデートフィードはhttpsを使用する必要があります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "업데이트를 확인할 수 없습니다. Zigzag의 업데이트 피드는 https를 사용해야 합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kan niet zoeken naar updates. De updatefeed van Zigzag moet https gebruiken."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się sprawdzić aktualizacji. Kanał aktualizacji Zigzaga musi używać https."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível buscar atualizações. O feed de atualizações do Zigzag precisa usar https."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось проверить обновления. Канал обновлений Zigzag должен использовать https."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Güncellemeler denetlenemedi. Zigzag’ın güncelleme akışı https kullanmalıdır."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法检查更新。Zigzag 的更新源必须使用 https。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法檢查更新。Zigzag 的更新來源必須使用 https。"
+          }
+        }
+      }
+    },
     "Couldn’t delete it. Try again." : {
       "comment" : "Toast in the Passwords window when a login couldn't be deleted.",
       "localizations" : {

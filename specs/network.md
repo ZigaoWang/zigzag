@@ -26,3 +26,8 @@
   Test: FaviconSourceTests.anIconNameOnlyTheProxyCanAnswerIsFetchedThroughIt
 - A page whose name resolves to this Mac's network (an intranet's jira.company.com at 10.x) → its own site's icons come from there too; another site's, this Mac's, or any on the network for a page on the web or behind a fake-IP proxy are still refused.
   Test: FaviconSourceTests.anIntranetPageGetsItsOwnSitesIconsFromItsNetwork
+
+## Transport security
+- A page's loads and the fetches Zigzag makes for a page or the person (icons, PDFs, live folders, extensions, suggestions) → App Transport Security as a browser meets it: web views may load plain http (`NSAllowsArbitraryLoadsInWebContent`), and services on this Mac or its network work (`NSAllowsLocalNetworking`).
+- Zigzag's own services, the update feed and its ad-filter and scriptlet lists → https only; a plain http address is refused in code.
+  Test: ServiceTransportTests.zigzagsOwnServicesAreHTTPSOnly
