@@ -195,6 +195,22 @@ struct BookmarkImportTests {
         #expect(tree.folders.count == 3)
     }
 
+    /// Only web addresses come in (#882): a `javascript:` or `file:` record from a new importer makes no bookmark, and
+    /// no folder that only it was in.
+    @Test func onlyWebAddressesComeIn() {
+        var tree = BookmarkTree()
+        let pages: [BookmarkExchange.Incoming] = [
+            .init(url: URL(string: "javascript:alert(document.cookie)")!, title: "Script", onBar: true),
+            .init(url: URL(string: "file:///Users/me/notes.txt")!, title: "Notes"),
+            .init(url: URL(string: "file:///Users/me/plans.html")!, title: "Plans", folders: ["Never Made"]),
+            .init(url: URL(string: "https://kept.example.com/")!, title: "Kept"),
+        ]
+        #expect(BookmarkExchange.merge(pages, into: &tree) == 1)
+        #expect(tree.allPages.map(\.title) == ["Kept"])
+        #expect(tree.count == 1)
+        #expect(tree.folders.count == 2)
+    }
+
     @Test func arcsSpacesComeAsFolders() throws {
         var space = SpaceInfo(name: "Work", color: .sky)
         space.bookmarks = [Bookmark(url: URL(string: "https://docs.example.com/")!, title: "Docs"),
