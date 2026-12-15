@@ -878,6 +878,32 @@ import WebKit
         #expect(!ZigzagBackup.settingOwner(ProfileKey.clientCertificateChoices.rawValue).carried)
     }
 
+    /// #802: answers kept when every profile shared them stay with every profile there was, so nobody is asked again.
+    @Test func answersKeptBeforeStayWithEveryExistingProfile() throws {
+        try withDefaults { defaults in
+            let work = UUID(), own = UUID(), later = UUID(), site = "https://meet.example"
+            // As an older build kept them: one Bool store and one actions store for every profile.
+            defaults.set(["\(site)|camera": true, "\(site)|notifications": false], forKey: "SitePermissions")
+            defaults.set(["\(site)|popups": "mini"], forKey: "SitePermissionActions")
+            SitePermissions.remember("allow", subject: PermissionSubject.location, origin: site, profile: own)
+            SitePermissions.shareOldAnswers(with: [Profile.defaultID, work, own])
+            for profile in [Profile.defaultID, work] {
+                #expect(SitePermissions.decision(origin: site, type: .camera, profile: profile) == true)
+                #expect(SitePermissions.notifications(origin: site, profile: profile) == false)
+                #expect(PopupNotice.storedAction(origin: site, profile: profile) == "mini")
+            }
+            // A profile that already has its own answers keeps them as they are.
+            #expect(SitePermissions.decision(origin: site, type: .camera, profile: own) == nil)
+            #expect(SitePermissions.location(origin: site, profile: own) == true)
+            // Once only: a profile made later starts with none, and one changed since isn't filled again.
+            SitePermissions.forgetAll(profile: work)
+            SitePermissions.shareOldAnswers(with: [Profile.defaultID, work, own, later])
+            #expect(SitePermissions.sites(profile: later).isEmpty)
+            #expect(SitePermissions.sites(profile: work).isEmpty)
+            #expect(SitePermissions.decision(origin: site, type: .camera, profile: Profile.defaultID) == true)
+        }
+    }
+
     @Test func migrationAndDeletionWorkOnTheProfileThatNamesTheStore() throws {
         try withDefaults { defaults in
             let work = UUID(), rule = UUID(), origin = "https://video.example"

@@ -169,6 +169,26 @@ enum SitePermissions {
         key.hasSuffix("|" + PermissionSubject.popups) ? "automatic" : "allow"
     }
 
+    /// Set once the answers kept before they were per profile were given to every profile there was then.
+    private static let sharedOldAnswersKey = "SitePermissionsPerProfile"
+
+    /// Answers kept before this were every profile's, so each profile there is now gets a copy once and nobody is
+    /// asked again (#802). A profile made later starts with none. Runs at launch, before the other migrations.
+    static func shareOldAnswers(with profiles: [UUID]) {
+        guard !defaults.bool(forKey: sharedOldAnswersKey) else { return }
+        defaults.set(true, forKey: sharedOldAnswersKey)
+        let old = defaults.dictionary(forKey: key(in: Profile.defaultID))
+        let oldActions = defaults.dictionary(forKey: actionsKey(in: Profile.defaultID))
+        guard old?.isEmpty == false || oldActions?.isEmpty == false else { return }
+        for id in profiles where id != Profile.defaultID {
+            let simple = key(in: id), rich = actionsKey(in: id)
+            guard defaults.object(forKey: simple) == nil, defaults.object(forKey: rich) == nil else { continue }
+            if let old, !old.isEmpty { defaults.set(old, forKey: simple) }
+            if let oldActions, !oldActions.isEmpty { defaults.set(oldActions, forKey: rich) }
+            cached[id] = nil
+        }
+    }
+
     /// Converts old Bool answers and the combined camera-and-microphone key. Idempotent; runs at launch for each
     /// profile.
     static func migrateAnswersToActions(profile: UUID) {

@@ -85,7 +85,7 @@ Still to try by hand: two copies of 1Password's helper running at once.
 - Choosing a profile in Settings to look at its extensions or website data opens that profile's store and starts its extensions. Listing profiles, in Settings or in a menu, never does.
 - A profile something is still writing into (an import) can't be removed until that's done: `Profiles.remove` refuses, and the sheet says why.
 - A profile's own preference keys (its pins, whether Zigzag saves and fills passwords there) are named in one place, `ProfileKey`; the first profile's are the names Zigzag has always used.
-- Site permissions and remembered client certificates are per profile too (#802): each key names its profile, the first keeps the plain names, and Reset Permissions, Forget and Reset All… act on the profile they're used in. A deleted download rule still forgets its kept answers in every profile, since the rule itself is shared.
+- Site permissions and remembered client certificates are per profile too (#802): each key names its profile, the first keeps the plain names, every profile there was when they became per profile keeps a copy of what was kept before, and Reset Permissions, Forget and Reset All… act on the profile they're used in. A deleted download rule still forgets its kept answers in every profile, since the rule itself is shared.
 
 ## Rules while doing it
 

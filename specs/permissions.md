@@ -54,6 +54,8 @@
   Test: SitePermissionsPolicyTests.eachProfileKeepsItsOwnAnswers
   Test: SitePermissionsPolicyTests.resettingOneProfileLeavesAnothersAnswers
   Test: SitePermissionsPolicyTests.migrationAndDeletionWorkOnTheProfileThatNamesTheStore
+- An answer kept when answers were one list for every profile → every profile there was then keeps it, so nobody is asked again; a profile made later starts with none.
+  Test: SitePermissionsPolicyTests.answersKeptBeforeStayWithEveryExistingProfile
 
 ## Changes while a page is open
 - A permission changed to Block, in Site Controls or by answering Don't Allow with Remember → the site's pages that are open lose it at once, without a reload, in every frame, Mini and pop-up: the camera and microphone end, location watches end with the permission error and new requests fail a moment later, WebRTC's calls close and new ones are refused, and notifications go.
