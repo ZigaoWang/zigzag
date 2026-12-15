@@ -590,6 +590,34 @@ extension CertificateTrustTests {
         }
     }
 
+    /// A choice kept when it was every profile's stays every profile's that was there then, so nobody is asked again;
+    /// a profile made later starts with none (#810).
+    @Test func aChoiceKeptBeforeIsEveryExistingProfiles() {
+        let library = Library.shared
+        let info = library.addProfile(name: "Certificate trust migration test")
+        let other = Profiles.shared.profile(info.id), first = Profiles.shared.default
+        defer {
+            library.removeProfile(info.id)
+            library.finishedRemovingProfile(info.id)
+        }
+        withDefaults { defaults in
+            let leaf = Data([6, 1, 3])
+            defaults.set(["10.0.0.10|8443": leaf.base64EncodedString()], forKey: "TrustedCertificates")
+            #expect(CertificateExceptions.allows("10.0.0.10", port: 8443, leaf: leaf, in: other.store))
+            #expect(CertificateExceptions.allows("10.0.0.10", port: 8443, leaf: leaf, in: first.store))
+            // From now on each profile's list is its own.
+            CertificateExceptions.forgetRemembered(host: "10.0.0.10", port: 8443, of: first.id)
+            #expect(!CertificateExceptions.allows("10.0.0.10", port: 8443, leaf: leaf, in: first.store))
+            #expect(CertificateExceptions.allows("10.0.0.10", port: 8443, leaf: leaf, in: other.store))
+            let later = library.addProfile(name: "Certificate trust later test")
+            defer {
+                library.removeProfile(later.id)
+                library.finishedRemovingProfile(later.id)
+            }
+            #expect(CertificateExceptions.rememberedSites(in: later.id).isEmpty)
+        }
+    }
+
     @Test func twoPortsOnOneHostKeepTheirOwnCertificates() {
         withDefaults { _ in
             withStore { store in

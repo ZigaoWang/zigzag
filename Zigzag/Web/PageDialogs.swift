@@ -165,7 +165,23 @@ enum PageDialogs {
     }
 
     private static func remembered(_ profile: UUID) -> [String: String] {
-        defaults.dictionary(forKey: rememberedKey(for: profile))?.compactMapValues { $0 as? String } ?? [:]
+        shareOldChoices()
+        return defaults.dictionary(forKey: rememberedKey(for: profile))?.compactMapValues { $0 as? String } ?? [:]
+    }
+
+    /// Set once the one list kept before choices were per profile was given to every profile there was then.
+    private static let sharedOldChoicesKey = "TrustedCertificatesPerProfile"
+
+    /// Choices kept before this were every profile's, so each profile there is now gets them once and nobody is asked
+    /// again (#810). A profile made later starts with none.
+    private static func shareOldChoices() {
+        guard !defaults.bool(forKey: sharedOldChoicesKey) else { return }
+        defaults.set(true, forKey: sharedOldChoicesKey)
+        guard let old = defaults.dictionary(forKey: rememberedKey), !old.isEmpty else { return }
+        for id in Library.shared.profiles.map(\.id) where id != Profile.defaultID {
+            let key = rememberedKey(for: id)
+            if defaults.object(forKey: key) == nil { defaults.set(old, forKey: key) }
+        }
     }
 
     private static func setRemembered(_ sites: [String: String], for profile: UUID) {

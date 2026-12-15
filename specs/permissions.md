@@ -166,6 +166,8 @@
   Test: CertificateTrustTests.aRememberedChoiceIsTheProfilesOwn
 - A choice kept before there were profiles → still the first profile's choice.
   Test: CertificateTrustTests.aChoiceKeptBeforeProfilesIsTheFirstProfiles
+- A choice kept when choices were one list for every profile → every profile there was then keeps it, so nobody is asked again; a profile made later starts with none.
+  Test: CertificateTrustTests.aChoiceKeptBeforeIsEveryExistingProfiles
 - Developer Mode's local servers → only a page on this Mac may have a local server's certificate accepted, even when a remote page's site is listed; anything else gets the warning.
   Test: LocalServerTrustTests.aListedSiteElsewhereNeverGetsALocalServersCertificate
 
