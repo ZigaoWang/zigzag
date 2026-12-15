@@ -22,6 +22,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - “设置 › 通用”里的“恢复…”现在不只能恢复你的数据，还能回到上次更新前的版本。Zigzag 更新时会保留那一个之前的版本，连同更新前的空间、标签页和历史记录一起放回去，并在那个版本中重新启动。退回前的版本不会再自动安装，更新的版本照常会装。感谢 [Lakeland97](https://github.com/Lakeland97)。([#720](https://github.com/ZigaoWang/zigzag/issues/720))
 - “设置 › 标签页 › ⌃Tab 切换到”多了第三个选项“这个空间里最近用过的标签页”：⌃Tab 只在你所在空间里最近用过的标签页之间切换，包括这个空间的收藏和固定标签页，不会把你带到别的空间。感谢 [fatyzzz](https://github.com/fatyzzz)。([#746](https://github.com/ZigaoWang/zigzag/issues/746))
 - 按 ⌘T 或 ⌘L 后，用 ↓ 或 ↑ 移到一条搜索建议上，它的文字会填进输入框，按 Return 前可以先改，和 Safari、Chrome、Firefox 一样。回到最上面一行，或按 Esc，就恢复成你输入的内容。感谢 [Lakeland97](https://github.com/Lakeland97)。([#749](https://github.com/ZigaoWang/zigzag/issues/749))
+- 设置 › 隐私新增“在无痕浏览窗口中显示收藏和已固定标签页”，默认开启。关闭后，无痕浏览窗口的边栏只显示它自己的标签页，不显示收藏、已固定标签页和文件夹，⌘1–⌘9 也只数这些标签页。普通窗口始终照常显示。感谢 [pranitnaik43](https://github.com/pranitnaik43)。([#885](https://github.com/ZigaoWang/zigzag/issues/885))
 
 ### 更改
 - 在侧边栏拖动固定页面和文件夹时，会正好落在线条指示的位置。在打开的文件夹名称正下方松开，会放进它的最上面；在它最后一行下方，往右移一格就留在文件夹里。拖着停在关着的文件夹上它会打开，靠近列表上下边缘时列表会滚动，空文件夹保持原位，一次 ⌘Z 就能撤销移动。感谢 [datarip](https://github.com/datarip)。([#729](https://github.com/ZigaoWang/zigzag/pull/729))

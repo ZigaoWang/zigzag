@@ -19,6 +19,7 @@
 - 「設定 › 一般」裡的「還原…」現在不只能還原你的資料，還能回到上次更新前的版本。Zigzag 更新時會保留那一個之前的版本，連同更新前的空間、分頁和瀏覽記錄一起放回去，並在那個版本中重新啟動。退回前的版本不會再自動安裝，更新的版本照常會裝。感謝 [Lakeland97](https://github.com/Lakeland97)。([#720](https://github.com/ZigaoWang/zigzag/issues/720))
 - 「設定 › 分頁 › ⌃Tab 切換到」多了第三個選項「這個空間裡最近用過的分頁」：⌃Tab 只在你所在空間裡最近用過的分頁之間切換，包括這個空間的收藏和固定分頁，不會把你帶到別的空間。感謝 [fatyzzz](https://github.com/fatyzzz)。([#746](https://github.com/ZigaoWang/zigzag/issues/746))
 - 按 ⌘T 或 ⌘L 後，用 ↓ 或 ↑ 移到一條搜尋建議上，它的文字會填進輸入框，按 Return 前可以先改，和 Safari、Chrome、Firefox 一樣。回到最上面一行，或按 Esc，就恢復成你輸入的內容。感謝 [Lakeland97](https://github.com/Lakeland97)。([#749](https://github.com/ZigaoWang/zigzag/issues/749))
+- 設定 › 隱私新增「在私密瀏覽視窗中顯示收藏和已固定分頁」，預設開啟。關閉後，私密瀏覽視窗的側邊欄只會顯示它自己的分頁，不顯示收藏、已固定分頁和資料夾，⌘1–⌘9 也只算這些分頁。一般視窗始終照常顯示。感謝 [pranitnaik43](https://github.com/pranitnaik43)。([#885](https://github.com/ZigaoWang/zigzag/issues/885))
 
 ### 變更
 - 在側邊欄拖動固定頁面和檔案夾時，會正好落在線條指示的位置。在開啟的檔案夾名稱正下方放開，會放進它的最上面；在它最後一行下方，往右移一格就留在檔案夾裡。拖著停在關著的檔案夾上它會打開，靠近列表上下邊緣時列表會捲動，空檔案夾保持原位，一次 ⌘Z 就能復原移動。感謝 [datarip](https://github.com/datarip)。([#729](https://github.com/ZigaoWang/zigzag/pull/729))
