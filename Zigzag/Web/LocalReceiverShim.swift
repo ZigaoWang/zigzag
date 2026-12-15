@@ -89,7 +89,7 @@ enum LocalReceiverShim {
     }
 
     /// `text` as a JavaScript string literal, so an origin can't end the string it is written into.
-    private static func quoted(_ text: String) -> String {
+    static func quoted(_ text: String) -> String {
         // No escaped slashes: the script reads `"https://…"`, not `"https:\/\/…"`, so it can be compared as it
         // is written and read by anyone looking at it.
         let data = (try? JSONSerialization.data(withJSONObject: [text], options: [.withoutEscapingSlashes]))
@@ -820,9 +820,11 @@ final class LocalReceiverSocket: NSObject, URLSessionWebSocketDelegate {
         guard let webView, JSONSerialization.isValidJSONObject(event),
               let payload = try? JSONSerialization.data(withJSONObject: event),
               let text = String(data: payload, encoding: .utf8) else { return }
-        let idJSON = "\"" + id.replacingOccurrences(of: "\\", with: "\\\\")
-            .replacingOccurrences(of: "\"", with: "\\\"") + "\""
-        webView.evaluateJavaScript("(() => { const tell = \(PageCalls.find("localReceivers")); if (tell) tell(\(idJSON), \(text)); })()",
-                                   completionHandler: nil)
+        webView.evaluateJavaScript(Self.delivery(id: id, event: text), completionHandler: nil)
+    }
+
+    /// The script that hands `event` (JSON) to the page's socket `id`; the id is the page's own, so it goes in quoted.
+    static func delivery(id: String, event: String) -> String {
+        "(() => { const tell = \(PageCalls.find("localReceivers")); if (tell) tell(\(LocalReceiverShim.quoted(id)), \(event)); })()"
     }
 }
