@@ -770,6 +770,56 @@ struct InPageMiniHostTests {
         }
     }
 
+    /// Esc on a docked Mini whose page has changes it may lose asks first, as closing its window does; Stay keeps
+    /// it docked, Leave closes it (#871).
+    @Test func escOnAnEditedPageAsksAndStayKeepsTheMini() async throws {
+        let server = try LocalPageServer { _, _ in
+            .html("<!doctype html><title>draft</title><div style='height:300px'>draft</div><script>addEventListener('beforeunload', e => { e.preventDefault(); e.returnValue = ''; });</script>")
+        }
+        defer { server.stop() }
+        let address = try await server.start()
+        try await inWindowAsync { browser, tab in
+            let mini = MiniWindowController.open(fromPage: address, configuration: nil, opener: tab,
+                                                in: browser, by: .page, dockedIn: browser)
+            browser.inPageMini.debugAdopt(mini, from: tab)
+            defer { PageDialogSheet.debugConfirm() }
+            #expect(await until { mini.tab.webView?.isLoading == false && mini.tab.webView?.title == "draft" })
+            // WebKit asks only for a page that's been used.
+            let webView = try #require(mini.tab.webView)
+            let window = try #require(webView.window)
+            window.makeFirstResponder(webView)
+            let point = webView.convert(NSPoint(x: 50, y: webView.isFlipped ? 100 : webView.bounds.height - 100), to: nil)
+            for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                let event = try #require(NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                            windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+                if type == .leftMouseDown { webView.mouseDown(with: event) } else { webView.mouseUp(with: event) }
+            }
+            try await Task.sleep(for: .milliseconds(300))
+            func esc() throws -> NSEvent {
+                try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                              windowNumber: 0, context: nil, characters: "\u{1b}",
+                                              charactersIgnoringModifiers: "\u{1b}", isARepeat: false, keyCode: 53))
+            }
+            @MainActor func asking() -> Bool { PageDialogSheet.debugState().contains { $0["title"] as? String == "Leave this page?" } }
+            window.makeFirstResponder(webView)
+            #expect(browser.inPageMini.escapePressed(try esc()))
+            #expect(await until { asking() })
+            PageDialogSheet.debugCancel()
+            try await Task.sleep(for: .milliseconds(500))
+            #expect(mini.isDockedInPage)
+            #expect(browser.inPageMini.record != nil)
+            #expect(mini.tab.webView?.title == "draft")
+
+            try await Task.sleep(for: .seconds(1))
+            window.makeFirstResponder(webView)
+            #expect(browser.inPageMini.escapePressed(try esc()))
+            #expect(await until { asking() })
+            PageDialogSheet.debugConfirm()
+            #expect(await until { !mini.isDockedInPage })
+            #expect(browser.inPageMini.record == nil)
+        }
+    }
+
     @Test func aScrollOverTheDimLeavesThePageBehindStill() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("peek-scroll-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
