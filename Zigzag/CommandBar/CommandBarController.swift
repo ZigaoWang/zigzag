@@ -355,6 +355,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         if !isVisible {
             host.commandBarWillShow()
             isVisible = true
+            _ = CommandBarSearchIndexStore.shared.prepare(profileID: host.commandBarProfile.id)
             // The host may have made room for the bar: the edge panel widens beside its card (#560).
             let card = host.commandBarPageFrame
             // The history of the profile the bar is used in. It may have changed since the bar was last open: nothing

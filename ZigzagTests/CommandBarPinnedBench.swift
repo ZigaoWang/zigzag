@@ -120,25 +120,25 @@ struct CommandBarPinnedBench {
     static let runs = 20
     static let warmup = 2
 
-    @Test func measureGeneratedAndRealBookmarks() throws {
+    @Test func measureGeneratedAndRealBookmarks() async throws {
         let environment = ProcessInfo.processInfo.environment
         guard environment["TEST_RUNNER_ZIGZAG_COMMAND_BAR_BENCH"] == "1" || environment["ZIGZAG_COMMAND_BAR_BENCH"] == "1" else { return }
         let before = Library.shared.snapshot
         defer { Library.shared.restore(before) }
 
-        try Self.measureDataset("generated", pages: Self.generatedPages(count: Self.pageCount), before: before)
+        try await Self.measureDataset("generated", pages: Self.generatedPages(count: Self.pageCount), before: before)
 
         if let path = environment["TEST_RUNNER_ZIGZAG_BENCH_BOOKMARKS"] ?? environment["ZIGZAG_BENCH_BOOKMARKS"], !path.isEmpty {
             let batch = BookmarksHTML.read(URL(fileURLWithPath: path))
             let pages = batch.bookmarks.map { (url: $0.url, title: $0.title) }
             #expect(!pages.isEmpty, "no bookmarks read from \(path)")
-            try Self.measureDataset("real", pages: pages, before: before)
+            try await Self.measureDataset("real", pages: pages, before: before)
         }
     }
 
     // MARK: Measuring
 
-    private static func measureDataset(_ name: String, pages: [(url: URL, title: String)], before: Library.Snapshot) throws {
+    private static func measureDataset(_ name: String, pages: [(url: URL, title: String)], before: Library.Snapshot) async throws {
         Library.shared.restore(before)
         let profile = Profiles.shared.default
         let space = Library.shared.addSpace(name: "Command Bar Bench \(name)")
@@ -151,6 +151,16 @@ struct CommandBarPinnedBench {
             #expect(CommandBarPinnedReference.rankerRows(query: query, profile: profile)
                     == CommandBarPinnedReference.expectedRows(query: query, profile: profile), "\(name) \(query)")
         }
+        let buildStart = DispatchTime.now().uptimeNanoseconds
+        let buildStore = CommandBarSearchIndexStore()
+        let buildTask = buildStore.prepare(profileID: profile.id)
+        await buildTask?.value
+        let buildMS = Double(DispatchTime.now().uptimeNanoseconds - buildStart) / 1_000_000
+        report(dataset: name, pages: count, operation: "indexBuild", query: "-", samples: [buildMS])
+        let store = CommandBarSearchIndexStore.shared
+        if let task = store.prepare(profileID: profile.id) { await task.value }
+        #expect(store.indexIfReady(for: profile.id) != nil)
+
         let libraryScan = measure {
             let all = Library.shared.allBookmarks
             let mine = all.filter { Library.shared.profileID(ofSpace: $0.1.id) == profile.id }
@@ -164,8 +174,9 @@ struct CommandBarPinnedBench {
         var keystrokeAll: [Double] = []
         for query in Self.queries {
             let results = measure {
-                CommandRanker.results(for: query, manager: nil, profile: profile, suggestions: [], history: [],
-                                      editingCurrent: false, historyOnly: false).count
+                store.clearMemo()
+                return CommandRanker.results(for: query, manager: nil, profile: profile, suggestions: [], history: [],
+                                             editingCurrent: false, historyOnly: false).count
             }
             resultsAll += results
             report(dataset: name, pages: count, operation: "results", query: query, samples: results)
@@ -177,6 +188,7 @@ struct CommandBarPinnedBench {
             report(dataset: name, pages: count, operation: "inlineCompletion", query: query, samples: inline)
 
             let keystroke = measure {
+                store.clearMemo()
                 var sink = 0
                 sink &+= CommandRanker.inlineCompletion(for: query, manager: nil, profile: profile, history: Self.historySites) == nil ? 0 : 1
                 for _ in 0..<4 {
