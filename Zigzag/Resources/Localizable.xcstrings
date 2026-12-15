@@ -248550,10 +248550,170 @@
       }
     },
     "macOS didn’t change your default browser." : {
-      "comment" : "First sentence of the toast after Set as Default, or Zigzag › Set as Default Browser, when macOS left the default browser as it was, as when its question is cancelled."
+      "comment" : "First sentence of the toast after Set as Default, or Zigzag › Set as Default Browser, when macOS left the default browser as it was without being told no, as on a managed Mac.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS hat deinen Standardbrowser nicht geändert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS no cambió tu navegador predeterminado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS n’a pas changé votre navigateur par défaut."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS non ha cambiato il tuo browser predefinito."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOSがデフォルトのブラウザを変更しませんでした。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS에서 기본 브라우저를 변경하지 않았습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS heeft je standaardbrowser niet gewijzigd."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS nie zmienił domyślnej przeglądarki."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O macOS não mudou seu navegador padrão."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS не изменила браузер по умолчанию."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS varsayılan tarayıcınızı değiştirmedi."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 没有更改你的默认浏览器。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 沒有變更你的預設瀏覽器。"
+          }
+        }
+      }
     },
     "Choose Zigzag in System Settings › Desktop & Dock." : {
-      "comment" : "Second sentence of the toast after Set as Default when macOS left the default browser as it was. System Settings and Desktop & Dock are names macOS uses; match them."
+      "comment" : "Second sentence of the toast after Set as Default when macOS left the default browser as it was. System Settings and Desktop & Dock are names macOS uses; match them.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle Zigzag unter „Systemeinstellungen“ › „Schreibtisch & Dock“ aus."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige Zigzag en Ajustes del Sistema › Escritorio y Dock."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez Zigzag dans Réglages Système › Bureau et Dock."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli Zigzag in Impostazioni di Sistema › Scrivania e Dock."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「システム設定 › デスクトップとDock」でZigzagを選んでください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "시스템 설정 › 데스크탑 및 Dock에서 Zigzag를 선택하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies Zigzag in Systeeminstellingen › Bureaublad en Dock."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wybierz Zigzag w „Ustawienia systemowe” › „Biurko i Dock”."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolha o Zigzag em Ajustes do Sistema › Mesa e Dock."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите Zigzag в разделе «Системные настройки» › «Рабочий стол и Dock»."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sistem Ayarları › Masaüstü ve Dock’ta Zigzag’i seçin."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在“系统设置 › 桌面与程序坞”中选择 Zigzag。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請在「系統設定 › 桌面與 Dock」中選擇 Zigzag。"
+          }
+        }
+      }
     },
     "This version of macOS doesn’t have WebKit’s switch to allow WebRTC on a site, so WebRTC is blocked everywhere." : {
       "comment" : "In Settings › Privacy, under “Protect IP address from WebRTC”, when WebKit no longer has the private switch Zigzag uses and protection is on. WebRTC is a name: keep it as it is.",

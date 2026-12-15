@@ -839,10 +839,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func checkForUpdates(_ sender: Any?) { Updater.shared.checkForUpdates() }
 
     @objc func makeDefaultBrowser(_ sender: Any?) {
-        DefaultBrowser.make { [weak self] in
-            // macOS can leave the change unmade, as when its question is cancelled. The item stays in the menu then,
-            // so say the Mac didn't take it, and where the Mac keeps the setting instead.
-            guard !DefaultBrowser.isDefault, let self, let controller = self.frontBrowserWindow() else { return }
+        DefaultBrowser.make { [weak self] cancelled in
+            // macOS can leave the change unmade, as on a managed Mac. The item stays in the menu then, so say the Mac
+            // didn't take it, and where the Mac keeps the setting instead. Saying no to its question needs no word.
+            guard !cancelled, !DefaultBrowser.isDefault, let self, let controller = self.frontBrowserWindow() else { return }
             Toast.show(DefaultBrowser.notChanged, symbol: "exclamationmark.triangle", duration: 8, closes: true, in: controller)
         }
     }

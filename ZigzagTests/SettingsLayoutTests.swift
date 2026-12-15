@@ -320,3 +320,14 @@ struct SettingsLayoutTests {
         #expect(checked >= 4)
     }
 }
+
+/// Making Zigzag the default browser (#873).
+struct DefaultBrowserTests {
+    /// Saying no to macOS's question needs no word from Zigzag; a refusal does.
+    @Test func sayingNoToTheQuestionIsNotAFailure() {
+        #expect(DefaultBrowser.wasCancelled(CocoaError(.userCancelled)))
+        #expect(DefaultBrowser.wasCancelled(NSError(domain: NSOSStatusErrorDomain, code: -128)))
+        #expect(!DefaultBrowser.wasCancelled(nil))
+        #expect(!DefaultBrowser.wasCancelled(NSError(domain: NSCocoaErrorDomain, code: NSFileWriteNoPermissionError)))
+    }
+}

@@ -5906,13 +5906,13 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     #endif
 
     private func makeDefault() {
-        DefaultBrowser.make { [weak self] in
+        DefaultBrowser.make { [weak self] cancelled in
             guard let self else { return }
             refresh()
             layoutDocument()
-            // macOS can leave the change unmade: its question cancelled, a translocated copy, a managed Mac. The row
-            // still offers it, so say the Mac didn't take it, and where the Mac keeps the setting instead.
-            guard !DefaultBrowser.isDefault else { return }
+            // macOS can leave the change unmade: a translocated copy, a managed Mac. The row still offers it, so say
+            // the Mac didn't take it, and where the Mac keeps the setting instead. Saying no to its question needs no word.
+            guard !cancelled, !DefaultBrowser.isDefault else { return }
             Toast.show(DefaultBrowser.notChanged, symbol: "exclamationmark.triangle", duration: 8, closes: true,
                        over: self, area: bounds)
         }
@@ -7248,32 +7248,42 @@ enum DefaultBrowser {
             || Bundle(url: app)?.bundleIdentifier == Bundle.main.bundleIdentifier
     }
 
-    /// Said when macOS leaves the browser as it was, as when its question is cancelled or a managed Mac refuses: the
-    /// row and the menu item still offer the change, and System Settings › Desktop & Dock is where the Mac keeps it.
+    /// Said when macOS leaves the browser as it was without being told no, as a managed Mac refuses: the row and the
+    /// menu item still offer the change, and System Settings › Desktop & Dock is where the Mac keeps it.
     static var notChanged: String {
         Words.sentences(String(localized: "macOS didn’t change your default browser.",
-                                comment: "First sentence of the toast after Set as Default, or Zigzag › Set as Default Browser, when macOS left the default browser as it was, as when its question is cancelled."),
+                                comment: "First sentence of the toast after Set as Default, or Zigzag › Set as Default Browser, when macOS left the default browser as it was without being told no, as on a managed Mac."),
                         String(localized: "Choose Zigzag in System Settings › Desktop & Dock.",
                                 comment: "Second sentence of the toast after Set as Default when macOS left the default browser as it was. System Settings and Desktop & Dock are names macOS uses; match them."))
     }
 
-    static func make(completion: @escaping @MainActor @Sendable () -> Void = {}) {
+    /// Whether macOS's answer to the question is the person saying no, which needs no word from Zigzag.
+    static func wasCancelled(_ error: Error?) -> Bool {
+        guard let error = error as NSError? else { return false }
+        return (error.domain == NSCocoaErrorDomain && error.code == NSUserCancelledError)
+            || (error.domain == NSOSStatusErrorDomain && error.code == -128)
+    }
+
+    /// `completion` hears whether the question was cancelled.
+    static func make(completion: @escaping @MainActor @Sendable (_ cancelled: Bool) -> Void = { _ in }) {
         let app = Bundle.main.bundleURL
         // macOS asks once, for http, and that answer makes Zigzag the web browser. Asking for https at the same time
         // put a second, identical question on screen; it's only asked after, and only if the first didn't cover it.
         NSWorkspace.shared.setDefaultApplication(at: app, toOpenURLsWithScheme: "http") { error in
             guard error == nil else {
-                DispatchQueue.main.async { completion() }
+                let cancelled = wasCancelled(error)
+                DispatchQueue.main.async { completion(cancelled) }
                 return
             }
             DispatchQueue.main.async {
                 guard let https = URL(string: "https://example.com"),
                       NSWorkspace.shared.urlForApplication(toOpen: https)?.standardizedFileURL != app.standardizedFileURL else {
-                    completion()
+                    completion(false)
                     return
                 }
-                NSWorkspace.shared.setDefaultApplication(at: app, toOpenURLsWithScheme: "https") { _ in
-                    DispatchQueue.main.async { completion() }
+                NSWorkspace.shared.setDefaultApplication(at: app, toOpenURLsWithScheme: "https") { error in
+                    let cancelled = wasCancelled(error)
+                    DispatchQueue.main.async { completion(cancelled) }
                 }
             }
         }
