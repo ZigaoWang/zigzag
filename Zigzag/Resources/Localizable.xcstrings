@@ -3897,6 +3897,89 @@
         }
       }
     },
+    "This copy of Zigzag doesn’t have the zigzag command. Download Zigzag again, then try once more." : {
+      "comment" : "Message of the notice when the zigzag command can't be installed because it's missing from the app. zigzag is the command's name: keep it as is.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In dieser Kopie von Zigzag fehlt der Befehl „zigzag“. Lade Zigzag erneut herunter und versuche es dann noch einmal."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A esta copia de Zigzag le falta el comando zigzag. Vuelve a descargar Zigzag y prueba otra vez."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette copie de Zigzag ne contient pas la commande zigzag. Téléchargez Zigzag à nouveau, puis réessayez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In questa copia di Zigzag manca il comando zigzag. Scarica di nuovo Zigzag, poi riprova."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このZigzagにはzigzagコマンドが含まれていません。Zigzagをもう一度ダウンロードしてから、もう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 Zigzag에는 zigzag 명령어가 없습니다. Zigzag를 다시 다운로드한 다음 다시 시도하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In deze kopie van Zigzag ontbreekt de opdracht zigzag. Download Zigzag opnieuw en probeer het dan nog eens."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W tej kopii Zigzag brakuje polecenia zigzag. Pobierz Zigzag ponownie, a potem spróbuj jeszcze raz."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta cópia do Zigzag não tem o comando zigzag. Baixe o Zigzag de novo e tente outra vez."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В этой копии Zigzag нет команды zigzag. Скачайте Zigzag заново и попробуйте ещё раз."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag’in bu kopyasında zigzag komutu yok. Zigzag’i yeniden indirin, sonra tekrar deneyin."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这份 Zigzag 里没有 zigzag 命令。请重新下载 Zigzag，然后再试一次。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這份 Zigzag 中沒有 zigzag 指令。請重新下載 Zigzag，然後再試一次。"
+          }
+        }
+      }
+    },
     "You’ll be signed out of %@, and its saved data is deleted, like drafts and offline copies. This can’t be undone. Its cache stays, and your passwords, pinned tabs and history stay too." : {
       "comment" : "Message of the sheet that clears one site's cookies and saved data, from its box in Settings › Privacy › Stored by Websites; the site, like apple.com.",
       "localizations" : {

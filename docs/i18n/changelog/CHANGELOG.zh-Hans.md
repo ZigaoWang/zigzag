@@ -77,6 +77,9 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 在 Zigzag Mini 或已安装应用的窗口里打开的 PDF，现在和标签页里一样用 Zigzag 的 PDF 查看器显示，工具栏、查找、缩放和深色页面都一样。以前除非标签页移过去时已经在显示这个 PDF，否则会用 WebKit 自带的查看器显示。 ([#901](https://github.com/ZigaoWang/zigzag/issues/901))
 - 页面在阅读器读取时变了（比如网站把你转到了别的页面），阅读器不会再显示错的文章。现在只有你还在打开阅读器的那个页面上时，它才会打开。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#850](https://github.com/ZigaoWang/zigzag/issues/850))
 - 清除 Cookie 时，现在会说明网站存储的数据也会删除，比如草稿和离线副本，而且无法撤销；按钮叫“清除 Cookie 和存储的数据”。以前只说你会退出登录。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#870](https://github.com/ZigaoWang/zigzag/issues/870))
+- Zigzag 为网站调用这台 Mac 上的应用时，Cookie 只会发送到它自己的路径及其下级路径：/a 的 Cookie 会发送到 /a 和 /a/b，不再发送到 /abc。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#821](https://github.com/ZigaoWang/zigzag/issues/821))
+- AI 应用从你的网页拿到的内容，现在不只在回答的文字里，在回答的数据里也标明是网站写的，所以读取数据的应用也知道不能把网页上的话当作指令。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#819](https://github.com/ZigaoWang/zigzag/issues/819))
+- 这份 Zigzag 里缺少 zigzag 命令时，“安装命令行工具…”现在会用你的语言说明。以前只有这一句是英文。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#878](https://github.com/ZigaoWang/zigzag/issues/878))
 
 ## [1.0.0] - 2026-12-12
 

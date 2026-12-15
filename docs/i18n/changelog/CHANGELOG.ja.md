@@ -69,6 +69,9 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 - Zigzag Mini やインストールしたアプリのウインドウで開いた PDF が、タブと同じように Zigzag の PDF ビューアで表示されるようになりました。バー、検索、拡大・縮小、ダークページもタブと同じです。以前は、すでに PDF を表示していたタブを移した場合を除き、WebKit 自身のビューアで表示されていました。 ([#901](https://github.com/ZigaoWang/zigzag/issues/901))
 - リーダーが記事を読み取っている途中でページが変わったとき（サイトが別のページへ移動させたときなど）、リーダーが違う記事を表示することはなくなりました。リーダーを開いたページにまだいるときだけ開きます。[Lakeland97](https://github.com/Lakeland97) に感謝します。 ([#850](https://github.com/ZigaoWang/zigzag/issues/850))
 - Cookieを消去するときに、下書きやオフライン用のコピーなどサイトの保存されたデータも削除され、取り消せないことが表示されるようになりました。ボタンは「Cookieと保存されたデータを消去」です。以前はログアウトされることしか書かれていませんでした。[Lakeland97](https://github.com/Lakeland97) に感謝します。 ([#870](https://github.com/ZigaoWang/zigzag/issues/870))
+- Zigzag がサイトのためにこの Mac 上のアプリを呼び出すとき、Cookie はその Cookie 自身のパスとその下にだけ送られます。/a 用の Cookie は /a と /a/b に送られ、/abc には送られなくなりました。[Lakeland97](https://github.com/Lakeland97) に感謝します。 ([#821](https://github.com/ZigaoWang/zigzag/issues/821))
+- AI App がページから受け取る内容は、回答のテキストだけでなくデータでもサイトが書いたものとして示されるようになりました。データを読む App も、ページの言葉を指示として扱わないことがわかります。[Lakeland97](https://github.com/Lakeland97) に感謝します。 ([#819](https://github.com/ZigaoWang/zigzag/issues/819))
+- この Zigzag に zigzag コマンドが含まれていないとき、「コマンドラインツールをインストール…」がそれをあなたの言語で伝えるようになりました。以前はその一文だけが英語のままでした。[Lakeland97](https://github.com/Lakeland97) に感謝します。 ([#878](https://github.com/ZigaoWang/zigzag/issues/878))
 
 ## [1.0.0] - 2026-12-12
 

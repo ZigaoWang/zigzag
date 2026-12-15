@@ -1,4 +1,5 @@
 import Foundation
+import JavaScriptCore
 import Testing
 import WebKit
 @testable import Zigzag
@@ -389,6 +390,20 @@ struct LocalReceiversTests {
         #expect(LocalReceivers.sendable(cookies, to: answerURL, crossSite: false).map(\.name) == ["none", "lax", "strict"])
     }
 
+    /// A cookie's path covers its own path and what's below it, never a sibling that only starts the same (#821).
+    @Test func aCookiePathStopsAtTheSlash() throws {
+        func cookie(_ path: String) throws -> HTTPCookie {
+            try #require(HTTPCookie(properties: [.name: path, .value: "1", .domain: "localhost", .path: path]))
+        }
+        let cookies = [try cookie("/a"), try cookie("/a/"), try cookie("/")]
+        func sent(_ path: String) -> [String] {
+            LocalReceivers.sendable(cookies, to: URL(string: "http://localhost:9\(path)")!, crossSite: false).map(\.name)
+        }
+        #expect(sent("/abc") == ["/"])
+        #expect(sent("/a") == ["/a", "/"])
+        #expect(sent("/a/b") == ["/a", "/a/", "/"])
+    }
+
     /// The helper's cookies are never the page's to read, even when it lists them as exposed.
     @MainActor @Test func aPageNeverReadsTheHelpersCookies() {
         let answer = LocalReceivers.Response(url: answerURL, status: 200,
@@ -445,6 +460,20 @@ struct LocalReceiversTests {
         #expect(!messages.admits("one more"))
         messages.closeAllSockets()
         #expect(messages.openSocketCount == 0 && messages.admits("a"))
+    }
+
+    /// A socket id with a line break or quote still reaches the page as written, and the script still runs (#879).
+    @MainActor @Test func aSocketIdIsQuotedIntoTheScript() throws {
+        let context = try #require(JSContext())
+        context.evaluateScript("""
+            function CustomEvent(type, init) { this.detail = init.detail; }
+            var window = { dispatchEvent(e) { e.detail.found = (id, event) => { globalThis.got = [id, event.type]; }; } };
+            """)
+        let id = "a\nb\r\"c\\\u{0}\u{2028}</script>"
+        context.evaluateScript(LocalReceiverSocket.delivery(id: id, event: #"{"type":"open"}"#))
+        #expect(context.exception == nil)
+        #expect(context.evaluateScript("got[0]")?.toString() == id)
+        #expect(context.evaluateScript("got[1]")?.toString() == "open")
     }
 
     private func expect(_ failure: LocalReceivers.Failure, _ body: () async throws -> Void) async {
