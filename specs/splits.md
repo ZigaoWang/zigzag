@@ -7,6 +7,11 @@
   Test: TileLayoutTests.besideTwoCornersAreQuartersAndEdgesHalves
 - Drop onto a quarter, or onto a group of four → the new page takes that page's place, and the old one becomes a plain tab.
   Test: TileLayoutTests.aQuarterThatCannotSplitTakesTheNewPage
+- Drop a row in the middle of any page of a split → it takes that page's place, which becomes a plain tab, and the split keeps as many pages; the whole page is shaded. Nearer the page's edges it still splits that page.
+  Test: TileLayoutTests.aPagesMiddleTakesItsPlace
+  Test: TileLayoutTests.theBandRoundAPagesMiddleStillSplitsIt
+  Test: SplitDragTests.aTabInAPagesMiddleTakesItsPlace
+  Test: SplitDragTests.aFingerInAPagesMiddleTakesItsPlace
 - Drop a row onto the middle of another sidebar row → the two open side by side.
   Test: SplitCloseTests.aRowDroppedOnAnotherRowsMiddleOpensBesideIt
 - Drop a page of another split → no split; that split stays as it is.
