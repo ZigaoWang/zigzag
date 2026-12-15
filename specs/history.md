@@ -4,6 +4,8 @@
 - History's file busy at launch → pages visited this session stay in memory while Zigzag keeps trying the file in the background, are written when it opens, and Zigzag says once if it stays busy.
   Test: HistoryStoreTests.pagesVisitedWhileTheFileIsBusyAreSavedWhenItOpens
   Test: HistoryStoreTests.whenTheFileStaysBusyTheAppIsToldOnce
+- A page taken out of History while its file is only in memory → stays out when the file opens; one put back with ⌘Z is written.
+  Test: HistoryStoreTests.pagesTakenOutWhileTheFileIsBusyStayOut
 - An import while History's file is only in memory → says it failed rather than counting pages that would be dropped when the file opens.
   Test: HistoryStoreTests.anImportWhileTheFileIsBusySaysItFailed
 - A history import with a page that can't be saved → nothing is imported and nothing is reported as new; one over 100,000 pages imports the first 100,000 and says how many were left out.
