@@ -5907,8 +5907,14 @@ final class SettingsView: NSView, NSTextFieldDelegate {
 
     private func makeDefault() {
         DefaultBrowser.make { [weak self] in
-            self?.refresh()
-            self?.layoutDocument()
+            guard let self else { return }
+            refresh()
+            layoutDocument()
+            // macOS can leave the change unmade: its question cancelled, a translocated copy, a managed Mac. The row
+            // still offers it, so say the Mac didn't take it, and where the Mac keeps the setting instead.
+            guard !DefaultBrowser.isDefault else { return }
+            Toast.show(DefaultBrowser.notChanged, symbol: "exclamationmark.triangle", duration: 8, closes: true,
+                       over: self, area: bounds)
         }
     }
 
@@ -7240,6 +7246,15 @@ enum DefaultBrowser {
               let app = NSWorkspace.shared.urlForApplication(toOpen: url) else { return false }
         return app.standardizedFileURL == Bundle.main.bundleURL.standardizedFileURL
             || Bundle(url: app)?.bundleIdentifier == Bundle.main.bundleIdentifier
+    }
+
+    /// Said when macOS leaves the browser as it was, as when its question is cancelled or a managed Mac refuses: the
+    /// row and the menu item still offer the change, and System Settings › Desktop & Dock is where the Mac keeps it.
+    static var notChanged: String {
+        Words.sentences(String(localized: "macOS didn’t change your default browser.",
+                                comment: "First sentence of the toast after Set as Default, or Zigzag › Set as Default Browser, when macOS left the default browser as it was, as when its question is cancelled."),
+                        String(localized: "Choose Zigzag in System Settings › Desktop & Dock.",
+                                comment: "Second sentence of the toast after Set as Default when macOS left the default browser as it was. System Settings and Desktop & Dock are names macOS uses; match them."))
     }
 
     static func make(completion: @escaping @MainActor @Sendable () -> Void = {}) {

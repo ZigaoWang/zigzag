@@ -248546,6 +248546,12 @@
         }
       }
     },
+    "macOS didn’t change your default browser." : {
+      "comment" : "First sentence of the toast after Set as Default, or Zigzag › Set as Default Browser, when macOS left the default browser as it was, as when its question is cancelled."
+    },
+    "Choose Zigzag in System Settings › Desktop & Dock." : {
+      "comment" : "Second sentence of the toast after Set as Default when macOS left the default browser as it was. System Settings and Desktop & Dock are names macOS uses; match them."
+    },
     "This version of macOS doesn’t have WebKit’s switch to allow WebRTC on a site, so WebRTC is blocked everywhere." : {
       "comment" : "In Settings › Privacy, under “Protect IP address from WebRTC”, when WebKit no longer has the private switch Zigzag uses and protection is on. WebRTC is a name: keep it as it is.",
       "localizations" : {
