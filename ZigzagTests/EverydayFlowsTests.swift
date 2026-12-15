@@ -34,6 +34,25 @@ import WebKit
         try await body(controller, tabs)
     }
 
+    /// Brings the window to the front and waits until the window manager has finished placing it. A new window can be
+    /// moved or tiled a moment after it appears. A resize mid-drag would move the row a held pointer aims at.
+    private func settleForDrag(_ controller: BrowserWindowController) async {
+        controller.window?.orderFrontRegardless()
+        var last = controller.window?.frame
+        var still = 0
+        for _ in 0..<150 {
+            try? await Task.sleep(for: .milliseconds(20))
+            let now = controller.window?.frame
+            if now == last {
+                still += 1
+                if still == 15 { return }
+            } else {
+                last = now
+                still = 0
+            }
+        }
+    }
+
     /// Lets what the window queued on the main queue run, a few turns deep, so the views have caught up: each turn
     /// waits behind everything queued before it.
     private func settle() async {
@@ -842,7 +861,8 @@ import WebKit
     /// Picks up `tab`'s row and lets go at `target` (window points) as a finger does, through the list's own drag.
     /// `hold`: rests there until the split is offered, a row's half lit or the page's hint up, as such a drop needs.
     /// `grab`: how far across the row it's picked up, a split row's left half under 0.5.
-    private func drag(_ tab: Tab, to target: NSPoint, in controller: BrowserWindowController, hold: Bool = false, grab: CGFloat = 0.5) async throws {
+    private func drag(_ tab: Tab, to target: NSPoint, in controller: BrowserWindowController, hold: Bool = false,
+                      grab: CGFloat = 0.5, beforeRelease: (() -> Void)? = nil) async throws {
         let row = try shownRow(tab, in: controller)
         let window = try #require(controller.window)
         let start = row.convert(NSPoint(x: row.bounds.width * grab, y: row.bounds.midY), to: nil)
@@ -874,7 +894,29 @@ import WebKit
         // Nothing waits between here and the drop, so no window can come over it meanwhile.
         inFront(at: target)
         #expect(SidebarListView.window(at: window.convertPoint(toScreen: target)) === controller, "the drop lands in this window")
+        beforeRelease?()
         finger.release(at: target)
+        await settle()
+    }
+
+    /// Picks up `tab`'s row and moves the finger through `points`, then lets go at the last, as a nudge does.
+    /// `beforeRelease` reads the held drag's own target before the drop.
+    private func drag(_ tab: Tab, through points: [NSPoint], in controller: BrowserWindowController,
+                      beforeRelease: (() -> Void)? = nil) async throws {
+        let row = try shownRow(tab, in: controller)
+        let window = try #require(controller.window)
+        let start = row.convert(NSPoint(x: row.bounds.width * 0.5, y: row.bounds.midY), to: nil)
+        window.orderFrontRegardless()
+        let down = try #require(NSEvent.mouseEvent(with: .leftMouseDown, location: start, modifierFlags: [],
+                                                   timestamp: ProcessInfo.processInfo.systemUptime,
+                                                   windowNumber: window.windowNumber, context: nil,
+                                                   eventNumber: 0, clickCount: 1, pressure: 1))
+        let finger = TouchCarry()
+        TouchCarry.starting = finger
+        #expect(row.onDragStart?(down) == true)
+        for point in points { finger.move(to: point) }
+        beforeRelease?()
+        finger.release(at: try #require(points.last))
         await settle()
     }
 
@@ -882,6 +924,22 @@ import WebKit
     private func topOf(_ view: NSView) -> NSPoint {
         let frame = view.convert(view.bounds, to: nil)
         return NSPoint(x: frame.midX, y: frame.maxY - 3)
+    }
+
+    /// Scrolls the sidebar's list to its bottom and pins the space name there. Returns the offset it scrolled to.
+    @discardableResult
+    private func scrollListToBottom(_ controller: BrowserWindowController) throws -> CGFloat {
+        controller.sidebar.layoutSubtreeIfNeeded()
+        let list = controller.sidebar.list
+        list.layoutSubtreeIfNeeded()
+        let scroll = try #require(list.enclosingScrollView)
+        let clip = scroll.contentView
+        let offset = max(0, list.frame.height - clip.bounds.height)
+        clip.scroll(to: NSPoint(x: 0, y: offset))
+        scroll.reflectScrolledClipView(clip)
+        list.pinHeader()
+        controller.sidebar.layoutSubtreeIfNeeded()
+        return offset
     }
 
     /// tabs.md: "A finger and the mouse drag a row the same way: reorder". The rows show the new order after the drop.
@@ -895,6 +953,144 @@ import WebKit
             await expectRows(controller, ["*A", "D", "B", "C"])
             #expect(controller.tabManager.tabs(in: space).map(\.displayTitle) == ["A", "D", "B", "C"])
             await expectShown(tabs[0], in: controller, "after the drop")
+        }
+    }
+
+    /// A group's last tab moved down and back up inside its own row is let go where it was picked up. It stays in
+    /// the group, and the order does not change.
+    @Test func nudgingTheLastTabOfAGroupDownAndUpKeepsItInTheGroup() async throws {
+        try await inWindow(["A", "B", "C", "D", "E"]) { controller, tabs in
+            await settleForDrag(controller)
+            controller.window?.orderBack(nil)
+            controller.window?.layoutIfNeeded()
+            let manager = controller.tabManager
+            let group = try #require(manager.makeGroup(with: [tabs[1], tabs[2]], name: "Reading"))
+            await settle()
+            controller.sidebar.list.reload(animated: false)
+            controller.sidebar.layoutSubtreeIfNeeded()
+            let row = try shownRow(tabs[2], in: controller)
+            let frame = row.convert(row.bounds, to: nil)
+            // A slip of a few points across is less than a full step, so it is still the tab's own place.
+            let slip: CGFloat = 8
+            let down = NSPoint(x: frame.midX - slip, y: frame.midY - frame.height * 0.3)
+            let up = NSPoint(x: frame.midX - slip, y: frame.midY + frame.height * 0.3)
+            try await drag(tabs[2], through: [down, up], in: controller) {
+                #expect(controller.sidebar.list.debugDragSection() == "tabs")
+                #expect(controller.sidebar.list.debugDragDropIndex() == 2, "the nudge resolves to the tab's own place")
+            }
+            #expect(manager.tabs(inGroup: group).map(\.id) == [tabs[1].id, tabs[2].id],
+                    "the last tab stays in the group")
+            #expect(manager.tabs(in: space).map(\.id) == tabs.map(\.id), "the order does not change")
+        }
+    }
+
+    /// The last tab let go below the group leaves it, as it should.
+    @Test func draggingTheLastTabOfAGroupBelowItTakesItOut() async throws {
+        try await inWindow(["A", "B", "C", "D", "E"]) { controller, tabs in
+            await settleForDrag(controller)
+            controller.window?.orderBack(nil)
+            controller.window?.layoutIfNeeded()
+            let manager = controller.tabManager
+            let group = try #require(manager.makeGroup(with: [tabs[1], tabs[2]], name: "Reading"))
+            await settle()
+            controller.sidebar.list.reload(animated: false)
+            controller.sidebar.layoutSubtreeIfNeeded()
+            let last = try shownRow(tabs[4], in: controller)
+            let frame = last.convert(last.bounds, to: nil)
+            try await drag(tabs[2], through: [NSPoint(x: frame.midX, y: frame.minY - 6)], in: controller)
+            #expect(tabs[2].groupID == nil, "below the group, the tab leaves it")
+            #expect(manager.tabs(inGroup: group).map(\.id) == [tabs[1].id])
+            #expect(manager.tabs(in: space).map(\.id) == [tabs[0].id, tabs[1].id, tabs[3].id, tabs[4].id, tabs[2].id])
+        }
+    }
+
+    /// The same index, but the pointer is below the tab's own row: the tab still leaves the group. The no-op is the
+    /// row, not only the index.
+    @Test func aSameIndexDropJustOutsideTheRowTakesTheTabOutOfTheGroup() async throws {
+        try await inWindow(["A", "B", "C", "D", "E"]) { controller, tabs in
+            await settleForDrag(controller)
+            controller.window?.orderBack(nil)
+            controller.window?.layoutIfNeeded()
+            let manager = controller.tabManager
+            let group = try #require(manager.makeGroup(with: [tabs[1], tabs[2]], name: "Reading"))
+            await settle()
+            controller.sidebar.list.reload(animated: false)
+            controller.sidebar.layoutSubtreeIfNeeded()
+            let cRow = try shownRow(tabs[2], in: controller)
+            let dRow = try shownRow(tabs[3], in: controller)
+            let cFrame = cRow.convert(cRow.bounds, to: nil)
+            let dFrame = dRow.convert(dRow.bounds, to: nil)
+            let gap = NSPoint(x: cFrame.midX, y: (cFrame.minY + dFrame.maxY) / 2)
+            try await drag(tabs[2], through: [gap], in: controller) {
+                #expect(controller.sidebar.list.debugDragSection() == "tabs")
+                #expect(controller.sidebar.list.debugDragDropIndex() == 2, "the drop resolves to the same index")
+            }
+            #expect(tabs[2].groupID == nil, "outside the row, the tab leaves the group")
+            #expect(manager.tabs(inGroup: group).map(\.id) == [tabs[1].id])
+            #expect(manager.tabs(in: space).map(\.id) == tabs.map(\.id))
+        }
+    }
+
+    /// With Pinned scrolled far down, a tab carried over a Favorite card is the card's drop, not a pinned row's. The
+    /// card sits above the space's name as it is drawn now, not where the name sat before the list scrolled.
+    @Test func aTabDroppedOnAFavoriteCardWhilePinnedIsScrolledBecomesAFavorite() async throws {
+        try await inWindow(["A", "B", "C"], addressed: [0, 1, 2]) { controller, tabs in
+            await settleForDrag(controller)
+            controller.window?.orderBack(nil)
+            for i in 1...30 { _ = try pin("P\(i)") }
+            let favorite = favorite("Favourite")
+            await settle()
+            let offset = try scrollListToBottom(controller)
+            #expect(offset > 200, "a long Pinned list scrolls, offset \(offset)")
+            #expect(controller.sidebar.list.headerView?.superview === controller.sidebar.list.enclosingScrollView,
+                    "the name is pinned at the top")
+            let tile = try #require(favoriteTile(controller, favorite.id))
+            let frame = tile.convert(tile.bounds, to: nil)
+            let target = NSPoint(x: frame.midX, y: frame.midY)
+            try await drag(tabs[2], to: target, in: controller) {
+                #expect(controller.sidebar.favorites.isDropTarget,
+                        "the card takes the drop at offset \(offset), point \(target)")
+            }
+            await settle()
+            let made = try #require(tabs[2].bookmarkID)
+            #expect(Library.shared.isFavorite(made), "the tab became a favorite")
+            #expect(controller.sidebar.favorites.tileIDs.contains(made))
+            #expect(!controller.tabManager.tabs(in: space).contains { $0 === tabs[2] }, "it left the tabs")
+        }
+    }
+
+    /// The same with a pinned tile and Pinned tabs as tiles on: the tile takes the drop, not the rows under it.
+    @Test func aTabDroppedOnAPinnedTileWhilePinnedIsScrolledBecomesATile() async throws {
+        let saved = SidebarView.pinnedTabsAsTiles
+        defer { SidebarView.pinnedTabsAsTiles = saved }
+        SidebarView.pinnedTabsAsTiles = true
+        try await inWindow(["A", "B", "C"], addressed: [0, 1, 2]) { controller, tabs in
+            await settleForDrag(controller)
+            controller.window?.orderBack(nil)
+            _ = favorite("Favourite")
+            let tilePin = try pin("Tile")
+            for i in 1...16 {
+                let a = try pin("F\(i)a"), b = try pin("F\(i)b")
+                _ = try #require(Library.shared.addFolder(named: "Folder \(i)", with: [a.id, b.id], in: space))
+            }
+            controller.reloadPinnedTiles()
+            await settle()
+            let offset = try scrollListToBottom(controller)
+            #expect(offset > 200, "a long Pinned tree scrolls, offset \(offset)")
+            #expect(controller.sidebar.list.headerView?.superview === controller.sidebar.list.enclosingScrollView,
+                    "the name is pinned at the top")
+            let tile = try #require(controller.sidebar.pinnedTiles.tile(for: tilePin.id))
+            let frame = tile.convert(tile.bounds, to: nil)
+            let target = NSPoint(x: frame.midX, y: frame.midY)
+            try await drag(tabs[2], to: target, in: controller) {
+                #expect(controller.sidebar.pinnedTiles.isDropTarget,
+                        "the pinned tile takes the drop at offset \(offset), point \(target)")
+            }
+            await settle()
+            let made = try #require(tabs[2].bookmarkID)
+            #expect(Library.shared.spaceID(ofBookmark: made) == space, "the tab became a pinned page")
+            #expect(controller.sidebar.pinnedTiles.tileIDs.contains(made))
+            #expect(!Library.shared.isFavorite(made))
         }
     }
 
@@ -971,6 +1167,7 @@ import WebKit
     /// sidebar where a Drive row was left over the Tabs line.
     private func withPinnedDrive(_ body: (BrowserWindowController, _ drive: Tab, _ doc: Tab, _ other: Tab) async throws -> Void) async throws {
         try await inWindow(["Doc", "Other"], addressed: [0, 1]) { controller, tabs in
+            await settleForDrag(controller)
             controller.window?.orderBack(nil)
             controller.window?.layoutIfNeeded()
             _ = try pin("PDF")
@@ -1075,6 +1272,7 @@ import WebKit
     @Test(arguments: ["tab", "tabOntoPinnedHalf", "leftHalf", "rightHalf", "splitRow", "secondSplitRow", "splitRowBelowPins"])
     func aTabDraggedIntoPinnedLeavesNoRowBehind(way: String) async throws {
         try await inWindow(["Drive", "Doc", "Other"], addressed: [0, 1, 2]) { controller, tabs in
+            await settleForDrag(controller)
             controller.window?.orderBack(nil)
             controller.window?.layoutIfNeeded()
             let manager = controller.tabManager
@@ -1213,7 +1411,15 @@ import WebKit
     /// tabs.md: two fingers sideways on a page → the page slides off a picture of the page before, taken as it was
     /// left; "the trackpad taps once as it arms"; letting go goes back, and the picture gives way to the page.
     @Test func swipingBackSlidesOffThePictureOfThePageBeforeAndGoesBack() async throws {
-        try #require(NSEvent.isSwipeTrackingFromScrollEventsEnabled && SwipeNavigator.isOn, "swiping between pages is off on this Mac")
+        #if DEBUG
+        let wasTracking = SwipeNavigator.swipeTrackingOverride
+        SwipeNavigator.swipeTrackingOverride = true
+        defer { SwipeNavigator.swipeTrackingOverride = wasTracking }
+        #endif
+        let wasOn = SwipeNavigator.isOn
+        SwipeNavigator.isOn = true
+        defer { SwipeNavigator.isOn = wasOn }
+        try #require(SwipeNavigator.swipeTrackingEnabled && SwipeNavigator.isOn, "swiping between pages is off on this Mac")
         try await pages(["first": "<title>First</title><p>first", "second": "<title>Second</title><p>second"]) { urls in
             let first = try #require(urls["first"]), second = try #require(urls["second"])
             try await pageWindow(first) { controller, tab in
@@ -2067,7 +2273,15 @@ import WebKit
     /// #625: a page that moves to its own routes (pushState, as GitHub does) is pictured as each route is left, by a
     /// click or by itself, so a swipe back shows that route's picture from the first frame to the one it settles on.
     @Test func swipingBackToAPushStateRouteShowsItsPictureEveryFrame() async throws {
-        try #require(NSEvent.isSwipeTrackingFromScrollEventsEnabled && SwipeNavigator.isOn, "swiping between pages is off on this Mac")
+        #if DEBUG
+        let wasTracking = SwipeNavigator.swipeTrackingOverride
+        SwipeNavigator.swipeTrackingOverride = true
+        defer { SwipeNavigator.swipeTrackingOverride = wasTracking }
+        #endif
+        let wasOn = SwipeNavigator.isOn
+        SwipeNavigator.isOn = true
+        defer { SwipeNavigator.isOn = wasOn }
+        try #require(SwipeNavigator.swipeTrackingEnabled && SwipeNavigator.isOn, "swiping between pages is off on this Mac")
         let colors = ["/app/home": "#ff0000", "/app/one": "#00ff00", "/app/two": "#0000ff"]
         let app = """
         <title>App</title><body style='margin:0;height:100vh'><script>
@@ -2567,5 +2781,73 @@ extension EverydayFlowsTests {
             await settle()
             #expect(splitState(controller).contains("splits [\"0|bar\"]"))
         }
+    }
+}
+
+// MARK: The insertion line beside an empty folder
+
+extension EverydayFlowsTests {
+    /// Starts the drag of a pinned page by its row, with a finger to carry it.
+    private func startPinDrag(_ id: UUID, list: SidebarListView, in window: NSWindow) throws -> Bool {
+        let row = try #require(list.row(forBookmark: id) as? InteractiveView)
+        let point = row.convert(NSPoint(x: row.bounds.midX, y: row.bounds.midY), to: nil)
+        let down = try #require(NSEvent.mouseEvent(with: .leftMouseDown, location: point, modifierFlags: [],
+                                                   timestamp: ProcessInfo.processInfo.systemUptime,
+                                                   windowNumber: window.windowNumber, context: nil,
+                                                   eventNumber: 0, clickCount: 1, pressure: 1))
+        return row.onDragStart?(down) == true
+    }
+
+    /// A pinned page above a shut, empty folder, with a shut live folder below it. Moving the page to the seam
+    /// between the two keeps its page index at 0, but its place changes: the line must still show there, and under
+    /// the space's name. The fixture puts G above New Folder with Daring Fireball under it.
+    @Test func aPinnedPageMovedPastAnEmptyFolderShowsItsLine() async throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let g = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/line/g")!, title: "G", to: space))
+        let empty = try #require(Library.shared.addFolder(named: "New Folder", with: [], in: space))
+        Library.shared.setFolderOpen(empty.id, false)
+        let live = try #require(Library.shared.addLiveFolder(named: "Daring Fireball",
+                                                            source: .feed(URL(string: "https://example.com/line/df")!),
+                                                            limit: 10, namedByFeed: false, in: space))
+        Library.shared.setLiveItems((0..<10).map { n in
+            LiveItem(key: "p\(n)", url: URL(string: "https://example.com/line/df/\(n)")!,
+                     title: "DF \(n)", bookmarkID: UUID())
+        }, ofFolder: live.id)
+        Library.shared.setFolderOpen(live.id, false)
+        let above = SidebarDrop(section: .bookmarks, index: 0, folder: nil,
+                                place: .gap(above: nil, below: .folder(empty.id), depth: 0))
+        #expect(Library.shared.movePinned(.bookmark(g.id), to: above, in: space), "G sits above the empty folder")
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 700))
+        defer { controller.window?.close() }
+        controller.window?.orderFrontRegardless()
+        let list = controller.sidebar.list
+        list.reload(animated: false)
+        list.layoutSubtreeIfNeeded()
+        let window = try #require(controller.window)
+        func frames() -> [String: NSRect] { Dictionary(uniqueKeysWithValues: list.debugRows().map { ($0.0, $0.1) }) }
+        let shown = frames()
+        let liveRow = try #require(shown["folder:Daring Fireball"])
+        let finger = TouchCarry()
+        TouchCarry.starting = finger
+        defer { finger.cancel() }
+        #expect(try startPinDrag(g.id, list: list, in: window), "the pinned page starts its drag")
+        let seam = NSPoint(x: liveRow.midX, y: window.frame.height - (liveRow.minY + 1))
+        finger.move(to: seam)
+        #expect(list.debugInsertionLine != nil, "the line shows in the seam below the empty folder")
+        finger.release(at: seam)
+        await settleForDrag(controller)
+        let moved = frames()
+        let gRow = try #require(moved["pin:G"])
+        let folderRow = try #require(moved["folder:New Folder"])
+        #expect(gRow.minY > folderRow.minY, "G landed below the empty folder")
+        let second = TouchCarry()
+        TouchCarry.starting = second
+        defer { second.cancel() }
+        #expect(try startPinDrag(g.id, list: list, in: window), "G starts its drag again")
+        second.move(to: NSPoint(x: folderRow.midX, y: window.frame.height - (folderRow.minY + 1)))
+        #expect(list.debugInsertionLine != nil, "the line shows under the space's name")
     }
 }

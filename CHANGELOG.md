@@ -18,6 +18,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ### Changed
 - Dragging pinned pages and folders in the sidebar lands exactly where the line shows. Let go just under an open folder's name and the row goes in at its top; below its last row, move a step right to stay inside. A shut folder opens when you hold a drag on it, the list scrolls as you near its top or bottom, an empty folder keeps its place, and one ⌘Z undoes a move. Thanks to [datarip](https://github.com/datarip). ([#729](https://github.com/ZigaoWang/zigzag/pull/729))
+- Dragging a tab or pinned row into another window's sidebar lands it where that window's line shows, and a picked set moves as one change. ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 
 ### Fixed
 - ⌘Z on a page can no longer quit Zigzag after you typed in the address field, command bar, find bar or a rename. Leaving a field now drops its typing from the window's undo, so ⌘Z undoes your last sidebar change as before. Before, it could replay the old typing on text that had changed since and crash. ([#786](https://github.com/ZigaoWang/zigzag/issues/786))
