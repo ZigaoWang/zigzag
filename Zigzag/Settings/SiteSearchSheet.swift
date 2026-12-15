@@ -174,7 +174,7 @@ enum SiteSearchSheet {
 /// The search address field, and under it how to fill it: two steps while it's empty, then the address with its
 /// search words marked as a "search term" pill.
 final class AddressField: NSView, FormSheetSizing {
-    let field = FilledField(placeholder: "https://www.youtube.com/results?search_query=cats")
+    let field = FilledField(placeholder: "https://www.youtube.com/results?search_query=\(SiteSearchSheet.exampleWords)")
     private let guide = NSTextField.dialogText(String(localized: "1. Search the site for anything.\n2. Copy the address of the results page and paste it here.",
                                                       comment: "Under the address field of the sheet that adds a site in Settings › Search: how to fill it, in two numbered steps on two lines."),
                                                font: Tokens.Font.detail())

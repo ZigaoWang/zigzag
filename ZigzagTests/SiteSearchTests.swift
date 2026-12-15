@@ -658,6 +658,12 @@ import WebKit
         }
     }
 
+    /// The address field's placeholder searches for the example's words, in your language (#792).
+    @Test func theAddressPlaceholderUsesTheExampleWords() {
+        let placeholder = AddressField().field.placeholder
+        #expect(placeholder == "https://www.youtube.com/results?search_query=\(SiteSearchSheet.exampleWords)")
+    }
+
     /// Searching a learned site again changes nothing sync carries (#710).
     @Test func usingALearnedSiteWritesNothingSynced() async throws {
         try await withStore {
