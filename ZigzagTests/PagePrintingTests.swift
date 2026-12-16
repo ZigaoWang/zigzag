@@ -125,6 +125,32 @@ struct PageCaptureGeometryTests {
         #expect(route(NSRect(x: 0, y: 500, width: 800, height: 200), pinned: true) == .visiblePart)
     }
 
+    @Test func anElementIsTakenWithinAFixedNumberOfScreenfulsAndArea() {
+        let viewport = NSSize(width: 800, height: 600)
+        let normal = NSRect(x: 10, y: 100, width: 700, height: 2000)
+        #expect(CaptureGeometry.clamp(normal, viewport: viewport) == normal)
+        // A page's enormous element is kept to 40 screenfuls across and 40 in area, still over the viewport.
+        let huge = CaptureGeometry.clamp(NSRect(x: -10_000_000, y: -10_000_000, width: 20_000_000, height: 20_000_000), viewport: viewport)
+        let maxArea = viewport.width * viewport.height * CaptureGeometry.maxViewports
+        #expect(CaptureGeometry.maxViewports == 40)
+        #expect(huge.width > 0 && huge.height > 0)
+        #expect(huge.width <= viewport.width * CaptureGeometry.maxViewports)
+        #expect(huge.height <= viewport.height * CaptureGeometry.maxViewports)
+        #expect(huge.width * huge.height <= maxArea + 1)
+        #expect(huge.maxX >= 0 && huge.minX <= viewport.width && huge.maxY >= 0 && huge.minY <= viewport.height)
+        // Zoomed into the web view's points it is bounded too.
+        let page = CaptureGeometry.clamp(NSRect(x: 2_000_000, y: 2_000_000, width: 10_000_000, height: 10_000_000), viewport: viewport)
+            .offsetBy(dx: 500, dy: 900)
+        #expect(CaptureGeometry.viewRect(css: page, zoom: 1.5).width <= viewport.width * CaptureGeometry.maxViewports * 1.5 + 0.001)
+        #expect(CaptureGeometry.viewRect(css: page, zoom: 1.5).height <= viewport.height * CaptureGeometry.maxViewports * 1.5 + 0.001)
+        // Nothing or no place is no picture.
+        for bad in [NSRect(x: 0, y: 0, width: 0, height: 10), NSRect(x: 0, y: 0, width: -10, height: 10),
+                    NSRect(x: CGFloat.nan, y: 0, width: 10, height: 10), NSRect(x: 0, y: 0, width: CGFloat.infinity, height: 10)] {
+            #expect(CaptureGeometry.clamp(bad, viewport: viewport) == .zero, "\(bad)")
+        }
+        #expect(CaptureGeometry.clamp(NSRect(x: 0, y: 0, width: 10, height: 10), viewport: .zero) == .zero)
+    }
+
     @Test func picturesFollowZoomOnWholePixels() {
         #expect(CaptureGeometry.viewRect(css: NSRect(x: 8, y: 16, width: 100, height: 40), zoom: 1.25) == NSRect(x: 10, y: 20, width: 125, height: 50))
         #expect(CaptureGeometry.pixelAligned(NSRect(x: 10.3, y: 0.26, width: 100.1, height: 50), scale: 2) == NSRect(x: 10.5, y: 0.5, width: 100, height: 50))
