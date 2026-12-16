@@ -510,6 +510,10 @@
   Test: MiniPlayerDockTests.itDocksOnlyInASidebarShownInItsWindow
   Test: MiniPlayerDockTests.itFloatsWhileTheSidebarIsHiddenAndComesBack
   Test: MiniPlayerDockTests.aSidebarHiddenOrTooShortFloatsTheVideoAndDocksWhenItCan
+- Floating, the sidebar hidden and brought out over the page, with the card in the way of the revealed sidebar card → the card moves clear to the sidebar's inner side, a margin away, following the drawer's curve; the sidebar tucking away pulls it back to its place. Either edge and the shorter floating sidebar do the same; a card that wouldn't cover the sidebar stays put, and a card at the screen edge moves above or below a shorter sidebar rather than off screen.
+  Test: MiniPlayerTests.aCardOverTheRevealedSidebarMovesClear
+  Test: MiniPlayerTests.aCardAtTheScreenEdgeMovesAboveAShorterSidebar
+  Test: MiniPlayerTests.aCardThatCannotClearStaysOnScreen
 - Docked, its minimize button → the video folds into its now-playing row and plays on; the row's button (Show Video) brings it back.
   Test: MiniPlayerDockTests.minimizeFoldsTheDockedVideoIntoItsRow
 - Folded, with the sidebar hidden or its window out of sight → it stays folded and plays on, never floating; the sidebar back, it's still folded into its row.
