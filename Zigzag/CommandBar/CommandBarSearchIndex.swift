@@ -463,6 +463,8 @@ final class CommandBarSearchIndexStore {
             return found
         }
         var result = collect(indices)
+        // A stale index can miss pages just added: let the caller scan the live library until the rebuild lands.
+        if result.isEmpty, index.generation != Library.shared.changeGeneration { return nil }
         if result.count < limit, indices.count == 32 {
             #if DEBUG
             debugSearchScans += 1
