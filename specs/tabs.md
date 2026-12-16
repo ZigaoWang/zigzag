@@ -214,7 +214,9 @@
   Test: BookmarksBarTests.aRowCarriedOverTheBarAndBackChangesNothing
 - Drag a tab right in its own place → the line shows set in, right under the row above.
   Test: NestedTabRowsTests.draggedRightTheLineSetsInRightUnderTheRowAbove
-- While a row, a card or a picked set is carried, the carried copy's top sits at the pointer and its left edge sits a fixed distance to the right, so the insertion line's indent shows at every level and the card stays on screen. The copy may cover the rest of the line. The offset is set when the copy is picked up and does not change, so the copy moves at the pointer's step. The line's place, level and target do not change.
+- Carry a row or a picked set → its see-through copy hangs with its top at the pointer and a fixed step right of where it was held, as far as the screen has room, so the line's start and its indent show; a favorite's copy does the same over the list's line, while it's a row there. The step is set as it's picked up and doesn't change, so the copy moves at the pointer's step. The line's place, level and target don't change.
+  Test: CarriedCardLeadTests.theCardHangsBelowAndRightOfThePointerForTheWholeDrag
+  Test: CarriedCardLeadTests.nearTheScreensRightEdgeTheCardLeadsOnlyAsFarAsThereIsRoom
 - The last tab under a tab leaves → that tab's chevron goes too.
   Test: NestedTabRowsTests.theChevronGoesWithTheLastTabUnderIt
 - ⌃⇧→ (View › Tabs › Nest Tab) → the tab you're on goes under the tab above it at its level, with the tabs under it; ⌃⇧← (Unnest Tab) → it goes a level out, just after the tab it was under and that tab's run.
