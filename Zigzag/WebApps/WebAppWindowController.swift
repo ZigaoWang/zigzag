@@ -115,7 +115,7 @@ final class WebAppWindowController: NSWindowController, NSWindowDelegate {
         root.attentionClicked = { [weak self] in self?.bringForward() }
         refreshStrip()
         refreshBar(animated: false)
-        strip.trafficLightsWidth = window.trafficLightsWidth
+        strip.trafficLightsWidth = window.chromeMetrics.trafficLightsWidth
         window.onTrafficLightsOnScreenChange = { [weak self] in self?.refreshTrafficLightsRoom() }
         applyToolbar()
     }
@@ -125,7 +125,7 @@ final class WebAppWindowController: NSWindowController, NSWindowDelegate {
     /// The lights' room in the toolbar, none while full screen's title bar is up (#542).
     private func refreshTrafficLightsRoom() {
         guard let window = window as? BrowserWindow else { return }
-        let width = window.trafficLightsOnScreen ? window.trafficLightsWidth : 0
+        let width = window.trafficLightsOnScreen ? window.chromeMetrics.trafficLightsWidth : 0
         guard width != strip.trafficLightsWidth else { return }
         Tokens.Motion.animate(Tokens.Motion.gentle, evenFromKeyboard: true, moves: true) {
             self.strip.trafficLightsWidth = width
@@ -147,8 +147,9 @@ final class WebAppWindowController: NSWindowController, NSWindowDelegate {
         root.showsToolbar = shows
         // Centered in the toolbar; without it, where a window's title bar would hold them.
         let top = shows ? Tokens.Metric.miniStripHeight : Tokens.Metric.webAppTitleBarHeight
-        window.trafficLightOrigin = NSPoint(x: Tokens.Sidebar.lightsX, y: round((top - window.trafficLightHeight) / 2))
-        root.dragStrip.lightsEnd = Tokens.Sidebar.lightsX + window.trafficLightsWidth
+        let metrics = window.chromeMetrics
+        window.trafficLightOrigin = NSPoint(x: metrics.lightsX, y: round((top - metrics.trafficLightHeight) / 2))
+        root.dragStrip.lightsEnd = metrics.lightsEndX
     }
 
     /// The toolbar in the page's color, from the site's theme color, the manifest's, or the page's own.
@@ -504,7 +505,7 @@ final class WebAppRootView: ColorView {
     var attentionClicked: (() -> Void)?
 
     private var tokens: [SignalToken] = []
-    private var keyTokens: [NSObjectProtocol] = []
+    private let keyObserver = WindowKeyObserver()
 
     var showsToolbar = true {
         didSet {
@@ -534,16 +535,7 @@ final class WebAppRootView: ColorView {
     /// Key state decides show vs glow, so track it along with the questions.
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        let centre = NotificationCenter.default
-        keyTokens.forEach(centre.removeObserver)
-        keyTokens = []
-        guard let window else { return }
-        keyTokens = [NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification].map { name in
-            centre.addObserver(forName: name, object: window, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.needsLayout = true }
-            }
-        }
-        needsLayout = true
+        keyObserver.observe(self) { [weak self] in self?.needsLayout = true }
     }
 
     override func layout() {
@@ -615,25 +607,17 @@ final class WebAppDragStrip: NSView {
 /// in a window title's type, and Site Controls at the right end, as in Zigzag Mini's strip. Its ink comes from the
 /// bar's color (its appearance, set by the window). Dragging it moves the window, a double-click zooms it, and a
 /// right-click offers to hide it.
-final class WebAppStripView: NSView {
-    let back = WebAppStripView.button("chevron.left", toolTip: String(localized: "Back", comment: "Tooltip of a button in the strip on top of each page of a split view: goes back."))
-    let forward = WebAppStripView.button("chevron.right", toolTip: String(localized: "Forward", comment: "Tooltip of a button in the strip on top of each page of a split view: goes forward."))
-    let reload = WebAppStripView.button("arrow.clockwise", toolTip: String(localized: "Reload", comment: "Tooltip of a button in the strip on top of each page of a split view: reloads the page."))
+final class WebAppStripView: TitlebarStrip {
+    let back = TitlebarStrip.button("chevron.left", toolTip: String(localized: "Back", comment: "Tooltip of a button in the strip on top of each page of a split view: goes back."))
+    let forward = TitlebarStrip.button("chevron.right", toolTip: String(localized: "Forward", comment: "Tooltip of a button in the strip on top of each page of a split view: goes forward."))
+    let reload = TitlebarStrip.button("arrow.clockwise", toolTip: String(localized: "Reload", comment: "Tooltip of a button in the strip on top of each page of a split view: reloads the page."))
     /// Site Controls, as at the end of Zigzag Mini's strip (#356).
-    let site = WebAppStripView.button("slider.horizontal.3", toolTip: String(localized: "Site Controls", comment: "Name of the button by the address that opens the site panel: its tooltip and VoiceOver name."))
+    let site = TitlebarStrip.button("slider.horizontal.3", toolTip: String(localized: "Site Controls", comment: "Name of the button by the address that opens the site panel: its tooltip and VoiceOver name."))
     let title = Label("", font: .titleBarFont(ofSize: 0), color: .labelColor)
     private let mark = NSImageView()
     var notSecure = false { didSet { mark.isHidden = !notSecure } }
-    var trafficLightsWidth: CGFloat = 52 { didSet { needsLayout = true } }
     var menuEntries: (() -> [MenuPanel.Entry])?
-    private var keyTokens: [NSObjectProtocol] = []
-
-    static func button(_ symbol: String, toolTip: String) -> IconButton {
-        let button = IconButton(symbol: symbol, size: Tokens.Pane.stripButton, symbolSize: Tokens.Pane.glyph, toolTip: toolTip)
-        // On the page's color, not the frame's: the neutral fills, which show on any color.
-        button.isOnPage = true
-        return button
-    }
+    private let keyObserver = WindowKeyObserver()
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -651,10 +635,6 @@ final class WebAppStripView: NSView {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    isolated deinit { keyTokens.forEach(NotificationCenter.default.removeObserver) }
-
-    override var isFlipped: Bool { true }
-    override var mouseDownCanMoveWindow: Bool { true }
     override func mouseDown(with event: NSEvent) { window?.titleBarMouseDown(event) }
 
     #if DEBUG
@@ -695,35 +675,21 @@ final class WebAppStripView: NSView {
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         needsLayout = true
-        keyTokens.forEach(NotificationCenter.default.removeObserver)
-        keyTokens = []
-        guard let window else { return }
-        for name in [NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification] {
-            keyTokens.append(NotificationCenter.default.addObserver(forName: name, object: window, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.refreshTitle() }
-            })
-        }
-        refreshTitle()
+        keyObserver.observe(self) { [weak self] in self?.refreshTitle() }
     }
 
     override func layout() {
         super.layout()
         let mid = bounds.height / 2, b = Tokens.Pane.stripButton
-        var x = Tokens.Sidebar.lightsX + trafficLightsWidth + Tokens.Space.x2
-        // Room between the buttons' hover boxes, as in Zigzag Mini's strip.
-        for button in [back, forward, reload] {
-            button.frame = NSRect(x: x, y: round(mid - b / 2), width: b, height: b)
-            x += b + Tokens.Pane.stripGap
-        }
-        x -= Tokens.Pane.stripGap
-        // Site Controls at the right end, as far in from the edge as from the top, as Zigzag Mini's strip ends.
         let y = round(mid - b / 2)
+        // Back, forward and reload after the lights, as in Zigzag Mini's strip.
+        let leadingEnd = placeLeadingControls([back, forward, reload], y: y, size: b)
+        // Site Controls at the right end, as far in from the edge as from the top, as Zigzag Mini's strip ends.
         site.frame = NSRect(x: bounds.width - y - b, y: y, width: b, height: b)
         site.radius = Self.cornerRadius(inset: y, side: b, in: window)
         // The name stays in the middle of the window, as wide as the room beside the buttons allows.
-        let half = max(0, min(bounds.midX - x, site.frame.minX - bounds.midX) - Tokens.Space.x2)
         let markRoom: CGFloat = mark.isHidden ? 0 : Tokens.Space.x4
-        let width = min(title.inkWidth + 4 + markRoom, half * 2)
+        let width = min(title.inkWidth + 4 + markRoom, centeredTitleRoom(leadingEnd: leadingEnd, trailingStart: site.frame.minX))
         let h = title.lineHeight
         let left = round(bounds.midX - width / 2)
         mark.frame = NSRect(x: left, y: 0, width: Tokens.Space.x3, height: bounds.height)

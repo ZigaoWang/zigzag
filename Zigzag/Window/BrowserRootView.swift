@@ -2516,7 +2516,7 @@ final class BrowserRootView: SpaceFrameView {
     /// Where the traffic lights start in the bar, from its leading edge (the window's). Framed, the bar is the top of
     /// the page's card, so they keep as far from the card's leading edge as from its top (#727).
     static func barLightsX(cardLead: CGFloat, lightHeight: CGFloat) -> CGFloat {
-        cardLead > 0 ? round(cardLead + Tokens.Sidebar.lightsCenter - lightHeight / 2) : Tokens.Sidebar.lightsX
+        cardLead > 0 ? round(cardLead + Tokens.Sidebar.lightsCenter - lightHeight / 2) : WindowChromeMetrics.defaultLightsX
     }
 
     /// The same for this window now; full screen keeps AppKit's place for them.

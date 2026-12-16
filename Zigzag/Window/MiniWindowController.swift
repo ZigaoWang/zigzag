@@ -1098,8 +1098,9 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         if !deferPage { showPage() }
         refreshStrip()
         refreshBar(animated: false)
-        window.trafficLightOrigin = NSPoint(x: Tokens.Sidebar.lightsX, y: round((Tokens.Metric.miniStripHeight - window.trafficLightHeight) / 2))
-        strip.trafficLightsWidth = window.trafficLightsWidth
+        let metrics = window.chromeMetrics
+        window.trafficLightOrigin = NSPoint(x: metrics.lightsX, y: round((Tokens.Metric.miniStripHeight - metrics.trafficLightHeight) / 2))
+        strip.trafficLightsWidth = metrics.trafficLightsWidth
         window.onTrafficLightsOnScreenChange = { [weak self] in self?.refreshTrafficLightsRoom(animated: true) }
     }
 
@@ -1108,7 +1109,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     /// The lights' room in the strip, none while full screen's title bar is up (#542).
     private func refreshTrafficLightsRoom(animated: Bool) {
         guard !isDockedInPage, let window = window as? BrowserWindow else { return }
-        let width = window.trafficLightsOnScreen ? window.trafficLightsWidth : 0
+        let width = window.trafficLightsOnScreen ? window.chromeMetrics.trafficLightsWidth : 0
         guard width != strip.trafficLightsWidth else { return }
         guard animated else { strip.trafficLightsWidth = width; return }
         Tokens.Motion.animate(Tokens.Motion.gentle, evenFromKeyboard: true, moves: true) {
@@ -2254,7 +2255,7 @@ final class MiniRootView: SpaceFrameView {
     private var chromeHideWork: DispatchWorkItem?
 
     private var tokens: [SignalToken] = []
-    private var keyTokens: [NSObjectProtocol] = []
+    private let keyObserver = WindowKeyObserver()
 
     private var chromeViews: [NSView] { [bar, strip] }
 
@@ -2361,16 +2362,7 @@ final class MiniRootView: SpaceFrameView {
     /// Key state decides between showing and glowing, so the glow tracks it as well as the questions.
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        let centre = NotificationCenter.default
-        keyTokens.forEach(centre.removeObserver)
-        keyTokens = []
-        guard let window else { return }
-        keyTokens = [NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification].map { name in
-            centre.addObserver(forName: name, object: window, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.needsLayout = true }
-            }
-        }
-        needsLayout = true
+        keyObserver.observe(self) { [weak self] in self?.needsLayout = true }
     }
 
     override func layout() {
@@ -2395,18 +2387,18 @@ final class MiniRootView: SpaceFrameView {
 /// The strip on top, as slim as a split view pane's: the traffic lights, back, forward and reload after them as in an
 /// installed app's strip, the space the page goes to, the page's site in the middle, and Site Controls, Keep on Top, Copy Link and
 /// Open in at the right end, lined up with the page's edge. Dragging it moves the window.
-final class MiniStripView: NSView {
+final class MiniStripView: TitlebarStrip {
     /// The narrowest the address field opens: below this between the space and the buttons, it takes more of the strip.
     static let narrowestField: CGFloat = 160
     /// Back, forward and reload: the browser window's own three, with its tooltips, at a pane strip's size.
-    let backButton = MiniStripView.button("chevron.left", toolTip: MiniStripView.backTip)
-    let forwardButton = MiniStripView.button("chevron.right", toolTip: MiniStripView.forwardTip)
-    let reloadButton = MiniStripView.button("arrow.clockwise", toolTip: SidebarView.reloadTip(loading: false))
+    let backButton = TitlebarStrip.button("chevron.left", toolTip: MiniStripView.backTip)
+    let forwardButton = TitlebarStrip.button("chevron.right", toolTip: MiniStripView.forwardTip)
+    let reloadButton = TitlebarStrip.button("arrow.clockwise", toolTip: SidebarView.reloadTip(loading: false))
     let spaceChip = MiniSpaceChip()
     let title = MiniTitleView()
-    let copyButton = MiniStripView.button("link", toolTip: MiniStripView.copyTip)
+    let copyButton = TitlebarStrip.button("link", toolTip: MiniStripView.copyTip)
     /// Expand a docked Mini into a window of its own; hidden in a standalone Mini.
-    let expandButton = MiniStripView.button("arrow.up.left.and.arrow.down.right",
+    let expandButton = TitlebarStrip.button("arrow.up.left.and.arrow.down.right",
                                             toolTip: String(localized: "Open in Window", comment: "Tooltip on the button that turns the Mini docked in a page into a window of its own."))
     /// Docked in a page: no Keep on Top pin, since the Mini goes with the page's window.
     var hidesPin = false { didSet { needsLayout = true } }
@@ -2425,21 +2417,13 @@ final class MiniStripView: NSView {
         copyButton.toolTip = Self.copyTip
     }
     /// Window › Keep on Top for this window: a pin, filled while it's on.
-    let pinButton = MiniStripView.button("pin", toolTip: KeepOnTop.title)
+    let pinButton = TitlebarStrip.button("pin", toolTip: KeepOnTop.title)
     /// Site Controls, as by a browser window's address: the site panel for this page (#225).
-    let siteButton = MiniStripView.button("slider.horizontal.3", toolTip: String(localized: "Site Controls", comment: "Name of the button by the address that opens the site panel: its tooltip and VoiceOver name."))
+    let siteButton = TitlebarStrip.button("slider.horizontal.3", toolTip: String(localized: "Site Controls", comment: "Name of the button by the address that opens the site panel: its tooltip and VoiceOver name."))
 
-    static func button(_ symbol: String, toolTip: String) -> IconButton {
-        let button = IconButton(symbol: symbol, size: Tokens.Pane.stripButton, symbolSize: Tokens.Pane.glyph, toolTip: toolTip)
-        // On the page's color: the neutral fills, which show on any color.
-        button.isOnPage = true
-        return button
-    }
     let openButton = MiniOpenButton()
     /// Where ⌘L's command bar opens: the address field's size, in the middle of the strip.
     let anchor = NSView()
-    /// The traffic lights' width, kept clear on the left.
-    var trafficLightsWidth: CGFloat = 52 { didSet { needsLayout = true } }
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -2450,9 +2434,6 @@ final class MiniStripView: NSView {
     }
 
     required init?(coder: NSCoder) { fatalError() }
-
-    override var isFlipped: Bool { true }
-    override var mouseDownCanMoveWindow: Bool { true }
 
     func refreshColors() { [spaceChip, title, openButton].forEach { $0.stateDidChange(animated: false) } }
 
@@ -2482,16 +2463,8 @@ final class MiniStripView: NSView {
         let h = Tokens.Pane.addressHeight, b = Tokens.Pane.stripButton, gap = Tokens.Pane.stripGap
         let y = round((bounds.height - h) / 2)
         // Back, forward and reload right after the lights, as in an installed app's strip.
-        var x = Tokens.Sidebar.lightsX + trafficLightsWidth + Tokens.Space.x2
-        if !expandButton.isHidden {
-            expandButton.frame = NSRect(x: x, y: y, width: b, height: b)
-            x += b + gap
-        }
-        for button in [backButton, forwardButton, reloadButton] {
-            button.frame = NSRect(x: x, y: y, width: b, height: b)
-            x += b + gap
-        }
-        let left = x - gap + Tokens.Space.x2
+        let leadingEnd = placeLeadingControls([expandButton, backButton, forwardButton, reloadButton], y: y, size: b, gap: gap)
+        let left = leadingEnd + Tokens.Space.x2
         // Open in sits in the window's top right corner concentric with it: as far in from the right edge as from the
         // top, a pill whose curve runs alongside the window's own (`MiniOpenButton`).
         let right = bounds.width - y
@@ -2519,8 +2492,8 @@ final class MiniStripView: NSView {
         spaceChip.isHidden = hidesSpaceChip || chipWidth == 0
         // The site stays in the middle of the window, as wide on both sides as the room beside it allows; with too
         // little room it steps aside.
-        let half = max(0, min(bounds.midX - spaceChip.frame.maxX, buttons - bounds.midX) - Tokens.Space.x2)
-        var width = title.width(in: half * 2)
+        let titleRoom = centeredTitleRoom(leadingEnd: spaceChip.frame.maxX, trailingStart: buttons)
+        var width = title.width(in: titleRoom)
         if width < Tokens.Space.x10 { width = 0 }
         title.frame = NSRect(x: round(bounds.midX - width / 2), y: y, width: width, height: h)
         // With no room it has no width, and its not-secure mark mustn't show over the buttons.
