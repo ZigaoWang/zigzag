@@ -420,7 +420,7 @@ import Testing
     }
 
     /// Opened from Finder, a backup is only asked about: nothing changes until the question is answered.
-    @Test func aBackupOpenedFromFinderAsksBeforeRestoring() throws {
+    @Test func aBackupOpenedFromFinderAsksBeforeRestoring() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-export-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -435,7 +435,7 @@ import Testing
         defer { window.close() }
         let view = ImportView(presentation: .window, detect: { [] })
         window.contentView = view
-        view.offerBackup(file)
+        await view.offerBackup(file)
         #expect(view.subviews.contains { $0 is ConfirmSheet })
         #expect(view.stage == .choose)
         #expect(Library.shared.snapshot == before)
@@ -548,6 +548,19 @@ import Testing
     }
 
     // MARK: Large backups (#830)
+
+    @Test func aBackupIsReadOffTheMainThread() async throws {
+        let folder = try temporaryExportFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        var backup = ZigzagBackup()
+        backup.spaces = [sampleSpace()]
+        let file = folder.appendingPathComponent("Off.zigzagbackup")
+        try backup.encoded().write(to: file)
+        let read = await Task.detached(priority: .userInitiated) { readOnThisThread(file) }.value
+        #expect(!read.onMain)
+        #expect(try read.result.get().backup.spaces == backup.spaces)
+        #expect(try await ZigzagBackup.load(file).get().backup.spaces == backup.spaces)
+    }
 
     /// The merge made linear gives what the one before did, on backups with every case it handles.
     @Test func theMergeGivesWhatItAlwaysHas() throws {
@@ -731,6 +744,11 @@ private extension BookmarksExport.Node {
 
 private extension Result {
     var failure: Failure? { if case .failure(let error) = self { error } else { nil } }
+}
+
+/// Reads a backup where it's called, and says whether that was the main thread.
+private nonisolated func readOnThisThread(_ file: URL) -> (onMain: Bool, result: Result<ZigzagBackup.Decoded, ZigzagBackup.ReadError>) {
+    (Thread.isMainThread, ZigzagBackup.readReporting(file))
 }
 
 private struct MergeOutput: Encodable {

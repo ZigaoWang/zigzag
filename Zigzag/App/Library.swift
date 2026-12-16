@@ -14,9 +14,9 @@ nonisolated struct Bookmark: Identifiable, Equatable {
     @MainActor var displayIcon: NSImage? { (icon ?? SiteIcons.icon(for: url)).map(IconChoice.pageIcon) ?? FaviconStore.shared.cachedIcon(for: url) }
 }
 
-/// Written off the main actor with the backup it's in (#839); read on it.
+/// Written and read off the main actor with the backup it's in (#839, #830).
 nonisolated extension Bookmark: Encodable {}
-extension Bookmark: Decodable {}
+nonisolated extension Bookmark: Decodable {}
 
 /// A named group of a space's pinned pages, folded open or shut in the sidebar. Its pages stay in the space's own list
 /// (kept next to each other, its subfolders' with them); the folder only says which ones it holds directly.
@@ -115,9 +115,9 @@ extension Array where Element == BookmarkFolder {
     }
 }
 
-/// Written off the main actor with the backup it's in (#839); read on it.
+/// Written and read off the main actor with the backup it's in (#839, #830).
 nonisolated extension BookmarkFolder: Encodable {}
-extension BookmarkFolder: Decodable {}
+nonisolated extension BookmarkFolder: Decodable {}
 
 /// Pinned pages that open side by side, as the split view or tile group (#160, #203) they were pinned from: two
 /// halves, or three or four pages in their places. Its pages stay in the space's own list in its order (the group's
@@ -539,11 +539,11 @@ extension SpaceInfo {
     }
 
     /// A stored color's name; one this version doesn't know reads as nil.
-    private static func color(_ c: KeyedDecodingContainer<CodingKeys>, _ key: CodingKeys) -> SpaceColor? {
+    nonisolated private static func color(_ c: KeyedDecodingContainer<CodingKeys>, _ key: CodingKeys) -> SpaceColor? {
         ((try? c.decodeIfPresent(String.self, forKey: key)) ?? nil).flatMap(SpaceColor.named)
     }
 
-    init(from decoder: Decoder) throws {
+    nonisolated init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
         name = try c.decode(String.self, forKey: .name)
@@ -615,9 +615,9 @@ extension SpaceInfo {
     }
 }
 
-/// Written off the main actor with the backup it's in (#839); read on it.
+/// Written and read off the main actor with the backup it's in (#839, #830).
 nonisolated extension SpaceInfo: Encodable {}
-extension SpaceInfo: Decodable {}
+nonisolated extension SpaceInfo: Decodable {}
 
 enum SearchEngine: String, CaseIterable {
     case google, duckDuckGo, brave, bing, kagi, ecosia, startpage, perplexity, yahoo, baidu, yandex, custom

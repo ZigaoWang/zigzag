@@ -2,7 +2,7 @@ import Foundation
 
 /// Settings › Spaces tests these rules in display order. The first match owns the link.
 enum SiteRoutes {
-    enum Match: String, Codable, CaseIterable, Sendable {
+    enum Match: String, CaseIterable, Sendable {
         case host, domain, path
 
         var title: String {
@@ -14,7 +14,7 @@ enum SiteRoutes {
         }
     }
 
-    struct Route: Codable, Identifiable, Equatable, Sendable {
+    nonisolated struct Route: Codable, Identifiable, Equatable, Sendable {
         var id = UUID()
         var match: Match = .domain
         var site: String
@@ -22,7 +22,7 @@ enum SiteRoutes {
         var isEnabled = true
 
         /// Both editors validate and normalize the address before keeping an edit to this rule.
-        func edited(address: String, match: Match, spaceID: UUID, isEnabled: Bool) -> Self? {
+        @MainActor func edited(address: String, match: Match, spaceID: UUID, isEnabled: Bool) -> Self? {
             guard let site = SiteRoutes.entry(from: address, match: match) else { return nil }
             return Self(id: id, match: match, site: site, spaceID: spaceID, isEnabled: isEnabled)
         }
@@ -30,7 +30,7 @@ enum SiteRoutes {
         private var host: String { String(site.prefix { $0 != "/" }) }
         private var path: Substring { site.dropFirst(host.count) }
 
-        func matches(_ urlHost: String, path urlPath: String) -> Bool {
+        @MainActor func matches(_ urlHost: String, path urlPath: String) -> Bool {
             switch match {
             case .domain: SiteRoutes.covers(host, urlHost)
             case .host: host == urlHost
@@ -53,7 +53,7 @@ enum SiteRoutes {
         }
 
         /// True only when every URL covered by the later rule is also covered here.
-        func includes(_ other: Route) -> Bool {
+        @MainActor func includes(_ other: Route) -> Bool {
             if other.match == .domain { return match == .domain && SiteRoutes.covers(host, other.host) }
             return matches(other.host, path: String(other.path))
         }
@@ -333,7 +333,7 @@ enum SiteRoutes {
 }
 
 extension SiteRoutes.Route {
-    init(from decoder: Decoder) throws {
+    nonisolated init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         id = try values.decode(UUID.self, forKey: .id)
         match = try values.decode(SiteRoutes.Match.self, forKey: .match)
@@ -379,3 +379,6 @@ extension BrowserWindowController {
                    symbol: "square.stack", in: self)
     }
 }
+
+/// Read and written off the main actor with the backup it's in (#830).
+nonisolated extension SiteRoutes.Match: Codable {}

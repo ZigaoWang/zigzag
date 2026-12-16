@@ -244,7 +244,7 @@ extension ZigzagBackup {
         var summary = ImportCoordinator.Summary(source: url.lastPathComponent)
         let backup: ZigzagBackup
         let skipped: Int
-        switch readReporting(url) {
+        switch await load(url) {
         case .success(let read): backup = read.backup; skipped = read.skippedEntries
         case .failure(.newer):
             summary.problems.append(ImportProblem(message: String(localized: "\(url.lastPathComponent) was made by a newer Zigzag. Update Zigzag, then import it again.",
