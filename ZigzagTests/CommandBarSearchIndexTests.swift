@@ -401,7 +401,10 @@ struct CommandBarSearchIndexTests {
             (URL(string: "https://staging.example.com:8080/app")!, "Staging"),
             (URL(string: "https://m.youtube.com")!, "YouTube"),
             (URL(string: "https://www.nytimes.com/")!, "Times"),
-            (URL(string: "file:///tmp/local")!, "Local file")
+            (URL(string: "file:///tmp/local")!, "Local file"),
+            (URL(string: "https://user@login.example.net/")!, "User info"),
+            (URL(string: "http://%6Dixed.example.net/")!, "Encoded host"),
+            (URL(string: "https://.dot.example.net/")!, "Leading dot")
         ], to: space.id)
         _ = try await waitForIndex(profile: profile)
         let manager = TabManager(spaceID: space.id)
@@ -424,7 +427,7 @@ struct CommandBarSearchIndexTests {
         ]
         let texts = ["g", "gi", "git", "github", "gist", "news", "wiki", "www.wiki", "wikip", "pedia", "hub",
                      "local", "localhost", "localhost:3", "localhost:3000", "exa", "example.com:8", "co", "bb",
-                     "you", "tim", "nosuch", "git hub", "", " "]
+                     "you", "tim", "nosuch", "git hub", "", " ", "login", "mix", "dot", "exam"]
         let store = CommandBarSearchIndexStore.shared
         let beforeHostLookups = store.debugHostLookups
         for text in texts {

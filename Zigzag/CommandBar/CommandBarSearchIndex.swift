@@ -99,12 +99,23 @@ nonisolated struct CommandBarSearchIndex: Sendable {
             rows.append(Row(id: page.id, url: page.url, title: page.title, isFavorite: page.isFavorite,
                             start: start, length: text.count - start, isASCII: isASCII))
 
-            guard let parsed = fastAuthority(of: absolute) ?? fallbackAuthority(of: page.url) else { continue }
+            let parsed: (scheme: String, host: String, port: Int?)
+            let host: String
+            if let fast = fastAuthority(of: absolute) {
+                parsed = fast
+                let hasUpper = fast.host.utf8.contains(where: { $0 >= 65 && $0 <= 90 })
+                host = hasUpper ? fast.host.lowercased().withoutWWW : fast.host.withoutWWW
+            } else if let slow = fallbackAuthority(of: page.url) {
+                // The host completion has always matched on, decoded and checked by SiteIdentity.
+                parsed = slow
+                host = HistoryStore.normalizedHost(page.url)
+                guard !host.isEmpty else { continue }
+            } else {
+                continue
+            }
             let scheme = parsed.scheme
             let rawHost = parsed.host
             let port = parsed.port
-            let hasUpper = rawHost.utf8.contains(where: { $0 >= 65 && $0 <= 90 })
-            let host = hasUpper ? rawHost.lowercased().withoutWWW : rawHost.withoutWWW
             let address = port.map { host + ":" + String($0) } ?? host
             if let existing = groups[address] {
                 hostGroups[existing].count += 1
@@ -187,7 +198,8 @@ nonisolated struct CommandBarSearchIndex: Sendable {
                 if byte == 64 || byte == 91 || byte == 93 || byte == 37 || byte >= 0x80 { return nil }
                 end += 1
             }
-            guard end > start else { return nil }
+            // A leading dot is no host SiteIdentity accepts; the slow path leaves it out.
+            guard end > start, base[start] != 46 else { return nil }
             var hostEnd = end
             var port: Int?
             var colon = -1
