@@ -32,6 +32,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 - 「デフォルトのブラウザに設定」は、macOSがデフォルトのブラウザを変更しなかったとき（拒否する管理対象のMacなど）にそれを伝え、「システム設定 › デスクトップとDock」を案内するようになりました。macOSの確認をキャンセルしたときは、これまでどおり何も表示しません。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#873](https://github.com/ZigaoWang/zigzag/issues/873))
 - リーダーで検索バーを開いているときにEscを押すと、検索バーだけが閉じ、記事は開いたままになりました。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#918](https://github.com/ZigaoWang/zigzag/issues/918))
 - ミニプレーヤーは、閉じたタブのページに動画を問い合わせ続けなくなりました。タブを閉じるか、そのページがなくなった時点で止まります。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#852](https://github.com/ZigaoWang/zigzag/issues/852))
+- サイドバーを非表示にしてページの上に出したとき、浮いているミニプレーヤーがサイドバーを覆わなくなりました。サイドバーが出てくるとミニプレーヤーは横へよけ、サイドバーが戻ると元の場所に戻ります。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#944](https://github.com/ZigaoWang/zigzag/issues/944))
 - 選択したファイルがあり、アップロード中かもしれないタブは、見えないところでスリープして再読み込みされ、アップロードが取り消されることがなくなりました。30分間はスリープせずに保たれます。メモリが不足したときは、これまでどおりスリープします。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#877](https://github.com/ZigaoWang/zigzag/issues/877))
 - Zigzag自体のアップデートフィードと広告フィルタリストは、httpsでのみ取得するようになりました。ページはこれまでどおり通常のhttpを読み込めます。このMacやネットワーク上のサービスもこれまでどおりです。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#809](https://github.com/ZigaoWang/zigzag/issues/809))
 - その場でアップデートされたAppは、フォルダのリストで、Zigzagを再起動するまで古いアイコンのままではなく、新しいアイコンを表示するようになりました。アイコンのキャッシュがいっぱいのときは、最も長く使われていないアイコンから削除します。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#866](https://github.com/ZigaoWang/zigzag/issues/866))

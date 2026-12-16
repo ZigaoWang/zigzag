@@ -32,6 +32,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 기본 브라우저로 설정이 이제 macOS가 기본 브라우저를 변경하지 않았을 때(예: 이를 거부하는 관리형 Mac)를 알려 주고 시스템 설정 › 데스크탑 및 Dock을 안내합니다. macOS의 질문을 취소하면 이전처럼 아무 말도 하지 않습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#873](https://github.com/ZigaoWang/zigzag/issues/873))
 - 읽기 도우미에서 찾기 막대가 열려 있을 때 Esc를 누르면 이제 찾기 막대만 닫히고 기사는 열려 있습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#918](https://github.com/ZigaoWang/zigzag/issues/918))
 - 미니 플레이어는 이제 탭이 닫히거나 그 페이지가 사라지면 닫힌 탭의 페이지에 비디오를 더 이상 묻지 않습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#852](https://github.com/ZigaoWang/zigzag/issues/852))
+- 사이드바를 가린 상태에서 페이지 위로 꺼내도 떠 있는 미니 플레이어가 더 이상 사이드바를 가리지 않습니다. 사이드바가 나오면 미니 플레이어가 옆으로 비켜나고, 사이드바가 들어가면 원래 자리로 돌아갑니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#944](https://github.com/ZigaoWang/zigzag/issues/944))
 - 선택한 파일이 있는, 아마도 업로드 중인 탭은 이제 보이지 않는 곳에서 잠자기 상태가 되어 다시 불러오며 업로드를 취소하는 대신 30분 동안 깨어 있습니다. 메모리가 부족하면 이전처럼 잠자기 상태가 됩니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#877](https://github.com/ZigaoWang/zigzag/issues/877))
 - Zigzag 자체의 업데이트 피드와 광고 필터 목록을 이제 https로만 가져옵니다. 페이지는 전처럼 일반 http를 불러오고, Mac이나 네트워크의 서비스도 전처럼 작동합니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#809](https://github.com/ZigaoWang/zigzag/issues/809))
 - 제자리에서 업데이트된 앱이 이제 폴더 목록에서 Zigzag를 다시 시작할 때까지 예전 아이콘이 아니라 새 아이콘으로 보이며, 아이콘 캐시가 가득 차면 가장 오래 사용하지 않은 아이콘부터 비웁니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#866](https://github.com/ZigaoWang/zigzag/issues/866))
