@@ -146,7 +146,7 @@ def page(code, folder, versions, earlier):
     <a href="https://github.com/ZigaoWang/zigzag">GitHub</a>
     <a href="https://github.com/ZigaoWang/zigzag/issues">{t("Report a bug")}</a>
     <a href="https://github.com/ZigaoWang/zigzag/blob/main/LICENSE">{t("License")}</a>
-    <a href="mailto:a@zigao.wang">a@zigao.wang</a>
+    <a href="mailto:a+zigzag@zigao.wang">a+zigzag@zigao.wang</a>
   </nav>
   <p class="fine">© 2026 Zigao Wang</p>
 </footer>
