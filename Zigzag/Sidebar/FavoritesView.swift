@@ -41,6 +41,7 @@ final class FavoritesView: NSView {
             guard oldValue != isDropTarget else { return }
             if !isDropTarget {
                 scrollNearEdge(at: nil)
+                region = nil
                 dropIndex = nil
                 showSplit(nil)
                 dropBar.isHidden = true
@@ -374,6 +375,8 @@ final class FavoritesView: NSView {
                 return tile
             }
             relayout(gliding: animated)
+            // New tiles: the next aim lights and places everything again.
+            region = nil
         }
         for (tile, favorite) in zip(tiles, favorites) {
             tile.update(favorite.0, partners: favorite.partners, regions: Library.shared.pinnedSplit(containing: favorite.0.id)?.regions)
