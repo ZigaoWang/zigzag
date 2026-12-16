@@ -30,6 +30,10 @@
   Test: CRXFileInstallTests.aCRXFileInstallsUnderItsKeysIDAndIsntUpdatedFromTheStore
 - A damaged or changed .crx, an old CRX2 one, or a file that isn't a package → not installed, and a notice says which.
   Test: CRXFileInstallTests.aBrokenOrTamperedCRXFileIsRefusedAndSaysWhy
+- A .xpi or .crx file over 512 MB → not installed, and never read in whole.
+  Test: FirefoxInstallTests.aPackageFileTooLargeIsRefusedUnread
+- A package entry whose stated size isn't its real one → not installed; only what it really unpacks to is ever held, never the size it claims.
+  Test: ExtensionSecurityTests.anEntryWhoseSizeLiesIsRefusedWithoutReservingIt
 - A .crx of an extension already installed → its sheet says it replaces the installed version (2.0 → 1.0); once added, it is the file's, and installing from the store again makes it the store's.
   Test: CRXFileInstallTests.anOlderFileOverAStoreInstallSaysSoAndLeavesTheStore
 - A .crx or .xpi dropped on Settings › Extensions, or a .crx opened with Zigzag from Finder → the same sheet as Install from File….
