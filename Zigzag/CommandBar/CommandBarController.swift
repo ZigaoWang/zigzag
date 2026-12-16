@@ -763,7 +763,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         let query = editing || scope != nil ? "" : typed
         let sources = CommandBarSources.current
         let pages: [HistoryEntry]?
-        if !sources.history {
+        if !sources.history, mode != .history {
             pages = nil
         } else {
             pages = query.isEmpty ? (mode == .history ? history.recent(limit: 8) : []) : history.pages(for: query, limit: CommandRanker.historyLimit(historyOnly: mode == .history))

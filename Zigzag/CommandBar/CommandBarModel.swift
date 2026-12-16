@@ -600,6 +600,8 @@ enum CommandRanker {
                         editingCurrent: Bool, historyOnly: Bool, leavingOutFailed: Bool = false,
                         sources: CommandBarSources = .current) -> [CommandResult] {
         let query = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        // Search history asks for history itself, so the History switch leaves it alone.
+        let includesHistory = sources.history || historyOnly
         var results: [CommandResult] = []
         var seen = Set<String>()
         func add(_ result: CommandResult, key: String) {
@@ -610,7 +612,6 @@ enum CommandRanker {
 
         if query.isEmpty {
             if historyOnly {
-                guard sources.history else { return results }
                 // The pages visited last, as `history` has them once read.
                 for entry in history ?? [] {
                     let title = entry.title.isEmpty ? HistoryStore.fileName(of: entry.url) ?? displayURL(entry.url) : entry.title
@@ -737,7 +738,7 @@ enum CommandRanker {
             }
         }
 
-        if sources.history {
+        if includesHistory {
             var historyCount = 0
             let shown = historyOnly ? 10 : 4
             for entry in history ?? [] where historyCount < shown {

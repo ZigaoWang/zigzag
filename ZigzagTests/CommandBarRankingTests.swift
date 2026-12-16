@@ -342,6 +342,22 @@ struct CommandBarSourcesTests {
                                                   editingCurrent: false, historyOnly: false)
         #expect(!withoutPinned.contains { if case .bookmark = $0.kind { true } else { false } })
     }
+
+    @Test func searchHistoryStillSearchesHistoryWithHistoryOff() {
+        var sources = CommandBarSources.all
+        sources.history = false
+        let entry = HistoryEntry(url: URL(string: "https://historymode.example/page")!, title: "zqhistorymode", visitCount: 1, lastVisit: Date())
+        let profile = Profiles.shared.default
+        let typed = CommandRanker.results(for: "zqhistorymode", manager: nil, profile: profile, suggestions: [], history: [entry],
+                                          editingCurrent: false, historyOnly: true, sources: sources)
+        #expect(typed.contains { $0.kind == .history(entry.url) })
+        let recent = CommandRanker.results(for: "", manager: nil, profile: profile, suggestions: [], history: [entry],
+                                           editingCurrent: false, historyOnly: true, sources: sources)
+        #expect(recent.contains { $0.kind == .history(entry.url) })
+        let nothing = CommandRanker.results(for: "zqhistorymode", manager: nil, profile: profile, suggestions: [], history: [],
+                                            editingCurrent: false, historyOnly: true, sources: sources)
+        #expect(nothing.contains { if case .search = $0.kind { true } else { false } })
+    }
 }
 
 private extension CommandBarSources {
