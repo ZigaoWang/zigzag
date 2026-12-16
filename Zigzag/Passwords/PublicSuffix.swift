@@ -50,12 +50,13 @@ nonisolated enum PublicSuffix {
             let last = folded[2]
             let lastTwo = folded[1] + "." + folded[2]
             let joined = folded[0] + "." + lastTwo
-            if rules.exception.contains(joined) { return host }
+            // Joined from the labels, as below: a host with an empty label ("a..co.uk") has three labels too.
+            if rules.exception.contains(joined) { return labels.joined(separator: ".") }
             if rules.exact.contains(joined) { return nil }
             if rules.wildcard.contains(lastTwo) { return nil }
             if rules.exception.contains(lastTwo) { return labels[1...2].joined(separator: ".") }
-            if rules.exact.contains(lastTwo) { return host }
-            if rules.wildcard.contains(last) { return host }
+            if rules.exact.contains(lastTwo) { return labels.joined(separator: ".") }
+            if rules.wildcard.contains(last) { return labels.joined(separator: ".") }
             if rules.exception.contains(last) { return labels[2] }
             return labels[1...2].joined(separator: ".")
         }
