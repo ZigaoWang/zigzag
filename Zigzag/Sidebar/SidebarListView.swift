@@ -469,7 +469,7 @@ final class SidebarListView: NSView {
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
-        // Made once, hidden, so a drag only ever moves it: rows are added below it afterwards, and it stays above them.
+        // Made once, hidden, so a drag only ever moves it; `showLine` keeps it above the rows.
         // Layer-backed so a move is one frame set on the layer, with the transaction's actions off (see `showLine`).
         insertionLine.wantsLayer = true
         insertionLine.isHidden = true
@@ -2861,6 +2861,8 @@ final class SidebarListView: NSView {
         let interval = SidebarDragTiming.begin("line")
         Tokens.Motion.withoutAnimation { insertionLine.frame = rect }
         insertionLine.isHidden = false
+        // Rows set aside by another list and the space's name come back on top: the line stays above them.
+        if subviews.last !== insertionLine { addSubview(insertionLine, positioned: .above, relativeTo: nil) }
         lineShown = true
         if appearing {
             insertionLine.alphaValue = 0
