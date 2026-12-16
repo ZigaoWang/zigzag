@@ -46,7 +46,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 文件头里写着大到无法计数的尺寸的图片，现在会像其他读不了的图片一样被拒绝。感谢 [Lakeland97](https://github.com/Lakeland97)。([#828](https://github.com/ZigaoWang/zigzag/issues/828))
 - Zigzag 为网站调用这台 Mac 上的 App 时，App 的回应现在会在接收过程中到 32 MB 就截断，标头到 64 KB 就截断，所以一直发个不停的 App 没法占满内存。感谢 [Lakeland97](https://github.com/Lakeland97)。([#822](https://github.com/ZigaoWang/zigzag/issues/822))
 - PDF 的页面尺寸和文字位置现在无论字节怎么对齐都能正确读取，以半个尺寸或半个方框结尾的回应会被拒绝，不会只用一半。感谢 [Lakeland97](https://github.com/Lakeland97)。([#834](https://github.com/ZigaoWang/zigzag/issues/834))
-- Zigzag 的 PDF 查看器现在接受最大 128 MB 的 PDF，同时打开的 PDF 合计最多 512 MB，每次同时打开两个；更大的 PDF 用 WebKit 自带的查看器显示。以前一个 PDF 可以到 512 MB，还能同时打开六个，可能占用好几 GB 内存。感谢 [Lakeland97](https://github.com/Lakeland97)。([#826](https://github.com/ZigaoWang/zigzag/issues/826))
+- Zigzag 的 PDF 查看器现在同时打开的 PDF 合计最多 1 GB，每次同时打开两个；超出的 PDF 用 WebKit 自带的查看器显示。单个 PDF 仍然可以到 512 MB。以前所有 PDF 合起来没有上限，还能同时打开六个，可能占用好几 GB 内存。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#826](https://github.com/ZigaoWang/zigzag/issues/826))
 - 有一张巨大图形或图片的深色 PDF 页面，不会再让 PDF 查看器一直忙到放弃、改用 WebKit 的查看器：查找照片会按时停下，找到的照片保留原本的颜色。PDF 里照片的位置现在最多只记 256 页，读很长的 PDF 时内存不会越用越多。感谢 [Lakeland97](https://github.com/Lakeland97)。([#832](https://github.com/ZigaoWang/zigzag/issues/832))
 - 在文字多到超过 32 MB 的 PDF 里查找，现在会什么都找不到，而不是每次查找都把全部文字重新读进内存。页面照常显示，文字也照常可以选中。感谢 [Lakeland97](https://github.com/Lakeland97)。([#825](https://github.com/ZigaoWang/zigzag/issues/825))
 - 通过大量嵌套副本、巨大的滤镜或接近最大数值的尺寸，被做成会膨胀成巨大图形的 SVG 图标或图片，现在会在绘制前被拒绝，和其他读不了的图片一样。普通的 SVG，包括大地图和 Illustrator 文件，照常绘制。感谢 [Lakeland97](https://github.com/Lakeland97)。([#829](https://github.com/ZigaoWang/zigzag/issues/829))

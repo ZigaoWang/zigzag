@@ -609,7 +609,7 @@ import WebKit
     /// One PDF's cap is lowered, and the open budget fits a few whole PDFs and helpers.
     @Test func thePDFSizeCapIsLowered() {
         #expect(SafePDF.maxInputBytes == PDFLimits.maxInputBytes)
-        #expect((64 * 1024 * 1024...128 * 1024 * 1024).contains(PDFLimits.maxInputBytes))
+        #expect(PDFLimits.maxInputBytes == 512 * 1024 * 1024)
         #expect(PDFLimits.maxOpenBytes <= PDFLimits.maxInputBytes * PDFLimits.maxOpenDocuments)
         #expect(PDFLimits.maxConcurrentOpens >= 1 && PDFLimits.maxConcurrentOpens <= PDFLimits.maxOpenDocuments)
     }

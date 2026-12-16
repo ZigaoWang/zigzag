@@ -58,11 +58,11 @@ nonisolated enum PDFService {
 
 /// What the helper may be sent and send back, and how long each request may take there.
 nonisolated enum PDFLimits {
-    /// The most one PDF may be; 128 MB is generous for documents.
-    static let maxInputBytes = 128 * 1024 * 1024
+    /// The most one PDF may be, as before: big scanned books stay in Zigzag's viewer.
+    static let maxInputBytes = 512 * 1024 * 1024
     /// The most bytes all open PDFs together may hold, and how many may be open at once (each with its helper):
-    /// enough for a few of the largest and for many PDF tabs.
-    static let maxOpenBytes = 512 * 1024 * 1024
+    /// two of the largest, or many PDF tabs.
+    static let maxOpenBytes = 1024 * 1024 * 1024
     static let maxOpenDocuments = 32
     /// How many PDFs may open in their helpers at once; the rest wait in Zigzag.
     static let maxConcurrentOpens = 2
