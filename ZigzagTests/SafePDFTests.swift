@@ -508,11 +508,12 @@ import WebKit
         #expect(await Self.ends(helperB, within: 5))
     }
 
-    /// Ten PDFs, ten small helpers, all gone after closing.
+    /// Ten PDFs, ten small helpers, all gone after closing. The budget is made roomy for all ten here.
     @Test @MainActor func tenPDFsTenSmallHelpers() async throws {
+        let budget = PDFBudget(maxOpenBytes: PDFLimits.maxOpenBytes, maxDocuments: 10, maxConcurrentOpens: PDFLimits.maxConcurrentOpens)
         var documents: [SafePDF] = []
         for index in 0..<10 {
-            let document = SafePDF(data: Self.pdf(text: "Document \(index)"))
+            let document = SafePDF(data: Self.pdf(text: "Document \(index)"), budget: budget)
             _ = try #require(await document.open())
             #expect(await document.render(page: 0, rect: CGRect(x: 0, y: 0, width: 300, height: 400), scale: 2, dark: false) != nil)
             documents.append(document)
@@ -525,6 +526,60 @@ import WebKit
         #expect(megabytes.allSatisfy { $0 < 60 })
         documents.forEach { $0.close() }
         for pid in helpers { #expect(await Self.ends(pid, within: 5)) }
+    }
+
+    // MARK: The open budget
+
+    /// One PDF's cap is lowered, and the open budget fits a few whole PDFs and helpers.
+    @Test func thePDFSizeCapIsLowered() {
+        #expect(SafePDF.maxInputBytes == PDFLimits.maxInputBytes)
+        #expect((64 * 1024 * 1024...128 * 1024 * 1024).contains(PDFLimits.maxInputBytes))
+        #expect(PDFLimits.maxOpenBytes <= PDFLimits.maxInputBytes * PDFLimits.maxOpenDocuments)
+        #expect(PDFLimits.maxConcurrentOpens >= 1 && PDFLimits.maxConcurrentOpens <= PDFLimits.maxOpenDocuments)
+    }
+
+    /// Open PDFs share one byte budget and one helper budget: past either, a new PDF isn't opened (WebKit's viewer
+    /// shows it); closing one gives its share back.
+    @Test @MainActor func openPDFsStayWithinTheGlobalBudget() async throws {
+        let helper = FakePDFHelper()
+        let byBytes = PDFBudget(maxOpenBytes: 100, maxDocuments: 4, maxConcurrentOpens: 2)
+        let first = SafePDF(data: Data(repeating: 1, count: 64), budget: byBytes) { FakePDFLink(helper) }
+        let second = SafePDF(data: Data(repeating: 2, count: 64), budget: byBytes) { FakePDFLink(helper) }
+        #expect(await first.open() != nil)
+        #expect(await second.open() == nil)
+        first.close()
+        #expect(await second.open() != nil)
+        second.close()
+
+        let byDocuments = PDFBudget(maxOpenBytes: PDFLimits.maxOpenBytes, maxDocuments: 1, maxConcurrentOpens: 2)
+        let third = SafePDF(data: Data("%PDF-c".utf8), budget: byDocuments) { FakePDFLink(helper) }
+        let fourth = SafePDF(data: Data("%PDF-d".utf8), budget: byDocuments) { FakePDFLink(helper) }
+        #expect(await third.open() != nil)
+        #expect(await fourth.open() == nil)
+        third.close()
+        #expect(await fourth.open() != nil)
+    }
+
+    /// At most the budget's number of PDFs open in their helpers at once; the rest wait their turn.
+    @Test func opensWaitForATurnWithinTheBudget() async throws {
+        let budget = PDFBudget(maxOpenBytes: PDFLimits.maxOpenBytes, maxDocuments: 10, maxConcurrentOpens: 2)
+        let state = OSAllocatedUnfairLock(initialState: (opening: 0, most: 0))
+        await withTaskGroup(of: Void.self) { group in
+            for _ in 0..<6 {
+                group.addTask {
+                    await budget.acquireOpen()
+                    state.withLock {
+                        $0.opening += 1
+                        $0.most = max($0.most, $0.opening)
+                    }
+                    try? await Task.sleep(for: .milliseconds(30))
+                    state.withLock { $0.opening -= 1 }
+                    budget.releaseOpen()
+                }
+            }
+        }
+        #expect(state.withLock { $0.most } == 2)
+        #expect(state.withLock { $0.opening } == 0)
     }
 
     /// An own helper ends with its PDF; the shared one stays running, since the system delays a relaunch by seconds.

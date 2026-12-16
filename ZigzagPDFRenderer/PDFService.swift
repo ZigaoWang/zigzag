@@ -58,7 +58,13 @@ nonisolated enum PDFService {
 
 /// What the helper may be sent and send back, and how long each request may take there.
 nonisolated enum PDFLimits {
-    static let maxInputBytes = 512 * 1024 * 1024
+    /// The most one PDF may be; 128 MB is generous for documents.
+    static let maxInputBytes = 128 * 1024 * 1024
+    /// The most bytes all open PDFs together may hold, and how many may be open at once (each with its helper).
+    static let maxOpenBytes = 384 * 1024 * 1024
+    static let maxOpenDocuments = 4
+    /// How many PDFs may open in their helpers at once; the rest wait in Zigzag.
+    static let maxConcurrentOpens = 2
     static let maxPages = 20_000
     /// A page's own size, in points, either way: past PDF's own limit is no page.
     static let maxPageSide = 14_400.0
