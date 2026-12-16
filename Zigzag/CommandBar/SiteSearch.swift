@@ -544,11 +544,12 @@ enum SiteSearches {
         if !text.isEmpty, !text.contains("://") { text = "https://" + text }
         guard let scheme = text.range(of: "://") else { return nil }
         let afterHost = text[scheme.upperBound...].firstIndex(where: { "/?#".contains($0) }) ?? text.endIndex
-        func found(_ range: Range<String.Index>) -> Detected? {
+        /// `bare`: the name has no `=` yet, so one goes in with the words.
+        func found(_ range: Range<String.Index>, bare: Bool = false) -> Detected? {
             var template = text
-            template.replaceSubrange(range, with: "%s")
+            template.replaceSubrange(range, with: bare ? "=%s" : "%s")
             guard let kept = self.template(template) else { return nil }
-            return Detected(template: kept, before: String(text[scheme.upperBound..<range.lowerBound]), after: String(text[range.upperBound...]))
+            return Detected(template: kept, before: String(text[scheme.upperBound..<range.lowerBound]) + (bare ? "=" : ""), after: String(text[range.upperBound...]))
         }
         if let marked = text.range(of: "%s") { return found(marked) }
         for word in [hint, sampleWords].compactMap({ $0 }) where !word.isEmpty {
@@ -556,20 +557,28 @@ enum SiteSearches {
                 if let range = text.range(of: form, options: .caseInsensitive, range: afterHost..<text.endIndex) { return found(range) }
             }
         }
-        // A query part sites use for search, with something in it.
+        // A part sites use for search with words in it, else the one emptied of its words.
         if let query = text[afterHost...].firstIndex(of: "?") {
             let end = text[query...].firstIndex(of: "#") ?? text.endIndex
-            var parts: [(name: String, value: Range<String.Index>)] = []
+            var parts: [(name: String, value: Range<String.Index>, bare: Bool)] = []
             var start = text.index(after: query)
             while start < end {
                 let stop = text[start..<end].firstIndex(of: "&") ?? end
                 if let equals = text[start..<stop].firstIndex(of: "=") {
-                    parts.append((text[start..<equals].lowercased(), text.index(after: equals)..<stop))
+                    parts.append((text[start..<equals].lowercased(), text.index(after: equals)..<stop, false))
+                } else if start < stop {
+                    parts.append((text[start..<stop].lowercased(), stop..<stop, true))
                 }
                 start = stop < end ? text.index(after: stop) : end
             }
             for name in queryNames {
                 if let part = parts.first(where: { $0.name == name && !$0.value.isEmpty }) { return found(part.value) }
+            }
+            let empty = parts.filter { $0.value.isEmpty && !$0.name.isEmpty }
+            if empty.count == 1 { return found(empty[0].value, bare: empty[0].bare) }
+            if empty.count > 1 {
+                let named = empty.filter { queryNames.contains($0.name) }
+                if named.count == 1 { return found(named[0].value, bare: named[0].bare) }
             }
         }
         // The step after /search/ in the path or the fragment.

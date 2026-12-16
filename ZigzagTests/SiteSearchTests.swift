@@ -218,6 +218,35 @@ import WebKit
             #expect(settings.debugSiteSearchRows.first == "\(SiteSearch.builtIn.count) sites from Zigzag")
         }
     }
+
+    /// An address with its search words deleted says where they go (#792).
+    @Test func anEmptiedQueryIsTheSearchTerm() {
+        func template(_ url: String) -> String? { SiteSearches.template(pasted: url) }
+        #expect(template("https://example.com/?s=") == "https://example.com/?s=%s")
+        #expect(template("https://example.com/?s=&y=xyz") == "https://example.com/?s=%s&y=xyz")
+        #expect(template("https://example.com/find?lang=en&zz=") == "https://example.com/find?lang=en&zz=%s")
+        #expect(template("https://example.com/?s") == "https://example.com/?s=%s")
+        #expect(template("https://example.com/?y=xyz&s#top") == "https://example.com/?y=xyz&s=%s#top")
+        let bare = SiteSearches.detect("https://example.com/?s&y=1")
+        #expect(bare?.before == "example.com/?s=" && bare?.after == "&y=1")
+        // More than one empty: the usual names among them, else nothing.
+        #expect(template("https://example.com/?a=&q=") == "https://example.com/?a=&q=%s")
+        #expect(template("https://example.com/?a=&b=") == nil)
+        #expect(template("https://example.com/?q=&s=") == nil)
+        // Nothing emptied: as before.
+        #expect(template("https://example.com/?q=cats") == "https://example.com/?q=%s")
+        #expect(template("https://example.com/?q=cats&a=&b=") == "https://example.com/?q=%s&a=&b=")
+        #expect(template("https://example.com/?q=cats&page=") == "https://example.com/?q=%s&page=")
+        #expect(template("https://example.com/?q=&page=") == "https://example.com/?q=%s&page=")
+    }
+
+    /// The example row marks the search words with the pill, not an invented search (#792).
+    @Test func theExampleRowShowsTheSearchTermPill() {
+        let example = SearchExample()
+        example.show(shortcut: "yandex", template: "https://yandex.com/search/?text=%s")
+        #expect(example.subviews.contains { $0 is AddressField.Pill })
+        #expect(example.subviews.compactMap { ($0 as? NSTextField)?.stringValue }.allSatisfy { $0 != SiteSearchSheet.exampleWords })
+    }
 }
 
 /// Sites you search on, learned for Tab (specs/settings.md, Sites you search on).
