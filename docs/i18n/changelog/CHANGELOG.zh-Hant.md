@@ -123,6 +123,8 @@
 - 從私密視窗打開的瀏覽記錄現在會在一般視窗中打開，和書籤、封存、設定一樣。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#859](https://github.com/ZigaoWang/zigzag/issues/859))
 - 在瀏覽記錄、書籤和封存頁面上，包含 %TITLE% 這類預留位置的名稱或標籤現在會照原樣顯示。以前，Zigzag 可能會在那裡放入頁面的一部分。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#907](https://github.com/ZigaoWang/zigzag/issues/907))
 - 釘選的檔案夾層層巢狀幾千層時（還原的備份或同步可能帶來這種情況），Zigzag 啟動時不再當掉。巢狀這麼深的書籤檔案夾也能正常開啟。 ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
+- 還原備份時，空間圖片和圖示現在會像網站圖示一樣，在沙盒化的圖片輔助程式中讀取，絕不在 Zigzag 本身中讀取。輔助程式不讀取的圖片會被略過，匯入視窗會說明有些項目被跳過了。一個備份最多還原 500 張空間圖片（每張不超過 32 MB）和 5,000 個圖示（每個不超過 1 MB）。 ([#823](https://github.com/ZigaoWang/zigzag/issues/823))
+- 超過 512 MB 的 .xpi 檔案現在會在讀取前被拒絕，和 .crx 檔案一樣；安裝延伸功能時也不再在記憶體中保留整個套件的額外副本，也不會在解壓縮前就按套件內檔案聲稱的大小預留空間。 ([#831](https://github.com/ZigaoWang/zigzag/issues/831))
 
 ## [1.0.0] - 2026-12-12
 

@@ -118,6 +118,8 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Özel bir pencereden açılan Geçmiş artık Yer İşaretleri, Arşiv ve Ayarlar'da olduğu gibi normal bir pencerede açılıyor. [Lakeland97](https://github.com/Lakeland97) teşekkürler. ([#859](https://github.com/ZigaoWang/zigzag/issues/859))
 - Geçmiş, Yer İşaretleri ve Arşiv sayfalarında %TITLE% gibi bir yer tutucu içeren ad veya etiket artık yazıldığı gibi görünüyor. Önceden Zigzag yerine sayfanın bir parçasını koyabiliyordu. [Lakeland97](https://github.com/Lakeland97) teşekkürler. ([#907](https://github.com/ZigaoWang/zigzag/issues/907))
 - Sabitlenmiş klasörler, geri yüklenen bir yedeğin ya da eşzamanlamanın getirebileceği gibi binlerce düzey iç içe olduğunda Zigzag artık açılışta çökmüyor. Bu kadar derin iç içe yer imi klasörleri de açılıyor. ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
+- Bir yedeği geri yüklemek, alan resimlerini ve simgeleri artık sitelerin simgeleri gibi korumalı resim yardımcısında okur, hiçbir zaman Zigzag'in kendisinde değil. Yardımcının okumadığı bir resim dışarıda kalır ve İçe Aktar penceresi bazı girişlerin atlandığını söyler. Bir yedek en fazla 500 alan resmini (her biri en fazla 32 MB) ve 5.000 simgeyi (her biri en fazla 1 MB) geri yükler. ([#823](https://github.com/ZigaoWang/zigzag/issues/823))
+- 512 MB'tan büyük bir .xpi dosyası artık .crx dosyalarında olduğu gibi okunmadan reddedilir ve bir genişletmeyi yüklemek artık paketin tamamının fazladan kopyalarını bellekte tutmaz, içindeki bir dosyanın bildirdiği boyutu da açmadan önce ayırmaz. ([#831](https://github.com/ZigaoWang/zigzag/issues/831))
 
 ## [1.0.0] - 2026-12-12
 

@@ -119,6 +119,8 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - History opened from a private window now opens in a normal window, as Bookmarks, the Archive and Settings already did. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#859](https://github.com/ZigaoWang/zigzag/issues/859))
 - On the History, Bookmarks and Archive pages, a name or label that contains a placeholder such as %TITLE% now shows as written. Before, Zigzag could put part of the page in its place. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#907](https://github.com/ZigaoWang/zigzag/issues/907))
 - Zigzag no longer crashes at launch when pinned folders are nested thousands deep, as a restored backup or a sync could bring. Bookmarks folders nested that deep open too. ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
+- Restoring a backup now reads its space pictures and icons in the sandboxed picture helper, as Zigzag reads a site's icons, never in Zigzag itself. A picture the helper won't read is left out, and the Import window says some entries were skipped. A backup restores at most 500 space pictures of up to 32 MB each and 5,000 icons of up to 1 MB each. ([#823](https://github.com/ZigaoWang/zigzag/issues/823))
+- A .xpi file over 512 MB is now refused before it's read, as a .crx file already was, and installing an extension no longer keeps extra copies of the whole package in memory or sets aside the size a file in it claims before unpacking it. ([#831](https://github.com/ZigaoWang/zigzag/issues/831))
 
 ## [1.0.0] - 2026-12-12
 
