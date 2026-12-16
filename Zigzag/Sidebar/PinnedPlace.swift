@@ -41,9 +41,9 @@ nonisolated struct PinnedLine {
         var first: [UUID: Int] = [:]
         for (place, id) in pages.enumerated() {
             guard var folder = folderOf[id] else { continue }
-            var seen: Set<UUID> = []
-            while seen.insert(folder).inserted {
-                if first[folder] == nil { first[folder] = place }
+            // A folder that has its first page already has it all the way up.
+            while first[folder] == nil {
+                first[folder] = place
                 guard let up = byID[folder]?.parentID else { break }
                 folder = up
             }
