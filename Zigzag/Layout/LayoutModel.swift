@@ -1,25 +1,8 @@
 import Foundation
 
-/// The browser's layout choices (#707), shared by every UI that lays out the same window. No view imports: each
+/// The sidebar's layout choices (#707), shared by every UI that lays out the same window. No view imports: each
 /// choice is a plain value, and its stored-choice accessor takes the `UserDefaults` it reads and writes instead of
 /// reaching for `.standard`, so another UI or a test can use a suite of its own.
-
-/// Where the browser's bar sits: the top, as a desktop browser has it, or the bottom.
-enum BarPlacement: String, CaseIterable, Sendable {
-    case top
-    case bottom
-
-    static let defaultsKey = "BarPlacement"
-
-    /// Top unless chosen otherwise; an unknown stored value reads as the default.
-    static func stored(in defaults: UserDefaults) -> BarPlacement {
-        defaults.string(forKey: defaultsKey).flatMap(BarPlacement.init(rawValue:)) ?? .top
-    }
-
-    func store(in defaults: UserDefaults) {
-        defaults.set(rawValue, forKey: Self.defaultsKey)
-    }
-}
 
 /// Which edge of the window the sidebar runs along: leading (left in a left-to-right layout) or trailing (right).
 enum SidebarEdge: String, CaseIterable, Sendable {
@@ -42,23 +25,6 @@ enum SidebarEdge: String, CaseIterable, Sendable {
     /// The other edge: what View › Move Sidebar to Right/Left switches to.
     var opposite: SidebarEdge { self == .leading ? .trailing : .leading }
     var isTrailing: Bool { self == .trailing }
-}
-
-/// Which end the sidebar's list starts from. `bottomUp` is the same layout read the other way.
-enum SidebarOrder: String, CaseIterable, Sendable {
-    case topDown
-    case bottomUp
-
-    static let defaultsKey = "SidebarOrder"
-
-    /// Top-down unless chosen otherwise; an unknown stored value reads as the default.
-    static func stored(in defaults: UserDefaults) -> SidebarOrder {
-        defaults.string(forKey: defaultsKey).flatMap(SidebarOrder.init(rawValue:)) ?? .topDown
-    }
-
-    func store(in defaults: UserDefaults) {
-        defaults.set(rawValue, forKey: Self.defaultsKey)
-    }
 }
 
 /// How much of the sidebar shows while it is shown: the whole sidebar or the compact column of icons (#737). Hidden is

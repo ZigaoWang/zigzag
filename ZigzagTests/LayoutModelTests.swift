@@ -12,19 +12,6 @@ struct LayoutModelTests {
         try body(defaults)
     }
 
-    @Test func barPlacementDefaultsToTopAndRoundTrips() {
-        withDefaults { defaults in
-            #expect(BarPlacement.allCases == [.top, .bottom])
-            #expect(BarPlacement.stored(in: defaults) == .top)
-            BarPlacement.bottom.store(in: defaults)
-            #expect(BarPlacement.stored(in: defaults) == .bottom)
-            BarPlacement.top.store(in: defaults)
-            #expect(BarPlacement.stored(in: defaults) == .top)
-            defaults.set("sideways", forKey: BarPlacement.defaultsKey)
-            #expect(BarPlacement.stored(in: defaults) == .top)
-        }
-    }
-
     @Test func sidebarEdgeDefaultsLeadingAndRoundTripsThroughItsLegacyKey() {
         withDefaults { defaults in
             #expect(SidebarEdge.allCases == [.leading, .trailing])
@@ -41,19 +28,6 @@ struct LayoutModelTests {
             SidebarEdge.trailing.store(in: defaults)
             #expect(defaults.bool(forKey: "sidebarOnRight"))
             #expect(SidebarEdge.stored(in: defaults) == .trailing)
-        }
-    }
-
-    @Test func sidebarOrderDefaultsTopDownAndRoundTrips() {
-        withDefaults { defaults in
-            #expect(SidebarOrder.allCases == [.topDown, .bottomUp])
-            #expect(SidebarOrder.stored(in: defaults) == .topDown)
-            SidebarOrder.bottomUp.store(in: defaults)
-            #expect(SidebarOrder.stored(in: defaults) == .bottomUp)
-            SidebarOrder.topDown.store(in: defaults)
-            #expect(SidebarOrder.stored(in: defaults) == .topDown)
-            defaults.set("sideways", forKey: SidebarOrder.defaultsKey)
-            #expect(SidebarOrder.stored(in: defaults) == .topDown)
         }
     }
 
