@@ -77,13 +77,20 @@ enum SyncMerge {
         // Depths worked out once, not walked up for each comparison (#961).
         let depths = FolderDepths.of(folderParent)
         folders.sort { (depths[$0.id] ?? 0) < (depths[$1.id] ?? 0) }
+        // iCloud's folders by place and name, in record order; `next` skips the ones already taken.
+        struct Place: Hashable { var space: UUID, parent: UUID?, name: String, live: Bool }
+        var serverFolders: [Place: (names: [String], next: Int)] = [:]
+        for n in serverNodes {
+            guard case .folder(let theirs) = n.body else { continue }
+            serverFolders[Place(space: theirs.space, parent: theirs.parent, name: normalized(theirs.name), live: theirs.live != nil), default: ([], 0)].names.append(n.name)
+        }
         for node in folders {
             guard !byID(node), case .folder(let mine) = node.body else { continue }
-            let name = normalized(mine.name), space = aliases.server(mine.space), parent = mine.parent.map(aliases.server)
-            if let other = serverNodes.first(where: { n in
-                guard !serverTaken.contains(n.name), case .folder(let theirs) = n.body else { return false }
-                return theirs.space == space && theirs.parent == parent && normalized(theirs.name) == name && (theirs.live == nil) == (mine.live == nil)
-            }) { link(node, to: other.name) }
+            let place = Place(space: aliases.server(mine.space), parent: mine.parent.map(aliases.server), name: normalized(mine.name), live: mine.live != nil)
+            guard var found = serverFolders[place] else { continue }
+            while found.next < found.names.count, serverTaken.contains(found.names[found.next]) { found.next += 1 }
+            serverFolders[place] = found
+            if found.next < found.names.count { link(node, to: found.names[found.next]) }
         }
         // Pinned pages: by ID, then by address in the same space and folder. Looked up by place, for big libraries.
         var serverPages: [String: [String]] = [:], serverFavorites: [String: [String]] = [:]
