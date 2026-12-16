@@ -1313,6 +1313,18 @@ final class MiniPlayer {
         return Self.global(window.frame)
     }
 
+    /// The hidden sidebar's card on screen while it is out over the page, in the card's flipped coordinates.
+    private var revealedSidebarFrame: NSRect? {
+        guard let root = controller?.root, root.isSidebarFloatingVisible, let window = controller?.window else { return nil }
+        return Self.global(window.convertToScreen(root.convert(root.sidebarFrame, to: nil)))
+    }
+
+    /// `frame` moved clear when the revealed hidden sidebar would be covered by it; unchanged otherwise.
+    private func clearOfRevealedSidebar(_ frame: NSRect, in area: NSRect) -> NSRect {
+        guard let sidebar = revealedSidebarFrame, let root = controller?.root else { return frame }
+        return MiniPlayerLayout.clearOfSidebar(frame, sidebar: sidebar, onRight: root.sidebarOnRight, in: area)
+    }
+
     /// Where the card may go on the screen that has this point, or the one nearest it.
     private static func movableArea(at point: NSPoint) -> NSRect {
         let all = screens
@@ -1389,6 +1401,15 @@ final class MiniPlayer {
         card.show(MiniPlayerLayout.placement(showing: card.shown(picture, of: webView), in: shown), in: shown)
     }
 
+    /// The hidden sidebar slid out over the page or back. A floating card in its way is pushed clear with the
+    /// drawer's curve, and pulled back to its place when the sidebar tucks away.
+    func sidebarSlid(show: Bool, duration: TimeInterval) {
+        guard let card, !isDocked, !isDocking, !card.isDragging else { return }
+        let target = floatingFrame
+        guard card.globalFrame != target else { return }
+        card.slide(to: target, curve: show ? Tokens.Motion.edgeSlide : Tokens.Motion.edgeTuck)
+    }
+
     /// The docked card takes the picture's new shape, as the rows move: on the next turn, since this may be asked from
     /// the sidebar's own layout.
     private func reshapeDock(to aspect: CGFloat) {
@@ -1416,7 +1437,8 @@ final class MiniPlayer {
         let size = Self.extent.map { MiniPlayerLayout.cardSize(aspect: aspect, extent: $0, in: area.size) }
             ?? MiniPlayerLayout.cardSize(aspect: aspect, in: controller?.root.cardFrame.size ?? area.size)
         // Until it's first moved, at the bottom of the page away from the sidebar.
-        return MiniPlayerLayout.frame(for: place, size: size, page: pageArea ?? area, in: area)
+        let natural = MiniPlayerLayout.frame(for: place, size: size, page: pageArea ?? area, in: area)
+        return clearOfRevealedSidebar(natural, in: area)
     }
 
     // MARK: Docked in the sidebar
@@ -1595,7 +1617,7 @@ final class MiniPlayer {
         let (target, place) = MiniPlayerLayout.rest(frame, free: true, page: pageArea ?? area, window: windowArea, in: area)
         Self.place = place
         if let id = Self.screens.first(where: { $0.frame.contains(middle) })?.id { Self.screenID = id }
-        card.settle(at: target)
+        card.settle(at: clearOfRevealedSidebar(target, in: area))
     }
 
     /// Let go after resizing: its size is kept, for the next video too, and it stays where it is (or, never moved
@@ -1607,7 +1629,8 @@ final class MiniPlayer {
         if case .free = place { dropped(); return }
         if Self.place == nil { Self.place = firstPlace }
         let area = movableArea(for: place)
-        card.settle(at: MiniPlayerLayout.frame(for: place, size: card.globalFrame.size, page: pageArea ?? area, in: area))
+        let target = MiniPlayerLayout.frame(for: place, size: card.globalFrame.size, page: pageArea ?? area, in: area)
+        card.settle(at: clearOfRevealedSidebar(target, in: area))
     }
 
     static func siteName(_ url: URL?) -> String {
@@ -2588,15 +2611,35 @@ final class MiniPlayerView: NSView {
         guard !isDocked, target != globalFrame else { then?(); return }
         guard let window = panel else { frame = target; then?(); return }
         isSettling = true
+        settleGeneration &+= 1
+        let generation = settleGeneration
         Tokens.Motion.animate(Tokens.Motion.snappy, moves: true) {
             window.animator().setFrame(MiniPlayer.global(target), display: true)
         } completion: { [weak self] in
-            self?.isSettling = false
+            if let self, self.settleGeneration == generation { self.isSettling = false }
             then?()
             // The window may have changed meanwhile: placed again for it.
             self?.onResize?()
         }
     }
+
+    /// Slides the panel to `target` on the drawer's curve while the hidden sidebar comes out or tucks away.
+    /// `isSettling` keeps `place()` from snapping it to an older frame until it lands.
+    func slide(to target: NSRect, curve: Tokens.Motion.Curve) {
+        guard !isDocked, target != globalFrame else { return }
+        guard let window = panel else { frame = target; return }
+        isSettling = true
+        settleGeneration &+= 1
+        let generation = settleGeneration
+        Tokens.Motion.animate(curve, evenFromKeyboard: true, moves: true) {
+            window.animator().setFrame(MiniPlayer.global(target), display: true)
+        } completion: { [weak self] in
+            guard let self, self.settleGeneration == generation else { return }
+            self.isSettling = false
+            self.onResize?()
+        }
+    }
+    private var settleGeneration = 0
     private(set) var isSettling = false
 
     /// Follows the pointer, never off the screen it's on.
