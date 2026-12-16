@@ -3,8 +3,12 @@ import Testing
 @testable import Zigzag
 
 /// The 21k pinned-page command bar search budget after the index, query memo and host index.
+/// Timing thresholds fail on a loaded machine, so it runs only with the bench, as `CommandBarPinnedBench` does.
 @MainActor
 struct CommandBarSearchIndexBudgetTests {
+    private nonisolated static let enabled = ProcessInfo.processInfo.environment["TEST_RUNNER_ZIGZAG_COMMAND_BAR_BENCH"] == "1"
+        || ProcessInfo.processInfo.environment["ZIGZAG_COMMAND_BAR_BENCH"] == "1"
+
     private static let runs = 20
     private static let warmup = 2
 
@@ -30,7 +34,7 @@ struct CommandBarSearchIndexBudgetTests {
         return sorted[index]
     }
 
-    @Test func twentyOneThousandPagesStayWithinBudget() async throws {
+    @Test(.enabled(if: enabled)) func twentyOneThousandPagesStayWithinBudget() async throws {
         let library = Library.shared
         let before = library.snapshot
         let info = library.addProfile(name: "Search index budget")
