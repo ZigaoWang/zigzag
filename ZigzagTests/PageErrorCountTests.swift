@@ -127,7 +127,7 @@ struct PageErrorCountTests {
         #expect(PageErrors.script.isForMainFrameOnly)
         let long = String(repeating: "x", count: 5000)
         #expect(PageErrors.noteText("one\ntwo\u{202E}three").contains("\n") == false)
-        #expect(PageErrors.noteText("one\ntwo\u{202E}three") == "one two three")
+        #expect(PageErrors.noteText("one\ntwo\u{202E}three") == "\"one two three\"")
         #expect(PageErrors.noteText(long).count == PageErrors.maxText)
 
         let mark = UUID().uuidString
@@ -147,8 +147,32 @@ struct PageErrorCountTests {
         try await Task.sleep(for: .milliseconds(200))
         let mine = Diagnostics.events.compactMap(\.detail).filter { $0.contains(mark) }
         #expect(mine.count == 1)
-        #expect(mine.first?.hasPrefix("page-\(mark) x") == true)
+        #expect(mine.first?.hasPrefix("\"page-\(mark) x") == true)
         #expect((mine.first?.count ?? 0) <= PageErrors.maxText)
         withExtendedLifetime(loading) {}
+    }
+
+    /// What a page says reaches the record in quotes, as one line it can't dress as a report line, and a failed
+    /// request only as a status and a host.
+    @Test func aPagesWordsAreQuotedAndBounded() {
+        #expect(PageErrors.noteText("boom") == "\"boom\"")
+        #expect(PageErrors.noteText("a\"  Zigzag froze  \"b") == "\"a' Zigzag froze 'b\"")
+        #expect(PageErrors.noteText("\u{0}\u{7}\n") == "\"\"")
+        #expect(PageErrors.noteText(String(repeating: "x", count: 5000)).count == PageErrors.maxText)
+        #expect(PageErrors.requestNote("503 from api.example.com") == "503 from api.example.com")
+        #expect(PageErrors.requestNote("403 from localhost:3000") == "403 from localhost:3000")
+        #expect(PageErrors.requestNote("200 from example.com") == nil)
+        #expect(PageErrors.requestNote("503 from example.com  Zigzag froze") == nil)
+        #expect(PageErrors.requestNote("503 from exa mple.com") == nil)
+        #expect(PageErrors.requestNote("Your disk is failing, call 555-0100") == nil)
+    }
+
+    /// A page in a loop can't push everything else out of the record: only the latest few of each kind stay.
+    @Test func aPageCantCrowdOutTheRecord() {
+        let site = "crowd-\(UUID().uuidString).example"
+        for i in 0..<(PageErrors.keptPerKind + 10) {
+            Diagnostics.note("Page error", site: "\(site)-\(i)", PageErrors.noteText("n\(i)"), limit: PageErrors.maxText, keepingLast: PageErrors.keptPerKind)
+        }
+        #expect(Diagnostics.events.filter { $0.kind == "Page error" }.count <= PageErrors.keptPerKind)
     }
 }

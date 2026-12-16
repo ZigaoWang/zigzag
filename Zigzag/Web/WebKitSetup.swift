@@ -626,21 +626,33 @@ final class PageErrors: NSObject, WKScriptMessageHandler {
         }
     }
 
-    /// Max error text kept for Diagnostics (and problem reports).
+    /// Max error text kept for Diagnostics (and problem reports), quotes included.
     static let maxText = 300
+    /// Page events kept per kind, so a page can't push Zigzag's own events out of the record.
+    static let keptPerKind = 25
 
-    /// Keeps the start of the first line, minus characters that could pass for Zigzag's own report lines (line
-    /// breaks, controls, bidi marks). The page controls this text.
+    /// The page's words in quotes, on one line, minus characters that could pass for Zigzag's own report lines
+    /// (line breaks, controls, bidi marks, double spaces, quote marks). The page controls this text.
     static func noteText(_ text: String) -> String {
         var kept = String.UnicodeScalarView()
         for scalar in text.unicodeScalars {
-            guard kept.count < maxText else { break }
+            guard kept.count < maxText - 2 else { break }
             switch scalar.properties.generalCategory {
             case .control, .format, .lineSeparator, .paragraphSeparator, .surrogate, .unassigned, .privateUse: kept.append(" ")
-            default: kept.append(scalar)
+            default: kept.append(scalar == "\"" ? "'" : scalar)
             }
         }
-        return String(kept).trimmingCharacters(in: .whitespaces)
+        let line = String(kept).split(separator: " ", omittingEmptySubsequences: true).joined(separator: " ")
+        return "\"\(line)\""
+    }
+
+    /// "503 from example.com" as a page reports a failed request, or nil for anything else: the status and host are
+    /// all it may say.
+    static func requestNote(_ text: String) -> String? {
+        let parts = text.split(separator: " ", omittingEmptySubsequences: false)
+        guard parts.count == 3, parts[1] == "from", [401, 403].contains(Int(parts[0]) ?? 0) || (500..<600).contains(Int(parts[0]) ?? 0),
+              parts[2].count <= 253, parts[2].allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || ".-:[]".contains($0)) }) else { return nil }
+        return text
     }
 
     /// Only the tab's main document is logged; frames (ads) and unknown message kinds are ignored.
@@ -649,8 +661,9 @@ final class PageErrors: NSObject, WKScriptMessageHandler {
               ["error", "rejection", "http"].contains(kind), let text = body["text"] as? String, let webView = message.webView else { return }
         (webView as? BrowserWebView)?.owner?.countPageErrors(Self.errors(in: body))
         let title = kind == "http" ? "Request failed" : kind == "rejection" ? "Page error (promise)" : "Page error"
-        Diagnostics.note(title, site: webView.url?.host() ?? message.frameInfo.securityOrigin.host, Self.noteText(text),
-                         isPrivate: !webView.configuration.websiteDataStore.isPersistent)
+        guard let detail = kind == "http" ? Self.requestNote(text) : Optional(Self.noteText(text)) else { return }
+        Diagnostics.note(title, site: webView.url?.host() ?? message.frameInfo.securityOrigin.host, detail,
+                         isPrivate: !webView.configuration.websiteDataStore.isPersistent, limit: Self.maxText, keepingLast: Self.keptPerKind)
     }
 }
 

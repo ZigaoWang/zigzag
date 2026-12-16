@@ -18,6 +18,9 @@
   Test: ReportChannelsTests.theReportSaysWhatQuittingKeeps
   Test: SessionCookiesTests.quitAndLaunchNotesCountLastingCookies
   Test: SessionCookiesTests.aStuckRestoreHoldsPagesOnlySoLong
+- A page throws an error, fails a promise or has a request fail → the report keeps what the page said inside quotes, on one line with no control characters, at most 300 characters; a failed request only as its status and site; and only the latest 25 of each kind, so a page can't crowd out the rest.
+  Test: PageErrorCountTests.aPagesWordsAreQuotedAndBounded
+  Test: PageErrorCountTests.aPageCantCrowdOutTheRecord
 
 ## GitHub
 - Help › Zigzag on GitHub, under Report a Problem → Zigzag's repository opens in a Zigzag tab, never Zigzag Mini.
