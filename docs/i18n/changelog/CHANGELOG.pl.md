@@ -131,6 +131,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Zigzag nie zamyka się już i nie zawiesza, gdy przypięte foldery są zagnieżdżone na tysiące poziomów, co może przynieść przywrócona kopia zapasowa lub synchronizacja: przy uruchomieniu, przy włączaniu synchronizacji, podczas synchronizacji, przy przeciąganiu na pasku bocznym ani przy eksporcie danych. Tak głęboko zagnieżdżone foldery zakładek też się otwierają i eksportują. ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
 - W oknie na pełnym ekranie (⌃⌘F) Esc, który zamyka własne menu strony, np. na Reddicie, nie wyprowadza już przy okazji okna z pełnego ekranu, tak jak w Safari i Chrome. Wideo lub strona wypełniająca ekran nadal kończy się po Esc. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#942](https://github.com/ZigaoWang/zigzag/issues/942))
 - Pierwsza synchronizacja z iCloud nie myli już dwóch folderów, gdy jeden jest już w iCloud, a drugi ma jego nazwę w tym samym miejscu na tym Macu: oba zostają, każdy z własną nazwą i miejscem, za każdym razem tak samo. ([#962](https://github.com/ZigaoWang/zigzag/issues/962))
+- Pierwsza synchronizacja z iCloud nie myli już dwóch folderów, gdy jeden jest już w iCloud, a drugi ma jego nazwę w tym samym miejscu na tym Macu: oba zostają, ten z iCloud taki, jak ma go iCloud, a wynik jest za każdym razem taki sam. ([#962](https://github.com/ZigaoWang/zigzag/issues/962))
 
 ## [1.0.0] - 2026-12-12
 

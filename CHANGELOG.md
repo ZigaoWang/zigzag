@@ -132,6 +132,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Zigzag no longer crashes or freezes when pinned folders are nested thousands deep, as a restored backup or a sync could bring: at launch, when turning on sync, while syncing, while dragging in the sidebar or when exporting your data. Bookmarks folders nested that deep open and export too. ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
 - In a window in full screen (⌃⌘F), Esc that closes a site's own menu, like Reddit's, no longer also takes the window out of full screen, as in Safari and Chrome. Esc still ends a video or page that fills the screen. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#942](https://github.com/ZigaoWang/zigzag/issues/942))
 - The first iCloud sync no longer mixes up two folders when one is already in iCloud and the other has its name in the same place on this Mac: both are kept, each with its own name and place, the same every time. ([#962](https://github.com/ZigaoWang/zigzag/issues/962))
+- The first iCloud sync no longer mixes up two folders when one is already in iCloud and the other has its name in the same place on this Mac: both are kept, the one iCloud has as iCloud has it, and the merge comes out the same every time. ([#962](https://github.com/ZigaoWang/zigzag/issues/962))
 
 ## [1.0.0] - 2026-12-12
 
