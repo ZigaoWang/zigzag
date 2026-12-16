@@ -2871,17 +2871,16 @@ extension Tab: WKNavigationDelegate {
     }
 
     /// Whether a link you click from `here` to `url` goes to another site, so a tab that keeps its site (a pinned
-    /// page, a favorite, a site installed as an app) hands it on. A page that signs you in stays.
+    /// page, a favorite, a site installed as an app) hands it on. A page the shared policy classifies as signing you
+    /// in stays.
     nonisolated static func leavesSite(from here: URL, to url: URL) -> Bool {
-        site(of: here) != site(of: url) && !isSignIn(url)
+        site(of: here) != site(of: url) && NavigationKind.of(url) != .signIn
     }
 
-    /// Pages that sign you in to the site you're on, which have to stay in its tab to work.
+    /// Pages that sign you in to the site you're on, which have to stay in its tab to work. Kept as a predicate for
+    /// callers that ask about keeping, and answered by the shared navigation policy.
     nonisolated static func isSignIn(_ url: URL) -> Bool {
-        let host = url.host()?.lowercased() ?? ""
-        let path = url.path.lowercased()
-        return ["accounts.", "login.", "auth.", "signin.", "sso.", "id.", "appleid."].contains { host.hasPrefix($0) }
-            || ["/login", "/signin", "/sign-in", "/oauth", "/sso"].contains { path.hasPrefix($0) }
+        NavigationKind.of(url) == .signIn
     }
 
     func webView(_ webView: WKWebView, decidePolicyFor navigationResponse: WKNavigationResponse) async -> WKNavigationResponsePolicy {

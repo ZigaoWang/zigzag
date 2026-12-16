@@ -449,12 +449,12 @@ final class FaviconStore {
         }.resume()
     }
 
-    /// Whether asking for `asked` landed on a sign-in somewhere else rather than on the site (a site that moved,
-    /// notion.so to notion.com, still counts as itself).
+    /// Whether asking for `asked` landed on a sign-in somewhere else rather than on the site, by the shared navigation
+    /// policy (a site that moved, notion.so to notion.com, still counts as itself). A site opened directly at `/login`
+    /// keeps the same host, so it can still read its own icons.
     nonisolated static func isSignIn(_ landed: URL, from asked: URL) -> Bool {
         guard landed.host()?.lowercased() != asked.host()?.lowercased() else { return false }
-        let text = ((landed.host() ?? "") + landed.path()).lowercased()
-        return ["login", "signin", "sign-in", "sign_in", "accounts.", "auth", "sso"].contains { text.contains($0) }
+        return NavigationKind.of(landed) == .signIn
     }
 
     /// `<link rel="…icon…" href="…" sizes="…">` tags, as the page's own icon script reports them.
