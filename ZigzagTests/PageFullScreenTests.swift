@@ -549,6 +549,36 @@ struct WholeScreenLayoutTests {
         tab.isInPageFullScreen = false
         #expect(host.heard == [true, false])
     }
+
+    /// Plain Esc in a window in macOS full screen with no page filling itself stays with the page (#942).
+    @Test func escInAFullScreenWindowStaysWithThePage() throws {
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        let tab = Tab(url: URL(string: "https://example.com/")!, title: "Page", spaceID: space)
+        manager.adopt([tab], in: space)
+        manager.select(tab)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 900, height: 600))
+        defer { controller.window?.close() }
+        let window = try #require(controller.window as? BrowserWindow)
+        // Already in full screen, so a page filling itself never asks AppKit for the Space.
+        window.fullScreenPhase = .fullScreen
+        func key(_ code: UInt16, _ characters: String, _ flags: NSEvent.ModifierFlags = []) -> NSEvent? {
+            NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: window.windowNumber,
+                             context: nil, characters: characters, charactersIgnoringModifiers: characters, isARepeat: false, keyCode: code)
+        }
+        let esc = key(53, "\u{1b}")
+        window.debugInFullScreen = false
+        #expect(!window.keepsFullScreen(on: esc))
+        window.debugInFullScreen = true
+        #expect(window.keepsFullScreen(on: esc))
+        #expect(!window.keepsFullScreen(on: key(47, ".", .command)))
+        #expect(!window.keepsFullScreen(on: key(53, "\u{1b}", .shift)))
+        #expect(!window.keepsFullScreen(on: nil))
+        tab.isInPageFullScreen = true
+        #expect(!window.keepsFullScreen(on: esc))
+        tab.isInPageFullScreen = false
+        #expect(window.keepsFullScreen(on: esc))
+    }
 }
 
 /// The bar that comes down over a page with The Whole Screen, and what else may sit over a page in full screen.

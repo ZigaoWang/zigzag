@@ -144,7 +144,7 @@ enum PageFullScreen {
     }
 
     /// The page on screen in this window that fills itself: the tab you're on, else another of its split.
-    private static func pageInFullScreen(in controller: BrowserWindowController) -> Tab? {
+    static func pageInFullScreen(in controller: BrowserWindowController) -> Tab? {
         guard let selected = controller.tabManager.selectedTab else { return nil }
         if selected.isInPageFullScreen { return selected }
         let panes = controller.tabManager.split(for: selected)?.ids.compactMap { controller.tabManager.tab(with: $0) } ?? []

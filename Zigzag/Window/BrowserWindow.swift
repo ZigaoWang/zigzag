@@ -273,6 +273,23 @@ final class BrowserWindow: NSWindow {
         super.noResponder(for: eventSelector)
     }
 
+    /// Tests: stands in for macOS full screen, which a test window never enters.
+    var debugInFullScreen: Bool?
+
+    /// Plain Esc in macOS full screen with no page filling itself stays with the page, as in Safari and Chrome (#942).
+    override func cancelOperation(_ sender: Any?) {
+        if keepsFullScreen(on: NSApp.currentEvent) { return }
+        super.cancelOperation(sender)
+    }
+
+    /// Whether AppKit is kept from leaving full screen on this key.
+    func keepsFullScreen(on event: NSEvent?) -> Bool {
+        guard debugInFullScreen ?? styleMask.contains(.fullScreen), let event, event.type == .keyDown, event.keyCode == 53,
+              event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty else { return false }
+        guard let controller = windowController as? BrowserWindowController else { return true }
+        return PageFullScreen.pageInFullScreen(in: controller) == nil
+    }
+
     /// Set when Delete closes picked sidebar rows: the rest of that press, held down, goes nowhere (#375).
     var holdsBackDeleteRepeats = false
 

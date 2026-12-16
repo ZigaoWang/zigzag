@@ -79,3 +79,6 @@ page is the one hand-off to WebKit's own full screen.
 - Click the expand button → the fill ends and the same element goes to WebKit's own full screen. In The Whole Screen
   the browser gives back the Space it took first; one that was in full screen already stays.
   Test: PageFullScreenTests.theExpandButtonHandsTheElementToWebKitsFullScreen
+- The browser in full screen (⌃⌘F) with no page filling itself, Esc → the page has it alone: a site's menu closes and
+  the browser stays in full screen, as in Safari and Chrome. ⌘. goes on as before.
+  Test: WholeScreenLayoutTests.escInAFullScreenWindowStaysWithThePage
