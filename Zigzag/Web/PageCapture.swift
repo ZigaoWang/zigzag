@@ -670,8 +670,9 @@ enum CaptureGeometry {
     /// bounded around the viewport, so a page can't ask WebKit for an absurd PDF page.
     static func clamp(_ rect: NSRect, viewport: NSSize) -> NSRect {
         guard viewport.width.isFinite, viewport.height.isFinite, viewport.width > 0, viewport.height > 0,
-              rect.minX.isFinite, rect.minY.isFinite, rect.width.isFinite, rect.height.isFinite,
-              rect.width > 0, rect.height > 0 else { return .zero }
+              // The raw size: `width` and `height` would turn a negative one positive.
+              rect.origin.x.isFinite, rect.origin.y.isFinite, rect.size.width.isFinite, rect.size.height.isFinite,
+              rect.size.width > 0, rect.size.height > 0 else { return .zero }
         let maxWidth = viewport.width * maxViewports, maxHeight = viewport.height * maxViewports
         let maxArea = viewport.width * viewport.height * maxViewports
         guard maxWidth.isFinite, maxHeight.isFinite, maxArea.isFinite, maxArea > 0 else { return .zero }
