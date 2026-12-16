@@ -1135,6 +1135,8 @@ import WebKit
                     }
                 }
                 #expect(settled, "\(label): the slides settle", sourceLocation: sourceLocation)
+                // The carried copy lands a moment after the rows stop, and only then shows the row under it.
+                _ = await until(2) { itemViews(controller).allSatisfy { $0?.alphaValue == 1 } }
             }
             await settle()
             list.layoutSubtreeIfNeeded()
@@ -1160,6 +1162,19 @@ import WebKit
                 #expect(!list.subviews.contains { $0 is SelectionCardView && !$0.isHidden }, "\(label): the sliding card is put away", sourceLocation: sourceLocation)
             }
             #expect(!controller.root.splitDropHint.isShowing, "\(label) \(when): no drop hint", sourceLocation: sourceLocation)
+        }
+    }
+
+    /// The row of every tab, pinned page and folder the list holds; nil where one has no row.
+    private func itemViews(_ controller: BrowserWindowController) -> [NSView?] {
+        let list = controller.sidebar.list
+        return list.debugItems.compactMap { item -> NSView?? in
+            switch item {
+            case .tab(let id): .some(controller.tabManager.tab(with: id).flatMap(list.row(for:)))
+            case .bookmark(let id): .some(list.row(forBookmark: id))
+            case .folder(let id): .some(list.row(forFolder: id))
+            default: nil
+            }
         }
     }
 
