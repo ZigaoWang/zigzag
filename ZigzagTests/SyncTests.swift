@@ -3547,6 +3547,7 @@ extension SyncTests {
             var previous = SyncAliases()
             for _ in 0..<roll(4) { previous.link(local: folders[roll(folders.count)], server: roll(2) == 0 ? folders[roll(folders.count)] : UUID()) }
             let new = SyncMerge.merge(local: mine, server: server, previous: previous, now: now)
+            // The merge from before #961, which #961's own comparison held equal to the one #962 changed.
             let old = WalkedSyncMerge.merge(local: mine, server: server, previous: previous, now: now)
             // The clash (#962): a record iCloud has under this Mac's own ID went to another item's match. The new
             // merge keeps it for that item; every other merge comes out exactly as before.
@@ -3555,6 +3556,16 @@ extension SyncTests {
             if sameID.contains(where: { old.aliases.local($0) != $0 || old.aliases.server($0) != $0 }) {
                 clashed += 1
                 for id in sameID { #expect(new.aliases.server(id) == id && new.aliases.local(id) == id) }
+                // Nothing of iCloud's is dropped, each item here has a record of its own, and the new ones are counted.
+                #expect(Set(server.keys).isSubset(of: new.items.keys))
+                let targets: [String] = local.compactMap { name in
+                    let kind = String(name.prefix { $0 != "." })
+                    guard ["profile", "space", "folder", "page", "favorite"].contains(kind), let id = SyncName.id(name) else { return nil }
+                    return "\(kind).\(new.aliases.server(id).uuidString)"
+                }
+                #expect(targets.allSatisfy { new.items[$0] != nil })
+                #expect(Set(targets).count == targets.count)
+                #expect(new.added == targets.filter { server[$0] == nil }.count)
                 continue
             }
             #expect(new.aliases == old.aliases)
