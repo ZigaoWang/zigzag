@@ -33,6 +33,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 在从屏幕边缘拉出的侧边栏里，点按休眠标签页的卡片，现在会在面板里原地唤醒它的页面，直接就能输入，和点按没在休眠的页面一样。以前面板会收起，浏览器窗口带着那个标签页跳到前面。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#797](https://github.com/ZigaoWang/zigzag/issues/797))
 
 ### 修复
+- 在“设置 › 隐私 › 网站”里更改或移除某个网站的用户代理，现在会像在“网站设置”里一样，立即重新载入它已打开的标签页。感谢 [Lakeland97](https://github.com/Lakeland97)。([#860](https://github.com/ZigaoWang/zigzag/issues/860))
 - 更新广告拦截的列表和脚本时，Zigzag 不再向托管它们的网站报出自己的名字：这些下载以及设置时获取的图标，现在发送的浏览器标识与你打开的网页相同。 ([#816](https://github.com/ZigaoWang/zigzag/issues/816))
 - 存储的密码、“保留 Cookie”以及开在同一网站标签页旁边的新标签页，现在会把国际化域名的各个部分（比如 shop.bücher.de 和 www.bücher.de）当作同一个网站，和其他域名一样。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#857](https://github.com/ZigaoWang/zigzag/issues/857))
 - 导出数据时，历史记录很长也不会再卡住 Zigzag：备份在后台读取和编码，耗时较长时会显示通知和“取消”，之后才出现存储面板。无法存下全部文件的导出现在不会留下任何文件，并会如实说明，而不是在有文件留下时提示什么都没保存。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#839](https://github.com/ZigaoWang/zigzag/issues/839), [#876](https://github.com/ZigaoWang/zigzag/issues/876))

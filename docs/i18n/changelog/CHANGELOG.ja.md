@@ -25,6 +25,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 - 画面の端から出すサイドバーで、スリープ中のタブのカードをクリックすると、そのページがパネルのその場で起き、すぐに入力できるようになりました。起きているページをクリックしたときと同じです。以前はパネルが消え、そのタブでブラウザウインドウが手前に出ていました。[Lakeland97](https://github.com/Lakeland97) に感謝します。 ([#797](https://github.com/ZigaoWang/zigzag/issues/797))
 
 ### 修正
+- 「設定 › プライバシー › サイト」でサイトのユーザエージェントを変更または削除すると、サイトコントロールと同じように、そのサイトの開いているタブがすぐに再読み込みされるようになりました。[Lakeland97](https://github.com/Lakeland97)に感謝します。([#860](https://github.com/ZigaoWang/zigzag/issues/860))
 - 広告ブロックのリストやスクリプトを更新するとき、それらを配信するサイトに「Zigzag」と名乗らなくなりました。これらのダウンロードと、設定中に取得するアイコンは、開いたページと同じブラウザ識別情報を送ります。 ([#816](https://github.com/ZigaoWang/zigzag/issues/816))
 - 保存済みのパスワード、「Cookieを保持」、同じサイトのタブの隣に開く新しいタブが、shop.bücher.de と www.bücher.de のような国際化ドメイン名の各部分を、ほかのドメインと同じように 1 つのサイトとして扱うようになりました。[Lakeland97](https://github.com/Lakeland97) さんに感謝します。 ([#857](https://github.com/ZigaoWang/zigzag/issues/857))
 - データの書き出しで、長い履歴でも Zigzag が固まらなくなりました。バックアップはバックグラウンドで読み込み・エンコードされ、時間がかかるときは通知とキャンセルが表示され、そのあとに保存パネルが開きます。すべてのファイルを保存できなかった書き出しは、一部が残ったまま「何も保存されませんでした」と表示する代わりに、何も残さず、そのことを伝えます。[Lakeland97](https://github.com/Lakeland97) に感謝します。 ([#839](https://github.com/ZigaoWang/zigzag/issues/839), [#876](https://github.com/ZigaoWang/zigzag/issues/876))
