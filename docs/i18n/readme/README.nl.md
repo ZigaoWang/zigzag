@@ -150,7 +150,7 @@ Updates worden vanzelf geïnstalleerd. Wat er in elke versie is veranderd, staat
 ## Feedback
 
 - **Bugs en ideeën:** [open een issue](https://github.com/ZigaoWang/zigzag/issues/new/choose), of kies Help › Stuur feedback… in de app. Voor een bug schrijft Help › Meld een probleem… een rapport dat je kunt lezen voordat je het verstuurt.
-- **E-mail:** a@zigao.wang
+- **E-mail:** a+zigzag@zigao.wang
 - **Beveiligingsproblemen:** zie [SECURITY.md](../../../SECURITY.md). Plaats ze alsjeblieft niet in openbare issues.
 
 ## Zelf bouwen vanuit de broncode

@@ -150,7 +150,7 @@ Zigzag는 `WKWebView`를 중심으로 한 Swift 6와 AppKit 코드 약 170,000�
 ## 피드백
 
 - **버그와 아이디어:** [이슈 열기](https://github.com/ZigaoWang/zigzag/issues/new/choose), 또는 앱에서 ‘도움말 › 피드백 보내기…’. 버그는 ‘도움말 › 문제 보고…’로 보내기 전에 읽어 볼 수 있는 보고서를 작성하세요.
-- **이메일:** a@zigao.wang
+- **이메일:** a+zigzag@zigao.wang
 - **보안 문제:** [SECURITY.md](../../../SECURITY.md)를 참고하세요. 공개 이슈에는 올리지 마세요.
 
 ## 소스에서 빌드하기

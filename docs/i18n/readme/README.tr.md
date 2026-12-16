@@ -150,7 +150,7 @@ Güncellemeler kendiliğinden kurulur. Her sürümde nelerin değiştiği [sür�
 ## Geri bildirim
 
 - **Hatalar ve fikirler:** [bir sorun açın](https://github.com/ZigaoWang/zigzag/issues/new/choose) veya uygulamada Yardım › Geri Bildirim Gönder… Bir hata için Yardım › Sorun Bildir…, göndermeden önce okuyabileceğiniz bir rapor yazar.
-- **E-posta:** a@zigao.wang
+- **E-posta:** a+zigzag@zigao.wang
 - **Güvenlik sorunları:** bkz. [SECURITY.md](../../../SECURITY.md). Lütfen bunları herkese açık sorunlarda paylaşmayın.
 
 ## Kaynaktan derleme

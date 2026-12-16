@@ -172,7 +172,7 @@ Las actualizaciones se instalan solas. Lo que cambió en cada versión está en 
 ## Comentarios
 
 - **Errores e ideas:** [abre una incidencia](https://github.com/ZigaoWang/zigzag/issues/new/choose), o usa Ayuda › Enviar comentarios… en la app. Para un error, Ayuda › Informar de un problema… escribe un informe que puedes leer antes de enviarlo.
-- **Correo electrónico:** a@zigao.wang
+- **Correo electrónico:** a+zigzag@zigao.wang
 - **Problemas de seguridad:** consulta [SECURITY.md](../../../SECURITY.md). Por favor, no los publiques en incidencias públicas.
 
 ## Compilar desde el código fuente
