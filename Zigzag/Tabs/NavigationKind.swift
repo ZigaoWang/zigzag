@@ -1,0 +1,57 @@
+import Foundation
+
+/// Whether an address is a sign-in page. Pinned tabs, spaces, favicons and History all ask this one classifier
+/// instead of each keeping its own host, path and query rules. Redirect lists belong to the non-sign-in site policy.
+nonisolated enum NavigationKind: String, Sendable, Equatable, CaseIterable {
+    case signIn = "sign-in"
+    case ordinary
+
+    /// The shared page rules: Tab's host and path prefixes, History's host and path rules, and `idmsa.apple.com`.
+    /// With `followingReturnURL`, routing also treats `redirect_uri` and `client_id` as a sign-in, as it did before;
+    /// keeping, History and icons classify the page itself, so an arbitrary `client_id` is not a sign-in there.
+    static func of(_ url: URL, followingReturnURL: Bool = false) -> NavigationKind {
+        isSignInPage(url) || (followingReturnURL && hasReturnURLQuery(url)) ? .signIn : .ordinary
+    }
+
+    var isSignIn: Bool { self == .signIn }
+    var isOrdinary: Bool { self == .ordinary }
+
+    private static func normalizedHost(_ url: URL) -> String {
+        SiteIdentity(url: url)?.exactHost.withoutWWW ?? ""
+    }
+
+    /// Tab's old host prefixes. A host matches only when it starts with one of these, never when a label merely
+    /// contains the word (`lasso.com`, `auth0.com` and `author.today` stay ordinary).
+    private static let tabSignInHostPrefixes = [
+        "accounts.", "login.", "auth.", "signin.", "sso.", "id.", "appleid.",
+    ]
+    /// Tab's old path prefixes.
+    private static let tabSignInPathPrefixes = ["/login", "/signin", "/sign-in", "/oauth", "/sso"]
+    /// History's old sign-in hosts, matched as domains so their subdomains count too. `idmsa.apple.com` is Apple's
+    /// sign-in host even though it does not start with one of Tab's prefixes.
+    private static let historySignInHosts = [
+        "accounts.google.com", "login.microsoftonline.com", "login.microsoft.com", "login.live.com",
+        "appleid.apple.com", "idmsa.apple.com", "accounts.youtube.com",
+    ]
+    /// History's old sign-in path prefixes.
+    private static let historySignInPathPrefixes = [
+        "/login/oauth", "/oauth/", "/oauth2/", "/o/oauth2", "/saml", "/sso/", "/signin-oidc", "/auth/callback",
+    ]
+
+    private static func isSignInPage(_ url: URL) -> Bool {
+        let host = url.host()?.lowercased() ?? ""
+        let path = url.path.lowercased()
+        if tabSignInHostPrefixes.contains(where: { host.hasPrefix($0) }) { return true }
+        if tabSignInPathPrefixes.contains(where: { path.hasPrefix($0) }) { return true }
+        let site = normalizedHost(url)
+        if historySignInHosts.contains(where: { site == $0 || site.hasSuffix("." + $0) }) { return true }
+        return historySignInPathPrefixes.contains { path.hasPrefix($0) }
+    }
+
+    private static let returnURLQueryNames: Set<String> = ["redirect_uri", "client_id"]
+
+    private static func hasReturnURLQuery(_ url: URL) -> Bool {
+        let names = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.map { $0.name.lowercased() } ?? []
+        return names.contains { returnURLQueryNames.contains($0) }
+    }
+}

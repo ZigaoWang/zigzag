@@ -802,6 +802,8 @@
 		FA39475A30BCCFE05D55F4E3 /* ProfileDirectoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FB2C82F9690C9AFD44179D6 /* ProfileDirectoryTests.swift */; };
 		FAC7B9D0E2590199CED38D23 /* SwipeNavigation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B92A13A0C322891D0B40426 /* SwipeNavigation.swift */; };
 		FAF549DD3B7D4C4893E5DA34 /* NativeAudioOut.swift in Sources */ = {isa = PBXBuildFile; fileRef = 289F60BB400BACFDF97EA0E6 /* NativeAudioOut.swift */; };
+		2B15BC6F8D94AC61F0EB9232 /* NavigationKind.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26EA9D1C9D96FBC10DFFFCDA /* NavigationKind.swift */; };
+		A46810C8F0F313CBE167576E /* NavigationKindTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7824985AC32C8B4681865F31 /* NavigationKindTests.swift */; };
 		FB110EE5A3B0E313BB8608E7 /* SpaceSwipeShots.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BAFE7B6226751CA13BFD48B /* SpaceSwipeShots.swift */; };
 		FB2AE7D5BF0E44C75BDAEBBB /* chrome-local-state.json in Resources */ = {isa = PBXBuildFile; fileRef = DDA8091D12FF865D4C6F3952 /* chrome-local-state.json */; };
 		FB3B815BBF654594C6051CD3 /* DownloadHandoff.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79CD40A1F162A94D5678E5FE /* DownloadHandoff.swift */; };
@@ -1024,6 +1026,8 @@
 		27C6B60D88D8E4126E09FA34 /* KeptCookiesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeptCookiesTests.swift; sourceTree = "<group>"; };
 		27F3073C0E2D268EC8C3B767 /* DockProgress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DockProgress.swift; sourceTree = "<group>"; };
 		289F60BB400BACFDF97EA0E6 /* NativeAudioOut.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeAudioOut.swift; sourceTree = "<group>"; };
+		26EA9D1C9D96FBC10DFFFCDA /* NavigationKind.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationKind.swift; sourceTree = "<group>"; };
+		7824985AC32C8B4681865F31 /* NavigationKindTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationKindTests.swift; sourceTree = "<group>"; };
 		28D940792D0DDD6DF1D3154E /* PseudoLocale.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PseudoLocale.swift; sourceTree = "<group>"; };
 		2904F433A0EC465A91389CF8 /* MCPBrowser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCPBrowser.swift; sourceTree = "<group>"; };
 		2958DEFCCF1A323851E8818A /* CaptureToggleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureToggleTests.swift; sourceTree = "<group>"; };
@@ -2323,6 +2327,7 @@
 			isa = PBXGroup;
 			children = (
 				6926104C9B7B08BD85951D60 /* LoadTimings.swift */,
+				26EA9D1C9D96FBC10DFFFCDA /* NavigationKind.swift */,
 				2E2214E6363E199754548C38 /* PageState.swift */,
 				DA20CC80674663B44E5505D3 /* SiteRoutes.swift */,
 				B0560887D19F137BADD3B098 /* Tab.swift */,
@@ -2605,6 +2610,7 @@
 				14B29697A37D4F1246B87A27 /* MiniWindowTests.swift */,
 				DB66B99FEE7EFE1C0888001B /* MotionTests.swift */,
 				11F2F4A8F4A424FF36C24EBF /* NativeKeepAliveTests.swift */,
+				7824985AC32C8B4681865F31 /* NavigationKindTests.swift */,
 				95F44051F969F0AE56E0C778 /* NestedTabsTests.swift */,
 				1FF592955291CE8F4D81FCBD /* NetworkChangesTests.swift */,
 				E875E9125F4529D21C27D9A3 /* NowPlayingTests.swift */,
@@ -3387,6 +3393,7 @@
 				B3E930E711A57185C86F557F /* MoveToApplications.swift in Sources */,
 				1671A500AF6F5DBB43EC1473 /* MultilineField.swift in Sources */,
 				FAF549DD3B7D4C4893E5DA34 /* NativeAudioOut.swift in Sources */,
+				2B15BC6F8D94AC61F0EB9232 /* NavigationKind.swift in Sources */,
 				694A0100C79943F9F99EAFD1 /* NetworkChanges.swift in Sources */,
 				55E0FB5533FD0D1427C078B6 /* NewTabNote.swift in Sources */,
 				7C3B87B3AD96EAD6D775BB02 /* NoticeCard.swift in Sources */,
@@ -3764,6 +3771,7 @@
 				399F77AEC5D2395192042789 /* MiniWindowTests.swift in Sources */,
 				3D3B6AF550CC2E40D121A8F4 /* MotionTests.swift in Sources */,
 				A50EE35A3FE6739F05634727 /* NativeKeepAliveTests.swift in Sources */,
+				A46810C8F0F313CBE167576E /* NavigationKindTests.swift in Sources */,
 				C422E0C6A62DCD279873BAF8 /* NestedTabsTests.swift in Sources */,
 				A0A0EF24BC36F7C73F38E37A /* NetworkChangesTests.swift in Sources */,
 				3A8E8B42F7D5866DC9FF0651 /* NowPlayingTests.swift in Sources */,

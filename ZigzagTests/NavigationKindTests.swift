@@ -1,0 +1,147 @@
+import Foundation
+import Testing
+@testable import Zigzag
+
+/// One sign-in policy (#858): exactly the union of the old Tab and History page rules, plus the routing-only
+/// return-URL query. Pinned tabs, spaces, favicons and History all ask this one classifier; redirect lists belong to
+/// the non-sign-in site policy (#955) and are not classified here.
+@MainActor
+struct NavigationKindTests {
+    private func url(_ text: String) -> URL { URL(string: text)! }
+    private func entry(_ text: String, title: String = "Page") -> HistoryEntry {
+        HistoryEntry(url: url(text), title: title, visitCount: 1, lastVisit: Date())
+    }
+
+    /// Microsoft 365, Google, Apple, GitHub and every old Tab/History host and path rule.
+    private let signInPages = [
+        "https://login.microsoftonline.com/",
+        "https://login.microsoftonline.com/common/oauth2/authorize?client_id=1",
+        "https://login.microsoft.com/",
+        "https://login.live.com/",
+        "https://accounts.google.com/v3/signin/identifier?continue=x",
+        "https://accounts.youtube.com/",
+        "https://appleid.apple.com/sign-in",
+        "https://idmsa.apple.com/appleauth/auth",
+        "https://github.com/login/oauth/authorize?client_id=1",
+        "https://accounts.example.com/",
+        "https://login.example.com/",
+        "https://auth.example.com/",
+        "https://signin.example.com/",
+        "https://sso.example.com/",
+        "https://id.example.com/",
+        "https://appleid.example.com/",
+        "https://example.com/login",
+        "https://example.com/signin",
+        "https://example.com/sign-in",
+        "https://example.com/oauth/callback",
+        "https://example.com/sso/start",
+        "https://example.com/login/oauth",
+        "https://example.com/oauth/authorize",
+        "https://example.com/oauth2/callback",
+        "https://example.com/o/oauth2/auth",
+        "https://example.com/saml/consume",
+        "https://example.com/sso/",
+        "https://example.com/signin-oidc",
+        "https://example.com/auth/callback",
+    ]
+
+    /// Host labels and path words that must not make an ordinary page a sign-in.
+    private let ordinaryPages = [
+        "https://lasso.com/",
+        "https://missouri.edu/",
+        "https://crossover.com/",
+        "https://author.today/",
+        "https://auth0.com/",
+        "https://supabase.com/docs/guides/auth",
+        "https://example.com/author",
+        "https://example.com/authentication",
+        "https://example.com/logout",
+        "https://example.com/search?q=auth",
+        "https://www.notion.com/",
+        "https://notgoogle.example/url",
+        "https://www.youtube.com/watch?v=x",
+    ]
+
+    @Test func signInPagesAgreeAcrossKeepingRoutingFaviconsAndHistory() {
+        let elsewhere = url("https://pinned.example/")
+        for text in signInPages {
+            let page = url(text)
+            #expect(NavigationKind.of(page) == .signIn, "\(text)")
+            #expect(Tab.isSignIn(page), "\(text)")
+            #expect(SiteRoutes.isSignIn(page), "\(text)")
+            #expect(FaviconStore.isSignIn(page, from: elsewhere), "\(text)")
+            #expect(!HistoryMenuDays.isListed(entry(text)), "\(text)")
+            #expect(!Tab.leavesSite(from: elsewhere, to: page), "\(text)")
+        }
+    }
+
+    @Test func hostAndPathWordsDoNotMakeSignInPages() {
+        let elsewhere = url("https://pinned.example/")
+        for text in ordinaryPages {
+            let page = url(text)
+            #expect(NavigationKind.of(page) == .ordinary, "\(text)")
+            #expect(!Tab.isSignIn(page), "\(text)")
+            #expect(!SiteRoutes.isSignIn(page), "\(text)")
+            #expect(!FaviconStore.isSignIn(page, from: elsewhere), "\(text)")
+            #expect(HistoryMenuDays.isListed(entry(text)), "\(text)")
+            #expect(Tab.leavesSite(from: elsewhere, to: page), "\(text)")
+        }
+    }
+
+    @Test func namedProvidersStaySignIn() {
+        for text in [
+            "https://login.microsoftonline.com/common/oauth2/authorize?client_id=1",
+            "https://accounts.google.com/v3/signin/identifier?continue=x",
+            "https://appleid.apple.com/sign-in",
+            "https://idmsa.apple.com/appleauth/auth",
+            "https://github.com/login/oauth/authorize?client_id=1",
+        ] {
+            #expect(NavigationKind.of(url(text)) == .signIn, "\(text)")
+            #expect(Tab.isSignIn(url(text)), "\(text)")
+            #expect(SiteRoutes.isSignIn(url(text)), "\(text)")
+        }
+    }
+
+    /// `redirect_uri` and `client_id` stay the routing rule they were, without making an arbitrary query a
+    /// sign-in page for keeping, icons or History.
+    @Test func returnURLQueriesStayInRoutingOnly() {
+        let elsewhere = url("https://pinned.example/")
+        for text in [
+            "https://example.com/page?client_id=arbitrary",
+            "https://idp.example.net/authorize?client_id=1",
+            "https://example.com/return?redirect_uri=https%3A%2F%2Fexample.org%2F",
+        ] {
+            let page = url(text)
+            #expect(NavigationKind.of(page) == .ordinary, "\(text)")
+            #expect(NavigationKind.of(page, followingReturnURL: true) == .signIn, "\(text)")
+            #expect(!Tab.isSignIn(page), "\(text)")
+            #expect(SiteRoutes.isSignIn(page), "\(text)")
+            #expect(!FaviconStore.isSignIn(page, from: elsewhere), "\(text)")
+            #expect(HistoryMenuDays.isListed(entry(text)), "\(text)")
+        }
+        #expect(!SiteRoutes.isSignIn(url("https://example.com/page?client_id_extra=1")))
+    }
+
+    /// A site opened directly at `/login` has not landed somewhere else, so it keeps its own icons.
+    @Test func faviconKeepsTheLandedElsewhereCheck() {
+        let site = url("https://example.com/")
+        #expect(!FaviconStore.isSignIn(url("https://example.com/login"), from: site))
+        #expect(!FaviconStore.isSignIn(url("https://auth0.com/"), from: site))
+        #expect(FaviconStore.isSignIn(url("https://accounts.google.com/v3/signin/identifier"), from: site))
+    }
+
+    @Test func redirectsStayOutOfKeepingHistoryAndIcons() {
+        let elsewhere = url("https://pinned.example/")
+        for text in [
+            "https://t.co/abc",
+            "https://www.google.com/url?q=https://a.example/",
+            "https://www.youtube.com/redirect?q=https://a.example/",
+        ] {
+            let page = url(text)
+            #expect(!Tab.isSignIn(page), "\(text)")
+            #expect(!SiteRoutes.isSignIn(page), "\(text)")
+            #expect(!FaviconStore.isSignIn(page, from: elsewhere), "\(text)")
+            #expect(!HistoryMenuDays.isListed(entry(text)), "\(text)")
+        }
+    }
+}

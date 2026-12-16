@@ -322,11 +322,9 @@ enum SiteRoutes {
         return tab?.isOutsideTabList == true ? .mini : .browser
     }
 
-    /// A sign-in page by address (`Tab.isSignIn`), or one with a return URL.
+    /// Whether `url` is a sign-in page by the shared navigation policy, or a return URL for routing.
     static func isSignIn(_ url: URL) -> Bool {
-        if Tab.isSignIn(url) { return true }
-        let names = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.map { $0.name.lowercased() } ?? []
-        return names.contains("redirect_uri") || names.contains("client_id")
+        NavigationKind.of(url, followingReturnURL: true) == .signIn
     }
 }
 
