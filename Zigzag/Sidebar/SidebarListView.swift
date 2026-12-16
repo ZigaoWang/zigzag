@@ -470,7 +470,7 @@ final class SidebarListView: NSView {
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
         // Made once, hidden, so a drag only ever moves it; `showLine` keeps it above the rows.
-        // Layer-backed so a move is one frame set on the layer, with the transaction's actions off (see `showLine`).
+        // Layer-backed: a move is one frame set on its layer.
         insertionLine.wantsLayer = true
         insertionLine.isHidden = true
         addSubview(insertionLine)
@@ -2760,8 +2760,6 @@ final class SidebarListView: NSView {
         return nil
     }
 
-    /// The line is on show: the next one that shows after this fades in again.
-    private var lineShown = false
     private let insertionLine = InsertionLineView()
 
     /// Whether the row being carried is in the list on show: in its own space it stays there, faint; carried to
@@ -2846,39 +2844,28 @@ final class SidebarListView: NSView {
         }
     }
 
-    /// Puts the line at a y, set in by a level, and shows it. A line that has just appeared fades in, so the eye catches
-    /// the place it went; while it follows the pointer it moves at once, with no lag. A move that would leave it where it
-    /// already is does nothing at all, and a move that does land sets the frame with the layer's own actions off.
+    /// Puts the line at a y, set in by a level, and shows it. A move that would leave it where it already is does
+    /// nothing at all.
     private func showLine(at y: CGFloat, depth: Int) {
         let x = Self.indent(depth: depth)
         // The bar is centred on the gap's edge. Its top half sits in the gap and its bottom half over the first points
         // of the row below, which are that row's own top band: both resolve to the gap the line shows. It must not reach
         // into the middle of the row below, where the target changes, nor up into the row above.
         let rect = NSRect(x: x, y: round(y) - 3, width: max(0, bounds.width - x), height: 6)
-        if lineShown, !insertionLine.isHidden, insertionLine.frame == rect { return }
-        let appearing = !lineShown
+        if !insertionLine.isHidden, insertionLine.frame == rect { return }
         SidebarDragTiming.lineMoved()
         let interval = SidebarDragTiming.begin("line")
         Tokens.Motion.withoutAnimation { insertionLine.frame = rect }
         insertionLine.isHidden = false
         // Rows set aside by another list and the space's name come back on top: the line stays above them.
         if subviews.last !== insertionLine { addSubview(insertionLine, positioned: .above, relativeTo: nil) }
-        lineShown = true
-        if appearing {
-            insertionLine.alphaValue = 0
-            Tokens.Motion.animate(Tokens.Motion.feedback) { self.insertionLine.animator().alphaValue = 1 }
-        } else {
-            insertionLine.alphaValue = 1
-        }
         _ = interval.end()
     }
 
-    /// Takes the line away, so the next one that shows fades in again.
+    /// Takes the line away.
     private func hideLine() {
-        guard lineShown || !insertionLine.isHidden else { return }
+        guard !insertionLine.isHidden else { return }
         insertionLine.isHidden = true
-        lineShown = false
-        Tokens.Motion.withoutAnimation { insertionLine.alphaValue = 1 }
     }
 
     /// The line for something carried in from elsewhere (another window's tab, a favorite). It resolves against the
