@@ -20,6 +20,13 @@ enum WebKitSetup {
     /// The whole user agent a page here sends, for a request made outside a web view.
     static let userAgent = userAgent(safari: safariVersion)
 
+    /// A request for a background fetch from a site's host, sent as a page here would be, with no app name.
+    static func pageLikeRequest(_ url: URL) -> URLRequest {
+        var request = URLRequest(url: url)
+        request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
+        return request
+    }
+
     static func userAgent(safari version: String) -> String {
         "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) \(applicationName(safari: version))"
     }

@@ -173,19 +173,22 @@ nonisolated final class AdEngine: @unchecked Sendable {
     /// How long to wait before asking again for pinned scriptlets that didn't come, by try; the last repeats.
     private let retryDelays: [TimeInterval]
 
+    /// List and scriptlet downloads announce the same user agent a page here sends, not the app.
+    static func makeConfiguration() -> URLSessionConfiguration {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+        configuration.timeoutIntervalForRequest = 30
+        configuration.httpAdditionalHeaders = ["User-Agent": WebKitSetup.userAgent]
+        return configuration
+    }
+
     init(directory: URL, session: URLSession? = nil, pinnedRevisions: [String] = AdFilterSources.pinnedScriptletRevisions,
          fetchScriptlets: ScriptletFetcher? = nil, watchNetwork: NetworkWatcher? = nil,
          retryDelays: [TimeInterval] = [5, 15, 60, 300, 900]) {
         self.directory = directory
         self.pinnedRevisions = pinnedRevisions
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let session = session ?? {
-            let configuration = URLSessionConfiguration.ephemeral
-            configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
-            configuration.timeoutIntervalForRequest = 30
-            configuration.httpAdditionalHeaders = ["User-Agent": "Zigzag"]
-            return URLSession(configuration: configuration)
-        }()
+        let session = session ?? URLSession(configuration: Self.makeConfiguration())
         self.session = session
         self.fetchScriptlets = fetchScriptlets ?? { revision in
             let url = AdFilterSources.scriptlets(revision: revision)

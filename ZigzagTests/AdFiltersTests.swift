@@ -119,6 +119,13 @@ struct AdFiltersTests {
 
     // MARK: Checking what comes down
 
+    @Test func listDownloadsSendThePageUserAgent() {
+        let headers = AdEngine.makeConfiguration().httpAdditionalHeaders as? [String: String]
+        #expect(headers?["User-Agent"] == WebKitSetup.userAgent)
+        #expect(WebKitSetup.pageLikeRequest(URL(string: "https://example.com/")!).value(forHTTPHeaderField: "User-Agent") == WebKitSetup.userAgent)
+        #expect(!WebKitSetup.userAgent.contains("Zigzag"))
+    }
+
     @Test func aListIsTextThatStartsWithItsTitle() {
         #expect(AdFilterSources.isList(Self.filters))
         #expect(!AdFilterSources.isList(Data("<!doctype html><title>Rate limited</title>".utf8)))

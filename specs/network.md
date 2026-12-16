@@ -31,3 +31,5 @@
 - A page's loads and the fetches Zigzag makes for a page or the person (icons, PDFs, live folders, extensions, suggestions) → App Transport Security as a browser meets it: web views may load plain http (`NSAllowsArbitraryLoadsInWebContent`), and services on this Mac or its network work (`NSAllowsLocalNetworking`).
 - Zigzag's own services, the update feed and its ad-filter and scriptlet lists → https only; a plain http address is refused in code.
   Test: ServiceTransportTests.zigzagsOwnServicesAreHTTPSOnly
+- Ad-filter and scriptlet downloads, and the icons fetched while setting up → sent with the user agent a page here sends, never the app's name.
+  Test: AdFiltersTests.listDownloadsSendThePageUserAgent
