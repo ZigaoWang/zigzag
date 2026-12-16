@@ -129,6 +129,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - 512 MB'tan büyük bir .xpi dosyası artık .crx dosyalarında olduğu gibi okunmadan reddedilir ve bir genişletmeyi yüklemek artık paketin tamamının fazladan kopyalarını bellekte tutmaz, içindeki bir dosyanın bildirdiği boyutu da açmadan önce ayırmaz. ([#831](https://github.com/ZigaoWang/zigzag/issues/831))
 - Bir sayfa, siz çıktıktan sonra kendini yeniden tam ekrana alamaz ya da tam ekranı tekrar tekrar değiştiremez: Chrome ve Safari’de olduğu gibi her tıklama ya da tuş, sayfanın tam ekrana yalnızca bir kez geçmesine izin verir. ([#943](https://github.com/ZigaoWang/zigzag/issues/943))
 - Sabitlenmiş klasörler, geri yüklenen bir yedeğin ya da eşzamanlamanın getirebileceği gibi binlerce düzey iç içe olduğunda Zigzag artık açılışta, eşzamanlamayı açarken, eşzamanlarken, kenar çubuğunda sürüklerken ya da verilerini dışa aktarırken çökmüyor veya donmuyor. Bu kadar derin iç içe yer imi klasörleri de açılıyor ve dışa aktarılıyor. ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
+- Tam ekrandaki (⌃⌘F) bir pencerede, Reddit’teki gibi sitenin kendi menüsünü kapatan Esc artık pencereyi de tam ekrandan çıkarmaz; Safari ve Chrome’da olduğu gibi. Ekranı dolduran bir video ya da sayfa yine Esc ile kapanır. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#942](https://github.com/ZigaoWang/zigzag/issues/942))
 
 ## [1.0.0] - 2026-12-12
 

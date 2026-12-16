@@ -129,6 +129,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 512MB가 넘는 .xpi 파일은 이제 .crx 파일처럼 읽기 전에 거부되며, 확장 프로그램을 설치할 때 패키지 전체의 추가 사본을 메모리에 두거나 안의 파일이 주장하는 크기를 압축을 풀기 전에 미리 잡아 두지 않습니다. ([#831](https://github.com/ZigaoWang/zigzag/issues/831))
 - 전체 화면에서 나온 뒤 페이지가 스스로 다시 전체 화면으로 돌아가거나 계속 전환할 수 없습니다. Chrome과 Safari처럼 클릭이나 키 입력 한 번에 전체 화면은 한 번만 됩니다. ([#943](https://github.com/ZigaoWang/zigzag/issues/943))
 - 복원한 백업이나 동기화로 고정한 폴더가 수천 단계로 중첩되어 있어도 Zigzag가 시작할 때, 동기화를 켤 때, 동기화할 때, 사이드바에서 드래그할 때, 데이터를 내보낼 때 더 이상 충돌하거나 멈추지 않습니다. 그만큼 깊이 중첩된 북마크 폴더도 열고 내보낼 수 있습니다. ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
+- 전체 화면(⌃⌘F) 윈도우에서 Reddit 메뉴처럼 사이트 자체 메뉴를 Esc로 닫을 때 이제 윈도우가 전체 화면에서 함께 나가지 않습니다. Safari와 Chrome과 같습니다. 화면을 채운 비디오나 페이지는 여전히 Esc로 끝납니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#942](https://github.com/ZigaoWang/zigzag/issues/942))
 
 ## [1.0.0] - 2026-12-12
 

@@ -129,6 +129,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Un fichier .xpi de plus de 512 Mo est désormais refusé avant d’être lu, comme l’était déjà un .crx, et installer une extension ne garde plus de copies supplémentaires du paquet entier en mémoire ni ne réserve la taille annoncée par un de ses fichiers avant de le décompresser. ([#831](https://github.com/ZigaoWang/zigzag/issues/831))
 - Une page ne peut plus se remettre d’elle-même en plein écran après que vous en êtes sorti, ni le relancer sans cesse : chaque clic ou touche ne lui permet de passer en plein écran qu’une fois, comme dans Chrome et Safari. ([#943](https://github.com/ZigaoWang/zigzag/issues/943))
 - Zigzag ne plante plus et ne se fige plus quand des dossiers épinglés sont imbriqués sur des milliers de niveaux, comme peut en apporter une sauvegarde restaurée ou une synchronisation : au démarrage, à l’activation de la synchronisation, pendant la synchronisation, en faisant glisser dans la barre latérale ou à l’export de tes données. Les dossiers de signets aussi profonds s’ouvrent et s’exportent aussi. ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
+- Dans une fenêtre en plein écran (⌃⌘F), Échap qui ferme un menu propre au site, comme ceux de Reddit, ne fait plus sortir aussi la fenêtre du plein écran, comme dans Safari et Chrome. Échap quitte toujours une vidéo ou une page qui remplit l’écran. Merci à [Lakeland97](https://github.com/Lakeland97). ([#942](https://github.com/ZigaoWang/zigzag/issues/942))
 
 ## [1.0.0] - 2026-12-12
 

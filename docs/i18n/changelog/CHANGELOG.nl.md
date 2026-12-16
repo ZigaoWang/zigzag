@@ -129,6 +129,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Een .xpi-bestand groter dan 512 MB wordt nu geweigerd voordat het wordt gelezen, zoals een .crx-bestand al werd, en het installeren van een extensie houdt geen extra kopieën van het hele pakket meer in het geheugen en reserveert niet meer vooraf de grootte die een bestand erin opgeeft. ([#831](https://github.com/ZigaoWang/zigzag/issues/831))
 - Een pagina kan zichzelf niet meer terug naar volledig scherm halen nadat je het verlaat, of steeds opnieuw wisselen: elke klik of toets geeft haar één keer volledig scherm, zoals in Chrome en Safari. ([#943](https://github.com/ZigaoWang/zigzag/issues/943))
 - Zigzag crasht en loopt niet meer vast als vastgezette mappen duizenden niveaus diep genest zijn, zoals een teruggezette back-up of een synchronisatie kan meebrengen: bij het opstarten, bij het aanzetten van synchronisatie, tijdens het synchroniseren, bij het slepen in de zijbalk of bij het exporteren van je gegevens. Bladwijzermappen die zo diep genest zijn, kun je ook openen en exporteren. ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
+- In een venster in schermvullende weergave (⌃⌘F) haalt Esc die een eigen menu van een site sluit, zoals bij Reddit, het venster niet meer ook uit schermvullende weergave, net als in Safari en Chrome. Een video of pagina die het scherm vult, beëindigt Esc nog steeds. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#942](https://github.com/ZigaoWang/zigzag/issues/942))
 
 ## [1.0.0] - 2026-12-12
 

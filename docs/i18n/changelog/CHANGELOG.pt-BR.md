@@ -129,6 +129,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Um arquivo .xpi com mais de 512 MB agora é recusado antes de ser lido, como um .crx já era, e instalar uma extensão não guarda mais cópias extras do pacote inteiro na memória nem reserva o tamanho que um arquivo dele declara antes de descompactá-lo. ([#831](https://github.com/ZigaoWang/zigzag/issues/831))
 - Uma página não consegue mais voltar sozinha para a tela cheia depois que você sai, nem trocá-la sem parar: cada clique ou tecla deixa a página entrar em tela cheia uma vez só, como no Chrome e no Safari. ([#943](https://github.com/ZigaoWang/zigzag/issues/943))
 - O Zigzag não fecha nem trava mais quando pastas fixadas estão aninhadas milhares de níveis, como um backup restaurado ou uma sincronização pode trazer: ao abrir, ao ativar a sincronização, ao sincronizar, ao arrastar na barra lateral ou ao exportar seus dados. Pastas de favoritos aninhadas nessa profundidade também podem ser abertas e exportadas. ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
+- Em uma janela em tela cheia (⌃⌘F), o Esc que fecha um menu do próprio site, como os do Reddit, não tira mais a janela da tela cheia junto, como no Safari e no Chrome. O Esc ainda encerra um vídeo ou uma página que ocupa a tela. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#942](https://github.com/ZigaoWang/zigzag/issues/942))
 
 ## [1.0.0] - 2026-12-12
 

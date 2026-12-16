@@ -130,6 +130,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - A .xpi file over 512 MB is now refused before it's read, as a .crx file already was, and installing an extension no longer keeps extra copies of the whole package in memory or sets aside the size a file in it claims before unpacking it. ([#831](https://github.com/ZigaoWang/zigzag/issues/831))
 - A page can no longer pull itself back into full screen after you leave it, or switch it again and again: each click or key lets it go full screen once, as in Chrome and Safari. ([#943](https://github.com/ZigaoWang/zigzag/issues/943))
 - Zigzag no longer crashes or freezes when pinned folders are nested thousands deep, as a restored backup or a sync could bring: at launch, when turning on sync, while syncing, while dragging in the sidebar or when exporting your data. Bookmarks folders nested that deep open and export too. ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
+- In a window in full screen (⌃⌘F), Esc that closes a site's own menu, like Reddit's, no longer also takes the window out of full screen, as in Safari and Chrome. Esc still ends a video or page that fills the screen. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#942](https://github.com/ZigaoWang/zigzag/issues/942))
 
 ## [1.0.0] - 2026-12-12
 

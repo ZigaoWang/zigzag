@@ -129,6 +129,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Un archivo .xpi de más de 512 MB ahora se rechaza antes de leerlo, como ya pasaba con los .crx, e instalar una extensión ya no guarda copias de más del paquete entero en memoria ni reserva el tamaño que declara un archivo suyo antes de descomprimirlo. ([#831](https://github.com/ZigaoWang/zigzag/issues/831))
 - Una página ya no puede volver sola a pantalla completa después de que salgas, ni cambiarla una y otra vez: cada clic o tecla le permite pasar a pantalla completa una sola vez, como en Chrome y Safari. ([#943](https://github.com/ZigaoWang/zigzag/issues/943))
 - Zigzag ya no se cierra ni se congela cuando hay carpetas fijadas anidadas miles de niveles, como puede traer una copia de seguridad restaurada o una sincronización: al abrirse, al activar la sincronización, al sincronizar, al arrastrar en la barra lateral o al exportar tus datos. Las carpetas de marcadores anidadas a esa profundidad también se abren y se exportan. ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
+- En una ventana a pantalla completa (⌃⌘F), Esc que cierra un menú propio del sitio, como los de Reddit, ya no saca también la ventana de la pantalla completa, como en Safari y Chrome. Esc sigue cerrando un video o una página que ocupa la pantalla. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#942](https://github.com/ZigaoWang/zigzag/issues/942))
 
 ## [1.0.0] - 2026-12-12
 

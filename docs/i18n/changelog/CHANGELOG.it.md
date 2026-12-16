@@ -129,6 +129,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Un file .xpi oltre 512 MB ora viene rifiutato prima di essere letto, come già accadeva per i .crx, e l’installazione di un’estensione non tiene più in memoria copie in più dell’intero pacchetto né riserva la dimensione dichiarata da un suo file prima di estrarlo. ([#831](https://github.com/ZigaoWang/zigzag/issues/831))
 - Una pagina non può più tornare da sola a schermo intero dopo che ne sei uscito, né cambiarlo di continuo: ogni clic o tasto le permette di andare a schermo intero una sola volta, come in Chrome e Safari. ([#943](https://github.com/ZigaoWang/zigzag/issues/943))
 - Zigzag non si chiude e non si blocca più quando le cartelle fissate sono annidate per migliaia di livelli, come può portare un backup ripristinato o una sincronizzazione: all’avvio, attivando la sincronizzazione, durante la sincronizzazione, trascinando nella barra laterale o esportando i tuoi dati. Anche le cartelle dei segnalibri annidate così in profondità si aprono e si esportano. ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
+- In una finestra a schermo intero (⌃⌘F), Esc che chiude un menu del sito, come quelli di Reddit, non fa più uscire anche la finestra dallo schermo intero, come in Safari e Chrome. Esc chiude ancora un video o una pagina che riempie lo schermo. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#942](https://github.com/ZigaoWang/zigzag/issues/942))
 
 ## [1.0.0] - 2026-12-12
 
