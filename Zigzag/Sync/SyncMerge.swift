@@ -37,11 +37,10 @@ enum SyncMerge {
             serverTaken.insert(serverName)
             if let serverID = SyncName.id(serverName) { aliases.link(local: node.id, server: serverID) }
         }
+        // Every item iCloud has under the same ID first, so no other item's match can take its record (#962).
+        for node in localNodes where serverNames.contains(node.name) { link(node, to: node.name) }
         func byID(_ node: Node) -> Bool {
-            if serverNames.contains(node.name), !serverTaken.contains(node.name) {
-                link(node, to: node.name)
-                return true
-            }
+            if matched.contains(node.name) { return true }
             let earlier = previous.server(node.id)
             guard earlier != node.id else { return false }
             let name = "\(node.name.prefix { $0 != "." }).\(earlier.uuidString)"
@@ -153,7 +152,8 @@ enum SyncMerge {
         for node in serverNodes { if let g = group(node.body, server: true) { serverGroups[g, default: []].append(node) } }
         var localGroups: [String: [Node]] = [:]
         for node in localNodes { if let g = group(node.body, server: false) { localGroups[g, default: []].append(node) } }
-        for (g, mine) in localGroups {
+        // Groups in name order, so no write depends on dictionary order.
+        for (g, mine) in localGroups.sorted(by: { $0.key < $1.key }) {
             let theirs = SyncOrder.sorted(serverGroups[g] ?? [], key: \.position, id: \.id)
             guard mine.contains(where: { !matched.contains($0.name) }) else { continue }
             var order = theirs.map(\.name)
