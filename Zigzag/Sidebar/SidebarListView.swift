@@ -3148,6 +3148,7 @@ final class SidebarListView: NSView {
         var section: Section? = nil
         var index = drag.targetIndex
         var candidate: SplitDrop?
+        let oldCandidate = splitCandidate
         if hit?.1 !== self || overFavorites { drag.leftList = true }
         var drop: SidebarDrop?
         if let (_, list) = hit, list === self, !overFavorites {
@@ -3288,7 +3289,9 @@ final class SidebarListView: NSView {
         // Crossing between pinned tabs and tabs is a different kind of place: a tap says so.
         if let section, let old = drag.targetSection, section != old { tapForTarget() }
         // Nothing it would land on has changed: the line, the highlight and the line's place all stay as they are.
+        // A split offer that came or went hides or shows the line too.
         let targetChanged = section != drag.targetSection || index != drag.targetIndex || drop != drag.drop
+            || splitCandidate != oldCandidate
         drag.targetSection = section
         drag.targetIndex = index
         drag.drop = drop
