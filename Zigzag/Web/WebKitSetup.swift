@@ -4,10 +4,10 @@ import WebKit
 enum WebKitSetup {
     /// Sites like Google refuse sign-in from "embedded" web views. A Safari version token
     /// (matching the installed Safari, since we run the same engine) makes us a real browser to them.
-    static let applicationNameForUserAgent = applicationName(safari: safariVersion)
+    nonisolated static let applicationNameForUserAgent = applicationName(safari: safariVersion)
 
     /// The installed Safari's major and minor version, like "26.2".
-    static let safariVersion: String = {
+    nonisolated static let safariVersion: String = {
         let fallback = "26.0"
         let plist = URL(fileURLWithPath: "/Applications/Safari.app/Contents/Info.plist")
         guard let info = NSDictionary(contentsOf: plist), let full = info["CFBundleShortVersionString"] as? String else { return fallback }
@@ -15,19 +15,19 @@ enum WebKitSetup {
         return parts.count >= 2 ? "\(parts[0]).\(parts[1])" : (parts.first.map { "\($0).0" } ?? fallback)
     }()
 
-    static func applicationName(safari version: String) -> String { "Version/\(version) Safari/605.1.15" }
+    nonisolated static func applicationName(safari version: String) -> String { "Version/\(version) Safari/605.1.15" }
 
     /// The whole user agent a page here sends, for a request made outside a web view.
-    static let userAgent = userAgent(safari: safariVersion)
+    nonisolated static let userAgent = userAgent(safari: safariVersion)
 
     /// A request for a background fetch from a site's host, sent as a page here would be, with no app name.
-    static func pageLikeRequest(_ url: URL) -> URLRequest {
+    nonisolated static func pageLikeRequest(_ url: URL) -> URLRequest {
         var request = URLRequest(url: url)
         request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
         return request
     }
 
-    static func userAgent(safari version: String) -> String {
+    nonisolated static func userAgent(safari version: String) -> String {
         "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) \(applicationName(safari: version))"
     }
 
