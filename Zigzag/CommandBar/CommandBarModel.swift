@@ -691,9 +691,11 @@ enum CommandRanker {
                                                                      limit: 3 - bookmarkCount, includeFavorites: includeFavorites,
                                                                      includePinned: includePinned) {
                     for row in rows where bookmarkCount < 3 {
+                        // The last index can still list a page removed while the next one builds.
+                        guard let bookmark = Library.shared.bookmark(row.id) else { continue }
                         let key = TabManager.normalize(row.url)
                         add(CommandResult(kind: .bookmark(row.id), title: row.title, detail: detail(displayURL(row.url), under: row.title),
-                                          icon: Library.shared.bookmark(row.id)?.displayIcon, isFavorite: row.isFavorite), key: key)
+                                          icon: bookmark.displayIcon, isFavorite: row.isFavorite), key: key)
                         bookmarkCount += 1
                     }
                 } else {

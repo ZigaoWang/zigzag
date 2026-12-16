@@ -479,6 +479,22 @@ struct CommandBarSearchIndexTests {
         #expect(fresh.map(\.title) == ["zqstale new"])
     }
 
+    @Test func aPageRemovedWhileTheIndexRebuildsIsNotOffered() async throws {
+        let before = library.snapshot
+        let info = library.addProfile(name: "Search index stale removal")
+        defer { cleanup([info], before: before) }
+        let profile = Profiles.shared.profile(info.id)
+        let space = library.addSpace(name: "Search index stale removal", profile: profile.id)
+        let added = library.appendBookmarks([(URL(string: "https://gone.example/one")!, "zqgone page")], to: space.id)
+        _ = try await waitForIndex(profile: profile)
+        library.removeBookmark(added[0].id)
+        // The last index still lists it until the next one lands.
+        #expect(try #require(CommandBarSearchIndexStore.shared.rows(for: "zqgone", profileID: profile.id, excluding: [])).map(\.id) == [added[0].id])
+        let results = CommandRanker.results(for: "zqgone", manager: nil, profile: profile, suggestions: [], history: [],
+                                            editingCurrent: false, historyOnly: false)
+        #expect(!results.contains { if case .bookmark = $0.kind { true } else { false } })
+    }
+
     @Test func applySyncedRebuildsIndexOffTheMainThread() async throws {
         let before = library.snapshot
         let info = library.addProfile(name: "Search index sync rebuild")
