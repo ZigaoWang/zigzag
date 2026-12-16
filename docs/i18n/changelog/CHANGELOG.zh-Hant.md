@@ -34,6 +34,8 @@
 - 在側邊欄裡拖到新位置的列，放開後一定會顯示出來，即使 Mac 的顯示器剛好在那時關閉。之前它可能一直看不見，直到列表重新繪製。 ([#969](https://github.com/ZigaoWang/zigzag/issues/969))
 - 選單開著停一下再選「在新分頁中開啟影像」或「在新分頁中開啟影片」，也能開啟分頁了，例如 Outlook 裡的聯絡人照片。之前被彈出式視窗阻擋擋住了。 ([#968](https://github.com/ZigaoWang/zigzag/issues/968))
 - 已固定分頁和收藏有幾千個時，在指令列裡輸入也跟手了。Zigzag 不再每輸入一個字就把它們全部過一遍，結果和網址自動完成都和以前一樣。感謝 [datarip](https://github.com/datarip)。([#964](https://github.com/ZigaoWang/zigzag/issues/964))
+- 在指令列自動完成的網址上接著輸入時，自動完成的其餘部分會一直顯示。以前每輸入一個字，都會短暫退回到只有你輸入的部分。感謝 [datarip](https://github.com/datarip)。([#964](https://github.com/ZigaoWang/zigzag/issues/964))
+- 已固定分頁和收藏有幾千個時，變更或 iCloud 同步後儲存它們，視窗不會再卡一下。感謝 [datarip](https://github.com/datarip)。([#964](https://github.com/ZigaoWang/zigzag/issues/964))
 - 在「設定 › 隱私 › 網站」裡更改或移除某個網站的使用者代理，現在會像在「網站設定」裡一樣，立即重新載入它已開啟的分頁。感謝 [Lakeland97](https://github.com/Lakeland97)。([#860](https://github.com/ZigaoWang/zigzag/issues/860))
 - 更新廣告攔截的清單與腳本時，Zigzag 不再向代管它們的網站報出自己的名稱：這些下載以及設定時取得的圖示，現在送出的瀏覽器識別與你開啟的網頁相同。 ([#816](https://github.com/ZigaoWang/zigzag/issues/816))
 - 儲存的密碼、「保留 Cookie」以及開在同一網站分頁旁邊的新分頁，現在會把國際化網域名稱的各個部分（例如 shop.bücher.de 和 www.bücher.de）當作同一個網站，和其他網域一樣。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#857](https://github.com/ZigaoWang/zigzag/issues/857))
