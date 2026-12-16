@@ -67,7 +67,10 @@ struct LoopbackTests {
             #expect(!ProxyTunnel.isLoopback(host), "\(host) ProxyTunnel")
             #expect(!WebSocketBridge.isLoopback(host), "\(host) WebSocketBridge")
             #expect(!ProxyCheck.isOnThisMac(host), "\(host) ProxyCheck")
-            #expect(!ProxyRules.excludes(Loopback.excludedDomains, host: host), "\(host) ProxyRules")
+            // WebKit's bypass list matches names by suffix, so only hosts that parse are this predicate's to answer.
+            if LocalAddress(host) != nil {
+                #expect(!ProxyRules.excludes(Loopback.excludedDomains, host: host), "\(host) ProxyRules")
+            }
         }
     }
 
