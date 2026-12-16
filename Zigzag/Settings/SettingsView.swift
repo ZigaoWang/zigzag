@@ -4551,10 +4551,10 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     var debugShortcutBoxes: [FoldBox] { shortcutsGroup.rows.compactMap { $0 as? FoldBox } }
     var debugRuleBoxes: [FoldBox] { downloadRuleRows.map(\.row) }
     var debugDeveloperSitesBox: FoldBox? { developmentSitesGroup.rows.first as? FoldBox }
-    /// Site Search's rows, the box of Zigzag's own and the rows in it included.
     /// Search Includes' source rows and toggles.
     var debugSearchIncludeRows: [FormRow] { searchIncludesGroup.rows.compactMap { $0 as? FormRow } }
     func debugSearchIncludeToggle(for source: CommandBarSource) -> Toggle? { sourceToggles[source] }
+    /// Site Search's rows, the box of Zigzag's own and the rows in it included.
     /// The site search lists' rows, top to bottom: each site's name and a box's header (not what's folded in it), and
     /// not what an empty list says.
     var debugSiteSearchRows: [String] {
@@ -4815,8 +4815,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private static var backgroundTabsHeading: String { String(localized: "Background Tabs", comment: "A heading in Settings › Tabs, over archiving unused tabs and putting busy ones to sleep.") }
     private static var videoHeading: String { String(localized: "Video", comment: "A heading in Settings › Tabs, over the mini player and full screen video settings.") }
     private static var updatesHeading: String { String(localized: "Updates", comment: "A heading in Settings › General: Zigzag's version and how it updates.") }
-    static let searchIncludesHeading = String(localized: "Search Includes", comment: "A heading in Settings › Search, over switches that choose which local sources the command bar searches.")
-    private static let searchIncludesNote = String(localized: "The typed address and web search always work.", comment: "Under Search Includes in Settings › Search: these switches never turn off addresses or web search.")
+    static var searchIncludesHeading: String { String(localized: "Search Includes", comment: "A heading in Settings › Search, over switches that choose which local sources the command bar searches.") }
+    private static var searchIncludesNote: String { String(localized: "The typed address and web search always work.", comment: "Under Search Includes in Settings › Search: these switches never turn off addresses or web search.") }
     private static var yourSitesHeading: String { String(localized: "Your Sites", comment: "A heading in Settings › Search, over the sites you added to search from the address bar by typing their shortcut and pressing Tab.") }
     private static var learnedSitesHeading: String { String(localized: "Learned from Your Searches", comment: "A heading in Settings › Search, over the sites Zigzag remembered because you searched on them.") }
     private static var builtInSitesHeading: String { String(localized: "Built In", comment: "A heading in Settings › Search, over the sites Zigzag can search with Tab out of the box.") }
