@@ -811,7 +811,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
             results.insert(top, at: 0)
             // Already open in another tab? Enter still opens what you typed; switching to that tab is the row under it,
             // one ↓ away, so neither ever happens by surprise.
-            if let manager = host.commandBarTabs, let existing = manager.existingTab(for: completionURL), existing !== manager.selectedTab {
+            if sources.openTabs, let manager = host.commandBarTabs, let existing = manager.existingTab(for: completionURL), existing !== manager.selectedTab {
                 let other = CommandResult(kind: .switchTo(existing.id), title: existing.displayTitle,
                                           detail: CommandRanker.displayURL(completionURL), icon: existing.displayIcon)
                 results.removeAll { $0.kind == other.kind }
