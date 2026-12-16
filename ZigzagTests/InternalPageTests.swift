@@ -91,7 +91,7 @@ struct InternalPageTests {
         #expect(!privateWindow.tabManager.allTabs.contains { HistoryPage.isHistory($0.url) })
     }
 
-    @Test func settingsKeepsTheAskedPaneWhenItReusesATabInAnotherSpace() throws {
+    @Test func settingsKeepsTheAskedPaneWhenItReusesATabInAnotherSpace() async throws {
         let snapshot = Library.shared.snapshot
         defer { Library.shared.restore(snapshot) }
         let (controller, done) = BookmarkStoreTests.window()
@@ -105,7 +105,13 @@ struct InternalPageTests {
         let opened = InternalPage.settings(.privacy).open(in: controller)
         #expect(opened === existing)
         #expect(manager.currentSpaceID == other)
+        // Settings is drawn once its tab is shown; the pane asked for is the one it shows.
+        controller.root.layoutSubtreeIfNeeded()
+        let start = Date()
+        while existing.settingsView?.pane != .privacy, Date().timeIntervalSince(start) < 10 {
+            try await Task.sleep(for: .milliseconds(50))
+        }
         #expect(SettingsPage.isSettings(existing.url))
-        #expect(SettingsPage.pane(for: existing.url) == .privacy)
+        #expect(existing.settingsView?.pane == .privacy, "\(String(describing: existing.url))")
     }
 }
