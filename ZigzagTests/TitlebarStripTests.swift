@@ -19,7 +19,7 @@ struct TitlebarStripTests {
 
         // Once AppKit's spacing is known it wins over frames that may be bunched up mid-move.
         let spaced = WindowChromeMetrics(close: close, zoom: zoom, spacing: 20)
-        #expect(spaced.trafficLightsWidth == 20 * 2 + 14)
+        #expect(spaced.trafficLightsWidth == 20 * 2 + close.frame.width)
         zoom.frame = NSRect(x: 10, y: 2, width: 14, height: 14)
         #expect(WindowChromeMetrics(close: close, zoom: zoom).trafficLightsWidth == WindowChromeMetrics.fallbackTrafficLightsWidth)
         #expect(WindowChromeMetrics(close: nil, zoom: nil).trafficLightsWidth == WindowChromeMetrics.fallbackTrafficLightsWidth)
