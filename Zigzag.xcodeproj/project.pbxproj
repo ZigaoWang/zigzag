@@ -259,6 +259,7 @@
 		5407D3683D005B57D0D03AD8 /* tab-capture.js in Resources */ = {isa = PBXBuildFile; fileRef = ECFB222D7082B8C1D2724708 /* tab-capture.js */; };
 		54665D76641D0469C5A31D12 /* CommandActionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F18C84CC63265389A43E642F /* CommandActionTests.swift */; };
 		548A302B2614C99406A1F549 /* AdFilters.swift in Sources */ = {isa = PBXBuildFile; fileRef = 165DC73A78E5DF3E0A0AB05D /* AdFilters.swift */; };
+		B2A7C0DE0701000000000001 /* SitePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2A7C0DE0701000000000002 /* SitePolicy.swift */; };
 		54A9A3723030A1E1F7B634BB /* DownloadReplaceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C81FFBD3A6B1DEE26D521B61 /* DownloadReplaceTests.swift */; };
 		54C5F436B4C6A0A8D9B71747 /* SyncOpenTabs.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF022E5679A1914B6601EA58 /* SyncOpenTabs.swift */; };
 		54D9AA715E8636B888566343 /* ZigzagImageDecoder.xpc in CopyFiles */ = {isa = PBXBuildFile; fileRef = 395AE3D24C2A7B82119B0D1D /* ZigzagImageDecoder.xpc */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
@@ -701,6 +702,7 @@
 		DBD29A5C9DC7FD9323ACFC87 /* CommandBarPlacement.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8F5BF93414141AB5D26F403 /* CommandBarPlacement.swift */; };
 		DBE4DB229B9F33573D8CF9B8 /* safari-bookmarks.html in Resources */ = {isa = PBXBuildFile; fileRef = 473190C1E7236CBBFB9B7D43 /* safari-bookmarks.html */; };
 		DC8FE3DC9CACD4BE5F67F667 /* AdFiltersTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D4C44C0E24339E50B51709A /* AdFiltersTests.swift */; };
+		B2A7C0DE0701000000000003 /* SitePolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2A7C0DE0701000000000004 /* SitePolicyTests.swift */; };
 		DD4C0FC6A58F2CB39EE66C06 /* ViewportPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B00673AF1AF133E386EAE73 /* ViewportPage.swift */; };
 		DD527627E3CD8D8B67536D6F /* MCPJSON.swift in Sources */ = {isa = PBXBuildFile; fileRef = E93C55CE791B917094F9314D /* MCPJSON.swift */; };
 		DD67188EC0D095B23AE822F5 /* PinnedGroupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 237C05967268C4FE34C059FC /* PinnedGroupTests.swift */; };
@@ -964,6 +966,7 @@
 		15EA5560944494B70EC2C454 /* LocalReceivers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalReceivers.swift; sourceTree = "<group>"; };
 		165A889A6DCFB9D1F338BC7C /* MiniPlayerPageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniPlayerPageTests.swift; sourceTree = "<group>"; };
 		165DC73A78E5DF3E0A0AB05D /* AdFilters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdFilters.swift; sourceTree = "<group>"; };
+		B2A7C0DE0701000000000002 /* SitePolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SitePolicy.swift; sourceTree = "<group>"; };
 		1666E0C362D430512EB37C75 /* DevelopmentSitesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DevelopmentSitesTests.swift; sourceTree = "<group>"; };
 		16AEB2E8A02B7015054DCA5D /* SpaceProfileTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpaceProfileTests.swift; sourceTree = "<group>"; };
 		16FC91D0E7086B1EC211FD6F /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
@@ -1318,6 +1321,7 @@
 		8C74B0E4C78569DA887101B5 /* EdgeNewTabTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EdgeNewTabTests.swift; sourceTree = "<group>"; };
 		8C75446E0910274E17EE4DA1 /* SiteExtensionsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiteExtensionsTests.swift; sourceTree = "<group>"; };
 		8D4C44C0E24339E50B51709A /* AdFiltersTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdFiltersTests.swift; sourceTree = "<group>"; };
+		B2A7C0DE0701000000000004 /* SitePolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SitePolicyTests.swift; sourceTree = "<group>"; };
 		8D88BEC930AD5B035D48A3CA /* CHANGELOG.zh-Hant.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "CHANGELOG.zh-Hant.md"; sourceTree = "<group>"; };
 		8D97FA151C56CBDD6458FBDE /* OldTwitterSolverTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OldTwitterSolverTests.swift; sourceTree = "<group>"; };
 		8DC042F3873661F20369350C /* BookmarksBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookmarksBar.swift; sourceTree = "<group>"; };
@@ -2234,6 +2238,7 @@
 				C3E48FDF1DAB23A70DD06390 /* SiteIdentity.swift */,
 				22C40998589E0487B4AEBBBE /* SiteJavaScript.swift */,
 				CE540F10C9C2A1FC95F65083 /* SitePermissions.swift */,
+				B2A7C0DE0701000000000002 /* SitePolicy.swift */,
 				A243D4F5FED4278E34744498 /* SiteUserAgents.swift */,
 				BBBD3598C3CAC25C5334760E /* StrictTransport.swift */,
 				5B92A13A0C322891D0B40426 /* SwipeNavigation.swift */,
@@ -2434,6 +2439,7 @@
 				DD7578DF496E9D885F5A6548 /* AddressDropTests.swift */,
 				AFA72586980E3DDF9FDA59A8 /* AddressTests.swift */,
 				8D4C44C0E24339E50B51709A /* AdFiltersTests.swift */,
+				B2A7C0DE0701000000000004 /* SitePolicyTests.swift */,
 				858A5666C6533DC395313561 /* AIAppsModesTests.swift */,
 				49D719F12B9EDFB6B34849AF /* AIUseStripShots.swift */,
 				BD42A0A68E58665548147DC9 /* AppBundledExtensionsTests.swift */,
@@ -3190,6 +3196,7 @@
 				7A6644E5F8E6F88E4D4B80E1 /* AboutWindow.swift in Sources */,
 				B0B613E852FA44892B755F04 /* AcknowledgementsWindow.swift in Sources */,
 				548A302B2614C99406A1F549 /* AdFilters.swift in Sources */,
+				B2A7C0DE0701000000000001 /* SitePolicy.swift in Sources */,
 				480D4F23CF3C2ADC40D7AAD7 /* AddonsStoreButton.swift in Sources */,
 				21251A414831FB29A32D3804 /* AddressDrop.swift in Sources */,
 				9723CC6AF985D1823D36E801 /* AgentControl.swift in Sources */,
@@ -3593,6 +3600,7 @@
 				A5432074A38DE661F658952F /* AIUseStripShots.swift in Sources */,
 				8BC4954D2DEB077F618E9167 /* AccessibilityTests.swift in Sources */,
 				DC8FE3DC9CACD4BE5F67F667 /* AdFiltersTests.swift in Sources */,
+				B2A7C0DE0701000000000003 /* SitePolicyTests.swift in Sources */,
 				D0F85607A01EEAFC3B4EA93D /* AddonsStoreButtonTests.swift in Sources */,
 				F561CDCA7B229704A348D99E /* AddressDropTests.swift in Sources */,
 				1482F4A584F73FF91CA61BE4 /* AddressTests.swift in Sources */,
