@@ -3104,3 +3104,60 @@ extension SyncTests {
         #expect(pages(cloud) == ["a", "b"])
     }
 }
+
+// MARK: - A same-id record in the first merge (#962)
+
+extension SyncTests {
+    /// A folder iCloud has under its own ID keeps that record when another folder here has its name and place, or had
+    /// it matched before, and the merge comes out the same whatever order it reads in (#962).
+    @Test func aFolderWithTheSameIDKeepsItsRecordWhateverTheOrder() {
+        var seed: UInt64 = 962
+        func roll(_ n: Int) -> Int {
+            seed = seed &* 6364136223846793005 &+ 1442695040888963407
+            return Int((seed >> 33) % UInt64(n))
+        }
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        for round in 0..<64 {
+            let spaceID = UUID(), shared = UUID(), outer = UUID()
+            let nested = round % 2 == 0, byEarlier = round % 4 >= 2
+            // Here: a folder only here with the shared folder's name, or matched to it before, and the shared one renamed.
+            let fresh = BookmarkFolder(name: byEarlier ? "Notes" : "Work")
+            var here = Sample.space("Home", folders: [fresh, BookmarkFolder(id: outer, name: "Outer"),
+                                                      BookmarkFolder(id: shared, name: "Reading", parentID: nested ? outer : nil)])
+            here.id = spaceID
+            var there = Sample.space("Home", folders: [BookmarkFolder(id: outer, name: "Outer"), BookmarkFolder(id: shared, name: "Work")])
+            there.id = spaceID
+            let server = SyncMapping.export(Sample.library([there]), previous: [:], aliases: SyncAliases(), now: now).items
+            var previous = SyncAliases()
+            if byEarlier { previous.link(local: fresh.id, server: shared) }
+            let mine = Sample.library([here])
+
+            var first: SyncMerge.Result?
+            for _ in 0..<8 {
+                // iCloud's records in another order, into a table of another size.
+                var records = Array(server)
+                for k in records.indices.reversed() { records.swapAt(k, roll(k + 1)) }
+                var shuffled: [String: SyncItem] = [:]
+                shuffled.reserveCapacity(roll(64))
+                for (name, item) in records { shuffled[name] = item }
+                let merged = SyncMerge.merge(local: mine, server: shuffled, previous: previous, now: now)
+                #expect(merged.aliases.server(shared) == shared)
+                #expect(merged.aliases.server(fresh.id) == fresh.id)
+                #expect(merged.added == 1)
+                // iCloud's shared folder as iCloud has it, and the new one as it is here, both at the top of Home.
+                guard case .folder(let kept)? = merged.items[SyncName.folder(shared)]?.body,
+                      case .folder(let added)? = merged.items[SyncName.folder(fresh.id)]?.body else {
+                    Issue.record("\(round): a folder is missing")
+                    continue
+                }
+                #expect(kept.name == "Work" && kept.parent == nil && kept.space == spaceID)
+                #expect(added.name == fresh.name && added.parent == nil && added.space == spaceID)
+                if let first {
+                    #expect(merged.items == first.items && merged.aliases == first.aliases, "\(round)")
+                } else {
+                    first = merged
+                }
+            }
+        }
+    }
+}
