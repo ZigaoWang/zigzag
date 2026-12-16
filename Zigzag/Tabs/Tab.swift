@@ -2867,9 +2867,7 @@ extension Tab: WKNavigationDelegate {
     /// Registrable domain by the Public Suffix List (bbc.co.uk; myapp.vercel.app is separate from evil.vercel.app). A
     /// host without one (IP, single label, a suffix itself) is its own site.
     nonisolated static func site(of url: URL) -> String? {
-        guard var host = url.host()?.lowercased(), !host.isEmpty else { return nil }
-        if host.hasSuffix(".") { host.removeLast() }
-        return HostText.registrableDomain(of: host) ?? host
+        SiteIdentity(url: url)?.site
     }
 
     /// Whether a link you click from `here` to `url` goes to another site, so a tab that keeps its site (a pinned
