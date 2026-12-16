@@ -111,29 +111,16 @@ final class Renderer: NSObject, PDFRendering, @unchecked Sendable {
             let units = (string as NSString).length
             guard textBudget.take(units) else { reply(nil, true); return }
             var boxes = Data(capacity: units * 16)
-            func add(_ rect: CGRect) {
+            for unit in 0..<units {
+                // Asked as a selection of that one unit: `characterBounds(at:)` counts without the line breaks the
+                // page's string has, and drifts a character further each line.
+                let character = (string as NSString).character(at: unit)
+                let box = character == 10 || character == 13 ? .null
+                    : page.selection(for: NSRange(location: unit, length: 1))?.bounds(for: page) ?? .null
+                let rect = box.isNull || box.isInfinite || box.width <= 0 || box.height <= 0 ? .zero : shown(box)
                 for value in [rect.minX, rect.minY, rect.width, rect.height] {
                     withUnsafeBytes(of: Float32(value.isFinite ? value : 0)) { boxes.append(contentsOf: $0) }
                 }
-            }
-            // One bound for each composed-character run, not a selection per UTF-16 unit: PDFKit counts its
-            // character bounds without the line breaks `page.string` has, so those don't advance the bound.
-            let characters = string as NSString
-            var bound = 0, unit = 0
-            while unit < units {
-                let character = characters.character(at: unit)
-                if character == 10 || character == 13 {
-                    add(.zero)
-                    unit += 1
-                    continue
-                }
-                let run = characters.rangeOfComposedCharacterSequence(at: unit)
-                let box = page.characterBounds(at: bound)
-                bound += 1
-                let rect = box.isNull || box.isInfinite || box.width <= 0 || box.height <= 0 ? .zero : shown(box)
-                let length = min(max(run.length, 1), units - unit)
-                for _ in 0..<length { add(rect) }
-                unit += length
             }
             var links: [RemoteLink] = []
             for annotation in page.annotations where annotation.type == "Link" {
