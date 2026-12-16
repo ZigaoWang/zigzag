@@ -200,6 +200,73 @@ struct FolderTests {
         }
     }
 
+    /// Parents and depths looked up once for a sidebar drag are what `folder(_:)` and `depth(ofFolder:)` give, on
+    /// random libraries with deep chains, loops, missing parents, doubled ids and several spaces (#961).
+    @Test func folderLevelsMatchTheSearches() {
+        var seed: UInt64 = 961
+        func roll(_ n: Int) -> Int {
+            seed = seed &* 6364136223846793005 &+ 1442695040888963407
+            return Int((seed >> 33) % UInt64(n))
+        }
+        for _ in 0..<300 {
+            var shared = (0..<8).map { _ in UUID() }
+            var spaces: [SpaceInfo] = []
+            for _ in 0..<roll(4) {
+                var folders = (0..<(roll(4) == 0 ? 40 + roll(120) : roll(14))).map { BookmarkFolder(name: "\($0)") }
+                for f in folders.indices where roll(8) == 0 { folders[f].id = shared[roll(shared.count)] }
+                for _ in 0..<roll(3) where folders.count > 1 { folders[roll(folders.count)].id = folders[roll(folders.count)].id }
+                for f in folders.indices {
+                    switch roll(12) {
+                    case 0: folders[f].parentID = nil
+                    case 1: folders[f].parentID = UUID()
+                    case 2: folders[f].parentID = folders[f].id
+                    case 3: folders[f].parentID = shared[roll(shared.count)]
+                    case 4, 5: folders[f].parentID = folders[roll(folders.count)].id
+                    default: folders[f].parentID = f > 0 ? folders[f - 1].id : nil
+                    }
+                }
+                var space = SpaceInfo(name: "S", color: .sky)
+                space.folders = roll(5) == 0 ? nil : folders
+                spaces.append(space)
+            }
+            shared.append(UUID())
+            let levels = Library.folderLevels(spaces)
+            let asked = spaces.flatMap { ($0.folders ?? []).flatMap { [$0.id] + ($0.parentID.map { [$0] } ?? []) } } + shared
+            for id in asked {
+                #expect((levels[id]?.parent ?? nil) == Self.searchedFolder(spaces, id)?.parentID)
+                #expect((levels[id]?.depth ?? 0) == Self.searchedDepth(spaces, ofFolder: id))
+            }
+        }
+    }
+
+    /// Folders twenty thousand deep: every parent and depth at once.
+    @Test func folderLevelsTwentyThousandDeepComeQuickly() {
+        let depth = 20_000
+        var chain = (0..<depth).map { BookmarkFolder(name: "\($0)") }
+        for f in 1..<depth { chain[f].parentID = chain[f - 1].id }
+        var space = SpaceInfo(name: "Deep", color: .sky)
+        space.folders = chain
+        let started = Date()
+        let levels = Library.folderLevels([SpaceInfo(name: "Home", color: .sky), space])
+        #expect(Date().timeIntervalSince(started) < 2)
+        #expect(levels[chain[depth - 1].id]?.depth == depth - 1)
+        #expect(levels[chain[depth - 1].id]?.parent == chain[depth - 2].id)
+        #expect(levels[chain[0].id]?.depth == 0)
+    }
+
+    /// `Library.folder(_:)` and `depth(ofFolder:)`, the searches a sidebar drag made per folder before (#961), word
+    /// for word but for the spaces.
+    private static func searchedFolder(_ spaces: [SpaceInfo], _ id: UUID) -> BookmarkFolder? {
+        for space in spaces { if let f = space.folders?.first(where: { $0.id == id }) { return f } }
+        return nil
+    }
+
+    private static func searchedDepth(_ spaces: [SpaceInfo], ofFolder id: UUID) -> Int {
+        func spaceIndex(ofFolder id: UUID) -> Int? { spaces.firstIndex { $0.folders?.contains { $0.id == id } == true } }
+        guard let s = spaceIndex(ofFolder: id) else { return 0 }
+        return (spaces[s].folders ?? []).depth(of: id)
+    }
+
     /// `depth(of:)` as it was before it looked parents up in a map (#941), word for word.
     private static func searchedDepth(_ folders: [BookmarkFolder], of id: UUID) -> Int {
         var depth = 0, seen: Set<UUID> = [id]
