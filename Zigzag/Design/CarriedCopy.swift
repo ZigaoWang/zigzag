@@ -22,7 +22,21 @@ final class CarriedCopy {
     private let anchor: NSPoint
     /// Where the panel was last put: the next follow to the same place does nothing.
     private var origin: NSPoint?
-    private static let margin: CGFloat = 20
+    /// The pointer's last place on screen, so a lead change moves the copy at once.
+    private var lastPointer: NSPoint?
+    /// How far the card sits from the pointer vertically, so its top lands at the pointer.
+    private var lead: CGFloat = 0
+    /// How far the card sits to the right of the pointer, so the line's indent shows to its left and the card stays on
+    /// screen. Fixed for the whole drag: the card never chases the line's level.
+    private var rightLead: CGFloat = 0
+    /// Enough to keep the card clear of the line's start and the left edge at every level.
+    static let rightLeadDistance: CGFloat = 60
+    #if DEBUG
+    /// How far the card leads the pointer, read by a test against its own place.
+    var debugLead: CGFloat { lead }
+    #endif
+    /// Room around the card in its panel: enough for the shadow and for the card's right lead.
+    private static let margin: CGFloat = 40
 
     /// A copy of `view`, held where the pointer pressed it (a point on screen). `ground`: drawn under the picture, for
     /// rows that are see-through on the sidebar. `alternate`: the second shape, the pointer holding it at `grab`.
@@ -167,12 +181,29 @@ final class CarriedCopy {
         Tokens.Motion.animate(Tokens.Motion.feedback) { self.panel.animator().alphaValue = Self.opacity }
     }
 
-    /// Keeps the pointer where it holds the copy. A move to where the panel already sits is no move.
+    /// Keeps the pointer where it holds the copy, with the card's lead. A move to where the panel already sits is no move.
     func follow(_ screenPoint: NSPoint) {
-        let target = NSPoint(x: screenPoint.x - anchor.x, y: screenPoint.y - anchor.y)
+        lastPointer = screenPoint
+        let target = NSPoint(x: screenPoint.x - anchor.x + rightLead, y: screenPoint.y - anchor.y + lead)
         guard origin != target else { return }
         origin = target
         panel.setFrameOrigin(target)
+    }
+
+    /// The card on screen, where it shows now.
+    var visibleCardFrame: NSRect {
+        card.frame.offsetBy(dx: panel.frame.minX, dy: panel.frame.minY)
+    }
+
+    /// Puts the card's top at the pointer and its left a fixed distance to the right. The line's indent shows to its
+    /// left and the card stays fully on screen. Set once per drag: the card then moves at the pointer's own step.
+    func hangClearOfLine() {
+        guard let pointer = lastPointer else { return }
+        // The card as the pointer would hold it with no leads, so a second call lands on the same answer.
+        let card = visibleCardFrame.offsetBy(dx: -rightLead, dy: -lead)
+        lead = pointer.y - card.maxY
+        rightLead = Self.rightLeadDistance
+        follow(pointer)
     }
 
     /// Shows the second shape (true) or the item's own.

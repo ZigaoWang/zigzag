@@ -467,6 +467,10 @@ final class FavoritesView: NSView {
                 self.aim(at: self.convert(window.convertPoint(fromScreen: last), from: nil), carried: carried, moving: tile)
             }
             copy.showsAlternate = self.onDragMove?(favorite, last) ?? false
+            // Over the tree's line, the card keeps its fixed lead, so the line's indent shows and the card stays on screen.
+            if let (_, list) = SidebarListView.list(at: last), list.lineScreenRect != nil {
+                copy.hangClearOfLine()
+            }
         }) { released in
             self.scrollNearEdge(at: nil)
             let split = self.splitTarget, index = self.dropIndex

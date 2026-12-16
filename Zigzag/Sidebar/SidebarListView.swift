@@ -2034,6 +2034,12 @@ final class SidebarListView: NSView {
     /// Where the drop line is, while it shows.
     var debugInsertionLine: NSRect? { insertionLine.superview === self && !insertionLine.isHidden ? insertionLine.frame : nil }
 
+    /// The carried card on screen, for checking where the line sits against it.
+    var debugCarriedCardFrame: NSRect? { drag?.copy.visibleCardFrame }
+
+    /// How far the carried card leads the pointer.
+    var debugLead: CGFloat? { drag?.copy.debugLead }
+
     /// Every row as it's laid out: a name a test can find it by, and where it is in the window.
     func debugRows() -> [(String, NSRect)] {
         guard let manager else { return [] }
@@ -2662,6 +2668,7 @@ final class SidebarListView: NSView {
         for case let row as InteractiveView in rows.values { row.isHovered = false }
         (rows[.separator] as? SeparatorRowView)?.showsClear = false
         for item in faint { rows[item]?.alphaValue = CarriedCopy.faint }
+        copy.hangClearOfLine()
         copy.lift()
         // A finger held near the list's top or bottom scrolls it on.
         TouchCarry.starting?.autoscrolls = enclosingScrollView
@@ -2866,6 +2873,12 @@ final class SidebarListView: NSView {
     private func hideLine() {
         guard !insertionLine.isHidden else { return }
         insertionLine.isHidden = true
+    }
+
+    /// The line on screen while it shows.
+    var lineScreenRect: NSRect? {
+        guard insertionLine.superview === self, !insertionLine.isHidden, let window else { return nil }
+        return window.convertToScreen(insertionLine.convert(insertionLine.bounds, to: nil))
     }
 
     /// The line for something carried in from elsewhere (another window's tab, a favorite). It resolves against the
