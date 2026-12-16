@@ -32,17 +32,23 @@
 ### 修正
 - 更新廣告攔截的清單與腳本時，Zigzag 不再向代管它們的網站報出自己的名稱：這些下載以及設定時取得的圖示，現在送出的瀏覽器識別與你開啟的網頁相同。 ([#816](https://github.com/ZigaoWang/zigzag/issues/816))
 - 儲存的密碼、「保留 Cookie」以及開在同一網站分頁旁邊的新分頁，現在會把國際化網域名稱的各個部分（例如 shop.bücher.de 和 www.bücher.de）當作同一個網站，和其他網域一樣。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#857](https://github.com/ZigaoWang/zigzag/issues/857))
+- 這台 Mac 上網址像 app.localhost、127.0.0.2 或 [::ffff:127.0.0.1] 這樣的程式，現在在 Zigzag 檢查的所有地方都算作這台 Mac，和 localhost、127.0.0.1 一樣：延伸功能連到它的 WebSocket 能連上，下載規則也能把連結傳給它。感謝 [Lakeland97](https://github.com/Lakeland97)。([#855](https://github.com/ZigaoWang/zigzag/issues/855))
 - 匯出資料時，歷史記錄很長也不會再卡住 Zigzag：備份在背景讀取和編碼，耗時較長時會顯示通知和「取消」，之後才出現儲存面板。無法存下全部檔案的匯出現在不會留下任何檔案，並會如實說明，而不是在有檔案留下時提示什麼都沒儲存。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#839](https://github.com/ZigaoWang/zigzag/issues/839), [#876](https://github.com/ZigaoWang/zigzag/issues/876))
 - 還原大型備份時不會再卡住 Zigzag：檔案在背景讀取，成千上萬的資料夾、空間或網站規則也能瞬間合併，而不是要等幾分鐘。超過 2 GB 的檔案不會被讀取，而是顯示一則訊息拒絕。 ([#830](https://github.com/ZigaoWang/zigzag/issues/830))
 - 「設為預設瀏覽器」現在會在 macOS 沒有變更你的預設瀏覽器時說明，例如在拒絕變更的受管理 Mac 上，並指向「系統設定 › 桌面與 Dock」。取消 macOS 的詢問時，仍然不會有任何提示。感謝 [Lakeland97](https://github.com/Lakeland97)。([#873](https://github.com/ZigaoWang/zigzag/issues/873))
 - 在閱讀器中開啟尋找列時按 Esc，現在只會關閉尋找列，文章保持開啟。感謝 [Lakeland97](https://github.com/Lakeland97)。([#918](https://github.com/ZigaoWang/zigzag/issues/918))
 - 分頁關閉或其網頁消失後，迷你播放器不再繼續向已關閉分頁的網頁詢問影片。感謝 [Lakeland97](https://github.com/Lakeland97)。([#852](https://github.com/ZigaoWang/zigzag/issues/852))
+- 隱藏側邊欄後把它拉出到網頁上方時，浮動的迷你播放器不再擋住它：側邊欄滑出時迷你播放器會讓到一旁，側邊欄收回後再回到原位。感謝 [Lakeland97](https://github.com/Lakeland97)。([#944](https://github.com/ZigaoWang/zigzag/issues/944))
 - 含有你所選檔案（可能正在上傳）的分頁，現在會保持喚醒半小時，而不是在看不到時休眠並重新載入、導致上傳被取消。記憶體不足時仍會休眠。感謝 [Lakeland97](https://github.com/Lakeland97)。([#877](https://github.com/ZigaoWang/zigzag/issues/877))
 - Zigzag 自己的更新來源和廣告過濾列表現在只透過 https 取得。網頁仍像以前一樣可以載入一般 http，你的 Mac 或網路上的服務也照常可用。感謝 [Lakeland97](https://github.com/Lakeland97)。([#809](https://github.com/ZigaoWang/zigzag/issues/809))
 - 就地更新的 App 現在會在檔案夾列表裡顯示新圖像，不會一直顯示舊圖像直到 Zigzag 重新啟動；圖像快取滿了時，最久沒用過的圖像先移除。感謝 [Lakeland97](https://github.com/Lakeland97)。([#866](https://github.com/ZigaoWang/zigzag/issues/866))
 - 檔頭裡寫著大到無法計數的尺寸的圖片，現在會像其他讀不了的圖片一樣被拒絕。感謝 [Lakeland97](https://github.com/Lakeland97)。([#828](https://github.com/ZigaoWang/zigzag/issues/828))
 - Zigzag 為網站呼叫這台 Mac 上的 App 時，App 的回應現在會在接收過程中到 32 MB 就截斷，標頭到 64 KB 就截斷，所以一直傳個不停的 App 沒辦法佔滿記憶體。感謝 [Lakeland97](https://github.com/Lakeland97)。([#822](https://github.com/ZigaoWang/zigzag/issues/822))
 - PDF 的頁面尺寸和文字位置現在無論位元組怎麼對齊都能正確讀取，以半個尺寸或半個方框結尾的回應會被拒絕，不會只用一半。感謝 [Lakeland97](https://github.com/Lakeland97)。([#834](https://github.com/ZigaoWang/zigzag/issues/834))
+- Zigzag 的 PDF 檢視器現在同時打開的 PDF 合計最多 1 GB，每次同時打開兩個；超出的 PDF 用 WebKit 內建的檢視器顯示。單一 PDF 仍然可以到 512 MB。以前所有 PDF 合起來沒有上限，還能同時打開六個，可能佔用好幾 GB 記憶體。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#826](https://github.com/ZigaoWang/zigzag/issues/826))
+- 有一張巨大圖形或圖片的深色 PDF 頁面，不會再讓 PDF 檢視器一直忙到放棄、改用 WebKit 的檢視器：尋找照片會準時停下，找到的照片保留原本的顏色。PDF 裡照片的位置現在最多只記 256 頁，閱讀很長的 PDF 時記憶體不會越用越多。感謝 [Lakeland97](https://github.com/Lakeland97)。([#832](https://github.com/ZigaoWang/zigzag/issues/832))
+- 在文字多到超過 32 MB 的 PDF 裡尋找，現在會什麼都找不到，而不是每次尋找都把全部文字重新讀進記憶體。頁面照常顯示，文字也照常可以選取。感謝 [Lakeland97](https://github.com/Lakeland97)。([#825](https://github.com/ZigaoWang/zigzag/issues/825))
+- 透過大量巢狀副本、巨大的濾鏡或接近最大數值的尺寸，被做成會膨脹成巨大圖形的 SVG 圖示或圖片，現在會在繪製前被拒絕，和其他讀不了的圖片一樣。一般的 SVG，包括大地圖和 Illustrator 檔案，照常繪製。感謝 [Lakeland97](https://github.com/Lakeland97)。([#829](https://github.com/ZigaoWang/zigzag/issues/829))
 - 瀏覽記錄、書籤和封存頁面現在只執行自己的腳本，不從網路載入任何內容，頁面上顯示的名稱永遠無法在那裡執行程式碼。這些頁面中的文字現在統一在一處跳脫，包括單引號。 ([#864](https://github.com/ZigaoWang/zigzag/issues/864), [#880](https://github.com/ZigaoWang/zigzag/issues/880), [#881](https://github.com/ZigaoWang/zigzag/issues/881))
 - 工作階段 Cookie 和分頁的 sessionStorage 現在用鑰匙圈裡的密鑰加密保存，每個個人資料一把，所以複製 Zigzag 的資料夾不會再連帶複製登入狀態。之前的檔案照常讀取，並在下次啟動時加密；讀不到鑰匙圈時，檔案會保留，絕不會換成可讀的副本。感謝 [Lakeland97](https://github.com/Lakeland97)。([#807](https://github.com/ZigaoWang/zigzag/issues/807))
 - 擴充功能開始的下載和擷取圖片的檔名，現在和其他下載一樣經過檔名檢查：移除看不見的字元和改變文字方向的字元，名稱不能以點或連字號開頭，過長的名稱依位元組大小截短，確保一定能存到磁碟上。 ([#813](https://github.com/ZigaoWang/zigzag/issues/813), [#814](https://github.com/ZigaoWang/zigzag/issues/814))
@@ -126,6 +132,7 @@
 - 還原備份時，空間圖片和圖示現在會像網站圖示一樣，在沙盒化的圖片輔助程式中讀取，絕不在 Zigzag 本身中讀取。輔助程式不讀取的圖片會被略過，匯入視窗會說明有些項目被跳過了。一個備份最多還原 500 張空間圖片（每張不超過 32 MB）和 5,000 個圖示（每個不超過 1 MB）。 ([#823](https://github.com/ZigaoWang/zigzag/issues/823))
 - 超過 512 MB 的 .xpi 檔案現在會在讀取前被拒絕，和 .crx 檔案一樣；安裝延伸功能時也不再在記憶體中保留整個套件的額外副本，也不會在解壓縮前就按套件內檔案聲稱的大小預留空間。 ([#831](https://github.com/ZigaoWang/zigzag/issues/831))
 - 離開全螢幕後，網頁不能再自己回到全螢幕，也不能反覆切換：和 Chrome、Safari 一樣，每次點按或按鍵只讓網頁進入一次全螢幕。([#943](https://github.com/ZigaoWang/zigzag/issues/943))
+- 釘選的檔案夾層層巢狀幾千層時（還原的備份或同步可能帶來這種情況），Zigzag 在啟動、同步和匯出資料時不再當掉或卡住。巢狀這麼深的書籤檔案夾也能正常開啟。 ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
 
 ## [1.0.0] - 2026-12-12
 

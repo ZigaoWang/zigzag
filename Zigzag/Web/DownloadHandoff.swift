@@ -259,8 +259,8 @@ enum DownloadHandoff {
 
     /// Whether an endpoint is local. Cookies never go to a remote host, so a remote seedbox gets no site sign-in.
     static func serviceIsOnThisMac(_ endpoint: String) -> Bool {
-        guard let host = URL(string: endpoint)?.host()?.lowercased() else { return false }
-        return host == "localhost" || host == "127.0.0.1" || host == "::1" || host == "[::1]"
+        guard let url = URL(string: endpoint) else { return false }
+        return Loopback.isLoopback(url)
     }
 
     /// Scripts and apps run locally; RPC services must be local; Open URL may carry cookies only to a custom scheme

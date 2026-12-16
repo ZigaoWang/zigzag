@@ -27,17 +27,23 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 ### 수정 사항
 - 광고 차단 목록과 스크립트를 업데이트할 때 이를 호스팅하는 사이트에 더 이상 "Zigzag"라고 밝히지 않습니다. 이 다운로드와 설정 중에 가져오는 아이콘은 열어 본 페이지와 같은 브라우저 식별 정보를 보냅니다. ([#816](https://github.com/ZigaoWang/zigzag/issues/816))
 - 저장된 암호, 쿠키 유지, 같은 사이트의 탭 옆에 여는 새 탭이 이제 shop.bücher.de와 www.bücher.de 같은 국제 도메인 이름의 각 부분을 다른 도메인처럼 하나의 사이트로 다룹니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#857](https://github.com/ZigaoWang/zigzag/issues/857))
+- app.localhost, 127.0.0.2, [::ffff:127.0.0.1] 같은 주소에 있는 Mac의 프로그램이 이제 localhost와 127.0.0.1처럼 Zigzag가 확인하는 모든 곳에서 이 Mac으로 취급됩니다. 확장 프로그램의 WebSocket이 그곳에 연결되고, 다운로드 규칙이 그곳으로 링크를 보낼 수 있습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#855](https://github.com/ZigaoWang/zigzag/issues/855))
 - 데이터 내보내기가 긴 기록에서 Zigzag를 멈추게 하지 않습니다. 백업은 백그라운드에서 읽고 인코딩되며, 시간이 걸리면 알림과 취소가 표시되고 그 뒤에 저장 패널이 열립니다. 모든 파일을 저장하지 못한 내보내기는 일부가 남은 채 아무것도 저장되지 않았다고 알리는 대신, 아무것도 남기지 않고 그 사실을 알립니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#839](https://github.com/ZigaoWang/zigzag/issues/839), [#876](https://github.com/ZigaoWang/zigzag/issues/876))
 - 큰 백업을 복원해도 Zigzag가 멈추지 않습니다. 파일은 백그라운드에서 읽히고, 수천 개의 폴더, 스페이스, 사이트 규칙도 몇 분이 아니라 순식간에 합쳐집니다. 2GB가 넘는 파일은 읽지 않고 메시지와 함께 거부합니다. ([#830](https://github.com/ZigaoWang/zigzag/issues/830))
 - 기본 브라우저로 설정이 이제 macOS가 기본 브라우저를 변경하지 않았을 때(예: 이를 거부하는 관리형 Mac)를 알려 주고 시스템 설정 › 데스크탑 및 Dock을 안내합니다. macOS의 질문을 취소하면 이전처럼 아무 말도 하지 않습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#873](https://github.com/ZigaoWang/zigzag/issues/873))
 - 읽기 도우미에서 찾기 막대가 열려 있을 때 Esc를 누르면 이제 찾기 막대만 닫히고 기사는 열려 있습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#918](https://github.com/ZigaoWang/zigzag/issues/918))
 - 미니 플레이어는 이제 탭이 닫히거나 그 페이지가 사라지면 닫힌 탭의 페이지에 비디오를 더 이상 묻지 않습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#852](https://github.com/ZigaoWang/zigzag/issues/852))
+- 사이드바를 가린 상태에서 페이지 위로 꺼내도 떠 있는 미니 플레이어가 더 이상 사이드바를 가리지 않습니다. 사이드바가 나오면 미니 플레이어가 옆으로 비켜나고, 사이드바가 들어가면 원래 자리로 돌아갑니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#944](https://github.com/ZigaoWang/zigzag/issues/944))
 - 선택한 파일이 있는, 아마도 업로드 중인 탭은 이제 보이지 않는 곳에서 잠자기 상태가 되어 다시 불러오며 업로드를 취소하는 대신 30분 동안 깨어 있습니다. 메모리가 부족하면 이전처럼 잠자기 상태가 됩니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#877](https://github.com/ZigaoWang/zigzag/issues/877))
 - Zigzag 자체의 업데이트 피드와 광고 필터 목록을 이제 https로만 가져옵니다. 페이지는 전처럼 일반 http를 불러오고, Mac이나 네트워크의 서비스도 전처럼 작동합니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#809](https://github.com/ZigaoWang/zigzag/issues/809))
 - 제자리에서 업데이트된 앱이 이제 폴더 목록에서 Zigzag를 다시 시작할 때까지 예전 아이콘이 아니라 새 아이콘으로 보이며, 아이콘 캐시가 가득 차면 가장 오래 사용하지 않은 아이콘부터 비웁니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#866](https://github.com/ZigaoWang/zigzag/issues/866))
 - 헤더에 셀 수 없을 만큼 큰 크기가 적힌 그림은 이제 읽을 수 없는 다른 그림처럼 거부됩니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#828](https://github.com/ZigaoWang/zigzag/issues/828))
 - Zigzag가 사이트를 위해 이 Mac의 앱을 호출할 때 앱의 응답은 이제 도착하는 대로 32MB에서, 헤더는 64KB에서 끊기므로, 보내기를 멈추지 않는 앱이 메모리를 가득 채울 수 없습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#822](https://github.com/ZigaoWang/zigzag/issues/822))
 - PDF의 페이지 크기와 텍스트 위치를 이제 바이트 정렬과 상관없이 올바르게 읽으며, 크기나 상자가 절반에서 끝나는 응답은 절반만 쓰는 대신 거부합니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#834](https://github.com/ZigaoWang/zigzag/issues/834))
+- Zigzag의 PDF 뷰어는 이제 동시에 열어 두는 PDF를 합쳐서 최대 1GB로 하고, 한 번에 두 개씩 엽니다. 그보다 많은 PDF는 WebKit 자체 뷰어에서 보입니다. PDF 하나는 여전히 512MB까지 가능합니다. 이전에는 전체 합계에 제한이 없고 여섯 개를 동시에 열 수 있어 메모리를 몇 GB씩 쓸 수 있었습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#826](https://github.com/ZigaoWang/zigzag/issues/826))
+- 거대한 그림이나 이미지 하나가 있는 어두운 PDF 페이지가 더 이상 PDF 뷰어가 포기하고 WebKit 뷰어를 보여 줄 때까지 붙잡아 두지 않습니다. 사진을 찾는 작업은 제시간에 멈추고, 찾은 사진은 원래 색을 유지합니다. PDF의 사진 위치는 이제 최대 256페이지 분량만 기억하므로, 긴 PDF를 읽어도 메모리가 계속 늘지 않습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#832](https://github.com/ZigaoWang/zigzag/issues/832))
+- 텍스트가 32MB를 넘을 만큼 엄청나게 많은 PDF에서 찾기를 하면, 이제 검색할 때마다 전부 다시 메모리로 읽는 대신 아무것도 찾지 않습니다. 페이지는 그대로 표시되고 텍스트도 그대로 선택할 수 있습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#825](https://github.com/ZigaoWang/zigzag/issues/825))
+- 수많은 중첩 복사본, 거대한 필터, 가장 큰 수에 가까운 크기 등으로 거대한 그림이 되도록 만든 SVG 아이콘이나 그림은 이제 그리기 전에 읽을 수 없는 다른 그림처럼 거부됩니다. 큰 지도와 Illustrator 파일을 포함한 일반 SVG는 전처럼 그려집니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#829](https://github.com/ZigaoWang/zigzag/issues/829))
 - 방문 기록, 책갈피, 보관함은 이제 자체 스크립트만 실행하고 웹에서 아무것도 불러오지 않으므로, 여기에 표시되는 이름이 코드를 실행할 수 없습니다. 이 페이지의 텍스트는 이제 한곳에서 이스케이프되며, 작은따옴표도 포함됩니다. ([#864](https://github.com/ZigaoWang/zigzag/issues/864), [#880](https://github.com/ZigaoWang/zigzag/issues/880), [#881](https://github.com/ZigaoWang/zigzag/issues/881))
 - 세션 쿠키와 탭의 sessionStorage가 이제 프로필마다 키체인의 키로 암호화되어 저장되므로, Zigzag 폴더를 복사해도 로그인 상태가 함께 복사되지 않습니다. 이전에 저장된 파일은 그대로 읽히고 다음 실행 때 암호화됩니다. 키체인을 읽을 수 없을 때는 파일을 그대로 두며, 읽을 수 있는 사본으로 바꾸지 않습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#807](https://github.com/ZigaoWang/zigzag/issues/807))
 - 확장 프로그램이 시작한 다운로드와 캡처한 이미지의 이름에 다른 다운로드와 같은 파일 이름 검사가 적용됩니다. 보이지 않는 문자와 글자 방향을 바꾸는 문자는 빠지고, 이름은 점이나 하이픈으로 시작할 수 없으며, 긴 이름은 바이트 크기로 잘라 항상 디스크에 저장될 수 있습니다. ([#813](https://github.com/ZigaoWang/zigzag/issues/813), [#814](https://github.com/ZigaoWang/zigzag/issues/814))
@@ -121,6 +127,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 백업을 복원할 때 스페이스 사진과 아이콘을 이제 사이트 아이콘처럼 샌드박스된 이미지 도우미에서 읽으며, Zigzag 자체에서는 읽지 않습니다. 도우미가 읽지 않는 사진은 빠지고, 가져오기 윈도우에 일부 항목을 건너뛰었다고 표시됩니다. 백업 하나에서 복원되는 것은 각 32MB 이하의 스페이스 사진 500개와 각 1MB 이하의 아이콘 5,000개까지입니다. ([#823](https://github.com/ZigaoWang/zigzag/issues/823))
 - 512MB가 넘는 .xpi 파일은 이제 .crx 파일처럼 읽기 전에 거부되며, 확장 프로그램을 설치할 때 패키지 전체의 추가 사본을 메모리에 두거나 안의 파일이 주장하는 크기를 압축을 풀기 전에 미리 잡아 두지 않습니다. ([#831](https://github.com/ZigaoWang/zigzag/issues/831))
 - 전체 화면에서 나온 뒤 페이지가 스스로 다시 전체 화면으로 돌아가거나 계속 전환할 수 없습니다. Chrome과 Safari처럼 클릭이나 키 입력 한 번에 전체 화면은 한 번만 됩니다. ([#943](https://github.com/ZigaoWang/zigzag/issues/943))
+- 복원한 백업이나 동기화로 고정한 폴더가 수천 단계로 중첩되어 있어도 Zigzag가 시작할 때, 동기화할 때, 데이터를 내보낼 때 더 이상 충돌하거나 멈추지 않습니다. 그만큼 깊이 중첩된 북마크 폴더도 열립니다. ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
 
 ## [1.0.0] - 2026-12-12
 

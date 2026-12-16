@@ -3218,3 +3218,292 @@ extension SyncTests {
         #expect(pages(cloud) == ["a", "b"])
     }
 }
+
+// MARK: - Folders thousands deep (#941)
+
+/// Sync's folder walks without recursion and in linear time give what the old ones gave, on random libraries with deep
+/// chains, loops, missing parents and doubled ids, and a chain twenty thousand deep goes through quickly (#941).
+extension SyncTests {
+    private struct Roll {
+        var seed: UInt64
+        mutating func callAsFunction(_ n: Int) -> Int {
+            seed = seed &* 6364136223846793005 &+ 1442695040888963407
+            return Int((seed >> 33) % UInt64(n))
+        }
+    }
+
+    /// Ids in a chain mostly, some parents gone, some loops, some the folder itself.
+    private static func parents(_ ids: [UUID], _ roll: inout Roll) -> [UUID?] {
+        ids.indices.map { i in
+            switch roll(12) {
+            case 0: nil
+            case 1: UUID()
+            case 2: ids[i]
+            case 3, 4: ids[roll(ids.count)]
+            default: i > 0 ? ids[i - 1] : nil
+            }
+        }
+    }
+
+    @Test func waitingWithAStackMatchesTheRecursiveOne() {
+        var roll = Roll(seed: 941)
+        for _ in 0..<300 {
+            let spaces = (0..<1 + roll(3)).map { _ in UUID() }, profile = UUID()
+            let folders = (0..<(roll(4) == 0 ? 40 + roll(120) : roll(12))).map { _ in UUID() }
+            let parents = Self.parents(folders, &roll)
+            var items: [String: SyncItem] = [:]
+            let date = Date(timeIntervalSince1970: 1_800_000_000)
+            for space in spaces where roll(5) > 0 {
+                let look = SpaceInfo(name: "S", color: .sky)
+                items[SyncName.space(space)] = SyncItem(.space(SyncSpace(look: look, profile: roll(3) == 0 ? profile : Profile.defaultID, position: "i", splits: [])), modified: date)
+            }
+            if roll(2) == 0 { items[SyncName.profile(profile)] = SyncItem(.profile(SyncProfile(name: "P", color: nil, position: "i", favoriteSplits: [])), modified: date) }
+            for (i, id) in folders.enumerated() {
+                if roll(15) == 0 { items[SyncName.folder(id)] = SyncItem(type: "Newer", payload: Data("{}".utf8), modified: date); continue }
+                let space = roll(10) == 0 ? UUID() : spaces[roll(spaces.count)]
+                items[SyncName.folder(id)] = SyncItem(.folder(SyncFolder(name: "F", icon: nil, isOpen: true, space: space, parent: parents[i], position: "i", live: nil)), modified: date)
+            }
+            for _ in 0..<roll(10) {
+                let parent = folders.isEmpty || roll(4) == 0 ? nil : folders[roll(folders.count)]
+                items[SyncName.page(UUID())] = SyncItem(.page(SyncPage(url: URL(string: "https://example.com")!, title: "P", icon: nil, space: spaces[roll(spaces.count)],
+                                                                       parent: parent, position: "i")), modified: date)
+            }
+            let names = Array(items.keys) + folders.map(SyncName.folder) + spaces.map(SyncName.space) + [SyncName.profile(profile)]
+            func some() -> Set<String> { Set((0..<roll(6)).map { _ in names[roll(names.count)] }) }
+            let unsent = some(), kept = some(), gone = some()
+            #expect(SyncMapping.waiting(items, unsent: unsent, kept: kept, gone: gone) == Self.recursiveWaiting(items, unsent: unsent, kept: kept, gone: gone))
+        }
+    }
+
+    @Test func groupedLevelsMatchTheSearchedOnes() {
+        var roll = Roll(seed: 9410)
+        for _ in 0..<300 {
+            var pages = (0..<roll(30)).map { _ in UUID() }
+            for _ in 0..<roll(3) where !pages.isEmpty { pages.append(pages[roll(pages.count)]) }
+            var ids = (0..<(roll(4) == 0 ? 40 + roll(120) : roll(14))).map { _ in UUID() }
+            for _ in 0..<roll(3) where ids.count > 1 { ids[roll(ids.count)] = ids[roll(ids.count)] }
+            let parents = Self.parents(ids, &roll)
+            let folders = ids.indices.map { i in
+                BookmarkFolder(id: ids[i], name: "\(i)", bookmarkIDs: (0..<roll(4)).compactMap { _ in pages.isEmpty || roll(6) == 0 ? UUID() : pages[roll(pages.count)] },
+                               parentID: parents[i])
+            }
+            let live = Set(pages.filter { _ in roll(8) == 0 })
+            let new = SyncMapping.levels(pages: pages, folders: folders, live: live), old = Self.searchedLevels(pages: pages, folders: folders, live: live)
+            #expect(new.map(\.parent) == old.map(\.parent))
+            #expect(new.map { $0.units.map { "\($0.at) \($0.order) \($0.id) \($0.folder)" } } == old.map { $0.units.map { "\($0.at) \($0.order) \($0.id) \($0.folder)" } })
+        }
+    }
+
+    @Test func linearLoopCutMatchesTheWalkUpEachTime() {
+        var roll = Roll(seed: 94100)
+        for _ in 0..<300 {
+            let ids = (0..<(roll(4) == 0 ? 40 + roll(160) : 1 + roll(14))).map { _ in UUID() }
+            let parents = Self.parents(ids, &roll)
+            var tree: [UUID?: [SyncMapping.Child]] = [:]
+            for (i, id) in ids.enumerated() {
+                let parent = parents[i].flatMap { p in ids.contains(p) && p != id ? p : nil }
+                tree[parent, default: []].append((String(roll(5)), id, true))
+            }
+            var new = tree, old = [UUID(): tree]
+            SyncMapping.cutLoops(&new)
+            Self.walkedCutLoops(&old)
+            let before = old.values.first!
+            #expect(Set(new.keys) == Set(before.keys))
+            for (parent, list) in new { #expect(list.map { "\($0.key) \($0.id)" } == before[parent]?.map { "\($0.key) \($0.id)" }) }
+        }
+    }
+
+    @Test func builtWithAStackMatchesTheRecursiveBuild() {
+        var roll = Roll(seed: 941_000)
+        for _ in 0..<300 {
+            let ids = (0..<(roll(4) == 0 ? 40 + roll(120) : roll(14))).map { _ in UUID() }
+            let parents = Self.parents(ids, &roll)
+            var tree: [UUID?: [SyncMapping.Child]] = [:]
+            var folderRecords: [UUID: SyncFolder] = [:], pageRecords: [UUID: SyncPage] = [:]
+            var oldFolders: [UUID: BookmarkFolder] = [:], oldPages: [UUID: Bookmark] = [:]
+            let source = LiveSource.feed(URL(string: "https://example.com/feed")!)
+            for (i, id) in ids.enumerated() {
+                let parent = parents[i].flatMap { p in ids.contains(p) && p != id ? p : nil }
+                tree[parent, default: []].append((String(roll(4)), id, true))
+                let isLive = roll(8) == 0
+                folderRecords[id] = SyncFolder(name: "\(i)", icon: roll(3) == 0 ? "star" : nil, isOpen: roll(2) == 0, space: UUID(), parent: parent, position: "",
+                                               live: isLive ? SyncFolder.Live(source: source, limit: 10, namedByFeed: false) : nil)
+                if roll(2) == 0 {
+                    var here = BookmarkFolder(id: id, name: "old", isOpen: roll(2) == 0)
+                    here.icon = roll(2) == 0 ? "\(PageImageIcon.prefix)x" : nil
+                    here.tucked = roll(2) == 0 ? [UUID()] : nil
+                    if isLive {
+                        let kept = Bookmark(url: URL(string: "https://example.com/kept\(i)")!, title: "K")
+                        oldPages[kept.id] = kept
+                        here.bookmarkIDs = [kept.id, UUID()]
+                        here.live = LiveFolder(source: roll(3) == 0 ? .feed(URL(string: "https://example.org")!) : source,
+                                               items: [LiveItem(key: "k", url: kept.url, title: "K", bookmarkID: kept.id)])
+                    }
+                    oldFolders[id] = here
+                }
+            }
+            var cut = [UUID(): tree]
+            Self.walkedCutLoops(&cut)
+            tree = cut.values.first!
+            for p in 0..<roll(30) {
+                let id = UUID(), parent = ids.isEmpty || roll(4) == 0 ? nil : ids[roll(ids.count)]
+                tree[parent, default: []].append((String(roll(4)), id, false))
+                pageRecords[id] = SyncPage(url: URL(string: "https://example.com/\(p)")!, title: "\(p)", icon: nil, space: UUID(), parent: parent, position: "", tile: roll(3) == 0 ? true : nil)
+                if roll(3) == 0 { oldPages[id] = Bookmark(id: id, url: pageRecords[id]!.url, title: "old", icon: "\(PageImageIcon.prefix)y") }
+            }
+            let new = SyncMapping.built(tree, folders: folderRecords, pages: pageRecords, oldFolders: oldFolders, oldPages: oldPages, aliases: SyncAliases())
+            let old = Self.recursiveBuilt(tree, folders: folderRecords, pages: pageRecords, oldFolders: oldFolders, oldPages: oldPages, aliases: SyncAliases())
+            #expect(new.pages == old.pages)
+            #expect(new.folders == old.folders)
+        }
+    }
+
+    /// Pinned folders twenty thousand deep go to iCloud and come back nested as they were, at once.
+    @Test func aChainTwentyThousandDeepSyncsQuickly() {
+        let depth = 20_000
+        var chain = (0..<depth).map { BookmarkFolder(name: "\($0)") }
+        for f in 1..<depth { chain[f].parentID = chain[f - 1].id }
+        let page = Sample.page("deep")
+        chain[depth - 1].bookmarkIDs = [page.id]
+        let library = Sample.library([Sample.space("Deep", [page], folders: chain)])
+        let started = Date()
+        let export = SyncMapping.export(library, previous: [:], aliases: SyncAliases())
+        let applied = SyncMapping.apply(export.items, onto: Sample.library([Sample.space("Home")]), aliases: SyncAliases()).library
+        #expect(Date().timeIntervalSince(started) < 20)
+        let folders = applied.space(named: "Deep")?.folders ?? []
+        #expect(folders.count == depth)
+        #expect(folders.filter { $0.parentID != nil }.count == depth - 1)
+        #expect(applied.titles(in: "Deep") == ["deep"])
+    }
+
+    /// `SyncMapping.waiting` as it was before it walked parents with a stack (#941), word for word.
+    private static func recursiveWaiting(_ items: [String: SyncItem], unsent: Set<String>, kept: Set<String> = [], gone: Set<String> = []) -> Set<String> {
+        var memo: [String: Bool] = [:]
+        func parents(_ body: SyncBody) -> [String] {
+            switch body {
+            case .page(let p): [SyncName.space(p.space)] + (p.parent.map { [SyncName.folder($0)] } ?? [])
+            case .folder(let f): [SyncName.space(f.space)] + (f.parent.map { [SyncName.folder($0)] } ?? [])
+            case .space(let s): s.profile == Profile.defaultID ? [] : [SyncName.profile(s.profile)]
+            case .favorite(let f): f.profile == Profile.defaultID ? [] : [SyncName.profile(f.profile)]
+            default: []
+            }
+        }
+        func waits(_ name: String) -> Bool {
+            if let known = memo[name] { return known }
+            guard let item = items[name] else { return false }
+            // A loop reads as placed; apply untangles it.
+            memo[name] = false
+            var result = false
+            let space: UUID? = switch item.body {
+            case .page(let p): p.space
+            case .folder(let f): f.space
+            default: nil
+            }
+            for parent in parents(item.body) where !kept.contains(parent) {
+                guard let record = items[parent] else {
+                    if !unsent.contains(name), !gone.contains(parent) || gone.contains(name) { result = true }
+                    continue
+                }
+                if case .unknown = record.body { result = true; continue }
+                // Its folder there, but in another space: one of the two moved, and the other hasn't arrived yet.
+                if case .folder(let folder) = record.body, let space, folder.space != space, !unsent.contains(name) { result = true; continue }
+                if waits(parent), !unsent.contains(name) { result = true }
+            }
+            memo[name] = result
+            return result
+        }
+        return Set(items.keys.filter(waits))
+    }
+
+    /// Export's levels as they were worked out before they were grouped (#941), word for word but for the records.
+    private static func searchedLevels(pages ids: [UUID], folders: [BookmarkFolder], live livePages: Set<UUID>) -> [(parent: UUID?, units: [SyncMapping.Unit])] {
+        var result: [(parent: UUID?, units: [SyncMapping.Unit])] = []
+        let index = Dictionary(ids.enumerated().map { ($1, $0) }, uniquingKeysWith: { a, _ in a })
+        var folderOf: [UUID: UUID] = [:]
+        for folder in folders { for id in folder.bookmarkIDs where folderOf[id] == nil { folderOf[id] = folder.id } }
+        var firstAt: [UUID: Int] = [:]
+        func first(_ id: UUID) -> Int {
+            if let known = firstAt[id] { return known }
+            firstAt[id] = -1
+            let own = folders.first { $0.id == id }?.bookmarkIDs.compactMap { index[$0] } ?? []
+            let inner = folders.children(of: id).map { first($0.id) }.filter { $0 >= 0 }
+            let at = (own + inner).min() ?? -1
+            firstAt[id] = at
+            return at
+        }
+        let known = Set(folders.map(\.id))
+        for parent in [nil] + folders.map(\.id) as [UUID?] {
+            var units: [(at: Int, order: Int, id: UUID, folder: Bool)] = []
+            for (i, id) in ids.enumerated() where folderOf[id] == parent && !livePages.contains(id) { units.append((i, i, id, false)) }
+            for (i, folder) in folders.enumerated() where (folder.parentID.flatMap { known.contains($0) ? $0 : nil }) == parent {
+                units.append((first(folder.id), ids.count + i, folder.id, true))
+            }
+            guard !units.isEmpty else { continue }
+            units.sort { ($0.at, $0.order) < ($1.at, $1.order) }
+            result.append((parent, units))
+        }
+        return result
+    }
+
+    /// Apply's loop check as it was before it ran in linear time (#941), word for word.
+    private static func walkedCutLoops(_ children: inout [UUID: [UUID?: [SyncMapping.Child]]]) {
+        // A folder inside its own subfolders goes to the top of its space.
+        func loops(_ id: UUID, in s: UUID) -> Bool {
+            var seen: Set<UUID> = [id], current = id
+            while let p = parentOf(current, in: s) { if !seen.insert(p).inserted { return true }; current = p }
+            return false
+        }
+        func parentOf(_ id: UUID, in s: UUID) -> UUID? {
+            children[s]?.first { $0.value.contains { $0.id == id } }?.key ?? nil
+        }
+        for s in children.keys {
+            for (parent, list) in children[s] ?? [:] where parent != nil {
+                for unit in list where unit.folder && loops(unit.id, in: s) {
+                    children[s]?[parent]?.removeAll { $0.id == unit.id }
+                    children[s]?[nil, default: []].append(unit)
+                }
+            }
+        }
+    }
+
+    /// Apply's build of a space as it was before it walked levels with a stack (#941), word for word.
+    private static func recursiveBuilt(_ tree: [UUID?: [SyncMapping.Child]], folders folderRecords: [UUID: SyncFolder], pages pageRecords: [UUID: SyncPage],
+                                       oldFolders: [UUID: BookmarkFolder], oldPages: [UUID: Bookmark], aliases: SyncAliases) -> (pages: [Bookmark], folders: [BookmarkFolder]) {
+        func keptIcon(_ synced: String?, local: String?) -> String? { SyncMapping.keptIcon(synced, local: local) }
+        var list: [Bookmark] = []
+        var made: [BookmarkFolder] = []
+        func emit(_ parent: UUID?) {
+            for unit in SyncOrder.sorted(tree[parent] ?? [], key: { $0.key }, id: { aliases.server($0.id) }) {
+                if unit.folder, let record = folderRecords[unit.id] {
+                    let here = oldFolders[unit.id]
+                    var folder = BookmarkFolder(id: unit.id, name: record.name)
+                    folder.icon = keptIcon(record.icon, local: here?.icon)
+                    folder.isOpen = record.isOpen
+                    folder.parentID = parent
+                    folder.groupID = here?.groupID
+                    folder.tucked = !record.isOpen && here?.isOpen == false ? here?.tucked : nil
+                    // Its place comes from the synced order, just before the next page, so an empty folder keeps
+                    // it too. The place itself isn't synced: it counts this Mac's pages.
+                    folder.rank = Double(list.count) - 0.5 + Double(made.count + 1) * 0.000_001
+                    if let live = record.live {
+                        let kept = here?.live.flatMap { $0.source == live.source ? $0.items : nil } ?? []
+                        folder.live = LiveFolder(source: live.source, limit: live.limit, namedByFeed: live.namedByFeed, items: kept)
+                        // Its fetched pages stay as they were here.
+                        let own = here?.bookmarkIDs.compactMap { oldPages[$0] }.filter { id in kept.contains { $0.bookmarkID == id.id } } ?? []
+                        list.append(contentsOf: own)
+                        folder.bookmarkIDs = own.map(\.id)
+                        made.append(folder)
+                    } else {
+                        made.append(folder)
+                        emit(unit.id)
+                    }
+                } else if let record = pageRecords[unit.id] {
+                    list.append(Bookmark(id: unit.id, url: record.url, title: record.title, icon: keptIcon(record.icon, local: oldPages[unit.id]?.icon), tile: record.tile))
+                    if let parent, let f = made.firstIndex(where: { $0.id == parent }) { made[f].bookmarkIDs.append(unit.id) }
+                }
+            }
+        }
+        emit(nil)
+        return (list, made)
+    }
+}

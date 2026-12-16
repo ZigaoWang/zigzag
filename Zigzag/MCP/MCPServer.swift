@@ -111,7 +111,7 @@ nonisolated final class MCPServer: @unchecked Sendable {
             switch host {
             case .ipv4(let address): loopback = address.isLoopback
             case .ipv6(let address): loopback = address.isLoopback
-            case .name(let name, _): loopback = MCPAccess.loopbackHosts.contains(name.lowercased())
+            case .name(let name, _): loopback = Loopback.isLoopback(host: name)
             @unknown default: loopback = false
             }
             guard loopback else { connection.cancel(); return }
