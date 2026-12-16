@@ -116,6 +116,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Öğe yakalama artık öğeyi, tam sayfada olduğu gibi, kırk ekranla sınırlıyor; böylece devasa bir öğesi olan sayfa Zigzag'i kilitleyemiyor ya da belleği tüketemiyor. [Lakeland97](https://github.com/Lakeland97) teşekkürler. ([#827](https://github.com/ZigaoWang/zigzag/issues/827))
 - Özel bir pencereden açılan Geçmiş artık Yer İşaretleri, Arşiv ve Ayarlar'da olduğu gibi normal bir pencerede açılıyor. [Lakeland97](https://github.com/Lakeland97) teşekkürler. ([#859](https://github.com/ZigaoWang/zigzag/issues/859))
 - Geçmiş, Yer İşaretleri ve Arşiv sayfalarında %TITLE% gibi bir yer tutucu içeren ad veya etiket artık yazıldığı gibi görünüyor. Önceden Zigzag yerine sayfanın bir parçasını koyabiliyordu. [Lakeland97](https://github.com/Lakeland97) teşekkürler. ([#907](https://github.com/ZigaoWang/zigzag/issues/907))
+- Sabitlenmiş klasörler, geri yüklenen bir yedeğin ya da eşzamanlamanın getirebileceği gibi binlerce düzey iç içe olduğunda Zigzag artık açılışta çökmüyor. Bu kadar derin iç içe yer imi klasörleri de açılıyor. ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
 
 ## [1.0.0] - 2026-12-12
 

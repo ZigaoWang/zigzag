@@ -116,6 +116,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Capturar elemento agora limita o elemento a quarenta telas, como a página inteira, então uma página com um elemento enorme não consegue mais travar o Zigzag nem esgotar a memória. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#827](https://github.com/ZigaoWang/zigzag/issues/827))
 - O histórico aberto de uma janela privada agora abre em uma janela normal, como já acontecia com Favoritos, Arquivo e Ajustes. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#859](https://github.com/ZigaoWang/zigzag/issues/859))
 - Nas páginas Histórico, Favoritos e Arquivo, um nome ou rótulo que contém um marcador como %TITLE% agora aparece como foi escrito. Antes, o Zigzag podia colocar parte da página no lugar dele. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#907](https://github.com/ZigaoWang/zigzag/issues/907))
+- O Zigzag não fecha mais ao abrir quando pastas fixadas estão aninhadas milhares de níveis, como um backup restaurado ou uma sincronização pode trazer. Pastas de favoritos aninhadas nessa profundidade também abrem. ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
 
 ## [1.0.0] - 2026-12-12
 

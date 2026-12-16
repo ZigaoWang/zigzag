@@ -116,6 +116,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Zrzut elementu ogranicza teraz element do czterdziestu ekranów, tak jak cała strona, więc strona z ogromnym elementem nie może już zawiesić Zigzag ani wyczerpać pamięci. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#827](https://github.com/ZigaoWang/zigzag/issues/827))
 - Historia otwarta z okna prywatnego otwiera się teraz w zwykłym oknie, tak jak już Zakładki, Archiwum i Ustawienia. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#859](https://github.com/ZigaoWang/zigzag/issues/859))
 - Na stronach Historia, Zakładki i Archiwum nazwa lub etykieta zawierająca symbol zastępczy, taki jak %TITLE%, wyświetla się teraz tak, jak została zapisana. Wcześniej Zigzag mógł wstawić w jej miejsce część strony. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#907](https://github.com/ZigaoWang/zigzag/issues/907))
+- Zigzag nie zamyka się już przy uruchomieniu, gdy przypięte foldery są zagnieżdżone na tysiące poziomów, co może przynieść przywrócona kopia zapasowa lub synchronizacja. Tak głęboko zagnieżdżone foldery zakładek też się otwierają. ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
 
 ## [1.0.0] - 2026-12-12
 

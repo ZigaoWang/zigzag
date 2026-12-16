@@ -116,6 +116,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 - 要素のキャプチャは、ページ全体と同じく要素を40画面分までに収めるようになりました。巨大な要素を持つページで Zigzag が固まったりメモリが足りなくなったりすることはありません。[Lakeland97](https://github.com/Lakeland97) さんに感謝します。 ([#827](https://github.com/ZigaoWang/zigzag/issues/827))
 - プライベートウインドウから開いた履歴は、ブックマーク、アーカイブ、設定と同じく、通常のウインドウで開くようになりました。[Lakeland97](https://github.com/Lakeland97) さんに感謝します。 ([#859](https://github.com/ZigaoWang/zigzag/issues/859))
 - 履歴、ブックマーク、アーカイブのページで、%TITLE% のようなプレースホルダを含む名前やラベルが書いたとおりに表示されるようになりました。以前は、Zigzag がその場所にページの一部を入れてしまうことがありました。[Lakeland97](https://github.com/Lakeland97) さんに感謝します。 ([#907](https://github.com/ZigaoWang/zigzag/issues/907))
+- 復元したバックアップや同期によって、ピン留めしたフォルダが何千階層も入れ子になっていても、Zigzag が起動時にクラッシュしなくなりました。そこまで深いブックマークフォルダも開けます。 ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
 
 ## [1.0.0] - 2026-12-12
 

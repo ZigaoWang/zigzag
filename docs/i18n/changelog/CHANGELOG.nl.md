@@ -116,6 +116,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Element vastleggen houdt het element nu binnen veertig schermen, zoals de hele pagina, zodat een pagina met een enorm element Zigzag niet meer kan laten vastlopen of het geheugen kan vullen. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#827](https://github.com/ZigaoWang/zigzag/issues/827))
 - Geschiedenis die je vanuit een privévenster opent, opent nu in een normaal venster, zoals Bladwijzers, Archief en Instellingen al deden. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#859](https://github.com/ZigaoWang/zigzag/issues/859))
 - Op de pagina's Geschiedenis, Bladwijzers en Archief wordt een naam of label met een tijdelijke aanduiding zoals %TITLE% nu weergegeven zoals het is geschreven. Eerder kon Zigzag er een deel van de pagina voor in de plaats zetten. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#907](https://github.com/ZigaoWang/zigzag/issues/907))
+- Zigzag crasht niet meer bij het opstarten als vastgezette mappen duizenden niveaus diep genest zijn, zoals een teruggezette back-up of een synchronisatie kan meebrengen. Bladwijzermappen die zo diep genest zijn, openen ook. ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
 
 ## [1.0.0] - 2026-12-12
 

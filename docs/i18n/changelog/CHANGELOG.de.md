@@ -116,6 +116,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - „Element aufnehmen“ begrenzt das Element jetzt auf vierzig Bildschirmhöhen, wie die ganze Seite, sodass eine Seite mit einem riesigen Element Zigzag nicht mehr hängen lassen oder den Speicher füllen kann. Danke an [Lakeland97](https://github.com/Lakeland97). ([#827](https://github.com/ZigaoWang/zigzag/issues/827))
 - Der Verlauf, aus einem privaten Fenster geöffnet, öffnet sich jetzt in einem normalen Fenster, wie Lesezeichen, Archiv und Einstellungen schon. Danke an [Lakeland97](https://github.com/Lakeland97). ([#859](https://github.com/ZigaoWang/zigzag/issues/859))
 - Auf den Seiten Verlauf, Lesezeichen und Archiv erscheint ein Name oder eine Beschriftung mit einem Platzhalter wie %TITLE% jetzt so, wie sie geschrieben ist. Vorher konnte Zigzag dort einen Teil der Seite einsetzen. Danke an [Lakeland97](https://github.com/Lakeland97). ([#907](https://github.com/ZigaoWang/zigzag/issues/907))
+- Zigzag stürzt beim Start nicht mehr ab, wenn angeheftete Ordner tausendfach ineinander verschachtelt sind, wie es eine wiederhergestellte Sicherung oder ein Abgleich mitbringen kann. So tief verschachtelte Lesezeichenordner öffnen sich ebenfalls. ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
 
 ## [1.0.0] - 2026-12-12
 

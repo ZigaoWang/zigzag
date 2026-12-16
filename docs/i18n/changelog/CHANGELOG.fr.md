@@ -116,6 +116,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - La capture d’un élément le limite désormais à quarante écrans, comme la page entière, pour qu’une page avec un élément démesuré ne puisse plus bloquer Zigzag ni épuiser la mémoire. Merci à [Lakeland97](https://github.com/Lakeland97). ([#827](https://github.com/ZigaoWang/zigzag/issues/827))
 - L’historique ouvert depuis une fenêtre privée s’ouvre désormais dans une fenêtre normale, comme les Signets, l’Archive et les Réglages le faisaient déjà. Merci à [Lakeland97](https://github.com/Lakeland97). ([#859](https://github.com/ZigaoWang/zigzag/issues/859))
 - Sur les pages Historique, Signets et Archive, un nom ou un libellé contenant un espace réservé comme %TITLE% s’affiche désormais tel qu’il est écrit. Avant, Zigzag pouvait mettre une partie de la page à sa place. Merci à [Lakeland97](https://github.com/Lakeland97). ([#907](https://github.com/ZigaoWang/zigzag/issues/907))
+- Zigzag ne plante plus au démarrage quand des dossiers épinglés sont imbriqués sur des milliers de niveaux, comme peut en apporter une sauvegarde restaurée ou une synchronisation. Les dossiers de signets aussi profonds s’ouvrent aussi. ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
 
 ## [1.0.0] - 2026-12-12
 

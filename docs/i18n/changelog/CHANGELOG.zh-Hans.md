@@ -124,6 +124,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 截取元素现在会像截取整页一样，把元素限制在四十屏以内，所以带有超大元素的页面不会再让 Zigzag 卡住或耗尽内存。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#827](https://github.com/ZigaoWang/zigzag/issues/827))
 - 从无痕窗口打开的历史记录现在会在普通窗口中打开，和书签、归档、设置一样。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#859](https://github.com/ZigaoWang/zigzag/issues/859))
 - 在历史记录、书签和归档页面上，包含 %TITLE% 这类占位符的名称或标签现在会按原样显示。以前，Zigzag 可能会在那里放入页面的一部分。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#907](https://github.com/ZigaoWang/zigzag/issues/907))
+- 固定的文件夹层层嵌套几千层时（恢复的备份或同步可能带来这种情况），Zigzag 启动时不再崩溃。嵌套这么深的书签文件夹也能正常打开。 ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
 
 ## [1.0.0] - 2026-12-12
 

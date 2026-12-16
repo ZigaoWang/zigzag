@@ -121,6 +121,7 @@
 - 擷取元素現在會像擷取整頁一樣，把元素限制在四十個畫面以內，所以有超大元素的頁面不會再讓 Zigzag 卡住或耗盡記憶體。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#827](https://github.com/ZigaoWang/zigzag/issues/827))
 - 從私密視窗打開的瀏覽記錄現在會在一般視窗中打開，和書籤、封存、設定一樣。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#859](https://github.com/ZigaoWang/zigzag/issues/859))
 - 在瀏覽記錄、書籤和封存頁面上，包含 %TITLE% 這類預留位置的名稱或標籤現在會照原樣顯示。以前，Zigzag 可能會在那裡放入頁面的一部分。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#907](https://github.com/ZigaoWang/zigzag/issues/907))
+- 釘選的檔案夾層層巢狀幾千層時（還原的備份或同步可能帶來這種情況），Zigzag 啟動時不再當掉。巢狀這麼深的書籤檔案夾也能正常開啟。 ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
 
 ## [1.0.0] - 2026-12-12
 

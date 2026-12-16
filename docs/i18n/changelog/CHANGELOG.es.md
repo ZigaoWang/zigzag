@@ -116,6 +116,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Capturar elemento ahora limita el elemento a cuarenta pantallas, como la página completa, así que una página con un elemento enorme ya no puede colgar Zigzag ni agotar la memoria. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#827](https://github.com/ZigaoWang/zigzag/issues/827))
 - El historial abierto desde una ventana privada ahora se abre en una ventana normal, como ya pasaba con Marcadores, Archivo y Ajustes. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#859](https://github.com/ZigaoWang/zigzag/issues/859))
 - En las páginas Historial, Marcadores y Archivo, un nombre o etiqueta que contiene un marcador como %TITLE% ahora se muestra tal como está escrito. Antes, Zigzag podía poner parte de la página en su lugar. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#907](https://github.com/ZigaoWang/zigzag/issues/907))
+- Zigzag ya no se cierra al abrirse cuando hay carpetas fijadas anidadas miles de niveles, como puede traer una copia de seguridad restaurada o una sincronización. Las carpetas de marcadores anidadas a esa profundidad también se abren. ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
 
 ## [1.0.0] - 2026-12-12
 

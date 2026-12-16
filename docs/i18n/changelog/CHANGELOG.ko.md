@@ -116,6 +116,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 요소 캡처가 이제 전체 페이지처럼 요소를 화면 40개 분량까지로 제한하므로, 거대한 요소가 있는 페이지가 Zigzag를 멈추게 하거나 메모리를 다 쓰게 할 수 없습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#827](https://github.com/ZigaoWang/zigzag/issues/827))
 - 개인 정보 보호 창에서 연 방문 기록이 이제 북마크, 보관함, 설정처럼 일반 창에서 열립니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#859](https://github.com/ZigaoWang/zigzag/issues/859))
 - 방문 기록, 북마크, 보관함 페이지에서 %TITLE% 같은 자리 표시자가 들어간 이름이나 레이블이 이제 쓴 그대로 표시됩니다. 이전에는 Zigzag가 그 자리에 페이지 일부를 넣을 수 있었습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#907](https://github.com/ZigaoWang/zigzag/issues/907))
+- 복원한 백업이나 동기화로 고정한 폴더가 수천 단계로 중첩되어 있어도 Zigzag가 시작할 때 더 이상 충돌하지 않습니다. 그만큼 깊이 중첩된 북마크 폴더도 열립니다. ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
 
 ## [1.0.0] - 2026-12-12
 

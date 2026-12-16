@@ -116,6 +116,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - La cattura di un elemento ora lo limita a quaranta schermate, come la pagina intera, così una pagina con un elemento enorme non può più bloccare Zigzag né esaurire la memoria. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#827](https://github.com/ZigaoWang/zigzag/issues/827))
 - La cronologia aperta da una finestra privata ora si apre in una finestra normale, come già succedeva per Segnalibri, Archivio e Impostazioni. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#859](https://github.com/ZigaoWang/zigzag/issues/859))
 - Nelle pagine Cronologia, Segnalibri e Archivio, un nome o un'etichetta che contiene un segnaposto come %TITLE% ora appare come è scritto. Prima, Zigzag poteva metterci al suo posto una parte della pagina. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#907](https://github.com/ZigaoWang/zigzag/issues/907))
+- Zigzag non si chiude più all’avvio quando le cartelle fissate sono annidate per migliaia di livelli, come può portare un backup ripristinato o una sincronizzazione. Anche le cartelle dei segnalibri annidate così in profondità si aprono. ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
 
 ## [1.0.0] - 2026-12-12
 
