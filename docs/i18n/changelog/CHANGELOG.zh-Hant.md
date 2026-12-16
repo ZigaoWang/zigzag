@@ -37,6 +37,7 @@
 - 「設為預設瀏覽器」現在會在 macOS 沒有變更你的預設瀏覽器時說明，例如在拒絕變更的受管理 Mac 上，並指向「系統設定 › 桌面與 Dock」。取消 macOS 的詢問時，仍然不會有任何提示。感謝 [Lakeland97](https://github.com/Lakeland97)。([#873](https://github.com/ZigaoWang/zigzag/issues/873))
 - 在閱讀器中開啟尋找列時按 Esc，現在只會關閉尋找列，文章保持開啟。感謝 [Lakeland97](https://github.com/Lakeland97)。([#918](https://github.com/ZigaoWang/zigzag/issues/918))
 - 分頁關閉或其網頁消失後，迷你播放器不再繼續向已關閉分頁的網頁詢問影片。感謝 [Lakeland97](https://github.com/Lakeland97)。([#852](https://github.com/ZigaoWang/zigzag/issues/852))
+- 隱藏側邊欄後把它拉出到網頁上方時，浮動的迷你播放器不再擋住它：側邊欄滑出時迷你播放器會讓到一旁，側邊欄收回後再回到原位。感謝 [Lakeland97](https://github.com/Lakeland97)。([#944](https://github.com/ZigaoWang/zigzag/issues/944))
 - 含有你所選檔案（可能正在上傳）的分頁，現在會保持喚醒半小時，而不是在看不到時休眠並重新載入、導致上傳被取消。記憶體不足時仍會休眠。感謝 [Lakeland97](https://github.com/Lakeland97)。([#877](https://github.com/ZigaoWang/zigzag/issues/877))
 - Zigzag 自己的更新來源和廣告過濾列表現在只透過 https 取得。網頁仍像以前一樣可以載入一般 http，你的 Mac 或網路上的服務也照常可用。感謝 [Lakeland97](https://github.com/Lakeland97)。([#809](https://github.com/ZigaoWang/zigzag/issues/809))
 - 就地更新的 App 現在會在檔案夾列表裡顯示新圖像，不會一直顯示舊圖像直到 Zigzag 重新啟動；圖像快取滿了時，最久沒用過的圖像先移除。感謝 [Lakeland97](https://github.com/Lakeland97)。([#866](https://github.com/ZigaoWang/zigzag/issues/866))

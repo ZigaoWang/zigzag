@@ -449,6 +449,47 @@ struct MiniPlayerTests {
         #expect(whole.minX == 16)
     }
 
+    @Test func aCardOverTheRevealedSidebarMovesClear() {
+        // A sidebar at the left edge: a card covering it moves just past its inner side, a margin away.
+        let left = CGRect(x: 16, y: 12, width: 240, height: 777)
+        let overLeft = CGRect(x: 100, y: 400, width: 333, height: 187)
+        let movedLeft = MiniPlayerLayout.clearOfSidebar(overLeft, sidebar: left, onRight: false, in: window)
+        #expect(movedLeft == CGRect(x: left.maxX + MiniPlayerLayout.margin, y: overLeft.minY, width: 333, height: 187))
+        #expect(MiniPlayerLayout.clearOfSidebar(movedLeft, sidebar: left, onRight: false, in: window) == movedLeft)
+        // On the right, it moves left of the sidebar.
+        let right = CGRect(x: 1024, y: 12, width: 240, height: 777)
+        let overRight = CGRect(x: 900, y: 400, width: 333, height: 187)
+        let movedRight = MiniPlayerLayout.clearOfSidebar(overRight, sidebar: right, onRight: true, in: window)
+        #expect(movedRight == CGRect(x: right.minX - MiniPlayerLayout.margin - 333, y: overRight.minY, width: 333, height: 187))
+        // A card the shorter floating sidebar doesn't cover stays where it is, and so does a card away from it.
+        let short = CGRect(x: 16, y: 200, width: 240, height: 380)
+        let below = CGRect(x: 100, y: 590, width: 333, height: 187)
+        #expect(MiniPlayerLayout.clearOfSidebar(below, sidebar: short, onRight: false, in: window) == below)
+        let away = CGRect(x: 700, y: 400, width: 333, height: 187)
+        #expect(MiniPlayerLayout.clearOfSidebar(away, sidebar: left, onRight: false, in: window) == away)
+    }
+
+    @Test func aCardAtTheScreenEdgeMovesAboveAShorterSidebar() {
+        // Too narrow to clear the sidebar to its inner side: the card goes above (or below) the shorter sidebar,
+        // whichever is nearer its old place.
+        let narrow = CGRect(x: 0, y: 0, width: 520, height: 800)
+        let short = CGRect(x: 16, y: 240, width: 240, height: 320)
+        let over = CGRect(x: 120, y: 300, width: 333, height: 187)
+        let moved = MiniPlayerLayout.clearOfSidebar(over, sidebar: short, onRight: false, in: narrow)
+        #expect(moved == CGRect(x: 120, y: short.minY - MiniPlayerLayout.margin - 187, width: 333, height: 187))
+        #expect(narrow.contains(moved))
+        #expect(moved.height == over.height && moved.width == over.width)
+    }
+
+    @Test func aCardThatCannotClearStaysOnScreen() {
+        let narrow = CGRect(x: 0, y: 0, width: 400, height: 400)
+        let fullHeight = CGRect(x: 16, y: 12, width: 240, height: 376)
+        let over = CGRect(x: 100, y: 100, width: 333, height: 187)
+        let moved = MiniPlayerLayout.clearOfSidebar(over, sidebar: fullHeight, onRight: false, in: narrow)
+        #expect(narrow.contains(moved))
+        #expect(moved.size == over.size)
+    }
+
     @Test func itsRestingPlaceIsKeptAsText() {
         #expect(MiniPlayerLayout.Place(stored: MiniPlayerLayout.Place.corner(.topRight).stored) == .corner(.topRight))
         #expect(MiniPlayerLayout.Place.screen(.bottomLeft).stored == "screen bottomLeft")
