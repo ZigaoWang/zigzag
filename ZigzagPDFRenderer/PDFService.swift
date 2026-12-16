@@ -138,8 +138,8 @@ nonisolated enum PDFLimits {
     static let stringsTime: TimeInterval = 40
 
     /// The most bytes and tokens the picture-area scan reads for one page, its content streams and forms together.
-    static let maxPictureScanBytes = 2 * 1024 * 1024
-    static let maxPictureScanTokens = 200_000
+    static let maxPictureScanBytes = 32 * 1024 * 1024
+    static let maxPictureScanTokens = 4_000_000
 }
 
 /// Where each page's pictures were found, for dark renders of a PDF: at most `maxPoints` points in all and

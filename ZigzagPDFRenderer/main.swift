@@ -390,7 +390,7 @@ nonisolated enum PictureAreas {
             }
         }
 
-        /// A stream's decoded bytes, if they fit in what's left of the page's byte budget.
+        /// A stream's decoded bytes, cut at what's left of the page's byte budget.
         private func load(_ stream: CGPDFStreamRef) -> Data? {
             let remaining = PDFLimits.maxPictureScanBytes - scannedBytes
             guard remaining >= 0 else { return nil }
@@ -402,8 +402,8 @@ nonisolated enum PictureAreas {
             }
             var format = CGPDFDataFormat.raw
             guard let copied = CGPDFStreamCopyData(stream, &format) else { return nil }
-            let data = copied as Data
-            guard data.count <= remaining else { return nil }
+            // The pictures in a long stream's first part are still found.
+            let data = (copied as Data).prefix(remaining)
             scannedBytes += data.count
             return data
         }

@@ -401,7 +401,7 @@ import WebKit
         #expect(empty.shapes(for: PictureAreaCache.maxPages + 43) == nil)
     }
 
-    /// A page whose content stream is past the picture scan's byte budget renders dark without scanning it.
+    /// A page with a huge inline image renders dark, its photo found before it.
     @Test @MainActor func aPageWithAHugeInlineImageStillRendersDark() async throws {
         let pixels = 1024 * 1024
         let image = String(repeating: "00", count: pixels)
@@ -419,9 +419,9 @@ import WebKit
         let light = try #require(await document.render(page: 0, rect: rect, scale: 1, dark: false))
         let dark = try #require(await document.render(page: 0, rect: rect, scale: 1, dark: true))
         #expect(!document.hasFailed)
-        // The photo is drawn, but the oversized scan stops before finding it, so dark doesn't preserve its colors.
+        // The photo before the huge image is found and keeps its colors.
         #expect(Self.pixel(light, x: 25, y: 145)[0] > 150, "\(Self.pixel(light, x: 25, y: 145))")
-        #expect(Self.difference(light, dark, in: CGRect(x: 23, y: 143, width: 34, height: 34)) > 20)
+        #expect(Self.difference(light, dark, in: CGRect(x: 23, y: 143, width: 34, height: 34)) <= 2)
         #expect(await document.text(page: 0) != nil)
     }
 
