@@ -81,6 +81,8 @@ final class Decoder: NSObject, PictureDecoding {
     /// How long one picture may take once it's being read. A decoder stuck past it (a picture made to hang it) ends
     /// the helper; Zigzag starts it again and asks again for the others that were in it.
     static let limit: TimeInterval = 5
+    /// A backup's background: inside the 16 s the app waits for it.
+    static let largeLimit: TimeInterval = 15
 
     /// A few pictures read at a time, the rest waiting their turn: the clock for each starts when it's read, so a
     /// burst of them (every tab's icon at launch) never ends the helper by waiting alone.
@@ -102,7 +104,7 @@ final class Decoder: NSObject, PictureDecoding {
     private func read(_ data: Data, maxSide: Int, limits: PictureLimits, reply: @escaping @Sendable (DecodedPicture?) -> Void) {
         Self.queue.addOperation {
             let done = Flag()
-            DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + Self.limit) {
+            DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + (limits == .large ? Self.largeLimit : Self.limit)) {
                 if !done.isSet { exit(0) }
             }
             let picture = autoreleasepool { PictureReader.read(data, maxSide: maxSide, limits: limits) }
