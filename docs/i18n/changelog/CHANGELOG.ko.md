@@ -25,6 +25,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 화면 가장자리에서 꺼내는 사이드바에서 잠자는 탭의 카드를 클릭하면 이제 그 페이지가 패널 안 바로 그 자리에서 깨어나 바로 입력할 수 있습니다. 깨어 있는 페이지를 클릭할 때와 같습니다. 이전에는 패널이 사라지고 그 탭과 함께 브라우저 윈도우가 앞으로 나왔습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#797](https://github.com/ZigaoWang/zigzag/issues/797))
 
 ### 수정 사항
+- 메뉴를 잠시 열어 둔 뒤에도 새로운 탭에서 이미지 열기와 새로운 탭에서 비디오 열기가 다시 탭을 엽니다. Outlook 연락처 사진 같은 경우입니다. 팝업 차단이 이를 막고 있었습니다. ([#968](https://github.com/ZigaoWang/zigzag/issues/968))
 - 고정된 탭과 즐겨찾기가 수천 개여도 명령 막대에 입력할 때 빠르게 따라옵니다. 이제 글자마다 전부 훑지 않으며, 결과와 주소 자동 완성은 그대로입니다. [datarip](https://github.com/datarip) 님께 감사드립니다. ([#964](https://github.com/ZigaoWang/zigzag/issues/964))
 - 설정 › 개인정보 보호 › 사이트에서 사이트의 사용자 에이전트를 바꾸거나 지우면 이제 사이트 제어에서처럼 열려 있는 탭이 바로 새로고침됩니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#860](https://github.com/ZigaoWang/zigzag/issues/860))
 - 광고 차단 목록과 스크립트를 업데이트할 때 이를 호스팅하는 사이트에 더 이상 "Zigzag"라고 밝히지 않습니다. 이 다운로드와 설정 중에 가져오는 아이콘은 열어 본 페이지와 같은 브라우저 식별 정보를 보냅니다. ([#816](https://github.com/ZigaoWang/zigzag/issues/816))

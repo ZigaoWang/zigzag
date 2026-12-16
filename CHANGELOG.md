@@ -26,6 +26,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Clicking the card of a sleeping tab in the sidebar from the screen edge now wakes its page right there in the panel, ready to type in, as clicking a page that's awake does. Before, the panel went away and the browser window came forward with that tab. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#797](https://github.com/ZigaoWang/zigzag/issues/797))
 
 ### Fixed
+- Open Image in New Tab and Open Video in New Tab open the tab again when the menu stays open for a moment, as on an Outlook contact photo. The pop-up blocker had been stopping them. ([#968](https://github.com/ZigaoWang/zigzag/issues/968))
 - With thousands of pinned tabs and favorites, typing in the command bar keeps up. Zigzag no longer goes through every one of them on each letter, and the results and address completion stay the same. Thanks to [datarip](https://github.com/datarip). ([#964](https://github.com/ZigaoWang/zigzag/issues/964))
 - Changing or removing a site's user agent in Settings › Privacy › Sites now reloads its open tabs right away, as Site Controls does. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#860](https://github.com/ZigaoWang/zigzag/issues/860))
 - Updating the ad blocker's lists and scripts no longer announces "Zigzag" to the sites that host them: those downloads, and the icons fetched while setting up, now send the same browser identification as the pages you open. ([#816](https://github.com/ZigaoWang/zigzag/issues/816))
