@@ -150,7 +150,7 @@ Zigzagは、`WKWebView` を中心にした約17万行のSwift 6とAppKitでで�
 ## フィードバック
 
 - **不具合やアイデア：** [Issueを作成](https://github.com/ZigaoWang/zigzag/issues/new/choose)するか、アプリの「ヘルプ › フィードバックを送信…」を使ってください。不具合の場合は、「ヘルプ › 問題を報告…」で、送る前に読めるレポートを書き出せます。
-- **メール：** a@zigao.wang
+- **メール：** a+zigzag@zigao.wang
 - **セキュリティ上の問題：** [SECURITY.md](../../../SECURITY.md)を参照してください。公開のIssueには投稿しないでください。
 
 ## ソースからビルドする

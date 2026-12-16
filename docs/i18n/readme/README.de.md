@@ -187,7 +187,7 @@ Updates installieren sich von selbst. Was sich in jeder Version geändert hat, s
 ## Feedback
 
 - **Fehler und Ideen:** [Eröffne ein Issue](https://github.com/ZigaoWang/zigzag/issues/new/choose) oder wähle in der App „Hilfe“ › „Feedback senden …“. Bei einem Fehler schreibt „Hilfe“ › „Problem melden …“ einen Bericht, den du vor dem Senden lesen kannst.
-- **E-Mail:** a@zigao.wang
+- **E-Mail:** a+zigzag@zigao.wang
 - **Sicherheitsprobleme:** siehe [SECURITY.md](../../../SECURITY.md). Poste sie bitte nicht in öffentlichen Issues.
 
 ## Aus dem Quellcode bauen

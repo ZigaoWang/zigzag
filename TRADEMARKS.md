@@ -18,4 +18,4 @@ You may still say, truthfully, that your project is based on Zigzag, and link to
 
 ## Questions
 
-If you're unsure whether a use is fine, email a@zigao.wang.
+If you're unsure whether a use is fine, email a+zigzag@zigao.wang.

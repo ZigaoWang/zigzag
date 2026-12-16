@@ -150,7 +150,7 @@ Les mises à jour s’installent toutes seules. Ce qui a changé dans chaque ver
 ## Retours
 
 - **Bugs et idées :** [ouvrez une issue](https://github.com/ZigaoWang/zigzag/issues/new/choose), ou Aide › Envoyer des commentaires… dans l’app. Pour un bug, Aide › Signaler un problème… écrit un rapport que vous pouvez lire avant de l’envoyer.
-- **E-mail :** a@zigao.wang
+- **E-mail :** a+zigzag@zigao.wang
 - **Problèmes de sécurité :** voir [SECURITY.md](../../../SECURITY.md). Ne les publiez pas dans des issues publiques.
 
 ## Compiler depuis les sources

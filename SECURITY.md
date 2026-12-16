@@ -11,7 +11,7 @@ privately instead:
 - **GitHub's private vulnerability reporting** (preferred): the repository's Security tab › Report a
   vulnerability, or [github.com/ZigaoWang/zigzag/security/advisories/new](https://github.com/ZigaoWang/zigzag/security/advisories/new).
   Only you and the maintainers can see it, and we can talk it through and work on the fix there.
-- **Email**, if you'd rather not use GitHub: **a@zigao.wang**, with "Zigzag security" in the subject.
+- **Email**, if you'd rather not use GitHub: **a+zigzag@zigao.wang**, with "Zigzag security" in the subject.
 
 Please include:
 

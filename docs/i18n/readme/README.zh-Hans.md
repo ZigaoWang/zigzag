@@ -150,7 +150,7 @@ Zigzag 大约是 170,000 行 Swift 6 和 AppKit，围绕 `WKWebView` 写成。�
 ## 反馈
 
 - **Bug 和想法：** [提交议题](https://github.com/ZigaoWang/zigzag/issues/new/choose)，或者在 App 里选择“帮助 › 发送反馈…”。如果是 bug，“帮助 › 报告问题…”会写一份报告，你可以在发送前先读一遍。
-- **邮件：** a@zigao.wang
+- **邮件：** a+zigzag@zigao.wang
 - **安全问题：** 见 [SECURITY.md](../../../SECURITY.md)。请不要发在公开的议题里。
 
 ## 从源代码构建
