@@ -35,8 +35,7 @@ final class CarriedCopy {
     /// How far the card leads the pointer, read by a test against its own place.
     var debugLead: CGFloat { lead }
     #endif
-    /// Room around the card in its panel: enough for the shadow and for the card's right lead.
-    private static let margin: CGFloat = 40
+    private static let margin: CGFloat = 20
 
     /// A copy of `view`, held where the pointer pressed it (a point on screen). `ground`: drawn under the picture, for
     /// rows that are see-through on the sidebar. `alternate`: the second shape, the pointer holding it at `grab`.
