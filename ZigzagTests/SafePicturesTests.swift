@@ -76,6 +76,77 @@ struct SafePicturesTests {
         #expect(PictureFormat.sourcePixels(width: 1, height: PictureFormat.maxSourcePixels + 1) == nil)
     }
 
+    @Test func aDeclaredSizeTooBigToDrawIsTurnedAway() {
+        #expect(PictureFormat.declaredSizeIsSane(width: 24, height: 12))
+        // The largest size and area that fit are kept; those past them are not.
+        #expect(PictureFormat.declaredSizeIsSane(width: 4096, height: 4096))
+        #expect(!PictureFormat.declaredSizeIsSane(width: 4097, height: 4096))
+        #expect(!PictureFormat.declaredSizeIsSane(width: PictureFormat.maxDeclaredSide + 1, height: 1))
+        #expect(!PictureFormat.declaredSizeIsSane(width: 1, height: PictureFormat.maxDeclaredSide + 1))
+        // A size near DBL_MAX is finite and positive, and still turned away; so are zero, negative and infinite.
+        #expect(!PictureFormat.declaredSizeIsSane(width: Double.greatestFiniteMagnitude, height: Double.greatestFiniteMagnitude))
+        #expect(!PictureFormat.declaredSizeIsSane(width: .infinity, height: 12))
+        #expect(!PictureFormat.declaredSizeIsSane(width: 0, height: 12))
+        #expect(!PictureFormat.declaredSizeIsSane(width: 24, height: -12))
+    }
+
+    // MARK: The SVG budget
+
+    @Test func anSVGOverBudgetIsTurnedAway() {
+        #expect(SVGBudget.allows(Self.svg))
+        let header = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\">"
+        func svg(_ body: String, attributes: String) -> Data {
+            Data("<svg xmlns=\"http://www.w3.org/2000/svg\" \(attributes)>\(body)</svg>".utf8)
+        }
+
+        // Many elements: at the limit is read, one past it is not.
+        let fits = header + String(repeating: "<rect/>", count: SVGBudget.maxElements - 1) + "</svg>"
+        let tooMany = header + String(repeating: "<rect/>", count: SVGBudget.maxElements) + "</svg>"
+        #expect(SVGBudget.allows(Data(fits.utf8)))
+        #expect(!SVGBudget.allows(Data(tooMany.utf8)))
+
+        // A `<use>` chain deeper than the limit, directly nested or through the elements it refers to.
+        func chain(_ depth: Int) -> String {
+            var body = "<g id='d\(depth)'/>"
+            for i in (0..<depth).reversed() { body += "<g id='d\(i)'><use href='#d\(i + 1)'/></g>" }
+            return "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\">\(body)</svg>"
+        }
+        #expect(SVGBudget.allows(Data(chain(SVGBudget.maxUseDepth).utf8)))
+        #expect(!SVGBudget.allows(Data(chain(SVGBudget.maxUseDepth + 1).utf8)))
+        // Two `<use>`s of the next level at every level stays within the depth and expands past the element budget.
+        var branching = "<g id='d\(SVGBudget.maxUseDepth)'/>"
+        for i in (0..<SVGBudget.maxUseDepth).reversed() {
+            branching += "<g id='d\(i)'><use href='#d\(i + 1)'/><use href='#d\(i + 1)'/></g>"
+        }
+        #expect(!SVGBudget.allows(Data("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\">\(branching)</svg>".utf8)))
+
+        // Filter regions too much larger than the picture, in user units or as percentages.
+        #expect(!SVGBudget.allows(svg("<filter id='f' filterUnits='userSpaceOnUse' width='100000' height='100000'/>", attributes: "width='24' height='24'")))
+        #expect(!SVGBudget.allows(svg("<filter id='f' width='500%' height='500%'/>", attributes: "width='24' height='24'")))
+        #expect(SVGBudget.allows(svg("<filter id='f' width='120%' height='120%'/>", attributes: "width='24' height='24'")))
+        // Declared sizes near DBL_MAX or larger than the area budget are rejected before NSImage sees them.
+        #expect(!SVGBudget.allows(svg("", attributes: "width='1e308' height='12'")))
+        #expect(!SVGBudget.allows(svg("", attributes: "width='24' height='24' viewBox='0 0 100000 100000'")))
+        #expect(SVGBudget.allows(svg("", attributes: "width='4096' height='4096'")))
+        #expect(!SVGBudget.allows(svg("", attributes: "width='4097' height='4096'")))
+        // Comments, a plain doctype, CDATA and an ordinary filter still pass.
+        let ordinary = "<?xml version=\"1.0\"?><!DOCTYPE svg PUBLIC \"-//W3C//DTD SVG 1.1//EN\" \"http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd\"><!-- <use href='#nope'/> --><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"12\"><defs><style><![CDATA[rect { fill: red; }]]></style></defs><filter id=\"blur\"><feGaussianBlur stdDeviation=\"0.5\"/></filter><rect width=\"24\" height=\"12\"/></svg>"
+        #expect(SVGBudget.allows(Data(ordinary.utf8)))
+    }
+
+    @Test func anSVGOverBudgetIsTurnedAwayByTheHelper() async {
+        let huge = Data("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1e308\" height=\"24\"><rect width=\"24\" height=\"24\"/></svg>".utf8)
+        #expect(await SafePictures.shared.ask(huge, maxSide: 64) == nil)
+        var deep = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\">"
+        for i in 0..<(SVGBudget.maxUseDepth + 1) {
+            deep += "<g id=\"d\(i)\"><use href=\"#d\(i + 1)\"/></g>"
+        }
+        deep += "<g id=\"d\(SVGBudget.maxUseDepth + 1)\"/></svg>"
+        #expect(await SafePictures.shared.ask(Data(deep.utf8), maxSide: 64) == nil)
+        // An ordinary SVG still comes back.
+        #expect(await SafePictures.shared.ask(Self.svg, maxSide: 64) != nil)
+    }
+
     // MARK: The helper
 
     @Test func aPictureComesBackAsItsPixels() async throws {
@@ -356,6 +427,8 @@ struct SafePicturesTests {
         let big = PictureFormat.maxSide + 1
         let tooBig = DecodedPicture(pixels: Data(count: big * 4), width: big, height: 1, pointWidth: 1, pointHeight: 1, isVector: false)
         #expect(SafePictures.picture(from: tooBig) == nil)
+        let hugeSize = DecodedPicture(pixels: Data(count: 64), width: 4, height: 4, pointWidth: Double.greatestFiniteMagnitude, pointHeight: 4, isVector: true)
+        #expect(SafePictures.picture(from: hugeSize) == nil)
         let right = DecodedPicture(pixels: Data(count: 64), width: 4, height: 4, pointWidth: 4, pointHeight: 4, isVector: false)
         #expect(SafePictures.picture(from: right)?.image.width == 4)
     }
