@@ -1344,7 +1344,7 @@ enum SyncedPreferenceEffects {
         "CaptureMode", "CardFinish", "sidebarDoubleClickNewTab", "ShowLinkAddressOnHover", "ReduceMotion", "ControlTabOrder", "VimKeys",
         "NestsOpenedLinks", "ArchiveTabsAfter", "SleepsBusyTabs", "NewTabPlace", "NewTabPlaceOtherwise", "PictureInPictureFollowsTabs",
         "PictureInPictureWhenLeaving", "SwipeBetweenPages", "OffersToPinWanderedPage", "InPageMini", "SearchSuggestions",
-        "CustomSearchTemplate", "pdfTwoPages", "ProtectsIPFromWebRTC", "JavaScriptAllowed", "JavaScriptOffSites", "CookieBanners",
+        "CommandBarSources", "CustomSearchTemplate", "pdfTwoPages", "ProtectsIPFromWebRTC", "JavaScriptAllowed", "JavaScriptOffSites", "CookieBanners",
         "CookieBannersHandledSites", "CookieBannersLeftSites", "TranslateInto", "TranslateOffers", "ReaderFace", "ReaderSize",
         "ReaderTheme", "ReaderWidth", "ZoomLevels", "UserAgentSites", "KeepAwakeSites",
     ]

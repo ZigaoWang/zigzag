@@ -901,6 +901,79 @@ struct SettingsEmptyListTests {
     }
 }
 
+/// Settings › Search › Search Includes: every source is on by default, the group sits above Your Sites, each
+/// toggle has a VoiceOver label, the rows are findable, and changes persist in the one defaults key.
+@MainActor
+struct CommandBarSourcesSettingsTests {
+    private func makeSettings() -> SettingsView {
+        let settings = SettingsView(pane: .search)
+        settings.frame = NSRect(x: 0, y: 0, width: 1040, height: 776)
+        settings.layoutSubtreeIfNeeded()
+        return settings
+    }
+
+    @Test func searchIncludesSitsAboveYourSitesWithEverySourceOn() throws {
+        let previous = CommandBarSources.current
+        defer { previous.write() }
+        CommandBarSources.all.write()
+        let settings = makeSettings()
+        let headings = settings.debugHeadings
+        let includes = try #require(headings.firstIndex(of: SettingsView.searchIncludesHeading))
+        let yourSites = try #require(headings.firstIndex(of: String(localized: "Your Sites")))
+        #expect(includes < yourSites)
+        #expect(headings.firstIndex(of: "Search Includes") == includes)
+        #expect(headings.firstIndex(of: "Your Sites") == yourSites)
+
+        let rows = settings.debugSearchIncludeRows
+        #expect(rows.map(\.debugTitle) == CommandBarSource.allCases.map(\.title))
+        #expect(rows.map(\.debugTitle) == ["Open tabs", "Favorites", "Pinned tabs", "Bookmarks", "History", "Archived tabs", "Commands"])
+        for (source, row) in zip(CommandBarSource.allCases, rows) {
+            let toggle = try #require(row.control as? Toggle)
+            #expect(toggle.isOn, "\(source.rawValue)")
+            #expect(toggle.accessibilityLabel() == source.title, "\(source.rawValue) label")
+            #expect(!row.keywords.isEmpty, "\(source.rawValue) keywords")
+        }
+    }
+
+    @Test func togglesPersistAndTakeEffectWithoutARelaunch() throws {
+        let previous = CommandBarSources.current
+        defer { previous.write() }
+        CommandBarSources.all.write()
+        let settings = makeSettings()
+        let toggle = try #require(settings.debugSearchIncludeToggle(for: .history))
+        #expect(toggle.isOn)
+        #expect(toggle.accessibilityPerformPress())
+        #expect(!toggle.isOn)
+        #expect(!CommandBarSources.current.history)
+        #expect(CommandBarSources.current.commands)
+
+        let relaunched = makeSettings()
+        #expect(relaunched.debugSearchIncludeToggle(for: .history)?.isOn == false)
+        #expect(relaunched.debugSearchIncludeToggle(for: .commands)?.isOn == true)
+        let pressBack = try #require(relaunched.debugSearchIncludeToggle(for: .history))
+        #expect(pressBack.accessibilityPerformPress())
+        #expect(CommandBarSources.current.history)
+    }
+
+    @Test func findASettingFindsEverySourceByItsWords() {
+        let settings = makeSettings()
+        let expected: [(String, [String])] = [
+            ("history", ["History"]),
+            ("tabs", ["Open tabs", "Pinned tabs", "Archived tabs"]),
+            ("pinned", ["Pinned tabs"]),
+            ("favorites", ["Favorites"]),
+            ("archive", ["Archived tabs"]),
+            ("commands", ["Commands"]),
+            ("bookmarks", ["Bookmarks"])
+        ]
+        for (query, rows) in expected {
+            settings.debugFind(query)
+            let found = settings.debugSearchIncludeRows.filter { !$0.isHidden }.map(\.debugTitle)
+            for row in rows { #expect(found.contains(row), "“\(query)” should find \(row), found \(found)") }
+        }
+    }
+}
+
 /// Settings makes a pane's rows the first time it's shown or searched, and a box's when it opens (#536).
 @MainActor
 struct SettingsLazyBuildTests {

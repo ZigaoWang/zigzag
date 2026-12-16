@@ -56,18 +56,18 @@ struct CommandBarSearchIndexBudgetTests {
             let results = Self.measure {
                 store.clearMemo()
                 return CommandRanker.results(for: query, manager: nil, profile: profile, suggestions: [], history: [],
-                                             editingCurrent: false, historyOnly: false).count
+                                             editingCurrent: false, historyOnly: false, sources: .all).count
             }
             let inline = Self.measure {
-                CommandRanker.inlineCompletion(for: query, manager: nil, profile: profile, history: CommandBarPinnedBench.historySites) == nil ? 0 : 1
+                CommandRanker.inlineCompletion(for: query, manager: nil, profile: profile, history: CommandBarPinnedBench.historySites, sources: .all) == nil ? 0 : 1
             }
             let keystroke = Self.measure {
                 store.clearMemo()
                 var sink = 0
-                sink &+= CommandRanker.inlineCompletion(for: query, manager: nil, profile: profile, history: CommandBarPinnedBench.historySites) == nil ? 0 : 1
+                sink &+= CommandRanker.inlineCompletion(for: query, manager: nil, profile: profile, history: CommandBarPinnedBench.historySites, sources: .all) == nil ? 0 : 1
                 for _ in 0..<4 {
                     sink &+= CommandRanker.results(for: query, manager: nil, profile: profile, suggestions: [], history: [],
-                                                   editingCurrent: false, historyOnly: false).count
+                                                   editingCurrent: false, historyOnly: false, sources: .all).count
                 }
                 return sink
             }
@@ -83,5 +83,43 @@ struct CommandBarSearchIndexBudgetTests {
         }
         print(String(format: "cbindexbudget worst results_p95_ms=%.3f inline_p95_ms=%.3f keystroke4_p95_ms=%.3f",
                      worstResults, worstInline, worstKeystroke))
+
+        var allOff = CommandBarSources.all
+        for source in CommandBarSource.allCases { allOff[source] = false }
+        let scansBefore = store.debugSearchScans
+        let lookupsBefore = store.debugHostLookups
+        var worstOffResults = 0.0, worstOffKeystroke = 0.0
+        for query in CommandBarPinnedBench.queries {
+            let results = Self.measure {
+                store.clearMemo()
+                return CommandRanker.results(for: query, manager: nil, profile: profile, suggestions: [], history: [],
+                                             editingCurrent: false, historyOnly: false, sources: allOff).count
+            }
+            let inline = Self.measure {
+                CommandRanker.inlineCompletion(for: query, manager: nil, profile: profile, history: CommandBarPinnedBench.historySites, sources: allOff) == nil ? 0 : 1
+            }
+            let keystroke = Self.measure {
+                store.clearMemo()
+                var sink = 0
+                sink &+= CommandRanker.inlineCompletion(for: query, manager: nil, profile: profile, history: CommandBarPinnedBench.historySites, sources: allOff) == nil ? 0 : 1
+                for _ in 0..<4 {
+                    sink &+= CommandRanker.results(for: query, manager: nil, profile: profile, suggestions: [], history: [],
+                                                   editingCurrent: false, historyOnly: false, sources: allOff).count
+                }
+                return sink
+            }
+            let r = Self.p95(results), i = Self.p95(inline), k = Self.p95(keystroke)
+            worstOffResults = max(worstOffResults, r)
+            worstOffKeystroke = max(worstOffKeystroke, k)
+            print(String(format: "cbindexbudget source=allOff query=\"%@\" results_p95_ms=%.3f inline_p95_ms=%.3f keystroke4_p95_ms=%.3f",
+                         query, r, i, k))
+            #expect(r < 5, "all-off results p95 \(r) ms for \(query)")
+            #expect(i < 1, "all-off inline completion p95 \(i) ms for \(query)")
+            #expect(k < 8, "all-off keystroke p95 \(k) ms for \(query)")
+        }
+        #expect(store.debugSearchScans == scansBefore, "all-off does not scan the index")
+        #expect(store.debugHostLookups == lookupsBefore, "all-off does not look up kept hosts")
+        print(String(format: "cbindexbudget source=allOff worst results_p95_ms=%.3f keystroke4_p95_ms=%.3f",
+                     worstOffResults, worstOffKeystroke))
     }
 }
