@@ -44,7 +44,7 @@ struct LoopbackTests {
         #expect(LocalAddress.defaultPort(for: "wss") == 443)
         #expect(LocalAddress.defaultPort(for: "socks5") == 1080)
         #expect(LocalAddress.defaultPort(for: "PROXY") == 80)
-        #expect(LocalAddress.defaultPort(for: "socks4a") == 1080)
+        #expect(LocalAddress.defaultPort(for: "socks4a") == nil)
         #expect(LocalAddress.defaultPort(for: "ftp") == nil)
         #expect(LocalAddress.defaultPort(for: nil) == nil)
         #expect(Loopback.defaultPort(for: "https") == 443)

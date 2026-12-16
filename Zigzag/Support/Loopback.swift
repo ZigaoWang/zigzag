@@ -70,7 +70,7 @@ nonisolated struct LocalAddress: Equatable, Sendable {
         switch scheme?.lowercased() {
         case "http", "ws", "proxy": 80
         case "https", "wss": 443
-        case "socks", "socks4", "socks4a", "socks5": 1080
+        case "socks", "socks4", "socks5": 1080
         default: nil
         }
     }
