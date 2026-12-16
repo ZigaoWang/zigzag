@@ -555,8 +555,8 @@ final class PageHolder: NSView {
         guard page.responds(to: skipWait), page.responds(to: afterDrawn) else { return .noPrivateCall }
         if page.fullscreenState != .notInFullscreen { return .fullScreen }
         if holder.dockedRoom != .zero { return .inspectorDocked }
-        if PageCardView.canScale(page), page.value(forKey: "viewScale") as? CGFloat ?? 1 != 1 { return .ownSize }
-        if !hasProcess(page) { return .noProcess }
+        if PageCardView.canScale(page), WebKitPrivateAPI.viewScale(of: page) ?? 1 != 1 { return .ownSize }
+        if (WebKitPrivateAPI.webProcessIdentifier(of: page) ?? 0) == 0 { return .noProcess }
         if tab.drawsItself { return .drawsItself }
         if tab.readerWebView != nil { return .reader }
         if page.isPDF { return .pdf }
@@ -573,12 +573,6 @@ final class PageHolder: NSView {
         let fits = pictureFits(pixels: CGSize(width: image.width, height: image.height), scale: window.backingScaleFactor,
                                page: page.frame.size, takenAt: takenAt, shownAt: page.url, age: age)
         return fits ? nil : .otherSize
-    }
-
-    /// Whether the page's process is running; a stopped page has nothing to draw.
-    private static func hasProcess(_ page: WKWebView) -> Bool {
-        guard page.responds(to: NSSelectorFromString("_webProcessIdentifier")) else { return false }
-        return (page.value(forKey: "_webProcessIdentifier") as? NSNumber)?.int32Value ?? 0 != 0
     }
 
     /// Takes the cover away once WebKit has put the page on screen, or after `pictureLimit`.

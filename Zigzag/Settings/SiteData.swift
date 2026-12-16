@@ -141,25 +141,13 @@ final class WebKitSiteData: SiteDataSource {
     }
 
     /// WebKit's sizes come only from its private fetch with sizes computed (what Safari's Manage Website Data
-    /// uses). Where that isn't there, the list has no sizes and sorts by name.
-    private static let fetchWithOptions = NSSelectorFromString("_fetchDataRecordsOfTypes:withOptions:completionHandler:")
-    /// _WKWebsiteDataStoreFetchOptionComputeSizes.
-    private static let computeSizes: UInt = 1 << 0
-
+    /// uses). Where that isn't there, the list has no sizes and sorts by name (`WebKitPrivateAPI`).
     func sizes() async -> [String: Int64] {
-        guard store.responds(to: Self.fetchWithOptions), WKWebsiteDataRecord.instancesRespond(to: NSSelectorFromString("_dataSize")),
-              let method = class_getInstanceMethod(type(of: store), Self.fetchWithOptions) else { return [:] }
-        typealias Fetch = @convention(c) (AnyObject, Selector, NSSet, UInt, @escaping @convention(block) (NSArray) -> Void) -> Void
-        let fetch = unsafeBitCast(method_getImplementation(method), to: Fetch.self)
-        let types = WKWebsiteDataStore.allWebsiteDataTypes() as NSSet
-        let records: [WKWebsiteDataRecord] = await withCheckedContinuation { done in
-            fetch(store, Self.fetchWithOptions, types, Self.computeSizes) { array in done.resume(returning: array.compactMap { $0 as? WKWebsiteDataRecord }) }
-        }
+        guard let records = await WebKitPrivateAPI.dataRecordsWithSizes(of: store) else { return [:] }
         var sizes: [String: Int64] = [:]
         for record in records {
-            guard let size = record.value(forKey: "_dataSize") as? NSObject, size.responds(to: NSSelectorFromString("totalSize")),
-                  let total = size.value(forKey: "totalSize") as? NSNumber else { continue }
-            sizes[record.displayName, default: 0] += total.int64Value
+            guard let total = WebKitPrivateAPI.dataSize(of: record) else { continue }
+            sizes[record.displayName, default: 0] += total
         }
         return sizes
     }

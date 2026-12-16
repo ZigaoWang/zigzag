@@ -55,7 +55,7 @@ import WebKit
     /// Ordinary, reopened, private, pop-up, second-profile and extension tabs all use the one pool, and the location
     /// source is on it.
     @Test func everyKindOfTabSharesOnePool() async throws {
-        let shared = WebKitSetup.processPool
+        let shared = try #require(WebKitSetup.processPool)
         let pools = Self.livePools()
         // Counted from here: a test before this one may have given its own pool the source.
         let attached = PageLocation.attachedPools - (PageLocation.hasSource(shared) ? 1 : 0)

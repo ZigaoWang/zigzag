@@ -107,7 +107,7 @@ final class BlankPageView: NSView {
         let page = WKWebView(frame: bounds, configuration: configuration)
         page.autoresizingMask = [.width, .height]
         // The card's ground is the page's own, so WebKit's white is never seen between the two.
-        page.setValue(false, forKey: "drawsBackground")
+        WebKitPrivateAPI.setDrawsBackground(false, of: page)
         // Clear where the card shows the window's glass through the page.
         page.underPageBackgroundColor = .clear
         page.setAccessibilityElement(false)
