@@ -160,8 +160,8 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
 
     /// The script's kept answer for a page's address, without running it.
     func cachedHops(for url: URL) -> [ProxyHop]? {
-        guard let host = url.host(), let script = lock.withLock({ loaded }) else { return nil }
-        let port = url.port ?? (url.scheme?.lowercased() == "https" ? 443 : 80)
+        guard let host = url.host(percentEncoded: false), let script = lock.withLock({ loaded }) else { return nil }
+        let port = url.port ?? LocalAddress.defaultPort(for: url.scheme) ?? 80
         return script.cachedHops(url: Self.address(host: host, port: port), host: host)
     }
 
@@ -170,11 +170,7 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
 
     /// Whether Chrome sends `host` around every proxy: localhost and its subdomains, 127.0.0.0/8 and ::1.
     static func isLoopback(_ host: String) -> Bool {
-        let host = host.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
-        if host == "localhost" || host.hasSuffix(".localhost") { return true }
-        if let address = IPv4Address(host) { return address.rawValue.first == 127 }
-        if let address = IPv6Address(host) { return address.isLoopback || address.asIPv4?.rawValue.first == 127 }
-        return false
+        Loopback.isLoopback(host: host)
     }
 
     /// The URL a PAC script is asked about for a tunnel to host:port.

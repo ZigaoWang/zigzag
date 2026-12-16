@@ -88,6 +88,8 @@ enum LocalReceiverShim {
         sourceTemplate.replacingOccurrences(of: "__ZIGZAG_SERVED_ORIGIN__", with: quoted(origin))
             .replacingOccurrences(of: "__PAGE_CALLS__", with: PageCalls.runtime)
             .replacingOccurrences(of: "__ZIGZAG_MESSAGE_NAME__", with: name)
+            .replacingOccurrences(of: "__ZIGZAG_LOOPBACK__",
+                                  with: Loopback.jsSource.replacingOccurrences(of: "\n", with: "\n      "))
     }
 
     /// `text` as a JavaScript string literal, so an origin can't end the string it is written into.
@@ -116,18 +118,8 @@ enum LocalReceiverShim {
       const door = () => window.webkit.messageHandlers.__ZIGZAG_MESSAGE_NAME__ || messages;
       const nativeFetch = window.fetch.bind(window);
 
-      // This Mac by the names loopback is reached by; http only, because that is what WebKit blocks from https.
-      const isLoopback = (url) => {
-        if (url.protocol !== 'http:') return false;
-        let host = url.hostname.toLowerCase();
-        if (host.startsWith('[') && host.endsWith(']')) host = host.slice(1, -1);
-        if (host.endsWith('.')) host = host.slice(0, -1);
-        if (host === 'localhost' || host.endsWith('.localhost')
-            || host === '::1' || host === '0:0:0:0:0:0:0:1') return true;
-        const parts = host.split('.');
-        return parts.length === 4 && parts.every((p) => /^\d{1,3}$/.test(p) && Number(p) <= 255)
-          && parts[0] === '127';
-      };
+      __ZIGZAG_LOOPBACK__
+      const isLoopback = (url) => url.protocol === 'http:' && __zigzagLoopbackHost(url.hostname);
 
       const encode = (buffer) => {
         const bytes = new Uint8Array(buffer);

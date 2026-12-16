@@ -28,6 +28,8 @@
 		8630C0DE0000000000000001 /* WindowChromeMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8630C0DE0000000000000002 /* WindowChromeMetrics.swift */; };
 		8630C0DE0000000000000003 /* TitlebarStrip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8630C0DE0000000000000004 /* TitlebarStrip.swift */; };
 		8630C0DE0000000000000005 /* TitlebarStripTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8630C0DE0000000000000006 /* TitlebarStripTests.swift */; };
+		B1A7C0DE0701000000000007 /* Loopback.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1A7C0DE0701000000000008 /* Loopback.swift */; };
+		B1A7C0DE0701000000000009 /* LoopbackTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1A7C0DE070100000000000A /* LoopbackTests.swift */; };
 		07877547254A5BC579C3D397 /* SpaceSwitchLookTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB18D6F14CA9471B875C9E62 /* SpaceSwitchLookTests.swift */; };
 		0794CAA1235315E58A9B6690 /* MCPKeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = E364E5D4B168DE7A9908AAF2 /* MCPKeys.swift */; };
 		07B8E8D78400474F39A969F4 /* Readability-readerable.js in Resources */ = {isa = PBXBuildFile; fileRef = 5F60DCC2C5651A80DAADE8E8 /* Readability-readerable.js */; };
@@ -1646,6 +1648,8 @@
 		EC407157FA36197709110D6E /* BridgeProxy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BridgeProxy.swift; sourceTree = "<group>"; };
 		B1A7C0DE0701000000000004 /* ProxyTunnel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProxyTunnel.swift; sourceTree = "<group>"; };
 		B1A7C0DE0701000000000002 /* ProxyScript.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProxyScript.swift; sourceTree = "<group>"; };
+		B1A7C0DE0701000000000008 /* Loopback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Loopback.swift; sourceTree = "<group>"; };
+		B1A7C0DE070100000000000A /* LoopbackTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoopbackTests.swift; sourceTree = "<group>"; };
 		ECBBB2069512C8FAA5C9183D /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
 		ECFB222D7082B8C1D2724708 /* tab-capture.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "tab-capture.js"; sourceTree = "<group>"; };
 		ED6BBDD8A2A81F07A7506CB3 /* EnergyWatch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnergyWatch.swift; sourceTree = "<group>"; };
@@ -1816,6 +1820,7 @@
 				5B4B60FF2196B96D92F2D31D /* Diagnostics.swift */,
 				A9205F70718ADF73D6C096BD /* Freezes.swift */,
 				BC8E582CE5AE3145770CF260 /* HelperProbe.swift */,
+				B1A7C0DE0701000000000008 /* Loopback.swift */,
 				E53C94D36AD5FE1082E53DA5 /* MainThreadStack.swift */,
 				765C1F36BCEE463F8B5316BE /* Paths.swift */,
 				28D940792D0DDD6DF1D3154E /* PseudoLocale.swift */,
@@ -2610,6 +2615,7 @@
 				41C76DAA9705D717D9D98902 /* LocalServerTrustTests.swift */,
 				2FF5BEF46DDB103034ED0B25 /* LocationBlockTests.swift */,
 				8C5C6CE933E3CA1EF1C0E883 /* LongVideoSessionTests.swift */,
+				B1A7C0DE070100000000000A /* LoopbackTests.swift */,
 				F78546660DADDDF73A25FC72 /* MainThreadResponsivenessTests.swift */,
 				683CCE47B510EA40E8885D53 /* MainThreadStallTests.swift */,
 				2F84E74BDF729AC4106EFA44 /* MarkdownPageTests.swift */,
@@ -3389,6 +3395,7 @@
 				69D42FF3FE1E066E88F13D48 /* LoadTimings.swift in Sources */,
 				94C5042A59BC193306EBC468 /* LocalReceiverShim.swift in Sources */,
 				6D4DE91F6E418B8BDB401B42 /* LocalReceivers.swift in Sources */,
+				B1A7C0DE0701000000000007 /* Loopback.swift in Sources */,
 				F9A91C05B07D863474CC6DEB /* MCPBrowser.swift in Sources */,
 				5923DDCCED279AFD335C2C83 /* MCPEndpoint.swift in Sources */,
 				3048A1B301D8F87A94840074 /* MCPHTTP.swift in Sources */,
@@ -3778,6 +3785,7 @@
 				3BEF15777F24915D05FC1681 /* LocalizationTests.swift in Sources */,
 				A196A6243B2A3369D0500C9B /* LocationBlockTests.swift in Sources */,
 				8F2512DDEA2D8E9A4D2B277A /* LongVideoSessionTests.swift in Sources */,
+				B1A7C0DE0701000000000009 /* LoopbackTests.swift in Sources */,
 				591D0F32133D82363A1359F9 /* MCPHTTPTests.swift in Sources */,
 				8FFF17FE67210434B930B549 /* MCPServerTests.swift in Sources */,
 				F44995777C048CCAB085C8AA /* MCPSetupTests.swift in Sources */,

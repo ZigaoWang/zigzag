@@ -112,6 +112,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         root.onInPageMiniLayout = { [weak self] _ in self?.inPageMini.browserLayoutChanged() }
         root.onInPageMiniSlide = { [weak self] show, duration in
             self?.inPageMini.sidebarSlid(show: show, duration: duration)
+            self?.miniPlayer.sidebarSlid(show: show, duration: duration)
         }
         // Only a docked Mini needs the window's Esc monitor: with the setting off, none is installed.
         inPageMini.onRecordChanged = { [weak self] in self?.inPageMiniRecordChanged() }

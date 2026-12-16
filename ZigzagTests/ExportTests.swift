@@ -99,6 +99,177 @@ import Testing
         #expect(DataExport.unusedFile(named: "a.html", in: folder) { taken.contains($0.path) }.lastPathComponent == "a 3.html")
     }
 
+    /// The bookmarks file made from a flat outline, without recursion, is what the nested walk made, byte for byte, on
+    /// random libraries with deep chains, loops, doubled ids, profiles, favorites and open tabs (#941).
+    @Test func theOutlineWritesWhatTheNestedWalkWrote() {
+        var seed: UInt64 = 941
+        func roll(_ n: Int) -> Int {
+            seed = seed &* 6364136223846793005 &+ 1442695040888963407
+            return Int((seed >> 33) % UInt64(n))
+        }
+        for _ in 0..<300 {
+            var directory = ProfileDirectory()
+            var backup = ZigzagBackup()
+            let others = (0..<roll(3)).map { _ in directory.add(name: "P") }
+            backup.profiles = roll(4) == 0 ? [] : directory.all
+            let profiles = [Profile.defaultID, UUID()] + others.map(\.id)
+            for s in 0..<roll(4) {
+                var pages = (0..<roll(20)).map { page("\(s)/\($0)", roll(5) == 0 ? "" : "<\($0)> & \"t\"") }
+                for _ in 0..<roll(2) where !pages.isEmpty { pages.append(pages[roll(pages.count)]) }
+                let count = roll(4) == 0 ? 30 + roll(90) : roll(12)
+                var folders = (0..<count).map { n in
+                    BookmarkFolder(name: "F\(n) & <x>", bookmarkIDs: (0..<roll(4)).map { _ in pages.isEmpty || roll(6) == 0 ? UUID() : pages[roll(pages.count)].id })
+                }
+                for _ in 0..<roll(3) where folders.count > 1 { folders[roll(folders.count)].id = folders[roll(folders.count)].id }
+                for f in folders.indices {
+                    switch roll(10) {
+                    case 0: folders[f].parentID = nil
+                    case 1: folders[f].parentID = UUID()
+                    case 2, 3: folders[f].parentID = folders[roll(folders.count)].id
+                    default: folders[f].parentID = f > 0 ? folders[f - 1].id : nil
+                    }
+                }
+                var space = SpaceInfo(name: "S\(s)", color: .sky)
+                space.bookmarks = pages
+                space.folders = folders
+                if pages.count > 1, roll(3) == 0 { space.pinnedSplits = [PinnedSplit(left: pages[0].id, right: pages[1].id)] }
+                backup.spaces.append(space)
+                backup.spaceProfiles[space.id.uuidString] = profiles[roll(profiles.count)]
+                if roll(3) == 0 {
+                    let rows = (0..<roll(3)).map { _ in [ZigzagBackup.Page(url: URL(string: "https://example.org/\(roll(9))")!, title: "T", customTitle: roll(2) == 0 ? "C" : nil)] }
+                    backup.openTabs = (backup.openTabs ?? []) + [ZigzagBackup.SpaceTabs(spaceID: space.id, rows: rows)]
+                }
+            }
+            backup.favorites = (0..<roll(4)).map { page("fav\($0)", "Fav") }
+            for favorite in backup.favorites { backup.favoriteProfiles[favorite.id.uuidString] = profiles[roll(profiles.count)] }
+            let old = Self.recursiveTree(backup)
+            #expect(BookmarksExport.tree(backup) == old)
+            #expect(BookmarksExport.html(BookmarksExport.outline(backup)) == Self.recursiveHTML(old))
+            #expect(BookmarksExport.html(old) == Self.recursiveHTML(old))
+            for space in backup.spaces { #expect(BookmarksExport.pinned(space) == Self.recursivePinned(space)) }
+        }
+    }
+
+    /// Pinned folders twenty thousand deep make a bookmarks file at once, every folder in it.
+    @Test func aChainTwentyThousandDeepExportsQuickly() {
+        let depth = 20_000
+        let deep = page("deep", "Deep")
+        var chain = (0..<depth).map { BookmarkFolder(name: "\($0)") }
+        for f in 1..<depth { chain[f].parentID = chain[f - 1].id }
+        chain[depth - 1].bookmarkIDs = [deep.id]
+        var space = SpaceInfo(name: "Deep", color: .sky)
+        space.bookmarks = [deep]
+        space.folders = chain
+        var backup = ZigzagBackup()
+        backup.profiles = [ProfileInfo(id: Profile.defaultID)]
+        backup.spaces = [space]
+        let started = Date()
+        let outline = BookmarksExport.outline(backup)
+        let html = BookmarksExport.html(outline)
+        #expect(Date().timeIntervalSince(started) < 5)
+        #expect(outline.count == depth + 2)
+        #expect(outline.last?.depth == depth + 1)
+        #expect(html.components(separatedBy: "<DT><H3>").count == depth + 2)
+        #expect(html.count < 100_000_000)
+    }
+
+    /// `BookmarksExport`'s tree, pinned levels and file as they were before they went through a flat outline (#941),
+    /// word for word but for the names.
+    private static func recursiveTree(_ backup: ZigzagBackup) -> [BookmarksExport.Node] {
+        let open = Dictionary((backup.openTabs ?? []).map { ($0.spaceID, $0.rows.flatMap { $0 }) }, uniquingKeysWith: { a, _ in a })
+        func profile(ofSpace id: UUID) -> UUID { backup.spaceProfiles[id.uuidString] ?? Profile.defaultID }
+        func profile(ofFavorite id: UUID) -> UUID { backup.favoriteProfiles[id.uuidString] ?? Profile.defaultID }
+        let profiles = backup.profiles.isEmpty ? [ProfileInfo(id: Profile.defaultID)] : backup.profiles
+        let known = Set(profiles.map(\.id))
+        func contents(of id: UUID) -> [BookmarksExport.Node] {
+            var nodes: [BookmarksExport.Node] = []
+            let favorites = backup.favorites.filter { mark in
+                let owner = profile(ofFavorite: mark.id)
+                return owner == id || (id == Profile.defaultID && !known.contains(owner))
+            }
+            if !favorites.isEmpty {
+                nodes.append(.folder(name: BookmarksExport.favoritesName, children: favorites.map { .page(title: $0.title, url: $0.url) }))
+            }
+            for space in backup.spaces {
+                let owner = profile(ofSpace: space.id)
+                guard owner == id || (id == Profile.defaultID && !known.contains(owner)) else { continue }
+                var children = recursivePinned(space)
+                if let tabs = open[space.id], !tabs.isEmpty {
+                    children.append(.folder(name: String(localized: "Open Tabs", comment: "Folder in an exported bookmarks file holding a space's open tabs, not pinned ones."),
+                                            children: tabs.map { .page(title: $0.customTitle ?? $0.title, url: $0.url) }))
+                }
+                nodes.append(.folder(name: space.name, children: children))
+            }
+            return nodes
+        }
+        guard profiles.count > 1 else { return contents(of: Profile.defaultID) }
+        return profiles.map { .folder(name: $0.displayName, children: contents(of: $0.id)) }
+    }
+
+    /// A space's pinned pages and folders as the sidebar shows them: each level in the order its first page comes, an
+    /// empty folder at the top of where it sits.
+    private static func recursivePinned(_ space: SpaceInfo) -> [BookmarksExport.Node] {
+        let tidy = Library.tidied(space.bookmarks, space.folders ?? [], space.pinnedSplits ?? [])
+        let pages = tidy.bookmarks, folders = tidy.folders
+        let position = Dictionary(pages.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { a, _ in a })
+        var folderOf: [UUID: UUID] = [:]
+        for folder in folders { for id in folder.bookmarkIDs { folderOf[id] = folder.id } }
+        var firstAt: [UUID: Int] = [:]
+        func first(_ id: UUID) -> Int {
+            if let known = firstAt[id] { return known }
+            firstAt[id] = -1
+            let own = folders.first { $0.id == id }?.bookmarkIDs.compactMap { position[$0] } ?? []
+            let inner = folders.children(of: id).map { first($0.id) }.filter { $0 >= 0 }
+            let at = (own + inner).min() ?? -1
+            firstAt[id] = at
+            return at
+        }
+        var emitted: Set<UUID> = []
+        func level(_ parent: UUID?) -> [BookmarksExport.Node] {
+            var units: [(at: Int, order: Int, node: () -> BookmarksExport.Node?)] = []
+            for (i, page) in pages.enumerated() where folderOf[page.id] == parent {
+                units.append((i, i, { .page(title: page.title, url: page.url) }))
+            }
+            for (i, folder) in folders.enumerated() where folder.parentID == parent {
+                units.append((first(folder.id), pages.count + i, {
+                    guard emitted.insert(folder.id).inserted else { return nil }
+                    return .folder(name: folder.name, children: level(folder.id))
+                }))
+            }
+            return units.sorted { ($0.at, $0.order) < ($1.at, $1.order) }.compactMap { $0.node() }
+        }
+        return level(nil)
+    }
+
+    private static func recursiveHTML(_ nodes: [BookmarksExport.Node]) -> String {
+        var out = """
+        <!DOCTYPE NETSCAPE-Bookmark-file-1>
+        <!-- This is an automatically generated file.
+             It will be read and overwritten.
+             DO NOT EDIT! -->
+        <META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">
+        <TITLE>Bookmarks</TITLE>
+        <H1>Bookmarks</H1>
+        <DL><p>
+
+        """
+        func write(_ nodes: [BookmarksExport.Node], depth: Int) {
+            let indent = String(repeating: "    ", count: depth)
+            for node in nodes {
+                switch node {
+                case .page(let title, let url):
+                    out += "\(indent)<DT><A HREF=\"\(BookmarksExport.escape(url.absoluteString, quotes: true))\">\(BookmarksExport.escape(title.isEmpty ? url.absoluteString : title))</A>\n"
+                case .folder(let name, let children):
+                    out += "\(indent)<DT><H3>\(BookmarksExport.escape(name))</H3>\n\(indent)<DL><p>\n"
+                    write(children, depth: depth + 1)
+                    out += "\(indent)</DL><p>\n"
+                }
+            }
+        }
+        write(nodes, depth: 1)
+        return out + "</DL><p>\n"
+    }
+
     // MARK: Backup file
 
     @Test func aBackupReadsBackAsItWasWritten() throws {

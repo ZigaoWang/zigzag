@@ -160,7 +160,7 @@ final class BridgeProxy: BridgeNamespace {
         }
         if let holder, let value = settings[holder], case .script = try? ProxyRules.parse(value) {
             // The script's answer for the address, when it gave one lately: its first proxy.
-            guard !ProxyTunnel.isLoopback(url.host() ?? ""),
+            guard !Loopback.isLoopback(url),
                   let server = tunnel?.cachedHops(for: url)?.first?.server else { return nil }
             return .fromExtension(name: (host?.displayName(for: holder) ?? holder), server: ProxyCheck.address(server.host, port: server.port))
         }
@@ -384,7 +384,7 @@ enum ProxyRules {
     }
 
     /// What Chrome never sends through a proxy: loopback.
-    static let implicitlyExcluded = ["localhost", "127.0.0.1", "::1"]
+    static let implicitlyExcluded = Loopback.excludedDomains
 
     static func parse(_ value: [String: Any]) throws -> Parsed {
         switch value.string("mode") {
@@ -432,7 +432,7 @@ enum ProxyRules {
         // An IPv6 address may come in brackets, as in an address.
         let bare = host.hasPrefix("[") && host.hasSuffix("]") ? String(host.dropFirst().dropLast()) : host
         guard !bare.isEmpty, !bare.contains(where: { $0.isWhitespace || $0 == "/" }) else { throw BridgeError("Invalid proxy host") }
-        let port = object.number("port").map(Int.init(saturating:)) ?? [.http: 80, .https: 443, .socks5: 1080][kind]!
+        let port = object.number("port").map(Int.init(saturating:)) ?? LocalAddress.defaultPort(for: scheme) ?? 1080
         guard (1...65_535).contains(port) else { throw BridgeError("Invalid proxy port") }
         return ProxyServer(kind: kind, host: bare, port: port)
     }
@@ -452,15 +452,17 @@ enum ProxyRules {
             default: if let domain = domain(rule) { domains.append(domain) }
             }
         }
-        if loopback { domains = ["localhost", "127.0.0.1", "::1"] + domains }
+        if loopback { domains = Loopback.excludedDomains + domains }
         var seen = Set<String>()
         return domains.filter { seen.insert($0).inserted }
     }
 
     /// Whether WebKit sends `host` around the proxy: one of the excluded domains, or under one.
     static func excludes(_ domains: [String], host: String) -> Bool {
-        let host = host.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
-        return domains.contains { host == $0 || host.hasSuffix("." + $0) }
+        let address = LocalAddress(host)
+        let name = address?.host ?? host.lowercased()
+        if address?.isLoopback == true, domains.starts(with: Loopback.excludedDomains) { return true }
+        return domains.contains { name == $0 || name.hasSuffix("." + $0) }
     }
 
     private static func domain(_ rule: String) -> String? {
