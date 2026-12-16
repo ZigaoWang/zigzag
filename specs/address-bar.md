@@ -104,7 +104,7 @@
   Test: CommandBarSourcesTests.inlineCompletionHonorsEachSourceFlag
 - With every local source off, the bar still opens typed addresses and searches the web.
   Test: CommandBarSourcesTests.eachSourceFlagHidesOnlyItsOwnRows
-- Search history → still searches history with History off.
+- Search History, opened from the command bar, still searches history with History off.
   Test: CommandBarSourcesTests.searchHistoryStillSearchesHistoryWithHistoryOff
 - The choices apply on the next query without a relaunch. They persist in the one `CommandBarSources` defaults key. They sync with the other search settings and travel in Zigzag backups.
   Test: CommandBarSourcesSettingsTests.togglesPersistAndTakeEffectWithoutARelaunch
