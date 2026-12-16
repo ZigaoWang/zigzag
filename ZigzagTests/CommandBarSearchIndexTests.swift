@@ -162,6 +162,27 @@ struct CommandBarSearchIndexTests {
         }
     }
 
+    @Test func decomposedTextAndPartialCharactersMatchAsTheScanDoes() async throws {
+        let before = library.snapshot
+        let info = library.addProfile(name: "Search index characters")
+        defer { cleanup([info], before: before) }
+        let profile = Profiles.shared.profile(info.id)
+        let space = library.addSpace(name: "Search index characters", profile: profile.id)
+        _ = library.appendBookmarks([
+            (URL(string: "https://one.example/a")!, "Cafe\u{301} decomposed"),
+            (URL(string: "https://two.example/b")!, "Vie\u{323}\u{302}t Nam"),
+            (URL(string: "https://three.example/c")!, "Flag \u{1F1FA}\u{1F1F8}"),
+            (URL(string: "https://four.example/d")!, "Caf\u{E9} composed")
+        ], to: space.id)
+        _ = try await waitForIndex(profile: profile)
+        let store = CommandBarSearchIndexStore.shared
+        for query in ["cafe", "caf\u{E9}", "cafe\u{301}", "vi\u{1EC7}t", "viet", "\u{1F1FA}", "\u{1F1FA}\u{1F1F8}", "flag", "e"] {
+            let actual = try #require(store.rows(for: query, profileID: profile.id, excluding: []))
+                .map { CommandBarPinnedReference.Row(id: $0.id, title: $0.title, url: $0.url, isFavorite: $0.isFavorite) }
+            #expect(actual == pinnedRows(profile, query: query), "\(query.debugDescription)")
+        }
+    }
+
     @Test func integrationResultsUseIndexAndKeepFavoriteOrderAndThreeRowCap() async throws {
         let before = library.snapshot
         let info = library.addProfile(name: "Search index order")

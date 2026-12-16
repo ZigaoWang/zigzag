@@ -23,6 +23,8 @@ nonisolated struct CommandBarSearchIndex: Sendable {
         let isFavorite: Bool
         let start: Int
         let length: Int
+        /// Non-ASCII rows are checked again as the scan compares text, by characters.
+        let isASCII: Bool
     }
 
     nonisolated struct HostGroup: Sendable {
@@ -92,10 +94,10 @@ nonisolated struct CommandBarSearchIndex: Sendable {
             }
             if !isASCII {
                 text.removeSubrange(start..<text.count)
-                text.append(contentsOf: (page.title + " " + absolute).lowercased().utf8)
+                text.append(contentsOf: (page.title + " " + absolute).lowercased().precomposedStringWithCanonicalMapping.utf8)
             }
             rows.append(Row(id: page.id, url: page.url, title: page.title, isFavorite: page.isFavorite,
-                            start: start, length: text.count - start))
+                            start: start, length: text.count - start, isASCII: isASCII))
 
             guard let parsed = fastAuthority(of: absolute) ?? fallbackAuthority(of: page.url) else { continue }
             let scheme = parsed.scheme
@@ -224,7 +226,7 @@ nonisolated struct CommandBarSearchIndex: Sendable {
         var longest = 0
         var longestLength = -1
         for (index, word) in words.enumerated() {
-            let bytes = Array(word.utf8)
+            let bytes = Array(word.precomposedStringWithCanonicalMapping.utf8)
             spans.append((needles.count, bytes.count))
             needles.append(contentsOf: bytes)
             if bytes.count > longestLength {
@@ -255,6 +257,10 @@ nonisolated struct CommandBarSearchIndex: Sendable {
                         }
                     }
                     guard all else { continue }
+                    if !row.isASCII {
+                        let joined = (row.title + " " + row.url.absoluteString).lowercased()
+                        guard words.allSatisfy({ joined.contains($0) }) else { continue }
+                    }
                     result.append(index)
                     if result.count >= cap { break }
                 }
