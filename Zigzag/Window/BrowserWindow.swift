@@ -736,17 +736,18 @@ final class BrowserWindow: NSWindow {
         return image
     }
 
+    /// The window's measured traffic-light metrics: the span AppKit's buttons take and their height, from the one
+    /// shared definition.
+    var chromeMetrics: WindowChromeMetrics {
+        WindowChromeMetrics(close: standardWindowButton(.closeButton), zoom: standardWindowButton(.zoomButton), spacing: buttonSpacing)
+    }
+
     /// Width the traffic lights take up, including their trailing gap. From their spacing once it's measured: read
     /// mid-move (AppKit putting them back at the window's left while they sit by a sidebar on the right), the
     /// buttons' own frames can come out bunched up or reversed.
-    var trafficLightsWidth: CGFloat {
-        guard let close = standardWindowButton(.closeButton), let zoom = standardWindowButton(.zoomButton) else { return 60 }
-        if let buttonSpacing { return buttonSpacing * 2 + close.frame.width }
-        let measured = zoom.frame.maxX - close.frame.minX
-        return measured > close.frame.width ? measured : 60
-    }
+    var trafficLightsWidth: CGFloat { chromeMetrics.trafficLightsWidth }
 
-    var trafficLightHeight: CGFloat { standardWindowButton(.closeButton)?.frame.height ?? 14 }
+    var trafficLightHeight: CGFloat { chromeMetrics.trafficLightHeight }
 }
 
 /// A browser window's way into and out of full screen. Every will is followed by its did or did-fail, and a full

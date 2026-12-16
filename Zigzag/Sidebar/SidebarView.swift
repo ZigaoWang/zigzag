@@ -1583,7 +1583,7 @@ final class SidebarView: NSView {
     }
 
     /// Where the traffic lights start, from the sidebar's left edge.
-    static let trafficLightsX = Tokens.Sidebar.lightsX
+    static var trafficLightsX: CGFloat { WindowChromeMetrics.defaultLightsX }
 
     /// The y position (from the top) where the traffic lights should be centered: midway down to the address when the
     /// sidebar holds it, so the row has as much room above as below; on the bar's line when the bar holds it.

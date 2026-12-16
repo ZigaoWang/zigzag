@@ -12,11 +12,22 @@ final class TopBarView: NSView {
     /// Twice the traffic lights' center line: the lights, the sidebar's toggle and everything here sit on one line.
     static let height: CGFloat = Tokens.Sidebar.lightsCenter * 2
 
+    /// The chrome metrics for this bar's lights: `lightsX` where they start from its leading edge, and the measured
+    /// `trafficLightsWidth` they take there (0 while they're elsewhere or in full screen's own title bar).
+    var chrome = WindowChromeMetrics(trafficLightsWidth: 0) {
+        didSet { if chrome != oldValue { needsLayout = true } }
+    }
     /// The traffic lights' width while they sit at the bar's leading end (the sidebar hidden); 0 while they're
-    /// elsewhere or in full screen's own title bar.
-    var trafficLightsWidth: CGFloat = 0 { didSet { if trafficLightsWidth != oldValue { needsLayout = true } } }
-    /// Where the traffic lights start, from the bar's leading edge (`BrowserRootView.barLightsX`).
-    var lightsX: CGFloat = Tokens.Sidebar.lightsX { didSet { if lightsX != oldValue { needsLayout = true } } }
+    /// elsewhere or in full screen's own title bar. A view of `chrome`.
+    var trafficLightsWidth: CGFloat {
+        get { chrome.trafficLightsWidth }
+        set { chrome.trafficLightsWidth = newValue }
+    }
+    /// Where the traffic lights start, from the bar's leading edge (`BrowserRootView.barLightsX`). A view of `chrome`.
+    var lightsX: CGFloat {
+        get { chrome.lightsX }
+        set { chrome.lightsX = newValue }
+    }
     /// From the bar's leading edge to its first button while the traffic lights aren't there: the page's left edge,
     /// plus the inset the address keeps from the page's right edge, so both ends match.
     var leadingInset: CGFloat = Tokens.Sidebar.edge { didSet { if leadingInset != oldValue { needsLayout = true } } }
@@ -94,7 +105,7 @@ final class TopBarView: NSView {
     /// edge; nil with none there. The bookmarks bar's first icon goes under it.
     var leadingControlMidX: CGFloat? {
         let laid = Self.frames(width: bounds.width, buttons: buttons.count, sidebarButton: showsSidebarButton, onRight: sidebarOnRight,
-                               trafficLightsWidth: trafficLightsWidth, lightsX: lightsX, leadingInset: leadingInset, trailingInset: trailingInset)
+                               trafficLightsWidth: chrome.trafficLightsWidth, lightsX: chrome.lightsX, leadingInset: leadingInset, trailingInset: trailingInset)
         if showsSidebarButton, !sidebarOnRight, let toggle = laid.sidebarButton { return toggle.midX }
         return holdsAddress ? laid.buttons.first?.midX : nil
     }
@@ -337,7 +348,7 @@ final class TopBarView: NSView {
         let holdsAddress = self.holdsAddress
         func frames(accessory: CGFloat, alone: Bool = false) -> Frames {
             Self.frames(width: bounds.width, buttons: buttons.count, sidebarButton: showsSidebarButton, onRight: sidebarOnRight,
-                        trafficLightsWidth: trafficLightsWidth, lightsX: lightsX, leadingInset: leadingInset, trailingInset: trailingInset, accessory: accessory,
+                        trafficLightsWidth: chrome.trafficLightsWidth, lightsX: chrome.lightsX, leadingInset: leadingInset, trailingInset: trailingInset, accessory: accessory,
                         addressWidth: alone ? nil : (address as? AddressView)?.buttonsWidth,
                         pill: holdsAddress && !alone ? pill.fittingWidth : nil, pillCenter: addressCenter, onCard: pageColor != nil)
         }
@@ -370,7 +381,7 @@ final class TopBarView: NSView {
 
     private var stripPlaces: [Strip] {
         Self.stripFrames(panes: stripPanes, sidebarButton: showsSidebarButton, onRight: sidebarOnRight, width: bounds.width,
-                         trafficLightsWidth: trafficLightsWidth, lightsX: lightsX, leadingInset: leadingInset, inset: stripInset)
+                         trafficLightsWidth: chrome.trafficLightsWidth, lightsX: chrome.lightsX, leadingInset: leadingInset, inset: stripInset)
     }
 
     private func centerStripAddresses() {

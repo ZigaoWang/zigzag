@@ -3544,6 +3544,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
 
     func layoutTrafficLights() {
         let window = browserWindow
+        let metrics = window.chromeMetrics
         let floating = root.isSidebarFloatingVisible
         // The whole sidebar; folded (#737) the lights stand in the column, or in the bar as with it hidden.
         let docked = root.showsWholeSidebar
@@ -3569,7 +3570,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         lightsInBar = inBar
         // Without the bar the shorter card has them in its top row, as the full-height one does (#728).
         let shortCard = short && !inBar
-        let room = short && inBar ? 0 : Self.trafficLightRoom(fullScreen: fullScreen, barKeepsLights: barKeepsLights, width: window.trafficLightsWidth)
+        let room = short && inBar ? 0 : Self.trafficLightRoom(fullScreen: fullScreen, barKeepsLights: barKeepsLights, width: metrics.trafficLightsWidth)
         // Their room in the sidebar's row comes at once as it slides out, and goes only once it's out of sight, so
         // nothing in the row moves while it's on screen; until then their picture rides in it.
         if switchingSides || !(sliding && room < sidebar.trafficLightsWidth) { sidebar.trafficLightsWidth = folded && (inBar || fullScreen) ? 0 : room }
@@ -3578,7 +3579,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         let withGrabber = !root.isImmersive && root.grabberPlace == .lights && !docked && !floating && !inBar && !folded
         window.trafficLightsHidden = sliding || !(docked || floating || inBar || withGrabber || folded)
         let container = root.sidebarContainer.frame
-        let lightHeight = window.trafficLightHeight
+        let lightHeight = metrics.trafficLightHeight
         sidebar.trafficLightSide = lightHeight
         // Docked, from where the docked sidebar starts: the window's left edge, or on the right its width in from the
         // right edge.
@@ -3586,12 +3587,11 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         // Put away, the shorter card leaves them where they dock, so the title bar keeps its height.
         let atDock = docked || withGrabber || (shortCard && !floating) || folded
         let barLightsX = root.barLightsX(lightHeight: lightHeight)
-        root.topBar.lightsX = barLightsX
         // Folded to icons, one above the other down the column's middle (#737).
         let stacked = folded && !inBar && !fullScreen
         window.trafficLightsColumn = stacked ? (x: dockedMinX, width: root.dockedWidth) : nil
         let x = inBar ? barLightsX : stacked ? dockedMinX + round((root.dockedWidth - lightHeight) / 2)
-            : (atDock ? dockedMinX : container.minX) + SidebarView.trafficLightsX
+            : (atDock ? dockedMinX : container.minX) + metrics.lightsX
         // In the bar, on its middle line, wherever the bar starts or Autohide has it: not the sidebar's line, which is
         // still the docked one while it slides away.
         let center = inBar ? root.barTop + Tokens.Sidebar.lightsCenter : (atDock ? 0 : container.minY) + sidebar.trafficLightCenterY
@@ -3600,8 +3600,12 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         if !sliding, docked || floating || inBar, let image = window.trafficLightsImage() { trafficLightsPicture = image }
         // The lights' room in the bar stays while the sidebar floats over it, so nothing in the bar moves as it does.
         // In full screen it's there only while they're down with the menu bar (#542).
-        root.topBar.trafficLightsWidth = Self.barTrafficLightRoom(barShown: root.chromeBarShown, docked: docked, barKeepsLights: barKeepsLights,
-                                                                  onScreen: window.trafficLightsOnScreen, width: window.trafficLightsWidth)
+        root.topBar.chrome = WindowChromeMetrics(lightsX: barLightsX,
+                                                 trafficLightsWidth: Self.barTrafficLightRoom(barShown: root.chromeBarShown, docked: docked,
+                                                                                              barKeepsLights: barKeepsLights,
+                                                                                              onScreen: window.trafficLightsOnScreen,
+                                                                                              width: metrics.trafficLightsWidth),
+                                                 trafficLightHeight: metrics.trafficLightHeight)
         // With the sidebar hidden its toggle goes with it, so the bar above the page has one of its own. While the
         // sidebar slides back in, the bar's stays where the sidebar's lands, and the sidebar's shows once it's there.
         let held = root.chromeBarShown && holdsToggle
