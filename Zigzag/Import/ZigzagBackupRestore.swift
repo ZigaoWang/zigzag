@@ -243,7 +243,7 @@ extension ZigzagBackup {
     static func restore(_ url: URL, settings useSettings: Bool) async -> ImportCoordinator.Summary {
         var summary = ImportCoordinator.Summary(source: url.lastPathComponent)
         let backup: ZigzagBackup
-        let skipped: Int
+        var skipped: Int
         switch await load(url) {
         case .success(let read): backup = read.backup; skipped = read.skippedEntries
         case .failure(.newer):
@@ -260,8 +260,9 @@ extension ZigzagBackup {
             return summary
         }
 
-        let icons = await restoredIcons(backup.pageIcons)
-        let backgrounds = restoredBackgrounds(backup.backgrounds)
+        let (icons, iconsSkipped) = await restoredIcons(backup.pageIcons)
+        let (backgrounds, backgroundsSkipped) = await restoredBackgrounds(backup.backgrounds)
+        skipped += iconsSkipped + backgroundsSkipped
         let library = Library.shared
         let merge = backup.merged(into: library.contents, icons: icons, backgrounds: backgrounds)
         library.importing(into: Profile.defaultID) { library.replaceContents(merge.contents) }
@@ -293,32 +294,33 @@ extension ZigzagBackup {
         return summary
     }
 
-    /// Image icons kept again through the same safe reader as a picked image; one already here as it was keeps its name.
-    private static func restoredIcons(_ icons: [String: Data]) async -> [String: String] {
-        var result: [String: String] = [:]
+    /// Image icons read again by the sandboxed picture helper alone; one already here as it was keeps its name. Also
+    /// how many the helper wouldn't read.
+    private static func restoredIcons(_ icons: [String: Data]) async -> (icons: [String: String], skipped: Int) {
+        var result: [String: String] = [:], skipped = 0
         for (name, data) in icons {
             let old = PageImageIcon.prefix + name
             if PageImageIcon.isImage(old), (try? Data(contentsOf: PageImageIcon.folder.appendingPathComponent(name))) == data {
                 result[old] = old
-            } else if let new = try? await PageImageIcon.store(data) {
+            } else if let new = try? await PageImageIcon.store(data, helperOnly: true) {
                 result[old] = new
+            } else {
+                skipped += 1
             }
         }
-        return result
+        return (result, skipped)
     }
 
-    /// Space pictures kept again as a picked one is; one already here as it was keeps its name.
-    private static func restoredBackgrounds(_ pictures: [String: Data]) -> [String: String] {
-        var result: [String: String] = [:]
-        guard !pictures.isEmpty, let scratch = try? ImportScratch.makeFolder("zigzag-import-") else { return result }
-        defer { try? FileManager.default.removeItem(at: scratch) }
-        for (name, data) in pictures where !name.contains("/") {
-            if (try? Data(contentsOf: SpaceBackground.folder.appendingPathComponent(name))) == data { result[name] = name; continue }
-            let file = scratch.appendingPathComponent(UUID().uuidString)
-            guard (try? data.write(to: file)) != nil,
-                  let new = SpaceBackground.store(file, for: UUID(), screen: SpaceBackground.screenPixels) else { continue }
+    /// Space pictures read by the sandboxed picture helper, never here, and kept as a chosen one is; one already here
+    /// as it was keeps its name. Also how many the helper wouldn't read.
+    private static func restoredBackgrounds(_ pictures: [String: Data]) async -> (backgrounds: [String: String], skipped: Int) {
+        var result: [String: String] = [:], skipped = 0
+        let screen = SpaceBackground.screenPixels
+        for (name, data) in pictures {
+            if !name.contains("/"), (try? Data(contentsOf: SpaceBackground.folder.appendingPathComponent(name))) == data { result[name] = name; continue }
+            guard !name.contains("/"), let new = await SpaceBackground.store(data, for: UUID(), screen: screen) else { skipped += 1; continue }
             result[name] = new
         }
-        return result
+        return (result, skipped)
     }
 }

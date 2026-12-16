@@ -41,9 +41,11 @@ nonisolated enum PageImageIcon {
         return try await store(data, in: folder)
     }
 
-    static func store(_ data: Data, in folder: URL = folder) async throws(Failure) -> String {
+    /// `helperOnly`: only what the sandboxed picture helper reads (an icon from a backup, which is always a PNG).
+    static func store(_ data: Data, in folder: URL = folder, helperOnly: Bool = false) async throws(Failure) -> String {
         guard data.count <= maxBytes else { throw .tooLarge }
-        guard let picture = await read(data), let square = square(picture),
+        let picture = helperOnly ? await SafePictures.shared.decode(data, maxSide: side)?.image : await read(data)
+        guard let picture, let square = square(picture),
               let png = NSBitmapImageRep(cgImage: square).representation(using: .png, properties: [:]) else { throw .unreadable }
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let name = UUID().uuidString + ".png"
