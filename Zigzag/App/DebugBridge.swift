@@ -3805,7 +3805,8 @@ enum DebugBridge {
     /// Reads a bookmarks HTML export into one new space named From Firefox, into a test copy's own data only. No
     /// favicon prefetch: the sidebar can fetch icons later.
     static func seedBookmarks(_ path: String) {
-        guard ProcessInfo.processInfo.environment["ZIGZAG_DATA_DIR"] != nil else { debugLog("seedbookmarks refused: not a test copy"); return }
+        // An empty ZIGZAG_DATA_DIR still opens the dev build's own data (Paths), so it doesn't count.
+        guard !(ProcessInfo.processInfo.environment["ZIGZAG_DATA_DIR"] ?? "").isEmpty else { debugLog("seedbookmarks refused: not a test copy"); return }
         guard !path.isEmpty else { debugLog("seedbookmarks refused: no path"); return }
         let file = URL(fileURLWithPath: path)
         let batch = BookmarksHTML.read(file)
