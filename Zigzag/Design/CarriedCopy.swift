@@ -213,6 +213,12 @@ final class CarriedCopy {
     var showsAlternate = false {
         didSet {
             guard showsAlternate != oldValue, let alternate else { return }
+            // The lead is the row shape's: back in its own shape, the copy is held where it was picked up again.
+            if !showsAlternate, lead != 0 || rightLead != 0, let pointer = lastPointer {
+                lead = 0
+                rightLead = 0
+                follow(pointer)
+            }
             let target = frame(alternate: showsAlternate)
             Tokens.Motion.animate(Tokens.Motion.change, moves: true) {
                 self.card.animator().frame = target
