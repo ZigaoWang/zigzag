@@ -1,4 +1,5 @@
 import AppKit
+import Darwin
 import ImageIO
 
 // Zigzag's picture helper: reads the pictures websites send, in the App Sandbox with no network and no files, and
@@ -45,11 +46,13 @@ enum PictureReader {
 
     /// An SVG, drawn by AppKit at its own size, scaled down to fit `maxSide`, or at `maxSide` when it has no size.
     private static func readSVG(_ data: Data, maxSide: Int) -> DecodedPicture? {
+        guard SVGBudget.allows(data), HelperMemory.isWithinBudget() else { return nil }
         guard let image = NSImage(data: data), !image.representations.isEmpty,
               // Only AppKit's SVG reader: whatever else NSImage could make of the bytes isn't drawn.
-              image.representations.allSatisfy({ String(describing: type(of: $0)).localizedCaseInsensitiveContains("svg") }) else { return nil }
+              image.representations.allSatisfy({ String(describing: type(of: $0)).localizedCaseInsensitiveContains("svg") }),
+              HelperMemory.isWithinBudget() else { return nil }
         let size = image.size
-        guard size.width > 0, size.height > 0, size.width.isFinite, size.height.isFinite else { return nil }
+        guard PictureFormat.declaredSizeIsSane(width: size.width, height: size.height) else { return nil }
         let scale = Double(maxSide) / max(size.width, size.height)
         let width = max(1, min(maxSide, Int((size.width * scale).rounded())))
         let height = max(1, min(maxSide, Int((size.height * scale).rounded())))
@@ -65,15 +68,40 @@ enum PictureReader {
     /// Draws into a fresh RGBA bitmap and hands its bytes back.
     private static func pixels(width: Int, height: Int, pointWidth: Double, pointHeight: Double, isVector: Bool,
                                limits: PictureLimits = .icon, draw: (CGContext) -> Void) -> DecodedPicture? {
-        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+        let bytes = width * height * 4
+        // Bitmaps are bounded by their pixel limits; a large backup background is more than this budget.
+        guard !isVector || HelperMemory.isWithinBudget(needed: bytes),
+              let space = CGColorSpace(name: CGColorSpace.sRGB),
               let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4, space: space,
                                       bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
         context.interpolationQuality = .high
         draw(context)
-        guard let base = context.data else { return nil }
-        let picture = DecodedPicture(pixels: Data(bytes: base, count: width * height * 4), width: width, height: height,
+        guard !isVector || HelperMemory.isWithinBudget(), let base = context.data else { return nil }
+        let picture = DecodedPicture(pixels: Data(bytes: base, count: bytes), width: width, height: height,
                                      pointWidth: pointWidth, pointHeight: pointHeight, isVector: isVector)
         return picture.isWellFormed(limits) ? picture : nil
+    }
+}
+
+/// How much the helper may hold before it fails pictures rather than the Mac's memory: its own physical footprint
+/// stays well under this for ordinary icons, and a drawing that needs more is turned away like any unreadable one.
+enum HelperMemory {
+    static let limit: UInt64 = 256 * 1024 * 1024
+
+    /// Whether the helper's footprint, plus `needed` more bytes for the picture at hand, stays under the limit.
+    static func isWithinBudget(needed: Int = 0) -> Bool {
+        var info = task_vm_info_data_t()
+        var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
+        let result = withUnsafeMutablePointer(to: &info) {
+            $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+                task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
+            }
+        }
+        guard result == KERN_SUCCESS else { return true }
+        let footprint = info.phys_footprint
+        guard footprint <= limit else { return false }
+        let extra = UInt64(max(needed, 0))
+        return extra <= limit - footprint
     }
 }
 
