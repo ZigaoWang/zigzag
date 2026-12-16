@@ -2318,7 +2318,7 @@ enum DebugBridge {
         case "syncremove":
             // syncremove: Remove from iCloud…, in a test copy launched with --sync-with-icloud only, so a live test can
             // start from an empty zone. The zone is the dev build's own: never removed by a copy that wasn't asked to sync.
-            guard ProcessInfo.processInfo.environment["ZIGZAG_DATA_DIR"] != nil else { debugLog("syncremove refused: not a test copy"); break }
+            guard !(ProcessInfo.processInfo.environment["ZIGZAG_DATA_DIR"] ?? "").isEmpty else { debugLog("syncremove refused: not a test copy"); break }
             guard CommandLine.arguments.contains(DevDefaults.syncArgument) else { debugLog("syncremove refused: launched without \(DevDefaults.syncArgument)"); break }
             Task {
                 let removed = await ICloudSync.shared.removeFromICloud()
@@ -2326,7 +2326,7 @@ enum DebugBridge {
             }
         case "seedfavorites":
             // seedfavorites <n>: n blank favorites with symbol icons, into a test copy's own data only.
-            guard ProcessInfo.processInfo.environment["ZIGZAG_DATA_DIR"] != nil else { debugLog("seedfavorites refused: not a test copy"); break }
+            guard !(ProcessInfo.processInfo.environment["ZIGZAG_DATA_DIR"] ?? "").isEmpty else { debugLog("seedfavorites refused: not a test copy"); break }
             let symbols = ["star", "heart", "bolt", "leaf", "flame", "moon", "sun.max", "cloud", "book", "music.note", "camera", "gift"]
             let marks = (0..<(Int(arg) ?? 45)).compactMap { i in
                 URL(string: "about:blank#fav\(i)").map { Bookmark(url: $0, title: "Favorite \(i + 1)", icon: symbols[i % symbols.count]) }
@@ -3664,7 +3664,7 @@ enum DebugBridge {
     /// Whether this is a copy set up for scripted checks: its own data folder and a test vault. The verbs that
     /// confirm for you, or delete, work only there: never on the data and passwords you use.
     private static var isTestCopy: Bool {
-        ProcessInfo.processInfo.environment["ZIGZAG_DATA_DIR"] != nil && PasswordStore.isTestVault
+        !(ProcessInfo.processInfo.environment["ZIGZAG_DATA_DIR"] ?? "").isEmpty && PasswordStore.isTestVault
     }
 
     /// `motionlog`: samples the panels, sheets and scrims each frame; one line per view: ms, view, opacity, transform
@@ -3762,7 +3762,7 @@ enum DebugBridge {
     /// A made-up year of browsing, for timing History with a big one: sittings of pages on a few thousand sites, titles
     /// in English and Chinese, and an icon for every other site. Only into a test copy's own data.
     static func seedHistory(_ count: Int) {
-        guard ProcessInfo.processInfo.environment["ZIGZAG_DATA_DIR"] != nil else { debugLog("seedhistory refused: not a test copy"); return }
+        guard !(ProcessInfo.processInfo.environment["ZIGZAG_DATA_DIR"] ?? "").isEmpty else { debugLog("seedhistory refused: not a test copy"); return }
         var rng = SystemRandomNumberGenerator()
         let words = ["swift", "release", "notes", "guide", "design", "kitchen", "travel", "shanghai", "weather", "github", "issue",
                      "pull", "request", "video", "music", "review", "price", "laptop", "garden", "recipe", "news", "market",
@@ -3820,7 +3820,7 @@ enum DebugBridge {
     /// A made-up bookmarks tree as a big Chrome import brings it, for timing the sidebar's folders: `count` pages in
     /// about 150 folders, up to eight deep, one of them holding 400 pages of its own, all shut but the outermost. Only into a test copy's own data.
     static func seedFolders(_ count: Int, in controller: BrowserWindowController) {
-        guard ProcessInfo.processInfo.environment["ZIGZAG_DATA_DIR"] != nil else { debugLog("seedfolders refused: not a test copy"); return }
+        guard !(ProcessInfo.processInfo.environment["ZIGZAG_DATA_DIR"] ?? "").isEmpty else { debugLog("seedfolders refused: not a test copy"); return }
         let names = ["Spring", "Boot", "Config", "Profiles", "Notes", "Guides", "Docs", "Tools", "Archive", "Old", "设计", "学习"]
         var paths: [[String]] = []
         func grow(_ path: [String], branches: Int) {
