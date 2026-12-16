@@ -7,6 +7,8 @@ agree on the shape of it before you spend time on code.
 Security problems don't go in issues or pull requests: see [SECURITY.md](SECURITY.md) for how to report them
 privately.
 
+Everyone taking part is expected to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+
 ## Build and run
 
 You need macOS 15.4 or later, Xcode 27 or later with the macOS 27 SDK, and XcodeGen. Before the first build, set your own
