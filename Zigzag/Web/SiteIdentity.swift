@@ -11,9 +11,12 @@ nonisolated struct SiteIdentity: Equatable, Sendable {
     let scheme: String?
     /// The address's port, when it names one.
     let port: Int?
+    /// The address, read for the icon key only when it's asked for; nil for a bare host.
+    private let url: URL?
+
     /// The host's registrable domain by the Public Suffix List; nil for an IP address, a bare public suffix, a
     /// single label, or a host without a list.
-    let registrableDomain: String?
+    var registrableDomain: String? { PublicSuffix.registrableDomain(host) }
 
     /// The site itself: the registrable domain, or the display host where there is none (an IP address, localhost,
     /// a bare suffix).
@@ -32,57 +35,54 @@ nonisolated struct SiteIdentity: Equatable, Sendable {
 
     /// The key a site's icons are kept under: the display host, a non-default port kept apart (one address can host
     /// two services) and Google's separate apps kept apart under their own paths.
-    let iconKey: String
+    var iconKey: String {
+        var key = displayHost
+        if let port, port > 0, port != Self.defaultPort(for: scheme) { key += ":\(port)" }
+        // Google runs separate apps under one host, each with its own icon: Maps mustn't become Search's icon.
+        if key == "google.com" || key.hasPrefix("google.com:"),
+           let app = url?.pathComponents.dropFirst().first?.lowercased(), Self.googleApps.contains(app) {
+            return key + "/" + app
+        }
+        return key
+    }
+
+    static func == (a: SiteIdentity, b: SiteIdentity) -> Bool {
+        a.host == b.host && a.scheme == b.scheme && a.port == b.port && a.iconKey == b.iconKey
+    }
 
     /// The identity of a page's address, or nil when it has no host (file:, data:, about:).
     init?(url: URL?) {
         guard let url else { return nil }
-        self.init(scheme: url.scheme, host: url.host(percentEncoded: false), port: url.port,
-                  firstPathComponent: url.pathComponents.dropFirst().first?.lowercased())
+        self.init(scheme: url.scheme, host: url.host(percentEncoded: false), port: url.port, url: url)
     }
 
     /// The identity of a bare host, as a stored site list or a WebKit data record names it.
     init?(host: String) {
-        self.init(scheme: nil, host: host, port: nil, firstPathComponent: nil)
+        self.init(scheme: nil, host: host, port: nil, url: nil)
     }
 
     /// The identity of a host and origin's parts, as a WebKit security origin gives them.
     init?(scheme: String, host: String, port: Int? = nil) {
         guard !scheme.isEmpty else { return nil }
-        self.init(scheme: scheme, host: host, port: port, firstPathComponent: nil)
+        self.init(scheme: scheme, host: host, port: port, url: nil)
     }
 
-    private init?(scheme: String?, host: String?, port: Int?, firstPathComponent: String?) {
-        guard let host, let normalized = Self.normalizedHost(host) else { return nil }
-        let scheme = scheme.flatMap { $0.isEmpty ? nil : $0.lowercased() }
+    private init?(scheme: String?, host: String?, port: Int?, url: URL?) {
+        guard var normalized = host?.lowercased() else { return nil }
+        while normalized.hasSuffix(".") { normalized.removeLast() }
+        if normalized.hasPrefix("["), normalized.hasSuffix("]") { normalized = String(normalized.dropFirst().dropLast()) }
+        // No spaces, control characters, "|", "/" or brackets; checked by byte, as this runs for every address.
+        guard !normalized.isEmpty, !normalized.hasPrefix("."), !normalized.utf8.contains(where: {
+            $0 <= 0x20 || $0 == 0x7F || $0 == UInt8(ascii: "|") || $0 == UInt8(ascii: "/") || $0 == UInt8(ascii: "[") || $0 == UInt8(ascii: "]")
+        }) else { return nil }
         self.host = normalized
-        self.scheme = scheme
+        self.scheme = scheme.flatMap { $0.isEmpty ? nil : $0.lowercased() }
         self.port = port
-        self.registrableDomain = PublicSuffix.registrableDomain(normalized)
-        self.iconKey = Self.makeIconKey(host: normalized, scheme: scheme, port: port, firstPathComponent: firstPathComponent)
-    }
-
-    private static func normalizedHost(_ raw: String) -> String? {
-        var host = raw.lowercased()
-        while host.hasSuffix(".") { host.removeLast() }
-        if host.hasPrefix("["), host.hasSuffix("]") { host = String(host.dropFirst().dropLast()) }
-        guard !host.isEmpty, !host.hasPrefix("."), !host.contains(where: \.isWhitespace),
-              !host.contains("|"), !host.contains("/"), !host.contains("["), !host.contains("]") else { return nil }
-        return host
+        self.url = url
     }
 
     private static func withoutWWW(_ host: String) -> String {
         host.hasPrefix("www.") && host.count > 4 ? String(host.dropFirst(4)) : host
-    }
-
-    private static func makeIconKey(host: String, scheme: String?, port: Int?, firstPathComponent: String?) -> String {
-        var key = withoutWWW(host)
-        if let port, port > 0, port != defaultPort(for: scheme) { key += ":\(port)" }
-        // Google runs separate apps under one host, each with its own icon: Maps mustn't become Search's icon.
-        if let app = firstPathComponent, (key == "google.com" || key.hasPrefix("google.com:")), googleApps.contains(app) {
-            return key + "/" + app
-        }
-        return key
     }
 
     private static func defaultPort(for scheme: String?) -> Int? {
