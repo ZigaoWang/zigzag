@@ -917,6 +917,81 @@ struct MiniPlayerDockTests {
     }
 
     @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
+    func itMovesAsideForTheSidebarOutOverThePage() async throws {
+        try await withPlayer(docked: false) { session, player, _ in
+            let controller = session.controller, root = controller.root
+            let card = try #require(player.card)
+            let window = try #require(root.window)
+            controller.toggleBrowserSidebar(nil)
+            root.layoutSubtreeIfNeeded()
+            #expect(!root.chromeSidebarShown)
+            // In the page's bottom left, where the sidebar comes out.
+            MiniPlayer.place = .corner(.bottomLeft)
+            player.place()
+            let home = card.globalFrame
+            controller.root.holdReveal = true
+            defer { controller.root.holdReveal = false }
+            root.reveal(true)
+            root.layoutSubtreeIfNeeded()
+            let sidebar = MiniPlayer.global(window.convertToScreen(root.convert(root.sidebarContainer.frame, to: nil)))
+            try await wait("the card moves past the sidebar") { card.globalFrame.minX == sidebar.maxX + MiniPlayerLayout.margin }
+            player.place()
+            #expect(!card.globalFrame.intersects(sidebar) && card.globalFrame.minY == home.minY)
+            #expect(MiniPlayer.place == .corner(.bottomLeft) && !player.isDocked)
+            // The sidebar back: where it was.
+            controller.root.holdReveal = false
+            root.reveal(false)
+            root.layoutSubtreeIfNeeded()
+            try await wait("the card is back") { card.globalFrame == home }
+            #expect(MiniPlayer.place == .corner(.bottomLeft))
+            // Out of the sidebar's way already: it stays put.
+            try await wait("the card comes to rest") { !card.isSettling }
+            MiniPlayer.place = .corner(.bottomRight)
+            player.place()
+            let clear = card.globalFrame
+            #expect(clear != home)
+            controller.root.holdReveal = true
+            root.reveal(true)
+            root.layoutSubtreeIfNeeded()
+            player.place()
+            #expect(card.globalFrame == clear)
+            controller.root.holdReveal = false
+            root.reveal(false)
+        }
+    }
+
+    @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
+    func draggedOverTheSidebarOutOverThePageItStays() async throws {
+        try await withPlayer(docked: false) { session, player, _ in
+            let controller = session.controller, root = controller.root
+            let card = try #require(player.card)
+            let window = try #require(root.window)
+            controller.toggleBrowserSidebar(nil)
+            root.layoutSubtreeIfNeeded()
+            MiniPlayer.place = .corner(.bottomLeft)
+            player.place()
+            root.holdReveal = true
+            defer { root.holdReveal = false }
+            root.reveal(true)
+            root.layoutSubtreeIfNeeded()
+            let sidebar = MiniPlayer.global(window.convertToScreen(root.convert(root.sidebarContainer.frame, to: nil)))
+            try await wait("the card moves past the sidebar") { !card.globalFrame.intersects(sidebar) }
+            // Put back over the sidebar while it's out: it stays there, and there after the sidebar goes.
+            card.debugDrag(dx: sidebar.minX + 20 - card.globalFrame.minX, dy: 0)
+            try await wait("the card comes to rest") { !card.isSettling }
+            let put = card.globalFrame
+            #expect(put.intersects(sidebar))
+            player.place()
+            #expect(card.globalFrame == put)
+            root.holdReveal = false
+            root.reveal(false)
+            root.layoutSubtreeIfNeeded()
+            player.place()
+            #expect(card.globalFrame == put)
+        }
+    }
+
+    @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
     func minimizeFoldsTheDockedVideoIntoItsRow() async throws {
         try await withPlayer(docked: true) { session, player, _ in
             let controller = session.controller, sidebar = controller.sidebar, tab = session.tab
