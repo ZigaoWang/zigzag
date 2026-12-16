@@ -21,7 +21,7 @@ enum SiteControl: String, CaseIterable {
     }
 
     /// Where the control is being asked about and changed. Site Controls knows the page and its tab; Settings lists a
-    /// site's kept choices and, with no tab of its own, reaches every open tab of the site through `openTabs`.
+    /// site's kept choices and, with no tab of its own, reloads the open tabs a user agent change reaches (`openTabs`).
     struct Context {
         enum Surface { case siteControls, settings }
 
@@ -188,19 +188,19 @@ enum SiteControl: String, CaseIterable {
             writeUserAgent(choice, site: site, in: context, tab: tab)
         case (.adBlocking, .adBlocking(let blocked)):
             ContentBlocker.setAllowed(!blocked, on: url)
-            for target in reloadTargets(in: context, tab: tab, site: site) {
+            for target in reloadTargets(tab: tab) {
                 SiteControl.reload(target)
             }
         case (.cookieBanners, .cookieBanners(let handled)):
             CookieBanners.setChoice(handled, for: url)
-            for target in reloadTargets(in: context, tab: tab, site: site) {
+            for target in reloadTargets(tab: tab) {
                 if let webView = target.webView { CookieBanners.forget(in: webView) }
                 SiteControl.reload(target)
             }
         case (.compatibility, .compatibility(let on)):
             // Settings changes only the listed site's own, leaving a parent site's alone.
             if context.surface == .settings { SiteCompatibility.set(on, forSite: site) } else { SiteCompatibility.set(on, for: url) }
-            for target in reloadTargets(in: context, tab: tab, site: site) {
+            for target in reloadTargets(tab: tab) {
                 SiteControl.reload(target)
             }
         default:
@@ -230,20 +230,20 @@ enum SiteControl: String, CaseIterable {
             var allowed = ContentBlocker.allowedSites
             guard allowed.remove(site) != nil else { return }
             ContentBlocker.allowedSites = allowed
-            for target in reloadTargets(in: context, tab: tab, site: site) {
+            for target in reloadTargets(tab: tab) {
                 SiteControl.reload(target)
             }
         case .cookieBanners:
             guard CookieBanners.choice(for: url) != nil else { return }
             CookieBanners.setChoice(nil, for: url)
-            for target in reloadTargets(in: context, tab: tab, site: site) {
+            for target in reloadTargets(tab: tab) {
                 if let webView = target.webView { CookieBanners.forget(in: webView) }
                 SiteControl.reload(target)
             }
         case .compatibility:
             guard SiteBoosts.all[site]?.compatible == true else { return }
             SiteCompatibility.set(false, forSite: site)
-            for target in reloadTargets(in: context, tab: tab, site: site) {
+            for target in reloadTargets(tab: tab) {
                 SiteControl.reload(target)
             }
         }
@@ -259,19 +259,8 @@ enum SiteControl: String, CaseIterable {
         context.site.isEmpty ? (ContentBlocker.site(of: context.url) ?? "") : context.site
     }
 
-    /// The tabs a Settings write reaches: open non-private tabs of the site, or the explicit tab Site Controls wrote
-    /// from. Site Controls without a tab (the Custom sheet's tests) writes the choice and reloads nothing.
-    private func reloadTargets(in context: Context, tab: Tab?, site: String) -> [Tab] {
-        if let tab { return [tab] }
-        guard context.surface == .settings, !site.isEmpty else { return [] }
-        var seen = Set<ObjectIdentifier>()
-        return SiteControl.openTabs().filter { candidate in
-            guard !candidate.isPrivate, !candidate.isClosed, candidate.webView != nil,
-                  seen.insert(ObjectIdentifier(candidate)).inserted else { return false }
-            let candidateSite = ContentBlocker.site(of: candidate.webView?.url ?? candidate.url)
-            return candidateSite == site || candidateSite?.hasSuffix("." + site) == true
-        }
-    }
+    /// The tab Site Controls wrote from; a Settings change reaches open pages on their next load, as before.
+    private func reloadTargets(tab: Tab?) -> [Tab] { tab.map { [$0] } ?? [] }
 
     private func writeUserAgent(_ choice: SiteUserAgents.Choice?, site: String, in context: Context, tab: Tab?) {
         let targets = userAgentTargets(in: context, tab: tab)

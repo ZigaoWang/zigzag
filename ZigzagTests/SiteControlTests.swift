@@ -190,8 +190,8 @@ struct SiteControlTests {
         }
     }
 
-    /// A write from Settings reaches every open everyday tab of the site and its subdomains, never another site's or
-    /// a private window's.
+    /// A user agent from Settings reloads the open everyday tabs of the site and its subdomains, never another site's
+    /// or a private window's; the other controls reach open pages on their next load.
     @Test func settingsWritesReachTheOpenTabsOfTheSite() throws {
         try withStores {
             let tab = Tab(url: url, title: "Example", spaceID: UUID())
@@ -218,12 +218,13 @@ struct SiteControlTests {
                 (.userAgent, .userAgent(.chrome)),
             ]
             for (control, value) in writes {
+                let reaches = control == .userAgent ? expected : []
                 reloaded = []
                 control.write(value, in: context)
-                #expect(ids() == expected, "\(control)")
+                #expect(ids() == reaches, "\(control)")
                 reloaded = []
                 control.clear(in: context)
-                #expect(ids() == expected, "\(control) clear")
+                #expect(ids() == reaches, "\(control) clear")
             }
         }
     }
