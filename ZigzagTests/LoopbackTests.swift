@@ -8,7 +8,7 @@ import Testing
 @Suite("Loopback")
 struct LoopbackTests {
     private static let loopbackHosts = [
-        "localhost", "localhost.", "LOCALHOST.", "foo.localhost", "foo.localhost.", "a.b.localhost.",
+        "localhost", "localhost.", "LOCALHOST.", "foo.localhost", "my_app.localhost", "foo.localhost.", "a.b.localhost.",
         "127.0.0.1", "127.0.0.2", "127.8.9.10", "127.255.255.254", "127.0.0.1.", "127.42.0.9",
         "::1", "[::1]", "0:0:0:0:0:0:0:1", "[0:0:0:0:0:0:0:1]", "::1%lo0", "[::1%25lo0]",
         "::ffff:127.0.0.1", "[::ffff:127.0.0.1]", "::ffff:127.0.0.2", "::ffff:127.255.0.1", "::ffff:7f00:1",

@@ -75,8 +75,9 @@ nonisolated struct LocalAddress: Equatable, Sendable {
         }
     }
 
+    // Underscores too, as dev names like my_app.localhost have them.
     private static func validLabel(_ label: Substring) -> Bool {
-        !label.isEmpty && label.count <= 63 && label.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-") }
+        !label.isEmpty && label.count <= 63 && label.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-" || $0 == "_") }
     }
 
     private static func ipv4Bytes(_ text: String) -> [UInt8]? {
@@ -190,7 +191,7 @@ nonisolated enum Loopback {
       if (numeric.every((part) => /^[0-9]{1,3}$/.test(part) && Number(part) <= 255)) {
         return numeric.length === 4 && numeric[0] === '127';
       }
-      if (!text.split('.').every((label) => /^[a-z0-9-]{1,63}$/.test(label))) return false;
+      if (!text.split('.').every((label) => /^[a-z0-9_-]{1,63}$/.test(label))) return false;
       return text === 'localhost' || text.endsWith('.localhost');
     };
     """#
