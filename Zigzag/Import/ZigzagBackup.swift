@@ -124,7 +124,7 @@ struct ZigzagBackup {
 
     /// Leaves out pictures past the counts above, or larger than Zigzag reads: an icon over a picked one's limit, a
     /// background over the picture helper's (#823). Each is counted.
-    private mutating func removePicturesPastLimits() -> Int {
+    nonisolated private mutating func removePicturesPastLimits() -> Int {
         func kept(_ pictures: [String: Data], count: Int, bytes: Int) -> [String: Data] {
             let fitting = pictures.filter { $0.value.count <= bytes }.sorted { $0.key < $1.key }.prefix(count)
             return Dictionary(uniqueKeysWithValues: fitting.map { ($0.key, $0.value) })
