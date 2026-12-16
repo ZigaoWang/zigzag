@@ -202,7 +202,10 @@ final class CarriedCopy {
         // The card as the pointer would hold it with no leads, so a second call lands on the same answer.
         let card = visibleCardFrame.offsetBy(dx: -rightLead, dy: -lead)
         lead = pointer.y - card.maxY
-        rightLead = Self.rightLeadDistance
+        // Only as far as the screen has room, so a sidebar on the right never pushes the card off it.
+        let screen = NSScreen.screens.first { $0.frame.contains(pointer) } ?? NSScreen.main
+        let room = screen.map { $0.visibleFrame.maxX - card.maxX } ?? Self.rightLeadDistance
+        rightLead = min(Self.rightLeadDistance, max(0, room))
         follow(pointer)
     }
 
