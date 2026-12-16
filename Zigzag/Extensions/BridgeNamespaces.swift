@@ -1804,9 +1804,7 @@ final class ExtensionFetchRequests {
 
     /// This Mac itself, where a developer's own server answers over plain HTTP.
     nonisolated static func isLoopback(_ url: URL) -> Bool {
-        let host = (url.host(percentEncoded: false) ?? "").lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
-        return host == "localhost" || host.hasSuffix(".localhost") || host == "::1" || host.hasPrefix("127.")
-            && host.split(separator: ".").count == 4 && host.split(separator: ".").allSatisfy { UInt8($0) != nil }
+        Loopback.isLoopback(url)
     }
 
     /// A request's body as bridge.js sent it: text, or base64 bytes for form data, a Blob or a buffer. Nil when there
@@ -2193,7 +2191,7 @@ final class BridgeIdentity: NSObject, BridgeNamespace, WKNavigationDelegate, NSW
     static func isAllowedStart(_ url: URL) -> Bool {
         if url.scheme?.lowercased() == "https" { return true }
         #if DEBUG
-        return url.scheme == "http" && ["localhost", "127.0.0.1"].contains(url.host() ?? "")
+        return url.scheme == "http" && Loopback.isLoopback(url)
         #else
         return false
         #endif

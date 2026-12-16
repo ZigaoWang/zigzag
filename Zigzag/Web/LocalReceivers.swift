@@ -9,26 +9,18 @@ import WebKit
 /// `URLSession` does not enforce CORS at all, this file does: a site reads only what the helper's own CORS reply
 /// lets it read, and an extension is exempt exactly as Chrome exempts one with host access.
 nonisolated enum LocalReceivers {
-    /// This Mac, by every name loopback is reached by: `localhost`, `*.localhost`, `127.0.0.0/8`, `::1`. Ports are
-    /// free. Only `http` and `ws` are caught; `https` and `wss` on loopback are not blocked by WebKit and stay with it.
+    /// This Mac, by every name loopback is reached by: `localhost`, `*.localhost`, `127.0.0.0/8`, `::1` and its
+    /// IPv4 forms. Ports are free. Only `http` and `ws` are caught; `https` and `wss` on loopback are not blocked by
+    /// WebKit and stay with it.
     static func isLoopback(_ url: URL) -> Bool {
         guard let scheme = url.scheme?.lowercased(), ["http", "ws"].contains(scheme),
-              let host = url.host(), isLoopback(host: host) else { return false }
+              let host = url.host(percentEncoded: false), Loopback.isLoopback(host: host) else { return false }
         return true
     }
 
     /// The same test for a host on its own, as a WebSocket bridge has it before it has a URL.
     static func isLoopback(host: String) -> Bool {
-        var name = host.lowercased()
-        if name.hasPrefix("["), name.hasSuffix("]") { name = String(name.dropFirst().dropLast()) }
-        if name.hasSuffix(".") { name.removeLast() }
-        if name == "localhost" || name.hasSuffix(".localhost")
-            || name == "::1" || name == "0:0:0:0:0:0:0:1" { return true }
-        let octets = name.split(separator: ".", omittingEmptySubsequences: false)
-        guard octets.count == 4,
-              octets.allSatisfy({ !$0.isEmpty && $0.count <= 3 && $0.allSatisfy(\.isASCII) && UInt8($0) != nil })
-        else { return false }
-        return octets[0] == "127"
+        Loopback.isLoopback(host: host)
     }
 
     /// Whose permission was checked, and what the helper sees as the caller.

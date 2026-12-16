@@ -280,7 +280,8 @@ enum ExtensionBridgeScript {
     static let source: String = {
         guard let url = Bundle.main.url(forResource: "bridge", withExtension: "js"),
               let text = try? String(contentsOf: url, encoding: .utf8) else { return "" }
-        return text
+        return text.replacingOccurrences(of: "__ZIGZAG_LOOPBACK__",
+                                         with: Loopback.jsSource.replacingOccurrences(of: "\n", with: "\n  "))
     }()
 
     /// Where WebKit answers differently from Chrome, made to answer as Chrome does (webkit-differences.js).

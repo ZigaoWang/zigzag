@@ -109,8 +109,6 @@ nonisolated protocol MCPToolRunner: Sendable {
 
 /// The checks every request passes before anything reads it: from this Mac only, never from a web page, and with the key.
 nonisolated enum MCPAccess {
-    static let loopbackHosts: Set<String> = ["127.0.0.1", "localhost", "::1", "[::1]"]
-
     /// A Host or Origin's host name, without its port or scheme.
     static func hostName(of value: String) -> String? {
         var rest = value.trimmingCharacters(in: .whitespaces).lowercased()
@@ -134,13 +132,13 @@ nonisolated enum MCPAccess {
         guard let origin else { return true }
         guard origin.lowercased().hasPrefix("http://") || origin.lowercased().hasPrefix("https://"),
               let host = hostName(of: origin) else { return false }
-        return loopbackHosts.contains(host)
+        return Loopback.isLoopback(host: host)
     }
 
     /// The address the request was sent to must be this Mac's own, by number or as localhost.
     static func hostAllowed(_ host: String?) -> Bool {
         guard let host, let name = hostName(of: host) else { return false }
-        return loopbackHosts.contains(name)
+        return Loopback.isLoopback(host: name)
     }
 
     /// `Authorization: Bearer <key>`, compared in constant time.

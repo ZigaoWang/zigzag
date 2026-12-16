@@ -161,8 +161,8 @@ nonisolated final class ProxyScript: @unchecked Sendable {
             guard let kind = words.first?.uppercased() else { continue }
             if kind == "DIRECT", words.count == 1 { hops.append(.direct); continue }
             guard words.count == 2 else { continue }
-            let defaultPort = ["PROXY": 80, "HTTP": 80, "HTTPS": 443, "SOCKS": 1080, "SOCKS4": 1080, "SOCKS5": 1080][kind]
-            guard let defaultPort, let (host, port) = hostPort(String(words[1]), defaultPort: defaultPort) else { continue }
+            guard let defaultPort = LocalAddress.defaultPort(for: kind),
+                  let (host, port) = hostPort(String(words[1]), defaultPort: defaultPort) else { continue }
             switch kind {
             case "PROXY", "HTTP": hops.append(.http(host: host, port: port))
             case "HTTPS": hops.append(.https(host: host, port: port))
