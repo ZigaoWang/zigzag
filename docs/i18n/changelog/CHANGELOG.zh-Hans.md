@@ -13,6 +13,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 ## [Unreleased]
 
 ### 新功能
+- “设置 › 搜索 › 搜索范围”可以选择命令栏搜索哪些内容：打开的标签页、收藏、已固定标签页、书签、历史记录、已归档标签页和命令。默认和以前一样全部打开，输入的地址和网页搜索始终可用。感谢 [datarip](https://github.com/datarip)。 ([#964](https://github.com/ZigaoWang/zigzag/issues/964))
 - 代理扩展的 PAC 脚本现在可以用了，比如 SwitchyOmega 的自动切换：每个网站按脚本的选择直连，或走 HTTP、HTTPS、SOCKS 代理，某个代理连不上时会试列表里的下一个。脚本出错会报告给扩展，网页随后直连，除非扩展要求必须用它的脚本。 ([#701](https://github.com/ZigaoWang/zigzag/issues/701))
 - 终端里的编程代理可以用 `zigzag` 命令使用 Zigzag：和 AI 应用相同的工具，仅在“允许 AI 应用使用 Zigzag”打开时，且仅限你在“设置 › 自动化”中允许的标签页，和其他应用一样可用横条上的“停止”叫停。“Zigzag › 安装命令行工具…”会把它链接到 ~/.local/bin，`zigzag skill` 会输出代理需要知道的内容。感谢 [vandenbulckjean](https://github.com/vandenbulckjean)。 ([#214](https://github.com/ZigaoWang/zigzag/issues/214))
 - “设置 › 外观”新增“程序坞图标跟随空间”，默认关闭：Zigzag 在程序坞和 ⌘Tab 中的图标会变成你所在空间的颜色，切到别的应用时也保持这个颜色。无痕浏览窗口不会改变它。感谢 [Lakeland97](https://github.com/Lakeland97)。([#681](https://github.com/ZigaoWang/zigzag/issues/681))
@@ -33,6 +34,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 在从屏幕边缘拉出的侧边栏里，点按休眠标签页的卡片，现在会在面板里原地唤醒它的页面，直接就能输入，和点按没在休眠的页面一样。以前面板会收起，浏览器窗口带着那个标签页跳到前面。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#797](https://github.com/ZigaoWang/zigzag/issues/797))
 
 ### 修复
+- 在边栏里拖到新位置的行，放下后总会显示出来，即使 Mac 的显示器恰好在那时关闭。之前它可能一直不可见，直到列表重新绘制。 ([#969](https://github.com/ZigaoWang/zigzag/issues/969))
 - 菜单开着停一会儿再选“在新标签页中打开图像”或“在新标签页中打开视频”，也能打开标签页了，比如 Outlook 里的联系人照片。之前被弹出式窗口拦截挡住了。 ([#968](https://github.com/ZigaoWang/zigzag/issues/968))
 - 已固定标签页和收藏有几千个时，在命令栏里输入也跟手了。Zigzag 不再每输入一个字就把它们全部过一遍，结果和地址补全都和以前一样。感谢 [datarip](https://github.com/datarip)。([#964](https://github.com/ZigaoWang/zigzag/issues/964))
 - 在“设置 › 隐私 › 网站”里更改或移除某个网站的用户代理，现在会像在“网站设置”里一样，立即重新载入它已打开的标签页。感谢 [Lakeland97](https://github.com/Lakeland97)。([#860](https://github.com/ZigaoWang/zigzag/issues/860))
@@ -140,7 +142,6 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 退出全屏后，网页不能再自己回到全屏，也不能反复切换：和 Chrome、Safari 一样，每次点按或按键只让网页进入一次全屏。([#943](https://github.com/ZigaoWang/zigzag/issues/943))
 - 固定的文件夹层层嵌套几千层时（恢复的备份或同步可能带来这种情况），Zigzag 在启动、开启同步、同步、在侧边栏拖动和导出数据时不再崩溃或卡住。嵌套这么深的书签文件夹也能正常打开和导出。 ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
 - 在全屏（⌃⌘F）的窗口里，按 Esc 关闭网站自己的菜单（比如 Reddit 的）时，窗口不再同时退出全屏，与 Safari 和 Chrome 一致。铺满屏幕的视频或页面仍可按 Esc 退出。感谢 [Lakeland97](https://github.com/Lakeland97)。([#942](https://github.com/ZigaoWang/zigzag/issues/942))
-- 首次 iCloud 同步时，iCloud 里已有的文件夹和这台 Mac 上同一位置同名的另一个文件夹不会再被混在一起：两个都会保留，各自的名称和位置不变，每次结果都一样。([#962](https://github.com/ZigaoWang/zigzag/issues/962))
 - 首次 iCloud 同步时，iCloud 里已有的文件夹和这台 Mac 上同一位置同名的另一个文件夹不会再被混在一起：两个都会保留，iCloud 里的那个保持 iCloud 中的样子，每次结果都一样。([#962](https://github.com/ZigaoWang/zigzag/issues/962))
 
 ## [1.0.0] - 2026-12-12

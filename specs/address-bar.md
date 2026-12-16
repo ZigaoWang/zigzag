@@ -90,3 +90,23 @@
   Test: TrafficLightTests.noRoomForTheLightsInTheBarWhileTheyreOffScreen
 - Sidebar hidden with the shorter floating sidebar out → they stay in the bar, beside its controls.
   Test: AppearanceSwitchesTests.theLightsStayInTheBarBesideTheShorterCard
+
+## Command bar search sources
+- Settings › Search › Search Includes sits under Search suggestions and above Your Sites. It has one switch each for Open tabs, Favorites, Pinned tabs, Bookmarks, History, Archived tabs and Commands. All seven are on by default. A missing key or value counts as on.
+  Test: CommandBarSourcesSettingsTests.searchIncludesSitsAboveYourSitesWithEverySourceOn
+  Test: CommandBarSourcesTests.missingKeyAndMissingFlagsMeanOn
+- The switches are global for every profile and space. Search data stays profile scoped.
+- Turning a source off removes only its rows and skips its work.
+  Test: CommandBarSourcesTests.eachSourceFlagHidesOnlyItsOwnRows
+- Open tabs off skips tab rows and the recent-tabs empty state. Favorites and pinned tabs off filter the per-profile index without a full scan. Bookmarks off skips the bookmark search.
+  Test: CommandBarSourcesTests.flagsFilterTheIndexMemoAndSkipAllOffWork
+- History off skips HistoryLookup pages and completion sites. Archived tabs off skips the archive search. Commands off skips the page context.
+  Test: CommandBarSourcesTests.inlineCompletionHonorsEachSourceFlag
+- With every local source off, the bar still opens typed addresses and searches the web.
+  Test: CommandBarSourcesTests.eachSourceFlagHidesOnlyItsOwnRows
+- Search History, opened from the command bar, still searches history with History off.
+  Test: CommandBarSourcesTests.searchHistoryStillSearchesHistoryWithHistoryOff
+- The choices apply on the next query without a relaunch. They persist in the one `CommandBarSources` defaults key. They sync with the other search settings and travel in Zigzag backups.
+  Test: CommandBarSourcesSettingsTests.togglesPersistAndTakeEffectWithoutARelaunch
+  Test: CommandBarSourcesTests.defaultSourceReadsLiveChangesWithoutRelaunch
+  Test: CommandBarSourcesTests.syncAndBackupCarryTheFlags

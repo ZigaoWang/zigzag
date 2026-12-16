@@ -10,6 +10,7 @@
 ## [Unreleased]
 
 ### 新功能
+- 「設定 › 搜尋 › 搜尋範圍」可以選擇指令列搜尋哪些內容：開啟的分頁、收藏、已釘選分頁、書籤、瀏覽記錄、已封存分頁和指令。預設和以前一樣全部開啟，輸入的網址和網頁搜尋始終可用。感謝 [datarip](https://github.com/datarip)。 ([#964](https://github.com/ZigaoWang/zigzag/issues/964))
 - 代理擴充功能的 PAC 指令碼現在可以使用了，例如 SwitchyOmega 的自動切換：每個網站依指令碼的選擇直接連線，或透過 HTTP、HTTPS、SOCKS 代理，某個代理無法連線時會嘗試清單中的下一個。指令碼出錯會回報給擴充功能，網頁隨後直接連線，除非擴充功能要求必須使用它的指令碼。 ([#701](https://github.com/ZigaoWang/zigzag/issues/701))
 - 終端機裡的程式設計代理可以用 `zigzag` 指令使用 Zigzag：和 AI App 相同的工具，僅在「允許 AI App 使用 Zigzag」開啟時，且僅限你在「設定 › 自動化」中允許的分頁，和其他 App 一樣可用橫條上的「停止」叫停。「Zigzag › 安裝命令列工具…」會把它連結到 ~/.local/bin，`zigzag skill` 會輸出代理需要知道的內容。感謝 [vandenbulckjean](https://github.com/vandenbulckjean)。 ([#214](https://github.com/ZigaoWang/zigzag/issues/214))
 - 「設定 › 外觀」新增「Dock 圖示跟隨空間」，預設關閉：Zigzag 在 Dock 和 ⌘Tab 中的圖示會變成你所在空間的顏色，切到別的 App 時也保持這個顏色。私密瀏覽視窗不會改變它。感謝 [Lakeland97](https://github.com/Lakeland97)。([#681](https://github.com/ZigaoWang/zigzag/issues/681))
@@ -30,6 +31,7 @@
 - 在從螢幕邊緣拉出的側邊欄裡，點按休眠分頁的卡片，現在會在面板裡原地喚醒它的頁面，直接就能輸入，和點按沒在休眠的頁面一樣。以前面板會收起，瀏覽器視窗帶著那個分頁跳到前面。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#797](https://github.com/ZigaoWang/zigzag/issues/797))
 
 ### 修正
+- 在側邊欄裡拖到新位置的列，放開後一定會顯示出來，即使 Mac 的顯示器剛好在那時關閉。之前它可能一直看不見，直到列表重新繪製。 ([#969](https://github.com/ZigaoWang/zigzag/issues/969))
 - 選單開著停一下再選「在新分頁中開啟影像」或「在新分頁中開啟影片」，也能開啟分頁了，例如 Outlook 裡的聯絡人照片。之前被彈出式視窗阻擋擋住了。 ([#968](https://github.com/ZigaoWang/zigzag/issues/968))
 - 已固定分頁和收藏有幾千個時，在指令列裡輸入也跟手了。Zigzag 不再每輸入一個字就把它們全部過一遍，結果和網址自動完成都和以前一樣。感謝 [datarip](https://github.com/datarip)。([#964](https://github.com/ZigaoWang/zigzag/issues/964))
 - 在「設定 › 隱私 › 網站」裡更改或移除某個網站的使用者代理，現在會像在「網站設定」裡一樣，立即重新載入它已開啟的分頁。感謝 [Lakeland97](https://github.com/Lakeland97)。([#860](https://github.com/ZigaoWang/zigzag/issues/860))
@@ -137,7 +139,6 @@
 - 離開全螢幕後，網頁不能再自己回到全螢幕，也不能反覆切換：和 Chrome、Safari 一樣，每次點按或按鍵只讓網頁進入一次全螢幕。([#943](https://github.com/ZigaoWang/zigzag/issues/943))
 - 釘選的檔案夾層層巢狀幾千層時（還原的備份或同步可能帶來這種情況），Zigzag 在啟動、開啟同步、同步、在側邊欄拖移和匯出資料時不再當掉或卡住。巢狀這麼深的書籤檔案夾也能正常開啟和匯出。 ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
 - 在全螢幕（⌃⌘F）的視窗裡，按 Esc 關閉網站自己的選單（例如 Reddit 的）時，視窗不再同時離開全螢幕，與 Safari 和 Chrome 一致。佔滿螢幕的影片或頁面仍可按 Esc 離開。感謝 [Lakeland97](https://github.com/Lakeland97)。([#942](https://github.com/ZigaoWang/zigzag/issues/942))
-- 首次 iCloud 同步時，iCloud 裡已有的資料夾和這台 Mac 上同一位置同名的另一個資料夾不會再被混在一起：兩個都會保留，各自的名稱和位置不變，每次結果都一樣。([#962](https://github.com/ZigaoWang/zigzag/issues/962))
 - 首次 iCloud 同步時，iCloud 裡已有的資料夾和這台 Mac 上同一位置同名的另一個資料夾不會再被混在一起：兩個都會保留，iCloud 裡的那個保持 iCloud 中的樣子，每次結果都一樣。([#962](https://github.com/ZigaoWang/zigzag/issues/962))
 
 ## [1.0.0] - 2026-12-12

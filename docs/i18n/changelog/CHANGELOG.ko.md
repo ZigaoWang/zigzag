@@ -5,6 +5,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 ## [Unreleased]
 
 ### 새로운 기능
+- 설정 › 검색 › 검색 포함에서 명령 막대가 검색할 대상을 고를 수 있습니다: 열린 탭, 즐겨찾기, 고정된 탭, 책갈피, 방문 기록, 보관된 탭, 명령. 기본값은 이전처럼 모두 켜져 있으며, 입력한 주소와 웹 검색은 항상 작동합니다. [datarip](https://github.com/datarip) 님께 감사드립니다. ([#964](https://github.com/ZigaoWang/zigzag/issues/964))
 - SwitchyOmega의 자동 전환처럼 프록시 확장 프로그램의 PAC 스크립트가 이제 작동합니다. 사이트마다 스크립트가 고른 HTTP, HTTPS, SOCKS 프록시를 거치거나 직접 연결하며, 프록시가 응답하지 않으면 목록의 다음 프록시를 시도합니다. 스크립트 오류는 확장 프로그램에 알려지고, 확장 프로그램이 스크립트를 필수로 하지 않았다면 페이지는 직접 연결됩니다. ([#701](https://github.com/ZigaoWang/zigzag/issues/701))
 - 터미널의 코딩 에이전트가 `zigzag` 명령어로 Zigzag를 사용할 수 있습니다. AI 앱과 같은 도구를, ‘AI 앱이 Zigzag를 사용하도록 허용’이 켜져 있는 동안에만, 설정 › 자동화에서 허용한 탭에서만 사용하며, 다른 앱처럼 띠의 중단으로 멈출 수 있습니다. Zigzag › 명령어 도구 설치…로 ~/.local/bin에 연결되고, `zigzag skill`은 에이전트가 알아야 할 내용을 출력합니다. [vandenbulckjean](https://github.com/vandenbulckjean) 님께 감사드립니다. ([#214](https://github.com/ZigaoWang/zigzag/issues/214))
 - 설정 › 모양에 'Dock 아이콘이 스페이스를 따름'이 추가되었습니다. 켜기 전까지는 꺼져 있습니다. Dock과 ⌘Tab의 Zigzag 아이콘이 현재 스페이스의 색으로 바뀌고, 다른 앱이 앞에 있는 동안에도 그 색을 유지합니다. 개인 정보 보호 윈도우에서는 바뀌지 않습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#681](https://github.com/ZigaoWang/zigzag/issues/681))
@@ -25,6 +26,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 화면 가장자리에서 꺼내는 사이드바에서 잠자는 탭의 카드를 클릭하면 이제 그 페이지가 패널 안 바로 그 자리에서 깨어나 바로 입력할 수 있습니다. 깨어 있는 페이지를 클릭할 때와 같습니다. 이전에는 패널이 사라지고 그 탭과 함께 브라우저 윈도우가 앞으로 나왔습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#797](https://github.com/ZigaoWang/zigzag/issues/797))
 
 ### 수정 사항
+- 사이드바에서 새 위치로 드래그한 행은 놓은 직후 Mac의 디스플레이가 꺼져도 항상 표시됩니다. 이전에는 목록이 다시 그려질 때까지 보이지 않을 수 있었습니다. ([#969](https://github.com/ZigaoWang/zigzag/issues/969))
 - 메뉴를 잠시 열어 둔 뒤에도 새로운 탭에서 이미지 열기와 새로운 탭에서 비디오 열기가 다시 탭을 엽니다. Outlook 연락처 사진 같은 경우입니다. 팝업 차단이 이를 막고 있었습니다. ([#968](https://github.com/ZigaoWang/zigzag/issues/968))
 - 고정된 탭과 즐겨찾기가 수천 개여도 명령 막대에 입력할 때 빠르게 따라옵니다. 이제 글자마다 전부 훑지 않으며, 결과와 주소 자동 완성은 그대로입니다. [datarip](https://github.com/datarip) 님께 감사드립니다. ([#964](https://github.com/ZigaoWang/zigzag/issues/964))
 - 설정 › 개인정보 보호 › 사이트에서 사이트의 사용자 에이전트를 바꾸거나 지우면 이제 사이트 제어에서처럼 열려 있는 탭이 바로 새로고침됩니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#860](https://github.com/ZigaoWang/zigzag/issues/860))
@@ -132,7 +134,6 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 전체 화면에서 나온 뒤 페이지가 스스로 다시 전체 화면으로 돌아가거나 계속 전환할 수 없습니다. Chrome과 Safari처럼 클릭이나 키 입력 한 번에 전체 화면은 한 번만 됩니다. ([#943](https://github.com/ZigaoWang/zigzag/issues/943))
 - 복원한 백업이나 동기화로 고정한 폴더가 수천 단계로 중첩되어 있어도 Zigzag가 시작할 때, 동기화를 켤 때, 동기화할 때, 사이드바에서 드래그할 때, 데이터를 내보낼 때 더 이상 충돌하거나 멈추지 않습니다. 그만큼 깊이 중첩된 북마크 폴더도 열고 내보낼 수 있습니다. ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
 - 전체 화면(⌃⌘F) 윈도우에서 Reddit 메뉴처럼 사이트 자체 메뉴를 Esc로 닫을 때 이제 윈도우가 전체 화면에서 함께 나가지 않습니다. Safari와 Chrome과 같습니다. 화면을 채운 비디오나 페이지는 여전히 Esc로 끝납니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#942](https://github.com/ZigaoWang/zigzag/issues/942))
-- 첫 iCloud 동기화에서 iCloud에 이미 있는 폴더와 이 Mac의 같은 위치에 있는 같은 이름의 다른 폴더가 더 이상 뒤섞이지 않습니다. 두 폴더 모두 각자의 이름과 위치를 유지하며, 매번 같은 결과가 나옵니다. ([#962](https://github.com/ZigaoWang/zigzag/issues/962))
 - 첫 iCloud 동기화에서 iCloud에 이미 있는 폴더와 이 Mac의 같은 위치에 있는 같은 이름의 다른 폴더가 더 이상 뒤섞이지 않습니다. 두 폴더 모두 남고, iCloud에 있는 폴더는 iCloud에 있는 그대로이며, 매번 같은 결과가 나옵니다. ([#962](https://github.com/ZigaoWang/zigzag/issues/962))
 
 ## [1.0.0] - 2026-12-12

@@ -355,7 +355,10 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         if !isVisible {
             host.commandBarWillShow()
             isVisible = true
-            _ = CommandBarSearchIndexStore.shared.prepare(profileID: host.commandBarProfile.id)
+            let sources = CommandBarSources.current
+            if sources.favorites || sources.pinnedTabs {
+                _ = CommandBarSearchIndexStore.shared.prepare(profileID: host.commandBarProfile.id)
+            }
             // The host may have made room for the bar: the edge panel widens beside its card (#560).
             let card = host.commandBarPageFrame
             // The history of the profile the bar is used in. It may have changed since the bar was last open: nothing
@@ -758,13 +761,19 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         }
         let editing = mode == .editCurrent && typed == host.commandBarTab?.shownURL?.absoluteString
         let query = editing || scope != nil ? "" : typed
-        let pages = query.isEmpty ? (mode == .history ? history.recent(limit: 8) : []) : history.pages(for: query, limit: CommandRanker.historyLimit(historyOnly: mode == .history))
+        let sources = CommandBarSources.current
+        let pages: [HistoryEntry]?
+        if !sources.history, mode != .history {
+            pages = nil
+        } else {
+            pages = query.isEmpty ? (mode == .history ? history.recent(limit: 8) : []) : history.pages(for: query, limit: CommandRanker.historyLimit(historyOnly: mode == .history))
+        }
         #if DEBUG
         let resultsStarted = CommandBarTiming.now()
         #endif
         var results = CommandRanker.results(for: query, manager: host.commandBarTabs, profile: host.commandBarProfile, suggestions: suggestions, history: pages,
                                             editingCurrent: mode == .editCurrent, historyOnly: mode == .history,
-                                            leavingOutFailed: controller == nil)
+                                            leavingOutFailed: controller == nil, sources: sources)
         #if DEBUG
         CommandBarTiming.log("results", typed: typed, source: source, start: resultsStarted, rows: results.count)
         #endif
@@ -785,7 +794,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
                 var seen = Set([TabManager.normalize(scope.home)])
                 results = [CommandResult(kind: .open(scope.home), title: scope.name, detail: CommandRanker.displayURL(scope.home),
                                          icon: FaviconStore.shared.cachedIcon(for: scope.home), symbol: "globe")]
-                for entry in history.pages(for: domain, limit: 12) ?? [] where results.count < 6 {
+                for entry in (sources.history ? history.pages(for: domain, limit: 12) ?? [] : []) where results.count < 6 {
                     let key = TabManager.normalize(entry.url)
                     guard entry.url.host()?.hasSuffix(domain) == true, entry.url.path.count > 1, !SearchFolding.isSearchResultsPage(entry.url),
                           seen.insert(key).inserted else { continue }
@@ -802,7 +811,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
             results.insert(top, at: 0)
             // Already open in another tab? Enter still opens what you typed; switching to that tab is the row under it,
             // one ↓ away, so neither ever happens by surprise.
-            if let manager = host.commandBarTabs, let existing = manager.existingTab(for: completionURL), existing !== manager.selectedTab {
+            if sources.openTabs, let manager = host.commandBarTabs, let existing = manager.existingTab(for: completionURL), existing !== manager.selectedTab {
                 let other = CommandResult(kind: .switchTo(existing.id), title: existing.displayTitle,
                                           detail: CommandRanker.displayURL(completionURL), icon: existing.displayIcon)
                 results.removeAll { $0.kind == other.kind }
@@ -1180,12 +1189,20 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
     /// What History's sites complete the text to, once they're read; nil meanwhile (`completionArrived` follows up).
     private func foundCompletion(for text: String, source: String) -> InlineCompletion.Match? {
         guard let bare = CommandRanker.completionPrefix(for: text) else { return nil }
-        guard let sites = history.completionSites(for: bare) else { completionAsked = text; return nil }
+        let sources = CommandBarSources.current
+        let sites: [(entry: HistoryEntry, score: Double)]
+        if sources.history {
+            guard let found = history.completionSites(for: bare) else { completionAsked = text; return nil }
+            sites = found
+        } else {
+            history.stopSites()
+            sites = []
+        }
         guard let host else { return nil }
         #if DEBUG
         let started = CommandBarTiming.now()
         #endif
-        let match = CommandRanker.inlineCompletion(for: text, manager: host.commandBarTabs, profile: host.commandBarProfile, history: sites)
+        let match = CommandRanker.inlineCompletion(for: text, manager: host.commandBarTabs, profile: host.commandBarProfile, history: sites, sources: sources)
         #if DEBUG
         CommandBarTiming.log("inlineCompletion", typed: text, source: source, start: started, rows: match == nil ? 0 : 1)
         #endif

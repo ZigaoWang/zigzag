@@ -5,6 +5,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 ## [Unreleased]
 
 ### 新機能
+- 「設定」›「検索」›「検索対象」で、コマンドバーが検索するものを選べるようになりました：開いているタブ、お気に入り、固定タブ、ブックマーク、履歴、アーカイブされたタブ、コマンド。これまでどおりすべてオンで、入力したアドレスとウェブ検索は常に使えます。[datarip](https://github.com/datarip) さんに感謝します。 ([#964](https://github.com/ZigaoWang/zigzag/issues/964))
 - SwitchyOmega の自動切り替えなど、プロキシ拡張機能の PAC スクリプトが使えるようになりました。サイトごとに、スクリプトが選んだ HTTP、HTTPS、SOCKS プロキシ経由または直接で接続し、プロキシが応答しないときはリストの次を試します。スクリプトのエラーは拡張機能に通知され、拡張機能がスクリプトを必須にしていなければページは直接接続します。 ([#701](https://github.com/ZigaoWang/zigzag/issues/701))
 - ターミナルのコーディングエージェントが `zigzag` コマンドでZigzagを使えるようになりました。AI Appと同じツールを、「AI AppにZigzagの使用を許可」がオンのあいだだけ、「設定 › オートメーション」で許可したタブだけで使えます。ほかのAppと同じく帯の「停止」で止められます。「Zigzag › コマンドラインツールをインストール…」で ~/.local/bin にリンクされ、`zigzag skill` でエージェントに必要な説明を出力できます。[vandenbulckjean](https://github.com/vandenbulckjean)さんに感謝します。 ([#214](https://github.com/ZigaoWang/zigzag/issues/214))
 - 「設定」›「外観」に「Dockアイコンをスペースの色にする」が加わりました（オンにするまではオフ）。Dockと⌘TabのZigzagのアイコンが今いるスペースの色になり、ほかのAppが手前にあるあいだもその色のままです。プライベートウインドウでは変わりません。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#681](https://github.com/ZigaoWang/zigzag/issues/681))
@@ -25,6 +26,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 - 画面の端から出すサイドバーで、スリープ中のタブのカードをクリックすると、そのページがパネルのその場で起き、すぐに入力できるようになりました。起きているページをクリックしたときと同じです。以前はパネルが消え、そのタブでブラウザウインドウが手前に出ていました。[Lakeland97](https://github.com/Lakeland97) に感謝します。 ([#797](https://github.com/ZigaoWang/zigzag/issues/797))
 
 ### 修正
+- サイドバーで新しい場所にドラッグした行は、ドロップした直後に Mac のディスプレイが消えても、必ず表示されるようになりました。以前は、リストが描き直されるまで見えないままになることがありました。 ([#969](https://github.com/ZigaoWang/zigzag/issues/969))
 - メニューを少し開いたままにしても、「画像を新規タブで開く」と「ビデオを新規タブで開く」でタブが開くようになりました（Outlook の連絡先の写真など）。ポップアップブロックが止めていました。 ([#968](https://github.com/ZigaoWang/zigzag/issues/968))
 - 固定タブやお気に入りが何千件あっても、コマンドバーでの入力がもたつかなくなりました。1 文字ごとにすべてを調べ直すことはなくなり、結果とアドレスの補完は以前と同じです。[datarip](https://github.com/datarip) さんに感謝します。([#964](https://github.com/ZigaoWang/zigzag/issues/964))
 - 「設定 › プライバシー › サイト」でサイトのユーザエージェントを変更または削除すると、サイトコントロールと同じように、そのサイトの開いているタブがすぐに再読み込みされるようになりました。[Lakeland97](https://github.com/Lakeland97)に感謝します。([#860](https://github.com/ZigaoWang/zigzag/issues/860))
@@ -132,7 +134,6 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 - フルスクリーンを終了したあとに、ページが自分でフルスクリーンに戻ったり、何度も切り替えたりできなくなりました。Chrome や Safari と同じく、クリックやキー操作 1 回につきフルスクリーンにできるのは 1 回だけです。 ([#943](https://github.com/ZigaoWang/zigzag/issues/943))
 - 復元したバックアップや同期によって、ピン留めしたフォルダが何千階層も入れ子になっていても、Zigzag が起動時、同期をオンにしたとき、同期中、サイドバーでのドラッグ中、データの書き出し時にクラッシュしたり固まったりしなくなりました。そこまで深いブックマークフォルダも開いたり書き出したりできます。 ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
 - フルスクリーン（⌃⌘F）のウインドウで、Redditのメニューなどサイト独自のメニューをEscで閉じても、ウインドウがフルスクリーンから抜けなくなりました。SafariやChromeと同じ動作です。画面いっぱいに表示されたビデオやページは、これまでどおりEscで終了します。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#942](https://github.com/ZigaoWang/zigzag/issues/942))
-- 最初の iCloud 同期で、iCloud にすでにあるフォルダと、この Mac の同じ場所にある同じ名前の別のフォルダが混ざらなくなりました。どちらも残り、それぞれの名前と場所を保ち、毎回同じ結果になります。([#962](https://github.com/ZigaoWang/zigzag/issues/962))
 - 最初の iCloud 同期で、iCloud にすでにあるフォルダと、この Mac の同じ場所にある同じ名前の別のフォルダが混ざらなくなりました。どちらも残り、iCloud にあるほうは iCloud のとおりになり、毎回同じ結果になります。([#962](https://github.com/ZigaoWang/zigzag/issues/962))
 
 ## [1.0.0] - 2026-12-12
