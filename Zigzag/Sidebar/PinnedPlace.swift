@@ -320,33 +320,92 @@ nonisolated enum PinnedRows {
         let line = PinnedLine(pages: bookmarks, folders: folders, riders: riders)
         let folderOf = line.folderOf
         let byID = Dictionary(folders.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-        var chains: [UUID: [UUID]] = [:]
-        func path(to folder: UUID?) -> [UUID] {
-            guard let folder else { return [] }
-            if let known = chains[folder] { return known }
-            var chain: [UUID] = [], next: UUID? = folder, seen: Set<UUID> = []
-            while let id = next, seen.insert(id).inserted { chain.append(id); next = line.folder(id)?.parentID }
-            chain.reverse()
-            chains[folder] = chain
-            return chain
+        // How many pages each folder holds, its folders' too, for its row to say: added up once from the innermost
+        // folders out, not along each one's whole way up (#941).
+        var up: [UUID: UUID] = [:], inside: [UUID: Int] = [:]
+        for (id, folder) in byID {
+            guard let parent = folder.parentID else { continue }
+            up[id] = parent
+            inside[parent, default: 0] += 1
+            folderPageCounts[parent] = 0
         }
-        // How many pages each folder holds, its folders' too, for its row to say.
-        for folder in folders {
-            var next: UUID? = folder.id, seen: Set<UUID> = []
-            while let id = next, seen.insert(id).inserted { folderPageCounts[id, default: 0] += folder.bookmarkIDs.count; next = line.folder(id)?.parentID }
+        for folder in folders { folderPageCounts[folder.id, default: 0] += folder.bookmarkIDs.count }
+        var ready = folderPageCounts.keys.filter { inside[$0] == nil }
+        while let id = ready.popLast() {
+            guard let parent = up[id] else { continue }
+            folderPageCounts[parent, default: 0] += folderPageCounts[id] ?? 0
+            inside[parent, default: 0] -= 1
+            if inside[parent] == 0 { inside[parent] = nil; ready.append(parent) }
+        }
+        // Left over: folders in a loop (never in a tidied library), each holding what the whole loop does.
+        let loops = !inside.isEmpty
+        var counted: Set<UUID> = []
+        for start in inside.keys where !counted.contains(start) {
+            var loop: [UUID] = [], at = start
+            while counted.insert(at).inserted { loop.append(at); at = up[at] ?? at }
+            let total = loop.reduce(0) { $0 + (folderPageCounts[$1] ?? 0) }
+            for id in loop { folderPageCounts[id] = total }
+        }
+        // Entry and exit order of the folders as nested, to tell one inside another without walking up.
+        var enter: [UUID: Int] = [:], leave: [UUID: Int] = [:]
+        if !loops {
+            var under: [UUID: [UUID]] = [:]
+            for (id, parent) in up { under[parent, default: []].append(id) }
+            var clock = 0
+            for root in folderPageCounts.keys where up[root] == nil {
+                var stack = [(root, 0)]
+                enter[root] = clock; clock += 1
+                while let last = stack.indices.last {
+                    let (id, next) = stack[last]
+                    if next < under[id]?.count ?? 0 {
+                        stack[last].1 += 1
+                        let child = under[id]![next]
+                        enter[child] = clock; clock += 1
+                        stack.append((child, 0))
+                    } else {
+                        leave[id] = clock; clock += 1
+                        stack.removeLast()
+                    }
+                }
+            }
+        }
+        // A folder's way up, outermost first; walked only for a library with a loop.
+        func path(to folder: UUID) -> [UUID] {
+            var chain: [UUID] = [], next: UUID? = folder, seen: Set<UUID> = []
+            while let id = next, seen.insert(id).inserted { chain.append(id); next = up[id] }
+            return chain.reversed()
         }
         let tucked = Dictionary(folders.compactMap { f in f.tucked.map { (f.id, Set($0)) } }, uniquingKeysWith: { a, _ in a })
+        var tuckedBy: [UUID: [UUID]] = [:]
+        for (folder, pages) in tucked where byID[folder]?.isOpen == false { for page in pages { tuckedBy[page, default: []].append(folder) } }
+        // Hidden in a shut folder on purpose: one on its way up that has it tucked.
+        func tuckedAway(_ id: UUID) -> Bool {
+            guard let f = folderOf[id], let shut = tuckedBy[id] else { return false }
+            if loops { return path(to: f).contains { shut.contains($0) } }
+            return shut.contains { enter[$0, default: .max] <= enter[f, default: -1] && leave[f, default: .max] <= leave[$0, default: -1] }
+        }
         if folded {
-            var stack: [UUID] = []
+            var stack: [UUID] = [], onStack: [UUID: Int] = [:]
             var shown: Set<UUID> = []
             for id in bookmarks where !riders.contains(id) {
-                let chain = path(to: folderOf[id])
                 // Hidden in a shut folder on purpose, it stays hidden here too.
-                let tuckedAway = chain.contains { byID[$0]?.isOpen == false && tucked[$0]?.contains(id) == true }
-                guard id == current || (isOpen(id) && !tuckedAway) else { continue }
-                while !stack.isEmpty, stack.count > chain.count || Array(chain.prefix(stack.count)) != stack { stack.removeLast() }
-                for folder in chain.dropFirst(stack.count) {
+                guard id == current || (isOpen(id) && !tuckedAway(id)) else { continue }
+                // The folders on its way up not shown above it already, outermost last, and how many of those stay.
+                var way: [UUID] = [], keep = 0
+                if loops {
+                    let chain = folderOf[id].map(path) ?? []
+                    keep = stack.count
+                    while keep > 0, keep > chain.count || Array(chain.prefix(keep)) != Array(stack.prefix(keep)) { keep -= 1 }
+                    way = chain.dropFirst(keep).reversed()
+                } else {
+                    var at = folderOf[id]
+                    while let folder = at, onStack[folder] == nil { way.append(folder); at = up[folder] }
+                    keep = at.map { onStack[$0]! + 1 } ?? 0
+                }
+                while stack.count > keep { onStack[stack.removeLast()] = nil }
+                for folder in way.reversed() {
                     if shown.insert(folder).inserted { result.append(.folder(folder)); rowDepth[.folder(folder)] = stack.count }
+                    onStack[folder] = stack.count
                     stack.append(folder)
                 }
                 result.append(.bookmark(id)); rowDepth[.bookmark(id)] = stack.count
@@ -356,13 +415,6 @@ nonisolated enum PinnedRows {
         // The children of a folder (nil: the top level), pages and folders together, by place. A page and a folder at
         // the same place put the page first, so a page dropped above a folder shows above it.
         func children(of parent: UUID?) -> [SidebarItem] { line.children(of: parent) }
-        func tuckedAway(_ id: UUID) -> Bool {
-            guard let f = folderOf[id] else { return false }
-            for ancestor in path(to: f) where byID[ancestor]?.isOpen == false {
-                if tucked[ancestor]?.contains(id) == true { return true }
-            }
-            return false
-        }
         // A stack of levels, not recursion: folders thousands deep would run out of stack (#941).
         var levels: [(items: [SidebarItem], next: Int, depth: Int, shut: Int?)] = [(children(of: nil), 0, 0, nil)]
         while let top = levels.indices.last {
