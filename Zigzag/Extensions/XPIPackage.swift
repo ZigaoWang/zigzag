@@ -25,10 +25,9 @@ nonisolated struct XPIPackage {
             throw manifestAnywhere ? Failure.manifestNotAtRoot : Failure.missingManifest
         }
         let contents: [UInt8]
-        do { contents = try PackageZip.content(of: manifestEntry, in: [UInt8](data)) }
+        do { contents = try PackageZip.content(of: manifestEntry, in: data) }
         catch let failure as PackageZip.Failure { throw Self.failure(failure) }
-        guard PackageZip.crc32(contents) == manifestEntry.crc,
-              let manifest = (try? JSONSerialization.jsonObject(with: Data(contents))) as? [String: Any] else {
+        guard let manifest = (try? JSONSerialization.jsonObject(with: Data(contents))) as? [String: Any] else {
             throw Failure.damaged
         }
         self.manifest = manifest

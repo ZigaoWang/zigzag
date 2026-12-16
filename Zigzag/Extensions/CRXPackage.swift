@@ -223,8 +223,11 @@ nonisolated enum PackageZip {
 
     /// The entries, from the archive's index, each checked.
     static func entries(_ data: Data, limits: Limits = .standard, deadline: Date? = nil) throws -> [Entry] {
+        try data.withUnsafeBytes { try entries(in: $0, limits: limits, deadline: deadline) }
+    }
+
+    private static func entries(in bytes: UnsafeRawBufferPointer, limits: Limits, deadline: Date?) throws -> [Entry] {
         try checkDeadline(deadline)
-        let bytes = [UInt8](data)
         // The end-of-index record: 22 bytes and a comment of up to 64 KB, at the very end.
         guard bytes.count >= 22 else { throw Failure.malformed }
         var end = -1
@@ -309,47 +312,114 @@ nonisolated enum PackageZip {
     /// Unpacks every entry into `folder`, which must be new or empty. Throws at the first entry that isn't right, with
     /// nothing written if the index itself isn't; the caller removes the folder.
     static func unpack(_ data: Data, into folder: URL, limits: Limits = .standard, deadline: Date? = nil) throws {
-        let entries = try entries(data, limits: limits, deadline: deadline)
-        let fileManager = FileManager.default
-        try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
-        guard try fileManager.contentsOfDirectory(atPath: folder.path).isEmpty else { throw Failure.malformed }
-        let bytes = [UInt8](data)
-        for entry in entries {
-            try checkDeadline(deadline)
-            let name = entry.path.joined(separator: "/")
-            let url = entry.path.reduce(folder) { $0.appendingPathComponent($1, isDirectory: false) }
-            if entry.isDirectory {
-                try fileManager.createDirectory(at: url, withIntermediateDirectories: true)
-                continue
+        try data.withUnsafeBytes { bytes in
+            let entries = try entries(in: bytes, limits: limits, deadline: deadline)
+            let fileManager = FileManager.default
+            try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
+            guard try fileManager.contentsOfDirectory(atPath: folder.path).isEmpty else { throw Failure.malformed }
+            for entry in entries {
+                try autoreleasepool {
+                    try checkDeadline(deadline)
+                    let url = entry.path.reduce(folder) { $0.appendingPathComponent($1, isDirectory: false) }
+                    if entry.isDirectory {
+                        try fileManager.createDirectory(at: url, withIntermediateDirectories: true)
+                        return
+                    }
+                    try fileManager.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+                    try write(entry, in: bytes, to: url, deadline: deadline)
+                }
             }
-            try fileManager.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-            let content = try self.content(of: entry, in: bytes, deadline: deadline)
-            try checkDeadline(deadline)
-            guard crc32(content) == entry.crc else { throw Failure.damaged(name) }
-            // Never over something already there, so nothing written can be made to land through another entry.
-            try Data(content).write(to: url, options: .withoutOverwriting)
         }
     }
 
-    static func content(of entry: Entry, in bytes: [UInt8], deadline: Date? = nil) throws -> [UInt8] {
+    /// An entry's bytes, checked against its size and checksum. Only what really inflates is held, never the size
+    /// the index claims.
+    static func content(of entry: Entry, in data: Data, deadline: Date? = nil) throws -> [UInt8] {
+        try data.withUnsafeBytes { bytes in
+            var content: [UInt8] = []
+            var crc: UInt32 = 0xFFFF_FFFF
+            try read(entry, in: bytes, deadline: deadline) { piece in
+                content.append(contentsOf: piece)
+                crc = crc32(crc, piece)
+            }
+            guard crc ^ 0xFFFF_FFFF == entry.crc else { throw Failure.damaged(entry.path.joined(separator: "/")) }
+            return content
+        }
+    }
+
+    /// Writes an entry a piece at a time, never over something already there, so nothing written can be made to
+    /// land through another entry.
+    private static func write(_ entry: Entry, in bytes: UnsafeRawBufferPointer, to url: URL, deadline: Date?) throws {
+        let name = entry.path.joined(separator: "/")
+        let file = open(url.path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o666)
+        guard file >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        defer { close(file) }
+        var crc: UInt32 = 0xFFFF_FFFF
+        try read(entry, in: bytes, deadline: deadline) { piece in
+            crc = crc32(crc, piece)
+            var offset = 0
+            while offset < piece.count {
+                let written = Darwin.write(file, piece.baseAddress! + offset, piece.count - offset)
+                guard written > 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+                offset += written
+            }
+        }
+        guard crc ^ 0xFFFF_FFFF == entry.crc else { throw Failure.damaged(name) }
+    }
+
+    /// Hands an entry's unpacked bytes to `take` a piece at a time; throws if they come to more or less than its size.
+    private static func read(_ entry: Entry, in bytes: UnsafeRawBufferPointer, deadline: Date?,
+                             _ take: (UnsafeRawBufferPointer) throws -> Void) throws {
         try checkDeadline(deadline)
         let name = entry.path.joined(separator: "/")
         let header = entry.localHeader
         guard header + 30 <= bytes.count, uint32(bytes, header) == 0x0403_4B50 else { throw Failure.malformed }
         let start = header + 30 + Int(uint16(bytes, header + 26)) + Int(uint16(bytes, header + 28))
         guard start <= bytes.count, entry.compressedSize <= bytes.count - start else { throw Failure.malformed }
-        let packed = Array(bytes[start..<(start + entry.compressedSize)])
-        if entry.method == 0 { return packed }
-        guard entry.size > 0 else { return [] }
-        guard !packed.isEmpty else { throw Failure.damaged(name) }
-        var output = [UInt8](repeating: 0, count: entry.size)
-        let written = packed.withUnsafeBufferPointer { source in
-            output.withUnsafeMutableBufferPointer { target in
-                compression_decode_buffer(target.baseAddress!, entry.size, source.baseAddress!, entry.compressedSize, nil, COMPRESSION_ZLIB)
+        let packed = UnsafeRawBufferPointer(rebasing: bytes[start..<(start + entry.compressedSize)])
+        if entry.method == 0 {
+            var offset = 0
+            while offset < packed.count {
+                try checkDeadline(deadline)
+                let end = min(offset + chunkSize, packed.count)
+                try take(UnsafeRawBufferPointer(rebasing: packed[offset..<end]))
+                offset = end
             }
+            return
         }
-        guard written == entry.size else { throw Failure.damaged(name) }
-        return output
+        guard entry.size > 0 else { return }
+        guard !packed.isEmpty else { throw Failure.damaged(name) }
+        try inflate(packed, size: entry.size, name: name, deadline: deadline, take)
+    }
+
+    private static let chunkSize = 64 << 10
+
+    /// Raw deflate, a chunk at a time: exactly `size` bytes or it throws.
+    private static func inflate(_ packed: UnsafeRawBufferPointer, size: Int, name: String, deadline: Date?,
+                                _ take: (UnsafeRawBufferPointer) throws -> Void) throws {
+        let stream = UnsafeMutablePointer<compression_stream>.allocate(capacity: 1)
+        defer { stream.deallocate() }
+        guard compression_stream_init(stream, COMPRESSION_STREAM_DECODE, COMPRESSION_ZLIB) == COMPRESSION_STATUS_OK else { throw Failure.damaged(name) }
+        defer { compression_stream_destroy(stream) }
+        let chunk = UnsafeMutableRawBufferPointer.allocate(byteCount: chunkSize, alignment: 1)
+        defer { chunk.deallocate() }
+        stream.pointee.src_ptr = packed.baseAddress!.assumingMemoryBound(to: UInt8.self)
+        stream.pointee.src_size = packed.count
+        var total = 0
+        while true {
+            try checkDeadline(deadline)
+            stream.pointee.dst_ptr = chunk.baseAddress!.assumingMemoryBound(to: UInt8.self)
+            stream.pointee.dst_size = chunkSize
+            let status = compression_stream_process(stream, Int32(COMPRESSION_STREAM_FINALIZE.rawValue))
+            let produced = chunkSize - stream.pointee.dst_size
+            total += produced
+            guard status != COMPRESSION_STATUS_ERROR, total <= size else { throw Failure.damaged(name) }
+            if produced > 0 { try take(UnsafeRawBufferPointer(rebasing: chunk[0..<produced])) }
+            if status == COMPRESSION_STATUS_END { break }
+            // Out of input with the stream unfinished: cut short.
+            guard produced > 0 else { throw Failure.damaged(name) }
+        }
+        guard total == size else { throw Failure.damaged(name) }
     }
 
     private static let crcTable: [UInt32] = (0..<256).map { value -> UInt32 in
@@ -359,17 +429,24 @@ nonisolated enum PackageZip {
     }
 
     static func crc32(_ bytes: [UInt8]) -> UInt32 {
-        var crc: UInt32 = 0xFFFF_FFFF
-        for byte in bytes { crc = crcTable[Int((crc ^ UInt32(byte)) & 0xFF)] ^ (crc >> 8) }
-        return crc ^ 0xFFFF_FFFF
+        bytes.withUnsafeBytes { crc32(0xFFFF_FFFF, $0) } ^ 0xFFFF_FFFF
+    }
+
+    /// Carries a running checksum over more bytes.
+    private static func crc32(_ start: UInt32, _ bytes: UnsafeRawBufferPointer) -> UInt32 {
+        var crc = start
+        crcTable.withUnsafeBufferPointer { table in
+            for byte in bytes { crc = table[Int((crc ^ UInt32(byte)) & 0xFF)] ^ (crc >> 8) }
+        }
+        return crc
     }
 
     private static func checkDeadline(_ deadline: Date?) throws {
         if let deadline, Date() >= deadline { throw Failure.timedOut }
     }
 
-    private static func uint16(_ bytes: [UInt8], _ at: Int) -> UInt16 { UInt16(bytes[at]) | UInt16(bytes[at + 1]) << 8 }
-    private static func uint32(_ bytes: [UInt8], _ at: Int) -> UInt32 {
+    private static func uint16(_ bytes: UnsafeRawBufferPointer, _ at: Int) -> UInt16 { UInt16(bytes[at]) | UInt16(bytes[at + 1]) << 8 }
+    private static func uint32(_ bytes: UnsafeRawBufferPointer, _ at: Int) -> UInt32 {
         UInt32(bytes[at]) | UInt32(bytes[at + 1]) << 8 | UInt32(bytes[at + 2]) << 16 | UInt32(bytes[at + 3]) << 24
     }
 }
