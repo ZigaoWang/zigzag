@@ -14,6 +14,9 @@ nonisolated struct CRXPackage {
 
     enum Failure: Error { case notCRX3, malformed, wrongExtension, unsigned, notFromStore, crx2 }
 
+    /// Far above any real header (a few keys and signatures, a few KB).
+    static let maxHeaderLength = 1 << 20
+
     /// SHA-256 of the Chrome Web Store signing key, from Chrome's kPublisherKeyHash.
     static let webStoreKeyHash: [UInt8] = [
         0x61, 0xF7, 0xF2, 0xA6, 0xBF, 0xCF, 0x74, 0xCD, 0x0B, 0xC1, 0xFE, 0x24, 0x97, 0xCC, 0x9B, 0x04,
@@ -35,13 +38,15 @@ nonisolated struct CRXPackage {
     }
 
     private init(_ data: Data, expectedID: String?, publisherKeyHash: [UInt8]) throws {
-        let bytes = [UInt8](data)
-        guard bytes.count > 12, bytes[0..<4] == [0x43, 0x72, 0x32, 0x34] /* "Cr24" */ else { throw Failure.notCRX3 }
-        guard Self.uint32(bytes, at: 4) == 3 else { throw Failure.notCRX3 }
-        let headerLength = Int(Self.uint32(bytes, at: 8))
-        guard bytes.count >= 12 + headerLength else { throw Failure.malformed }
-        let header = Array(bytes[12..<(12 + headerLength)])
-        let archive = data.subdata(in: (12 + headerLength)..<data.count)
+        let start = [UInt8](data.prefix(12))
+        guard data.count > 12, start[0..<4] == [0x43, 0x72, 0x32, 0x34] /* "Cr24" */ else { throw Failure.notCRX3 }
+        guard Self.uint32(start, at: 4) == 3 else { throw Failure.notCRX3 }
+        let headerLength = Int(Self.uint32(start, at: 8))
+        guard headerLength <= Self.maxHeaderLength, data.count - 12 >= headerLength else { throw Failure.malformed }
+        let zipStart = data.startIndex + 12 + headerLength
+        let header = [UInt8](data[(data.startIndex + 12)..<zipStart])
+        // A slice of the package, not a copy of it.
+        let archive = data[zipStart...]
 
         var proofs: [(rsa: Bool, key: [UInt8], signature: [UInt8])] = []
         var signedData: [UInt8]?
@@ -65,12 +70,13 @@ nonisolated struct CRXPackage {
         let id = Self.extensionID(crxID)
         if let expectedID, id != expectedID { throw Failure.wrongExtension }
 
-        // What every signature in the header covers.
-        var message = Data("CRX3 SignedData".utf8) + Data([0])
-        var length = UInt32(signedData.count).littleEndian
-        message.append(Data(bytes: &length, count: 4))
-        message.append(contentsOf: signedData)
-        message.append(archive)
+        // What every signature in the header covers, hashed as it's read rather than copied into one message.
+        var hasher = SHA256()
+        hasher.update(data: Data("CRX3 SignedData".utf8) + Data([0]))
+        withUnsafeBytes(of: UInt32(signedData.count).littleEndian) { hasher.update(bufferPointer: $0) }
+        hasher.update(data: signedData)
+        hasher.update(data: archive)
+        let message = hasher.finalize()
 
         // The developer's key is the one whose hash is the ID; its signature is the one that matters.
         let developer = proofs.filter { Array(SHA256.hash(data: $0.key).prefix(16)) == crxID }
@@ -87,11 +93,11 @@ nonisolated struct CRXPackage {
         String(hash.flatMap { [$0 >> 4, $0 & 0x0F] }.map { Character(UnicodeScalar(UInt8(ascii: "a") + $0)) })
     }
 
-    private static func verify(_ proof: (rsa: Bool, key: [UInt8], signature: [UInt8]), message: Data) -> Bool {
+    private static func verify(_ proof: (rsa: Bool, key: [UInt8], signature: [UInt8]), message: SHA256.Digest) -> Bool {
         if proof.rsa {
             guard let pkcs1 = rsaPublicKey(fromSPKI: proof.key),
                   let key = SecKeyCreateWithData(Data(pkcs1) as CFData, [kSecAttrKeyType: kSecAttrKeyTypeRSA, kSecAttrKeyClass: kSecAttrKeyClassPublic] as CFDictionary, nil) else { return false }
-            return SecKeyVerifySignature(key, .rsaSignatureMessagePKCS1v15SHA256, message as CFData, Data(proof.signature) as CFData, nil)
+            return SecKeyVerifySignature(key, .rsaSignatureDigestPKCS1v15SHA256, Data(message) as CFData, Data(proof.signature) as CFData, nil)
         }
         guard let key = try? P256.Signing.PublicKey(derRepresentation: proof.key),
               let signature = try? P256.Signing.ECDSASignature(derRepresentation: proof.signature) else { return false }
