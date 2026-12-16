@@ -229,6 +229,17 @@ struct SiteControlTests {
         }
     }
 
+    /// Off in Settings for a subdomain listed on its own leaves its parent site's compatibility mode on, as before.
+    @Test func compatibilityOffInSettingsLeavesTheParentsOn() throws {
+        try withStores {
+            SiteCompatibility.set(true, forSite: site)
+            SiteCompatibility.set(true, forSite: "sub.\(site)")
+            SiteControl.compatibility.write(.compatibility(false), in: settingsContext("sub.\(site)"))
+            #expect(SiteBoosts.all["sub.\(site)"]?.compatible != true)
+            #expect(SiteBoosts.all[site]?.compatible == true)
+        }
+    }
+
     /// A private page keeps nothing and clears nothing, even when handed a tab; a private tab refuses writes from an
     /// otherwise everyday context.
     @Test func privateWindowsKeepAndClearNothing() throws {
