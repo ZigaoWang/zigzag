@@ -119,6 +119,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 移除个人资料后，现在也会把它从 Zigzag 为更新保留的备份中清除。如果其中某个备份无法更改，移除会保持待完成状态，Zigzag 会在下次启动时再试。以前，该个人资料的页面和历史记录可能会留在这些备份里。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#842](https://github.com/ZigaoWang/zigzag/issues/842))
 - 从 Safari 导出的 zip 导入数据时，不再使用单独的解压工具。Zigzag 会自己解压，并拒绝包含链接、文件夹以外的文件，或内容远超一份导出的 zip，所以有问题的 zip 不会塞满磁盘，也读不到别处的文件。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#824](https://github.com/ZigaoWang/zigzag/issues/824))
 - 恢复含有损坏条目的 Zigzag 备份时，现在会恢复其余所有内容，并说明有些条目被跳过了。以前，只要有一个坏条目，整个备份就读不出来。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#838](https://github.com/ZigaoWang/zigzag/issues/838))
+- 截取元素现在会像截取整页一样，把元素限制在四十屏以内，所以带有超大元素的页面不会再让 Zigzag 卡住或耗尽内存。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#827](https://github.com/ZigaoWang/zigzag/issues/827))
 - 从无痕窗口打开的历史记录现在会在普通窗口中打开，和书签、归档、设置一样。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#859](https://github.com/ZigaoWang/zigzag/issues/859))
 - 在历史记录、书签和归档页面上，包含 %TITLE% 这类占位符的名称或标签现在会按原样显示。以前，Zigzag 可能会在那里放入页面的一部分。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#907](https://github.com/ZigaoWang/zigzag/issues/907))
 
