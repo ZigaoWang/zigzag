@@ -59,7 +59,7 @@ struct SiteIdentityTests {
     }
 
     @Test func aUnicodeURLAndItsPunycodeSpellingAreOneSite() throws {
-        let unicode = url("https://bücher.de./path")
+        let unicode = url("https://bücher.de/path")
         let punycode = url("https://xn--bcher-kva.de/path")
         let unicodeID = try #require(SiteIdentity(url: unicode))
         let punycodeID = try #require(SiteIdentity(url: punycode))
@@ -95,10 +95,20 @@ struct SiteIdentityTests {
         #expect(hostOnly.displayHost == "example.com")
         #expect(hostOnly.site == "example.com")
         #expect(hostOnly.origin == nil)
-        #expect(hostOnly.iconKey == "example.com")
-        #expect(HistoryStore.normalizedHost(url("https://WWW.Example.com./a")) == "example.com")
+        #expect(hostOnly.iconKey == "example.com.")
         #expect(ContentBlocker.site(of: nil) == nil)
         #expect(SiteRoutes.site(of: url("file:///tmp/a.html")) == nil)
+    }
+
+    @Test func storedKeysKeepATrailingDot() throws {
+        let page = url("https://WWW.Example.com./a")
+        #expect(HistoryStore.normalizedHost(page) == "example.com.")
+        #expect(FaviconStore.siteKey(for: page) == "example.com.")
+        #expect(SiteOrigin.of(page) == "https://www.example.com.")
+        #expect(SiteOrigin.make(scheme: "https", host: "example.com.", port: nil) == "https://example.com.")
+        #expect(try #require(Origin(page)).host == "www.example.com.")
+        #expect(ContentBlocker.site(of: page) == "example.com")
+        #expect(KeptCookies.site(ofHost: "www.example.com.") == "example.com")
     }
 
     @Test func savedLoginsFillAcrossTheSameIdnSite() throws {

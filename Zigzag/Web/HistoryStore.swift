@@ -192,7 +192,7 @@ final class HistoryStore {
 
     /// Takes every page on one site out of History, with or without "www.".
     func remove(host: String) -> HistoryRemoval {
-        let site = SiteIdentity(host: host)?.displayHost ?? host.lowercased().withoutWWW
+        let site = host.lowercased().withoutWWW
         // By host in one statement, here and in the backups: a site with thousands of pages is one delete, not one per
         // page and a backup statement listing every address.
         let visits = database.sync { db -> [HistoryEntry] in
@@ -307,7 +307,7 @@ final class HistoryStore {
     }
 
     nonisolated static func normalizedHost(_ url: URL) -> String {
-        SiteIdentity(url: url)?.displayHost ?? ""
+        SiteIdentity(url: url)?.exactHost.withoutWWW ?? ""
     }
 
     nonisolated static func words(_ query: String) -> [String] {

@@ -13,7 +13,7 @@ nonisolated struct Origin: Hashable, Sendable, CustomStringConvertible {
         guard let identity = SiteIdentity(url: url), let scheme = identity.scheme,
               scheme == "https" || scheme == "http" else { return nil }
         self.scheme = scheme
-        self.host = identity.host
+        self.host = identity.exactHost
         // The default port is the same origin as no port.
         let port = identity.port
         self.port = (port == 443 && scheme == "https") || (port == 80 && scheme == "http") ? nil : port
@@ -27,7 +27,7 @@ nonisolated struct Origin: Hashable, Sendable, CustomStringConvertible {
 
     var description: String { port.map { "\(scheme)://\(host):\($0)" } ?? "\(scheme)://\(host)" }
     /// What a person calls the site: "github.com".
-    var displayName: String { SiteIdentity(host: host)?.displayHost ?? host }
+    var displayName: String { host.hasPrefix("www.") ? String(host.dropFirst(4)) : host }
     var url: URL? { URL(string: description) }
     /// Whether a login saved here may fill on `page`: the same origin; an old http login on the same site's
     /// secure page (never the other way round); or another part of the same site on a secure page, as Safari and

@@ -16,7 +16,8 @@ enum KeptCookies {
     /// The site a host is kept under: its registrable domain, or its own host where there's none (localhost, an
     /// address), without "www.".
     nonisolated static func site(ofHost host: String) -> String? {
-        SiteIdentity(host: host)?.site
+        guard let host = SiteIdentity(host: host)?.displayHost else { return nil }
+        return PublicSuffix.registrableDomain(host) ?? host
     }
 
     /// The site of a web page; nil for anything but http and https.
