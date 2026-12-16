@@ -121,6 +121,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Il ripristino di un backup ora legge le immagini degli spazi e le icone nell’helper per le immagini isolato, come Zigzag legge le icone dei siti, mai in Zigzag stesso. Un’immagine che l’helper non legge viene tralasciata, e la finestra Importa dice che alcune voci sono state saltate. Un backup ripristina al massimo 500 immagini di spazio fino a 32 MB ciascuna e 5.000 icone fino a 1 MB ciascuna. ([#823](https://github.com/ZigaoWang/zigzag/issues/823))
 - Un file .xpi oltre 512 MB ora viene rifiutato prima di essere letto, come già accadeva per i .crx, e l’installazione di un’estensione non tiene più in memoria copie in più dell’intero pacchetto né riserva la dimensione dichiarata da un suo file prima di estrarlo. ([#831](https://github.com/ZigaoWang/zigzag/issues/831))
 - Una pagina non può più tornare da sola a schermo intero dopo che ne sei uscito, né cambiarlo di continuo: ogni clic o tasto le permette di andare a schermo intero una sola volta, come in Chrome e Safari. ([#943](https://github.com/ZigaoWang/zigzag/issues/943))
+- Zigzag non si chiude e non si blocca più quando le cartelle fissate sono annidate per migliaia di livelli, come può portare un backup ripristinato o una sincronizzazione: all’avvio, durante la sincronizzazione o esportando i tuoi dati. Anche le cartelle dei segnalibri annidate così in profondità si aprono. ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
 
 ## [1.0.0] - 2026-12-12
 

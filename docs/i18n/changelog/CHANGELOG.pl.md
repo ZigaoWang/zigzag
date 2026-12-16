@@ -121,6 +121,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Przywracanie kopii zapasowej odczytuje teraz obrazy przestrzeni i ikony w odizolowanym pomocniku obrazów, tak jak Zigzag odczytuje ikony stron, nigdy w samym Zigzag. Obraz, którego pomocnik nie odczyta, jest pomijany, a okno Importuj mówi, że niektóre pozycje zostały pominięte. Z jednej kopii przywracanych jest najwyżej 500 obrazów przestrzeni po maksymalnie 32 MB i 5000 ikon po maksymalnie 1 MB. ([#823](https://github.com/ZigaoWang/zigzag/issues/823))
 - Plik .xpi większy niż 512 MB jest teraz odrzucany, zanim zostanie odczytany, tak jak już plik .crx, a instalowanie rozszerzenia nie trzyma już w pamięci dodatkowych kopii całego pakietu ani nie rezerwuje z góry rozmiaru, jaki deklaruje plik w środku. ([#831](https://github.com/ZigaoWang/zigzag/issues/831))
 - Strona nie może już sama wrócić do pełnego ekranu po tym, jak go opuścisz, ani przełączać go raz za razem: każde kliknięcie lub klawisz pozwala jej wejść na pełny ekran tylko raz, jak w Chrome i Safari. ([#943](https://github.com/ZigaoWang/zigzag/issues/943))
+- Zigzag nie zamyka się już i nie zawiesza, gdy przypięte foldery są zagnieżdżone na tysiące poziomów, co może przynieść przywrócona kopia zapasowa lub synchronizacja: przy uruchomieniu, podczas synchronizacji ani przy eksporcie danych. Tak głęboko zagnieżdżone foldery zakładek też się otwierają. ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
 
 ## [1.0.0] - 2026-12-12
 

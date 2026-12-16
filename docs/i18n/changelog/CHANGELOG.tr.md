@@ -121,6 +121,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Bir yedeği geri yüklemek, alan resimlerini ve simgeleri artık sitelerin simgeleri gibi korumalı resim yardımcısında okur, hiçbir zaman Zigzag'in kendisinde değil. Yardımcının okumadığı bir resim dışarıda kalır ve İçe Aktar penceresi bazı girişlerin atlandığını söyler. Bir yedek en fazla 500 alan resmini (her biri en fazla 32 MB) ve 5.000 simgeyi (her biri en fazla 1 MB) geri yükler. ([#823](https://github.com/ZigaoWang/zigzag/issues/823))
 - 512 MB'tan büyük bir .xpi dosyası artık .crx dosyalarında olduğu gibi okunmadan reddedilir ve bir genişletmeyi yüklemek artık paketin tamamının fazladan kopyalarını bellekte tutmaz, içindeki bir dosyanın bildirdiği boyutu da açmadan önce ayırmaz. ([#831](https://github.com/ZigaoWang/zigzag/issues/831))
 - Bir sayfa, siz çıktıktan sonra kendini yeniden tam ekrana alamaz ya da tam ekranı tekrar tekrar değiştiremez: Chrome ve Safari’de olduğu gibi her tıklama ya da tuş, sayfanın tam ekrana yalnızca bir kez geçmesine izin verir. ([#943](https://github.com/ZigaoWang/zigzag/issues/943))
+- Sabitlenmiş klasörler, geri yüklenen bir yedeğin ya da eşzamanlamanın getirebileceği gibi binlerce düzey iç içe olduğunda Zigzag artık açılışta, eşzamanlarken ya da verilerini dışa aktarırken çökmüyor veya donmuyor. Bu kadar derin iç içe yer imi klasörleri de açılıyor. ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
 
 ## [1.0.0] - 2026-12-12
 
