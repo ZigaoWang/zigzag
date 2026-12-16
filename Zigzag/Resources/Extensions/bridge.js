@@ -105,17 +105,8 @@
   // here as the original fetch; a write that would do either fails, as it may not be sent twice.
   // This Mac by the names loopback is reached by; http only, because that is what WebKit blocks. An extension
   // reaches it through the person's own switch for it, not through host access (a loopback address has none).
-  const localLoopback = (url) => {
-    if (url.protocol !== 'http:') return false;
-    let host = url.hostname.toLowerCase();
-    if (host.startsWith('[') && host.endsWith(']')) host = host.slice(1, -1);
-    if (host.endsWith('.')) host = host.slice(0, -1);
-    if (host === 'localhost' || host.endsWith('.localhost')
-        || host === '::1' || host === '0:0:0:0:0:0:0:1') return true;
-    const parts = host.split('.');
-    return parts.length === 4 && parts.every((p) => /^\d{1,3}$/.test(p) && Number(p) <= 255)
-      && parts[0] === '127';
-  };
+  __ZIGZAG_LOOPBACK__
+  const localLoopback = (url) => url.protocol === 'http:' && __zigzagLoopbackHost(url.hostname);
 
   if (typeof globalThis.fetch === 'function') {
     const nativeFetch = globalThis.fetch.bind(globalThis);

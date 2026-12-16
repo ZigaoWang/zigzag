@@ -107,7 +107,6 @@ enum ProxyCheck {
     }
 
     static func isOnThisMac(_ host: String) -> Bool {
-        let host = host.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
-        return host == "localhost" || host == "::1" || host.hasPrefix("127.")
+        Loopback.isLoopback(host: host)
     }
 }
