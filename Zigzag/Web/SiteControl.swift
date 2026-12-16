@@ -198,7 +198,8 @@ enum SiteControl: String, CaseIterable {
                 SiteControl.reload(target)
             }
         case (.compatibility, .compatibility(let on)):
-            SiteCompatibility.set(on, for: url)
+            // Settings changes only the listed site's own, leaving a parent site's alone.
+            if context.surface == .settings { SiteCompatibility.set(on, forSite: site) } else { SiteCompatibility.set(on, for: url) }
             for target in reloadTargets(in: context, tab: tab, site: site) {
                 SiteControl.reload(target)
             }
