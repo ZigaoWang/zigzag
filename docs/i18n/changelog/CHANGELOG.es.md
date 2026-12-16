@@ -120,6 +120,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Zigzag ya no se cierra al abrirse cuando hay carpetas fijadas anidadas miles de niveles, como puede traer una copia de seguridad restaurada o una sincronización. Las carpetas de marcadores anidadas a esa profundidad también se abren. ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
 - Al restaurar una copia de seguridad, las imágenes de los espacios y los iconos ahora se leen en el asistente de imágenes aislado, como Zigzag lee los iconos de los sitios, nunca en el propio Zigzag. Una imagen que el asistente no lee se omite, y la ventana Importar dice que se omitieron algunas entradas. Una copia restaura como máximo 500 imágenes de espacio de hasta 32 MB cada una y 5.000 iconos de hasta 1 MB cada uno. ([#823](https://github.com/ZigaoWang/zigzag/issues/823))
 - Un archivo .xpi de más de 512 MB ahora se rechaza antes de leerlo, como ya pasaba con los .crx, e instalar una extensión ya no guarda copias de más del paquete entero en memoria ni reserva el tamaño que declara un archivo suyo antes de descomprimirlo. ([#831](https://github.com/ZigaoWang/zigzag/issues/831))
+- Una página ya no puede volver sola a pantalla completa después de que salgas, ni cambiarla una y otra vez: cada clic o tecla le permite pasar a pantalla completa una sola vez, como en Chrome y Safari. ([#943](https://github.com/ZigaoWang/zigzag/issues/943))
 
 ## [1.0.0] - 2026-12-12
 
