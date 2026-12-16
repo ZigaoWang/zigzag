@@ -87,23 +87,7 @@ final class FaviconStore {
     /// each have their own icon. The port a scheme uses by default is left out, so `example.com` and
     /// `example.com:443` stay one site.
     nonisolated static func siteKey(for url: URL) -> String? {
-        guard let host = url.host()?.lowercased() else { return nil }
-        var site = host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
-        if let port = url.port, port > 0, port != defaultPort(for: url.scheme) { site += ":\(port)" }
-        // Google runs separate apps under one host, each with its own icon: Maps mustn't become Search's icon.
-        if let app = url.pathComponents.dropFirst().first?.lowercased(), site == "google.com" || site.hasPrefix("google.com:"),
-           Self.googleApps.contains(app) {
-            return site + "/" + app
-        }
-        return site
-    }
-
-    nonisolated private static func defaultPort(for scheme: String?) -> Int? {
-        switch scheme?.lowercased() {
-        case "http": 80
-        case "https": 443
-        default: nil
-        }
+        SiteIdentity(url: url)?.iconKey
     }
 
     nonisolated private func key(for url: URL) -> String? { Self.siteKey(for: url) }
@@ -152,8 +136,6 @@ final class FaviconStore {
         if let section = Self.sectionKey(for: url), sections.contains(section) { return [section, site] }
         return [site]
     }
-
-    nonisolated private static let googleApps: Set<String> = ["maps", "travel", "flights", "finance", "shopping", "books", "earth"]
 
     private init() {
         // Before Google's apps had their own icons, one of them could have taken over google.com's.

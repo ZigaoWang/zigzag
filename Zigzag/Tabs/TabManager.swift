@@ -443,8 +443,9 @@ final class TabManager {
     /// What counts as one site for placing tabs: the registrable domain (mail.google.com and docs.google.com are
     /// google.com), or the whole host where there isn't one (an IP address, localhost).
     nonisolated static func site(of url: URL?) -> String? {
-        guard let url, url.scheme == "http" || url.scheme == "https", let host = url.host()?.lowercased(), !host.isEmpty else { return nil }
-        return PublicSuffix.registrableDomain(host) ?? host
+        guard let url, let identity = SiteIdentity(url: url), let scheme = identity.scheme,
+              scheme == "http" || scheme == "https" else { return nil }
+        return identity.site
     }
 
     /// Where a new tab lands in a space's list: next to the tab it came from (after the others it already opened, so a

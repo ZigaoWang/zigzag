@@ -152,10 +152,8 @@ enum SiteRoutes {
 
     private static func host(of url: URL?) -> String? {
         guard let url, ["http", "https"].contains(url.scheme?.lowercased() ?? ""),
-              var host = url.host(percentEncoded: false)?.lowercased(), !host.isEmpty else { return nil }
-        if host.hasSuffix(".") { host.removeLast() }
-        if host.contains(":") && !host.hasPrefix("[") { return "[\(host)]" }
-        return host.isEmpty ? nil : host
+              let host = SiteIdentity(url: url)?.host else { return nil }
+        return host.contains(":") ? "[\(host)]" : host
     }
 
     static func site(of url: URL?) -> String? { host(of: url)?.withoutWWW }
@@ -314,7 +312,7 @@ enum SiteRoutes {
         if linkActivated { return true }
         guard !fromMainFrame, let frame = frameHost?.lowercased(), !frame.isEmpty,
               let page = pageHost?.lowercased(), !page.isEmpty else { return false }
-        return frame != page && (PublicSuffix.registrableDomain(frame) ?? frame) != (PublicSuffix.registrableDomain(page) ?? page)
+        return frame != page && (SiteIdentity(host: frame)?.site ?? frame) != (SiteIdentity(host: page)?.site ?? page)
     }
 
     /// Where a page from `tab` (else from the space `window` shows) would open; its profile decides over its window.

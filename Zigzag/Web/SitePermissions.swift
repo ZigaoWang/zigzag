@@ -9,14 +9,7 @@ import os
 /// data:, about:) have no origin to keep an answer under: they're asked every time.
 enum SiteOrigin {
     nonisolated static func make(scheme: String, host: String, port: Int?) -> String? {
-        let scheme = scheme.lowercased()
-        var host = host.lowercased()
-        if host.hasPrefix("["), host.hasSuffix("]") { host = String(host.dropFirst().dropLast()) }
-        guard !scheme.isEmpty, !host.isEmpty, !host.contains("|"), !host.contains("/"), !host.contains("[") else { return nil }
-        if host.contains(":") { host = "[\(host)]" }
-        let standard = scheme == "https" ? 443 : scheme == "http" ? 80 : nil
-        guard let port, port > 0, port != standard else { return "\(scheme)://\(host)" }
-        return "\(scheme)://\(host):\(port)"
+        SiteIdentity(scheme: scheme, host: host, port: port)?.origin
     }
 
     /// The origin of a page's address. A blob: address belongs to the page that made it.
@@ -25,8 +18,7 @@ enum SiteOrigin {
         if scheme == "blob" {
             return URL(string: String(url.absoluteString.dropFirst("blob:".count))).flatMap { $0.scheme?.lowercased() == "blob" ? nil : of($0) }
         }
-        guard let host = url.host(percentEncoded: false) else { return nil }
-        return make(scheme: scheme, host: host, port: url.port)
+        return SiteIdentity(url: url)?.origin
     }
 
     /// The origin WebKit says asked: the frame's own, which for a frame from elsewhere isn't the page's. WebKit

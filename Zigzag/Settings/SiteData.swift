@@ -55,8 +55,7 @@ nonisolated enum SiteDataListing {
     /// The site a record is listed under: its registrable domain, or its own name where there's none (localhost,
     /// an address, a name the Public Suffix List doesn't know).
     static func site(of name: String) -> String {
-        let name = name.lowercased()
-        return PublicSuffix.registrableDomain(name) ?? name
+        SiteIdentity(host: name)?.site ?? name.lowercased()
     }
 
     /// The records by site, sorted by name.

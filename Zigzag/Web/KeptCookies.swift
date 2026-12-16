@@ -13,13 +13,10 @@ enum KeptCookies {
 
     // MARK: Sites
 
-    /// The site a host is kept under: its registrable domain, or the host itself (localhost, an address).
+    /// The site a host is kept under: its registrable domain, or its own host where there's none (localhost, an
+    /// address), without "www.".
     nonisolated static func site(ofHost host: String) -> String? {
-        var host = host.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
-        if host.hasSuffix("."), host.count > 1 { host.removeLast() }
-        if host.hasPrefix("www."), host.count > 4 { host.removeFirst(4) }
-        guard !host.isEmpty, !host.hasPrefix(".") else { return nil }
-        return PublicSuffix.registrableDomain(host) ?? host
+        SiteIdentity(host: host)?.site
     }
 
     /// The site of a web page; nil for anything but http and https.
