@@ -36,7 +36,10 @@ struct DownloadCoordinatorTests {
         #expect(coordinator.decide(mimeType: "text/html", contentDisposition: "attachment; filename=\"page.html\"",
                                   canShowMIMEType: true, isMainFrame: true) == .download)
         #expect(coordinator.decide(mimeType: "text/html", contentDisposition: nil, canShowMIMEType: true, isMainFrame: true) == .allow)
-        #expect(coordinator.decide(mimeType: "application/zip", contentDisposition: nil, canShowMIMEType: false, isMainFrame: true) == .download)
+        // A second unclicked file this soon is held back; a fresh page saves it.
+        #expect(coordinator.decide(mimeType: "application/zip", contentDisposition: nil, canShowMIMEType: false, isMainFrame: true) == .cancel)
+        #expect(DownloadCoordinator().decide(mimeType: "application/zip", contentDisposition: nil, canShowMIMEType: false,
+                                             isMainFrame: true) == .download)
 
         #expect(DownloadCoordinator.filename(from: #"attachment; filename="Report.PDF""#) == "Report.PDF")
         #expect(DownloadCoordinator.filename(from: #"attachment; FILENAME="Report.PDF""#) == "Report.PDF")
