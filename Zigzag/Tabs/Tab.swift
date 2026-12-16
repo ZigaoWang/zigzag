@@ -1358,8 +1358,8 @@ final class Tab: NSObject {
     private var ownHistoryTarget: URL?
     /// Where ⌘← or ⌘→ may take the page, until when: WebKit goes there itself, and it's Zigzag's Back or Forward too.
     private var keyHistoryTarget: (url: URL, until: TimeInterval)?
-    /// Download policy for its pages (same as pop-up windows').
-    private let downloads = DownloadPolicy()
+    /// Download policy and site gate for its pages (same as pop-up windows').
+    private let downloads = DownloadCoordinator()
     /// When each step of its loads came, for Report a Problem when one stalls (#548).
     let loadTimings = LoadTimings()
     /// The loads WebKit has started (`didStartProvisionalNavigation`), held weakly.
@@ -2953,7 +2953,7 @@ extension Tab: WKNavigationDelegate {
         // A server-sent file (attachment, or a type WebKit can't show) may go to another app. Cancelling here avoids a
         // download row and a blank tab. `decide` already held back a burst of unclicked ones.
         if policy == .download, let target = response.url {
-            let name = DownloadHandoff.name(for: target, given: Self.filename(from: disposition))
+            let name = DownloadHandoff.name(for: target, given: DownloadCoordinator.filename(from: disposition))
             let filename = name.filename
             let wasClicked = downloads.mainFrameWasClicked && navigationResponse.isForMainFrame
             if await handOffIfWanted(target, request: URLRequest(url: target), appliesToLinks: false, webView: webView,
@@ -3005,23 +3005,19 @@ extension Tab: WKNavigationDelegate {
     /// page, "Always" saved. `retry`: the request to offer again, if repeatable. `frameSites`: a frame's own sites.
     private func mayDownload(_ url: URL, in webView: WKWebView, retry: URLRequest? = nil, asking: Bool = true,
                              frameSites: [String] = []) async -> Bool {
-        guard let origin = SiteOrigin.of(webView.url ?? url) else {
-            // Local files have no site to ask about. A page without a nameable origin (about:blank, data:) can't
-            // download when asking is on; with asking off it downloads as before.
-            if SitePermissions.pageWithoutSiteMayDownload(isFile: (webView.url ?? url).isFileURL) { return true }
-            refusedDownload(in: webView, text: DownloadPolicy.blockedText,
-                            note: "A page with no site of its own tried to save a file")
+        let outcome = await downloads.requestPermission(targetURL: url, pageURL: webView.url, frameSites: frameSites, asking: asking) { request in
+            await SitePermissions.downloadsAllowed(origin: request.origin, frameSites: request.frameSites, window: host?.hostWindow,
+                                                   isPrivate: isPrivate, tab: self, asking: request.asking, profile: profile.id)
+        }
+        switch outcome {
+        case .allowed:
+            return true
+        case .refused(let refusal):
+            refusedDownload(in: webView, text: refusal.text, note: refusal.note,
+                            action: refusal.origin.flatMap { askAgain(origin: $0, request: retry, in: webView) })
             DownloadManager.shared.dropFileHandoff(for: url, from: webView)
             return false
         }
-        let allowed = await SitePermissions.downloadsAllowed(origin: origin, frameSites: frameSites, window: host?.hostWindow,
-                                                             isPrivate: isPrivate, tab: self, asking: asking, profile: profile.id)
-        if !allowed {
-            refusedDownload(in: webView, text: DownloadPolicy.blockedText, note: "This site is not allowed to save files",
-                            action: askAgain(origin: origin, request: retry, in: webView))
-            DownloadManager.shared.dropFileHandoff(for: url, from: webView)
-        }
-        return allowed
     }
 
     /// A blocked download's Allow Once. WebKit's refusal is final, so it re-requests through the tab's page (the site's
@@ -3041,19 +3037,9 @@ extension Tab: WKNavigationDelegate {
                 })
     }
 
-    /// The filename in a Content-Disposition header (extended or plain).
+    /// The filename in a Content-Disposition header (extended or plain), shared with pop-ups.
     nonisolated static func filename(from disposition: String) -> String? {
-        if let star = disposition.range(of: "filename*=", options: .caseInsensitive) {
-            let rest = disposition[star.upperBound...]
-            let value = rest.split(separator: ";", maxSplits: 1).first.map(String.init) ?? ""
-            let encoded = value.split(separator: "'", maxSplits: 2).last.map(String.init) ?? value
-            return encoded.removingPercentEncoding ?? encoded
-        }
-        guard let plain = disposition.range(of: "filename=", options: .caseInsensitive) else { return nil }
-        var value = disposition[plain.upperBound...].split(separator: ";", maxSplits: 1).first.map(String.init) ?? ""
-        value = value.trimmingCharacters(in: .whitespaces)
-        if value.hasPrefix("\""), value.hasSuffix("\""), value.count >= 2 { value = String(value.dropFirst().dropLast()) }
-        return value.isEmpty ? nil : value
+        DownloadCoordinator.filename(from: disposition)
     }
 
     /// The requesting origin: the frame's if the navigation came from one, else the page's (an ad iframe asks as the
