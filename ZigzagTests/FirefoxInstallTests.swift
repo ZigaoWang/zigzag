@@ -336,6 +336,24 @@ struct FirefoxInstallTests {
 
     // MARK: Tests
 
+    /// A package file past the size cap is refused before it's read, whatever kind it is (#831).
+    @Test func aPackageFileTooLargeIsRefusedUnread() async throws {
+        let work = try Workspace()
+        defer { work.cleanUp() }
+        for kind in ["xpi", "crx"] {
+            let url = work.folder.appendingPathComponent("huge.\(kind)")
+            // Sparse: no disk is used for its size.
+            FileManager.default.createFile(atPath: url.path, contents: try Self.xpi(Self.manifest("huge@example.com", "1.0")))
+            let handle = try FileHandle(forWritingTo: url)
+            try handle.truncate(atOffset: UInt64(ExtensionStore.maxPackageBytes + 1))
+            try handle.close()
+            #expect(ExtensionStore.readPackage(at: url) == nil)
+            let result = kind == "xpi" ? await ExtensionStore.prepareInstallXPI(at: url) : await ExtensionStore.prepareInstallCRX(at: url)
+            guard case .failure(.unpack) = result else { Issue.record("\(kind) past the cap was prepared"); continue }
+        }
+        #expect(ExtensionStore.readPackage(at: try work.xpiFile(Data("small".utf8))) == Data("small".utf8))
+    }
+
     /// Bytes already checked are prepared as they are, never read again from disk.
     @Test func checkedBytesArePreparedAsTheyAre() async throws {
         let work = try Workspace()
