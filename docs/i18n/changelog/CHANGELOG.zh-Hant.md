@@ -32,6 +32,7 @@
 ### 修正
 - 更新廣告攔截的清單與腳本時，Zigzag 不再向代管它們的網站報出自己的名稱：這些下載以及設定時取得的圖示，現在送出的瀏覽器識別與你開啟的網頁相同。 ([#816](https://github.com/ZigaoWang/zigzag/issues/816))
 - 匯出資料時，歷史記錄很長也不會再卡住 Zigzag：備份在背景讀取和編碼，耗時較長時會顯示通知和「取消」，之後才出現儲存面板。無法存下全部檔案的匯出現在不會留下任何檔案，並會如實說明，而不是在有檔案留下時提示什麼都沒儲存。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#839](https://github.com/ZigaoWang/zigzag/issues/839), [#876](https://github.com/ZigaoWang/zigzag/issues/876))
+- 還原大型備份時不會再卡住 Zigzag：檔案在背景讀取，成千上萬的資料夾、空間或網站規則也能瞬間合併，而不是要等幾分鐘。超過 2 GB 的檔案不會被讀取，而是顯示一則訊息拒絕。 ([#830](https://github.com/ZigaoWang/zigzag/issues/830))
 - 「設為預設瀏覽器」現在會在 macOS 沒有變更你的預設瀏覽器時說明，例如在拒絕變更的受管理 Mac 上，並指向「系統設定 › 桌面與 Dock」。取消 macOS 的詢問時，仍然不會有任何提示。感謝 [Lakeland97](https://github.com/Lakeland97)。([#873](https://github.com/ZigaoWang/zigzag/issues/873))
 - 在閱讀器中開啟尋找列時按 Esc，現在只會關閉尋找列，文章保持開啟。感謝 [Lakeland97](https://github.com/Lakeland97)。([#918](https://github.com/ZigaoWang/zigzag/issues/918))
 - 分頁關閉或其網頁消失後，迷你播放器不再繼續向已關閉分頁的網頁詢問影片。感謝 [Lakeland97](https://github.com/Lakeland97)。([#852](https://github.com/ZigaoWang/zigzag/issues/852))
