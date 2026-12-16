@@ -16,6 +16,8 @@ final class Renderer: NSObject, PDFRendering, @unchecked Sendable {
     private var sizes: [CGSize] = []
     /// Where each page asked for dark paints its pictures, found once (`PictureAreas`).
     private var pictures: [Int: [[CGPoint]]] = [:]
+    /// The document's text budget, shared across its `text` and `strings` requests.
+    private var textBudget = PDFLimits.TextBudget()
 
     func ownInstance() { Listener.shared.isOwnInstance() }
 
@@ -24,6 +26,7 @@ final class Renderer: NSObject, PDFRendering, @unchecked Sendable {
             document = nil
             sizes = []
             pictures = [:]
+            textBudget = PDFLimits.TextBudget()
             #if DEBUG
             // Tests only: a PDF that brings the helper down, and one that keeps it busy, to see each fail alone.
             if data.starts(with: Data("%PDF-ZIGZAG-TEST-CRASH".utf8)) { exit(1) }
@@ -92,6 +95,7 @@ final class Renderer: NSObject, PDFRendering, @unchecked Sendable {
         run(PDFLimits.textTime) { [self] in
             guard let document else { reply(nil, false); return }
             guard sizes.indices.contains(index), let page = document.page(at: index) else { reply(nil, true); return }
+            guard !textBudget.isExceeded else { reply(nil, true); return }
             let height = sizes[index].height
             let transform = page.transform(for: .cropBox)
             /// From the page's own space to its shown space, y going down.
@@ -101,17 +105,31 @@ final class Renderer: NSObject, PDFRendering, @unchecked Sendable {
             }
             let string = Self.string(of: page)
             let units = (string as NSString).length
+            guard textBudget.take(units) else { reply(nil, true); return }
             var boxes = Data(capacity: units * 16)
-            for unit in 0..<units {
-                // Asked as a selection of that one unit: `characterBounds(at:)` counts without the line breaks the
-                // page's string has, and drifts a character further each line.
-                let character = (string as NSString).character(at: unit)
-                let box = character == 10 || character == 13 ? .null
-                    : page.selection(for: NSRange(location: unit, length: 1))?.bounds(for: page) ?? .null
-                let rect = box.isNull || box.isInfinite || box.width <= 0 || box.height <= 0 ? .zero : shown(box)
+            func add(_ rect: CGRect) {
                 for value in [rect.minX, rect.minY, rect.width, rect.height] {
                     withUnsafeBytes(of: Float32(value.isFinite ? value : 0)) { boxes.append(contentsOf: $0) }
                 }
+            }
+            // One bound for each composed-character run, not a selection per UTF-16 unit: PDFKit counts its
+            // character bounds without the line breaks `page.string` has, so those don't advance the bound.
+            let characters = string as NSString
+            var bound = 0, unit = 0
+            while unit < units {
+                let character = characters.character(at: unit)
+                if character == 10 || character == 13 {
+                    add(.zero)
+                    unit += 1
+                    continue
+                }
+                let run = characters.rangeOfComposedCharacterSequence(at: unit)
+                let box = page.characterBounds(at: bound)
+                bound += 1
+                let rect = box.isNull || box.isInfinite || box.width <= 0 || box.height <= 0 ? .zero : shown(box)
+                let length = min(max(run.length, 1), units - unit)
+                for _ in 0..<length { add(rect) }
+                unit += length
             }
             var links: [RemoteLink] = []
             for annotation in page.annotations where annotation.type == "Link" {
@@ -135,7 +153,10 @@ final class Renderer: NSObject, PDFRendering, @unchecked Sendable {
     func strings(reply: @escaping @Sendable (RemotePDFStrings?, Bool) -> Void) {
         run(PDFLimits.stringsTime) { [self] in
             guard let document else { reply(nil, false); return }
-            reply(RemotePDFStrings((0..<sizes.count).map { index in document.page(at: index).map(Self.string(of:)) ?? "" }), true)
+            guard let strings = PDFLimits.documentStrings(count: sizes.count, budget: &textBudget, page: { index in
+                document.page(at: index).map(Self.string(of:)) ?? ""
+            }) else { reply(RemotePDFStrings.tooMuch, true); return }
+            reply(RemotePDFStrings(strings), true)
         }
     }
 

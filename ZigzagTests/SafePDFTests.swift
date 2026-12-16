@@ -420,6 +420,18 @@ import WebKit
         #expect(await document.text(page: 1) != nil)
     }
 
+    /// A document past its text budget says so instead of sending part of it: find and page text come back empty
+    /// and the PDF still draws.
+    @Test @MainActor func textPastItsDocumentBudgetLeavesThePDFOpen() async throws {
+        let document = SafePDF(data: Data("%PDF-fake".utf8)) { FakePDFLink(FakePDFHelper(tooMuchText: true)) }
+        _ = try #require(await document.open())
+        #expect(await document.strings() == nil)
+        #expect(!document.hasFailed)
+        #expect(await document.text(page: 0) == nil)
+        #expect(!document.hasFailed)
+        #expect(await document.render(page: 0, rect: CGRect(x: 0, y: 0, width: 10, height: 10), scale: 1, dark: false) != nil)
+    }
+
     // MARK: When a PDF is bad
 
     @Test @MainActor func whatIsntAPDFIsntOpened() async throws {
@@ -754,6 +766,31 @@ import WebKit
         #expect(await stopped.value.isEmpty)
     }
 
+    /// A document's text budget is shared across requests and is gone as soon as one would cross it: no partial
+    /// page list, and nothing later either.
+    @Test func aDocumentsTextBudgetStopsPartwayAndStaysExhausted() {
+        let pages = ["abc", "de", "fghi"]
+        var budget = PDFLimits.TextBudget(limit: 8)
+        let part = PDFLimits.documentStrings(count: 2, budget: &budget) { pages[$0] }
+        #expect(part == ["abc", "de"])
+        #expect(budget.remaining == 3)
+        #expect(!budget.isExceeded)
+        #expect(PDFLimits.documentStrings(count: 1, budget: &budget) { _ in pages[2] } == nil)
+        #expect(budget.isExceeded)
+        let took = budget.take(0)
+        #expect(!took)
+        #expect(PDFLimits.documentStrings(count: 1, budget: &budget) { _ in "" } == nil)
+        // The first request crosses only on the last page: none of it comes back.
+        var crossing = PDFLimits.TextBudget(limit: 8)
+        #expect(PDFLimits.documentStrings(count: pages.count, budget: &crossing) { pages[$0] } == nil)
+        #expect(crossing.isExceeded)
+        // Exactly the limit still fits.
+        var exact = PDFLimits.TextBudget(limit: 5)
+        #expect(PDFLimits.documentStrings(count: 2, budget: &exact) { ["abc", "de"][$0] } == ["abc", "de"])
+        #expect(!exact.isExceeded)
+        #expect(exact.remaining == 0)
+    }
+
     @Test @MainActor func findInThePDFsText() async throws {
         let document = SafePDF(data: Self.pdf(pages: 3))
         let info = try #require(await document.open())
@@ -788,6 +825,13 @@ import WebKit
         let text = RemotePageText(string: "ab", boxes: Data(count: 16), links: [])
         #expect(!text.isWellFormed(pages: 1))
         #expect(RemotePageText(string: "ab", boxes: Data(count: 32), links: []).isWellFormed(pages: 1))
+        let tooMuch = RemotePDFStrings.tooMuch
+        #expect(tooMuch.tooMuchText && tooMuch.strings == nil && tooMuch.isWellFormed(pages: 3))
+        #expect(RemotePDFStrings(["abc", "de"]).isWellFormed(pages: 2, maxText: 5))
+        #expect(!RemotePDFStrings(["abc", "de"]).isWellFormed(pages: 2, maxText: 4))
+        let archived = try? NSKeyedArchiver.archivedData(withRootObject: tooMuch, requiringSecureCoding: true)
+        let restored = archived.flatMap { try? NSKeyedUnarchiver.unarchivedObject(ofClass: RemotePDFStrings.self, from: $0) }
+        #expect(restored?.tooMuchText == true && restored?.strings == nil && restored?.isWellFormed(pages: 3) == true)
         let farLink = RemoteLink(x: 0, y: 0, width: 1, height: 1, url: nil, page: 9, pageY: .nan)
         #expect(!RemotePageText(string: "", boxes: Data(), links: [farLink]).isWellFormed(pages: 1))
         // A box that's no place, or turned inside out, isn't taken: it would reach the layers that mark text.
@@ -1027,15 +1071,17 @@ nonisolated private final class FakePDFHelper: NSObject, PDFRendering, @unchecke
     private let renderTime: TimeInterval
     private let stringsTime: TimeInterval
     private let drawsNothing: Bool
+    private let tooMuchText: Bool
 
     var log: [String] { lock.withLock { noted } }
     /// The most requests that were in it at once, waiting or worked on.
     var most: Int { lock.withLock { mostInside } }
 
-    init(renderTime: TimeInterval = 0, stringsTime: TimeInterval = 0, drawsNothing: Bool = false) {
+    init(renderTime: TimeInterval = 0, stringsTime: TimeInterval = 0, drawsNothing: Bool = false, tooMuchText: Bool = false) {
         self.renderTime = renderTime
         self.stringsTime = stringsTime
         self.drawsNothing = drawsNothing
+        self.tooMuchText = tooMuchText
     }
 
     func ownInstance() {}
@@ -1067,13 +1113,19 @@ nonisolated private final class FakePDFHelper: NSObject, PDFRendering, @unchecke
     }
 
     func text(page: Int, reply: @escaping @Sendable (RemotePageText?, Bool) -> Void) {
-        run("text") { reply(RemotePageText(string: "", boxes: Data(), links: []), true) }
+        run("text") { [tooMuchText] in
+            if tooMuchText {
+                reply(nil, true)
+            } else {
+                reply(RemotePageText(string: "", boxes: Data(), links: []), true)
+            }
+        }
     }
 
     func strings(reply: @escaping @Sendable (RemotePDFStrings?, Bool) -> Void) {
-        run("strings") { [stringsTime] in
+        run("strings") { [stringsTime, tooMuchText] in
             Thread.sleep(forTimeInterval: stringsTime)
-            reply(RemotePDFStrings([""]), true)
+            reply(tooMuchText ? RemotePDFStrings.tooMuch : RemotePDFStrings([""]), true)
         }
     }
 }
