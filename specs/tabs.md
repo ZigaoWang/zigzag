@@ -514,6 +514,9 @@
   Test: MiniPlayerTests.aCardOverTheRevealedSidebarMovesClear
   Test: MiniPlayerTests.aCardAtTheScreenEdgeMovesAboveAShorterSidebar
   Test: MiniPlayerTests.aCardThatCannotClearStaysOnScreen
+  Test: MiniPlayerDockTests.itMovesAsideForTheSidebarOutOverThePage
+- Dragged or resized while the sidebar is out over the page → it stays where you let it go, over the sidebar too, and stays there once the sidebar goes.
+  Test: MiniPlayerDockTests.draggedOverTheSidebarOutOverThePageItStays
 - Docked, its minimize button → the video folds into its now-playing row and plays on; the row's button (Show Video) brings it back.
   Test: MiniPlayerDockTests.minimizeFoldsTheDockedVideoIntoItsRow
 - Folded, with the sidebar hidden or its window out of sight → it stays folded and plays on, never floating; the sidebar back, it's still folded into its row.
