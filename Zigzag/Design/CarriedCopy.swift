@@ -197,10 +197,12 @@ final class CarriedCopy {
     func land(on view: NSView?, completion: (@MainActor () -> Void)? = nil) {
         let panel = self.panel
         guard let view, let window = view.window, window.isVisible, !view.isHiddenOrHasHiddenAncestor else {
-            Tokens.Motion.animate(Tokens.Motion.feedback, { panel.animator().alphaValue = 0 }, completion: {
+            let finish = Self.once {
                 panel.orderOut(nil)
                 completion?()
-            })
+            }
+            Tokens.Motion.animate(Tokens.Motion.feedback, { panel.animator().alphaValue = 0 }, completion: finish)
+            Self.finishLate(finish, after: Tokens.Motion.feedback.duration)
             return
         }
         // Whatever the drop changed (a favorite's new row, a row's new place) settles first, so it flies to where the
@@ -210,14 +212,34 @@ final class CarriedCopy {
         let card = card.frame
         let target = NSRect(x: rect.minX - card.minX, y: rect.minY - card.minY, width: panel.frame.width, height: panel.frame.height)
         view.alphaValue = 0
-        Tokens.Motion.animate(Tokens.Motion.snappy, moves: true, {
-            panel.animator().setFrame(target, display: true)
-            panel.animator().alphaValue = 1
-        }, completion: {
+        let finish = Self.once {
             // Only if nothing else has set it since: picked up again mid-landing, the row stays faint for that drag.
             if view.alphaValue == 0 { view.alphaValue = 1 }
             panel.orderOut(nil)
             completion?()
-        })
+        }
+        Tokens.Motion.animate(Tokens.Motion.snappy, moves: true, {
+            panel.animator().setFrame(target, display: true)
+            panel.animator().alphaValue = 1
+        }, completion: finish)
+        Self.finishLate(finish, after: Tokens.Motion.snappy.duration)
+    }
+
+    /// `body` the first time it's called, and never again.
+    private static func once(_ body: @escaping @MainActor () -> Void) -> @MainActor () -> Void {
+        var done = false
+        return {
+            guard !done else { return }
+            done = true
+            body()
+        }
+    }
+
+    /// A landing whose animation never reports back (the display asleep, the window off screen) still finishes, a
+    /// little after it would have: the row shows and the copy goes (#969).
+    private static func finishLate(_ finish: @escaping @MainActor () -> Void, after duration: TimeInterval) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + duration * Tokens.Motion.debugSlowdown + 0.5) {
+            MainActor.assumeIsolated { finish() }
+        }
     }
 }
