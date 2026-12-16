@@ -116,6 +116,34 @@ extension Array where Element == BookmarkFolder {
     }
 }
 
+/// How many folders each one is inside, as a walk up its parents stopping at one already passed gives it, for every
+/// folder at once in linear time (#961). `parentOf`: each folder's parent; a parent not in it counts as at the top.
+nonisolated enum FolderDepths {
+    static func of(_ parentOf: [UUID: UUID?]) -> [UUID: Int] {
+        var depths: [UUID: Int] = [:]
+        for start in parentOf.keys where depths[start] == nil {
+            var path: [UUID] = [], onPath: [UUID: Int] = [:]
+            var next: UUID? = start, below = -1
+            while let id = next {
+                if let known = depths[id] { below = known; break }
+                if let at = onPath[id] {
+                    // A loop: each folder in it reaches all the others before it stops.
+                    let loop = path.count - at
+                    for member in path[at...] { depths[member] = loop - 1 }
+                    path.removeSubrange(at...)
+                    below = loop - 1
+                    break
+                }
+                onPath[id] = path.count
+                path.append(id)
+                next = parentOf[id] ?? nil
+            }
+            for id in path.reversed() { below += 1; depths[id] = below }
+        }
+        return depths
+    }
+}
+
 /// Where each folder's first page comes in a list of pages, its subfolders' pages counted; -1 for none. Worked out when
 /// first asked and kept, as the recursive walk did: a folder met again inside itself counts as having none there. Walked
 /// with a stack, so a chain thousands deep doesn't run out of stack (#941).

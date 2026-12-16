@@ -74,12 +74,9 @@ enum SyncMerge {
         let folderParent = Dictionary(folders.map { n -> (UUID, UUID?) in
             if case .folder(let f) = n.body { (n.id, f.parent) } else { (n.id, nil) }
         }, uniquingKeysWith: { a, _ in a })
-        func depth(_ id: UUID) -> Int {
-            var d = 0, seen: Set<UUID> = [id], current = id
-            while let p = folderParent[current] ?? nil, seen.insert(p).inserted { d += 1; current = p }
-            return d
-        }
-        folders.sort { depth($0.id) < depth($1.id) }
+        // Depths worked out once, not walked up for each comparison (#961).
+        let depths = FolderDepths.of(folderParent)
+        folders.sort { (depths[$0.id] ?? 0) < (depths[$1.id] ?? 0) }
         for node in folders {
             guard !byID(node), case .folder(let mine) = node.body else { continue }
             let name = normalized(mine.name), space = aliases.server(mine.space), parent = mine.parent.map(aliases.server)
