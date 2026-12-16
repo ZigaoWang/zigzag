@@ -108,9 +108,10 @@ extension Array where Element == BookmarkFolder {
 
     /// How many folders a folder is inside (0 at the top level).
     nonisolated func depth(of id: UUID) -> Int {
+        let parentOf = Dictionary(map { ($0.id, $0.parentID) }, uniquingKeysWith: { a, _ in a })
         var depth = 0, seen: Set<UUID> = [id]
-        var parent = first { $0.id == id }?.parentID
-        while let p = parent, seen.insert(p).inserted { depth += 1; parent = first { $0.id == p }?.parentID }
+        var parent = parentOf[id] ?? nil
+        while let p = parent, seen.insert(p).inserted { depth += 1; parent = parentOf[p] ?? nil }
         return depth
     }
 }
