@@ -96,6 +96,66 @@ nonisolated enum PDFLimits {
     static let renderTime: TimeInterval = 12
     static let textTime: TimeInterval = 12
     static let stringsTime: TimeInterval = 40
+
+    /// The most bytes and tokens the picture-area scan reads for one page, its content streams and forms together.
+    static let maxPictureScanBytes = 2 * 1024 * 1024
+    static let maxPictureScanTokens = 200_000
+}
+
+/// Where each page's pictures were found, for dark renders of a PDF: at most `maxPoints` points in all and
+/// `maxPages` pages. Leaving either drops the least lately asked page, points and all, so a long PDF stays bounded.
+nonisolated struct PictureAreaCache {
+    static let maxPoints = 16_000
+    static let maxPages = 256
+
+    private var shapes: [Int: [[CGPoint]]] = [:]
+    /// Pages, least lately asked first.
+    private var order: [Int] = []
+    private var points = 0
+
+    /// Internal so tests can see the bounds hold.
+    var pageCount: Int { shapes.count }
+    var pointCount: Int { points }
+
+    mutating func clear() {
+        shapes.removeAll()
+        order.removeAll()
+        points = 0
+    }
+
+    /// The shapes found for `page`, or nil when none were kept; asking makes the page the latest.
+    mutating func shapes(for page: Int) -> [[CGPoint]]? {
+        guard let found = shapes[page] else { return nil }
+        touch(page)
+        return found
+    }
+
+    mutating func store(_ found: [[CGPoint]], for page: Int) {
+        if shapes[page] != nil { remove(page) }
+        shapes[page] = found
+        order.append(page)
+        points += found.reduce(0) { $0 + $1.count }
+        while points > Self.maxPoints || shapes.count > Self.maxPages {
+            guard let oldest = order.first else { break }
+            remove(oldest)
+        }
+    }
+
+    private mutating func touch(_ page: Int) {
+        if let index = order.firstIndex(of: page) {
+            order.remove(at: index)
+            order.append(page)
+        }
+    }
+
+    private mutating func remove(_ page: Int) {
+        if let kept = shapes.removeValue(forKey: page) {
+            points -= kept.reduce(0) { $0 + $1.count }
+        }
+        if let index = order.firstIndex(of: page) {
+            order.remove(at: index)
+        }
+    }
 }
 
 nonisolated extension Data {

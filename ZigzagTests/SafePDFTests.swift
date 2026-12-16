@@ -365,6 +365,66 @@ import WebKit
         #expect(Self.isDark(Self.pixel(dark, x: 180, y: 20)), "\(Self.pixel(dark, x: 180, y: 20))")
     }
 
+    /// The page shapes cache stays within its point and page caps and drops the least lately asked page.
+    @Test func pictureAreasCacheStaysWithinItsLimits() {
+        var cache = PictureAreaCache()
+        let shape = [CGPoint(x: 0, y: 0), CGPoint(x: 1, y: 0), CGPoint(x: 1, y: 1), CGPoint(x: 0, y: 1)]
+        let page = Array(repeating: shape, count: 100) // 400 points
+        for number in 0..<50 {
+            cache.store(page, for: number)
+            #expect(cache.pointCount <= PictureAreaCache.maxPoints)
+            #expect(cache.pageCount <= PictureAreaCache.maxPages)
+        }
+        #expect(cache.pointCount == PictureAreaCache.maxPoints)
+        #expect(cache.shapes(for: 0) == nil)
+        #expect(cache.shapes(for: 49)?.count == 100)
+        var touched = PictureAreaCache()
+        for number in 0..<40 {
+            touched.store(page, for: number)
+        }
+        #expect(touched.pointCount == PictureAreaCache.maxPoints)
+        #expect(touched.shapes(for: 0)?.count == 100)
+        touched.store(page, for: 40)
+        #expect(touched.shapes(for: 1) == nil)
+        #expect(touched.shapes(for: 0)?.count == 100)
+        #expect(touched.pointCount == PictureAreaCache.maxPoints)
+        var empty = PictureAreaCache()
+        for number in 0..<(PictureAreaCache.maxPages + 44) {
+            empty.store([], for: number)
+        }
+        #expect(empty.pageCount == PictureAreaCache.maxPages)
+        #expect(empty.pointCount == 0)
+        #expect(empty.shapes(for: 0) == nil)
+        #expect(empty.shapes(for: PictureAreaCache.maxPages + 43) != nil)
+        empty.clear()
+        #expect(empty.pageCount == 0 && empty.pointCount == 0)
+        #expect(empty.shapes(for: PictureAreaCache.maxPages + 43) == nil)
+    }
+
+    /// A page whose content stream is past the picture scan's byte budget renders dark without scanning it.
+    @Test @MainActor func aPageWithAHugeInlineImageStillRendersDark() async throws {
+        let pixels = 1024 * 1024
+        let image = String(repeating: "00", count: pixels)
+        let content = "q 40 0 0 40 20 20 cm BI /W 2 /H 2 /CS /RGB /BPC 8 /F /AHx ID \(Self.photoHex)> EI Q "
+            + "q 0 0 0 0 0 0 cm BI /W 1024 /H 1024 /CS /G /BPC 8 /F /AHx ID \(image)> EI Q"
+        let data = Self.handWritten([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R >>",
+            Self.stream("", content),
+        ])
+        let document = SafePDF(data: data)
+        _ = try #require(await document.open())
+        let rect = CGRect(x: 0, y: 0, width: 200, height: 200)
+        let light = try #require(await document.render(page: 0, rect: rect, scale: 1, dark: false))
+        let dark = try #require(await document.render(page: 0, rect: rect, scale: 1, dark: true))
+        #expect(!document.hasFailed)
+        // The photo is drawn, but the oversized scan stops before finding it, so dark doesn't preserve its colors.
+        #expect(Self.pixel(light, x: 25, y: 145)[0] > 150, "\(Self.pixel(light, x: 25, y: 145))")
+        #expect(Self.difference(light, dark, in: CGRect(x: 23, y: 143, width: 34, height: 34)) > 20)
+        #expect(await document.text(page: 0) != nil)
+    }
+
     @Test @MainActor func aPagesTextComesWithWhereEachCharacterIs() async throws {
         let document = SafePDF(data: Self.pdf())
         _ = try #require(await document.open())
