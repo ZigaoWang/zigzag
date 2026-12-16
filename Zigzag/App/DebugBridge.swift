@@ -2118,6 +2118,8 @@ enum DebugBridge {
             // dragmeasure x y1 y2 [steps]: the drag `dragpath` makes, in that many moves (60 unless given), each one
             // timed. Logs the resolver's average and worst pass, the worst whole move on the main thread, and how many
             // moves changed the target or moved the line, so a drag on a big space can be measured without a hand.
+            // It lets go at the end, so the rows really move: a test copy's own data only.
+            guard !(ProcessInfo.processInfo.environment["ZIGZAG_DATA_DIR"] ?? "").isEmpty else { debugLog("dragmeasure refused: not a test copy"); break }
             let f = arg.split(separator: " ").compactMap { Double($0) }
             guard f.count >= 3, let window = controller.window else { break }
             let steps = max(2, Int(f.count > 3 ? f[3] : 60))
