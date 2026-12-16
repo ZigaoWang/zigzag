@@ -161,11 +161,9 @@ final class EnergyWatch {
                    }), duration: 20, closes: true, in: controller)
     }
 
-    /// The page's process, if WebKit still says (it's not public API, so asked carefully).
+    /// The page's process, if WebKit still says; nil where it doesn't (`WebKitPrivateAPI`).
     static func processID(of webView: WKWebView) -> Int32? {
-        let key = NSSelectorFromString("_webProcessIdentifier")
-        guard webView.responds(to: key) else { return nil }
-        return webView.value(forKey: "_webProcessIdentifier") as? Int32
+        WebKitPrivateAPI.webProcessIdentifier(of: webView)
     }
 
     private static func window(holding tab: Tab) -> BrowserWindowController? { WindowManager.shared.window(of: tab) }

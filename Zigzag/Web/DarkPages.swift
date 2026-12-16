@@ -529,7 +529,7 @@ enum DarkPages {
         // track of its own and showed whatever lay behind the page, a light band down a dark page.
         let drawn = entries[ObjectIdentifier(webView)]?.drawnSite.map { $0 == site(of: url) ?? "" } ?? false
         let draws = (!wanted && backdrop == nil) || drawn
-        if webView.value(forKey: "drawsBackground") as? Bool != draws { webView.setValue(draws, forKey: "drawsBackground") }
+        WebKitPrivateAPI.setDrawsBackground(draws, of: webView)
     }
 
     /// The look a page is asked for, which a site that follows the system's light or dark (`prefers-color-scheme`)

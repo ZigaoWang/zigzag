@@ -436,15 +436,14 @@ final class QuickLookViewerView: NSView {
 
     /// The column Quick Look centers a Word page in, which sizes it by its scale; nil for a sheet or slides.
     private static func column(of web: WKWebView) -> NSView? {
-        guard let column = web.superview, column.responds(to: NSSelectorFromString("setScale:")), column.responds(to: NSSelectorFromString("scale")),
-              web.responds(to: NSSelectorFromString("pageSize")) else { return nil }
+        guard let column = web.superview, WebKitPrivateAPI.canScaleQuickLookColumn(column),
+              WebKitPrivateAPI.quickLookPageSize(of: web) != nil else { return nil }
         return column
     }
 
     /// The page's width at 100%, as Quick Look laid it out.
     private static func pageWidth(of web: WKWebView) -> CGFloat? {
-        guard let size = (web.value(forKey: "pageSize") as? NSValue)?.sizeValue, size.width > 1 else { return nil }
-        return size.width
+        WebKitPrivateAPI.quickLookPageSize(of: web)?.width
     }
 
     /// A Word page fits the width at 1, as a PDF does, and WebKit lays it out again at each zoom, so it stays sharp;
@@ -461,7 +460,7 @@ final class QuickLookViewerView: NSView {
             var scale = zoom
             if let column = Self.column(of: web), let page = Self.pageWidth(of: web), column.bounds.width > 0 {
                 scale = PDFLayout.fitScale(sizes: [CGSize(width: page, height: 1)], twoUp: false, width: column.bounds.width) * zoom
-                if abs(((column.value(forKey: "scale") as? NSNumber)?.doubleValue ?? 0) - scale) > 0.0001 { column.setValue(scale, forKey: "scale") }
+                WebKitPrivateAPI.setQuickLookScale(scale, on: column)
             }
             if abs(web.pageZoom - scale) > 0.0001 { web.pageZoom = scale }
         }

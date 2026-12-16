@@ -4,13 +4,14 @@ import CryptoKit
 /// Parses PDFs in the sandboxed helper (ZigzagPDFRenderer), never in Zigzag; the viewer draws only what this returns.
 /// Zigzag holds the bytes only to send and save them. Each PDF gets its own connection and helper process
 /// (`XPCPDFLink`), so a PDF that compromises its helper can't reach any other. When a helper dies (crash, or
-/// self-termination over a stuck request), its PDF fails. If the system can't give each PDF its own helper they share
-/// one: a PDF whose request was alone in it fails; one that shared becomes a suspect whose later requests run alone,
-/// and fails if the helper dies again during one. A request past its time limit fails its PDF. A failed PDF hands
-/// over to WebKit's viewer (`onFail`). PDFs that crashed or stalled a helper are remembered for the session by bytes
-/// and source, and fail at once if opened again. The helper serves one request per PDF at a time, so the rest queue
-/// here (`Gate`) and a request's timeout only runs while the helper works on it. Images go before page text, and that
-/// before find's full-text requests.
+/// self-termination over a stuck request), its PDF fails. When Foundation can't give each PDF its own helper, the PDF
+/// fails at once and WebKit's own viewer shows it, never sharing a helper with another. Where a test gives PDFs one
+/// shared helper, a PDF whose request was alone in it fails; one that shared becomes a suspect whose later requests
+/// run alone, and fails if the helper dies again during one. A request past its time limit fails its PDF. A failed
+/// PDF hands over to WebKit's viewer (`onFail`). PDFs that crashed or stalled a helper are remembered for the session
+/// by bytes and source, and fail at once if opened again. The helper serves one request per PDF at a time, so the
+/// rest queue here (`Gate`) and a request's timeout only runs while the helper works on it. Images go before page
+/// text, and that before find's full-text requests.
 @MainActor
 final class SafePDF {
     nonisolated struct Info: @unchecked Sendable {
@@ -55,7 +56,7 @@ final class SafePDF {
     /// How much of each request's time limit in the helper Zigzag waits, and a little more: the helper ends itself
     /// first. Tests make it shorter.
     private let timeScale: Double
-    private let makeLink: () -> PDFLink
+    private let makeLink: () -> PDFLink?
     private var link: PDFLink?
     /// The helper holds this PDF (`open` answered since it last started).
     private var isOpen = false
@@ -79,7 +80,7 @@ final class SafePDF {
         self.init(data: data, source: source, timeScale: timeScale) { XPCPDFLink(serviceName: serviceName) }
     }
 
-    init(data: Data, source: URL? = nil, timeScale: Double = 1, makeLink: @escaping () -> PDFLink) {
+    init(data: Data, source: URL? = nil, timeScale: Double = 1, makeLink: @escaping () -> PDFLink?) {
         self.data = data
         self.source = source
         self.timeScale = timeScale
@@ -241,6 +242,7 @@ final class SafePDF {
         while sent < 3 {
             guard !hasFailed, !isClosed else { return nil }
             if !opens, !isOpen { guard await reopen() else { return nil } }
+            guard let link = currentLink() else { fail(harmful: false); return nil }
             await gate.enter(priority)
             // While it waited, the helper may have started afresh without the PDF, or the PDF failed.
             guard !hasFailed, !isClosed, opens || isOpen else { gate.leave(); continue }
@@ -248,8 +250,8 @@ final class SafePDF {
             let alone = isSuspect
             let weight = alone ? Self.turns : 1
             await Self.slots.acquire(weight)
-            let turn = Turn(self, in: currentLink().helper)
-            let outcome = await send(limit, request)
+            let turn = Turn(self, in: link.helper)
+            let outcome = await send(link, limit, request)
             turn.end()
             Self.slots.release(weight)
             gate.leave()
@@ -281,9 +283,8 @@ final class SafePDF {
         return nil
     }
 
-    private func send<T: NSObject & Sendable>(_ limit: TimeInterval,
+    private func send<T: NSObject & Sendable>(_ link: PDFLink, _ limit: TimeInterval,
                                    _ request: @escaping @Sendable (PDFRendering, @escaping @Sendable (T?, Bool) -> Void) -> Void) async -> Outcome<T> {
-        let link = currentLink()
         let once = AnswerOnce()
         let wait = limit * timeScale + (timeScale < 1 ? 0 : 3)
         let outcome = await withCheckedContinuation { (continuation: CheckedContinuation<Outcome<T>, Never>) in
@@ -317,9 +318,9 @@ final class SafePDF {
         fail(harmful: false)
     }
 
-    private func currentLink() -> PDFLink {
+    private func currentLink() -> PDFLink? {
         if let link { return link }
-        let made = makeLink()
+        guard let made = makeLink() else { return nil }
         link = made
         return made
     }
@@ -428,10 +429,16 @@ nonisolated final class XPCPDFLink: PDFLink, @unchecked Sendable {
     private let connection: NSXPCConnection
     let helper: UUID?
 
-    /// `ownHelper` false uses the shared helper (tests compare the two).
-    convenience init(serviceName: String, ownHelper: Bool = true) {
+    /// `ownHelper` false uses the shared helper (tests compare the two). The app asks for its own: where Foundation no
+    /// longer answers `_setUUID:`, init returns nil and the PDF fails over to WebKit's viewer instead.
+    convenience init?(serviceName: String, ownHelper: Bool = true) {
         let connection = NSXPCConnection(serviceName: serviceName)
-        self.init(connection, helper: ownHelper ? Self.ownInstance(for: connection) : nil)
+        var helper: UUID?
+        if ownHelper {
+            guard let own = WebKitPrivateAPI.ownInstanceUUID(for: connection) else { return nil }
+            helper = own
+        }
+        self.init(connection, helper: helper)
     }
 
     /// A helper reached by an endpoint rather than by name: tests' stand-ins.
@@ -449,17 +456,6 @@ nonisolated final class XPCPDFLink: PDFLink, @unchecked Sendable {
         if helper != nil {
             (connection.remoteObjectProxyWithErrorHandler { _ in } as? PDFRendering)?.ownInstance()
         }
-    }
-
-    /// Requests a dedicated instance with a fresh UUID (Foundation's private `_setUUID:`, before the connection
-    /// starts). Nil when unavailable, so PDFs share one helper.
-    private static func ownInstance(for connection: NSXPCConnection) -> UUID? {
-        let selector = NSSelectorFromString("_setUUID:")
-        guard connection.responds(to: selector) else { return nil }
-        let uuid = UUID()
-        typealias Call = @convention(c) (AnyObject, Selector, NSUUID) -> Void
-        unsafeBitCast(connection.method(for: selector), to: Call.self)(connection, selector, uuid as NSUUID)
-        return uuid
     }
 
     /// 0 until a message reaches it.

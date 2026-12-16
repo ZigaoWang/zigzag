@@ -651,6 +651,25 @@ import WebKit
         #expect(await SafePDF(data: Self.pdf()).open() != nil)
     }
 
+    /// Without `_setUUID:`, a PDF can't get a helper of its own: it fails over to WebKit's viewer instead of sharing
+    /// one. The explicit shared helper tests use still works.
+    @Test @MainActor func aMissingUUIDSetterFailsClosedToWebKitsViewer() async throws {
+        var failed = false
+        let document = SafePDF(data: Self.pdf())
+        document.onFail = { failed = true }
+        await WebKitPrivateAPI.$debugUnavailable.withValue(["_setUUID:"]) {
+            #expect(await document.open() == nil)
+        }
+        #expect(document.hasFailed && failed)
+        #expect(document.helperProcess == nil)
+
+        let shared = SafePDF(data: Self.pdf()) { XPCPDFLink(serviceName: PDFService.name, ownHelper: false) }
+        await WebKitPrivateAPI.$debugUnavailable.withValue(["_setUUID:"]) {
+            #expect(await shared.open() != nil)
+        }
+        shared.close()
+    }
+
     // MARK: One request at a time for each PDF
 
     /// Pictures asked for while a long find is in the helper wait in Zigzag, their clocks not yet running: in the
