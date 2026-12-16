@@ -780,8 +780,7 @@ struct ShutFolderRowsTests {
             var folders = (0..<count).map { n in
                 BookmarkFolder(name: "\(n)", bookmarkIDs: (0..<roll(4)).map { _ in pages.isEmpty || roll(6) == 0 ? UUID() : pages[roll(pages.count)] })
             }
-            // Doubled ids only where tidy goes first: untidied, one listed under itself walks forever, before and after.
-            for _ in 0..<roll(3) where round % 2 == 0 && folders.count > 1 { folders[roll(folders.count)].id = folders[roll(folders.count)].id }
+            for _ in 0..<roll(3) where folders.count > 1 { folders[roll(folders.count)].id = folders[roll(folders.count)].id }
             for f in folders.indices {
                 switch roll(12) {
                 case 0: folders[f].parentID = nil
@@ -802,7 +801,8 @@ struct ShutFolderRowsTests {
             }
             let riders = Set(pages.filter { _ in roll(6) == 0 }), open = Set(pages.filter { _ in roll(2) == 0 })
             let current = pages.isEmpty || roll(3) == 0 ? nil : pages[roll(pages.count)]
-            for folded in [false, true] {
+            // Two folders with one id listed inside each other walked forever before; that's checked on its own.
+            for folded in [false, true] where folded || !Self.walksForever(folders) {
                 let new = PinnedRows.of(bookmarks: pages, folders: folders, riders: riders, current: current, folded: folded, isOpen: open.contains)
                 let old = Self.walkedRows(bookmarks: pages, folders: folders, riders: riders, current: current, folded: folded, isOpen: open.contains)
                 #expect(new.rows == old.rows)
@@ -813,6 +813,37 @@ struct ShutFolderRowsTests {
             let first = Self.walkedFirstPages(pages: pages, folders: folders)
             for folder in folders { #expect(line.firstPage(of: folder.id) == first[folder.id]) }
         }
+    }
+
+    /// Two folders with one id, each listed inside the other, list once each instead of walking forever.
+    @Test func twinFoldersInsideEachOtherList() {
+        let a = BookmarkFolder(name: "A", bookmarkIDs: [p[0]]), b = BookmarkFolder(name: "B", bookmarkIDs: [p[1]])
+        var a2 = a, b2 = b
+        a2.parentID = b.id
+        b2.parentID = a.id
+        let folders = [a, b, a2, b2]
+        #expect(Self.walksForever(folders))
+        let shown = PinnedRows.of(bookmarks: p, folders: folders, current: nil, isOpen: { _ in true })
+        #expect(shown.rows.filter { if case .folder = $0 { true } else { false } }.count == 4)
+        #expect(Set(shown.rows) == Set(p.map(SidebarItem.bookmark) + [.folder(a.id), .folder(b.id)]))
+    }
+
+    /// Whether walking the folders by parent from the top meets a folder inside itself.
+    private static func walksForever(_ folders: [BookmarkFolder]) -> Bool {
+        let inside = Dictionary(grouping: folders, by: \.parentID)
+        var stack: [(id: UUID?, children: [UUID], next: Int)] = [(nil, (inside[nil] ?? []).map(\.id), 0)]
+        var path: Set<UUID> = []
+        while let top = stack.indices.last {
+            guard stack[top].next < stack[top].children.count else {
+                if let id = stack.removeLast().id { path.remove(id) }
+                continue
+            }
+            let child = stack[top].children[stack[top].next]
+            stack[top].next += 1
+            guard path.insert(child).inserted else { return true }
+            stack.append((child, (inside[child] ?? []).map(\.id), 0))
+        }
+        return false
     }
 
     /// Folders twenty thousand deep, a page in each, list, fold and count at once.
