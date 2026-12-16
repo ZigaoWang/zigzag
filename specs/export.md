@@ -49,6 +49,10 @@
   Test: ExportTests.profilesComeBackWithTheirSpacesAndFavorites
 - A page whose ID is taken here → comes back under a new one.
   Test: ExportTests.pagesWhoseIDsAreTakenGetNewOnes
+- Pictures in a backup → read by the sandboxed picture helper, never by Zigzag itself; one it won't read is left out, the rest restore as they were, and the Import window says some entries were skipped.
+  Test: ExportTests.aPictureTheHelperCantReadIsSkippedAndCounted
+- A backup with more than 5,000 icons or 500 backgrounds, an icon over 1 MB or a background over 32 MB → those are left out and counted as skipped.
+  Test: ExportTests.picturesPastTheLimitsAreLeftOutAndCounted
 - A backup whose settings differ from yours → the Import window asks whether to use them or keep yours.
   No test yet.
 - Double-click a backup in Finder → the Import window asks before restoring it; it never opens as a page.
