@@ -16,73 +16,129 @@ enum BookmarksExport {
         String(localized: "Zigzag Favorites", comment: "Folder in an exported bookmarks file holding the favorites. Zigzag is a name.")
     }
 
-    static func tree(_ backup: ZigzagBackup) -> [Node] {
+    /// The file as a list: each page or folder with how many folders it's inside, a folder's contents right after it.
+    /// Flat, so folders thousands deep are made and written without recursion (#941).
+    typealias Outline = [(depth: Int, entry: Entry)]
+
+    enum Entry: Equatable {
+        case page(title: String, url: URL)
+        case folder(name: String)
+    }
+
+    static func tree(_ backup: ZigzagBackup) -> [Node] { nodes(outline(backup)) }
+
+    static func outline(_ backup: ZigzagBackup) -> Outline {
         let open = Dictionary((backup.openTabs ?? []).map { ($0.spaceID, $0.rows.flatMap { $0 }) }, uniquingKeysWith: { a, _ in a })
         func profile(ofSpace id: UUID) -> UUID { backup.spaceProfiles[id.uuidString] ?? Profile.defaultID }
         func profile(ofFavorite id: UUID) -> UUID { backup.favoriteProfiles[id.uuidString] ?? Profile.defaultID }
         let profiles = backup.profiles.isEmpty ? [ProfileInfo(id: Profile.defaultID)] : backup.profiles
         let known = Set(profiles.map(\.id))
-        func contents(of id: UUID) -> [Node] {
-            var nodes: [Node] = []
+        var result: Outline = []
+        func contents(of id: UUID, depth: Int) {
             let favorites = backup.favorites.filter { mark in
                 let owner = profile(ofFavorite: mark.id)
                 return owner == id || (id == Profile.defaultID && !known.contains(owner))
             }
             if !favorites.isEmpty {
-                nodes.append(.folder(name: favoritesName, children: favorites.map { .page(title: $0.title, url: $0.url) }))
+                result.append((depth, .folder(name: favoritesName)))
+                result += favorites.map { (depth + 1, .page(title: $0.title, url: $0.url)) }
             }
             for space in backup.spaces {
                 let owner = profile(ofSpace: space.id)
                 guard owner == id || (id == Profile.defaultID && !known.contains(owner)) else { continue }
-                var children = pinned(space)
+                result.append((depth, .folder(name: space.name)))
+                result += pinnedOutline(space).map { (depth + 1 + $0.depth, $0.entry) }
                 if let tabs = open[space.id], !tabs.isEmpty {
-                    children.append(.folder(name: String(localized: "Open Tabs", comment: "Folder in an exported bookmarks file holding a space's open tabs, not pinned ones."),
-                                            children: tabs.map { .page(title: $0.customTitle ?? $0.title, url: $0.url) }))
+                    result.append((depth + 1, .folder(name: String(localized: "Open Tabs", comment: "Folder in an exported bookmarks file holding a space's open tabs, not pinned ones."))))
+                    result += tabs.map { (depth + 2, .page(title: $0.customTitle ?? $0.title, url: $0.url)) }
                 }
-                nodes.append(.folder(name: space.name, children: children))
             }
-            return nodes
         }
-        guard profiles.count > 1 else { return contents(of: Profile.defaultID) }
-        return profiles.map { .folder(name: $0.displayName, children: contents(of: $0.id)) }
+        guard profiles.count > 1 else {
+            contents(of: Profile.defaultID, depth: 0)
+            return result
+        }
+        for profile in profiles {
+            result.append((0, .folder(name: profile.displayName)))
+            contents(of: profile.id, depth: 1)
+        }
+        return result
     }
 
     /// A space's pinned pages and folders as the sidebar shows them: each level in the order its first page comes, an
     /// empty folder at the top of where it sits.
-    static func pinned(_ space: SpaceInfo) -> [Node] {
+    static func pinned(_ space: SpaceInfo) -> [Node] { nodes(pinnedOutline(space)) }
+
+    static func pinnedOutline(_ space: SpaceInfo) -> Outline {
         let tidy = Library.tidied(space.bookmarks, space.folders ?? [], space.pinnedSplits ?? [])
         let pages = tidy.bookmarks, folders = tidy.folders
         let position = Dictionary(pages.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { a, _ in a })
         var folderOf: [UUID: UUID] = [:]
         for folder in folders { for id in folder.bookmarkIDs { folderOf[id] = folder.id } }
-        var firstAt: [UUID: Int] = [:]
-        func first(_ id: UUID) -> Int {
-            if let known = firstAt[id] { return known }
-            firstAt[id] = -1
-            let own = folders.first { $0.id == id }?.bookmarkIDs.compactMap { position[$0] } ?? []
-            let inner = folders.children(of: id).map { first($0.id) }.filter { $0 >= 0 }
-            let at = (own + inner).min() ?? -1
-            firstAt[id] = at
-            return at
+        var first = FolderFirstPages(folders, position: position)
+        let pagesIn = Dictionary(grouping: pages.indices, by: { folderOf[pages[$0].id] })
+        let childrenOf = Dictionary(grouping: folders.indices, by: { folders[$0].parentID })
+        func units(_ parent: UUID?) -> [(at: Int, order: Int, page: Int?, folder: Int?)] {
+            var units: [(at: Int, order: Int, page: Int?, folder: Int?)] = []
+            for i in pagesIn[parent] ?? [] { units.append((i, i, i, nil)) }
+            for i in childrenOf[parent] ?? [] { units.append((first(folders[i].id), pages.count + i, nil, i)) }
+            return units.sorted { ($0.at, $0.order) < ($1.at, $1.order) }
         }
+        var result: Outline = []
         var emitted: Set<UUID> = []
-        func level(_ parent: UUID?) -> [Node] {
-            var units: [(at: Int, order: Int, node: () -> Node?)] = []
-            for (i, page) in pages.enumerated() where folderOf[page.id] == parent {
-                units.append((i, i, { .page(title: page.title, url: page.url) }))
+        var levels = [(units: units(nil), next: 0)]
+        while let top = levels.indices.last {
+            guard levels[top].next < levels[top].units.count else { levels.removeLast(); continue }
+            let unit = levels[top].units[levels[top].next]
+            levels[top].next += 1
+            if let i = unit.page { result.append((top, .page(title: pages[i].title, url: pages[i].url))) }
+            if let i = unit.folder, emitted.insert(folders[i].id).inserted {
+                result.append((top, .folder(name: folders[i].name)))
+                levels.append((units(folders[i].id), 0))
             }
-            for (i, folder) in folders.enumerated() where folder.parentID == parent {
-                units.append((first(folder.id), pages.count + i, {
-                    guard emitted.insert(folder.id).inserted else { return nil }
-                    return .folder(name: folder.name, children: level(folder.id))
-                }))
-            }
-            return units.sorted { ($0.at, $0.order) < ($1.at, $1.order) }.compactMap { $0.node() }
         }
-        return level(nil)
+        return result
     }
 
-    static func html(_ nodes: [Node]) -> String {
+    /// The nested nodes an outline lists.
+    static func nodes(_ outline: Outline) -> [Node] {
+        var levels: [(name: String, children: [Node])] = [("", [])]
+        func close() {
+            let done = levels.removeLast()
+            levels[levels.count - 1].children.append(.folder(name: done.name, children: done.children))
+        }
+        for (depth, entry) in outline {
+            while levels.count > depth + 1 { close() }
+            switch entry {
+            case .page(let title, let url): levels[levels.count - 1].children.append(.page(title: title, url: url))
+            case .folder(let name): levels.append((name, []))
+            }
+        }
+        while levels.count > 1 { close() }
+        return levels[0].children
+    }
+
+    /// The outline of nested nodes.
+    static func outline(_ nodes: [Node]) -> Outline {
+        var result: Outline = []
+        var levels = [(nodes: nodes, next: 0)]
+        while let top = levels.indices.last {
+            guard levels[top].next < levels[top].nodes.count else { levels.removeLast(); continue }
+            let node = levels[top].nodes[levels[top].next]
+            levels[top].next += 1
+            switch node {
+            case .page(let title, let url): result.append((top, .page(title: title, url: url)))
+            case .folder(let name, let children):
+                result.append((top, .folder(name: name)))
+                levels.append((children, 0))
+            }
+        }
+        return result
+    }
+
+    static func html(_ nodes: [Node]) -> String { html(outline(nodes)) }
+
+    static func html(_ outline: Outline) -> String {
         var out = """
         <!DOCTYPE NETSCAPE-Bookmark-file-1>
         <!-- This is an automatically generated file.
@@ -94,20 +150,21 @@ enum BookmarksExport {
         <DL><p>
 
         """
-        func write(_ nodes: [Node], depth: Int) {
-            let indent = String(repeating: "    ", count: depth)
-            for node in nodes {
-                switch node {
-                case .page(let title, let url):
-                    out += "\(indent)<DT><A HREF=\"\(escape(url.absoluteString, quotes: true))\">\(escape(title.isEmpty ? url.absoluteString : title))</A>\n"
-                case .folder(let name, let children):
-                    out += "\(indent)<DT><H3>\(escape(name))</H3>\n\(indent)<DL><p>\n"
-                    write(children, depth: depth + 1)
-                    out += "\(indent)</DL><p>\n"
-                }
+        // Indents stop growing at a hundred levels: thousands deep, they'd make a file of gigabytes (#941).
+        func indent(_ depth: Int) -> String { String(repeating: "    ", count: min(depth, 100)) }
+        var open = 0
+        for (depth, entry) in outline {
+            while open > depth { out += "\(indent(open))</DL><p>\n"; open -= 1 }
+            let pad = indent(depth + 1)
+            switch entry {
+            case .page(let title, let url):
+                out += "\(pad)<DT><A HREF=\"\(escape(url.absoluteString, quotes: true))\">\(escape(title.isEmpty ? url.absoluteString : title))</A>\n"
+            case .folder(let name):
+                out += "\(pad)<DT><H3>\(escape(name))</H3>\n\(pad)<DL><p>\n"
+                open += 1
             }
         }
-        write(nodes, depth: 1)
+        while open > 0 { out += "\(indent(open))</DL><p>\n"; open -= 1 }
         return out + "</DL><p>\n"
     }
 

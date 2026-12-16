@@ -121,6 +121,8 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - O Zigzag não fecha mais ao abrir quando pastas fixadas estão aninhadas milhares de níveis, como um backup restaurado ou uma sincronização pode trazer. Pastas de favoritos aninhadas nessa profundidade também abrem. ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
 - Restaurar um backup agora lê as imagens dos espaços e os ícones no auxiliar de imagens isolado, como o Zigzag lê os ícones dos sites, nunca no próprio Zigzag. Uma imagem que o auxiliar não lê fica de fora, e a janela Importar diz que alguns itens foram ignorados. Um backup restaura no máximo 500 imagens de espaço de até 32 MB cada e 5.000 ícones de até 1 MB cada. ([#823](https://github.com/ZigaoWang/zigzag/issues/823))
 - Um arquivo .xpi com mais de 512 MB agora é recusado antes de ser lido, como um .crx já era, e instalar uma extensão não guarda mais cópias extras do pacote inteiro na memória nem reserva o tamanho que um arquivo dele declara antes de descompactá-lo. ([#831](https://github.com/ZigaoWang/zigzag/issues/831))
+- Uma página não consegue mais voltar sozinha para a tela cheia depois que você sai, nem trocá-la sem parar: cada clique ou tecla deixa a página entrar em tela cheia uma vez só, como no Chrome e no Safari. ([#943](https://github.com/ZigaoWang/zigzag/issues/943))
+- O Zigzag não fecha nem trava mais quando pastas fixadas estão aninhadas milhares de níveis, como um backup restaurado ou uma sincronização pode trazer: ao abrir, ao sincronizar ou ao exportar seus dados. Pastas de favoritos aninhadas nessa profundidade também abrem. ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
 
 ## [1.0.0] - 2026-12-12
 

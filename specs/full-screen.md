@@ -73,6 +73,9 @@ page is the one hand-off to WebKit's own full screen.
 - A request without a click, or from a frame without allowfullscreen → nothing fills.
   Test: PageFullScreenTests.fillingThePageNeedsAClick
   Test: PageFullScreenTests.aFrameWithoutAllowFullscreenCantFillThePage
+- A second request from the same click or key, or one after Esc or the page's own exit with no new click or key →
+  nothing fills, and it isn't handed to WebKit either; the next click or key gives one more, as in Chrome and Safari.
+  Test: PageFullScreenTests.eachClickOrKeyFillsThePageOnce
 - Click the expand button → the fill ends and the same element goes to WebKit's own full screen. In The Whole Screen
   the browser gives back the Space it took first; one that was in full screen already stays.
   Test: PageFullScreenTests.theExpandButtonHandsTheElementToWebKitsFullScreen

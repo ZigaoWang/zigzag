@@ -57,6 +57,17 @@
     } catch (e) { return false; }
   };
   const mayFill = () => enabled() && activated();
+  // Each click or key gives one entry, as the spec's consumed user activation; Esc gives none, as in Chrome and Safari.
+  let spent = false;
+  const fresh = (event) => {
+    if (event.isTrusted && !(event.type === 'keydown' && event.key === 'Escape')) spent = false;
+  };
+  for (const type of ['keydown', 'mousedown', 'pointerdown', 'pointerup', 'touchend']) window.addEventListener(type, fresh, true);
+  const refused = (el) => {
+    tell(el.isConnected ? el : document, 'fullscreenerror');
+    tell(el.isConnected ? el : document, 'webkitfullscreenerror');
+    return Promise.reject(new TypeError('Full screen needs a new click or key'));
+  };
   const nativeElement = () => {
     try { return (native.element ? native.element.get.call(document) : native.webkitElement && native.webkitElement.get.call(document)) || null; } catch (e) { return null; }
   };
@@ -226,6 +237,10 @@
       // Not page fill, no user gesture, or a disallowed frame: defer to WebKit.
       if (!mayFill()) return fallback ? fallback.apply(this, args) : Promise.reject(new TypeError('Not supported'));
       const el = this;
+      if (el === current) return later(() => {});
+      // Spent: refused here, not left to WebKit, whose activation is still on.
+      if (spent) return refused(el);
+      spent = true;
       return later(() => { if (el.isConnected) enter(el, false); });
     };
   };
@@ -268,6 +283,8 @@
   if (V) {
     const videoEnter = (fallback) => function (...args) {
       if (!mayFill()) return fallback ? fallback.apply(this, args) : undefined;
+      if (this === current || spent) return;
+      spent = true;
       if (this.isConnected) enter(this, true);
     };
     const videoExit = (fallback) => function (...args) {
@@ -303,7 +320,9 @@
     if (!el) return;
     backingOut = true;
     event.stopImmediatePropagation();
-    const done = () => { backingOut = false; if (el.isConnected) enter(el, el instanceof HTMLVideoElement); };
+    const fills = !spent;
+    spent = true;
+    const done = () => { backingOut = false; if (fills && el.isConnected) enter(el, el instanceof HTMLVideoElement); };
     try { Promise.resolve(native.exit ? native.exit.call(document) : native.webkitExit.call(document)).then(done, done); } catch (e) { done(); }
   };
   document.addEventListener('fullscreenchange', tookScreen, true);
@@ -314,7 +333,9 @@
     if (!event.isTrusted || !(video instanceof HTMLVideoElement) || !native.videoExit) return;
     event.stopImmediatePropagation();
     try { native.videoExit.call(video); } catch (e) {}
-    setTimeout(() => { if (video.isConnected) enter(video, true); }, 0);
+    const fills = !spent;
+    spent = true;
+    setTimeout(() => { if (fills && video.isConnected) enter(video, true); }, 0);
   }, true);
 
   window.addEventListener('message', (event) => {
