@@ -31,6 +31,7 @@
 - 在從螢幕邊緣拉出的側邊欄裡，點按休眠分頁的卡片，現在會在面板裡原地喚醒它的頁面，直接就能輸入，和點按沒在休眠的頁面一樣。以前面板會收起，瀏覽器視窗帶著那個分頁跳到前面。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#797](https://github.com/ZigaoWang/zigzag/issues/797))
 
 ### 修正
+- 在側邊欄裡拖到新位置的列，放開後一定會顯示出來，即使 Mac 的顯示器剛好在那時關閉。之前它可能一直看不見，直到列表重新繪製。 ([#969](https://github.com/ZigaoWang/zigzag/issues/969))
 - 選單開著停一下再選「在新分頁中開啟影像」或「在新分頁中開啟影片」，也能開啟分頁了，例如 Outlook 裡的聯絡人照片。之前被彈出式視窗阻擋擋住了。 ([#968](https://github.com/ZigaoWang/zigzag/issues/968))
 - 已固定分頁和收藏有幾千個時，在指令列裡輸入也跟手了。Zigzag 不再每輸入一個字就把它們全部過一遍，結果和網址自動完成都和以前一樣。感謝 [datarip](https://github.com/datarip)。([#964](https://github.com/ZigaoWang/zigzag/issues/964))
 - 在「設定 › 隱私 › 網站」裡更改或移除某個網站的使用者代理，現在會像在「網站設定」裡一樣，立即重新載入它已開啟的分頁。感謝 [Lakeland97](https://github.com/Lakeland97)。([#860](https://github.com/ZigaoWang/zigzag/issues/860))

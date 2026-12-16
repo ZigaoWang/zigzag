@@ -34,6 +34,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 在从屏幕边缘拉出的侧边栏里，点按休眠标签页的卡片，现在会在面板里原地唤醒它的页面，直接就能输入，和点按没在休眠的页面一样。以前面板会收起，浏览器窗口带着那个标签页跳到前面。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#797](https://github.com/ZigaoWang/zigzag/issues/797))
 
 ### 修复
+- 在边栏里拖到新位置的行，放下后总会显示出来，即使 Mac 的显示器恰好在那时关闭。之前它可能一直不可见，直到列表重新绘制。 ([#969](https://github.com/ZigaoWang/zigzag/issues/969))
 - 菜单开着停一会儿再选“在新标签页中打开图像”或“在新标签页中打开视频”，也能打开标签页了，比如 Outlook 里的联系人照片。之前被弹出式窗口拦截挡住了。 ([#968](https://github.com/ZigaoWang/zigzag/issues/968))
 - 已固定标签页和收藏有几千个时，在命令栏里输入也跟手了。Zigzag 不再每输入一个字就把它们全部过一遍，结果和地址补全都和以前一样。感谢 [datarip](https://github.com/datarip)。([#964](https://github.com/ZigaoWang/zigzag/issues/964))
 - 在“设置 › 隐私 › 网站”里更改或移除某个网站的用户代理，现在会像在“网站设置”里一样，立即重新载入它已打开的标签页。感谢 [Lakeland97](https://github.com/Lakeland97)。([#860](https://github.com/ZigaoWang/zigzag/issues/860))

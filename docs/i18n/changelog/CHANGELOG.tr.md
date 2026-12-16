@@ -26,6 +26,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Ekran kenarından açılan kenar çubuğunda uyuyan bir sekmenin kartına tıklamak artık sayfasını panelde, olduğu yerde uyandırıyor ve yazmaya hazır hâle getiriyor; uyanık bir sayfaya tıklamak gibi. Önceden panel kapanıyor ve tarayıcı penceresi o sekmeyle öne geliyordu. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#797](https://github.com/ZigaoWang/zigzag/issues/797))
 
 ### Düzeltmeler
+- Kenar çubuğunda yeni bir yere sürüklediğiniz satır, bıraktığınızda Mac'in ekranı tam o anda kapansa bile her zaman görünüyor. Önceden liste yeniden çizilene kadar görünmez kalabiliyordu. ([#969](https://github.com/ZigaoWang/zigzag/issues/969))
 - Resmi Yeni Sekmede Aç ve Videoyu Yeni Sekmede Aç, menü bir süre açık kaldığında da sekmeyi yeniden açıyor; örneğin Outlook'ta bir kişinin fotoğrafında. Açılır pencere engelleyicisi bunları durduruyordu. ([#968](https://github.com/ZigaoWang/zigzag/issues/968))
 - Binlerce sabitlenmiş sekme ve favoriyle komut çubuğuna yazmak akıcı. Zigzag artık her harfte hepsini tek tek dolaşmıyor; sonuçlar ve adres tamamlama aynı kalıyor. Teşekkürler: [datarip](https://github.com/datarip). ([#964](https://github.com/ZigaoWang/zigzag/issues/964))
 - Ayarlar › Gizlilik › Siteler’de bir sitenin kullanıcı aracısını değiştirmek veya kaldırmak artık, Site Ayarları’nda olduğu gibi, açık sekmelerini hemen yeniden yüklüyor. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#860](https://github.com/ZigaoWang/zigzag/issues/860))
