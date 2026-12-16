@@ -78,9 +78,9 @@ struct SafePicturesTests {
 
     @Test func aDeclaredSizeTooBigToDrawIsTurnedAway() {
         #expect(PictureFormat.declaredSizeIsSane(width: 24, height: 12))
-        // The largest size and area that fit are kept; those past them are not.
-        #expect(PictureFormat.declaredSizeIsSane(width: 4096, height: 4096))
-        #expect(!PictureFormat.declaredSizeIsSane(width: 4097, height: 4096))
+        // A large drawing's size is kept; one past the most a side may claim is not.
+        #expect(PictureFormat.declaredSizeIsSane(width: 20_000, height: 15_000))
+        #expect(PictureFormat.declaredSizeIsSane(width: PictureFormat.maxDeclaredSide, height: PictureFormat.maxDeclaredSide))
         #expect(!PictureFormat.declaredSizeIsSane(width: PictureFormat.maxDeclaredSide + 1, height: 1))
         #expect(!PictureFormat.declaredSizeIsSane(width: 1, height: PictureFormat.maxDeclaredSide + 1))
         // A size near DBL_MAX is finite and positive, and still turned away; so are zero, negative and infinite.
@@ -126,9 +126,13 @@ struct SafePicturesTests {
         #expect(SVGBudget.allows(svg("<filter id='f' width='120%' height='120%'/>", attributes: "width='24' height='24'")))
         // Declared sizes near DBL_MAX or larger than the area budget are rejected before NSImage sees them.
         #expect(!SVGBudget.allows(svg("", attributes: "width='1e308' height='12'")))
-        #expect(!SVGBudget.allows(svg("", attributes: "width='24' height='24' viewBox='0 0 100000 100000'")))
-        #expect(SVGBudget.allows(svg("", attributes: "width='4096' height='4096'")))
-        #expect(!SVGBudget.allows(svg("", attributes: "width='4097' height='4096'")))
+        #expect(!SVGBudget.allows(svg("", attributes: "width='24' height='24' viewBox='0 0 1e300 100'")))
+        // A large drawing or a big viewBox is ordinary: it's drawn scaled to the size asked for.
+        #expect(SVGBudget.allows(svg("", attributes: "width='24' height='24' viewBox='0 0 100000 100000'")))
+        #expect(SVGBudget.allows(svg("", attributes: "width='5000' height='4000'")))
+        // A filter over the viewBox is measured in its units, not the declared size.
+        #expect(SVGBudget.allows(svg("<filter id='f' filterUnits='userSpaceOnUse' x='-50' y='-50' width='612' height='612'/>",
+                                     attributes: "width='24' height='24' viewBox='0 0 512 512'")))
         // Comments, a plain doctype, CDATA and an ordinary filter still pass.
         let ordinary = "<?xml version=\"1.0\"?><!DOCTYPE svg PUBLIC \"-//W3C//DTD SVG 1.1//EN\" \"http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd\"><!-- <use href='#nope'/> --><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"12\"><defs><style><![CDATA[rect { fill: red; }]]></style></defs><filter id=\"blur\"><feGaussianBlur stdDeviation=\"0.5\"/></filter><rect width=\"24\" height=\"12\"/></svg>"
         #expect(SVGBudget.allows(Data(ordinary.utf8)))

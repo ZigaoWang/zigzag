@@ -90,15 +90,12 @@ nonisolated enum PictureFormat: String, CaseIterable, Sendable {
     /// The largest bitmap read at all: past this a picture is too big to be an icon, and too big to decode safely.
     static let maxSourcePixels = 4096 * 4096
 
-    /// The largest size an SVG may claim, per side and in all: past this a picture is too big to draw safely. The
-    /// declared size comes from the SVG itself, so it is kept finite and within these bounds too.
-    static let maxDeclaredSide = 16_384.0
-    static let maxDeclaredArea = Double(maxSourcePixels)
+    /// The largest size an SVG may claim per side. It's drawn scaled to the size asked for, so this only keeps the
+    /// size it reports a sane number; large drawings and maps stay well within it.
+    static let maxDeclaredSide = 1_000_000.0
 
     static func declaredSizeIsSane(width: Double, height: Double) -> Bool {
-        guard width.isFinite, height.isFinite, width > 0, height > 0,
-              width <= maxDeclaredSide, height <= maxDeclaredSide else { return false }
-        return width * height <= maxDeclaredArea
+        width.isFinite && height.isFinite && width > 0 && height > 0 && width <= maxDeclaredSide && height <= maxDeclaredSide
     }
 
     /// How many pixels a picture's header says it has, or nil if that is not a size to read: a width and height
@@ -176,13 +173,13 @@ nonisolated struct PictureLimits: Sendable, Equatable {
 /// huge declared size. The scan reads the markup itself, without resolving entities or laying out anything.
 nonisolated enum SVGBudget {
     /// The most elements an SVG may hold.
-    static let maxElements = 10_000
+    static let maxElements = 50_000
     /// The most elements nested in each other an SVG may go.
     static let maxDepth = 256
     /// The deepest a `<use>` chain may go, directly nested or through the elements they refer to.
     static let maxUseDepth = 16
     /// The most elements the drawing may expand to when every `<use>` is followed.
-    static let maxExpandedElements = 65_536
+    static let maxExpandedElements = 200_000
     /// The most a filter's region may cover compared with the picture's own viewport.
     static let maxFilterAreaRatio = 16.0
 
@@ -487,13 +484,10 @@ nonisolated fileprivate final class SVGScan {
         let height = attrs.height.flatMap(SVGBudget.length)
         if let width, !lengthWithinSide(width) { rejected = true; return }
         if let height, !lengthWithinSide(height) { rejected = true; return }
-        if let width, let height, width.value > 0, height.value > 0,
-           width.value * height.value > PictureFormat.maxDeclaredArea { rejected = true; return }
         if let raw = attrs.viewBox, let box = SVGBudget.viewBox(raw) {
             for value in [box.x, box.y, box.width, box.height] {
                 guard value.isFinite, abs(value) <= PictureFormat.maxDeclaredSide else { rejected = true; return }
             }
-            if box.width > 0, box.height > 0, box.width * box.height > PictureFormat.maxDeclaredArea { rejected = true; return }
             if isRoot { rootViewBox = box }
         }
         if isRoot {
@@ -536,10 +530,11 @@ nonisolated fileprivate final class SVGScan {
         return length.value
     }
 
+    /// In user units, which a `userSpaceOnUse` filter's size is in: the viewBox's when there is one.
     private func viewportSize() -> (width: Double, height: Double) {
         func side(_ length: SVGLengthValue?, viewBox: Double?, fallback: Double) -> Double {
-            if let length, !length.isPercent, length.value.isFinite, length.value > 0 { return length.value }
             if let viewBox, viewBox > 0, viewBox.isFinite { return viewBox }
+            if let length, !length.isPercent, length.value.isFinite, length.value > 0 { return length.value }
             return fallback
         }
         return (side(rootWidth, viewBox: rootViewBox?.width, fallback: 300),
