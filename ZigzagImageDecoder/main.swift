@@ -9,7 +9,6 @@ import ImageIO
 /// Reads one picture into pixels.
 enum PictureReader {
     static func read(_ data: Data, maxSide requested: Int, limits: PictureLimits = .icon) -> DecodedPicture? {
-        guard HelperMemory.isWithinBudget() else { return nil }
         let maxSide = min(max(requested, 1), limits.maxSide)
         guard let format = PictureFormat.sniff(data, limits: limits), limits.allows(format) else { return nil }
         if format == .svg { return readSVG(data, maxSide: maxSide) }
@@ -70,13 +69,14 @@ enum PictureReader {
     private static func pixels(width: Int, height: Int, pointWidth: Double, pointHeight: Double, isVector: Bool,
                                limits: PictureLimits = .icon, draw: (CGContext) -> Void) -> DecodedPicture? {
         let bytes = width * height * 4
-        guard HelperMemory.isWithinBudget(needed: bytes),
+        // Bitmaps are bounded by their pixel limits; a large backup background is more than this budget.
+        guard !isVector || HelperMemory.isWithinBudget(needed: bytes),
               let space = CGColorSpace(name: CGColorSpace.sRGB),
               let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4, space: space,
                                       bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
         context.interpolationQuality = .high
         draw(context)
-        guard HelperMemory.isWithinBudget(needed: bytes), let base = context.data else { return nil }
+        guard !isVector || HelperMemory.isWithinBudget(), let base = context.data else { return nil }
         let picture = DecodedPicture(pixels: Data(bytes: base, count: bytes), width: width, height: height,
                                      pointWidth: pointWidth, pointHeight: pointHeight, isVector: isVector)
         return picture.isWellFormed(limits) ? picture : nil
