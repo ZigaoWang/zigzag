@@ -428,3 +428,88 @@ struct TabDropTests {
     }
 
 }
+
+/// The carried card's lead (#569): its top at the pointer, its left edge a fixed step right, set once at pickup.
+@MainActor @Suite(.serialized)
+struct CarriedCardLeadTests {
+    @Test func theCardHangsBelowAndRightOfThePointerForTheWholeDrag() async throws {
+        await BookmarkStoreTests.loaded()
+        let (controller, done) = BookmarkStoreTests.window()
+        defer { done() }
+        let manager = controller.tabManager, space = Library.shared.spaces[0].id
+        let tabs = (0..<6).map { Tab(url: URL(string: "https://example.com/lead/\($0)"), title: "Tab \($0)", spaceID: space) }
+        manager.adopt(tabs, in: space)
+        manager.select(tabs[0])
+        _ = manager.nest(tabs[2], deeper: true)
+        let window = try #require(controller.window)
+        window.setFrameOrigin(NSPoint(x: 100, y: 100))
+        window.orderBack(nil)
+        window.layoutIfNeeded()
+        let list = controller.sidebar.list
+        list.reload(animated: false)
+        list.layoutSubtreeIfNeeded()
+        let row = try #require(list.row(for: tabs[5]))
+        let rowRect = row.convert(row.bounds, to: nil)
+        let start = NSPoint(x: rowRect.minX + 90, y: rowRect.midY)
+        let down = try #require(NSEvent.mouseEvent(with: .leftMouseDown, location: start, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                   windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+        let finger = TouchCarry()
+        TouchCarry.starting = finger
+        defer { TouchCarry.starting = nil }
+        #expect((row as? InteractiveView)?.onDragStart?(down) == true)
+        // Between tabs 3 and 4, on the gap and a little below it; then below the nested tab 2, a step right.
+        let three = try #require(list.row(for: tabs[3])).convert(try #require(list.row(for: tabs[3])).bounds, to: nil)
+        let two = try #require(list.row(for: tabs[2])).convert(try #require(list.row(for: tabs[2])).bounds, to: nil)
+        let stops: [NSPoint] = [
+            NSPoint(x: start.x, y: three.minY - 1),
+            NSPoint(x: start.x, y: three.minY - 9),
+            NSPoint(x: start.x + SidebarListView.folderIndent * 2 + 2, y: two.minY - 1),
+        ]
+        var leads: [CGFloat] = []
+        for point in stops {
+            finger.move(to: point)
+            let screen = window.convertPoint(toScreen: point)
+            let card = try #require(list.debugCarriedCardFrame)
+            leads.append(card.minX - (screen.x - (start.x - rowRect.minX)))
+            #expect(abs(card.maxY - screen.y) < 0.5)
+            let line = list.convert(try #require(list.debugInsertionLine), to: nil)
+            #expect(line.minX + SidebarRowView.inset < window.convertFromScreen(card).minX)
+        }
+        #expect(leads.allSatisfy { abs($0 - CarriedCopy.rightLeadDistance) < 0.5 })
+        finger.cancel()
+    }
+
+    @Test func nearTheScreensRightEdgeTheCardLeadsOnlyAsFarAsThereIsRoom() async throws {
+        await BookmarkStoreTests.loaded()
+        let (controller, done) = BookmarkStoreTests.window()
+        defer { done() }
+        let manager = controller.tabManager, space = Library.shared.spaces[0].id
+        let tabs = (0..<3).map { Tab(url: URL(string: "https://example.com/edge/\($0)"), title: "Tab \($0)", spaceID: space) }
+        manager.adopt(tabs, in: space)
+        manager.select(tabs[0])
+        let window = try #require(controller.window)
+        let screen = try #require(NSScreen.main)
+        let list = controller.sidebar.list
+        list.reload(animated: false)
+        list.layoutSubtreeIfNeeded()
+        let row = try #require(list.row(for: tabs[2]))
+        // The row's right edge 20 points short of the screen's.
+        let rowRect = row.convert(row.bounds, to: nil)
+        window.setFrameOrigin(NSPoint(x: screen.visibleFrame.maxX - rowRect.maxX - 20, y: screen.visibleFrame.minY + 100))
+        window.orderBack(nil)
+        window.layoutIfNeeded()
+        let start = NSPoint(x: rowRect.minX + 90, y: rowRect.midY)
+        let held = window.convertToScreen(rowRect)
+        let down = try #require(NSEvent.mouseEvent(with: .leftMouseDown, location: start, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                   windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+        let finger = TouchCarry()
+        TouchCarry.starting = finger
+        defer { TouchCarry.starting = nil }
+        #expect((row as? InteractiveView)?.onDragStart?(down) == true)
+        let card = try #require(list.debugCarriedCardFrame)
+        let room = max(0, screen.visibleFrame.maxX - held.maxX)
+        #expect(abs(card.minX - held.minX - min(CarriedCopy.rightLeadDistance, room)) < 0.5)
+        #expect(card.maxX <= screen.visibleFrame.maxX + 0.5)
+        finger.cancel()
+    }
+}
