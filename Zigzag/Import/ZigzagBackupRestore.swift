@@ -254,6 +254,10 @@ extension ZigzagBackup {
             summary.problems.append(ImportProblem(message: String(localized: "\(url.lastPathComponent) isn’t a Zigzag backup Zigzag can read.",
                                                                   comment: "Problem in the Import window, for a Zigzag backup. The placeholder is the file's name."), fix: .none))
             return summary
+        case .failure(.tooLarge):
+            summary.problems.append(ImportProblem(message: String(localized: "\(url.lastPathComponent) is too large for Zigzag to restore.",
+                                                                  comment: "Problem in the Import window, for a file far larger than any Zigzag backup. The placeholder is the file's name."), fix: .none))
+            return summary
         }
 
         let icons = await restoredIcons(backup.pageIcons)

@@ -25277,6 +25277,89 @@
         }
       }
     },
+    "%@ is too large for Zigzag to restore." : {
+      "comment" : "Problem in the Import window, for a file far larger than any Zigzag backup. The placeholder is the file's name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist zu groß, um in Zigzag wiederhergestellt zu werden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ es demasiado grande para que Zigzag lo restaure."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le fichier %@ est trop volumineux pour que Zigzag le restaure."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ è troppo grande perché Zigzag possa ripristinarlo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@はサイズが大きすぎるため、Zigzagで復元できません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@은(는) 너무 커서 Zigzag에서 복원할 수 없습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is te groot om in Zigzag te herstellen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plik %@ jest za duży, by Zigzag mógł go przywrócić."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ é grande demais para o Zigzag restaurar."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файл %@ слишком большой, Zigzag не может его восстановить."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, Zigzag’in geri yükleyemeyeceği kadar büyük."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 太大，Zigzag 无法恢复。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 太大，Zigzag 無法還原。"
+          }
+        }
+      }
+    },
     "Your settings came over too. Some take effect the next time Zigzag opens." : {
       "comment" : "Note in the Import window after a Zigzag backup's settings were restored.",
       "localizations" : {

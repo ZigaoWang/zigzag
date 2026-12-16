@@ -549,6 +549,22 @@ import Testing
 
     // MARK: Large backups (#830)
 
+    @Test func aBackupTooLargeOrNotAFileIsNotRead() throws {
+        let folder = try temporaryExportFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("Big.zigzagbackup")
+        try ZigzagBackup().encoded().write(to: file)
+        let size = try #require(try file.resourceValues(forKeys: [.fileSizeKey]).fileSize)
+        #expect(ZigzagBackup.readReporting(file, maxSize: size - 1).failure == .tooLarge)
+        #expect((try? ZigzagBackup.readReporting(file, maxSize: size).get()) != nil)
+        #expect(ZigzagBackup.maxFileSize == 2 << 30)
+        // A link to something that isn't a file is never read from.
+        let device = folder.appendingPathComponent("Zero.zigzagbackup")
+        try FileManager.default.createSymbolicLink(at: device, withDestinationURL: URL(fileURLWithPath: "/dev/zero"))
+        #expect(ZigzagBackup.readReporting(device).failure == .unreadable)
+        #expect(ZigzagBackup.readReporting(folder).failure == .unreadable)
+    }
+
     @Test func aBackupIsReadOffTheMainThread() async throws {
         let folder = try temporaryExportFolder()
         defer { try? FileManager.default.removeItem(at: folder) }

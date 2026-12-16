@@ -14,6 +14,8 @@ struct ZigzagBackup {
     nonisolated static let historyLimit = 5_000_000
     /// How many visits a backup is read a page at a time, so it can show progress and stop when cancelled.
     nonisolated static let historyPage = 20_000
+    /// The largest file read as a backup: 2 GiB holds a profile's History at `historyLimit` (about 360 bytes a visit).
+    nonisolated static let maxFileSize = 2 << 30
 
     var format = Self.formatName
     var version = Self.currentVersion
@@ -72,7 +74,7 @@ struct ZigzagBackup {
         var values: [String: SettingValue] = [:]
     }
 
-    nonisolated enum ReadError: Error, Equatable { case unreadable, newer }
+    nonisolated enum ReadError: Error, Equatable { case unreadable, newer, tooLarge }
 
     // MARK: Reading and writing
 
@@ -154,8 +156,15 @@ struct ZigzagBackup {
     }
 
     /// Reads and decodes the file where it's called; the Import window calls `load`, which does it off the main actor.
-    nonisolated static func readReporting(_ url: URL) -> Result<Decoded, ReadError> {
-        guard let data = try? Data(contentsOf: url) else { return .failure(.unreadable) }
+    nonisolated static func readReporting(_ url: URL, maxSize: Int = maxFileSize) -> Result<Decoded, ReadError> {
+        let file = url.resolvingSymlinksInPath()
+        guard let values = try? file.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]), values.isRegularFile == true else {
+            return .failure(.unreadable)
+        }
+        // Sized before reading, so a huge file is never loaded; checked again in case it grew.
+        guard (values.fileSize ?? 0) <= maxSize else { return .failure(.tooLarge) }
+        guard let data = try? Data(contentsOf: file) else { return .failure(.unreadable) }
+        guard data.count <= maxSize else { return .failure(.tooLarge) }
         return decodeReporting(data)
     }
 
