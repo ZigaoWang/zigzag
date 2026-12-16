@@ -18,9 +18,8 @@ enum PageScreenshot {
     /// Long enough for nearly any page; endless feeds stop here instead of scrolling forever.
     private static let maxViewports = Int(CaptureGeometry.maxViewports)
     /// Big pictures are drawn smaller rather than failing: the longest side and the total pixels have a ceiling.
-    /// One 16-megapixel picture is at most 64 MB as RGBA, plus the encoded PNG.
-    nonisolated private static let maxPixelHeight: CGFloat = 16_000
-    nonisolated private static let maxPixels: CGFloat = 16_000_000
+    nonisolated private static let maxPixelHeight: CGFloat = 32_000
+    nonisolated private static let maxPixels: CGFloat = 150_000_000
 
     static func canTake(_ tab: Tab?) -> Bool {
         // A PDF in Zigzag's viewer isn't the page underneath: Save gives you the file itself.
