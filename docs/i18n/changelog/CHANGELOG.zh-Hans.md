@@ -133,7 +133,6 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 截取元素现在会像截取整页一样，把元素限制在四十屏以内，所以带有超大元素的页面不会再让 Zigzag 卡住或耗尽内存。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#827](https://github.com/ZigaoWang/zigzag/issues/827))
 - 从无痕窗口打开的历史记录现在会在普通窗口中打开，和书签、归档、设置一样。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#859](https://github.com/ZigaoWang/zigzag/issues/859))
 - 在历史记录、书签和归档页面上，包含 %TITLE% 这类占位符的名称或标签现在会按原样显示。以前，Zigzag 可能会在那里放入页面的一部分。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#907](https://github.com/ZigaoWang/zigzag/issues/907))
-- 固定的文件夹层层嵌套几千层时（恢复的备份或同步可能带来这种情况），Zigzag 启动时不再崩溃。嵌套这么深的书签文件夹也能正常打开。 ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
 - 恢复备份时，空间图片和图标现在会像网站图标一样，在沙盒化的图片助手中读取，绝不在 Zigzag 本身中读取。助手不读取的图片会被略过，导入窗口会说明有些条目被跳过了。一个备份最多恢复 500 张空间图片（每张不超过 32 MB）和 5,000 个图标（每个不超过 1 MB）。 ([#823](https://github.com/ZigaoWang/zigzag/issues/823))
 - 超过 512 MB 的 .xpi 文件现在会在读取前被拒绝，和 .crx 文件一样；安装扩展时也不再在内存中保留整个包的额外副本，也不会在解压前就按包内文件声称的大小预留空间。 ([#831](https://github.com/ZigaoWang/zigzag/issues/831))
 - 退出全屏后，网页不能再自己回到全屏，也不能反复切换：和 Chrome、Safari 一样，每次点按或按键只让网页进入一次全屏。([#943](https://github.com/ZigaoWang/zigzag/issues/943))
