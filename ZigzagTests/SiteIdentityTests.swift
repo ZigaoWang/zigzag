@@ -111,6 +111,16 @@ struct SiteIdentityTests {
         #expect(KeptCookies.site(ofHost: "www.example.com.") == "example.com")
     }
 
+    @Test func punycodeThatIsNoInternationalNameHasNoSite() {
+        // xn--www- decodes to plain "www", which would match the !www.ck exception rule.
+        #expect(PublicSuffix.registrableDomain("a.xn--www-.ck") == nil)
+        #expect(PublicSuffix.registrableDomain("b.xn--www-.ck") == nil)
+        let a = Origin(scheme: "https", host: "a.xn--www-.ck", port: nil)
+        #expect(!a.fills(on: Origin(scheme: "https", host: "b.xn--www-.ck", port: nil)))
+        #expect(PublicSuffix.registrableDomain("shop.xn--!!.com") == nil)
+        #expect(PublicSuffix.registrableDomain("shop.xn--zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz.com") == nil)
+    }
+
     @Test func savedLoginsFillAcrossTheSameIdnSite() throws {
         let saved = try #require(Origin(url("https://www.xn--bcher-kva.de/login")))
         let page = try #require(Origin(url("https://accounts.xn--bcher-kva.de/")))

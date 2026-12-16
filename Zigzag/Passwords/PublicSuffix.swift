@@ -28,19 +28,22 @@ nonisolated enum PublicSuffix {
     /// Whether the list is there; without it nothing is shared across subdomains.
     static var isLoaded: Bool { !rules.exact.isEmpty }
 
-    /// The registrable domain, or nil when there isn't a safe answer: an IP address, a bare public suffix, or no
-    /// list. International labels are matched in Unicode: a punycode label ("xn--…") is decoded here, so callers
-    /// never need to stand in for one. The result keeps the labels in the host's own spelling.
+    /// The registrable domain, or nil when there isn't a safe answer: an IP address, a bare public suffix, a
+    /// malformed punycode label, or no list. International labels are matched in Unicode: a punycode label ("xn--…")
+    /// is decoded here, so callers never need to stand in for one. The result keeps the labels in the host's own spelling.
     static func registrableDomain(_ host: String) -> String? {
         let host = host.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "."))
         guard isLoaded, !host.isEmpty, !host.contains(":"), host.contains("."),
               host.rangeOfCharacter(from: CharacterSet(charactersIn: "0123456789.").inverted) != nil else { return nil }
         let labels = host.split(separator: ".", omittingEmptySubsequences: true).map(String.init)
         // The list spells international names in Unicode; punycode labels are decoded to match it.
-        let folded = labels.map { label -> String in
-            guard label.hasPrefix("xn--"), let decoded = Punycode.decode(String(label.dropFirst(4))),
-                  !decoded.isEmpty, !decoded.contains(".") else { return label.precomposedStringWithCanonicalMapping }
-            return decoded.lowercased().precomposedStringWithCanonicalMapping
+        var folded: [String] = []
+        for label in labels {
+            guard label.hasPrefix("xn--") else { folded.append(label.precomposedStringWithCanonicalMapping); continue }
+            // A label that doesn't decode to an international name has no safe answer.
+            guard let decoded = Punycode.decode(String(label.dropFirst(4))), !decoded.contains("."),
+                  !decoded.allSatisfy(\.isASCII) else { return nil }
+            folded.append(decoded.lowercased().precomposedStringWithCanonicalMapping)
         }
         // The longest rule that matches; an exception rule cuts one label off its own length.
         var suffixLength = 1
