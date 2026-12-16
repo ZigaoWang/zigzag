@@ -1321,9 +1321,12 @@ final class MiniPlayer {
 
     /// `frame` moved clear when the revealed hidden sidebar would be covered by it; unchanged otherwise.
     private func clearOfRevealedSidebar(_ frame: NSRect, in area: NSRect) -> NSRect {
-        guard let sidebar = revealedSidebarFrame, let root = controller?.root else { return frame }
+        guard !staysOverSidebar, let sidebar = revealedSidebarFrame, let root = controller?.root else { return frame }
         return MiniPlayerLayout.clearOfSidebar(frame, sidebar: sidebar, onRight: root.sidebarOnRight, in: area)
     }
+
+    /// Let go or resized while the sidebar was out: it stays where it was put until the sidebar goes.
+    private var staysOverSidebar = false
 
     /// Where the card may go on the screen that has this point, or the one nearest it.
     private static func movableArea(at point: NSPoint) -> NSRect {
@@ -1394,6 +1397,8 @@ final class MiniPlayer {
             card.show(fills ? MiniPlayerLayout.placement(showing: shown, in: size) : MiniPlayerLayout.placement(fitting: shown, in: size), in: size)
             return
         }
+        // The sidebar gone some other way (shown, or full screen): moved aside again the next time it's out.
+        if revealedSidebarFrame == nil { staysOverSidebar = false }
         let target = floatingFrame
         card.dragArea = { Self.movableArea(at: $0) }
         if !card.isDragging, !card.isSettling, !isDocking, card.globalFrame != target { card.globalFrame = target }
@@ -1404,6 +1409,7 @@ final class MiniPlayer {
     /// The hidden sidebar slid out over the page or back. A floating card in its way is pushed clear with the
     /// drawer's curve, and pulled back to its place when the sidebar tucks away.
     func sidebarSlid(show: Bool, duration: TimeInterval) {
+        if !show { staysOverSidebar = false }
         guard let card, !isDocked, !isDocking, !card.isDragging else { return }
         let target = floatingFrame
         guard card.globalFrame != target else { return }
@@ -1615,6 +1621,7 @@ final class MiniPlayer {
         let middle = NSPoint(x: frame.midX, y: frame.midY)
         let area = Self.movableArea(at: middle)
         let (target, place) = MiniPlayerLayout.rest(frame, free: true, page: pageArea ?? area, window: windowArea, in: area)
+        staysOverSidebar = revealedSidebarFrame != nil
         Self.place = place
         if let id = Self.screens.first(where: { $0.frame.contains(middle) })?.id { Self.screenID = id }
         card.settle(at: clearOfRevealedSidebar(target, in: area))
@@ -1625,6 +1632,7 @@ final class MiniPlayer {
     private func resized() {
         guard let card else { return }
         Self.extent = max(card.globalFrame.width, card.globalFrame.height)
+        staysOverSidebar = revealedSidebarFrame != nil
         let place = currentPlace
         if case .free = place { dropped(); return }
         if Self.place == nil { Self.place = firstPlace }
