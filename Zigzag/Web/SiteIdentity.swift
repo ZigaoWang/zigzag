@@ -41,8 +41,8 @@ nonisolated struct SiteIdentity: Equatable, Sendable {
         var key = exactHost.hasPrefix("www.") ? String(exactHost.dropFirst(4)) : exactHost
         if let port, port > 0, port != Self.defaultPort(for: scheme) { key += ":\(port)" }
         // Google runs separate apps under one host, each with its own icon: Maps mustn't become Search's icon.
-        if key == "google.com" || key.hasPrefix("google.com:"),
-           let app = url?.pathComponents.dropFirst().first?.lowercased(), Self.googleApps.contains(app) {
+        if let app = url?.pathComponents.dropFirst().first?.lowercased(),
+           SitePolicy.matches(.googleApp, .page(host: key, path: app)) {
             return key + "/" + app
         }
         return key
@@ -96,6 +96,4 @@ nonisolated struct SiteIdentity: Equatable, Sendable {
         default: return nil
         }
     }
-
-    private static let googleApps: Set<String> = ["maps", "travel", "flights", "finance", "shopping", "books", "earth"]
 }

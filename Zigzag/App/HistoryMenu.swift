@@ -58,16 +58,13 @@ nonisolated enum HistoryMenuDays {
         let url = entry.url
         if NavigationKind.of(url) == .signIn { return false }
         let host = HistoryStore.normalizedHost(url), path = url.path.lowercased()
-        if redirectHosts.contains(where: { host == $0 || host.hasSuffix("." + $0) }) { return false }
-        if host.hasPrefix("google.") || host.contains(".google."), ["/url", "/aclk", "/imgres", "/sorry/index"].contains(path) { return false }
-        if host == "youtube.com", path == "/redirect" { return false }
+        if SitePolicy.matches(.redirectHost, .host(host)) { return false }
+        if SitePolicy.matches(.googleRedirect, .page(host: host, path: path)) { return false }
+        if SitePolicy.matches(.youTubeRedirect, .page(host: host, path: path)) { return false }
         // No title and an address with a query: a hop that never drew a page.
         let untitled = entry.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && HistoryStore.fileName(of: url) == nil
         return !(untitled && (url.query != nil || url.fragment != nil))
     }
-
-    private static let redirectHosts: Set<String> = ["t.co", "l.facebook.com", "lm.facebook.com", "l.instagram.com", "l.messenger.com",
-                                                     "out.reddit.com", "link.zhihu.com", "weixin110.qq.com", "safelinks.protection.outlook.com"]
 
     /// Title on one line, truncated past `limit` characters; with no title, the site and path.
     static func menuTitle(_ entry: HistoryEntry, limit: Int = 60) -> String {
