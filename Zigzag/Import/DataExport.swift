@@ -95,7 +95,7 @@ enum DataExport {
         var made = Made()
         if choice.bookmarks {
             let pages = ZigzagBackup.make(managers: managers, openTabs: choice.openTabs, history: false, pagesOnly: true)
-            made.bookmarks = Data(BookmarksExport.html(BookmarksExport.tree(pages)).utf8)
+            made.bookmarks = Data(BookmarksExport.html(BookmarksExport.outline(pages)).utf8)
         }
         guard choice.backup else { return made }
         let draft = ZigzagBackup.draft(managers: managers, openTabs: choice.openTabs, history: choice.history)

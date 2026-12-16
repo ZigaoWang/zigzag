@@ -126,6 +126,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Restoring a backup now reads its space pictures and icons in the sandboxed picture helper, as Zigzag reads a site's icons, never in Zigzag itself. A picture the helper won't read is left out, and the Import window says some entries were skipped. A backup restores at most 500 space pictures of up to 32 MB each and 5,000 icons of up to 1 MB each. ([#823](https://github.com/ZigaoWang/zigzag/issues/823))
 - A .xpi file over 512 MB is now refused before it's read, as a .crx file already was, and installing an extension no longer keeps extra copies of the whole package in memory or sets aside the size a file in it claims before unpacking it. ([#831](https://github.com/ZigaoWang/zigzag/issues/831))
 - A page can no longer pull itself back into full screen after you leave it, or switch it again and again: each click or key lets it go full screen once, as in Chrome and Safari. ([#943](https://github.com/ZigaoWang/zigzag/issues/943))
+- Zigzag no longer crashes or freezes when pinned folders are nested thousands deep, as a restored backup or a sync could bring: at launch, while syncing or when exporting your data. Bookmarks folders nested that deep open too. ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
 
 ## [1.0.0] - 2026-12-12
 

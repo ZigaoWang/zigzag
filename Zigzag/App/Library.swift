@@ -108,10 +108,62 @@ extension Array where Element == BookmarkFolder {
 
     /// How many folders a folder is inside (0 at the top level).
     nonisolated func depth(of id: UUID) -> Int {
+        let parentOf = Dictionary(map { ($0.id, $0.parentID) }, uniquingKeysWith: { a, _ in a })
         var depth = 0, seen: Set<UUID> = [id]
-        var parent = first { $0.id == id }?.parentID
-        while let p = parent, seen.insert(p).inserted { depth += 1; parent = first { $0.id == p }?.parentID }
+        var parent = parentOf[id] ?? nil
+        while let p = parent, seen.insert(p).inserted { depth += 1; parent = parentOf[p] ?? nil }
         return depth
+    }
+}
+
+/// Where each folder's first page comes in a list of pages, its subfolders' pages counted; -1 for none. Worked out when
+/// first asked and kept, as the recursive walk did: a folder met again inside itself counts as having none there. Walked
+/// with a stack, so a chain thousands deep doesn't run out of stack (#941).
+nonisolated struct FolderFirstPages {
+    private let folders: [BookmarkFolder]
+    /// The first folder with each id.
+    private let index: [UUID: Int]
+    private let childrenOf: [UUID?: [Int]]
+    private let position: [UUID: Int]
+    private var known: [UUID: Int] = [:]
+
+    /// `position`: where each page is in the list.
+    init(_ folders: [BookmarkFolder], position: [UUID: Int]) {
+        self.folders = folders
+        index = Dictionary(folders.indices.map { (folders[$0].id, $0) }, uniquingKeysWith: { a, _ in a })
+        childrenOf = Dictionary(grouping: folders.indices, by: { folders[$0].parentID })
+        self.position = position
+    }
+
+    mutating func callAsFunction(_ id: UUID) -> Int {
+        if let at = known[id] { return at }
+        func enter(_ id: UUID) -> (id: UUID, children: [Int], next: Int, low: Int) {
+            known[id] = -1
+            let own = index[id].flatMap { folders[$0].bookmarkIDs.compactMap { position[$0] }.min() }
+            return (id, childrenOf[id] ?? [], 0, own ?? Int.max)
+        }
+        var stack = [enter(id)], result = -1
+        while let top = stack.indices.last {
+            if stack[top].next < stack[top].children.count {
+                let child = folders[stack[top].children[stack[top].next]].id
+                stack[top].next += 1
+                if let at = known[child] {
+                    if at >= 0 { stack[top].low = min(stack[top].low, at) }
+                } else {
+                    stack.append(enter(child))
+                }
+                continue
+            }
+            let done = stack.removeLast()
+            let at = done.low == Int.max ? -1 : done.low
+            known[done.id] = at
+            if let up = stack.indices.last {
+                if at >= 0 { stack[up].low = min(stack[up].low, at) }
+            } else {
+                result = at
+            }
+        }
+        return result
     }
 }
 
@@ -2295,38 +2347,7 @@ final class Library {
         let position = Dictionary(ids.enumerated().map { ($1, $0) }, uniquingKeysWith: { a, _ in a })
         var folderOf: [UUID: UUID] = [:]
         for folder in folders { for id in folder.bookmarkIDs { folderOf[id] = folder.id } }
-        // Folders are walked with stacks, not recursion: a chain thousands deep would run out of stack (#941).
-        var firstAt: [UUID: Int] = [:]
-        func first(_ id: UUID) -> Int {
-            if let known = firstAt[id] { return known }
-            func enter(_ id: UUID) -> (id: UUID, children: [Int], next: Int, low: Int) {
-                firstAt[id] = -1
-                let own = index[id].flatMap { folders[$0].bookmarkIDs.compactMap { position[$0] }.min() }
-                return (id, childrenOf[id] ?? [], 0, own ?? Int.max)
-            }
-            var stack = [enter(id)], result = -1
-            while let top = stack.indices.last {
-                if stack[top].next < stack[top].children.count {
-                    let child = folders[stack[top].children[stack[top].next]].id
-                    stack[top].next += 1
-                    if let known = firstAt[child] {
-                        if known >= 0 { stack[top].low = min(stack[top].low, known) }
-                    } else {
-                        stack.append(enter(child))
-                    }
-                    continue
-                }
-                let done = stack.removeLast()
-                let at = done.low == Int.max ? -1 : done.low
-                firstAt[done.id] = at
-                if let up = stack.indices.last {
-                    if at >= 0 { stack[up].low = min(stack[up].low, at) }
-                } else {
-                    result = at
-                }
-            }
-            return result
-        }
+        var first = FolderFirstPages(folders, position: position)
         let byID = Dictionary(bookmarks.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         var result: [Bookmark] = []
         var placed: Set<UUID> = []
