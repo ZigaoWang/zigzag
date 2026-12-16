@@ -47,6 +47,8 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 开着很多标签页时，Zigzag 不再在标签页开着的整段时间里，把每个标签页网页的全尺寸画面留在内存里。你最近离开的那些标签页会把画面留着随时可用，最多约 12 屏；更早的只留一份压缩的副本，回到这样的标签页时，网页出来前会先短暂显示网页的颜色。以前在 Retina 显示屏上，看过的每个标签页约占 16 MB，一百个标签页的画面就超过 1.5 GB。感谢 [fatyzzz](https://github.com/fatyzzz)。([#772](https://github.com/ZigaoWang/zigzag/issues/772))
 - 在地址栏、命令栏、查找栏或重命名时输入过之后，在页面上按 ⌘Z 不会再让 Zigzag 退出。离开输入框后，它的输入会从窗口的撤销里去掉，⌘Z 会像以前一样撤销你在边栏里的上一次改动。以前它可能会把旧的输入重放到已经变了的文字上，导致崩溃。 ([#786](https://github.com/ZigaoWang/zigzag/issues/786))
 - ZeroOmega（Proxy SwitchyOmega 3）在重启 Zigzag 后不再丢失代理配置。它添加的一个菜单项写了 ftp:// 页面，WebKit 不认，这个报错让 ZeroOmega 把设置重置了。现在 Zigzag 会去掉 WebKit 不认的规则再创建菜单项，对所有扩展都生效，以前只对 Firefox 附加组件生效。感谢 [chiimagnus](https://github.com/chiimagnus)。([#788](https://github.com/ZigaoWang/zigzag/issues/788))
+- 首次 iCloud 同步时，iCloud 里已有的文件夹和这台 Mac 上同一位置同名的另一个文件夹不会再被混在一起：两个都会保留，iCloud 里的那个保持 iCloud 中的样子，每次结果都一样。([#962](https://github.com/ZigaoWang/zigzag/issues/962))
+- 菜单开着停一会儿再选“在新标签页中打开图像”或“在新标签页中打开视频”，也能打开标签页了，比如 Outlook 里的联系人照片。之前被弹出式窗口拦截挡住了。 ([#968](https://github.com/ZigaoWang/zigzag/issues/968))
 
 ## [1.0.0] - 2026-12-12
 

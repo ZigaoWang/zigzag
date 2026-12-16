@@ -39,6 +39,8 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 탭을 많이 열어 두어도 Zigzag가 탭이 열려 있는 동안 모든 탭 페이지의 원본 크기 그림을 메모리에 들고 있지 않습니다. 마지막으로 떠난 탭들은 화면 약 12개 분량까지 그림을 바로 쓸 수 있게 두고, 더 오래된 탭은 압축한 사본을 둡니다. 그런 탭으로 돌아가면 페이지가 나오기 전에 잠깐 페이지의 색이 보입니다. 이전에는 Retina 디스플레이에서 본 탭마다 약 16MB를 써서 탭 100개면 그림에만 1.5GB 넘게 썼습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#772](https://github.com/ZigaoWang/zigzag/issues/772))
 - 주소 필드, 명령 막대, 찾기 막대나 이름 바꾸기에서 입력한 뒤 페이지에서 ⌘Z를 눌러도 더 이상 Zigzag가 종료되지 않습니다. 필드를 벗어나면 그 입력이 창의 실행 취소에서 빠지므로, ⌘Z는 이전처럼 사이드바에서 마지막으로 바꾼 것을 취소합니다. 이전에는 그사이 바뀐 텍스트에 예전 입력을 다시 적용하려다 충돌할 수 있었습니다. ([#786](https://github.com/ZigaoWang/zigzag/issues/786))
 - ZeroOmega(Proxy SwitchyOmega 3)가 Zigzag를 다시 시작해도 프록시 프로필을 유지합니다. ZeroOmega가 추가하는 메뉴 항목에 WebKit이 받지 않는 ftp:// 페이지가 들어 있었고, 그 오류 때문에 ZeroOmega가 설정을 초기화했습니다. 이제 Zigzag는 WebKit이 받지 않는 패턴을 빼고 항목을 만들며, 모든 확장 프로그램에 적용됩니다. 이전에는 Firefox 부가 기능에만 적용되었습니다. [chiimagnus](https://github.com/chiimagnus)님께 감사드립니다. ([#788](https://github.com/ZigaoWang/zigzag/issues/788))
+- 첫 iCloud 동기화에서 iCloud에 이미 있는 폴더와 이 Mac의 같은 위치에 있는 같은 이름의 다른 폴더가 더 이상 뒤섞이지 않습니다. 두 폴더 모두 남고, iCloud에 있는 폴더는 iCloud에 있는 그대로이며, 매번 같은 결과가 나옵니다. ([#962](https://github.com/ZigaoWang/zigzag/issues/962))
+- 메뉴를 잠시 열어 둔 뒤에도 새로운 탭에서 이미지 열기와 새로운 탭에서 비디오 열기가 다시 탭을 엽니다. Outlook 연락처 사진 같은 경우입니다. 팝업 차단이 이를 막고 있었습니다. ([#968](https://github.com/ZigaoWang/zigzag/issues/968))
 
 ## [1.0.0] - 2026-12-12
 

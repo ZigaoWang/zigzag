@@ -39,6 +39,8 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 - たくさんのタブを開いていても、各タブのページの原寸の画像を、タブを開いている間ずっとメモリに保持しなくなりました。最後に離れたタブは画面約12枚分まで画像をすぐ使える状態で保ち、それより古いタブは圧縮したコピーを保ちます。古いタブに戻ると、ページが表示される前に一瞬ページの色が表示されます。以前は Retina ディスプレイで見たタブごとに約 16 MB を使い、100 個のタブで 1.5 GB を超える画像を保持していました。[fatyzzz](https://github.com/fatyzzz) さんに感謝します。([#772](https://github.com/ZigaoWang/zigzag/issues/772))
 - アドレス欄、コマンドバー、検索バー、名前の変更で入力したあと、ページで ⌘Z を押しても Zigzag が終了しなくなりました。欄を離れると、その入力はウインドウの取り消しから外れるので、⌘Z はこれまでどおりサイドバーでの最後の変更を取り消します。以前は、その後に変わったテキストに古い入力を再生しようとしてクラッシュすることがありました。 ([#786](https://github.com/ZigaoWang/zigzag/issues/786))
 - ZeroOmega（Proxy SwitchyOmega 3）が、Zigzagを再起動してもプロキシのプロファイルを保つようになりました。ZeroOmegaが追加するメニュー項目にはWebKitが受け付けないftp://のページが含まれていて、そのエラーでZeroOmegaが設定をリセットしていました。Zigzagは、WebKitが受け付けないパターンを除いて項目を作るようになり、これがすべての拡張機能に適用されます。以前はFirefoxのアドオンだけでした。[chiimagnus](https://github.com/chiimagnus)さん、ありがとうございます。([#788](https://github.com/ZigaoWang/zigzag/issues/788))
+- 最初の iCloud 同期で、iCloud にすでにあるフォルダと、この Mac の同じ場所にある同じ名前の別のフォルダが混ざらなくなりました。どちらも残り、iCloud にあるほうは iCloud のとおりになり、毎回同じ結果になります。([#962](https://github.com/ZigaoWang/zigzag/issues/962))
+- メニューを少し開いたままにしても、「画像を新規タブで開く」と「ビデオを新規タブで開く」でタブが開くようになりました（Outlook の連絡先の写真など）。ポップアップブロックが止めていました。 ([#968](https://github.com/ZigaoWang/zigzag/issues/968))
 
 ## [1.0.0] - 2026-12-12
 
