@@ -416,16 +416,21 @@ nonisolated enum PinnedRows {
         // the same place put the page first, so a page dropped above a folder shows above it.
         func children(of parent: UUID?) -> [SidebarItem] { line.children(of: parent) }
         // A stack of levels, not recursion: folders thousands deep would run out of stack (#941).
-        var levels: [(items: [SidebarItem], next: Int, depth: Int, shut: Int?)] = [(children(of: nil), 0, 0, nil)]
+        var levels: [(items: [SidebarItem], next: Int, depth: Int, shut: Int?, folder: UUID?)] = [(children(of: nil), 0, 0, nil, nil)]
+        // Two folders with one id can list each other inside; a folder already being walked isn't walked again.
+        var walking: Set<UUID> = []
         while let top = levels.indices.last {
-            guard levels[top].next < levels[top].items.count else { levels.removeLast(); continue }
+            guard levels[top].next < levels[top].items.count else {
+                if let done = levels.removeLast().folder { walking.remove(done) }
+                continue
+            }
             let item = levels[top].items[levels[top].next], depth = levels[top].depth, shut = levels[top].shut
             levels[top].next += 1
             switch item {
             case .folder(let id):
-                guard let folder = byID[id] else { continue }
+                guard let folder = byID[id], walking.insert(id).inserted else { continue }
                 if shut == nil { result.append(.folder(id)); rowDepth[.folder(id)] = depth }
-                levels.append((children(of: id), 0, depth + 1, shut ?? (folder.isOpen ? nil : depth)))
+                levels.append((children(of: id), 0, depth + 1, shut ?? (folder.isOpen ? nil : depth), id))
             case .bookmark(let id):
                 if let shut {
                     guard id == current || (isOpen(id) && !tuckedAway(id)) else { continue }
