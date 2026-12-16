@@ -178,6 +178,36 @@ struct FolderTests {
         #expect(tidy.filter { $0.parentID != nil }.count == depth - 1)
     }
 
+    /// A folder's depth looked up in a map is what the search per step gave (#941).
+    @Test func depthLooksUpAsTheSearchDid() {
+        var seed: UInt64 = 9_410
+        func roll(_ n: Int) -> Int {
+            seed = seed &* 6364136223846793005 &+ 1442695040888963407
+            return Int((seed >> 33) % UInt64(n))
+        }
+        for _ in 0..<300 {
+            var folders = (0..<(1 + roll(40))).map { BookmarkFolder(name: "\($0)") }
+            for _ in 0..<roll(3) where folders.count > 1 { folders[roll(folders.count)].id = folders[roll(folders.count)].id }
+            for f in folders.indices {
+                switch roll(8) {
+                case 0: folders[f].parentID = nil
+                case 1: folders[f].parentID = UUID()
+                case 2: folders[f].parentID = folders[roll(folders.count)].id
+                default: folders[f].parentID = f > 0 ? folders[f - 1].id : nil
+                }
+            }
+            for id in folders.map(\.id) + [UUID()] { #expect(folders.depth(of: id) == Self.searchedDepth(folders, of: id)) }
+        }
+    }
+
+    /// `depth(of:)` as it was before it looked parents up in a map (#941), word for word.
+    private static func searchedDepth(_ folders: [BookmarkFolder], of id: UUID) -> Int {
+        var depth = 0, seen: Set<UUID> = [id]
+        var parent = folders.first { $0.id == id }?.parentID
+        while let p = parent, seen.insert(p).inserted { depth += 1; parent = folders.first { $0.id == p }?.parentID }
+        return depth
+    }
+
     private struct Shuffle: RandomNumberGenerator {
         var seed: UInt64
         mutating func next() -> UInt64 {
@@ -733,6 +763,200 @@ struct ShutFolderRowsTests {
         let shown = rows([outer, inner], open: [p[1]])
         #expect(!shown.contains(.bookmark(p[1])))
         #expect(shown.contains(.folder(inner.id)) && shown.contains(.bookmark(p[0])))
+    }
+
+    /// The rows, their depths and the page counts, worked out bottom-up and with no path kept per folder, are what
+    /// walking each folder's way up gave, on random libraries tidied or not, folded or not (#941).
+    @Test func linearRowsMatchTheWalkedOnes() {
+        var seed: UInt64 = 94_100
+        func roll(_ n: Int) -> Int {
+            seed = seed &* 6364136223846793005 &+ 1442695040888963407
+            return Int((seed >> 33) % UInt64(n))
+        }
+        for round in 0..<400 {
+            var pages = (0..<roll(30)).map { _ in UUID() }
+            for _ in 0..<roll(3) where !pages.isEmpty { pages.append(pages[roll(pages.count)]) }
+            let count = roll(4) == 0 ? 40 + roll(120) : roll(14)
+            var folders = (0..<count).map { n in
+                BookmarkFolder(name: "\(n)", bookmarkIDs: (0..<roll(4)).map { _ in pages.isEmpty || roll(6) == 0 ? UUID() : pages[roll(pages.count)] })
+            }
+            for _ in 0..<roll(3) where folders.count > 1 { folders[roll(folders.count)].id = folders[roll(folders.count)].id }
+            for f in folders.indices {
+                switch roll(12) {
+                case 0: folders[f].parentID = nil
+                case 1: folders[f].parentID = UUID()
+                case 2: folders[f].parentID = folders[f].id
+                case 3, 4: folders[f].parentID = folders[roll(folders.count)].id
+                default: folders[f].parentID = f > 0 ? folders[f - 1].id : nil
+                }
+                folders[f].isOpen = roll(3) > 0
+                if !folders[f].isOpen, roll(2) == 0 { folders[f].tucked = folders[f].bookmarkIDs.filter { _ in roll(2) == 0 } + (pages.isEmpty ? [] : [pages[roll(pages.count)]]) }
+                if roll(5) == 0 { folders[f].rank = Double(roll(40)) - 0.5 }
+            }
+            if round % 2 == 0 {
+                let bookmarks = pages.map { Bookmark(id: $0, url: URL(string: "https://example.com")!, title: "") }
+                let tidy = Library.tidied(bookmarks, folders)
+                pages = tidy.0.map(\.id)
+                folders = tidy.1
+            }
+            let riders = Set(pages.filter { _ in roll(6) == 0 }), open = Set(pages.filter { _ in roll(2) == 0 })
+            let current = pages.isEmpty || roll(3) == 0 ? nil : pages[roll(pages.count)]
+            // Two folders with one id listed inside each other walked forever before; that's checked on its own.
+            for folded in [false, true] where folded || !Self.walksForever(folders) {
+                let new = PinnedRows.of(bookmarks: pages, folders: folders, riders: riders, current: current, folded: folded, isOpen: open.contains)
+                let old = Self.walkedRows(bookmarks: pages, folders: folders, riders: riders, current: current, folded: folded, isOpen: open.contains)
+                #expect(new.rows == old.rows)
+                #expect(new.depth == old.depth)
+                #expect(new.pageCounts == old.pageCounts)
+            }
+            let line = PinnedLine(pages: pages, folders: folders, riders: riders)
+            let first = Self.walkedFirstPages(pages: pages, folders: folders)
+            for folder in folders { #expect(line.firstPage(of: folder.id) == first[folder.id]) }
+        }
+    }
+
+    /// Two folders with one id, each listed inside the other, list once each instead of walking forever.
+    @Test func twinFoldersInsideEachOtherList() {
+        let a = BookmarkFolder(name: "A", bookmarkIDs: [p[0]]), b = BookmarkFolder(name: "B", bookmarkIDs: [p[1]])
+        var a2 = a, b2 = b
+        a2.parentID = b.id
+        b2.parentID = a.id
+        let folders = [a, b, a2, b2]
+        #expect(Self.walksForever(folders))
+        let shown = PinnedRows.of(bookmarks: p, folders: folders, current: nil, isOpen: { _ in true })
+        #expect(shown.rows.filter { if case .folder = $0 { true } else { false } }.count == 4)
+        #expect(Set(shown.rows) == Set(p.map(SidebarItem.bookmark) + [.folder(a.id), .folder(b.id)]))
+    }
+
+    /// Whether walking the folders by parent from the top meets a folder inside itself.
+    private static func walksForever(_ folders: [BookmarkFolder]) -> Bool {
+        let inside = Dictionary(grouping: folders, by: \.parentID)
+        var stack: [(id: UUID?, children: [UUID], next: Int)] = [(nil, (inside[nil] ?? []).map(\.id), 0)]
+        var path: Set<UUID> = []
+        while let top = stack.indices.last {
+            guard stack[top].next < stack[top].children.count else {
+                if let id = stack.removeLast().id { path.remove(id) }
+                continue
+            }
+            let child = stack[top].children[stack[top].next]
+            stack[top].next += 1
+            guard path.insert(child).inserted else { return true }
+            stack.append((child, (inside[child] ?? []).map(\.id), 0))
+        }
+        return false
+    }
+
+    /// Folders twenty thousand deep, a page in each, list, fold and count at once.
+    @Test func aChainTwentyThousandDeepListsQuickly() {
+        let depth = 20_000
+        let pages = (0..<depth).map { _ in UUID() }
+        var chain = (0..<depth).map { BookmarkFolder(name: "\($0)", bookmarkIDs: [pages[$0]]) }
+        for f in 1..<depth { chain[f].parentID = chain[f - 1].id }
+        for folded in [false, true] {
+            let started = Date()
+            let shown = PinnedRows.of(bookmarks: pages, folders: chain, current: nil, folded: folded, isOpen: { _ in true })
+            #expect(Date().timeIntervalSince(started) < 2)
+            #expect(shown.rows.count == 2 * depth)
+            #expect(shown.depth[.bookmark(pages[depth - 1])] == depth)
+            #expect(shown.pageCounts[chain[0].id] == depth && shown.pageCounts[chain[depth - 1].id] == 1)
+        }
+    }
+
+    /// `PinnedLine`'s first pages as they were found before a walk up stopped at a folder that had one (#941).
+    private static func walkedFirstPages(pages: [UUID], folders: [BookmarkFolder]) -> [UUID: Int] {
+        let byID = Dictionary(folders.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var folderOf: [UUID: UUID] = [:]
+        for folder in folders { for id in folder.bookmarkIDs where folderOf[id] == nil { folderOf[id] = folder.id } }
+        var first: [UUID: Int] = [:]
+        for (place, id) in pages.enumerated() {
+            guard var folder = folderOf[id] else { continue }
+            var seen: Set<UUID> = []
+            while seen.insert(folder).inserted {
+                if first[folder] == nil { first[folder] = place }
+                guard let up = byID[folder]?.parentID else { break }
+                folder = up
+            }
+        }
+        return first
+    }
+
+    /// `PinnedRows.of` as it was before it counted pages bottom-up and kept no path per folder (#941), word for word.
+    private static func walkedRows(bookmarks: [UUID], folders: [BookmarkFolder], riders: Set<UUID> = [], current: UUID?,
+                   folded: Bool = false,
+                   isOpen: (UUID) -> Bool) -> (rows: [SidebarItem], depth: [SidebarItem: Int], pageCounts: [UUID: Int]) {
+        var result: [SidebarItem] = []
+        var rowDepth: [SidebarItem: Int] = [:]
+        var folderPageCounts: [UUID: Int] = [:]
+        // One line for the rows: where each page and folder sits, and the children of every parent by it.
+        let line = PinnedLine(pages: bookmarks, folders: folders, riders: riders)
+        let folderOf = line.folderOf
+        let byID = Dictionary(folders.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        var chains: [UUID: [UUID]] = [:]
+        func path(to folder: UUID?) -> [UUID] {
+            guard let folder else { return [] }
+            if let known = chains[folder] { return known }
+            var chain: [UUID] = [], next: UUID? = folder, seen: Set<UUID> = []
+            while let id = next, seen.insert(id).inserted { chain.append(id); next = line.folder(id)?.parentID }
+            chain.reverse()
+            chains[folder] = chain
+            return chain
+        }
+        // How many pages each folder holds, its folders' too, for its row to say.
+        for folder in folders {
+            var next: UUID? = folder.id, seen: Set<UUID> = []
+            while let id = next, seen.insert(id).inserted { folderPageCounts[id, default: 0] += folder.bookmarkIDs.count; next = line.folder(id)?.parentID }
+        }
+        let tucked = Dictionary(folders.compactMap { f in f.tucked.map { (f.id, Set($0)) } }, uniquingKeysWith: { a, _ in a })
+        if folded {
+            var stack: [UUID] = []
+            var shown: Set<UUID> = []
+            for id in bookmarks where !riders.contains(id) {
+                let chain = path(to: folderOf[id])
+                // Hidden in a shut folder on purpose, it stays hidden here too.
+                let tuckedAway = chain.contains { byID[$0]?.isOpen == false && tucked[$0]?.contains(id) == true }
+                guard id == current || (isOpen(id) && !tuckedAway) else { continue }
+                while !stack.isEmpty, stack.count > chain.count || Array(chain.prefix(stack.count)) != stack { stack.removeLast() }
+                for folder in chain.dropFirst(stack.count) {
+                    if shown.insert(folder).inserted { result.append(.folder(folder)); rowDepth[.folder(folder)] = stack.count }
+                    stack.append(folder)
+                }
+                result.append(.bookmark(id)); rowDepth[.bookmark(id)] = stack.count
+            }
+            return (result, rowDepth, folderPageCounts)
+        }
+        // The children of a folder (nil: the top level), pages and folders together, by place. A page and a folder at
+        // the same place put the page first, so a page dropped above a folder shows above it.
+        func children(of parent: UUID?) -> [SidebarItem] { line.children(of: parent) }
+        func tuckedAway(_ id: UUID) -> Bool {
+            guard let f = folderOf[id] else { return false }
+            for ancestor in path(to: f) where byID[ancestor]?.isOpen == false {
+                if tucked[ancestor]?.contains(id) == true { return true }
+            }
+            return false
+        }
+        // A stack of levels, not recursion: folders thousands deep would run out of stack (#941).
+        var levels: [(items: [SidebarItem], next: Int, depth: Int, shut: Int?)] = [(children(of: nil), 0, 0, nil)]
+        while let top = levels.indices.last {
+            guard levels[top].next < levels[top].items.count else { levels.removeLast(); continue }
+            let item = levels[top].items[levels[top].next], depth = levels[top].depth, shut = levels[top].shut
+            levels[top].next += 1
+            switch item {
+            case .folder(let id):
+                guard let folder = byID[id] else { continue }
+                if shut == nil { result.append(.folder(id)); rowDepth[.folder(id)] = depth }
+                levels.append((children(of: id), 0, depth + 1, shut ?? (folder.isOpen ? nil : depth)))
+            case .bookmark(let id):
+                if let shut {
+                    guard id == current || (isOpen(id) && !tuckedAway(id)) else { continue }
+                    result.append(.bookmark(id)); rowDepth[.bookmark(id)] = shut + 1
+                } else {
+                    result.append(.bookmark(id)); rowDepth[.bookmark(id)] = depth
+                }
+            default:
+                break
+            }
+        }
+        return (result, rowDepth, folderPageCounts)
     }
 
     @Test func aLibraryFromBeforeTuckingOpens() throws {
