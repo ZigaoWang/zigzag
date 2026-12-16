@@ -189,6 +189,7 @@
 		3B87659065032BED2FBA0659 /* HelperLifetime.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7CEE55CBC7D511D51AB17B6 /* HelperLifetime.swift */; };
 		3BEF15777F24915D05FC1681 /* LocalizationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B89CCE006086C641D713AAB /* LocalizationTests.swift */; };
 		3C309D22E9506451791B7E10 /* CommandBarFillTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0C803F6E1F64C14F513CA69 /* CommandBarFillTests.swift */; };
+		D4123277566900A75B1DFC9D /* CommandBarPinnedBench.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71DB38D693AF3B7EF2005774 /* CommandBarPinnedBench.swift */; };
 		A1F00D0E5E1D0000000000B1 /* FieldUndoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F00D0E5E1D0000000000F1 /* FieldUndoTests.swift */; };
 		C0FFEE901000000000000B01 /* MiniPDFTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE901000000000000F01 /* MiniPDFTests.swift */; };
 		3C594139A69C469E17BC1FA4 /* DeskController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D49789A1E612924BE5AD995 /* DeskController.swift */; };
@@ -1626,6 +1627,7 @@
 		E039B73E54A7A40660652F0A /* OpenInZigzag.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenInZigzag.swift; sourceTree = "<group>"; };
 		E0657DD4DA14F56BD051BC34 /* Signal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Signal.swift; sourceTree = "<group>"; };
 		E0C803F6E1F64C14F513CA69 /* CommandBarFillTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandBarFillTests.swift; sourceTree = "<group>"; };
+		71DB38D693AF3B7EF2005774 /* CommandBarPinnedBench.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandBarPinnedBench.swift; sourceTree = "<group>"; };
 		A1F00D0E5E1D0000000000F1 /* FieldUndoTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldUndoTests.swift; sourceTree = "<group>"; };
 		C0FFEE901000000000000F01 /* MiniPDFTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniPDFTests.swift; sourceTree = "<group>"; };
 		E17F78D0B738DB960F8BD8EF /* TabGroupsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TabGroupsTests.swift; sourceTree = "<group>"; };
@@ -2516,6 +2518,7 @@
 				F18C84CC63265389A43E642F /* CommandActionTests.swift */,
 				81837EFAFB38045CBC0FB8CB /* CommandBarArrivalTests.swift */,
 				E0C803F6E1F64C14F513CA69 /* CommandBarFillTests.swift */,
+				71DB38D693AF3B7EF2005774 /* CommandBarPinnedBench.swift */,
 				A1F00D0E5E1D0000000000F1 /* FieldUndoTests.swift */,
 				C0FFEE901000000000000F01 /* MiniPDFTests.swift */,
 				CE6475CD75E987F5A8B0D182 /* CommandBarHistoryTests.swift */,
@@ -3695,6 +3698,7 @@
 				54665D76641D0469C5A31D12 /* CommandActionTests.swift in Sources */,
 				4221724C27C4C4914E06EC6F /* CommandBarArrivalTests.swift in Sources */,
 				3C309D22E9506451791B7E10 /* CommandBarFillTests.swift in Sources */,
+				D4123277566900A75B1DFC9D /* CommandBarPinnedBench.swift in Sources */,
 				A1F00D0E5E1D0000000000B1 /* FieldUndoTests.swift in Sources */,
 				C0FFEE901000000000000B01 /* MiniPDFTests.swift in Sources */,
 				23B86800C5070366304E8423 /* CommandBarHistoryTests.swift in Sources */,

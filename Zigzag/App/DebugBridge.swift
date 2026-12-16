@@ -2314,6 +2314,7 @@ enum DebugBridge {
 
             debugLog("folderstate \(Library.shared.folders(in: controller.tabManager.currentSpaceID).map { "\($0.name)=\($0.isOpen ? "open" : "shut")" }) loaded=\(Library.shared.bookmarks(in: controller.tabManager.currentSpaceID).filter { controller.tabManager.bookmarkTab(for: $0.id) != nil }.map(\.title)) selected=\(controller.tabManager.selectedTab?.displayTitle ?? "")")
         case "seedfolders": seedFolders(Int(arg) ?? 2000, in: controller)
+        case "seedbookmarks": seedBookmarks(arg.trimmingCharacters(in: CharacterSet(charactersIn: "\"' ")))
         case "syncremove":
             // syncremove: Remove from iCloud…, in a test copy launched with --sync-with-icloud only, so a live test can
             // start from an empty zone. The zone is the dev build's own: never removed by a copy that wasn't asked to sync.
@@ -3799,6 +3800,20 @@ enum DebugBridge {
         }
         Profiles.shared.default.history.importVisits(entries)
         debugLog("seedhistory => \(entries.count) visits back to \(time)")
+    }
+
+    /// Reads a bookmarks HTML export into one new space named From Firefox, into a test copy's own data only. No
+    /// favicon prefetch: the sidebar can fetch icons later.
+    static func seedBookmarks(_ path: String) {
+        guard ProcessInfo.processInfo.environment["ZIGZAG_DATA_DIR"] != nil else { debugLog("seedbookmarks refused: not a test copy"); return }
+        guard !path.isEmpty else { debugLog("seedbookmarks refused: no path"); return }
+        let file = URL(fileURLWithPath: path)
+        let batch = BookmarksHTML.read(file)
+        let pages = batch.bookmarks.map { (url: $0.url, title: $0.title) }
+        guard !pages.isEmpty else { debugLog("seedbookmarks refused: no bookmarks in \(file.lastPathComponent) problems=\(batch.problems.count)"); return }
+        let space = Library.shared.addSpace(name: "From Firefox")
+        let added = Library.shared.appendBookmarks(pages, to: space.id)
+        debugLog("seedbookmarks => \(added.count) pages in From Firefox")
     }
 
     /// A made-up bookmarks tree as a big Chrome import brings it, for timing the sidebar's folders: `count` pages in
