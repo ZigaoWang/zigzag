@@ -48,8 +48,10 @@ nonisolated enum WebKitPrivateAPI {
     /// Shares one copy of each user script's source between page processes on macOS 27 (Safari does, #485). Where the
     /// selector is gone, each process gets its own copy as before; nothing else changes.
     static func shareUserScriptSources() {
-        guard #available(macOS 27, *), let processPool, answers(processPool, "_setLinkedOnOrAfterEverything") else { return }
-        _ = processPool.perform(NSSelectorFromString("_setLinkedOnOrAfterEverything"))
+        // A class method: asked before any pool is made, as the instance doesn't answer it.
+        guard #available(macOS 27, *), let pool = NSClassFromString("WKProcessPool") as AnyObject?,
+              answers(pool, "_setLinkedOnOrAfterEverything") else { return }
+        _ = pool.perform(NSSelectorFromString("_setLinkedOnOrAfterEverything"))
     }
 
     // MARK: Private preferences and page policies

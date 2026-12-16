@@ -116,7 +116,6 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Capturing an element with Capture… now keeps it to forty screenfuls, as a whole page is kept, so a page with an enormous element can no longer make Zigzag hang or run out of memory. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#827](https://github.com/ZigaoWang/zigzag/issues/827))
 - History opened from a private window now opens in a normal window, as Bookmarks, the Archive and Settings already did. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#859](https://github.com/ZigaoWang/zigzag/issues/859))
 - On the History, Bookmarks and Archive pages, a name or label that contains a placeholder such as %TITLE% now shows as written. Before, Zigzag could put part of the page in its place. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#907](https://github.com/ZigaoWang/zigzag/issues/907))
-- Zigzag now checks every private WebKit setting it uses before relying on it, so a WebKit update that removes one leaves the related feature on its safe fallback — and a PDF that can't get its own helper opens in WebKit's own viewer instead of sharing one with another PDF. ([#865](https://github.com/ZigaoWang/zigzag/issues/865))
 
 ## [1.0.0] - 2026-12-12
 

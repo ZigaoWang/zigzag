@@ -242,10 +242,10 @@ final class SafePDF {
         while sent < 3 {
             guard !hasFailed, !isClosed else { return nil }
             if !opens, !isOpen { guard await reopen() else { return nil } }
-            guard let link = currentLink() else { fail(harmful: false); return nil }
             await gate.enter(priority)
             // While it waited, the helper may have started afresh without the PDF, or the PDF failed.
             guard !hasFailed, !isClosed, opens || isOpen else { gate.leave(); continue }
+            guard let link = currentLink() else { gate.leave(); fail(harmful: false); return nil }
             sent += 1
             let alone = isSuspect
             let weight = alone ? Self.turns : 1
