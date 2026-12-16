@@ -247633,85 +247633,85 @@
         }
       }
     },
-    "Typing %@, Tab, then %@ searches %@ for %@." : {
-      "comment" : "VoiceOver reading of the example in the sheet that edits a site in Settings › Search. The placeholders are the shortcut, an example search, the site's domain and the example again.",
+    "Typing %@ and Tab, then a search term, searches %@." : {
+      "comment" : "VoiceOver reading of the example in the sheet that edits a site in Settings › Search. The placeholders are the shortcut and the site's domain.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, Tab und dann %2$@ sucht auf %3$@ nach %4$@."
+            "value" : "%1$@ und Tab, dann ein Suchbegriff, sucht auf %2$@."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Escribir %1$@, Tab y luego %2$@ busca %4$@ en %3$@."
+            "value" : "Escribir %1$@ y Tab, luego un término de búsqueda, busca en %2$@."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Taper %1$@, Tab, puis %2$@ recherche %4$@ sur %3$@."
+            "value" : "Taper %1$@ et Tab, puis un terme recherché, lance la recherche sur %2$@."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Digitare %1$@, Tab e poi %2$@ cerca %4$@ su %3$@."
+            "value" : "Digitare %1$@ e Tab, poi un termine di ricerca, cerca su %2$@."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@、Tab、%2$@と入力すると%3$@で「%4$@」を検索します。"
+            "value" : "%1$@とTabのあとに検索語を入力すると、%2$@で検索します。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, Tab, %2$@을(를) 입력하면 %3$@에서 %4$@을(를) 검색합니다."
+            "value" : "%1$@와 Tab을 입력한 다음 검색어를 입력하면 %2$@에서 검색합니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, Tab en dan %2$@ typen zoekt op %3$@ naar %4$@."
+            "value" : "%1$@ en Tab typen, dan een zoekterm, zoekt op %2$@."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wpisanie %1$@, Tab, a potem %2$@ szuka %4$@ w %3$@."
+            "value" : "Wpisanie %1$@ i Tab, a potem szukanej frazy, szuka w %2$@."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Digitar %1$@, Tab e depois %2$@ busca %4$@ em %3$@."
+            "value" : "Digitar %1$@ e Tab, depois um termo de busca, busca em %2$@."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ввод %1$@, Tab, затем %2$@ ищет «%4$@» на %3$@."
+            "value" : "Ввод %1$@ и Tab, затем поискового запроса ищет на %2$@."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, Sekme ve ardından %2$@ yazmak %3$@ sitesinde %4$@ arar."
+            "value" : "%1$@ ve Sekme yazıp ardından bir arama terimi yazmak %2$@ sitesinde arar."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "输入 %1$@、Tab，再输入 %2$@，就会在 %3$@ 搜索“%4$@”。"
+            "value" : "输入 %1$@ 和 Tab，再输入搜索词，就会在 %2$@ 搜索。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "輸入 %1$@、Tab，再輸入 %2$@，就會在 %3$@ 搜尋「%4$@」。"
+            "value" : "輸入 %1$@ 和 Tab，再輸入搜尋字詞，就會在 %2$@ 搜尋。"
           }
         }
       }

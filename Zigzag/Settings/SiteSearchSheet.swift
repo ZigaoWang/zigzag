@@ -2,7 +2,7 @@ import AppKit
 
 /// Settings › Search: adds a site to search with Tab, or edits one, the same sheet for every list. The address is any
 /// page of the site's results, pasted as it is: the words in it are found and shown as a "search term" pill. Under
-/// the fields, the address bar as it will look: the shortcut, Tab and an example, then the site it searches.
+/// the fields, the address bar as it will look: the shortcut, Tab and the search term, then the site it searches.
 enum SiteSearchSheet {
     enum Site {
         case new
@@ -131,7 +131,7 @@ enum SiteSearchSheet {
                 presented?.setHidden(message == nil, forRow: errorRow)
                 // The example once there's a shortcut and an address to show.
                 let shows = message == nil && !word.isEmpty && found != nil
-                preview.show(shortcut: word, words: example, template: now.template)
+                preview.show(shortcut: word, template: now.template)
                 presented?.setHidden(!shows, forRow: previewRow)
                 return problem == nil
             }) { confirmed in
@@ -258,12 +258,12 @@ final class AddressField: NSView, FormSheetSizing {
     }
 }
 
-/// The address bar as it will look: the shortcut and Tab as keys, the example's words, then an arrow to the site's
+/// The address bar as it will look: the shortcut and Tab as keys, the search term pill, then an arrow to the site's
 /// icon and domain. On a quiet card as wide as the form.
 final class SearchExample: NSView, FormSheetSizing {
     private var keys: [KeyCap] = []
     private var keyTexts: [String] = []
-    private let words = Label("", font: Tokens.Font.body(), color: Tokens.Color.textPrimary)
+    private let words = AddressField.Pill()
     private let arrow = NSImageView()
     private let icon = NSImageView()
     private let domain = Label("", font: Tokens.Font.body(), color: Tokens.Color.textSecondary)
@@ -290,7 +290,7 @@ final class SearchExample: NSView, FormSheetSizing {
     override var wantsUpdateLayer: Bool { true }
     override func updateLayer() { layer?.backgroundColor = cgColor(Tokens.Color.fieldFill) }
 
-    func show(shortcut: String, words example: String, template: String) {
+    func show(shortcut: String, template: String) {
         let host = URL(string: template.replacingOccurrences(of: "%s", with: "q"))?.host() ?? ""
         let shown = SiteSearchRow.shownDomain(of: template)
         if keyTexts != [shortcut, "Tab"] {
@@ -299,12 +299,11 @@ final class SearchExample: NSView, FormSheetSizing {
             keys = keyTexts.map { KeyCap($0) }
             keys.forEach(addSubview)
         }
-        words.stringValue = example
         domain.stringValue = shown
         icon.image = URL(string: "https://\(host)").flatMap { FaviconStore.shared.cachedIcon(for: $0) } ?? Tokens.Symbol.image("globe", size: Tokens.Symbol.inline)
         icon.imageScaling = icon.image?.isTemplate == true ? .scaleNone : .scaleProportionallyUpOrDown
-        setAccessibilityLabel(String(localized: "Typing \(shortcut), Tab, then \(example) searches \(shown) for \(example).",
-                                     comment: "VoiceOver reading of the example in the sheet that edits a site in Settings › Search. The placeholders are the shortcut, an example search, the site's domain and the example again."))
+        setAccessibilityLabel(String(localized: "Typing \(shortcut) and Tab, then a search term, searches \(shown).",
+                                     comment: "VoiceOver reading of the example in the sheet that edits a site in Settings › Search. The placeholders are the shortcut and the site's domain."))
         needsLayout = true
     }
 
@@ -318,8 +317,9 @@ final class SearchExample: NSView, FormSheetSizing {
             x = key.frame.maxX + Tokens.Space.x1
         }
         x += Tokens.Space.x1
-        words.frame = NSRect(x: x - Label.inset, y: words.centeredY(in: bounds.height), width: ceil(words.inkWidth) + Label.inset * 2, height: words.lineHeight)
-        x = words.frame.maxX - Label.inset + Tokens.Space.x3
+        let pillSize = words.intrinsicContentSize
+        words.frame = NSRect(x: x, y: round(mid - pillSize.height / 2), width: pillSize.width, height: pillSize.height)
+        x = words.frame.maxX + Tokens.Space.x3
         let glyph = Tokens.Symbol.inline
         arrow.frame = NSRect(x: x, y: round(mid - glyph / 2), width: glyph, height: glyph)
         x = arrow.frame.maxX + Tokens.Space.x3
