@@ -354,7 +354,8 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
 
     /// The address the error page is showing, if any.
     private var errorShownFor: URL?
-    private let downloads = DownloadPolicy()
+    /// Download policy and site gate for its pages, shared with tabs.
+    private let downloads = DownloadCoordinator()
 
     /// Matches Site Controls: a certificate let through, or Zigzag's own warning page, is never secure.
     private func updateHeader() {
@@ -867,7 +868,7 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
         if policy == .download, let url = response.url {
             let mime = (response.mimeType ?? "").lowercased()
             let disposition = (response as? HTTPURLResponse)?.value(forHTTPHeaderField: "Content-Disposition") ?? ""
-            let name = DownloadHandoff.name(for: url, given: Tab.filename(from: disposition))
+            let name = DownloadHandoff.name(for: url, given: DownloadCoordinator.filename(from: disposition))
             let wasClicked = downloads.mainFrameWasClicked && navigationResponse.isForMainFrame
             if await handOffIfWanted(url, request: URLRequest(url: url), appliesToLinks: false, name: name, mime: mime,
                                      wasClicked: wasClicked) {
@@ -920,31 +921,28 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
 
     /// As in a tab: asked once, "This time" for the page, "Always" for the site. False means cancel the download.
     private func mayDownload(_ url: URL, request: URLRequest? = nil, asking: Bool = true, frameSites: [String] = []) async -> Bool {
-        guard let origin = SiteOrigin.of(webView.url ?? url) else {
-            // Local files have no site. A site-made page (about:blank, data:) has no nameable origin, so with asking
-            // on it can't download.
-            if SitePermissions.pageWithoutSiteMayDownload(isFile: (webView.url ?? url).isFileURL) { return true }
-            refusedDownload(text: DownloadPolicy.blockedText, note: "A page with no site of its own tried to save a file")
+        let outcome = await downloads.requestPermission(targetURL: url, pageURL: webView.url, frameSites: frameSites, asking: asking) { permission in
+            // The parent may be another pop-up, which can't ask; the opener tab's window asks and comes forward.
+            let window = WindowManager.shared.promptHost(for: parentWindow)?.window
+                ?? opener.flatMap { WindowManager.shared.promptHost(holding: $0)?.window }
+            // Bring the window forward only when the site still needs asking. With no window, a site that needs
+            // asking is refused below.
+            if let window, SitePermissions.asksBeforeDownloads,
+               SitePermissions.downloads(origin: permission.origin, tab: opener, profile: answerProfile) == nil {
+                window.makeKeyAndOrderFront(nil)
+            }
+            return await SitePermissions.downloadsAllowed(origin: permission.origin, frameSites: permission.frameSites, window: window,
+                                                          isPrivate: isPrivate, tab: opener, asking: permission.asking, profile: answerProfile)
+        }
+        switch outcome {
+        case .allowed:
+            return true
+        case .refused(let refusal):
+            refusedDownload(text: refusal.text, note: refusal.note,
+                            action: refusal.origin.flatMap { askAgain(origin: $0, request: request) })
             DownloadManager.shared.dropFileHandoff(for: url, from: webView)
             return false
         }
-        // The parent may be another pop-up, which can't ask; the opener tab's window asks and comes forward.
-        let window = WindowManager.shared.promptHost(for: parentWindow)?.window
-            ?? opener.flatMap { WindowManager.shared.promptHost(holding: $0)?.window }
-        // Bring the window forward only when the site still needs asking. With no window, a site that needs asking is
-        // refused below.
-        if let window, SitePermissions.asksBeforeDownloads,
-           SitePermissions.downloads(origin: origin, tab: opener, profile: answerProfile) == nil {
-            window.makeKeyAndOrderFront(nil)
-        }
-        let allowed = await SitePermissions.downloadsAllowed(origin: origin, frameSites: frameSites, window: window, isPrivate: isPrivate,
-                                                             tab: opener, asking: asking, profile: answerProfile)
-        if !allowed {
-            refusedDownload(text: DownloadPolicy.blockedText, note: "This site is not allowed to save files",
-                            action: askAgain(origin: origin, request: request))
-            DownloadManager.shared.dropFileHandoff(for: url, from: webView)
-        }
-        return allowed
     }
 
     private let handoffsUnderWay = HandoffsUnderWay()
