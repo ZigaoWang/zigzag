@@ -1090,6 +1090,7 @@ final class SidebarListView: NSView {
         guard let gap = items.firstIndex(of: .placeholder) else { return nil }
         let before = gap > 0 ? items[gap - 1] : nil
         let after = gap + 1 < items.count ? items[gap + 1] : nil
+        if case .folder(let id)? = before, Library.shared.folder(id)?.isOpen == true { return id }
         // Parents and depths looked up once, not searched for each folder on the way up (#961).
         let levels = Library.folderLevels(Library.shared.spaces)
         func parent(_ id: UUID) -> UUID? { levels[id]?.parent ?? nil }
@@ -1108,7 +1109,6 @@ final class SidebarListView: NSView {
             default: return nil
             }
         }
-        if case .folder(let id)? = before, Library.shared.folder(id)?.isOpen == true { return id }
         let below = folder(of: after)
         // After a folder's last row, how far in the pointer is picks how many folders out it lands, never further out
         // than the row below it.
