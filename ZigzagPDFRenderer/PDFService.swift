@@ -74,8 +74,7 @@ nonisolated enum PDFLimits {
     static let maxTilePixels = 4096 * 4096
     static let maxScale = 16.0
     static let maxPageText = 500_000
-    /// All of a document's text together, in UTF-16 units like page text: about 32 MB. Shared by every `text` and
-    /// `strings` request for that PDF.
+    /// All of a document's text together, in UTF-16 units like page text: about 32 MB, for each find request.
     static let maxDocumentText = 16 * 1024 * 1024
     static let maxLinks = 5_000
     static let maxOutline = 10_000
@@ -95,8 +94,7 @@ nonisolated enum PDFLimits {
         return clipped
     }
 
-    /// A document's remaining text budget, in UTF-16 units, shared by every request about it. Once a request would
-    /// cross it, the document is past its limit and no later request gets any text either.
+    /// What's left of one request's text budget, in UTF-16 units. Once a page would cross it, the budget is spent.
     nonisolated struct TextBudget: Sendable {
         private let limit: Int
         private(set) var used = 0

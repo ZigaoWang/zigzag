@@ -158,12 +158,16 @@ final class SafePDF {
     /// Every page's text, for find. Nil when the helper sends none, including when it has too much for its
     /// document budget: that is a limit, not a malformed reply, and the PDF stays open.
     func strings() async -> [String]? {
-        guard let info else { return nil }
+        guard let info, !hasTooMuchText else { return nil }
         let reply: RemotePDFStrings? = await ask(PDFLimits.stringsTime, .find) { proxy, reply in proxy.strings(reply: reply) }
         guard let reply else { return nil }
         guard reply.isWellFormed(pages: info.pageSizes.count) else { reject(); return nil }
+        // Not asked again: each search would read it all once more.
+        if reply.tooMuchText { hasTooMuchText = true }
         return reply.strings
     }
+
+    private var hasTooMuchText = false
 
     // MARK: Taking the answers
 

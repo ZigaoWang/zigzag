@@ -480,13 +480,17 @@ import WebKit
         #expect(await document.text(page: 1) != nil)
     }
 
-    /// A document past its text budget says so instead of sending part of it: find and page text come back empty
+    /// A document past its text budget says so instead of sending part of it: find comes back empty, is asked once,
     /// and the PDF still draws.
     @Test @MainActor func textPastItsDocumentBudgetLeavesThePDFOpen() async throws {
-        let document = SafePDF(data: Data("%PDF-fake".utf8)) { FakePDFLink(FakePDFHelper(tooMuchText: true)) }
+        let helper = FakePDFHelper(tooMuchText: true)
+        let document = SafePDF(data: Data("%PDF-fake".utf8)) { FakePDFLink(helper) }
         _ = try #require(await document.open())
         #expect(await document.strings() == nil)
         #expect(!document.hasFailed)
+        // A second search doesn't ask the helper to read it all again.
+        #expect(await document.strings() == nil)
+        #expect(helper.log.filter { $0 == "strings" }.count == 1)
         #expect(await document.text(page: 0) == nil)
         #expect(!document.hasFailed)
         #expect(await document.render(page: 0, rect: CGRect(x: 0, y: 0, width: 10, height: 10), scale: 1, dark: false) != nil)
@@ -881,8 +885,7 @@ import WebKit
         #expect(await stopped.value.isEmpty)
     }
 
-    /// A document's text budget is shared across requests and is gone as soon as one would cross it: no partial
-    /// page list, and nothing later either.
+    /// A text budget is gone as soon as a page would cross it: no partial page list, and nothing later either.
     @Test func aDocumentsTextBudgetStopsPartwayAndStaysExhausted() {
         let pages = ["abc", "de", "fghi"]
         var budget = PDFLimits.TextBudget(limit: 8)

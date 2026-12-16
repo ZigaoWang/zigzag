@@ -16,8 +16,6 @@ final class Renderer: NSObject, PDFRendering, @unchecked Sendable {
     private var sizes: [CGSize] = []
     /// Where each page asked for dark paints its pictures, found once (`PictureAreas`), kept within a bounded cache.
     private var pictures = PictureAreaCache()
-    /// The document's text budget, shared across its `text` and `strings` requests.
-    private var textBudget = PDFLimits.TextBudget()
 
     func ownInstance() { Listener.shared.isOwnInstance() }
 
@@ -26,7 +24,6 @@ final class Renderer: NSObject, PDFRendering, @unchecked Sendable {
             document = nil
             sizes = []
             pictures.clear()
-            textBudget = PDFLimits.TextBudget()
             #if DEBUG
             // Tests only: a PDF that brings the helper down, and one that keeps it busy, to see each fail alone.
             if data.starts(with: Data("%PDF-ZIGZAG-TEST-CRASH".utf8)) { exit(1) }
@@ -99,7 +96,6 @@ final class Renderer: NSObject, PDFRendering, @unchecked Sendable {
         run(PDFLimits.textTime) { [self] in
             guard let document else { reply(nil, false); return }
             guard sizes.indices.contains(index), let page = document.page(at: index) else { reply(nil, true); return }
-            guard !textBudget.isExceeded else { reply(nil, true); return }
             let height = sizes[index].height
             let transform = page.transform(for: .cropBox)
             /// From the page's own space to its shown space, y going down.
@@ -109,7 +105,6 @@ final class Renderer: NSObject, PDFRendering, @unchecked Sendable {
             }
             let string = Self.string(of: page)
             let units = (string as NSString).length
-            guard textBudget.take(units) else { reply(nil, true); return }
             var boxes = Data(capacity: units * 16)
             for unit in 0..<units {
                 // Asked as a selection of that one unit: `characterBounds(at:)` counts without the line breaks the
@@ -144,7 +139,8 @@ final class Renderer: NSObject, PDFRendering, @unchecked Sendable {
     func strings(reply: @escaping @Sendable (RemotePDFStrings?, Bool) -> Void) {
         run(PDFLimits.stringsTime) { [self] in
             guard let document else { reply(nil, false); return }
-            guard let strings = PDFLimits.documentStrings(count: sizes.count, budget: &textBudget, page: { index in
+            var budget = PDFLimits.TextBudget()
+            guard let strings = PDFLimits.documentStrings(count: sizes.count, budget: &budget, page: { index in
                 document.page(at: index).map(Self.string(of:)) ?? ""
             }) else { reply(RemotePDFStrings.tooMuch, true); return }
             reply(RemotePDFStrings(strings), true)
