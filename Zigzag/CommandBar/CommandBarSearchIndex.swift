@@ -338,6 +338,7 @@ final class CommandBarSearchIndexStore {
     private var prepared: Set<UUID> = []
     private var memo: Memo?
     private var changedToken: SignalToken?
+    private let rebuild = Debouncer(delay: 0.3, maxWait: 2)
     #if DEBUG
     private(set) var debugSearchScans = 0
     private(set) var debugHostLookups = 0
@@ -471,8 +472,12 @@ final class CommandBarSearchIndexStore {
         memo = nil
         let listed = Set(Library.shared.profiles.map(\.id))
         prepared.formIntersection(listed)
-        for profileID in Array(prepared) {
-            _ = prepare(profileID: profileID)
+        // A removed profile's index goes with it.
+        indexes = indexes.filter { listed.contains($0.key) }
+        // Once a burst of changes (a sync, an import) settles; a query before then starts the build itself.
+        rebuild.call { [weak self] in
+            guard let self else { return }
+            for profileID in Array(self.prepared) { _ = self.prepare(profileID: profileID) }
         }
     }
 }
