@@ -125,26 +125,15 @@ nonisolated struct CommandBarSearchIndex: Sendable {
                                             address: address, count: 1, order: order))
             }
         }
-        let groupCount = hostGroups.count
-        let perGroup = UnsafeMutablePointer<[HostForm]>.allocate(capacity: groupCount)
-        perGroup.initialize(repeating: [], count: groupCount)
-        let groupsForForms = hostGroups
-        DispatchQueue.concurrentPerform(iterations: groupCount) { index in
-            let group = groupsForForms[index]
-            let port = group.port.map { ":" + String($0) }
-            var list: [HostForm] = []
-            list.reserveCapacity(2)
-            list.append(HostForm(form: group.address, host: group.host, group: index))
-            for short in InlineCompletion.shortenedHosts(group.host) {
-                list.append(HostForm(form: port.map { short + $0 } ?? short, host: group.host, group: index))
-            }
-            perGroup[index] = list
-        }
         var forms: [HostForm] = []
-        forms.reserveCapacity(groupCount * 2)
-        for index in 0..<groupCount { forms.append(contentsOf: perGroup[index]) }
-        perGroup.deinitialize(count: groupCount)
-        perGroup.deallocate()
+        forms.reserveCapacity(hostGroups.count * 2)
+        for (index, group) in hostGroups.enumerated() {
+            let port = group.port.map { ":" + String($0) }
+            forms.append(HostForm(form: group.address, host: group.host, group: index))
+            for short in InlineCompletion.shortenedHosts(group.host) {
+                forms.append(HostForm(form: port.map { short + $0 } ?? short, host: group.host, group: index))
+            }
+        }
         forms.sort { $0.form < $1.form }
         return CommandBarSearchIndex(profileID: snapshot.profileID, generation: snapshot.generation,
                                      rows: rows, text: text, hostForms: forms, hostGroups: hostGroups)
