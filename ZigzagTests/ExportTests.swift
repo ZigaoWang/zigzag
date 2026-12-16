@@ -276,6 +276,77 @@ import Testing
         #expect(damaged.notes.contains(skippedNote))
     }
 
+    /// A picture encoded as `type` (a UTI), `width` by `height`, one solid color.
+    private static func picture(_ type: String, width: Int, height: Int) throws -> Data {
+        let context = try #require(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                                             space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.setFillColor(CGColor(srgbRed: 0.2, green: 0.4, blue: 0.8, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        let data = NSMutableData()
+        let destination = try #require(CGImageDestinationCreateWithData(data as CFMutableData, type as CFString, 1, nil))
+        CGImageDestinationAddImage(destination, try #require(context.makeImage()), nil)
+        try #require(CGImageDestinationFinalize(destination))
+        return data as Data
+    }
+
+    /// Backup pictures are read by the sandboxed picture helper: one it won't read (a HEIC or ICNS, a broken JPEG) is
+    /// left out and counted, and the rest come back as they were (#823).
+    @Test func aPictureTheHelperCantReadIsSkippedAndCounted() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-backup-pictures-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+
+        let names = ["good", "heic", "broken"].map { _ in "\(UUID().uuidString)-1234abcd.jpg" }
+        var backup = ZigzagBackup()
+        backup.spaces = zip(["Good", "HEIC", "Broken"], names).map { name, picture in
+            var space = SpaceInfo(name: "\(name) \(UUID().uuidString)", color: .sky)
+            space.backgroundImage = picture
+            return space
+        }
+        backup.backgrounds = [names[0]: try Self.picture("public.jpeg", width: 400, height: 200),
+                              names[1]: try Self.picture("public.heic", width: 400, height: 200),
+                              names[2]: Data([0xFF, 0xD8, 0xFF, 0xE0]) + Data(repeating: 0x41, count: 500)]
+        let goodIcon = UUID().uuidString + ".png", icnsIcon = UUID().uuidString + ".png"
+        backup.pageIcons = [goodIcon: try Self.picture("public.png", width: 128, height: 128),
+                            icnsIcon: try Self.picture("com.apple.icns", width: 128, height: 128)]
+        var good = page("good-icon", "Good Icon"), icns = page("icns-icon", "ICNS Icon")
+        good.icon = PageImageIcon.prefix + goodIcon
+        icns.icon = PageImageIcon.prefix + icnsIcon
+        backup.favorites = [good, icns]
+        let file = folder.appendingPathComponent("Pictures.zigzagbackup")
+        try backup.encoded().write(to: file)
+
+        let summary = await ZigzagBackup.restore(file, settings: false)
+        #expect(summary.notes.contains(String(localized: "Some entries in the backup couldn’t be read, so they were skipped.",
+                                              comment: "Note in the Import window after restoring a Zigzag backup that had unreadable entries.")))
+        let spaces = Library.shared.contents.spaces
+        let restored = try #require(spaces.first { $0.name == backup.spaces[0].name }?.backgroundImage)
+        defer { SpaceBackground.remove(restored) }
+        let image = try #require(SpaceBackground.load(restored))
+        #expect(image.width == 400 && image.height == 200)
+        #expect(spaces.first { $0.name == backup.spaces[1].name }?.backgroundImage == nil)
+        #expect(spaces.first { $0.name == backup.spaces[2].name }?.backgroundImage == nil)
+        let favorites = Library.shared.contents.favorites
+        let icon = try #require(favorites.first { $0.title == "Good Icon" }?.icon)
+        #expect(PageImageIcon.image(icon, points: 16) != nil)
+        #expect(favorites.first { $0.title == "ICNS Icon" }?.icon == nil)
+    }
+
+    /// Pictures past the count or size limits are left out as the backup is read, each counted (#823).
+    @Test func picturesPastTheLimitsAreLeftOutAndCounted() throws {
+        var backup = ZigzagBackup()
+        for index in 0...ZigzagBackup.maxPageIcons { backup.pageIcons[String(format: "%05d.png", index)] = Data([1]) }
+        backup.pageIcons["big.png"] = Data(count: PageImageIcon.maxBytes + 1)
+        backup.backgrounds = ["fine.jpg": Data([1]), "big.jpg": Data(count: PictureLimits.large.maxInputBytes + 1)]
+        let read = try ZigzagBackup.decodeReporting(try backup.encoded()).get()
+        #expect(read.backup.pageIcons.count == ZigzagBackup.maxPageIcons)
+        #expect(read.backup.pageIcons["big.png"] == nil)
+        #expect(read.backup.backgrounds.keys.sorted() == ["fine.jpg"])
+        #expect(read.skippedEntries == 3)
+    }
+
     @Test func settingsCarryPreferencesNeverSecretsOrCounters() throws {
         let name = "zigzag-export-test-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: name))

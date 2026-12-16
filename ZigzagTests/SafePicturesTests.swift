@@ -97,6 +97,21 @@ struct SafePicturesTests {
         #expect(huge.image.width == PictureFormat.maxSide)
     }
 
+    /// A large picture (a backup's space background) is read whole by the helper, a JPEG or PNG only, within its own
+    /// limits (#823).
+    @Test func aLargePictureIsReadWholeOnlyAsAJPEGOrPNG() async throws {
+        let wide = Self.png(width: 3000, height: 1000)
+        let picture = try #require(await SafePictures.shared.decodeLarge(wide))
+        #expect(picture.image.width == 3000 && picture.image.height == 1000)
+        #expect(await SafePictures.shared.decodeLarge(Self.svg) == nil)
+        #expect(await SafePictures.shared.decodeLarge(Self.ico(holding: Self.png(width: 32), side: 32)) == nil)
+        #expect(await SafePictures.shared.decodeLarge(Data(count: PictureLimits.large.maxInputBytes + 1)) == nil)
+        // Past its pixel limit, a header alone is enough to turn it away.
+        #expect(PictureFormat.sourcePixels(width: 8193, height: 8192, limit: PictureLimits.large.maxSourcePixels) == nil)
+        // The same bytes asked as an icon stay within the icon limit.
+        #expect(await SafePictures.shared.decode(wide, maxSide: 100_000)?.image.width == PictureFormat.maxSide)
+    }
+
     @Test func anIconFileIsRead() async throws {
         let picture = try #require(await SafePictures.shared.decode(Self.ico(holding: Self.png(width: 32), side: 32), maxSide: 128))
         #expect(picture.image.width == 32)
