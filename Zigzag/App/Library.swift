@@ -1742,6 +1742,17 @@ final class Library {
         return (spaces[s].folders ?? []).descendants(of: id)
     }
 
+    /// Each folder's parent and depth, as `folder(_:)` and `depth(ofFolder:)` give them, for many lookups at once (#961).
+    nonisolated static func folderLevels(_ spaces: [SpaceInfo]) -> [UUID: (parent: UUID?, depth: Int)] {
+        var result: [UUID: (parent: UUID?, depth: Int)] = [:]
+        for space in spaces {
+            let folders = space.folders ?? []
+            let depths = FolderDepths.of(Dictionary(folders.map { ($0.id, $0.parentID) }, uniquingKeysWith: { a, _ in a }))
+            for folder in folders where result[folder.id] == nil { result[folder.id] = (folder.parentID, depths[folder.id] ?? 0) }
+        }
+        return result
+    }
+
     /// How many folders a folder sits inside.
     func depth(ofFolder id: UUID) -> Int {
         guard let s = spaceIndex(ofFolder: id) else { return 0 }

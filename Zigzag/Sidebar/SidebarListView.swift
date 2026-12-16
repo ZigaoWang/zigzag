@@ -1090,17 +1090,21 @@ final class SidebarListView: NSView {
         guard let gap = items.firstIndex(of: .placeholder) else { return nil }
         let before = gap > 0 ? items[gap - 1] : nil
         let after = gap + 1 < items.count ? items[gap + 1] : nil
+        // Parents and depths looked up once, not searched for each folder on the way up (#961).
+        let levels = Library.folderLevels(Library.shared.spaces)
+        func parent(_ id: UUID) -> UUID? { levels[id]?.parent ?? nil }
+        func depth(_ id: UUID) -> Int { levels[id]?.depth ?? 0 }
         // The folder a row is inside: a page's own folder, or a folder's parent.
         func folder(of item: SidebarItem?) -> UUID? {
             switch item {
             case .bookmark(let id)?:
                 // The folder it's drawn in: its own, or for a page shown under a shut folder, that shut folder, never one
                 // hidden inside it.
-                let depth = rowDepth[.bookmark(id)] ?? 0
-                guard depth > 0, var folder = Library.shared.folderID(containing: id) else { return nil }
-                while Library.shared.depth(ofFolder: folder) + 1 > depth, let up = Library.shared.folder(folder)?.parentID { folder = up }
+                let shown = rowDepth[.bookmark(id)] ?? 0
+                guard shown > 0, var folder = Library.shared.folderID(containing: id) else { return nil }
+                while depth(folder) + 1 > shown, let up = parent(folder) { folder = up }
                 return folder
-            case .folder(let id)?: return Library.shared.folder(id)?.parentID
+            case .folder(let id)?: return parent(id)
             default: return nil
             }
         }
@@ -1111,8 +1115,8 @@ final class SidebarListView: NSView {
         var candidate = folder(of: before)
         while let id = candidate {
             if id == below { return id }
-            if pointX > Self.indent(depth: Library.shared.depth(ofFolder: id) + 1) + Tokens.Space.x2 { return id }
-            candidate = Library.shared.folder(id)?.parentID
+            if pointX > Self.indent(depth: depth(id) + 1) + Tokens.Space.x2 { return id }
+            candidate = parent(id)
         }
         return nil
     }
