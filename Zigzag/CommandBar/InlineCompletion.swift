@@ -4,9 +4,20 @@ import Foundation
 /// "wiki|pedia.org" with "pedia.org" selected, so Return goes there and typing on replaces it.
 enum InlineCompletion {
     /// A site you could mean: where completing it goes, and how much you use it.
-    struct Site {
+    nonisolated struct Site {
         let url: URL
         var score: Double
+        /// The address text when the caller already has it, so merge and best needn't parse the URL again.
+        var addressText: String?
+        /// The host and port part of `addressText`, when the caller knows it.
+        var hostText: String?
+
+        init(url: URL, score: Double, addressText: String? = nil, hostText: String? = nil) {
+            self.url = url
+            self.score = score
+            self.addressText = addressText
+            self.hostText = hostText
+        }
     }
 
     /// What the field shows once completed, and where Return goes.
@@ -48,7 +59,7 @@ enum InlineCompletion {
 
     /// Where completing a page goes: the page itself when you go to it more than anywhere else on its site, otherwise
     /// the site's front. A page with a query or a fragment (a search, a place in a document) only gives its site.
-    static func target(_ url: URL, wholePage: Bool) -> URL? {
+    nonisolated static func target(_ url: URL, wholePage: Bool) -> URL? {
         guard let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https", let host = url.host(), !host.isEmpty else { return nil }
         var parts = URLComponents()
         parts.scheme = scheme
@@ -61,13 +72,22 @@ enum InlineCompletion {
     /// A host with its leading subdomains dropped, one at a time, down to the site itself: en.wikipedia.org gives
     /// wikipedia.org, a.b.example.co.uk gives b.example.co.uk and example.co.uk. Never past the site to a public
     /// suffix ("co.uk"), and nothing for an address or a name that has no site, like localhost.
-    static func shortenedHosts(_ host: String) -> [String] {
+    nonisolated static func shortenedHosts(_ host: String) -> [String] {
+        // Two labels or fewer can never shorten: the site is the whole host, or there is none.
+        var dots = 0
+        for byte in host.utf8 where byte == 46 {
+            dots += 1
+            if dots >= 2 { break }
+        }
+        guard dots >= 2 else { return [] }
         guard let site = PublicSuffix.registrableDomain(host), site != host, host.hasSuffix("." + site) else { return [] }
-        var labels = host.split(separator: ".").map(String.init)
+        let labels = host.split(separator: ".")
+        let siteLabels = site.utf8.reduce(1) { $1 == 46 ? $0 + 1 : $0 }
+        guard labels.count > siteLabels else { return [] }
         var hosts: [String] = []
-        while labels.count > site.split(separator: ".").count {
-            labels.removeFirst()
-            hosts.append(labels.joined(separator: "."))
+        hosts.reserveCapacity(labels.count - siteLabels)
+        for drop in 1...(labels.count - siteLabels) {
+            hosts.append(labels[drop...].joined(separator: "."))
         }
         return hosts
     }
@@ -96,12 +116,19 @@ enum InlineCompletion {
             best = (site, address, whole)
         }
         for site in sites {
-            let address = address(site.url)
+            let siteAddress = site.addressText ?? address(site.url)
             // The host (and port) alone has to start with what you typed; a path never does.
-            let host = String(address.prefix { $0 != "/" })
+            let host: String
+            if let known = site.hostText {
+                host = known
+            } else if let slash = siteAddress.firstIndex(of: "/") {
+                host = String(siteAddress[..<slash])
+            } else {
+                host = siteAddress
+            }
             if host == bare, exact.map({ site.score > $0.score }) ?? true { exact = site }
             if host.hasPrefix(bare) {
-                consider(site, address, whole: true)
+                consider(site, siteAddress, whole: true)
             } else if let short = shortenedHosts(HistoryStore.normalizedHost(site.url)).last(where: { $0.hasPrefix(bare) }) {
                 // Shown and opened as the shorter host itself, on the scheme and port it was visited with; the site
                 // sends you on from there as it likes.
@@ -138,10 +165,20 @@ enum InlineCompletion {
         var merged: [String: Site] = [:]
         var order: [String] = []
         for site in sites {
-            let key = String(address(site.url).prefix { $0 != "/" })
+            let siteAddress = site.addressText ?? address(site.url)
+            let key: String
+            if let known = site.hostText {
+                key = known
+            } else if let slash = siteAddress.firstIndex(of: "/") {
+                key = String(siteAddress[..<slash])
+            } else {
+                key = siteAddress
+            }
             if let existing = merged[key] {
-                let url = address(existing.url).count >= address(site.url).count ? existing.url : site.url
-                merged[key] = Site(url: url, score: existing.score + site.score)
+                let existingAddress = existing.addressText ?? address(existing.url)
+                let keepExisting = existingAddress.count >= siteAddress.count
+                merged[key] = Site(url: keepExisting ? existing.url : site.url, score: existing.score + site.score,
+                                   addressText: keepExisting ? existingAddress : siteAddress, hostText: key)
             } else {
                 merged[key] = site
                 order.append(key)

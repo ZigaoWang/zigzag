@@ -185,11 +185,19 @@ enum CommandRanker {
         }
         // Each place a site is kept at hand counts as much as a visit this week.
         // What you keep at hand in this profile: another's open pages, favorites and pinned tabs aren't suggested here.
-        let kept = (manager?.allTabs ?? []).filter { $0.homeProfile === profile }.compactMap(\.url) + Library.shared.favorites(in: profile.id).map(\.url)
-            + Library.shared.spaces(in: profile.id).flatMap(\.bookmarks).map(\.url)
-        // Whether its host or a shorter form of it matches is for `best` to say.
-        for url in kept where HistoryStore.normalizedHost(url).contains(bare) {
-            if let site = InlineCompletion.target(url, wholePage: false) { sites.append(InlineCompletion.Site(url: site, score: 1)) }
+        let open = (manager?.allTabs ?? []).filter { $0.homeProfile === profile }.compactMap(\.url)
+        if let keptSites = CommandBarSearchIndexStore.shared.hostSites(prefix: bare, profileID: profile.id) {
+            for url in open where HistoryStore.normalizedHost(url).contains(bare) {
+                if let site = InlineCompletion.target(url, wholePage: false) { sites.append(InlineCompletion.Site(url: site, score: 1)) }
+            }
+            sites += keptSites
+        } else {
+            let kept = open + Library.shared.favorites(in: profile.id).map(\.url)
+                + Library.shared.spaces(in: profile.id).flatMap(\.bookmarks).map(\.url)
+            // Whether its host or a shorter form of it matches is for `best` to say.
+            for url in kept where HistoryStore.normalizedHost(url).contains(bare) {
+                if let site = InlineCompletion.target(url, wholePage: false) { sites.append(InlineCompletion.Site(url: site, score: 1)) }
+            }
         }
         return InlineCompletion.best(for: text, among: InlineCompletion.merge(sites))
     }
@@ -558,16 +566,25 @@ enum CommandRanker {
             }
             var bookmarkCount = 0
             // Favorites first: they're the sites you go to most.
-            let shown = Library.shared.favorites(in: profile.id)
-            let favorites = Set(shown.map(\.id))
-            let pinned = Library.shared.spaces(in: profile.id).flatMap(\.bookmarks)
-            for bookmark in shown + pinned where bookmarkCount < 3 {
-                guard matches(words, bookmark.title, bookmark.url.absoluteString) else { continue }
-                let key = TabManager.normalize(bookmark.url)
-                guard !seen.contains(key) else { continue }
-                add(CommandResult(kind: .bookmark(bookmark.id), title: bookmark.title, detail: detail(displayURL(bookmark.url), under: bookmark.title),
-                                  icon: bookmark.displayIcon, isFavorite: favorites.contains(bookmark.id)), key: key)
-                bookmarkCount += 1
+            if let rows = CommandBarSearchIndexStore.shared.rows(for: query, profileID: profile.id, excluding: seen, limit: 3 - bookmarkCount) {
+                for row in rows where bookmarkCount < 3 {
+                    let key = TabManager.normalize(row.url)
+                    add(CommandResult(kind: .bookmark(row.id), title: row.title, detail: detail(displayURL(row.url), under: row.title),
+                                      icon: Library.shared.bookmark(row.id)?.displayIcon, isFavorite: row.isFavorite), key: key)
+                    bookmarkCount += 1
+                }
+            } else {
+                let shown = Library.shared.favorites(in: profile.id)
+                let favorites = Set(shown.map(\.id))
+                let pinned = Library.shared.spaces(in: profile.id).flatMap(\.bookmarks)
+                for bookmark in shown + pinned where bookmarkCount < 3 {
+                    guard matches(words, bookmark.title, bookmark.url.absoluteString) else { continue }
+                    let key = TabManager.normalize(bookmark.url)
+                    guard !seen.contains(key) else { continue }
+                    add(CommandResult(kind: .bookmark(bookmark.id), title: bookmark.title, detail: detail(displayURL(bookmark.url), under: bookmark.title),
+                                      icon: bookmark.displayIcon, isFavorite: favorites.contains(bookmark.id)), key: key)
+                    bookmarkCount += 1
+                }
             }
             // Bookmarks, after pinned pages: the library you keep for later.
             var savedCount = 0

@@ -45,6 +45,20 @@ nonisolated enum PublicSuffix {
                   !decoded.allSatisfy(\.isASCII) else { return nil }
             folded.append(decoded.lowercased().precomposedStringWithCanonicalMapping)
         }
+        // The common three-label host (www.example.com, docs.example.org) avoids joined candidates.
+        if folded.count == 3 {
+            let last = folded[2]
+            let lastTwo = folded[1] + "." + folded[2]
+            let joined = folded[0] + "." + lastTwo
+            if rules.exception.contains(joined) { return host }
+            if rules.exact.contains(joined) { return nil }
+            if rules.wildcard.contains(lastTwo) { return nil }
+            if rules.exception.contains(lastTwo) { return labels[1...2].joined(separator: ".") }
+            if rules.exact.contains(lastTwo) { return host }
+            if rules.wildcard.contains(last) { return host }
+            if rules.exception.contains(last) { return labels[2] }
+            return labels[1...2].joined(separator: ".")
+        }
         // The longest rule that matches; an exception rule cuts one label off its own length.
         var suffixLength = 1
         for i in 0..<folded.count {
