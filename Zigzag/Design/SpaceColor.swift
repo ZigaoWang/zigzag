@@ -177,7 +177,7 @@ enum SpaceColor: String, CaseIterable {
     /// The window frame color: for the hues, one soft lightness and one gentle chroma in OKLCH (`Tokens.Frame`), so
     /// every curated color weighs the same and any two of them sit well side by side; a deep, quiet tint of the same
     /// hue at night.
-    @MainActor var background: NSColor {
+    var background: NSColor {
         switch self {
         // White and black are pure, day and night alike: the two you can count on to be exactly that.
         case .snow: return Tokens.Color.hex(0xFFFFFF)
@@ -198,12 +198,12 @@ enum SpaceColor: String, CaseIterable {
     }
 
     /// A palette color's dot: its own color at the look's depth, a step lighter.
-    @MainActor private var paletteSwatch: NSColor? {
+    private var paletteSwatch: NSColor? {
         paletteLook.map { SpaceColor.paint(hue: $0.hue, depth: 0.35 + 0.45 * $0.depth, tint: $0.tint) }
     }
 
     /// A wheel hue at an OKLCH lightness and chroma, eased off where a screen can't show that much color.
-    @MainActor static func tone(hue: Double, lightness: Double, chroma: Double) -> NSColor {
+    static func tone(hue: Double, lightness: Double, chroma: Double) -> NSColor {
         let angle = okHue(hue)
         var c = chroma
         var rgb = OKLab.rgb(l: lightness, a: c * cos(angle), b: c * sin(angle))
@@ -218,7 +218,7 @@ enum SpaceColor: String, CaseIterable {
     /// Any hue, at the same tuned lightness as the curated tints, so every choice looks right in both modes.
     static let defaultIntensity = 0.4
 
-    @MainActor static func background(hue: Double, intensity: Double = defaultIntensity) -> NSColor {
+    static func background(hue: Double, intensity: Double = defaultIntensity) -> NSColor {
         let t = min(max(intensity, 0), 1)
         // At the default strength, exactly a curated color's softness; stronger or fainter around it.
         let k = 0.4 + 1.5 * t
@@ -233,7 +233,7 @@ enum SpaceColor: String, CaseIterable {
     /// The richest tint a space takes: the palette's lively colors go past a custom color's 1.
     static let maxTint = 1.5
 
-    @MainActor static func paint(hue: Double, depth: Double, tint: Double = 1) -> NSColor {
+    static func paint(hue: Double, depth: Double, tint: Double = 1) -> NSColor {
         let d = min(max(depth, 0), 1)
         // Soft through the middle; the very ends of the range run out to pure white and true black, so the lightest
         // and darkest a space can be are exactly that.
@@ -271,7 +271,7 @@ enum SpaceColor: String, CaseIterable {
     /// in OKLCH like the window itself, so the hue you see stays put as it gets lighter or darker: shading by HSB
     /// numbers instead drifts it (deep blues go lavender and read as purple, oranges go brown). `chroma` is as
     /// colorful as it gets, eased off where the screen can't show that much at the lightness needed.
-    @MainActor static func shade(hue: Double, luminance target: Double, chroma: Double) -> NSColor {
+    static func shade(hue: Double, luminance target: Double, chroma: Double) -> NSColor {
         let key = ShadeKey(hue: hue, luminance: target, chroma: chroma)
         if let made = shades[key] { return made }
         let made = searchShade(hue: hue, luminance: target, chroma: chroma)
@@ -282,10 +282,10 @@ enum SpaceColor: String, CaseIterable {
     }
 
     /// Shades made so far: each takes a search, and every sidebar row asks for its space's accent as it's set up.
-    @MainActor private static var shades: [ShadeKey: NSColor] = [:]
+    private static var shades: [ShadeKey: NSColor] = [:]
     private struct ShadeKey: Hashable { let hue, luminance, chroma: Double }
 
-    @MainActor private static func searchShade(hue: Double, luminance target: Double, chroma: Double) -> NSColor {
+    private static func searchShade(hue: Double, luminance target: Double, chroma: Double) -> NSColor {
         let angle = okHue(hue)
         var low = 0.0, high = 1.0
         var rgb = [0.0, 0.0, 0.0]
@@ -305,27 +305,27 @@ enum SpaceColor: String, CaseIterable {
     }
 
     /// The OKLCH hue angle of a wheel hue, so the wheel keeps its familiar order: red, orange, yellow, green, blue.
-    @MainActor static func okHue(_ hue: Double) -> Double {
+    static func okHue(_ hue: Double) -> Double {
         let pure = NSColor(hue: CGFloat(hue.truncatingRemainder(dividingBy: 1) + (hue < 0 ? 1 : 0)), saturation: 1, brightness: 1, alpha: 1)
             .usingColorSpace(.sRGB) ?? .red
         let lab = OKLab.lab(r: OKLab.decode(pure.redComponent), g: OKLab.decode(pure.greenComponent), b: OKLab.decode(pure.blueComponent))
         return atan2(lab.b, lab.a)
     }
 
-    @MainActor static func swatch(hue: Double) -> NSColor {
+    static func swatch(hue: Double) -> NSColor {
         Tokens.Color.dynamic(light: NSColor(hue: hue, saturation: 0.5, brightness: 0.8, alpha: 1),
                              dark: NSColor(hue: hue, saturation: 0.45, brightness: 0.85, alpha: 1))
     }
 
     /// The hue of this tint, for placing it on the slider.
-    @MainActor var hue: Double {
+    var hue: Double {
         if let wheelHue { return wheelHue }
         let c = (swatch.usingColorSpace(.sRGB) ?? swatch)
         return Double(c.hueComponent)
     }
 
     /// A stronger version of the color, for small swatches and the space dot: the same hue, deeper and richer.
-    @MainActor var swatch: NSColor {
+    var swatch: NSColor {
         switch self {
         case .snow: return Tokens.Color.dynamic(light: Tokens.Color.hex(0xFFFFFF), dark: Tokens.Color.hex(0xF2F2F7))
         case .graphite: return Tokens.Color.dynamic(light: Tokens.Color.hex(0x8E8E93), dark: Tokens.Color.hex(0x98989D))
