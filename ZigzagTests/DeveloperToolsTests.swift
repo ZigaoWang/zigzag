@@ -79,6 +79,18 @@ struct LinkMenuTests {
         #expect(titles(link) == opens + ["-", "Open Image in New Window", "Copy Image"])
     }
 
+    @Test func openImageInNewTabOpensAsTheMenuChoice() {
+        let page = menu([("Open Image in New Window", "WKMenuItemIdentifierOpenImageInNewWindow")])
+        let item = page.items[0]
+        BrowserWebView.openThroughMenuChoice(item, target: nil)
+        // WebKit's item still does the opening, from off the menu, once the choice is recorded.
+        let original = item.representedObject as? NSMenuItem
+        #expect(original?.identifier?.rawValue == "WKMenuItemIdentifierOpenImageInNewWindow")
+        #expect(original?.action == #selector(NSText.copy(_:)))
+        #expect(item.action != #selector(NSText.copy(_:)))
+        #expect(!page.items.contains { $0 === original })
+    }
+
     @Test func aMenuWithoutALinkIsLeftAlone() {
         let page = menu([("Back", "WKMenuItemIdentifierGoBack"), ("Reload", "WKMenuItemIdentifierReload")])
         BrowserWebView.arrangeLinkItems(in: page, target: nil)
