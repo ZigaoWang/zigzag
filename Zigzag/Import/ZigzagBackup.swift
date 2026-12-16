@@ -108,14 +108,31 @@ struct ZigzagBackup {
         guard header.version <= currentVersion else { return .failure(.newer) }
         // A sound backup reads in one go, without touching every entry.
         if var backup = try? decoder.decode(ZigzagBackup.self, from: data) {
-            let skipped = backup.removeNonWebAddresses()
+            let skipped = backup.removeNonWebAddresses() + backup.removePicturesPastLimits()
             return .success(Decoded(backup: backup, skippedEntries: skipped))
         }
         guard let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return .failure(.unreadable) }
         var reader = TolerantBackupReader(decoder: decoder)
         guard var backup = reader.read(object, format: header.format, version: header.version) else { return .failure(.unreadable) }
-        let skipped = backup.removeNonWebAddresses()
+        let skipped = backup.removeNonWebAddresses() + backup.removePicturesPastLimits()
         return .success(Decoded(backup: backup, skippedEntries: reader.skipped + skipped))
+    }
+
+    /// Far more than any library holds: one icon per page given a picture, one background per space.
+    nonisolated static let maxPageIcons = 5_000
+    nonisolated static let maxBackgrounds = 500
+
+    /// Leaves out pictures past the counts above, or larger than Zigzag reads: an icon over a picked one's limit, a
+    /// background over the picture helper's (#823). Each is counted.
+    private mutating func removePicturesPastLimits() -> Int {
+        func kept(_ pictures: [String: Data], count: Int, bytes: Int) -> [String: Data] {
+            let fitting = pictures.filter { $0.value.count <= bytes }.sorted { $0.key < $1.key }.prefix(count)
+            return Dictionary(uniqueKeysWithValues: fitting.map { ($0.key, $0.value) })
+        }
+        let before = pageIcons.count + backgrounds.count
+        pageIcons = kept(pageIcons, count: Self.maxPageIcons, bytes: PageImageIcon.maxBytes)
+        backgrounds = kept(backgrounds, count: Self.maxBackgrounds, bytes: PictureLimits.large.maxInputBytes)
+        return before - pageIcons.count - backgrounds.count
     }
 
     /// A `URL` decodes from any string, relative ones included; a backup only carries web pages, as
