@@ -6135,6 +6135,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         for site in sites.sorted() {
             let origin = origins[site]
             let url = URL(string: origin ?? "https://\(site)")
+            let controlContext = SiteControl.Context.settings(site: site, url: url, profileID: profile.id)
             // Each choice's rows, made when the site's box first opens or a search looks in it, with the words they
             // show. Zapped elements' own rows are nested under theirs and aren't counted.
             var rows: [(words: String, nested: Bool, make: () -> [FormRow])] = []
@@ -6231,36 +6232,34 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                 }
             }
 
-            if let url, DarkPages.sitesOn.contains(site) || DarkPages.sitesOff.contains(site) || DarkPages.sitesForced.contains(site) {
-                let title = String(localized: "Dark page", comment: "Row in Settings › Privacy › Sites: draws this site's pages dark.")
+            if SiteControl.darkPage.isAvailable(in: controlContext) {
+                let control = SiteControl.darkPage
+                let title = control.title
                 add(title) { [weak self] in
                     let choices = DarkPages.SiteChoice.allCases
                     let dropdown = DropdownButton()
                     dropdown.options = choices.map { DropdownButton.Option(title: SitePanel.title(of: $0)) }
-                    dropdown.selectedIndex = choices.firstIndex(of: DarkPages.siteChoice(for: url)) ?? 0
+                    dropdown.selectedIndex = choices.firstIndex(of: control.darkPageChoice(in: controlContext)) ?? 0
                     dropdown.onSelect = { [weak self] index in
-                        DarkPages.setSiteChoice(choices[index], for: url)
+                        control.write(.darkPage(choices[index]), in: controlContext)
                         self?.reloadPrivacy()
                         self?.layoutDocument()
                     }
-                    return [makeRow(title, control: dropdown) { DarkPages.setChoice(nil, for: url) }]
+                    return [makeRow(title, control: dropdown) { control.clear(in: controlContext) }]
                 }
             }
 
-            if let url, KeepAwake.sites.contains(site) {
-                let title = String(localized: "Keep tabs awake", comment: "Row in Settings › Privacy › Sites: this site's tabs never go to sleep in the background.")
+            if SiteControl.keepAwake.isAvailable(in: controlContext) {
+                let control = SiteControl.keepAwake
+                let title = control.title
                 add(title) { [weak self] in
-                    let toggle = Toggle(isOn: true)
+                    let toggle = Toggle(isOn: control.isOn(in: controlContext))
                     toggle.onChange = { [weak self] on in
-                        KeepAwake.set(on, for: url)
+                        control.write(.keepAwake(on), in: controlContext)
                         self?.reloadPrivacy()
                         self?.layoutDocument()
                     }
-                    return [makeRow(title, control: toggle) {
-                        var awake = KeepAwake.sites
-                        awake.remove(site)
-                        KeepAwake.sites = awake
-                    }]
+                    return [makeRow(title, control: toggle) { control.clear(in: controlContext) }]
                 }
             }
 
@@ -6275,45 +6274,45 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                 }
             }
 
-            if let url, PageFullScreen.pageSites.contains(site) || PageFullScreen.screenSites.contains(site) {
-                add(SitePanel.fullScreenTitle) { [weak self] in
-                    let toggle = Toggle(isOn: PageFullScreen.choice(for: url) == .page)
+            if SiteControl.fullScreenFills.isAvailable(in: controlContext) {
+                let control = SiteControl.fullScreenFills
+                let title = control.title
+                add(title) { [weak self] in
+                    let toggle = Toggle(isOn: control.fullScreenFill(in: controlContext) == .page)
                     toggle.onChange = { [weak self] on in
-                        PageFullScreen.setChoice(on ? .page : .screen, for: url)
+                        control.write(.fullScreenFills(on ? .page : .screen), in: controlContext)
                         self?.reloadPrivacy()
                         self?.layoutDocument()
                     }
-                    return [makeRow(SitePanel.fullScreenTitle, control: toggle) { PageFullScreen.setChoice(nil, for: url) }]
+                    return [makeRow(title, control: toggle) { control.clear(in: controlContext) }]
                 }
             }
 
-            if let url, CookieBanners.sitesHandled.contains(site) || CookieBanners.sitesLeft.contains(site) {
-                let title = String(localized: "Cookie banners", comment: "Row in Settings › Privacy › Sites: what Zigzag does with the site's cookie consent pop-up.")
+            if SiteControl.cookieBanners.isAvailable(in: controlContext) {
+                let control = SiteControl.cookieBanners
+                let title = control.title
                 add(title) { [weak self] in
-                    let toggle = Toggle(isOn: CookieBanners.sitesHandled.contains(site))
+                    let toggle = Toggle(isOn: control.isOn(in: controlContext))
                     toggle.onChange = { [weak self] on in
-                        CookieBanners.setChoice(on, for: url)
+                        control.write(.cookieBanners(on), in: controlContext)
                         self?.reloadPrivacy()
                         self?.layoutDocument()
                     }
-                    return [makeRow(title, control: toggle) { CookieBanners.setChoice(nil, for: url) }]
+                    return [makeRow(title, control: toggle) { control.clear(in: controlContext) }]
                 }
             }
 
-            if let url, ContentBlocker.allowedSites.contains(site) {
-                let title = String(localized: "Ad blocking", comment: "Row in the site panel's This Site group.")
+            if SiteControl.adBlocking.isAvailable(in: controlContext) {
+                let control = SiteControl.adBlocking
+                let title = control.title
                 add(title) { [weak self] in
-                    let toggle = Toggle(isOn: false)
+                    let toggle = Toggle(isOn: control.isOn(in: controlContext))
                     toggle.onChange = { [weak self] on in
-                        ContentBlocker.setAllowed(!on, on: url)
+                        control.write(.adBlocking(on), in: controlContext)
                         self?.reloadPrivacy()
                         self?.layoutDocument()
                     }
-                    return [makeRow(title, control: toggle) {
-                        var allowed = ContentBlocker.allowedSites
-                        allowed.remove(site)
-                        ContentBlocker.allowedSites = allowed
-                    }]
+                    return [makeRow(title, control: toggle) { control.clear(in: controlContext) }]
                 }
             }
 
@@ -6337,15 +6336,17 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                 }
             }
 
-            if SiteBoosts.all[site]?.compatible == true {
-                add(SitePanel.compatibilityTitle) { [weak self] in
-                    let toggle = Toggle(isOn: true)
+            if SiteControl.compatibility.isAvailable(in: controlContext) {
+                let control = SiteControl.compatibility
+                let title = control.title
+                add(title) { [weak self] in
+                    let toggle = Toggle(isOn: control.isOn(in: controlContext))
                     toggle.onChange = { [weak self] on in
-                        SiteCompatibility.set(on, forSite: site)
+                        control.write(.compatibility(on), in: controlContext)
                         self?.reloadPrivacy()
                         self?.layoutDocument()
                     }
-                    return [makeRow(SitePanel.compatibilityTitle, control: toggle) { SiteCompatibility.set(false, forSite: site) }]
+                    return [makeRow(title, control: toggle) { control.clear(in: controlContext) }]
                 }
             }
 
@@ -6372,25 +6373,26 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                     }]
                 }
             }
-            // A kept choice, or one Zigzag sends by itself (#715): what Site Controls shows, read the same way.
-            let agent = SiteUserAgents.choice(forSite: site)
-            let builtIn = SiteUserAgents.builtIn(for: URL(string: "https://\(site)"))
-            if agent != nil || (builtIn?.site == site && SiteUserAgents.sent(for: URL(string: "https://\(site)")) == builtIn.map { .builtIn($0) }) {
+            if SiteControl.userAgent.isAvailable(in: controlContext) {
+                let control = SiteControl.userAgent
+                let title = control.title
+                let agent = control.userAgentChoice(in: controlContext)
+                let builtIn = SiteUserAgents.builtIn(for: url)
                 let detail = agent == nil ? builtIn?.note : nil
-                add(SiteUserAgents.title, detail ?? "") { [weak self] in
+                add(title, detail ?? "") { [weak self] in
                     // The same menu as Site Controls (#720).
                     let choices = SiteUserAgents.offered(with: agent, builtIn: builtIn)
                     let dropdown = DropdownButton()
                     dropdown.options = choices.map { SiteUserAgents.option($0, builtIn: builtIn) }
                     dropdown.selectedIndex = choices.firstIndex(of: agent) ?? 0
                     dropdown.onSelect = { [weak self] index in
-                        SiteUserAgents.keep(choices[index], forSite: site)
+                        control.write(.userAgent(choices[index]), in: controlContext)
                         self?.reloadPrivacy()
                         self?.layoutDocument()
                     }
                     // Nothing kept to clear: the menu is the way to change it.
-                    guard agent == nil else { return [makeRow(SiteUserAgents.title, control: dropdown) { SiteUserAgents.forget(site: site) }] }
-                    return [makeRow(SiteUserAgents.title, detail: detail, control: dropdown, clear: nil)]
+                    guard agent == nil else { return [makeRow(title, control: dropdown) { control.clear(in: controlContext) }] }
+                    return [makeRow(title, detail: detail, control: dropdown, clear: nil)]
                 }
             }
             if SiteIcons.all[site] != nil {
@@ -6421,23 +6423,16 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                     WebNotifications.shared.removeAll(origin: origin, profile: profile.id)
                 }
                 self?.forgetPermissionsChanged(for: site)
-                ContentBlocker.allowedSites.remove(site)
+                for control in SiteControl.allCases { control.clear(in: controlContext) }
                 var off = ExtensionStore.extensionsOffSites(in: profile)
                 off.remove(site)
                 ExtensionStore.setExtensionsOffSites(off, in: profile)
                 ZoomLevels.forget(host: site)
-                DarkPages.setChoice(nil, for: URL(string: "https://\(site)"))
-                var awake = KeepAwake.sites
-                awake.remove(site)
-                KeepAwake.sites = awake
-                PageFullScreen.setChoice(nil, for: URL(string: "https://\(site)"))
-                CookieBanners.setChoice(nil, for: URL(string: "https://\(site)"))
                 SiteJavaScript.forget(site: site)
                 ClientCertificates.forget(site: site, profile: profile.id)
                 ClientCertificates.forgetSessions(site: site, in: profile.storeIfMade)
                 SiteBoosts.forget(site: site)
                 SiteIcons.forget(site: site)
-                SiteUserAgents.forget(site: site)
                 KeptCookies.remove(site, in: profile.id)
                 self?.reloadPrivacy()
                 self?.layoutDocument()

@@ -1045,8 +1045,8 @@ final class SitePanel: FloatingPanelView {
         extensionsToken = ExtensionCenter.changed.observe { [weak section] in section?.refreshPins() }
     }
 
-    /// Compatibility mode (#497): its row's name, here and in Settings › Privacy › Sites.
-    static let compatibilityTitle = String(localized: "Compatibility mode", comment: "Row in the site panel's This Site group and in Settings › Privacy › Sites: for a site that doesn't work right, turns off extensions, ad blocking, cookie banners and zapped elements on it, keeping those choices for later.")
+    /// Compatibility mode (#497): its row's name, here and in Settings › Privacy › Sites, from `SiteControl`.
+    static var compatibilityTitle: String { SiteControl.compatibility.title }
     static let compatibilityTip = String(localized: "Turns off extensions, ad blocking, cookie banners and zapped elements on this site. Your choices for them come back when you turn it off.", comment: "Tooltip of the Compatibility mode row in the site panel.")
     /// Under a row compatibility mode sets aside.
     static let offInCompatibility = String(localized: "Off in compatibility mode", comment: "Under a row in the site panel (Ad blocking, Cookie banners, Extensions) while Compatibility mode is on for the site: it's off, and its own choice comes back when that's turned off.")
@@ -1162,10 +1162,8 @@ final class SitePanel: FloatingPanelView {
         return context
     }
 
-    /// The full-screen row's name, here and in Settings › Privacy › Sites: on, a video's full screen stays in the window.
-    static var fullScreenTitle: String {
-        String(localized: "Keep full screen in the window", comment: "Row in the site panel's This Site group and in Settings › Privacy › Sites: a video's full screen on this site fills the page's area in the window instead of the whole screen.")
-    }
+    /// The full-screen row's name, here and in Settings › Privacy › Sites, from `SiteControl`.
+    static var fullScreenTitle: String { SiteControl.fullScreenFills.title }
 
     /// Under the full-screen row, what full screen does on this site now (#385).
     static func fullScreenStatus(_ on: Bool) -> String {
@@ -1187,8 +1185,10 @@ final class SitePanel: FloatingPanelView {
         // dark pages, keeping tabs awake) aren't offered in a private window: its site would be kept in Settings ›
         // Privacy › Sites. Its tabs still follow the ones made elsewhere.
         let context = rowContext
-        rows = makeRows(SitePanelRows.everyday(context))
-        moreRows = makeRows(SitePanelRows.more(context))
+        let controls = SiteControl.Context.siteControls(site: site, url: url, profileID: tab.profile.id,
+                                                        isPrivate: isPrivate || tab.isPrivate, page: context)
+        rows = makeRows(SitePanelRows.everyday(context), controls: controls)
+        moreRows = makeRows(SitePanelRows.more(context), controls: controls)
         if group.superview == nil { addSubview(group) }
         group.rows = rows
         group.isHidden = rows.isEmpty
@@ -1227,7 +1227,7 @@ final class SitePanel: FloatingPanelView {
     }
 
     /// The rows for these kinds, top to bottom: none for one that doesn't apply after all, a row per permission asked.
-    private func makeRows(_ kinds: [SitePanelRows.Row]) -> [PanelRow] {
+    private func makeRows(_ kinds: [SitePanelRows.Row], controls context: SiteControl.Context) -> [PanelRow] {
         var rows: [PanelRow] = []
         let compatible = self.compatible
         for kind in kinds {
@@ -1244,37 +1244,35 @@ final class SitePanel: FloatingPanelView {
                 zoomStepper = stepper
                 rows.append(.custom(String(localized: "Zoom", comment: "Row in the site panel's This Site group."), control: stepper))
             case .adBlocking:
-                let title = String(localized: "Ad blocking", comment: "Row in the site panel's This Site group.")
+                let control = SiteControl.adBlocking
+                let title = control.title
                 if compatible { rows.append(.overridden(title)); break }
-                let blocked = !ContentBlocker.isAllowed(on: url)
-                rows.append(.toggle(title, on: blocked) { [weak self] on in
+                rows.append(.toggle(title, on: control.isOn(in: context)) { [weak self] on in
                     guard let self else { return }
-                    ContentBlocker.setAllowed(!on, on: self.url)
-                    self.tab.reload()
+                    control.write(.adBlocking(on), in: context, tab: self.tab)
                 })
             case .cookieBanners:
                 // Cookie banners (#175), for this site alone. What was done says so quietly, under its name.
-                let title = String(localized: "Cookie banners", comment: "Row in the site panel's This Site group: whether Zigzag answers this site's cookie consent pop-ups with no.")
+                let control = SiteControl.cookieBanners
+                let title = control.title
                 if compatible { rows.append(.overridden(title)); break }
                 let banner = CookieBanners.outcome(in: tab.webView, site: site)
                 let rejected = String(localized: "Rejected on this site", comment: "Under Cookie banners in the site panel's This Site group: Zigzag said no to the cookies the site's consent pop-up asked for.")
                 let hidden = String(localized: "Hidden on this site", comment: "Under Cookie banners in the site panel's This Site group: the site's cookie notice was only hidden, since there was nothing to say no to.")
-                let handledNow = CookieBanners.handles(url)
+                let handledNow = control.isOn(in: context)
                 rows.append(.toggle(title, on: handledNow, note: { on in
                                         guard on, on == handledNow else { return nil }
                                         return banner == .rejected ? rejected : banner == .hidden ? hidden : nil
                                     }) { [weak self] on in
                     guard let self else { return }
-                    CookieBanners.setChoice(on, for: self.url)
-                    if let webView = self.tab.webView { CookieBanners.forget(in: webView) }
-                    self.tab.reload()
+                    control.write(.cookieBanners(on), in: context, tab: self.tab)
                 })
             case .compatibility:
                 // One switch for a site that breaks (#497): the rows it sets aside say so, and keep their choices.
-                let row = PanelRow.toggle(Self.compatibilityTitle, on: compatible) { [weak self] on in
+                let control = SiteControl.compatibility
+                let row = PanelRow.toggle(control.title, on: control.isOn(in: context)) { [weak self] on in
                     guard let self else { return }
-                    SiteCompatibility.set(on, for: self.url)
-                    self.tab.reload()
+                    control.write(.compatibility(on), in: context, tab: self.tab)
                     // After the switch has moved, the rows it overrides show it.
                     DispatchQueue.main.asyncAfter(deadline: .now() + Tokens.Motion.state) { [weak self] in self?.rebuildAll() }
                 }
@@ -1283,22 +1281,23 @@ final class SitePanel: FloatingPanelView {
             case .darkPage:
                 // Dark pages for this site alone (#134): Automatic follows Settings, On and Off hold whatever it says,
                 // Force darkens it even where it looks dark on its own. Under the name, what that means here now.
+                let control = SiteControl.darkPage
                 let tab = tab, url = url
                 let choices = DarkPages.SiteChoice.allCases
-                let row = PanelRow.choice(String(localized: "Dark page", comment: "Row in the site panel's This Site group: draws this site's pages dark."),
-                                    options: choices.map(Self.title(of:)), selected: choices.firstIndex(of: DarkPages.siteChoice(for: url)) ?? 0,
-                                    status: { _ in Self.darkStatus(tab: tab, url: url) }) { [weak self] index in
-                    guard let self else { return }
-                    DarkPages.setSiteChoice(choices[index], for: self.url)
+                let row = PanelRow.choice(control.title,
+                                    options: choices.map(Self.title(of:)), selected: choices.firstIndex(of: control.darkPageChoice(in: context)) ?? 0,
+                                    status: { _ in Self.darkStatus(tab: tab, url: url) }) { index in
+                    control.write(.darkPage(choices[index]), in: context)
                 }
                 darkRow = row
                 rows.append(row)
             case .keepAwake:
                 // The site's tabs never sleep in the background (TabSleep, EnergyWatch).
-                rows.append(.toggle(String(localized: "Keep tabs awake", comment: "Row in the site panel's This Site group: this site's tabs never go to sleep in the background to save memory."),
-                                    on: KeepAwake.isOn(for: url)) { [weak self] on in
+                let control = SiteControl.keepAwake
+                rows.append(.toggle(control.title,
+                                    on: control.isOn(in: context)) { [weak self] on in
                     guard let self else { return }
-                    KeepAwake.set(on, for: self.url)
+                    control.write(.keepAwake(on), in: context, tab: self.tab)
                 })
             case .keepCookies:
                 // Clear Cookies… and quitting leave the site's cookies alone (#334).
@@ -1310,13 +1309,14 @@ final class SitePanel: FloatingPanelView {
                 keepCookiesRow = row
                 rows.append(row)
             case .userAgent:
-                rows.append(userAgentRow())
+                rows.append(userAgentRow(controls: context))
             case .fullScreenFills:
                 // Full screen in the page's own area instead of the whole screen (#168), for this site alone.
-                rows.append(.toggle(Self.fullScreenTitle,
-                                    on: PageFullScreen.fills(for: url) == .page, status: Self.fullScreenStatus) { [weak self] on in
+                let control = SiteControl.fullScreenFills
+                rows.append(.toggle(control.title,
+                                    on: control.fullScreenFill(in: context) == .page, status: Self.fullScreenStatus) { [weak self] on in
                     guard let self else { return }
-                    PageFullScreen.setChoice(on ? .page : .screen, for: self.url)
+                    control.write(.fullScreenFills(on ? .page : .screen), in: context, tab: self.tab)
                 })
             case .openIn:
                 rows.append(openInRow())
@@ -1355,9 +1355,10 @@ final class SitePanel: FloatingPanelView {
 
     /// The browser the site is told it's in (#392): Default, a preset, or one typed in Custom…; choosing reloads.
     /// Where Zigzag sends one by itself (#715), the row shows it, with Zigzag's own as a choice.
-    private func userAgentRow() -> PanelRow {
+    private func userAgentRow(controls context: SiteControl.Context) -> PanelRow {
         let tab = tab, url = url
-        let now = SiteUserAgents.choice(for: url)
+        let control = SiteControl.userAgent
+        let now = control.userAgentChoice(in: context)
         let builtIn = SiteUserAgents.builtIn(for: url)
         let choices = SiteUserAgents.offered(with: now, builtIn: builtIn)
         let custom = DropdownButton.Action(title: now?.isCustom == true ? SiteUserAgents.editCustomAction : SiteUserAgents.customAction, symbol: nil) { [weak self] in
@@ -1365,10 +1366,10 @@ final class SitePanel: FloatingPanelView {
             self.close()
             SiteUserAgents.showCustomSheet(for: url, in: host, tab: tab)
         }
-        return PanelRow.choice(SiteUserAgents.title, options: choices.map { SiteUserAgents.option($0, builtIn: builtIn) },
+        return PanelRow.choice(control.title, options: choices.map { SiteUserAgents.option($0, builtIn: builtIn) },
                                selected: choices.firstIndex(of: now) ?? 0, actions: [custom],
                                status: builtIn.map { builtIn in { choices[$0] == nil ? builtIn.status : nil } }) { index in
-            SiteUserAgents.choose(choices[index], for: url, in: tab)
+            control.write(.userAgent(choices[index]), in: context, tab: tab)
         }
     }
 
@@ -2982,34 +2983,32 @@ enum SitePanelRows {
     /// This Site, on the first page: how the page looks and what it blocks, and last, while it's on, the one switch
     /// for a site that breaks.
     static func everyday(_ c: Context) -> [Row] {
+        let controls = SiteControl.Context.page(c)
         var rows: [Row] = []
         if c.isWeb, !c.coveredPage { rows.append(.zoom) }
-        if c.isWeb, c.adBlocking, !c.isPrivate { rows.append(.adBlocking) }
-        if c.isWeb, c.cookieBanners, !c.isPrivate { rows.append(.cookieBanners) }
-        if c.siteChoices {
-            rows.append(.darkPage)
-            if c.clearsCookiesOnQuit { rows.append(.keepCookies) }
-        }
+        if SiteControl.adBlocking.isAvailable(in: controls) { rows.append(.adBlocking) }
+        if SiteControl.cookieBanners.isAvailable(in: controls) { rows.append(.cookieBanners) }
+        if SiteControl.darkPage.isAvailable(in: controls) { rows.append(.darkPage) }
+        if c.siteChoices, c.clearsCookiesOnQuit { rows.append(.keepCookies) }
         if c.foreignLanguage { rows.append(.alwaysTranslate) }
         // Kept for the site: private windows follow it, as they do allowing ads (#497).
-        if c.isWeb, !c.isPrivate, c.compatible { rows.append(.compatibility) }
+        if c.compatible, SiteControl.compatibility.isAvailable(in: controls) { rows.append(.compatibility) }
         return rows
     }
 
     /// More for This Site: set once for a site, then left alone.
     static func more(_ c: Context) -> [Row] {
+        let controls = SiteControl.Context.page(c)
         var rows: [Row] = []
-        if c.siteChoices {
-            rows.append(.keepAwake)
-            if c.isWeb, c.userAgent { rows.append(.userAgent) }
-        }
-        if c.fullScreen { rows.append(.fullScreenFills) }
+        if SiteControl.keepAwake.isAvailable(in: controls) { rows.append(.keepAwake) }
+        if SiteControl.userAgent.isAvailable(in: controls) { rows.append(.userAgent) }
+        if SiteControl.fullScreenFills.isAvailable(in: controls) { rows.append(.fullScreenFills) }
         // Only while Settings allows websites to reach apps on this Mac: before that there is nothing the switch could
         // do, and the place to turn it on is named there.
         if c.localApps { rows.append(.localApps) }
         // Open in: never from a private window, which saves nothing per site.
         if c.isWeb, !c.isPrivate, c.manySpaces { rows.append(.openIn) }
-        if c.isWeb, !c.isPrivate, !c.compatible { rows.append(.compatibility) }
+        if !c.compatible, SiteControl.compatibility.isAvailable(in: controls) { rows.append(.compatibility) }
         return rows
     }
 
