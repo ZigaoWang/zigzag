@@ -402,6 +402,54 @@ enum SyncMapping {
         return result
     }
 
+    typealias Child = (key: String, id: UUID, folder: Bool)
+
+    /// A folder inside its own subfolders goes to the top of its space: each folder in turn, in the tree's order, whose
+    /// way up no longer reaches the top. In linear time, not a walk up per folder (#941).
+    static func cutLoops(_ tree: inout [UUID?: [Child]]) {
+        // Each folder's parent: the first list it's in.
+        var parentOf: [UUID: UUID] = [:], listed: Set<UUID> = []
+        for (parent, list) in tree { for unit in list where listed.insert(unit.id).inserted { parentOf[unit.id] = parent } }
+        // The loop each folder's way up ends in (-1: it reaches the top), and the folders on a loop.
+        var loopOf: [UUID: Int] = [:], onLoop: Set<UUID> = [], loops = 0
+        var pathIndex: [UUID: Int] = [:]
+        for start in parentOf.keys where loopOf[start] == nil {
+            var path: [UUID] = [], at: UUID? = start
+            while let f = at, loopOf[f] == nil, pathIndex[f] == nil { pathIndex[f] = path.count; path.append(f); at = parentOf[f] }
+            var end = path.count, loop = -1
+            if let f = at, let i = pathIndex[f] {
+                loop = loops
+                loops += 1
+                end = i
+                for g in path[i...] { onLoop.insert(g); loopOf[g] = loop }
+            } else if let f = at {
+                loop = loopOf[f] ?? -1
+            }
+            for g in path[..<end] { loopOf[g] = loop }
+            for g in path { pathIndex[g] = nil }
+        }
+        // The folders right inside each one that leads into a loop without being on it.
+        var inside: [UUID: [UUID]] = [:]
+        for (f, p) in parentOf where (loopOf[p] ?? -1) >= 0 && !onLoop.contains(p) { inside[p, default: []].append(f) }
+        // A loop stays until one of its folders moves; a folder leading into it, until it or one on its way up moves.
+        var broken: Set<Int> = [], reachesTop: Set<UUID> = []
+        for (parent, list) in tree where parent != nil {
+            var moved: Set<UUID> = []
+            for unit in list where unit.folder {
+                guard let loop = loopOf[unit.id], loop >= 0, !broken.contains(loop), !reachesTop.contains(unit.id) else { continue }
+                if onLoop.contains(unit.id) {
+                    broken.insert(loop)
+                } else {
+                    var stack = [unit.id]
+                    while let f = stack.popLast() { if reachesTop.insert(f).inserted { stack += inside[f] ?? [] } }
+                }
+                moved.insert(unit.id)
+                tree[nil, default: []].append(unit)
+            }
+            if !moved.isEmpty { tree[parent]?.removeAll { moved.contains($0.id) } }
+        }
+    }
+
     private static func mapped(_ split: PinnedSplit, _ map: (UUID) -> UUID) -> PinnedSplit? {
         split.layout.withPages(split.ids.map(map)).map(PinnedSplit.init(layout:))
     }
@@ -489,7 +537,7 @@ enum SyncMapping {
         }
         var folderSpace: [UUID: UUID] = [:]
         for (id, folder) in folders { if let s = spaceHere(folder.space) { folderSpace[id] = s } }
-        var children: [UUID: [UUID?: [(key: String, id: UUID, folder: Bool)]]] = [:]
+        var children: [UUID: [UUID?: [Child]]] = [:]
         var folderRecords: [UUID: SyncFolder] = [:]
         for (id, folder) in folders {
             guard let s = folderSpace[id] else { continue }
@@ -498,23 +546,7 @@ enum SyncMapping {
             if let p = parent, folderSpace[p] != s || p == id { parent = nil }
             children[s, default: [:]][parent, default: []].append((folder.position, id, true))
         }
-        // A folder inside its own subfolders goes to the top of its space.
-        func loops(_ id: UUID, in s: UUID) -> Bool {
-            var seen: Set<UUID> = [id], current = id
-            while let p = parentOf(current, in: s) { if !seen.insert(p).inserted { return true }; current = p }
-            return false
-        }
-        func parentOf(_ id: UUID, in s: UUID) -> UUID? {
-            children[s]?.first { $0.value.contains { $0.id == id } }?.key ?? nil
-        }
-        for s in children.keys {
-            for (parent, list) in children[s] ?? [:] where parent != nil {
-                for unit in list where unit.folder && loops(unit.id, in: s) {
-                    children[s]?[parent]?.removeAll { $0.id == unit.id }
-                    children[s]?[nil, default: []].append(unit)
-                }
-            }
-        }
+        for s in children.keys { cutLoops(&children[s, default: [:]]) }
         var pageRecords: [UUID: SyncPage] = [:]
         for (id, page) in pages {
             guard let s = spaceHere(page.space) else { continue }
