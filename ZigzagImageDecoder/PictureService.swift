@@ -10,6 +10,8 @@ import Foundation
 /// The helper's one request: read a picture, at most `maxSide` pixels across, and reply with its pixels, or nil.
 @objc(ZigzagPictureDecoding) nonisolated protocol PictureDecoding {
     func decode(_ data: Data, maxSide: Int, reply: @escaping @Sendable (DecodedPicture?) -> Void)
+    /// A large picture (a space's background from a backup): a JPEG or PNG only, within the `large` limits.
+    func decodeLarge(_ data: Data, maxSide: Int, reply: @escaping @Sendable (DecodedPicture?) -> Void)
 }
 
 nonisolated enum PictureService {
@@ -20,6 +22,7 @@ nonisolated enum PictureService {
     static func interface() -> NSXPCInterface {
         let interface = NSXPCInterface(with: PictureDecoding.self)
         interface.setClasses(NSSet(object: DecodedPicture.self) as! Set<AnyHashable>, for: #selector(PictureDecoding.decode(_:maxSide:reply:)), argumentIndex: 0, ofReply: true)
+        interface.setClasses(NSSet(object: DecodedPicture.self) as! Set<AnyHashable>, for: #selector(PictureDecoding.decodeLarge(_:maxSide:reply:)), argumentIndex: 0, ofReply: true)
         return interface
     }
 }
@@ -66,8 +69,11 @@ nonisolated enum PictureService {
     }
 
     /// Whether the pixels are what they say: a size within the limit and exactly that many bytes.
-    var isWellFormed: Bool {
-        (1...PictureFormat.maxSide).contains(width) && (1...PictureFormat.maxSide).contains(height)
+    var isWellFormed: Bool { isWellFormed(.icon) }
+
+    func isWellFormed(_ limits: PictureLimits) -> Bool {
+        (1...limits.maxSide).contains(width) && (1...limits.maxSide).contains(height)
+            && PictureFormat.sourcePixels(width: width, height: height, limit: limits.maxSourcePixels) != nil
             && pixels.count == width * height * 4 && pointWidth.isFinite && pointHeight.isFinite && pointWidth > 0 && pointHeight > 0
     }
 }
@@ -87,10 +93,10 @@ nonisolated enum PictureFormat: String, CaseIterable, Sendable {
     /// that aren't positive, or more than `maxSourcePixels` in all. The size comes from the picture, so the two
     /// are multiplied with overflow checked rather than as they are: an overflowing size is turned away like any
     /// other.
-    static func sourcePixels(width: Int, height: Int) -> Int? {
+    static func sourcePixels(width: Int, height: Int, limit: Int = maxSourcePixels) -> Int? {
         guard width > 0, height > 0 else { return nil }
         let (pixels, overflow) = width.multipliedReportingOverflow(by: height)
-        guard !overflow, pixels <= maxSourcePixels else { return nil }
+        guard !overflow, pixels <= limit else { return nil }
         return pixels
     }
 
@@ -107,8 +113,8 @@ nonisolated enum PictureFormat: String, CaseIterable, Sendable {
         }
     }
 
-    static func sniff(_ data: Data) -> PictureFormat? {
-        guard !data.isEmpty, data.count <= maxInputBytes else { return nil }
+    static func sniff(_ data: Data, limits: PictureLimits = .icon) -> PictureFormat? {
+        guard !data.isEmpty, data.count <= limits.maxInputBytes else { return nil }
         let head = [UInt8](data.prefix(16))
         func starts(_ bytes: [UInt8]) -> Bool { head.count >= bytes.count && Array(head.prefix(bytes.count)) == bytes }
         if starts([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) { return .png }
@@ -134,4 +140,21 @@ nonisolated enum PictureFormat: String, CaseIterable, Sendable {
         if lower.hasPrefix("<svg") { return true }
         return (lower.hasPrefix("<?xml") || lower.hasPrefix("<!--") || lower.hasPrefix("<!doctype svg")) && lower.contains("<svg")
     }
+}
+
+/// What one kind of request may send and get back.
+nonisolated struct PictureLimits: Sendable, Equatable {
+    let maxInputBytes: Int
+    let maxSide: Int
+    let maxSourcePixels: Int
+    /// The kinds read; nil for every one.
+    let formats: Set<PictureFormat>?
+
+    static let icon = PictureLimits(maxInputBytes: PictureFormat.maxInputBytes, maxSide: PictureFormat.maxSide,
+                                    maxSourcePixels: PictureFormat.maxSourcePixels, formats: nil)
+    /// A space background is kept at most a little past the largest screen (a 6K display is 20 million pixels), so
+    /// its JPEG is a few MB: these are several times that.
+    static let large = PictureLimits(maxInputBytes: 32 << 20, maxSide: 16_384, maxSourcePixels: 8192 * 8192, formats: [.jpeg, .png])
+
+    func allows(_ format: PictureFormat) -> Bool { formats?.contains(format) ?? true }
 }

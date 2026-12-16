@@ -7,14 +7,14 @@ import ImageIO
 
 /// Reads one picture into pixels.
 enum PictureReader {
-    static func read(_ data: Data, maxSide requested: Int) -> DecodedPicture? {
-        let maxSide = min(max(requested, 1), PictureFormat.maxSide)
-        guard let format = PictureFormat.sniff(data) else { return nil }
+    static func read(_ data: Data, maxSide requested: Int, limits: PictureLimits = .icon) -> DecodedPicture? {
+        let maxSide = min(max(requested, 1), limits.maxSide)
+        guard let format = PictureFormat.sniff(data, limits: limits), limits.allows(format) else { return nil }
         if format == .svg { return readSVG(data, maxSide: maxSide) }
-        return readBitmap(data, format: format, maxSide: maxSide)
+        return readBitmap(data, format: format, maxSide: maxSide, limits: limits)
     }
 
-    private static func readBitmap(_ data: Data, format: PictureFormat, maxSide: Int) -> DecodedPicture? {
+    private static func readBitmap(_ data: Data, format: PictureFormat, maxSide: Int, limits: PictureLimits) -> DecodedPicture? {
         guard let expected = format.imageIOType else { return nil }
         let options = [kCGImageSourceTypeIdentifierHint: expected, kCGImageSourceShouldCache: false] as CFDictionary
         // ImageIO must read it as the same kind the bytes said: a PNG name on a PDF's bytes is never read as a PDF.
@@ -28,7 +28,7 @@ enum PictureReader {
             guard let properties = CGImageSourceCopyPropertiesAtIndex(source, index, nil) as? [CFString: Any],
                   let width = (properties[kCGImagePropertyPixelWidth] as? NSNumber)?.intValue,
                   let height = (properties[kCGImagePropertyPixelHeight] as? NSNumber)?.intValue,
-                  let pixels = PictureFormat.sourcePixels(width: width, height: height) else { continue }
+                  let pixels = PictureFormat.sourcePixels(width: width, height: height, limit: limits.maxSourcePixels) else { continue }
             sizes.append((index, pixels))
         }
         guard let pick = sizes.max(by: { $0.pixels < $1.pixels }) else { return nil }
@@ -38,7 +38,7 @@ enum PictureReader {
                          kCGImageSourceThumbnailMaxPixelSize: maxSide] as CFDictionary
         guard let image = CGImageSourceCreateThumbnailAtIndex(source, pick.index, thumbnail) else { return nil }
         let width = min(image.width, maxSide), height = min(image.height, maxSide)
-        return pixels(width: width, height: height, pointWidth: Double(width), pointHeight: Double(height), isVector: false) { context in
+        return pixels(width: width, height: height, pointWidth: Double(width), pointHeight: Double(height), isVector: false, limits: limits) { context in
             context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
         }
     }
@@ -64,7 +64,7 @@ enum PictureReader {
 
     /// Draws into a fresh RGBA bitmap and hands its bytes back.
     private static func pixels(width: Int, height: Int, pointWidth: Double, pointHeight: Double, isVector: Bool,
-                               draw: (CGContext) -> Void) -> DecodedPicture? {
+                               limits: PictureLimits = .icon, draw: (CGContext) -> Void) -> DecodedPicture? {
         guard let space = CGColorSpace(name: CGColorSpace.sRGB),
               let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4, space: space,
                                       bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
@@ -73,7 +73,7 @@ enum PictureReader {
         guard let base = context.data else { return nil }
         let picture = DecodedPicture(pixels: Data(bytes: base, count: width * height * 4), width: width, height: height,
                                      pointWidth: pointWidth, pointHeight: pointHeight, isVector: isVector)
-        return picture.isWellFormed ? picture : nil
+        return picture.isWellFormed(limits) ? picture : nil
     }
 }
 
@@ -92,12 +92,20 @@ final class Decoder: NSObject, PictureDecoding {
     }()
 
     func decode(_ data: Data, maxSide: Int, reply: @escaping @Sendable (DecodedPicture?) -> Void) {
+        read(data, maxSide: maxSide, limits: .icon, reply: reply)
+    }
+
+    func decodeLarge(_ data: Data, maxSide: Int, reply: @escaping @Sendable (DecodedPicture?) -> Void) {
+        read(data, maxSide: maxSide, limits: .large, reply: reply)
+    }
+
+    private func read(_ data: Data, maxSide: Int, limits: PictureLimits, reply: @escaping @Sendable (DecodedPicture?) -> Void) {
         Self.queue.addOperation {
             let done = Flag()
             DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + Self.limit) {
                 if !done.isSet { exit(0) }
             }
-            let picture = autoreleasepool { PictureReader.read(data, maxSide: maxSide) }
+            let picture = autoreleasepool { PictureReader.read(data, maxSide: maxSide, limits: limits) }
             done.set()
             reply(picture)
         }
