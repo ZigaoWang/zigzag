@@ -36,6 +36,21 @@ struct CommandBarPinnedReference {
         }
         return found
     }
+
+    /// The pinned and favorite rows `CommandRanker.results` shows for `query`, in its order.
+    static func rankerRows(query: String, profile: Profile) -> [Row] {
+        CommandRanker.results(for: query, manager: nil, profile: profile, suggestions: [], history: [],
+                              editingCurrent: false, historyOnly: false).compactMap { result in
+            guard case .bookmark(let id) = result.kind, let bookmark = Library.shared.bookmark(id) else { return nil }
+            return Row(id: id, title: bookmark.title, url: bookmark.url, isFavorite: result.isFavorite)
+        }
+    }
+
+    /// What the reference picks for `query` from the profile's favorites and pinned pages now.
+    static func expectedRows(query: String, profile: Profile) -> [Row] {
+        rows(query: query, favorites: Library.shared.favorites(in: profile.id),
+             pinned: Library.shared.spaces(in: profile.id).flatMap(\.bookmarks))
+    }
 }
 
 @MainActor
@@ -74,16 +89,20 @@ struct CommandBarPinnedReferenceTests {
         ]
         _ = Library.shared.appendBookmarks(pages.map { ($0.url, $0.title) }, to: space.id)
         for query in ["g", "git", "github", "news", "zz", "git hub", "GitHub"] {
-            let expected = CommandBarPinnedReference.rows(query: query,
-                favorites: Library.shared.favorites(in: profile.id),
-                pinned: Library.shared.spaces(in: profile.id).flatMap(\.bookmarks))
-            let results = CommandRanker.results(for: query, manager: nil, profile: profile, suggestions: [], history: [],
-                                                editingCurrent: false, historyOnly: false)
-            let actual = results.compactMap { result -> CommandBarPinnedReference.Row? in
-                guard case .bookmark(let id) = result.kind, let bookmark = Library.shared.bookmark(id) else { return nil }
-                return .init(id: id, title: bookmark.title, url: bookmark.url, isFavorite: result.isFavorite)
-            }
-            #expect(actual == expected, "\(query)")
+            #expect(CommandBarPinnedReference.rankerRows(query: query, profile: profile)
+                    == CommandBarPinnedReference.expectedRows(query: query, profile: profile), "\(query)")
+        }
+    }
+
+    @Test func referenceAgreesWithCommandRankerOnGeneratedPages() {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let profile = Profiles.shared.default
+        let space = Library.shared.addSpace(name: "Reference bench")
+        _ = Library.shared.appendBookmarks(CommandBarPinnedBench.generatedPages(count: 2_000), to: space.id)
+        for query in CommandBarPinnedBench.queries {
+            let expected = CommandBarPinnedReference.expectedRows(query: query, profile: profile)
+            #expect(CommandBarPinnedReference.rankerRows(query: query, profile: profile) == expected, "\(query)")
         }
     }
 }
@@ -128,6 +147,10 @@ struct CommandBarPinnedBench {
         defer { Library.shared.restore(before) }
 
         let count = added.count
+        for query in Self.queries {
+            #expect(CommandBarPinnedReference.rankerRows(query: query, profile: profile)
+                    == CommandBarPinnedReference.expectedRows(query: query, profile: profile), "\(name) \(query)")
+        }
         let libraryScan = measure {
             let all = Library.shared.allBookmarks
             let mine = all.filter { Library.shared.profileID(ofSpace: $0.1.id) == profile.id }
