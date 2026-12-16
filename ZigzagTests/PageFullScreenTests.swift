@@ -485,7 +485,67 @@ struct WholeScreenLayoutTests {
         #expect(BrowserWindowController.wholeScreenEnds(selectedIsFull: false, inSplit: false))
     }
 
-    @Test func theAddressStaysInTheBarWhileThePageHasTheWholeScreen() {
+    /// Hold Esc to leave full screen only takes plain Esc when the page is focused and no other Esc owner is up.
+    @Test func thePageTakesEscapeOnlyForTheOptInHold() {
+        func takes(floatingPanel: Bool = false, commandBar: Bool = false, findBar: Bool = false, reader: Bool = false,
+                   markedText: Bool = false, textField: Bool = false, inPage: Bool = true) -> Bool {
+            BrowserWindowController.pageTakesEscape(floatingPanel: floatingPanel, commandBarVisible: commandBar,
+                                                    findBarVisible: findBar, reader: reader, markedText: markedText,
+                                                    textField: textField, inPage: inPage)
+        }
+        #expect(takes())
+        #expect(!takes(inPage: false))
+        #expect(!takes(floatingPanel: true))
+        #expect(!takes(commandBar: true))
+        #expect(!takes(findBar: true))
+        #expect(!takes(reader: true))
+        #expect(!takes(markedText: true))
+        #expect(!takes(textField: true))
+    }
+
+    /// Holding Esc for about a second is what leaves; the HUD waits past a short tap, then fills to release-to-exit.
+    @Test func heldEscapeUsesTheHoldThreshold() {
+        #expect(PageFullScreen.holdEscapeHUDDelay < PageFullScreen.holdEscapeDuration)
+        #expect(!PageFullScreen.escapeHeld(PageFullScreen.holdEscapeDuration - 0.1))
+        #expect(PageFullScreen.escapeHeld(PageFullScreen.holdEscapeDuration))
+        #expect(PageFullScreen.escapeHeld(PageFullScreen.holdEscapeDuration + 0.5))
+        #expect(PageFullScreen.holdEscapeHUDDelay == 0.2)
+    }
+
+    /// The HUD is not there on key-down; it appears after the delay and fills according to the whole hold.
+    @Test func theEscHUDWaitsBeforeShowingAndFillsToReleaseToExit() {
+        #expect(FullScreenEscapeHUD.progress(elapsed: 0) == 0)
+        #expect(FullScreenEscapeHUD.progress(elapsed: PageFullScreen.holdEscapeHUDDelay) == 0.2)
+        #expect(FullScreenEscapeHUD.progress(elapsed: 0.5) == 0.5)
+        #expect(FullScreenEscapeHUD.progress(elapsed: 1) == 1)
+        #expect(FullScreenEscapeHUD.progress(elapsed: 2) == 1)
+        #expect(FullScreenEscapeHUD.phaseWhileHeld(elapsed: PageFullScreen.holdEscapeHUDDelay)
+                == .holding(progress: 0.2))
+        #expect(FullScreenEscapeHUD.phaseWhileHeld(elapsed: 0.5) == .holding(progress: 0.5))
+        #expect(FullScreenEscapeHUD.phaseWhileHeld(elapsed: 1) == .releaseToExit)
+        #expect(FullScreenEscapeHUD.next(.holding(progress: 0.2), .held(elapsed: 1)) == .releaseToExit)
+    }
+
+    /// Release after the hold pulses on exit, then hides; releasing before it hides without a pulse.
+    @Test func theEscHUDPulsesOnExitAndHides() {
+        let holding = FullScreenEscapeHUD.Phase.holding(progress: 0.4)
+        #expect(FullScreenEscapeHUD.next(holding, .holdRelease) == .pulseOnExit)
+        #expect(FullScreenEscapeHUD.next(.releaseToExit, .holdRelease) == .pulseOnExit)
+        #expect(FullScreenEscapeHUD.next(.pulseOnExit, .pulseFinished) == .hidden)
+        #expect(FullScreenEscapeHUD.next(holding, .cancel) == .hidden)
+        #expect(FullScreenEscapeHUD.next(.releaseToExit, .cancel) == .hidden)
+    }
+
+    /// Reduce Motion keeps the ring still and acknowledges the exit with opacity instead of filling or pulsing.
+    @Test func theEscHUDRespectsReduceMotion() {
+        #expect(FullScreenEscapeHUD.motion(reduceMotion: true) == .staticWithOpacity)
+        #expect(FullScreenEscapeHUD.motion(reduceMotion: false) == .animatedRing)
+        #expect(FullScreenEscapeHUD.ringProgress(.holding(progress: 0.3), reduceMotion: true) == 1)
+        #expect(FullScreenEscapeHUD.ringProgress(.holding(progress: 0.3), reduceMotion: false) == 0.3)
+        #expect(FullScreenEscapeHUD.ringProgress(.releaseToExit, reduceMotion: true) == 1)
+    }
+
+        @Test func theAddressStaysInTheBarWhileThePageHasTheWholeScreen() {
         #expect(BrowserWindowController.addressBelongsInBar(abovePage: false, wholeScreen: true))
         #expect(BrowserWindowController.addressBelongsInBar(abovePage: true, wholeScreen: true))
         #expect(!BrowserWindowController.addressBelongsInBar(abovePage: false, wholeScreen: false))

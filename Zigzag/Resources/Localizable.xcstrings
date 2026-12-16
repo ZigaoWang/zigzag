@@ -250122,6 +250122,421 @@
           }
         }
       }
+    },
+    "Hold Esc to leave full screen" : {
+      "comment" : "A setting in Settings › Tabs: on, a quick Esc still reaches the page but never leaves full screen by itself; holding Esc about a second and releasing leaves.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esc gedrückt halten, um den Vollbildmodus zu verlassen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantén pulsado Esc para salir de pantalla completa"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maintenez Échap pour quitter le plein écran"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tieni premuto Esc per uscire dallo schermo intero"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esc を押し続けてフルスクリーンを終了"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esc 키를 길게 눌러 전체 화면 종료"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Houd Esc ingedrukt om volledig scherm te verlaten"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przytrzymaj Esc, aby opuścić pełny ekran"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantenha Esc pressionado para sair da tela cheia"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удерживайте Esc, чтобы выйти из полноэкранного режима"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tam ekrandan çıkmak için Esc tuşunu basılı tutun"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住 Esc 退出全屏"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住 Esc 離開全螢幕"
+          }
+        }
+      }
+    },
+    "A quick Esc still reaches the page but never leaves full screen; hold it about a second and release to leave." : {
+      "comment" : "Explanation under “Hold Esc to leave full screen” in Settings › Tabs.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein kurzes Esc erreicht weiterhin die Seite, verlässt aber nie den Vollbildmodus; halten Sie Esc etwa eine Sekunde gedrückt und lassen Sie los, um ihn zu verlassen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un Esc rápido sigue llegando a la página, pero nunca sale de pantalla completa; mantén Esc pulsado un segundo y suéltalo para salir."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un appui bref sur Échap parvient toujours à la page, mais ne quitte jamais le plein écran ; maintenez Échap environ une seconde puis relâchez pour quitter."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un Esc rapido raggiunge comunque la pagina, ma non esce mai dallo schermo intero; tieni premuto Esc per circa un secondo e rilascia per uscire."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "短く押した Esc はページに届きますが、フルスクリーンは終了しません。約 1 秒押し続けてから離すと終了します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "짧게 누른 Esc는 페이지에 전달되지만 전체 화면은 종료되지 않습니다. 약 1초 동안 누르고 있다가 놓으면 종료됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een korte Esc bereikt de pagina nog steeds, maar verlaat nooit volledig scherm; houd Esc ongeveer een seconde ingedrukt en laat los om te verlaten."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Krótkie Esc nadal trafia do strony, ale nigdy nie opuszcza pełnego ekranu; przytrzymaj Esc przez około sekundę i puść, aby opuścić."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um Esc rápido ainda chega à página, mas nunca sai da tela cheia; mantenha Esc pressionado por cerca de um segundo e solte para sair."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Короткое нажатие Esc по-прежнему доходит до страницы, но не выходит из полноэкранного режима; удерживайте Esc около секунды и отпустите, чтобы выйти."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kısa bir Esc yine de sayfaya ulaşır, ancak tam ekrandan asla çıkmaz; çıkmak için Esc tuşunu yaklaşık bir saniye basılı tutup bırakın."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "轻按 Esc 仍会交给页面，但不会退出全屏；按住约一秒再松开即可退出。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "輕按 Esc 仍會交給頁面，但不會離開全螢幕；按住約一秒再放開即可離開。"
+          }
+        }
+      }
+    },
+    "escape esc full screen fullscreen exit leave hold tap quick" : {
+      "comment" : "Words that find the Hold Esc to leave full screen setting with Find a setting in Settings. Not shown.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "escape esc vollbild vollbildmodus verlassen halten kurz"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "escape esc pantalla completa salir mantener pulsado rápido"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "échap escape plein écran quitter maintenir appui bref"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "escape esc schermo intero uscire tenere premuto rapido"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エスケープ esc フルスクリーン 全画面 終了 退出 長押し 短押し"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이스케이프 esc 전체 화면 종료 나가기 길게 짧게"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "escape esc volledig scherm verlaten ingedrukt houden kort"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "escape esc pełny ekran opuścić przytrzymaj krótko"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "escape esc tela cheia sair manter pressionado rápido"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "escape esc полноэкранный режим выйти удерживать коротко"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "escape esc tam ekran çıkmak basılı tut kısa"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "退出 全屏 esc 按住 轻按 离开"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "離開 全螢幕 esc 按住 輕按 退出"
+          }
+        }
+      }
+    },
+    "Hold Esc to exit full screen" : {
+      "comment" : "HUD label while Esc is held in a full-screen window; holding about a second and releasing exits full screen.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esc gedrückt halten, um den Vollbildmodus zu verlassen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantén pulsado Esc para salir de pantalla completa"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maintenez Échap pour quitter le plein écran"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tieni premuto Esc per uscire dallo schermo intero"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esc を押し続けるとフルスクリーンを終了"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esc 키를 계속 누르고 있으면 전체 화면이 종료됩니다"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Houd Esc ingedrukt om volledig scherm te verlaten"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przytrzymaj Esc, aby opuścić pełny ekran"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantenha Esc pressionado para sair da tela cheia"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удерживайте Esc, чтобы выйти из полноэкранного режима"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tam ekrandan çıkmak için Esc tuşunu basılı tutun"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住 Esc 退出全屏"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住 Esc 結束全螢幕"
+          }
+        }
+      }
+    },
+    "Release to exit full screen" : {
+      "comment" : "HUD label once Esc has been held long enough in a full-screen window; releasing exits full screen even if the page uses Esc.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loslassen, um den Vollbildmodus zu verlassen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suelta para salir de pantalla completa"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relâchez pour quitter le plein écran"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rilascia per uscire dallo schermo intero"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "離すとフルスクリーンを終了"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "놓으면 전체 화면이 종료됩니다"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laat los om volledig scherm te verlaten"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puść, aby opuścić pełny ekran"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solte para sair da tela cheia"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отпустите, чтобы выйти из полноэкранного режима"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tam ekrandan çıkmak için bırakın"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "松开以退出全屏"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "放開以結束全螢幕"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -154,6 +154,11 @@
 - Settings › Tabs › Mini player → Floating or In the Sidebar, the same choice as the mini player's dock button and its now-playing row's, in every window; Floating until you choose. Nothing else changes it: not dragging the mini player, not a hidden or short sidebar, where the video floats for the time. Chosen here with a video in the mini player → it moves there at once; chosen on the player or its row → Settings shows it.
   Test: MiniPlayerDockTests.theSettingIsTheSameChoiceAsTheDockButton
 
+## Full screen
+- Settings › Tabs › Hold Esc to leave full screen → off by default, plain Esc keeps today's behavior everywhere. On, in a native macOS full-screen window with the page focused, a quick Esc reaches the page but never leaves full screen; holding about a second shows the HUD after a short delay and releasing leaves, even when the page uses Esc. Page and video full screen are unchanged.
+  Test: WholeScreenLayoutTests.heldEscapeUsesTheHoldThreshold
+  Test: WholeScreenLayoutTests.theEscHUDWaitsBeforeShowingAndFillsToReleaseToExit
+
 ## Installed Apps
 - Open an installed app whose bundle was moved or deleted, or which won't start → a sheet says it couldn't open, naming the app, with Reinstall and Show in Finder instead of nothing; Reinstall makes the app again in its folder and opens it, Show in Finder shows the app or its folder.
   Test: WebAppTests.openingAnAppThatCantBeOpenedSaysWhy

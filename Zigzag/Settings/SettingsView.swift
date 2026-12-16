@@ -1935,6 +1935,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private lazy var pipToggle = Toggle()
     private lazy var leavePipToggle = Toggle()
     private lazy var fullScreenFill = DropdownButton()
+    private lazy var holdEscapeToggle = Toggle()
     /// Floating or in the sidebar: the mini player's dock button, its row's and a drop choose the same (#711).
     private lazy var miniPlayerPlace = DropdownButton()
     private lazy var suggestionsToggle = Toggle()
@@ -2632,6 +2633,13 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                                     control: fullScreenFill)
         fullScreenRow.keywords = String(localized: "full screen fullscreen window tab pane video youtube in window", comment: "Words that find the Full screen videos fill setting with Find a setting in Settings. Not shown.")
         videoGroup.add(fullScreenRow)
+        holdEscapeToggle.onChange = { on in PageFullScreen.holdEscapeOnly = on }
+        let holdEscapeRow = FormRow(title: String(localized: "Hold Esc to leave full screen", comment: "A setting in Settings › Tabs: on, a quick Esc still reaches the page but never leaves full screen by itself; holding Esc about a second and releasing leaves."),
+                                    detail: String(localized: "A quick Esc still reaches the page but never leaves full screen; hold it about a second and release to leave.",
+                                                   comment: "Explanation under “Hold Esc to leave full screen” in Settings › Tabs."),
+                                    control: holdEscapeToggle)
+        holdEscapeRow.keywords = String(localized: "escape esc full screen fullscreen exit leave hold tap quick", comment: "Words that find the Hold Esc to leave full screen setting with Find a setting in Settings. Not shown.")
+        videoGroup.add(holdEscapeRow)
         swipeToggle.onChange = { on in SwipeNavigator.isOn = on }
         movingGroup.add(FormRow(title: String(localized: "Swipe to go back and forward", comment: "A setting in Settings › Tabs: two fingers sideways on the trackpad go back or forward."),
                               detail: String(localized: "Two fingers sideways on the trackpad. When off, websites get every swipe.", comment: "Explanation under “Swipe to go back and forward” in Settings › Tabs."),
@@ -5681,6 +5689,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             leavePipToggle.isOn = AutoPictureInPicture.isOn
             miniPlayerPlace.selectedIndex = MiniPlayer.docks ? 1 : 0
             fullScreenFill.selectedIndex = PageFullScreen.Fill.allCases.firstIndex(of: PageFullScreen.fill) ?? 0
+            holdEscapeToggle.isOn = PageFullScreen.holdEscapeOnly
             newTabPlace.selectedIndex = TabManager.NewTabPlace.allCases.firstIndex(of: TabManager.newTabPlace) ?? 0
             controlTabOrder.selectedIndex = TabSwitcher.Order.allCases.firstIndex(of: TabSwitcher.order) ?? 0
             pinOfferToggle.isOn = BrowserWindowController.offersToPinWanderedPage

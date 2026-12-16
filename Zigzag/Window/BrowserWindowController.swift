@@ -3638,6 +3638,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     /// takes the screen by itself; only the expand button hands it to WebKit's own full screen.
     func tab(_ tab: Tab, pageFullScreenChanged on: Bool) {
         guard on else {
+            if let window { PageFullScreen.cancelEscape(in: window) }
             if tab === pageFullScreenTab { endWholeScreen() }
             return
         }
@@ -3652,6 +3653,34 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     }
 
     enum PageFullScreenPlace: Equatable { case page, browserSpace, webKit }
+
+    /// Whether plain Esc can be handed to the focused page while Hold Esc to leave full screen is on (#942). A
+    /// panel, the command bar, the find bar, Reader, marked text, fields and an ownerless page keep Esc first, as
+    /// before.
+    var focusedPageTakesEscape: Bool {
+        guard let window, let responder = window.firstResponder as? NSView,
+              let webView = Self.pageWebView(containing: responder), webView.owner != nil else { return false }
+        return Self.pageTakesEscape(floatingPanel: hasFloatingPanel, commandBarVisible: commandBar.isVisible,
+                                    findBarVisible: findBar.isVisible, reader: reader != nil,
+                                    markedText: (window.firstResponder as? NSTextInputClient)?.hasMarkedText() == true,
+                                    textField: window.firstResponder is NSText, inPage: true)
+    }
+
+    /// The decision behind `focusedPageTakesEscape`, apart from the window so it can be tested.
+    nonisolated static func pageTakesEscape(floatingPanel: Bool, commandBarVisible: Bool, findBarVisible: Bool,
+                                            reader: Bool, markedText: Bool, textField: Bool, inPage: Bool) -> Bool {
+        inPage && !floatingPanel && !commandBarVisible && !findBarVisible && !reader && !markedText && !textField
+    }
+
+    /// The browser page a responder belongs to, if it's in one.
+    static func pageWebView(containing view: NSView) -> BrowserWebView? {
+        var view: NSView? = view
+        while let current = view {
+            if let page = current as? BrowserWebView { return page }
+            view = current.superview
+        }
+        return nil
+    }
 
     /// Where a page's request goes. The Whole Screen takes the browser's space for a page on its own; a page in a
     /// split fills its pane; one not on screen here (in the mini player) gets WebKit's own full screen, as before.
@@ -3724,6 +3753,13 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         case .windowed, .exiting:
             pageFullScreenAskedForSpace = false
         }
+    }
+
+    /// Holding plain Esc then releasing leaves a native full-screen window even if the page swallows Esc (#942).
+    func leaveFullScreenAfterHoldingEscape() {
+        guard browserWindow.styleMask.contains(.fullScreen),
+              browserWindow.fullScreenPhase != .exiting else { return }
+        browserWindow.toggleFullScreen(nil)
     }
 
     /// The expand button: the one explicit hand-off to WebKit's own full screen. From The Page it goes straight
@@ -3858,9 +3894,13 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         }
     }
 
-    func windowWillExitFullScreen(_ notification: Notification) { fullScreenChanged(.willExit) }
+    func windowWillExitFullScreen(_ notification: Notification) {
+        if let window { PageFullScreen.cancelEscape(in: window) }
+        fullScreenChanged(.willExit)
+    }
 
     func windowDidExitFullScreen(_ notification: Notification) {
+        if let window { PageFullScreen.cancelEscape(in: window) }
         windowedFrame = nil
         // Leaving the space takes the page out of full screen too: the window is back, with its chrome.
         pageFullScreenAskedForSpace = false
@@ -3898,6 +3938,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         root.needsLayout = true
     }
     func windowDidResignKey(_ notification: Notification) {
+        if let window { PageFullScreen.cancelEscape(in: window) }
         updateHandoff()
         switcher.windowResignedKey()
         spaceSwitcher.windowResignedKey()
@@ -3965,6 +4006,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     }
 
     func windowWillClose(_ notification: Notification) {
+        if let window { PageFullScreen.dismissEscape(in: window) }
         EdgeSidebar.shared.windowClosed(self)
         windowClosed = true
         inPageMini.onRecordChanged = nil

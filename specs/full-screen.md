@@ -63,6 +63,21 @@ page is the one hand-off to WebKit's own full screen.
   Test: PageFullScreenTests.thePageScriptAlwaysFillsThePage
 - Esc or exitFullscreen → everything is given back as it was; the page doesn't hear the Esc.
   Test: PageFullScreenTests.escLeavesAndSoDoesZigzag
+- Settings › Tabs › Hold Esc to leave full screen off (the default) → plain Esc in a native full-screen window keeps
+  today's behavior; page and video full screen are unchanged.
+  No test yet.
+- Hold Esc to leave full screen on, with the page focused in a native full-screen window → a quick Esc reaches the
+  page (key-down, repeats and key-up) but never leaves full screen; the HUD appears only after the hold passes 0.2
+  seconds. Holding about a second then releasing leaves even if the page uses Esc. ⌘. and a page view with no owner
+  keep their normal handling.
+  Test: WholeScreenLayoutTests.heldEscapeUsesTheHoldThreshold
+  Test: WholeScreenLayoutTests.theEscHUDWaitsBeforeShowingAndFillsToReleaseToExit
+  Test: WholeScreenLayoutTests.theEscHUDPulsesOnExitAndHides
+  Test: WholeScreenLayoutTests.theEscHUDRespectsReduceMotion
+  Test: WholeScreenLayoutTests.thePageTakesEscapeOnlyForTheOptInHold
+- A page or video filling itself → its Esc exit is unchanged by Hold Esc to leave full screen; this setting only
+  affects a native full-screen window that is not page-filled.
+  Test: PageFullScreenTests.escLeavesAndSoDoesZigzag
 - A video's own full screen button → it fills the same way.
   Test: PageFullScreenTests.aVideosOwnFullScreenFillsThePageToo
 - While a page fills → nothing else on the page draws over the element (a fixed bar, a side column), as in WebKit's

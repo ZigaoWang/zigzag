@@ -103,6 +103,18 @@ final class BrowserWindow: NSWindow {
     /// The last ⌘← or ⌘→ answered, to know it when WebKit hands it back, and whether it went to a page.
     private var lastArrow: (timestamp: TimeInterval, keyCode: UInt16, toPage: Bool)?
 
+    /// Esc in a native full-screen window is delivered to the focused page by `PageFullScreen` itself when
+    /// Settings › Tabs › Hold Esc to leave full screen is on (#942). While that page delivery is running, AppKit must
+    /// not also treat the same key-down as a cancel command. The guard is only set for the synchronous call, so
+    /// Command-. and every other cancel command keep working.
+    override func cancelOperation(_ sender: Any?) {
+        if suppressEscapeCancel { return }
+        super.cancelOperation(sender)
+    }
+
+    /// Set only while `PageFullScreen` is synchronously handing an Esc key event to the page.
+    var suppressEscapeCancel = false
+
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         // ⌘Z / ⇧⌘Z: the sidebar's undo, unless you were just typing on the page or in a field.
         // Only the four modifier keys count: arrow keys always carry .function and .numericPad, and Caps Lock may be
