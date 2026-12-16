@@ -454,7 +454,10 @@ final class FaviconStore {
     /// keeps the same host, so it can still read its own icons.
     nonisolated static func isSignIn(_ landed: URL, from asked: URL) -> Bool {
         guard landed.host()?.lowercased() != asked.host()?.lowercased() else { return false }
-        return NavigationKind.of(landed) == .signIn
+        if NavigationKind.of(landed) == .signIn { return true }
+        // After a redirect, sign-in services the shared list doesn't name (Auth0, Keycloak, Cloudflare Access) count too.
+        let text = ((landed.host() ?? "") + landed.path()).lowercased()
+        return ["login", "signin", "sign-in", "sign_in", "accounts.", "auth", "sso"].contains { text.contains($0) }
     }
 
     /// `<link rel="…icon…" href="…" sizes="…">` tags, as the page's own icon script reports them.

@@ -82,7 +82,6 @@ struct NavigationKindTests {
             #expect(NavigationKind.of(page) == .ordinary, "\(text)")
             #expect(!Tab.isSignIn(page), "\(text)")
             #expect(!SiteRoutes.isSignIn(page), "\(text)")
-            #expect(!FaviconStore.isSignIn(page, from: elsewhere), "\(text)")
             #expect(HistoryMenuDays.isListed(entry(text)), "\(text)")
             #expect(Tab.leavesSite(from: elsewhere, to: page), "\(text)")
         }
@@ -103,9 +102,8 @@ struct NavigationKindTests {
     }
 
     /// `redirect_uri` and `client_id` stay the routing rule they were, without making an arbitrary query a
-    /// sign-in page for keeping, icons or History.
+    /// sign-in page for keeping or History.
     @Test func returnURLQueriesStayInRoutingOnly() {
-        let elsewhere = url("https://pinned.example/")
         for text in [
             "https://example.com/page?client_id=arbitrary",
             "https://idp.example.net/authorize?client_id=1",
@@ -116,7 +114,6 @@ struct NavigationKindTests {
             #expect(NavigationKind.of(page, followingReturnURL: true) == .signIn, "\(text)")
             #expect(!Tab.isSignIn(page), "\(text)")
             #expect(SiteRoutes.isSignIn(page), "\(text)")
-            #expect(!FaviconStore.isSignIn(page, from: elsewhere), "\(text)")
             #expect(HistoryMenuDays.isListed(entry(text)), "\(text)")
         }
         #expect(!SiteRoutes.isSignIn(url("https://example.com/page?client_id_extra=1")))
@@ -126,8 +123,23 @@ struct NavigationKindTests {
     @Test func faviconKeepsTheLandedElsewhereCheck() {
         let site = url("https://example.com/")
         #expect(!FaviconStore.isSignIn(url("https://example.com/login"), from: site))
-        #expect(!FaviconStore.isSignIn(url("https://auth0.com/"), from: site))
+        #expect(!FaviconStore.isSignIn(url("https://auth0.com/u/login"), from: url("https://auth0.com/")))
         #expect(FaviconStore.isSignIn(url("https://accounts.google.com/v3/signin/identifier"), from: site))
+    }
+
+    /// Icons still skip a page that redirected to a sign-in service the shared list doesn't name, as before.
+    @Test func faviconStillSkipsOtherSignInServicesAfterARedirect() {
+        let site = url("https://app.example/")
+        for text in [
+            "https://tenant.auth0.com/u/login",
+            "https://tenant.b2clogin.com/tenant/oauth2/v2.0/authorize",
+            "https://keycloak.example.org/realms/x/protocol/openid-connect/auth",
+            "https://team.cloudflareaccess.com/cdn-cgi/access/login/app.example",
+            "https://gitlab.example.org/users/sign_in",
+        ] {
+            #expect(FaviconStore.isSignIn(url(text), from: site), "\(text)")
+        }
+        #expect(!FaviconStore.isSignIn(url("https://www.notion.com/"), from: url("https://notion.so/")))
     }
 
     @Test func redirectsStayOutOfKeepingHistoryAndIcons() {
