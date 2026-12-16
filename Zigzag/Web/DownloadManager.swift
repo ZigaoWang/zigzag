@@ -1477,7 +1477,7 @@ extension DownloadManager: WKDownloadDelegate {
         }
         Task { @MainActor in
             // Read once: the bytes checked against AMO's sha256 are the bytes unpacked.
-            let data = try? Data(contentsOf: file)
+            let data = ExtensionStore.readPackage(at: file)
             try? FileManager.default.removeItem(at: file)
             guard let data, ExtensionStore.matchesPublishedHash(data, sha256: pending.hash) else {
                 Self.noticeCouldNotAdd(String(localized: "This extension’s package doesn’t match the one the Firefox Add-ons store publishes, so it wasn’t installed.",
