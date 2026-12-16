@@ -624,6 +624,10 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     private var favoriteSpringTarget: (space: UUID, work: DispatchWorkItem)?
     /// The space a favorite's drag started in, to go back to if it's called off.
     private var favoriteDragOrigin: UUID?
+    /// The space dot a sidebar drag is over: a pointer that stays inside it is the same answer, so the dots are left alone.
+    private var dragDot: UUID?
+    /// Where the page's split hint last sat. The same region again shows the same offer, so only its pill moves.
+    private var dragPageDrop: TileDrop?
     private func favoriteSpring(at windowPoint: NSPoint?) {
         let hovered = windowPoint.flatMap { sidebar.spaceDot(at: $0) }
         guard hovered != favoriteSpringTarget?.space else { return }
@@ -4531,8 +4535,17 @@ extension BrowserWindowController: SidebarDelegate {
         folderPeek.hover(id, row: row)
     }
     func listFolderClicked(_ id: UUID, byMouse: Bool) { folderPeek.clicked(id, byMouse: byMouse) }
-    func listDragHoverSpace(at windowPoint: NSPoint) -> UUID? { sidebar.spaceDot(at: windowPoint) }
+    func listDragHoverSpace(at windowPoint: NSPoint) -> UUID? {
+        // The same dot holds still: only a move onto another one, or off them, changes what is lit. Read from the dot as
+        // it is now, so dots that moved or were made again mid-drag are never answered from where they were.
+        if let dragDot, let dot = sidebar.dot(for: dragDot) as? SpaceDotView, !dot.isHidden, dot.isDropTarget,
+           dot.bounds.contains(dot.convert(windowPoint, from: nil)) { return dragDot }
+        dragDot = sidebar.spaceDot(at: windowPoint)
+        return dragDot
+    }
     func listDragEnded() {
+        dragDot = nil
+        dragPageDrop = nil
         sidebar.clearDropTargets()
         sidebar.favorites.isDropTarget = false
         sidebar.pinnedTiles.isDropTarget = false
@@ -5072,10 +5085,26 @@ extension BrowserWindowController: SidebarDelegate {
 
     func listDragOverPage(at windowPoint: NSPoint?, item: SidebarItem) {
         // Over the bookmarks bar: bookmarked where the line shows, not opened beside the page.
-        if root.bookmarksBar.carry(bookmarkable(item) != nil ? windowPoint : nil) { root.splitDropHint.show(nil); return }
-        guard let windowPoint, canDropBeside(item), let current = shownTab ?? tabManager.selectedTab else { root.splitDropHint.show(nil); return }
+        if root.bookmarksBar.carry(bookmarkable(item) != nil ? windowPoint : nil) {
+            dragPageDrop = nil
+            root.splitDropHint.show(nil)
+            return
+        }
+        guard let windowPoint, canDropBeside(item), let current = shownTab ?? tabManager.selectedTab else {
+            dragPageDrop = nil
+            root.splitDropHint.show(nil)
+            return
+        }
         root.splitDropHint.incoming = carried(item)
-        showDropHint(at: windowPoint, beside: current)
+        // The same place on the page is the same offer: the hint keeps its zone, and only the pill under the pointer
+        // can move. A new place on it shows the new offer, and taps once.
+        let hint = root.splitDropHint
+        hint.follow(windowPoint)
+        let drop = hint.drop(at: windowPoint, shape: tabManager.split(for: current)?.shape, gap: root.paneGap)
+        guard drop != dragPageDrop else { return }
+        dragPageDrop = drop
+        if let drop, drop.kind != hint.drop?.kind { Haptics.snap() }
+        hint.show(drop)
     }
 
     /// The icon and title of a row carried over the page, as its row shows them.
