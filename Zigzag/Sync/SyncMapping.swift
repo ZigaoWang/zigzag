@@ -172,27 +172,45 @@ enum SyncMapping {
         }
         func waits(_ name: String) -> Bool {
             if let known = memo[name] { return known }
-            guard let item = items[name] else { return false }
-            // A loop reads as placed; apply untangles it.
-            memo[name] = false
-            var result = false
-            let space: UUID? = switch item.body {
-            case .page(let p): p.space
-            case .folder(let f): f.space
-            default: nil
+            guard items[name] != nil else { return false }
+            func enter(_ name: String, _ item: SyncItem) -> (name: String, parents: [String], next: Int, space: UUID?, result: Bool) {
+                // A loop reads as placed; apply untangles it.
+                memo[name] = false
+                let space: UUID? = switch item.body {
+                case .page(let p): p.space
+                case .folder(let f): f.space
+                default: nil
+                }
+                return (name, parents(item.body).filter { !kept.contains($0) }, 0, space, false)
             }
-            for parent in parents(item.body) where !kept.contains(parent) {
-                guard let record = items[parent] else {
-                    if !unsent.contains(name), !gone.contains(parent) || gone.contains(name) { result = true }
+            // A stack of records, not recursion: folders thousands deep would run out of stack (#941).
+            var stack = [enter(name, items[name]!)]
+            while let top = stack.indices.last {
+                guard stack[top].next < stack[top].parents.count else {
+                    let done = stack.removeLast()
+                    memo[done.name] = done.result
+                    if done.result, let up = stack.indices.last, !unsent.contains(stack[up].name) { stack[up].result = true }
                     continue
                 }
-                if case .unknown = record.body { result = true; continue }
+                let parent = stack[top].parents[stack[top].next], name = stack[top].name
+                stack[top].next += 1
+                guard let record = items[parent] else {
+                    if !unsent.contains(name), !gone.contains(parent) || gone.contains(name) { stack[top].result = true }
+                    continue
+                }
+                if case .unknown = record.body { stack[top].result = true; continue }
                 // Its folder there, but in another space: one of the two moved, and the other hasn't arrived yet.
-                if case .folder(let folder) = record.body, let space, folder.space != space, !unsent.contains(name) { result = true; continue }
-                if waits(parent), !unsent.contains(name) { result = true }
+                if case .folder(let folder) = record.body, let space = stack[top].space, folder.space != space, !unsent.contains(name) {
+                    stack[top].result = true
+                    continue
+                }
+                if let known = memo[parent] {
+                    if known, !unsent.contains(name) { stack[top].result = true }
+                } else {
+                    stack.append(enter(parent, record))
+                }
             }
-            memo[name] = result
-            return result
+            return memo[name] ?? false
         }
         return Set(items.keys.filter(waits))
     }
