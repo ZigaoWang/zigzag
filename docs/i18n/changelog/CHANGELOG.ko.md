@@ -25,6 +25,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 화면 가장자리에서 꺼내는 사이드바에서 잠자는 탭의 카드를 클릭하면 이제 그 페이지가 패널 안 바로 그 자리에서 깨어나 바로 입력할 수 있습니다. 깨어 있는 페이지를 클릭할 때와 같습니다. 이전에는 패널이 사라지고 그 탭과 함께 브라우저 윈도우가 앞으로 나왔습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#797](https://github.com/ZigaoWang/zigzag/issues/797))
 
 ### 수정 사항
+- 광고 차단 목록과 스크립트를 업데이트할 때 이를 호스팅하는 사이트에 더 이상 "Zigzag"라고 밝히지 않습니다. 이 다운로드와 설정 중에 가져오는 아이콘은 열어 본 페이지와 같은 브라우저 식별 정보를 보냅니다. ([#816](https://github.com/ZigaoWang/zigzag/issues/816))
 - 데이터 내보내기가 긴 기록에서 Zigzag를 멈추게 하지 않습니다. 백업은 백그라운드에서 읽고 인코딩되며, 시간이 걸리면 알림과 취소가 표시되고 그 뒤에 저장 패널이 열립니다. 모든 파일을 저장하지 못한 내보내기는 일부가 남은 채 아무것도 저장되지 않았다고 알리는 대신, 아무것도 남기지 않고 그 사실을 알립니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#839](https://github.com/ZigaoWang/zigzag/issues/839), [#876](https://github.com/ZigaoWang/zigzag/issues/876))
 - 기본 브라우저로 설정이 이제 macOS가 기본 브라우저를 변경하지 않았을 때(예: 이를 거부하는 관리형 Mac)를 알려 주고 시스템 설정 › 데스크탑 및 Dock을 안내합니다. macOS의 질문을 취소하면 이전처럼 아무 말도 하지 않습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#873](https://github.com/ZigaoWang/zigzag/issues/873))
 - 읽기 도우미에서 찾기 막대가 열려 있을 때 Esc를 누르면 이제 찾기 막대만 닫히고 기사는 열려 있습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#918](https://github.com/ZigaoWang/zigzag/issues/918))

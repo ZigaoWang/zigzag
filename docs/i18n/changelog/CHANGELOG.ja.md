@@ -25,6 +25,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 - 画面の端から出すサイドバーで、スリープ中のタブのカードをクリックすると、そのページがパネルのその場で起き、すぐに入力できるようになりました。起きているページをクリックしたときと同じです。以前はパネルが消え、そのタブでブラウザウインドウが手前に出ていました。[Lakeland97](https://github.com/Lakeland97) に感謝します。 ([#797](https://github.com/ZigaoWang/zigzag/issues/797))
 
 ### 修正
+- 広告ブロックのリストやスクリプトを更新するとき、それらを配信するサイトに「Zigzag」と名乗らなくなりました。これらのダウンロードと、設定中に取得するアイコンは、開いたページと同じブラウザ識別情報を送ります。 ([#816](https://github.com/ZigaoWang/zigzag/issues/816))
 - データの書き出しで、長い履歴でも Zigzag が固まらなくなりました。バックアップはバックグラウンドで読み込み・エンコードされ、時間がかかるときは通知とキャンセルが表示され、そのあとに保存パネルが開きます。すべてのファイルを保存できなかった書き出しは、一部が残ったまま「何も保存されませんでした」と表示する代わりに、何も残さず、そのことを伝えます。[Lakeland97](https://github.com/Lakeland97) に感謝します。 ([#839](https://github.com/ZigaoWang/zigzag/issues/839), [#876](https://github.com/ZigaoWang/zigzag/issues/876))
 - 「デフォルトのブラウザに設定」は、macOSがデフォルトのブラウザを変更しなかったとき（拒否する管理対象のMacなど）にそれを伝え、「システム設定 › デスクトップとDock」を案内するようになりました。macOSの確認をキャンセルしたときは、これまでどおり何も表示しません。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#873](https://github.com/ZigaoWang/zigzag/issues/873))
 - リーダーで検索バーを開いているときにEscを押すと、検索バーだけが閉じ、記事は開いたままになりました。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#918](https://github.com/ZigaoWang/zigzag/issues/918))
