@@ -624,9 +624,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     private var favoriteSpringTarget: (space: UUID, work: DispatchWorkItem)?
     /// The space a favorite's drag started in, to go back to if it's called off.
     private var favoriteDragOrigin: UUID?
-    /// The space dot a sidebar drag is over, and where it sits in the window: a pointer that stays inside it is the
-    /// same answer, so the dots are left alone.
-    private var dragDot: (space: UUID, rect: NSRect)?
+    /// The space dot a sidebar drag is over: a pointer that stays inside it is the same answer, so the dots are left alone.
+    private var dragDot: UUID?
     /// Where the page's split hint last sat. The same region again shows the same offer, so only its pill moves.
     private var dragPageDrop: TileDrop?
     private func favoriteSpring(at windowPoint: NSPoint?) {
@@ -4537,11 +4536,12 @@ extension BrowserWindowController: SidebarDelegate {
     }
     func listFolderClicked(_ id: UUID, byMouse: Bool) { folderPeek.clicked(id, byMouse: byMouse) }
     func listDragHoverSpace(at windowPoint: NSPoint) -> UUID? {
-        // The same dot holds still: only a move onto another one, or off them, changes what is lit.
-        if let dragDot, dragDot.rect.contains(windowPoint) { return dragDot.space }
-        let space = sidebar.spaceDot(at: windowPoint)
-        dragDot = space.flatMap { id in sidebar.dot(for: id).map { (id, $0.convert($0.bounds, to: nil)) } }
-        return space
+        // The same dot holds still: only a move onto another one, or off them, changes what is lit. Read from the dot as
+        // it is now, so dots that moved or were made again mid-drag are never answered from where they were.
+        if let dragDot, let dot = sidebar.dot(for: dragDot) as? SpaceDotView, !dot.isHidden, dot.isDropTarget,
+           dot.bounds.contains(dot.convert(windowPoint, from: nil)) { return dragDot }
+        dragDot = sidebar.spaceDot(at: windowPoint)
+        return dragDot
     }
     func listDragEnded() {
         dragDot = nil
