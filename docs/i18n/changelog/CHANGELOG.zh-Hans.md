@@ -38,6 +38,8 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 在边栏里拖到新位置的行，放下后总会显示出来，即使 Mac 的显示器恰好在那时关闭。之前它可能一直不可见，直到列表重新绘制。 ([#969](https://github.com/ZigaoWang/zigzag/issues/969))
 - 菜单开着停一会儿再选“在新标签页中打开图像”或“在新标签页中打开视频”，也能打开标签页了，比如 Outlook 里的联系人照片。之前被弹出式窗口拦截挡住了。 ([#968](https://github.com/ZigaoWang/zigzag/issues/968))
 - 已固定标签页和收藏有几千个时，在命令栏里输入也跟手了。Zigzag 不再每输入一个字就把它们全部过一遍，结果和地址补全都和以前一样。感谢 [datarip](https://github.com/datarip)。([#964](https://github.com/ZigaoWang/zigzag/issues/964))
+- 在命令栏补全的地址上接着输入时，补全的其余部分会一直显示。以前每输入一个字，都会短暂退回到只有你输入的部分。感谢 [datarip](https://github.com/datarip)。([#964](https://github.com/ZigaoWang/zigzag/issues/964))
+- 已固定标签页和收藏有几千个时，改动或 iCloud 同步后保存它们，窗口不会再卡一下。感谢 [datarip](https://github.com/datarip)。([#964](https://github.com/ZigaoWang/zigzag/issues/964))
 - 在“设置 › 隐私 › 网站”里更改或移除某个网站的用户代理，现在会像在“网站设置”里一样，立即重新载入它已打开的标签页。感谢 [Lakeland97](https://github.com/Lakeland97)。([#860](https://github.com/ZigaoWang/zigzag/issues/860))
 - 更新广告拦截的列表和脚本时，Zigzag 不再向托管它们的网站报出自己的名字：这些下载以及设置时获取的图标，现在发送的浏览器标识与你打开的网页相同。 ([#816](https://github.com/ZigaoWang/zigzag/issues/816))
 - 存储的密码、“保留 Cookie”以及开在同一网站标签页旁边的新标签页，现在会把国际化域名的各个部分（比如 shop.bücher.de 和 www.bücher.de）当作同一个网站，和其他域名一样。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#857](https://github.com/ZigaoWang/zigzag/issues/857))

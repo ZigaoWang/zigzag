@@ -395,13 +395,20 @@ final class CommandBarSearchIndexStore {
         return task
     }
 
-    /// The current index for a profile, or nil while one is being built (the caller uses the old path).
+    /// The current index for a profile, or the last good one while the next builds. Nil only before the first build
+    /// finishes (the caller uses the old path).
     func currentIndex(for profileID: UUID) -> CommandBarSearchIndex? {
         let generation = Library.shared.changeGeneration
         if let index = indexes[profileID], index.generation == generation { return index }
+        let stale = indexes[profileID]
         let started = builds[profileID]?.started
         _ = prepare(profileID: profileID)
         let delay = started.map { Double(DispatchTime.now().uptimeNanoseconds - $0) / 1_000_000 } ?? 0
+        if let stale {
+            debugLog(String(format: "cbindex stale profile=%@ generation=%llu delay_ms=%.3f",
+                            profileID.uuidString, generation, delay))
+            return stale
+        }
         debugLog(String(format: "cbindex fallback profile=%@ generation=%llu delay_ms=%.3f",
                         profileID.uuidString, generation, delay))
         return nil
@@ -456,6 +463,8 @@ final class CommandBarSearchIndexStore {
             return found
         }
         var result = collect(indices)
+        // A stale index can miss pages just added: let the caller scan the live library until the rebuild lands.
+        if result.isEmpty, index.generation != Library.shared.changeGeneration { return nil }
         if result.count < limit, indices.count == 32 {
             #if DEBUG
             debugSearchScans += 1

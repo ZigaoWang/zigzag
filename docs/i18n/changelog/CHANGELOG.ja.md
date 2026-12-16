@@ -30,6 +30,8 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 - サイドバーで新しい場所にドラッグした行は、ドロップした直後に Mac のディスプレイが消えても、必ず表示されるようになりました。以前は、リストが描き直されるまで見えないままになることがありました。 ([#969](https://github.com/ZigaoWang/zigzag/issues/969))
 - メニューを少し開いたままにしても、「画像を新規タブで開く」と「ビデオを新規タブで開く」でタブが開くようになりました（Outlook の連絡先の写真など）。ポップアップブロックが止めていました。 ([#968](https://github.com/ZigaoWang/zigzag/issues/968))
 - 固定タブやお気に入りが何千件あっても、コマンドバーでの入力がもたつかなくなりました。1 文字ごとにすべてを調べ直すことはなくなり、結果とアドレスの補完は以前と同じです。[datarip](https://github.com/datarip) さんに感謝します。([#964](https://github.com/ZigaoWang/zigzag/issues/964))
+- コマンドバーが補完したアドレスに続けて入力しても、補完の残りが表示されたままになりました。以前は 1 文字ごとに、入力した部分だけに一瞬戻っていました。[datarip](https://github.com/datarip) さんに感謝します。([#964](https://github.com/ZigaoWang/zigzag/issues/964))
+- 固定タブやお気に入りが何千件あっても、変更や iCloud 同期のあとにそれらを保存するたびにウインドウが一瞬止まることはなくなりました。[datarip](https://github.com/datarip) さんに感謝します。([#964](https://github.com/ZigaoWang/zigzag/issues/964))
 - 「設定 › プライバシー › サイト」でサイトのユーザエージェントを変更または削除すると、サイトコントロールと同じように、そのサイトの開いているタブがすぐに再読み込みされるようになりました。[Lakeland97](https://github.com/Lakeland97)に感謝します。([#860](https://github.com/ZigaoWang/zigzag/issues/860))
 - 広告ブロックのリストやスクリプトを更新するとき、それらを配信するサイトに「Zigzag」と名乗らなくなりました。これらのダウンロードと、設定中に取得するアイコンは、開いたページと同じブラウザ識別情報を送ります。 ([#816](https://github.com/ZigaoWang/zigzag/issues/816))
 - 保存済みのパスワード、「Cookieを保持」、同じサイトのタブの隣に開く新しいタブが、shop.bücher.de と www.bücher.de のような国際化ドメイン名の各部分を、ほかのドメインと同じように 1 つのサイトとして扱うようになりました。[Lakeland97](https://github.com/Lakeland97) さんに感謝します。 ([#857](https://github.com/ZigaoWang/zigzag/issues/857))

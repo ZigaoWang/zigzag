@@ -345,7 +345,7 @@ nonisolated extension SpaceColor: Encodable {}
 nonisolated extension SpaceColor: Decodable {}
 
 /// Björn Ottosson's OKLab, the perceptual space behind `SpaceColor.paint` and `SpaceColor.shade`.
-enum OKLab {
+nonisolated enum OKLab {
     static func rgb(l: Double, a: Double, b: Double) -> [Double] {
         let l1 = pow(l + 0.3963377774 * a + 0.2158037573 * b, 3)
         let m1 = pow(l - 0.1055613458 * a - 0.0638541728 * b, 3)

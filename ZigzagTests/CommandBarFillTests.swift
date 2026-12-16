@@ -158,6 +158,29 @@ import Testing
         #expect(CommandResult(kind: .action("pin"), title: "Pin Tab", detail: "").fillText == nil)
     }
 
+    /// A letter typed over a selected completion keeps the completion showing while History's answer catches up.
+    @Test func typingOverACompletionDoesNotDropItWhileHistoryAnswers() async throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let profile = Profiles.shared.default
+        _ = Library.shared.addFavorite(url: URL(string: "https://github.com")!, title: "GitHub", in: profile.id)
+        let host = Host()
+        let (bar, window, editor) = try bar(host)
+        defer { bar.dismiss(restoringFocus: false) }
+        bar.debugType("g")
+        for _ in 0..<200 where editor.string != "github.com" { try await Task.sleep(for: .milliseconds(5)) }
+        #expect(editor.string == "github.com")
+        #expect(editor.selectedRange == NSRange(location: 1, length: 9))
+        // The next letter comes through the key monitor before the field inserts it.
+        let letter = try key("i", code: 34, in: window)
+        bar.debugLetterWillReplaceCompletion(letter)
+        #expect(editor.string == "g")
+        bar.debugType("gi")
+        #expect(bar.debugState["typed"] as? String == "gi")
+        #expect(editor.string == "github.com")
+        #expect(editor.selectedRange == NSRange(location: 2, length: 8))
+    }
+
     /// While an input method composes, the arrows are its own: the field is left to it.
     @Test func aCompositionIsLeftAlone() throws {
         let host = Host()

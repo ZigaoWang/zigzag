@@ -33,6 +33,18 @@ private nonisolated final class ThreadProbe: @unchecked Sendable {
     }
 }
 
+private nonisolated final class SlowBuildFlag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var count = 0
+
+    func mark() -> Int {
+        lock.lock()
+        defer { lock.unlock() }
+        count += 1
+        return count
+    }
+}
+
 /// The command bar search index, query memo and host index keep the same rows and completion as the library scan.
 @MainActor
 struct CommandBarSearchIndexTests {
@@ -436,6 +448,51 @@ struct CommandBarSearchIndexTests {
             #expect(actual == expected, "\(text.debugDescription)")
         }
         #expect(store.debugHostLookups > beforeHostLookups, "the ready host index path ran the lookup")
+    }
+
+    @Test func aStaleIndexServesQueriesWhileTheNextOneBuilds() async throws {
+        let before = library.snapshot
+        let info = library.addProfile(name: "Search index stale serve")
+        defer { cleanup([info], before: before) }
+        let profile = Profiles.shared.profile(info.id)
+        let space = library.addSpace(name: "Search index stale serve", profile: profile.id)
+        let added = library.appendBookmarks([(URL(string: "https://stale.example/one")!, "zqstale old")], to: space.id)
+        let slowRebuild = SlowBuildFlag()
+        let store = CommandBarSearchIndexStore(
+            snapshotProvider: { profileID in CommandBarSearchIndexStore.librarySnapshot(profileID: profileID) },
+            indexBuilder: { snapshot in
+                if slowRebuild.mark() > 1 { Thread.sleep(forTimeInterval: 0.05) }
+                return CommandBarSearchIndex.build(snapshot)
+            })
+        if let task = store.prepare(profileID: profile.id) { await task.value }
+        #expect(store.indexIfReady(for: profile.id) != nil)
+
+        var remote = library.contents
+        let index = try #require(remote.spaces.firstIndex { $0.id == space.id })
+        remote.spaces[index].bookmarks[0].title = "zqstale new"
+        library.applySynced(remote)
+        let stale = try #require(store.rows(for: "zqstale", profileID: profile.id, excluding: []))
+        #expect(stale.map(\.id) == [added[0].id])
+        #expect(stale.map(\.title) == ["zqstale old"])
+        if let task = store.prepare(profileID: profile.id) { await task.value }
+        let fresh = try #require(store.rows(for: "zqstale", profileID: profile.id, excluding: []))
+        #expect(fresh.map(\.title) == ["zqstale new"])
+    }
+
+    @Test func aPageRemovedWhileTheIndexRebuildsIsNotOffered() async throws {
+        let before = library.snapshot
+        let info = library.addProfile(name: "Search index stale removal")
+        defer { cleanup([info], before: before) }
+        let profile = Profiles.shared.profile(info.id)
+        let space = library.addSpace(name: "Search index stale removal", profile: profile.id)
+        let added = library.appendBookmarks([(URL(string: "https://gone.example/one")!, "zqgone page")], to: space.id)
+        _ = try await waitForIndex(profile: profile)
+        library.removeBookmark(added[0].id)
+        // The last index still lists it until the next one lands.
+        #expect(try #require(CommandBarSearchIndexStore.shared.rows(for: "zqgone", profileID: profile.id, excluding: [])).map(\.id) == [added[0].id])
+        let results = CommandRanker.results(for: "zqgone", manager: nil, profile: profile, suggestions: [], history: [],
+                                            editingCurrent: false, historyOnly: false)
+        #expect(!results.contains { if case .bookmark = $0.kind { true } else { false } })
     }
 
     @Test func applySyncedRebuildsIndexOffTheMainThread() async throws {

@@ -772,7 +772,7 @@ final class ICloudSync {
     /// launch, then sync's own state, on disk before this returns.
     func saveNow() {
         log.saveNow()
-        Library.shared.saveNow()
+        Library.shared.flush()
         localDebouncer.cancel()
         session?.localChanged()
         writeState(now: true)

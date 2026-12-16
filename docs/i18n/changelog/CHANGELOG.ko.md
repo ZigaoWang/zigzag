@@ -30,6 +30,8 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 사이드바에서 새 위치로 드래그한 행은 놓은 직후 Mac의 디스플레이가 꺼져도 항상 표시됩니다. 이전에는 목록이 다시 그려질 때까지 보이지 않을 수 있었습니다. ([#969](https://github.com/ZigaoWang/zigzag/issues/969))
 - 메뉴를 잠시 열어 둔 뒤에도 새로운 탭에서 이미지 열기와 새로운 탭에서 비디오 열기가 다시 탭을 엽니다. Outlook 연락처 사진 같은 경우입니다. 팝업 차단이 이를 막고 있었습니다. ([#968](https://github.com/ZigaoWang/zigzag/issues/968))
 - 고정된 탭과 즐겨찾기가 수천 개여도 명령 막대에 입력할 때 빠르게 따라옵니다. 이제 글자마다 전부 훑지 않으며, 결과와 주소 자동 완성은 그대로입니다. [datarip](https://github.com/datarip) 님께 감사드립니다. ([#964](https://github.com/ZigaoWang/zigzag/issues/964))
+- 명령 막대가 자동 완성한 주소 위에 입력해도 나머지 부분이 계속 보입니다. 이전에는 글자마다 잠깐 입력한 부분으로만 돌아갔습니다. [datarip](https://github.com/datarip) 님께 감사드립니다. ([#964](https://github.com/ZigaoWang/zigzag/issues/964))
+- 고정된 탭과 즐겨찾기가 수천 개여도 변경이나 iCloud 동기화 후 저장할 때마다 윈도우가 잠깐 멈추지 않습니다. [datarip](https://github.com/datarip) 님께 감사드립니다. ([#964](https://github.com/ZigaoWang/zigzag/issues/964))
 - 설정 › 개인정보 보호 › 사이트에서 사이트의 사용자 에이전트를 바꾸거나 지우면 이제 사이트 제어에서처럼 열려 있는 탭이 바로 새로고침됩니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#860](https://github.com/ZigaoWang/zigzag/issues/860))
 - 광고 차단 목록과 스크립트를 업데이트할 때 이를 호스팅하는 사이트에 더 이상 "Zigzag"라고 밝히지 않습니다. 이 다운로드와 설정 중에 가져오는 아이콘은 열어 본 페이지와 같은 브라우저 식별 정보를 보냅니다. ([#816](https://github.com/ZigaoWang/zigzag/issues/816))
 - 저장된 암호, 쿠키 유지, 같은 사이트의 탭 옆에 여는 새 탭이 이제 shop.bücher.de와 www.bücher.de 같은 국제 도메인 이름의 각 부분을 다른 도메인처럼 하나의 사이트로 다룹니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#857](https://github.com/ZigaoWang/zigzag/issues/857))

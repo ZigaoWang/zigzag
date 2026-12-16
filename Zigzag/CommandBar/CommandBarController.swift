@@ -230,6 +230,8 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
     /// The site what you typed completes to. The rest of its address sits selected after what you typed, unless
     /// you've typed it all; either way it's the first row and where Return goes.
     private var completion: InlineCompletion.Match?
+    /// The completion just removed for a letter replacing its selected suffix, so the letter can keep it showing.
+    private var replacedCompletion: (typed: String, match: InlineCompletion.Match)?
     private var completionURL: URL? { completion?.url }
     /// A search suggestion the arrows put in the field, and the field as it was before, to give back.
     private var fill: (text: String, before: String, selection: NSRange)?
@@ -403,6 +405,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         // A site search hint from the last time the bar was open never carries over.
         refreshHint()
         completion = nil
+        replacedCompletion = nil
         suggestions = []
         refreshResults(animated: false, source: "show")
         panel.frame = panelFrame()
@@ -1146,7 +1149,8 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         // What the field held before this change: what you'd typed, and the completion after it.
         let shown = completion.map { typed + $0.text.dropFirst(typed.count) } ?? typed
         let caretAtEnd = editor.selectedRange == NSRange(location: length, length: 0)
-        let previous = completion
+        let previous = completion ?? replacedCompletion.flatMap { $0.typed == typed && text.hasPrefix(typed) ? $0.match : nil }
+        replacedCompletion = nil
         let deleting = (deleteEvent != nil && NSApp.currentEvent === deleteEvent)
             || editor.undoManager?.isUndoing == true || editor.undoManager?.isRedoing == true
         let allowed = InlineCompletion.allowed(text, shown: shown, typed: typed, deleting: deleting,
@@ -1326,12 +1330,12 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
     /// A letter about to replace the selected completion: it's taken back first, so the letter goes after what you
     /// typed and Undo doesn't remember the completion as something you replaced.
     private func letterWillReplaceCompletion(_ event: NSEvent) {
-        guard isVisible, event.window === host?.window, let editor = field.currentEditor() as? NSTextView,
+        guard isVisible, event.window === host?.window || event.windowNumber == host?.window?.windowNumber, let editor = field.currentEditor() as? NSTextView,
               editor.window?.firstResponder === editor, completionIsSelected(editor),
               event.modifierFlags.intersection([.command, .control]).isEmpty,
               let scalar = event.characters?.unicodeScalars.first,
               scalar.value >= 0x20, scalar.value != 0x7F, !(0xF700...0xF8FF).contains(scalar.value) else { return }
-        takeBackCompletion()
+        if let keeping = completion, takeBackCompletion() { replacedCompletion = (typed, keeping) }
     }
 
     @objc private func undoWillChange(_ note: Notification) {
@@ -1588,6 +1592,8 @@ extension CommandBarController {
         _ = control(field, textView: editor, doCommandBy: #selector(NSResponder.insertTab(_:)))
     }
 
+    /// The field's key monitor, for a test that replaces a selected completion.
+    func debugLetterWillReplaceCompletion(_ event: NSEvent) { letterWillReplaceCompletion(event) }
     /// Esc in the field, as the key would press it.
     func debugEscape() {
         guard let editor = field.currentEditor() as? NSTextView else { dismiss(); return }
