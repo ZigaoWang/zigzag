@@ -906,6 +906,19 @@ extension ExtensionBridgeTests {
         #expect(BridgeDownloads.safeName("..\\..\\x.txt") == "x.txt")
         #expect(BridgeDownloads.safeName(".hidden") == "hidden")
         #expect(BridgeDownloads.safeName("a:b.txt") == "a-b.txt")
+        // No leading dot or dash in any mix.
+        #expect(BridgeDownloads.safeName("-rf") == "rf")
+        #expect(BridgeDownloads.safeName(". -..hidden") == "hidden")
+        #expect(BridgeDownloads.safeName("../../-rf") == "rf")
+        // Invisible and direction-changing characters come out, as for page downloads.
+        #expect(BridgeDownloads.safeName("invoice\u{202E}fdp.exe") == "invoicefdp.exe")
+        #expect(BridgeDownloads.safeName("re\u{200B}port.pdf") == "report.pdf")
+        #expect(BridgeDownloads.safeName("two\nlines.txt") == "twolines.txt")
+        // Cut by UTF-8 size, never through a character.
+        let long = BridgeDownloads.safeName(String(repeating: "😀", count: 100) + ".pdf")
+        #expect(long.utf8.count <= 255)
+        #expect(long.count == 63)
+        #expect(!long.unicodeScalars.contains { $0.value == 0xFFFD })
     }
 
     /// A blob: download names the extension that made it, so only that extension's own page is used to read it. A page's
@@ -1801,7 +1814,7 @@ struct ExtensionWindowTests {
 /// uBlock Origin's Firefox build in real WebKit, with Zigzag's page prelude as ExtensionHost adds it (#629).
 @MainActor
 struct FirefoxBuildPageTests {
-    private static func page(_ manifest: String, script: String) async throws -> String {
+    private static func page(_ manifest: String, script: String, firefox: Bool = true) async throws -> String {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -1811,7 +1824,7 @@ struct FirefoxBuildPageTests {
         let ext = try await WKWebExtension(resourceBaseURL: folder)
         let configuration = WKWebExtensionController.Configuration.nonPersistent()
         configuration.webViewConfiguration.userContentController.addUserScript(WKUserScript(
-            source: "if (location.protocol === 'webkit-extension:') {\nglobalThis.__zigzagFirefoxPackage = true;\n\(ExtensionBridgeScript.source)\n\(ExtensionShims.compatibility)\n\(ExtensionBridgeScript.afterCompatibility)\n}",
+            source: "if (location.protocol === 'webkit-extension:') {\n\(firefox ? "globalThis.__zigzagFirefoxPackage = true;" : "")\n\(ExtensionBridgeScript.source)\n\(ExtensionShims.compatibility)\n\(ExtensionBridgeScript.afterCompatibility)\n}",
             injectionTime: .atDocumentStart, forMainFrameOnly: false))
         let controller = WKWebExtensionController(configuration: configuration)
         let context = WKWebExtensionContext(for: ext)
@@ -1847,6 +1860,21 @@ struct FirefoxBuildPageTests {
             } catch (e) { answer = 'threw ' + e.message; }
             document.title = answer;
             """)
+        #expect(title == "created")
+    }
+
+    /// ZeroOmega's menu item lists 'ftp://*/*', which WebKit refuses; the throw reset its saved settings (#788).
+    @Test func aChromeMenuItemWithAnFtpPatternIsCreated() async throws {
+        let manifest = #"{"manifest_version":3,"name":"C","version":"1.0","permissions":["contextMenus"]}"#
+        let title = try await Self.page(manifest, script: """
+            let answer;
+            try {
+              chrome.contextMenus.create({ id: 'inspect', title: 'Inspect', contexts: ['page'], documentUrlPatterns: ['http://*/*', 'https://*/*', 'ftp://*/*'] });
+              chrome.contextMenus.update('inspect', { documentUrlPatterns: ['ftp://*/*', 'https://*/*'] });
+              answer = 'created';
+            } catch (e) { answer = 'threw ' + e.message; }
+            document.title = answer;
+            """, firefox: false)
         #expect(title == "created")
     }
 

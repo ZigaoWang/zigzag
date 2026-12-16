@@ -667,7 +667,7 @@ enum ExtensionStore {
     /// installing it. The kind and gecko ID come with it, for the record an install keeps.
     @available(macOS 15.4, *)
     static func prepareInstallXPI(at url: URL) async -> Result<PreparedInstall, InstallError> {
-        guard let data = try? Data(contentsOf: url) else { return .failure(.unpack) }
+        guard let data = readPackage(at: url) else { return .failure(.unpack) }
         return await prepareInstallXPI(data: data).map { prepared in
             var picked = prepared
             picked.fromFile = true
@@ -680,7 +680,7 @@ enum ExtensionStore {
     /// each version of it is the same record.
     @available(macOS 15.4, *)
     static func prepareInstallXPI(data: Data, storeID: String? = nil) async -> Result<PreparedInstall, InstallError> {
-        guard let package = try? XPIPackage(data) else { return .failure(.unpack) }
+        guard data.count <= maxPackageBytes, let package = try? XPIPackage(data) else { return .failure(.unpack) }
         guard !isThemeOnly(package.manifest) else { return .failure(.theme) }
         let geckoID = package.firefoxID ?? storeID.flatMap { isAddonsGUID($0) ? $0 : nil }
         let id = xpiID(forGeckoID: geckoID, data: data)
@@ -727,13 +727,13 @@ enum ExtensionStore {
     /// signature must cover it and its key names it; the store's signature isn't required. Not installed yet.
     @available(macOS 15.4, *)
     static func prepareInstallCRX(at url: URL) async -> Result<PreparedInstall, InstallError> {
-        let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
-        guard size <= maxPackageBytes, let data = try? Data(contentsOf: url) else { return .failure(.unpack) }
+        guard let data = readPackage(at: url) else { return .failure(.unpack) }
         return await prepareInstallCRX(data: data)
     }
 
     @available(macOS 15.4, *)
     static func prepareInstallCRX(data: Data, publisherKeyHash: [UInt8] = CRXPackage.webStoreKeyHash) async -> Result<PreparedInstall, InstallError> {
+        guard data.count <= maxPackageBytes else { return .failure(.unpack) }
         let opened = await Task.detached(priority: .userInitiated) { () -> Result<(CRXPackage, URL, String), InstallError> in
             let package: CRXPackage
             do {
@@ -959,6 +959,14 @@ enum ExtensionStore {
     /// Far above the store's largest packages (a few hundred MB).
     nonisolated static let maxPackageBytes = 512 << 20
 
+    /// A package file's bytes, nil past `maxPackageBytes` or unreadable. Read, not mapped: the bytes checked must be
+    /// the bytes unpacked, whatever happens to the file meanwhile.
+    nonisolated static func readPackage(at url: URL) -> Data? {
+        guard let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize, size <= maxPackageBytes,
+              let data = try? Data(contentsOf: url), data.count <= maxPackageBytes else { return nil }
+        return data
+    }
+
     /// Package bytes, or nil past `limit`, so a server can't exhaust memory. `@concurrent`: reading a few hundred MB byte
     /// by byte must stay off the main actor.
     @concurrent nonisolated static func fetch(_ url: URL, limit: Int = maxPackageBytes, session: URLSession = .cookieless) async throws -> (Data?, URLResponse) {
@@ -996,7 +1004,7 @@ enum ExtensionStore {
     /// name climbing out of the folder would write somewhere else entirely. PackageZip checks every entry before it
     /// writes anything; the folder is looked over once more after.
     nonisolated static func extract(_ zipFile: URL, into folder: URL) -> Bool {
-        guard let data = try? Data(contentsOf: zipFile) else { return false }
+        guard let data = readPackage(at: zipFile) else { return false }
         return extract(data, into: folder)
     }
 

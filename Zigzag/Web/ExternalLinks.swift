@@ -117,6 +117,8 @@ enum ExternalLinks {
         let origin = foreign ? asker.flatMap { SiteOrigin.of($0) } : pageOrigin
         let key = "\(origin ?? host)|\(scheme)"
         let tab = (webView as? BrowserWebView)?.owner
+        // The profile whose kept answers the page's site reads and keeps (#802).
+        let profile = tab?.profile.id ?? Profiles.shared.profile(ofPage: webView).id
         // Site-wide Allow or Block first (Allow means every app), then the app's Always Open. Cross-site frames and
         // PDF links (`fromPDF`) get only Block. A page with no site (an about:blank its opener wrote) uses the Block
         // of the asking frame's or opener tab's site. The page's "this time" answer counts too, so a redirect or
@@ -125,7 +127,7 @@ enum ExternalLinks {
         let standIns = pageOrigin == nil ? [asker.flatMap { SiteOrigin.of($0) }, openerOrigin].compactMap { $0 } : []
         let stored: () -> KeptAppAnswer? = {
             let found = Self.storedAppAnswer(pageOrigin: pageOrigin, standIns: standIns, origin: origin, scheme: scheme,
-                                             foreign: foreign, tab: tab)
+                                             foreign: foreign, tab: tab, profile: profile)
             return fromPDF && found?.action == "allow" ? nil : found
         }
         let clickedHere = isClick && isMainFrame && webView.window != nil
@@ -163,7 +165,7 @@ enum ExternalLinks {
         // Nothing to keep the answer under (a private window, or a page with no host): Open is for this time only.
         // Nor is it from a PDF: Always Open there would let any PDF on the site open the app.
         let saves = Self.saves(isPrivate: isPrivate, origin: origin, canRemember: canRemember) && !fromPDF
-        if !foreign { SitePermissions.noteAsked(.apps, origin: pageOrigin, isPrivate: isPrivate) }
+        if !foreign { SitePermissions.noteAsked(.apps, origin: pageOrigin, isPrivate: isPrivate, profile: profile) }
         asked.asking.insert(key)
         // Ask over the page itself, in Mini or an app window, not a browser window behind it (claude.ai's Open Claude
         // did nothing in Mini). A pop-up's window comes forward so the question isn't hidden.
@@ -182,7 +184,7 @@ enum ExternalLinks {
             // every app on the site.
             if let origin {
                 SitePermissions.rememberAnswer(answer, subject: Self.storageSubject(for: answer, scheme: scheme),
-                                               origin: origin, tab: tab, isPrivate: isPrivate)
+                                               origin: origin, tab: tab, isPrivate: isPrivate, profile: profile)
             }
             if answer.action == "deny" {
                 asked.declined.insert(key)
@@ -290,16 +292,17 @@ enum ExternalLinks {
 
     /// Site-wide "Open apps" Allow or Block first (covers every app), then the app's Always Allow, then the page's
     /// "this time" answer. A page with no site (`pageOrigin` nil) uses its stand-ins' Block. Nil asks.
-    static func storedAppAnswer(pageOrigin: String?, standIns: [String] = [], origin: String?, scheme: String, foreign: Bool, tab: Tab?) -> KeptAppAnswer? {
-        let siteWide = pageOrigin.flatMap { SitePermissions.action(PermissionSubject.apps, origin: $0) }
-        let perApp = pageOrigin.flatMap { SitePermissions.action(PermissionSubject.app(scheme), origin: $0) }
+    static func storedAppAnswer(pageOrigin: String?, standIns: [String] = [], origin: String?, scheme: String, foreign: Bool,
+                                tab: Tab?, profile: UUID) -> KeptAppAnswer? {
+        let siteWide = pageOrigin.flatMap { SitePermissions.action(PermissionSubject.apps, origin: $0, profile: profile) }
+        let perApp = pageOrigin.flatMap { SitePermissions.action(PermissionSubject.app(scheme), origin: $0, profile: profile) }
         if let kept = decision(page: pageOrigin, foreign: foreign, stored: siteWide ?? perApp) {
             return KeptAppAnswer(action: kept, remember: true)
         }
         if pageOrigin == nil {
             let blocked = standIns.contains { standIn in
-                let wide = SitePermissions.action(PermissionSubject.apps, origin: standIn)
-                let app = SitePermissions.action(PermissionSubject.app(scheme), origin: standIn)
+                let wide = SitePermissions.action(PermissionSubject.apps, origin: standIn, profile: profile)
+                let app = SitePermissions.action(PermissionSubject.app(scheme), origin: standIn, profile: profile)
                 return decision(page: standIn, foreign: true, stored: wide ?? app) == "deny"
             }
             if blocked { return KeptAppAnswer(action: "deny", remember: true) }

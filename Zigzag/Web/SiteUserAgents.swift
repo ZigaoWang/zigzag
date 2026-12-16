@@ -73,7 +73,7 @@ enum SiteUserAgents {
     static var defaults: UserDefaults = .standard
     private static let key = "UserAgentSites"
 
-    static var title: String { String(localized: "site.user-agent", defaultValue: "User agent", comment: "Row in the site panel's This Site group and in Settings › Privacy › Sites: the browser this site's pages are told they're in.") }
+    static var title: String { SiteControl.userAgent.title }
     /// Names the Safari it sends, so it never reads as a second Safari entry (#720).
     static var defaultTitle: String { String(localized: "user-agent.default", defaultValue: "Default (Safari \(installedSafari))", comment: "First choice in the User agent dropdown of the site panel and Settings › Privacy › Sites: the site gets Zigzag's own user agent, as any site, which is the installed Safari's. The placeholder is its version, like 27.3.") }
     static var customTitle: String { String(localized: "user-agent.custom", defaultValue: "Custom", comment: "Choice in the User agent dropdown of the site panel and Settings › Privacy › Sites: the site is sent a user agent you typed.") }
@@ -232,8 +232,8 @@ enum SiteUserAgents {
         all = kept
     }
 
-    /// From a dropdown: kept for the site. Default under a parent domain's choice still has to mean Zigzag's own,
-    /// which Safari's is.
+    /// Storage for `SiteControl.userAgent.write`: kept for the site. Default under a parent domain's choice still has
+    /// to mean Zigzag's own, which Safari's is. UI changes go through `SiteControl` so their side effects happen once.
     static func keep(_ choice: Choice?, forSite site: String) {
         set(choice, forSite: site)
         if choice == nil, inherited(forSite: site) != nil { set(.safari, forSite: site) }
@@ -243,16 +243,13 @@ enum SiteUserAgents {
 
     static func forgetAll() { defaults.removeObject(forKey: key) }
 
-    /// From Site Controls: kept for the site; `tab` reloads when what its page is sent changed, other tabs on their
-    /// next load.
+    /// From Site Controls and its Custom sheet: the one `SiteControl.userAgent.write` path keeps the choice, refuses
+    /// private windows, and reloads `tab` when what its page is sent changed; other tabs on their next load.
     static func choose(_ choice: Choice?, for url: URL?, in tab: Tab?) {
-        guard let site = ContentBlocker.site(of: url), tab?.isPrivate != true else { return }
-        let page = tab.flatMap { $0.webView?.url ?? $0.url }
-        let before = tab?.userAgent(at: page)
-        keep(choice, forSite: site)
-        guard let tab, before != tab.userAgent(at: page) else { return }
-        Diagnostics.note("User agent", site: site, "\(choice.map { $0.isCustom ? "custom" : $0.stored } ?? "default"), reloaded", isPrivate: false)
-        tab.reload()
+        guard let site = ContentBlocker.site(of: url) else { return }
+        let context = SiteControl.Context.siteControls(site: site, url: url, profileID: tab?.profile.id ?? Profile.defaultID,
+                                                      isPrivate: tab?.isPrivate == true, page: SitePanelRows.Context())
+        SiteControl.userAgent.write(.userAgent(choice), in: context, tab: tab)
     }
 
     /// Custom…: a sheet to type the agent, starting from the one the site is sent now.

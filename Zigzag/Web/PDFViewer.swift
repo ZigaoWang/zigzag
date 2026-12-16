@@ -1,6 +1,5 @@
 import AppKit
 import WebKit
-import os
 
 /// PDFs in Zigzag's own viewer, from the web or your Mac: the pages, with our controls in a pill at the bottom: the
 /// pages or contents down the side, where you are (click it to jump), zoom, two pages side by side, dark pages, and
@@ -639,27 +638,17 @@ final class PDFViewerView: NSView {
     nonisolated static func isTooLarge(said length: Int64, limit: Int = PDFLimits.maxInputBytes) -> Bool { length > Int64(limit) }
 
     private static func mainResourceData(of webView: WKWebView, at url: URL) async -> MainResource {
-        let selector = NSSelectorFromString("_getMainResourceDataWithCompletionHandler:")
-        guard webView.responds(to: selector) else { return .unavailable }
         while webView.isLoading, webView.url == url, !Task.isCancelled {
             try? await Task.sleep(for: .milliseconds(50))
         }
         guard webView.url == url, !Task.isCancelled else { return .unavailable }
-        typealias Call = @convention(c) (AnyObject, Selector, @escaping @convention(block) (NSData?, NSError?) -> Void) -> Void
-        let call = unsafeBitCast(webView.method(for: selector), to: Call.self)
-        let data: Data? = await withCheckedContinuation { continuation in
-            let once = OSAllocatedUnfairLock(initialState: false)
-            call(webView, selector) { data, _ in
-                guard once.withLock({ done in defer { done = true }; return !done }) else { return }
-                continuation.resume(returning: data as Data?)
-            }
-        }
-        guard let data, data.prefix(1024).range(of: Data("%PDF-".utf8)) != nil else { return .unavailable }
+        guard let data = await WebKitPrivateAPI.mainResourceData(of: webView),
+              data.prefix(1024).range(of: Data("%PDF-".utf8)) != nil else { return .unavailable }
         return data.count <= SafePDF.maxInputBytes ? .data(data) : .tooLarge
     }
 
-    /// The PDF opened in the helper. Nil when the helper can't read it (not a PDF, behind a password, or it failed):
-    /// WebKit's viewer, which asks for a password, shows it instead.
+    /// The PDF opened in the helper. Nil when the helper can't read it (not a PDF, behind a password, or it failed),
+    /// or the open budget is full: WebKit's viewer, which asks for a password, shows it instead.
     static func open(_ data: Data, from url: URL? = nil) async -> (SafePDF, SafePDF.Info)? {
         let document = SafePDF(data: data, source: url)
         guard let info = await document.open() else { return nil }

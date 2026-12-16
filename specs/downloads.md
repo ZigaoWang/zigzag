@@ -27,6 +27,9 @@
   Test: DownloadStartTests.aLeftoverTemporaryFileIsLeftAlone
   Test: DownloadStartTests.aPausedDownloadFinishesUnderItsOwnName
   Test: DownloadStartTests.aTemporaryNameFitsTheLimit
+- An extension's "overwrite" → replaces only the file that same extension saved itself, and only while that file is still the one there; a file that took the name since (its download failed, or you made one) keeps its place, and the download is saved under a new name beside it.
+  Test: ExtensionDownloadOwnershipTests.onlyAFinishedDownloadsFileIsItsOwn
+  Test: DownloadBesideTests.aFileThatTookTheNameMeanwhileKeepsItsPlace
 - An extension's "overwrite" that can't replace what's there (a folder, a package, a link) → saved under a new name beside the file the extension chose, not in Downloads.
   Test: DownloadBesideTests.anOverwriteBlockedByAFolderSavesBesideIt
 
@@ -74,6 +77,9 @@
   Test: DownloadsPanelListTests.openedYourselfItListsTheRecentOnesNewestFirst
 - Show All Downloads → every download, newest at the top, as many as fit above the button (five at least, twelve at most), and Open Downloads Folder at the bottom.
   Test: DownloadsPanelListTests.showAllListsAsManyAsFitNewestFirst
+- The saved list → still the list an older Zigzag reads; one from a newer Zigzag, which says its version, is left as it is and said, and one that can't be read is set aside and said, never saved over.
+  Test: DownloadStoreVersionTests.aDownloadsFileFromBeforeTheVersionStillReads
+  Test: DownloadStoreVersionTests.aNewerDownloadsFileIsLeftAsItIs
 - While something downloads, the button's circle → a progress ring that reads on every space color, light or dark: a 2pt ring over a full track as heavy, on the icon's own circle and centered on its arrow, in the space's accent where it stands out from the sidebar and its ink where it wouldn't; it eases forward, then fills, fades and shows a check when done.
   Test: DownloadsRingTests.theRingAndItsTrackLieOnTheIconsCircle
   Test: DownloadsRingTests.theProgressReadsOnEverySpaceColor
@@ -148,6 +154,10 @@
 ## Download rules
 - Rules in Settings › Downloads → the first one that matches, top to bottom, takes the download.
   Test: DownloadRuleTests.firstMatchWinsTopToBottom
+- The rules file → still the list an older Zigzag reads; one from a newer Zigzag, which says its version, is left as it is and said, and one that can't be read is set aside and said.
+  Test: DownloadStoreVersionTests.aRulesFileFromBeforeTheVersionStillReads
+  Test: DownloadStoreVersionTests.aNewerRulesFileIsLeftAsItIs
+  Test: DownloadStoreVersionTests.anUnreadableRulesFileIsSetAsideAndSaid
 - Each rule in Settings › Downloads → a box headed by its name, switch, Change and Delete, its saved answers inside; dragging the box changes the order, and a rule with no answers is a box with no chevron.
   Test: SettingsLazyBuildTests.eachDownloadRuleIsABoxWithItsAnswersInside
 - A rule that hands downloads to an app, a script or a service → asks first: Don't Allow, Save in Zigzag or Hand Off.
@@ -248,6 +258,16 @@
   Test: DownloadRuleTests.privateWindowsRunOnlyTheRulesLetIn
 - Allow with Remember on a private window's download question → holds for that page; nothing is kept for the site.
   Test: SitePermissionsPolicyTests.aDownloadDenyIsKeptForTheSiteAndAPrivateTabKeepsNothing
+
+## Quitting
+- Quit while files download → the sheet counts the ones that will be in Downloads after the next launch, pauses them where they are and writes them down before Zigzag ends; a finished download whose list save is still queued is on disk too.
+  Test: QuitDownloadsTests.quittingPausesAndKeepsWhatItCanResume
+  Test: QuitDownloadsTests.theListIsOnDiskBeforeZigzagEnds
+- A download that can't be kept (a file the page made itself, one still waiting for its place, or a private window's) → the quit sheet says it will be cancelled instead of promising it resumes, and AI apps' downloads are never counted.
+  Test: QuitDownloadsTests.theQuitSheetCountsOnlyDownloadsThatComeBack
+  Test: QuitDownloadsTests.theQuitSheetSaysWhatWillBeLost
+- A list save that fails at quit → tried once more, so a disk busy for a moment doesn't lose the list.
+  Test: QuitDownloadsTests.aFailedWriteIsTriedOnceMore
 
 ## Extensions
 - An extension's download → shows in Downloads like any other, under a plain file name that stays in the folder.

@@ -502,7 +502,8 @@ nonisolated struct TileShape: Equatable, Sendable {
 
 /// Where a page dragged over the page area would go, and how the hint shows it (#160). Pop!_OS-like: the area's
 /// edges are its halves, its corners its quarters; anywhere else, the half of the page under the pointer (beside a
-/// page alone, as the split always did) or that page's own place when it can't split again.
+/// page alone, as the split always did) or that page's own place when it can't split again or the pointer is in its
+/// middle (#933).
 nonisolated struct TileDrop: Equatable, Sendable {
     enum Kind: Equatable, Sendable {
         /// The new page takes `region`; the ones there move to `regions` (in the group's order).
@@ -517,6 +518,16 @@ nonisolated struct TileDrop: Equatable, Sendable {
     /// How far in from the area's edges a drop means a half or a quarter of the whole area.
     static func edge(for area: CGRect) -> CGFloat {
         min(max(min(area.width, area.height) * 0.16, 40), 120)
+    }
+
+    /// The narrowest a pane's splitting band or its middle gets.
+    static let minimumBand: CGFloat = 40
+
+    /// A pane's middle third each way, clear of the area's edges, where a drop takes its place; null if too small.
+    static func middle(of frame: CGRect, in area: CGRect, edge: CGFloat) -> CGRect {
+        let inner = frame.insetBy(dx: max(frame.width / 3, minimumBand), dy: max(frame.height / 3, minimumBand))
+        let middle = inner.intersection(area.insetBy(dx: edge, dy: edge))
+        return middle.width >= minimumBand && middle.height >= minimumBand ? middle : .null
     }
 
     /// The drop at `point` (in the area's top-down coordinates). `shape` is the group on screen, nil for a page alone.
@@ -557,12 +568,12 @@ nonisolated struct TileDrop: Equatable, Sendable {
         if let corner, let drop = place(corner) { return drop }
         let half: TileRegion? = nearLeft ? .left : nearRight ? .right : nearTop ? .top : nearBottom ? .bottom : nil
         if corner == nil, let half, let drop = place(half) { return drop }
-        // Over a page: it splits, and the new one takes the half of it under the pointer; a quarter can't split, so
-        // the new page takes its place.
+        // Over a page: it splits, and the new one takes the half of it under the pointer; in the page's middle, or
+        // over a quarter that can't split, the new page takes its place.
         let frames = shape.frames(in: area, gap: gap)
         guard let index = frames.firstIndex(where: { $0.insetBy(dx: -gap, dy: -gap).contains(point) }) else { return nil }
         let pane = shape.regions[index], frame = frames[index]
-        if pane.isHalf {
+        if pane.isHalf, !middle(of: frame, in: area, edge: edge).contains(point) {
             let quarter: UInt8 = pane.isColumn
                 ? pane.cells & (point.y < frame.midY ? 0b0011 : 0b1100)
                 : pane.cells & (point.x < frame.midX ? 0b0101 : 0b1010)

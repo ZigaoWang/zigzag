@@ -1,5 +1,24 @@
 # History
 
+## Opening it
+- ⌘Y or History › Show History → the History tab this space has, or a new one; one in another space stays there.
+  Test: InternalPageTests.onlySettingsIsReusedFromAnotherSpace
+- ⌘Y in a private window → History opens in a normal window, which keeps it; the private window gets no History tab.
+  Test: InternalPageTests.aPrivateWindowSendsHistoryToANormalOne
+
+## Its file
+- History's file busy at launch → pages visited this session stay in memory while Zigzag keeps trying the file in the background, are written when it opens, and Zigzag says once if it stays busy.
+  Test: HistoryStoreTests.pagesVisitedWhileTheFileIsBusyAreSavedWhenItOpens
+  Test: HistoryStoreTests.whenTheFileStaysBusyTheAppIsToldOnce
+- A page taken out of History while its file is only in memory → stays out when the file opens; one put back with ⌘Z is written.
+  Test: HistoryStoreTests.pagesTakenOutWhileTheFileIsBusyStayOut
+- An import while History's file is only in memory → says it failed rather than counting pages that would be dropped when the file opens.
+  Test: HistoryStoreTests.anImportWhileTheFileIsBusySaysItFailed
+- A history import with a page that can't be saved → nothing is imported and nothing is reported as new; one over 100,000 pages imports the first 100,000 and says how many were left out.
+  Test: HistoryStoreTests.anImportThatFailsPartwayChangesNothing
+  Test: HistoryStoreTests.anImportWhoseCommitFailsChangesNothing
+  Test: HistoryStoreTests.anImportOverItsCapReportsWhatItLeftOut
+
 ## The list
 - History → pages newest first under one heading per part of a day ("This morning", "Yesterday evening"); a heading never shows twice in a row.
   Test: HistoryClustersTests.aBreakEndsAStackAndEachPartOfTheDayHasOneHeading
@@ -44,6 +63,14 @@
 ## Look
 - History and the Archive → light or dark with the window, as Settings is, never with the Mac alone, and never darkened as a web page.
   Test: HistoryPageTests.ownPagesFollowTheWindow
+
+## The page itself
+- History, the Archive and the Bookmarks page → read under a policy that runs only the page's own script, loads nothing from the network, and takes pictures only from Zigzag and `data:`.
+  Test: HistoryPageTests.thePolicyAllowsItsOwnScriptAndNothingElse
+  Test: BookmarksPageTests.thePageRunsUnderItsPolicy
+  Test: ArchiveTests.thePageRunsUnderItsPolicy
+- Text put in one of Zigzag's pages → escaped for where it sits: between tags, or inside an attribute's quotes, single or double.
+  Test: HistoryPageTests.escapingKnowsWhereItsTextGoes
 
 ## The History menu
 - History menu → Recently Closed, today's latest pages, Earlier Today, then a submenu per day of the last week, each at most 40 pages, newest first.

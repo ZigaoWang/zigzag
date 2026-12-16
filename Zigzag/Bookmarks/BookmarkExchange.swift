@@ -27,7 +27,8 @@ enum BookmarkExchange {
     // MARK: Merging
 
     /// `incoming` added to `tree`: a browser's bar into the Bookmarks Bar, the rest into Other Bookmarks, each in its
-    /// folders (made where they aren't yet). One already in the same folder isn't added again. How many came.
+    /// folders (made where they aren't yet). One already in the same folder isn't added again. Only web addresses come
+    /// in, as `BookmarkAddress.canBookmark` has it, whatever a source hands over. How many came.
     @discardableResult
     nonisolated static func merge(_ incoming: [Incoming], into tree: inout BookmarkTree) -> Int {
         var folders: [String: UUID] = [:]
@@ -45,6 +46,9 @@ enum BookmarkExchange {
         }
         var added = 0
         for page in incoming {
+            // The sources already keep to web addresses; this guard keeps a new one from making a `javascript:` or
+            // `file:` bookmark the page would later open.
+            guard BookmarkAddress.canBookmark(page.url) else { continue }
             let target = folder(Array(page.folders.prefix(32)), under: page.onBar ? tree.bar : tree.other)
             if known[target] == nil {
                 known[target] = Set(tree.children(of: target).compactMap { $0.url.map(BookmarkAddress.key) })
@@ -240,23 +244,43 @@ enum BookmarkExchange {
 
         """
         func stamp(_ date: Date) -> String { String(Int(date.timeIntervalSince1970)) }
+        // Indents stop growing at a hundred levels, as the data export's do (#961).
+        func indent(_ depth: Int) -> String { String(repeating: "    ", count: min(depth, 100)) }
         func write(_ items: [BookmarkItem], depth: Int) {
-            let indent = String(repeating: "    ", count: depth)
-            for item in items {
+            var open = 0
+            for (level, item) in outline(items, in: tree) {
+                while open > level { out += "\(indent(depth + open - 1))</DL><p>\n"; open -= 1 }
+                let pad = indent(depth + level)
                 if let url = item.url {
-                    out += "\(indent)<DT><A HREF=\"\(escape(url.absoluteString, quotes: true))\" ADD_DATE=\"\(stamp(item.added))\">\(escape(item.title))</A>\n"
+                    out += "\(pad)<DT><A HREF=\"\(escape(url.absoluteString, quotes: true))\" ADD_DATE=\"\(stamp(item.added))\">\(escape(item.title))</A>\n"
                 } else {
-                    out += "\(indent)<DT><H3 ADD_DATE=\"\(stamp(item.added))\">\(escape(item.title))</H3>\n\(indent)<DL><p>\n"
-                    write(tree.children(of: item.id), depth: depth + 1)
-                    out += "\(indent)</DL><p>\n"
+                    out += "\(pad)<DT><H3 ADD_DATE=\"\(stamp(item.added))\">\(escape(item.title))</H3>\n\(pad)<DL><p>\n"
+                    open += 1
                 }
             }
+            while open > 0 { out += "\(indent(depth + open - 1))</DL><p>\n"; open -= 1 }
         }
         out += "    <DT><H3 PERSONAL_TOOLBAR_FOLDER=\"true\">\(escape(barName))</H3>\n    <DL><p>\n"
         write(tree.children(of: tree.bar), depth: 2)
         out += "    </DL><p>\n"
         write(tree.children(of: tree.other), depth: 1)
         return out + "</DL><p>\n"
+    }
+
+    /// `items` and what's in them as a list: each with how many folders down it is, a folder's contents right after
+    /// it. Flat, so folders thousands deep are written without recursion (#961).
+    nonisolated static func outline(_ items: [BookmarkItem], in tree: BookmarkTree) -> [(depth: Int, item: BookmarkItem)] {
+        var result: [(depth: Int, item: BookmarkItem)] = []
+        var levels = [(items: items, next: 0)], opened: Set<UUID> = []
+        while let top = levels.indices.last {
+            guard levels[top].next < levels[top].items.count else { levels.removeLast(); continue }
+            let item = levels[top].items[levels[top].next]
+            levels[top].next += 1
+            result.append((top, item))
+            // A folder is in one place in a tree; the check only keeps a broken one from listing forever.
+            if item.url == nil, opened.insert(item.id).inserted { levels.append((tree.children(of: item.id), 0)) }
+        }
+        return result
     }
 
     /// Text for HTML: `&`, `<` and `>`, and in an attribute `"` too; a line break as a space.

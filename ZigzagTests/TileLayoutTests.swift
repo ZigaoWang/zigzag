@@ -536,6 +536,42 @@ struct TileLayoutTests {
         #expect(drop(0.02, 0.5, grid) == .replace(0) || drop(0.02, 0.5, grid) == .replace(2))
     }
 
+    @Test func aPagesMiddleTakesItsPlace() {
+        // Article 1 on the left, Notion on the right: the left page's middle takes Article 1's place, still two.
+        let pair = TileShape(regions: [.left, .right])
+        #expect(drop(0.25, 0.5, pair) == .replace(0))
+        #expect(drop(0.75, 0.5, pair) == .replace(1))
+        let stacked = TileShape(regions: [.top, .bottom])
+        #expect(drop(0.5, 0.25, stacked) == .replace(0))
+        #expect(drop(0.5, 0.75, stacked) == .replace(1))
+        #expect(drop(0.25, 0.5, TileShape(regions: [.left, .topRight, .bottomRight])) == .replace(0))
+        // In a page's place, the hint is the whole page.
+        let whole = TileDrop.target(at: CGPoint(x: 250, y: 300), in: CGRect(x: 0, y: 0, width: 1000, height: 600), shape: pair, gap: 0)
+        #expect(whole?.frame == CGRect(x: 0, y: 0, width: 500, height: 600))
+    }
+
+    @Test func theBandRoundAPagesMiddleStillSplitsIt() {
+        let pair = TileShape(regions: [.left, .right])
+        #expect(drop(0.25, 0.25, pair) == .place(region: .topLeft, regions: [.bottomLeft, .right]))
+        #expect(drop(0.25, 0.75, pair) == .place(region: .bottomLeft, regions: [.topLeft, .right]))
+        #expect(drop(0.45, 0.4, pair) == .place(region: .topLeft, regions: [.bottomLeft, .right]))
+        #expect(drop(0.55, 0.6, pair) == .place(region: .bottomRight, regions: [.left, .topRight]))
+        let stacked = TileShape(regions: [.top, .bottom])
+        #expect(drop(0.2, 0.25, stacked) == .place(region: .topLeft, regions: [.topRight, .bottom]))
+        #expect(drop(0.8, 0.75, stacked) == .place(region: .bottomRight, regions: [.top, .bottomLeft]))
+        // The area's edges and corners come first, as before.
+        #expect(drop(0.02, 0.5, pair) == .place(region: .left, regions: [.topRight, .bottomRight]))
+        #expect(drop(0.5, 0.98, pair) == .place(region: .bottom, regions: [.topLeft, .topRight]))
+        #expect(drop(0.98, 0.02, pair) == .place(region: .topRight, regions: [.left, .bottomRight]))
+        #expect(drop(0.02, 0.5, stacked) == .place(region: .left, regions: [.topRight, .bottomRight]))
+        // A page alone still splits, even at its middle.
+        #expect(drop(0.45, 0.5, nil) == .place(region: .left, regions: [.right]))
+        #expect(drop(0.55, 0.5, nil) == .place(region: .right, regions: [.left]))
+        // A pane too small for a middle only splits.
+        let small = CGRect(x: 0, y: 0, width: 200, height: 150)
+        #expect(TileDrop.middle(of: CGRect(x: 0, y: 0, width: 100, height: 150), in: small, edge: TileDrop.edge(for: small)).isNull)
+    }
+
     @Test func theHintShowsWhereThePageWillBe() {
         // Beside a page alone, gapless halves of the page, as the hint always showed.
         let half = TileDrop.target(at: CGPoint(x: 200, y: 300), in: CGRect(x: 0, y: 0, width: 1000, height: 600), shape: nil, gap: 0)

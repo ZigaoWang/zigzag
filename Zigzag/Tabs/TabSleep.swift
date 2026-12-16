@@ -10,6 +10,9 @@ import Foundation
 /// process). Never while something you typed is still in it. Settings › Tabs changes the hour (`After`); the crowded
 /// time follows it, a quarter of it but never under a quarter of an hour.
 ///
+/// A page holding a file you picked, perhaps uploading, stays awake for half an hour from when it was first seen,
+/// unless memory runs short: a reload would lose the file or cut the upload short (#877).
+///
 /// A favorite never sleeps for being idle or one of many, as in Arc: it's the page you keep coming back to, so it
 /// stays as you left it. Only memory running critically short puts it to sleep; macOS's first warning, which a Mac
 /// in everyday use gives often, doesn't.
@@ -28,6 +31,8 @@ nonisolated enum TabSleep {
         /// On screen, playing, in a call, or from a site that notifies.
         let mustStay: Bool
         let hasTypedText: Bool
+        /// A file picked in the page, perhaps uploading (#877).
+        var hasChosenFile = false
         var isFavorite = false
         /// From a site kept awake in its site controls.
         var keptAwake = false
@@ -48,6 +53,15 @@ nonisolated enum TabSleep {
     static let crowd = 20
     static let crowdedIdle: TimeInterval = 15 * 60
     static let lowOnMemoryIdle: TimeInterval = 5 * 60
+    /// How long a tab stays awake on a picked file from when it was first seen: an upload can take a while, and a page
+    /// that keeps the file in its input after the upload says nothing more (#877).
+    static let chosenFileStay: TimeInterval = 30 * 60
+
+    /// Whether a tab whose page last held a picked file at `seen` stays awake at `now`.
+    static func holdsChosenFile(seenAt: Date?, now: Date) -> Bool {
+        guard let seenAt else { return false }
+        return now.timeIntervalSince(seenAt) < chosenFileStay
+    }
 
     /// How long a tab out of sight waits to sleep, chosen in Settings › Tabs. Memory running short still sleeps
     /// tabs sooner, whatever the choice.
@@ -93,7 +107,7 @@ nonisolated enum TabSleep {
         var keptAwake: UUID?
         let lowOnMemory = memory != .normal
         let idle = after.idle ?? .infinity, crowdedIdle = after.crowdedIdle
-        for tab in tabs.sorted(by: { $0.unseen > $1.unseen }) where !tab.mustStay && !tab.hasTypedText && !tab.isLoading {
+        for tab in tabs.sorted(by: { $0.unseen > $1.unseen }) where !tab.mustStay && !tab.hasTypedText && !(tab.hasChosenFile && memory == .normal) && !tab.isLoading {
             if tab.keptAwake {
                 if memory == .critical, tab.unseen > lowOnMemoryIdle, keptAwake == nil { keptAwake = tab.id }
                 continue

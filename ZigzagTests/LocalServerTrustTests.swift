@@ -104,6 +104,49 @@ struct LocalServerTrustTests {
             #expect(!CertificateExceptions.allowsLocalServer("localhost", port: 8443, leaf: leaf, askedBy: elsewhere, in: store))
             #expect(!CertificateExceptions.allowsLocalServer("localhost", port: 8443, leaf: leaf, askedBy: nil, in: store))
             #expect(CertificateExceptions.allowsLocalServer("localhost", port: 8443, leaf: leaf, askedBy: page, in: store))
+            // A page on this Mac that isn't a development site gets the warning too.
+            DevelopmentSites.remove("localhost")
+            #expect(!CertificateExceptions.allowsLocalServer("127.0.0.1", port: 8443, leaf: leaf, askedBy: URL(string: "https://localhost:3000/"), in: store))
+            DevelopmentSites.add("localhost")
+            #expect(CertificateExceptions.allowsLocalServer("127.0.0.1", port: 8443, leaf: leaf, askedBy: URL(string: "https://localhost:3000/"), in: store))
+            // A page on this Mac by address, listed, is too.
+            #expect(CertificateExceptions.allowsLocalServer("127.0.0.1", port: 3000, leaf: Data([2]), askedBy: URL(string: "http://127.0.0.1:3000/"), in: store))
+        }
+    }
+
+    /// A development name that resolves to this Mac (Valet's .test, a name in /etc/hosts) counts as on this Mac; a
+    /// public name never does (#811).
+    @Test func aDevelopmentNameOnThisMacIsTrustedAndAPublicOneIsNot() async {
+        IconAddress.forgetAnswers()
+        let dev = URL(string: "https://myapp-\(UUID().uuidString.prefix(8).lowercased()).test/")!
+        let public_ = URL(string: "https://public-\(UUID().uuidString.prefix(8).lowercased()).example.com/")!
+        let mixed = URL(string: "https://mixed-\(UUID().uuidString.prefix(8).lowercased()).test/")!
+        #expect(await CertificateExceptions.isOnThisMac(dev, resolver: { _ in [[127, 0, 0, 1]] }))
+        #expect(!(await CertificateExceptions.isOnThisMac(public_, resolver: { _ in [[93, 184, 216, 34]] })))
+        #expect(!(await CertificateExceptions.isOnThisMac(mixed, resolver: { _ in [[127, 0, 0, 1], [93, 184, 216, 34]] })))
+        #expect(await CertificateExceptions.isOnThisMac(URL(string: "https://127.0.0.1:3000/")))
+        #expect(!(await CertificateExceptions.isOnThisMac(nil)))
+        withDefaults {
+            DeveloperTools.trustsLocalServers = true
+            let store = WKWebsiteDataStore.nonPersistent()
+            DevelopmentSites.add(dev.host()!)
+            DevelopmentSites.add(public_.host()!)
+            #expect(CertificateExceptions.allowsLocalServer("localhost", port: 8443, leaf: Data([1]), askedBy: dev,
+                                                            pageOnThisMac: true, in: store))
+            #expect(!CertificateExceptions.allowsLocalServer("localhost", port: 8443, leaf: Data([1]), askedBy: public_,
+                                                             pageOnThisMac: false, in: store))
+        }
+        IconAddress.forgetAnswers()
+    }
+
+    /// A listed site elsewhere asking for a local server's certificate gets the warning, not the certificate (#811).
+    @Test func aListedSiteElsewhereNeverGetsALocalServersCertificate() {
+        withDefaults {
+            DeveloperTools.trustsLocalServers = true
+            let store = WKWebsiteDataStore.nonPersistent()
+            DevelopmentSites.add("example.com")
+            #expect(DevelopmentSites.covers(elsewhere))
+            #expect(!CertificateExceptions.allowsLocalServer("localhost", port: 8443, leaf: Data([1]), askedBy: elsewhere, in: store))
         }
     }
 

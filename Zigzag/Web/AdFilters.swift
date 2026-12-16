@@ -173,22 +173,28 @@ nonisolated final class AdEngine: @unchecked Sendable {
     /// How long to wait before asking again for pinned scriptlets that didn't come, by try; the last repeats.
     private let retryDelays: [TimeInterval]
 
+    /// List and scriptlet downloads announce the same user agent a page here sends, not the app.
+    static func makeConfiguration() -> URLSessionConfiguration {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+        configuration.timeoutIntervalForRequest = 30
+        configuration.httpAdditionalHeaders = ["User-Agent": WebKitSetup.userAgent]
+        return configuration
+    }
+
     init(directory: URL, session: URLSession? = nil, pinnedRevisions: [String] = AdFilterSources.pinnedScriptletRevisions,
          fetchScriptlets: ScriptletFetcher? = nil, watchNetwork: NetworkWatcher? = nil,
          retryDelays: [TimeInterval] = [5, 15, 60, 300, 900]) {
         self.directory = directory
         self.pinnedRevisions = pinnedRevisions
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let session = session ?? {
-            let configuration = URLSessionConfiguration.ephemeral
-            configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
-            configuration.timeoutIntervalForRequest = 30
-            configuration.httpAdditionalHeaders = ["User-Agent": "Zigzag"]
-            return URLSession(configuration: configuration)
-        }()
+        let session = session ?? URLSession(configuration: Self.makeConfiguration())
         self.session = session
         self.fetchScriptlets = fetchScriptlets ?? { revision in
-            guard let (data, response) = try? await session.data(from: AdFilterSources.scriptlets(revision: revision)),
+            let url = AdFilterSources.scriptlets(revision: revision)
+            // Zigzag's own service, so https only.
+            guard ServiceTransport.mayFetch(url),
+                  let (data, response) = try? await session.data(from: url),
                   (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
             return data
         }
@@ -622,6 +628,8 @@ nonisolated final class AdEngine: @unchecked Sendable {
     }
 
     private func get(_ url: URL, etag: String?, lastModified: String?) async -> (Data, HTTPURLResponse)? {
+        // Zigzag's own service lists, so https only.
+        guard ServiceTransport.mayFetch(url) else { return nil }
         var request = URLRequest(url: url)
         if let etag { request.setValue(etag, forHTTPHeaderField: "If-None-Match") }
         if let lastModified { request.setValue(lastModified, forHTTPHeaderField: "If-Modified-Since") }

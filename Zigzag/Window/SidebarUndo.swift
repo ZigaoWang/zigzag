@@ -126,6 +126,18 @@ extension BrowserWindowController {
         }
     }
 
+    /// New Split View (#931): `page` into the split of tabs `current` is in as its next page, up to four; otherwise
+    /// beside `current` as Open in Split View puts it.
+    func splitBeside(_ current: Tab, with page: Tab) {
+        guard tabManager.split(for: current) != nil, let kind = tabManager.joining(page, onto: current, onRight: true) else {
+            splitWithUndo(current, with: page)
+            return
+        }
+        pageChange(String(localized: "Split View", comment: "Undo action name, shown in the Edit menu as Undo Split View.")) { [tabManager] in
+            tabManager.tile(page, beside: current, kind)
+        }
+    }
+
     /// A pinned page beside `tab`; not loaded yet, it opens as part of the change, so ⌘Z puts it back unloaded.
     func splitWithUndo(_ tab: Tab, withBookmark bookmark: Bookmark) {
         pageChange(String(localized: "Split View", comment: "Undo action name, shown in the Edit menu as Undo Split View.")) { [tabManager] in
@@ -417,8 +429,6 @@ enum UndoClock {
     static var lastSidebarEdit = Date.distantPast
     /// Set by typing into a page or clicking in one (see BrowserWindow.sendEvent).
     static var lastPageEdit = Date.distantPast
-    /// The last click or key you gave a page yourself, which a page's script can't fake.
-    static var lastPageInput = Date.distantPast
     private static var token: NSObjectProtocol?
 
     static func start() {
@@ -432,18 +442,26 @@ enum UndoClock {
     }
 }
 
-/// The window's undo manager, shared with page text editing. Undo or redo while a group is still open inside another
-/// raises in AppKit, which quit Zigzag on ⌘Z; then the step is skipped and noted instead.
+/// The window's undo manager, shared with page text editing, and each field's own. Undo or redo while a group is still
+/// open inside another raises in AppKit, which quit Zigzag on ⌘Z; then the step is skipped and noted instead.
 final class WindowUndoManager: UndoManager {
     override func undo() {
         guard groupingLevel <= 1 else { skipped("Undo"); return }
-        super.undo()
+        guarded("Undo") { super.undo() }
     }
 
     override func redo() {
         guard groupingLevel == 0 || (groupingLevel == 1 && groupsByEvent) else { skipped("Redo"); return }
         if groupingLevel == 1 { endUndoGrouping() }
-        super.redo()
+        guarded("Redo") { super.redo() }
+    }
+
+    /// A step AppKit can't replay (typing on text that has changed since, #786) raises; the steps are dropped instead.
+    private func guarded(_ what: String, _ step: () -> Void) {
+        guard let exception = catchingException(step) else { return }
+        removeAllActions()
+        AlertSound.beep()
+        Diagnostics.note("\(what) failed", "\(exception.name.rawValue): \(exception.reason ?? "")")
     }
 
     private func skipped(_ what: String) {

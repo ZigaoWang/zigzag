@@ -382,8 +382,10 @@ final class BrowserWebView: WKWebView {
             switch item.identifier?.rawValue {
             case "WKMenuItemIdentifierOpenImageInNewWindow":
                 item.title = String(localized: "Open Image in New Tab", comment: "Item in a page's right-click menu.")
+                Self.openThroughMenuChoice(item, target: self)
             case "WKMenuItemIdentifierOpenMediaInNewWindow":
                 item.title = String(localized: "Open Video in New Tab", comment: "Item in a page's right-click menu.")
+                Self.openThroughMenuChoice(item, target: self)
             case "WKMenuItemIdentifierOpenFrameInNewWindow":
                 item.isHidden = true
             case "WKMenuItemIdentifierSearchWeb":
@@ -427,6 +429,15 @@ final class BrowserWebView: WKWebView {
             return item
         } + [openLink].compactMap { $0 }
         for (offset, item) in items.enumerated() { menu.insertItem(item, at: min(index + offset, menu.items.count)) }
+    }
+
+    /// Open Image or Video in New Tab opens as your menu choice, like Open Link in New Tab: WebKit's own item
+    /// asks for a new web view as the page, which the pop-up blocker stops once the menu was open more than a moment.
+    static func openThroughMenuChoice(_ item: NSMenuItem, target: AnyObject?) {
+        guard let original = item.copy() as? NSMenuItem else { return }
+        item.action = #selector(openMediaInNewTab(_:))
+        item.target = target
+        item.representedObject = original
     }
 
     static let openSelectionIdentifier = "ZigzagOpenSelection"
@@ -635,6 +646,11 @@ final class BrowserWebView: WKWebView {
     }
 
     @objc private func openInNewTab(_ sender: NSMenuItem) {
+        trigger(sender.representedObject as? NSMenuItem, disposition: .backgroundTab)
+    }
+
+    /// Its own action, apart from the link items Pin Link is placed after.
+    @objc private func openMediaInNewTab(_ sender: NSMenuItem) {
         trigger(sender.representedObject as? NSMenuItem, disposition: .backgroundTab)
     }
 

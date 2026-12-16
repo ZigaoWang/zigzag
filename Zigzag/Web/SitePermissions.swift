@@ -1,5 +1,6 @@
 import AppKit
 import WebKit
+import os
 
 /// A site as permissions know it: its origin, scheme://host[:port], the way the web itself tells sites apart.
 /// http://localhost:62699 and http://localhost:62700 are two sites, and so are http:// and https:// of one host,
@@ -8,14 +9,7 @@ import WebKit
 /// data:, about:) have no origin to keep an answer under: they're asked every time.
 enum SiteOrigin {
     nonisolated static func make(scheme: String, host: String, port: Int?) -> String? {
-        let scheme = scheme.lowercased()
-        var host = host.lowercased()
-        if host.hasPrefix("["), host.hasSuffix("]") { host = String(host.dropFirst().dropLast()) }
-        guard !scheme.isEmpty, !host.isEmpty, !host.contains("|"), !host.contains("/"), !host.contains("[") else { return nil }
-        if host.contains(":") { host = "[\(host)]" }
-        let standard = scheme == "https" ? 443 : scheme == "http" ? 80 : nil
-        guard let port, port > 0, port != standard else { return "\(scheme)://\(host)" }
-        return "\(scheme)://\(host):\(port)"
+        SiteIdentity(scheme: scheme, host: host, port: port)?.origin
     }
 
     /// The origin of a page's address. A blob: address belongs to the page that made it.
@@ -24,8 +18,7 @@ enum SiteOrigin {
         if scheme == "blob" {
             return URL(string: String(url.absoluteString.dropFirst("blob:".count))).flatMap { $0.scheme?.lowercased() == "blob" ? nil : of($0) }
         }
-        guard let host = url.host(percentEncoded: false) else { return nil }
-        return make(scheme: scheme, host: host, port: url.port)
+        return SiteIdentity(url: url)?.origin
     }
 
     /// The origin WebKit says asked: the frame's own, which for a frame from elsewhere isn't the page's. WebKit
@@ -70,17 +63,18 @@ struct PagePermissionAnswers {
     var isEmpty: Bool { answers.isEmpty }
 }
 
-/// Per-origin permission answers (see `SiteOrigin`), stored as an action id under "origin|subject". One-time answers
-/// live in `PagePermissionAnswers`.
+/// Per-origin permission answers (see `SiteOrigin`), stored as an action id under "origin|subject" for the profile
+/// whose page asked (#802). One-time answers live in `PagePermissionAnswers`.
 ///
 /// A site that isn't remembered answers per page load, so the page that is open now holds a grant the site's kept
 /// answer doesn't: `LivePermissions` is what takes such a grant away without a reload.
 enum SitePermissions {
-    /// Bool-only store, so older builds can still read it and won't wipe it on write.
-    private static let key = "SitePermissions"
+    /// Bool-only store, so older builds can still read it and won't wipe it on write. The first profile's key is the
+    /// plain name Zigzag has always used, so what was kept before profiles had permissions stays with it.
+    private static func key(in profile: UUID) -> String { ProfileKey.sitePermissions.name(in: profile) }
     /// Non-Bool answers (pop-up destination, handoff choice, screen picker), kept apart so old builds never read a
     /// string as a Bool.
-    private static let actionsKey = "SitePermissionActions"
+    private static func actionsKey(in profile: UUID) -> String { ProfileKey.sitePermissionActions.name(in: profile) }
     /// Where the answers are kept; tests use their own.
     static var defaults: UserDefaults = .standard
     /// A site's kept answer changed, from Site Controls, a question or Settings.
@@ -89,51 +83,67 @@ enum SitePermissions {
     /// every write that can change what a page is allowed: a kept choice, a forgotten one, or a site reset.
     static let choiceChanged = Signal<(SitePermission, String)>()
 
-    /// The store as read once for a pass over every tab (`reading`), instead of again for each.
-    private static var held: [String: String]?
+    /// Each profile's store as read once for a pass over every tab (`reading`), instead of again for each.
+    private static var held: [UUID: [String: String]]?
 
-    /// Runs `body` with the store read once, for a pass that asks about every tab: with hundreds of tabs and
-    /// answers, reading it for each one took the main thread tens of milliseconds.
+    /// Runs `body` with each profile's store read once, for a pass that asks about every tab: with hundreds of tabs
+    /// and answers, reading it for each one took the main thread tens of milliseconds.
     static func reading<Result>(_ body: () -> Result) -> Result {
         guard held == nil else { return body() }
-        held = stored
+        held = [:]
         defer { held = nil }
         return body()
     }
 
-    private static var stored: [String: String] {
-        get {
-            if let held { return held }
-            var actions: [String: String] = [:]
-            // Also reads a mixed store from builds that wrote actions beside Bools; the next write splits it.
-            for (entry, value) in defaults.dictionary(forKey: key) ?? [:] {
-                if let action = value as? String { actions[entry] = action }
-                else if let allowed = value as? Bool { actions[entry] = allowed ? legacyYes(forKey: entry) : "deny" }
-            }
-            for (entry, value) in defaults.dictionary(forKey: actionsKey) ?? [:] {
-                if let action = value as? String { actions[entry] = action }
-            }
-            return actions
+    /// Bumped by every defaults write in this process (from any thread), so the merged store is rebuilt only after one.
+    private nonisolated static let generation = OSAllocatedUnfairLock(initialState: 0)
+    private static let generationWatch = NotificationCenter.default.addObserver(
+        forName: UserDefaults.didChangeNotification, object: nil, queue: nil) { _ in SitePermissions.generation.withLock { $0 += 1 } }
+    /// Each profile's merged store as last read, for the defaults and generation it was read at.
+    private static var cached: [UUID: (defaults: UserDefaults, generation: Int, store: [String: String])] = [:]
+
+    private static func stored(in profile: UUID) -> [String: String] {
+        if let held, let store = held[profile] { return store }
+        _ = generationWatch
+        // Read before the defaults, so a write landing in between makes the next read start over.
+        let now = generation.withLock { $0 }
+        if let cached = cached[profile], cached.defaults === defaults, cached.generation == now {
+            held?[profile] = cached.store
+            return cached.store
         }
-        set {
-            if held != nil { held = newValue }
-            // Yes/no goes in the Bool store, everything else in the actions store. Rebuilding both on every write
-            // moves stray actions out and drops keys that changed kind.
-            var simple: [String: Bool] = [:]
-            var rich: [String: String] = [:]
-            for (entry, action) in newValue {
-                switch action {
-                case "allow": simple[entry] = true
-                case "deny": simple[entry] = false
-                case "automatic" where entry.hasSuffix("|" + PermissionSubject.popups): simple[entry] = true
-                default: rich[entry] = action
-                }
-            }
-            defaults.set(simple, forKey: key)
-            if rich.isEmpty { defaults.removeObject(forKey: actionsKey) }
-            else { defaults.set(rich, forKey: actionsKey) }
-            changed.send()
+        var actions: [String: String] = [:]
+        // Also reads a mixed store from builds that wrote actions beside Bools; the next write splits it.
+        for (entry, value) in defaults.dictionary(forKey: key(in: profile)) ?? [:] {
+            if let action = value as? String { actions[entry] = action }
+            else if let allowed = value as? Bool { actions[entry] = allowed ? legacyYes(forKey: entry) : "deny" }
         }
+        for (entry, value) in defaults.dictionary(forKey: actionsKey(in: profile)) ?? [:] {
+            if let action = value as? String { actions[entry] = action }
+        }
+        cached[profile] = (defaults, now, actions)
+        held?[profile] = actions
+        return actions
+    }
+
+    private static func setStored(_ store: [String: String], in profile: UUID) {
+        held?[profile] = store
+        cached[profile] = nil
+        // Yes/no goes in the Bool store, everything else in the actions store. Rebuilding both on every write
+        // moves stray actions out and leaves out keys that changed kind.
+        var simple: [String: Bool] = [:]
+        var rich: [String: String] = [:]
+        for (entry, action) in store {
+            switch action {
+            case "allow": simple[entry] = true
+            case "deny": simple[entry] = false
+            case "automatic" where entry.hasSuffix("|" + PermissionSubject.popups): simple[entry] = true
+            default: rich[entry] = action
+            }
+        }
+        defaults.set(simple, forKey: key(in: profile))
+        if rich.isEmpty { defaults.removeObject(forKey: actionsKey(in: profile)) }
+        else { defaults.set(rich, forKey: actionsKey(in: profile)) }
+        changed.send()
     }
 
     /// Camera and microphone are separate permissions, asked in this order.
@@ -151,9 +161,30 @@ enum SitePermissions {
         key.hasSuffix("|" + PermissionSubject.popups) ? "automatic" : "allow"
     }
 
-    /// Converts old Bool answers and the combined camera-and-microphone key. Idempotent; runs at launch.
-    static func migrateAnswersToActions() {
-        var now = stored
+    /// Set once the answers kept before they were per profile were given to every profile there was then.
+    private static let sharedOldAnswersKey = "SitePermissionsPerProfile"
+
+    /// Answers kept before this were every profile's, so each profile there is now gets a copy once and nobody is
+    /// asked again (#802). A profile made later starts with none. Runs at launch, before the other migrations.
+    static func shareOldAnswers(with profiles: [UUID]) {
+        guard !defaults.bool(forKey: sharedOldAnswersKey) else { return }
+        defaults.set(true, forKey: sharedOldAnswersKey)
+        let old = defaults.dictionary(forKey: key(in: Profile.defaultID))
+        let oldActions = defaults.dictionary(forKey: actionsKey(in: Profile.defaultID))
+        guard old?.isEmpty == false || oldActions?.isEmpty == false else { return }
+        for id in profiles where id != Profile.defaultID {
+            let simple = key(in: id), rich = actionsKey(in: id)
+            guard defaults.object(forKey: simple) == nil, defaults.object(forKey: rich) == nil else { continue }
+            if let old, !old.isEmpty { defaults.set(old, forKey: simple) }
+            if let oldActions, !oldActions.isEmpty { defaults.set(oldActions, forKey: rich) }
+            cached[id] = nil
+        }
+    }
+
+    /// Converts old Bool answers and the combined camera-and-microphone key. Idempotent; runs at launch for each
+    /// profile.
+    static func migrateAnswersToActions(profile: UUID) {
+        var now = stored(in: profile)
         for key in now.keys where key.hasSuffix("|cameraAndMicrophone") {
             let origin = String(key.dropLast("|cameraAndMicrophone".count))
             let action = now[key]
@@ -162,15 +193,19 @@ enum SitePermissions {
             }
             now[key] = nil
         }
-        stored = now
+        setStored(now, in: profile)
     }
-    static func action(_ subject: String, origin: String) -> String? {
-        let now = stored
+    static func action(_ subject: String, origin: String, profile: UUID) -> String? {
+        let now = stored(in: profile)
         if subject.hasPrefix("app:"), now["\(origin)|\(PermissionSubject.apps)"] == "deny" { return "deny" }
         return now["\(origin)|\(subject)"]
     }
 
-    static func remember(_ action: String?, subject: String, origin: String) { stored["\(origin)|\(subject)"] = action }
+    static func remember(_ action: String?, subject: String, origin: String, profile: UUID) {
+        var now = stored(in: profile)
+        now["\(origin)|\(subject)"] = action
+        setStored(now, in: profile)
+    }
 
     /// Questions whose Remember starts checked, as in Chrome, which keeps these answers for the site.
     static func remembersByDefault(_ subject: String) -> Bool {
@@ -182,11 +217,11 @@ enum SitePermissions {
     /// page only. Returns whether `action` allows.
     @discardableResult
     static func rememberAnswer(_ answer: PermissionAnswer, subject: String, origin: String, pageSubject: String? = nil,
-                               tab: Tab?, isPrivate: Bool) -> Bool {
+                               tab: Tab?, isPrivate: Bool, profile: UUID) -> Bool {
         // Don't trust callers to pass privacy; check the tab too.
         let keepsNothing = isPrivate || (tab?.isPrivate ?? false)
         if answer.remember, !keepsNothing {
-            remember(answer.action, subject: subject, origin: origin)
+            remember(answer.action, subject: subject, origin: origin, profile: profile)
             // The site's other open pages hear it, as from Site Controls. An embedded frame's own answer ends nothing
             // live: the cut is the whole page's, and would end the page's own call.
             if !origin.contains("|embed:"), let permission = SitePermission(rawValue: subject) ?? (subject.hasPrefix("app:") ? .apps : nil) {
@@ -202,24 +237,46 @@ enum SitePermissions {
         return answer.action != "deny"
     }
 
-    static func actions(origin: String) -> [String: String] {
+    static func actions(origin: String, profile: UUID) -> [String: String] {
         var found: [String: String] = [:]
-        for (key, action) in stored where key.hasPrefix(origin + "|") {
+        for (key, action) in stored(in: profile) where key.hasPrefix(origin + "|") {
             found[String(key.dropFirst(origin.count + 1))] = action
         }
         return found
     }
 
     /// Origins with an answer under `prefix` (e.g. "handoff:<rule UUID>"), sorted.
-    static func sites(prefix: String) -> [String] { decisions(prefix: prefix).map(\.origin) }
+    static func sites(prefix: String, profile: UUID) -> [String] { decisions(prefix: prefix, profile: profile).map(\.origin) }
 
     /// The same origins with their actions, sorted. Only place the key is split.
-    static func decisions(prefix: String) -> [(origin: String, action: String)] {
-        stored.compactMap { key, action in
+    static func decisions(prefix: String, profile: UUID) -> [(origin: String, action: String)] {
+        stored(in: profile).compactMap { key, action in
             let parts = key.split(separator: "|", maxSplits: 1, omittingEmptySubsequences: false)
             guard parts.count == 2, parts[1].hasPrefix(prefix) else { return nil }
             return (String(parts[0]), action)
         }.sorted { $0.origin < $1.origin }
+    }
+
+    /// Forgets every answer under `prefix` in every profile: a download rule's answers go with the rule, whichever
+    /// profile gave them (#802). The profiles come from the keys themselves, so one removed without its cleanup is
+    /// found too.
+    static func forgetAnswers(prefix: String) {
+        let families = [ProfileKey.sitePermissions.rawValue, ProfileKey.sitePermissionActions.rawValue]
+        let profiles = Set(defaults.dictionaryRepresentation().keys.compactMap { name -> UUID? in
+            for family in families {
+                if name == family { return Profile.defaultID }
+                let start = family + "."
+                if name.hasPrefix(start) { return UUID(uuidString: String(name.dropFirst(start.count))) }
+            }
+            return nil
+        })
+        for profile in profiles {
+            var now = stored(in: profile)
+            for (key, _) in now where key.split(separator: "|", maxSplits: 1).last.map(String.init)?.hasPrefix(prefix) == true {
+                now[key] = nil
+            }
+            setStored(now, in: profile)
+        }
     }
 
     private static func allowed(_ action: String?) -> Bool? { action.map { $0 != "deny" } }
@@ -237,8 +294,8 @@ enum SitePermissions {
     /// again. A Don't Allow can't let anything in, so it's kept, for https on the host's own port only: that's the
     /// site it almost always was, and any other just asks. Runs at launch; a key with no "://" is an old one, so
     /// running again finds nothing to do. Nothing but this one entry is touched.
-    static func migrateHostOnlyAnswers() {
-        let before = stored
+    static func migrateHostOnlyAnswers(profile: UUID) {
+        let before = stored(in: profile)
         guard before.keys.contains(where: { !$0.contains("://") }) else { return }
         var after: [String: String] = [:]
         for (k, v) in before where k.contains("://") { after[k] = v }
@@ -250,13 +307,13 @@ enum SitePermissions {
             let migrated = "\(origin)|\(parts[1])"
             if after[migrated] == nil { after[migrated] = "deny" }
         }
-        stored = after
+        setStored(after, in: profile)
     }
 
     /// Splits a combined camera-and-microphone answer into one per kind; a kind's own answer wins. Runs after
     /// `migrateHostOnlyAnswers`.
-    static func migrateMediaAnswers() {
-        var now = stored
+    static func migrateMediaAnswers(profile: UUID) {
+        var now = stored(in: profile)
         let legacy = now.keys.filter { $0.hasSuffix("|cameraAndMicrophone") }
         guard !legacy.isEmpty else { return }
         for key in legacy {
@@ -267,7 +324,7 @@ enum SitePermissions {
             }
             now[key] = nil
         }
-        stored = now
+        setStored(now, in: profile)
     }
 
     /// What an answer is kept under. A frame from the page's own origin asks as the page. One from elsewhere (a call
@@ -303,91 +360,98 @@ enum SitePermissions {
     }
 
     /// The keys for these kinds on a site's own page: its own answers and those of frames from elsewhere on it.
-    private static func keys(_ kinds: [String], on origin: String) -> [String] {
+    private static func keys(_ kinds: [String], on origin: String, profile: UUID) -> [String] {
         let suffixes = kinds.map { "|" + $0 }
-        return stored.keys.filter { k in
+        return stored(in: profile).keys.filter { k in
             kinds.contains { k == "\(origin)|\($0)" } || (k.hasPrefix(origin + "|embed:") && suffixes.contains { k.hasSuffix($0) })
         }
     }
 
     /// Camera and microphone answers given on a site's page: its own, and those of frames from elsewhere on it.
-    static func mediaDecisions(origin: String) -> [Bool] {
-        let now = stored
-        return keys(["camera", "microphone"], on: origin).sorted().compactMap { allowed(now[$0]) }
+    static func mediaDecisions(origin: String, profile: UUID) -> [Bool] {
+        let now = stored(in: profile)
+        return keys(["camera", "microphone"], on: origin, profile: profile).sorted().compactMap { allowed(now[$0]) }
     }
 
     /// Location answers given on a site's page, its frames' included.
-    static func locationDecisions(origin: String) -> [Bool] {
-        let now = stored
-        return keys(["location"], on: origin).compactMap { allowed(now[$0]) }
+    static func locationDecisions(origin: String, profile: UUID) -> [Bool] {
+        let now = stored(in: profile)
+        return keys(["location"], on: origin, profile: profile).compactMap { allowed(now[$0]) }
     }
 
     /// A combined camera-and-microphone request is answered only when both are kept; a no in either is a no.
-    static func decision(origin: String, type: WKMediaCaptureType) -> Bool? {
-        let now = stored
+    static func decision(origin: String, type: WKMediaCaptureType, profile: UUID) -> Bool? {
+        let now = stored(in: profile)
         let types = mediaTypes(for: type)
         let answers = types.compactMap { allowed(now["\(origin)|\(kind($0))"]) }
         guard answers.count == types.count else { return nil }
         return answers.allSatisfy { $0 }
     }
 
-    static func remember(_ allowed: Bool, origin: String, type: WKMediaCaptureType) {
-        var now = stored
+    static func remember(_ allowed: Bool, origin: String, type: WKMediaCaptureType, profile: UUID) {
+        var now = stored(in: profile)
         for type in mediaTypes(for: type) { now["\(origin)|\(kind(type))"] = action(for: allowed) }
-        stored = now
+        setStored(now, in: profile)
     }
 
     /// Every remembered answer for one site: kind ("camera", "location", "notifications"…) to allowed or not.
-    static func choices(origin: String) -> [String: Bool] {
+    static func choices(origin: String, profile: UUID) -> [String: Bool] {
         var found: [String: Bool] = [:]
-        for (key, action) in actions(origin: origin) { found[key] = allowed(action) }
+        for (key, action) in actions(origin: origin, profile: profile) { found[key] = allowed(action) }
         return found
     }
 
     /// Forgets everything about a site, notifications included.
-    static func forgetEverything(origin: String) {
-        var now = stored
+    static func forgetEverything(origin: String, profile: UUID) {
+        var now = stored(in: profile)
         for k in now.keys where k.hasPrefix(origin + "|") { now[k] = nil }
-        stored = now
-        asked = asked.filter { !$0.hasPrefix(origin + "|") }
+        setStored(now, in: profile)
+        asked[profile] = asked[profile]?.filter { !$0.hasPrefix(origin + "|") }
     }
 
     /// Sites (origins) with a remembered choice of any kind.
-    static var sites: Set<String> {
-        Set(stored.keys.compactMap { $0.split(separator: "|").first.map(String.init) })
+    static func sites(profile: UUID) -> Set<String> {
+        Set(stored(in: profile).keys.compactMap { $0.split(separator: "|").first.map(String.init) })
     }
 
-    static func forgetAll() {
-        defaults.removeObject(forKey: key)
-        defaults.removeObject(forKey: actionsKey)
+    static func forgetAll(profile: UUID) {
+        defaults.removeObject(forKey: key(in: profile))
+        defaults.removeObject(forKey: actionsKey(in: profile))
+        cached[profile] = nil
+        held?[profile] = nil
+        asked[profile] = nil
         changed.send()
     }
 
     /// A site's answer about your location, if it ever asked.
-    static func location(origin: String) -> Bool? { allowed(action(PermissionSubject.location, origin: origin)) }
+    static func location(origin: String, profile: UUID) -> Bool? { allowed(action(PermissionSubject.location, origin: origin, profile: profile)) }
 
     /// Frames from elsewhere on the site's page forget theirs too.
-    static func forgetLocation(origin: String) {
-        var now = stored
-        for k in keys(["location"], on: origin) { now[k] = nil }
-        stored = now
+    static func forgetLocation(origin: String, profile: UUID) {
+        var now = stored(in: profile)
+        for k in keys(["location"], on: origin, profile: profile) { now[k] = nil }
+        setStored(now, in: profile)
         choiceChanged.send((.location, origin))
     }
 
     /// "Ask again" for the camera and microphone only: location, notifications and apps to open each have their own
     /// row, and stay as they are. Frames from elsewhere on the site's page forget theirs too.
-    static func forget(origin: String) {
-        var now = stored
-        for k in keys(["camera", "microphone", "cameraAndMicrophone"], on: origin) { now[k] = nil }
-        stored = now
+    static func forget(origin: String, profile: UUID) {
+        var now = stored(in: profile)
+        for k in keys(["camera", "microphone", "cameraAndMicrophone"], on: origin, profile: profile) { now[k] = nil }
+        setStored(now, in: profile)
         choiceChanged.send((.camera, origin))
         choiceChanged.send((.microphone, origin))
     }
 
     /// Notifications: nil until the site has asked and you've answered.
-    static func notifications(origin: String) -> Bool? { allowed(action(PermissionSubject.notifications, origin: origin)) }
+    static func notifications(origin: String, profile: UUID) -> Bool? {
+        allowed(action(PermissionSubject.notifications, origin: origin, profile: profile))
+    }
 
-    static func setNotifications(_ allowed: Bool?, origin: String) { remember(action(for: allowed), subject: PermissionSubject.notifications, origin: origin) }
+    static func setNotifications(_ allowed: Bool?, origin: String, profile: UUID) {
+        remember(action(for: allowed), subject: PermissionSubject.notifications, origin: origin, profile: profile)
+    }
 
     /// Default for asking before a site's first download. Off, as in Chrome, Arc and Edge.
     static let asksBeforeDownloadsByDefault = false
@@ -404,21 +468,21 @@ enum SitePermissions {
     }
 
     /// Site's Allow or Block, else the page's one-time answer, else nil.
-    static func downloads(origin: String, tab: Tab? = nil) -> Bool? {
-        allowed(action(PermissionSubject.downloads, origin: origin))
+    static func downloads(origin: String, tab: Tab? = nil, profile: UUID) -> Bool? {
+        allowed(action(PermissionSubject.downloads, origin: origin, profile: profile))
             ?? tab?.permissionAnswers.answer(key: origin, kind: PermissionSubject.downloads)
     }
 
     /// Whether a site's own scripts may talk to a program listening on this Mac. There is no question to ask: the
     /// answer is the switch in Site Controls, and it counts only while the master setting is on (`LocalReceivers`).
-    static func localReceivers(origin: String) -> Bool {
-        action(PermissionSubject.localReceivers, origin: origin) == "allow"
+    static func localReceivers(origin: String, profile: UUID) -> Bool {
+        action(PermissionSubject.localReceivers, origin: origin, profile: profile) == "allow"
     }
 
     /// Turns that on or off for one origin. Off forgets the answer, so the site is back where it started rather than
     /// carrying a block.
-    static func setLocalReceivers(_ allowed: Bool, origin: String) {
-        remember(allowed ? "allow" : nil, subject: PermissionSubject.localReceivers, origin: origin)
+    static func setLocalReceivers(_ allowed: Bool, origin: String, profile: UUID) {
+        remember(allowed ? "allow" : nil, subject: PermissionSubject.localReceivers, origin: origin, profile: profile)
     }
 
     /// Allows one download from a blocked notice, for the page only. A site Block still wins, so each further file
@@ -432,55 +496,62 @@ enum SitePermissions {
     /// downloads, which never get a question. `frameSites`: for a frame's file, the frame's own sites, whose Block
     /// refuses it too; the question names the page's site, as in Safari and Chrome.
     static func downloadsAllowed(origin: String, frameSites: [String] = [], window: NSWindow?, isPrivate: Bool, tab: Tab? = nil,
-                                 asking: Bool = true) async -> Bool {
-        if frameSites.contains(where: { $0 != origin && downloads(origin: $0, tab: tab) == false }) { return false }
-        if let known = downloads(origin: origin, tab: tab) { return known }
+                                 asking: Bool = true, profile: UUID) async -> Bool {
+        if frameSites.contains(where: { $0 != origin && downloads(origin: $0, tab: tab, profile: profile) == false }) { return false }
+        if let known = downloads(origin: origin, tab: tab, profile: profile) { return known }
         guard asking else { return true }
         // Asking off: same as before sites were asked. A kept Block above still wins.
         guard asksBeforeDownloads else { return true }
-        noteAsked(.downloads, origin: origin, isPrivate: isPrivate)
+        noteAsked(.downloads, origin: origin, isPrivate: isPrivate, profile: profile)
         guard let controller = WindowManager.shared.promptHost(for: window) else { return false }
         let answer = await PermissionPrompt.ask(host: askerName(origin), origin: origin, what: "files",
                                                 symbol: "arrow.down.circle", in: controller, tab: tab,
                                                 title: String(localized: "Allow downloads from this site", comment: "A site's permission question, without its question mark. The site is sending a file."),
                                                 actions: [.deny, .allow], canRemember: true,
                                                 answered: {
-                                                    knownAnswer(site: downloads(origin: origin),
+                                                    knownAnswer(site: downloads(origin: origin, profile: profile),
                                                                 page: tab?.permissionAnswers.answer(key: origin, kind: PermissionSubject.downloads))
                                                 })
         guard let answer else { return false }
-        return rememberAnswer(answer, subject: PermissionSubject.downloads, origin: origin, tab: tab, isPrivate: isPrivate)
+        return rememberAnswer(answer, subject: PermissionSubject.downloads, origin: origin, tab: tab, isPrivate: isPrivate,
+                              profile: profile)
     }
 
     /// Whether a site may open links for another app (zoommtg:, itms-apps:): Allow or Block kept for the site, chosen
     /// in Site Controls or Settings, comes first; else yes for an app it was told Always Open to on its question;
     /// else nil, asked each time.
-    static func appDecision(origin: String, scheme: String) -> Bool? {
-        let now = stored
+    static func appDecision(origin: String, scheme: String, profile: UUID) -> Bool? {
+        let now = stored(in: profile)
         if let site = now["\(origin)|\(PermissionSubject.apps)"] { return allowed(site) }
         return allowed(now["\(origin)|\(PermissionSubject.app(scheme))"])
     }
 
-    static func opensApp(origin: String, scheme: String) -> Bool { appDecision(origin: origin, scheme: scheme) == true }
+    static func opensApp(origin: String, scheme: String, profile: UUID) -> Bool {
+        appDecision(origin: origin, scheme: scheme, profile: profile) == true
+    }
 
     /// Always Open on a site's question: that one app, for that site.
-    static func allowOpeningApp(origin: String, scheme: String) { remember("allow", subject: PermissionSubject.app(scheme), origin: origin) }
+    static func allowOpeningApp(origin: String, scheme: String, profile: UUID) {
+        remember("allow", subject: PermissionSubject.app(scheme), origin: origin, profile: profile)
+    }
 
     /// Pop-ups are blocked unless Always Allow was chosen. The yes is kept as "automatic" (normal pop-up routing),
     /// not "allow".
-    static func popups(origin: String) -> Bool { allowed(action(PermissionSubject.popups, origin: origin)) == true }
+    static func popups(origin: String, profile: UUID) -> Bool {
+        allowed(action(PermissionSubject.popups, origin: origin, profile: profile)) == true
+    }
 
-    static func setPopups(_ allowed: Bool?, origin: String) {
-        remember(allowed.map { $0 ? "automatic" : "deny" }, subject: PermissionSubject.popups, origin: origin)
+    static func setPopups(_ allowed: Bool?, origin: String, profile: UUID) {
+        remember(allowed.map { $0 ? "automatic" : "deny" }, subject: PermissionSubject.popups, origin: origin, profile: profile)
     }
 
     /// `WebRTCProtection`: the site's Allow or Block, nil to follow the setting.
-    static func webRTC(origin: String) -> Bool? { allowed(stored["\(origin)|webRTC"]) }
+    static func webRTC(origin: String, profile: UUID) -> Bool? { allowed(stored(in: profile)["\(origin)|webRTC"]) }
 
     /// Every site's notification choice by origin, for the page script: it knows the answer before the page asks.
-    static var notificationDecisions: [String: Bool] {
+    static func notificationDecisions(profile: UUID) -> [String: Bool] {
         var out: [String: Bool] = [:]
-        for (key, action) in stored where key.hasSuffix("|notifications") {
+        for (key, action) in stored(in: profile) where key.hasSuffix("|notifications") {
             out[String(key.dropLast("|notifications".count))] = allowed(action)
         }
         return out
@@ -489,50 +560,55 @@ enum SitePermissions {
     // MARK: Site Controls' rows
 
     /// Sites that asked for something this session, answered or not ("origin|kind"), so Site Controls shows the row
-    /// even when the question went by unanswered. Never a private window's: it remembers nothing about a site.
-    private static var asked: Set<String> = []
+    /// even when the question went by unanswered, one set per profile (#802). Never a private window's: it remembers
+    /// nothing about a site.
+    private static var asked: [UUID: Set<String>] = [:]
 
     /// The site at `origin` asked for `permission`: its row shows in Site Controls from now on, this session.
-    static func noteAsked(_ permission: SitePermission, origin: String?, isPrivate: Bool) {
+    static func noteAsked(_ permission: SitePermission, origin: String?, isPrivate: Bool, profile: UUID) {
         guard let origin, !isPrivate else { return }
-        asked.insert("\(origin)|\(permission.rawValue)")
+        asked[profile, default: []].insert("\(origin)|\(permission.rawValue)")
     }
 
-    static func hasAsked(_ permission: SitePermission, origin: String) -> Bool { asked.contains("\(origin)|\(permission.rawValue)") }
+    static func hasAsked(_ permission: SitePermission, origin: String, profile: UUID) -> Bool {
+        asked[profile]?.contains("\(origin)|\(permission.rawValue)") == true
+    }
 
     /// A site's permissions in Settings › Privacy › Sites: the ones with an answer kept, and those the editor was
     /// just changed to. A permission a site never asked for has nothing to show.
-    static func rows(origin: String, recentlyChanged: Set<String>) -> [SitePermission] {
+    static func rows(origin: String, recentlyChanged: Set<String>, profile: UUID) -> [SitePermission] {
         SitePermission.allCases.filter {
-            hasDecision($0, origin: origin) || recentlyChanged.contains("\(origin)|\($0.rawValue)")
+            hasDecision($0, origin: origin, profile: profile) || recentlyChanged.contains("\(origin)|\($0.rawValue)")
         }
     }
 
 
     /// The answers a permission is kept under on a site's page: its own, and those of frames from elsewhere on it.
     /// Apps to open also count the one app a site was told Always Open to ("origin|app:zoommtg").
-    private static func keys(for permission: SitePermission, on origin: String) -> [String] {
-        let own = keys(permission.kinds, on: origin)
+    private static func keys(for permission: SitePermission, on origin: String, profile: UUID) -> [String] {
+        let own = keys(permission.kinds, on: origin, profile: profile)
         guard permission == .apps else { return own }
-        return own + stored.keys.filter { $0.hasPrefix(origin + "|app:") }
+        return own + stored(in: profile).keys.filter { $0.hasPrefix(origin + "|app:") }
     }
 
     /// Whether anything is kept for `permission` on the site's page.
-    static func hasDecision(_ permission: SitePermission, origin: String) -> Bool { !keys(for: permission, on: origin).isEmpty }
+    static func hasDecision(_ permission: SitePermission, origin: String, profile: UUID) -> Bool {
+        !keys(for: permission, on: origin, profile: profile).isEmpty
+    }
 
     /// Site Controls state: Ask with nothing kept, Allow when every kept answer is yes, else Block. WebRTC reads its
     /// own kept answer, and Ask when the protection is on with nothing kept.
-    static func choice(_ permission: SitePermission, origin: String) -> PermissionChoice {
-        if permission == .webRTC { return WebRTCProtection.choice(origin: origin, in: nil) }
-        let now = stored
-        return PermissionChoice(answers: keys(for: permission, on: origin).compactMap { allowed(now[$0]) })
+    static func choice(_ permission: SitePermission, origin: String, profile: UUID) -> PermissionChoice {
+        if permission == .webRTC { return WebRTCProtection.choice(origin: origin, in: nil, profile: profile) }
+        let now = stored(in: profile)
+        return PermissionChoice(answers: keys(for: permission, on: origin, profile: profile).compactMap { allowed(now[$0]) })
     }
 
     /// Ask forgets every answer kept for it on the site's page, its frames' too. Allow or Block is kept for the site,
     /// for both camera and microphone at once, and for every frame from elsewhere that answered there before.
-    static func setChoice(_ choice: PermissionChoice, for permission: SitePermission, origin: String) {
-        var now = stored
-        let existing = keys(for: permission, on: origin)
+    static func setChoice(_ choice: PermissionChoice, for permission: SitePermission, origin: String, profile: UUID) {
+        var now = stored(in: profile)
+        let existing = keys(for: permission, on: origin, profile: profile)
         for k in existing { now[k] = nil }
         if let allowed = choice.allowed {
             let action = allowed && permission == .popups ? "automatic" : action(for: allowed)
@@ -540,8 +616,8 @@ enum SitePermissions {
             for k in existing where k.hasPrefix(origin + "|embed:") { now[k] = action }
             now["\(origin)|\(permission.primaryKind)"] = action
         }
-        stored = now
-        if permission == .notifications, choice != .allow { WebNotifications.shared.removeAll(origin: origin) }
+        setStored(now, in: profile)
+        if permission == .notifications, choice != .allow { WebNotifications.shared.removeAll(origin: origin, profile: profile) }
         if permission == .apps { ExternalLinks.forgetAnswers(origin: origin) }
         // The page that is open now has to feel it, not just the next one (#545).
         choiceChanged.send((permission, origin))
@@ -550,21 +626,22 @@ enum SitePermissions {
     /// Rows Site Controls shows for a site: anything asked this session or kept. No notifications or pop-ups in
     /// private windows. WebRTC always shows while protection is on (so calls can be allowed up front), unless WebKit
     /// has no switch for it.
-    static func shown(origin: String, isPrivate: Bool) -> [SitePermission] {
+    static func shown(origin: String, isPrivate: Bool, profile: UUID) -> [SitePermission] {
         SitePermission.allCases.filter { permission in
             if isPrivate, !permission.inPrivate { return false }
             if permission == .webRTC {
                 guard WebRTCProtection.isAvailable else { return false }
                 if WebRTCProtection.isOn { return true }
             }
-            return hasDecision(permission, origin: origin) || hasAsked(permission, origin: origin)
+            return hasDecision(permission, origin: origin, profile: profile) || hasAsked(permission, origin: origin, profile: profile)
         }
     }
 
     /// Whether the site has its own answer for `permission` (kept, or asked this session) rather than following the
     /// setting. `here` is a private tab's WebRTC choice.
-    static func isOwn(_ permission: SitePermission, origin: String, here: Bool? = nil) -> Bool {
-        hasDecision(permission, origin: origin) || hasAsked(permission, origin: origin) || (permission == .webRTC && here != nil)
+    static func isOwn(_ permission: SitePermission, origin: String, here: Bool? = nil, profile: UUID) -> Bool {
+        hasDecision(permission, origin: origin, profile: profile) || hasAsked(permission, origin: origin, profile: profile)
+            || (permission == .webRTC && here != nil)
     }
 
     /// Reset Permissions: the site back to how it started, as if it never asked. Every answer kept for it goes (its
@@ -575,11 +652,11 @@ enum SitePermissions {
     }
 
     /// `tabs`: the open tabs whose own answers for the site go too.
-    static func reset(origin: String, tabs: @autoclosure () -> [Tab] = LivePermissions.openTabs) {
-        LivePermissions.forgetTabAnswers(origin: origin, in: tabs())
-        forgetEverything(origin: origin)
-        asked = asked.filter { !$0.hasPrefix(origin + "|") }
-        WebNotifications.shared.removeAll(origin: origin)
+    static func reset(origin: String, profile: UUID, tabs: @autoclosure () -> [Tab] = LivePermissions.openTabs) {
+        // Only this profile's tabs lose their own answer: another profile's page is its own (#802).
+        LivePermissions.forgetTabAnswers(origin: origin, in: tabs().filter { $0.profile.id == profile })
+        forgetEverything(origin: origin, profile: profile)
+        WebNotifications.shared.removeAll(origin: origin, profile: profile)
         ExternalLinks.forgetAnswers(origin: origin)
         // Nothing is kept for the site now: every open page of it loses what that kept away.
         for permission in SitePermission.allCases { choiceChanged.send((permission, origin)) }
@@ -587,7 +664,7 @@ enum SitePermissions {
 
     #if DEBUG
     /// For tests: forgets which sites asked this session.
-    static func forgetAsked() { asked = [] }
+    static func forgetAsked() { asked = [:] }
     #endif
 
     /// What a question names the site as: its label, or "This page" for one with no origin.
@@ -597,8 +674,9 @@ enum SitePermissions {
 
     /// The site's notification answer on `tab`'s page: Allow or Block kept for the site, else the answer given on
     /// this page.
-    static func notifications(origin: String, tab: Tab?) -> Bool? {
-        kept(notifications(origin: origin), for: tab) ?? tab?.permissionAnswers.answer(key: origin, kind: "notifications")
+    static func notifications(origin: String, tab: Tab?, profile: UUID) -> Bool? {
+        kept(notifications(origin: origin, profile: profile), for: tab)
+            ?? tab?.permissionAnswers.answer(key: origin, kind: "notifications")
     }
 
     /// What you kept for a site; none for AI apps' pages, which are asked and so refused.
@@ -607,40 +685,43 @@ enum SitePermissions {
     }
 
     /// Asked like the camera, Remember checked to start. A private window never shows them anyway.
-    static func requestNotifications(origin: String, window: NSWindow?, isPrivate: Bool, tab: Tab? = nil) async -> Bool? {
-        if let known = notifications(origin: origin, tab: tab) { return known }
+    static func requestNotifications(origin: String, window: NSWindow?, isPrivate: Bool, tab: Tab? = nil,
+                                     profile: UUID) async -> Bool? {
+        if let known = notifications(origin: origin, tab: tab, profile: profile) { return known }
         guard let controller = WindowManager.shared.promptHost(for: window) else { tab?.noteUnanswered(.permission, "notifications"); return nil }
         let answer = await PermissionPrompt.ask(host: askerName(origin), origin: origin, answerKey: origin, what: "notifications", symbol: "bell.fill", in: controller, tab: tab,
                                                 title: String(localized: "Show notifications", comment: "A site's permission question, without its question mark. The site wants to show notifications."),
                                                 actions: [.deny, .allow], canRemember: true,
                                                 remembersByDefault: remembersByDefault(PermissionSubject.notifications),
                                                 answered: {
-                                                    knownAnswer(site: kept(notifications(origin: origin), for: tab),
+                                                    knownAnswer(site: kept(notifications(origin: origin, profile: profile), for: tab),
                                                                 page: tab?.permissionAnswers.answer(key: origin, kind: "notifications"))
                                                 })
         guard let answer else { return nil }
-        return rememberAnswer(answer, subject: PermissionSubject.notifications, origin: origin, tab: tab, isPrivate: isPrivate)
+        return rememberAnswer(answer, subject: PermissionSubject.notifications, origin: origin, tab: tab, isPrivate: isPrivate,
+                              profile: profile)
     }
 
     /// The location answer for `key` on `tab`'s page: Allow or Block kept, else the answer given on this page.
-    private static func location(key: String, tab: Tab?) -> Bool? {
-        kept(location(origin: key), for: tab) ?? tab?.permissionAnswers.answer(key: key, kind: "location")
+    private static func location(key: String, tab: Tab?, profile: UUID) -> Bool? {
+        kept(location(origin: key, profile: profile), for: tab) ?? tab?.permissionAnswers.answer(key: key, kind: "location")
     }
 
     /// The camera or microphone answer for `key` on `tab`'s page: Allow or Block kept, else the answer given on
     /// this page.
-    private static func decision(key: String, type: WKMediaCaptureType, tab: Tab?) -> Bool? {
-        kept(decision(origin: key, type: type), for: tab) ?? tab?.permissionAnswers.answer(key: key, kind: kind(type))
+    private static func decision(key: String, type: WKMediaCaptureType, tab: Tab?, profile: UUID) -> Bool? {
+        kept(decision(origin: key, type: type, profile: profile), for: tab)
+            ?? tab?.permissionAnswers.answer(key: key, kind: kind(type))
     }
 
     /// Location, asked the same way as the camera. A page with no origin to keep it under (file:) is asked every time.
     /// `pageSite`: the page's site when it has no tab (a pop-up's own page).
     static func requestLocation(origin securityOrigin: WKSecurityOrigin, window: NSWindow?, isPrivate: Bool, tab: Tab? = nil,
-                                pageSite: String? = nil) async -> WKPermissionDecision {
+                                pageSite: String? = nil, profile: UUID) async -> WKPermissionDecision {
         let frame = SiteOrigin.of(securityOrigin), page = pageSite ?? page(of: tab, frame: frame)
         let key = answerKey(frame: frame, page: page)
-        if let key, let known = location(key: key, tab: tab) { return known ? .grant : .deny }
-        noteAsked(.location, origin: page, isPrivate: isPrivate)
+        if let key, let known = location(key: key, tab: tab, profile: profile) { return known ? .grant : .deny }
+        noteAsked(.location, origin: page, isPrivate: isPrivate, profile: profile)
         guard let controller = WindowManager.shared.promptHost(for: window) else { tab?.noteUnanswered(.permission, "location"); return .deny }
         let answer = await PermissionPrompt.ask(host: askerName(frame: frame, page: page), origin: page, answerKey: key, what: "your location",
                                                 symbol: "location.fill", in: controller, tab: tab,
@@ -649,19 +730,20 @@ enum SitePermissions {
                                                 remembersByDefault: remembersByDefault(PermissionSubject.location),
                                                 answered: {
                                                     key.flatMap { key in
-                                                        knownAnswer(site: kept(location(origin: key), for: tab),
+                                                        knownAnswer(site: kept(location(origin: key, profile: profile), for: tab),
                                                                     page: tab?.permissionAnswers.answer(key: key, kind: "location"))
                                                     }
                                                 })
         guard let answer else { return .deny }
         guard let key else { return answer.action == "deny" ? .deny : .grant }
-        return rememberAnswer(answer, subject: PermissionSubject.location, origin: key, tab: tab, isPrivate: isPrivate) ? .grant : .deny
+        return rememberAnswer(answer, subject: PermissionSubject.location, origin: key, tab: tab, isPrivate: isPrivate,
+                              profile: profile) ? .grant : .deny
     }
 
     static func request(origin securityOrigin: WKSecurityOrigin, type: WKMediaCaptureType, window: NSWindow?, isPrivate: Bool,
-                        tab: Tab? = nil, pageSite: String? = nil) async -> WKPermissionDecision {
+                        tab: Tab? = nil, pageSite: String? = nil, profile: UUID) async -> WKPermissionDecision {
         let decision = await decide(frame: SiteOrigin.of(securityOrigin), type: type, window: window, isPrivate: isPrivate, tab: tab,
-                                    pageSite: pageSite)
+                                    pageSite: pageSite, profile: profile)
         // Who was given it, for the capture menu's Always Allow.
         let frame = SiteOrigin.of(securityOrigin)
         if decision == .grant, let tab, let key = answerKey(frame: frame, page: page(of: tab, frame: frame)) {
@@ -671,33 +753,33 @@ enum SitePermissions {
     }
 
     static func decide(frame: String?, type: WKMediaCaptureType, window: NSWindow?, isPrivate: Bool,
-                       tab: Tab?, pageSite: String? = nil) async -> WKPermissionDecision {
+                       tab: Tab?, pageSite: String? = nil, profile: UUID) async -> WKPermissionDecision {
         let page = pageSite ?? page(of: tab, frame: frame)
         let key = answerKey(frame: frame, page: page)
         let types = mediaTypes(for: type)
         // Every kind already answered: no question.
-        if let key, types.allSatisfy({ decision(key: key, type: $0, tab: tab) != nil }) {
-            return types.allSatisfy { decision(key: key, type: $0, tab: tab) == true } ? .grant : .deny
+        if let key, types.allSatisfy({ decision(key: key, type: $0, tab: tab, profile: profile) != nil }) {
+            return types.allSatisfy { decision(key: key, type: $0, tab: tab, profile: profile) == true } ? .grant : .deny
         }
         guard let controller = WindowManager.shared.promptHost(for: window) else {
             // Nowhere to ask (a sign-in popup): deny without keeping it, but note the ask so Site Controls shows a
             // row.
-            for type in types where key.flatMap({ decision(key: $0, type: type, tab: tab) }) == nil {
-                noteAsked(type == .microphone ? .microphone : .camera, origin: page, isPrivate: isPrivate)
+            for type in types where key.flatMap({ decision(key: $0, type: type, tab: tab, profile: profile) }) == nil {
+                noteAsked(type == .microphone ? .microphone : .camera, origin: page, isPrivate: isPrivate, profile: profile)
             }
             // A page with no one there says so to the AI app using it.
             tab?.noteUnanswered(.permission, type == .camera ? "camera" : type == .microphone ? "microphone" : "camera and microphone")
             return .deny
         }
         // A no for either kind already settles it; don't ask about the other.
-        if let key, types.contains(where: { decision(key: key, type: $0, tab: tab) == false }) { return .deny }
+        if let key, types.contains(where: { decision(key: key, type: $0, tab: tab, profile: profile) == false }) { return .deny }
         var allowed = true
         for type in types {
-            if let key, let known = decision(key: key, type: type, tab: tab) {
+            if let key, let known = decision(key: key, type: type, tab: tab, profile: profile) {
                 allowed = allowed && known
                 continue
             }
-            noteAsked(type == .microphone ? .microphone : .camera, origin: page, isPrivate: isPrivate)
+            noteAsked(type == .microphone ? .microphone : .camera, origin: page, isPrivate: isPrivate, profile: profile)
             let what: String, title: String
             switch type {
             case .camera: (what, title) = ("your camera", String(localized: "Use your camera", comment: "A site's permission question, without its question mark."))
@@ -713,14 +795,16 @@ enum SitePermissions {
                                                     remembersByDefault: remembersByDefault(PermissionSubject.media(type)),
                                                     answered: {
                                                         key.flatMap { key in
-                                                            knownAnswer(site: kept(decision(origin: key, type: type), for: tab),
+                                                            knownAnswer(site: kept(decision(origin: key, type: type, profile: profile), for: tab),
                                                                         page: tab?.permissionAnswers.answer(key: key, kind: kind(type)))
                                                         }
                                                     })
             // Esc or a closed window means "not now".
             guard let answer else { return .deny }
-            let isAllowed = key.map { rememberAnswer(answer, subject: PermissionSubject.media(type), origin: $0, tab: tab, isPrivate: isPrivate) }
-                ?? (answer.action != "deny")
+            let isAllowed = key.map {
+                rememberAnswer(answer, subject: PermissionSubject.media(type), origin: $0, tab: tab, isPrivate: isPrivate,
+                               profile: profile)
+            } ?? (answer.action != "deny")
             if !isAllowed { return .deny }
             allowed = allowed && isAllowed
         }
@@ -731,41 +815,42 @@ enum SitePermissions {
     /// share goes through macOS's ScreenCaptureKit picker, so a kept answer never captures without macOS asking.
     /// "Always" keeps the answer (a no too) for the site, "This time" for the page.
     static func requestDisplayCapture(origin securityOrigin: WKSecurityOrigin, window: NSWindow?, tab: Tab?,
-                                      isPrivate inPrivate: Bool = false, pageSite: String? = nil) async -> DisplayCaptureChoice {
+                                      isPrivate inPrivate: Bool = false, pageSite: String? = nil,
+                                      profile: UUID) async -> DisplayCaptureChoice {
         let frame = SiteOrigin.of(securityOrigin), page = pageSite ?? page(of: tab, frame: frame)
         // Same key as other questions: the page's site, or a cross-site frame scoped to that page.
         let key = answerKey(frame: frame, page: page)
         let isPrivate = inPrivate || tab?.isPrivate == true
         guard let controller = WindowManager.shared.promptHost(for: window) else {
-            noteAsked(.screen, origin: page, isPrivate: isPrivate)
+            noteAsked(.screen, origin: page, isPrivate: isPrivate, profile: profile)
             tab?.noteUnanswered(.permission, "screen sharing")
             return .deny
         }
-        if let key, let kept = screenAnswer(key: key, tab: tab) {
+        if let key, let kept = screenAnswer(key: key, tab: tab, profile: profile) {
             return DisplayCaptureChoice(kept)
         }
-        noteAsked(.screen, origin: page, isPrivate: isPrivate)
+        noteAsked(.screen, origin: page, isPrivate: isPrivate, profile: profile)
         // Only a secure top-level page keeps an answer; a cross-site frame may only answer this time.
         let canRemember = key != nil && frame == page && page?.hasPrefix("https://") == true
         let answer = await PermissionPrompt.ask(host: askerName(frame: frame, page: page), origin: page, answerKey: key, what: "your screen", symbol: "rectangle.on.rectangle",
                                                 in: controller, tab: tab, title: DisplayCaptureChoice.title,
                                                 actions: DisplayCaptureChoice.actions, canRemember: canRemember,
                                                 answered: {
-                                                    key.flatMap { screenAnswer(key: $0, tab: tab) }
+                                                    key.flatMap { screenAnswer(key: $0, tab: tab, profile: profile) }
                                                 })
         guard let answer else { return .deny }
         let choice = DisplayCaptureChoice(answer)
         if let key {
             _ = SitePermissions.rememberAnswer(PermissionAnswer(action: choice.action, remember: answer.remember),
                                               subject: PermissionSubject.screen, origin: key, tab: tab,
-                                              isPrivate: isPrivate)
+                                              isPrivate: isPrivate, profile: profile)
         }
         return choice
     }
 
     /// The site's kept choice, then the page's.
-    private static func screenAnswer(key: String, tab: Tab?) -> PermissionAnswer? {
-        if let site = kept(DisplayCaptureChoice(action: SitePermissions.action(PermissionSubject.screen, origin: key)), for: tab) {
+    private static func screenAnswer(key: String, tab: Tab?, profile: UUID) -> PermissionAnswer? {
+        if let site = kept(DisplayCaptureChoice(action: SitePermissions.action(PermissionSubject.screen, origin: key, profile: profile)), for: tab) {
             return PermissionAnswer(action: site.action, remember: true)
         }
         if let page = tab?.permissionAnswers.action(key: key, kind: PermissionSubject.screen),

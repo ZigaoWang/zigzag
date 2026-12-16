@@ -95,6 +95,12 @@
 - Session cookies pile up past what's kept for the next launch (2,000 a profile, 1 MB) → the ones sites set or changed most recently stay, so a sign-in outlasts cookies left from sites visited long ago, whatever their names; a file from an earlier version still comes back.
   Test: SessionCookiesTests.pastTheLimitARecentSignInStaysOverOldCookies
   Test: SessionCookiesTests.anUndatedFileStillComesBack
+- The files that keep them are sealed with a key from the Keychain, one for each profile, so a copy of a profile's folder doesn't bring its sign-ins with it; a file from before this is read as it is and sealed at the next launch, and when the key can't be read the file is kept, never replaced with a readable copy.
+  Test: SessionCookiesTests.theFilesAreSealedWithAKeyThatIsNotInThem
+  Test: SessionCookiesTests.aSealedFileIsNeverMadeReadableWithoutItsKey
+  Test: SessionCookiesTests.anEmptySaveKeepsASealedFileWithoutItsKey
+  Test: SessionCookiesTests.aPlaintextFileStillWorksWithoutAKey
+  Test: SessionCookiesTests.theKeychainIsAskedOnceForEachProfile
 - The same with Open a new window → they're gone, as before.
   Test: SessionCookiesTests.openANewWindowDropsThemUnread
 - A private window → none are kept.
@@ -134,6 +140,10 @@
   Test: SessionSafetyTests.aBackAndForwardWriteThatFailsAtQuitIsWrittenAgainAtOnce
 - One of Zigzag's files that can't be opened for a moment (too many files open) → read again a few times, a moment apart; still unreadable, it's set aside like any file that can't be read, never saved over.
   Test: SessionSafetyTests.aFileThatCantBeOpenedForAMomentIsReadAgain
+- One of Zigzag's files written by a newer Zigzag → left where it is, never read empty and saved over, and a toast says so; a session cookies or sessionStorage file is kept the same way.
+  Test: SessionSafetyTests.aNewerLibraryIsLeftAsItIs
+  Test: SessionCookiesTests.aNewerCookiesFileIsLeftAsItIs
+  Test: SessionCookiesTests.aNewerSessionStorageFileIsLeftAsItIs
 
 ## New tabs
 - ⌘T → the command bar opens centered on the window, near the top of the page.
@@ -204,6 +214,9 @@
   Test: BookmarksBarTests.aRowCarriedOverTheBarAndBackChangesNothing
 - Drag a tab right in its own place → the line shows set in, right under the row above.
   Test: NestedTabRowsTests.draggedRightTheLineSetsInRightUnderTheRowAbove
+- Carry a row or a picked set → its see-through copy hangs with its top at the pointer and a fixed step right of where it was held, as far as the screen has room, so the line's start and its indent show; a favorite's copy does the same over the list's line, while it's a row there. The step is set as it's picked up and doesn't change, so the copy moves at the pointer's step. The line's place, level and target don't change.
+  Test: CarriedCardLeadTests.theCardHangsBelowAndRightOfThePointerForTheWholeDrag
+  Test: CarriedCardLeadTests.nearTheScreensRightEdgeTheCardLeadsOnlyAsFarAsThereIsRoom
 - The last tab under a tab leaves → that tab's chevron goes too.
   Test: NestedTabRowsTests.theChevronGoesWithTheLastTabUnderIt
 - ⌃⇧→ (View › Tabs › Nest Tab) → the tab you're on goes under the tab above it at its level, with the tabs under it; ⌃⇧← (Unnest Tab) → it goes a level out, just after the tab it was under and that tab's run.
@@ -250,6 +263,9 @@
   Test: TabSleepTests.neverSleepsNoTabForTimeButMemoryAndCrowdsStillDo
 - A tab holding typed text, or one in use → it never sleeps on its own.
   Test: TabSleepTests.typedTextAndTabsInUseNeverSleep
+- A tab holding a file you picked, perhaps uploading → it stays awake too, so a sleep doesn't reload the page and cut the upload short, for half an hour from when the file was first seen; memory running short puts it to sleep anyway.
+  Test: TabSleepTests.aChosenFileStaysAwakeToo
+  Test: TabSleepTests.aChosenFileHoldsATabForHalfAnHourAtMost
 - A tab whose page would ask before you leave it → sleeping never asks, and closing it asleep closes at once.
   Test: LeavePageTests.aSleepingTabNeverAsks
 - Suspend Page on a running tab → it sleeps now, and you move to its opener or a neighbor.
@@ -497,6 +513,13 @@
   Test: MiniPlayerDockTests.itDocksOnlyInASidebarShownInItsWindow
   Test: MiniPlayerDockTests.itFloatsWhileTheSidebarIsHiddenAndComesBack
   Test: MiniPlayerDockTests.aSidebarHiddenOrTooShortFloatsTheVideoAndDocksWhenItCan
+- Floating, the sidebar hidden and brought out over the page, with the card in the way of the revealed sidebar card → the card moves clear to the sidebar's inner side, a margin away, following the drawer's curve; the sidebar tucking away pulls it back to its place. Either edge and the shorter floating sidebar do the same; a card that wouldn't cover the sidebar stays put, and a card at the screen edge moves above or below a shorter sidebar rather than off screen.
+  Test: MiniPlayerTests.aCardOverTheRevealedSidebarMovesClear
+  Test: MiniPlayerTests.aCardAtTheScreenEdgeMovesAboveAShorterSidebar
+  Test: MiniPlayerTests.aCardThatCannotClearStaysOnScreen
+  Test: MiniPlayerDockTests.itMovesAsideForTheSidebarOutOverThePage
+- Dragged or resized while the sidebar is out over the page → it stays where you let it go, over the sidebar too, and stays there once the sidebar goes.
+  Test: MiniPlayerDockTests.draggedOverTheSidebarOutOverThePageItStays
 - Docked, its minimize button → the video folds into its now-playing row and plays on; the row's button (Show Video) brings it back.
   Test: MiniPlayerDockTests.minimizeFoldsTheDockedVideoIntoItsRow
 - Folded, with the sidebar hidden or its window out of sight → it stays folded and plays on, never floating; the sidebar back, it's still folded into its row.

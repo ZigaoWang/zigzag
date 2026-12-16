@@ -10,12 +10,12 @@ nonisolated struct Origin: Hashable, Sendable, CustomStringConvertible {
     let port: Int?
 
     init?(_ url: URL?) {
-        guard let url, let scheme = url.scheme?.lowercased(), scheme == "https" || scheme == "http",
-              let host = url.host()?.lowercased(), !host.isEmpty else { return nil }
+        guard let identity = SiteIdentity(url: url), let scheme = identity.scheme,
+              scheme == "https" || scheme == "http" else { return nil }
         self.scheme = scheme
-        self.host = host
+        self.host = identity.exactHost
         // The default port is the same origin as no port.
-        let port = url.port
+        let port = identity.port
         self.port = (port == 443 && scheme == "https") || (port == 80 && scheme == "http") ? nil : port
     }
 
@@ -37,8 +37,9 @@ nonisolated struct Origin: Hashable, Sendable, CustomStringConvertible {
         if self == page { return true }
         guard page.scheme == "https", scheme == "https" || scheme == "http", port == nil, page.port == nil else { return false }
         if host == page.host { return true }
-        guard let site = PublicSuffix.registrableDomain(host) else { return false }
-        return site == PublicSuffix.registrableDomain(page.host)
+        guard let site = SiteIdentity(host: host)?.registrableDomain,
+              let other = SiteIdentity(host: page.host)?.registrableDomain else { return false }
+        return site == other
     }
 
     /// The exact same origin, which a menu lists before other parts of the site.

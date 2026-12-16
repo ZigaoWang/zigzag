@@ -60,6 +60,112 @@ struct CommandResult: Equatable {
     static func == (a: CommandResult, b: CommandResult) -> Bool { a.kind == b.kind && a.title == b.title && a.detail == b.detail }
 }
 
+/// A local source the command bar can include. The typed address and web search are not sources and always work.
+nonisolated enum CommandBarSource: String, CaseIterable, Codable, Sendable {
+    case openTabs, favorites, pinnedTabs, bookmarks, history, archivedTabs, commands
+
+    var title: String {
+        switch self {
+        case .openTabs: String(localized: "Open tabs", comment: "A source switch in Settings › Search: includes open tabs in the command bar.")
+        case .favorites: String(localized: "Favorites", comment: "A source switch in Settings › Search: includes favorites in the command bar.")
+        case .pinnedTabs: String(localized: "Pinned tabs", comment: "A source switch in Settings › Search: includes pinned tabs in the command bar.")
+        case .bookmarks: String(localized: "Bookmarks", comment: "A source switch in Settings › Search: includes saved bookmarks in the command bar.")
+        case .history: String(localized: "History", comment: "A source switch in Settings › Search: includes history in the command bar.")
+        case .archivedTabs: String(localized: "Archived tabs", comment: "A source switch in Settings › Search: includes archived tabs in the command bar.")
+        case .commands: String(localized: "Commands", comment: "A source switch in Settings › Search: includes commands in the command bar.")
+        }
+    }
+
+    /// More words "Find a setting" knows the row by, like the source's own name and its singular.
+    var keywords: String {
+        switch self {
+        case .openTabs: String(localized: "tabs tab open switch window", comment: "Words that find the Open tabs source setting with Find a setting in Settings. Not shown.")
+        case .favorites: String(localized: "favorites favourites favorite star", comment: "Words that find the Favorites source setting with Find a setting in Settings. Not shown.")
+        case .pinnedTabs: String(localized: "pinned tabs pin tab spaces", comment: "Words that find the Pinned tabs source setting with Find a setting in Settings. Not shown.")
+        case .bookmarks: String(localized: "bookmarks bookmark saved", comment: "Words that find the Bookmarks source setting with Find a setting in Settings. Not shown.")
+        case .history: String(localized: "history visited pages", comment: "Words that find the History source setting with Find a setting in Settings. Not shown.")
+        case .archivedTabs: String(localized: "archive archived tabs tab restore", comment: "Words that find the Archived tabs source setting with Find a setting in Settings. Not shown.")
+        case .commands: String(localized: "commands command actions", comment: "Words that find the Commands source setting with Find a setting in Settings. Not shown.")
+        }
+    }
+}
+
+/// Which local sources the command bar searches. One global set for every profile and space; every source is on by
+/// default, and a missing key or flag reads as on so older settings keep the current behavior.
+nonisolated struct CommandBarSources: Codable, Equatable, Sendable {
+    static let defaultsKey = "CommandBarSources"
+
+    var openTabs = true
+    var favorites = true
+    var pinnedTabs = true
+    var bookmarks = true
+    var history = true
+    var archivedTabs = true
+    var commands = true
+
+    static let all = CommandBarSources()
+
+    static var current: CommandBarSources {
+        get { read(from: .standard) }
+        set { newValue.write() }
+    }
+
+    subscript(source: CommandBarSource) -> Bool {
+        get {
+            switch source {
+            case .openTabs: openTabs
+            case .favorites: favorites
+            case .pinnedTabs: pinnedTabs
+            case .bookmarks: bookmarks
+            case .history: history
+            case .archivedTabs: archivedTabs
+            case .commands: commands
+            }
+        }
+        set {
+            switch source {
+            case .openTabs: openTabs = newValue
+            case .favorites: favorites = newValue
+            case .pinnedTabs: pinnedTabs = newValue
+            case .bookmarks: bookmarks = newValue
+            case .history: history = newValue
+            case .archivedTabs: archivedTabs = newValue
+            case .commands: commands = newValue
+            }
+        }
+    }
+
+    init() {}
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.singleValueContainer().decode([String: Bool].self)
+        self.init()
+        for source in CommandBarSource.allCases {
+            if let value = values[source.rawValue] { self[source] = value }
+        }
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(Dictionary(uniqueKeysWithValues: CommandBarSource.allCases.map { ($0.rawValue, self[$0]) }))
+    }
+
+    static func read(from defaults: UserDefaults) -> CommandBarSources {
+        var sources = CommandBarSources()
+        guard let values = defaults.dictionary(forKey: defaultsKey) else { return sources }
+        for source in CommandBarSource.allCases {
+            if let value = values[source.rawValue] as? Bool { sources[source] = value }
+        }
+        return sources
+    }
+
+    func write(to defaults: UserDefaults = .standard) {
+        var values: [String: Bool] = [:]
+        for source in CommandBarSource.allCases { values[source.rawValue] = self[source] }
+        defaults.set(values, forKey: Self.defaultsKey)
+    }
+}
+
 /// Turns what you typed into ranked results: URLs, searches, open tabs, bookmarks and history.
 enum CommandRanker {
     /// Where typed, pasted, dropped or selected text goes. A scheme-less address tries https, then http once, as
@@ -178,18 +284,32 @@ enum CommandRanker {
     /// how often and how lately you went, and the ones you keep at hand (open tabs, favorites, pinned tabs).
     /// `manager`: the browser window whose open tabs count, if there is one. `history`: the sites History has for
     /// `completionPrefix(for: text)`, read off the main thread (`HistoryLookup`).
-    static func inlineCompletion(for text: String, manager: TabManager?, profile: Profile, history: [(entry: HistoryEntry, score: Double)]) -> InlineCompletion.Match? {
+    static func inlineCompletion(for text: String, manager: TabManager?, profile: Profile, history: [(entry: HistoryEntry, score: Double)],
+                                 sources: CommandBarSources = .current) -> InlineCompletion.Match? {
         guard let bare = completionPrefix(for: text) else { return nil }
-        var sites: [InlineCompletion.Site] = history.compactMap { entry, score in
+        let historySites = sources.history ? history : []
+        var sites: [InlineCompletion.Site] = historySites.compactMap { entry, score in
             InlineCompletion.target(entry.url, wholePage: true).map { InlineCompletion.Site(url: $0, score: score) }
         }
         // Each place a site is kept at hand counts as much as a visit this week.
         // What you keep at hand in this profile: another's open pages, favorites and pinned tabs aren't suggested here.
-        let kept = (manager?.allTabs ?? []).filter { $0.homeProfile === profile }.compactMap(\.url) + Library.shared.favorites(in: profile.id).map(\.url)
-            + Library.shared.spaces(in: profile.id).flatMap(\.bookmarks).map(\.url)
-        // Whether its host or a shorter form of it matches is for `best` to say.
-        for url in kept where HistoryStore.normalizedHost(url).contains(bare) {
-            if let site = InlineCompletion.target(url, wholePage: false) { sites.append(InlineCompletion.Site(url: site, score: 1)) }
+        let open = sources.openTabs ? (manager?.allTabs ?? []).filter { $0.homeProfile === profile }.compactMap(\.url) : []
+        let includeFavorites = sources.favorites
+        let includePinned = sources.pinnedTabs
+        if includeFavorites || includePinned,
+           let keptSites = CommandBarSearchIndexStore.shared.hostSites(prefix: bare, profileID: profile.id,
+                                                                       includeFavorites: includeFavorites, includePinned: includePinned) {
+            for url in open where HistoryStore.normalizedHost(url).contains(bare) {
+                if let site = InlineCompletion.target(url, wholePage: false) { sites.append(InlineCompletion.Site(url: site, score: 1)) }
+            }
+            sites += keptSites
+        } else {
+            let kept = open + (includeFavorites ? Library.shared.favorites(in: profile.id).map(\.url) : [])
+                + (includePinned ? Library.shared.spaces(in: profile.id).flatMap(\.bookmarks).map(\.url) : [])
+            // Whether its host or a shorter form of it matches is for `best` to say.
+            for url in kept where HistoryStore.normalizedHost(url).contains(bare) {
+                if let site = InlineCompletion.target(url, wholePage: false) { sites.append(InlineCompletion.Site(url: site, score: 1)) }
+            }
         }
         return InlineCompletion.best(for: text, among: InlineCompletion.merge(sites))
     }
@@ -477,8 +597,11 @@ enum CommandRanker {
     /// pages to open and searches. `history`: the pages History has for the text, read off the main thread
     /// (`HistoryLookup`, asked for `historyLimit` of them; nil while it still is), so these results never wait on History.
     static func results(for text: String, manager: TabManager?, profile: Profile, suggestions: [String], history: [HistoryEntry]?,
-                        editingCurrent: Bool, historyOnly: Bool, leavingOutFailed: Bool = false) -> [CommandResult] {
+                        editingCurrent: Bool, historyOnly: Bool, leavingOutFailed: Bool = false,
+                        sources: CommandBarSources = .current) -> [CommandResult] {
         let query = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        // Search history asks for history itself, so the History switch leaves it alone.
+        let includesHistory = sources.history || historyOnly
         var results: [CommandResult] = []
         var seen = Set<String>()
         func add(_ result: CommandResult, key: String) {
@@ -504,6 +627,7 @@ enum CommandRanker {
                 }
                 return results
             }
+            guard sources.openTabs else { return results }
             // Nothing typed yet: recent tabs, so switching is one keystroke away.
             let recent = recentChoices((manager?.recentTabs ?? []).filter { $0.homeProfile === profile }, selected: manager?.selectedTab,
                                        failed: \.showsErrorPage, leavingOutFailed: leavingOutFailed)
@@ -521,7 +645,7 @@ enum CommandRanker {
         // What you typed always comes first, as a search or the address it names, so Return never does something
         // else: someone typing "settings" may want to search the web for it. Zigzag's own commands follow, the ones
         // you've named ("import", "pin tab") right under it, then those the words only touch through a keyword.
-        let matched = historyOnly ? [] : manager.map { commands(for: query, context: context(for: $0)) } ?? []
+        let matched = (!historyOnly && sources.commands) ? manager.map { commands(for: query, context: context(for: $0)) } ?? [] : []
         let named = matched.filter { Self.isNamed($0, by: words) }
         func addActions(_ list: [Action]) {
             for action in list {
@@ -545,45 +669,66 @@ enum CommandRanker {
         addActions(matched.filter { !Self.isNamed($0, by: words) })
 
         if !historyOnly {
-            var tabCount = 0
-            let offered = Set(matched.map(\.id))
-            // Open pages of this profile: one typed for here never lands you in another profile's.
-            for tab in (manager?.recentTabs ?? []) + (manager?.allTabs ?? []) where tabCount < 3 && tab.homeProfile === profile {
-                guard let url = tab.url, matches(words, tab.displayTitle, url.absoluteString),
-                      !repeatsCommand(url, offered: offered) else { continue }
-                let key = TabManager.normalize(url)
-                guard !seen.contains(key) else { continue }
-                add(CommandResult(kind: .switchTo(tab.id), title: tab.displayTitle, detail: detail(displayURL(url), under: tab.displayTitle), icon: tab.displayIcon), key: key)
-                tabCount += 1
+            if sources.openTabs {
+                var tabCount = 0
+                let offered = Set(matched.map(\.id))
+                // Open pages of this profile: one typed for here never lands you in another profile's.
+                for tab in (manager?.recentTabs ?? []) + (manager?.allTabs ?? []) where tabCount < 3 && tab.homeProfile === profile {
+                    guard let url = tab.url, matches(words, tab.displayTitle, url.absoluteString),
+                          !repeatsCommand(url, offered: offered) else { continue }
+                    let key = TabManager.normalize(url)
+                    guard !seen.contains(key) else { continue }
+                    add(CommandResult(kind: .switchTo(tab.id), title: tab.displayTitle, detail: detail(displayURL(url), under: tab.displayTitle), icon: tab.displayIcon), key: key)
+                    tabCount += 1
+                }
             }
             var bookmarkCount = 0
             // Favorites first: they're the sites you go to most.
-            let shown = Library.shared.favorites(in: profile.id)
-            let favorites = Set(shown.map(\.id))
-            let pinned = Library.shared.spaces(in: profile.id).flatMap(\.bookmarks)
-            for bookmark in shown + pinned where bookmarkCount < 3 {
-                guard matches(words, bookmark.title, bookmark.url.absoluteString) else { continue }
-                let key = TabManager.normalize(bookmark.url)
-                guard !seen.contains(key) else { continue }
-                add(CommandResult(kind: .bookmark(bookmark.id), title: bookmark.title, detail: detail(displayURL(bookmark.url), under: bookmark.title),
-                                  icon: bookmark.displayIcon, isFavorite: favorites.contains(bookmark.id)), key: key)
-                bookmarkCount += 1
+            let includeFavorites = sources.favorites
+            let includePinned = sources.pinnedTabs
+            if includeFavorites || includePinned {
+                if let rows = CommandBarSearchIndexStore.shared.rows(for: query, profileID: profile.id, excluding: seen,
+                                                                     limit: 3 - bookmarkCount, includeFavorites: includeFavorites,
+                                                                     includePinned: includePinned) {
+                    for row in rows where bookmarkCount < 3 {
+                        // The last index can still list a page removed while the next one builds.
+                        guard let bookmark = Library.shared.bookmark(row.id) else { continue }
+                        let key = TabManager.normalize(row.url)
+                        add(CommandResult(kind: .bookmark(row.id), title: row.title, detail: detail(displayURL(row.url), under: row.title),
+                                          icon: bookmark.displayIcon, isFavorite: row.isFavorite), key: key)
+                        bookmarkCount += 1
+                    }
+                } else {
+                    let shown = includeFavorites ? Library.shared.favorites(in: profile.id) : []
+                    let favorites = Set(shown.map(\.id))
+                    let pinned = includePinned ? Library.shared.spaces(in: profile.id).flatMap(\.bookmarks) : []
+                    for bookmark in shown + pinned where bookmarkCount < 3 {
+                        guard matches(words, bookmark.title, bookmark.url.absoluteString) else { continue }
+                        let key = TabManager.normalize(bookmark.url)
+                        guard !seen.contains(key) else { continue }
+                        add(CommandResult(kind: .bookmark(bookmark.id), title: bookmark.title, detail: detail(displayURL(bookmark.url), under: bookmark.title),
+                                          icon: bookmark.displayIcon, isFavorite: favorites.contains(bookmark.id)), key: key)
+                        bookmarkCount += 1
+                    }
+                }
             }
             // Bookmarks, after pinned pages: the library you keep for later.
-            var savedCount = 0
-            for page in BookmarkStore.shared.search(query, in: profile.id, limit: 12) where savedCount < 3 {
-                guard let url = page.url else { continue }
-                let key = TabManager.normalize(url)
-                guard !seen.contains(key) else { continue }
-                let title = page.title.isEmpty ? url.host().map { $0.withoutWWW } ?? displayURL(url) : page.title
-                add(CommandResult(kind: .savedBookmark(url), title: title, detail: detail(displayURL(url), under: title),
-                                  icon: SiteIcons.shownIcon(for: url, privateStore: manager?.privateStore)), key: key)
-                savedCount += 1
+            if sources.bookmarks {
+                var savedCount = 0
+                for page in BookmarkStore.shared.search(query, in: profile.id, limit: 12) where savedCount < 3 {
+                    guard let url = page.url else { continue }
+                    let key = TabManager.normalize(url)
+                    guard !seen.contains(key) else { continue }
+                    let title = page.title.isEmpty ? url.host().map { $0.withoutWWW } ?? displayURL(url) : page.title
+                    add(CommandResult(kind: .savedBookmark(url), title: title, detail: detail(displayURL(url), under: title),
+                                      icon: SiteIcons.shownIcon(for: url, privateStore: manager?.privateStore)), key: key)
+                    savedCount += 1
+                }
             }
         }
 
         // Tabs that tidied themselves away: still a few letters from coming back.
-        if !historyOnly {
+        if !historyOnly && sources.archivedTabs {
             for entry in TabArchive.shared.search(words, limit: 2, where: { Library.shared.profileID(ofSpace: $0.spaceID) == profile.id }) {
                 let key = TabManager.normalize(entry.url)
                 guard !seen.contains(key) else { continue }
@@ -595,23 +740,25 @@ enum CommandRanker {
             }
         }
 
-        var historyCount = 0
-        let shown = historyOnly ? 10 : 4
-        for entry in history ?? [] where historyCount < shown {
-            let key = TabManager.normalize(entry.url)
-            guard !seen.contains(key), !SearchFolding.isSearchResultsPage(entry.url) else { continue }
-            let title = entry.title.isEmpty ? displayURL(entry.url) : entry.title
-            add(CommandResult(kind: .history(entry.url), title: title,
-                              detail: detail(displayURL(entry.url), under: title), icon: SiteIcons.shownIcon(for: entry.url, privateStore: manager?.privateStore)), key: key)
-            historyCount += 1
-        }
+        if includesHistory {
+            var historyCount = 0
+            let shown = historyOnly ? 10 : 4
+            for entry in history ?? [] where historyCount < shown {
+                let key = TabManager.normalize(entry.url)
+                guard !seen.contains(key), !SearchFolding.isSearchResultsPage(entry.url) else { continue }
+                let title = entry.title.isEmpty ? displayURL(entry.url) : entry.title
+                add(CommandResult(kind: .history(entry.url), title: title,
+                                  detail: detail(displayURL(entry.url), under: title), icon: SiteIcons.shownIcon(for: entry.url, privateStore: manager?.privateStore)), key: key)
+                historyCount += 1
+            }
 
-        // Searching history and nothing matches: never a blank bar. Say so, with the web search one Return away. Still
-        // being read: nothing yet, rather than saying nothing matches a beat before it does.
-        if historyOnly, results.isEmpty, history != nil {
-            add(CommandResult(kind: .search(query), title: String(localized: "Search the web for “\(query)”", comment: "Command bar result when nothing in history matches. The query is what was typed."),
-                              detail: String(localized: "Nothing in your history matches", comment: "Under the command bar's search-the-web result, when nothing in history matches."),
-                              symbol: "magnifyingglass"), key: "search:\(query)")
+            // Searching history and nothing matches: never a blank bar. Say so, with the web search one Return away. Still
+            // being read: nothing yet, rather than saying nothing matches a beat before it does.
+            if historyOnly, results.isEmpty, history != nil {
+                add(CommandResult(kind: .search(query), title: String(localized: "Search the web for “\(query)”", comment: "Command bar result when nothing in history matches. The query is what was typed."),
+                                  detail: String(localized: "Nothing in your history matches", comment: "Under the command bar's search-the-web result, when nothing in history matches."),
+                                  symbol: "magnifyingglass"), key: "search:\(query)")
+            }
         }
 
         if !historyOnly && url(from: query) == nil {

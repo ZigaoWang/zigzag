@@ -148,7 +148,8 @@ enum DownloadHandoff {
 
     /// Asks where a handoff goes unless the page, site or rule already answered. Asked in the page's window; with no
     /// window, nothing is handed off. A link that starts a download asks once.
-    static func decide(_ rule: DownloadRule, request: Request, tab: Tab? = nil, forDownload: Bool = false) async -> Decision {
+    static func decide(_ rule: DownloadRule, request: Request, tab: Tab? = nil, forDownload: Bool = false,
+                       profile: UUID) async -> Decision {
         // Guards callers that pass a rule directly.
         guard !request.isPrivate || rule.runsInPrivateWindows else { return Decision(gate: .browser) }
         guard isHandoffable(request.url) else { return Decision(gate: .browser) }
@@ -164,7 +165,7 @@ enum DownloadHandoff {
             return Decision(gate: answered)
         }
         // The site's kept answer doesn't apply in a private window.
-        if !request.isPrivate, let pageOrigin, let kept = SitePermissions.action(subject, origin: pageOrigin),
+        if !request.isPrivate, let pageOrigin, let kept = SitePermissions.action(subject, origin: pageOrigin, profile: profile),
            let answered = keptGate(kept) {
             return Decision(gate: answered)
         }
@@ -212,7 +213,7 @@ enum DownloadHandoff {
                    keptGate(kept) != nil {
                     return PermissionAnswer(action: kept, remember: false)
                 }
-                if siteMayKeep, let pageOrigin, let kept = SitePermissions.action(subject, origin: pageOrigin),
+                if siteMayKeep, let pageOrigin, let kept = SitePermissions.action(subject, origin: pageOrigin, profile: profile),
                    keptGate(kept) != nil {
                     return PermissionAnswer(action: kept, remember: true, scopeIndex: 1)
                 }
@@ -233,7 +234,7 @@ enum DownloadHandoff {
             remembered.handoffAnswer = action
             DownloadRulesStore.shared.update(remembered)
         } else if answer.scopeIndex == 1, siteMayKeep, let pageOrigin, !request.isPrivate {
-            SitePermissions.remember(action, subject: subject, origin: pageOrigin)
+            SitePermissions.remember(action, subject: subject, origin: pageOrigin, profile: profile)
         } else if let pageOrigin, let tab {
             tab.permissionAnswers.note(action, key: pageOrigin, kind: kind)
         }
@@ -258,8 +259,8 @@ enum DownloadHandoff {
 
     /// Whether an endpoint is local. Cookies never go to a remote host, so a remote seedbox gets no site sign-in.
     static func serviceIsOnThisMac(_ endpoint: String) -> Bool {
-        guard let host = URL(string: endpoint)?.host()?.lowercased() else { return false }
-        return host == "localhost" || host == "127.0.0.1" || host == "::1" || host == "[::1]"
+        guard let url = URL(string: endpoint) else { return false }
+        return Loopback.isLoopback(url)
     }
 
     /// Scripts and apps run locally; RPC services must be local; Open URL may carry cookies only to a custom scheme

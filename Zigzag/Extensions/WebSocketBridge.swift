@@ -89,8 +89,8 @@ import WebKit
     /// could reach anyway: this Mac (a companion app's server), or the hosts its site access grants now. `wss://host`
     /// matches as `https://host`.
     static func allows(_ url: URL, context: WKWebExtensionContext) -> Bool {
-        guard let scheme = url.scheme?.lowercased(), ["ws", "wss"].contains(scheme), let host = url.host(), !host.isEmpty,
-              url.user == nil, url.password == nil,
+        guard let scheme = url.scheme?.lowercased(), ["ws", "wss"].contains(scheme),
+              let host = url.host(percentEncoded: false), !host.isEmpty, url.user == nil, url.password == nil,
               var parts = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return false }
         if isLoopback(host) { return true }
         parts.scheme = scheme == "wss" ? "https" : "http"
@@ -100,13 +100,7 @@ import WebKit
 
     /// localhost, 127.0.0.0/8 or ::1: this Mac.
     nonisolated static func isLoopback(_ host: String) -> Bool {
-        var name = host.lowercased()
-        if name.hasPrefix("["), name.hasSuffix("]") { name = String(name.dropFirst().dropLast()) }
-        if name.hasSuffix(".") { name.removeLast() }
-        if name == "localhost" || name == "::1" || name == "0:0:0:0:0:0:0:1" { return true }
-        let octets = name.split(separator: ".", omittingEmptySubsequences: false)
-        guard octets.count == 4, octets.allSatisfy({ !$0.isEmpty && $0.count <= 3 && $0.allSatisfy(\.isASCII) && UInt8($0) != nil }) else { return false }
-        return octets[0] == "127"
+        Loopback.isLoopback(host: host)
     }
 
     private func receive() {

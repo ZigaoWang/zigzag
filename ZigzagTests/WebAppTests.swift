@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import os
 import Testing
 @testable import Zigzag
 
@@ -18,10 +19,10 @@ struct WebAppTests {
 
     private func icon() -> CGImage { WebAppIcon.render(nil, name: "Example")! }
 
-    private func spec(id: String? = nil, name: String = "Example", launcher: URL) -> WebAppBundle.Spec {
+    private func spec(id: String? = nil, name: String = "Example", hostTeam: String? = nil, launcher: URL) -> WebAppBundle.Spec {
         let url = URL(string: "https://example.com/")!
         return WebAppBundle.Spec(id: id ?? WebApps.makeID(url: url, profileID: profile), name: name, url: url, host: host,
-                                 hostPath: "/Applications/Zigzag.app", launcher: launcher, icns: WebAppIcon.icns(from: icon())!,
+                                 hostPath: "/Applications/Zigzag.app", hostTeam: hostTeam, launcher: launcher, icns: WebAppIcon.icns(from: icon())!,
                                  missingHostMessage: "Gone")
     }
 
@@ -59,6 +60,19 @@ struct WebAppTests {
                      "zigzag-webapp://open/0123456789abcdef?url=https://evil.com", "zigzag-webapp://open/../0123456789abcdef"] {
             #expect(WebAppLink.parse(URL(string: text)!) == nil, "\(text)")
         }
+    }
+
+    /// The small app builds its link with the id as one escaped path part (#835), so an id read from a changed
+    /// Info.plist can't add a path segment, a query or a fragment.
+    @Test func launcherLinksEscapeTheIDAsOnePathPart() {
+        let id = "0123456789abcdef"
+        #expect(WebAppLauncher.link(.open, id: id)?.absoluteString == "zigzag-webapp://open/0123456789abcdef")
+        #expect(WebAppLauncher.link(.close, id: id)?.absoluteString == "zigzag-webapp://close/0123456789abcdef")
+        #expect(WebAppLauncher.link(.open, id: "") == nil)
+        let weird = WebAppLauncher.link(.open, id: "a/b?c#d")!
+        #expect(weird.absoluteString == "zigzag-webapp://open/a%2Fb%3Fc%23d")
+        #expect(WebAppLink.parse(weird) == nil)
+        #expect(WebAppLink.parse(WebAppLauncher.link(.open, id: "../0123456789abcdef")!) == nil)
     }
 
     // MARK: Where links go
@@ -124,6 +138,10 @@ struct WebAppTests {
         #expect(plist["ZigzagWebAppID"] as? String == spec.id)
         #expect(plist["ZigzagHostBundleIdentifier"] as? String == host)
         #expect(plist["ZigzagHostPath"] as? String == "/Applications/Zigzag.app")
+        #expect(plist["ZigzagHostTeamIdentifier"] == nil)
+        // The team that signed the Zigzag making the app is recorded when there is one.
+        let signed = WebAppBundle.infoPlist(self.spec(hostTeam: "432GL3WKY2", launcher: fakeLauncher(in: dir)))
+        #expect(signed["ZigzagHostTeamIdentifier"] as? String == "432GL3WKY2")
     }
 
     @Test func iconFileHoldsEverySize() {
@@ -188,6 +206,31 @@ struct WebAppTests {
         #expect(read.shortName == "Wiki")
         #expect(read.icons.map(\.url.absoluteString) == ["https://en.wikipedia.org/w/icons/192.png", "https://cdn.example/m.png"])
         #expect(read.icons.last?.fillsSquare == true)
+    }
+
+    /// Add to Dock fetches the manifest and icons a page names as site icons are fetched: a page on the web can't
+    /// point them at this Mac; a page on this Mac gets its own (#886).
+    @Test func aPageOnTheWebCantPointItsManifestAtThisMac() async throws {
+        let hits = OSAllocatedUnfairLock(initialState: [String]())
+        let server = try LocalPageServer { _, path in
+            hits.withLock { $0.append(path) }
+            return .html(#"{"name":"Local App","icons":[]}"#)
+        }
+        defer { server.stop() }
+        let local = try await server.start()
+        let manifest = local.appendingPathComponent("manifest.json")
+        var facts = WebAppIcon.PageFacts(title: "Example Domain")
+        facts.manifest = manifest
+        facts.icons = [WebAppIcon.Candidate(url: local.appendingPathComponent("icon.png"), size: 512, fillsSquare: true)]
+        let web = try #require(URL(string: "https://example.com/"))
+        let fromWeb = await WebAppIconFinder.look(facts: facts, url: web)
+        #expect(fromWeb.name == "Example Domain")
+        #expect(fromWeb.picture == nil)
+        #expect(hits.withLock { $0 }.isEmpty)
+
+        let fromHere = await WebAppIconFinder.look(facts: facts, url: local)
+        #expect(fromHere.name == "Local App")
+        #expect(hits.withLock { $0 }.contains("/manifest.json"))
     }
 
     @Test func fileNamesAreSafe() {
@@ -280,6 +323,43 @@ struct WebAppTests {
 
     @Test func zigzagCarriesTheLauncher() {
         #expect(FileManager.default.isExecutableFile(atPath: WebAppInstaller.launcher.path))
+    }
+
+    /// The launcher may hand its links only to an app with the recorded bundle id whose code signature is valid and,
+    /// when a team is recorded, by that team (#835). Ad hoc signing is valid here; the same-user caveat stays.
+    @Test func hostMustBeValidlySignedWithTheRecordedBundleID() throws {
+        let dir = scratch()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let spec = spec(launcher: fakeLauncher(in: dir))
+        let made = try WebAppBundle.install(spec, in: dir.appendingPathComponent("Apps", isDirectory: true), replacing: nil)
+        let identifier = WebApps.bundleIdentifier(host: host, id: spec.id)
+        #expect(WebAppLauncher.isTrustedHost(made, identifier: identifier, team: nil))
+        #expect(WebAppLauncher.team(of: made) == nil)
+        #expect(!WebAppLauncher.isTrustedHost(made, identifier: host, team: nil))
+        #expect(!WebAppLauncher.isTrustedHost(made, identifier: identifier, team: "432GL3WKY2"))
+        #expect(!WebAppLauncher.isTrustedHost(made, identifier: "", team: nil))
+        #expect(!WebAppLauncher.isTrustedHost(dir, identifier: identifier, team: nil))
+        // A copy with its signature removed is not.
+        let unsigned = dir.appendingPathComponent("Unsigned.app", isDirectory: true)
+        try FileManager.default.copyItem(at: made, to: unsigned)
+        let remove = Process()
+        remove.executableURL = URL(fileURLWithPath: "/usr/bin/codesign")
+        remove.arguments = ["--remove-signature", unsigned.path]
+        try remove.run()
+        remove.waitUntilExit()
+        #expect(remove.terminationStatus == 0)
+        #expect(!WebAppLauncher.isTrustedHost(unsigned, identifier: identifier, team: nil))
+    }
+
+    /// Open that can't open the app now says why, in words that name the app, instead of doing nothing (#875).
+    @Test func openingAnAppThatCantBeOpenedSaysWhy() {
+        let app = WebApp(id: "0123456789abcdef", name: "GitHub", url: URL(string: "https://github.com/")!, profileID: profile,
+                         spaceID: UUID(), bundlePath: "/x.app", created: Date())
+        let gone = WebAppOpenFailure.bundleGone
+        #expect(gone.title(for: app) == String(localized: "Couldn’t open \(app.name)", comment: "Title of the sheet shown when an installed app can’t be opened. The placeholder is the app’s name."))
+        #expect(gone.message == String(localized: "It may have been moved or deleted. Reinstall makes a new copy.", comment: "Message of the sheet shown when an installed app can’t be opened because its app is gone."))
+        #expect(WebAppOpenFailure.launchFailed.message == String(localized: "It may have been moved or deleted, or it didn’t start. Reinstall makes a new copy, or Show in Finder opens the app that’s there.", comment: "Message of the sheet shown when an installed app can’t be opened because macOS couldn’t start it."))
+        #expect(WebAppOpenFailure.reinstallFailed.message != gone.message)
     }
 }
 

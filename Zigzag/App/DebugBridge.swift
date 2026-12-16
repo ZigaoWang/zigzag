@@ -309,7 +309,8 @@ enum DebugBridge {
             guard let tab = mini?.tab ?? browser?.tabManager.selectedTab, let origin = SiteOrigin.of(tab.url) else { break }
             let window = mini?.window ?? browser?.window
             Task {
-                let answer = await SitePermissions.requestNotifications(origin: origin, window: window, isPrivate: tab.isPrivate, tab: tab)
+                let answer = await SitePermissions.requestNotifications(origin: origin, window: window, isPrivate: tab.isPrivate,
+                                                                       tab: tab, profile: tab.profile.id)
                 debugLog("miniask \(arg): \(answer.map { $0 ? "allowed" : "not allowed" } ?? "put off")")
             }
         case "minianswer":
@@ -2113,6 +2114,33 @@ enum DebugBridge {
             event(.leftMouseUp, n[2]).map { NSApp.postEvent($0, atStart: false) }
             event(.leftMouseDragged, n[1] + (n[2] - n[1]) / 8).map(window.sendEvent)
             debugLog("dragpath \(arg) done")
+        case "dragmeasure":
+            // dragmeasure x y1 y2 [steps]: the drag `dragpath` makes, in that many moves (60 unless given), each one
+            // timed. Logs the resolver's average and worst pass, the worst whole move on the main thread, and how many
+            // moves changed the target or moved the line, so a drag on a big space can be measured without a hand.
+            // It lets go at the end, so the rows really move: a test copy's own data only.
+            guard !(ProcessInfo.processInfo.environment["ZIGZAG_DATA_DIR"] ?? "").isEmpty else { debugLog("dragmeasure refused: not a test copy"); break }
+            let f = arg.split(separator: " ").compactMap { Double($0) }
+            guard f.count >= 3, let window = controller.window else { break }
+            let steps = max(2, Int(f.count > 3 ? f[3] : 60))
+            SidebarDragTiming.reset()
+            SidebarDragTiming.measured = true
+            func event(_ type: NSEvent.EventType, _ y: Double) -> NSEvent? {
+                NSEvent.mouseEvent(with: type, location: NSPoint(x: f[0], y: window.frame.height - y), modifierFlags: [],
+                                   timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                                   context: nil, eventNumber: 0, clickCount: 1, pressure: type == .leftMouseUp ? 0 : 1)
+            }
+            for step in 2...steps {
+                event(.leftMouseDragged, f[1] + (f[2] - f[1]) * Double(step) / Double(steps)).map { NSApp.postEvent($0, atStart: false) }
+            }
+            event(.leftMouseUp, f[2]).map { NSApp.postEvent($0, atStart: false) }
+            // A press only becomes a drag 4 points in, as a hand's does: the press and its first move are sent straight
+            // in, and the moves queued behind it are taken by the drag it starts.
+            event(.leftMouseDown, f[1]).map(window.sendEvent)
+            let lead = min(5, abs(f[2] - f[1])) * (f[2] < f[1] ? -1 : 1)
+            event(.leftMouseDragged, f[1] + lead).map(window.sendEvent)
+            SidebarDragTiming.measured = false
+            debugLog("dragmeasure \(arg) => " + SidebarDragTiming.report())
         case "mouse":
             // mouse <down|drag|up|move|click|rclick> x y [shift|cmd|opt]  (window points, top-left origin)
             let f = arg.split(separator: " ").map(String.init)
@@ -2313,10 +2341,11 @@ enum DebugBridge {
 
             debugLog("folderstate \(Library.shared.folders(in: controller.tabManager.currentSpaceID).map { "\($0.name)=\($0.isOpen ? "open" : "shut")" }) loaded=\(Library.shared.bookmarks(in: controller.tabManager.currentSpaceID).filter { controller.tabManager.bookmarkTab(for: $0.id) != nil }.map(\.title)) selected=\(controller.tabManager.selectedTab?.displayTitle ?? "")")
         case "seedfolders": seedFolders(Int(arg) ?? 2000, in: controller)
+        case "seedbookmarks": seedBookmarks(arg.trimmingCharacters(in: CharacterSet(charactersIn: "\"' ")))
         case "syncremove":
             // syncremove: Remove from iCloud…, in a test copy launched with --sync-with-icloud only, so a live test can
             // start from an empty zone. The zone is the dev build's own: never removed by a copy that wasn't asked to sync.
-            guard ProcessInfo.processInfo.environment["ZIGZAG_DATA_DIR"] != nil else { debugLog("syncremove refused: not a test copy"); break }
+            guard !(ProcessInfo.processInfo.environment["ZIGZAG_DATA_DIR"] ?? "").isEmpty else { debugLog("syncremove refused: not a test copy"); break }
             guard CommandLine.arguments.contains(DevDefaults.syncArgument) else { debugLog("syncremove refused: launched without \(DevDefaults.syncArgument)"); break }
             Task {
                 let removed = await ICloudSync.shared.removeFromICloud()
@@ -2324,7 +2353,7 @@ enum DebugBridge {
             }
         case "seedfavorites":
             // seedfavorites <n>: n blank favorites with symbol icons, into a test copy's own data only.
-            guard ProcessInfo.processInfo.environment["ZIGZAG_DATA_DIR"] != nil else { debugLog("seedfavorites refused: not a test copy"); break }
+            guard !(ProcessInfo.processInfo.environment["ZIGZAG_DATA_DIR"] ?? "").isEmpty else { debugLog("seedfavorites refused: not a test copy"); break }
             let symbols = ["star", "heart", "bolt", "leaf", "flame", "moon", "sun.max", "cloud", "book", "music.note", "camera", "gift"]
             let marks = (0..<(Int(arg) ?? 45)).compactMap { i in
                 URL(string: "about:blank#fav\(i)").map { Bookmark(url: $0, title: "Favorite \(i + 1)", icon: symbols[i % symbols.count]) }
@@ -2442,7 +2471,9 @@ enum DebugBridge {
             }
         case "allowpopups":
             // allowpopups <url>: that page's site may open pop-ups without a click, as Site Controls allows them.
-            if let origin = SiteOrigin.of(URL(string: arg)) { SitePermissions.setPopups(true, origin: origin) }
+            if let origin = SiteOrigin.of(URL(string: arg)) {
+                SitePermissions.setPopups(true, origin: origin, profile: controller.tabManager.profile.id)
+            }
         case "tabinfo":
             // tabinfo <path>: each tab in this window as the chrome names it, the page WebKit is on, and whether
             // Settings shows over it (JSON).
@@ -3025,9 +3056,9 @@ enum DebugBridge {
             let kinds: [String: SitePermission] = ["camera": .camera, "microphone": .microphone, "location": .location, "notifications": .notifications, "popups": .popups, "downloads": .downloads, "apps": .apps, "webrtc": .webRTC]
             guard f.count == 2, let permission = kinds[f[0]], let origin = SiteOrigin.of(controller.tabManager.selectedTab?.url) else { debugLog("siteperm refused"); break }
             if f[1] == "asked" {
-                SitePermissions.noteAsked(permission, origin: origin, isPrivate: false)
+                SitePermissions.noteAsked(permission, origin: origin, isPrivate: false, profile: controller.tabManager.profile.id)
             } else if let choice = ["ask": PermissionChoice.ask, "allow": .allow, "block": .block][f[1]] {
-                SitePermissions.setChoice(choice, for: permission, origin: origin)
+                SitePermissions.setChoice(choice, for: permission, origin: origin, profile: controller.tabManager.profile.id)
             }
         case "confirmsheet":
             // Confirms any open confirmation, in every window. Only in a test copy: what's asked first is asked
@@ -3095,7 +3126,8 @@ enum DebugBridge {
             PageDialogSheet.debugChoose(Int(f.first ?? "") ?? 0, remember: f.count > 1 ? f[1] == "on" : nil)
         case "clientcerts":
             // clientcerts: logs the saved site certificates.
-            debugLog("clientcerts \(ClientCertificates.sites.sorted().map { "\($0)=\(ClientCertificates.kept(host: $0)?.name ?? "")" })")
+            let profile = controller.tabManager.profile.id
+            debugLog("clientcerts \(ClientCertificates.sites(profile: profile).sorted().map { "\($0)=\(ClientCertificates.kept(host: $0, profile: profile)?.name ?? "")" })")
         case "windowshot":
             // windowshot <path>: the window's own drawing, as a PNG; web content may be blank.
             guard let view = controller.window?.contentView?.superview, let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { break }
@@ -3659,7 +3691,7 @@ enum DebugBridge {
     /// Whether this is a copy set up for scripted checks: its own data folder and a test vault. The verbs that
     /// confirm for you, or delete, work only there: never on the data and passwords you use.
     private static var isTestCopy: Bool {
-        ProcessInfo.processInfo.environment["ZIGZAG_DATA_DIR"] != nil && PasswordStore.isTestVault
+        !(ProcessInfo.processInfo.environment["ZIGZAG_DATA_DIR"] ?? "").isEmpty && PasswordStore.isTestVault
     }
 
     /// `motionlog`: samples the panels, sheets and scrims each frame; one line per view: ms, view, opacity, transform
@@ -3757,7 +3789,7 @@ enum DebugBridge {
     /// A made-up year of browsing, for timing History with a big one: sittings of pages on a few thousand sites, titles
     /// in English and Chinese, and an icon for every other site. Only into a test copy's own data.
     static func seedHistory(_ count: Int) {
-        guard ProcessInfo.processInfo.environment["ZIGZAG_DATA_DIR"] != nil else { debugLog("seedhistory refused: not a test copy"); return }
+        guard !(ProcessInfo.processInfo.environment["ZIGZAG_DATA_DIR"] ?? "").isEmpty else { debugLog("seedhistory refused: not a test copy"); return }
         var rng = SystemRandomNumberGenerator()
         let words = ["swift", "release", "notes", "guide", "design", "kitchen", "travel", "shanghai", "weather", "github", "issue",
                      "pull", "request", "video", "music", "review", "price", "laptop", "garden", "recipe", "news", "market",
@@ -3797,10 +3829,25 @@ enum DebugBridge {
         debugLog("seedhistory => \(entries.count) visits back to \(time)")
     }
 
+    /// Reads a bookmarks HTML export into one new space named From Firefox, into a test copy's own data only. No
+    /// favicon prefetch: the sidebar can fetch icons later.
+    static func seedBookmarks(_ path: String) {
+        // An empty ZIGZAG_DATA_DIR still opens the dev build's own data (Paths), so it doesn't count.
+        guard !(ProcessInfo.processInfo.environment["ZIGZAG_DATA_DIR"] ?? "").isEmpty else { debugLog("seedbookmarks refused: not a test copy"); return }
+        guard !path.isEmpty else { debugLog("seedbookmarks refused: no path"); return }
+        let file = URL(fileURLWithPath: path)
+        let batch = BookmarksHTML.read(file)
+        let pages = batch.bookmarks.map { (url: $0.url, title: $0.title) }
+        guard !pages.isEmpty else { debugLog("seedbookmarks refused: no bookmarks in \(file.lastPathComponent) problems=\(batch.problems.count)"); return }
+        let space = Library.shared.addSpace(name: "From Firefox")
+        let added = Library.shared.appendBookmarks(pages, to: space.id)
+        debugLog("seedbookmarks => \(added.count) pages in From Firefox")
+    }
+
     /// A made-up bookmarks tree as a big Chrome import brings it, for timing the sidebar's folders: `count` pages in
     /// about 150 folders, up to eight deep, one of them holding 400 pages of its own, all shut but the outermost. Only into a test copy's own data.
     static func seedFolders(_ count: Int, in controller: BrowserWindowController) {
-        guard ProcessInfo.processInfo.environment["ZIGZAG_DATA_DIR"] != nil else { debugLog("seedfolders refused: not a test copy"); return }
+        guard !(ProcessInfo.processInfo.environment["ZIGZAG_DATA_DIR"] ?? "").isEmpty else { debugLog("seedfolders refused: not a test copy"); return }
         let names = ["Spring", "Boot", "Config", "Profiles", "Notes", "Guides", "Docs", "Tools", "Archive", "Old", "设计", "学习"]
         var paths: [[String]] = []
         func grow(_ path: [String], branches: Int) {

@@ -112,6 +112,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         root.onInPageMiniLayout = { [weak self] _ in self?.inPageMini.browserLayoutChanged() }
         root.onInPageMiniSlide = { [weak self] show, duration in
             self?.inPageMini.sidebarSlid(show: show, duration: duration)
+            self?.miniPlayer.sidebarSlid(show: show, duration: duration)
         }
         // Only a docked Mini needs the window's Esc monitor: with the setting off, none is installed.
         inPageMini.onRecordChanged = { [weak self] in self?.inPageMiniRecordChanged() }
@@ -435,7 +436,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             let other = self.otherWindowForFavorite(at: point)
             if self.favoriteDropWindow !== other { self.favoriteDropWindow?.sidebar.list.externalHover(at: nil) }
             self.favoriteDropWindow = other
-            other?.sidebar.list.externalHover(at: point, allowsPinned: true)
+            other?.sidebar.list.externalHover(at: point, allowsPinned: true, carrying: .bookmark(favorite.id))
             // Over the pinned tiles, it would be pinned there (#539).
             let carrying = TabManager.SplitSide(kind: .favorite, inSplit: Library.shared.pinnedSplit(containing: favorite.id) != nil)
             let overTiles = self.dragOverPinnedTiles(at: other == nil ? window.convertPoint(fromScreen: point) : nil, carrying: carrying)
@@ -623,6 +624,10 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     private var favoriteSpringTarget: (space: UUID, work: DispatchWorkItem)?
     /// The space a favorite's drag started in, to go back to if it's called off.
     private var favoriteDragOrigin: UUID?
+    /// The space dot a sidebar drag is over: a pointer that stays inside it is the same answer, so the dots are left alone.
+    private var dragDot: UUID?
+    /// Where the page's split hint last sat. The same region again shows the same offer, so only its pill moves.
+    private var dragPageDrop: TileDrop?
     private func favoriteSpring(at windowPoint: NSPoint?) {
         let hovered = windowPoint.flatMap { sidebar.spaceDot(at: $0) }
         guard hovered != favoriteSpringTarget?.space else { return }
@@ -647,6 +652,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     private weak var favoriteDropWindow: BrowserWindowController?
     /// Settings › Appearance › Pinned tabs as tiles turned on or off (#539).
     private var pinnedTilesToken: NSObjectProtocol?
+    private var privatePinsToken: NSObjectProtocol?
 
     /// Another window whose list is in front at a screen point, to take a favorite carried from here. Never to or
     /// from a private window: its pages stay in it.
@@ -658,8 +664,10 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
 
     /// A favorite let go over this window's list: a pinned tab among the pinned ones (in a folder, if it's let go
     /// among a folder's pages), or a regular tab among the tabs, right where it was dropped. Returns its new row.
-    func dropFavorite(_ favorite: Bookmark, at screenPoint: NSPoint) -> NSView? {
-        let landing = sidebar.list.dropTarget(at: screenPoint, allowsPinned: true)
+    func dropFavorite(_ favorite: Bookmark, at screenPoint: NSPoint, to drop: SidebarDrop? = nil) -> NSView? {
+        // The target the other window's line showed, when it resolved one; else the old reading of the point.
+        let landing = drop.map { (section: $0.section, index: $0.index, folder: $0.folder) }
+            ?? sidebar.list.dropTarget(at: screenPoint, allowsPinned: true)
         let space = tabManager.currentSpaceID
         if landing.section == .bookmarks {
             pageChange(SavePath.saveName) {
@@ -676,7 +684,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
 
     /// A pinned page carried over from another window's list: its open pages come along (one already open here stays
     /// instead), it lands among the pinned tabs or the tabs right where it was dropped, and this window comes forward.
-    func takePinned(_ bookmarkID: UUID, from source: BrowserWindowController, at screenPoint: NSPoint) -> NSView? {
+    func takePinned(_ bookmarkID: UUID, from source: BrowserWindowController, to drop: SidebarDrop? = nil,
+                    at screenPoint: NSPoint) -> NSView? {
         let ids = Library.shared.pinnedSplit(containing: bookmarkID).map(\.ids) ?? [bookmarkID]
         // Sharing windows have the same pages (#162): nothing to bring over.
         for id in ids where source.tabManager.store !== tabManager.store {
@@ -686,7 +695,10 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
                 tabManager.insertBookmarkTab(live, bookmarkID: id)
             }
         }
-        let landing = sidebar.list.dropTarget(at: screenPoint, allowsPinned: true)
+        // The target that line came from, so the landing is where the line showed; the old reading is only for a
+        // pointer that resolved nowhere.
+        let landing = drop.map { (section: $0.section, index: $0.index, folder: $0.folder) }
+            ?? sidebar.list.dropTarget(at: screenPoint, allowsPinned: true)
         let space = tabManager.currentSpaceID
         window?.makeKeyAndOrderFront(nil)
         if landing.section == .bookmarks {
@@ -717,7 +729,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
                 tabManager.insertBookmarkTab(live, bookmarkID: id)
             }
         }
-        let row = dropFavorite(favorite, at: screenPoint)
+        let row = dropFavorite(favorite, at: screenPoint, to: sidebar.list.externalDropTarget)
         window?.makeKeyAndOrderFront(nil)
         return row
     }
@@ -734,13 +746,20 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         return tab.bookmarkID
     }
 
+    /// The favorite tiles this window shows: the profile's of the space you're in, none in a private window with the
+    /// setting off (#885).
+    var shownFavoriteTiles: [(Bookmark, partners: [Bookmark])] {
+        guard SidebarView.showsSavedPages(isPrivate: tabManager.isPrivate) else { return [] }
+        return Library.shared.favoriteTiles(in: tabManager.profile.id)
+    }
+
     private func reloadFavorites() {
         // The tiles are the profile's of the space you're in.
-        let favorites = Library.shared.favorites(in: tabManager.profile.id)
+        let favorites = SidebarView.showsSavedPages(isPrivate: tabManager.isPrivate) ? Library.shared.favorites(in: tabManager.profile.id) : []
         // A library file with a favorite twice (a merged or restored copy) must not trap here: the first one counts.
         let tabs = Dictionary(favorites.compactMap { favorite in tabManager.bookmarkTab(for: favorite.id).map { (favorite.id, $0) } }, uniquingKeysWith: { first, _ in first })
         bothSidebars {
-            $0.favorites.reload(favorites: Library.shared.favoriteTiles(in: tabManager.profile.id), selectedID: tabManager.selectedTab?.isFavorite == true ? tabManager.selectedTab?.bookmarkID : nil, tabs: tabs)
+            $0.favorites.reload(favorites: shownFavoriteTiles, selectedID: tabManager.selectedTab?.isFavorite == true ? tabManager.selectedTab?.bookmarkID : nil, tabs: tabs)
             $0.needsLayout = true
         }
         reloadPinnedTiles()
@@ -767,12 +786,12 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         // Kept for whoever is capturing: the page, or a call embedded in it.
         let subject = permission.rawValue
         let key = tab.captureKeys[subject] ?? origin
-        let allowed = key == origin ? SitePermissions.choice(permission, origin: origin) == .allow
-            : SitePermissions.action(subject, origin: key) == "allow"
+        let allowed = key == origin ? SitePermissions.choice(permission, origin: origin, profile: tab.profile.id) == .allow
+            : SitePermissions.action(subject, origin: key, profile: tab.profile.id) == "allow"
         func keep(_ choice: PermissionChoice) {
-            if key == origin { return SitePermissions.setChoice(choice, for: permission, origin: origin) }
+            if key == origin { return SitePermissions.setChoice(choice, for: permission, origin: origin, profile: tab.profile.id) }
             // An embedded call's own answer: nothing on the page is cut for it.
-            SitePermissions.remember(choice == .allow ? "allow" : nil, subject: subject, origin: key)
+            SitePermissions.remember(choice == .allow ? "allow" : nil, subject: subject, origin: key, profile: tab.profile.id)
         }
         if allowed {
             menu.addItem(SidebarMenus.Item(String(localized: "Ask Every Time", comment: "Menu item of the address bar's camera button: the site, allowed the camera and microphone for good, asks again on every visit."), symbol: "arrow.counterclockwise") {
@@ -1290,16 +1309,16 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         let only = ProfileSheets.onlyNote(tabManager.isPrivate ? nil : tabManager.profile.id)
         // Sites you keep cookies for are left alone; a private window keeps none.
         let kept = tabManager.isPrivate ? [] : KeptCookies.sites(in: tabManager.profile.id)
-        ConfirmSheet.show(in: root.overlay, title: kept.isEmpty ? String(localized: "Clear cookies for every site?", comment: "Title of the sheet that asks before clearing every site's cookies.") : KeptCookies.clearTitle,
-                          message: Words.sentences(kept.isEmpty ? String(localized: "You’ll be signed out of every site. Your passwords, pinned tabs and history stay.", comment: "Message of the sheet that asks before clearing every site's cookies.")
+        ConfirmSheet.show(in: root.overlay, title: kept.isEmpty ? String(localized: "Clear cookies and saved data for every site?", comment: "Title of the sheet that asks before clearing every site's cookies and saved data.") : KeptCookies.clearTitle,
+                          message: Words.sentences(kept.isEmpty ? String(localized: "You’ll be signed out of every site, and their saved data is deleted, like drafts and offline copies. This can’t be undone. Your passwords, pinned tabs and history stay.", comment: "Message of the sheet that asks before clearing every site's cookies and saved data.")
                                                                 : KeptCookies.clearMessage(keeping: kept.count), only),
-                          confirmTitle: String(localized: "Clear Cookies", comment: "Button that clears cookies, in the sheet that asks first."), destructive: true) { [weak self] confirmed in
+                          confirmTitle: String(localized: "Clear Cookies and Saved Data", comment: "Button that clears cookies and saved data, in the sheet that asks first."), destructive: true) { [weak self] confirmed in
             guard confirmed else { return }
             Task { @MainActor in
                 await WebsiteData.clear(.cookies, keeping: kept, in: store)
                 self?.tabManager.selectedTab?.reload()
-                let toast = kept.isEmpty ? String(localized: "Cookies cleared. You’re signed out everywhere.", comment: "Toast after every site's cookies are cleared.")
-                                         : String(localized: "Cookies cleared, except for the sites you keep", comment: "Toast after every site's cookies are cleared but those of the sites that keep theirs (Settings › Privacy).")
+                let toast = kept.isEmpty ? String(localized: "Cookies and saved data cleared. You’re signed out everywhere.", comment: "Toast after every site's cookies and saved data are cleared.")
+                                         : String(localized: "Cookies and saved data cleared, except for the sites you keep", comment: "Toast after every site's cookies and saved data are cleared but those of the sites that keep theirs (Settings › Privacy).")
                 if let self { Toast.show(toast, symbol: "trash", duration: 2.4, in: self) }
             }
         }
@@ -1318,20 +1337,20 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     static func confirmClear(_ kind: WebsiteData.Kind, of tab: Tab, over overlay: NSView, done: @escaping @MainActor (String) -> Void) {
         guard let url = tab.url, ["http", "https"].contains(url.scheme?.lowercased() ?? ""), let site = ContentBlocker.site(of: url) else { return }
         let cookies = kind == .cookies
-        let message = cookies ? String(localized: "You’ll be signed out of \(site). Other sites aren’t touched.", comment: "Message of the sheet that asks before clearing one site's cookies.")
+        let message = cookies ? String(localized: "You’ll be signed out of \(site), and its saved data is deleted, like drafts and offline copies. This can’t be undone. Other sites aren’t touched.", comment: "Message of the sheet that asks before clearing one site's cookies and saved data.")
                               : String(localized: "It loads a little slower the first time. You stay signed in.", comment: "Message of the sheet that asks before clearing one site's cache.")
         ConfirmSheet.show(in: overlay,
-                          title: cookies ? String(localized: "Clear cookies for \(site)?", comment: "Title of the sheet that asks before clearing one site's cookies. The site is a domain, like example.com.")
+                          title: cookies ? String(localized: "Clear cookies and saved data for \(site)?", comment: "Title of the sheet that asks before clearing one site's cookies and saved data. The site is a domain, like example.com.")
                                          : String(localized: "Clear the cache for \(site)?", comment: "Title of the sheet that asks before clearing one site's cache. The site is a domain, like example.com."),
                           message: Words.sentences(message, tab.isDevelopment ? Self.everyPortNote(for: url, site: site) : nil),
-                          confirmTitle: cookies ? String(localized: "Clear Cookies", comment: "Button that clears cookies, in the sheet that asks first.")
+                          confirmTitle: cookies ? String(localized: "Clear Cookies and Saved Data", comment: "Button that clears cookies and saved data, in the sheet that asks first.")
                                                 : String(localized: "Clear Cache", comment: "Button that clears the cache, in the sheet that asks first."), destructive: cookies) { [weak tab] confirmed in
             guard confirmed, let tab else { return }
             Task { @MainActor in
                 await WebsiteData.clear(kind, site: site, in: tab.privateStore ?? tab.profile.store)
                 tab.reload()
                 done(kind == .cache ? String(localized: "Cache cleared for \(site)", comment: "Toast after one site's cache is cleared. The site is a domain, like example.com.")
-                                    : String(localized: "Cookies cleared for \(site)", comment: "Toast after one site's cookies are cleared. The site is a domain, like example.com."))
+                                    : String(localized: "Cookies and saved data cleared for \(site)", comment: "Toast after one site's cookies and saved data are cleared. The site is a domain, like example.com."))
             }
         }
     }
@@ -3017,6 +3036,37 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     #if DEBUG
     var debugReaderWebView: WKWebView? { reader?.webView }
     #endif
+    /// One article being read from one page. Reader, its tab or its window closing stops it, and an answer from
+    /// another page is never shown (#850).
+    private final class ReaderRead {
+        let page: Reader.Page
+        weak var tab: Tab?
+        weak var webView: WKWebView?
+        var task: Task<Void, Never>?
+
+        init(page: Reader.Page, tab: Tab, webView: WKWebView) {
+            self.page = page
+            self.tab = tab
+            self.webView = webView
+        }
+
+        /// Still the page it was asked for: the same tab, web view, address and document.
+        var isCurrent: Bool {
+            guard let tab, let webView else { return false }
+            return page.isStillShown(in: tab, webView: webView)
+        }
+
+        func cancel() {
+            task?.cancel()
+            task = nil
+        }
+    }
+    private var readerRead: ReaderRead?
+    #if DEBUG
+    /// For tests: whether an article is still being read, and what reading it answers, so a page can change in between.
+    var debugReaderReadPending: Bool { readerRead != nil }
+    var debugReaderArticle: (@MainActor (WKWebView) async -> Reader.Article?)?
+    #endif
     private weak var readerTab: Tab?
     /// The pane the reading page covers: in a split, the one its tab is in.
     private weak var readerCard: PageCardView?
@@ -3088,6 +3138,11 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         waitingFor != nil && waitingFor === selected
     }
 
+    /// Esc belongs to Reader only when nothing over the article is using it (#918).
+    static func readerTakesEscape(floatingPanel: Bool, findBarVisible: Bool, markedText: Bool) -> Bool {
+        !floatingPanel && !findBarVisible && !markedText
+    }
+
     private func endReaderWait() {
         readerWait?.cancel()
         readerWait = nil
@@ -3098,15 +3153,38 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
 
     private func openReader(in tab: Tab) {
         // The tab changed while waiting: skip.
-        guard reader == nil, tabManager.selectedTab === tab, let webView = tab.webView, let url = tab.url else { return }
-        Task { [weak self] in
-            guard let article = await Reader.article(in: webView), let self else {
-                if let self { Toast.show(String(localized: "This page doesn’t have an article to read", comment: "Toast when Reader can't find an article on the page."), symbol: "doc.plaintext", duration: 2, in: self) }
+        guard reader == nil, tabManager.selectedTab === tab, let webView = tab.webView,
+              let page = Reader.Page(tab: tab, webView: webView) else { return }
+        endReaderRead()
+        let read = ReaderRead(page: page, tab: tab, webView: webView)
+        readerRead = read
+        read.task = Task { [weak self, weak read] in
+            guard let self else { return }
+            let article = await self.readArticle(in: webView)
+            // Another read took its place: this answer is for a page Reader no longer waits on.
+            guard let read, self.readerRead === read else { return }
+            self.readerRead = nil
+            // Reader closed, its tab or window closed, or the page moved on: stale.
+            guard !Task.isCancelled, read.isCurrent else { return }
+            guard let tab = read.tab, let webView = read.webView, self.tabManager.selectedTab === tab, self.reader == nil else { return }
+            guard let article else {
+                Toast.show(String(localized: "This page doesn’t have an article to read", comment: "Toast when Reader can't find an article on the page."), symbol: "doc.plaintext", duration: 2, in: self)
                 return
             }
-            guard self.tabManager.selectedTab === tab, self.reader == nil else { return }
-            self.showReader(article, in: tab, from: url, store: webView.configuration.websiteDataStore)
+            self.showReader(article, in: tab, from: page.url, store: webView.configuration.websiteDataStore)
         }
+    }
+
+    private func readArticle(in webView: WKWebView) async -> Reader.Article? {
+        #if DEBUG
+        if let debugReaderArticle { return await debugReaderArticle(webView) }
+        #endif
+        return await Reader.article(in: webView)
+    }
+
+    private func endReaderRead() {
+        readerRead?.cancel()
+        readerRead = nil
     }
 
     /// Reader over `tab`'s card with `article`, once it's been read from the page.
@@ -3136,9 +3214,10 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         // Opened again quickly: one listener, never two.
         if let old = readerKeyMonitor { NSEvent.removeMonitor(old) }
         readerKeyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            // The command bar or a panel over it, and mid-word in an input method, Esc belongs to that.
+            // The command bar or a panel over it, the find bar, and mid-word in an input method: Esc belongs to that.
             guard let self, event.keyCode == 53, event.window === self.window, self.reader != nil,
-                  !self.hasFloatingPanel, (self.window?.firstResponder as? NSTextInputClient)?.hasMarkedText() != true else { return event }
+                  Self.readerTakesEscape(floatingPanel: self.hasFloatingPanel, findBarVisible: self.findBar.isVisible,
+                                         markedText: (self.window?.firstResponder as? NSTextInputClient)?.hasMarkedText() == true) else { return event }
             self.closeReader()
             return nil
         }
@@ -3166,6 +3245,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     }
 
     private func closeReader() {
+        endReaderRead()
         guard let view = reader else { return }
         ReaderOptions.close(for: view)
         reader = nil
@@ -3469,6 +3549,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
 
     func layoutTrafficLights() {
         let window = browserWindow
+        let metrics = window.chromeMetrics
         let floating = root.isSidebarFloatingVisible
         // The whole sidebar; folded (#737) the lights stand in the column, or in the bar as with it hidden.
         let docked = root.showsWholeSidebar
@@ -3494,7 +3575,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         lightsInBar = inBar
         // Without the bar the shorter card has them in its top row, as the full-height one does (#728).
         let shortCard = short && !inBar
-        let room = short && inBar ? 0 : Self.trafficLightRoom(fullScreen: fullScreen, barKeepsLights: barKeepsLights, width: window.trafficLightsWidth)
+        let room = short && inBar ? 0 : Self.trafficLightRoom(fullScreen: fullScreen, barKeepsLights: barKeepsLights, width: metrics.trafficLightsWidth)
         // Their room in the sidebar's row comes at once as it slides out, and goes only once it's out of sight, so
         // nothing in the row moves while it's on screen; until then their picture rides in it.
         if switchingSides || !(sliding && room < sidebar.trafficLightsWidth) { sidebar.trafficLightsWidth = folded && (inBar || fullScreen) ? 0 : room }
@@ -3503,7 +3584,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         let withGrabber = !root.isImmersive && root.grabberPlace == .lights && !docked && !floating && !inBar && !folded
         window.trafficLightsHidden = sliding || !(docked || floating || inBar || withGrabber || folded)
         let container = root.sidebarContainer.frame
-        let lightHeight = window.trafficLightHeight
+        let lightHeight = metrics.trafficLightHeight
         sidebar.trafficLightSide = lightHeight
         // Docked, from where the docked sidebar starts: the window's left edge, or on the right its width in from the
         // right edge.
@@ -3511,12 +3592,11 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         // Put away, the shorter card leaves them where they dock, so the title bar keeps its height.
         let atDock = docked || withGrabber || (shortCard && !floating) || folded
         let barLightsX = root.barLightsX(lightHeight: lightHeight)
-        root.topBar.lightsX = barLightsX
         // Folded to icons, one above the other down the column's middle (#737).
         let stacked = folded && !inBar && !fullScreen
         window.trafficLightsColumn = stacked ? (x: dockedMinX, width: root.dockedWidth) : nil
         let x = inBar ? barLightsX : stacked ? dockedMinX + round((root.dockedWidth - lightHeight) / 2)
-            : (atDock ? dockedMinX : container.minX) + SidebarView.trafficLightsX
+            : (atDock ? dockedMinX : container.minX) + metrics.lightsX
         // In the bar, on its middle line, wherever the bar starts or Autohide has it: not the sidebar's line, which is
         // still the docked one while it slides away.
         let center = inBar ? root.barTop + Tokens.Sidebar.lightsCenter : (atDock ? 0 : container.minY) + sidebar.trafficLightCenterY
@@ -3525,8 +3605,12 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         if !sliding, docked || floating || inBar, let image = window.trafficLightsImage() { trafficLightsPicture = image }
         // The lights' room in the bar stays while the sidebar floats over it, so nothing in the bar moves as it does.
         // In full screen it's there only while they're down with the menu bar (#542).
-        root.topBar.trafficLightsWidth = Self.barTrafficLightRoom(barShown: root.chromeBarShown, docked: docked, barKeepsLights: barKeepsLights,
-                                                                  onScreen: window.trafficLightsOnScreen, width: window.trafficLightsWidth)
+        root.topBar.chrome = WindowChromeMetrics(lightsX: barLightsX,
+                                                 trafficLightsWidth: Self.barTrafficLightRoom(barShown: root.chromeBarShown, docked: docked,
+                                                                                              barKeepsLights: barKeepsLights,
+                                                                                              onScreen: window.trafficLightsOnScreen,
+                                                                                              width: metrics.trafficLightsWidth),
+                                                 trafficLightHeight: metrics.trafficLightHeight)
         // With the sidebar hidden its toggle goes with it, so the bar above the page has one of its own. While the
         // sidebar slides back in, the bar's stays where the sidebar's lands, and the sidebar's shows once it's there.
         let held = root.chromeBarShown && holdsToggle
@@ -3897,6 +3981,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         removeInPageMiniEscMonitor()
         // A shut folder's panel, and its pointer watch, go with the window.
         folderPeek.hide()
+        // So does a tab's preview, and its timers that keep snapshotting the tab.
+        previews.hide()
         fadeTimer?.invalidate()
         numberHints?.stop()
         Autofill.shared.forget(windowOf: window)
@@ -3924,6 +4010,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         autohidePointerMonitor = nil
         pinnedTilesToken.map(NotificationCenter.default.removeObserver)
         pinnedTilesToken = nil
+        privatePinsToken.map(NotificationCenter.default.removeObserver)
+        privatePinsToken = nil
         // Its page is no longer on offer to your other devices.
         handoff = HandoffPage.update(handoff, to: nil)
         onClose?(self)
@@ -4157,6 +4245,12 @@ extension BrowserWindowController: TabHost {
 
     func tabDidRequestClose(_ tab: Tab) {
         tabManager.close(tab)
+    }
+
+    /// The page closed: an article still being read for it isn't shown in another's place.
+    func tabDidClose(_ tab: Tab) {
+        guard readerRead?.tab === tab else { return }
+        endReaderRead()
     }
 
     func tabWantsToReturnToOpener(_ tab: Tab) {
@@ -4441,8 +4535,17 @@ extension BrowserWindowController: SidebarDelegate {
         folderPeek.hover(id, row: row)
     }
     func listFolderClicked(_ id: UUID, byMouse: Bool) { folderPeek.clicked(id, byMouse: byMouse) }
-    func listDragHoverSpace(at windowPoint: NSPoint) -> UUID? { sidebar.spaceDot(at: windowPoint) }
+    func listDragHoverSpace(at windowPoint: NSPoint) -> UUID? {
+        // The same dot holds still: only a move onto another one, or off them, changes what is lit. Read from the dot as
+        // it is now, so dots that moved or were made again mid-drag are never answered from where they were.
+        if let dragDot, let dot = sidebar.dot(for: dragDot) as? SpaceDotView, !dot.isHidden, dot.isDropTarget,
+           dot.bounds.contains(dot.convert(windowPoint, from: nil)) { return dragDot }
+        dragDot = sidebar.spaceDot(at: windowPoint)
+        return dragDot
+    }
     func listDragEnded() {
+        dragDot = nil
+        dragPageDrop = nil
         sidebar.clearDropTargets()
         sidebar.favorites.isDropTarget = false
         sidebar.pinnedTiles.isDropTarget = false
@@ -4982,10 +5085,26 @@ extension BrowserWindowController: SidebarDelegate {
 
     func listDragOverPage(at windowPoint: NSPoint?, item: SidebarItem) {
         // Over the bookmarks bar: bookmarked where the line shows, not opened beside the page.
-        if root.bookmarksBar.carry(bookmarkable(item) != nil ? windowPoint : nil) { root.splitDropHint.show(nil); return }
-        guard let windowPoint, canDropBeside(item), let current = shownTab ?? tabManager.selectedTab else { root.splitDropHint.show(nil); return }
+        if root.bookmarksBar.carry(bookmarkable(item) != nil ? windowPoint : nil) {
+            dragPageDrop = nil
+            root.splitDropHint.show(nil)
+            return
+        }
+        guard let windowPoint, canDropBeside(item), let current = shownTab ?? tabManager.selectedTab else {
+            dragPageDrop = nil
+            root.splitDropHint.show(nil)
+            return
+        }
         root.splitDropHint.incoming = carried(item)
-        showDropHint(at: windowPoint, beside: current)
+        // The same place on the page is the same offer: the hint keeps its zone, and only the pill under the pointer
+        // can move. A new place on it shows the new offer, and taps once.
+        let hint = root.splitDropHint
+        hint.follow(windowPoint)
+        let drop = hint.drop(at: windowPoint, shape: tabManager.split(for: current)?.shape, gap: root.paneGap)
+        guard drop != dragPageDrop else { return }
+        dragPageDrop = drop
+        if let drop, drop.kind != hint.drop?.kind { Haptics.snap() }
+        hint.show(drop)
     }
 
     /// The icon and title of a row carried over the page, as its row shows them.
@@ -5076,9 +5195,34 @@ extension BrowserWindowController: SidebarDelegate {
         return true
     }
 
-    func listMovePinnedToWindow(_ bookmarkID: UUID, controller: BrowserWindowController, at screenPoint: NSPoint) -> NSView? {
+    func listMovePinnedToWindow(_ bookmarkID: UUID, controller: BrowserWindowController, to drop: SidebarDrop?,
+                                at screenPoint: NSPoint) -> NSView? {
         guard !tabManager.isPrivate, !controller.tabManager.isPrivate else { return nil }
-        return controller.takePinned(bookmarkID, from: self, at: screenPoint)
+        return controller.takePinned(bookmarkID, from: self, to: drop, at: screenPoint)
+    }
+
+    /// A tab from another window dropped among this window's pinned rows: it becomes a pinned page here, at the gap or
+    /// in the folder the line showed. This window comes forward, and one undo takes the pin back.
+    func listPinTabToWindow(_ tab: Tab, from source: BrowserWindowController, at drop: SidebarDrop) -> NSView? {
+        guard !tabManager.isPrivate, !source.tabManager.isPrivate,
+              tabManager.canPin(tab, keepingGroup: false) else { return nil }
+        let space = tabManager.currentSpaceID
+        window?.makeKeyAndOrderFront(nil)
+        confirmProfileCrossing([tab], to: space) { [weak self, weak source] in
+            guard let self else { return }
+            // Another window's own list: the tab comes here first, then pins. Shared windows already have it.
+            if self.tabManager.tab(with: tab.id) !== tab { source?.move([tab], to: self, at: 0) }
+            self.pageChange(String(localized: "Pin Tab", comment: "Undo action name, shown in the Edit menu as Undo Pin Tab.")) {
+                self.tabManager.bookmarkTab(tab, at: drop.index, in: space, keepingGroup: false)
+                guard let bookmarkID = tab.bookmarkID else { return }
+                if drop.folder != nil {
+                    // The one place transaction puts it in the folder and the folders beside it in their order.
+                    _ = Library.shared.movePinned(.bookmark(bookmarkID), to: drop, in: space)
+                }
+            }
+        }
+        guard let bookmarkID = tab.bookmarkID else { return nil }
+        return sidebar.list.row(forBookmark: bookmarkID)
     }
 
     func listSwitchSpaceDuringDrag(_ spaceID: UUID) {
@@ -5422,6 +5566,7 @@ enum HandoffPage: Equatable {
 extension BrowserWindowController {
     /// The space's pinned tiles as shown: folded, only open ones (not asleep or waiting since a relaunch) and the page you're on, as rows would be.
     var shownPinnedTiles: [(Bookmark, partners: [Bookmark])] {
+        guard SidebarView.showsSavedPages(isPrivate: tabManager.isPrivate) else { return [] }
         let space = tabManager.currentSpaceID
         let tiles = Library.shared.pinnedTiles(in: space)
         guard SidebarListView.isCollapsed(space) else { return tiles }
@@ -5457,6 +5602,15 @@ extension BrowserWindowController {
                 guard let self else { return }
                 self.bothSidebars { $0.list.reload(animated: self.window?.isVisible == true) }
                 self.reloadPinnedTiles()
+                self.numberHints?.placesChanged()
+            }
+        }
+        // Only a private window's sidebar changes.
+        privatePinsToken = NotificationCenter.default.addObserver(forName: SidebarView.privatePinsChanged, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.tabManager.isPrivate else { return }
+                self.bothSidebars { $0.list.reload(animated: false) }
+                self.reloadFavorites()
                 self.numberHints?.placesChanged()
             }
         }

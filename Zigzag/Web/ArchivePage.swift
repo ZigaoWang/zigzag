@@ -13,23 +13,10 @@ enum ArchivePage {
     /// Used for the page, its tab and the address.
     static var title: String { String(localized: "Archive", comment: "Title of the Archive page, the list of tabs that were archived; also its tab's name.") }
 
-    /// Reuses this window's Archive tab in the space, or opens one. Private windows archive nothing, so it opens in a
-    /// normal window, like Settings.
+    /// Reuses this space's Archive tab, or opens one. Private windows archive nothing, so
+    /// it opens in a normal window.
     static func open(in controller: BrowserWindowController) {
-        if controller.tabManager.isPrivate {
-            let normal = NSApp.orderedWindows.lazy.compactMap { window in
-                WindowManager.shared.controllers.first { $0.window === window && !$0.tabManager.isPrivate }
-            }.first
-            open(in: normal ?? WindowManager.shared.restoreIfNoWindows() ?? WindowManager.shared.newWindow(showCommandBar: false))
-            return
-        }
-        if let existing = controller.tabManager.currentTabs.first(where: { isArchive($0.url) }) {
-            controller.tabManager.select(existing)
-            existing.reload()
-        } else {
-            controller.open(url, disposition: .foregroundTab)
-        }
-        controller.window?.makeKeyAndOrderFront(nil)
+        _ = InternalPage.archive.open(in: controller)
     }
 
     /// Refreshes every open Archive page.
@@ -49,6 +36,7 @@ enum ArchivePage {
 
     final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
         static let shared = Bridge()
+        nonisolated static let messageName = PageBridgeName.random()
 
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage,
                                    replyHandler: @escaping @MainActor @Sendable (Any?, String?) -> Void) {
@@ -130,19 +118,23 @@ enum ArchivePage {
 
     // MARK: The page
 
-    static func html(for webView: WKWebView) -> String {
-        let escape = HistoryPage.escape
-        return template
-            .replacingOccurrences(of: "%LANG%", with: Bundle.main.preferredLocalizations.first ?? "en")
-            .replacingOccurrences(of: "%PAGETITLE%", with: escape(title))
-            .replacingOccurrences(of: "%CLEAR%", with: escape(clearTitle))
-            .replacingOccurrences(of: "%SETTINGS%", with: escape(String(localized: "Turn On in Settings…", comment: "Button on the Archive page while archiving is off: opens Settings › Tabs, where Archive tabs you haven’t used is turned on.")))
-            .replacingOccurrences(of: "%WORDS%", with: words)
-            .replacingOccurrences(of: "%STYLE%", with: PageStyle.css(theme: HistoryPage.theme(for: webView)))
-            .replacingOccurrences(of: "%TITLE%", with: PageStyle.title(escape(title)))
-            .replacingOccurrences(of: "%SEARCH%", with: PageStyle.search(id: "query", placeholder: escape(String(localized: "Search archive", comment: "Placeholder of the search field on the Archive page."))))
-            .replacingOccurrences(of: "%MARK%", with: WordmarkView.svg(class: "mark", label: nil))
-            .replacingOccurrences(of: "%GLOBE%", with: HistoryPage.globe?.base64EncodedString() ?? "")
+    /// The page, its one script allowed by `nonce` and nothing else loaded. `nonce` is fixed here only by tests.
+    static func html(for webView: WKWebView, nonce: String = UUID().uuidString) -> String {
+        return PageTemplate.fill(template, with: [
+            "LANG": HTMLEscape.attribute(Bundle.main.preferredLocalizations.first ?? "en"),
+            "CSP": HistoryPage.policy(nonce: nonce),
+            "NONCE": HTMLEscape.attribute(nonce),
+            "PAGETITLE": HTMLEscape.text(title),
+            "CLEAR": HTMLEscape.text(clearTitle),
+            "SETTINGS": HTMLEscape.text(String(localized: "Turn On in Settings…", comment: "Button on the Archive page while archiving is off: opens Settings › Tabs, where Archive tabs you haven’t used is turned on.")),
+            "WORDS": words,
+            "STYLE": PageStyle.css(theme: HistoryPage.theme(for: webView)),
+            "TITLE": PageStyle.title(HTMLEscape.text(title)),
+            "SEARCH": PageStyle.search(id: "query", placeholder: HTMLEscape.attribute(String(localized: "Search archive", comment: "Placeholder of the search field on the Archive page."))),
+            "MARK": WordmarkView.svg(class: "mark", label: nil),
+            "GLOBE": HistoryPage.globe?.base64EncodedString() ?? "",
+            "HANDLER": Bridge.messageName,
+        ])
     }
 
     private static var words: String {
@@ -162,6 +154,7 @@ enum ArchivePage {
 <html lang="%LANG%">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="%CSP%">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>%PAGETITLE%</title>
 <style>
@@ -207,8 +200,8 @@ main { max-width: calc(var(--max) + 2 * var(--gutter)); margin: 0 auto; }
   <div id="list"></div>
   <div class="empty" id="empty" hidden>%MARK%<div id="emptyText"></div><button class="button" id="settingsButton" hidden>%SETTINGS%</button></div>
 </main>
-<script>
-const ask = (body) => window.webkit.messageHandlers.zigzagArchive.postMessage(body);
+<script nonce="%NONCE%">
+const ask = (body) => window.webkit.messageHandlers.%HANDLER%.postMessage(body);
 const words = %WORDS%;
 const fill = (text, values) => text.replace(/\{(\w+)\}/g, (m, k) => (k in values ? String(values[k]) : m));
 const list = document.getElementById('list');

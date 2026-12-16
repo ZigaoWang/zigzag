@@ -58,7 +58,14 @@ nonisolated enum PDFService {
 
 /// What the helper may be sent and send back, and how long each request may take there.
 nonisolated enum PDFLimits {
+    /// The most one PDF may be, as before: big scanned books stay in Zigzag's viewer.
     static let maxInputBytes = 512 * 1024 * 1024
+    /// The most bytes all open PDFs together may hold, and how many may be open at once (each with its helper):
+    /// two of the largest, or many PDF tabs.
+    static let maxOpenBytes = 1024 * 1024 * 1024
+    static let maxOpenDocuments = 32
+    /// How many PDFs may open in their helpers at once; the rest wait in Zigzag.
+    static let maxConcurrentOpens = 2
     static let maxPages = 20_000
     /// A page's own size, in points, either way: past PDF's own limit is no page.
     static let maxPageSide = 14_400.0
@@ -67,6 +74,8 @@ nonisolated enum PDFLimits {
     static let maxTilePixels = 4096 * 4096
     static let maxScale = 16.0
     static let maxPageText = 500_000
+    /// All of a document's text together, in UTF-16 units like page text: about 32 MB, for each find request.
+    static let maxDocumentText = 16 * 1024 * 1024
     static let maxLinks = 5_000
     static let maxOutline = 10_000
     /// UTF-16 units, like page text, so stacked combining marks can't exceed it.
@@ -85,11 +94,124 @@ nonisolated enum PDFLimits {
         return clipped
     }
 
+    /// What's left of one request's text budget, in UTF-16 units. Once a page would cross it, the budget is spent.
+    nonisolated struct TextBudget: Sendable {
+        private let limit: Int
+        private(set) var used = 0
+        private(set) var isExceeded = false
+
+        init(limit: Int = PDFLimits.maxDocumentText) { self.limit = limit }
+
+        var remaining: Int { max(0, limit - used) }
+
+        /// Takes `units` from the budget when they fit; otherwise takes nothing and marks the budget exceeded.
+        mutating func take(_ units: Int) -> Bool {
+            guard !isExceeded, units >= 0, units <= limit - used else {
+                isExceeded = true
+                return false
+            }
+            used += units
+            return true
+        }
+    }
+
+    /// Each page's text in order while the document's budget lasts; nil as soon as one page doesn't fit, rather
+    /// than the pages before it. The budget is left exceeded and none of that page is taken.
+    static func documentStrings(count: Int, budget: inout TextBudget, page: (Int) -> String) -> [String]? {
+        guard !budget.isExceeded else { return nil }
+        var strings: [String] = []
+        strings.reserveCapacity(count)
+        for index in 0..<count {
+            let string = page(index)
+            guard budget.take((string as NSString).length) else { return nil }
+            strings.append(string)
+        }
+        return strings
+    }
+
     /// Seconds each request may run in the helper before it ends itself.
     static let openTime: TimeInterval = 20
     static let renderTime: TimeInterval = 12
     static let textTime: TimeInterval = 12
     static let stringsTime: TimeInterval = 40
+
+    /// The most bytes and tokens the picture-area scan reads for one page, its content streams and forms together.
+    static let maxPictureScanBytes = 32 * 1024 * 1024
+    static let maxPictureScanTokens = 4_000_000
+}
+
+/// Where each page's pictures were found, for dark renders of a PDF: at most `maxPoints` points in all and
+/// `maxPages` pages. Leaving either drops the least lately asked page, points and all, so a long PDF stays bounded.
+nonisolated struct PictureAreaCache {
+    static let maxPoints = 16_000
+    static let maxPages = 256
+
+    private var shapes: [Int: [[CGPoint]]] = [:]
+    /// Pages, least lately asked first.
+    private var order: [Int] = []
+    private var points = 0
+
+    /// Internal so tests can see the bounds hold.
+    var pageCount: Int { shapes.count }
+    var pointCount: Int { points }
+
+    mutating func clear() {
+        shapes.removeAll()
+        order.removeAll()
+        points = 0
+    }
+
+    /// The shapes found for `page`, or nil when none were kept; asking makes the page the latest.
+    mutating func shapes(for page: Int) -> [[CGPoint]]? {
+        guard let found = shapes[page] else { return nil }
+        touch(page)
+        return found
+    }
+
+    mutating func store(_ found: [[CGPoint]], for page: Int) {
+        if shapes[page] != nil { remove(page) }
+        shapes[page] = found
+        order.append(page)
+        points += found.reduce(0) { $0 + $1.count }
+        while points > Self.maxPoints || shapes.count > Self.maxPages {
+            guard let oldest = order.first else { break }
+            remove(oldest)
+        }
+    }
+
+    private mutating func touch(_ page: Int) {
+        if let index = order.firstIndex(of: page) {
+            order.remove(at: index)
+            order.append(page)
+        }
+    }
+
+    private mutating func remove(_ page: Int) {
+        if let kept = shapes.removeValue(forKey: page) {
+            points -= kept.reduce(0) { $0 + $1.count }
+        }
+        if let index = order.firstIndex(of: page) {
+            order.remove(at: index)
+        }
+    }
+}
+
+nonisolated extension Data {
+    /// This data's bytes as little-endian `Double`s, at whatever alignment the bytes happen to have. A trailing
+    /// partial one isn't a number and is left out; callers that need every byte to be one check the count first.
+    var littleEndianDoubles: [Double] {
+        withUnsafeBytes { raw in
+            (0..<(raw.count / 8)).map { Double(bitPattern: raw.loadUnaligned(fromByteOffset: $0 * 8, as: UInt64.self).littleEndian) }
+        }
+    }
+
+    /// This data's bytes as little-endian `Float32`s, at whatever alignment the bytes happen to have. A trailing
+    /// partial one isn't a number and is left out.
+    var littleEndianFloat32s: [Float32] {
+        withUnsafeBytes { raw in
+            (0..<(raw.count / 4)).map { Float32(bitPattern: raw.loadUnaligned(fromByteOffset: $0 * 4, as: UInt32.self).littleEndian) }
+        }
+    }
 }
 
 /// The PDF as a whole.
@@ -132,10 +254,10 @@ nonisolated enum PDFLimits {
 
     /// The pages' sizes, read from `sizes`.
     var pageSizes: [CGSize] {
-        sizes.withUnsafeBytes { raw in
-            let values = raw.bindMemory(to: Double.self)
-            return stride(from: 0, to: values.count - 1, by: 2).map { CGSize(width: values[$0], height: values[$0 + 1]) }
-        }
+        let values = sizes.littleEndianDoubles
+        // A page's width and height come together: a lone Double is half a size, and no page's.
+        guard values.count.isMultiple(of: 2) else { return [] }
+        return (0..<(values.count / 2)).map { CGSize(width: values[$0 * 2], height: values[$0 * 2 + 1]) }
     }
 
     var isWellFormed: Bool { checkedPageSizes() != nil }
@@ -257,12 +379,11 @@ nonisolated enum PDFLimits {
         guard units <= PDFLimits.maxPageText, boxes.count == units * 16, links.count <= PDFLimits.maxLinks,
               links.allSatisfy({ $0.isWellFormed(pages: pages) }) else { return false }
         // Every box a real place: NaN or infinity would reach the layers that mark text, which refuse them.
-        return boxes.withUnsafeBytes { raw in
-            let values = raw.bindMemory(to: Float32.self)
-            return stride(from: 0, to: values.count, by: 4).allSatisfy { index in
-                values[index].isFinite && values[index + 1].isFinite && values[index + 2].isFinite && values[index + 3].isFinite
-                    && values[index + 2] >= 0 && values[index + 3] >= 0
-            }
+        let values = boxes.littleEndianFloat32s
+        return (0..<(values.count / 4)).allSatisfy { box in
+            let index = box * 4
+            return values[index].isFinite && values[index + 1].isFinite && values[index + 2].isFinite && values[index + 3].isFinite
+                && values[index + 2] >= 0 && values[index + 3] >= 0
         }
     }
 }
@@ -316,21 +437,51 @@ nonisolated enum PDFLimits {
 /// anything else sent (an array inside it, another class) leaves `strings` nil, which isn't well formed.
 @objc(ZigzagRemotePDFStrings) nonisolated final class RemotePDFStrings: NSObject, NSSecureCoding, @unchecked Sendable {
     let strings: [String]?
+    /// The document's text is past its budget: there is no array, not even part of one, and that is a complete answer.
+    let tooMuchText: Bool
 
-    init(_ strings: [String]) { self.strings = strings }
+    init(_ strings: [String]) {
+        self.strings = strings
+        tooMuchText = false
+    }
+
+    /// The answer when a document has too much text to send under its budget.
+    static let tooMuch = RemotePDFStrings(tooMuch: true)
+
+    private init(tooMuch: Bool) {
+        strings = nil
+        tooMuchText = tooMuch
+    }
 
     static var supportsSecureCoding: Bool { true }
 
     func encode(with coder: NSCoder) {
+        coder.encode(tooMuchText, forKey: "tooMuchText")
         coder.encode((strings ?? []) as NSArray, forKey: "strings")
     }
 
     init?(coder: NSCoder) {
-        strings = coder.decodeArrayOfObjects(ofClass: NSString.self, forKey: "strings")?.map { $0 as String }
+        let tooMuch = coder.decodeBool(forKey: "tooMuchText")
+        guard let decoded = coder.decodeArrayOfObjects(ofClass: NSString.self, forKey: "strings")?.map({ $0 as String }) else { return nil }
+        if tooMuch {
+            guard decoded.isEmpty else { return nil }
+            strings = nil
+        } else {
+            strings = decoded
+        }
+        tooMuchText = tooMuch
     }
 
-    func isWellFormed(pages: Int) -> Bool {
-        guard let strings else { return false }
-        return strings.count == pages && strings.allSatisfy { ($0 as NSString).length <= PDFLimits.maxPageText }
+    /// Within `maxText` UTF-16 units in all as well as `maxPageText` a page, when there are `pages` of them.
+    func isWellFormed(pages: Int, maxText: Int = PDFLimits.maxDocumentText) -> Bool {
+        guard !tooMuchText else { return strings == nil }
+        guard let strings, strings.count == pages, maxText >= 0 else { return false }
+        var used = 0
+        for string in strings {
+            let length = (string as NSString).length
+            guard length <= PDFLimits.maxPageText, length <= maxText, used <= maxText - length else { return false }
+            used += length
+        }
+        return true
     }
 }

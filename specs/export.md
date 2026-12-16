@@ -15,10 +15,26 @@
 ## Zigzag backup
 - A backup → reads back with its spaces, favorites, icons, history and settings as they were written.
   Test: ExportTests.aBackupReadsBackAsItWasWritten
+- A backup with History on → each profile's pages, newest first, read a page at a time.
+  Test: ExportTests.historyCarriesTheNewestPagesUpToTheLimit
+- History read for a backup → a page at a time, so Cancel stops it between pages.
+  Test: ExportTests.cancellingHistoryStopsAtThePage
+- Pictures in a backup → each one that's there; a name that tries to leave the folder is left out and the rest still restore.
+  Test: ExportTests.picturesAreCarriedAndNamesOutOfTheFolderAreNot
+- Making a backup → the library is read on the main actor, but its pictures' and History's contents are read, and the whole file encoded, off it: a multi-year History never freezes the window.
+  Test: ExportTests.aBackupIsMadeAndEncodedOffTheMainThread
+- Export with History on → a notice says what's happening once it takes a moment, with Cancel; cancelling saves nothing.
+  No test yet.
 - A backup from a newer Zigzag, or a file that isn't one → not read; the Import window says why.
   Test: ExportTests.aNewerOrForeignFileIsNotRead
 - Settings in a backup → preferences and site settings only, never passwords, keys, counters or what lets other apps in; a backup that names more only ever restores those.
   Test: ExportTests.settingsCarryPreferencesNeverSecretsOrCounters
+
+## Writing the files
+- Saving both files → each is written into a staging folder beside the destination and moved into place; a failure leaves neither behind, so the message that nothing was saved is true.
+  Test: ExportTests.anExportThatFailsPartwayLeavesNoFilesBehind
+- A failure that can't take a file back out → the message names the files left in the folder.
+  Test: ExportTests.anExportNamesFilesItCouldntTakeBack
 
 ## Restoring
 - Choose File… in the Import window with a backup → its spaces, pinned tabs, folders, splits and favorites are added; restoring it again adds nothing.
@@ -33,9 +49,21 @@
   Test: ExportTests.profilesComeBackWithTheirSpacesAndFavorites
 - A page whose ID is taken here → comes back under a new one.
   Test: ExportTests.pagesWhoseIDsAreTakenGetNewOnes
+- Pictures in a backup → read by the sandboxed picture helper, never by Zigzag itself; one it won't read is left out, the rest restore as they were, and the Import window says some entries were skipped.
+  Test: ExportTests.aPictureTheHelperCantReadIsSkippedAndCounted
+- A backup with more than 5,000 icons or 500 backgrounds, an icon over 1 MB or a background over 32 MB → those are left out and counted as skipped.
+  Test: ExportTests.picturesPastTheLimitsAreLeftOutAndCounted
 - A backup whose settings differ from yours → the Import window asks whether to use them or keep yours.
   No test yet.
 - Double-click a backup in Finder → the Import window asks before restoring it; it never opens as a page.
   Test: ExportTests.aBackupOpenedFromFinderGoesToTheImportWindowNeverATab
 - A backup opened from Finder → nothing changes until the question is answered.
   Test: ExportTests.aBackupOpenedFromFinderAsksBeforeRestoring
+- A file over 2 GiB chosen or opened as a backup → never loaded; the Import window says it's too large to restore. A link to something that isn't a file is not read either.
+  Test: ExportTests.aBackupTooLargeOrNotAFileIsNotRead
+- Restoring a backup, or asking about one opened from Finder → the file is read and decoded off the main actor, so a large one never freezes the window; merging it into the library happens on the main actor.
+  Test: ExportTests.aBackupIsReadOffTheMainThread
+- A backup with thousands of folders, spaces or site rules → merged by lookups, not a scan per entry: 20,000 nested folders take moments.
+  Test: ExportTests.twentyThousandFoldersMergeQuickly
+- The merge → gives the same spaces, pages, folders, favorites, splits, profiles and site rules as before it was made linear.
+  Test: ExportTests.theMergeGivesWhatItAlwaysHas

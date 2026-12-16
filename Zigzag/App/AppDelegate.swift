@@ -67,14 +67,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             WhatsNew.noteLaunch()
             let info = Bundle.main.infoDictionary
             let current = UpdateBackup.backUpIfUpdated(build: info?["CFBundleVersion"] as? String ?? "", version: info?["CFBundleShortVersionString"] as? String ?? "")
-            restoreDidntRun = UpdateBackup.restoreIfAsked(current: current) == .notRestored
+            restoreOutcome = UpdateBackup.restoreIfAsked(current: current)
             // A going back cut short leaves its copy beside the app.
             DispatchQueue.global(qos: .utility).async { PreviousApp.clearLeftovers() }
-            // Site permissions kept by host alone become per origin before any page can ask.
-            SitePermissions.migrateHostOnlyAnswers()
-            SitePermissions.migrateMediaAnswers()
-            // Converts old yes/no answers to action ids once at launch.
-            SitePermissions.migrateAnswersToActions()
+            // Site permissions kept by host alone become per origin before any page can ask, in each profile: only the
+            // first has answers kept before profiles, which are under the plain names.
+            // Answers and certificate choices kept before they were per profile stay with every profile there is.
+            let keeping = Library.shared.profiles.filter { !$0.isHeadless }.map(\.id)
+            SitePermissions.shareOldAnswers(with: keeping)
+            ClientCertificates.shareOldChoices(with: keeping)
+            for profile in Profiles.shared.all {
+                SitePermissions.migrateHostOnlyAnswers(profile: profile.id)
+                SitePermissions.migrateMediaAnswers(profile: profile.id)
+                // Converts old yes/no answers to action ids once at launch.
+                SitePermissions.migrateAnswersToActions(profile: profile.id)
+            }
             // Extensions' service worker backgrounds start afresh, as in Chrome, before WebKit reads their registrations:
             // in every profile's store, each before WebKit has opened it. Off the main thread, while launch goes on; a
             // store waits for it as it's first made (Profile.store).
@@ -83,6 +90,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             ExtensionStore.forgetServiceWorkerRegistrationsInBackground(in: stores)
             Library.shared.pruneProfileAssignments()
             Profiles.finishRemovals()
+            // History's file stayed busy in the background: said once, so pages only in memory aren't a mystery.
+            NotificationCenter.default.addObserver(forName: HistoryStore.historyOnlyInMemory, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.tellHistoryOnlyInMemory() }
+            }
         }
         // Dark Reader's site fixes are read in the background while launch goes on, not by the first tab (#651).
         DarkPages.readFixes()
@@ -253,14 +264,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Updater.shared.start()
             // Just updated: what's new comes first, and the default browser offer waits for another launch. Profiles
             // that couldn't be read come before either: what's new waits a launch.
-            if self?.restoreDidntRun == true { self?.tellRestoreDidntRun() }
+            if let outcome = self?.restoreOutcome { self?.tellRestore(outcome) }
             if Library.shared.wasSetAside {
                 self?.tellLibrarySetAside()
+            } else if Library.shared.wasNewer {
+                self?.tellNewerData()
             } else if Library.shared.profilesWereSetAside {
                 self?.tellProfilesSetAside()
             } else if !WhatsNew.offerIfUpdated() {
                 self?.offerDefaultBrowserOnce()
             }
+            // Bookmarks are read off the main thread: said once they're in, if their file was set aside.
+            BookmarkStore.shared.whenLoaded { [weak self] in self?.tellStoreFilesIfKept() }
             DockProgress.shared.start()
             AppIconTint.shared.start()
             AutoPictureInPicture.shared.start()
@@ -317,11 +332,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private static var pagesAgreedToQuit = false
     private static var askingPagesToQuit = false
 
-    /// Every open page's tab, once each: browser windows (sharing tabs or not), Zigzag Minis and installed sites.
-    private static var openPages: [Tab] {
+    /// Every open page, once each: browser windows (sharing tabs or not), Zigzag Minis, installed sites and pop-ups.
+    private static var openPages: [any AsksToLeave] {
         var seen = Set<ObjectIdentifier>()
         let tabs = WindowManager.shared.controllers.flatMap(\.tabManager.allTabs) + MiniWindowController.all.map(\.tab) + WebAppWindowController.all.map(\.tab)
-        return tabs.filter { seen.insert(ObjectIdentifier($0)).inserted }
+        let pages: [any AsksToLeave] = tabs.filter { seen.insert(ObjectIdentifier($0)).inserted }
+        return pages + PopupWindowController.all
     }
 
     /// Asks before quitting, in the window, like Zigzag's other confirmations. Never when the Mac is logging out,
@@ -403,7 +419,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 return .terminateCancel
             }
         }
-        let downloading = DownloadManager.shared.activeCount
+        let quitting = DownloadManager.shared.quittingDownloads
+        let downloading = quitting.pausing + quitting.losing
         // Going for good: downloads still coming in pause first, so they go on from Downloads after the next launch.
         func quitNow() -> NSApplication.TerminateReply {
             guard downloading > 0 || !KeptCookies.profilesClearingOnQuit().isEmpty || SessionCookies.isOn || SavedSessionStorage.isOn else { return .terminateNow }
@@ -430,7 +447,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Self.quitConfirmed = true
             Self.finishBeforeQuitting(downloading: downloading)
         }
-        Self.askToQuit(in: host, downloading: downloading) { answer($0) }
+        Self.askToQuit(in: host, pausing: quitting.pausing, losing: quitting.losing) { answer($0) }
         // While it asks, the Quit key again means yes (macOS doesn't ask the app a second time on its own).
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
             guard Self.isQuitKey(event) else { return event }
@@ -442,20 +459,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// The sheet that asks before quitting, with what quitting keeps.
-    static func askToQuit(in host: NSView, downloading: Int, completion: @escaping (Bool) -> Void) {
+    static func askToQuit(in host: NSView, pausing: Int, losing: Int = 0, completion: @escaping (Bool) -> Void) {
         // Under Start Fresh the next launch won't bring these back by itself, so the sheet doesn't promise it does.
         let fresh = LaunchChoice.choice == .fresh
         let keepsTabs = String(localized: "Your tabs and spaces will be right here when you open it again.",
                                comment: "Message of the sheet that asks before quitting; “it” is Zigzag.")
         let freshTabs = String(localized: "Your tabs and spaces are saved, and History › Reopen Last Session brings them back.",
                                comment: "Message of the sheet that asks before quitting, with On launch set to Start Fresh: the next launch opens a new window, and the session is reopened from the History menu.")
-        let message = downloading == 0
-            ? (fresh ? freshTabs : keepsTabs)
-            : String(localized: "\(downloading) downloads are still in progress. They pause, and you can resume them from Downloads when you open Zigzag again.",
-                     comment: "Message of the sheet that asks before quitting while files download.")
+        let message = downloadsNote(pausing: pausing, losing: losing) ?? (fresh ? freshTabs : keepsTabs)
         ConfirmSheet.show(in: host, title: String(localized: "Quit Zigzag?", comment: "Title of the sheet that asks before quitting."), message: message,
                           confirmTitle: String(localized: "Quit", comment: "Button of the sheet that asks before quitting."),
                           picture: NSApp.applicationIconImage) { completion($0) }
+    }
+
+    /// What the quit sheet says about the downloads still coming in: the ones that pause and resume, then the ones
+    /// quitting will cancel. Nil when none are coming in.
+    static func downloadsNote(pausing: Int, losing: Int) -> String? {
+        guard pausing > 0 || losing > 0 else { return nil }
+        guard pausing > 0 else {
+            return String(localized: "\(losing) downloads are still in progress. They can’t be paused, so they will be canceled when you quit.",
+                          comment: "Message of the sheet that asks before quitting while files download that can’t be kept: a file the page made itself, one still waiting for its place, or a private window’s.")
+        }
+        let pauses = String(localized: "\(pausing) downloads are still in progress. They pause, and you can resume them from Downloads when you open Zigzag again.",
+                            comment: "Message of the sheet that asks before quitting while files download.")
+        guard losing > 0 else { return pauses }
+        let loses = String(localized: "\(losing) more downloads can’t be paused, so they will be canceled when you quit.",
+                           comment: "Ends the message of the sheet that asks before quitting while files download: the downloads that can’t pause, after the ones that do. A file the page made itself, one still waiting for its place, or a private window’s.")
+        return Words.sentences(pauses, loses)
     }
 
     /// Pauses downloads and clears the cookies chosen to go at quit (#334), then saves session cookies, and saves tabs'
@@ -486,6 +516,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         SessionFileQueue.shared.finish()
         LiveFolders.shared.saveNow()
         BookmarkStore.shared.finishWriting()
+        DownloadManager.shared.finishWriting()
         ICloudSync.shared.saveNow()
         // Undo ends with Zigzag, and the icons clearing history set aside for it go now (or at the next start).
         try? FileManager.default.removeItem(at: Paths.setAsideIcons)
@@ -645,16 +676,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         defaults.set(defaults.integer(forKey: "LaunchCount") > 0, forKey: "LargeSpaceNames")
     }
 
-    /// A restore asked for before restarting couldn't run, so the data is as it was.
-    private var restoreDidntRun = false
+    /// What a restore asked for before restarting came to.
+    private var restoreOutcome: UpdateBackup.RestoreOutcome = .notAsked
+    /// History's file stayed busy after its first background retry: said once, so pages only in memory aren't a mystery.
+    private var toldHistoryOnlyInMemory = false
 
-    /// Said once, so data from a newer version in an older one isn't a mystery (#720).
-    private func tellRestoreDidntRun() {
+    /// Said once, so data from a newer version in an older one, or a restore that only partly ran, isn't a mystery
+    /// (#720, #837).
+    private func tellRestore(_ outcome: UpdateBackup.RestoreOutcome) {
+        guard let message = Self.restoreNote(outcome) else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
             guard let controller = WindowManager.shared.keyController ?? WindowManager.shared.controllers.first else { return }
-            Toast.show(String(localized: "Zigzag couldn’t put back your data from before the update, so your spaces, tabs and history are as you left them. Restore… in Settings › General can try again.",
-                              comment: "Toast at launch when a restore asked for before restarting, like going back to the previous version, couldn't put the backup back."),
-                       symbol: "exclamationmark.triangle", duration: 12, closes: true, in: controller)
+            Toast.show(message, symbol: "exclamationmark.triangle", duration: 12, closes: true, in: controller)
+        }
+    }
+
+    /// What the launch toast says about a restore asked for before restarting; nothing when it went as asked.
+    nonisolated static func restoreNote(_ outcome: UpdateBackup.RestoreOutcome) -> String? {
+        switch outcome {
+        case .notAsked, .restored: nil
+        case .notRestored:
+            String(localized: "Zigzag couldn’t put back your data from before the update, so your spaces, tabs and history are as you left them. Restore… in Settings › General can try again.",
+                   comment: "Toast at launch when a restore asked for before restarting, like going back to the previous version, couldn't put the backup back.")
+        case .partlyRestored:
+            String(localized: "Zigzag could put back only part of your data from before the update. Restore… in Settings › General can try again.",
+                   comment: "Toast at launch when a restore asked for before restarting put back some of the backup's files but not all of them.")
         }
     }
 
@@ -668,6 +714,45 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                        action: (String(localized: "Show Profiles", comment: "Button in the toast saying the profiles couldn't be read: opens Settings › Profiles."),
                                 { [weak controller] in controller.map { SettingsPage.open(.profiles, in: $0) } }),
                        duration: 12, closes: true, in: controller)
+        }
+    }
+
+    /// History's file stayed busy and its pages are only in memory: said once, and the pages are saved if it opens.
+    private func tellHistoryOnlyInMemory() {
+        guard !toldHistoryOnlyInMemory else { return }
+        toldHistoryOnlyInMemory = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+            guard let controller = WindowManager.shared.keyController ?? WindowManager.shared.controllers.first else { return }
+            Toast.show(String(localized: "Zigzag couldn’t open your saved history, so this session’s pages are only in memory. Zigzag keeps trying and saves them when the file is free.",
+                              comment: "Toast when the history database stayed busy past the first retry, so pages visited now are kept only in memory."),
+                       symbol: "exclamationmark.triangle", duration: 12, closes: true, in: controller)
+        }
+    }
+
+    /// A saved file was written by a newer Zigzag, so this one left it as it is and started that part afresh.
+    private func tellNewerData() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+            guard let controller = WindowManager.shared.keyController ?? WindowManager.shared.controllers.first else { return }
+            Toast.show(String(localized: "Zigzag found saved data from a newer version, so it left it as it is. Update Zigzag to use it.",
+                              comment: "Toast at launch when saved data was written by a newer Zigzag and was kept as it is."),
+                       symbol: "exclamationmark.triangle", duration: 12, closes: true, in: controller)
+        }
+    }
+
+    /// Bookmarks, downloads or rules that couldn't be read or were a newer Zigzag's: said once, so those lists
+    /// starting empty isn't a mystery. The library's own toast comes first.
+    private func tellStoreFilesIfKept() {
+        guard !Library.shared.wasSetAside, !Library.shared.wasNewer, !Library.shared.profilesWereSetAside else { return }
+        let statuses = [BookmarkStore.shared.fileStatus, DownloadManager.shared.fileStatus, DownloadRulesStore.shared.fileStatus]
+        guard statuses.contains(.setAside) || statuses.contains(.newer) else { return }
+        let text = statuses.contains(.newer)
+            ? String(localized: "Zigzag found saved data from a newer version, so it left it as it is. Update Zigzag to use it.",
+                     comment: "Toast at launch when saved data was written by a newer Zigzag and was kept as it is.")
+            : String(localized: "Zigzag couldn’t read some of its saved data, so those lists start empty. The files were kept.",
+                     comment: "Toast at launch when a bookmarks, downloads or download rules file couldn't be read and was set aside.")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+            guard let controller = WindowManager.shared.keyController ?? WindowManager.shared.controllers.first else { return }
+            Toast.show(text, symbol: "exclamationmark.triangle", duration: 12, closes: true, in: controller)
         }
     }
 
@@ -767,7 +852,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc func checkForUpdates(_ sender: Any?) { Updater.shared.checkForUpdates() }
 
-    @objc func makeDefaultBrowser(_ sender: Any?) { DefaultBrowser.make() }
+    @objc func makeDefaultBrowser(_ sender: Any?) {
+        DefaultBrowser.make { [weak self] cancelled in
+            // macOS can leave the change unmade, as on a managed Mac. The item stays in the menu then, so say the Mac
+            // didn't take it, and where the Mac keeps the setting instead. Saying no to its question needs no word.
+            guard !cancelled, !DefaultBrowser.isDefault, let self, let controller = self.frontBrowserWindow() else { return }
+            Toast.show(DefaultBrowser.notChanged, symbol: "exclamationmark.triangle", duration: 8, closes: true, in: controller)
+        }
+    }
 
     @objc func installCommandLineTool(_ sender: Any?) { frontBrowserWindow().map(CommandLineTool.offer(in:)) }
 

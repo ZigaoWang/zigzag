@@ -155,6 +155,55 @@ import WebKit
         }
     }
 
+    /// The address bar completes a site's address from your open tabs: it offers that site's search, and Tab goes
+    /// into it, as typing the address in full does (#790).
+    @Test func tabOnACompletedSiteSearchesIt() async throws {
+        try await withStore {
+            #expect(SiteSearches.save(CustomSiteSearch(name: "Zq Search", keyword: "zqs", template: "https://zq-search.test/find?q=%s")) != nil)
+            let space = Library.shared.spaces[0].id
+            let manager = TabManager(spaceID: space)
+            defer { manager.invalidate() }
+            let tab = Tab(url: nil, title: "A", spaceID: space)
+            let open = [Tab(url: URL(string: "https://zq-search.test/")!, title: "Zq", spaceID: space),
+                        Tab(url: URL(string: "https://xjother.test/")!, title: "Other", spaceID: space)]
+            manager.adopt([tab] + open, in: space)
+            manager.select(tab)
+            let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 100, y: 100, width: 900, height: 600))
+            defer { controller.window?.close() }
+            controller.newTab(nil)
+            let bar = controller.commandBar
+            defer { if bar.isVisible { bar.debugEscape(); bar.debugEscape() } }
+            @MainActor func completes(_ typed: String, to text: String) async {
+                bar.debugType(typed)
+                for _ in 0..<200 where bar.debugState["field"] as? String != text { try? await Task.sleep(for: .milliseconds(50)) }
+                #expect(bar.debugState["field"] as? String == text)
+            }
+
+            // Two letters name no site; the completion does.
+            await completes("zq", to: "zq-search.test")
+            #expect(bar.debugState["hint"] as? String == "Search Zq Search")
+            bar.debugTabKey()
+            #expect(bar.debugState["chip"] as? String == "Zq Search")
+            bar.debugType("shoes")
+            let rows = try #require(bar.debugState["rows"] as? [[String: Any]])
+            #expect(rows.first?["kind"] as? String == "searchOn(https://zq-search.test/find?q=shoes)")
+            bar.debugType("")
+            bar.debugBackspace()
+            #expect(bar.debugState["chip"] as? String == "")
+            #expect(bar.debugState["typed"] as? String == "zq-search.test")
+
+            // A completion that names no site is only accepted.
+            bar.debugEscape()
+            bar.debugEscape()
+            controller.newTab(nil)
+            await completes("xj", to: "xjother.test")
+            #expect(bar.debugState["hint"] as? String == "")
+            bar.debugTabKey()
+            #expect(bar.debugState["chip"] as? String == "")
+            #expect(bar.debugState["typed"] as? String == "xjother.test")
+        }
+    }
+
     @Test func settingsListsYourSitesThenZigzagsOwn() async throws {
         try await withStore {
             #expect(SiteSearches.save(CustomSiteSearch(name: "Taobao", keyword: "tb", template: Self.taobao)) != nil)
@@ -168,6 +217,35 @@ import WebKit
             SiteSearches.remove(SiteSearches.custom[0].id)
             #expect(settings.debugSiteSearchRows.first == "\(SiteSearch.builtIn.count) sites from Zigzag")
         }
+    }
+
+    /// An address with its search words deleted says where they go (#792).
+    @Test func anEmptiedQueryIsTheSearchTerm() {
+        func template(_ url: String) -> String? { SiteSearches.template(pasted: url) }
+        #expect(template("https://example.com/?s=") == "https://example.com/?s=%s")
+        #expect(template("https://example.com/?s=&y=xyz") == "https://example.com/?s=%s&y=xyz")
+        #expect(template("https://example.com/find?lang=en&zz=") == "https://example.com/find?lang=en&zz=%s")
+        #expect(template("https://example.com/?s") == "https://example.com/?s=%s")
+        #expect(template("https://example.com/?y=xyz&s#top") == "https://example.com/?y=xyz&s=%s#top")
+        let bare = SiteSearches.detect("https://example.com/?s&y=1")
+        #expect(bare?.before == "example.com/?s=" && bare?.after == "&y=1")
+        // More than one empty: the usual names among them, else nothing.
+        #expect(template("https://example.com/?a=&q=") == "https://example.com/?a=&q=%s")
+        #expect(template("https://example.com/?a=&b=") == nil)
+        #expect(template("https://example.com/?q=&s=") == nil)
+        // Nothing emptied: as before.
+        #expect(template("https://example.com/?q=cats") == "https://example.com/?q=%s")
+        #expect(template("https://example.com/?q=cats&a=&b=") == "https://example.com/?q=%s&a=&b=")
+        #expect(template("https://example.com/?q=cats&page=") == "https://example.com/?q=%s&page=")
+        #expect(template("https://example.com/?q=&page=") == "https://example.com/?q=%s&page=")
+    }
+
+    /// The example row marks the search words with the pill, not an invented search (#792).
+    @Test func theExampleRowShowsTheSearchTermPill() {
+        let example = SearchExample()
+        example.show(shortcut: "yandex", template: "https://yandex.com/search/?text=%s")
+        #expect(example.subviews.contains { $0 is AddressField.Pill })
+        #expect(example.subviews.compactMap { ($0 as? NSTextField)?.stringValue }.allSatisfy { $0 != SiteSearchSheet.exampleWords })
     }
 }
 
@@ -656,6 +734,12 @@ import WebKit
             sheet.debugAnswer(true)
             #expect(SiteSearches.learned.first?.name == "Q")
         }
+    }
+
+    /// The address field's placeholder searches for the example's words, in your language (#792).
+    @Test func theAddressPlaceholderUsesTheExampleWords() {
+        let placeholder = AddressField().field.placeholder
+        #expect(placeholder == "https://www.youtube.com/results?search_query=\(SiteSearchSheet.exampleWords)")
     }
 
     /// Searching a learned site again changes nothing sync carries (#710).

@@ -39,56 +39,56 @@ struct SiteControlsPermissionTests {
     /// Screen sharing now follows the common rule: a kept no blocks the site, "this time" keeps asking.
     @Test func aScreenSharingNoCanBeKeptForTheSite() throws {
         try withDefaults {
-            #expect(SitePermissions.choice(.screen, origin: site) == .ask)
-            #expect(DisplayCaptureChoice(action: SitePermissions.action(PermissionSubject.screen, origin: site)) == nil)
+            #expect(SitePermissions.choice(.screen, origin: site, profile: Profile.defaultID) == .ask)
+            #expect(DisplayCaptureChoice(action: SitePermissions.action(PermissionSubject.screen, origin: site, profile: Profile.defaultID)) == nil)
 
             // "Always" with Don't Allow blocks the site, read back as no next time.
             let always = SitePermissions.rememberAnswer(
                 PermissionAnswer(action: DisplayCaptureChoice.deny.action, remember: true),
-                subject: PermissionSubject.screen, origin: site, tab: nil, isPrivate: false)
+                subject: PermissionSubject.screen, origin: site, tab: nil, isPrivate: false, profile: Profile.defaultID)
             #expect(!always)
-            #expect(SitePermissions.choice(.screen, origin: site) == .block)
-            #expect(DisplayCaptureChoice(action: SitePermissions.action(PermissionSubject.screen, origin: site)) == .deny)
+            #expect(SitePermissions.choice(.screen, origin: site, profile: Profile.defaultID) == .block)
+            #expect(DisplayCaptureChoice(action: SitePermissions.action(PermissionSubject.screen, origin: site, profile: Profile.defaultID)) == .deny)
 
             // A kept yes is Share Window… (the default button); Share Screen… is kept separately.
             SitePermissions.rememberAnswer(PermissionAnswer(action: DisplayCaptureChoice.window.action, remember: true),
-                                           subject: PermissionSubject.screen, origin: site, tab: nil, isPrivate: false)
-            #expect(SitePermissions.choice(.screen, origin: site) == .allow)
-            #expect(DisplayCaptureChoice(action: SitePermissions.action(PermissionSubject.screen, origin: site)) == .window)
+                                           subject: PermissionSubject.screen, origin: site, tab: nil, isPrivate: false, profile: Profile.defaultID)
+            #expect(SitePermissions.choice(.screen, origin: site, profile: Profile.defaultID) == .allow)
+            #expect(DisplayCaptureChoice(action: SitePermissions.action(PermissionSubject.screen, origin: site, profile: Profile.defaultID)) == .window)
             #expect(DisplayCaptureChoice(action: DisplayCaptureChoice.screen.action) == .screen)
         }
     }
 
     @Test func noRowUntilTheSiteAsks() throws {
         try withDefaults {
-            #expect(SitePermissions.shown(origin: site, isPrivate: false).isEmpty)
-            SitePermissions.noteAsked(.location, origin: site, isPrivate: false)
-            #expect(SitePermissions.shown(origin: site, isPrivate: false) == [.location])
+            #expect(SitePermissions.shown(origin: site, isPrivate: false, profile: Profile.defaultID).isEmpty)
+            SitePermissions.noteAsked(.location, origin: site, isPrivate: false, profile: Profile.defaultID)
+            #expect(SitePermissions.shown(origin: site, isPrivate: false, profile: Profile.defaultID) == [.location])
             // Asked and not answered: Ask.
-            #expect(SitePermissions.choice(.location, origin: site) == .ask)
+            #expect(SitePermissions.choice(.location, origin: site, profile: Profile.defaultID) == .ask)
             // Another origin on the same host has its own.
-            #expect(SitePermissions.shown(origin: "http://meet.example.com", isPrivate: false).isEmpty)
+            #expect(SitePermissions.shown(origin: "http://meet.example.com", isPrivate: false, profile: Profile.defaultID).isEmpty)
         }
     }
 
     @Test func aPrivateWindowNotesNothing() throws {
         try withDefaults {
-            SitePermissions.noteAsked(.camera, origin: site, isPrivate: true)
-            SitePermissions.noteAsked(.microphone, origin: site, isPrivate: true)
-            SitePermissions.noteAsked(.location, origin: nil, isPrivate: false)
-            #expect(SitePermissions.shown(origin: site, isPrivate: false).isEmpty)
+            SitePermissions.noteAsked(.camera, origin: site, isPrivate: true, profile: Profile.defaultID)
+            SitePermissions.noteAsked(.microphone, origin: site, isPrivate: true, profile: Profile.defaultID)
+            SitePermissions.noteAsked(.location, origin: nil, isPrivate: false, profile: Profile.defaultID)
+            #expect(SitePermissions.shown(origin: site, isPrivate: false, profile: Profile.defaultID).isEmpty)
         }
     }
 
     @Test func aSavedAnswerHasARow() throws {
         try withDefaults {
-            SitePermissions.setNotifications(true, origin: site)
-            SitePermissions.remember(false, origin: site, type: .camera)
-            #expect(SitePermissions.shown(origin: site, isPrivate: false) == [.camera, .notifications])
-            #expect(SitePermissions.choice(.notifications, origin: site) == .allow)
-            #expect(SitePermissions.choice(.camera, origin: site) == .block)
+            SitePermissions.setNotifications(true, origin: site, profile: Profile.defaultID)
+            SitePermissions.remember(false, origin: site, type: .camera, profile: Profile.defaultID)
+            #expect(SitePermissions.shown(origin: site, isPrivate: false, profile: Profile.defaultID) == [.camera, .notifications])
+            #expect(SitePermissions.choice(.notifications, origin: site, profile: Profile.defaultID) == .allow)
+            #expect(SitePermissions.choice(.camera, origin: site, profile: Profile.defaultID) == .block)
             // A private window has no notifications or pop-ups to offer.
-            #expect(SitePermissions.shown(origin: site, isPrivate: true) == [.camera])
+            #expect(SitePermissions.shown(origin: site, isPrivate: true, profile: Profile.defaultID) == [.camera])
         }
     }
 
@@ -101,23 +101,23 @@ struct SiteControlsPermissionTests {
             tab.permissionAnswers.note(true, key: site, kind: "camera")
             tab.permissionAnswers.note(false, key: site, kind: "microphone")
             tab.permissionAnswers.note(false, key: site, kind: "location")
-            #expect(SitePermissions.notifications(origin: site, tab: tab) == true)
+            #expect(SitePermissions.notifications(origin: site, tab: tab, profile: Profile.defaultID) == true)
             #expect(tab.permissionAnswers.answer(key: site, kind: "camera") == true)
             #expect(tab.permissionAnswers.answer(key: site, kind: "microphone") == false)
             #expect(tab.permissionAnswers.answer(key: site, kind: "location") == false)
             // Nothing kept for the site: it's still Ask, and another tab on it asks.
-            #expect(SitePermissions.choices(origin: site).isEmpty)
+            #expect(SitePermissions.choices(origin: site, profile: Profile.defaultID).isEmpty)
             // Nothing kept for the site: it's still Ask, and another tab on it asks. WebRTC's row can offer Ask too,
             // but what it reads with nothing kept follows the protection setting; WebRTCChoiceTests covers that.
-            for permission in SitePermission.allCases where permission != .webRTC { #expect(SitePermissions.choice(permission, origin: site) == .ask) }
+            for permission in SitePermission.allCases where permission != .webRTC { #expect(SitePermissions.choice(permission, origin: site, profile: Profile.defaultID) == .ask) }
             let other = Tab(url: URL(string: site), title: "Meet", spaceID: UUID())
-            #expect(SitePermissions.notifications(origin: site, tab: other) == nil)
+            #expect(SitePermissions.notifications(origin: site, tab: other, profile: Profile.defaultID) == nil)
             // Another origin's question on the same page has its own answer.
             #expect(tab.permissionAnswers.answer(key: "http://meet.example.com", kind: "camera") == nil)
             // The next page load forgets them.
             tab.permissionAnswers.forget()
             #expect(tab.permissionAnswers.isEmpty)
-            #expect(SitePermissions.notifications(origin: site, tab: tab) == nil)
+            #expect(SitePermissions.notifications(origin: site, tab: tab, profile: Profile.defaultID) == nil)
             // A combined answer from before the split isn't read as either.
             tab.permissionAnswers.note(true, key: site, kind: "cameraAndMicrophone")
             #expect(tab.permissionAnswers.answer(key: site, kind: "camera") == nil)
@@ -130,44 +130,44 @@ struct SiteControlsPermissionTests {
         try withDefaults {
             let tab = Tab(url: URL(string: site), title: "Meet", spaceID: UUID())
             tab.permissionAnswers.note(true, key: site, kind: "notifications")
-            SitePermissions.setChoice(.block, for: .notifications, origin: site)
-            #expect(SitePermissions.notifications(origin: site, tab: tab) == false)
-            SitePermissions.setChoice(.ask, for: .notifications, origin: site)
-            #expect(SitePermissions.notifications(origin: site, tab: tab) == true)
+            SitePermissions.setChoice(.block, for: .notifications, origin: site, profile: Profile.defaultID)
+            #expect(SitePermissions.notifications(origin: site, tab: tab, profile: Profile.defaultID) == false)
+            SitePermissions.setChoice(.ask, for: .notifications, origin: site, profile: Profile.defaultID)
+            #expect(SitePermissions.notifications(origin: site, tab: tab, profile: Profile.defaultID) == true)
         }
     }
 
     @Test func allowAndBlockAreKeptAndAskForgets() throws {
         try withDefaults {
             for permission in SitePermission.allCases {
-                SitePermissions.setChoice(.allow, for: permission, origin: site)
-                #expect(SitePermissions.choice(permission, origin: site) == .allow)
-                SitePermissions.setChoice(.block, for: permission, origin: site)
-                #expect(SitePermissions.choice(permission, origin: site) == .block)
-                SitePermissions.setChoice(.ask, for: permission, origin: site)
+                SitePermissions.setChoice(.allow, for: permission, origin: site, profile: Profile.defaultID)
+                #expect(SitePermissions.choice(permission, origin: site, profile: Profile.defaultID) == .allow)
+                SitePermissions.setChoice(.block, for: permission, origin: site, profile: Profile.defaultID)
+                #expect(SitePermissions.choice(permission, origin: site, profile: Profile.defaultID) == .block)
+                SitePermissions.setChoice(.ask, for: permission, origin: site, profile: Profile.defaultID)
                 // WebRTC has no Ask: forgotten means the setting (off: allowed).
-                #expect(SitePermissions.choice(permission, origin: site) == (permission == .webRTC ? .allow : .ask))
-                #expect(!SitePermissions.hasDecision(permission, origin: site))
+                #expect(SitePermissions.choice(permission, origin: site, profile: Profile.defaultID) == (permission == .webRTC ? .allow : .ask))
+                #expect(!SitePermissions.hasDecision(permission, origin: site, profile: Profile.defaultID))
             }
-            #expect(SitePermissions.choices(origin: site).isEmpty)
+            #expect(SitePermissions.choices(origin: site, profile: Profile.defaultID).isEmpty)
         }
     }
 
     /// Camera and microphone are separate permissions: one row and answer each.
     @Test func theCameraAndMicrophoneHaveTwoAnswers() throws {
         try withDefaults {
-            SitePermissions.remember(false, origin: site, type: .microphone)
-            SitePermissions.setChoice(.allow, for: .camera, origin: site)
-            #expect(SitePermissions.decision(origin: site, type: .camera) == true)
-            #expect(SitePermissions.decision(origin: site, type: .microphone) == false)
-            #expect(SitePermissions.choice(.camera, origin: site) == .allow)
-            #expect(SitePermissions.choice(.microphone, origin: site) == .block)
-            #expect(SitePermissions.choices(origin: site) == ["camera": true, "microphone": false])
-            #expect(SitePermissions.mediaDecisions(origin: site) == [true, false])
+            SitePermissions.remember(false, origin: site, type: .microphone, profile: Profile.defaultID)
+            SitePermissions.setChoice(.allow, for: .camera, origin: site, profile: Profile.defaultID)
+            #expect(SitePermissions.decision(origin: site, type: .camera, profile: Profile.defaultID) == true)
+            #expect(SitePermissions.decision(origin: site, type: .microphone, profile: Profile.defaultID) == false)
+            #expect(SitePermissions.choice(.camera, origin: site, profile: Profile.defaultID) == .allow)
+            #expect(SitePermissions.choice(.microphone, origin: site, profile: Profile.defaultID) == .block)
+            #expect(SitePermissions.choices(origin: site, profile: Profile.defaultID) == ["camera": true, "microphone": false])
+            #expect(SitePermissions.mediaDecisions(origin: site, profile: Profile.defaultID) == [true, false])
             // Ask clears one without touching the other.
-            SitePermissions.setChoice(.ask, for: .camera, origin: site)
-            #expect(SitePermissions.decision(origin: site, type: .camera) == nil)
-            #expect(SitePermissions.decision(origin: site, type: .microphone) == false)
+            SitePermissions.setChoice(.ask, for: .camera, origin: site, profile: Profile.defaultID)
+            #expect(SitePermissions.decision(origin: site, type: .camera, profile: Profile.defaultID) == nil)
+            #expect(SitePermissions.decision(origin: site, type: .microphone, profile: Profile.defaultID) == false)
         }
     }
 
@@ -178,16 +178,16 @@ struct SiteControlsPermissionTests {
             #expect(SitePermissions.mediaTypes(for: .microphone) == [.microphone])
             #expect(SitePermissions.mediaTypes(for: .cameraAndMicrophone) == [.camera, .microphone])
             // Nothing kept until both are answered.
-            #expect(SitePermissions.decision(origin: site, type: .cameraAndMicrophone) == nil)
-            SitePermissions.remember(true, origin: site, type: .camera)
-            #expect(SitePermissions.decision(origin: site, type: .cameraAndMicrophone) == nil)
-            SitePermissions.remember(false, origin: site, type: .microphone)
-            #expect(SitePermissions.decision(origin: site, type: .cameraAndMicrophone) == false)
-            SitePermissions.remember(true, origin: site, type: .microphone)
-            #expect(SitePermissions.decision(origin: site, type: .cameraAndMicrophone) == true)
+            #expect(SitePermissions.decision(origin: site, type: .cameraAndMicrophone, profile: Profile.defaultID) == nil)
+            SitePermissions.remember(true, origin: site, type: .camera, profile: Profile.defaultID)
+            #expect(SitePermissions.decision(origin: site, type: .cameraAndMicrophone, profile: Profile.defaultID) == nil)
+            SitePermissions.remember(false, origin: site, type: .microphone, profile: Profile.defaultID)
+            #expect(SitePermissions.decision(origin: site, type: .cameraAndMicrophone, profile: Profile.defaultID) == false)
+            SitePermissions.remember(true, origin: site, type: .microphone, profile: Profile.defaultID)
+            #expect(SitePermissions.decision(origin: site, type: .cameraAndMicrophone, profile: Profile.defaultID) == true)
             // Remembering for both writes one per kind, never a combined one.
-            SitePermissions.remember(false, origin: site, type: .cameraAndMicrophone)
-            #expect(SitePermissions.choices(origin: site) == ["camera": false, "microphone": false])
+            SitePermissions.remember(false, origin: site, type: .cameraAndMicrophone, profile: Profile.defaultID)
+            #expect(SitePermissions.choices(origin: site, profile: Profile.defaultID) == ["camera": false, "microphone": false])
         }
     }
 
@@ -197,7 +197,7 @@ struct SiteControlsPermissionTests {
             SitePermissions.defaults.set(["https://meet.example.com|cameraAndMicrophone": true,
                                           "https://other.example|cameraAndMicrophone": false,
                                           "https://meet.example.com|camera": false], forKey: "SitePermissions")
-            SitePermissions.migrateMediaAnswers()
+            SitePermissions.migrateMediaAnswers(profile: Profile.defaultID)
             // Written as Bool for older builds: deny false, allow true.
             let now = SitePermissions.defaults.dictionary(forKey: "SitePermissions") as? [String: Bool]
             #expect(now == ["https://meet.example.com|camera": false,
@@ -205,7 +205,7 @@ struct SiteControlsPermissionTests {
                             "https://other.example|camera": false,
                             "https://other.example|microphone": false])
             // Idempotent.
-            SitePermissions.migrateMediaAnswers()
+            SitePermissions.migrateMediaAnswers(profile: Profile.defaultID)
             #expect(SitePermissions.defaults.dictionary(forKey: "SitePermissions") as? [String: Bool] == now)
         }
     }
@@ -213,26 +213,26 @@ struct SiteControlsPermissionTests {
     /// Two rows, two dropdowns: blocking the camera leaves the microphone.
     @Test func theCameraAndMicrophoneHaveARowEach() throws {
         try withDefaults {
-            SitePermissions.noteAsked(.camera, origin: site, isPrivate: false)
-            #expect(SitePermissions.shown(origin: site, isPrivate: false) == [.camera])
-            SitePermissions.noteAsked(.microphone, origin: site, isPrivate: false)
-            #expect(SitePermissions.shown(origin: site, isPrivate: false) == [.camera, .microphone])
-            SitePermissions.setChoice(.block, for: .camera, origin: site)
-            #expect(SitePermissions.choice(.camera, origin: site) == .block)
-            #expect(SitePermissions.choice(.microphone, origin: site) == .ask)
+            SitePermissions.noteAsked(.camera, origin: site, isPrivate: false, profile: Profile.defaultID)
+            #expect(SitePermissions.shown(origin: site, isPrivate: false, profile: Profile.defaultID) == [.camera])
+            SitePermissions.noteAsked(.microphone, origin: site, isPrivate: false, profile: Profile.defaultID)
+            #expect(SitePermissions.shown(origin: site, isPrivate: false, profile: Profile.defaultID) == [.camera, .microphone])
+            SitePermissions.setChoice(.block, for: .camera, origin: site, profile: Profile.defaultID)
+            #expect(SitePermissions.choice(.camera, origin: site, profile: Profile.defaultID) == .block)
+            #expect(SitePermissions.choice(.microphone, origin: site, profile: Profile.defaultID) == .ask)
         }
     }
 
     @Test func popupsAndNotificationsReadTheChoice() throws {
         try withDefaults {
-            SitePermissions.setChoice(.allow, for: .popups, origin: site)
-            #expect(SitePermissions.popups(origin: site))
-            SitePermissions.setChoice(.block, for: .popups, origin: site)
-            #expect(!SitePermissions.popups(origin: site))
-            #expect(SitePermissions.choice(.popups, origin: site) == .block)
-            SitePermissions.setChoice(.block, for: .notifications, origin: site)
-            #expect(SitePermissions.notifications(origin: site) == false)
-            #expect(SitePermissions.notificationDecisions[site] == false)
+            SitePermissions.setChoice(.allow, for: .popups, origin: site, profile: Profile.defaultID)
+            #expect(SitePermissions.popups(origin: site, profile: Profile.defaultID))
+            SitePermissions.setChoice(.block, for: .popups, origin: site, profile: Profile.defaultID)
+            #expect(!SitePermissions.popups(origin: site, profile: Profile.defaultID))
+            #expect(SitePermissions.choice(.popups, origin: site, profile: Profile.defaultID) == .block)
+            SitePermissions.setChoice(.block, for: .notifications, origin: site, profile: Profile.defaultID)
+            #expect(SitePermissions.notifications(origin: site, profile: Profile.defaultID) == false)
+            #expect(SitePermissions.notificationDecisions(profile: Profile.defaultID)[site] == false)
         }
     }
 
@@ -240,12 +240,12 @@ struct SiteControlsPermissionTests {
     @Test func embeddedFramesFollowTheSitesChoice() throws {
         try withDefaults {
             let key = try #require(SitePermissions.answerKey(frame: "https://call.example.net", page: site))
-            SitePermissions.remember(false, origin: key, type: .camera)
-            #expect(SitePermissions.shown(origin: site, isPrivate: false) == [.camera])
-            SitePermissions.setChoice(.allow, for: .camera, origin: site)
-            #expect(SitePermissions.decision(origin: key, type: .camera) == true)
-            SitePermissions.setChoice(.ask, for: .camera, origin: site)
-            #expect(SitePermissions.decision(origin: key, type: .camera) == nil)
+            SitePermissions.remember(false, origin: key, type: .camera, profile: Profile.defaultID)
+            #expect(SitePermissions.shown(origin: site, isPrivate: false, profile: Profile.defaultID) == [.camera])
+            SitePermissions.setChoice(.allow, for: .camera, origin: site, profile: Profile.defaultID)
+            #expect(SitePermissions.decision(origin: key, type: .camera, profile: Profile.defaultID) == true)
+            SitePermissions.setChoice(.ask, for: .camera, origin: site, profile: Profile.defaultID)
+            #expect(SitePermissions.decision(origin: key, type: .camera, profile: Profile.defaultID) == nil)
         }
     }
 
@@ -253,32 +253,32 @@ struct SiteControlsPermissionTests {
     /// lets in that one app, and Allow or Block chosen for the site covers every app.
     @Test func openAppsIsAPermission() throws {
         try withDefaults {
-            #expect(SitePermissions.appDecision(origin: site, scheme: "itms-apps") == nil)
-            SitePermissions.noteAsked(.apps, origin: site, isPrivate: false)
-            #expect(SitePermissions.shown(origin: site, isPrivate: false) == [.apps])
-            #expect(SitePermissions.choice(.apps, origin: site) == .ask)
+            #expect(SitePermissions.appDecision(origin: site, scheme: "itms-apps", profile: Profile.defaultID) == nil)
+            SitePermissions.noteAsked(.apps, origin: site, isPrivate: false, profile: Profile.defaultID)
+            #expect(SitePermissions.shown(origin: site, isPrivate: false, profile: Profile.defaultID) == [.apps])
+            #expect(SitePermissions.choice(.apps, origin: site, profile: Profile.defaultID) == .ask)
             // A private window asks too, so it has the row.
-            #expect(SitePermissions.shown(origin: site, isPrivate: true) == [.apps])
+            #expect(SitePermissions.shown(origin: site, isPrivate: true, profile: Profile.defaultID) == [.apps])
 
-            SitePermissions.allowOpeningApp(origin: site, scheme: "zoommtg")
-            #expect(SitePermissions.opensApp(origin: site, scheme: "zoommtg"))
-            #expect(SitePermissions.appDecision(origin: site, scheme: "itms-apps") == nil)
-            #expect(SitePermissions.choice(.apps, origin: site) == .allow)
+            SitePermissions.allowOpeningApp(origin: site, scheme: "zoommtg", profile: Profile.defaultID)
+            #expect(SitePermissions.opensApp(origin: site, scheme: "zoommtg", profile: Profile.defaultID))
+            #expect(SitePermissions.appDecision(origin: site, scheme: "itms-apps", profile: Profile.defaultID) == nil)
+            #expect(SitePermissions.choice(.apps, origin: site, profile: Profile.defaultID) == .allow)
 
-            SitePermissions.setChoice(.block, for: .apps, origin: site)
-            #expect(SitePermissions.appDecision(origin: site, scheme: "zoommtg") == false)
-            #expect(SitePermissions.appDecision(origin: site, scheme: "itms-apps") == false)
+            SitePermissions.setChoice(.block, for: .apps, origin: site, profile: Profile.defaultID)
+            #expect(SitePermissions.appDecision(origin: site, scheme: "zoommtg", profile: Profile.defaultID) == false)
+            #expect(SitePermissions.appDecision(origin: site, scheme: "itms-apps", profile: Profile.defaultID) == false)
             // One key for the site, the app it was told Always Open to gone.
-            #expect(SitePermissions.choices(origin: site) == ["apps": false])
+            #expect(SitePermissions.choices(origin: site, profile: Profile.defaultID) == ["apps": false])
 
-            SitePermissions.setChoice(.allow, for: .apps, origin: site)
-            #expect(SitePermissions.opensApp(origin: site, scheme: "itms-apps"))
-            SitePermissions.setChoice(.ask, for: .apps, origin: site)
-            #expect(SitePermissions.appDecision(origin: site, scheme: "zoommtg") == nil)
-            #expect(!SitePermissions.hasDecision(.apps, origin: site))
+            SitePermissions.setChoice(.allow, for: .apps, origin: site, profile: Profile.defaultID)
+            #expect(SitePermissions.opensApp(origin: site, scheme: "itms-apps", profile: Profile.defaultID))
+            SitePermissions.setChoice(.ask, for: .apps, origin: site, profile: Profile.defaultID)
+            #expect(SitePermissions.appDecision(origin: site, scheme: "zoommtg", profile: Profile.defaultID) == nil)
+            #expect(!SitePermissions.hasDecision(.apps, origin: site, profile: Profile.defaultID))
             // Another origin on the host has its own.
-            SitePermissions.setChoice(.allow, for: .apps, origin: "http://meet.example.com")
-            #expect(SitePermissions.appDecision(origin: site, scheme: "zoommtg") == nil)
+            SitePermissions.setChoice(.allow, for: .apps, origin: "http://meet.example.com", profile: Profile.defaultID)
+            #expect(SitePermissions.appDecision(origin: site, scheme: "zoommtg", profile: Profile.defaultID) == nil)
         }
     }
 
@@ -286,15 +286,15 @@ struct SiteControlsPermissionTests {
     @Test func aFrameFromElsewhereOnlyFollowsBlock() throws {
         try withDefaults {
             // A site-wide Allow covers every app the page opens.
-            SitePermissions.setChoice(.allow, for: .apps, origin: site)
-            #expect(SitePermissions.action(PermissionSubject.apps, origin: site) == "allow")
+            SitePermissions.setChoice(.allow, for: .apps, origin: site, profile: Profile.defaultID)
+            #expect(SitePermissions.action(PermissionSubject.apps, origin: site, profile: Profile.defaultID) == "allow")
             #expect(ExternalLinks.decision(page: site, foreign: false, stored: "allow") == "allow")
             #expect(ExternalLinks.decision(page: site, foreign: true, stored: "allow") == nil)
             // Always Open on one app is stored under that app's key.
-            SitePermissions.allowOpeningApp(origin: site, scheme: "zoommtg")
-            #expect(SitePermissions.action(PermissionSubject.app("zoommtg"), origin: site) == "allow")
-            SitePermissions.setChoice(.block, for: .apps, origin: site)
-            let blocked = SitePermissions.action(PermissionSubject.apps, origin: site)
+            SitePermissions.allowOpeningApp(origin: site, scheme: "zoommtg", profile: Profile.defaultID)
+            #expect(SitePermissions.action(PermissionSubject.app("zoommtg"), origin: site, profile: Profile.defaultID) == "allow")
+            SitePermissions.setChoice(.block, for: .apps, origin: site, profile: Profile.defaultID)
+            let blocked = SitePermissions.action(PermissionSubject.apps, origin: site, profile: Profile.defaultID)
             #expect(blocked == "deny")
             #expect(ExternalLinks.decision(page: site, foreign: true, stored: blocked) == "deny")
             #expect(ExternalLinks.decision(page: nil, foreign: false, stored: "allow") == nil)
@@ -305,25 +305,25 @@ struct SiteControlsPermissionTests {
     @Test func anAppLinkReadsTheSiteWideRowThenTheAppThenThePage() throws {
         try withDefaults {
             let tab = Tab(url: URL(string: site + "/"), spaceID: UUID())
-            SitePermissions.setChoice(.allow, for: .apps, origin: site)
+            SitePermissions.setChoice(.allow, for: .apps, origin: site, profile: Profile.defaultID)
             #expect(ExternalLinks.storedAppAnswer(pageOrigin: site, origin: site, scheme: "zoommtg",
-                                                  foreign: false, tab: tab)?.action == "allow")
+                                                  foreign: false, tab: tab, profile: Profile.defaultID)?.action == "allow")
             #expect(ExternalLinks.storedAppAnswer(pageOrigin: site, origin: site, scheme: "itms-apps",
-                                                  foreign: false, tab: tab)?.action == "allow")
+                                                  foreign: false, tab: tab, profile: Profile.defaultID)?.action == "allow")
             // Foreign frames never get the page's site-wide Allow.
             #expect(ExternalLinks.storedAppAnswer(pageOrigin: site, origin: site, scheme: "zoommtg",
-                                                  foreign: true, tab: tab) == nil)
+                                                  foreign: true, tab: tab, profile: Profile.defaultID) == nil)
             // A page "this time" answer with nothing kept for the site.
-            SitePermissions.setChoice(.ask, for: .apps, origin: site)
+            SitePermissions.setChoice(.ask, for: .apps, origin: site, profile: Profile.defaultID)
             SitePermissions.rememberAnswer(PermissionAnswer(action: "deny", remember: false),
-                                           subject: PermissionSubject.app("zoommtg"), origin: site, tab: tab, isPrivate: false)
+                                           subject: PermissionSubject.app("zoommtg"), origin: site, tab: tab, isPrivate: false, profile: Profile.defaultID)
             let pageAnswer = ExternalLinks.storedAppAnswer(pageOrigin: site, origin: site, scheme: "zoommtg",
-                                                           foreign: false, tab: tab)
+                                                           foreign: false, tab: tab, profile: Profile.defaultID)
             #expect(pageAnswer?.action == "deny")
             // Page-only: never returned as an answer to keep.
             #expect(pageAnswer?.remember == false)
             #expect(ExternalLinks.storedAppAnswer(pageOrigin: site, origin: site, scheme: "itms-apps",
-                                                  foreign: false, tab: tab) == nil)
+                                                  foreign: false, tab: tab, profile: Profile.defaultID) == nil)
         }
     }
 
@@ -332,16 +332,16 @@ struct SiteControlsPermissionTests {
         try withDefaults {
             let tab = Tab(url: URL(string: site + "/"), spaceID: UUID())
             SitePermissions.rememberAnswer(PermissionAnswer(action: "allow", remember: false),
-                                           subject: PermissionSubject.app("zoommtg"), origin: site, tab: tab, isPrivate: false)
-            let kept = ExternalLinks.storedAppAnswer(pageOrigin: site, origin: site, scheme: "zoommtg", foreign: false, tab: tab)
+                                           subject: PermissionSubject.app("zoommtg"), origin: site, tab: tab, isPrivate: false, profile: Profile.defaultID)
+            let kept = ExternalLinks.storedAppAnswer(pageOrigin: site, origin: site, scheme: "zoommtg", foreign: false, tab: tab, profile: Profile.defaultID)
             #expect(kept?.action == "allow")
             #expect(kept?.remember == false)
             // Passing it back to the card as keepable still stays page-only.
             if let kept {
                 _ = SitePermissions.rememberAnswer(PermissionAnswer(action: kept.action, remember: kept.remember),
-                                                   subject: PermissionSubject.app("zoommtg"), origin: site, tab: tab, isPrivate: false)
+                                                   subject: PermissionSubject.app("zoommtg"), origin: site, tab: tab, isPrivate: false, profile: Profile.defaultID)
             }
-            #expect(SitePermissions.action(PermissionSubject.app("zoommtg"), origin: site) == nil)
+            #expect(SitePermissions.action(PermissionSubject.app("zoommtg"), origin: site, profile: Profile.defaultID) == nil)
             #expect(tab.permissionAnswers.action(key: site, kind: PermissionSubject.app("zoommtg")) == "allow")
         }
     }
@@ -357,45 +357,45 @@ struct SiteControlsPermissionTests {
             #expect(ExternalLinks.storageSubject(for: PermissionAnswer(action: "deny", remember: false),
                                                  scheme: "zoommtg") == PermissionSubject.app("zoommtg"))
             SitePermissions.rememberAnswer(deny, subject: ExternalLinks.storageSubject(for: deny, scheme: "zoommtg"),
-                                           origin: site, tab: tab, isPrivate: false)
+                                           origin: site, tab: tab, isPrivate: false, profile: Profile.defaultID)
             // That app is refused; the next app asks separately.
-            #expect(SitePermissions.appDecision(origin: site, scheme: "zoommtg") == false)
-            #expect(SitePermissions.appDecision(origin: site, scheme: "itms-apps") == nil)
+            #expect(SitePermissions.appDecision(origin: site, scheme: "zoommtg", profile: Profile.defaultID) == false)
+            #expect(SitePermissions.appDecision(origin: site, scheme: "itms-apps", profile: Profile.defaultID) == nil)
             #expect(ExternalLinks.storedAppAnswer(pageOrigin: site, origin: site, scheme: "zoommtg",
-                                                  foreign: false, tab: tab)?.action == "deny")
+                                                  foreign: false, tab: tab, profile: Profile.defaultID)?.action == "deny")
             #expect(ExternalLinks.storedAppAnswer(pageOrigin: site, origin: site, scheme: "itms-apps",
-                                                  foreign: false, tab: tab) == nil)
+                                                  foreign: false, tab: tab, profile: Profile.defaultID) == nil)
             // A site Block from Site Controls covers every app.
-            SitePermissions.setChoice(.block, for: .apps, origin: site)
-            #expect(SitePermissions.appDecision(origin: site, scheme: "itms-apps") == false)
+            SitePermissions.setChoice(.block, for: .apps, origin: site, profile: Profile.defaultID)
+            #expect(SitePermissions.appDecision(origin: site, scheme: "itms-apps", profile: Profile.defaultID) == false)
         }
     }
 
     /// A page without a site (about:blank written by its opener) inherits the opener's Block, never its Allow.
     @Test func aPageWithNoSiteKeepsItsOpenersBlock() throws {
         try withDefaults {
-            #expect(ExternalLinks.storedAppAnswer(pageOrigin: nil, standIns: [site], origin: nil, scheme: "zoommtg", foreign: false, tab: nil) == nil)
-            SitePermissions.setChoice(.allow, for: .apps, origin: site)
-            #expect(ExternalLinks.storedAppAnswer(pageOrigin: nil, standIns: [site], origin: nil, scheme: "zoommtg", foreign: false, tab: nil) == nil)
-            SitePermissions.setChoice(.block, for: .apps, origin: site)
-            #expect(ExternalLinks.storedAppAnswer(pageOrigin: nil, standIns: [site], origin: nil, scheme: "zoommtg", foreign: false, tab: nil)?.action == "deny")
-            #expect(ExternalLinks.storedAppAnswer(pageOrigin: nil, standIns: [], origin: nil, scheme: "zoommtg", foreign: false, tab: nil) == nil)
+            #expect(ExternalLinks.storedAppAnswer(pageOrigin: nil, standIns: [site], origin: nil, scheme: "zoommtg", foreign: false, tab: nil, profile: Profile.defaultID) == nil)
+            SitePermissions.setChoice(.allow, for: .apps, origin: site, profile: Profile.defaultID)
+            #expect(ExternalLinks.storedAppAnswer(pageOrigin: nil, standIns: [site], origin: nil, scheme: "zoommtg", foreign: false, tab: nil, profile: Profile.defaultID) == nil)
+            SitePermissions.setChoice(.block, for: .apps, origin: site, profile: Profile.defaultID)
+            #expect(ExternalLinks.storedAppAnswer(pageOrigin: nil, standIns: [site], origin: nil, scheme: "zoommtg", foreign: false, tab: nil, profile: Profile.defaultID)?.action == "deny")
+            #expect(ExternalLinks.storedAppAnswer(pageOrigin: nil, standIns: [], origin: nil, scheme: "zoommtg", foreign: false, tab: nil, profile: Profile.defaultID) == nil)
         }
     }
 
     @Test func resetReturnsTheSiteToNoRows() throws {
         try withDefaults {
             let other = "https://other.example.com"
-            SitePermissions.noteAsked(.popups, origin: site, isPrivate: false)
-            SitePermissions.setChoice(.allow, for: .location, origin: site)
-            SitePermissions.allowOpeningApp(origin: site, scheme: "zoommtg")
-            SitePermissions.setChoice(.block, for: .location, origin: other)
-            SitePermissions.noteAsked(.notifications, origin: other, isPrivate: false)
-            SitePermissions.reset(origin: site)
-            #expect(SitePermissions.shown(origin: site, isPrivate: false).isEmpty)
-            #expect(SitePermissions.choices(origin: site).isEmpty)
+            SitePermissions.noteAsked(.popups, origin: site, isPrivate: false, profile: Profile.defaultID)
+            SitePermissions.setChoice(.allow, for: .location, origin: site, profile: Profile.defaultID)
+            SitePermissions.allowOpeningApp(origin: site, scheme: "zoommtg", profile: Profile.defaultID)
+            SitePermissions.setChoice(.block, for: .location, origin: other, profile: Profile.defaultID)
+            SitePermissions.noteAsked(.notifications, origin: other, isPrivate: false, profile: Profile.defaultID)
+            SitePermissions.reset(origin: site, profile: Profile.defaultID)
+            #expect(SitePermissions.shown(origin: site, isPrivate: false, profile: Profile.defaultID).isEmpty)
+            #expect(SitePermissions.choices(origin: site, profile: Profile.defaultID).isEmpty)
             // Only that site.
-            #expect(SitePermissions.shown(origin: other, isPrivate: false) == [.location, .notifications])
+            #expect(SitePermissions.shown(origin: other, isPrivate: false, profile: Profile.defaultID) == [.location, .notifications])
         }
     }
 }

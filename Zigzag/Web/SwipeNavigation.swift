@@ -16,6 +16,20 @@ final class SwipeNavigator {
         set { UserDefaults.standard.set(newValue, forKey: key) }
     }
 
+    /// Whether this Mac allows swipe tracking. A test host can have "Swipe between pages" off, so a test that needs
+    /// the gesture sets `swipeTrackingOverride` and puts it back.
+    static var swipeTrackingEnabled: Bool {
+        #if DEBUG
+        if let swipeTrackingOverride { return swipeTrackingOverride }
+        #endif
+        return NSEvent.isSwipeTrackingFromScrollEventsEnabled
+    }
+
+    #if DEBUG
+    /// Test-only override for the host's "Swipe between pages" setting.
+    static var swipeTrackingOverride: Bool?
+    #endif
+
     /// Some swipe can go back or forward now: Zigzag's setting and the system's, for the trackpad or fingers on the
     /// screen. Pages are pictured for swipes only then.
     static var anyOn: Bool {
@@ -150,7 +164,7 @@ final class SwipeNavigator {
         // Mid-scroll with no swipe under way: nothing to decide, so no settings are read for it.
         if state == .idle || state == .ignoring, Self.isMidGesture(event.phase) { return false }
         // A video in full screen keeps every swipe: going back there would leave the page from under it.
-        guard let webView, event.hasPreciseScrollingDeltas, NSEvent.isSwipeTrackingFromScrollEventsEnabled, Self.isOn,
+        guard let webView, event.hasPreciseScrollingDeltas, Self.swipeTrackingEnabled, Self.isOn,
               webView.fullscreenState == .notInFullscreen else { return false }
         // Momentum after a swipe that navigated (or was abandoned) is part of it, not a scroll.
         if !event.momentumPhase.isEmpty {
@@ -644,7 +658,7 @@ final class SwipeNavigator {
 
     /// Fingers touched down at `event`'s spot: the same probe, ahead of the gesture it may begin.
     private func probeEarly(_ event: NSEvent) {
-        guard let webView, webView.window != nil, event.hasPreciseScrollingDeltas, NSEvent.isSwipeTrackingFromScrollEventsEnabled,
+        guard let webView, webView.window != nil, event.hasPreciseScrollingDeltas, Self.swipeTrackingEnabled,
               Self.isOn, webView.fullscreenState == .notInFullscreen else { return }
         let point = webView.convert(event.locationInWindow, from: nil), time = event.timestamp
         early = (point, time, nil)

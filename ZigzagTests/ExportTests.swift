@@ -99,6 +99,177 @@ import Testing
         #expect(DataExport.unusedFile(named: "a.html", in: folder) { taken.contains($0.path) }.lastPathComponent == "a 3.html")
     }
 
+    /// The bookmarks file made from a flat outline, without recursion, is what the nested walk made, byte for byte, on
+    /// random libraries with deep chains, loops, doubled ids, profiles, favorites and open tabs (#941).
+    @Test func theOutlineWritesWhatTheNestedWalkWrote() {
+        var seed: UInt64 = 941
+        func roll(_ n: Int) -> Int {
+            seed = seed &* 6364136223846793005 &+ 1442695040888963407
+            return Int((seed >> 33) % UInt64(n))
+        }
+        for _ in 0..<300 {
+            var directory = ProfileDirectory()
+            var backup = ZigzagBackup()
+            let others = (0..<roll(3)).map { _ in directory.add(name: "P") }
+            backup.profiles = roll(4) == 0 ? [] : directory.all
+            let profiles = [Profile.defaultID, UUID()] + others.map(\.id)
+            for s in 0..<roll(4) {
+                var pages = (0..<roll(20)).map { page("\(s)/\($0)", roll(5) == 0 ? "" : "<\($0)> & \"t\"") }
+                for _ in 0..<roll(2) where !pages.isEmpty { pages.append(pages[roll(pages.count)]) }
+                let count = roll(4) == 0 ? 30 + roll(90) : roll(12)
+                var folders = (0..<count).map { n in
+                    BookmarkFolder(name: "F\(n) & <x>", bookmarkIDs: (0..<roll(4)).map { _ in pages.isEmpty || roll(6) == 0 ? UUID() : pages[roll(pages.count)].id })
+                }
+                for _ in 0..<roll(3) where folders.count > 1 { folders[roll(folders.count)].id = folders[roll(folders.count)].id }
+                for f in folders.indices {
+                    switch roll(10) {
+                    case 0: folders[f].parentID = nil
+                    case 1: folders[f].parentID = UUID()
+                    case 2, 3: folders[f].parentID = folders[roll(folders.count)].id
+                    default: folders[f].parentID = f > 0 ? folders[f - 1].id : nil
+                    }
+                }
+                var space = SpaceInfo(name: "S\(s)", color: .sky)
+                space.bookmarks = pages
+                space.folders = folders
+                if pages.count > 1, roll(3) == 0 { space.pinnedSplits = [PinnedSplit(left: pages[0].id, right: pages[1].id)] }
+                backup.spaces.append(space)
+                backup.spaceProfiles[space.id.uuidString] = profiles[roll(profiles.count)]
+                if roll(3) == 0 {
+                    let rows = (0..<roll(3)).map { _ in [ZigzagBackup.Page(url: URL(string: "https://example.org/\(roll(9))")!, title: "T", customTitle: roll(2) == 0 ? "C" : nil)] }
+                    backup.openTabs = (backup.openTabs ?? []) + [ZigzagBackup.SpaceTabs(spaceID: space.id, rows: rows)]
+                }
+            }
+            backup.favorites = (0..<roll(4)).map { page("fav\($0)", "Fav") }
+            for favorite in backup.favorites { backup.favoriteProfiles[favorite.id.uuidString] = profiles[roll(profiles.count)] }
+            let old = Self.recursiveTree(backup)
+            #expect(BookmarksExport.tree(backup) == old)
+            #expect(BookmarksExport.html(BookmarksExport.outline(backup)) == Self.recursiveHTML(old))
+            #expect(BookmarksExport.html(old) == Self.recursiveHTML(old))
+            for space in backup.spaces { #expect(BookmarksExport.pinned(space) == Self.recursivePinned(space)) }
+        }
+    }
+
+    /// Pinned folders twenty thousand deep make a bookmarks file at once, every folder in it.
+    @Test func aChainTwentyThousandDeepExportsQuickly() {
+        let depth = 20_000
+        let deep = page("deep", "Deep")
+        var chain = (0..<depth).map { BookmarkFolder(name: "\($0)") }
+        for f in 1..<depth { chain[f].parentID = chain[f - 1].id }
+        chain[depth - 1].bookmarkIDs = [deep.id]
+        var space = SpaceInfo(name: "Deep", color: .sky)
+        space.bookmarks = [deep]
+        space.folders = chain
+        var backup = ZigzagBackup()
+        backup.profiles = [ProfileInfo(id: Profile.defaultID)]
+        backup.spaces = [space]
+        let started = Date()
+        let outline = BookmarksExport.outline(backup)
+        let html = BookmarksExport.html(outline)
+        #expect(Date().timeIntervalSince(started) < 5)
+        #expect(outline.count == depth + 2)
+        #expect(outline.last?.depth == depth + 1)
+        #expect(html.components(separatedBy: "<DT><H3>").count == depth + 2)
+        #expect(html.count < 100_000_000)
+    }
+
+    /// `BookmarksExport`'s tree, pinned levels and file as they were before they went through a flat outline (#941),
+    /// word for word but for the names.
+    private static func recursiveTree(_ backup: ZigzagBackup) -> [BookmarksExport.Node] {
+        let open = Dictionary((backup.openTabs ?? []).map { ($0.spaceID, $0.rows.flatMap { $0 }) }, uniquingKeysWith: { a, _ in a })
+        func profile(ofSpace id: UUID) -> UUID { backup.spaceProfiles[id.uuidString] ?? Profile.defaultID }
+        func profile(ofFavorite id: UUID) -> UUID { backup.favoriteProfiles[id.uuidString] ?? Profile.defaultID }
+        let profiles = backup.profiles.isEmpty ? [ProfileInfo(id: Profile.defaultID)] : backup.profiles
+        let known = Set(profiles.map(\.id))
+        func contents(of id: UUID) -> [BookmarksExport.Node] {
+            var nodes: [BookmarksExport.Node] = []
+            let favorites = backup.favorites.filter { mark in
+                let owner = profile(ofFavorite: mark.id)
+                return owner == id || (id == Profile.defaultID && !known.contains(owner))
+            }
+            if !favorites.isEmpty {
+                nodes.append(.folder(name: BookmarksExport.favoritesName, children: favorites.map { .page(title: $0.title, url: $0.url) }))
+            }
+            for space in backup.spaces {
+                let owner = profile(ofSpace: space.id)
+                guard owner == id || (id == Profile.defaultID && !known.contains(owner)) else { continue }
+                var children = recursivePinned(space)
+                if let tabs = open[space.id], !tabs.isEmpty {
+                    children.append(.folder(name: String(localized: "Open Tabs", comment: "Folder in an exported bookmarks file holding a space's open tabs, not pinned ones."),
+                                            children: tabs.map { .page(title: $0.customTitle ?? $0.title, url: $0.url) }))
+                }
+                nodes.append(.folder(name: space.name, children: children))
+            }
+            return nodes
+        }
+        guard profiles.count > 1 else { return contents(of: Profile.defaultID) }
+        return profiles.map { .folder(name: $0.displayName, children: contents(of: $0.id)) }
+    }
+
+    /// A space's pinned pages and folders as the sidebar shows them: each level in the order its first page comes, an
+    /// empty folder at the top of where it sits.
+    private static func recursivePinned(_ space: SpaceInfo) -> [BookmarksExport.Node] {
+        let tidy = Library.tidied(space.bookmarks, space.folders ?? [], space.pinnedSplits ?? [])
+        let pages = tidy.bookmarks, folders = tidy.folders
+        let position = Dictionary(pages.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { a, _ in a })
+        var folderOf: [UUID: UUID] = [:]
+        for folder in folders { for id in folder.bookmarkIDs { folderOf[id] = folder.id } }
+        var firstAt: [UUID: Int] = [:]
+        func first(_ id: UUID) -> Int {
+            if let known = firstAt[id] { return known }
+            firstAt[id] = -1
+            let own = folders.first { $0.id == id }?.bookmarkIDs.compactMap { position[$0] } ?? []
+            let inner = folders.children(of: id).map { first($0.id) }.filter { $0 >= 0 }
+            let at = (own + inner).min() ?? -1
+            firstAt[id] = at
+            return at
+        }
+        var emitted: Set<UUID> = []
+        func level(_ parent: UUID?) -> [BookmarksExport.Node] {
+            var units: [(at: Int, order: Int, node: () -> BookmarksExport.Node?)] = []
+            for (i, page) in pages.enumerated() where folderOf[page.id] == parent {
+                units.append((i, i, { .page(title: page.title, url: page.url) }))
+            }
+            for (i, folder) in folders.enumerated() where folder.parentID == parent {
+                units.append((first(folder.id), pages.count + i, {
+                    guard emitted.insert(folder.id).inserted else { return nil }
+                    return .folder(name: folder.name, children: level(folder.id))
+                }))
+            }
+            return units.sorted { ($0.at, $0.order) < ($1.at, $1.order) }.compactMap { $0.node() }
+        }
+        return level(nil)
+    }
+
+    private static func recursiveHTML(_ nodes: [BookmarksExport.Node]) -> String {
+        var out = """
+        <!DOCTYPE NETSCAPE-Bookmark-file-1>
+        <!-- This is an automatically generated file.
+             It will be read and overwritten.
+             DO NOT EDIT! -->
+        <META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">
+        <TITLE>Bookmarks</TITLE>
+        <H1>Bookmarks</H1>
+        <DL><p>
+
+        """
+        func write(_ nodes: [BookmarksExport.Node], depth: Int) {
+            let indent = String(repeating: "    ", count: depth)
+            for node in nodes {
+                switch node {
+                case .page(let title, let url):
+                    out += "\(indent)<DT><A HREF=\"\(BookmarksExport.escape(url.absoluteString, quotes: true))\">\(BookmarksExport.escape(title.isEmpty ? url.absoluteString : title))</A>\n"
+                case .folder(let name, let children):
+                    out += "\(indent)<DT><H3>\(BookmarksExport.escape(name))</H3>\n\(indent)<DL><p>\n"
+                    write(children, depth: depth + 1)
+                    out += "\(indent)</DL><p>\n"
+                }
+            }
+        }
+        write(nodes, depth: 1)
+        return out + "</DL><p>\n"
+    }
+
     // MARK: Backup file
 
     @Test func aBackupReadsBackAsItWasWritten() throws {
@@ -156,6 +327,195 @@ import Testing
         #expect(ZigzagBackup.decode(try newer.encoded()).failure == .newer)
         #expect(ZigzagBackup.decode(Data("{\"spaces\": []}".utf8)).failure == .unreadable)
         #expect(ZigzagBackup.decode(Data("not json".utf8)).failure == .unreadable)
+    }
+
+    /// One malformed entry is skipped and counted, not allowed to reject the rest of the backup (#838).
+    @Test func aDamagedBackupKeepsWhatCanBeRead() throws {
+        let keep = page("keep", "Keep"), bad = page("bad", "Bad")
+        var space = SpaceInfo(name: "Personal", color: .sky)
+        space.bookmarks = [keep, bad]
+        var badColor = SpaceInfo(name: "Work", color: .rose)
+        badColor.bookmarks = [page("work", "Work")]
+        var backup = ZigzagBackup()
+        backup.spaces = [space, badColor]
+        backup.favorites = [page("keepfav", "Keep Fav"), page("badfav", "Bad Fav"), page("number", "Number 42")]
+
+        var object = try #require(try JSONSerialization.jsonObject(with: backup.encoded()) as? [String: Any])
+        var rawSpaces = try #require(object["spaces"] as? [[String: Any]])
+        var rawBookmarks = try #require(rawSpaces[0]["bookmarks"] as? [[String: Any]])
+        // A string URL decodes as a relative URL; a number fails to decode at all. Both are malformed here.
+        rawBookmarks[1]["url"] = "/not-a-page"
+        rawSpaces[0]["bookmarks"] = rawBookmarks
+        rawSpaces[1]["color"] = "rainbow"
+        object["spaces"] = rawSpaces
+        var rawFavorites = try #require(object["favorites"] as? [[String: Any]])
+        rawFavorites[1]["url"] = "javascript:alert(1)"
+        rawFavorites[2]["url"] = 42
+        object["favorites"] = rawFavorites
+        let data = try JSONSerialization.data(withJSONObject: object)
+
+        let read = try ZigzagBackup.decodeReporting(data).get()
+        #expect(read.backup.spaces.map(\.name) == ["Personal", "Work"])
+        #expect(read.backup.spaces[0].bookmarks.map(\.title) == ["Keep"])
+        #expect(read.backup.spaces[1].color == .graphite)
+        #expect(read.backup.favorites.map(\.title) == ["Keep Fav"])
+        #expect(read.skippedEntries == 3)
+        let merged = read.backup.merged(into: contents([]))
+        #expect(merged.contents.spaces.flatMap(\.bookmarks).map(\.title) == ["Keep", "Work"])
+    }
+
+    /// A relative or non-web URL is left out even when the whole backup decodes, and open tabs and History keep only
+    /// web addresses too (#838).
+    @Test func aNonWebAddressIsLeftOutEvenWhenTheRestDecodes() throws {
+        var space = sampleSpace()
+        space.bookmarks.append(Bookmark(url: URL(string: "/relative")!, title: "Relative"))
+        var backup = ZigzagBackup()
+        backup.spaces = [space]
+        backup.favorites = [Bookmark(url: URL(string: "javascript:alert(1)")!, title: "Script"),
+                             Bookmark(url: URL(string: "/relative")!, title: "Relative")]
+        backup.openTabs = [ZigzagBackup.SpaceTabs(spaceID: UUID(), rows: [
+            [ZigzagBackup.Page(url: URL(string: "https://example.com/")!, title: "Page"),
+             ZigzagBackup.Page(url: URL(string: "file:///etc/passwd")!, title: "File")],
+            [ZigzagBackup.Page(url: URL(string: "/relative")!, title: "Relative")],
+        ])]
+        backup.history = [ZigzagBackup.ProfileHistory(profile: Profile.defaultID, visits: [
+            ZigzagBackup.Visit(url: URL(string: "https://example.com/")!, title: "Page", count: 1, lastVisit: Date()),
+            ZigzagBackup.Visit(url: URL(string: "about:blank")!, title: "Blank", count: 1, lastVisit: Date()),
+        ])]
+
+        let read = try ZigzagBackup.decodeReporting(try backup.encoded()).get()
+        #expect(read.backup.spaces.first?.bookmarks.map(\.title) == space.bookmarks.dropLast().map(\.title))
+        #expect(read.backup.favorites.isEmpty)
+        #expect(read.backup.openTabs?.flatMap(\.rows).flatMap { $0 }.map(\.title) == ["Page"])
+        #expect(read.backup.history?.flatMap(\.visits).map(\.title) == ["Page"])
+        #expect(read.skippedEntries == 6)
+    }
+
+    /// A header with no sections is not a backup; a missing or null section is counted while the rest still reads.
+    @Test func aBackupWithoutSectionsIsNotReadButAMissingOneIsCounted() throws {
+        let headerOnly = Data("{\"format\": \"Zigzag Backup\", \"version\": 1}".utf8)
+        #expect(ZigzagBackup.decode(headerOnly).failure == .unreadable)
+        let headerAndStamp = Data("{\"format\": \"Zigzag Backup\", \"version\": 1, \"created\": \"2026-11-24T00:00:00Z\"}".utf8)
+        #expect(ZigzagBackup.decode(headerAndStamp).failure == .unreadable)
+
+        var backup = ZigzagBackup()
+        backup.spaces = [sampleSpace()]
+        backup.favorites = [page("mail", "Mail")]
+        let sound = try ZigzagBackup.decodeReporting(try backup.encoded()).get()
+        #expect(sound.skippedEntries == 0)
+
+        let object = try #require(try JSONSerialization.jsonObject(with: backup.encoded()) as? [String: Any])
+        var absent = object
+        absent.removeValue(forKey: "favorites")
+        let readAbsent = try ZigzagBackup.decodeReporting(try JSONSerialization.data(withJSONObject: absent)).get()
+        #expect(readAbsent.backup.spaces.map(\.name) == ["Work"])
+        #expect(readAbsent.backup.favorites.isEmpty)
+        #expect(readAbsent.skippedEntries == 1)
+
+        var nulled = object
+        nulled["favorites"] = NSNull()
+        let readNull = try ZigzagBackup.decodeReporting(try JSONSerialization.data(withJSONObject: nulled)).get()
+        #expect(readNull.backup.spaces.map(\.name) == ["Work"])
+        #expect(readNull.backup.favorites.isEmpty)
+        #expect(readNull.skippedEntries == 1)
+    }
+
+    /// Restoring says when entries were skipped, and says nothing of the sort for a sound backup (#838).
+    @Test func aRestoreSaysWhenEntriesWereSkipped() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-backup-restore-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+
+        let soundFile = folder.appendingPathComponent("Sound.zigzagbackup")
+        try ZigzagBackup().encoded().write(to: soundFile)
+        let sound = await ZigzagBackup.restore(soundFile, settings: false)
+        #expect(sound.notes.isEmpty)
+
+        var backup = ZigzagBackup()
+        backup.favorites = [page("keep", "Keep"), page("bad", "Bad")]
+        var object = try #require(try JSONSerialization.jsonObject(with: backup.encoded()) as? [String: Any])
+        var rawFavorites = try #require(object["favorites"] as? [[String: Any]])
+        rawFavorites[1]["url"] = 42
+        object["favorites"] = rawFavorites
+        let damagedFile = folder.appendingPathComponent("Damaged.zigzagbackup")
+        try JSONSerialization.data(withJSONObject: object).write(to: damagedFile)
+        let damaged = await ZigzagBackup.restore(damagedFile, settings: false)
+        let skippedNote = String(localized: "Some entries in the backup couldn’t be read, so they were skipped.",
+                                 comment: "Note in the Import window after restoring a Zigzag backup that had unreadable entries.")
+        #expect(damaged.notes.contains(skippedNote))
+    }
+
+    /// A picture encoded as `type` (a UTI), `width` by `height`, one solid color.
+    private static func picture(_ type: String, width: Int, height: Int) throws -> Data {
+        let context = try #require(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                                             space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.setFillColor(CGColor(srgbRed: 0.2, green: 0.4, blue: 0.8, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        let data = NSMutableData()
+        let destination = try #require(CGImageDestinationCreateWithData(data as CFMutableData, type as CFString, 1, nil))
+        CGImageDestinationAddImage(destination, try #require(context.makeImage()), nil)
+        try #require(CGImageDestinationFinalize(destination))
+        return data as Data
+    }
+
+    /// Backup pictures are read by the sandboxed picture helper: one it won't read (a HEIC or ICNS, a broken JPEG) is
+    /// left out and counted, and the rest come back as they were (#823).
+    @Test func aPictureTheHelperCantReadIsSkippedAndCounted() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-backup-pictures-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+
+        let names = ["good", "heic", "broken"].map { _ in "\(UUID().uuidString)-1234abcd.jpg" }
+        var backup = ZigzagBackup()
+        backup.spaces = zip(["Good", "HEIC", "Broken"], names).map { name, picture in
+            var space = SpaceInfo(name: "\(name) \(UUID().uuidString)", color: .sky)
+            space.backgroundImage = picture
+            return space
+        }
+        backup.backgrounds = [names[0]: try Self.picture("public.jpeg", width: 400, height: 200),
+                              names[1]: try Self.picture("public.heic", width: 400, height: 200),
+                              names[2]: Data([0xFF, 0xD8, 0xFF, 0xE0]) + Data(repeating: 0x41, count: 500)]
+        let goodIcon = UUID().uuidString + ".png", icnsIcon = UUID().uuidString + ".png"
+        backup.pageIcons = [goodIcon: try Self.picture("public.png", width: 128, height: 128),
+                            icnsIcon: try Self.picture("com.apple.icns", width: 128, height: 128)]
+        var good = page("good-icon", "Good Icon"), icns = page("icns-icon", "ICNS Icon")
+        good.icon = PageImageIcon.prefix + goodIcon
+        icns.icon = PageImageIcon.prefix + icnsIcon
+        backup.favorites = [good, icns]
+        let file = folder.appendingPathComponent("Pictures.zigzagbackup")
+        try backup.encoded().write(to: file)
+
+        let summary = await ZigzagBackup.restore(file, settings: false)
+        #expect(summary.notes.contains(String(localized: "Some entries in the backup couldn’t be read, so they were skipped.",
+                                              comment: "Note in the Import window after restoring a Zigzag backup that had unreadable entries.")))
+        let spaces = Library.shared.contents.spaces
+        let restored = try #require(spaces.first { $0.name == backup.spaces[0].name }?.backgroundImage)
+        defer { SpaceBackground.remove(restored) }
+        let image = try #require(SpaceBackground.load(restored))
+        #expect(image.width == 400 && image.height == 200)
+        #expect(spaces.first { $0.name == backup.spaces[1].name }?.backgroundImage == nil)
+        #expect(spaces.first { $0.name == backup.spaces[2].name }?.backgroundImage == nil)
+        let favorites = Library.shared.contents.favorites
+        let icon = try #require(favorites.first { $0.title == "Good Icon" }?.icon)
+        #expect(PageImageIcon.image(icon, points: 16) != nil)
+        #expect(favorites.first { $0.title == "ICNS Icon" }?.icon == nil)
+    }
+
+    /// Pictures past the count or size limits are left out as the backup is read, each counted (#823).
+    @Test func picturesPastTheLimitsAreLeftOutAndCounted() throws {
+        var backup = ZigzagBackup()
+        for index in 0...ZigzagBackup.maxPageIcons { backup.pageIcons[String(format: "%05d.png", index)] = Data([1]) }
+        backup.pageIcons["big.png"] = Data(count: PageImageIcon.maxBytes + 1)
+        backup.backgrounds = ["fine.jpg": Data([1]), "big.jpg": Data(count: PictureLimits.large.maxInputBytes + 1)]
+        let read = try ZigzagBackup.decodeReporting(try backup.encoded()).get()
+        #expect(read.backup.pageIcons.count == ZigzagBackup.maxPageIcons)
+        #expect(read.backup.pageIcons["big.png"] == nil)
+        #expect(read.backup.backgrounds.keys.sorted() == ["fine.jpg"])
+        #expect(read.skippedEntries == 3)
     }
 
     @Test func settingsCarryPreferencesNeverSecretsOrCounters() throws {
@@ -302,7 +662,7 @@ import Testing
     }
 
     /// Opened from Finder, a backup is only asked about: nothing changes until the question is answered.
-    @Test func aBackupOpenedFromFinderAsksBeforeRestoring() throws {
+    @Test func aBackupOpenedFromFinderAsksBeforeRestoring() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-export-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -317,11 +677,315 @@ import Testing
         defer { window.close() }
         let view = ImportView(presentation: .window, detect: { [] })
         window.contentView = view
-        view.offerBackup(file)
+        await view.offerBackup(file)
         #expect(view.subviews.contains { $0 is ConfirmSheet })
         #expect(view.stage == .choose)
         #expect(Library.shared.snapshot == before)
     }
+
+    // MARK: Made off the main thread
+
+    /// Making a backup doesn't need the main actor: the pictures' and History's contents are read and the whole file
+    /// encoded on whatever task calls `prepared` (#839).
+    @Test func aBackupIsMadeAndEncodedOffTheMainThread() async throws {
+        var backup = ZigzagBackup()
+        backup.spaces = [sampleSpace()]
+        backup.history = [ZigzagBackup.ProfileHistory(profile: Profile.defaultID, visits: [
+            ZigzagBackup.Visit(url: URL(string: "https://example.com/a")!, title: "A", count: 2, lastVisit: Date(timeIntervalSince1970: 1_700_000_000)),
+        ])]
+        let folder = FileManager.default.temporaryDirectory
+        let draft = ZigzagBackup.Draft(backup: backup, iconFolder: folder, backgroundFolder: folder)
+        let data = try await Task.detached(priority: .userInitiated) {
+            try ZigzagBackup.prepared(draft, histories: [])
+        }.value
+        let read = try ZigzagBackup.decode(data).get()
+        #expect(read.spaces == backup.spaces)
+        #expect(read.history?.first?.visits == backup.history?.first?.visits)
+    }
+
+    /// History goes in the backup newest first, and stops at the limit it's given (#839).
+    @Test func historyCarriesTheNewestPagesUpToTheLimit() {
+        let store = HistoryStore(path: ":memory:")
+        for visit in 0..<6 {
+            store.recordVisit(url: URL(string: "https://example.com/\(visit)")!, title: "Page \(visit)",
+                              at: Date().addingTimeInterval(Double(visit) * 60))
+        }
+        let visits = store.exportedVisits(limit: 3)
+        #expect(visits.map { $0.url.lastPathComponent } == ["5", "4", "3"])
+    }
+
+    /// History is read a page at a time, and a cancelled read stops after the page it's on (#839).
+    @Test func cancellingHistoryStopsAtThePage() {
+        let store = HistoryStore(path: ":memory:")
+        for visit in 0..<6 {
+            store.recordVisit(url: URL(string: "https://example.com/\(visit)")!, title: "Page \(visit)",
+                              at: Date().addingTimeInterval(Double(visit) * 60))
+        }
+        let pages = ExportCounter()
+        let visits = store.exportedVisits(limit: 6, page: 2, progress: { _ in pages.value += 1 }, cancelled: { pages.value >= 1 })
+        #expect(pages.value == 1)
+        #expect(visits.map { $0.url.lastPathComponent } == ["5", "4"])
+    }
+
+    /// A name that tries to leave the folder is left out; the pictures that are there are carried (#839).
+    @Test func picturesAreCarriedAndNamesOutOfTheFolderAreNot() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-export-pictures-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try Data(count: 40).write(to: folder.appendingPathComponent("first.png"))
+        try Data(count: 400).write(to: folder.appendingPathComponent("big.png"))
+        let pictures = ZigzagBackup.pictures(["first.png", "big.png", "../escape.png"], in: folder)
+        #expect(pictures.keys.sorted() == ["big.png", "first.png"])
+        #expect(pictures["first.png"]?.count == 40)
+    }
+
+    // MARK: Writing the files
+
+    /// Both files go in or neither does: the first is taken back out when the second can't be put in place (#876).
+    @Test func anExportThatFailsPartwayLeavesNoFilesBehind() throws {
+        let folder = try temporaryExportFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let bookmarks = folder.appendingPathComponent("Bookmarks.html"), backup = folder.appendingPathComponent("Backup.zigzagbackup")
+        var placed = 0
+        let failure = ExportWriter.write([(url: bookmarks, data: Data("bookmarks".utf8)), (url: backup, data: Data("backup".utf8))]) { staged, url in
+            placed += 1
+            if placed == 2 { throw CocoaError(.fileWriteUnknown) }
+            try FileManager.default.moveItem(at: staged, to: url)
+        }
+        #expect(failure?.failed == "Backup.zigzagbackup")
+        #expect(failure?.leftBehind.isEmpty == true)
+        // Nothing says an export is here when it isn't, and the staging folder went too.
+        let left = try FileManager.default.contentsOfDirectory(atPath: folder.path)
+        #expect(left.isEmpty)
+    }
+
+    /// When even taking the first file back out fails, the failure names it, so the message can (#876).
+    @Test func anExportNamesFilesItCouldntTakeBack() throws {
+        let folder = try temporaryExportFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let bookmarks = folder.appendingPathComponent("Bookmarks.html"), backup = folder.appendingPathComponent("Backup.zigzagbackup")
+        let failure = ExportWriter.write([(url: bookmarks, data: Data("bookmarks".utf8)), (url: backup, data: Data("backup".utf8))],
+                                         place: { staged, url in
+                                             if url.lastPathComponent == "Backup.zigzagbackup" { throw CocoaError(.fileWriteUnknown) }
+                                             try FileManager.default.moveItem(at: staged, to: url)
+                                         },
+                                         remove: { _ in throw CocoaError(.fileWriteNoPermission) })
+        #expect(failure?.failed == "Backup.zigzagbackup")
+        #expect(failure?.leftBehind == ["Bookmarks.html"])
+    }
+
+    /// When both can be put in place, both are there under their names and the staging folder is gone.
+    @Test func anExportWritesEveryFile() throws {
+        let folder = try temporaryExportFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let bookmarks = folder.appendingPathComponent("Bookmarks.html"), backup = folder.appendingPathComponent("Backup.zigzagbackup")
+        let failure = ExportWriter.write([(url: bookmarks, data: Data("bookmarks".utf8)), (url: backup, data: Data("backup".utf8))])
+        #expect(failure == nil)
+        let bookmarksText = try String(contentsOf: bookmarks, encoding: .utf8)
+        let backupText = try String(contentsOf: backup, encoding: .utf8)
+        #expect(bookmarksText == "bookmarks")
+        #expect(backupText == "backup")
+        let names = try FileManager.default.contentsOfDirectory(atPath: folder.path).sorted()
+        #expect(names == ["Backup.zigzagbackup", "Bookmarks.html"])
+    }
+
+    // MARK: Large backups (#830)
+
+    @Test func aBackupTooLargeOrNotAFileIsNotRead() throws {
+        let folder = try temporaryExportFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("Big.zigzagbackup")
+        try ZigzagBackup().encoded().write(to: file)
+        let size = try #require(try file.resourceValues(forKeys: [.fileSizeKey]).fileSize)
+        #expect(ZigzagBackup.readReporting(file, maxSize: size - 1).failure == .tooLarge)
+        #expect((try? ZigzagBackup.readReporting(file, maxSize: size).get()) != nil)
+        #expect(ZigzagBackup.maxFileSize == 2 << 30)
+        // A link to something that isn't a file is never read from.
+        let device = folder.appendingPathComponent("Zero.zigzagbackup")
+        try FileManager.default.createSymbolicLink(at: device, withDestinationURL: URL(fileURLWithPath: "/dev/zero"))
+        #expect(ZigzagBackup.readReporting(device).failure == .unreadable)
+        #expect(ZigzagBackup.readReporting(folder).failure == .unreadable)
+    }
+
+    @Test func aBackupIsReadOffTheMainThread() async throws {
+        let folder = try temporaryExportFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        var backup = ZigzagBackup()
+        backup.spaces = [sampleSpace()]
+        let file = folder.appendingPathComponent("Off.zigzagbackup")
+        try backup.encoded().write(to: file)
+        let read = await Task.detached(priority: .userInitiated) { readOnThisThread(file) }.value
+        #expect(!read.onMain)
+        #expect(try read.result.get().backup.spaces == backup.spaces)
+        #expect(try await ZigzagBackup.load(file).get().backup.spaces == backup.spaces)
+    }
+
+    /// The merge made linear gives what the one before did, on backups with every case it handles.
+    @Test func theMergeGivesWhatItAlwaysHas() throws {
+        var random = SeededGenerator(seed: 830)
+        for _ in 0..<200 {
+            let (backup, here, icons, backgrounds) = variedRestore(&random)
+            let new = backup.merged(into: here, icons: icons, backgrounds: backgrounds)
+            let old = backup.legacyMerged(into: here, icons: icons, backgrounds: backgrounds)
+            let known = try uuids(in: backup, here)
+            #expect(try canonical(new, known: known) == canonical(old, known: known))
+        }
+    }
+
+    @Test func twentyThousandFoldersMergeQuickly() {
+        var space = SpaceInfo(name: "Deep", color: .sky)
+        space.bookmarks = (0..<50).map { page("deep\($0)", "Deep \($0)") }
+        // 200 chains 100 deep, listed deepest first: the order the old merge took longest on.
+        var folders: [BookmarkFolder] = []
+        for chain in 0..<200 {
+            var parent: UUID? = nil
+            for depth in 0..<100 {
+                var folder = BookmarkFolder(name: "Folder \(chain).\(depth)", parentID: parent)
+                if depth == 99, chain < space.bookmarks.count { folder.bookmarkIDs = [space.bookmarks[chain].id] }
+                folders.append(folder)
+                parent = folder.id
+            }
+        }
+        space.folders = folders.reversed()
+        var backup = ZigzagBackup()
+        backup.spaces = [space]
+        backup.siteRoutes = (0..<20_000).map { SiteRoutes.Route(site: "site\($0).example", spaceID: space.id) }
+        let clock = ContinuousClock()
+        var merge: ZigzagBackup.Merge?
+        let first = clock.measure { merge = backup.merged(into: contents([])) }
+        guard let merge else { return }
+        #expect(merge.contents.spaces.first?.folders?.count == 20_000)
+        #expect(merge.contents.siteRoutes.count == 20_000)
+        // Restored again: every folder is found where it is, nothing is added.
+        var again: ZigzagBackup.Merge?
+        let second = clock.measure { again = backup.merged(into: merge.contents) }
+        #expect(again?.contents.spaces.first?.folders?.count == 20_000)
+        #expect(again?.contents.siteRoutes.count == 20_000)
+        #expect(first < .seconds(10))
+        #expect(second < .seconds(10))
+    }
+
+    /// A backup and a library with shared and clashing spaces, folders (loops and missing parents too), pages,
+    /// favorites, splits, profiles and site rules.
+    private func variedRestore(_ random: inout SeededGenerator) -> (ZigzagBackup, Library.Contents, [String: String], [String: String]) {
+        let date = Date(timeIntervalSince1970: 1_700_000_000)
+        let names = ["Work", "work ", "Home", "Play", "Read"]
+        let icons = [nil, "star", "image:kept.png", "image:gone.png"]
+        func pick<T>(_ items: [T]) -> T { items[Int.random(in: 0..<items.count, using: &random)] }
+        func chance(_ percent: Int) -> Bool { Int.random(in: 0..<100, using: &random) < percent }
+        func address() -> URL { URL(string: "https://example.com/p\(Int.random(in: 0..<12, using: &random))" + (chance(20) ? "#a" : ""))! }
+        var pool: [UUID] = (0..<8).map { _ in UUID() }
+
+        func makeSpace(_ id: UUID? = nil) -> SpaceInfo {
+            var space = SpaceInfo(id: id ?? UUID(), name: pick(names), color: pick([.sky, .rose, .sage]))
+            space.icon = pick(icons)
+            space.backgroundImage = chance(30) ? pick(["bg.jpg", "gone.jpg"]) : nil
+            space.bookmarks = (0..<Int.random(in: 0..<6, using: &random)).map { _ in
+                Bookmark(id: chance(20) ? pick(pool) : UUID(), url: address(), title: "Page", icon: pick(icons))
+            }
+            var folders: [BookmarkFolder] = []
+            for _ in 0..<Int.random(in: 0..<7, using: &random) {
+                var folder = BookmarkFolder(id: chance(25) ? pick(pool) : UUID(), name: pick(["A", "B", "C"]))
+                folder.bookmarkIDs = space.bookmarks.filter { _ in chance(30) }.map(\.id)
+                folder.tucked = chance(20) ? [UUID()] : nil
+                folders.append(folder)
+            }
+            for i in folders.indices where chance(70) {
+                folders[i].parentID = chance(85) && !folders.isEmpty ? pick(folders).id : pick(pool)
+            }
+            space.folders = folders.isEmpty && chance(50) ? nil : folders
+            if space.bookmarks.count >= 2, chance(50) {
+                space.pinnedSplits = [PinnedSplit(left: space.bookmarks[0].id, right: space.bookmarks[1].id)]
+            }
+            return space
+        }
+
+        var directory = ProfileDirectory()
+        let other = directory.add(name: "Personal", color: .rose, created: date)
+        let gone = directory.add(name: "Gone", created: date)
+        directory.remove(gone.id)
+        let fresh = ProfileInfo(id: UUID(), name: "Personal", color: .sage, created: date)
+        let profileIDs = [Profile.defaultID, other.id, gone.id, fresh.id]
+
+        var hereSpaces = (0..<Int.random(in: 0..<4, using: &random)).map { _ in makeSpace() }
+        for space in hereSpaces where chance(40) { directory.assign(space: space.id, to: other.id) }
+        var backup = ZigzagBackup()
+        backup.profiles = [ProfileInfo(id: Profile.defaultID), other, ProfileInfo(id: gone.id, name: "Gone", created: date), fresh]
+        backup.spaces = (0..<Int.random(in: 1..<5, using: &random)).map { _ in
+            makeSpace(chance(25) && !hereSpaces.isEmpty ? pick(hereSpaces).id : nil)
+        }
+        if chance(20), let first = backup.spaces.first { backup.spaces.append(makeSpace(first.id)) }
+        if chance(30) { hereSpaces.append(SpaceInfo(name: pick(names), color: .sky)) }
+        for space in backup.spaces where chance(50) { backup.spaceProfiles[space.id.uuidString] = pick(profileIDs) }
+        pool += backup.spaces.flatMap { $0.bookmarks.map(\.id) }
+
+        var hereFavorites: [Bookmark] = []
+        for _ in 0..<Int.random(in: 0..<4, using: &random) {
+            let favorite = Bookmark(id: chance(30) ? pick(pool) : UUID(), url: address(), title: "Here")
+            hereFavorites.append(favorite)
+            if chance(40) { directory.assign(favorite: favorite.id, to: other.id) }
+        }
+        backup.favorites = (0..<Int.random(in: 0..<6, using: &random)).map { _ in
+            Bookmark(id: chance(30) ? pick(pool) : UUID(), url: address(), title: "Favorite", icon: pick(icons))
+        }
+        for favorite in backup.favorites where chance(50) { backup.favoriteProfiles[favorite.id.uuidString] = pick(profileIDs) }
+        if backup.favorites.count >= 2 {
+            backup.favoriteSplits = [PinnedSplit(left: backup.favorites[0].id, right: backup.favorites[1].id)]
+        }
+
+        let spaceIDs = backup.spaces.map(\.id) + [UUID()]
+        let hereRoutes = (0..<Int.random(in: 0..<4, using: &random)).map { _ in
+            SiteRoutes.Route(match: pick([.host, .domain, .path]), site: "site\(Int.random(in: 0..<5, using: &random)).example",
+                             spaceID: hereSpaces.first?.id ?? UUID())
+        }
+        backup.siteRoutes = (0..<Int.random(in: 0..<6, using: &random)).map { _ in
+            SiteRoutes.Route(id: chance(20) && !hereRoutes.isEmpty ? pick(hereRoutes).id : UUID(), match: pick([.host, .domain, .path]),
+                             site: "site\(Int.random(in: 0..<5, using: &random)).example", spaceID: pick(spaceIDs))
+        }
+        let here = Library.Contents(spaces: hereSpaces, favorites: hereFavorites, favoriteSplits: [], siteRoutes: hereRoutes, directory: directory)
+        return (backup, here, ["image:kept.png": "image:kept-2.png"], ["bg.jpg": "bg-2.jpg"])
+    }
+
+    /// Every ID the inputs name, so the ones a merge makes up can be told apart.
+    private func uuids(in backup: ZigzagBackup, _ here: Library.Contents) throws -> Set<String> {
+        let text = String(decoding: try backup.encoded(), as: UTF8.self)
+            + String(decoding: try JSONEncoder().encode(MergeOutput(here)), as: UTF8.self)
+        let pattern = try NSRegularExpression(pattern: "[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}")
+        return Set(pattern.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap { Range($0.range, in: text).map { String(text[$0]) } })
+    }
+
+    /// The merge as sorted JSON, with IDs it made up named by where they first appear.
+    private func canonical(_ merge: ZigzagBackup.Merge, known: Set<String>) throws -> String {
+        var names: [String: String] = [:]
+        func note(_ id: UUID) {
+            if !known.contains(id.uuidString), names[id.uuidString] == nil { names[id.uuidString] = "new-\(names.count)" }
+        }
+        for space in merge.contents.spaces {
+            note(space.id)
+            space.bookmarks.forEach { note($0.id) }
+            (space.folders ?? []).forEach { note($0.id) }
+        }
+        merge.contents.favorites.forEach { note($0.id) }
+        var output = MergeOutput(merge.contents)
+        output.spaceIDs = merge.spaceIDs.map { [$0.key.uuidString, $0.value.uuidString] }.sorted { $0[0] < $1[0] }
+        output.profileIDs = merge.profileIDs.map { [$0.key.uuidString, $0.value.uuidString] }.sorted { $0[0] < $1[0] }
+        output.counts = [merge.pinned, merge.favorites, merge.spaces]
+        var text = String(decoding: try JSONEncoder().encode(output), as: UTF8.self)
+        for (id, name) in names { text = text.replacingOccurrences(of: id, with: name) }
+        let object = try JSONSerialization.jsonObject(with: Data(text.utf8))
+        return String(decoding: try JSONSerialization.data(withJSONObject: object, options: [.sortedKeys]), as: UTF8.self)
+    }
+
+    private func temporaryExportFolder() throws -> URL {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-export-write-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        return folder
+    }
+}
+
+/// A counter History's page callbacks write: Sendable, as those closures are, though a test calls them in turn.
+private nonisolated final class ExportCounter: @unchecked Sendable {
+    var value = 0
 }
 
 private extension BookmarksExport.Node {
@@ -338,4 +1002,205 @@ private extension BookmarksExport.Node {
 
 private extension Result {
     var failure: Failure? { if case .failure(let error) = self { error } else { nil } }
+}
+
+/// Reads a backup where it's called, and says whether that was the main thread.
+private nonisolated func readOnThisThread(_ file: URL) -> (onMain: Bool, result: Result<ZigzagBackup.Decoded, ZigzagBackup.ReadError>) {
+    (Thread.isMainThread, ZigzagBackup.readReporting(file))
+}
+
+private struct MergeOutput: Encodable {
+    var spaces: [SpaceInfo]
+    var favorites: [Bookmark]
+    var favoriteSplits: [PinnedSplit]
+    var siteRoutes: [SiteRoutes.Route]
+    var directory: ProfileDirectory
+    var spaceIDs: [[String]] = []
+    var profileIDs: [[String]] = []
+    var counts: [Int] = []
+
+    init(_ contents: Library.Contents) {
+        spaces = contents.spaces
+        favorites = contents.favorites
+        favoriteSplits = contents.favoriteSplits
+        siteRoutes = contents.siteRoutes
+        directory = contents.directory
+    }
+}
+
+/// SplitMix64, so the varied backups are the same on every run.
+private struct SeededGenerator: RandomNumberGenerator {
+    var state: UInt64
+    init(seed: UInt64) { state = seed }
+    mutating func next() -> UInt64 {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var z = state
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        return z ^ (z >> 31)
+    }
+}
+
+/// The restore merge as it was before #830, kept to check the linear one gives the same result.
+private extension ZigzagBackup {
+    func legacyMerged(into contents: Library.Contents, icons: [String: String] = [:], backgrounds: [String: String] = [:]) -> Merge {
+        var merge = Merge(contents: contents)
+        var directory = contents.directory
+
+        for profile in profiles {
+            if profile.isDefault || directory.profile(profile.id) != nil {
+                merge.profileIDs[profile.id] = profile.id
+            } else if directory.deleting.contains(where: { $0.id == profile.id }) {
+                // Being erased here: what was on it goes to the first profile.
+                merge.profileIDs[profile.id] = Profile.defaultID
+            } else {
+                let name = ProfileDirectory.freshName(profile.name ?? profile.displayName, taken: directory.all.map(\.displayName))
+                directory.add(name: name, color: profile.color, id: profile.id, created: profile.created ?? Date())
+                merge.profileIDs[profile.id] = profile.id
+            }
+        }
+        func profileHere(_ id: UUID?) -> UUID { id.flatMap { merge.profileIDs[$0] } ?? Profile.defaultID }
+
+        var pageIDs = Set(contents.favorites.map(\.id) + contents.spaces.flatMap { $0.bookmarks.map(\.id) })
+        var folderIDs = Set(contents.spaces.flatMap { ($0.folders ?? []).map(\.id) })
+        func icon(_ icon: String?) -> String? {
+            guard let icon, PageImageIcon.isImage(icon) else { return icon }
+            return icons[icon]
+        }
+
+        let backupSpaceIDs = Set(spaces.map(\.id))
+        var matched: Set<UUID> = []
+        for space in spaces {
+            let profile = profileHere(spaceProfiles[space.id.uuidString])
+            let name = space.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            let index = merge.contents.spaces.firstIndex { $0.id == space.id } ?? merge.contents.spaces.firstIndex {
+                !matched.contains($0.id) && !backupSpaceIDs.contains($0.id) && directory.profileID(ofSpace: $0.id) == profile
+                    && $0.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == name
+            }
+            var look = space
+            look.bookmarks = []
+            look.folders = nil
+            look.pinnedSplits = nil
+            look.icon = icon(space.icon)
+            look.backgroundImage = space.backgroundImage.flatMap { backgrounds[$0] }
+            if let index {
+                var here = merge.contents.spaces[index]
+                matched.insert(here.id)
+                // A space of that name with nothing pinned yet (a new Mac's first) takes the backup's look too.
+                if here.id != space.id, here.bookmarks.isEmpty, (here.folders ?? []).isEmpty {
+                    look.id = here.id
+                    here = look
+                }
+                merge.pinned += Self.legacyMergePages(of: space, into: &here, pageIDs: &pageIDs, folderIDs: &folderIDs, icon: icon)
+                merge.contents.spaces[index] = here
+                merge.spaceIDs[space.id] = here.id
+            } else {
+                merge.pinned += Self.legacyMergePages(of: space, into: &look, pageIDs: &pageIDs, folderIDs: &folderIDs, icon: icon)
+                merge.contents.spaces.append(look)
+                directory.assign(space: look.id, to: profile)
+                merge.spaceIDs[space.id] = look.id
+                merge.spaces += 1
+            }
+        }
+
+        for route in siteRoutes {
+            guard let space = merge.spaceIDs[route.spaceID],
+                  !merge.contents.siteRoutes.contains(where: { $0.id == route.id || ($0.site == route.site && $0.match == route.match) }) else { continue }
+            var copy = route
+            copy.spaceID = space
+            merge.contents.siteRoutes.append(copy)
+        }
+
+        var knownFavorites: [UUID: Set<String>] = [:]
+        for favorite in contents.favorites { knownFavorites[directory.profileID(ofFavorite: favorite.id), default: []].insert(TabManager.pinnedKey(favorite.url)) }
+        var favoriteIDs: [UUID: UUID] = [:]
+        for favorite in favorites {
+            let profile = profileHere(favoriteProfiles[favorite.id.uuidString])
+            let key = TabManager.pinnedKey(favorite.url)
+            guard knownFavorites[profile]?.contains(key) != true else { continue }
+            var copy = favorite
+            copy.id = Self.legacyFresh(favorite.id, in: &pageIDs)
+            copy.icon = icon(favorite.icon)
+            merge.contents.favorites.append(copy)
+            directory.assign(favorite: copy.id, to: profile)
+            knownFavorites[profile, default: []].insert(key)
+            favoriteIDs[favorite.id] = copy.id
+            merge.favorites += 1
+        }
+        for split in favoriteSplits {
+            let ids = split.ids.compactMap { favoriteIDs[$0] }
+            guard ids.count == split.ids.count, let pair = split.pair(of: ids) else { continue }
+            merge.contents.favoriteSplits.append(PinnedSplit(layout: pair))
+        }
+        merge.contents.directory = directory
+        return merge
+    }
+
+    static func legacyFresh(_ id: UUID, in used: inout Set<UUID>) -> UUID {
+        let new = used.contains(id) ? UUID() : id
+        used.insert(new)
+        return new
+    }
+
+    static func legacyMergePages(of source: SpaceInfo, into here: inout SpaceInfo, pageIDs: inout Set<UUID>, folderIDs: inout Set<UUID>,
+                                   icon: (String?) -> String?) -> Int {
+        var known = Set(here.bookmarks.map { TabManager.pinnedKey($0.url) })
+        var added: [UUID: UUID] = [:]
+        var list = here.bookmarks
+        for page in source.bookmarks where known.insert(TabManager.pinnedKey(page.url)).inserted {
+            var copy = page
+            copy.id = legacyFresh(page.id, in: &pageIDs)
+            copy.icon = icon(page.icon)
+            list.append(copy)
+            added[page.id] = copy.id
+        }
+
+        var folders = here.folders ?? []
+        var folderMap: [UUID: UUID] = [:]
+        for folder in legacyParentsFirst(source.folders ?? []) {
+            let parent = folder.parentID.flatMap { folderMap[$0] }
+            let pages = folder.bookmarkIDs.compactMap { added[$0] }
+            if let same = folders.firstIndex(where: { $0.id == folder.id }) ?? folders.firstIndex(where: { $0.parentID == parent && $0.name == folder.name }) {
+                folderMap[folder.id] = folders[same].id
+                folders[same].bookmarkIDs += pages
+            } else {
+                var copy = folder
+                copy.id = legacyFresh(folder.id, in: &folderIDs)
+                copy.parentID = parent
+                copy.bookmarkIDs = pages
+                copy.tucked = nil
+                folders.append(copy)
+                folderMap[folder.id] = copy.id
+            }
+        }
+
+        var splits = here.pinnedSplits ?? []
+        for split in source.pinnedSplits ?? [] {
+            let ids = split.ids.compactMap { added[$0] }
+            guard ids.count == split.ids.count, let pair = split.pair(of: ids) else { continue }
+            splits.append(PinnedSplit(layout: pair))
+        }
+        let tidy = Library.tidied(list, folders, splits)
+        here.bookmarks = tidy.bookmarks
+        here.folders = tidy.folders.isEmpty && here.folders == nil ? nil : tidy.folders
+        here.pinnedSplits = tidy.splits.isEmpty ? nil : tidy.splits
+        return added.count
+    }
+
+    static func legacyParentsFirst(_ folders: [BookmarkFolder]) -> [BookmarkFolder] {
+        let ids = Set(folders.map(\.id))
+        var result: [BookmarkFolder] = [], done: Set<UUID> = []
+        var rest = folders
+        while !rest.isEmpty {
+            let ready = rest.filter { folder in folder.parentID.map { !ids.contains($0) || done.contains($0) } ?? true }
+            guard !ready.isEmpty else {
+                result += rest.map { var folder = $0; folder.parentID = nil; return folder }
+                break
+            }
+            result += ready
+            done.formUnion(ready.map(\.id))
+            rest.removeAll { done.contains($0.id) }
+        }
+        return result
+    }
 }

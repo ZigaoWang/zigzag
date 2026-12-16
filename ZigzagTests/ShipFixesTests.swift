@@ -1343,6 +1343,42 @@ struct UpdateBackupTests {
         #expect(live == directory)
     }
 
+    /// `forget` reports when a backup can't be changed, so the caller keeps the removal pending instead of
+    /// clearing the record while the profile is still in a backup.
+    @Test func forgetReportsABackupThatCannotBeChanged() throws {
+        let root = try makeRoot()
+        let manager = FileManager.default
+        defer {
+            let backups = (try? manager.contentsOfDirectory(at: root.appendingPathComponent("Backups", isDirectory: true), includingPropertiesForKeys: nil)) ?? []
+            for backup in backups {
+                try? manager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: backup.path)
+                try? manager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: backup.appendingPathComponent("Profiles").path)
+            }
+            try? manager.removeItem(at: root)
+        }
+        var directory = ProfileDirectory()
+        let gone = directory.add(name: "Gone"), kept = directory.add(name: "Kept")
+        let space = UUID(), favorite = UUID()
+        directory.assign(space: space, to: gone.id)
+        directory.assign(favorite: favorite, to: gone.id)
+        try JSONEncoder().encode(directory).write(to: root.appendingPathComponent("Profiles.json"))
+        let library: [String: Any] = ["spaces": [], "searchEngine": "google",
+                                      "favorites": [["id": favorite.uuidString, "url": "https://example.com/", "title": ""]]]
+        try JSONSerialization.data(withJSONObject: library).write(to: root.appendingPathComponent("Library.json"))
+        let backup = try #require(UpdateBackup.make(from: "0.9.0", in: root))
+        let goneFolder = backup.appendingPathComponent("Profiles/\(gone.id.uuidString)", isDirectory: true)
+        try manager.createDirectory(at: goneFolder, withIntermediateDirectories: true)
+        try "secret".write(to: goneFolder.appendingPathComponent("History.sqlite"), atomically: true, encoding: .utf8)
+        try manager.setAttributes([.posixPermissions: 0o555], ofItemAtPath: backup.appendingPathComponent("Profiles").path)
+        try manager.setAttributes([.posixPermissions: 0o555], ofItemAtPath: backup.path)
+
+        #expect(!UpdateBackup.forget(profile: gone.id, in: root))
+        let profiles = try JSONDecoder().decode(ProfileDirectory.self, from: Data(contentsOf: backup.appendingPathComponent("Profiles.json")))
+        #expect(profiles.profileID(ofSpace: space) == gone.id)
+        #expect(manager.fileExists(atPath: goneFolder.path))
+        #expect(kept.id != gone.id)
+    }
+
     /// A backup from before profiles says nothing of the other profiles' histories: they stay.
     @Test func restoreLeavesOtherProfilesHistoriesWhenTheBackupHasNoProfiles() throws {
         let root = try makeRoot()
@@ -1638,6 +1674,51 @@ struct PreviousAppTests {
         try manager.setAttributes([.posixPermissions: 0o555], ofItemAtPath: backups.path)
         #expect(UpdateBackup.restoreIfAsked(root: root, current: current) == .restored)
         #expect((try? String(contentsOf: library, encoding: .utf8)) == "spaces from 2026-12-07T18-52-00Z 1.0.0-beta.11")
+    }
+
+    /// A file that can't be swapped in leaves a restore partly done: said as such, never as put back, and the
+    /// backup of the data from before it stays (#837).
+    @Test func aRestoreThatSwapsOnlySomeFilesSaysSo() throws {
+        let root = try makeRoot()
+        let session = root.appendingPathComponent("Session.json")
+        defer {
+            // A copy of the locked file may be locked too.
+            for case let file as URL in manager.enumerator(at: root, includingPropertiesForKeys: nil) ?? FileManager.DirectoryEnumerator() {
+                try? manager.setAttributes([.immutable: false], ofItemAtPath: file.path)
+            }
+            try? manager.removeItem(at: root)
+        }
+        let library = root.appendingPathComponent("Library.json")
+        try "beta 15's spaces".write(to: library, atomically: true, encoding: .utf8)
+        try "beta 15's tabs".write(to: session, atomically: true, encoding: .utf8)
+        let name = "2026-12-07T18-52-00Z 1.0.0-beta.11"
+        try makeBackup(name, in: root)
+        try "tabs from beta 11".write(to: root.appendingPathComponent("Backups/\(name)/Session.json"), atomically: true, encoding: .utf8)
+        #expect(UpdateBackup.askToRestore(name, in: root))
+        try manager.setAttributes([.immutable: true], ofItemAtPath: session.path)
+        #expect(UpdateBackup.restoreIfAsked(root: root) == .partlyRestored)
+        #expect((try? String(contentsOf: library, encoding: .utf8)) == "spaces from \(name)")
+        #expect((try? String(contentsOf: session, encoding: .utf8)) == "beta 15's tabs")
+        let before = try #require(UpdateBackup.all(in: root).first { $0.lastPathComponent.hasSuffix("before restore") })
+        #expect((try? String(contentsOf: before.appendingPathComponent("Library.json"), encoding: .utf8)) == "beta 15's spaces")
+        #expect(AppDelegate.restoreNote(.partlyRestored) != nil)
+        #expect(AppDelegate.restoreNote(.partlyRestored) != AppDelegate.restoreNote(.notRestored))
+        #expect(AppDelegate.restoreNote(.restored) == nil)
+    }
+
+    /// A restore that can't be asked for doesn't restart Zigzag as if it would run (#837).
+    @MainActor @Test func aRestoreThatCantBeAskedForDoesntRestart() throws {
+        let root = try makeRoot()
+        let backups = root.appendingPathComponent("Backups", isDirectory: true)
+        defer { try? manager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: backups.path); try? manager.removeItem(at: root) }
+        try makeBackup("2026-12-07T18-52-00Z 1.0.0-beta.11", in: root)
+        try manager.setAttributes([.posixPermissions: 0o555], ofItemAtPath: backups.path)
+        var restarted = false
+        #expect(!UpdateBackup.restoreLatestAndRelaunch(in: root) { restarted = true })
+        #expect(!restarted)
+        try manager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: backups.path)
+        #expect(UpdateBackup.restoreLatestAndRelaunch(in: root) { restarted = true })
+        #expect(restarted)
     }
 
     @Test func goingBackNeedsRoomForTheDataAndTheCopy() throws {

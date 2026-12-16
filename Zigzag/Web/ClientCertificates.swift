@@ -116,32 +116,55 @@ enum ClientCertificates {
 
     /// Tests use their own.
     static var defaults: UserDefaults = .standard
-    private static let key = "ClientCertificateChoices"
+    /// Kept per profile (#802): the first profile's are under the plain name Zigzag has always used.
+    private static func key(in profile: UUID) -> String { ProfileKey.clientCertificateChoices.name(in: profile) }
 
     struct Kept: Equatable {
         var sha256: String
         var name: String
     }
 
-    private static var stored: [String: [String: String]] {
-        get { defaults.dictionary(forKey: key) as? [String: [String: String]] ?? [:] }
-        set { newValue.isEmpty ? defaults.removeObject(forKey: key) : defaults.set(newValue, forKey: key) }
+    private static func stored(in profile: UUID) -> [String: [String: String]] {
+        defaults.dictionary(forKey: key(in: profile)) as? [String: [String: String]] ?? [:]
+    }
+
+    private static func setStored(_ store: [String: [String: String]], in profile: UUID) {
+        if store.isEmpty { defaults.removeObject(forKey: key(in: profile)) }
+        else { defaults.set(store, forKey: key(in: profile)) }
     }
 
     /// The asking host, lowercased.
     nonisolated static func site(_ host: String) -> String { host.lowercased() }
 
-    static func kept(host: String) -> Kept? {
-        guard let entry = stored[site(host)], let sha256 = entry["sha256"] else { return nil }
+    static func kept(host: String, profile: UUID) -> Kept? {
+        guard let entry = stored(in: profile)[site(host)], let sha256 = entry["sha256"] else { return nil }
         return Kept(sha256: sha256, name: entry["name"] ?? sha256)
     }
 
     /// For Settings › Privacy › Sites.
-    static var sites: Set<String> { Set(stored.keys) }
+    static func sites(profile: UUID) -> Set<String> { Set(stored(in: profile).keys) }
 
-    static func forget(site host: String) { stored[site(host)] = nil }
+    static func forget(site host: String, profile: UUID) {
+        var now = stored(in: profile)
+        now[site(host)] = nil
+        setStored(now, in: profile)
+    }
 
-    static func forgetAll() { defaults.removeObject(forKey: key) }
+    static func forgetAll(profile: UUID) { defaults.removeObject(forKey: key(in: profile)) }
+
+    /// Set once the choices kept before they were per profile were given to every profile there was then.
+    private static let sharedOldChoicesKey = "ClientCertificateChoicesPerProfile"
+
+    /// Choices kept before this were every profile's, so each profile there is now gets a copy once and nobody is
+    /// asked again (#802). A profile made later starts with none.
+    static func shareOldChoices(with profiles: [UUID]) {
+        guard !defaults.bool(forKey: sharedOldChoicesKey) else { return }
+        defaults.set(true, forKey: sharedOldChoicesKey)
+        guard let old = defaults.dictionary(forKey: key(in: Profile.defaultID)), !old.isEmpty else { return }
+        for id in profiles where id != Profile.defaultID && defaults.object(forKey: key(in: id)) == nil {
+            defaults.set(old, forKey: key(in: id))
+        }
+    }
 
     /// Per data store, so a private window's answers go with it.
     private static let sessions = NSMapTable<WKWebsiteDataStore, SessionBox>.weakToStrongObjects()
@@ -183,25 +206,32 @@ enum ClientCertificates {
         return NSError(domain: NSURLErrorDomain, code: NSURLErrorClientCertificateRequired, userInfo: error.userInfo)
     }
 
-    /// Always for the session; kept for the host only with `always` and never from a non-persistent (private) store.
-    static func noteChosen(_ info: Info, host: String, store: WKWebsiteDataStore, always: Bool) {
+    /// Always for the session; kept for the host only with `always`, in the profile the store belongs to, and never
+    /// from a non-persistent (private) store.
+    static func noteChosen(_ info: Info, host: String, store: WKWebsiteDataStore, always: Bool, profile: UUID) {
         setSession(.identity(sha256: info.sha256), host: host, store: store)
         guard always, store.isPersistent else { return }
-        stored[site(host)] = ["sha256": info.sha256, "name": info.name]
+        var now = stored(in: profile)
+        now[site(host)] = ["sha256": info.sha256, "name": info.name]
+        setStored(now, in: profile)
     }
 
     static func noteDeclined(host: String, store: WKWebsiteDataStore, now: Date = Date()) {
         setSession(.declined(until: now.addingTimeInterval(declineHolds)), host: host, store: store)
     }
 
-    /// Settings' Forget also clears session choices in every store, so the site asks again.
-    static func forgetSessions(site host: String) {
-        for store in sessions.keyEnumerator().allObjects.compactMap({ $0 as? WKWebsiteDataStore }) {
-            sessions.object(forKey: store)?.answers[site(host)] = nil
-        }
+    /// Settings' Forget also clears the site's session choice in `store`, so the site asks again. `store` is the
+    /// profile's own (`Profile.storeIfMade`), so another profile's session answers are left alone (#802).
+    static func forgetSessions(site host: String, in store: WKWebsiteDataStore?) {
+        guard let store else { return }
+        sessions.object(forKey: store)?.answers[site(host)] = nil
     }
 
-    static func forgetAllSessions() { sessions.removeAllObjects() }
+    /// Reset All… for one profile: only its store's session choices go.
+    static func forgetAllSessions(in store: WKWebsiteDataStore?) {
+        guard let store else { return }
+        sessions.removeObject(forKey: store)
+    }
 
     // MARK: Answering
 
@@ -213,7 +243,10 @@ enum ClientCertificates {
     static func respond(to challenge: URLAuthenticationChallenge, window: NSWindow?, store: WKWebsiteDataStore,
                         page: WKWebView?) async -> (URLSession.AuthChallengeDisposition, URLCredential?) {
         // No certificate of yours for AI apps' pages: on without one, as after Cancel.
-        if Profiles.shared.profile(ofStore: store)?.getsYourData == false { return (.rejectProtectionSpace, nil) }
+        let owner = Profiles.shared.profile(ofStore: store)
+        if owner?.getsYourData == false { return (.rejectProtectionSpace, nil) }
+        // A kept choice is the profile's whose page asked (#802), never another's.
+        let profile = owner?.id ?? Profile.defaultID
         let space = challenge.protectionSpace
         let host = space.host
         let key = "\(ObjectIdentifier(store).hashValue)|\(site(host))"
@@ -223,7 +256,7 @@ enum ClientCertificates {
             let issuers = space.distinguishedNames
             let candidates = await Task.detached { find(issuers: issuers) }.value
             // Private windows never send a kept choice unasked.
-            let keptHere = store.isPersistent ? kept(host: host)?.sha256 : nil
+            let keptHere = store.isPersistent ? kept(host: host, profile: profile)?.sha256 : nil
             switch decide(candidates: candidates.map(\.info), session: sessionAnswer(host: host, store: store), kept: keptHere, now: Date()) {
             case .noMatch:
                 return (.performDefaultHandling, nil)
@@ -246,7 +279,7 @@ enum ClientCertificates {
                     return (.rejectProtectionSpace, nil)
                 }
                 let found = candidates[index]
-                noteChosen(found.info, host: host, store: store, always: always)
+                noteChosen(found.info, host: host, store: store, always: always, profile: profile)
                 return (.useCredential, await Task.detached { credential(for: found) }.value)
             }
         }

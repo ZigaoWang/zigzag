@@ -4,6 +4,8 @@
 - ⌘T → the command bar opens for a new tab; ⌘T again closes it.
   Test: MenuShortcutsTests.commandTOpensTheNewTabBarAndAgainClosesIt
   Test: EverydayFlowsTests.commandTThenCommandWGoesBackToTheTabYouWereOn
+- ⌃⇧= → New Split View: the command bar opens for a page on the right of the current one; ⌃⇧= again closes it. Where New Split View isn't offered, the item is off and ⌃⇧= does nothing, as with the other items.
+  Test: MenuShortcutsTests.controlShiftEqualsOpensNewSplitView
 - ⌘N → a new window; with no window open, the last closed one comes back instead.
   No test yet.
 - ⇧⌘N → a new private window.
@@ -17,6 +19,8 @@
   Test: TabNavigationTests.goesDownTheSidebarAndWraps
 - ⌥⌘→ / ⌥⌘← → next or previous space, stopping at the ends.
   Test: MenuShortcutsTests.optionCommandArrowsGoThroughTheSpacesAndStopAtTheEnds
+- ⌃⌘] / ⌃⌘[ in a pane of a split → Next Tab in Pane or Previous Tab in Pane, listed and changeable in Settings › Shortcuts.
+  Test: MenuShortcutsTests.nextTabInPaneIsControlCommandBracket
 - With Settings › Tabs › Vim keys on, ⌃J / ⌃K → next or previous row, ⌃H / ⌃L → previous or next space, beside the keys above; with the command bar open, ⌃J / ⌃K step its list instead. Off by default, and then the keys are the page's.
   Test: TabNavigationTests.vimKeysGoThroughTabsAndSpacesWhenOn
 - A Vim key you gave a menu item in Settings › Shortcuts stays that item's.
@@ -63,12 +67,18 @@
 - ⌥⌘R → Reader on or off; on a loading page it waits, and ⌥⌘R again on that tab cancels the wait.
   Test: ReaderWaitTests.onlyTheSameTabCallsTheWaitOff
   Test: EverydayFlowsTests.readerComesOnOverThePageAndGoesOff
+- The page redirects, moves to another route or loads a new document while its article is read → that page's article is not shown under the old page's address; leaving the page, closing its tab or closing its window stops the pending read.
+  Test: ReaderReadTests.anArticleReadAfterThePageMovedToAnotherRouteIsNotShown
+  Test: ReaderReadTests.anArticleReadAfterANewDocumentAtTheSameAddressIsNotShown
+  Test: ReaderReadTests.leavingThePageStopsItsRead
 - ⌘[ / ⌘] (or ⌘← / ⌘→ when nothing is being edited) → back and forward.
   Test: MenuShortcutsTests.commandBracketsGoBackAndForward
   Test: PageShortcutsTests.commandLeftGoesBackOnePage
 - ⌘F → the find bar; ⌘F again with its field focused hides it.
   Test: MenuShortcutsTests.commandFShowsTheFindBarAndAgainHidesIt
   Test: EverydayFlowsTests.findInPageCountsWhatIsTyped
+- Esc with the find bar open → it closes and the page stays, the reading view included.
+  Test: ReaderToggleTests.theFindBarTakesEscBeforeReader
 - ⌘G / ⇧⌘G → next or previous match, opening the find bar if it's closed.
   Test: FindCountTests.findNextWithTheBarClosedStepsOnce
 - ⌘D → Pin Tab: pins the page to the end of the space's pinned pages without asking.

@@ -398,11 +398,12 @@ struct EdgeSidebarTests {
         #expect(await until { mini.asleepCardTitle == tabs[1].displayTitle })
     }
 
-    /// A click on a sleeping row's card does what a click on its row does: the panel goes and the window comes forward
-    /// with that tab, its page woken there.
-    @Test func clickingAnAsleepCardOpensItsTabInTheWindow() async throws {
+    /// A click on a sleeping row's card wakes its page there, in the panel: the card is the page's place, so the page
+    /// comes out in it and the browser window is left where it was.
+    @Test func clickingAnAsleepCardWakesItInThePanel() async throws {
         let (controller, manager, tabs, done) = panelWithTabs(["https://example.test/first", "https://example.test/second"])
         defer { done() }
+        let selectedBefore = manager.selectedTab
         tabs[1].ensureWebView()
         tabs[1].suspend(because: "test", chosen: true)
         #expect(await until { tabs[1].isAsleep && !tabs[1].isLoaded })
@@ -418,9 +419,45 @@ struct EdgeSidebarTests {
                                                              windowNumber: window.windowNumber, context: nil, eventNumber: 0,
                                                              clickCount: 1, pressure: 1)))
         }
-        #expect(await until(3) { !EdgeSidebar.shared.isShowing })
-        #expect(manager.selectedTab === tabs[1])
-        #expect(await until(3) { tabs[1].host === controller && !tabs[1].isAsleep })
+        // The panel and the preview stay; the page is the preview's, woken in the card's place.
+        #expect(EdgeSidebar.shared.isShowing)
+        #expect(EdgeSidebar.shared.pagePreview === mini)
+        #expect(await until(3) { mini.asleepCardTitle == nil })
+        #expect(await until(3) { tabs[1].isLoaded && !tabs[1].isAsleep })
+        #expect(tabs[1].host === mini)
+        #expect(tabs[1].webView?.window === mini.window)
+        #expect(MiniWindowController.shows(tabs[1]))
+        // The browser's list is untouched: this was a preview, not a row pick.
+        #expect(manager.selectedTab === selectedBefore)
+    }
+
+    /// Closing the panel while the preview is already folding finishes the fold: the page goes back to its tab rather
+    /// than staying lent to a window that can no longer be reached.
+    @Test func closingDuringTheFoldGivesThePageBack() async throws {
+        let (controller, _ , tabs, done) = panelWithTabs(["https://example.test/a", "https://example.test/b"])
+        defer { done() }
+        EdgeSidebar.shared.previewNow(tabs[0], in: controller)
+        #expect(EdgeSidebar.shared.dismissPreview())
+        // The panel goes while the preview is still folding. The panel has already let go of the Mini, so the fold
+        // has to finish on its own — the page comes back rather than staying lent to the hidden window.
+        EdgeSidebar.shared.hide(animated: false)
+        #expect(EdgeSidebar.shared.pagePreview == nil)
+        #expect(await until(3) { tabs[0].host === controller })
+        #expect(await until(3) { !MiniWindowController.all.contains { $0.isBorrowingPage } })
+    }
+
+    /// Open in pressed while the preview is already folding finishes now: the page is in the browser window, its row
+    /// selected, and nothing still borrows it.
+    @Test func openInDuringTheFoldGivesThePageBackAtOnce() throws {
+        let (controller, manager, tabs, done) = panelWithTabs(["https://example.test/a", "https://example.test/b"])
+        defer { done() }
+        EdgeSidebar.shared.previewNow(tabs[0], in: controller)
+        let mini = try #require(EdgeSidebar.shared.pagePreview)
+        #expect(EdgeSidebar.shared.dismissPreview())
+        mini.openInZigzag()
+        #expect(tabs[0].host === controller)
+        #expect(manager.selectedTab === tabs[0])
+        #expect(!MiniWindowController.all.contains { $0.isBorrowingPage })
     }
 
     /// Expand in the preview's strip takes the page out of the row into a Mini of its own; the panel goes.
@@ -902,5 +939,44 @@ struct EdgeSidebarTests {
             try? await Task.sleep(for: .milliseconds(30))
         }
         return condition()
+    }
+
+    /// Collapsing the panel after clicking into the preview gives the keyboard back to the app that was in front,
+    /// rather than leaving it to the browser window.
+    @Test func collapsingAFocusedPreviewGivesTheKeyboardBack() throws {
+        let front = NSRunningApplication.current
+        EdgeSidebar.debugAppBeforePanel = front
+        EdgeSidebar.debugRecordsRestore = true
+        EdgeSidebar.debugPageHasKeyboard = true
+        let (controller, _, tabs, done) = panelWithTabs(["https://example.test/focus"])
+        defer {
+            done()
+            EdgeSidebar.debugAppBeforePanel = nil
+            EdgeSidebar.debugRestoredApp = nil
+            EdgeSidebar.debugRecordsRestore = false
+            EdgeSidebar.debugPageHasKeyboard = nil
+        }
+        EdgeSidebar.shared.previewNow(tabs[0], in: controller)
+        EdgeSidebar.shared.hide(animated: false, restoringFocus: true)
+        #expect(EdgeSidebar.debugRestoredApp === front)
+    }
+
+    /// A hide that isn't the pointer leaving the panel — a row pick, a space switch — still brings the browser
+    /// forward; only the collapse gives the keyboard back.
+    @Test func aRowPickDoesNotGiveTheKeyboardAway() throws {
+        EdgeSidebar.debugAppBeforePanel = NSRunningApplication.current
+        EdgeSidebar.debugRecordsRestore = true
+        EdgeSidebar.debugPageHasKeyboard = true
+        let (controller, _, tabs, done) = panelWithTabs(["https://example.test/pick"])
+        defer {
+            done()
+            EdgeSidebar.debugAppBeforePanel = nil
+            EdgeSidebar.debugRestoredApp = nil
+            EdgeSidebar.debugRecordsRestore = false
+            EdgeSidebar.debugPageHasKeyboard = nil
+        }
+        EdgeSidebar.shared.previewNow(tabs[0], in: controller)
+        EdgeSidebar.shared.hide(animated: false)
+        #expect(EdgeSidebar.debugRestoredApp == nil)
     }
 }

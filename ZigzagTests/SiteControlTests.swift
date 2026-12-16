@@ -1,0 +1,338 @@
+import AppKit
+import Foundation
+import Testing
+@testable import Zigzag
+
+/// One per-site control model (#860): Site Controls and Settings › Privacy › Sites share each control's availability,
+/// titles, value, write side effects and clearing.
+@MainActor
+@Suite(.serialized)
+struct SiteControlTests {
+    private let url = URL(string: "https://www.example.com/page")!
+    private let otherURL = URL(string: "https://other.com/")!
+    private let site = "example.com"
+
+    private func withStores(_ body: () throws -> Void) throws {
+        let suite = "zigzag-site-control-test-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let pages = DarkPages.defaults, awake = KeepAwake.defaults, fullScreen = PageFullScreen.defaults
+        let agents = SiteUserAgents.defaults, banners = CookieBanners.defaults, boosts = SiteBoosts.defaults
+        let blocking = ContentBlocker.isEnabled, allowed = ContentBlocker.allowedSites
+        let tabs = SiteControl.openTabs, reload = SiteControl.reload
+        DarkPages.defaults = defaults
+        KeepAwake.defaults = defaults
+        PageFullScreen.defaults = defaults
+        SiteUserAgents.defaults = defaults
+        CookieBanners.defaults = defaults
+        SiteBoosts.defaults = defaults
+        ContentBlocker.isEnabled = true
+        ContentBlocker.allowedSites = []
+        SiteControl.openTabs = { [] }
+        SiteControl.reload = { _ in }
+        defer {
+            SiteControl.openTabs = tabs
+            SiteControl.reload = reload
+            DarkPages.defaults = pages
+            KeepAwake.defaults = awake
+            PageFullScreen.defaults = fullScreen
+            SiteUserAgents.defaults = agents
+            CookieBanners.defaults = banners
+            SiteBoosts.defaults = boosts
+            ContentBlocker.isEnabled = blocking
+            ContentBlocker.allowedSites = allowed
+            defaults.removeScratchSuite(suite)
+        }
+        try body()
+    }
+
+    private func pageContext(_ address: URL? = nil, isPrivate: Bool = false) -> SiteControl.Context {
+        let resolved = address ?? url
+        var page = SitePanelRows.Context()
+        page.isPrivate = isPrivate
+        page.siteChoices = !isPrivate
+        return .siteControls(site: ContentBlocker.site(of: resolved) ?? "", url: resolved, profileID: Profile.defaultID,
+                             isPrivate: isPrivate, page: page)
+    }
+
+    private func settingsContext(_ site: String? = nil, url address: URL? = nil) -> SiteControl.Context {
+        let name = site ?? self.site
+        return .settings(site: name, url: address ?? URL(string: "https://\(name)"), profileID: Profile.defaultID)
+    }
+
+    /// Both pages offer a control exactly when Site Controls' row builder does, and Settings lists it only while the
+    /// site has a kept choice of its own.
+    @Test func availabilityIsSharedAcrossTheSurfaces() throws {
+        try withStores {
+            var c = SitePanelRows.Context()
+            @MainActor func check() {
+                let context = SiteControl.Context.page(c)
+                let rows = SitePanelRows.rows(c)
+                #expect(SiteControl.darkPage.isAvailable(in: context) == rows.contains(.darkPage))
+                #expect(SiteControl.keepAwake.isAvailable(in: context) == rows.contains(.keepAwake))
+                #expect(SiteControl.fullScreenFills.isAvailable(in: context) == rows.contains(.fullScreenFills))
+                #expect(SiteControl.userAgent.isAvailable(in: context) == rows.contains(.userAgent))
+                #expect(SiteControl.adBlocking.isAvailable(in: context) == rows.contains(.adBlocking))
+                #expect(SiteControl.cookieBanners.isAvailable(in: context) == rows.contains(.cookieBanners))
+                #expect(SiteControl.compatibility.isAvailable(in: context) == rows.contains(.compatibility))
+            }
+            check()
+            c.cookieBanners = true
+            c.fullScreen = true
+            check()
+            c.adBlocking = false
+            c.siteChoices = false
+            c.userAgent = false
+            check()
+            c = SitePanelRows.Context()
+            c.cookieBanners = true
+            c.fullScreen = true
+            c.isPrivate = true
+            c.siteChoices = false
+            check()
+            c = SitePanelRows.Context()
+            c.isWeb = false
+            c.cookieBanners = true
+            c.fullScreen = true
+            c.compatible = true
+            check()
+
+            let settings = settingsContext()
+            for control in SiteControl.allCases { #expect(!control.isAvailable(in: settings)) }
+            DarkPages.setSiteChoice(.off, for: url)
+            KeepAwake.set(true, for: url)
+            PageFullScreen.fill = .screen
+            PageFullScreen.setChoice(.page, for: url)
+            SiteUserAgents.keep(.chrome, forSite: site)
+            ContentBlocker.setAllowed(true, on: url)
+            CookieBanners.setChoice(false, for: url)
+            SiteCompatibility.set(true, for: url)
+            for control in SiteControl.allCases { #expect(control.isAvailable(in: settings), "\(control)") }
+        }
+    }
+
+    /// Every control reads the site's value, writes it with the same effects from either surface, and clears it.
+    @Test func everyControlReadsWritesAndClearsFromBothSurfaces() throws {
+        try withStores {
+            let contexts = [("Site Controls", pageContext()), ("Settings", settingsContext())]
+            for (surface, context) in contexts {
+                let dark = SiteControl.darkPage
+                #expect(dark.currentValue(in: context) == .darkPage(.automatic))
+                dark.write(.darkPage(.on), in: context)
+                #expect(DarkPages.siteChoice(for: url) == .on)
+                #expect(dark.currentValue(in: context) == .darkPage(.on))
+                #expect(dark.isAvailable(in: settingsContext()), "\(surface)")
+                dark.clear(in: context)
+                #expect(DarkPages.siteChoice(for: url) == .automatic)
+                #expect(!dark.isAvailable(in: settingsContext()), "\(surface)")
+
+                let awake = SiteControl.keepAwake
+                #expect(!awake.isOn(in: context))
+                awake.write(.keepAwake(true), in: context)
+                #expect(KeepAwake.sites == [site])
+                #expect(awake.currentValue(in: context) == .keepAwake(true))
+                #expect(awake.isAvailable(in: settingsContext()), "\(surface)")
+                awake.clear(in: context)
+                #expect(KeepAwake.sites.isEmpty)
+                #expect(!awake.isAvailable(in: settingsContext()), "\(surface)")
+
+                let fullScreen = SiteControl.fullScreenFills
+                PageFullScreen.fill = .screen
+                #expect(fullScreen.currentValue(in: context) == .fullScreenFills(.screen))
+                fullScreen.write(.fullScreenFills(.page), in: context)
+                #expect(PageFullScreen.choice(for: url) == .page)
+                #expect(fullScreen.currentValue(in: context) == .fullScreenFills(.page))
+                #expect(fullScreen.isAvailable(in: settingsContext()), "\(surface)")
+                fullScreen.clear(in: context)
+                #expect(PageFullScreen.choice(for: url) == nil)
+                #expect(!fullScreen.isAvailable(in: settingsContext()), "\(surface)")
+
+                let agent = SiteControl.userAgent
+                #expect(agent.currentValue(in: context) == .userAgent(nil))
+                agent.write(.userAgent(.chrome), in: context)
+                #expect(SiteUserAgents.choice(for: url) == .chrome)
+                #expect(agent.currentValue(in: context) == .userAgent(.chrome))
+                #expect(agent.isAvailable(in: settingsContext()), "\(surface)")
+                agent.clear(in: context)
+                #expect(SiteUserAgents.choice(for: url) == nil)
+                #expect(!agent.isAvailable(in: settingsContext()), "\(surface)")
+
+                let ads = SiteControl.adBlocking
+                #expect(ads.isOn(in: context))
+                ads.write(.adBlocking(false), in: context)
+                #expect(ContentBlocker.isAllowed(on: url))
+                #expect(ads.currentValue(in: context) == .adBlocking(false))
+                #expect(ads.isAvailable(in: settingsContext()), "\(surface)")
+                ads.clear(in: context)
+                #expect(!ContentBlocker.isAllowed(on: url))
+                #expect(!ads.isAvailable(in: settingsContext()), "\(surface)")
+
+                let cookies = SiteControl.cookieBanners
+                CookieBanners.mode = .reject
+                #expect(cookies.isOn(in: context))
+                cookies.write(.cookieBanners(false), in: context)
+                #expect(CookieBanners.choice(for: url) == false)
+                #expect(cookies.currentValue(in: context) == .cookieBanners(false))
+                #expect(cookies.isAvailable(in: settingsContext()), "\(surface)")
+                cookies.clear(in: context)
+                #expect(CookieBanners.choice(for: url) == nil)
+                #expect(!cookies.isAvailable(in: settingsContext()), "\(surface)")
+
+                let compatibility = SiteControl.compatibility
+                #expect(!compatibility.isOn(in: context))
+                compatibility.write(.compatibility(true), in: context)
+                #expect(SiteCompatibility.isOn(for: url))
+                #expect(compatibility.currentValue(in: context) == .compatibility(true))
+                #expect(compatibility.isAvailable(in: settingsContext()), "\(surface)")
+                compatibility.clear(in: context)
+                #expect(!SiteCompatibility.isOn(for: url))
+                #expect(!compatibility.isAvailable(in: settingsContext()), "\(surface)")
+            }
+        }
+    }
+
+    /// A user agent from Settings reloads the open everyday tabs of the site and its subdomains, never another site's
+    /// or a private window's; the other controls reach open pages on their next load.
+    @Test func settingsWritesReachTheOpenTabsOfTheSite() throws {
+        try withStores {
+            let tab = Tab(url: url, title: "Example", spaceID: UUID())
+            let sub = Tab(url: URL(string: "https://sub.example.com/page")!, title: "Sub", spaceID: UUID())
+            let other = Tab(url: otherURL, title: "Other", spaceID: UUID())
+            let privateTab = Tab(url: url, title: "Private", spaceID: UUID())
+            privateTab.privateStore = .nonPersistent()
+            defer { [tab, sub, other, privateTab].forEach { $0.close() } }
+            _ = tab.ensureWebView()
+            _ = sub.ensureWebView()
+            _ = other.ensureWebView()
+            _ = privateTab.ensureWebView()
+            SiteControl.openTabs = { [tab, sub, other, privateTab] }
+            var reloaded: [Tab] = []
+            SiteControl.reload = { reloaded.append($0) }
+            let expected = [ObjectIdentifier(tab), ObjectIdentifier(sub)]
+            func ids() -> [ObjectIdentifier] { reloaded.map(ObjectIdentifier.init) }
+            let context = settingsContext()
+
+            let writes: [(SiteControl, SiteControl.Value)] = [
+                (SiteControl.adBlocking, .adBlocking(false)),
+                (.cookieBanners, .cookieBanners(false)),
+                (.compatibility, .compatibility(true)),
+                (.userAgent, .userAgent(.chrome)),
+            ]
+            for (control, value) in writes {
+                let reaches = control == .userAgent ? expected : []
+                reloaded = []
+                control.write(value, in: context)
+                #expect(ids() == reaches, "\(control)")
+                reloaded = []
+                control.clear(in: context)
+                #expect(ids() == reaches, "\(control) clear")
+            }
+        }
+    }
+
+    /// Off in Settings for a subdomain listed on its own leaves its parent site's compatibility mode on, as before.
+    @Test func compatibilityOffInSettingsLeavesTheParentsOn() throws {
+        try withStores {
+            SiteCompatibility.set(true, forSite: site)
+            SiteCompatibility.set(true, forSite: "sub.\(site)")
+            SiteControl.compatibility.write(.compatibility(false), in: settingsContext("sub.\(site)"))
+            #expect(SiteBoosts.all["sub.\(site)"]?.compatible != true)
+            #expect(SiteBoosts.all[site]?.compatible == true)
+        }
+    }
+
+    /// A private page keeps nothing and clears nothing, even when handed a tab; a private tab refuses writes from an
+    /// otherwise everyday context.
+    @Test func privateWindowsKeepAndClearNothing() throws {
+        try withStores {
+            let privateTab = Tab(url: url, title: "Private", spaceID: UUID())
+            privateTab.privateStore = .nonPersistent()
+            defer { privateTab.close() }
+            _ = privateTab.ensureWebView()
+            var reloaded: [Tab] = []
+            SiteControl.reload = { reloaded.append($0) }
+
+            let privateContext = pageContext(url, isPrivate: true)
+            SiteControl.darkPage.write(.darkPage(.force), in: privateContext)
+            SiteControl.keepAwake.write(.keepAwake(true), in: privateContext)
+            SiteControl.fullScreenFills.write(.fullScreenFills(.page), in: privateContext)
+            SiteControl.userAgent.write(.userAgent(.chrome), in: privateContext)
+            SiteControl.adBlocking.write(.adBlocking(false), in: privateContext)
+            SiteControl.cookieBanners.write(.cookieBanners(false), in: privateContext)
+            SiteControl.compatibility.write(.compatibility(true), in: privateContext)
+            #expect(DarkPages.siteChoice(for: url) == .automatic)
+            #expect(KeepAwake.sites.isEmpty)
+            #expect(PageFullScreen.pageSites.isEmpty && PageFullScreen.screenSites.isEmpty)
+            #expect(SiteUserAgents.all.isEmpty)
+            #expect(!ContentBlocker.isAllowed(on: url))
+            #expect(CookieBanners.sitesHandled.isEmpty && CookieBanners.sitesLeft.isEmpty)
+            #expect(!SiteCompatibility.isOn(for: url))
+            #expect(reloaded.isEmpty)
+
+            // Kept from an everyday page and tab: a private window neither changes nor clears them.
+            let publicContext = pageContext()
+            PageFullScreen.fill = .screen
+            SiteControl.darkPage.write(.darkPage(.on), in: publicContext, tab: privateTab)
+            #expect(DarkPages.siteChoice(for: url) == .automatic)
+            SiteControl.darkPage.write(.darkPage(.on), in: publicContext)
+            SiteControl.keepAwake.write(.keepAwake(true), in: publicContext)
+            SiteControl.fullScreenFills.write(.fullScreenFills(.page), in: publicContext)
+            SiteControl.userAgent.write(.userAgent(.chrome), in: publicContext)
+            SiteControl.adBlocking.write(.adBlocking(false), in: publicContext)
+            SiteControl.cookieBanners.write(.cookieBanners(false), in: publicContext)
+            SiteControl.compatibility.write(.compatibility(true), in: publicContext)
+            reloaded = []
+            for control in SiteControl.allCases { control.clear(in: privateContext) }
+            #expect(DarkPages.siteChoice(for: url) == .on)
+            #expect(KeepAwake.isOn(for: url))
+            #expect(PageFullScreen.choice(for: url) == .page)
+            #expect(SiteUserAgents.choice(for: url) == .chrome)
+            #expect(ContentBlocker.isAllowed(on: url))
+            #expect(CookieBanners.choice(for: url) == false)
+            #expect(SiteCompatibility.isOn(for: url))
+            #expect(reloaded.isEmpty)
+        }
+    }
+
+    /// Settings' rows show the same names and values, and changing them there goes through the same model.
+    @Test func settingsRowsShareNamesValuesAndWrites() throws {
+        try withStores {
+            DarkPages.setSiteChoice(.off, for: url)
+            KeepAwake.set(true, for: url)
+            PageFullScreen.fill = .screen
+            PageFullScreen.setChoice(.page, for: url)
+            SiteUserAgents.keep(.chrome, forSite: site)
+            ContentBlocker.setAllowed(true, on: url)
+            CookieBanners.setChoice(false, for: url)
+            SiteCompatibility.set(true, for: url)
+            let settings = SettingsView(pane: .privacy)
+            settings.frame = NSRect(x: 0, y: 0, width: 1040, height: 776)
+            settings.debugReadNow()
+            let rows = settings.debugSiteFormRows
+            for control in SiteControl.allCases {
+                #expect(rows.contains { $0.debugTitle == control.title }, "\(control)")
+            }
+            @MainActor func controlView(_ control: SiteControl) -> NSView? {
+                guard let row = rows.first(where: { $0.debugTitle == control.title }) else { return nil }
+                return (row.control as? NSStackView)?.arrangedSubviews.first
+            }
+            #expect((controlView(.keepAwake) as? Toggle)?.isOn == true)
+            #expect((controlView(.fullScreenFills) as? Toggle)?.isOn == true)
+            #expect((controlView(.adBlocking) as? Toggle)?.isOn == false)
+            #expect((controlView(.cookieBanners) as? Toggle)?.isOn == false)
+            #expect((controlView(.compatibility) as? Toggle)?.isOn == true)
+            let darkChoices = DarkPages.SiteChoice.allCases
+            #expect((controlView(.darkPage) as? DropdownButton)?.selectedIndex == darkChoices.firstIndex(of: .off))
+            let agent = try #require(controlView(.userAgent) as? DropdownButton)
+            #expect(agent.options[agent.selectedIndex].title == SiteUserAgents.Choice.chrome.title)
+
+            // A toggle in Settings writes through the shared control and reloads the rows.
+            let ads = try #require(controlView(.adBlocking) as? Toggle)
+            #expect(ads.accessibilityPerformPress())
+            #expect(!ContentBlocker.isAllowed(on: url))
+            #expect(!settings.debugSiteFormRows.contains { $0.debugTitle == SiteControl.adBlocking.title })
+            // So does a menu.
+            settings.debugChooseSitePermission(SiteControl.darkPage.title, SitePanel.title(of: .on))
+            #expect(DarkPages.siteChoice(for: url) == .on)
+        }
+    }
+}

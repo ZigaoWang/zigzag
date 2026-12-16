@@ -280,7 +280,8 @@ enum ExtensionBridgeScript {
     static let source: String = {
         guard let url = Bundle.main.url(forResource: "bridge", withExtension: "js"),
               let text = try? String(contentsOf: url, encoding: .utf8) else { return "" }
-        return text
+        return text.replacingOccurrences(of: "__ZIGZAG_LOOPBACK__",
+                                         with: Loopback.jsSource.replacingOccurrences(of: "\n", with: "\n  "))
     }()
 
     /// Where WebKit answers differently from Chrome, made to answer as Chrome does (webkit-differences.js).
@@ -497,7 +498,8 @@ enum ExtensionBridgeScript {
     static let webLocksMark = "zigzag.webLocks"
 
     private static let differencesSource: String = {
-        Bundle.main.url(forResource: "webkit-differences", withExtension: "js").flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
+        let file = Bundle.main.url(forResource: "webkit-differences", withExtension: "js").flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
+        return file.replacingOccurrences(of: "__HANDLER__", with: FramedExtensionPopups.messageName)
     }()
 
     /// Zigzag's own version, which a Firefox extension asking runtime.getBrowserInfo is told as the browser's. Read as

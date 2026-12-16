@@ -2,7 +2,7 @@ import Foundation
 
 /// Settings › Spaces tests these rules in display order. The first match owns the link.
 enum SiteRoutes {
-    enum Match: String, Codable, CaseIterable, Sendable {
+    enum Match: String, CaseIterable, Sendable {
         case host, domain, path
 
         var title: String {
@@ -14,7 +14,7 @@ enum SiteRoutes {
         }
     }
 
-    struct Route: Codable, Identifiable, Equatable, Sendable {
+    nonisolated struct Route: Codable, Identifiable, Equatable, Sendable {
         var id = UUID()
         var match: Match = .domain
         var site: String
@@ -22,7 +22,7 @@ enum SiteRoutes {
         var isEnabled = true
 
         /// Both editors validate and normalize the address before keeping an edit to this rule.
-        func edited(address: String, match: Match, spaceID: UUID, isEnabled: Bool) -> Self? {
+        @MainActor func edited(address: String, match: Match, spaceID: UUID, isEnabled: Bool) -> Self? {
             guard let site = SiteRoutes.entry(from: address, match: match) else { return nil }
             return Self(id: id, match: match, site: site, spaceID: spaceID, isEnabled: isEnabled)
         }
@@ -30,7 +30,7 @@ enum SiteRoutes {
         private var host: String { String(site.prefix { $0 != "/" }) }
         private var path: Substring { site.dropFirst(host.count) }
 
-        func matches(_ urlHost: String, path urlPath: String) -> Bool {
+        @MainActor func matches(_ urlHost: String, path urlPath: String) -> Bool {
             switch match {
             case .domain: SiteRoutes.covers(host, urlHost)
             case .host: host == urlHost
@@ -53,7 +53,7 @@ enum SiteRoutes {
         }
 
         /// True only when every URL covered by the later rule is also covered here.
-        func includes(_ other: Route) -> Bool {
+        @MainActor func includes(_ other: Route) -> Bool {
             if other.match == .domain { return match == .domain && SiteRoutes.covers(host, other.host) }
             return matches(other.host, path: String(other.path))
         }
@@ -152,10 +152,8 @@ enum SiteRoutes {
 
     private static func host(of url: URL?) -> String? {
         guard let url, ["http", "https"].contains(url.scheme?.lowercased() ?? ""),
-              var host = url.host(percentEncoded: false)?.lowercased(), !host.isEmpty else { return nil }
-        if host.hasSuffix(".") { host.removeLast() }
-        if host.contains(":") && !host.hasPrefix("[") { return "[\(host)]" }
-        return host.isEmpty ? nil : host
+              let host = SiteIdentity(url: url)?.host else { return nil }
+        return host.contains(":") ? "[\(host)]" : host
     }
 
     static func site(of url: URL?) -> String? { host(of: url)?.withoutWWW }
@@ -314,7 +312,7 @@ enum SiteRoutes {
         if linkActivated { return true }
         guard !fromMainFrame, let frame = frameHost?.lowercased(), !frame.isEmpty,
               let page = pageHost?.lowercased(), !page.isEmpty else { return false }
-        return frame != page && (PublicSuffix.registrableDomain(frame) ?? frame) != (PublicSuffix.registrableDomain(page) ?? page)
+        return frame != page && (SiteIdentity(host: frame)?.site ?? frame) != (SiteIdentity(host: page)?.site ?? page)
     }
 
     /// Where a page from `tab` (else from the space `window` shows) would open; its profile decides over its window.
@@ -324,16 +322,14 @@ enum SiteRoutes {
         return tab?.isOutsideTabList == true ? .mini : .browser
     }
 
-    /// A sign-in page by address (`Tab.isSignIn`), or one with a return URL.
+    /// Whether `url` is a sign-in page by the shared navigation policy, or a return URL for routing.
     static func isSignIn(_ url: URL) -> Bool {
-        if Tab.isSignIn(url) { return true }
-        let names = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.map { $0.name.lowercased() } ?? []
-        return names.contains("redirect_uri") || names.contains("client_id")
+        NavigationKind.of(url, followingReturnURL: true) == .signIn
     }
 }
 
 extension SiteRoutes.Route {
-    init(from decoder: Decoder) throws {
+    nonisolated init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         id = try values.decode(UUID.self, forKey: .id)
         match = try values.decode(SiteRoutes.Match.self, forKey: .match)
@@ -379,3 +375,6 @@ extension BrowserWindowController {
                    symbol: "square.stack", in: self)
     }
 }
+
+/// Read and written off the main actor with the backup it's in (#830).
+nonisolated extension SiteRoutes.Match: Codable {}

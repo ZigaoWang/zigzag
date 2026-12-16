@@ -186,7 +186,7 @@ struct ThrowInSwiftJobLogTests {
         let board = NSPasteboard(name: .init("zigzag-test-\(UUID().uuidString)"))
         defer { board.releaseGlobally() }
         ProblemReport.copyAddress(to: board)
-        #expect(board.string(forType: .string) == "a@zigao.wang")
+        #expect(board.string(forType: .string) == "a+zigzag@zigao.wang")
     }
 
     @Test func showReportHasAFileToDrag() async throws {

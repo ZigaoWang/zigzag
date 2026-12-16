@@ -484,7 +484,9 @@ final class PageCapture {
             return data
         case .whole:
             let configuration = WKPDFConfiguration()
-            let page = found.css.offsetBy(dx: found.scroll[0], dy: found.scroll[1])
+            let css = CaptureGeometry.clamp(found.css, viewport: viewport)
+            guard css.width > 0, css.height > 0 else { return nil }
+            let page = css.offsetBy(dx: found.scroll[0], dy: found.scroll[1])
             configuration.rect = CaptureGeometry.viewRect(css: page, zoom: zoom)
             guard let pdf = try? await webView.pdf(configuration: configuration) else { return nil }
             let backing = webView.window?.backingScaleFactor ?? 2
@@ -661,6 +663,34 @@ enum CaptureGeometry {
         "\(Int(size.width.rounded())) × \(Int(size.height.rounded()))"
     }
 
+    /// The most screenfuls an element capture may span; Full Page draws no more.
+    static let maxViewports: CGFloat = 40
+
+    /// An element's CSS rect kept to at most `maxViewports` screenfuls across and as many in area, its origin
+    /// bounded around the viewport, so a page can't ask WebKit for an absurd PDF page.
+    static func clamp(_ rect: NSRect, viewport: NSSize) -> NSRect {
+        guard viewport.width.isFinite, viewport.height.isFinite, viewport.width > 0, viewport.height > 0,
+              // The raw size: `width` and `height` would turn a negative one positive.
+              rect.origin.x.isFinite, rect.origin.y.isFinite, rect.size.width.isFinite, rect.size.height.isFinite,
+              rect.size.width > 0, rect.size.height > 0 else { return .zero }
+        let maxWidth = viewport.width * maxViewports, maxHeight = viewport.height * maxViewports
+        let maxArea = viewport.width * viewport.height * maxViewports
+        guard maxWidth.isFinite, maxHeight.isFinite, maxArea.isFinite, maxArea > 0 else { return .zero }
+        var width = min(rect.width, maxWidth), height = min(rect.height, maxHeight)
+        if width > maxArea / height {
+            let scale = (maxArea / width / height).squareRoot()
+            width *= scale
+            height *= scale
+        }
+        guard width > 0, height > 0 else { return .zero }
+        // A rect with a huge negative origin still overlaps the viewport: keep it touching the viewport instead.
+        let lowestX = width >= viewport.width ? viewport.width - width : -width
+        let lowestY = height >= viewport.height ? viewport.height - height : -height
+        let x = min(max(rect.minX, lowestX), viewport.width)
+        let y = min(max(rect.minY, lowestY), viewport.height)
+        return NSRect(x: x, y: y, width: width, height: height)
+    }
+
     /// The page's CSS pixels in the web view's points.
     static func viewRect(css: NSRect, zoom: CGFloat) -> NSRect {
         NSRect(x: css.minX * zoom, y: css.minY * zoom, width: css.width * zoom, height: css.height * zoom)
@@ -696,9 +726,7 @@ enum CaptureGeometry {
 
     /// "Page title 2026-11-21 at 14.03.22.png": the page's name and when, as macOS names its screenshots.
     static func fileName(title: String, date: Date) -> String {
-        var name = title.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-")
-            .components(separatedBy: .newlines).joined(separator: " ").trimmingCharacters(in: .whitespaces)
-        if name.count > 80 { name = String(name.prefix(80)).trimmingCharacters(in: .whitespaces) }
+        var name = DownloadTokens.safeFileName(title, maxBytes: 80)
         if name.isEmpty { name = String(localized: "Capture", comment: "Action in the site panel, under its icon: takes a screenshot of the whole page.") }
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")

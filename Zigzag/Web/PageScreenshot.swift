@@ -16,7 +16,7 @@ enum PageScreenshot {
     private static var isTaking = false
 
     /// Long enough for nearly any page; endless feeds stop here instead of scrolling forever.
-    private static let maxViewports = 40
+    private static let maxViewports = Int(CaptureGeometry.maxViewports)
     /// Big pictures are drawn smaller rather than failing: the longest side and the total pixels have a ceiling.
     nonisolated private static let maxPixelHeight: CGFloat = 32_000
     nonisolated private static let maxPixels: CGFloat = 150_000_000
@@ -114,10 +114,14 @@ enum PageScreenshot {
         guard let provider = CGDataProvider(data: pdf as CFData), let document = CGPDFDocument(provider), let page = document.page(at: 1) else { return nil }
         let box = page.getBoxRect(.mediaBox)
         let size = box.size
-        guard size.width > 0, size.height > 0 else { return nil }
+        let area = size.width * size.height
+        guard size.width.isFinite, size.height.isFinite, size.width > 0, size.height > 0, area.isFinite, area > 0 else { return nil }
         // At least half size for a sharp enough picture, but the ceilings come last: they're what keeps it drawable.
-        let scale = min(max(0.5, backing), maxPixelHeight / size.height, (maxPixels / (size.width * size.height)).squareRoot())
-        let pixelsWide = Int((size.width * scale).rounded()), pixelsHigh = Int((size.height * scale).rounded())
+        let scale = min(max(0.5, backing), maxPixelHeight / size.height, (maxPixels / area).squareRoot())
+        let wide = size.width * scale, high = size.height * scale
+        guard scale.isFinite, scale > 0, wide.isFinite, high.isFinite, wide > 0, high > 0,
+              wide <= CGFloat(Int.max), high <= CGFloat(Int.max) else { return nil }
+        let pixelsWide = Int(wide.rounded()), pixelsHigh = Int(high.rounded())
         guard pixelsWide > 0, pixelsHigh > 0, let space = CGColorSpace(name: CGColorSpace.sRGB),
               let context = CGContext(data: nil, width: pixelsWide, height: pixelsHigh, bitsPerComponent: 8, bytesPerRow: 0, space: space,
                                       bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }

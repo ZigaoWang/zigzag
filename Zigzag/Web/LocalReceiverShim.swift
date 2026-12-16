@@ -7,14 +7,14 @@ import WebKit
 /// block would have given it.
 @MainActor
 enum LocalReceiverShim {
-    static let name = "localReceivers"
+    nonisolated static let name = PageBridgeName.random()
 
     /// Whether a page at `origin` may use this door: the Settings switch and the site's own. The script goes only
     /// into such pages, so every other page keeps WebKit's own `fetch`, `XMLHttpRequest` and `WebSocket` untouched
     /// (a localhost dev page keeps its own `/api` and HMR socket), and nothing of this door is visible to it.
     @MainActor
-    static func serves(origin: String) -> Bool {
-        LocalReceivers.allowsSite(origin: origin)
+    static func serves(origin: String, profile: UUID) -> Bool {
+        LocalReceivers.allowsSite(origin: origin, profile: profile)
     }
 
     /// Adds the page script and the handler that answers it, for a page at `origin` the person has allowed. Every
@@ -27,7 +27,7 @@ enum LocalReceiverShim {
         let controller = configuration.userContentController
         // The script is per page, not per tab: a page that navigates to another site is decided again.
         guard !controller.userScripts.contains(where: { $0.source.hasPrefix(marker) }) else { return nil }
-        guard !isPrivate, tab.profile.getsYourData, let origin, serves(origin: origin) else { return nil }
+        guard !isPrivate, tab.profile.getsYourData, let origin, serves(origin: origin, profile: tab.profile.id) else { return nil }
         let messages = LocalReceiverMessages(tab: tab)
         controller.addScriptMessageHandler(messages, contentWorld: .page, name: name)
         controller.addUserScript(WKUserScript(source: source(for: origin), injectionTime: .atDocumentStart,
@@ -58,8 +58,10 @@ enum LocalReceiverShim {
     @discardableResult
     static func sync(controller: WKUserContentController, tab: Tab?, origin: String?, isPrivate: Bool,
                      current: LocalReceiverMessages? = nil) -> LocalReceiverMessages? {
-        // Never in AI apps' pages: the switch is yours (`Profile.getsYourData`).
-        guard !isPrivate, tab?.profile.getsYourData != false, let origin, serves(origin: origin) else {
+        // Never in AI apps' pages: the switch is yours (`Profile.getsYourData`). Without a tab (tests) the first
+        // profile is read.
+        let profile = tab?.profile.id ?? Profile.defaultID
+        guard !isPrivate, tab?.profile.getsYourData != false, let origin, serves(origin: origin, profile: profile) else {
             // The page has left the site it was allowed on (or is private): the script and the handler go, so the
             // page it becomes keeps WebKit's own fetch, XHR and WebSocket, with nothing of this door in reach.
             current?.closeAllSockets()
@@ -85,10 +87,13 @@ enum LocalReceiverShim {
     static func source(for origin: String) -> String {
         sourceTemplate.replacingOccurrences(of: "__ZIGZAG_SERVED_ORIGIN__", with: quoted(origin))
             .replacingOccurrences(of: "__PAGE_CALLS__", with: PageCalls.runtime)
+            .replacingOccurrences(of: "__ZIGZAG_MESSAGE_NAME__", with: name)
+            .replacingOccurrences(of: "__ZIGZAG_LOOPBACK__",
+                                  with: Loopback.jsSource.replacingOccurrences(of: "\n", with: "\n      "))
     }
 
     /// `text` as a JavaScript string literal, so an origin can't end the string it is written into.
-    private static func quoted(_ text: String) -> String {
+    static func quoted(_ text: String) -> String {
         // No escaped slashes: the script reads `"https://…"`, not `"https:\/\/…"`, so it can be compared as it
         // is written and read by anyone looking at it.
         let data = (try? JSONSerialization.data(withJSONObject: [text], options: [.withoutEscapingSlashes]))
@@ -107,24 +112,14 @@ enum LocalReceiverShim {
       if (location.origin !== __ZIGZAG_SERVED_ORIGIN__) return;
       const calls = __PAGE_CALLS__;
       if (calls.find('localReceivers')) return;
-      const messages = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.localReceivers;
+      const messages = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.__ZIGZAG_MESSAGE_NAME__;
       if (!messages) return;
       // Looked up per call: a page back from the back-forward cache gets a new handler.
-      const door = () => window.webkit.messageHandlers.localReceivers || messages;
+      const door = () => window.webkit.messageHandlers.__ZIGZAG_MESSAGE_NAME__ || messages;
       const nativeFetch = window.fetch.bind(window);
 
-      // This Mac by the names loopback is reached by; http only, because that is what WebKit blocks from https.
-      const isLoopback = (url) => {
-        if (url.protocol !== 'http:') return false;
-        let host = url.hostname.toLowerCase();
-        if (host.startsWith('[') && host.endsWith(']')) host = host.slice(1, -1);
-        if (host.endsWith('.')) host = host.slice(0, -1);
-        if (host === 'localhost' || host.endsWith('.localhost')
-            || host === '::1' || host === '0:0:0:0:0:0:0:1') return true;
-        const parts = host.split('.');
-        return parts.length === 4 && parts.every((p) => /^\d{1,3}$/.test(p) && Number(p) <= 255)
-          && parts[0] === '127';
-      };
+      __ZIGZAG_LOOPBACK__
+      const isLoopback = (url) => url.protocol === 'http:' && __zigzagLoopbackHost(url.hostname);
 
       const encode = (buffer) => {
         const bytes = new Uint8Array(buffer);
@@ -539,7 +534,7 @@ final class LocalReceiverMessages: NSObject, WKScriptMessageHandlerWithReply {
         guard let tab, message.frameInfo.isMainFrame,
               let origin = SiteOrigin.of(message.frameInfo.securityOrigin),
               !tab.isPrivate, tab.profile.getsYourData,
-              LocalReceivers.allowsSite(origin: origin) else {
+              LocalReceivers.allowsSite(origin: origin, profile: tab.profile.id) else {
             replyHandler(["error": "denied"], nil)
             return
         }
@@ -819,9 +814,11 @@ final class LocalReceiverSocket: NSObject, URLSessionWebSocketDelegate {
         guard let webView, JSONSerialization.isValidJSONObject(event),
               let payload = try? JSONSerialization.data(withJSONObject: event),
               let text = String(data: payload, encoding: .utf8) else { return }
-        let idJSON = "\"" + id.replacingOccurrences(of: "\\", with: "\\\\")
-            .replacingOccurrences(of: "\"", with: "\\\"") + "\""
-        webView.evaluateJavaScript("(() => { const tell = \(PageCalls.find("localReceivers")); if (tell) tell(\(idJSON), \(text)); })()",
-                                   completionHandler: nil)
+        webView.evaluateJavaScript(Self.delivery(id: id, event: text), completionHandler: nil)
+    }
+
+    /// The script that hands `event` (JSON) to the page's socket `id`; the id is the page's own, so it goes in quoted.
+    static func delivery(id: String, event: String) -> String {
+        "(() => { const tell = \(PageCalls.find("localReceivers")); if (tell) tell(\(LocalReceiverShim.quoted(id)), \(event)); })()"
     }
 }

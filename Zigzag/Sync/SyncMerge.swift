@@ -37,11 +37,10 @@ enum SyncMerge {
             serverTaken.insert(serverName)
             if let serverID = SyncName.id(serverName) { aliases.link(local: node.id, server: serverID) }
         }
+        // Every item iCloud has under the same ID first, so no other item's match can take its record (#962).
+        for node in localNodes where serverNames.contains(node.name) { link(node, to: node.name) }
         func byID(_ node: Node) -> Bool {
-            if serverNames.contains(node.name), !serverTaken.contains(node.name) {
-                link(node, to: node.name)
-                return true
-            }
+            if matched.contains(node.name) { return true }
             let earlier = previous.server(node.id)
             guard earlier != node.id else { return false }
             let name = "\(node.name.prefix { $0 != "." }).\(earlier.uuidString)"
@@ -74,19 +73,23 @@ enum SyncMerge {
         let folderParent = Dictionary(folders.map { n -> (UUID, UUID?) in
             if case .folder(let f) = n.body { (n.id, f.parent) } else { (n.id, nil) }
         }, uniquingKeysWith: { a, _ in a })
-        func depth(_ id: UUID) -> Int {
-            var d = 0, seen: Set<UUID> = [id], current = id
-            while let p = folderParent[current] ?? nil, seen.insert(p).inserted { d += 1; current = p }
-            return d
+        // Depths worked out once, not walked up for each comparison (#961).
+        let depths = FolderDepths.of(folderParent)
+        folders.sort { (depths[$0.id] ?? 0) < (depths[$1.id] ?? 0) }
+        // iCloud's folders by place and name, in record order; `next` skips the ones already taken.
+        struct Place: Hashable { var space: UUID, parent: UUID?, name: String, live: Bool }
+        var serverFolders: [Place: (names: [String], next: Int)] = [:]
+        for n in serverNodes {
+            guard case .folder(let theirs) = n.body else { continue }
+            serverFolders[Place(space: theirs.space, parent: theirs.parent, name: normalized(theirs.name), live: theirs.live != nil), default: ([], 0)].names.append(n.name)
         }
-        folders.sort { depth($0.id) < depth($1.id) }
         for node in folders {
             guard !byID(node), case .folder(let mine) = node.body else { continue }
-            let name = normalized(mine.name), space = aliases.server(mine.space), parent = mine.parent.map(aliases.server)
-            if let other = serverNodes.first(where: { n in
-                guard !serverTaken.contains(n.name), case .folder(let theirs) = n.body else { return false }
-                return theirs.space == space && theirs.parent == parent && normalized(theirs.name) == name && (theirs.live == nil) == (mine.live == nil)
-            }) { link(node, to: other.name) }
+            let place = Place(space: aliases.server(mine.space), parent: mine.parent.map(aliases.server), name: normalized(mine.name), live: mine.live != nil)
+            guard var found = serverFolders[place] else { continue }
+            while found.next < found.names.count, serverTaken.contains(found.names[found.next]) { found.next += 1 }
+            serverFolders[place] = found
+            if found.next < found.names.count { link(node, to: found.names[found.next]) }
         }
         // Pinned pages: by ID, then by address in the same space and folder. Looked up by place, for big libraries.
         var serverPages: [String: [String]] = [:], serverFavorites: [String: [String]] = [:]
@@ -149,7 +152,8 @@ enum SyncMerge {
         for node in serverNodes { if let g = group(node.body, server: true) { serverGroups[g, default: []].append(node) } }
         var localGroups: [String: [Node]] = [:]
         for node in localNodes { if let g = group(node.body, server: false) { localGroups[g, default: []].append(node) } }
-        for (g, mine) in localGroups {
+        // Groups in name order, so no write depends on dictionary order.
+        for (g, mine) in localGroups.sorted(by: { $0.key < $1.key }) {
             let theirs = SyncOrder.sorted(serverGroups[g] ?? [], key: \.position, id: \.id)
             guard mine.contains(where: { !matched.contains($0.name) }) else { continue }
             var order = theirs.map(\.name)

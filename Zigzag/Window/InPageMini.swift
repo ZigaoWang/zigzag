@@ -80,10 +80,19 @@ final class InPageMiniHost {
     func debugAdopt(_ controller: MiniWindowController, from host: Tab) { adopt(controller, from: host) }
     #endif
 
-    /// Closes the docked Mini, if one is up. Returns false when there was none.
+    /// Closes the docked Mini, if one is up. Returns false when there was none. `asking`: you closed it, so a page
+    /// with changes it may lose asks first; Stay keeps it.
     @discardableResult
-    func closeShown(animated: Bool = true) -> Bool {
+    func closeShown(animated: Bool = true, asking: Bool = false) -> Bool {
         guard let record else { return false }
+        if asking {
+            let controller = record.controller
+            controller.askToClosePage { [weak self, weak controller] leaves in
+                guard leaves, let self, let controller, self.record?.controller === controller else { return }
+                self.closeShown(animated: animated)
+            }
+            return true
+        }
         self.record = nil
         record.controller.onInPageMiniClosed = nil
         record.controller.onInPageMiniDetached = nil
@@ -96,7 +105,7 @@ final class InPageMiniHost {
         guard let record else { return false }
         if record.controller.noteEscape(event) { return true }
         if record.controller.isDockedInPage {
-            closeShown()
+            closeShown(asking: true)
             return true
         }
         return false

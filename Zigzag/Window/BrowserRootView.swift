@@ -1627,6 +1627,8 @@ final class BrowserRootView: SpaceFrameView {
     /// The sidebar's three states (#737): its whole width, its column of icons, or hidden.
     enum SidebarForm { case full, folded, hidden }
     var sidebarForm: SidebarForm { !sidebarVisible ? .hidden : foldsToIcons ? .folded : .full }
+    /// The shared style of this window's sidebar; hidden is its visibility state, not a style (#707).
+    var sidebarStyle: SidebarStyle { foldsToIcons ? .compact : .full }
     /// Shown whole or folded: what ⌃S hides.
     var isSidebarShown: Bool { sidebarVisible }
 
@@ -1663,9 +1665,9 @@ final class BrowserRootView: SpaceFrameView {
     /// What keeps it, so a test can swap in its own suite instead of the dev app's defaults.
     static var defaults: UserDefaults = .standard
 
-    static let sidebarFoldedKey = "SidebarFolded"
+    static let sidebarFoldedKey = SidebarStyle.defaultsKey
     /// Whether a new window's sidebar is folded, as the last drag left one; each window keeps its own after.
-    private static var storedSidebarFolded: Bool { defaults.bool(forKey: sidebarFoldedKey) }
+    private static var storedSidebarFolded: Bool { SidebarStyle.stored(in: defaults) == .compact }
 
     private static var storedSidebarWidth: CGFloat {
         let stored = defaults.double(forKey: sidebarWidthKey)
@@ -1674,7 +1676,7 @@ final class BrowserRootView: SpaceFrameView {
 
     private func saveSidebarWidth() {
         Self.defaults.set(Double(preferredSidebarWidth), forKey: Self.sidebarWidthKey)
-        if isSidebarShown { Self.defaults.set(showsFolded, forKey: Self.sidebarFoldedKey) }
+        if isSidebarShown { (showsFolded ? SidebarStyle.compact : .full).store(in: Self.defaults) }
     }
     private(set) var sidebarRevealed = false
     var onLayoutChange: (() -> Void)?
@@ -2471,14 +2473,21 @@ final class BrowserRootView: SpaceFrameView {
     }
     static let addressPlaceChanged = Notification.Name("AddressPlaceChanged")
 
-    /// The sidebar along the window's right edge instead of its left (#166), as Arc's Sidebar on the Right. Off unless
-    /// turned on in Settings › Appearance or the View menu.
-    static var sidebarOnRight: Bool {
-        get { UserDefaults.standard.bool(forKey: "sidebarOnRight") }
+    /// The sidebar along the window's right edge instead of its left (#166, #707), as Arc's Sidebar on the Right. Off
+    /// unless turned on in Settings › Appearance or the View menu.
+    static var sidebarEdge: SidebarEdge {
+        get { SidebarEdge.stored(in: .standard) }
         set {
-            UserDefaults.standard.set(newValue, forKey: "sidebarOnRight")
+            newValue.store(in: .standard)
             NotificationCenter.default.post(name: sidebarSideChanged, object: nil)
         }
+    }
+
+    /// The shared edge as the bool the window layout and existing call sites speak; a forwarding spelling of
+    /// `sidebarEdge`.
+    static var sidebarOnRight: Bool {
+        get { sidebarEdge == .trailing }
+        set { sidebarEdge = newValue ? .trailing : .leading }
     }
     static let sidebarSideChanged = Notification.Name("SidebarSideChanged")
 
@@ -2516,7 +2525,7 @@ final class BrowserRootView: SpaceFrameView {
     /// Where the traffic lights start in the bar, from its leading edge (the window's). Framed, the bar is the top of
     /// the page's card, so they keep as far from the card's leading edge as from its top (#727).
     static func barLightsX(cardLead: CGFloat, lightHeight: CGFloat) -> CGFloat {
-        cardLead > 0 ? round(cardLead + Tokens.Sidebar.lightsCenter - lightHeight / 2) : Tokens.Sidebar.lightsX
+        cardLead > 0 ? round(cardLead + Tokens.Sidebar.lightsCenter - lightHeight / 2) : WindowChromeMetrics.defaultLightsX
     }
 
     /// The same for this window now; full screen keeps AppKit's place for them.

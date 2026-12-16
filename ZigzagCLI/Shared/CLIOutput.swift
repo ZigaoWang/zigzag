@@ -83,7 +83,9 @@ nonisolated enum CLIOutput {
                 continue
             }
             guard item["type"] == "text", let text = item["text"]?.string else { continue }
-            guard tool != "snapshot", let structured = result["structuredContent"] else {
+            // Page content's data is under pageContent, beside Zigzag's note (MCPToolResult.markedAsPageContent).
+            let data = result["structuredContent"]
+            guard tool != "snapshot", let structured = data?["pageContent"] ?? data else {
                 parts.append(text)
                 continue
             }

@@ -39,7 +39,7 @@ extension BrowserWindowController: NSMenuItemValidation {
         if (window as? BrowserWindow)?.selectAllInSidebar() != true { AlertSound.beep() }
     }
     @objc func closeTab(_ sender: Any?) {
-        if inPageMini.closeShown() { return }
+        if inPageMini.closeShown(asking: true) { return }
         if commandBar.isVisible { commandBar.dismiss(); return }
         // On the desk, the card you're on.
         if desk.isVisible { desk.closeFocused(); return }
@@ -103,16 +103,7 @@ extension BrowserWindowController: NSMenuItemValidation {
 
     @objc func printPage(_ sender: Any?) {
         guard let webView = printableWebView, let window else { return }
-        // A PDF prints as itself, page for page, from WebKit's copy underneath Zigzag's viewer: WebKit reads it in
-        // the page's sandboxed process, and paper is never dark.
-        if webView === selectedWebView, selectedTab?.showsPDF == true {
-            let operation = webView.printOperation(with: NSPrintInfo.shared.copy() as! NSPrintInfo)
-            operation.view?.frame = webView.bounds
-            operation.showsPrintPanel = true
-            operation.showsProgressPanel = true
-            operation.runModal(for: window, delegate: nil, didRun: nil, contextInfo: nil)
-            return
-        }
+        if webView === selectedWebView, let tab = selectedTab { PagePrinting.print(tab, in: window); return }
         PagePrinting.print(webView, in: window, completion: {})
     }
 
@@ -256,13 +247,13 @@ extension BrowserWindowController: NSMenuItemValidation {
     /// View › Fold Sidebar to Icons, or Show Full Sidebar while it's folded (#737): as dragging its edge does.
     @objc func toggleSidebarFold(_ sender: Any?) {
         guard root.isSidebarShown, !root.isImmersive else { return }
-        root.setSidebarForm(root.sidebarForm == .folded ? .full : .folded, animated: true)
+        root.setSidebarForm(root.sidebarStyle == .compact ? .full : .folded, animated: true)
         onStateChange?()
     }
 
     /// View › Move Sidebar to Right (or Left): the same as Settings › Appearance › Sidebar position, for every window.
     @objc func toggleSidebarSide(_ sender: Any?) {
-        BrowserRootView.sidebarOnRight.toggle()
+        BrowserRootView.sidebarEdge = BrowserRootView.sidebarEdge.opposite
     }
 
     @objc func reloadPage(_ sender: Any?) { selectedTab?.reload() }
@@ -271,14 +262,14 @@ extension BrowserWindowController: NSMenuItemValidation {
 
     @objc func zoomIn(_ sender: Any?) {
         if zoomReader(1) { return }
-        if let pdf = selectedTab?.pdfViewer { pdf.zoomIn(); return }
+        if selectedTab?.zoomPDF(1) == true { return }
         guard let zoom = shownZoom else { return }
         setZoom(ZoomLevels.step(zoom, by: 1))
     }
 
     @objc func zoomOut(_ sender: Any?) {
         if zoomReader(-1) { return }
-        if let pdf = selectedTab?.pdfViewer { pdf.zoomOut(); return }
+        if selectedTab?.zoomPDF(-1) == true { return }
         guard let zoom = shownZoom else { return }
         setZoom(ZoomLevels.step(zoom, by: -1))
     }
@@ -286,7 +277,7 @@ extension BrowserWindowController: NSMenuItemValidation {
     /// Back to how the page or document opened: the default page zoom, or a document fitting the width.
     @objc func actualSize(_ sender: Any?) {
         if zoomReader(0) { return }
-        if let pdf = selectedTab?.pdfViewer { pdf.fitWidth(); return }
+        if selectedTab?.zoomPDF(0) == true { return }
         if selectedTab?.quickLookViewer != nil { setZoom(1); return }
         setZoom(ZoomLevels.defaultZoom)
         selectedWebView?.magnification = 1
@@ -503,12 +494,40 @@ extension BrowserWindowController: NSMenuItemValidation {
         if let tab = selectedTab { toggleZoom(tab) }
     }
 
+    /// Next Tab in Pane (⌃⌘]): the next plain tab in the sidebar takes the place of the pane you're in (#932).
+    @objc func showNextTabInPane(_ sender: Any?) { stepPane(by: 1) }
+    @objc func showPreviousTabInPane(_ sender: Any?) { stepPane(by: -1) }
+
+    /// The page in the pane you're in goes back to its row as a tab, as when a drop takes its place; ⌘Z puts it back.
+    func stepPane(by offset: Int) {
+        guard let pane = selectedTab, let next = tabManager.paneStep(from: pane, by: offset),
+              let drop = tabManager.replacing(pane) else { return }
+        pageChange(String(localized: "Split View", comment: "Undo action name, shown in the Edit menu as Undo Split View.")) { [tabManager] in
+            tabManager.tile(next, beside: pane, drop)
+        }
+    }
+
     /// View › Developer: Settings › Developer › Tools above the page, the bar over a page in Developer Mode (#405).
     @objc func toggleDeveloperBar(_ sender: Any?) { DeveloperTools.showsInBar.toggle() }
 
     static func developerBarTitle(shown: Bool) -> String {
         shown ? String(localized: "Hide Tools Above the Page", comment: "View › Developer menu item: hides the bar of developer tools above a page in Developer Mode.")
               : String(localized: "Show Tools Above the Page", comment: "View › Developer menu item: shows the bar of developer tools above a page in Developer Mode.")
+    }
+
+    /// New Split View (⌃⇧=, #931): the new tab bar, and what you open goes on the right of this page. Again closes it.
+    @objc func newSplitView(_ sender: Any?) {
+        if commandBar.isVisible && commandBar.mode == .split { commandBar.dismiss(); return }
+        guard let tab = selectedTab, canSplitBeside(tab) else { return }
+        root.bringTopBarDown()
+        commandBar.show(mode: .split)
+    }
+
+    /// Where New Split View is offered: a page a new tab could open beside, as Open in Split View pairs them.
+    func canSplitBeside(_ tab: Tab) -> Bool {
+        guard tab.url != nil else { return false }
+        guard let id = tab.bookmarkID else { return true }
+        return !Library.shared.isFavorite(id) && Library.shared.pinnedSplit(containing: id) == nil
     }
 
     @objc func closeSplitView(_ sender: Any?) {
@@ -835,7 +854,7 @@ extension BrowserWindowController: NSMenuItemValidation {
 
     /// The stops ⌥⌘↑/↓ and ⇧⌘[/] walk, top to bottom: open favorites, then the sidebar's rows as shown.
     var tabRowStops: [SidebarItem] {
-        let favorites = Library.shared.favoriteTiles(in: tabManager.profile.id).filter { tile in
+        let favorites = shownFavoriteTiles.filter { tile in
             ([tile.0] + tile.partners).contains { tabManager.bookmarkTab(for: $0.id) != nil }
         }
         return favorites.map { SidebarItem.bookmark($0.0.id) } + sidebar.pinnedTiles.tileIDs.map(SidebarItem.bookmark) + sidebar.list.pageRows
@@ -873,7 +892,7 @@ extension BrowserWindowController: NSMenuItemValidation {
     @objc func selectTabByNumber(_ sender: NSMenuItem) {
         // In the tab overview, the number picks the card in that place, as you see them.
         if desk.isVisible { desk.openCard(number: sender.tag); return }
-        let rows = Library.shared.favoriteTiles(in: tabManager.profile.id).map { SidebarItem.bookmark($0.0.id) }
+        let rows = shownFavoriteTiles.map { SidebarItem.bookmark($0.0.id) }
             + sidebar.pinnedTiles.tileIDs.map(SidebarItem.bookmark) + sidebar.list.pageRows
         // Cmd+9 always means the last tab, like every browser. An index past the end means the last too.
         guard let index = TabNumbers.index(for: sender.tag, count: rows.count) else { return }
@@ -1041,7 +1060,10 @@ extension BrowserWindowController: NSMenuItemValidation {
             return tab != nil && findBar.hasQuery
         case #selector(stopLoading(_:)): return tab?.isLoading ?? false
         case #selector(suspendPage(_:)): return tab.map(tabManager.maySuspend) ?? false
+        case #selector(newSplitView(_:)): return (commandBar.isVisible && commandBar.mode == .split) || tab.map(canSplitBeside) == true
         case #selector(closeSplitView(_:)): return tab.map { tabManager.split(for: $0) != nil } ?? false
+        case #selector(showNextTabInPane(_:)), #selector(showPreviousTabInPane(_:)):
+            return tab.map { tabManager.paneStep(from: $0, by: 1) != nil } ?? false
         case #selector(zoomPane(_:)):
             item.title = PaneHeaderView.zoomTitle(paneZoom.isZoomed)
             return tab.map { tabManager.split(for: $0) != nil } ?? false
@@ -1072,7 +1094,7 @@ extension BrowserWindowController: NSMenuItemValidation {
             item.title = Self.developerBarTitle(shown: DeveloperTools.showsInBar)
             return DeveloperTools.isOn
         case #selector(toggleSidebarSide(_:)):
-            item.title = BrowserRootView.sidebarOnRight
+            item.title = BrowserRootView.sidebarEdge == .trailing
                 ? String(localized: "Move Sidebar to Left", comment: "View menu item: puts the sidebar back along the window's left edge.")
                 : String(localized: "Move Sidebar to Right", comment: "View menu item: puts the sidebar along the window's right edge.")
             return true

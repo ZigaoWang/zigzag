@@ -418,33 +418,33 @@ struct SiteOriginPermissionTests {
         try withDefaults { _ in
             let asked = "http://localhost:62699"
             for type in [WKMediaCaptureType.camera, .microphone, .cameraAndMicrophone] {
-                SitePermissions.remember(true, origin: asked, type: type)
+                SitePermissions.remember(true, origin: asked, type: type, profile: Profile.defaultID)
             }
-            SitePermissions.setNotifications(true, origin: asked)
-            SitePermissions.setPopups(true, origin: asked)
-            SitePermissions.allowOpeningApp(origin: asked, scheme: "zoommtg")
+            SitePermissions.setNotifications(true, origin: asked, profile: Profile.defaultID)
+            SitePermissions.setPopups(true, origin: asked, profile: Profile.defaultID)
+            SitePermissions.allowOpeningApp(origin: asked, scheme: "zoommtg", profile: Profile.defaultID)
             for other in ["http://localhost:62700", "https://localhost:62699", "http://localhost", "https://localhost", "http://127.0.0.1:62699"] {
                 for type in [WKMediaCaptureType.camera, .microphone, .cameraAndMicrophone] {
-                    #expect(SitePermissions.decision(origin: other, type: type) == nil)
+                    #expect(SitePermissions.decision(origin: other, type: type, profile: Profile.defaultID) == nil)
                 }
-                #expect(SitePermissions.notifications(origin: other) == nil)
-                #expect(SitePermissions.location(origin: other) == nil)
-                #expect(!SitePermissions.popups(origin: other))
-                #expect(!SitePermissions.opensApp(origin: other, scheme: "zoommtg"))
-                #expect(SitePermissions.choices(origin: other).isEmpty)
+                #expect(SitePermissions.notifications(origin: other, profile: Profile.defaultID) == nil)
+                #expect(SitePermissions.location(origin: other, profile: Profile.defaultID) == nil)
+                #expect(!SitePermissions.popups(origin: other, profile: Profile.defaultID))
+                #expect(!SitePermissions.opensApp(origin: other, scheme: "zoommtg", profile: Profile.defaultID))
+                #expect(SitePermissions.choices(origin: other, profile: Profile.defaultID).isEmpty)
             }
-            #expect(SitePermissions.decision(origin: asked, type: .microphone) == true)
-            #expect(SitePermissions.notifications(origin: asked) == true)
-            #expect(SitePermissions.popups(origin: asked))
-            #expect(SitePermissions.opensApp(origin: asked, scheme: "zoommtg"))
-            #expect(SitePermissions.notificationDecisions == [asked: true])
-            #expect(SitePermissions.sites == [asked])
+            #expect(SitePermissions.decision(origin: asked, type: .microphone, profile: Profile.defaultID) == true)
+            #expect(SitePermissions.notifications(origin: asked, profile: Profile.defaultID) == true)
+            #expect(SitePermissions.popups(origin: asked, profile: Profile.defaultID))
+            #expect(SitePermissions.opensApp(origin: asked, scheme: "zoommtg", profile: Profile.defaultID))
+            #expect(SitePermissions.notificationDecisions(profile: Profile.defaultID) == [asked: true])
+            #expect(SitePermissions.sites(profile: Profile.defaultID) == [asked])
             // A shorter port that starts the same is another site too.
-            #expect(SitePermissions.choices(origin: "http://localhost:6269").isEmpty)
-            SitePermissions.forgetEverything(origin: "http://localhost:6269")
-            #expect(SitePermissions.sites == [asked])
-            SitePermissions.forgetEverything(origin: asked)
-            #expect(SitePermissions.sites.isEmpty)
+            #expect(SitePermissions.choices(origin: "http://localhost:6269", profile: Profile.defaultID).isEmpty)
+            SitePermissions.forgetEverything(origin: "http://localhost:6269", profile: Profile.defaultID)
+            #expect(SitePermissions.sites(profile: Profile.defaultID) == [asked])
+            SitePermissions.forgetEverything(origin: asked, profile: Profile.defaultID)
+            #expect(SitePermissions.sites(profile: Profile.defaultID).isEmpty)
         }
     }
 
@@ -454,26 +454,26 @@ struct SiteOriginPermissionTests {
                           "example.com|notifications": false, "zoom.us|app:zoommtg": true, "x.com|popups": true,
                           "https://kept.com|camera": true, "https://example.com|notifications": true], forKey: "SitePermissions")
             defaults.set(true, forKey: "UnrelatedSetting")
-            SitePermissions.migrateHostOnlyAnswers()
+            SitePermissions.migrateHostOnlyAnswers(profile: Profile.defaultID)
             let now = defaults.dictionary(forKey: "SitePermissions") as? [String: Bool]
             // Existing origin answers are kept; a host-only denial is kept for its https site, an allow isn't.
             #expect(now == ["https://localhost|camera": false, "https://kept.com|camera": true, "https://example.com|notifications": true])
-            #expect(SitePermissions.decision(origin: "http://localhost", type: .microphone) == nil)
-            #expect(SitePermissions.decision(origin: "https://localhost", type: .microphone) == nil)
-            #expect(SitePermissions.decision(origin: "http://localhost", type: .camera) == nil)
-            #expect(SitePermissions.location(origin: "https://example.com") == nil)
-            #expect(!SitePermissions.popups(origin: "https://x.com"))
-            #expect(!SitePermissions.opensApp(origin: "https://zoom.us", scheme: "zoommtg"))
+            #expect(SitePermissions.decision(origin: "http://localhost", type: .microphone, profile: Profile.defaultID) == nil)
+            #expect(SitePermissions.decision(origin: "https://localhost", type: .microphone, profile: Profile.defaultID) == nil)
+            #expect(SitePermissions.decision(origin: "http://localhost", type: .camera, profile: Profile.defaultID) == nil)
+            #expect(SitePermissions.location(origin: "https://example.com", profile: Profile.defaultID) == nil)
+            #expect(!SitePermissions.popups(origin: "https://x.com", profile: Profile.defaultID))
+            #expect(!SitePermissions.opensApp(origin: "https://zoom.us", scheme: "zoommtg", profile: Profile.defaultID))
             #expect(defaults.bool(forKey: "UnrelatedSetting"))
             // Once is enough: again, nothing changes.
-            SitePermissions.migrateHostOnlyAnswers()
+            SitePermissions.migrateHostOnlyAnswers(profile: Profile.defaultID)
             #expect(defaults.dictionary(forKey: "SitePermissions") as? [String: Bool] == now)
         }
     }
 
     @Test func migratingNothingWritesNothing() throws {
         try withDefaults { defaults in
-            SitePermissions.migrateHostOnlyAnswers()
+            SitePermissions.migrateHostOnlyAnswers(profile: Profile.defaultID)
             #expect(defaults.object(forKey: "SitePermissions") == nil)
         }
     }
@@ -507,25 +507,25 @@ struct EmbeddedPermissionTests {
         try withDefaults {
             let frame = "https://meet.example", news = "https://news.example"
             // Allowed on its own site, it still asks when another site frames it.
-            SitePermissions.remember(true, origin: frame, type: .camera)
+            SitePermissions.remember(true, origin: frame, type: .camera, profile: Profile.defaultID)
             let embedded = try #require(SitePermissions.answerKey(frame: frame, page: news))
-            #expect(SitePermissions.decision(origin: embedded, type: .camera) == nil)
+            #expect(SitePermissions.decision(origin: embedded, type: .camera, profile: Profile.defaultID) == nil)
             // Allowed framed by one site, it asks framed by another, and on its own site.
-            SitePermissions.remember(true, origin: embedded, type: .microphone)
+            SitePermissions.remember(true, origin: embedded, type: .microphone, profile: Profile.defaultID)
             let elsewhere = try #require(SitePermissions.answerKey(frame: frame, page: "https://evil.example"))
-            #expect(SitePermissions.decision(origin: elsewhere, type: .microphone) == nil)
-            #expect(SitePermissions.decision(origin: frame, type: .microphone) == nil)
-            #expect(SitePermissions.decision(origin: news, type: .microphone) == nil)
+            #expect(SitePermissions.decision(origin: elsewhere, type: .microphone, profile: Profile.defaultID) == nil)
+            #expect(SitePermissions.decision(origin: frame, type: .microphone, profile: Profile.defaultID) == nil)
+            #expect(SitePermissions.decision(origin: news, type: .microphone, profile: Profile.defaultID) == nil)
             // Kept under the page: it's the page's row, and forgetting the page forgets it.
-            #expect(SitePermissions.sites == [frame, news])
-            #expect(SitePermissions.mediaDecisions(origin: news) == [true])
-            #expect(SitePermissions.mediaDecisions(origin: frame) == [true])
-            SitePermissions.forget(origin: news)
-            #expect(SitePermissions.decision(origin: embedded, type: .microphone) == nil)
-            #expect(SitePermissions.decision(origin: frame, type: .camera) == true)
-            SitePermissions.remember(false, origin: embedded, type: .camera)
-            SitePermissions.forgetEverything(origin: news)
-            #expect(SitePermissions.sites == [frame])
+            #expect(SitePermissions.sites(profile: Profile.defaultID) == [frame, news])
+            #expect(SitePermissions.mediaDecisions(origin: news, profile: Profile.defaultID) == [true])
+            #expect(SitePermissions.mediaDecisions(origin: frame, profile: Profile.defaultID) == [true])
+            SitePermissions.forget(origin: news, profile: Profile.defaultID)
+            #expect(SitePermissions.decision(origin: embedded, type: .microphone, profile: Profile.defaultID) == nil)
+            #expect(SitePermissions.decision(origin: frame, type: .camera, profile: Profile.defaultID) == true)
+            SitePermissions.remember(false, origin: embedded, type: .camera, profile: Profile.defaultID)
+            SitePermissions.forgetEverything(origin: news, profile: Profile.defaultID)
+            #expect(SitePermissions.sites(profile: Profile.defaultID) == [frame])
         }
     }
 
@@ -533,11 +533,11 @@ struct EmbeddedPermissionTests {
         try withDefaults {
             let embedded = try #require(SitePermissions.answerKey(frame: "https://maps.example", page: "https://shop.example"))
             SitePermissions.defaults.set(["\(embedded)|location": true, "https://maps.example|location": false], forKey: "SitePermissions")
-            #expect(SitePermissions.locationDecisions(origin: "https://shop.example") == [true])
-            #expect(SitePermissions.location(origin: "https://shop.example") == nil)
-            SitePermissions.forgetLocation(origin: "https://shop.example")
-            #expect(SitePermissions.locationDecisions(origin: "https://shop.example").isEmpty)
-            #expect(SitePermissions.location(origin: "https://maps.example") == false)
+            #expect(SitePermissions.locationDecisions(origin: "https://shop.example", profile: Profile.defaultID) == [true])
+            #expect(SitePermissions.location(origin: "https://shop.example", profile: Profile.defaultID) == nil)
+            SitePermissions.forgetLocation(origin: "https://shop.example", profile: Profile.defaultID)
+            #expect(SitePermissions.locationDecisions(origin: "https://shop.example", profile: Profile.defaultID).isEmpty)
+            #expect(SitePermissions.location(origin: "https://maps.example", profile: Profile.defaultID) == false)
         }
     }
 
@@ -1098,5 +1098,15 @@ nonisolated private final class SignInServer: @unchecked Sendable {
             }
             listener.start(queue: queue)
         }
+    }
+}
+
+struct ServiceTransportTests {
+    /// Zigzag's own services, the update feed and its filter lists, are https only; a local service isn't one of them.
+    @Test func zigzagsOwnServicesAreHTTPSOnly() throws {
+        #expect(ServiceTransport.mayFetch(try #require(URL(string: "https://zigzagbrowser.com/updates/appcast.xml"))))
+        #expect(ServiceTransport.mayFetch(try #require(URL(string: "https://ublockorigin.github.io/uAssetsCDN/filters/filters.min.txt"))))
+        #expect(!ServiceTransport.mayFetch(try #require(URL(string: "http://zigzagbrowser.com/updates/appcast.xml"))))
+        #expect(!ServiceTransport.mayFetch(try #require(URL(string: "http://127.0.0.1:8080/filters.txt"))))
     }
 }

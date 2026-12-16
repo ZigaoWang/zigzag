@@ -17,7 +17,7 @@ nonisolated enum HelperProbe {
             proxy?.decode(pixel, maxSide: 16) { _ in print("helper \(connection.processIdentifier)") }
             keep = connection
         case "pdf", "pdf-own":
-            let link = XPCPDFLink(serviceName: PDFService.name, ownHelper: kind == "pdf-own")
+            guard let link = XPCPDFLink(serviceName: PDFService.name, ownHelper: kind == "pdf-own") else { exit(2) }
             link.send({ $0.open(Data("%PDF-1.4 probe".utf8)) { _ in print("helper \(link.processIdentifier)") } },
                       failed: { _ in exit(2) })
             keep = link

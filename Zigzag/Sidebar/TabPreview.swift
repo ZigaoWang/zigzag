@@ -178,7 +178,11 @@ final class TabPreviewController {
         ]
     }
 
-    deinit { menuTokens.forEach(NotificationCenter.default.removeObserver) }
+    isolated deinit {
+        watchTimer?.invalidate()
+        refreshTimer?.invalidate()
+        menuTokens.forEach(NotificationCenter.default.removeObserver)
+    }
 
     func hover(_ tab: Tab?, row: NSView?, bookmark: Bookmark?) {
         // No preview over an open panel or menu, or for a tab under the mini player while hovering or dragging it.
@@ -215,6 +219,9 @@ final class TabPreviewController {
 
     /// A card is out beside the sidebar.
     var isShowing: Bool { panel != nil }
+
+    /// The pointer watch or the live refresh is still scheduled.
+    var isTicking: Bool { watchTimer != nil || refreshTimer != nil }
 
     private func present(_ tab: Tab?, bookmark: Bookmark?, row: NSView) {
         guard let controller else { return }

@@ -112,6 +112,64 @@ struct AppearanceSwitchesTests {
         }
     }
 
+    // MARK: Favorites and pinned tabs in private windows (#885)
+
+    /// On at first, a private window shows your favorites, pinned tabs and folders. Off, it shows none of them and
+    /// ⌘1–⌘9 count only its own tabs; on again, they're back in the same window. A normal window shows them either way.
+    @Test func aPrivateWindowLeavesOutYourPinsAndFavoritesWhenTurnedOff() throws {
+        try fresh(SidebarView.privatePinsKey) {
+            let before = Library.shared.snapshot
+            defer { Library.shared.restore(before) }
+            let space = Library.shared.spaces[0].id
+            for folder in Library.shared.folders(in: space) { Library.shared.removeFolder(folder.id) }
+            let marks = try ["A", "B"].map { title in
+                try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/private-pins/\(title)")!, title: title, to: space))
+            }
+            let folder = try #require(Library.shared.addFolder(named: "Folder", with: [marks[1].id], in: space))
+            let favorite = Library.shared.addFavorite(url: URL(string: "https://example.com/private-pins/favorite")!, title: "Favorite",
+                                                      in: Library.shared.profileID(ofSpace: space))
+            let hidden = TabManager(spaceID: space, isPrivate: true)
+            defer { hidden.invalidate() }
+            let own = Tab(url: URL(string: "about:blank#own")!, title: "Own", spaceID: space)
+            hidden.adopt([own], in: space)
+            hidden.select(own)
+            let controller = BrowserWindowController(tabManager: hidden, frame: NSRect(x: 0, y: 0, width: 900, height: 600))
+            defer { controller.window?.close() }
+            let manager = TabManager(spaceID: space)
+            defer { manager.invalidate() }
+            let normal = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 600))
+            defer { normal.window?.close() }
+
+            #expect(SidebarView.pinsInPrivateWindows)
+            #expect(rows(controller).contains(.bookmark(marks[0].id)))
+            #expect(controller.sidebar.list.folderRow(folder.id) != nil)
+            #expect(controller.sidebar.favorites.tileIDs.contains(favorite.id))
+
+            SidebarView.pinsInPrivateWindows = false
+            // The window follows at once, with no reload of its own.
+            #expect(controller.sidebar.list.pageRows == [.tab(own.id)])
+            #expect(controller.sidebar.list.folderRow(folder.id) == nil)
+            #expect(controller.sidebar.favorites.tileIDs.isEmpty)
+            #expect(controller.tabRowStops == [.tab(own.id)])
+            for number in [1, 9] {
+                let item = NSMenuItem(title: "", action: #selector(BrowserWindowController.selectTabByNumber(_:)), keyEquivalent: "")
+                item.tag = number
+                controller.selectTabByNumber(item)
+                #expect(hidden.selectedTab === own)
+            }
+            #expect(hidden.bookmarkTab(for: favorite.id) == nil && hidden.bookmarkTab(for: marks[0].id) == nil)
+            // A normal window keeps them.
+            #expect(rows(normal).contains(.bookmark(marks[0].id)))
+            #expect(normal.sidebar.list.folderRow(folder.id) != nil)
+            #expect(normal.sidebar.favorites.tileIDs.contains(favorite.id))
+
+            SidebarView.pinsInPrivateWindows = true
+            #expect(controller.sidebar.list.pageRows.contains(.bookmark(marks[0].id)))
+            #expect(controller.sidebar.list.folderRow(folder.id) != nil)
+            #expect(controller.sidebar.favorites.tileIDs.contains(favorite.id))
+        }
+    }
+
     // MARK: Pinned tabs as tiles (#539)
 
     /// A window over the first space with pinned pages A and B in no folder and C in a folder.

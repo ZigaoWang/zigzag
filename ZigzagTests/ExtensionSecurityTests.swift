@@ -1,4 +1,5 @@
 import AppKit
+import Compression
 import Foundation
 import Testing
 import WebKit
@@ -611,6 +612,48 @@ extension ExtensionSecurityTests {
         #expect(throws: PackageZip.Failure.damaged("a.bin")) { try PackageZip.entries(inflated.data) }
         let fair = CraftedZip(items: [manifest, .init(name: "a.bin", data: Data(repeating: 1, count: 100), method: 8, claimedSize: 50_000)])
         #expect((try? PackageZip.entries(fair.data))?.count == 2)
+    }
+
+    /// Raw deflate, as a zip packs it.
+    private static func deflated(_ data: Data) -> Data {
+        var out = [UInt8](repeating: 0, count: data.count + 1024)
+        let count = data.withUnsafeBytes { compression_encode_buffer(&out, out.count, $0.baseAddress!.assumingMemoryBound(to: UInt8.self), data.count, nil, COMPRESSION_ZLIB) }
+        return Data(out.prefix(count))
+    }
+
+    /// The most memory the test process has ever held.
+    private static func peakFootprint() -> Int64 {
+        var info = task_vm_info_data_t()
+        var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
+        let status = withUnsafeMutablePointer(to: &info) {
+            $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count) }
+        }
+        return status == KERN_SUCCESS ? info.ledger_phys_footprint_peak : 0
+    }
+
+    /// An entry whose declared size lies is refused, and only what really inflates is ever held: never the size it
+    /// claims (#831).
+    @Test func anEntryWhoseSizeLiesIsRefusedWithoutReservingIt() throws {
+        let work = try Self.temporaryFolder()
+        defer { try? FileManager.default.removeItem(at: work) }
+        let manifest = CraftedZip.Item(name: "manifest.json", data: Data(#"{"version": "1.0"}"#.utf8))
+        // Random bytes barely shrink: about 600 KB packed, enough for the ratio check to allow a 512 MB claim.
+        let real = Data((0..<600_000).map { _ in UInt8.random(in: 0...255) })
+        let packed = Self.deflated(real)
+        func crafted(_ claim: Int) -> CraftedZip {
+            CraftedZip(items: [manifest, .init(name: "a.bin", data: packed, method: 8, claimedSize: UInt32(claim))])
+        }
+        let liar = crafted(PackageZip.maxEntrySize)
+        let entry = try #require(try PackageZip.entries(liar.data).last)
+        let before = Self.peakFootprint()
+        #expect(throws: PackageZip.Failure.damaged("a.bin")) { try PackageZip.content(of: entry, in: liar.data) }
+        #expect(throws: PackageZip.Failure.damaged("a.bin")) { try PackageZip.unpack(liar.data, into: work.appendingPathComponent("liar")) }
+        #expect(Self.peakFootprint() < before + 256 << 20)
+        // Claiming less than it holds: refused too, with no more than the claim written.
+        let short = crafted(real.count - 1000)
+        #expect(throws: PackageZip.Failure.damaged("a.bin")) { try PackageZip.unpack(short.data, into: work.appendingPathComponent("short")) }
+        let written = (try? FileManager.default.attributesOfItem(atPath: work.appendingPathComponent("short/a.bin").path)[.size] as? Int) ?? 0
+        #expect(written <= real.count - 1000)
     }
 
     /// Versions name folders: digits and dots only, as Chrome allows.

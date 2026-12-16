@@ -112,6 +112,22 @@ struct HistoryPageTests {
         #expect(store.recent().count == 3)
     }
 
+    /// A site with many pages goes in one go, and extensions hear every page of it, and nothing for a site not there.
+    @Test func removingABigSiteTakesEveryPage() {
+        let store = HistoryStore(path: ":memory:")
+        store.importVisits((0..<2000).map { (URL(string: "https://www.big.example/\($0)")!, "", 1, Date()) }
+                           + [(URL(string: "https://big.example.org/")!, "", 1, Date())])
+        var heard: [URL]?
+        store.onRemove = { heard = $0 }
+        let removal = store.remove(host: "BIG.example")
+        #expect(removal.visits.count == 2000)
+        #expect(heard?.count == 2000)
+        #expect(store.recent(limit: 10).map(\.url.absoluteString) == ["https://big.example.org/"])
+        heard = nil
+        #expect(store.remove(host: "nothing.example").isEmpty)
+        #expect(heard == nil)
+    }
+
     /// History, the Archive and Settings are light or dark with the window, as Settings' own views are: never darkened
     /// as a web page, never set to the Mac's look alone. A Markdown file stays a document.
     @Test func ownPagesFollowTheWindow() {
@@ -123,6 +139,32 @@ struct HistoryPageTests {
         #expect(!HistoryPage.followsWindow(markdown))
         #expect(DarkPages.applies(to: markdown))
         #expect(!HistoryPage.followsWindow(URL(string: "https://history.example.com/")))
+    }
+
+    // MARK: Escaping and the page's policy
+
+    /// The shared escaper knows where its text goes: between tags, or inside an attribute's quotes, single or double.
+    @Test func escapingKnowsWhereItsTextGoes() {
+        let hostile = #"<script>alert("x") & 'y'</script>"#
+        // Between tags a quote is only text; markup characters and the ampersand are not.
+        #expect(HTMLEscape.text(hostile) == #"&lt;script&gt;alert("x") &amp; 'y'&lt;/script&gt;"#)
+        #expect(HTMLEscape.attribute(hostile) == "&lt;script&gt;alert(&quot;x&quot;) &amp; &#39;y&#39;&lt;/script&gt;")
+        #expect(HTMLEscape.attribute("&<>\"'") == "&amp;&lt;&gt;&quot;&#39;")
+        // An ampersand is escaped once, not on a second pass.
+        #expect(HTMLEscape.attribute("&amp;") == "&amp;amp;")
+        // A single-quoted attribute can't be broken out of (#880).
+        let title = "x' onmouseover='alert(1)"
+        let element = "<p title='\(HTMLEscape.attribute(title))'>"
+        #expect(element == "<p title='x&#39; onmouseover=&#39;alert(1)'>")
+    }
+
+    /// Each placeholder is filled once from the template, so a value that contains another placeholder stays as text (#907).
+    @Test func pageTemplatesFillEveryPlaceholderOnce() {
+        let page = PageTemplate.fill("<title>%TITLE%</title><p>%BODY%</p>%UNKNOWN% 100%", with: [
+            "TITLE": "Heading",
+            "BODY": "A name with %TITLE% inside &lt;b&gt;",
+        ])
+        #expect(page == "<title>Heading</title><p>A name with %TITLE% inside &lt;b&gt;</p>%UNKNOWN% 100%")
     }
 
     // MARK: The page
@@ -157,7 +199,7 @@ struct HistoryPageTests {
     }
 
     /// Two github.com pages, a stack of three on example.com, and one on news.com, a minute apart.
-    private func load() async throws -> (WKWebView, NSWindow, Browser) {
+    private func load(injecting extra: String = "") async throws -> (WKWebView, NSWindow, Browser) {
         let browser = Browser()
         browser.entries = [
             entry("https://github.com/a", "GitHub A", minutesAgo: 1),
@@ -169,12 +211,15 @@ struct HistoryPageTests {
         ]
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .nonPersistent()
-        configuration.userContentController.addScriptMessageHandler(browser, contentWorld: .page, name: "zigzagHistory")
+        configuration.userContentController.addScriptMessageHandler(browser, contentWorld: .page, name: HistoryPage.Bridge.messageName)
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 900, height: 800), styleMask: [.titled], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 900, height: 800), configuration: configuration)
         window.contentView = webView
-        webView.loadHTMLString(HistoryPage.html(for: webView), baseURL: nil)
+        // A fixed nonce, so a test can name the policy the page carries.
+        var page = HistoryPage.html(for: webView, nonce: "n0nce")
+        if !extra.isEmpty, let body = page.range(of: "<body>") { page.replaceSubrange(body.upperBound..<body.upperBound, with: extra) }
+        webView.loadHTMLString(page, baseURL: nil)
         for _ in 0..<100 where try await rows(webView).count < 5 { try await Task.sleep(for: .milliseconds(50)) }
         return (webView, window, browser)
     }
@@ -266,6 +311,24 @@ struct HistoryPageTests {
         _ = try await run(webView, "document.getElementById('query').value = 'nothing here'; await search();")
         #expect(try await rows(webView) == [])
         #expect(try await run(webView, "return document.getElementById('empty').hidden") as? Bool == false)
+        withExtendedLifetime(window) {}
+    }
+
+    /// The policy: the page's one script runs because of its nonce and nothing else does, so a script or an inline
+    /// handler slipped into the page is refused while its rows, styles and keys work as before (#881).
+    @Test func thePolicyAllowsItsOwnScriptAndNothingElse() async throws {
+        let (webView, window, _) = try await load(injecting: #"<script>window.slipped = 'script'</script><img src="x" onerror="window.slipped = 'image'">"#)
+        let page = HistoryPage.html(for: webView, nonce: "n0nce")
+        #expect(page.contains(#"<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-n0nce'; img-src zigzag: data:; base-uri 'none'; form-action 'none'">"#))
+        #expect(page.contains(#"<script nonce="n0nce">"#))
+        #expect(page.components(separatedBy: "<script").count == 2)
+        // Its own script ran: the rows are drawn and its functions are there.
+        #expect(try await rows(webView) == ["GitHub A", "GitHub B", "example.com", "Café news"])
+        #expect(try await run(webView, "return typeof window.zigzagFocusSearch") as? String == "function")
+        // What was slipped in never ran, by script or by an inline handler.
+        #expect(try await run(webView, "return typeof window.slipped") as? String == "undefined")
+        // Its stylesheet is in force.
+        #expect(try await run(webView, "return getComputedStyle(document.documentElement).getPropertyValue('--bg').trim().length > 0") as? Bool == true)
         withExtendedLifetime(window) {}
     }
 }

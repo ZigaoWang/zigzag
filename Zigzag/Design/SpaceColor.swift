@@ -2,7 +2,7 @@ import AppKit
 
 /// The curated set of space tints. One color per space colors the whole window frame.
 /// Light values are pale enough for dark text, dark values deep enough for light text.
-enum SpaceColor: String, Codable, CaseIterable {
+enum SpaceColor: String, CaseIterable {
     case snow, graphite, ink, sky, sage, sand, rose, lavender, mint, peach
     case slate, stone, smoke, azure, navy, seafoam, pine, fern, citron, coral, red, iris, pink
     case mist, dew, shell, orchid
@@ -16,15 +16,15 @@ enum SpaceColor: String, Codable, CaseIterable {
     /// The order new spaces take them in: slate first, then each far from the one before.
     static let newSpaceOrder: [SpaceColor] = [.slate, .fern, .coral, .azure, .pine, .citron, .navy, .red, .seafoam, .iris, .smoke, .pink, .stone]
     /// The palette of the 0.9.4 betas, by the name each was saved under, and the color it reads as now.
-    static let renamed: [String: SpaceColor] = [
+    nonisolated static let renamed: [String: SpaceColor] = [
         "lagoon": .slate, "sunset": .coral, "dusk": .navy, "citrus": .citron, "midnight": .navy, "petrol": .pine,
         "forest": .pine, "merlot": .red, "watermelon": .coral, "fuchsia": .pink, "volt": .fern, "lilac": .iris, "dune": .stone,
     ]
     /// A saved color's name, the betas' palette included; nil for one this version doesn't know.
-    static func named(_ name: String) -> SpaceColor? { SpaceColor(rawValue: name) ?? renamed[name] }
+    nonisolated static func named(_ name: String) -> SpaceColor? { SpaceColor(rawValue: name) ?? renamed[name] }
     /// The colors given out before the palette, in their order. Profiles and Arc imports still use them.
-    static let legacy: [SpaceColor] = [.sky, .sage, .sand, .rose, .lavender, .mint, .peach]
-    static let legacyAll: [SpaceColor] = [.snow, .graphite, .ink] + legacy
+    nonisolated static let legacy: [SpaceColor] = [.sky, .sage, .sand, .rose, .lavender, .mint, .peach]
+    nonisolated static let legacyAll: [SpaceColor] = [.snow, .graphite, .ink] + legacy
 
     /// The color a new space gets: the first of `order` that none has yet, else, once all are taken, the next of
     /// `fallback` in turn.
@@ -39,10 +39,15 @@ enum SpaceColor: String, Codable, CaseIterable {
         next(unused: used, from: legacy, fallback: fallback)
     }
 
-    /// The color from before nearest this one around the wheel.
-    var nearestLegacy: SpaceColor {
+    /// The color from before nearest this one around the wheel. Pure numbers, so a backup can be written off the main
+    /// actor (#839): every color it can reach has a wheel hue.
+    nonisolated var nearestLegacy: SpaceColor {
         guard !isNeutral, !Self.legacy.contains(self) else { return self }
-        func distance(_ other: SpaceColor) -> Double { let d = abs(other.hue - hue); return min(d, 1 - d) }
+        func distance(_ other: SpaceColor) -> Double {
+            guard let mine = wheelHue, let theirs = other.wheelHue else { return 1 }
+            let d = abs(theirs - mine)
+            return min(d, 1 - d)
+        }
         return Self.legacy.min { distance($0) < distance($1) } ?? .sky
     }
 
@@ -50,7 +55,7 @@ enum SpaceColor: String, Codable, CaseIterable {
     /// past 1 for the lively ones, richer than a custom color goes), `seeThrough` the space's translucency. A new space
     /// follows the Mac between `day` and `night` depths; picked in the editor it keeps `depth`. `grain` and `texture`
     /// are its finish, as `SpaceInfo` keeps them; most have none.
-    struct PaletteLook {
+    nonisolated struct PaletteLook {
         let hue: Double
         let depth: Double
         let tint: Double
@@ -64,7 +69,7 @@ enum SpaceColor: String, Codable, CaseIterable {
     }
 
     /// The palette's looks: nil for the colors from before. Light tints of clear glass by day, all but Smoke and Navy.
-    var paletteLook: PaletteLook? {
+    nonisolated var paletteLook: PaletteLook? {
         switch self {
         case .slate: PaletteLook(hue: 0.5689, depth: 0.09, tint: 0.29, seeThrough: 0.7, day: 0.09, night: 0.94)
         case .stone: PaletteLook(hue: 0.126, depth: 0.07, tint: 0.28, seeThrough: 0.7, day: 0.07, night: 0.94, grain: 0.5, texture: "linen")
@@ -113,11 +118,11 @@ enum SpaceColor: String, Codable, CaseIterable {
     }
 
     /// Without a hue: pure white, gray and black. A gradient or a hue doesn't apply to them.
-    var isNeutral: Bool { self == .snow || self == .graphite || self == .ink }
+    nonisolated var isNeutral: Bool { self == .snow || self == .graphite || self == .ink }
 
     /// A colour this version doesn't know (saved by a newer one) reads as graphite, rather than making the whole
     /// library unreadable.
-    init(from decoder: Decoder) throws {
+    nonisolated init(from decoder: Decoder) throws {
         self = SpaceColor.named(try decoder.singleValueContainer().decode(String.self)) ?? .graphite
     }
 
@@ -155,7 +160,7 @@ enum SpaceColor: String, Codable, CaseIterable {
 
     /// Where each curated color sits on the wheel (red at 0). Chosen so the set reads as a family: neighbors far
     /// enough apart to tell at a glance, none of them loud.
-    private var wheelHue: Double? {
+    nonisolated private var wheelHue: Double? {
         switch self {
         case .snow, .graphite, .ink: nil
         case .sky: 0.585
@@ -335,8 +340,12 @@ enum SpaceColor: String, Codable, CaseIterable {
     }
 }
 
+/// Written and read off the main actor with the backup it's in (#839, #830).
+nonisolated extension SpaceColor: Encodable {}
+nonisolated extension SpaceColor: Decodable {}
+
 /// Björn Ottosson's OKLab, the perceptual space behind `SpaceColor.paint` and `SpaceColor.shade`.
-enum OKLab {
+nonisolated enum OKLab {
     static func rgb(l: Double, a: Double, b: Double) -> [Double] {
         let l1 = pow(l + 0.3963377774 * a + 0.2158037573 * b, 3)
         let m1 = pow(l - 0.1055613458 * a - 0.0638541728 * b, 3)

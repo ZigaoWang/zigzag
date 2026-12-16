@@ -141,7 +141,22 @@ final class EdgeSidebar {
     static var debugPointer: NSPoint?
     /// Whether tests count the page as having the keyboard, which a test host behind other apps can't give it.
     static var debugPageHasKeyboard: Bool?
+    /// The app the panel should give the keyboard back to, and the one it did, for tests.
+    static var debugAppBeforePanel: NSRunningApplication?
+    static var debugRestoredApp: NSRunningApplication?
+    /// Tests record the restore instead of activating another app.
+    static var debugRecordsRestore = false
     #endif
+
+    /// The app in front, unless it's Zigzag: there is nowhere to give the keyboard back to, then.
+    private static func appInFront() -> NSRunningApplication? {
+        #if DEBUG
+        if let app = debugAppBeforePanel { return app }
+        #endif
+        guard let app = NSWorkspace.shared.frontmostApplication,
+              app.processIdentifier != ProcessInfo.processInfo.processIdentifier else { return nil }
+        return app
+    }
 
     /// Whether the page beside the panel has the keyboard.
     private func pageHasKeyboard(_ mini: MiniWindowController) -> Bool {
@@ -195,6 +210,9 @@ final class EdgeSidebar {
     private var generation = 0
     /// An activation change waiting to settle.
     private var activationWork: DispatchWorkItem?
+    /// The app in front when the panel came out, to give the keyboard back to if the panel leaves while its page has
+    /// it. Nil when Zigzag was already in front.
+    private var appInFrontBeforePanel: NSRunningApplication?
     /// The page beside the sidebar: a docked Mini borrowing the row's page, or showing its card.
     private var preview: MiniWindowController?
     private var previewTab: Tab?
@@ -314,6 +332,20 @@ final class EdgeSidebar {
         if Self.debugHoldsOpen { return }
         #endif
         hide(animated: false)
+    }
+
+    /// Gives the keyboard back to the app that was in front when the panel came out. A collapse is not a request to
+    /// switch to the browser window.
+    private func restoreAppInFront() {
+        defer { appInFrontBeforePanel = nil }
+        guard let app = appInFrontBeforePanel, !app.isTerminated else { return }
+        #if DEBUG
+        if Self.debugRecordsRestore {
+            Self.debugRestoredApp = app
+            return
+        }
+        #endif
+        app.activate()
     }
 
     /// The preview's Mini takes the keyboard a moment after a click activates Zigzag, so the verdict waits.
@@ -436,7 +468,7 @@ final class EdgeSidebar {
             return
         }
         guard let leftAt else { leftAt = now; return }
-        if now - leftAt > EdgeSidebarLayout.leaveDelay { hide() }
+        if now - leftAt > EdgeSidebarLayout.leaveDelay { hide(restoringFocus: true) }
     }
 
     // MARK: The preview
@@ -543,11 +575,9 @@ final class EdgeSidebar {
             return
         }
         if !live {
-            // A click on the card is a click on its row.
-            mini.showAsleepCard { [weak controller, weak tab] in
-                guard let controller, let tab else { return }
-                DispatchQueue.main.async { controller.listSelect(tab) }
-            }
+            // The card is the page's place, so a click on it wakes the page there, in the panel. Resting on it still
+            // never wakes anything; only a click does.
+            mini.showAsleepCard { [weak mini] in mini?.takeFocusForPage() }
         }
         mini.onInPageMiniClosed = { [weak self, weak mini] in self?.previewClosed(mini) }
         mini.onInPageMiniDetached = { [weak self, weak mini] in self?.previewDetached(mini) }
@@ -563,7 +593,11 @@ final class EdgeSidebar {
             guard let previous else { return }
             previous.onInPageMiniClosed = nil
             previous.onInPageMiniDetached = nil
-            previous.closeInPage(focusBack: self?.pageHasKeyboard(previous) == true, animated: false)
+            if previous.isLeavingDock {
+                previous.endBorrowingNow()
+            } else {
+                previous.closeInPage(focusBack: self?.pageHasKeyboard(previous) == true, animated: false)
+            }
         }
     }
 
@@ -644,9 +678,16 @@ final class EdgeSidebar {
             self.blank = nil
             if preview == nil { narrowPanel() }
         }
-        guard let mini = preview, !mini.isLeavingDock else { return }
+        guard let mini = preview else { return }
         preview = nil
         previewTab = nil
+        // A Mini already leaving may have lost its fade's completion. Finish it here, so the page goes back to its
+        // tab rather than staying lent to a window that can no longer be closed.
+        if mini.isLeavingDock {
+            mini.endBorrowingNow()
+            narrowPanel()
+            return
+        }
         let focusBack = panelStays && pageHasKeyboard(mini)
         if animated {
             mini.closeInPage(focusBack: focusBack, animated: true)
@@ -751,6 +792,11 @@ final class EdgeSidebar {
         shownVisible = visible
         panel.setFrame(cardPanelFrame, display: true)
         host.placeCard()
+        if !isShowing {
+            // The panel comes out under the app you're in, not over it. Remember that app, so the panel can leave the
+            // keyboard with it rather than handing it to the browser window when it goes.
+            appInFrontBeforePanel = Self.appInFront()
+        }
         isShowing = true
         shownOnRight = onRight
         leftAt = nil
@@ -768,7 +814,10 @@ final class EdgeSidebar {
     }
 
     /// Puts the panel away; without the slide when Zigzag is coming forward.
-    func hide(animated: Bool = true) {
+    func hide(animated: Bool = true, restoringFocus: Bool = false) {
+        // Before the page closes: closing it while Zigzag is active would bring the browser window forward.
+        if restoringFocus, preview.map(pageHasKeyboard) == true { restoreAppInFront() }
+        appInFrontBeforePanel = nil
         followTimer?.invalidate()
         followTimer = nil
         activationWork?.cancel()

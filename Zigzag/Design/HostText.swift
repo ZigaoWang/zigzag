@@ -196,14 +196,13 @@ nonisolated enum HostText {
     }
 
     /// The host's registrable domain, in the host's own spelling, or nil when it has none (an IP address, a single
-    /// label, a public suffix by itself). The list spells international names in Unicode, so a punycode label
-    /// ("xn--…") is stood in for by a plain one: only the count of labels the rules match matters.
+    /// label, a public suffix by itself). The Public Suffix List spells international names in Unicode, and
+    /// `PublicSuffix` decodes punycode labels there, so only the count of labels the rules match matters here.
     static func registrableDomain(of host: String) -> String? {
         guard !host.isEmpty, !host.contains(" "), !host.contains(":"), !host.hasPrefix("."), !host.hasSuffix(".") else { return nil }
         let labels = host.split(separator: ".", omittingEmptySubsequences: false)
         guard labels.count > 1, !labels.contains(where: \.isEmpty) else { return nil }
-        let masked = labels.map { $0.lowercased().hasPrefix("xn--") ? "zz-idn" : $0.lowercased() }.joined(separator: ".")
-        guard let domain = PublicSuffix.registrableDomain(masked) else { return nil }
+        guard let domain = PublicSuffix.registrableDomain(host) else { return nil }
         let count = domain.split(separator: ".").count
         return labels.suffix(count).joined(separator: ".")
     }

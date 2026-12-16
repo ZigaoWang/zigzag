@@ -193,6 +193,69 @@ struct SidebarPolishShots {
         }
     }
 
+    /// A private window with Show Favorites and pinned tabs off (#885), light and dark: no favorites, pinned tabs or
+    /// folders, and its own tabs sit where they would in a library with none at all.
+    @Test func aPrivateWindowWithoutYourPins() async throws {
+        let space = Library.shared.spaces[0].id
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let place = BrowserRootView.addressBarPlace, onRight = BrowserRootView.sidebarOnRight
+        let saved = UserDefaults.standard.object(forKey: SidebarView.privatePinsKey)
+        defer {
+            BrowserRootView.addressBarPlace = place; BrowserRootView.sidebarOnRight = onRight
+            UserDefaults.standard.set(saved, forKey: SidebarView.privatePinsKey)
+        }
+        BrowserRootView.addressBarPlace = .off
+        BrowserRootView.sidebarOnRight = false
+        func opened(dark: Bool) async throws -> (BrowserWindowController, TabManager, Tab) {
+            let manager = TabManager(spaceID: space, isPrivate: true)
+            let first = manager.newTab(url: URL(string: "about:blank"), spaceID: space, title: "GitHub")
+            _ = manager.newTab(url: URL(string: "about:blank"), spaceID: space, title: "Hacker News")
+            manager.select(first)
+            let controller = window(dark: dark, manager: manager)
+            await pump(0.6)
+            return (controller, manager, first)
+        }
+        func spot(of tab: Tab, in controller: BrowserWindowController) throws -> NSRect {
+            let content = try #require(controller.window?.contentView)
+            let row = try #require(controller.sidebar.list.row(for: tab))
+            return row.convert(row.bounds, to: content)
+        }
+        // The rows of a library with no favorites or pins, to measure against.
+        var bare: [Bool: NSRect] = [:]
+        let profile = Library.shared.profileID(ofSpace: space)
+        for folder in Library.shared.folders(in: space) { Library.shared.removeFolder(folder.id) }
+        Library.shared.removeBookmarks(Library.shared.favorites(in: profile).map(\.id) + Library.shared.bookmarks(in: space).map(\.id))
+        SidebarView.pinsInPrivateWindows = true
+        for dark in [false, true] {
+            let (controller, manager, first) = try await opened(dark: dark)
+            defer { manager.invalidate(); controller.window?.close() }
+            bare[dark] = try spot(of: first, in: controller)
+        }
+        for name in ["Mail", "Calendar", "Notes"] {
+            _ = Library.shared.addFavorite(url: URL(string: "http://127.0.0.1:9/private/\(name)")!, title: name, in: profile)
+        }
+        let docs = try #require(Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/private/Docs")!, title: "Docs", to: space))
+        _ = Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/private/Issues")!, title: "Issues", to: space)
+        _ = try #require(Library.shared.addFolder(named: "Work", with: [docs.id], in: space))
+        SidebarView.pinsInPrivateWindows = false
+        for dark in [false, true] {
+            let (controller, manager, first) = try await opened(dark: dark)
+            defer { manager.invalidate(); controller.window?.close() }
+            let content = try #require(controller.window?.contentView)
+            try save(try render(content), "private-no-pins-\(dark ? "dark" : "light")")
+            #expect(controller.sidebar.favorites.tileIDs.isEmpty)
+            #expect(!controller.sidebar.list.pageRows.contains { if case .bookmark = $0 { true } else { false } })
+            #expect(try spot(of: first, in: controller) == bare[dark], "\(dark): the tabs sit where a library with no pins has them")
+            // On again, the same window shows them.
+            SidebarView.pinsInPrivateWindows = true
+            await pump(0.3)
+            try save(try render(content), "private-with-pins-\(dark ? "dark" : "light")")
+            #expect(controller.sidebar.favorites.tileIDs.count == 3)
+            SidebarView.pinsInPrivateWindows = false
+        }
+    }
+
     /// More pins than the bar shows (#596): the overflow button after the pins, the same square a gap apart, with the
     /// attention dot from a pin behind it, light and dark, in the sidebar, the floating sidebar and the bar above the page.
     @Test func theOverflowButtonInTheAddress() async throws {

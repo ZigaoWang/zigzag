@@ -202,9 +202,16 @@ enum MainMenu {
                 item(String(localized: "Edit Space…", comment: "View menu item."), #selector(C.renameSpace(_:)), ""),
             ]),
             submenu(String(localized: "Split View", comment: "Submenu of the View menu: the choices for two or more pages shown side by side."), [
+                // Arc's keys (#931).
+                item(String(localized: "New Split View", comment: "View › Split View menu item: opens the command bar, and the page you pick or type opens beside the current one."), #selector(C.newSplitView(_:)), "=", [.control, .shift]),
+                .separator(),
                 item(String(localized: "Stack Vertically", comment: "View menu item."), #selector(C.toggleSplitOrientation(_:)), ""),
                 item(String(localized: "Separate Tabs", comment: "View menu item."), #selector(C.closeSplitView(_:)), "\\", [.control, .command]),
                 item(PaneHeaderView.zoomTitle(false), #selector(C.zoomPane(_:)), "\r", [.command, .shift]),
+                .separator(),
+                // Beside ⌃⌘\ (Separate Tabs); ⌘[ and ⌘] are Back and Forward.
+                item(String(localized: "Next Tab in Pane", comment: "View › Split View menu item: the next tab in the sidebar takes the place of the page in the pane you're in; that page goes back to being a tab."), #selector(C.showNextTabInPane(_:)), "]", [.control, .command]),
+                item(String(localized: "Previous Tab in Pane", comment: "View › Split View menu item: the previous tab in the sidebar takes the place of the page in the pane you're in; that page goes back to being a tab."), #selector(C.showPreviousTabInPane(_:)), "[", [.control, .command]),
             ]),
             submenu(String(localized: "Developer", comment: "Submenu of the View menu."), [
                 item(String(localized: "Web Inspector", comment: "View › Developer menu item."), #selector(C.showWebInspector(_:)), "i", [.command, .option]),

@@ -1,10 +1,11 @@
 import Foundation
 import SQLite3
 import Testing
+import os
 @testable import Zigzag
 
 /// History's own file: a damaged one is set aside and history goes on, rather than quietly stopping for good.
-@MainActor
+@MainActor @Suite(.serialized)
 struct HistoryStoreTests {
     @Test func aSiteIsNamedWithoutItsWWW() {
         #expect("www.example.com".withoutWWW == "example.com")
@@ -183,7 +184,209 @@ struct HistoryStoreTests {
         #expect(await second.value == 2)
         #expect(await otherTab.value == 1)
     }
+
+    /// A page that can't be saved partway through an import rolls the whole import back, so nothing is claimed.
+    @Test func anImportThatFailsPartwayChangesNothing() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-history-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("History.sqlite")
+        try Self.makeTable(at: file.path, trigger: """
+        CREATE TRIGGER refuse_bad BEFORE INSERT ON visits WHEN NEW.url = 'https://bad.example/'
+        BEGIN SELECT RAISE(ABORT, 'refused'); END
+        """)
+
+        let store = HistoryStore(path: file.path)
+        let now = Date()
+        let result = store.importVisits([(URL(string: "https://good.example/")!, "Good", 1, now),
+                                         (URL(string: "https://bad.example/")!, "Bad", 1, now),
+                                         (URL(string: "https://later.example/")!, "Later", 1, now)])
+        #expect(result.failed)
+        #expect(result.imported == 0)
+        #expect(store.recent(limit: 10).isEmpty)
+        #expect(try Self.rows(at: file.path).isEmpty)
+    }
+
+    /// A commit that fails is rolled back too, not counted as pages brought over.
+    @Test func anImportWhoseCommitFailsChangesNothing() throws {
+        var db: OpaquePointer?
+        try #require(sqlite3_open(":memory:", &db) == SQLITE_OK)
+        defer { sqlite3_close(db) }
+        try #require(sqlite3_exec(db, """
+        CREATE TABLE visits (
+            url TEXT PRIMARY KEY,
+            host TEXT NOT NULL,
+            title TEXT NOT NULL DEFAULT '',
+            visit_count INTEGER NOT NULL DEFAULT 1,
+            last_visit REAL NOT NULL
+        )
+        """, nil, nil, nil) == SQLITE_OK)
+        sqlite3_commit_hook(db, refuseCommit, nil)
+        let result = HistoryDatabase.importRows([(url: "https://example.com/", host: "example.com", title: "Example", count: 1, when: 0)],
+                                                into: db)
+        #expect(result.failed)
+        #expect(result.imported == 0)
+        #expect(HistoryDatabase.select(db, nil) { _ in }.isEmpty)
+    }
+
+    /// One import takes only so many pages, and says how many it left out.
+    @Test func anImportOverItsCapReportsWhatItLeftOut() {
+        let store = HistoryStore(path: ":memory:")
+        let visits = (0..<5).map { (URL(string: "https://example.com/\($0)")!, "Page \($0)", 1, Date()) }
+        let result = store.importVisits(visits, limit: 3)
+        #expect(!result.failed)
+        #expect(result.imported == 3)
+        #expect(result.skipped == 2)
+        #expect(store.recent(limit: 10).count == 3)
+    }
+
+    /// While History's file is busy, an import says it failed instead of counting pages that would be dropped when it opens.
+    @Test func anImportWhileTheFileIsBusySaysItFailed() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-history-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("History.sqlite").path
+        let holder = try Self.lockedConnection(file, keeping: "https://kept.example/")
+        defer { sqlite3_close(holder) }
+
+        // A retry far off, so the file stays busy for the whole test.
+        let store = HistoryStore(path: file, busyWaits: [0.01], busyTimeout: 20, retryWaits: [30])
+        let result = store.importVisits([(URL(string: "https://example.com/")!, "Example", 1, Date())])
+        #expect(result.failed)
+        #expect(result.imported == 0)
+        #expect(store.recent(limit: 10).isEmpty)
+    }
+
+    /// Pages visited while the file is busy are written once it opens, with the history already there left as it was.
+    @Test func pagesVisitedWhileTheFileIsBusyAreSavedWhenItOpens() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-history-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("History.sqlite").path
+        var holder: OpaquePointer? = try Self.lockedConnection(file, keeping: "https://kept.example/")
+        defer { if let holder { sqlite3_close(holder) } }
+        let notices = OSAllocatedUnfairLock(initialState: 0)
+        let token = NotificationCenter.default.addObserver(forName: HistoryStore.historyOnlyInMemory, object: nil, queue: nil) { _ in
+            notices.withLock { $0 += 1 }
+        }
+        defer { NotificationCenter.default.removeObserver(token) }
+
+        // A high notice threshold: this test is about the pages, not the notice, even if a retry runs before the lock
+        // is let go on a busy machine.
+        let store = HistoryStore(path: file, busyWaits: [0.01], busyTimeout: 20, retryWaits: [0.3, 0.05, 0.05],
+                                 retriesBeforeNotice: 100)
+        #expect(store.recent(limit: 10).isEmpty)
+        let new = URL(string: "https://new.example/")!
+        store.recordVisit(url: new, title: "New", at: Date(), count: 1)
+        store.updateTitle("New title", for: new)
+        #expect(store.recent(limit: 10).map(\.url) == [new])
+
+        #expect(sqlite3_exec(holder, "COMMIT", nil, nil, nil) == SQLITE_OK)
+        sqlite3_close(holder)
+        holder = nil
+        var stored: [(url: String, title: String, count: Int)] = []
+        func saved() -> Bool { stored.contains { $0.url == new.absoluteString && $0.title == "New title" } }
+        for _ in 0..<100 where !saved() {
+            try await Task.sleep(for: .milliseconds(25))
+            stored = (try? Self.rows(at: file)) ?? []
+        }
+        #expect(stored.map(\.url).sorted() == ["https://kept.example/", new.absoluteString].sorted())
+        #expect(stored.first { $0.url == new.absoluteString }?.title == "New title")
+        #expect(notices.withLock { $0 } == 0)
+    }
+
+    /// A page taken out while the file is busy isn't written to it when it opens; one put back with ⌘Z is.
+    @Test func pagesTakenOutWhileTheFileIsBusyStayOut() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-history-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("History.sqlite").path
+        var holder: OpaquePointer? = try Self.lockedConnection(file, keeping: "https://kept.example/")
+        defer { if let holder { sqlite3_close(holder) } }
+
+        let store = HistoryStore(path: file, busyWaits: [0.01], busyTimeout: 20, retryWaits: [0.3, 0.05, 0.05],
+                                 retriesBeforeNotice: 100)
+        let gone = URL(string: "https://gone.example/")!, site = URL(string: "https://site.example/a")!
+        let back = URL(string: "https://back.example/")!, stays = URL(string: "https://stays.example/")!
+        for url in [gone, site, back, stays] { store.recordVisit(url: url, title: "Page", at: Date(), count: 1) }
+        _ = store.remove([gone])
+        _ = store.remove(host: "site.example")
+        store.restore(store.remove([back]))
+        #expect(Set(store.recent(limit: 10).map(\.url)) == [back, stays])
+
+        #expect(sqlite3_exec(holder, "COMMIT", nil, nil, nil) == SQLITE_OK)
+        sqlite3_close(holder)
+        holder = nil
+        var stored: [String] = []
+        for _ in 0..<100 where !stored.contains(stays.absoluteString) {
+            try await Task.sleep(for: .milliseconds(25))
+            stored = ((try? Self.rows(at: file)) ?? []).map(\.url)
+        }
+        #expect(Set(stored) == ["https://kept.example/", back.absoluteString, stays.absoluteString])
+    }
+
+    /// A file still busy after its first background retry is tried again, and says once that pages are only in memory.
+    @Test func whenTheFileStaysBusyTheAppIsToldOnce() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-history-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("History.sqlite").path
+        let holder = try Self.lockedConnection(file, keeping: "https://kept.example/")
+        defer { sqlite3_close(holder) }
+        let notices = OSAllocatedUnfairLock(initialState: 0)
+        let token = NotificationCenter.default.addObserver(forName: HistoryStore.historyOnlyInMemory, object: nil, queue: nil) { _ in
+            notices.withLock { $0 += 1 }
+        }
+        defer { NotificationCenter.default.removeObserver(token) }
+
+        let store = HistoryStore(path: file, busyWaits: [0.01], busyTimeout: 20, retryWaits: [0.02, 0.02, 0.02, 0.02])
+        #expect(store.recent(limit: 10).isEmpty)
+        for _ in 0..<100 where notices.withLock({ $0 }) == 0 {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        #expect(notices.withLock { $0 } == 1)
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(store.recent(limit: 10).isEmpty)
+        #expect(notices.withLock { $0 } == 1)
+    }
+
+    /// A table to test imports against, and a trigger to make one page fail.
+    private static func makeTable(at path: String, trigger: String) throws {
+        var db: OpaquePointer?
+        try #require(sqlite3_open(path, &db) == SQLITE_OK)
+        defer { sqlite3_close(db) }
+        try #require(sqlite3_exec(db, """
+        CREATE TABLE visits (
+            url TEXT PRIMARY KEY,
+            host TEXT NOT NULL,
+            title TEXT NOT NULL DEFAULT '',
+            visit_count INTEGER NOT NULL DEFAULT 1,
+            last_visit REAL NOT NULL
+        )
+        """, nil, nil, nil) == SQLITE_OK)
+        try #require(sqlite3_exec(db, trigger, nil, nil, nil) == SQLITE_OK)
+    }
+
+    /// What the file itself holds, read past the store's own connection.
+    private static func rows(at path: String) throws -> [(url: String, title: String, count: Int)] {
+        var db: OpaquePointer?
+        try #require(sqlite3_open(path, &db) == SQLITE_OK)
+        defer { sqlite3_close(db) }
+        var statement: OpaquePointer?
+        try #require(sqlite3_prepare_v2(db, "SELECT url, title, visit_count FROM visits ORDER BY url", -1, &statement, nil) == SQLITE_OK)
+        defer { sqlite3_finalize(statement) }
+        var rows: [(url: String, title: String, count: Int)] = []
+        while sqlite3_step(statement) == SQLITE_ROW {
+            guard let url = sqlite3_column_text(statement, 0) else { continue }
+            let title = sqlite3_column_text(statement, 1).map { String(cString: $0) } ?? ""
+            rows.append((String(cString: url), title, Int(sqlite3_column_int(statement, 2))))
+        }
+        return rows
+    }
 }
+
+/// A commit that always fails, for an import's rollback.
+nonisolated private func refuseCommit(_ context: UnsafeMutableRawPointer?) -> Int32 { 1 }
 
 /// Waits on a semaphore from a plain function: async code may not.
 nonisolated private func wait(for semaphore: DispatchSemaphore) { semaphore.wait() }

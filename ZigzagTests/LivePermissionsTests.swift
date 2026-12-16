@@ -54,10 +54,10 @@ struct LivePermissionsTests {
         let token = SitePermissions.choiceChanged.observe { heard.append(($0, $1)) }
         defer { token.cancel() }
 
-        SitePermissions.setChoice(.block, for: .camera, origin: site)
-        SitePermissions.setChoice(.allow, for: .location, origin: site)
-        SitePermissions.forget(origin: site)
-        SitePermissions.reset(origin: site)
+        SitePermissions.setChoice(.block, for: .camera, origin: site, profile: Profile.defaultID)
+        SitePermissions.setChoice(.allow, for: .location, origin: site, profile: Profile.defaultID)
+        SitePermissions.forget(origin: site, profile: Profile.defaultID)
+        SitePermissions.reset(origin: site, profile: Profile.defaultID)
 
         #expect(heard.count >= 4)
         #expect(heard.contains { $0.0 == .camera && $0.1 == site })
@@ -76,16 +76,16 @@ struct LivePermissionsTests {
             defaults.removePersistentDomain(forName: suite)
         }
         for permission in [SitePermission.camera, .microphone, .location] {
-            SitePermissions.setChoice(.block, for: permission, origin: site)
-            #expect(LivePermissions.isAllowedNow(permission, origin: site) == false)
-            SitePermissions.setChoice(.allow, for: permission, origin: site)
-            #expect(LivePermissions.isAllowedNow(permission, origin: site) == true)
-            SitePermissions.setChoice(.ask, for: permission, origin: site)
-            #expect(LivePermissions.isAllowedNow(permission, origin: site) == nil)
+            SitePermissions.setChoice(.block, for: permission, origin: site, profile: Profile.defaultID)
+            #expect(LivePermissions.isAllowedNow(permission, origin: site, profile: Profile.defaultID) == false)
+            SitePermissions.setChoice(.allow, for: permission, origin: site, profile: Profile.defaultID)
+            #expect(LivePermissions.isAllowedNow(permission, origin: site, profile: Profile.defaultID) == true)
+            SitePermissions.setChoice(.ask, for: permission, origin: site, profile: Profile.defaultID)
+            #expect(LivePermissions.isAllowedNow(permission, origin: site, profile: Profile.defaultID) == nil)
         }
-        SitePermissions.setChoice(.block, for: .camera, origin: site)
-        SitePermissions.reset(origin: site)
-        #expect(LivePermissions.isAllowedNow(.camera, origin: site) == nil)
+        SitePermissions.setChoice(.block, for: .camera, origin: site, profile: Profile.defaultID)
+        SitePermissions.reset(origin: site, profile: Profile.defaultID)
+        #expect(LivePermissions.isAllowedNow(.camera, origin: site, profile: Profile.defaultID) == nil)
     }
 
     @Test func aBlockClosesTheCallsThatAreUp() async throws {
@@ -177,9 +177,9 @@ struct LiveBlockTests {
             let tab = Tab(url: URL(string: site + "/"), spaceID: UUID())
             tab.ensureWebView()
             tab.webRTCHere[site] = true
-            SitePermissions.setChoice(.block, for: .webRTC, origin: site)
+            SitePermissions.setChoice(.block, for: .webRTC, origin: site, profile: Profile.defaultID)
             #expect(!WebRTCProtection.allows(URL(string: site), in: tab))
-            #expect(WebRTCProtection.choice(origin: site, in: tab) == .block)
+            #expect(WebRTCProtection.choice(origin: site, in: tab, profile: Profile.defaultID) == .block)
             LivePermissions.apply(.webRTC, origin: site, allowed: false, to: [LivePermissions.Page(tab: tab)].compactMap { $0 })
             #expect(tab.webRTCHere[site] == nil)
         }
@@ -225,12 +225,12 @@ struct LiveBlockTests {
             let token = SitePermissions.choiceChanged.observe { heard.append(($0, $1)) }
             defer { token.cancel() }
             SitePermissions.rememberAnswer(PermissionAnswer(action: "deny", remember: true), subject: "camera", origin: site,
-                                           tab: nil, isPrivate: false)
+                                           tab: nil, isPrivate: false, profile: Profile.defaultID)
             #expect(heard.contains { $0.0 == .camera && $0.1 == site })
             // An embedded frame's answer reaches the pages it's on.
             heard = []
             SitePermissions.rememberAnswer(PermissionAnswer(action: "deny", remember: true), subject: "microphone",
-                                           origin: site + "|embed:https://zoom.example.com", tab: nil, isPrivate: false)
+                                           origin: site + "|embed:https://zoom.example.com", tab: nil, isPrivate: false, profile: Profile.defaultID)
             // An embedded frame's own answer ends nothing live: cutting the page would end the page's own call.
             #expect(heard.isEmpty)
         }
@@ -241,7 +241,7 @@ struct LiveBlockTests {
             let one = Tab(url: URL(string: site), spaceID: UUID()), two = Tab(url: URL(string: site), spaceID: UUID())
             one.webRTCHere[site] = true
             two.webRTCHere[site] = false
-            SitePermissions.reset(origin: site, tabs: [one, two])
+            SitePermissions.reset(origin: site, profile: Profile.defaultID, tabs: [one, two])
             #expect(one.webRTCHere[site] == nil && two.webRTCHere[site] == nil)
         }
     }
@@ -352,6 +352,16 @@ struct LiveBlockTests {
         #expect(tab.mutedByYou == (camera: false, microphone: false))
     }
 
+    /// Replacing a test page's web view runs the production detach, so the old page's delegates and owner let go.
+    @Test func aReplacedWebViewLetsGoOfTheOldPage() {
+        let tab = Tab(url: URL(string: site + "/"), spaceID: UUID())
+        let old = tab.ensureWebView()
+        #expect(old.owner != nil && old.navigationDelegate != nil && old.uiDelegate != nil)
+        tab.replaceWebViewForTesting()
+        #expect(tab.webView !== old)
+        #expect(old.owner == nil && old.navigationDelegate == nil && old.uiDelegate == nil)
+    }
+
     @Test func aBlockedLocationAnswersLaterAndCantBeUndoneByThePage() async throws {
         let tab = Tab(url: URL(string: site + "/"), spaceID: UUID())
         let webView = try await load("", in: tab)
@@ -401,7 +411,7 @@ struct LiveBlockTests {
     @Test func aPopUpsCameraFollowsSiteControls() async throws {
         try await scratch {
             for (choice, wanted) in [(PermissionChoice.block, false), (.allow, true)] {
-                SitePermissions.setChoice(choice, for: .camera, origin: site)
+                SitePermissions.setChoice(choice, for: .camera, origin: site, profile: Profile.defaultID)
                 let popup = PopupWindowController.asking(configuration: WKWebViewConfiguration(), features: WKWindowFeatures(),
                                                          parent: nil, opener: nil)
                 defer { popup.close() }
@@ -423,7 +433,7 @@ struct LiveBlockTests {
     /// Muting is the user's: the page asking for the camera again doesn't turn it back on.
     @Test func aMutedCameraStaysMutedWhenThePageAsksAgain() async throws {
         try await scratch {
-            SitePermissions.setChoice(.allow, for: .camera, origin: site)
+            SitePermissions.setChoice(.allow, for: .camera, origin: site, profile: Profile.defaultID)
             let tab = Tab(url: URL(string: site + "/"), spaceID: UUID())
             let webView = try await load("", in: tab, before: mockCapture)
             let window = onScreen(webView)
@@ -444,7 +454,7 @@ struct LiveBlockTests {
     /// A Block ends the capture for real: the page holds no camera afterwards.
     @Test func aBlockEndsTheCamera() async throws {
         try await scratch {
-            SitePermissions.setChoice(.allow, for: .camera, origin: site)
+            SitePermissions.setChoice(.allow, for: .camera, origin: site, profile: Profile.defaultID)
             let tab = Tab(url: URL(string: site + "/"), spaceID: UUID())
             let webView = try await load("", in: tab, before: mockCapture)
             let window = onScreen(webView)
@@ -453,7 +463,7 @@ struct LiveBlockTests {
             let got = (try? await webView.evaluateJavaScript("window.got")) as? String ?? "?"
             #expect(started, "WebKit's stand-in camera didn't start here: \(got)")
             guard started else { return }
-            SitePermissions.setChoice(.block, for: .camera, origin: site)
+            SitePermissions.setChoice(.block, for: .camera, origin: site, profile: Profile.defaultID)
             LivePermissions.apply(.camera, origin: site, allowed: false, to: [LivePermissions.Page(tab: tab)].compactMap { $0 })
             let track = try await poll("window.stream.getVideoTracks()[0].readyState", in: webView, until: "ended")
             // WebKit says so a few seconds after the stream ends.

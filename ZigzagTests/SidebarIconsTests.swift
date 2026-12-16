@@ -830,6 +830,36 @@ struct SidebarIconsTests {
         else { #expect(card.frame.minX >= peek.maxX + Tokens.Space.x2 - 0.5, "\(card.frame) \(peek)") }
     }
 
+    /// A preview up as its window closes goes with it, and so do its timers (#851).
+    @Test func aPreviewGoesWithItsWindow() async throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let tabs = ["GitHub", "News"].map { manager.newTab(url: URL(string: "about:blank"), spaceID: space, title: $0) }
+        manager.select(tabs[1])
+        let kept = BrowserRootView.defaults
+        BrowserRootView.defaults = UserDefaults(suiteName: "SidebarIconsTests.close")!
+        defer { BrowserRootView.defaults.removePersistentDomain(forName: "SidebarIconsTests.close"); BrowserRootView.defaults = kept }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1000, height: 640),
+                                                 sidebarVisible: true)
+        let previews = controller.previews
+        defer { previews.hide(); previews.debugRow = nil }
+        controller.root.layoutSubtreeIfNeeded()
+        controller.window?.orderFrontRegardless()
+        controller.sidebar.layoutSubtreeIfNeeded()
+        let row = try #require(controller.sidebar.list.row(for: tabs[0]))
+        previews.debugRow = row
+        previews.hover(tabs[0], row: row, bookmark: nil)
+        try await Task.sleep(for: .seconds(Tokens.Motion.previewDelay * 1.5))
+        #expect(previews.isShowing)
+        #expect(previews.isTicking)
+        controller.window?.close()
+        #expect(!previews.isShowing)
+        #expect(!previews.isTicking)
+    }
+
     // MARK: The edge
 
     @Test(arguments: [false, true])

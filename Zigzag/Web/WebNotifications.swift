@@ -10,13 +10,15 @@ import os
 @MainActor
 final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserNotificationCenterDelegate {
     static let shared = WebNotifications()
-    static let messageName = "zigzagNotification"
+    nonisolated static let messageName = PageBridgeName.random()
     private static let category = "zigzag.web"
 
     /// What a delivered notification belongs to, so a click finds its tab and tells the page.
     private struct Entry {
         let tabID: UUID
         let origin: String
+        /// The profile whose permission allowed it (#802), so a Block in one profile leaves the others' alone.
+        let profile: UUID
         let id: String
         weak var webView: WKWebView?
         let frame: WKFrameInfo
@@ -32,10 +34,10 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
     /// Adds the page script, plus site answers in Zigzag's own world, so `Notification.permission` is right before
     /// page scripts run. The page only learns its own answer, never the list. Per web view: `alwaysDenies` for a page
     /// that may never show one (`alwaysDenies(_:)`).
-    static func attach(to configuration: WKWebViewConfiguration, alwaysDenies: Bool) {
+    static func attach(to configuration: WKWebViewConfiguration, alwaysDenies: Bool, profile: UUID) {
         let controller = configuration.userContentController
         guard !controller.userScripts.contains(where: { $0.source.hasPrefix(marker) }) else { return }
-        let decisions = alwaysDenies ? [:] : SitePermissions.notificationDecisions
+        let decisions = alwaysDenies ? [:] : SitePermissions.notificationDecisions(profile: profile)
         controller.addUserScript(WKUserScript(source: answerSource(decisions: decisions), injectionTime: .atDocumentStart, forMainFrameOnly: false, in: world))
         controller.addUserScript(WKUserScript(source: pageSource(alwaysDenies: alwaysDenies), injectionTime: .atDocumentStart, forMainFrameOnly: false, in: .page))
         controller.addScriptMessageHandler(shared, contentWorld: .page, name: messageName)
@@ -84,12 +86,13 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
         case "request":
             // Noted answered or not, so Site Controls can offer the answer later: a question that goes before you
             // get to it (a click elsewhere, the page moving on) leaves no other way back.
-            SitePermissions.noteAsked(.notifications, origin: origin, isPrivate: tab.isPrivate)
+            SitePermissions.noteAsked(.notifications, origin: origin, isPrivate: tab.isPrivate, profile: tab.profile.id)
             let state = permission(origin: origin, tab: tab)
-            // Only right after a click or key: the page's own word for it isn't enough, as a script can say anything.
-            let clicked = body["gesture"] as? Bool == true && Date().timeIntervalSince(UndoClock.lastPageInput) < 5
-            guard state == "default", clicked, !putOff.contains("\(tab.id)|\(origin)") else { return (state, nil) }
-            let answer = await SitePermissions.requestNotifications(origin: origin, window: tab.host?.hostWindow, isPrivate: tab.isPrivate, tab: tab)
+            // Only right after your own click or key in this page: the page's word for it isn't trusted, and a click
+            // in another page or window doesn't count for this one.
+            guard state == "default", PageInput.isRecent(in: webView), !putOff.contains("\(tab.id)|\(origin)") else { return (state, nil) }
+            let answer = await SitePermissions.requestNotifications(origin: origin, window: tab.host?.hostWindow, isPrivate: tab.isPrivate,
+                                                                    tab: tab, profile: tab.profile.id)
             if answer == nil { putOff.insert("\(tab.id)|\(origin)") }
             // A private window asks, so the page isn't left waiting, but it still never shows one.
             return (answer.map { $0 && !Self.alwaysDenies(tab) ? "granted" : "denied" } ?? "default", nil)
@@ -114,7 +117,7 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
 
     private func permission(origin: String, tab: Tab) -> String {
         if Self.alwaysDenies(tab) { return "denied" }
-        return SitePermissions.notifications(origin: origin, tab: tab).map { $0 ? "granted" : "denied" } ?? "default"
+        return SitePermissions.notifications(origin: origin, tab: tab, profile: tab.profile.id).map { $0 ? "granted" : "denied" } ?? "default"
     }
 
     /// The frame's origin when it may use notifications: https (or http on this Mac), the page itself or a frame
@@ -148,7 +151,7 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
         if let attachment = await attachment(icon: icon, fallback: tab.favicon) { content.attachments = [attachment] }
         // The same tag in the same tab replaces the one before it.
         let key = "\(tab.id.uuidString)|" + (tag.isEmpty ? "id:\(id)" : "tag:\(tag)")
-        entries[key] = Entry(tabID: tab.id, origin: origin, id: id, webView: webView, frame: frame, posted: Date())
+        entries[key] = Entry(tabID: tab.id, origin: origin, profile: tab.profile.id, id: id, webView: webView, frame: frame, posted: Date())
         trim()
         do {
             try await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: key, content: content, trigger: nil))
@@ -264,9 +267,9 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
         center.removePendingNotificationRequests(withIdentifiers: keys)
     }
 
-    /// Notifications from a site you've just turned off go too.
-    func removeAll(origin: String) {
-        remove(entries.filter { $0.value.origin == origin }.map(\.key))
+    /// Notifications from a site you've just turned off go too, in the profile whose answer changed (#802).
+    func removeAll(origin: String, profile: UUID) {
+        remove(entries.filter { $0.value.origin == origin && $0.value.profile == profile }.map(\.key))
     }
 
     private func trim() {
@@ -352,10 +355,7 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
         listen.call(window, 'zigzag-notification-' + state, () => { if (usable && !denied) permission = state; }, true);
       }
       tell.call(window, new NativeEvent('zigzag-notification-ask'));
-      // A question only follows a click or a key: a page can't ask the moment it opens.
-      let lastGesture = 0;
-      for (const type of ['pointerdown', 'keydown', 'click']) window.addEventListener(type, (e) => { if (e.isTrusted) lastGesture = Date.now(); }, true);
-      const gesture = () => (navigator.userActivation && navigator.userActivation.isActive) || Date.now() - lastGesture < 1000;
+      // Whether the page may ask is Zigzag's to decide, from your own click or key in it; nothing here says otherwise.
       const send = (body) => { try { return Promise.resolve(handler.postMessage(body)); } catch (e) { return Promise.resolve(null); } };
       const live = new Map();
       const page = Math.random().toString(36).slice(2, 10);
@@ -414,7 +414,7 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
         static get maxActions() { return 0; }
         static requestPermission(callback) {
           const ask = permission === 'default' && usable && !denied
-            ? send({ kind: 'request', gesture: gesture() }).then((answer) => { if (answer === 'granted' || answer === 'denied' || answer === 'default') permission = answer; return permission; })
+            ? send({ kind: 'request' }).then((answer) => { if (answer === 'granted' || answer === 'denied' || answer === 'default') permission = answer; return permission; })
             : Promise.resolve(permission);
           return ask.then((answer) => { if (typeof callback === 'function') { try { callback(answer); } catch (e) { setTimeout(() => { throw e; }); } } return answer; });
         }
@@ -450,10 +450,10 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
     """
 }
 
-/// Where Zigzag itself may fetch a notification's icon from. The fetch is Zigzag's, not the page's, so it could go
-/// where a page's own requests can't reach unseen: this Mac (localhost), the network it's on (a router's page, a
-/// printer), a link-local address. Only http and https to a public address, then, checked for every address the
-/// name resolves to, and again for any redirect.
+/// Where Zigzag itself may fetch a page's icons from, or the styles Dark Pages reads. The fetch is Zigzag's, not the
+/// page's, so it could go where a page's own requests can't reach unseen: this Mac (localhost), the network it's on (a
+/// router's page, a printer), a link-local address. Only http and https to a public address, then, checked for every
+/// address the name resolves to, and again for any redirect.
 nonisolated enum IconAddress {
     /// Whether `url` may be fetched: http or https, on a host that's a public address or resolves only to them.
     static func mayFetch(_ url: URL) async -> Bool {
@@ -463,9 +463,17 @@ nonisolated enum IconAddress {
         return !addresses.isEmpty && addresses.allSatisfy(isPublic)
     }
 
-    /// The same by the address as written alone, never by what DNS answers: behind a proxy in fake-IP mode (Clash,
-    /// common in China) every name resolves into 198.18.0.0/15, so checking what it resolves to refused every site.
-    /// For a fetch whose answer is only ever read as a picture (a site's icon), a public-looking name is enough.
+    /// Whether `url` may be fetched for a site's icon. A page picks its icon links, so an icon goes where a page's
+    /// own styles go (`mayFetchForPage`): only http or https, and only to a public address by what its name resolves
+    /// to, never to this Mac or a device on its network. A proxy in fake-IP mode answers every name from
+    /// 198.18.0.0/15 itself, and its icons are fetched through it.
+    static func mayFetchIcon(_ url: URL, proxied: Bool? = nil) async -> Bool {
+        await mayFetchForPage(url, proxied: proxied)
+    }
+
+    /// The same by the address as written alone, never by what DNS answers. Only for a fetch through a proxy that
+    /// answers names itself (in fake-IP mode, Clash and the like, every name is 198.18.0.0/15), where a lookup here
+    /// answers nothing or answers the proxy's address: a name judged on its own can answer anything.
     static func mayFetchByName(_ url: URL) -> Bool {
         guard ["http", "https"].contains(url.scheme?.lowercased() ?? ""), let host = url.host(percentEncoded: false), isPublicName(host) else { return false }
         if let literal = bytes(of: host) { return isPublic(literal) }
@@ -480,16 +488,48 @@ nonisolated enum IconAddress {
         return bytes(of: host).map { !isPublic($0) } ?? false
     }
 
-    /// For fetches whose result goes back to the page (a style sheet Dark Pages reads): checks every resolved address
-    /// like `mayFetch`, except that a proxy fake-IP range address (198.18.0.0/15, never a LAN device) counts as the
-    /// public site it stands for. `proxied`: whether the fetch uses a proxy (the profile's, set by an extension); nil
-    /// checks system settings only.
+    /// Whether a page with a public-looking name is on this Mac or its network by what the name resolves to, as an
+    /// office intranet's jira.company.com is to 10.x. Fake-IP proxy answers don't count: they stand for public sites.
+    static func resolvesLocally(_ page: URL) async -> Bool {
+        guard ["http", "https"].contains(page.scheme?.lowercased() ?? ""), let host = page.host(percentEncoded: false),
+              isPublicName(host), bytes(of: host) == nil else { return false }
+        let addresses = await addresses(of: host)
+        return !addresses.isEmpty && addresses.allSatisfy { !isPublic($0) && !isFakeIP($0) }
+    }
+
+    /// Whether a page's name resolves only to this Mac (127.x, ::1), as a development name in /etc/hosts or a .test
+    /// name from Valet or Herd does. An address as written is not judged here.
+    static func resolvesToThisMac(_ page: URL, resolver: (@Sendable (String) -> [[UInt8]])? = nil) async -> Bool {
+        guard ["http", "https"].contains(page.scheme?.lowercased() ?? ""), let host = page.host(percentEncoded: false),
+              !host.isEmpty, bytes(of: host) == nil else { return false }
+        let addresses = await addresses(of: host, resolver: resolver)
+        return !addresses.isEmpty && addresses.allSatisfy(isLoopback)
+    }
+
+    /// 127.0.0.0/8, ::1, or 127.x carried in IPv6.
+    private static func isLoopback(_ a: [UInt8]) -> Bool {
+        if a.count == 4 { return a[0] == 127 }
+        guard a.count == 16 else { return false }
+        if a[0..<15].allSatisfy({ $0 == 0 }), a[15] == 1 { return true }
+        return a[0..<10].allSatisfy({ $0 == 0 }) && a[10] == 0xff && a[11] == 0xff && a[12] == 127
+    }
+
+    /// Whether two addresses are on the same site, by registrable domain.
+    static func sameSite(_ a: URL, _ b: URL) -> Bool {
+        guard let one = a.host(percentEncoded: false)?.lowercased(), let other = b.host(percentEncoded: false)?.lowercased() else { return false }
+        return (PublicSuffix.registrableDomain(one) ?? one) == (PublicSuffix.registrableDomain(other) ?? other)
+    }
+
+    /// For fetches a page asks Zigzag to make for it, its styles (Dark Pages reads them) and its icons: checks every
+    /// resolved address like `mayFetch`, except that a proxy fake-IP range address (198.18.0.0/15, never a LAN
+    /// device) counts as the public site it stands for. `proxied`: whether the fetch uses a proxy (the profile's, set
+    /// by an extension); nil checks system settings only.
     static func mayFetchForPage(_ url: URL, proxied: Bool? = nil) async -> Bool {
         guard ["http", "https"].contains(url.scheme?.lowercased() ?? ""), let host = url.host(percentEncoded: false), isPublicName(host) else { return false }
         if let literal = bytes(of: host) { return isPublic(literal) }
         let addresses = await addresses(of: host)
-        // When only a proxy reaches the web, nothing resolves locally, so judge by name, as for icons. Only behind a
-        // proxy: otherwise a name that resolves to nothing could rebind to the local network a moment later.
+        // When only a proxy reaches the web, nothing resolves locally, so judge by name. Only behind a proxy: otherwise
+        // a name that resolves to nothing could rebind to the local network a moment later.
         guard !addresses.isEmpty else {
             let behindProxy = proxied ?? ProxyCheck.anyProxy(for: url)
             return behindProxy && mayFetchByName(url)

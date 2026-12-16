@@ -41,8 +41,8 @@ enum ErrorPage {
         return true
     }
 
-    /// `proceedNonce`: the nonce for this warning's "Visit anyway" link. Without one (a popup, where a certificate
-    /// can't be let through) the page explains, with no way past.
+    /// `proceedNonce`: the nonce for this warning's "Visit anyway" link. Without one the page explains, with no way
+    /// past.
     /// Why a certificate warning has no "Visit anyway", said where the link would be.
     enum NoWayPast: Equatable {
         /// The site asked to be reached only over a secure connection (HSTS).
@@ -296,11 +296,7 @@ enum ErrorPage {
 
     /// An address on this Mac (a dev server), where "the site may be down" would be the wrong guess.
     static func isOnThisMac(_ url: URL) -> Bool {
-        let host = (url.host() ?? "").lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
-        // An address that starts with 127 is this Mac; a name that does (127.0.0.1.example.com) is looked up like any.
-        let parts = host.split(separator: ".", omittingEmptySubsequences: false)
-        let loopback = parts.count == 4 && parts[0] == "127" && parts.allSatisfy { UInt8($0) != nil }
-        return host == "localhost" || host.hasSuffix(".localhost") || host == "::1" || loopback
+        Loopback.isLoopback(url)
     }
 
     /// The site as the page names it: the host with its port, a file's name, or nothing for an extension's page.

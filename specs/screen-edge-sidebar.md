@@ -57,8 +57,8 @@ Settings › Appearance › Sidebar from the screen edge (#363).
   Test: EdgeSidebarTests.aCrossingBetweenRowsKeepsThePage
 - A row whose page is asleep or not loaded yet → a card with its name and why it isn't running, in the page's place. Resting on it never wakes the page.
   Test: EdgeSidebarTests.anAsleepRowShowsItsCardAndStaysAsleep
-- Click that card → the same as a click on its row: the panel goes and the browser window comes forward with that tab, its page woken there.
-  Test: EdgeSidebarTests.clickingAnAsleepCardOpensItsTabInTheWindow
+- Click that card → the page wakes in the card's place, in the panel, with the keyboard: the panel stays out and the browser window is left where it was. Resting on the card still never wakes it; only a click does.
+  Test: EdgeSidebarTests.clickingAnAsleepCardWakesItInThePanel
 - A page out beside the sidebar, or in a Mini → it doesn't sleep, unseen for long, short of memory or busy; one that goes to sleep anyway shows that card, never an empty page.
   Test: EdgeSidebarTests.aPreviewedPageStaysAwakeAndShowsItsCardIfItSleeps
 - A row of Zigzag's own pages, like Settings, History or Archive → its page comes out beside the sidebar like any other, Settings with its own view; a click opens it in the browser window.

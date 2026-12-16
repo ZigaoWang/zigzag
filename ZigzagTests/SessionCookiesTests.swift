@@ -3,6 +3,19 @@ import Testing
 import WebKit
 @testable import Zigzag
 
+/// A Keychain that won't answer, as when it's locked or the build isn't signed.
+private nonisolated struct NoKeys: SessionFileCipher.KeyStore {
+    func key(for scope: String) -> Data? { nil }
+}
+
+/// Counts the Keychain's asks, across the threads that make them.
+private nonisolated final class Asked: @unchecked Sendable {
+    private let lock = NSLock()
+    private var count = 0
+    var asked: Int { lock.lock(); defer { lock.unlock() }; return count }
+    func tick() { lock.lock(); count += 1; lock.unlock() }
+}
+
 /// A cookie store that keeps what it's given, slowly when asked to.
 @MainActor
 private final class FakeJar: SessionCookieJar {
@@ -139,6 +152,40 @@ struct SessionCookiesTests {
         #expect(!FileManager.default.fileExists(atPath: url.path))
     }
 
+    /// A file a newer Zigzag wrote is left as it is: not read empty, not saved over, not removed.
+    @Test func aNewerCookiesFileIsLeftAsItIs() throws {
+        defer { cleanUp() }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let future = try JSONSerialization.data(withJSONObject: [
+            "version": 2,
+            "cookies": [["name": "sid", "value": "future", "domain": "example.com", "path": "/", "secure": false, "httpOnly": false]]
+        ])
+        try future.write(to: url)
+        #expect(SessionCookies.read(url).isEmpty)
+        let kept = try #require(SessionCookies.encode([SessionCookies.Saved(name: "sid", value: "mine", domain: "example.com")]))
+        #expect(!SessionCookies.write(kept, to: url))
+        #expect(try Data(contentsOf: url) == future)
+        // As when Zigzag opens a new window.
+        let began = SessionCookies.prepare(url, resumes: false, for: NSObject()) { FakeJar() }
+        #expect(!began)
+        #expect(try Data(contentsOf: url) == future)
+        SessionCookies.remove(url)
+        #expect(try Data(contentsOf: url) == future)
+    }
+
+    @Test func aNewerSessionStorageFileIsLeftAsItIs() throws {
+        defer { cleanUp() }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let file = SavedSessionStorage.file(in: folder)
+        let future = try JSONSerialization.data(withJSONObject: ["version": 2, "tabs": [], "later": true])
+        try future.write(to: file)
+        #expect(SavedSessionStorage.read(file).isEmpty)
+        let entry = SavedSessionStorage.Saved(tab: UUID(), url: URL(string: "https://example.com/")!, origin: "https://example.com",
+                                              items: [["key", "mine"]])
+        #expect(!SavedSessionStorage.write([entry], to: file))
+        #expect(try Data(contentsOf: file) == future)
+    }
+
     @Test func theyreBackBeforeThePageAsksForAnything() async {
         defer { cleanUp() }
         save([cookie("wide", domain: ".youtube.com")])
@@ -230,14 +277,79 @@ struct SessionCookiesTests {
         #expect(SessionCookies.toSave([changed], previous: before, now: old.addingTimeInterval(60)).first?.changed == old)
     }
 
-    /// Files written before cookies were dated still come back.
+    /// Files written before cookies were dated, and before files were sealed, still come back.
     @Test func anUndatedFileStillComesBack() async throws {
         defer { cleanUp() }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let data = Data(#"{"version":1,"cookies":[{"name":"sid","value":"v","domain":"example.com","path":"/","secure":false,"httpOnly":false}]}"#.utf8)
-        SessionCookies.write(data, to: url)
+        try data.write(to: url)
         let jar = FakeJar()
         #expect(await SessionCookies.restore(from: url, into: jar) == 1)
         #expect(jar.cookies.first?.name == "sid")
+    }
+
+    /// Both files are sealed with a key that isn't in them, so a copy of the folder doesn't bring its sign-ins with it
+    /// (#807).
+    @Test func theFilesAreSealedWithAKeyThatIsNotInThem() throws {
+        defer { cleanUp() }
+        save([cookie("wide", domain: ".youtube.com")])
+        let data = try Data(contentsOf: url)
+        #expect(SessionFileCipher.isSealed(data))
+        #expect(!String(decoding: data, as: UTF8.self).contains("v-wide"))
+        #expect(SessionCookies.read(url).map(\.name) == ["wide"])
+        SavedSessionStorage.write([stored()], to: storageURL)
+        #expect(SessionFileCipher.isSealed(try Data(contentsOf: storageURL)))
+        #expect(SavedSessionStorage.read(storageURL).count == 1)
+    }
+
+    /// A sealed file is never replaced with a readable one when the Keychain won't answer: the next launch that has the
+    /// key still finds it (#807).
+    @Test func aSealedFileIsNeverMadeReadableWithoutItsKey() throws {
+        defer { cleanUp() }
+        save([cookie("wide", domain: ".youtube.com")])
+        let sealed = try Data(contentsOf: url)
+        let newer = SessionCookies.encode([SessionCookies.Saved(name: "sid", value: "v", domain: "example.com")])
+        #expect(!SessionCookies.write(newer, to: url, keys: NoKeys()))
+        #expect(try Data(contentsOf: url) == sealed)
+        #expect(SessionCookies.read(url, keys: NoKeys()).isEmpty)
+        #expect(SessionCookies.read(url).map(\.name) == ["wide"])
+    }
+
+    /// A save with nothing to keep doesn't delete a sealed file whose key can't be read; clearing every site still does,
+    /// because that's the person's choice (#807).
+    @Test func anEmptySaveKeepsASealedFileWithoutItsKey() throws {
+        defer { cleanUp() }
+        save([cookie("wide", domain: ".youtube.com")])
+        let sealed = try Data(contentsOf: url)
+        #expect(!SessionCookies.write(nil, to: url, keys: NoKeys()))
+        #expect(try Data(contentsOf: url) == sealed)
+        SessionCookies.forget(site: nil, in: url, keys: NoKeys())
+        #expect(!FileManager.default.fileExists(atPath: url.path))
+    }
+
+    /// With no Keychain, a file that was plaintext stays readable and is written plaintext: the feature keeps working
+    /// rather than losing the sign-ins.
+    @Test func aPlaintextFileStillWorksWithoutAKey() throws {
+        defer { cleanUp() }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let old = Data(#"{"version":1,"cookies":[{"name":"sid","value":"v","domain":"example.com","path":"/","secure":false,"httpOnly":false}]}"#.utf8)
+        try old.write(to: url)
+        #expect(SessionCookies.read(url, keys: NoKeys()).map(\.name) == ["sid"])
+        let newer = SessionCookies.encode([SessionCookies.Saved(name: "sid2", value: "v", domain: "example.com")])
+        #expect(SessionCookies.write(newer, to: url, keys: NoKeys()))
+        #expect(!SessionFileCipher.isSealed(try Data(contentsOf: url)))
+        #expect(SessionCookies.read(url, keys: NoKeys()).map(\.name) == ["sid2"])
+    }
+
+    /// The Keychain is asked once for a profile's key, and a failure is remembered for the run, so a save doesn't ask
+    /// again every time (#807).
+    @Test func theKeychainIsAskedOnceForEachProfile() {
+        let asked = Asked()
+        let keys = SessionFileCipher.KeychainKeys { _ in asked.tick(); return nil }
+        #expect(keys.key(for: "profile.a") == nil)
+        #expect(keys.key(for: "profile.a") == nil)
+        #expect(keys.key(for: "profile.b") == nil)
+        #expect(asked.asked == 2)
     }
 
     @Test func aValueNeverShowsInADescription() {
@@ -374,7 +486,8 @@ struct SessionCookiesTests {
         files.finish()
         #expect(SessionCookies.read(cookieFile).map(\.value) == ["value 49"])
         #expect(SavedSessionStorage.read(storageFile).map(\.items) == [[["key", "value 49"]]])
-        #expect(try Data(contentsOf: cookieFile) == cookies("value 49"))
+        // Sealed on the way to disk, as every session file is (#807).
+        #expect(SessionFileCipher.isSealed(try Data(contentsOf: cookieFile)))
     }
 
     @Test func aQuitsCookieSaveReturnsOnceWritten() async {

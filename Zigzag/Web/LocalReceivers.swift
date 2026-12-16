@@ -9,26 +9,18 @@ import WebKit
 /// `URLSession` does not enforce CORS at all, this file does: a site reads only what the helper's own CORS reply
 /// lets it read, and an extension is exempt exactly as Chrome exempts one with host access.
 nonisolated enum LocalReceivers {
-    /// This Mac, by every name loopback is reached by: `localhost`, `*.localhost`, `127.0.0.0/8`, `::1`. Ports are
-    /// free. Only `http` and `ws` are caught; `https` and `wss` on loopback are not blocked by WebKit and stay with it.
+    /// This Mac, by every name loopback is reached by: `localhost`, `*.localhost`, `127.0.0.0/8`, `::1` and its
+    /// IPv4 forms. Ports are free. Only `http` and `ws` are caught; `https` and `wss` on loopback are not blocked by
+    /// WebKit and stay with it.
     static func isLoopback(_ url: URL) -> Bool {
         guard let scheme = url.scheme?.lowercased(), ["http", "ws"].contains(scheme),
-              let host = url.host(), isLoopback(host: host) else { return false }
+              let host = url.host(percentEncoded: false), Loopback.isLoopback(host: host) else { return false }
         return true
     }
 
     /// The same test for a host on its own, as a WebSocket bridge has it before it has a URL.
     static func isLoopback(host: String) -> Bool {
-        var name = host.lowercased()
-        if name.hasPrefix("["), name.hasSuffix("]") { name = String(name.dropFirst().dropLast()) }
-        if name.hasSuffix(".") { name.removeLast() }
-        if name == "localhost" || name.hasSuffix(".localhost")
-            || name == "::1" || name == "0:0:0:0:0:0:0:1" { return true }
-        let octets = name.split(separator: ".", omittingEmptySubsequences: false)
-        guard octets.count == 4,
-              octets.allSatisfy({ !$0.isEmpty && $0.count <= 3 && $0.allSatisfy(\.isASCII) && UInt8($0) != nil })
-        else { return false }
-        return octets[0] == "127"
+        Loopback.isLoopback(host: host)
     }
 
     /// Whose permission was checked, and what the helper sees as the caller.
@@ -123,11 +115,11 @@ nonisolated enum LocalReceivers {
         set { SitePermissions.defaults.set(newValue, forKey: enabledKey) }
     }
 
-    /// Whether a page at `origin` may use this door now: the person allowed websites in Settings, and allowed this
-    /// one in Site Controls. A private tab is refused by the caller before this is read.
+    /// Whether a page at `origin` in `profile` may use this door now: the person allowed websites in Settings, and
+    /// allowed this one in Site Controls. A private tab is refused by the caller before this is read.
     @MainActor
-    static func allowsSite(origin: String) -> Bool {
-        isEnabled && SitePermissions.localReceivers(origin: origin)
+    static func allowsSite(origin: String, profile: UUID) -> Bool {
+        isEnabled && SitePermissions.localReceivers(origin: origin, profile: profile)
     }
 
     /// The one thing a caller may replace, so the policy can be tested without a helper running.
@@ -296,31 +288,136 @@ nonisolated enum LocalReceivers {
     /// The most a helper's answer may be, the same as an extension read.
     static let responseLimit = 32 * 1024 * 1024
 
-    private static let defaultTransport: Transport = { request in
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.timeoutIntervalForRequest = 30
-        configuration.timeoutIntervalForResource = 60
-        configuration.httpCookieStorage = nil
-        configuration.urlCache = nil
-        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
-        // Nothing is followed: a hop is another origin, and another CORS decision this door cannot make for the
-        // helper. A redirect that stays on this Mac is refused by `send` with its own words.
-        let session = URLSession(configuration: configuration, delegate: NoRedirects(), delegateQueue: nil)
-        defer { session.finishTasksAndInvalidate() }
-        return try await session.data(for: request)
+    /// The most a helper's headers may take, names, values and their lines together: more than a helper's own reply
+    /// needs, and little enough that a reply cannot grow large before its body is read.
+    static let headerLimit = 64 * 1024
+
+    /// A helper's answer, kept a chunk at a time under `limit`. The chunk that would pass it is not kept: the read
+    /// is cancelled instead, so an answer that never ends cannot fill memory.
+    nonisolated struct BodyBudget {
+        let limit: Int
+        private(set) var body = Data()
+
+        init(limit: Int) { self.limit = limit }
+
+        /// Adds `chunk`, and says whether the answer is still within the limit.
+        mutating func add(_ chunk: Data) -> Bool {
+            guard body.count + chunk.count <= limit else { return false }
+            body.append(chunk)
+            return true
+        }
     }
 
-    /// Refuses every redirect. `URLSession` would otherwise follow one to wherever it points, LAN address and all,
-    /// and hand back that answer as if the helper had given it.
-    private final class NoRedirects: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+    /// The bytes a reply's headers take as they arrived: each name, its value, and the line between and after them.
+    static func headerBytes(_ headers: [AnyHashable: Any]) -> Int {
+        headers.reduce(0) { total, header in
+            total + String(describing: header.key).utf8.count + String(describing: header.value).utf8.count + 4
+        }
+    }
+
+    private static let defaultTransport: Transport = { request in
+        try await BudgetedRead().fetch(request)
+    }
+
+    /// Reads a helper's reply as it arrives: the body under `responseLimit`, the headers under `headerLimit`, and the
+    /// task cancelled the moment either is passed, rather than after the whole answer has been held in memory.
+    nonisolated private final class BudgetedRead: NSObject, URLSessionDataDelegate, @unchecked Sendable {
+        private let lock = NSLock()
+        private var budget = BodyBudget(limit: LocalReceivers.responseLimit)
+        private var raw: URLResponse?
+        private var failure: LocalReceivers.Failure?
+        private var continuation: CheckedContinuation<(Data, URLResponse), Error>?
+        private var task: URLSessionDataTask?
+
+        func fetch(_ request: URLRequest) async throws -> (Data, URLResponse) {
+            let configuration = URLSessionConfiguration.ephemeral
+            configuration.timeoutIntervalForRequest = 30
+            configuration.timeoutIntervalForResource = 60
+            configuration.httpCookieStorage = nil
+            configuration.urlCache = nil
+            configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+            let session = URLSession(configuration: configuration, delegate: self, delegateQueue: nil)
+            defer { session.finishTasksAndInvalidate() }
+            return try await withTaskCancellationHandler {
+                try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<(Data, URLResponse), Error>) in
+                    lock.lock()
+                    self.continuation = continuation
+                    lock.unlock()
+                    let task = session.dataTask(with: request)
+                    lock.lock()
+                    self.task = task
+                    lock.unlock()
+                    task.resume()
+                    if Task.isCancelled { task.cancel() }
+                }
+            } onCancel: {
+                self.cancel()
+            }
+        }
+
+        private func cancel() {
+            lock.lock()
+            let task = self.task
+            lock.unlock()
+            task?.cancel()
+        }
+
+        /// Refuses every redirect, as before: `URLSession` would otherwise follow one to wherever it points, LAN
+        /// address and all, and hand back that answer as if the helper had given it.
         func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
                         newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
             completionHandler(nil)
+        }
+
+        func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse,
+                        completionHandler: @escaping (URLSession.ResponseDisposition) -> Void) {
+            let headers: [AnyHashable: Any] = (response as? HTTPURLResponse)?.allHeaderFields ?? [:]
+            guard LocalReceivers.headerBytes(headers) <= LocalReceivers.headerLimit else {
+                lock.lock()
+                failure = .tooLarge
+                lock.unlock()
+                completionHandler(.cancel)
+                return
+            }
+            lock.lock()
+            raw = response
+            lock.unlock()
+            completionHandler(.allow)
+        }
+
+        func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
+            lock.lock()
+            let within = budget.add(data)
+            if !within { failure = .tooLarge }
+            lock.unlock()
+            if !within { dataTask.cancel() }
+        }
+
+        func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+            lock.lock()
+            let continuation = self.continuation
+            self.continuation = nil
+            self.task = nil
+            let failure = self.failure
+            let raw = self.raw
+            let body = budget.body
+            lock.unlock()
+            guard let continuation else { return }
+            if let failure {
+                continuation.resume(throwing: failure)
+            } else if let error {
+                continuation.resume(throwing: error)
+            } else if let raw {
+                continuation.resume(returning: (body, raw))
+            } else {
+                continuation.resume(throwing: LocalReceivers.Failure.noAnswer)
+            }
         }
     }
 
     private static func response(_ data: Data, _ raw: URLResponse, for url: URL) throws -> Response {
         guard let http = raw as? HTTPURLResponse else { throw Failure.noAnswer }
+        guard headerBytes(http.allHeaderFields) <= headerLimit else { throw Failure.tooLarge }
         var headers: [String: String] = [:]
         for (name, value) in http.allHeaderFields {
             headers[String(describing: name).lowercased()] = String(describing: value)
@@ -353,7 +450,9 @@ nonisolated enum LocalReceivers {
             if crossSite, cookie.sameSitePolicy == .sameSiteLax || cookie.sameSitePolicy == .sameSiteStrict { return false }
             let domain = cookie.domain.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "."))
             guard !domain.isEmpty, host == domain || host.hasSuffix("." + domain) else { return false }
-            return path.hasPrefix(cookie.path.isEmpty ? "/" : cookie.path)
+            // A cookie's path covers itself and what's below it: Path=/a covers /a/b, not /abc.
+            let cp = cookie.path.isEmpty ? "/" : cookie.path
+            return path == cp || path.hasPrefix(cp.hasSuffix("/") ? cp : cp + "/")
         }
     }
 

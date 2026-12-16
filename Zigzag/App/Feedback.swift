@@ -3,7 +3,7 @@ import AppKit
 /// Help › Send Feedback: an email or a GitHub issue. The only thing filled in for the person is which Zigzag and
 /// which macOS they're on. Never a page, a tab or anything else from their browsing.
 enum Feedback {
-    static let address = "a@zigao.wang"
+    static let address = "a+zigzag@zigao.wang"
     static let repoURL = URL(string: "https://github.com/ZigaoWang/zigzag")!
     static let issuesURL = URL(string: "https://github.com/ZigaoWang/zigzag/issues/new?template=bug_report.yml")!
 

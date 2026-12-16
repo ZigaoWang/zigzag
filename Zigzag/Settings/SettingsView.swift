@@ -977,12 +977,19 @@ enum SettingsVersionRow {
                               message: String(localized: "Your spaces, tabs, favorites and history go back to how they were before the last update, and Zigzag restarts. Logins and passwords aren’t affected.",
                                               comment: "Message of the sheet that restores the backup."),
                               confirmTitle: String(localized: "Restore and Restart", comment: "Button of the sheet that restores the backup.")) { confirmed in
-                if confirmed { UpdateBackup.restoreLatestAndRelaunch() }
+                if confirmed, !UpdateBackup.restoreLatestAndRelaunch() { restoreFailed(in: host) }
             }
         }
         let row = FormRow(title: String(localized: "Restore from before the last update", comment: "A setting in Settings › General."), detail: detail, control: button)
         row.keywords = String(localized: "backup undo update rollback", comment: "Words that find the restore row with Find a setting in Settings. Not shown.")
         return row
+    }
+
+    /// The restore couldn't be asked for (the disk full, say): nothing changed and Zigzag didn't restart (#837).
+    private static func restoreFailed(in host: NSView) {
+        ConfirmSheet.notice(in: host, title: String(localized: "Couldn’t restore", comment: "Title of the sheet when Restore… in Settings › General couldn't start."),
+                            message: String(localized: "Nothing was changed and Zigzag didn’t restart. Check that your Mac has free space, then try again.",
+                                            comment: "Message of the sheet when Restore… in Settings › General couldn't start."))
     }
 
     /// With the previous app kept (#720): going back to it with its data, or the data alone as before.
@@ -1000,7 +1007,7 @@ enum SettingsVersionRow {
                     ConfirmSheet.notice(in: host, title: String(localized: "Couldn’t go back to \(old)", comment: "Title of the sheet when going back to the version from before the last update failed. The placeholder is that version."),
                                         message: goBackFailure(failure, old: old))
                 }
-            case .alternate: UpdateBackup.restoreLatestAndRelaunch()
+            case .alternate: if !UpdateBackup.restoreLatestAndRelaunch() { restoreFailed(in: host) }
             case .cancel: break
             }
         }
@@ -1539,18 +1546,61 @@ enum SettingsPane: String, CaseIterable {
     /// Its name in the page's address: zigzag://settings/privacy.
     var path: String { rawValue }
 
+    /// The group a section is in, in the column: a gap and a heading between each, in the order they show.
+    enum Group: CaseIterable {
+        case browser, tools, privacy, advanced
+
+        /// The heading over the group, in the column with names beside the symbols.
+        var title: String {
+            switch self {
+            case .browser: String(localized: "Browser", comment: "A heading in the column of Settings, over General, Appearance, Tabs, Spaces and Profiles.")
+            case .tools: String(localized: "Tools", comment: "A heading in the column of Settings, over Search, Zigzag Mini and Translation.")
+            case .privacy: String(localized: "Privacy & Security", comment: "A heading in the column of Settings, over Passwords and Privacy.")
+            case .advanced: String(localized: "Advanced", comment: "A heading in the column of Settings, over Extensions, Shortcuts, Automation and Developer.")
+            }
+        }
+    }
+
+    /// Where a section is once there's more than one profile: among the others as ever, under the profile's heading,
+    /// or only there, because with one profile it's part of another section (Website Data is in Privacy).
+    enum Placement { case shared, profile, profileOnly }
+
+    /// Where the section sits in the column: its group, and what a second profile does with it. A switch over every
+    /// case, so a section the enum gains doesn't compile until it says where it goes.
+    var place: (group: Group, placement: Placement) {
+        switch self {
+        case .general, .downloads, .appearance, .tabs, .spaces, .profiles: (.browser, .shared)
+        case .search, .mini, .translation: (.tools, .shared)
+        case .passwords, .privacy: (.privacy, .shared)
+        case .extensions: (.advanced, .profile)
+        // What websites keep is part of Privacy until there's a second profile, a section of its own then.
+        case .websiteData: (.privacy, .profileOnly)
+        case .shortcuts, .automation, .developer: (.advanced, .shared)
+        }
+    }
+
     /// The sections that show one profile's things. With a single profile there's nothing to tell apart: Extensions
     /// sits among the others and what Website Data holds stays in Privacy, as before there were profiles.
-    static let perProfile: [SettingsPane] = [.extensions, .websiteData]
+    /// Extensions first, as it's in the column with one profile too; then Website Data, there only with more.
+    static let perProfile: [SettingsPane] = allCases.filter { $0.place.placement == .profile } + allCases.filter { $0.place.placement == .profileOnly }
 
     /// The column's sections in groups, a small gap between each, as System Settings has them: the browser itself,
     /// finding and reading, what's kept safe, and adding to Zigzag. With more than one profile, the sections about
-    /// the profile chosen there follow under their own heading.
+    /// the profile chosen there follow under their own heading. Each section's place says its group, and the enum's
+    /// order says where it is in it, so every section is in the column without a list to keep beside the enum.
     static func columnGroups(manyProfiles: Bool) -> (shared: [[SettingsPane]], profile: [SettingsPane]) {
-        let groups: [[SettingsPane]] = [[.general, .downloads, .appearance, .tabs, .spaces, .profiles], [.search, .mini, .translation],
-                                        [.passwords, .privacy], [.extensions, .shortcuts, .automation, .developer]]
+        let groups = Group.allCases.map { group in
+            allCases.filter { pane in
+                guard pane.place.group == group else { return false }
+                switch pane.place.placement {
+                case .shared: return true
+                case .profile: return !manyProfiles
+                case .profileOnly: return false
+                }
+            }
+        }.filter { !$0.isEmpty }
         guard manyProfiles else { return (groups, []) }
-        return (groups.map { $0.filter { !perProfile.contains($0) } }.filter { !$0.isEmpty }, perProfile)
+        return (groups, perProfile)
     }
 
     /// The column's sections: the ones every profile shares, then, with more than one profile, the ones about
@@ -1565,20 +1615,11 @@ enum SettingsPane: String, CaseIterable {
         Set(columnGroups(manyProfiles: manyProfiles).shared.dropFirst().compactMap(\.first))
     }
 
-    /// The heading over the group a section starts, in the column with names beside the symbols.
-    static func groupTitle(startingAt pane: SettingsPane) -> String? {
-        switch pane {
-        case .general: String(localized: "Browser", comment: "A heading in the column of Settings, over General, Appearance, Tabs, Spaces and Profiles.")
-        case .search: String(localized: "Tools", comment: "A heading in the column of Settings, over Search, Zigzag Mini and Translation.")
-        case .passwords: String(localized: "Privacy & Security", comment: "A heading in the column of Settings, over Passwords and Privacy.")
-        case .extensions, .shortcuts: String(localized: "Advanced", comment: "A heading in the column of Settings, over Extensions, Shortcuts, Automation and Developer.")
-        default: nil
+    /// The headings in the column, and the section each starts: the first of each group, one with a heading.
+    static func headings(manyProfiles: Bool) -> [(pane: SettingsPane, title: String)] {
+        columnGroups(manyProfiles: manyProfiles).shared.compactMap { group in
+            group.first.map { ($0, $0.place.group.title) }
         }
-    }
-
-    /// The sections that have a heading over them: the first of each group.
-    static func headed(manyProfiles: Bool) -> [SettingsPane] {
-        columnGroups(manyProfiles: manyProfiles).shared.compactMap(\.first).filter { groupTitle(startingAt: $0) != nil }
     }
 
     /// The section that's shown when this one is asked for: Website Data is part of Privacy until there's a
@@ -1724,6 +1765,9 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private lazy var backgroundTabsGroup = FormGroup()
     private lazy var videoGroup = FormGroup()
     private lazy var searchGroup = FormGroup()
+    /// Which local sources the command bar searches.
+    private lazy var searchIncludesGroup = FormGroup()
+    private var sourceToggles: [CommandBarSource: Toggle] = [:]
     /// The sites Tab searches from the address bar: yours, then Zigzag's own (#583).
     private lazy var siteSearchGroup = FormGroup()
     private lazy var learnedSiteGroup = FormGroup()
@@ -1887,6 +1931,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private let defaultStatus = StatusLabel(String(localized: "Zigzag is your default browser", comment: "In Settings › General, in place of Set as Default once it's done."))
     private lazy var blockingToggle = Toggle()
     private lazy var webRTCToggle = Toggle()
+    private lazy var privatePinsToggle = Toggle()
     private lazy var javaScript = DropdownButton()
     private lazy var downloadsAskToggle = Toggle()
     private lazy var cookieBanners = DropdownButton()
@@ -1899,8 +1944,10 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private lazy var borderlessToggle = Toggle()
     private lazy var addressPlaceMenu = DropdownButton()
     private lazy var sidebarSide = DropdownButton()
-    /// Sidebar position's choices, Left then Right, as whether the sidebar is on the right (#360).
-    static let sidebarSides = [false, true]
+    /// Sidebar position's choices, leading then trailing (#360), as the shared model's edges (#707).
+    static let sidebarEdges: [SidebarEdge] = SidebarEdge.allCases
+    /// The same choices as whether the sidebar is on the right, for callers that speak the old bool.
+    static let sidebarSides = sidebarEdges.map(\.isTrailing)
     private lazy var doubleClickTabToggle = Toggle()
     private lazy var linkStatusToggle = Toggle()
     private lazy var shortFloatingToggle = Toggle()
@@ -2314,7 +2361,10 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             DropdownButton.Option(title: String(localized: "Left", comment: "A choice for “Sidebar position” in Settings › Appearance: the sidebar along the window's left edge.")),
             DropdownButton.Option(title: String(localized: "Right", comment: "A choice for “Sidebar position” in Settings › Appearance: the sidebar along the window's right edge.")),
         ]
-        sidebarSide.onSelect = { index in BrowserRootView.sidebarOnRight = Self.sidebarSides[index] }
+        sidebarSide.onSelect = { index in
+            guard SidebarEdge.allCases.indices.contains(index) else { return }
+            BrowserRootView.sidebarEdge = SidebarEdge.allCases[index]
+        }
         let sideRow = FormRow(title: String(localized: "Sidebar position", comment: "A setting in Settings › Appearance: which edge of the window the sidebar runs along, Left or Right."),
                               control: sidebarSide)
         // 侧边栏 is what people type, though Zigzag says 边栏 (docs/i18n/glossaries/zh-Hans.md): found by it, never shown.
@@ -2327,7 +2377,9 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         doubleClickRow.keywords = String(localized: "double click new tab empty space zoom", comment: "Words that find the Double-click the sidebar for a new tab setting with Find a setting in Settings. Not shown.") + " 侧边栏 双击"
         // The View menu moves it too, with Settings open.
         sideToken = NotificationCenter.default.addObserver(forName: BrowserRootView.sidebarSideChanged, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.sidebarSide.selectedIndex = BrowserRootView.sidebarOnRight ? 1 : 0 }
+            MainActor.assumeIsolated {
+                self?.sidebarSide.selectedIndex = SidebarEdge.allCases.firstIndex(of: BrowserRootView.sidebarEdge) ?? 0
+            }
         }
         // As macOS's System Settings › Appearance › Sidebar icon size, and a size of your own (#361): Medium as
         // Zigzag has always been.
@@ -2658,6 +2710,20 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         searchGroup.add(FormRow(title: String(localized: "Search suggestions", comment: "A setting in Settings › Search."),
                                 detail: String(localized: "What you type in the address bar is sent to your search engine for suggestions.", comment: "Explanation under “Search suggestions” in Settings › Search."),
                                 control: suggestionsToggle))
+        for source in CommandBarSource.allCases {
+            let toggle = Toggle()
+            toggle.isOn = CommandBarSources.current[source]
+            toggle.setAccessibilityLabel(source.title)
+            toggle.onChange = { on in
+                var sources = CommandBarSources.current
+                sources[source] = on
+                sources.write()
+            }
+            sourceToggles[source] = toggle
+            let row = FormRow(title: source.title, control: toggle)
+            row.keywords = source.keywords
+            searchIncludesGroup.add(row)
+        }
         addSiteSearchButton.onClick = { [weak self] _ in if let self { SiteSearchSheet.show(.new, in: self) } }
         // Changed here, in another window's Settings or by sync: the list follows.
         siteSearchToken = SiteSearches.changed.observe { [weak self] in
@@ -2760,6 +2826,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         }
         // Open pages keep their setting until reload (`WebRTCProtection`).
         webRTCToggle.onChange = { on in WebRTCProtection.isOn = on }
+        privatePinsToggle.onChange = { on in SidebarView.pinsInPrivateWindows = on }
         // Same for JavaScript (#282): applies on reload.
         javaScript.options = [SitePanel.javaScriptAllowed, SitePanel.javaScriptNotAllowed].map { DropdownButton.Option(title: $0) }
         javaScript.onSelect = { index in SiteJavaScript.isAllowed = index == 0 }
@@ -3274,6 +3341,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             reloadBlocking()
             if showsWebsiteData { reloadPrivacy(); reloadListedSiteData() }
             reloadPasswords()
+            reloadTrustedCertificates()
             layoutDocument()
         }
     }
@@ -3286,13 +3354,11 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         columnHasProfiles = many
         groupStarts = SettingsPane.groupStarts(manyProfiles: many)
         groupHeadings.values.forEach { $0.removeFromSuperview() }
-        groupHeadings = Dictionary(uniqueKeysWithValues: SettingsPane.headed(manyProfiles: many).compactMap { pane in
-            SettingsPane.groupTitle(startingAt: pane).map { title in
-                let label = Label.groupHeading(title)
-                label.wrapWhenLong()
-                column.addSubview(label)
-                return (pane, label)
-            }
+        groupHeadings = Dictionary(uniqueKeysWithValues: SettingsPane.headings(manyProfiles: many).map { heading in
+            let label = Label.groupHeading(heading.title)
+            label.wrapWhenLong()
+            column.addSubview(label)
+            return (heading.pane, label)
         })
         items = (sections.shared + sections.profile).map { pane in
             let item = SectionItem(pane)
@@ -3993,13 +4059,22 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                                  detail: bannersDetail, control: cookieBanners)
         bannersRow.keywords = String(localized: "cookies consent gdpr pop-up popup notice reject accept privacy banner", comment: "Words that find the Cookie banners setting with Find a setting in Settings. Not shown.")
         blockingGroup.add(bannersRow)
-        // WebRTC (#229): only where WebKit still has the switch.
+        // WebRTC (#229): a switch where WebKit has one; if protection was on when the switch went, explain, and keep the
+        // switch so it can still be turned off.
         if WebRTCProtection.isAvailable {
             webRTCToggle.isOn = WebRTCProtection.isOn
             let webRTCRow = FormRow(title: String(localized: "Protect IP address from WebRTC", comment: "A setting in Settings › Privacy: turns WebRTC off, except on sites you allow. WebRTC is a name: keep it as it is."),
                                     detail: String(localized: "WebRTC, which sites use for calls, can show them your real IP address even while you use a proxy or VPN. When on, it’s off except on sites you allow in Site Controls.",
                                                    comment: "Explanation under “Protect IP address from WebRTC” in Settings › Privacy. WebRTC is a name: keep it as it is. Site Controls is the panel from the address."),
                                     control: webRTCToggle)
+            webRTCRow.keywords = String(localized: "webrtc ip address leak proxy vpn calls privacy", comment: "Words that find the Protect IP address from WebRTC setting with Find a setting in Settings. Not shown.")
+            blockingGroup.add(webRTCRow)
+        } else if WebRTCProtection.isOn {
+            webRTCToggle.isOn = true
+            let detail = String(localized: "This version of macOS doesn’t have WebKit’s switch to allow WebRTC on a site, so WebRTC is blocked everywhere.",
+                                comment: "In Settings › Privacy, under “Protect IP address from WebRTC”, when WebKit no longer has the private switch Zigzag uses and protection is on. WebRTC is a name: keep it as it is.")
+            let webRTCRow = FormRow(title: String(localized: "Protect IP address from WebRTC", comment: "A setting in Settings › Privacy: turns WebRTC off, except on sites you allow. WebRTC is a name: keep it as it is."),
+                                    detail: detail, control: webRTCToggle)
             webRTCRow.keywords = String(localized: "webrtc ip address leak proxy vpn calls privacy", comment: "Words that find the Protect IP address from WebRTC setting with Find a setting in Settings. Not shown.")
             blockingGroup.add(webRTCRow)
         }
@@ -4010,6 +4085,14 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                                     control: javaScript)
         javaScriptRow.keywords = String(localized: "javascript js scripts disable block noscript privacy", comment: "Words that find the JavaScript setting with Find a setting in Settings. Not shown.")
         blockingGroup.add(javaScriptRow)
+        // #885: on by default, so private windows keep your saved pages one click away.
+        privatePinsToggle.isOn = SidebarView.pinsInPrivateWindows
+        let privatePinsRow = FormRow(title: String(localized: "Show Favorites and pinned tabs in private windows", comment: "A setting in Settings › Privacy. On at first."),
+                                     detail: String(localized: "When off, a private window’s sidebar shows only its own tabs.",
+                                                    comment: "Explanation under “Show Favorites and pinned tabs in private windows” in Settings › Privacy."),
+                                     control: privatePinsToggle)
+        privatePinsRow.keywords = String(localized: "private incognito favorites pinned tabs folders hide sidebar", comment: "Words that find the Show Favorites and pinned tabs in private windows setting with Find a setting in Settings. Not shown.")
+        blockingGroup.add(privatePinsRow)
     }
 
     private func reloadPasswords() {
@@ -4468,6 +4551,9 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     var debugShortcutBoxes: [FoldBox] { shortcutsGroup.rows.compactMap { $0 as? FoldBox } }
     var debugRuleBoxes: [FoldBox] { downloadRuleRows.map(\.row) }
     var debugDeveloperSitesBox: FoldBox? { developmentSitesGroup.rows.first as? FoldBox }
+    /// Search Includes' source rows and toggles.
+    var debugSearchIncludeRows: [FormRow] { searchIncludesGroup.rows.compactMap { $0 as? FormRow } }
+    func debugSearchIncludeToggle(for source: CommandBarSource) -> Toggle? { sourceToggles[source] }
     /// Site Search's rows, the box of Zigzag's own and the rows in it included.
     /// The site search lists' rows, top to bottom: each site's name and a box's header (not what's folded in it), and
     /// not what an empty list says.
@@ -4562,7 +4648,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
 
     /// The space between the Site Permissions heading and its rows.
     var debugSitesGap: CGFloat? {
-        documentView.subviews.compactMap { $0 as? Label }.first { $0.stringValue == Self.sitesHeading }
+        documentView.subviews.compactMap { $0 as? Label }.first { $0.stringValue == sitesHeading }
             .map { sitesGroup.frame.minY - $0.frame.maxY }
     }
 
@@ -4576,6 +4662,9 @@ final class SettingsView: NSView, NSTextFieldDelegate {
 
     /// Site Permissions' rows themselves.
     var debugSiteFormRows: [FormRow] { debugRows(sitesGroup) }
+
+    /// Privacy's blocking rows, WebRTC's included.
+    var debugBlockingFormRows: [FormRow] { debugRows(blockingGroup) }
 
     /// Picks a choice in a site's permission dropdown, as a click there does.
     func debugChooseSitePermission(_ title: String, _ choice: String) {
@@ -4726,6 +4815,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private static var backgroundTabsHeading: String { String(localized: "Background Tabs", comment: "A heading in Settings › Tabs, over archiving unused tabs and putting busy ones to sleep.") }
     private static var videoHeading: String { String(localized: "Video", comment: "A heading in Settings › Tabs, over the mini player and full screen video settings.") }
     private static var updatesHeading: String { String(localized: "Updates", comment: "A heading in Settings › General: Zigzag's version and how it updates.") }
+    static var searchIncludesHeading: String { String(localized: "Search Includes", comment: "A heading in Settings › Search, over switches that choose which local sources the command bar searches.") }
+    private static var searchIncludesNote: String { String(localized: "The typed address and web search always work.", comment: "Under Search Includes in Settings › Search: these switches never turn off addresses or web search.") }
     private static var yourSitesHeading: String { String(localized: "Your Sites", comment: "A heading in Settings › Search, over the sites you added to search from the address bar by typing their shortcut and pressing Tab.") }
     private static var learnedSitesHeading: String { String(localized: "Learned from Your Searches", comment: "A heading in Settings › Search, over the sites Zigzag remembered because you searched on them.") }
     private static var builtInSitesHeading: String { String(localized: "Built In", comment: "A heading in Settings › Search, over the sites Zigzag can search with Tab out of the box.") }
@@ -4743,7 +4834,6 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private static var routesHeading: String { String(localized: "Sites in Spaces", comment: "A heading in Settings › Spaces, over the sites that always open in a space you chose, whatever space or app the link came from.") }
     private static var profilesHeading: String { String(localized: "Your Profiles", comment: "A heading in Settings › Profiles.") }
     private static var unlistedHeading: String { String(localized: "Not Listed", comment: "A heading in Settings › Profiles, over data left on this Mac by profiles that are no longer in the list.") }
-    private static var sitesHeading: String { String(localized: "Site Permissions", comment: "A heading in Settings › Privacy: camera, location, pop-ups and other choices made for single sites.") }
     private static var localReceiversHeading: String {
         String(localized: "Apps on This Mac", comment: "A heading in Settings › Privacy, over the master switch that lets websites reach programs on this Mac.")
     }
@@ -4758,6 +4848,10 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private var browsingDataHeading: String {
         hasManyProfiles ? String(localized: "Clear Browsing Data in \(profileName)", comment: "A heading in Settings › Website Data, with more than one profile: buttons that clear history, cache and cookies. The placeholder is a profile's name.")
             : String(localized: "Clear Browsing Data", comment: "A heading in Settings › Privacy: buttons that clear history, cache and cookies.")
+    }
+    private var sitesHeading: String {
+        hasManyProfiles ? String(localized: "Site Permissions in \(profileName)", comment: "A heading in Settings › Privacy, with more than one profile: camera, location, pop-ups and other choices made for single sites, kept for this profile. The placeholder is a profile's name.")
+            : String(localized: "Site Permissions", comment: "A heading in Settings › Privacy: camera, location, pop-ups and other choices made for single sites.")
     }
     private var siteDataHeading: String {
         hasManyProfiles ? String(localized: "Stored by Websites in \(profileName)", comment: "A heading in Settings › Website Data, with more than one profile: what each site keeps on this Mac, with a Remove button each. The placeholder is a profile's name.")
@@ -4787,12 +4881,12 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         case .downloads: [(nil, downloadPlaceGroup), (Self.downloadTypesHeading, downloadTypesGroup), (Self.downloadRulesHeading, downloadRulesGroup)] + (DownloadRulesStore.shared.rules.isEmpty ? [] : [(nil, downloadTestGroup)])
         case .appearance: [(nil, appearanceGroup), (Self.sidebarHeading, sidebarLookGroup), (Self.websitesHeading, websitesLookGroup)]
         case .tabs: [(nil, tabsGroup), (Self.movingHeading, movingGroup), (Self.backgroundTabsHeading, backgroundTabsGroup), (Self.videoHeading, videoGroup)]
-        case .search: [(nil, searchGroup), (Self.yourSitesHeading, siteSearchGroup), (Self.learnedSitesHeading, learnedSiteGroup), (Self.builtInSitesHeading, builtInSiteGroup)]
+        case .search: [(nil, searchGroup), (Self.searchIncludesHeading, searchIncludesGroup), (Self.yourSitesHeading, siteSearchGroup), (Self.learnedSitesHeading, learnedSiteGroup), (Self.builtInSitesHeading, builtInSiteGroup)]
         case .mini: [(nil, miniGroup)]
         case .spaces: [(nil, newSpacesGroup), (Self.spacesHeading, spacesGroup)] + (Library.shared.yourSpaces.count > 1 ? [(Self.routesHeading, routesGroup)] : [])
         case .profiles: [(Self.profilesHeading, profilesGroup), (Self.unlistedHeading, unlistedGroup)]
         case .passwords: [(nil, passwordsWindowGroup), (savingHeading, passwordsGroup)] + (hasManyProfiles ? [(Self.formsHeading, cardGroup)] : [])
-        case .privacy: [(nil, blockingGroup), (Self.localReceiversHeading, localReceiversGroup), (Self.sitesHeading, sitesGroup)] + (SettingsPane.websiteData(manyProfiles: hasManyProfiles) == .privacy ? websiteDataGroups : [])
+        case .privacy: [(nil, blockingGroup), (Self.localReceiversHeading, localReceiversGroup), (sitesHeading, sitesGroup)] + (SettingsPane.websiteData(manyProfiles: hasManyProfiles) == .privacy ? websiteDataGroups : [])
         case .websiteData: SettingsPane.websiteData(manyProfiles: hasManyProfiles) == .websiteData ? websiteDataGroups : []
         case .translation: [(nil, translationGroup), (Self.alwaysTranslateHeading, alwaysGroup), (Self.neverTranslateHeading, neverGroup)]
         case .extensions: [(installedHeading, extensionsGroup), (Self.appExtensionsHeading, appExtensionsGroup), (Self.otherProfilesHeading, otherProfilesGroup)]
@@ -4960,6 +5054,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             if !DownloadRulesStore.shared.rules.isEmpty { section(nil, downloadTestGroup) }
         case .search:
             section(nil, searchGroup)
+            section(Self.searchIncludesHeading, searchIncludesGroup)
+            note(Self.searchIncludesNote)
             section(Self.yourSitesHeading, siteSearchGroup, accessory: addSiteSearchButton)
             section(Self.learnedSitesHeading, learnedSiteGroup)
             // The sentence that explains the list, under it once it has sites; until then it's the list.
@@ -5002,7 +5098,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             section(Self.localServersHeading, localServersGroup)
             section(Self.trustedCertificatesHeading, trustedCertificatesGroup, accessory: trustedCertificatesAddSite, groupTopInset: 7)
             // Said under the list once it has servers; until then its empty line says how it fills.
-            if !CertificateExceptions.rememberedSites.isEmpty { note(String(localized: "Local servers whose certificate you chose to trust. Zigzag doesn’t warn again while a server shows that certificate. Removing a server brings the warning back.",
+            if !CertificateExceptions.rememberedSites(in: profile.id).isEmpty { note(String(localized: "Local servers whose certificate you chose to trust in this profile. Zigzag doesn’t warn again while a server shows that certificate. Removing a server brings the warning back.",
                         comment: "Under Trusted Certificates in Settings › Developer.")) }
             section(Self.pageSizesHeading, pageSizesGroup, accessory: addSizeButton)
             guard DeveloperTools.isOn, let flags = FeatureFlags.flags, !flags.isEmpty else { break }
@@ -5142,6 +5238,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     /// Rule boxes in order; each toggles, drags, edits or deletes its rule, its saved answers inside (#536).
     private func reloadDownloadRules() {
         downloadRulesGroup.removeAllRows()
+        // A rule's saved site answers are each profile's (#802): the boxes show and forget the profile Settings is on.
+        let profile = self.profile
         downloadRuleRows = []
         updateDownloadRuleTest()
         reloadDownloadTypes()
@@ -5194,7 +5292,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             // refusal doesn't read as a handoff. Each can be forgotten alone.
             let own = rule.handoffAnswer.map { Self.handoffAnswerRow(ruleNamed: rule.name, answer: Self.handoffAnswerName($0),
                                                                      sites: String(localized: "Every site", comment: "Under a download rule in Settings › Downloads: the answer beside it was given for every site, not just one.")) }
-            let groups = Self.handoffAnswerGroups(SitePermissions.decisions(prefix: PermissionSubject.handoff(rule.id)))
+            let groups = Self.handoffAnswerGroups(SitePermissions.decisions(prefix: PermissionSubject.handoff(rule.id),
+                                                                           profile: profile.id))
             let answers = groups.map { group in
                 (group, Self.handoffAnswerRow(ruleNamed: rule.name, answer: group.title, sites: group.sites.map(SiteOrigin.label).joined(separator: ", ")))
             }
@@ -5223,7 +5322,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                         let forget = IconButton(symbol: "xmark", size: .compact,
                                                 toolTip: String(localized: "Forget \(SiteOrigin.label(site))", comment: "Tooltip of the button that forgets one site's answer about a download rule. The placeholder is the site's name."))
                         forget.onClick = { _ in
-                            SitePermissions.remember(nil, subject: PermissionSubject.handoff(rule.id), origin: site)
+                            SitePermissions.remember(nil, subject: PermissionSubject.handoff(rule.id), origin: site,
+                                                     profile: profile.id)
                             reload()
                         }
                         perSite.addArrangedSubview(forget)
@@ -5627,11 +5727,15 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             sleepAfter.selectedIndex = TabSleep.After.allCases.firstIndex(of: TabSleep.after) ?? 0
         }
         refreshNewTabPlace()
-        if isBuilt(.search) { suggestionsToggle.isOn = SuggestionFetcher.isOn }
+        if isBuilt(.search) {
+            suggestionsToggle.isOn = SuggestionFetcher.isOn
+            let sources = CommandBarSources.current
+            for (source, toggle) in sourceToggles { toggle.isOn = sources[source] }
+        }
         if isBuilt(.appearance) {
             borderlessToggle.isOn = BrowserRootView.isBorderless
             addressPlaceMenu.selectedIndex = BrowserRootView.addressBarPlace.menuIndex
-            sidebarSide.selectedIndex = Self.sidebarSides.firstIndex(of: BrowserRootView.sidebarOnRight) ?? 0
+            sidebarSide.selectedIndex = SidebarEdge.allCases.firstIndex(of: BrowserRootView.sidebarEdge) ?? 0
             doubleClickTabToggle.isOn = SidebarView.doubleClickOpensNewTab
             linkStatusToggle.isOn = LinkStatusController.showsOnHover
             shortFloatingToggle.isOn = BrowserRootView.shortFloatingSidebar
@@ -5854,9 +5958,15 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     #endif
 
     private func makeDefault() {
-        DefaultBrowser.make { [weak self] in
-            self?.refresh()
-            self?.layoutDocument()
+        DefaultBrowser.make { [weak self] cancelled in
+            guard let self else { return }
+            refresh()
+            layoutDocument()
+            // macOS can leave the change unmade: a translocated copy, a managed Mac. The row still offers it, so say
+            // the Mac didn't take it, and where the Mac keeps the setting instead. Saying no to its question needs no word.
+            guard !cancelled, !DefaultBrowser.isDefault else { return }
+            Toast.show(DefaultBrowser.notChanged, symbol: "exclamationmark.triangle", duration: 8, closes: true,
+                       over: self, area: bounds)
         }
     }
 
@@ -5943,10 +6053,10 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         cookies.onClick = { [weak self, weak cookies] _ in
             // The sites you keep cookies for are left alone, and the sheet says so.
             let kept = KeptCookies.sites(in: profile.id)
-            self?.confirm(title: kept.isEmpty ? String(localized: "Clear cookies for every site?", comment: "Title of the sheet that clears cookies.") : KeptCookies.clearTitle,
-                          message: Words.sentences(kept.isEmpty ? String(localized: "You’ll be signed out of every site. Your passwords, pinned tabs and history stay.", comment: "Message of the sheet that clears cookies.")
+            self?.confirm(title: kept.isEmpty ? String(localized: "Clear cookies and saved data for every site?", comment: "Title of the sheet that clears cookies and saved data.") : KeptCookies.clearTitle,
+                          message: Words.sentences(kept.isEmpty ? String(localized: "You’ll be signed out of every site, and their saved data is deleted, like drafts and offline copies. This can’t be undone. Your passwords, pinned tabs and history stay.", comment: "Message of the sheet that clears cookies and saved data.")
                                                                 : KeptCookies.clearMessage(keeping: kept.count), only),
-                          action: String(localized: "Clear Cookies", comment: "Button of the sheet that clears cookies.")) {
+                          action: String(localized: "Clear Cookies and Saved Data", comment: "Button of the sheet that clears cookies and saved data.")) {
                 Task { @MainActor in
                     await WebsiteData.clear(.cookies, keeping: kept, in: store)
                     cookies?.flash(Self.cleared)
@@ -5999,10 +6109,10 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         clearOnQuitToggle = quitToggle
 
         // The choices made one site at a time, which otherwise have nowhere to be seen.
-        let nothingChosen = permissionsChangedHere.isEmpty && ContentBlocker.allowedSites.isEmpty && ExtensionStore.extensionsOffSites(in: profile).isEmpty && SitePermissions.sites.isEmpty
+        let nothingChosen = permissionsChangedHere.isEmpty && ContentBlocker.allowedSites.isEmpty && ExtensionStore.extensionsOffSites(in: profile).isEmpty && SitePermissions.sites(profile: profile.id).isEmpty
             && ZoomLevels.count == 0 && DarkPages.sitesOn.isEmpty && DarkPages.sitesOff.isEmpty && DarkPages.sitesForced.isEmpty && KeepAwake.sites.isEmpty
             && PageFullScreen.pageSites.isEmpty && PageFullScreen.screenSites.isEmpty && CookieBanners.sitesHandled.isEmpty && CookieBanners.sitesLeft.isEmpty
-            && SiteJavaScript.sitesOn.isEmpty && SiteJavaScript.sitesOff.isEmpty && ClientCertificates.sites.isEmpty && SiteBoosts.sites.isEmpty
+            && SiteJavaScript.sitesOn.isEmpty && SiteJavaScript.sitesOff.isEmpty && ClientCertificates.sites(profile: profile.id).isEmpty && SiteBoosts.sites.isEmpty
             && SiteIcons.sites.isEmpty && SiteUserAgents.sites.isEmpty && kept.isEmpty
         // A user agent Zigzag sends a site by itself lists like a choice, though Reset All has nothing to forget there.
         let builtInAgentSites = Set(SiteUserAgents.builtIns().map(\.site))
@@ -6016,15 +6126,15 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                 ContentBlocker.allowedSites = []
                 ExtensionStore.setExtensionsOffSites([], in: profile)
                 self?.permissionsChangedHere = []
-                SitePermissions.forgetAll()
+                SitePermissions.forgetAll(profile: profile.id)
                 ZoomLevels.resetAll()
                 DarkPages.forgetAll()
                 KeepAwake.sites = []
                 PageFullScreen.forgetAll()
                 CookieBanners.forgetAll()
                 SiteJavaScript.forgetAll()
-                ClientCertificates.forgetAll()
-                ClientCertificates.forgetAllSessions()
+                ClientCertificates.forgetAll(profile: profile.id)
+                ClientCertificates.forgetAllSessions(in: profile.storeIfMade)
                 SiteBoosts.forgetAll()
                 SiteIcons.forgetAll()
                 SiteUserAgents.forgetAll()
@@ -6040,12 +6150,12 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         // Then each site, one row per choice; × forgets only that one. Permissions are per origin, labeled by host for
         // https on any port (sharing a row with the host's other choices) and in full otherwise
         // (http://localhost:3000). A permission reset to Ask here keeps its row until Settings closes.
-        let origins = Dictionary((SitePermissions.sites + permissionsChangedHere.compactMap { $0.split(separator: "|", maxSplits: 1).first.map(String.init) })
+        let origins = Dictionary((SitePermissions.sites(profile: profile.id) + permissionsChangedHere.compactMap { $0.split(separator: "|", maxSplits: 1).first.map(String.init) })
             .map { (SiteOrigin.label($0), $0) }, uniquingKeysWith: { a, _ in a })
         let sites = Set(origins.keys).union(ContentBlocker.allowedSites).union(ExtensionStore.extensionsOffSites(in: profile)).union(ZoomLevels.all.keys)
             .union(DarkPages.sitesOn).union(DarkPages.sitesOff).union(DarkPages.sitesForced).union(KeepAwake.sites)
             .union(PageFullScreen.pageSites).union(PageFullScreen.screenSites).union(CookieBanners.sitesHandled).union(CookieBanners.sitesLeft)
-            .union(SiteJavaScript.sitesOn).union(SiteJavaScript.sitesOff).union(ClientCertificates.sites).union(SiteBoosts.sites)
+            .union(SiteJavaScript.sitesOn).union(SiteJavaScript.sitesOff).union(ClientCertificates.sites(profile: profile.id)).union(SiteBoosts.sites)
             .union(SiteIcons.sites).union(SiteUserAgents.sites).union(builtInAgentSites).union(kept)
         var listed = 0, more = 0
         // Each site's header and rows, boxed once it's known how many there are.
@@ -6060,6 +6170,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         for site in sites.sorted() {
             let origin = origins[site]
             let url = URL(string: origin ?? "https://\(site)")
+            let controlContext = SiteControl.Context.settings(site: site, url: url, profileID: profile.id)
             // Each choice's rows, made when the site's box first opens or a search looks in it, with the words they
             // show. Zapped elements' own rows are nested under theirs and aren't counted.
             var rows: [(words: String, nested: Bool, make: () -> [FormRow])] = []
@@ -6086,11 +6197,12 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             }
 
             if let origin {
-                for permission in SitePermissions.rows(origin: origin, recentlyChanged: permissionsChangedHere) {
+                for permission in SitePermissions.rows(origin: origin, recentlyChanged: permissionsChangedHere,
+                                                       profile: profile.id) {
                     // Open apps names the app the site always opens, in one sentence.
                     var detail: String?
                     if permission == .apps {
-                        let apps = SitePermissions.choices(origin: origin).sorted { $0.key < $1.key }
+                        let apps = SitePermissions.choices(origin: origin, profile: profile.id).sorted { $0.key < $1.key }
                             .filter { $0.value && $0.key.hasPrefix("app:") }
                             .map { String(localized: "opens \(ExternalLinks.appName(forScheme: String($0.key.dropFirst(4))))", comment: "A choice made for a site in Settings › Privacy: its links of this kind open in an app, by name.") }
                         if !apps.isEmpty {
@@ -6102,7 +6214,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                         }
                     }
                     // Found by the permission's name and by its choice, as the menu and the site panel say it (#532).
-                    let choice = SitePermissions.choice(permission, origin: origin)
+                    let choice = SitePermissions.choice(permission, origin: origin, profile: profile.id)
                     let choiceWords = "\(choice.title) \(PermissionChoice.summary([choice]))"
                     add(permission.title, detail ?? "", choiceWords) { [weak self] in
                         let options = permission.choices
@@ -6110,13 +6222,13 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                         dropdown.options = options.map { DropdownButton.Option(title: $0.title) }
                         dropdown.selectedIndex = options.firstIndex(of: choice) ?? 0
                         dropdown.onSelect = { [weak self] index in
-                            SitePermissions.setChoice(options[index], for: permission, origin: origin)
+                            SitePermissions.setChoice(options[index], for: permission, origin: origin, profile: profile.id)
                             self?.permissionsChangedHere.insert("\(origin)|\(permission.rawValue)")
                             self?.reloadPrivacy()
                             self?.layoutDocument()
                         }
                         return [makeRow(permission.title, detail: detail, keywords: choiceWords, control: dropdown) { [weak self] in
-                            SitePermissions.setChoice(.ask, for: permission, origin: origin)
+                            SitePermissions.setChoice(.ask, for: permission, origin: origin, profile: profile.id)
                             self?.permissionsChangedHere.remove("\(origin)|\(permission.rawValue)")
                         }]
                     }
@@ -6155,36 +6267,34 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                 }
             }
 
-            if let url, DarkPages.sitesOn.contains(site) || DarkPages.sitesOff.contains(site) || DarkPages.sitesForced.contains(site) {
-                let title = String(localized: "Dark page", comment: "Row in Settings › Privacy › Sites: draws this site's pages dark.")
+            if SiteControl.darkPage.isAvailable(in: controlContext) {
+                let control = SiteControl.darkPage
+                let title = control.title
                 add(title) { [weak self] in
                     let choices = DarkPages.SiteChoice.allCases
                     let dropdown = DropdownButton()
                     dropdown.options = choices.map { DropdownButton.Option(title: SitePanel.title(of: $0)) }
-                    dropdown.selectedIndex = choices.firstIndex(of: DarkPages.siteChoice(for: url)) ?? 0
+                    dropdown.selectedIndex = choices.firstIndex(of: control.darkPageChoice(in: controlContext)) ?? 0
                     dropdown.onSelect = { [weak self] index in
-                        DarkPages.setSiteChoice(choices[index], for: url)
+                        control.write(.darkPage(choices[index]), in: controlContext)
                         self?.reloadPrivacy()
                         self?.layoutDocument()
                     }
-                    return [makeRow(title, control: dropdown) { DarkPages.setChoice(nil, for: url) }]
+                    return [makeRow(title, control: dropdown) { control.clear(in: controlContext) }]
                 }
             }
 
-            if let url, KeepAwake.sites.contains(site) {
-                let title = String(localized: "Keep tabs awake", comment: "Row in Settings › Privacy › Sites: this site's tabs never go to sleep in the background.")
+            if SiteControl.keepAwake.isAvailable(in: controlContext) {
+                let control = SiteControl.keepAwake
+                let title = control.title
                 add(title) { [weak self] in
-                    let toggle = Toggle(isOn: true)
+                    let toggle = Toggle(isOn: control.isOn(in: controlContext))
                     toggle.onChange = { [weak self] on in
-                        KeepAwake.set(on, for: url)
+                        control.write(.keepAwake(on), in: controlContext)
                         self?.reloadPrivacy()
                         self?.layoutDocument()
                     }
-                    return [makeRow(title, control: toggle) {
-                        var awake = KeepAwake.sites
-                        awake.remove(site)
-                        KeepAwake.sites = awake
-                    }]
+                    return [makeRow(title, control: toggle) { control.clear(in: controlContext) }]
                 }
             }
 
@@ -6199,45 +6309,45 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                 }
             }
 
-            if let url, PageFullScreen.pageSites.contains(site) || PageFullScreen.screenSites.contains(site) {
-                add(SitePanel.fullScreenTitle) { [weak self] in
-                    let toggle = Toggle(isOn: PageFullScreen.choice(for: url) == .page)
+            if SiteControl.fullScreenFills.isAvailable(in: controlContext) {
+                let control = SiteControl.fullScreenFills
+                let title = control.title
+                add(title) { [weak self] in
+                    let toggle = Toggle(isOn: control.fullScreenFill(in: controlContext) == .page)
                     toggle.onChange = { [weak self] on in
-                        PageFullScreen.setChoice(on ? .page : .screen, for: url)
+                        control.write(.fullScreenFills(on ? .page : .screen), in: controlContext)
                         self?.reloadPrivacy()
                         self?.layoutDocument()
                     }
-                    return [makeRow(SitePanel.fullScreenTitle, control: toggle) { PageFullScreen.setChoice(nil, for: url) }]
+                    return [makeRow(title, control: toggle) { control.clear(in: controlContext) }]
                 }
             }
 
-            if let url, CookieBanners.sitesHandled.contains(site) || CookieBanners.sitesLeft.contains(site) {
-                let title = String(localized: "Cookie banners", comment: "Row in Settings › Privacy › Sites: what Zigzag does with the site's cookie consent pop-up.")
+            if SiteControl.cookieBanners.isAvailable(in: controlContext) {
+                let control = SiteControl.cookieBanners
+                let title = control.title
                 add(title) { [weak self] in
-                    let toggle = Toggle(isOn: CookieBanners.sitesHandled.contains(site))
+                    let toggle = Toggle(isOn: control.isOn(in: controlContext))
                     toggle.onChange = { [weak self] on in
-                        CookieBanners.setChoice(on, for: url)
+                        control.write(.cookieBanners(on), in: controlContext)
                         self?.reloadPrivacy()
                         self?.layoutDocument()
                     }
-                    return [makeRow(title, control: toggle) { CookieBanners.setChoice(nil, for: url) }]
+                    return [makeRow(title, control: toggle) { control.clear(in: controlContext) }]
                 }
             }
 
-            if let url, ContentBlocker.allowedSites.contains(site) {
-                let title = String(localized: "Ad blocking", comment: "Row in the site panel's This Site group.")
+            if SiteControl.adBlocking.isAvailable(in: controlContext) {
+                let control = SiteControl.adBlocking
+                let title = control.title
                 add(title) { [weak self] in
-                    let toggle = Toggle(isOn: false)
+                    let toggle = Toggle(isOn: control.isOn(in: controlContext))
                     toggle.onChange = { [weak self] on in
-                        ContentBlocker.setAllowed(!on, on: url)
+                        control.write(.adBlocking(on), in: controlContext)
                         self?.reloadPrivacy()
                         self?.layoutDocument()
                     }
-                    return [makeRow(title, control: toggle) {
-                        var allowed = ContentBlocker.allowedSites
-                        allowed.remove(site)
-                        ContentBlocker.allowedSites = allowed
-                    }]
+                    return [makeRow(title, control: toggle) { control.clear(in: controlContext) }]
                 }
             }
 
@@ -6261,15 +6371,17 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                 }
             }
 
-            if SiteBoosts.all[site]?.compatible == true {
-                add(SitePanel.compatibilityTitle) { [weak self] in
-                    let toggle = Toggle(isOn: true)
+            if SiteControl.compatibility.isAvailable(in: controlContext) {
+                let control = SiteControl.compatibility
+                let title = control.title
+                add(title) { [weak self] in
+                    let toggle = Toggle(isOn: control.isOn(in: controlContext))
                     toggle.onChange = { [weak self] on in
-                        SiteCompatibility.set(on, forSite: site)
+                        control.write(.compatibility(on), in: controlContext)
                         self?.reloadPrivacy()
                         self?.layoutDocument()
                     }
-                    return [makeRow(SitePanel.compatibilityTitle, control: toggle) { SiteCompatibility.set(false, forSite: site) }]
+                    return [makeRow(title, control: toggle) { control.clear(in: controlContext) }]
                 }
             }
 
@@ -6296,37 +6408,38 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                     }]
                 }
             }
-            // A kept choice, or one Zigzag sends by itself (#715): what Site Controls shows, read the same way.
-            let agent = SiteUserAgents.choice(forSite: site)
-            let builtIn = SiteUserAgents.builtIn(for: URL(string: "https://\(site)"))
-            if agent != nil || (builtIn?.site == site && SiteUserAgents.sent(for: URL(string: "https://\(site)")) == builtIn.map { .builtIn($0) }) {
+            if SiteControl.userAgent.isAvailable(in: controlContext) {
+                let control = SiteControl.userAgent
+                let title = control.title
+                let agent = control.userAgentChoice(in: controlContext)
+                let builtIn = SiteUserAgents.builtIn(for: url)
                 let detail = agent == nil ? builtIn?.note : nil
-                add(SiteUserAgents.title, detail ?? "") { [weak self] in
+                add(title, detail ?? "") { [weak self] in
                     // The same menu as Site Controls (#720).
                     let choices = SiteUserAgents.offered(with: agent, builtIn: builtIn)
                     let dropdown = DropdownButton()
                     dropdown.options = choices.map { SiteUserAgents.option($0, builtIn: builtIn) }
                     dropdown.selectedIndex = choices.firstIndex(of: agent) ?? 0
                     dropdown.onSelect = { [weak self] index in
-                        SiteUserAgents.keep(choices[index], forSite: site)
+                        control.write(.userAgent(choices[index]), in: controlContext)
                         self?.reloadPrivacy()
                         self?.layoutDocument()
                     }
                     // Nothing kept to clear: the menu is the way to change it.
-                    guard agent == nil else { return [makeRow(SiteUserAgents.title, control: dropdown) { SiteUserAgents.forget(site: site) }] }
-                    return [makeRow(SiteUserAgents.title, detail: detail, control: dropdown, clear: nil)]
+                    guard agent == nil else { return [makeRow(title, control: dropdown) { control.clear(in: controlContext) }] }
+                    return [makeRow(title, detail: detail, control: dropdown, clear: nil)]
                 }
             }
             if SiteIcons.all[site] != nil {
                 let title = String(localized: "Site icon", comment: "Row in Settings › Privacy › Sites: an icon you set for this site in Site Controls (Change Site Icon…), shown for its tabs, pinned tabs and favorites.")
                 add(title) { [makeRow(title, control: NSView()) { SiteIcons.forget(site: site) }] }
             }
-            if let certificate = ClientCertificates.kept(host: site) {
+            if let certificate = ClientCertificates.kept(host: site, profile: profile.id) {
                 let title = String(localized: "Certificate", comment: "Row in Settings › Privacy › Sites: the certificate from your Keychain this site is always sent.")
                 add(title, certificate.name) {
                     [makeRow(title, detail: certificate.name, control: NSView()) {
-                        ClientCertificates.forget(site: site)
-                        ClientCertificates.forgetSessions(site: site)
+                        ClientCertificates.forget(site: site, profile: profile.id)
+                        ClientCertificates.forgetSessions(site: site, in: profile.storeIfMade)
                     }]
                 }
             }
@@ -6338,30 +6451,23 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             let forget = PillButton(title: String(localized: "Forget", comment: "Button on a site's row in Settings › Privacy › Sites: forgets every choice made for it."))
             forget.onClick = { [weak self] _ in
                 if let origin {
-                    SitePermissions.forgetEverything(origin: origin)
+                    SitePermissions.forgetEverything(origin: origin, profile: profile.id)
                     // Also clears session answers the card reads (postponed or denied apps, Site Controls rows).
                     ExternalLinks.forgetAnswers(origin: origin)
                     PopupNotice.forgetAnswers(origin: origin)
-                    WebNotifications.shared.removeAll(origin: origin)
+                    WebNotifications.shared.removeAll(origin: origin, profile: profile.id)
                 }
                 self?.forgetPermissionsChanged(for: site)
-                ContentBlocker.allowedSites.remove(site)
+                for control in SiteControl.allCases { control.clear(in: controlContext) }
                 var off = ExtensionStore.extensionsOffSites(in: profile)
                 off.remove(site)
                 ExtensionStore.setExtensionsOffSites(off, in: profile)
                 ZoomLevels.forget(host: site)
-                DarkPages.setChoice(nil, for: URL(string: "https://\(site)"))
-                var awake = KeepAwake.sites
-                awake.remove(site)
-                KeepAwake.sites = awake
-                PageFullScreen.setChoice(nil, for: URL(string: "https://\(site)"))
-                CookieBanners.setChoice(nil, for: URL(string: "https://\(site)"))
                 SiteJavaScript.forget(site: site)
-                ClientCertificates.forget(site: site)
-                ClientCertificates.forgetSessions(site: site)
+                ClientCertificates.forget(site: site, profile: profile.id)
+                ClientCertificates.forgetSessions(site: site, in: profile.storeIfMade)
                 SiteBoosts.forget(site: site)
                 SiteIcons.forget(site: site)
-                SiteUserAgents.forget(site: site)
                 KeptCookies.remove(site, in: profile.id)
                 self?.reloadPrivacy()
                 self?.layoutDocument()
@@ -6563,10 +6669,12 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         }
     }
 
-    /// Settings › Developer's list of local servers whose certificate is trusted across launches, with Remove.
+    /// Settings › Developer's list of local servers whose certificate is trusted across launches, with Remove. The
+    /// list is the profile's chosen in the column: a choice is never another profile's.
     private func reloadTrustedCertificates() {
         trustedCertificatesGroup.removeAllRows()
-        let sites = CertificateExceptions.rememberedSites
+        let profileID = profile.id
+        let sites = CertificateExceptions.rememberedSites(in: profileID)
         // Empty, it says so as the lists beside it do, rather than leaving a gap under its heading.
         if sites.isEmpty {
             trustedCertificatesGroup.add(FormRow.empty(String(localized: "Servers whose certificate you trust show up here.", comment: "Explanation under “None yet” in Settings › Developer › Trusted Certificates.")))
@@ -6576,7 +6684,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             sites.map { site in
                 let remove = PillButton(title: String(localized: "Remove", comment: "Button on a row in Settings › Developer: takes the site or the page size off its list."))
                 remove.setAccessibilityLabel(String(localized: "Remove \(site.name)", comment: "VoiceOver name of the Remove button on a row in Settings › Developer: a local server whose certificate is trusted, like 10.0.0.10:8443."))
-                remove.onClick = { _ in CertificateExceptions.forgetRemembered(site) }
+                remove.onClick = { _ in CertificateExceptions.forgetRemembered(site, of: profileID) }
                 return FormRow(title: site.name, icon: SettingsIcon.symbol("lock"), control: remove)
             }
         }
@@ -6645,10 +6753,10 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                 Task { @MainActor in await model.clear(.cache, of: entry) }
             }
         case .cookies:
-            confirm(title: String(localized: "Clear cookies for \(site)?", comment: "Title of the sheet that clears one site's cookies and saved data, from its box in Settings › Privacy › Stored by Websites; the site, like apple.com."),
-                    message: String(localized: "You’ll be signed out of \(site). Its cache stays, and your passwords, pinned tabs and history stay too.",
+            confirm(title: String(localized: "Clear cookies and saved data for \(site)?", comment: "Title of the sheet that clears one site's cookies and saved data, from its box in Settings › Privacy › Stored by Websites; the site, like apple.com."),
+                    message: String(localized: "You’ll be signed out of \(site), and its saved data is deleted, like drafts and offline copies. This can’t be undone. Its cache stays, and your passwords, pinned tabs and history stay too.",
                                     comment: "Message of the sheet that clears one site's cookies and saved data, from its box in Settings › Privacy › Stored by Websites; the site, like apple.com."),
-                    action: String(localized: "Clear Cookies", comment: "Button of the sheet that clears cookies.")) {
+                    action: String(localized: "Clear Cookies and Saved Data", comment: "Button of the sheet that clears cookies and saved data.")) {
                 Task { @MainActor in await model.clear(.cookies, of: entry) }
             }
         }
@@ -7187,23 +7295,42 @@ enum DefaultBrowser {
             || Bundle(url: app)?.bundleIdentifier == Bundle.main.bundleIdentifier
     }
 
-    static func make(completion: @escaping @MainActor @Sendable () -> Void = {}) {
+    /// Said when macOS leaves the browser as it was without being told no, as a managed Mac refuses: the row and the
+    /// menu item still offer the change, and System Settings › Desktop & Dock is where the Mac keeps it.
+    static var notChanged: String {
+        Words.sentences(String(localized: "macOS didn’t change your default browser.",
+                                comment: "First sentence of the toast after Set as Default, or Zigzag › Set as Default Browser, when macOS left the default browser as it was without being told no, as on a managed Mac."),
+                        String(localized: "Choose Zigzag in System Settings › Desktop & Dock.",
+                                comment: "Second sentence of the toast after Set as Default when macOS left the default browser as it was. System Settings and Desktop & Dock are names macOS uses; match them."))
+    }
+
+    /// Whether macOS's answer to the question is the person saying no, which needs no word from Zigzag.
+    static func wasCancelled(_ error: Error?) -> Bool {
+        guard let error = error as NSError? else { return false }
+        return (error.domain == NSCocoaErrorDomain && error.code == NSUserCancelledError)
+            || (error.domain == NSOSStatusErrorDomain && error.code == -128)
+    }
+
+    /// `completion` hears whether the question was cancelled.
+    static func make(completion: @escaping @MainActor @Sendable (_ cancelled: Bool) -> Void = { _ in }) {
         let app = Bundle.main.bundleURL
         // macOS asks once, for http, and that answer makes Zigzag the web browser. Asking for https at the same time
         // put a second, identical question on screen; it's only asked after, and only if the first didn't cover it.
         NSWorkspace.shared.setDefaultApplication(at: app, toOpenURLsWithScheme: "http") { error in
             guard error == nil else {
-                DispatchQueue.main.async { completion() }
+                let cancelled = wasCancelled(error)
+                DispatchQueue.main.async { completion(cancelled) }
                 return
             }
             DispatchQueue.main.async {
                 guard let https = URL(string: "https://example.com"),
                       NSWorkspace.shared.urlForApplication(toOpen: https)?.standardizedFileURL != app.standardizedFileURL else {
-                    completion()
+                    completion(false)
                     return
                 }
-                NSWorkspace.shared.setDefaultApplication(at: app, toOpenURLsWithScheme: "https") { _ in
-                    DispatchQueue.main.async { completion() }
+                NSWorkspace.shared.setDefaultApplication(at: app, toOpenURLsWithScheme: "https") { error in
+                    let cancelled = wasCancelled(error)
+                    DispatchQueue.main.async { completion(cancelled) }
                 }
             }
         }

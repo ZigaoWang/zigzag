@@ -150,7 +150,7 @@ Aktualizacje instalują się same. Co zmieniło się w każdej wersji, opisują 
 ## Opinie
 
 - **Błędy i pomysły:** [zgłoś problem](https://github.com/ZigaoWang/zigzag/issues/new/choose) albo użyj „Pomoc” › „Wyślij opinię…” w aplikacji. W przypadku błędu „Pomoc” › „Zgłoś problem…” tworzy raport, który możesz przeczytać przed wysłaniem.
-- **E-mail:** a@zigao.wang
+- **E-mail:** a+zigzag@zigao.wang
 - **Problemy z bezpieczeństwem:** zobacz [SECURITY.md](../../../SECURITY.md). Nie publikuj ich w publicznych zgłoszeniach.
 
 ## Kompilacja ze źródeł

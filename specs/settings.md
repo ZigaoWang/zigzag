@@ -33,6 +33,10 @@
   Test: SiteSearchLearningTests.theSheetSwitchOnlyTurnsASiteOnOrOff
 - The search address → any page of the site's results, pasted: where the words go is found as the example's words, zigzag, the part of the address sites use for search (q, query, search_query, k, keyword and the like) or the step after /search/, and shown as a "search term" pill in the address under the field; empty, the field says in two steps how to fill it. One with %s or {query} as before. A site's address shows with the example's words in place of %s.
   Test: SiteSearchLearningTests.aPastedResultsAddressBecomesTheSearchAddress
+- A pasted address with its search words deleted → a usual name with words in it still wins, as above; else the one emptied part (`?s=`, a bare `?s`) is where they go; with more than one emptied, the one with a usual name, else none.
+  Test: SiteSearchTests.anEmptiedQueryIsTheSearchTerm
+- The example under the fields → the shortcut and Tab, then the "search term" pill, then the site, not a made-up search.
+  Test: SiteSearchTests.theExampleRowShowsTheSearchTermPill
 - Zigzag's own sites include Google Drive ("drive") and Gmail ("gmail") → Tab searches your Drive files or your mail.
   Test: SiteSearchTests.googleDriveAndGmailAreSearchedFromTheBar
 - Add Site… with a name, a keyword and an address with %s or {query} → typing the keyword, or the start of the name, in the command bar offers Search and the name; Tab searches that site, as with Zigzag's own.
@@ -151,6 +155,11 @@
   Test: MiniPlayerDockTests.theSettingIsTheSameChoiceAsTheDockButton
 
 ## Installed Apps
+- Open an installed app whose bundle was moved or deleted, or which won't start → a sheet says it couldn't open, naming the app, with Reinstall and Show in Finder instead of nothing; Reinstall makes the app again in its folder and opens it, Show in Finder shows the app or its folder.
+  Test: WebAppTests.openingAnAppThatCantBeOpenedSaysWhy
+- An installed app's small app asks Zigzag for its window with a `zigzag-webapp:` link whose id is percent-encoded as one path part, and only opens it with a Zigzag whose bundle id, code signature and recorded signing team check out.
+  Test: WebAppTests.launcherLinksEscapeTheIDAsOnePathPart
+  Test: WebAppTests.hostMustBeValidlySignedWithTheRecordedBundleID
 - An installed app on a disk that isn't connected → it stays in Settings › General › Installed Apps and in what's saved, marked On a disk that isn't connected, with Open and Show in Finder off until the disk is back.
   Test: WebAppTests.anAppOnADiskThatIsntConnectedStaysListed
 - A folder of apps linked to a disk that isn't connected, like ~/Applications on an external disk → its apps count as on that disk and stay listed.

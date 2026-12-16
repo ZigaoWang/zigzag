@@ -104,19 +104,58 @@ struct ClientCertificatesTests {
         withDefaults {
             let store = WKWebsiteDataStore.default()
             let a = info("Work ID", sha: "AA")
-            ClientCertificates.noteChosen(a, host: "Login.Example.com", store: store, always: true)
-            #expect(ClientCertificates.kept(host: "login.example.com") == .init(sha256: "AA", name: "Work ID"))
-            #expect(ClientCertificates.sites == ["login.example.com"])
+            ClientCertificates.noteChosen(a, host: "Login.Example.com", store: store, always: true, profile: Profile.defaultID)
+            #expect(ClientCertificates.kept(host: "login.example.com", profile: Profile.defaultID) == .init(sha256: "AA", name: "Work ID"))
+            #expect(ClientCertificates.sites(profile: Profile.defaultID) == ["login.example.com"])
             #expect(ClientCertificates.sessionAnswer(host: "login.example.com", store: store) == .identity(sha256: "AA"))
-            ClientCertificates.forget(site: "login.example.com")
-            ClientCertificates.forgetSessions(site: "login.example.com")
-            #expect(ClientCertificates.kept(host: "login.example.com") == nil)
+            ClientCertificates.forget(site: "login.example.com", profile: Profile.defaultID)
+            ClientCertificates.forgetSessions(site: "login.example.com", in: store)
+            #expect(ClientCertificates.kept(host: "login.example.com", profile: Profile.defaultID) == nil)
             #expect(ClientCertificates.sessionAnswer(host: "login.example.com", store: store) == nil)
             // Without "always" it's session only.
-            ClientCertificates.noteChosen(a, host: "intranet.example", store: store, always: false)
-            #expect(ClientCertificates.kept(host: "intranet.example") == nil)
+            ClientCertificates.noteChosen(a, host: "intranet.example", store: store, always: false, profile: Profile.defaultID)
+            #expect(ClientCertificates.kept(host: "intranet.example", profile: Profile.defaultID) == nil)
             #expect(ClientCertificates.sessionAnswer(host: "intranet.example", store: store) == .identity(sha256: "AA"))
-            ClientCertificates.forgetSessions(site: "intranet.example")
+            ClientCertificates.forgetSessions(site: "intranet.example", in: store)
+        }
+    }
+
+    /// #802: a kept certificate is the profile's whose page chose it, and forgetting it there leaves the others'.
+    @Test func aKeptCertificateBelongsToItsProfile() {
+        withDefaults {
+            let store = WKWebsiteDataStore.default()
+            let work = UUID()
+            let a = info("Work ID", sha: "AA"), b = info("Home ID", sha: "BB")
+            ClientCertificates.noteChosen(a, host: "login.example.com", store: store, always: true, profile: work)
+            ClientCertificates.noteChosen(b, host: "login.example.com", store: store, always: true, profile: Profile.defaultID)
+            #expect(ClientCertificates.kept(host: "login.example.com", profile: work)?.sha256 == "AA")
+            #expect(ClientCertificates.kept(host: "login.example.com", profile: Profile.defaultID)?.sha256 == "BB")
+            #expect(ClientCertificates.sites(profile: work) == ["login.example.com"])
+            ClientCertificates.forget(site: "login.example.com", profile: work)
+            #expect(ClientCertificates.kept(host: "login.example.com", profile: work) == nil)
+            #expect(ClientCertificates.kept(host: "login.example.com", profile: Profile.defaultID)?.sha256 == "BB")
+            ClientCertificates.forgetAll(profile: Profile.defaultID)
+            #expect(ClientCertificates.sites(profile: Profile.defaultID).isEmpty)
+        }
+    }
+
+    /// #802: a certificate kept when choices were one list for every profile stays with every profile there was.
+    @Test func aChoiceKeptBeforeIsEveryExistingProfiles() {
+        withDefaults {
+            let store = WKWebsiteDataStore.default()
+            let work = UUID(), own = UUID(), later = UUID()
+            ClientCertificates.noteChosen(info("Old ID", sha: "AA"), host: "login.example.com", store: store, always: true,
+                                          profile: Profile.defaultID)
+            ClientCertificates.noteChosen(info("Own ID", sha: "BB"), host: "own.example.com", store: store, always: true, profile: own)
+            ClientCertificates.shareOldChoices(with: [Profile.defaultID, work, own])
+            #expect(ClientCertificates.kept(host: "login.example.com", profile: work)?.sha256 == "AA")
+            #expect(ClientCertificates.kept(host: "login.example.com", profile: Profile.defaultID)?.sha256 == "AA")
+            // A profile that already has its own keeps them as they are.
+            #expect(ClientCertificates.kept(host: "login.example.com", profile: own) == nil)
+            #expect(ClientCertificates.kept(host: "own.example.com", profile: own)?.sha256 == "BB")
+            // Once only: a profile made later starts with none.
+            ClientCertificates.shareOldChoices(with: [Profile.defaultID, work, own, later])
+            #expect(ClientCertificates.sites(profile: later).isEmpty)
         }
     }
 
@@ -124,15 +163,20 @@ struct ClientCertificatesTests {
         withDefaults {
             let privateStore = WKWebsiteDataStore.nonPersistent()
             let other = WKWebsiteDataStore.nonPersistent()
-            ClientCertificates.noteChosen(info("Work ID", sha: "AA"), host: "login.example.com", store: privateStore, always: true)
-            #expect(ClientCertificates.kept(host: "login.example.com") == nil)
-            #expect(ClientCertificates.sites.isEmpty)
+            ClientCertificates.noteChosen(info("Work ID", sha: "AA"), host: "login.example.com", store: privateStore, always: true, profile: Profile.defaultID)
+            #expect(ClientCertificates.kept(host: "login.example.com", profile: Profile.defaultID) == nil)
+            #expect(ClientCertificates.sites(profile: Profile.defaultID).isEmpty)
             #expect(ClientCertificates.defaults.dictionaryRepresentation()["ClientCertificateChoices"] == nil)
             // Per session: another window doesn't have it.
             #expect(ClientCertificates.sessionAnswer(host: "login.example.com", store: privateStore) == .identity(sha256: "AA"))
             #expect(ClientCertificates.sessionAnswer(host: "login.example.com", store: other) == nil)
             ClientCertificates.noteDeclined(host: "other.example", store: privateStore, now: Date(timeIntervalSince1970: 0))
             #expect(ClientCertificates.sessionAnswer(host: "other.example", store: privateStore) == .declined(until: Date(timeIntervalSince1970: ClientCertificates.declineHolds)))
+            // Forgetting a session choice clears the store it is given only (#802).
+            ClientCertificates.noteChosen(info("Home ID", sha: "BB"), host: "login.example.com", store: other, always: false, profile: Profile.defaultID)
+            ClientCertificates.forgetSessions(site: "login.example.com", in: privateStore)
+            #expect(ClientCertificates.sessionAnswer(host: "login.example.com", store: privateStore) == nil)
+            #expect(ClientCertificates.sessionAnswer(host: "login.example.com", store: other) == .identity(sha256: "BB"))
         }
     }
 

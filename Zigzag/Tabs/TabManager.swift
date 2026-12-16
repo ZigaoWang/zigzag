@@ -443,8 +443,9 @@ final class TabManager {
     /// What counts as one site for placing tabs: the registrable domain (mail.google.com and docs.google.com are
     /// google.com), or the whole host where there isn't one (an IP address, localhost).
     nonisolated static func site(of url: URL?) -> String? {
-        guard let url, url.scheme == "http" || url.scheme == "https", let host = url.host()?.lowercased(), !host.isEmpty else { return nil }
-        return PublicSuffix.registrableDomain(host) ?? host
+        guard let url, let identity = SiteIdentity(url: url), let scheme = identity.scheme,
+              scheme == "http" || scheme == "https" else { return nil }
+        return identity.site
     }
 
     /// Where a new tab lands in a space's list: next to the tab it came from (after the others it already opened, so a
@@ -2206,7 +2207,7 @@ final class TabManager {
     /// `tab` into the group on screen with `current`, where `drop` puts it (`TileDrop`): beside a page alone, the two
     /// make a split. A page it takes the place of goes back to being a tab of its own, where it is in the list.
     func tile(_ tab: Tab, beside current: Tab, _ drop: TileDrop.Kind) {
-        guard canTile(tab, beside: current) else { return }
+        guard canTile(tab, beside: current) || drop == replacing(current) && canTake(tab, placeOf: current) else { return }
         guard let index = splits.firstIndex(where: { $0.contains(current.id) }) else {
             guard let pair = SplitPair.pair(current.id, tab.id, drop) else { return }
             makeSplit(current, with: tab, otherOnRight: pair.right == tab.id, vertical: pair.vertical)
@@ -2223,6 +2224,31 @@ final class TabManager {
         tab.ensureWebView()
         structureChanged()
         select(tab)
+    }
+
+    /// The drop that puts a page in `pane`'s own place in its split; nil when it's in none.
+    func replacing(_ pane: Tab) -> TileDrop.Kind? {
+        split(for: pane)?.ids.firstIndex(of: pane.id).map { .replace($0) }
+    }
+
+    /// Whether `tab` may take `pane`'s place in its split (#932): both plain tabs of one space, `tab` in no split, and
+    /// fit to be beside each page left there.
+    func canTake(_ tab: Tab, placeOf pane: Tab) -> Bool {
+        guard tab !== pane, tab.bookmarkID == nil, pane.bookmarkID == nil, tab.url != nil, tab.spaceID == pane.spaceID,
+              split(for: tab) == nil, split(for: pane) != nil else { return false }
+        return partners(of: pane).allSatisfy { canSplit(tab, with: $0) }
+    }
+
+    /// The plain tab `offset` rows from `pane` in its space's list, wrapping, that can take its place in its split
+    /// (#932); nil if there's none.
+    func paneStep(from pane: Tab, by offset: Int) -> Tab? {
+        let list = tabs(in: pane.spaceID)
+        guard offset != 0, let start = list.firstIndex(where: { $0 === pane }) else { return nil }
+        for step in 1..<max(list.count, 1) {
+            let tab = list[((start + offset.signum() * step) % list.count + list.count) % list.count]
+            if canTake(tab, placeOf: pane) { return tab }
+        }
+        return nil
     }
 
     /// Takes one page out of its tile group, which closes up around the gap; out of a split of two, the split ends.
@@ -2847,9 +2873,10 @@ final class TabManager {
     }
 
     private func checkIdleTabs() {
-        // Kept awake: what's on screen (both halves of a split), calls, floating pages and notifying sites. Favorites
-        // and keep-awake sites too, unless memory is critical (TabSleep). Other spaces sleep normally; snapshots cover
-        // swipes. With shared tabs (#162) the oldest window checks for all, keeping each one's visible pages.
+        // Kept awake: what's on screen (both halves of a split), calls, floating pages and notifying sites. A page
+        // holding a file you picked stays awake too, so its upload isn't cut short (#877). Favorites and keep-awake
+        // sites too, unless memory is critical (TabSleep). Other spaces sleep normally; snapshots cover swipes. With
+        // shared tabs (#162) the oldest window checks for all, keeping each one's visible pages.
         let windows = store.managers.isEmpty ? [self] : store.managers
         guard windows.first === self else { return }
         var selectedIDs = Set<UUID>()
@@ -2864,8 +2891,8 @@ final class TabManager {
             TabSleep.Candidate(id: $0.id, unseen: now.timeIntervalSince($0.lastActivated),
                                mustStay: selectedIDs.contains($0.id) || MiniWindowController.shows($0) || $0.isPlayingAudio
                                    || $0.isInUse || $0.notifiesUser,
-                               hasTypedText: $0.pageState?.hasTypedText == true, isFavorite: $0.isFavorite,
-                               keptAwake: KeepAwake.isOn(for: $0.url), isLoading: $0.isLoading)
+                               hasTypedText: $0.pageState?.hasTypedText == true, hasChosenFile: $0.holdsChosenFile,
+                               isFavorite: $0.isFavorite, keptAwake: KeepAwake.isOn(for: $0.url), isLoading: $0.isLoading)
         }
         let byID = Dictionary(live.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let after = TabSleep.after
@@ -2896,9 +2923,9 @@ final class TabManager {
 
     /// Puts tabs to sleep that you chose (Suspend Page), as Zigzag puts one to sleep: its page let go, where you were
     /// and its history kept, loaded again when you click it. One you're on goes out of sight first, once its page has
-    /// said it holds nothing you typed: one page of a split leaves the split, which stays on the rest, as closing it
-    /// does; a page alone, or a whole split, goes to where closing it would go, and stays when there's nowhere.
-    /// `refused` hears each that stayed awake, and why.
+    /// said it holds nothing you typed or a file you picked: one page of a split leaves the split, which stays on the
+    /// rest, as closing it does; a page alone, or a whole split, goes to where closing it would go, and stays when
+    /// there's nowhere. `refused` hears each that stayed awake, and why.
     func suspend(chosen: [Tab], refused: @escaping (Tab, Tab.StaysAwake) -> Void) {
         var sleepers: [Tab] = []
         for tab in chosen where maySuspend(tab) {
@@ -2909,15 +2936,15 @@ final class TabManager {
         for tab in sleepers where !onScreen.contains(where: { $0 === tab }) { putToSleep(tab, refused: refused) }
         guard !onScreen.isEmpty else { return }
         // Asked before you're moved, so a page that stays awake never takes you off it.
-        var typed: [Tab] = []
+        var holding: [(tab: Tab, why: Tab.StaysAwake)] = []
         var waiting = onScreen.count
         for tab in onScreen {
-            tab.checkTypedText { [weak self] hasTyped in
-                if hasTyped { typed.append(tab) }
+            tab.checkStaysAwake { [weak self] why in
+                if let why { holding.append((tab, why)) }
                 waiting -= 1
                 guard waiting == 0, let self else { return }
-                for tab in typed { refused(tab, .typedText) }
-                self.leaveScreen(onScreen.filter { tab in !typed.contains { $0 === tab } && self.maySuspend(tab) }, refused: refused)
+                for refusal in holding { refused(refusal.tab, refusal.why) }
+                self.leaveScreen(onScreen.filter { tab in !holding.contains { $0.tab === tab } && self.maySuspend(tab) }, refused: refused)
             }
         }
     }

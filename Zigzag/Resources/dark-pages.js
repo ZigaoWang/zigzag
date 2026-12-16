@@ -135,6 +135,9 @@
       + `border-color: #776e62 !important; color: ${t.darkSchemeTextColor} !important; }`;
   };
   let started = 0;
+  // Dark Reader's pass over the page has run, so its fixes are the ones on it. A pass still to come reads `fix()` when
+  // it runs (`startSoon`), which is the choices as they are then.
+  let passDone = false;
   // The page's first paint with something in it, which WebKit holds back until there's enough to show: the pass
   // waits for it, so it doesn't hold the paint back too.
   let painted = isTop ? performance.getEntriesByName('first-contentful-paint').length > 0 : true;
@@ -157,6 +160,7 @@
       if (run !== started || !darkened) return;
       started++;
       DarkReader.enable(theme(), fix());
+      passDone = true;
       // Its pass done, the page's color is told again as it's drawn now.
       requestAnimationFrame(() => { if (darkened) { fallback.remove(); send(); } });
       setTimeout(() => { if (darkened) fallback.remove(); }, 1000);
@@ -168,6 +172,7 @@
   const apply = (on) => {
     if (on === darkened) return;
     darkened = on;
+    passDone = false;
     started++;
     if (on) {
       dropPrepaint();
@@ -646,9 +651,14 @@
     // Zigzag's choice changed (a setting, the site's own row, the Mac's appearance).
     set(config2) {
       const themeWas = JSON.stringify(config.theme);
+      const fixWas = JSON.stringify(fix());
       Object.assign(config, config2);
-      // Pure black changed: drawn again with the new theme.
-      if (darkened && JSON.stringify(config.theme) !== themeWas) DarkReader.enable(theme(), fix());
+      // The theme changed, or the fixes did (a page that changed its address without loading, a tab's first document
+      // before its site's fixes were known): drawn again with them. Dark Reader takes fixes only when it's started
+      // with them, and a pass still to come reads the new ones as they are then.
+      if (darkened && passDone && (JSON.stringify(config.theme) !== themeWas || JSON.stringify(fix()) !== fixWas)) {
+        DarkReader.enable(theme(), fix());
+      }
       check();
     },
     check,

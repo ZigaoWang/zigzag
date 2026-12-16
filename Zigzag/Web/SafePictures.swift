@@ -81,7 +81,7 @@ nonisolated final class SafePictures: @unchecked Sendable {
             let task = Task.detached(priority: .utility) { [self] () -> Read in
                 let read: Read
                 if case .answered(let reply) = await request(data, maxSide: side) {
-                    let picture = reply.flatMap(Self.picture(from:))
+                    let picture = reply.flatMap { Self.picture(from: $0) }
                     // A definite answer, either way; a failure (too slow, the helper gone twice) isn't kept.
                     cache.setObject(Kept(picture), forKey: key as NSString, cost: picture.map { $0.image.width * $0.image.height * 4 } ?? 64)
                     read = picture.map(Read.picture) ?? .notAPicture
@@ -95,6 +95,14 @@ nonisolated final class SafePictures: @unchecked Sendable {
             return task
         }
         return await task.value
+    }
+
+    /// A large picture (a space's background from a backup), at most `maxSide` pixels across, read with nothing else
+    /// in the helper. Never kept.
+    func decodeLarge(_ data: Data, maxSide: Int = PictureLimits.large.maxSide) async -> Picture? {
+        guard let format = PictureFormat.sniff(data, limits: .large), PictureLimits.large.allows(format),
+              case .answered(let reply) = await request(data, maxSide: min(max(maxSide, 1), PictureLimits.large.maxSide), large: true) else { return nil }
+        return reply.flatMap { Self.picture(from: $0, limits: .large) }
     }
 
     /// The helper's own answer, for any bytes (the allowlist is checked again there). Never kept.
@@ -121,18 +129,20 @@ nonisolated final class SafePictures: @unchecked Sendable {
     /// One picture, in its turn. If the helper goes before answering, it's asked again, once, on a fresh connection
     /// and alone: whatever brought the helper down then brings down nothing else. One that ran out of time isn't
     /// asked again: it's the one most likely stuck.
-    private func request(_ data: Data, maxSide: Int) async -> Outcome {
-        await slots.acquire(1)
-        let first = await send(data, maxSide: maxSide)
-        slots.release(1)
+    /// A large picture is always asked alone: it takes every turn, so the helper holds only it.
+    private func request(_ data: Data, maxSide: Int, large: Bool = false) async -> Outcome {
+        let weight = large ? concurrency : 1
+        await slots.acquire(weight)
+        let first = await send(data, maxSide: maxSide, large: large)
+        slots.release(weight)
         guard case .broken = first else { return first }
         await slots.acquire(concurrency)
-        let again = await send(data, maxSide: maxSide)
+        let again = await send(data, maxSide: maxSide, large: large)
         slots.release(concurrency)
         return again
     }
 
-    private func send(_ data: Data, maxSide: Int) async -> Outcome {
+    private func send(_ data: Data, maxSide: Int, large: Bool) async -> Outcome {
         let link = currentLink()
         let once = Once()
         return await withCheckedContinuation { (continuation: CheckedContinuation<Outcome, Never>) in
@@ -140,12 +150,15 @@ nonisolated final class SafePictures: @unchecked Sendable {
                 if once.claim() { continuation.resume(returning: outcome) }
             }
             // Too slow: this one alone ends. The helper ends itself over a picture stuck in it, and what else was
-            // in it then is asked again.
-            DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + timeout) { finish(.timedOut) }
-            link.decode(data, maxSide: maxSide, reply: { finish(.answered($0)) }, failed: { [weak self] in
+            // in it then is asked again. A large picture takes longer to send and read.
+            DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + (large ? timeout * 4 : timeout)) { finish(.timedOut) }
+            let reply: @Sendable (DecodedPicture?) -> Void = { finish(.answered($0)) }
+            let failed: @Sendable () -> Void = { [weak self] in
                 self?.drop(link)
                 finish(.broken)
-            })
+            }
+            if large { link.decodeLarge(data, maxSide: maxSide, reply: reply, failed: failed) }
+            else { link.decode(data, maxSide: maxSide, reply: reply, failed: failed) }
         }
     }
 
@@ -169,8 +182,8 @@ nonisolated final class SafePictures: @unchecked Sendable {
     }
 
     /// The pixels the helper sent, checked for size and length, as an image. Nothing here decodes anything.
-    static func picture(from reply: DecodedPicture) -> Picture? {
-        guard reply.isWellFormed, let space = CGColorSpace(name: CGColorSpace.sRGB),
+    static func picture(from reply: DecodedPicture, limits: PictureLimits = .icon) -> Picture? {
+        guard reply.isWellFormed(limits), let space = CGColorSpace(name: CGColorSpace.sRGB),
               let provider = CGDataProvider(data: reply.pixels as CFData),
               let image = CGImage(width: reply.width, height: reply.height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: reply.width * 4,
                                   space: space, bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
@@ -198,7 +211,15 @@ nonisolated final class SafePictures: @unchecked Sendable {
 /// connection broke before it came.
 nonisolated protocol PictureLink: AnyObject, Sendable {
     func decode(_ data: Data, maxSide: Int, reply: @escaping @Sendable (DecodedPicture?) -> Void, failed: @escaping @Sendable () -> Void)
+    func decodeLarge(_ data: Data, maxSide: Int, reply: @escaping @Sendable (DecodedPicture?) -> Void, failed: @escaping @Sendable () -> Void)
     func invalidate()
+}
+
+nonisolated extension PictureLink {
+    /// A stand-in helper reads large pictures as any other.
+    func decodeLarge(_ data: Data, maxSide: Int, reply: @escaping @Sendable (DecodedPicture?) -> Void, failed: @escaping @Sendable () -> Void) {
+        decode(data, maxSide: maxSide, reply: reply, failed: failed)
+    }
 }
 
 /// The helper over XPC.
@@ -216,6 +237,11 @@ nonisolated final class XPCPictureLink: PictureLink, @unchecked Sendable {
         // on it hears so here.
         guard let proxy = connection.remoteObjectProxyWithErrorHandler({ _ in failed() }) as? PictureDecoding else { failed(); return }
         proxy.decode(data, maxSide: maxSide, reply: reply)
+    }
+
+    func decodeLarge(_ data: Data, maxSide: Int, reply: @escaping @Sendable (DecodedPicture?) -> Void, failed: @escaping @Sendable () -> Void) {
+        guard let proxy = connection.remoteObjectProxyWithErrorHandler({ _ in failed() }) as? PictureDecoding else { failed(); return }
+        proxy.decodeLarge(data, maxSide: maxSide, reply: reply)
     }
 
     func invalidate() { connection.invalidate() }

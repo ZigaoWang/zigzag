@@ -7,7 +7,7 @@ import WebKit
 /// install, as the bar over the page does; removing asks first, as Settings does. Only the store's own page, in the
 /// tab itself (never a frame), is heard; any other page that posts here gets nothing.
 enum WebStoreButton {
-    static let messageName = "zigzagWebStore"
+    nonisolated static let messageName = PageBridgeName.random()
     static let host = "chromewebstore.google.com"
     /// How long a listing's page has to ask before the bar over it shows instead.
     static let grace: TimeInterval = 2
@@ -26,8 +26,11 @@ enum WebStoreButton {
     static let source: String = {
         let file = Bundle.main.url(forResource: "web-store", withExtension: "js").flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
         guard let data = try? JSONSerialization.data(withJSONObject: config, options: .sortedKeys),
-              let json = String(data: data, encoding: .utf8) else { return file }
+              let json = String(data: data, encoding: .utf8) else {
+            return file.replacingOccurrences(of: "__HANDLER__", with: messageName)
+        }
         return file.replacingOccurrences(of: "const config = {};", with: "const config = \(json);")
+            .replacingOccurrences(of: "__HANDLER__", with: messageName)
     }()
 
     static func attach(to configuration: WKWebViewConfiguration) {

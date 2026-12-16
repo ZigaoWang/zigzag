@@ -70,7 +70,7 @@ final class BrowserWindow: NSWindow {
     /// `window.close()` and an extension closing it all take this one way out.
     override func performClose(_ sender: Any?) {
         if let mini = windowController as? MiniWindowController, mini.isDockedInPage {
-            mini.closeInPage()
+            mini.closeInPage(asking: true)
             return
         }
         super.performClose(sender)
@@ -186,7 +186,7 @@ final class BrowserWindow: NSWindow {
     static let browserActions: Set<String> = [
         "showSettings:", "showPasswords:", "hide:", "hideOtherApplications:", "terminate:", "quitFromMenu:",
         "newTab:", "newWindow:", "newPrivateWindow:", "openLocation:", "closeTab:", "closeOtherTabs:", "performClose:",
-        "reopenClosedTab:", "selectNextTab:", "selectPreviousTab:", "selectTabByNumber:",
+        "reopenClosedTab:", "selectNextTab:", "selectPreviousTab:", "selectTabByNumber:", "showNextTabInPane:", "showPreviousTabInPane:",
         "nextSpace:", "previousSpace:", "selectSpaceByNumber:", "showSpaceSwitcher:", "newSpace:", "reloadPage:", "reloadPageFromOrigin:", "stopLoading:",
         "performMiniaturize:", "toggleFullScreen:", "toggleBrowserSidebar:", "toggleDeskView:", "showWebInspector:",
         "showDownloads:", "showHistory:", "hideWebApp:", "quitWebApp:",
@@ -273,6 +273,23 @@ final class BrowserWindow: NSWindow {
         super.noResponder(for: eventSelector)
     }
 
+    /// Tests: stands in for macOS full screen, which a test window never enters.
+    var debugInFullScreen: Bool?
+
+    /// Plain Esc in macOS full screen with no page filling itself stays with the page, as in Safari and Chrome (#942).
+    override func cancelOperation(_ sender: Any?) {
+        if keepsFullScreen(on: NSApp.currentEvent) { return }
+        super.cancelOperation(sender)
+    }
+
+    /// Whether AppKit is kept from leaving full screen on this key.
+    func keepsFullScreen(on event: NSEvent?) -> Bool {
+        guard debugInFullScreen ?? styleMask.contains(.fullScreen), let event, event.type == .keyDown, event.keyCode == 53,
+              event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty else { return false }
+        guard let controller = windowController as? BrowserWindowController else { return true }
+        return PageFullScreen.pageInFullScreen(in: controller) == nil
+    }
+
     /// Set when Delete closes picked sidebar rows: the rest of that press, held down, goes nowhere (#375).
     var holdsBackDeleteRepeats = false
 
@@ -294,7 +311,6 @@ final class BrowserWindow: NSWindow {
         }
         if event.type == .keyDown, !event.modifierFlags.contains(.command), firstResponder is WKWebView {
             UndoClock.lastPageEdit = Date()
-            UndoClock.lastPageInput = Date()
             sidebarHasTheClick = false
         }
         if dropsSpentClick(event) { return }
@@ -374,7 +390,6 @@ final class BrowserWindow: NSWindow {
         // A click in a page counts too: a web app (Figma, Docs) keeps its own undo, which a click can change.
         if hit.map(Self.isInPage) == true {
             UndoClock.lastPageEdit = Date()
-            UndoClock.lastPageInput = Date()
         }
     }
 
@@ -738,17 +753,18 @@ final class BrowserWindow: NSWindow {
         return image
     }
 
+    /// The window's measured traffic-light metrics: the span AppKit's buttons take and their height, from the one
+    /// shared definition.
+    var chromeMetrics: WindowChromeMetrics {
+        WindowChromeMetrics(close: standardWindowButton(.closeButton), zoom: standardWindowButton(.zoomButton), spacing: buttonSpacing)
+    }
+
     /// Width the traffic lights take up, including their trailing gap. From their spacing once it's measured: read
     /// mid-move (AppKit putting them back at the window's left while they sit by a sidebar on the right), the
     /// buttons' own frames can come out bunched up or reversed.
-    var trafficLightsWidth: CGFloat {
-        guard let close = standardWindowButton(.closeButton), let zoom = standardWindowButton(.zoomButton) else { return 60 }
-        if let buttonSpacing { return buttonSpacing * 2 + close.frame.width }
-        let measured = zoom.frame.maxX - close.frame.minX
-        return measured > close.frame.width ? measured : 60
-    }
+    var trafficLightsWidth: CGFloat { chromeMetrics.trafficLightsWidth }
 
-    var trafficLightHeight: CGFloat { standardWindowButton(.closeButton)?.frame.height ?? 14 }
+    var trafficLightHeight: CGFloat { chromeMetrics.trafficLightHeight }
 }
 
 /// A browser window's way into and out of full screen. Every will is followed by its did or did-fail, and a full

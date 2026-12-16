@@ -1,4 +1,5 @@
 import Foundation
+import JavaScriptCore
 import Testing
 import WebKit
 @testable import Zigzag
@@ -208,14 +209,14 @@ struct LocalReceiversTests {
         let origin = "https://creator.zerowork.io"
 
         LocalReceivers.isEnabled = false
-        SitePermissions.setLocalReceivers(true, origin: origin)
-        #expect(!LocalReceivers.allowsSite(origin: origin), "off for every site, even where the site said yes")
+        SitePermissions.setLocalReceivers(true, origin: origin, profile: Profile.defaultID)
+        #expect(!LocalReceivers.allowsSite(origin: origin, profile: Profile.defaultID), "off for every site, even where the site said yes")
 
         LocalReceivers.isEnabled = true
-        #expect(LocalReceivers.allowsSite(origin: origin))
+        #expect(LocalReceivers.allowsSite(origin: origin, profile: Profile.defaultID))
 
-        SitePermissions.setLocalReceivers(false, origin: origin)
-        #expect(!LocalReceivers.allowsSite(origin: origin))
+        SitePermissions.setLocalReceivers(false, origin: origin, profile: Profile.defaultID)
+        #expect(!LocalReceivers.allowsSite(origin: origin, profile: Profile.defaultID))
     }
 
     /// A helper must not be able to move a call off this Mac with a redirect. The transport refuses to follow one,
@@ -251,12 +252,12 @@ struct LocalReceiversTests {
             defaults.removeScratchSuite(name)
         }
         let origin = "https://creator.zerowork.io"
-        SitePermissions.setLocalReceivers(true, origin: origin)
+        SitePermissions.setLocalReceivers(true, origin: origin, profile: Profile.defaultID)
         LocalReceivers.isEnabled = false
-        #expect(!LocalReceiverShim.serves(origin: origin))
+        #expect(!LocalReceiverShim.serves(origin: origin, profile: Profile.defaultID))
         LocalReceivers.isEnabled = true
-        #expect(LocalReceiverShim.serves(origin: origin))
-        #expect(!LocalReceiverShim.serves(origin: "https://elsewhere.example"))
+        #expect(LocalReceiverShim.serves(origin: origin, profile: Profile.defaultID))
+        #expect(!LocalReceiverShim.serves(origin: "https://elsewhere.example", profile: Profile.defaultID))
     }
 
     /// A page that isn't allowed keeps WebKit's own fetch, XHR and WebSocket: its own dev server works as before.
@@ -274,11 +275,11 @@ struct LocalReceiversTests {
         let allowed = "https://creator.zerowork.io"
         let localhostPage = "http://localhost:3000"
         LocalReceivers.isEnabled = true
-        SitePermissions.setLocalReceivers(true, origin: allowed)
-        #expect(LocalReceiverShim.serves(origin: allowed))
-        #expect(!LocalReceiverShim.serves(origin: localhostPage), "a local dev page keeps its own fetch and HMR socket")
+        SitePermissions.setLocalReceivers(true, origin: allowed, profile: Profile.defaultID)
+        #expect(LocalReceiverShim.serves(origin: allowed, profile: Profile.defaultID))
+        #expect(!LocalReceiverShim.serves(origin: localhostPage, profile: Profile.defaultID), "a local dev page keeps its own fetch and HMR socket")
         LocalReceivers.isEnabled = false
-        #expect(!LocalReceiverShim.serves(origin: allowed))
+        #expect(!LocalReceiverShim.serves(origin: allowed, profile: Profile.defaultID))
     }
 
     @Test func theSiteDoorIsOffUntilItIsTurnedOn() {
@@ -327,8 +328,8 @@ struct LocalReceiversTests {
         let first = "https://creator.zerowork.io"
         let second = "https://second.example"
         LocalReceivers.isEnabled = true
-        SitePermissions.setLocalReceivers(true, origin: first)
-        SitePermissions.setLocalReceivers(true, origin: second)
+        SitePermissions.setLocalReceivers(true, origin: first, profile: Profile.defaultID)
+        SitePermissions.setLocalReceivers(true, origin: second, profile: Profile.defaultID)
 
         let controller = WKUserContentController()
         LocalReceiverShim.sync(controller: controller, tab: nil, origin: first, isPrivate: false)
@@ -389,6 +390,60 @@ struct LocalReceiversTests {
         #expect(LocalReceivers.sendable(cookies, to: answerURL, crossSite: false).map(\.name) == ["none", "lax", "strict"])
     }
 
+    /// A cookie's path covers its own path and what's below it, never a sibling that only starts the same (#821).
+    @Test func aCookiePathStopsAtTheSlash() throws {
+        func cookie(_ path: String) throws -> HTTPCookie {
+            try #require(HTTPCookie(properties: [.name: path, .value: "1", .domain: "localhost", .path: path]))
+        }
+        let cookies = [try cookie("/a"), try cookie("/a/"), try cookie("/")]
+        func sent(_ path: String) -> [String] {
+            LocalReceivers.sendable(cookies, to: URL(string: "http://localhost:9\(path)")!, crossSite: false).map(\.name)
+        }
+        #expect(sent("/abc") == ["/"])
+        #expect(sent("/a") == ["/a", "/"])
+        #expect(sent("/a/b") == ["/a", "/a/", "/"])
+    }
+
+    /// The answer is read a chunk at a time: the chunk that would pass the limit is refused, not kept.
+    @Test func aBodyIsReadUnderItsBudget() {
+        var budget = LocalReceivers.BodyBudget(limit: 6)
+        let first = budget.add(Data("abc".utf8))
+        let second = budget.add(Data("def".utf8))
+        #expect(first)
+        #expect(second, "an answer exactly at the limit is whole")
+        #expect(budget.body.count == 6)
+        let past = budget.add(Data("g".utf8))
+        #expect(!past)
+        #expect(budget.body.count == 6, "nothing past the limit is kept")
+    }
+
+    /// Headers are held to their own, much smaller budget: a reply cannot arrive with an answer's worth of them.
+    @Test func anAnswerWithHugeHeadersIsRefused() async {
+        let transport: LocalReceivers.Transport = { request in
+            (Data(), HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: "HTTP/1.1",
+                                     headerFields: ["Access-Control-Allow-Origin": self.page,
+                                                    "X-Big": String(repeating: "a", count: LocalReceivers.headerLimit)])!)
+        }
+        await expect(.tooLarge) {
+            _ = try await LocalReceivers.send(LocalReceivers.Request(url: answerURL), as: site, transport: transport)
+        }
+    }
+
+    /// A helper that never finishes its answer is cut off at the limit while it arrives, not after the whole of it
+    /// has been held in memory: the call fails with `tooLarge` while the helper is still sending.
+    @Test func aReplyThatNeverEndsIsCutOff() async throws {
+        let origin = page
+        let chunk = Data(repeating: 0x61, count: 64 * 1024)
+        let server = try LocalPageServer { _, _ in
+            LocalPageServer.Reply(headers: ["Access-Control-Allow-Origin": origin], body: chunk, endless: true)
+        }
+        let base = try await server.start()
+        defer { server.stop() }
+        await expect(.tooLarge) {
+            _ = try await LocalReceivers.send(LocalReceivers.Request(url: base.appendingPathComponent("stream")), as: site)
+        }
+    }
+
     /// The helper's cookies are never the page's to read, even when it lists them as exposed.
     @MainActor @Test func aPageNeverReadsTheHelpersCookies() {
         let answer = LocalReceivers.Response(url: answerURL, status: 200,
@@ -416,7 +471,7 @@ struct LocalReceiversTests {
         }
         let allowed = "https://creator.zerowork.io"
         LocalReceivers.isEnabled = true
-        SitePermissions.setLocalReceivers(true, origin: allowed)
+        SitePermissions.setLocalReceivers(true, origin: allowed, profile: Profile.defaultID)
 
         let controller = WKUserContentController()
         let messages = LocalReceiverMessages(tab: Tab(url: nil, spaceID: UUID()))
@@ -445,6 +500,20 @@ struct LocalReceiversTests {
         #expect(!messages.admits("one more"))
         messages.closeAllSockets()
         #expect(messages.openSocketCount == 0 && messages.admits("a"))
+    }
+
+    /// A socket id with a line break or quote still reaches the page as written, and the script still runs (#879).
+    @MainActor @Test func aSocketIdIsQuotedIntoTheScript() throws {
+        let context = try #require(JSContext())
+        context.evaluateScript("""
+            function CustomEvent(type, init) { this.detail = init.detail; }
+            var window = { dispatchEvent(e) { e.detail.found = (id, event) => { globalThis.got = [id, event.type]; }; } };
+            """)
+        let id = "a\nb\r\"c\\\u{0}\u{2028}</script>"
+        context.evaluateScript(LocalReceiverSocket.delivery(id: id, event: #"{"type":"open"}"#))
+        #expect(context.exception == nil)
+        #expect(context.evaluateScript("got[0]")?.toString() == id)
+        #expect(context.evaluateScript("got[1]")?.toString() == "open")
     }
 
     private func expect(_ failure: LocalReceivers.Failure, _ body: () async throws -> Void) async {

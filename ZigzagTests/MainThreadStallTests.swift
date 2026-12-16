@@ -676,6 +676,28 @@ struct FaviconDecodeTests {
         }
     }
 
+    @Test func aRestoredBackAndForwardListIsTakenAsSaved() throws {
+        // The first save after launch wrote every tab's list back, unchanged; only a list read from its file is skipped.
+        let space = Library.shared.spaces[0].id
+        let fromFile = UUID(), given = UUID()
+        let list = Data("back and forward".utf8)
+        let file = Paths.tabState.appendingPathComponent(fromFile.uuidString)
+        defer { try? FileManager.default.removeItem(at: file) }
+        try FileManager.default.createDirectory(at: Paths.tabState, withIntermediateDirectories: true)
+        try list.write(to: file)
+        let states = [fromFile, given].map {
+            SessionState.TabState(id: $0, url: URL(string: "http://restore.invalid/\($0.uuidString)"), title: "Restored",
+                                  lastActivated: Date(timeIntervalSince1970: 100), createdAt: Date(timeIntervalSince1970: 50))
+        }
+        let window = SessionState.WindowState(frame: [0, 0, 800, 600], sidebarVisible: true, sidebarWidth: 240, currentSpaceID: space,
+                                              spaces: [SessionState.SpaceTabs(spaceID: space, tabs: states, selectedTabID: nil)], bookmarkTabs: [])
+        let (manager, _) = WindowManager.shared.restoredTabs(window, history: [given: Data("kept in memory".utf8)])
+        defer { manager.invalidate() }
+        #expect(WindowManager.shared.tabStates.saved[fromFile] == list)
+        // A closed window's list, kept only in memory, has no file yet: it's still written.
+        #expect(WindowManager.shared.tabStates.saved[given] == nil)
+    }
+
     @Test func aPinnedPageWithoutAnIconAsksTheDiskOnce() {
         let url = URL(string: "http://127.0.0.1:9/no-icon-\(UUID().uuidString.prefix(8))")!
         _ = FaviconStore.shared.cachedIcon(for: url)

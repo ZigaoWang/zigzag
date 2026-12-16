@@ -77,13 +77,17 @@ nonisolated struct BookmarkTree: Codable, Sendable, Equatable {
     @discardableResult
     func walkPages(in folder: UUID, _ body: (BookmarkItem) -> Bool) -> Bool {
         var seen: Set<UUID> = []
-        func walk(_ id: UUID) -> Bool {
-            guard seen.insert(id).inserted, let item = items[id] else { return true }
-            guard let children = item.children else { return body(item) }
-            for child in children where !walk(child) { return false }
-            return true
+        // A stack, not recursion: folders thousands deep would run out of stack (#941).
+        var stack = [folder]
+        while let id = stack.popLast() {
+            guard seen.insert(id).inserted, let item = items[id] else { continue }
+            guard let children = item.children else {
+                if !body(item) { return false }
+                continue
+            }
+            stack += children.reversed()
         }
-        return walk(folder)
+        return true
     }
 
     /// Every bookmark, the Bookmarks Bar's first, in list order.
@@ -93,12 +97,12 @@ nonisolated struct BookmarkTree: Codable, Sendable, Equatable {
     var folders: [(item: BookmarkItem, depth: Int)] {
         var result: [(BookmarkItem, Int)] = []
         var seen: Set<UUID> = []
-        func walk(_ id: UUID, _ depth: Int) {
-            guard seen.insert(id).inserted, let item = items[id], let children = item.children else { return }
+        var stack = roots.reversed().map { ($0, 0) }
+        while let (id, depth) = stack.popLast() {
+            guard seen.insert(id).inserted, let item = items[id], let children = item.children else { continue }
             result.append((item, depth))
-            children.forEach { walk($0, depth + 1) }
+            stack += children.reversed().map { ($0, depth + 1) }
         }
-        roots.forEach { walk($0, 0) }
         return result
     }
 
@@ -209,12 +213,12 @@ nonisolated struct BookmarkTree: Codable, Sendable, Equatable {
         // In list order, so the same bookmarks always write the same file.
         var list: [BookmarkItem] = []
         var seen: Set<UUID> = []
-        func walk(_ id: UUID) {
-            guard seen.insert(id).inserted, let item = items[id] else { return }
+        var stack = Array(roots.reversed())
+        while let id = stack.popLast() {
+            guard seen.insert(id).inserted, let item = items[id] else { continue }
             list.append(item)
-            item.children?.forEach(walk)
+            stack += (item.children ?? []).reversed()
         }
-        roots.forEach(walk)
         try c.encode(list, forKey: .items)
     }
 
@@ -223,17 +227,24 @@ nonisolated struct BookmarkTree: Codable, Sendable, Equatable {
     private mutating func tidy() {
         parents = [:]
         var reached: Set<UUID> = []
-        func walk(_ id: UUID) {
-            guard reached.insert(id).inserted, let children = items[id]?.children else { return }
-            var kept: [UUID] = []
-            for child in children where items[child] != nil && !reached.contains(child) && parents[child] == nil && !isRoot(child) {
-                parents[child] = id
-                kept.append(child)
-                walk(child)
+        // Folders as a stack, not by recursion: a chain thousands deep would run out of stack (#941).
+        var stack: [(id: UUID, children: [UUID], next: Int, kept: [UUID])] = []
+        for root in roots {
+            if reached.insert(root).inserted, let children = items[root]?.children { stack.append((root, children, 0, [])) }
+            while let top = stack.indices.last {
+                guard stack[top].next < stack[top].children.count else {
+                    let done = stack.removeLast()
+                    items[done.id]?.children = done.kept
+                    continue
+                }
+                let child = stack[top].children[stack[top].next]
+                stack[top].next += 1
+                guard items[child] != nil && !reached.contains(child) && parents[child] == nil && !isRoot(child) else { continue }
+                parents[child] = stack[top].id
+                stack[top].kept.append(child)
+                if reached.insert(child).inserted, let children = items[child]?.children { stack.append((child, children, 0, [])) }
             }
-            items[id]?.children = kept
         }
-        roots.forEach(walk)
         for id in Array(items.keys) where !reached.contains(id) { items[id] = nil }
         if let last = lastFolder, items[last]?.isFolder != true { lastFolder = nil }
     }

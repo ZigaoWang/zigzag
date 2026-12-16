@@ -436,6 +436,31 @@ nonisolated enum MiniPlayerLayout {
         return (self.frame(for: place, size: frame.size, page: page, in: area), place)
     }
 
+    /// Where a floating card goes when the hidden sidebar is out over the page: if `card` would cover `sidebar` at
+    /// all, it moves clear on the sidebar's inner side, `gap` away, inside `area`. When that side has no room on
+    /// screen, it tries above and below the sidebar instead; a card that doesn't overlap the sidebar stays put.
+    static func clearOfSidebar(_ card: CGRect, sidebar: CGRect, onRight: Bool, gap: CGFloat = margin, in area: CGRect) -> CGRect {
+        let shared = card.intersection(sidebar)
+        guard !shared.isNull, shared.width > 0, shared.height > 0 else { return card }
+        func clear(_ frame: CGRect) -> Bool {
+            let overlap = frame.intersection(sidebar)
+            return overlap.isNull || overlap.width <= 0 || overlap.height <= 0
+        }
+        func placed(x: CGFloat, y: CGFloat) -> CGRect {
+            clamp(CGRect(x: x, y: y, width: card.width, height: card.height), in: area)
+        }
+        let horizontal = placed(x: onRight ? sidebar.minX - gap - card.width : sidebar.maxX + gap, y: card.minY)
+        if clear(horizontal) { return horizontal }
+        let vertical = [
+            placed(x: card.minX, y: sidebar.minY - gap - card.height),
+            placed(x: card.minX, y: sidebar.maxY + gap),
+        ].filter(clear)
+        func distance(_ frame: CGRect) -> CGFloat {
+            hypot(frame.midX - card.midX, frame.midY - card.midY)
+        }
+        return vertical.min { distance($0) < distance($1) } ?? horizontal
+    }
+
     /// A rectangle in the Mac's screen coordinates (y up from the bottom of the main screen) in the same space with y
     /// running down from its top, as the card's arithmetic is done, or back: the same flip either way.
     static func flipped(_ rect: CGRect, mainScreenHeight: CGFloat) -> CGRect {

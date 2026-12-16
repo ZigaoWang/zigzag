@@ -167,6 +167,27 @@ enum Reader {
         var url: String? = nil
     }
 
+    /// The page an article is read from: the tab's web view, at an address, in one main-frame document. A redirect,
+    /// a route change or a reload while the article is read gives another page's article, which must not be shown
+    /// as this one's (#850).
+    struct Page: Equatable {
+        let webView: ObjectIdentifier
+        let url: URL
+        let document: Int
+
+        init?(tab: Tab, webView: WKWebView) {
+            guard tab.webView === webView, let url = tab.url, webView.url == url else { return nil }
+            self.webView = ObjectIdentifier(webView)
+            self.url = url
+            self.document = tab.documentCommits
+        }
+
+        /// Still that page: the tab shows the same web view, at the same address, in the same document.
+        func isStillShown(in tab: Tab, webView: WKWebView) -> Bool {
+            !tab.isClosed && tab.webView === webView && tab.url == url && webView.url == url && tab.documentCommits == document
+        }
+    }
+
     static func article(in webView: WKWebView) async -> Article? {
         guard let json = try? await webView.runOwnScript("window.__zigzagReader ? window.__zigzagReader.take() : null") as? String,
               let data = json.data(using: .utf8) else { return nil }
@@ -691,7 +712,7 @@ final class ReaderView: NSView {
         webView = WKWebView(frame: .zero, configuration: Self.configuration(store: store))
 
         super.init(frame: .zero)
-        webView.setValue(false, forKey: "drawsBackground")
+        WebKitPrivateAPI.setDrawsBackground(false, of: webView)
         addSubview(webView)
         addSubview(optionsButton)
         optionsButton.button.onClick = { [weak self] _ in
@@ -1243,7 +1264,7 @@ final class ThemeSwatch: InteractiveView {
 extension ReaderView: WKNavigationDelegate {
     /// The paper is on the page now: drawn clear, the Mac's classic scroll bar had no track and showed what lay behind.
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        if webView.value(forKey: "drawsBackground") as? Bool != true { webView.setValue(true, forKey: "drawsBackground") }
+        WebKitPrivateAPI.setDrawsBackground(true, of: webView)
     }
 
     /// Links in an article open in the page, not inside the reader.

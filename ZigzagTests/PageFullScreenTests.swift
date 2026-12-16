@@ -196,6 +196,27 @@ struct PageFullScreenTests {
         return webView
     }
 
+    /// A window around `webView`, so a real click can reach the page.
+    private func window(around webView: WKWebView) -> NSWindow {
+        let window = NSWindow(contentRect: webView.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = webView
+        return window
+    }
+
+    /// A real click on the page, which an app script isn't to the page script.
+    private func click(_ webView: WKWebView) async throws {
+        let window = try #require(webView.window)
+        window.makeFirstResponder(webView)
+        let point = webView.convert(NSPoint(x: 500, y: 600), to: nil)
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            let event = try #require(NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                        windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+            if type == .leftMouseDown { webView.mouseDown(with: event) } else { webView.mouseUp(with: event) }
+        }
+        try await Task.sleep(for: .milliseconds(100))
+    }
+
     @discardableResult
     private func page(_ source: String, in webView: WKWebView) async throws -> Any? {
         try await webView.callAsyncJavaScript(source, arguments: [:], in: nil, contentWorld: .page)
@@ -285,6 +306,8 @@ struct PageFullScreenTests {
 
     @Test func escLeavesAndSoDoesZigzag() async throws {
         let webView = await load(Self.page)
+        let window = window(around: webView)
+        defer { window.close() }
         let viaEsc = try await page("""
         await document.getElementById('player').webkitRequestFullScreen();
         let heard = false;
@@ -296,10 +319,63 @@ struct PageFullScreenTests {
         #expect(viaEsc?[0] is NSNull)
         // Esc is the full screen's, as WebKit's is: the page doesn't hear it.
         #expect(viaEsc?[1] as? Bool == false)
+        try await click(webView)
         try await page("await document.getElementById('player').requestFullscreen()", in: webView)
         let left = try await webView.evaluateJavaScript(PageFullScreen.exitCall, in: nil, contentWorld: .page) as? Bool
         #expect(left == true)
         #expect(try await page("return document.fullscreenElement", in: webView) is NSNull)
+    }
+
+    /// A click or key gives one entry, as the spec's consumed user activation: asked again in the same one, from its
+    /// fullscreenchange as Esc leaves, or right after its own exit, the page isn't filled and WebKit isn't asked.
+    @Test func eachClickOrKeyFillsThePageOnce() async throws {
+        let webView = await load(Self.page, probe: Self.nativeProbe)
+        let window = window(around: webView)
+        defer { window.close() }
+        let first = try await page("""
+        const player = document.getElementById('player'), video = document.querySelector('video');
+        window.errors = 0;
+        document.addEventListener('fullscreenerror', () => errors++);
+        await player.requestFullscreen();
+        let switched = 'filled';
+        try { await video.requestFullscreen(); } catch (e) { switched = 'refused'; }
+        const stayed = document.fullscreenElement.id;
+        let back = 'none';
+        document.addEventListener('fullscreenchange', () => {
+          if (!document.fullscreenElement && back === 'none') { back = 'asked'; player.requestFullscreen().then(() => { back = 'filled'; }, () => { back = 'refused'; }); }
+        }, { once: true });
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        // A click the page makes up is no click.
+        player.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+        video.webkitEnterFullscreen();
+        await new Promise(r => setTimeout(r, 20));
+        return [switched, stayed, back, document.fullscreenElement, video.webkitDisplayingFullscreen, errors, window.__nativeFullScreenRequests]
+        """, in: webView) as? [Any]
+        let values = try #require(first)
+        #expect(values[0] as? String == "refused")
+        #expect(values[1] as? String == "player")
+        #expect(values[2] as? String == "refused")
+        #expect(values[3] is NSNull)
+        #expect(values[4] as? Bool == false)
+        #expect(values[5] as? Int == 2)
+        #expect(values[6] as? Int == 0)
+
+        // A real click gives one more.
+        try await click(webView)
+        let second = try await page("""
+        const player = document.getElementById('player');
+        await player.requestFullscreen();
+        const filled = document.fullscreenElement && document.fullscreenElement.id;
+        await document.exitFullscreen();
+        let again = 'filled';
+        try { await player.requestFullscreen(); } catch (e) { again = 'refused'; }
+        return [filled, again, document.fullscreenElement, window.__nativeFullScreenRequests]
+        """, in: webView) as? [Any]
+        let after = try #require(second)
+        #expect(after[0] as? String == "player")
+        #expect(after[1] as? String == "refused")
+        #expect(after[2] is NSNull)
+        #expect(after[3] as? Int == 0)
     }
 
     @Test func aVideosOwnFullScreenFillsThePageToo() async throws {
@@ -472,6 +548,36 @@ struct WholeScreenLayoutTests {
         // Setting it to what it already is says nothing.
         tab.isInPageFullScreen = false
         #expect(host.heard == [true, false])
+    }
+
+    /// Plain Esc in a window in macOS full screen with no page filling itself stays with the page (#942).
+    @Test func escInAFullScreenWindowStaysWithThePage() throws {
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        let tab = Tab(url: URL(string: "https://example.com/")!, title: "Page", spaceID: space)
+        manager.adopt([tab], in: space)
+        manager.select(tab)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 900, height: 600))
+        defer { controller.window?.close() }
+        let window = try #require(controller.window as? BrowserWindow)
+        // Already in full screen, so a page filling itself never asks AppKit for the Space.
+        window.fullScreenPhase = .fullScreen
+        func key(_ code: UInt16, _ characters: String, _ flags: NSEvent.ModifierFlags = []) -> NSEvent? {
+            NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: window.windowNumber,
+                             context: nil, characters: characters, charactersIgnoringModifiers: characters, isARepeat: false, keyCode: code)
+        }
+        let esc = key(53, "\u{1b}")
+        window.debugInFullScreen = false
+        #expect(!window.keepsFullScreen(on: esc))
+        window.debugInFullScreen = true
+        #expect(window.keepsFullScreen(on: esc))
+        #expect(!window.keepsFullScreen(on: key(47, ".", .command)))
+        #expect(!window.keepsFullScreen(on: key(53, "\u{1b}", .shift)))
+        #expect(!window.keepsFullScreen(on: nil))
+        tab.isInPageFullScreen = true
+        #expect(!window.keepsFullScreen(on: esc))
+        tab.isInPageFullScreen = false
+        #expect(window.keepsFullScreen(on: esc))
     }
 }
 

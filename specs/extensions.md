@@ -30,6 +30,10 @@
   Test: CRXFileInstallTests.aCRXFileInstallsUnderItsKeysIDAndIsntUpdatedFromTheStore
 - A damaged or changed .crx, an old CRX2 one, or a file that isn't a package → not installed, and a notice says which.
   Test: CRXFileInstallTests.aBrokenOrTamperedCRXFileIsRefusedAndSaysWhy
+- A .xpi or .crx file over 512 MB → not installed, and never read in whole.
+  Test: FirefoxInstallTests.aPackageFileTooLargeIsRefusedUnread
+- A package entry whose stated size isn't its real one → not installed; only what it really unpacks to is ever held, never the size it claims.
+  Test: ExtensionSecurityTests.anEntryWhoseSizeLiesIsRefusedWithoutReservingIt
 - A .crx of an extension already installed → its sheet says it replaces the installed version (2.0 → 1.0); once added, it is the file's, and installing from the store again makes it the store's.
   Test: CRXFileInstallTests.anOlderFileOverAStoreInstallSaysSoAndLeavesTheStore
 - A .crx or .xpi dropped on Settings › Extensions, or a .crx opened with Zigzag from Finder → the same sheet as Install from File….
@@ -283,8 +287,9 @@
   Test: FirefoxBuildPageTests.aCopyTakenAsThePageLoadsAnswersTheRoot
 - An extension page that asks `i18n.getMessage('')`, as uBlock Origin's popup does for an empty label → gets an empty string, as in Chrome and Firefox, and the page goes on loading.
   Test: FirefoxBuildPageTests.anEmptyMessageNameAnswersEmpty
-- A Firefox add-on's `menus.create` or `menus.update` with a URL pattern WebKit can't read, like `abp:*` → the item is still made with the patterns it can; one left with none matches no link.
+- A Firefox add-on's `menus.create` or `menus.update` with a URL pattern WebKit can't read, like `abp:*` → the item is still made with the patterns it can; one left with none matches no link. The same holds for every extension's `menus` and `contextMenus`, like ZeroOmega's `ftp://*/*`.
   Test: FirefoxBuildPageTests.aMenuItemWithAnAbpPatternIsCreated
+  Test: FirefoxBuildPageTests.aChromeMenuItemWithAnFtpPatternIsCreated
 - A Firefox add-on → has `browser.contentScripts.register`; a Chrome extension doesn't.
   Test: FirefoxBuildPageTests.browserHasContentScriptsRegister
   Test: FirefoxSurfaceTests.aBackgroundsRegistrationsAreItsOwn

@@ -1,6 +1,6 @@
 import AppKit
 
-struct Bookmark: Codable, Identifiable, Equatable {
+nonisolated struct Bookmark: Identifiable, Equatable {
     var id = UUID()
     var url: URL
     var title: String
@@ -11,12 +11,16 @@ struct Bookmark: Codable, Identifiable, Equatable {
     var tile: Bool? = nil
 
     /// Chosen icon, else the site's set icon (`SiteIcons`), else its favicon.
-    var displayIcon: NSImage? { (icon ?? SiteIcons.icon(for: url)).map(IconChoice.pageIcon) ?? FaviconStore.shared.cachedIcon(for: url) }
+    @MainActor var displayIcon: NSImage? { (icon ?? SiteIcons.icon(for: url)).map(IconChoice.pageIcon) ?? FaviconStore.shared.cachedIcon(for: url) }
 }
+
+/// Written and read off the main actor with the backup it's in (#839, #830).
+nonisolated extension Bookmark: Encodable {}
+nonisolated extension Bookmark: Decodable {}
 
 /// A named group of a space's pinned pages, folded open or shut in the sidebar. Its pages stay in the space's own list
 /// (kept next to each other, its subfolders' with them); the folder only says which ones it holds directly.
-struct BookmarkFolder: Codable, Identifiable, Equatable {
+nonisolated struct BookmarkFolder: Identifiable, Equatable {
     var id = UUID()
     var name: String
     var bookmarkIDs: [UUID] = []
@@ -104,12 +108,96 @@ extension Array where Element == BookmarkFolder {
 
     /// How many folders a folder is inside (0 at the top level).
     nonisolated func depth(of id: UUID) -> Int {
+        let parentOf = Dictionary(map { ($0.id, $0.parentID) }, uniquingKeysWith: { a, _ in a })
         var depth = 0, seen: Set<UUID> = [id]
-        var parent = first { $0.id == id }?.parentID
-        while let p = parent, seen.insert(p).inserted { depth += 1; parent = first { $0.id == p }?.parentID }
+        var parent = parentOf[id] ?? nil
+        while let p = parent, seen.insert(p).inserted { depth += 1; parent = parentOf[p] ?? nil }
         return depth
     }
 }
+
+/// How many folders each one is inside, as a walk up its parents stopping at one already passed gives it, for every
+/// folder at once in linear time (#961). `parentOf`: each folder's parent; a parent not in it counts as at the top.
+nonisolated enum FolderDepths {
+    static func of(_ parentOf: [UUID: UUID?]) -> [UUID: Int] {
+        var depths: [UUID: Int] = [:]
+        for start in parentOf.keys where depths[start] == nil {
+            var path: [UUID] = [], onPath: [UUID: Int] = [:]
+            var next: UUID? = start, below = -1
+            while let id = next {
+                if let known = depths[id] { below = known; break }
+                if let at = onPath[id] {
+                    // A loop: each folder in it reaches all the others before it stops.
+                    let loop = path.count - at
+                    for member in path[at...] { depths[member] = loop - 1 }
+                    path.removeSubrange(at...)
+                    below = loop - 1
+                    break
+                }
+                onPath[id] = path.count
+                path.append(id)
+                next = parentOf[id] ?? nil
+            }
+            for id in path.reversed() { below += 1; depths[id] = below }
+        }
+        return depths
+    }
+}
+
+/// Where each folder's first page comes in a list of pages, its subfolders' pages counted; -1 for none. Worked out when
+/// first asked and kept, as the recursive walk did: a folder met again inside itself counts as having none there. Walked
+/// with a stack, so a chain thousands deep doesn't run out of stack (#941).
+nonisolated struct FolderFirstPages {
+    private let folders: [BookmarkFolder]
+    /// The first folder with each id.
+    private let index: [UUID: Int]
+    private let childrenOf: [UUID?: [Int]]
+    private let position: [UUID: Int]
+    private var known: [UUID: Int] = [:]
+
+    /// `position`: where each page is in the list.
+    init(_ folders: [BookmarkFolder], position: [UUID: Int]) {
+        self.folders = folders
+        index = Dictionary(folders.indices.map { (folders[$0].id, $0) }, uniquingKeysWith: { a, _ in a })
+        childrenOf = Dictionary(grouping: folders.indices, by: { folders[$0].parentID })
+        self.position = position
+    }
+
+    mutating func callAsFunction(_ id: UUID) -> Int {
+        if let at = known[id] { return at }
+        func enter(_ id: UUID) -> (id: UUID, children: [Int], next: Int, low: Int) {
+            known[id] = -1
+            let own = index[id].flatMap { folders[$0].bookmarkIDs.compactMap { position[$0] }.min() }
+            return (id, childrenOf[id] ?? [], 0, own ?? Int.max)
+        }
+        var stack = [enter(id)], result = -1
+        while let top = stack.indices.last {
+            if stack[top].next < stack[top].children.count {
+                let child = folders[stack[top].children[stack[top].next]].id
+                stack[top].next += 1
+                if let at = known[child] {
+                    if at >= 0 { stack[top].low = min(stack[top].low, at) }
+                } else {
+                    stack.append(enter(child))
+                }
+                continue
+            }
+            let done = stack.removeLast()
+            let at = done.low == Int.max ? -1 : done.low
+            known[done.id] = at
+            if let up = stack.indices.last {
+                if at >= 0 { stack[up].low = min(stack[up].low, at) }
+            } else {
+                result = at
+            }
+        }
+        return result
+    }
+}
+
+/// Written and read off the main actor with the backup it's in (#839, #830).
+nonisolated extension BookmarkFolder: Encodable {}
+nonisolated extension BookmarkFolder: Decodable {}
 
 /// Pinned pages that open side by side, as the split view or tile group (#160, #203) they were pinned from: two
 /// halves, or three or four pages in their places. Its pages stay in the space's own list in its order (the group's
@@ -187,7 +275,9 @@ extension PinnedSplit: Equatable {
     static func == (a: PinnedSplit, b: PinnedSplit) -> Bool { a.ids == b.ids }
 }
 
-struct SpaceInfo: Codable, Identifiable, Equatable {
+/// A space: its look, its pinned pages and folders, and its background (#839 writes it off the main actor with the
+/// backup; it's still read there, where it's merged into the library).
+struct SpaceInfo: Identifiable, Equatable {
     var id = UUID()
     var name: String
     var color: SpaceColor
@@ -529,11 +619,11 @@ extension SpaceInfo {
     }
 
     /// A stored color's name; one this version doesn't know reads as nil.
-    private static func color(_ c: KeyedDecodingContainer<CodingKeys>, _ key: CodingKeys) -> SpaceColor? {
+    nonisolated private static func color(_ c: KeyedDecodingContainer<CodingKeys>, _ key: CodingKeys) -> SpaceColor? {
         ((try? c.decodeIfPresent(String.self, forKey: key)) ?? nil).flatMap(SpaceColor.named)
     }
 
-    init(from decoder: Decoder) throws {
+    nonisolated init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
         name = try c.decode(String.self, forKey: .name)
@@ -568,14 +658,15 @@ extension SpaceInfo {
         backgroundImage = try c.decodeIfPresent(String.self, forKey: .backgroundImage)
     }
 
-    func encode(to encoder: Encoder) throws {
+    /// Written anywhere (a backup is a value), so a long History is encoded off the main actor (#839).
+    nonisolated func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(id, forKey: .id)
         try c.encode(name, forKey: .name)
         try c.encode(color.nearestLegacy, forKey: .color)
-        if color != color.nearestLegacy { try c.encode(color, forKey: .paletteColor) }
+        if color.rawValue != color.nearestLegacy.rawValue { try c.encode(color, forKey: .paletteColor) }
         try c.encodeIfPresent(defaultColor?.nearestLegacy, forKey: .defaultColor)
-        if let defaultColor, defaultColor != defaultColor.nearestLegacy { try c.encode(defaultColor, forKey: .paletteDefaultColor) }
+        if let defaultColor, defaultColor.rawValue != defaultColor.nearestLegacy.rawValue { try c.encode(defaultColor, forKey: .paletteDefaultColor) }
         try c.encode(bookmarks, forKey: .bookmarks)
         try c.encodeIfPresent(folders, forKey: .folders)
         try c.encodeIfPresent(pinnedSplits, forKey: .pinnedSplits)
@@ -604,7 +695,11 @@ extension SpaceInfo {
     }
 }
 
-enum SearchEngine: String, Codable, CaseIterable {
+/// Written and read off the main actor with the backup it's in (#839, #830).
+nonisolated extension SpaceInfo: Encodable {}
+nonisolated extension SpaceInfo: Decodable {}
+
+enum SearchEngine: String, CaseIterable {
     case google, duckDuckGo, brave, bing, kagi, ecosia, startpage, perplexity, yahoo, baidu, yandex, custom
     /// The one an extension gives ("ChatGPT search"), while it's on: see ExtensionSearchProvider.
     case fromExtension
@@ -614,7 +709,7 @@ enum SearchEngine: String, Codable, CaseIterable {
 
     /// An engine this version doesn't know (saved by a newer one) reads as Google, rather than making the whole
     /// library unreadable and losing every space with it.
-    init(from decoder: Decoder) throws {
+    nonisolated init(from decoder: Decoder) throws {
         self = SearchEngine(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .google
     }
 
@@ -738,18 +833,50 @@ enum SearchEngine: String, Codable, CaseIterable {
     }
 }
 
+/// Written off the main actor with the backup it's in (#839); read anywhere too, the settings it's in being a value.
+nonisolated extension SearchEngine: Codable {}
+
 /// Everything the user keeps that is not a tab: spaces, bookmarks, and the two settings.
 final class Library {
     static let shared = Library()
 
     /// Library.json as it's written; tests read older Zigzags' files with it.
-    struct Stored: Codable {
+    nonisolated struct Stored: Codable, VersionedStoreFile, @unchecked Sendable {
+        static let currentVersion = 1
+        var version = 1
         var spaces: [SpaceInfo]
         var favorites: [Bookmark]?
         var siteRoutes: SiteRoutes.StoredRules?
         var favoriteSplits: [PinnedSplit]?
         var searchEngine: SearchEngine
         var importedFromArc: Bool?
+
+        init(spaces: [SpaceInfo], favorites: [Bookmark]? = nil, siteRoutes: SiteRoutes.StoredRules? = nil,
+             favoriteSplits: [PinnedSplit]? = nil, searchEngine: SearchEngine, importedFromArc: Bool? = nil, version: Int = 1) {
+            self.version = version
+            self.spaces = spaces
+            self.favorites = favorites
+            self.siteRoutes = siteRoutes
+            self.favoriteSplits = favoriteSplits
+            self.searchEngine = searchEngine
+            self.importedFromArc = importedFromArc
+        }
+
+        private enum CodingKeys: String, CodingKey {
+            case version, spaces, favorites, siteRoutes, favoriteSplits, searchEngine, importedFromArc
+        }
+
+        /// A file from before there was a version is the first shape.
+        init(from decoder: Decoder) throws {
+            let values = try decoder.container(keyedBy: CodingKeys.self)
+            version = try values.decodeIfPresent(Int.self, forKey: .version) ?? 1
+            spaces = try values.decode([SpaceInfo].self, forKey: .spaces)
+            favorites = try values.decodeIfPresent([Bookmark].self, forKey: .favorites)
+            siteRoutes = try values.decodeIfPresent(SiteRoutes.StoredRules.self, forKey: .siteRoutes)
+            favoriteSplits = try values.decodeIfPresent([PinnedSplit].self, forKey: .favoriteSplits)
+            searchEngine = try values.decode(SearchEngine.self, forKey: .searchEngine)
+            importedFromArc = try values.decodeIfPresent(Bool.self, forKey: .importedFromArc)
+        }
     }
 
     private var storedRoutes = SiteRoutes.StoredRules()
@@ -780,11 +907,16 @@ final class Library {
 
     /// Fires whenever spaces or bookmarks change.
     let changed = Signal<Void>()
+    /// Bumped on every committed library change, so caches like the command bar index know when to rebuild.
+    private(set) var changeGeneration: UInt64 = 0
     /// Whether the library was read from its file, not started afresh (a first run, or a file that couldn't be read).
     let wasRead: Bool
     /// Library.json was there but couldn't be read, so it was set aside (JSONStore) and Zigzag started afresh. Said
     /// once, at launch.
     let wasSetAside: Bool
+    /// Library.json was written by a newer Zigzag, so it was left where it is and this one started afresh. Said once,
+    /// at launch.
+    let wasNewer: Bool
 
     private init() {
         let hadProfiles = FileManager.default.fileExists(atPath: Paths.profiles.path)
@@ -795,7 +927,8 @@ final class Library {
         savedDirectory = directory
         let read = Self.read(Paths.library)
         wasSetAside = read.wasSetAside
-        if let stored = read.stored, !stored.spaces.isEmpty {
+        wasNewer = read.wasNewer
+        if let stored = read.stored {
             spaces = Self.keepingDefaultColors(stored.spaces.map(\.upgraded))
             storedRoutes = stored.siteRoutes ?? SiteRoutes.StoredRules(SiteRoutes.migrated(from: spaces))
             // The rules are what counts now. The old lists are only written for an older Zigzag.
@@ -819,38 +952,52 @@ final class Library {
         }
     }
 
-    /// The library in `url`; `wasSetAside` when a file was there but couldn't be read.
-    static func read(_ url: URL) -> (stored: Stored?, wasSetAside: Bool) {
-        let existed = FileManager.default.fileExists(atPath: url.path)
-        let stored = JSONStore.load(Stored.self, from: url)
-        return (stored, existed && stored == nil)
+    /// The library in `url`; `wasSetAside` when a file was there but couldn't be read or had no spaces, `wasNewer`
+    /// when it was a newer Zigzag's and left as it is.
+    static func read(_ url: URL) -> (stored: Stored?, wasSetAside: Bool, wasNewer: Bool) {
+        let read = JSONStore.loadVersioned(Stored.self, from: url)
+        guard read.status != .newer else { return (nil, false, true) }
+        guard let stored = read.value else { return (nil, read.status == .setAside, false) }
+        // Zigzag never writes a library with no spaces, so it's set aside and never saved over.
+        guard !stored.spaces.isEmpty else {
+            JSONStore.setAside(url)
+            return (nil, true, false)
+        }
+        return (stored, false, false)
     }
 
     private let saveDebouncer = Debouncer(delay: 0.5, maxWait: 5)
 
     func save() {
-        saveDebouncer.call { [self] in write(waiting: false) }
+        saveDebouncer.call { [self] in write() }
     }
 
-    func saveNow() { write(waiting: true) }
+    /// Saves now without waiting for the disk: the snapshot is taken here, the encoding and write on the writer's queue.
+    func saveNow() { write() }
 
-    private func write(waiting: Bool) {
+    /// Saves and waits for every queued write: before quitting, and where the file must be on disk first.
+    func flush() {
+        write()
+        writer.sync {}
+    }
+
+    private func write() {
         saveDebouncer.cancel()
         #if DEBUG
         debugWrites += 1
         #endif
-        if let data = JSONStore.encode(Stored(spaces: SiteRoutes.withLegacySites(spaces, from: siteRoutes), favorites: favorites, siteRoutes: storedRoutes,
-                                              favoriteSplits: favoriteSplits.isEmpty ? nil : favoriteSplits,
-                                              searchEngine: searchEngine, importedFromArc: importedFromArc)) {
-            let url = Paths.library
-            // Written on a queue of its own, in order; saveNow waits for it.
-            if waiting { writer.sync { _ = JSONStore.write(data, to: url) } } else { writer.async { JSONStore.write(data, to: url) } }
-        }
+        let stored = Stored(spaces: SiteRoutes.withLegacySites(spaces, from: siteRoutes), favorites: favorites, siteRoutes: storedRoutes,
+                            favoriteSplits: favoriteSplits.isEmpty ? nil : favoriteSplits,
+                            searchEngine: searchEngine, importedFromArc: importedFromArc)
+        let url = Paths.library
+        // Encoded on the writer's queue too: a large library takes tens of milliseconds the main thread keeps. A newer
+        // Zigzag's file stays as it is.
+        writer.async { _ = JSONStore.saveVersioned(stored, to: url) }
         // Only what reached the disk counts as saved: a write that failed is tried again with the next save.
         if directory != savedDirectory, JSONStore.save(directory, to: Paths.profiles) { savedDirectory = directory }
     }
 
-    private let writer = DispatchQueue(label: "app.zigzag.library", qos: .userInitiated)
+    private let writer = DispatchQueue(label: "app.zigzag.library", qos: .utility)
 
     /// Waits for the library writes still queued.
     func finishWriting() { writer.sync {} }
@@ -862,6 +1009,7 @@ final class Library {
 
     private func commit() {
         if holding > 0 { held = true; return }
+        changeGeneration &+= 1
         save()
         changed.send()
     }
@@ -1603,6 +1751,17 @@ final class Library {
         return (spaces[s].folders ?? []).descendants(of: id)
     }
 
+    /// Each folder's parent and depth, as `folder(_:)` and `depth(ofFolder:)` give them, for many lookups at once (#961).
+    nonisolated static func folderLevels(_ spaces: [SpaceInfo]) -> [UUID: (parent: UUID?, depth: Int)] {
+        var result: [UUID: (parent: UUID?, depth: Int)] = [:]
+        for space in spaces {
+            let folders = space.folders ?? []
+            let depths = FolderDepths.of(Dictionary(folders.map { ($0.id, $0.parentID) }, uniquingKeysWith: { a, _ in a }))
+            for folder in folders where result[folder.id] == nil { result[folder.id] = (folder.parentID, depths[folder.id] ?? 0) }
+        }
+        return result
+    }
+
     /// How many folders a folder sits inside.
     func depth(ofFolder id: UUID) -> Int {
         guard let s = spaceIndex(ofFolder: id) else { return 0 }
@@ -2229,53 +2388,108 @@ final class Library {
         for f in folders.indices { folders[f].bookmarkIDs = kept[f] }
         // A folder's parent is a folder that's here, and never itself or one inside it.
         let index = Dictionary(folders.indices.map { (folders[$0].id, $0) }, uniquingKeysWith: { a, _ in a })
-        for f in folders.indices {
-            guard let parent = folders[f].parentID else { continue }
-            var seen: Set<UUID> = [folders[f].id], p: UUID? = parent, loops = false
-            while let q = p {
-                guard let at = index[q], seen.insert(q).inserted else { loops = true; break }
-                p = folders[at].parentID
-            }
-            if loops { folders[f].parentID = nil }
-        }
+        cutLoops(&folders, index: index)
         let childrenOf = Dictionary(grouping: folders.indices, by: { folders[$0].parentID })
         // Each level in the order its first page comes; an empty folder at the top of where it sits. Pages of a folder
         // and of all its subfolders end up side by side, each subfolder's inside its parent's.
         let position = Dictionary(ids.enumerated().map { ($1, $0) }, uniquingKeysWith: { a, _ in a })
         var folderOf: [UUID: UUID] = [:]
         for folder in folders { for id in folder.bookmarkIDs { folderOf[id] = folder.id } }
-        var firstAt: [UUID: Int] = [:]
-        func first(_ id: UUID) -> Int {
-            if let known = firstAt[id] { return known }
-            firstAt[id] = -1
-            let own = index[id].map { folders[$0].bookmarkIDs.compactMap { position[$0] } } ?? []
-            let inner = (childrenOf[id] ?? []).map { first(folders[$0].id) }.filter { $0 >= 0 }
-            let at = (own + inner).min() ?? -1
-            firstAt[id] = at
-            return at
-        }
+        var first = FolderFirstPages(folders, position: position)
         let byID = Dictionary(bookmarks.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         var result: [Bookmark] = []
         var placed: Set<UUID> = []
         var emitted: Set<UUID> = []
         let pagesIn = Dictionary(grouping: ids.indices, by: { folderOf[ids[$0]] })
-        func emit(_ parent: UUID?) {
+        func units(_ parent: UUID?) -> [(at: Int, order: Int, page: UUID?, folder: UUID?)] {
             var units: [(at: Int, order: Int, page: UUID?, folder: UUID?)] = []
             for i in pagesIn[parent] ?? [] { units.append((i, i, ids[i], nil)) }
             for i in childrenOf[parent] ?? [] { units.append((first(folders[i].id), ids.count + i, nil, folders[i].id)) }
             units.sort { ($0.at, $0.order) < ($1.at, $1.order) }
-            for unit in units {
-                if let page = unit.page, !placed.contains(page), let b = byID[page] { result.append(b); placed.insert(page) }
-                if let folder = unit.folder, emitted.insert(folder).inserted { emit(folder) }
-            }
+            return units
         }
-        emit(nil)
+        var levels = [(units: units(nil), next: 0)]
+        while let top = levels.indices.last {
+            guard levels[top].next < levels[top].units.count else { levels.removeLast(); continue }
+            let unit = levels[top].units[levels[top].next]
+            levels[top].next += 1
+            if let page = unit.page, !placed.contains(page), let b = byID[page] { result.append(b); placed.insert(page) }
+            if let folder = unit.folder, emitted.insert(folder).inserted { levels.append((units(folder), 0)) }
+        }
         // Anything a broken record left out still stays pinned, at the end.
         for bookmark in bookmarks where !placed.contains(bookmark.id) { result.append(bookmark) }
         var inOrder = Array(repeating: [UUID](), count: folders.count)
         for bookmark in result { if let f = owner[bookmark.id] { inOrder[f].append(bookmark.id) } }
         for f in folders.indices { folders[f].bookmarkIDs = inOrder[f] }
         return (result, folders)
+    }
+
+    /// Clears each parent that's missing or leads back to the folder, deciding in list order with each earlier
+    /// decision kept, as a walk up from every folder in turn would; in linear time (#941). `index` is each id's first
+    /// folder, the one a walk up goes through.
+    private nonisolated static func cutLoops(_ folders: inout [BookmarkFolder], index: [UUID: Int]) {
+        let n = folders.count
+        // The first folder of the parent's id; -1 for none, -2 for a parent that isn't here.
+        let up = folders.indices.map { f in folders[f].parentID.map { index[$0] ?? -2 } ?? -1 }
+        let isFirst = folders.indices.map { index[folders[$0].id] == $0 }
+        // For each first folder, as the ids were: the lowest place on its way up (itself and a loop it ends in
+        // included), whether the way reaches the top, and whether the folder is in a loop.
+        var low = Array(repeating: Int.max, count: n), top = Array(repeating: false, count: n)
+        var inLoop = Array(repeating: false, count: n), state = Array(repeating: UInt8(0), count: n)
+        var onPath = Array(repeating: -1, count: n)
+        for start in 0..<n where isFirst[start] && state[start] == 0 {
+            var path: [Int] = [], at = start
+            while at >= 0, state[at] == 0 { state[at] = 1; onPath[at] = path.count; path.append(at); at = up[at] }
+            var end = path.count, lowest = Int.max, reaches = at == -1
+            if at >= 0, state[at] == 2 {
+                lowest = low[at]
+                reaches = top[at]
+            } else if at >= 0 {
+                end = onPath[at]
+                lowest = path[end...].min() ?? Int.max
+                for f in path[end...] { low[f] = lowest; inLoop[f] = true; state[f] = 2 }
+            }
+            for f in path[..<end].reversed() {
+                lowest = min(lowest, f)
+                low[f] = lowest
+                top[f] = reaches
+                state[f] = 2
+            }
+        }
+        // A first folder keeps its parent when the way up reaches the top or a folder decided before it.
+        var cut = Array(repeating: false, count: n)
+        for f in 0..<n where isFirst[f] && up[f] != -1 {
+            let p = up[f]
+            cut[f] = p == -2 || (inLoop[f] ? low[f] == f : !(top[p] || low[p] < f))
+        }
+        // The tree as it ends up, for the folders whose id came earlier: entry and exit order, and each one's top.
+        var under = Array(repeating: [Int](), count: n)
+        for f in 0..<n where isFirst[f] && up[f] >= 0 && !cut[f] { under[up[f]].append(f) }
+        var enter = Array(repeating: 0, count: n), exit = Array(repeating: 0, count: n), root = Array(repeating: -1, count: n)
+        var clock = 0
+        for r in 0..<n where isFirst[r] && (up[r] == -1 || cut[r]) {
+            var stack = [(r, 0)]
+            enter[r] = clock; clock += 1; root[r] = r
+            while let last = stack.indices.last {
+                let (f, k) = stack[last]
+                if k < under[f].count {
+                    stack[last].1 += 1
+                    let c = under[f][k]
+                    enter[c] = clock; clock += 1; root[c] = r
+                    stack.append((c, 0))
+                } else {
+                    exit[f] = clock; clock += 1
+                    stack.removeLast()
+                }
+            }
+        }
+        // A folder whose id came earlier loses its parent when the way up meets that id, or ends at a folder that
+        // was still to lose its parent when this one was decided.
+        for f in 0..<n where !isFirst[f] && up[f] != -1 {
+            let p = up[f], own = index[folders[f].id]!
+            cut[f] = p == -2 || (enter[own] <= enter[p] && exit[p] <= exit[own]) || (cut[root[p]] && root[p] > f)
+        }
+        for f in 0..<n where cut[f] { folders[f].parentID = nil }
     }
 
     /// Spaces, bookmarks and favorites as they are now, for undo.
@@ -2381,7 +2595,10 @@ final class Library {
     /// Puts in what iCloud sync laid out, each space's folders and splits kept honest; nothing happens when it's what's
     /// here already.
     func applySynced(_ new: Contents) {
-        guard new.spaces != spaces || new.favorites != favorites || new.favoriteSplits.map(\.ids) != favoriteSplits.map(\.ids)
+        // A split's pages can stay the same while its ratio, direction or tile lines change; its layout tells, in
+        // favorites and in spaces.
+        guard new.spaces != spaces || new.spaces.map({ $0.pinnedSplits?.map(\.layout) }) != spaces.map({ $0.pinnedSplits?.map(\.layout) })
+                || new.favorites != favorites || new.favoriteSplits.map(\.layout) != favoriteSplits.map(\.layout)
                 || new.siteRoutes != siteRoutes || new.directory != directory else { return }
         spaces = new.spaces
         favorites = new.favorites
@@ -2471,7 +2688,7 @@ final class Library {
         let before = directory
         directory.markForErasing(id)
         guard directory != before else { return false }
-        saveNow()
+        flush()
         guard savedDirectory == directory else { directory = before; return false }
         return true
     }
@@ -2507,11 +2724,12 @@ final class Library {
             siteRoutes.removeAll { own.contains($0.spaceID) }
         }
         directory.remove(id)
-        saveNow()
+        flush()
         guard savedDirectory == directory else {
             (directory, favorites, favoriteSplits, spaces, siteRoutes) = before
             return false
         }
+        changeGeneration &+= 1
         changed.send()
         return true
     }
@@ -2519,7 +2737,7 @@ final class Library {
     /// A removed profile's data is erased.
     func finishedRemovingProfile(_ id: UUID) {
         directory.finishedDeleting(id)
-        saveNow()
+        flush()
     }
 
     /// At launch: spaces and favorites that are gone are forgotten. Not when the library couldn't be read and was

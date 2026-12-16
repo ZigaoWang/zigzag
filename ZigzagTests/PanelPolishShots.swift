@@ -1181,11 +1181,16 @@ struct PanelPolishShots {
                                         ("small", Tokens.Metric.windowMinSize, true)] {
             for dark in [false, true] {
                 try Self.onQuitWindow(space: space, size: size, sidebar: sidebar, dark: dark) { host in
-                    AppDelegate.askToQuit(in: host, downloading: 0) { _ in }
+                    AppDelegate.askToQuit(in: host, pausing: 0) { _ in }
                     try Self.measureQuit(in: host, name: "\(layout) \(dark ? "dark" : "light")", file: "quit-\(layout)-\(dark ? "dark" : "light")",
                                          measured: layout == "wide" ? dark : nil, twoLines: true)
                 }
             }
+        }
+        // Downloads that pause and one that can't, as `quit-wide-mixed.png`.
+        try Self.onQuitWindow(space: space, size: NSSize(width: 1100, height: 720), sidebar: true, dark: false) { host in
+            AppDelegate.askToQuit(in: host, pausing: 2, losing: 1) { _ in }
+            try Self.measureQuit(in: host, name: "wide mixed", file: "quit-wide-mixed", measured: nil, twoLines: false)
         }
     }
 
@@ -1196,11 +1201,13 @@ struct PanelPolishShots {
         let keeps = "Your tabs and spaces will be right here when you open it again."
         let fresh = "Your tabs and spaces are saved, and History › Reopen Last Session brings them back."
         let downloads = "%lld downloads are still in progress. They pause, and you can resume them from Downloads when you open Zigzag again."
+        let cancelled = "%lld more downloads can’t be paused, so they will be canceled when you quit."
         for language in ["de", "ru"] {
             let bundle = try #require(Bundle(path: Bundle.main.path(forResource: language, ofType: "lproj") ?? ""))
             func word(_ key: String) -> String { bundle.localizedString(forKey: key, value: nil, table: nil) }
             for (which, message, dark) in [("keeps", word(keeps), false), ("fresh", word(fresh), true),
-                                           ("downloads", String.localizedStringWithFormat(word(downloads), 2), false)] {
+                                           ("downloads", String.localizedStringWithFormat(word(downloads), 2), false),
+                                           ("mixed", Words.sentences(String.localizedStringWithFormat(word(downloads), 2), String.localizedStringWithFormat(word(cancelled), 1)), true)] {
                 #expect(message != keeps && message != fresh, "\(language) \(which) not translated")
                 try Self.onQuitWindow(space: space, size: NSSize(width: 1100, height: 720), sidebar: true, dark: dark) { host in
                     ConfirmSheet.show(in: host, title: word("Quit Zigzag?"), message: message, confirmTitle: word("Quit"),

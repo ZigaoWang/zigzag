@@ -10,6 +10,8 @@
   Test: WebRTCProtectionTests.theDecision
 - A page calls `Notification.requestPermission()` → it gets a promise of the answer, never an error, even as it loads.
   Test: WebNotificationsTests.askingReturnsAPromise
+- A notification or WebRTC question follows only your own click or key in that page, within five seconds: a page that asks on its own, or right after you used another tab or window, gets no question. A private window still never shows notifications.
+  Test: SitePermissionsPolicyTests.aQuestionNeedsRecentInputInItsOwnPage
 - Camera and microphone → two questions, one answer each; a call that wants both gets them only if both are allowed.
   Test: SiteControlsPermissionTests.aRequestForBothTakesTwoAnswers
 - Screen sharing → Don't Allow, Share Screen… or Share Window…, then macOS's own picker.
@@ -48,6 +50,12 @@
   Test: SiteControlsPermissionTests.aFrameFromElsewhereOnlyFollowsBlock
 - Always allow on an app question → that one app; Don't Allow stays with its app; a Block for the site covers every app.
   Test: SiteControlsPermissionTests.anAnsweredDenyStaysWithItsApp
+- A profile keeps its own answers → a grant kept in one profile is not in force in another; the site is asked there. Reset Permissions and Reset All… forget only the profile they're in, while a deleted download rule forgets its kept answers in every profile.
+  Test: SitePermissionsPolicyTests.eachProfileKeepsItsOwnAnswers
+  Test: SitePermissionsPolicyTests.resettingOneProfileLeavesAnothersAnswers
+  Test: SitePermissionsPolicyTests.migrationAndDeletionWorkOnTheProfileThatNamesTheStore
+- An answer kept when answers were one list for every profile → every profile there was then keeps it, so nobody is asked again; a profile made later starts with none.
+  Test: SitePermissionsPolicyTests.answersKeptBeforeStayWithEveryExistingProfile
 
 ## Changes while a page is open
 - A permission changed to Block, in Site Controls or by answering Don't Allow with Remember → the site's pages that are open lose it at once, without a reload, in every frame, Mini and pop-up: the camera and microphone end, location watches end with the permission error and new requests fail a moment later, WebRTC's calls close and new ones are refused, and notifications go.
@@ -73,6 +81,8 @@
   Test: LiveBlockTests.aBlockedLocationAnswersLaterAndCantBeUndoneByThePage
 - A page's own script listing every name and symbol on `window` → none names Zigzag, whatever Zigzag's scripts do in the page.
   Test: PageZigzagNamesTests.aTabsPageFindsNoZigzagNamesOnWindow
+- A page asking `window.webkit.messageHandlers` for a name Zigzag's page scripts used before (#804) → not there: each handler is named at random when Zigzag starts, and the ones the page's scripts use still answer.
+  Test: PageZigzagNamesTests.aTabsPageFindsNoOldZigzagHandlerNames
 - Changed to Allow → location works again on the open page; the camera and microphone are given on the page's next request, and WebRTC on its next load.
   Test: LocationBlockTests.theGuardComesOffAgainForAnAllowedSite
 - Changed to Ask, or Reset Permissions → nothing the page holds ends; it's asked on its next request. Reset Permissions also forgets every open tab's own WebRTC answer for the site.
@@ -89,6 +99,10 @@
   Test: WebRTCChoiceTests.itsRowOffersAskLikeEveryOtherPermission
   Test: WebRTCChoiceTests.backToAskForgetsTheKeptChoice
   Test: WebRTCChoiceTests.withProtectionOffItsRowHasNoAsk
+- WebKit without its private WebRTC switch → a protection that was on stays on and fails closed: WebRTC is blocked everywhere, Site Controls offers no WebRTC row, and Settings › Privacy says the switch is gone, keeping the switch so protection can still be turned off. With protection off, pages keep WebRTC.
+  Test: WebRTCProtectionTests.withoutWebKitsSwitchProtectionIsUnsupported
+  Test: WebRTCProtectionTests.withoutTheSwitchPagesHaveNoPeerConnection
+  Test: WebRTCProtectionTests.withoutTheSwitchSettingsSaysSo
 
 ## Private windows
 - Answer in a private window → nothing is kept for the site, Remember or not.
@@ -116,7 +130,7 @@
   Test: SettingsSitePermissionsTests.aChangeInEitherShowsInTheOther
 - Forget on a site's row → every choice made for that site goes.
   No test yet.
-- Reset All… → after asking, every choice made for single sites goes, permissions and the rest.
+- Reset All… → after asking, every choice made for single sites goes, permissions and the rest; permissions, certificates, extensions turned off and kept cookies go in the profile Settings is showing, and the rest everywhere.
   Test: SitePermissionsPolicyTests.forgetAllClearsBothStores
 - Each site → a box headed by its name, how many choices it has and Forget, its choices inside; folded when more than three sites are listed, open otherwise.
   Test: SettingsFoldingTests.eachSiteIsABoxHeadedByItsNameAndHowManyChoices
@@ -148,12 +162,28 @@
   Test: LocalReceiversTests.theMasterSwitchShutsEverySiteDoor
 - A port browsers refuse (25, 587 and the like) → stays blocked, for sites and extensions.
   Test: LocalReceiversTests.aBlockedPortNeverLeaves
+- A helper's answer past 32 MB, or with more than 64 KB of headers → refused while it arrives, so a helper that streams without end cannot fill memory.
+  Test: LocalReceiversTests.aReplyThatNeverEndsIsCutOff
+  Test: LocalReceiversTests.anAnswerWithHugeHeadersIsRefused
 
 ## Certificates
 - Visit anyway on a public site's certificate warning → trusted until Zigzag quits, a day at most.
   Test: CertificateTrustTests.anExceptionRunsOut
-- Visit anyway on a local server (this Mac, a .local name, a home network address) → kept across launches in Settings › Developer, per port, until its certificate changes or you remove it; never from a private window.
+- Visit anyway on a local server (this Mac, a .local name, a home network address) → kept across launches in Settings › Developer for that profile, per port, until its certificate changes or you remove it; never from a private window.
   Test: CertificateTrustTests.aLocalServersCertificateIsRemembered
+- A choice made in one profile → never read in another profile.
+  Test: CertificateTrustTests.aRememberedChoiceIsTheProfilesOwn
+- A choice kept before there were profiles → still the first profile's choice.
+  Test: CertificateTrustTests.aChoiceKeptBeforeProfilesIsTheFirstProfiles
+- A choice kept when choices were one list for every profile → every profile there was then keeps it, so nobody is asked again; a profile made later starts with none.
+  Test: CertificateTrustTests.aChoiceKeptBeforeIsEveryExistingProfiles
+- Developer Mode's local servers → only a page on this Mac by address (a loopback name or address, or a name that resolves only to this Mac, as a .test development name does) may have a local server's certificate accepted, even when a remote page's site is listed; anything else gets the warning.
+  Test: LocalServerTrustTests.aListedSiteElsewhereNeverGetsALocalServersCertificate
+  Test: LocalServerTrustTests.aDevelopmentNameOnThisMacIsTrustedAndAPublicOneIsNot
+- A client certificate you always send → kept for the profile whose page chose it; another profile is asked again.
+  Test: ClientCertificatesTests.aKeptCertificateBelongsToItsProfile
+- A client certificate kept when choices were one list for every profile → every profile there was then keeps it; a profile made later starts with none.
+  Test: ClientCertificatesTests.aChoiceKeptBeforeIsEveryExistingProfiles
 
 ## User agent
 - Nothing chosen for a site → its pages get Zigzag's own user agent, as before.

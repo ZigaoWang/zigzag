@@ -152,9 +152,11 @@ targets:
         NSLocalNetworkUsageDescription: Websites you visit can ask to connect to devices on your local network.
         NSLocationUsageDescription: Websites you visit can ask for your location.
         NSLocationWhenInUseUsageDescription: Websites you visit can ask for your location.
+        # A page's own loads follow a browser's rules, and a service on this Mac or its network works as before.
+        # Zigzag's own services (the update feed, ad-filter and scriptlet lists) are https only in code.
         NSAppTransportSecurity:
-          NSAllowsArbitraryLoads: true
           NSAllowsArbitraryLoadsInWebContent: true
+          NSAllowsLocalNetworking: true
         CFBundleURLTypes:
           - CFBundleURLName: Web site URL
             CFBundleURLSchemes: [http, https]
@@ -232,6 +234,8 @@ targets:
     platform: macOS
     sources:
       - path: ZigzagWebApp
+      # The link and host check Zigzag and the small app share (WebAppLauncher).
+      - path: Zigzag/WebApps/WebAppLauncher.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: wang.zigao.zigzag.webapp

@@ -60,6 +60,107 @@ struct SafePicturesTests {
         #expect(PictureFormat.sniff(Data(count: PictureFormat.maxInputBytes + 1)) == nil)
     }
 
+    // MARK: The sizes read
+
+    @Test func aSizeTooBigToMultiplyIsTurnedAway() {
+        // The dimensions come from the picture's own header, so they are multiplied with overflow checked: a pair
+        // whose product is past Int reads as too big to read, not a trap.
+        #expect(PictureFormat.sourcePixels(width: Int(UInt32.max), height: Int(UInt32.max)) == nil)
+        #expect(PictureFormat.sourcePixels(width: Int.max, height: 2) == nil)
+        #expect(PictureFormat.sourcePixels(width: 0, height: 16) == nil)
+        #expect(PictureFormat.sourcePixels(width: 16, height: -1) == nil)
+        // The limit itself is read; one pixel or one row past it is not.
+        #expect(PictureFormat.sourcePixels(width: 4096, height: 4096) == PictureFormat.maxSourcePixels)
+        #expect(PictureFormat.sourcePixels(width: 4097, height: 4096) == nil)
+        #expect(PictureFormat.sourcePixels(width: 1, height: PictureFormat.maxSourcePixels) == PictureFormat.maxSourcePixels)
+        #expect(PictureFormat.sourcePixels(width: 1, height: PictureFormat.maxSourcePixels + 1) == nil)
+    }
+
+    @Test func aDeclaredSizeTooBigToDrawIsTurnedAway() {
+        #expect(PictureFormat.declaredSizeIsSane(width: 24, height: 12))
+        // A large drawing's size is kept; one past the most a side may claim is not.
+        #expect(PictureFormat.declaredSizeIsSane(width: 20_000, height: 15_000))
+        #expect(PictureFormat.declaredSizeIsSane(width: PictureFormat.maxDeclaredSide, height: PictureFormat.maxDeclaredSide))
+        #expect(!PictureFormat.declaredSizeIsSane(width: PictureFormat.maxDeclaredSide + 1, height: 1))
+        #expect(!PictureFormat.declaredSizeIsSane(width: 1, height: PictureFormat.maxDeclaredSide + 1))
+        // A size near DBL_MAX is finite and positive, and still turned away; so are zero, negative and infinite.
+        #expect(!PictureFormat.declaredSizeIsSane(width: Double.greatestFiniteMagnitude, height: Double.greatestFiniteMagnitude))
+        #expect(!PictureFormat.declaredSizeIsSane(width: .infinity, height: 12))
+        #expect(!PictureFormat.declaredSizeIsSane(width: 0, height: 12))
+        #expect(!PictureFormat.declaredSizeIsSane(width: 24, height: -12))
+    }
+
+    // MARK: The SVG budget
+
+    @Test func anSVGOverBudgetIsTurnedAway() {
+        #expect(SVGBudget.allows(Self.svg))
+        let header = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\">"
+        func svg(_ body: String, attributes: String) -> Data {
+            Data("<svg xmlns=\"http://www.w3.org/2000/svg\" \(attributes)>\(body)</svg>".utf8)
+        }
+
+        // Many elements: at the limit is read, one past it is not.
+        let fits = header + String(repeating: "<rect/>", count: SVGBudget.maxElements - 1) + "</svg>"
+        let tooMany = header + String(repeating: "<rect/>", count: SVGBudget.maxElements) + "</svg>"
+        #expect(SVGBudget.allows(Data(fits.utf8)))
+        #expect(!SVGBudget.allows(Data(tooMany.utf8)))
+
+        // A `<use>` chain deeper than the limit, directly nested or through the elements it refers to.
+        func chain(_ depth: Int) -> String {
+            var body = "<g id='d\(depth)'/>"
+            for i in (0..<depth).reversed() { body += "<g id='d\(i)'><use href='#d\(i + 1)'/></g>" }
+            return "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\">\(body)</svg>"
+        }
+        #expect(SVGBudget.allows(Data(chain(SVGBudget.maxUseDepth).utf8)))
+        #expect(!SVGBudget.allows(Data(chain(SVGBudget.maxUseDepth + 1).utf8)))
+        // Two `<use>`s of the next level at every level stays within the depth and expands past the element budget.
+        var branching = "<g id='d\(SVGBudget.maxUseDepth)'/>"
+        for i in (0..<SVGBudget.maxUseDepth).reversed() {
+            branching += "<g id='d\(i)'><use href='#d\(i + 1)'/><use href='#d\(i + 1)'/></g>"
+        }
+        #expect(!SVGBudget.allows(Data("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\">\(branching)</svg>".utf8)))
+
+        // Filter regions too much larger than the picture, in user units or as percentages.
+        #expect(!SVGBudget.allows(svg("<filter id='f' filterUnits='userSpaceOnUse' width='100000' height='100000'/>", attributes: "width='24' height='24'")))
+        #expect(!SVGBudget.allows(svg("<filter id='f' width='500%' height='500%'/>", attributes: "width='24' height='24'")))
+        #expect(SVGBudget.allows(svg("<filter id='f' width='120%' height='120%'/>", attributes: "width='24' height='24'")))
+        // Declared sizes near DBL_MAX or larger than the area budget are rejected before NSImage sees them.
+        #expect(!SVGBudget.allows(svg("", attributes: "width='1e308' height='12'")))
+        #expect(!SVGBudget.allows(svg("", attributes: "width='24' height='24' viewBox='0 0 1e300 100'")))
+        // A large drawing or a big viewBox is ordinary: it's drawn scaled to the size asked for.
+        #expect(SVGBudget.allows(svg("", attributes: "width='24' height='24' viewBox='0 0 100000 100000'")))
+        #expect(SVGBudget.allows(svg("", attributes: "width='5000' height='4000'")))
+        // A filter over the viewBox is measured in its units, not the declared size.
+        #expect(SVGBudget.allows(svg("<filter id='f' filterUnits='userSpaceOnUse' x='-50' y='-50' width='612' height='612'/>",
+                                     attributes: "width='24' height='24' viewBox='0 0 512 512'")))
+        // Comments, a plain doctype, CDATA and an ordinary filter still pass.
+        let ordinary = "<?xml version=\"1.0\"?><!DOCTYPE svg PUBLIC \"-//W3C//DTD SVG 1.1//EN\" \"http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd\"><!-- <use href='#nope'/> --><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"12\"><defs><style><![CDATA[rect { fill: red; }]]></style></defs><filter id=\"blur\"><feGaussianBlur stdDeviation=\"0.5\"/></filter><rect width=\"24\" height=\"12\"/></svg>"
+        #expect(SVGBudget.allows(Data(ordinary.utf8)))
+        // Illustrator's doctype declares plain text entities: still read. Entities holding markup or other entities,
+        // or read from elsewhere, are not.
+        func doctype(_ subset: String) -> Data {
+            Data("<?xml version=\"1.0\"?><!DOCTYPE svg PUBLIC \"-//W3C//DTD SVG 1.1//EN\" \"http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd\" [\(subset)]><svg xmlns=\"&ns_svg;\" width=\"24\" height=\"24\"><rect width=\"24\" height=\"24\"/></svg>".utf8)
+        }
+        #expect(SVGBudget.allows(doctype("<!ENTITY ns_extend \"http://ns.adobe.com/Extensibility/1.0/\"><!ENTITY ns_svg \"http://www.w3.org/2000/svg\">")))
+        #expect(!SVGBudget.allows(doctype("<!ENTITY u \"<use href='#a'/>\">")))
+        #expect(!SVGBudget.allows(doctype("<!ENTITY a \"aa\"><!ENTITY b \"&a;&a;\">")))
+        #expect(!SVGBudget.allows(doctype("<!ENTITY x SYSTEM \"file:///etc/passwd\">")))
+        #expect(!SVGBudget.allows(doctype("<!ENTITY % p \"x\">")))
+    }
+
+    @Test func anSVGOverBudgetIsTurnedAwayByTheHelper() async {
+        let huge = Data("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1e308\" height=\"24\"><rect width=\"24\" height=\"24\"/></svg>".utf8)
+        #expect(await SafePictures.shared.ask(huge, maxSide: 64) == nil)
+        var deep = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\">"
+        for i in 0..<(SVGBudget.maxUseDepth + 1) {
+            deep += "<g id=\"d\(i)\"><use href=\"#d\(i + 1)\"/></g>"
+        }
+        deep += "<g id=\"d\(SVGBudget.maxUseDepth + 1)\"/></svg>"
+        #expect(await SafePictures.shared.ask(Data(deep.utf8), maxSide: 64) == nil)
+        // An ordinary SVG still comes back.
+        #expect(await SafePictures.shared.ask(Self.svg, maxSide: 64) != nil)
+    }
+
     // MARK: The helper
 
     @Test func aPictureComesBackAsItsPixels() async throws {
@@ -79,6 +180,21 @@ struct SafePicturesTests {
         // Never past the helper's own limit, whatever is asked.
         let huge = try #require(await SafePictures.shared.decode(Self.png(width: 1500, height: 10), maxSide: 100_000))
         #expect(huge.image.width == PictureFormat.maxSide)
+    }
+
+    /// A large picture (a backup's space background) is read whole by the helper, a JPEG or PNG only, within its own
+    /// limits (#823).
+    @Test func aLargePictureIsReadWholeOnlyAsAJPEGOrPNG() async throws {
+        let wide = Self.png(width: 3000, height: 1000)
+        let picture = try #require(await SafePictures.shared.decodeLarge(wide))
+        #expect(picture.image.width == 3000 && picture.image.height == 1000)
+        #expect(await SafePictures.shared.decodeLarge(Self.svg) == nil)
+        #expect(await SafePictures.shared.decodeLarge(Self.ico(holding: Self.png(width: 32), side: 32)) == nil)
+        #expect(await SafePictures.shared.decodeLarge(Data(count: PictureLimits.large.maxInputBytes + 1)) == nil)
+        // Past its pixel limit, a header alone is enough to turn it away.
+        #expect(PictureFormat.sourcePixels(width: 8193, height: 8192, limit: PictureLimits.large.maxSourcePixels) == nil)
+        // The same bytes asked as an icon stay within the icon limit.
+        #expect(await SafePictures.shared.decode(wide, maxSide: 100_000)?.image.width == PictureFormat.maxSide)
     }
 
     @Test func anIconFileIsRead() async throws {
@@ -325,6 +441,8 @@ struct SafePicturesTests {
         let big = PictureFormat.maxSide + 1
         let tooBig = DecodedPicture(pixels: Data(count: big * 4), width: big, height: 1, pointWidth: 1, pointHeight: 1, isVector: false)
         #expect(SafePictures.picture(from: tooBig) == nil)
+        let hugeSize = DecodedPicture(pixels: Data(count: 64), width: 4, height: 4, pointWidth: Double.greatestFiniteMagnitude, pointHeight: 4, isVector: true)
+        #expect(SafePictures.picture(from: hugeSize) == nil)
         let right = DecodedPicture(pixels: Data(count: 64), width: 4, height: 4, pointWidth: 4, pointHeight: 4, isVector: false)
         #expect(SafePictures.picture(from: right)?.image.width == 4)
     }

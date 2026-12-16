@@ -772,7 +772,7 @@ final class ICloudSync {
     /// launch, then sync's own state, on disk before this returns.
     func saveNow() {
         log.saveNow()
-        Library.shared.saveNow()
+        Library.shared.flush()
         localDebouncer.cancel()
         session?.localChanged()
         writeState(now: true)
@@ -1344,7 +1344,7 @@ enum SyncedPreferenceEffects {
         "CaptureMode", "CardFinish", "sidebarDoubleClickNewTab", "ShowLinkAddressOnHover", "ReduceMotion", "ControlTabOrder", "VimKeys",
         "NestsOpenedLinks", "ArchiveTabsAfter", "SleepsBusyTabs", "NewTabPlace", "NewTabPlaceOtherwise", "PictureInPictureFollowsTabs",
         "PictureInPictureWhenLeaving", "SwipeBetweenPages", "OffersToPinWanderedPage", "InPageMini", "SearchSuggestions",
-        "CustomSearchTemplate", "pdfTwoPages", "ProtectsIPFromWebRTC", "JavaScriptAllowed", "JavaScriptOffSites", "CookieBanners",
+        "CommandBarSources", "CustomSearchTemplate", "pdfTwoPages", "ProtectsIPFromWebRTC", "JavaScriptAllowed", "JavaScriptOffSites", "CookieBanners",
         "CookieBannersHandledSites", "CookieBannersLeftSites", "TranslateInto", "TranslateOffers", "ReaderFace", "ReaderSize",
         "ReaderTheme", "ReaderWidth", "ZoomLevels", "UserAgentSites", "KeepAwakeSites",
     ]
@@ -1363,6 +1363,7 @@ enum SyncedPreferenceEffects {
         Effect(keys: ["sidebarOnRight"]) { _, _ in post(BrowserRootView.sidebarSideChanged) },
         Effect(keys: [BrowserRootView.shortFloatingKey]) { _, _ in post(BrowserRootView.shortFloatingChanged) },
         Effect(keys: [SidebarView.pinnedTilesKey]) { _, _ in post(SidebarView.pinnedTilesChanged) },
+        Effect(keys: [SidebarView.privatePinsKey]) { _, _ in post(SidebarView.privatePinsChanged) },
         Effect(keys: [BookmarksBar.key]) { _, _ in post(BookmarksBar.shownChanged) },
         Effect(keys: ["LargeSpaceNames"]) { _, _ in post(SpaceHeaderView.styleChanged) },
         Effect(keys: ["FavoritesPerRow"]) { _, _ in post(FavoritesView.perRowChanged) },

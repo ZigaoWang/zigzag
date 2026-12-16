@@ -25,30 +25,7 @@ enum SettingsPage {
     /// when the tab it finds is in a space on another.
     @discardableResult
     static func open(_ pane: SettingsPane? = nil, in controller: BrowserWindowController) -> Tab? {
-        // Settings belong to your everyday windows, never a private one: the frontmost normal window, or a new one.
-        if controller.tabManager.isPrivate {
-            let normal = NSApp.orderedWindows.lazy.compactMap { window in
-                WindowManager.shared.controllers.first { $0.window === window && !$0.tabManager.isPrivate }
-            }.first
-            // With none open, your saved windows come back first, so a new empty one never stands in for (and saves over)
-            // the session you left.
-            return open(pane, in: normal ?? WindowManager.shared.restoreIfNoWindows() ?? WindowManager.shared.newWindow(showCommandBar: false))
-        }
-        let manager = controller.tabManager
-        let asked = manager.profile.id
-        if let existing = (manager.currentTabs + manager.allTabs).first(where: { isSettings($0.url) }) {
-            // Already in front, Settings keeps the profile chosen there.
-            let wasInFront = manager.selectedTab === existing
-            manager.select(existing)
-            if !wasInFront { existing.showSettings(of: asked) }
-            if let pane { existing.showSettings(pane) }
-        } else {
-            SettingsTiming.askedAt = CACurrentMediaTime()
-            controller.open(url(for: pane ?? .general), disposition: .foregroundTab, allowSwitch: false)
-        }
-        controller.window?.makeKeyAndOrderFront(nil)
-        // The tab Settings is in, or is loading in: what's asked of it waits for its page.
-        return manager.selectedTab
+        InternalPage.settings(pane).open(in: controller)
     }
 
     /// Settings › Extensions for one extension of a profile, its box open: from its menu's "Wants Access" (#688).

@@ -18,3 +18,18 @@
   Test: ProxyCheckTests.aProxySignInIsSaidPlainly
 - Help › Report a Problem → says which of the Mac's proxies are on and at which port on this Mac, and any extension's proxy; a proxy elsewhere is only "elsewhere".
   Test: ProxyCheckTests.theReportSaysWhichProxiesAreOn
+
+## Site icons
+- A page's site icon → fetched by Zigzag only over http or https to a public address, by what its name resolves to, so an icon link can't make Zigzag reach this Mac or a device on the page's network; a redirect is checked the same way, and behind a fake-IP proxy the icon still comes through the proxy.
+  Test: FaviconSourceTests.aPageOnTheWebGetsNoIconFromThisMacOrItsNetwork
+  Test: FaviconSourceTests.aRedirectIsCheckedAsTheIconItself
+  Test: FaviconSourceTests.anIconNameOnlyTheProxyCanAnswerIsFetchedThroughIt
+- A page whose name resolves to this Mac's network (an intranet's jira.company.com at 10.x) → its own site's icons come from there too; another site's, this Mac's, or any on the network for a page on the web or behind a fake-IP proxy are still refused.
+  Test: FaviconSourceTests.anIntranetPageGetsItsOwnSitesIconsFromItsNetwork
+
+## Transport security
+- A page's loads and the fetches Zigzag makes for a page or the person (icons, PDFs, live folders, extensions, suggestions) → App Transport Security as a browser meets it: web views may load plain http (`NSAllowsArbitraryLoadsInWebContent`), and services on this Mac or its network work (`NSAllowsLocalNetworking`).
+- Zigzag's own services, the update feed and its ad-filter and scriptlet lists → https only; a plain http address is refused in code.
+  Test: ServiceTransportTests.zigzagsOwnServicesAreHTTPSOnly
+- Ad-filter and scriptlet downloads, and the icons fetched while setting up → sent with the user agent a page here sends, never the app's name.
+  Test: AdFiltersTests.listDownloadsSendThePageUserAgent

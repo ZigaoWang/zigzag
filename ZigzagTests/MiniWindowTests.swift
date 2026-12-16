@@ -53,6 +53,28 @@ struct MiniWindowTests {
         #expect(!MiniWindowController.takes(URL(fileURLWithPath: "/tmp/page.html"), settingOn: true, needsOnboarding: false))
     }
 
+    /// A link from another app opens its Mini in its site's space; anything else in the front window's (#884).
+    @Test func aLinkFromAnotherAppOpensInItsSitesSpace() {
+        let library = Library.shared
+        let routed = library.addSpace(name: "Mini route space").id
+        defer { library.removeSpace(routed) }
+        let rule = SiteRoutes.Route(site: "mini-route.test", spaceID: routed)
+        library.saveRoute(rule)
+        defer { library.removeRoute(rule.id) }
+        let front = MiniQuickOpen.space.id
+        #expect(front != routed)
+        let link = URL(string: "https://docs.mini-route.test/a")!
+        #expect(MiniWindowController.space(for: link, fromAnotherApp: true) == routed)
+        // Opened from inside Zigzag, or a site without a rule: the front window's space.
+        #expect(MiniWindowController.space(for: link, fromAnotherApp: false) == front)
+        #expect(MiniWindowController.space(for: URL(string: "https://example.com/")!, fromAnotherApp: true) == front)
+        // A rule turned off is skipped.
+        var off = rule
+        off.isEnabled = false
+        library.saveRoute(off)
+        #expect(MiniWindowController.space(for: link, fromAnotherApp: true) == front)
+    }
+
     /// Every way another app hands over a page ends in `takes` (#246): Apple Event `open location` (Python webbrowser, most apps), document open (`open -a`, Finder), and Handoff.
     @Test func everyLinkFromAnotherAppGoesToZigzagMiniWhenOn() {
         func viaAppleEvent(_ string: String) -> Bool? {

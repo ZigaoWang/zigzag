@@ -7,6 +7,11 @@
   Test: TileLayoutTests.besideTwoCornersAreQuartersAndEdgesHalves
 - Drop onto a quarter, or onto a group of four → the new page takes that page's place, and the old one becomes a plain tab.
   Test: TileLayoutTests.aQuarterThatCannotSplitTakesTheNewPage
+- Drop a row in the middle of any page of a split → it takes that page's place, which becomes a plain tab, and the split keeps as many pages; the whole page is shaded. Nearer the page's edges it still splits that page.
+  Test: TileLayoutTests.aPagesMiddleTakesItsPlace
+  Test: TileLayoutTests.theBandRoundAPagesMiddleStillSplitsIt
+  Test: SplitDragTests.aTabInAPagesMiddleTakesItsPlace
+  Test: SplitDragTests.aFingerInAPagesMiddleTakesItsPlace
 - Drop a row onto the middle of another sidebar row → the two open side by side.
   Test: SplitCloseTests.aRowDroppedOnAnotherRowsMiddleOpensBesideIt
 - Drop a page of another split → no split; that split stays as it is.
@@ -16,6 +21,13 @@
 - Open in Split View in a tab's sidebar menu or the command bar → it opens on the right of the current page.
   Test: SplitCloseTests.openInSplitViewFromTheMenuOpensOnTheRight
   Test: EverydayFlowsTests.splitViewOpensClosesOnePageAndSeparates
+- View › Split View › New Split View (⌃⇧=) → the command bar opens as for a new tab; what you pick or type opens on the right of the current page, an open tab coming over as Open in Split View brings it. A tab in another split stays there and its page opens instead. Esc, or ⌃⇧= again, closes the bar and nothing changes.
+  Test: SplitCloseTests.newSplitViewOpensWhatYouPickOnTheRight
+  Test: SplitCloseTests.newSplitViewEscChangesNothing
+- New Split View on a page of a split of tabs → the new page joins it as a tab dropped on the right half of the split's row does, up to four; at four, it opens beside the current page as Open in Split View puts it.
+  Test: SplitCloseTests.newSplitViewGrowsASplitOfTabs
+- New Split View → offered where Open in Split View can put a page beside the current one: not on a new tab's empty page, a favorite or a page of a pinned split, nor in Zigzag Mini or an installed app's window.
+  Test: SplitCloseTests.newSplitViewIsOfferedWhereOpenInSplitViewIs
 - Drag a tab or pinned row over the page → the half or quarter it would take is shaded, with a card naming the page and where it opens, kept clear of the pointer; it fades away off the page.
   Test: SplitDragTests.theHintFadesAndNamesThePageComingIn
 - Touch and hold a tab, then drag it onto the page, across its menu or not → it opens there as with the mouse.
@@ -43,6 +55,15 @@
   Test: EverydayFlowsTests.aReopenedPageOfASplitClosesBackToTheSplit
 - Stack Vertically on a split of two → one above the other; the item then reads Side by Side.
   Test: SplitCloseTests.stackVerticallyThenReadsSideBySide
+
+## Stepping one pane through the tabs
+- Next Tab in Pane or Previous Tab in Pane (⌃⌘] / ⌃⌘[) in View › Split View, in a pane of a split → the next or previous tab in the sidebar takes that pane's place at the same size; the page that was there is a plain tab again in its own row; the other pages stay; it wraps around.
+  Test: SplitCloseTests.aPaneStepsThroughTheTabsAndWraps
+  Test: SplitCloseTests.theOtherPanesStayAsTheyAre
+- Tabs in a split, pinned pages and favorites → passed over; only plain tabs come in, and a pinned page beside the pane stays.
+  Test: SplitCloseTests.onlyPlainTabsComeIn
+- No split in front, or no other tab to show → both items are off; ⌘Z puts the previous page back in the pane.
+  Test: SplitCloseTests.offWithoutASplitAndUndoable
 
 ## Pinned splits
 - Pin a split of two, three or four pages → one pinned split with every page in its place; opened or unpinned, it comes back in that shape.

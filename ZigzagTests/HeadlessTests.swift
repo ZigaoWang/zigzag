@@ -268,7 +268,7 @@ struct UnattendedPageTests {
         defer { Headless.closeWindow() }
         let profile = try #require(Library.shared.directory.headless)
         let tab = opened.tabManager.newTab(url: URL(string: "https://example.com/map"), select: true)
-        #expect(await SitePermissions.requestNotifications(origin: "https://example.com", window: nil, isPrivate: false, tab: tab) == nil)
+        #expect(await SitePermissions.requestNotifications(origin: "https://example.com", window: nil, isPrivate: false, tab: tab, profile: Profile.defaultID) == nil)
         let asked = tab.takeUnanswered()
         #expect(asked.map(\.kind) == [.permission] && asked.first?.message == "notifications")
         Headless.closeWindow()

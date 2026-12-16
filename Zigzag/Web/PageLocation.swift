@@ -20,9 +20,10 @@ final class PageLocation: NSObject, CLLocationManagerDelegate {
     }
 
     /// Gives the process pool this web view uses the location source; once per pool. Read from the made web view,
-    /// since reading a fresh configuration's pool makes WebKit create a new one (#653). By key: it's deprecated.
+    /// since reading a fresh configuration's pool makes WebKit create a new one (#653). Where WebKit no longer answers
+    /// the pool, the page gets no source and location asks fail as unsupported.
     static func attach(toPoolOf webView: WKWebView) {
-        guard let pool = webView.configuration.value(forKey: "processPool") as AnyObject? else { return }
+        guard let pool = WebKitPrivateAPI.processPool(of: webView.configuration) else { return }
         shared.attach(to: pool)
     }
 

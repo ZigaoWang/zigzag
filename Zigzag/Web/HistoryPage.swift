@@ -5,10 +5,11 @@ import WebKit
 /// space's own accent, light or dark with the window. The page asks for its rows through a message only it can send.
 @MainActor
 enum HistoryPage {
-    static let url = URL(string: "zigzag://history")!
-    static let scheme = "zigzag"
+    static let host = "history"
+    static let url = URL(string: "\(InternalPage.scheme)://\(host)")!
+    static let scheme = InternalPage.scheme
 
-    static func isHistory(_ url: URL?) -> Bool { isInternal(url) && url?.host() == "history" }
+    static func isHistory(_ url: URL?) -> Bool { isInternal(url) && url?.host() == host }
     /// One of Zigzag's own pages (History, Settings): never a visit, never fetched from the network.
     static func isInternal(_ url: URL?) -> Bool { url?.scheme == scheme }
     /// Zigzag's own pages that are part of the app, not a document: History, the Archive, Settings, a folder's list
@@ -23,20 +24,15 @@ enum HistoryPage {
     static func attach(to configuration: WKWebViewConfiguration) {
         guard configuration.urlSchemeHandler(forURLScheme: scheme) == nil else { return }
         configuration.setURLSchemeHandler(SchemeHandler.shared, forURLScheme: scheme)
-        configuration.userContentController.addScriptMessageHandler(Bridge.shared, contentWorld: .page, name: "zigzagHistory")
-        configuration.userContentController.addScriptMessageHandler(ArchivePage.Bridge.shared, contentWorld: .page, name: "zigzagArchive")
-        configuration.userContentController.addScriptMessageHandler(BookmarksPage.Bridge.shared, contentWorld: .page, name: "zigzagBookmarks")
+        configuration.userContentController.addScriptMessageHandler(Bridge.shared, contentWorld: .page, name: Bridge.messageName)
+        configuration.userContentController.addScriptMessageHandler(ArchivePage.Bridge.shared, contentWorld: .page, name: ArchivePage.Bridge.messageName)
+        configuration.userContentController.addScriptMessageHandler(BookmarksPage.Bridge.shared, contentWorld: .page, name: BookmarksPage.Bridge.messageName)
     }
 
-    /// ⌘Y: the History tab you already have in this space, or a new one.
+    /// ⌘Y: the History tab this space has, or a new one. Private windows keep no
+    /// History, so it opens in a normal window.
     static func open(in controller: BrowserWindowController) {
-        if let existing = controller.tabManager.currentTabs.first(where: { isHistory($0.url) }) {
-            controller.tabManager.select(existing)
-            existing.reload()
-        } else {
-            controller.open(url, disposition: .foregroundTab)
-        }
-        controller.window?.makeKeyAndOrderFront(nil)
+        _ = InternalPage.history.open(in: controller)
     }
 
     // MARK: Serving
@@ -161,6 +157,7 @@ enum HistoryPage {
 
     final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
         static let shared = Bridge()
+        nonisolated static let messageName = PageBridgeName.random()
 
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage,
                                    replyHandler: @escaping @MainActor @Sendable (Any?, String?) -> Void) {
@@ -403,26 +400,40 @@ enum HistoryPage {
         return controller.map { Brand.Theme.of($0.tabManager.currentSpace) } ?? .brand
     }
 
-    static func html(for webView: WKWebView) -> String {
+    /// The policy the pages served from here are read under, the Bookmarks and Archive pages too: nothing loads, except
+    /// the page's own script, allowed by its `nonce`, and the icons Zigzag serves and the pictures drawn as `data:`. A
+    /// page that one day slips markup past `HTMLEscape` still can't run it.
+    static func policy(nonce: String) -> String {
+        "default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-\(nonce)'; img-src \(scheme): data:; base-uri 'none'; form-action 'none'"
+    }
+
+    /// The page, its one script allowed by `nonce` and nothing else loaded. `nonce` is fixed here only by tests.
+    static func html(for webView: WKWebView, nonce: String = UUID().uuidString) -> String {
         // With more than one profile, the heading says whose history this is.
         let info = Library.shared.hasManyProfiles ? Library.shared.directory.profile(profile(of: webView).id) : nil
         let history = info.map { String(localized: "History in \($0.displayName)", comment: "Title of the History page when there's more than one profile. The placeholder is the profile's name.") }
             ?? String(localized: "History", comment: "Title of the History page.")
-        let clear = escape(clearHistory)
-        return template
-            .replacingOccurrences(of: "%LANG%", with: Bundle.main.preferredLocalizations.first ?? "en")
-            .replacingOccurrences(of: "%PAGETITLE%", with: escape(history))
-            .replacingOccurrences(of: "%CLEAR%", with: clear)
-            .replacingOccurrences(of: "%LASTHOUR%", with: escape(String(localized: "The Last Hour…", comment: "Item in the Clear History menu on the History page.")))
-            .replacingOccurrences(of: "%TODAY%", with: escape(String(localized: "Today…", comment: "Item in the Clear History menu on the History page.")))
-            .replacingOccurrences(of: "%YESTERDAY%", with: escape(String(localized: "Today and Yesterday…", comment: "Item in the Clear History menu on the History page.")))
-            .replacingOccurrences(of: "%ALL%", with: escape(String(localized: "All History…", comment: "Item in the Clear History menu on the History page.")))
-            .replacingOccurrences(of: "%WORDS%", with: words)
-            .replacingOccurrences(of: "%STYLE%", with: PageStyle.css(theme: theme(for: webView)))
-            .replacingOccurrences(of: "%TITLE%", with: PageStyle.title(escape(history)))
-            .replacingOccurrences(of: "%SEARCH%", with: PageStyle.search(id: "query", placeholder: escape(String(localized: "Search history", comment: "Placeholder of the search field on the History page."))))
-            .replacingOccurrences(of: "%MARK%", with: WordmarkView.svg(class: "mark", label: nil))
-            .replacingOccurrences(of: "%GLOBE%", with: globe?.base64EncodedString() ?? "")
+        // Between tags in the title, and inside the list's aria-label: escaped for the attribute.
+        let heading = HTMLEscape.attribute(history)
+        let clear = HTMLEscape.attribute(clearHistory)
+        return PageTemplate.fill(template, with: [
+            "LANG": HTMLEscape.attribute(Bundle.main.preferredLocalizations.first ?? "en"),
+            "CSP": policy(nonce: nonce),
+            "NONCE": HTMLEscape.attribute(nonce),
+            "PAGETITLE": heading,
+            "CLEAR": clear,
+            "LASTHOUR": HTMLEscape.text(String(localized: "The Last Hour…", comment: "Item in the Clear History menu on the History page.")),
+            "TODAY": HTMLEscape.text(String(localized: "Today…", comment: "Item in the Clear History menu on the History page.")),
+            "YESTERDAY": HTMLEscape.text(String(localized: "Today and Yesterday…", comment: "Item in the Clear History menu on the History page.")),
+            "ALL": HTMLEscape.text(String(localized: "All History…", comment: "Item in the Clear History menu on the History page.")),
+            "WORDS": words,
+            "STYLE": PageStyle.css(theme: theme(for: webView)),
+            "TITLE": PageStyle.title(heading),
+            "SEARCH": PageStyle.search(id: "query", placeholder: HTMLEscape.attribute(String(localized: "Search history", comment: "Placeholder of the search field on the History page."))),
+            "MARK": WordmarkView.svg(class: "mark", label: nil),
+            "GLOBE": globe?.base64EncodedString() ?? "",
+            "HANDLER": Bridge.messageName,
+        ])
     }
 
     /// What the page's script says, in Zigzag's language: {n}, {from}, {to} and {query} stand for what it fills in.
@@ -453,16 +464,12 @@ enum HistoryPage {
         return json.replacingOccurrences(of: "</", with: "<\\/")
     }
 
-    static func escape(_ s: String) -> String {
-        s.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;").replacingOccurrences(of: ">", with: "&gt;")
-            .replacingOccurrences(of: "\"", with: "&quot;")
-    }
-
     static let template = #"""
 <!doctype html>
 <html lang="%LANG%">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="%CSP%">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>%PAGETITLE%</title>
 <style>
@@ -565,8 +572,8 @@ mark { background: none; color: inherit; font-weight: 600; }
   <div class="empty" id="empty" hidden>%MARK%<div id="emptyText"></div></div>
   <div id="more"></div>
 </main>
-<script>
-const ask = (body) => window.webkit.messageHandlers.zigzagHistory.postMessage(body);
+<script nonce="%NONCE%">
+const ask = (body) => window.webkit.messageHandlers.%HANDLER%.postMessage(body);
 // Zigzag's words, in its language; fill() puts in what {n}, {from}, {to} or {query} stand for.
 const words = %WORDS%;
 const fill = (text, values) => text.replace(/\{(\w+)\}/g, (m, k) => (k in values ? String(values[k]) : m));

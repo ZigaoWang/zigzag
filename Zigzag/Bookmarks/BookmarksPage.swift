@@ -14,22 +14,10 @@ enum BookmarksPage {
     static var title: String { String(localized: "Bookmarks", comment: "Title of the Bookmarks page; also its tab's name and a menu in the menu bar.") }
     static var showTitle: String { String(localized: "Show Bookmarks", comment: "Bookmarks menu item, with ⌥⌘B, and a command in the command bar: opens the Bookmarks page.") }
 
-    /// The Bookmarks tab this space has, or a new one. Private windows keep nothing, so it opens in a normal window,
-    /// as Settings does.
+    /// The Bookmarks tab this space has, or a new one. Private windows keep
+    /// nothing, so it opens in a normal window.
     static func open(in controller: BrowserWindowController) {
-        if controller.tabManager.isPrivate {
-            let normal = NSApp.orderedWindows.lazy.compactMap { window in
-                WindowManager.shared.controllers.first { $0.window === window && !$0.tabManager.isPrivate }
-            }.first
-            open(in: normal ?? WindowManager.shared.restoreIfNoWindows() ?? WindowManager.shared.newWindow(showCommandBar: false))
-            return
-        }
-        if let existing = controller.tabManager.currentTabs.first(where: { isBookmarks($0.url) }) {
-            controller.tabManager.select(existing)
-        } else {
-            controller.open(url, disposition: .foregroundTab)
-        }
-        controller.window?.makeKeyAndOrderFront(nil)
+        _ = InternalPage.bookmarks.open(in: controller)
     }
 
     /// Every open Bookmarks page shows the bookmarks as they are now, where it was.
@@ -55,6 +43,7 @@ enum BookmarksPage {
 
     final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
         static let shared = Bridge()
+        nonisolated static let messageName = PageBridgeName.random()
 
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage,
                                    replyHandler: @escaping @MainActor @Sendable (Any?, String?) -> Void) {
@@ -147,23 +136,29 @@ enum BookmarksPage {
 
     // MARK: The page
 
-    static func html(for webView: WKWebView) -> String {
-        let escape = HistoryPage.escape
+    /// The page, its one script allowed by `nonce` and nothing else loaded. `nonce` is fixed here only by tests.
+    static func html(for webView: WKWebView, nonce: String = UUID().uuidString) -> String {
         let info = Library.shared.hasManyProfiles ? Library.shared.directory.profile(HistoryPage.profile(of: webView).id) : nil
         let heading = info.map { String(localized: "Bookmarks in \($0.displayName)", comment: "Title of the Bookmarks page when there's more than one profile. The placeholder is the profile's name.") } ?? title
-        return template
-            .replacingOccurrences(of: "%LANG%", with: Bundle.main.preferredLocalizations.first ?? "en")
-            .replacingOccurrences(of: "%PAGETITLE%", with: escape(heading))
-            .replacingOccurrences(of: "%NEWFOLDER%", with: escape(String(localized: "New Folder", comment: "Button on the Bookmarks page: makes a folder in the folder shown.")))
-            .replacingOccurrences(of: "%MORE%", with: escape(String(localized: "More", comment: "VoiceOver name of the ⋯ button on the Bookmarks page, whose menu imports and exports bookmarks.")))
-            .replacingOccurrences(of: "%IMPORT%", with: escape(BookmarkExchange.importTitle))
-            .replacingOccurrences(of: "%EXPORT%", with: escape(BookmarkExchange.exportTitle))
-            .replacingOccurrences(of: "%WORDS%", with: words)
-            .replacingOccurrences(of: "%STYLE%", with: PageStyle.css(theme: HistoryPage.theme(for: webView)))
-            .replacingOccurrences(of: "%TITLE%", with: PageStyle.title(escape(heading)))
-            .replacingOccurrences(of: "%SEARCH%", with: PageStyle.search(id: "query", placeholder: escape(String(localized: "Search bookmarks", comment: "Placeholder of the search field on the Bookmarks page."))))
-            .replacingOccurrences(of: "%MARK%", with: WordmarkView.svg(class: "mark", label: nil))
-            .replacingOccurrences(of: "%GLOBE%", with: HistoryPage.globe?.base64EncodedString() ?? "")
+        // Between tags in the title, and inside the column's aria-label: escaped for the attribute.
+        let pageTitle = HTMLEscape.attribute(heading)
+        return PageTemplate.fill(template, with: [
+            "LANG": HTMLEscape.attribute(Bundle.main.preferredLocalizations.first ?? "en"),
+            "CSP": HistoryPage.policy(nonce: nonce),
+            "NONCE": HTMLEscape.attribute(nonce),
+            "PAGETITLE": pageTitle,
+            "NEWFOLDER": HTMLEscape.text(String(localized: "New Folder", comment: "Button on the Bookmarks page: makes a folder in the folder shown.")),
+            "MORE": HTMLEscape.attribute(String(localized: "More", comment: "VoiceOver name of the ⋯ button on the Bookmarks page, whose menu imports and exports bookmarks.")),
+            "IMPORT": HTMLEscape.text(BookmarkExchange.importTitle),
+            "EXPORT": HTMLEscape.text(BookmarkExchange.exportTitle),
+            "WORDS": words,
+            "STYLE": PageStyle.css(theme: HistoryPage.theme(for: webView)),
+            "TITLE": PageStyle.title(pageTitle),
+            "SEARCH": PageStyle.search(id: "query", placeholder: HTMLEscape.attribute(String(localized: "Search bookmarks", comment: "Placeholder of the search field on the Bookmarks page."))),
+            "MARK": WordmarkView.svg(class: "mark", label: nil),
+            "GLOBE": HistoryPage.globe?.base64EncodedString() ?? "",
+            "HANDLER": Bridge.messageName,
+        ])
     }
 
     /// What the page's script says, in Zigzag's language; {n} and {query} stand for what it fills in.
@@ -191,6 +186,7 @@ enum BookmarksPage {
 <html lang="%LANG%">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="%CSP%">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>%PAGETITLE%</title>
 <style>
@@ -278,8 +274,8 @@ mark { background: none; color: inherit; font-weight: 600; }
     <div id="more"></div>
   </section>
 </main>
-<script>
-const ask = (body) => window.webkit.messageHandlers.zigzagBookmarks.postMessage(body);
+<script nonce="%NONCE%">
+const ask = (body) => window.webkit.messageHandlers.%HANDLER%.postMessage(body);
 const words = %WORDS%;
 const fill = (text, values) => text.replace(/\{(\w+)\}/g, (m, k) => (k in values ? String(values[k]) : m));
 const counted = (n) => fill(n === 1 ? words.one : words.many, { n });

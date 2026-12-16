@@ -95,6 +95,8 @@
   Test: SiteRoutesTests.anEmbedsClickedNewWindowIsRoutedLikeALink
 - Private windows, Zigzag Mini and site apps → never sent anywhere; Open in Zigzag from Mini is.
   Test: SiteRoutesTests.miniAndAppsKeepTheirPages
+- A link from another app that opens in Zigzag Mini → the Mini is in its rule's space, with that space's profile.
+  Test: MiniWindowTests.aLinkFromAnotherAppOpensInItsSitesSpace
 
 ## Profiles
 - New Profile in the space editor → a profile named after the space, holding only that space.

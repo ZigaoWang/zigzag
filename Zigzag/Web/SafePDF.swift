@@ -4,13 +4,15 @@ import CryptoKit
 /// Parses PDFs in the sandboxed helper (ZigzagPDFRenderer), never in Zigzag; the viewer draws only what this returns.
 /// Zigzag holds the bytes only to send and save them. Each PDF gets its own connection and helper process
 /// (`XPCPDFLink`), so a PDF that compromises its helper can't reach any other. When a helper dies (crash, or
-/// self-termination over a stuck request), its PDF fails. If the system can't give each PDF its own helper they share
-/// one: a PDF whose request was alone in it fails; one that shared becomes a suspect whose later requests run alone,
-/// and fails if the helper dies again during one. A request past its time limit fails its PDF. A failed PDF hands
-/// over to WebKit's viewer (`onFail`). PDFs that crashed or stalled a helper are remembered for the session by bytes
-/// and source, and fail at once if opened again. The helper serves one request per PDF at a time, so the rest queue
-/// here (`Gate`) and a request's timeout only runs while the helper works on it. Images go before page text, and that
-/// before find's full-text requests.
+/// self-termination over a stuck request), its PDF fails. When Foundation can't give each PDF its own helper, the PDF
+/// fails at once and WebKit's own viewer shows it, never sharing a helper with another. Where a test gives PDFs one
+/// shared helper, a PDF whose request was alone in it fails; one that shared becomes a suspect whose later requests
+/// run alone, and fails if the helper dies again during one. A request past its time limit fails its PDF. A failed
+/// PDF hands over to WebKit's viewer (`onFail`). PDFs that crashed or stalled a helper are remembered for the session
+/// by bytes and source, and fail at once if opened again. The helper serves one request per PDF at a time, so the
+/// rest queue here (`Gate`) and a request's timeout only runs while the helper works on it. Images go before page
+/// text, and that before find's full-text requests. Across PDFs, `PDFBudget` caps their total bytes and count, and
+/// how many open at once.
 @MainActor
 final class SafePDF {
     nonisolated struct Info: @unchecked Sendable {
@@ -55,8 +57,11 @@ final class SafePDF {
     /// How much of each request's time limit in the helper Zigzag waits, and a little more: the helper ends itself
     /// first. Tests make it shorter.
     private let timeScale: Double
-    private let makeLink: () -> PDFLink
+    private let budget: PDFBudget
+    private let makeLink: () -> PDFLink?
     private var link: PDFLink?
+    /// This PDF's share of the budget, once it is admitted.
+    private var reservation: PDFReservation?
     /// The helper holds this PDF (`open` answered since it last started).
     private var isOpen = false
     private var opening: Task<Bool, Never>?
@@ -75,14 +80,17 @@ final class SafePDF {
     /// A PDF from `url` brought the helper down this session: WebKit's viewer shows it from now on.
     static func broughtDownTheHelper(_ url: URL) -> Bool { harmfulSources.contains(url) }
 
-    convenience init(data: Data, source: URL? = nil, serviceName: String = PDFService.name, timeScale: Double = 1) {
-        self.init(data: data, source: source, timeScale: timeScale) { XPCPDFLink(serviceName: serviceName) }
+    convenience init(data: Data, source: URL? = nil, serviceName: String = PDFService.name, timeScale: Double = 1,
+                     budget: PDFBudget = .shared) {
+        self.init(data: data, source: source, timeScale: timeScale, budget: budget) { XPCPDFLink(serviceName: serviceName) }
     }
 
-    init(data: Data, source: URL? = nil, timeScale: Double = 1, makeLink: @escaping () -> PDFLink) {
+    init(data: Data, source: URL? = nil, timeScale: Double = 1, budget: PDFBudget = .shared,
+         makeLink: @escaping () -> PDFLink?) {
         self.data = data
         self.source = source
         self.timeScale = timeScale
+        self.budget = budget
         self.makeLink = makeLink
     }
 
@@ -91,13 +99,20 @@ final class SafePDF {
 
     private var isClosed = false
 
-    /// Its viewer went: the connection ends now, and the helper lets the PDF go. Nothing more is asked.
+    /// Its viewer went: the connection ends now, the helper lets the PDF go, and its budget is returned.
+    /// Nothing more is asked.
     func close() {
         guard !isClosed else { return }
         isClosed = true
         isOpen = false
+        releaseReservation()
         link?.invalidate()
         link = nil
+    }
+
+    private func releaseReservation() {
+        reservation?.release()
+        reservation = nil
     }
 
     /// Nil until a request reaches it. For tests.
@@ -108,12 +123,11 @@ final class SafePDF {
 
     // MARK: Asking
 
-    /// Opens the PDF in the helper. Nil when it can't be read there (not a PDF, locked, past the limits, or the
-    /// helper failed on it): WebKit's viewer shows it instead.
+    /// Opens the PDF in the helper. Nil when it can't be read there (not a PDF, locked, past the limits, the open
+    /// budget is full, or the helper failed on it): WebKit's viewer shows it instead.
     func open() async -> Info? {
         if let info { return info }
         guard data.count <= Self.maxInputBytes, !hasFailed, !isClosed else { return nil }
-        if await isKnownHarmful() { fail(harmful: false); return nil }
         guard await reopen() else { return nil }
         return info
     }
@@ -141,14 +155,19 @@ final class SafePDF {
         return Self.pageText(from: text, pageSize: info.pageSizes[page])
     }
 
-    /// Every page's text, for find.
+    /// Every page's text, for find. Nil when the helper sends none, including when it has too much for its
+    /// document budget: that is a limit, not a malformed reply, and the PDF stays open.
     func strings() async -> [String]? {
-        guard let info else { return nil }
+        guard let info, !hasTooMuchText else { return nil }
         let reply: RemotePDFStrings? = await ask(PDFLimits.stringsTime, .find) { proxy, reply in proxy.strings(reply: reply) }
         guard let reply else { return nil }
-        guard reply.isWellFormed(pages: info.pageSizes.count), let strings = reply.strings else { reject(); return nil }
-        return strings
+        guard reply.isWellFormed(pages: info.pageSizes.count) else { reject(); return nil }
+        // Not asked again: each search would read it all once more.
+        if reply.tooMuchText { hasTooMuchText = true }
+        return reply.strings
     }
+
+    private var hasTooMuchText = false
 
     // MARK: Taking the answers
 
@@ -175,18 +194,12 @@ final class SafePDF {
 
     /// `pageSize`: the page's size as shown, to leave out links that cover most of it.
     nonisolated static func pageText(from remote: RemotePageText, pageSize: CGSize? = nil) -> PageText {
-        let boxes: [CGRect] = remote.boxes.withUnsafeBytes { raw in
-            let values = raw.bindMemory(to: Float32.self)
-            var rects: [CGRect] = []
-            rects.reserveCapacity(values.count / 4)
-            var i = 0
-            while i + 3 < values.count {
-                let rect = CGRect(x: CGFloat(values[i]), y: CGFloat(values[i + 1]),
-                                  width: CGFloat(values[i + 2]), height: CGFloat(values[i + 3]))
-                rects.append(rect)
-                i += 4
-            }
-            return rects
+        // Read whole boxes only: a box is four Float32s, and half of one isn't a place.
+        let values = remote.boxes.littleEndianFloat32s
+        let boxes: [CGRect] = (0..<(values.count / 4)).map { box in
+            let index = box * 4
+            return CGRect(x: CGFloat(values[index]), y: CGFloat(values[index + 1]),
+                          width: CGFloat(values[index + 2]), height: CGFloat(values[index + 3]))
         }
         let page = pageSize.map { CGRect(origin: .zero, size: $0) }
         let links = remote.links.compactMap { link -> Link? in
@@ -205,10 +218,19 @@ final class SafePDF {
     // MARK: The helper
 
     /// The PDF sent to the helper (again, if it started afresh since); the same sending shared by everyone waiting.
+    /// One not yet admitted waits for its turn to open, then reserves its bytes and a document slot.
     private func reopen() async -> Bool {
         if isOpen { return true }
         if let opening { return await opening.value }
         let task = Task { @MainActor [self] () -> Bool in
+            await budget.acquireOpen()
+            defer { budget.releaseOpen() }
+            guard !hasFailed, !isClosed else { return false }
+            if reservation == nil {
+                guard budget.reserve(bytes: data.count) else { return false }
+                reservation = PDFReservation(budget: budget, bytes: data.count)
+            }
+            if await isKnownHarmful() { fail(harmful: false); return false }
             let data = self.data
             let remote: RemotePDFInfo? = await ask(PDFLimits.openTime, .open) { proxy, reply in
                 proxy.open(data) { reply($0, true) }
@@ -250,12 +272,13 @@ final class SafePDF {
             await gate.enter(priority)
             // While it waited, the helper may have started afresh without the PDF, or the PDF failed.
             guard !hasFailed, !isClosed, opens || isOpen else { gate.leave(); continue }
+            guard let link = currentLink() else { gate.leave(); fail(harmful: false); return nil }
             sent += 1
             let alone = isSuspect
             let weight = alone ? Self.turns : 1
             await Self.slots.acquire(weight)
-            let turn = Turn(self, in: currentLink().helper)
-            let outcome = await send(limit, request)
+            let turn = Turn(self, in: link.helper)
+            let outcome = await send(link, limit, request)
             turn.end()
             Self.slots.release(weight)
             gate.leave()
@@ -287,9 +310,8 @@ final class SafePDF {
         return nil
     }
 
-    private func send<T: NSObject & Sendable>(_ limit: TimeInterval,
+    private func send<T: NSObject & Sendable>(_ link: PDFLink, _ limit: TimeInterval,
                                    _ request: @escaping @Sendable (PDFRendering, @escaping @Sendable (T?, Bool) -> Void) -> Void) async -> Outcome<T> {
-        let link = currentLink()
         let once = AnswerOnce()
         let wait = limit * timeScale + (timeScale < 1 ? 0 : 3)
         let outcome = await withCheckedContinuation { (continuation: CheckedContinuation<Outcome<T>, Never>) in
@@ -323,9 +345,9 @@ final class SafePDF {
         fail(harmful: false)
     }
 
-    private func currentLink() -> PDFLink {
+    private func currentLink() -> PDFLink? {
         if let link { return link }
-        let made = makeLink()
+        guard let made = makeLink() else { return nil }
         link = made
         return made
     }
@@ -352,17 +374,106 @@ final class SafePDF {
     private func fail(harmful: Bool) {
         guard !hasFailed else { return }
         if harmful {
-            // Hashed off the main thread (up to 512 MB); a check meanwhile waits for it.
+            // Hashed off the main thread (up to `maxInputBytes`); a check meanwhile waits for it.
             let data = self.data
             Self.harmful.append((data.count, Task.detached(priority: .userInitiated) { SHA256.hash(data: data) }))
             if let source { Self.harmfulSources.insert(source) }
         }
         hasFailed = true
         isOpen = false
+        releaseReservation()
         link?.invalidate()
         link = nil
         onFail?()
     }
+}
+
+/// Shared across open PDFs: caps their bytes and document count, and how many may be opening in their helpers at
+/// once. A PDF past either cap isn't opened (WebKit's viewer shows it); one past the opening limit waits its turn.
+nonisolated final class PDFBudget: @unchecked Sendable {
+    static let shared = PDFBudget(maxOpenBytes: PDFLimits.maxOpenBytes, maxDocuments: PDFLimits.maxOpenDocuments,
+                                  maxConcurrentOpens: PDFLimits.maxConcurrentOpens)
+
+    let maxOpenBytes: Int
+    let maxDocuments: Int
+    let maxConcurrentOpens: Int
+    private let lock = NSLock()
+    private var reservedBytes = 0
+    private var documents = 0
+    private var opening = 0
+    private var waiting: [CheckedContinuation<Void, Never>] = []
+
+    init(maxOpenBytes: Int, maxDocuments: Int, maxConcurrentOpens: Int) {
+        self.maxOpenBytes = maxOpenBytes
+        self.maxDocuments = maxDocuments
+        self.maxConcurrentOpens = max(maxConcurrentOpens, 1)
+    }
+
+    /// Reserves `bytes` and a document slot for a new open PDF; false when either cap is full.
+    func reserve(bytes: Int) -> Bool {
+        lock.withLock {
+            guard bytes >= 0, bytes <= maxOpenBytes - reservedBytes, documents < maxDocuments else { return false }
+            reservedBytes += bytes
+            documents += 1
+            return true
+        }
+    }
+
+    /// Gives back a reservation made by `reserve(bytes:)`.
+    func release(bytes: Int) {
+        lock.withLock {
+            reservedBytes -= bytes
+            documents -= 1
+        }
+    }
+
+    /// Waits for a turn to open a PDF in its helper, at most `maxConcurrentOpens` at once.
+    func acquireOpen() async {
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            let now = lock.withLock { () -> Bool in
+                if waiting.isEmpty, opening < maxConcurrentOpens {
+                    opening += 1
+                    return true
+                }
+                waiting.append(continuation)
+                return false
+            }
+            if now { continuation.resume() }
+        }
+    }
+
+    /// Frees the opening turn, handing it to the next waiting PDF.
+    func releaseOpen() {
+        let next = lock.withLock { () -> CheckedContinuation<Void, Never>? in
+            guard !waiting.isEmpty else { opening -= 1; return nil }
+            return waiting.removeFirst()
+        }
+        next?.resume()
+    }
+}
+
+/// Holds an open PDF's share of `PDFBudget`; releasing it returns the bytes and document slot, once.
+nonisolated final class PDFReservation: @unchecked Sendable {
+    private let budget: PDFBudget
+    private let bytes: Int
+    private let lock = NSLock()
+    private var released = false
+
+    init(budget: PDFBudget, bytes: Int) {
+        self.budget = budget
+        self.bytes = bytes
+    }
+
+    func release() {
+        let now = lock.withLock { () -> Bool in
+            guard !released else { return false }
+            released = true
+            return true
+        }
+        if now { budget.release(bytes: bytes) }
+    }
+
+    deinit { release() }
 }
 
 /// One request at a time for each PDF: the helper answers them one at a time anyway, so the rest wait here, where
@@ -434,10 +545,16 @@ nonisolated final class XPCPDFLink: PDFLink, @unchecked Sendable {
     private let connection: NSXPCConnection
     let helper: UUID?
 
-    /// `ownHelper` false uses the shared helper (tests compare the two).
-    convenience init(serviceName: String, ownHelper: Bool = true) {
+    /// `ownHelper` false uses the shared helper (tests compare the two). The app asks for its own: where Foundation no
+    /// longer answers `_setUUID:`, init returns nil and the PDF fails over to WebKit's viewer instead.
+    convenience init?(serviceName: String, ownHelper: Bool = true) {
         let connection = NSXPCConnection(serviceName: serviceName)
-        self.init(connection, helper: ownHelper ? Self.ownInstance(for: connection) : nil)
+        var helper: UUID?
+        if ownHelper {
+            guard let own = WebKitPrivateAPI.ownInstanceUUID(for: connection) else { return nil }
+            helper = own
+        }
+        self.init(connection, helper: helper)
     }
 
     /// A helper reached by an endpoint rather than by name: tests' stand-ins.
@@ -455,17 +572,6 @@ nonisolated final class XPCPDFLink: PDFLink, @unchecked Sendable {
         if helper != nil {
             (connection.remoteObjectProxyWithErrorHandler { _ in } as? PDFRendering)?.ownInstance()
         }
-    }
-
-    /// Requests a dedicated instance with a fresh UUID (Foundation's private `_setUUID:`, before the connection
-    /// starts). Nil when unavailable, so PDFs share one helper.
-    private static func ownInstance(for connection: NSXPCConnection) -> UUID? {
-        let selector = NSSelectorFromString("_setUUID:")
-        guard connection.responds(to: selector) else { return nil }
-        let uuid = UUID()
-        typealias Call = @convention(c) (AnyObject, Selector, NSUUID) -> Void
-        unsafeBitCast(connection.method(for: selector), to: Call.self)(connection, selector, uuid as NSUUID)
-        return uuid
     }
 
     /// 0 until a message reaches it.

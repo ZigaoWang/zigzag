@@ -195,6 +195,22 @@ struct BookmarkImportTests {
         #expect(tree.folders.count == 3)
     }
 
+    /// Only web addresses come in (#882): a `javascript:` or `file:` record from a new importer makes no bookmark, and
+    /// no folder that only it was in.
+    @Test func onlyWebAddressesComeIn() {
+        var tree = BookmarkTree()
+        let pages: [BookmarkExchange.Incoming] = [
+            .init(url: URL(string: "javascript:alert(document.cookie)")!, title: "Script", onBar: true),
+            .init(url: URL(string: "file:///Users/me/notes.txt")!, title: "Notes"),
+            .init(url: URL(string: "file:///Users/me/plans.html")!, title: "Plans", folders: ["Never Made"]),
+            .init(url: URL(string: "https://kept.example.com/")!, title: "Kept"),
+        ]
+        #expect(BookmarkExchange.merge(pages, into: &tree) == 1)
+        #expect(tree.allPages.map(\.title) == ["Kept"])
+        #expect(tree.count == 1)
+        #expect(tree.folders.count == 2)
+    }
+
     @Test func arcsSpacesComeAsFolders() throws {
         var space = SpaceInfo(name: "Work", color: .sky)
         space.bookmarks = [Bookmark(url: URL(string: "https://docs.example.com/")!, title: "Docs"),
@@ -289,5 +305,97 @@ struct BookmarkImportTests {
         #expect(Self.titles(back, in: back.bar) == ["Tom & Jerry <3", "Work \"Q4\""])
         #expect(back.allPages.map(\.url) == tree.allPages.map(\.url))
         #expect(Self.titles(back, in: back.other) == ["C"])
+    }
+
+    /// Export Bookmarks… written from a flat list, without recursion, is what the nested walk wrote, byte for byte up
+    /// to a hundred levels in, and past that the same with its indents stopped at a hundred, on random trees (#961).
+    @Test func theOutlineWritesWhatTheNestedWalkWrote() {
+        var seed: UInt64 = 961
+        func roll(_ n: Int) -> Int {
+            seed = seed &* 6364136223846793005 &+ 1442695040888963407
+            return Int((seed >> 33) % UInt64(n))
+        }
+        for round in 0..<300 {
+            var tree = BookmarkTree()
+            var folders = tree.roots
+            for n in 0..<roll(roll(4) == 0 ? 150 : 25) {
+                let added = Date(timeIntervalSince1970: Double(roll(2_000_000_000)))
+                let title = ["", "Tom & Jerry <3", "\"Q4\"\nnotes", "\(n)"][roll(4)]
+                let item = switch roll(6) {
+                case 0, 1: BookmarkItem(title: title, children: [], added: added)
+                case 2: BookmarkItem(title: title, added: added)
+                default: BookmarkItem(title: title, url: URL(string: "https://example.com/\(n)?a=1&b=2")!, added: added)
+                }
+                tree.add(item, to: folders[roll(folders.count)], at: roll(3) == 0 ? 0 : nil)
+                if item.children != nil { folders.append(item.id) }
+            }
+            // A chain down from a root: within a hundred indents mostly, past it now and then.
+            var at = tree.roots[roll(2)]
+            for n in 0..<(round % 4 == 0 ? roll(round % 8 == 0 ? 130 : 96) : 0) {
+                at = tree.folder(named: "\(n)", in: at)
+                if roll(3) == 0 { tree.add(.page(URL(string: "https://example.com/deep\(n)")!, title: "D\(n)"), to: at) }
+            }
+            let new = BookmarkExchange.html(tree, barName: "Bar & <Co>"), old = Self.nestedHTML(tree, barName: "Bar & <Co>")
+            #expect(new == Self.indentsStopped(old))
+            if tree.folders.map(\.depth).max() ?? 0 <= 98 { #expect(new == old) }
+        }
+    }
+
+    /// Bookmarks in folders twenty thousand deep export at once, every folder in the file.
+    @Test func aChainTwentyThousandDeepExportsQuickly() {
+        let depth = 20_000
+        var tree = BookmarkTree()
+        var at = tree.bar
+        for n in 0..<depth { at = tree.folder(named: "\(n)", in: at) }
+        tree.add(.page(URL(string: "https://example.com/deep")!, title: "Deep"), to: at)
+        let started = Date()
+        let html = BookmarkExchange.html(tree, barName: BookmarkStore.barName)
+        #expect(Date().timeIntervalSince(started) < 5)
+        #expect(html.components(separatedBy: "<DT><H3 ADD_DATE=").count == depth + 1)
+        #expect(html.components(separatedBy: "</DL><p>").count == depth + 3)
+        #expect(html.count < 100_000_000)
+        #expect(BookmarksHTML.bookmarks(in: html).map(\.title) == ["Deep"])
+    }
+
+    /// The old file's lines with their indents cut to a hundred levels.
+    private static func indentsStopped(_ html: String) -> String {
+        html.split(separator: "\n", omittingEmptySubsequences: false).map { line in
+            let spaces = line.prefix { $0 == " " }.count
+            return spaces > 400 ? String(line.dropFirst(spaces - 400)) : String(line)
+        }.joined(separator: "\n")
+    }
+
+    /// `BookmarkExchange.html` as it was before it wrote from a flat list (#961), word for word.
+    private static func nestedHTML(_ tree: BookmarkTree, barName: String) -> String {
+        var out = """
+        <!DOCTYPE NETSCAPE-Bookmark-file-1>
+        <!-- This is an automatically generated file.
+             It will be read and overwritten.
+             DO NOT EDIT! -->
+        <META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">
+        <TITLE>Bookmarks</TITLE>
+        <H1>Bookmarks</H1>
+        <DL><p>
+
+        """
+        func stamp(_ date: Date) -> String { String(Int(date.timeIntervalSince1970)) }
+        func escape(_ text: String, quotes: Bool = false) -> String { BookmarkExchange.escape(text, quotes: quotes) }
+        func write(_ items: [BookmarkItem], depth: Int) {
+            let indent = String(repeating: "    ", count: depth)
+            for item in items {
+                if let url = item.url {
+                    out += "\(indent)<DT><A HREF=\"\(escape(url.absoluteString, quotes: true))\" ADD_DATE=\"\(stamp(item.added))\">\(escape(item.title))</A>\n"
+                } else {
+                    out += "\(indent)<DT><H3 ADD_DATE=\"\(stamp(item.added))\">\(escape(item.title))</H3>\n\(indent)<DL><p>\n"
+                    write(tree.children(of: item.id), depth: depth + 1)
+                    out += "\(indent)</DL><p>\n"
+                }
+            }
+        }
+        out += "    <DT><H3 PERSONAL_TOOLBAR_FOLDER=\"true\">\(escape(barName))</H3>\n    <DL><p>\n"
+        write(tree.children(of: tree.bar), depth: 2)
+        out += "    </DL><p>\n"
+        write(tree.children(of: tree.other), depth: 1)
+        return out + "</DL><p>\n"
     }
 }

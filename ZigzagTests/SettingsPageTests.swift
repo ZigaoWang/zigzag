@@ -41,6 +41,7 @@ struct SettingsPageTests {
     }
 
     @Test func theColumnKeepsItsOrder() {
+        // The enum's order is the column's: a section added to it needs no second list, only its place.
         #expect(SettingsPane.allCases == [.general, .downloads, .appearance, .tabs, .spaces, .profiles, .search, .mini, .translation, .passwords,
                                           .privacy, .websiteData, .extensions, .shortcuts, .automation, .developer])
     }
@@ -63,10 +64,16 @@ struct SettingsPageTests {
     }
 
     @Test func eachGroupHasAHeading() {
-        #expect(SettingsPane.headed(manyProfiles: false) == [.general, .search, .passwords, .extensions])
-        #expect(SettingsPane.headed(manyProfiles: true) == [.general, .search, .passwords, .shortcuts])
-        #expect(SettingsPane.groupTitle(startingAt: .extensions) == SettingsPane.groupTitle(startingAt: .shortcuts))
-        #expect(SettingsPane.groupTitle(startingAt: .tabs) == nil)
+        let one = SettingsPane.headings(manyProfiles: false)
+        #expect(one.map { $0.pane } == [.general, .search, .passwords, .extensions])
+        #expect(SettingsPane.headings(manyProfiles: true).map { $0.pane } == [.general, .search, .passwords, .shortcuts])
+        // Each group's heading, in the column's order.
+        #expect(one.map { $0.title } == SettingsPane.Group.allCases.map { $0.title })
+        // Extensions starts the last group alone, and Shortcuts starts it with more than one profile: the same heading.
+        #expect(one.last?.title == SettingsPane.headings(manyProfiles: true).last?.title)
+        // A section after the first in its group has no heading over it.
+        #expect(!one.map { $0.pane }.contains(.tabs))
+        #expect(!one.map { $0.pane }.contains(.shortcuts))
     }
 
     @Test func withOneProfileTheColumnIsAsItWasBeforeProfiles() {
@@ -85,11 +92,19 @@ struct SettingsPageTests {
         #expect(column.profile == [.extensions, .websiteData])
         #expect(column.shared == [.general, .downloads, .appearance, .tabs, .spaces, .profiles, .search, .mini, .translation, .passwords, .privacy,
                                   .shortcuts, .automation, .developer])
-        // Every section is listed once.
-        #expect(Set(column.shared + column.profile) == Set(SettingsPane.allCases))
         #expect(SettingsPane.websiteData(manyProfiles: true) == .websiteData)
         #expect(SettingsPane.websiteData.shown(manyProfiles: true) == .websiteData)
         #expect(SettingsPage.url(for: .websiteData).absoluteString == "zigzag://settings/website-data")
+    }
+
+    @Test func everySectionIsInTheColumn() {
+        // With more than one profile, the column is every section there is.
+        let many = SettingsPane.column(manyProfiles: true)
+        #expect(Set(many.shared + many.profile) == Set(SettingsPane.allCases))
+        // With one, every section but Website Data is in the column: what it holds is in Privacy.
+        let one = SettingsPane.column(manyProfiles: false)
+        #expect(Set(one.shared) == Set(SettingsPane.allCases.filter { $0.place.placement != .profileOnly }))
+        #expect(one.profile.isEmpty)
     }
 
     @Test func onlyItsOwnAddressIsSettings() {
@@ -349,7 +364,7 @@ struct SettingsSitePermissionsTests {
 
     @Test func eachSectionIsLaidOutOnceWithItsRowsUnderIt() throws {
         try withStore { _ in
-            SitePermissions.setChoice(.allow, for: .camera, origin: "https://example.com")
+            SitePermissions.setChoice(.allow, for: .camera, origin: "https://example.com", profile: Profile.defaultID)
             let settings = privacy()
             let headings = settings.debugHeadings
             #expect(headings.filter { $0 == "Site Permissions" }.count == 1)
@@ -360,10 +375,39 @@ struct SettingsSitePermissionsTests {
         }
     }
 
+    /// With more than one profile, the heading names the profile whose permissions it lists (#802), and a long name
+    /// wraps beside Reset All rather than running under it.
+    @Test func withProfilesTheHeadingNamesTheProfile() throws {
+        let library = Library.shared
+        let info = library.addProfile(name: "Work Profile With A Rather Long Name For Its Heading")
+        defer {
+            _ = library.removeProfile(info.id)
+            library.finishedRemovingProfile(info.id)
+        }
+        try withStore { _ in
+            SitePermissions.setChoice(.allow, for: .camera, origin: "https://example.com", profile: info.id)
+            let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1040, height: 776), styleMask: [.borderless], backing: .buffered, defer: false)
+            let settings = SettingsView(pane: .privacy)
+            settings.frame = NSRect(x: 0, y: 0, width: 1040, height: 776)
+            window.contentView?.addSubview(settings)
+            settings.choose(profile: info.id)
+            settings.debugReadNow()
+            settings.layoutSubtreeIfNeeded()
+            let heading = "Site Permissions in \(info.displayName)"
+            #expect(settings.debugHeadings.filter { $0 == heading }.count == 1)
+            #expect(!settings.debugHeadings.contains("Site Permissions"))
+            #expect(settings.debugSiteRows.contains("example.com"))
+            let parts = try #require(settings.debugHeadingControls[heading])
+            #expect(parts.label.maxX <= parts.controls.minX, "the heading runs under Reset All")
+            let gap = try #require(settings.debugSitesGap)
+            #expect(gap >= 0)
+        }
+    }
+
     @Test func listsWhatSiteControlsKeeps() {
         withStore { _ in
-            SitePermissions.setChoice(.allow, for: .camera, origin: "https://example.com")
-            SitePermissions.setChoice(.block, for: .notifications, origin: "https://example.org")
+            SitePermissions.setChoice(.allow, for: .camera, origin: "https://example.com", profile: Profile.defaultID)
+            SitePermissions.setChoice(.block, for: .notifications, origin: "https://example.org", profile: Profile.defaultID)
             let rows = privacy().debugSiteRows
             #expect(rows.contains("example.com"))
             #expect(rows.contains("Camera: Allow"))
@@ -380,24 +424,24 @@ struct SettingsSitePermissionsTests {
             #expect(rows.contains("example.com"))
             #expect(rows.contains("Camera: Allow"))
             #expect(rows.contains("Location: Block"))
-            #expect(SitePermissions.choice(.camera, origin: "https://example.com") == .allow)
-            #expect(SitePermissions.location(origin: "https://example.com") == false)
+            #expect(SitePermissions.choice(.camera, origin: "https://example.com", profile: Profile.defaultID) == .allow)
+            #expect(SitePermissions.location(origin: "https://example.com", profile: Profile.defaultID) == false)
         }
     }
 
     @Test func aChangeInEitherShowsInTheOther() {
         withStore { _ in
             let origin = "https://example.com"
-            SitePermissions.setChoice(.allow, for: .camera, origin: origin)
+            SitePermissions.setChoice(.allow, for: .camera, origin: origin, profile: Profile.defaultID)
             let settings = privacy()
 
             // Site Controls, while Settings shows: its row follows without Settings being opened again.
-            SitePermissions.setChoice(.block, for: .camera, origin: origin)
+            SitePermissions.setChoice(.block, for: .camera, origin: origin, profile: Profile.defaultID)
             #expect(settings.debugSiteRows.contains("Camera: Block"))
 
             // Settings: Site Controls reads the same choice.
             settings.debugChooseSitePermission("Camera", "Allow")
-            #expect(SitePermissions.choice(.camera, origin: origin) == .allow)
+            #expect(SitePermissions.choice(.camera, origin: origin, profile: Profile.defaultID) == .allow)
             #expect(settings.debugSiteRows.contains("Camera: Allow"))
         }
     }
@@ -592,8 +636,8 @@ struct SettingsFoldingTests {
             defaults.removeScratchSuite(name)
         }
         let sites = (0..<count).map { "fold-\($0).example" }
-        for site in sites { SitePermissions.setChoice(.allow, for: .camera, origin: "https://\(site)") }
-        SitePermissions.setChoice(.block, for: .notifications, origin: "https://\(sites[0])")
+        for site in sites { SitePermissions.setChoice(.allow, for: .camera, origin: "https://\(site)", profile: Profile.defaultID) }
+        SitePermissions.setChoice(.block, for: .notifications, origin: "https://\(sites[0])", profile: Profile.defaultID)
         try body(sites)
     }
 
@@ -857,6 +901,79 @@ struct SettingsEmptyListTests {
     }
 }
 
+/// Settings › Search › Search Includes: every source is on by default, the group sits above Your Sites, each
+/// toggle has a VoiceOver label, the rows are findable, and changes persist in the one defaults key.
+@MainActor
+struct CommandBarSourcesSettingsTests {
+    private func makeSettings() -> SettingsView {
+        let settings = SettingsView(pane: .search)
+        settings.frame = NSRect(x: 0, y: 0, width: 1040, height: 776)
+        settings.layoutSubtreeIfNeeded()
+        return settings
+    }
+
+    @Test func searchIncludesSitsAboveYourSitesWithEverySourceOn() throws {
+        let previous = CommandBarSources.current
+        defer { previous.write() }
+        CommandBarSources.all.write()
+        let settings = makeSettings()
+        let headings = settings.debugHeadings
+        let includes = try #require(headings.firstIndex(of: SettingsView.searchIncludesHeading))
+        let yourSites = try #require(headings.firstIndex(of: String(localized: "Your Sites")))
+        #expect(includes < yourSites)
+        #expect(headings.firstIndex(of: "Search Includes") == includes)
+        #expect(headings.firstIndex(of: "Your Sites") == yourSites)
+
+        let rows = settings.debugSearchIncludeRows
+        #expect(rows.map(\.debugTitle) == CommandBarSource.allCases.map(\.title))
+        #expect(rows.map(\.debugTitle) == ["Open tabs", "Favorites", "Pinned tabs", "Bookmarks", "History", "Archived tabs", "Commands"])
+        for (source, row) in zip(CommandBarSource.allCases, rows) {
+            let toggle = try #require(row.control as? Toggle)
+            #expect(toggle.isOn, "\(source.rawValue)")
+            #expect(toggle.accessibilityLabel() == source.title, "\(source.rawValue) label")
+            #expect(!row.keywords.isEmpty, "\(source.rawValue) keywords")
+        }
+    }
+
+    @Test func togglesPersistAndTakeEffectWithoutARelaunch() throws {
+        let previous = CommandBarSources.current
+        defer { previous.write() }
+        CommandBarSources.all.write()
+        let settings = makeSettings()
+        let toggle = try #require(settings.debugSearchIncludeToggle(for: .history))
+        #expect(toggle.isOn)
+        #expect(toggle.accessibilityPerformPress())
+        #expect(!toggle.isOn)
+        #expect(!CommandBarSources.current.history)
+        #expect(CommandBarSources.current.commands)
+
+        let relaunched = makeSettings()
+        #expect(relaunched.debugSearchIncludeToggle(for: .history)?.isOn == false)
+        #expect(relaunched.debugSearchIncludeToggle(for: .commands)?.isOn == true)
+        let pressBack = try #require(relaunched.debugSearchIncludeToggle(for: .history))
+        #expect(pressBack.accessibilityPerformPress())
+        #expect(CommandBarSources.current.history)
+    }
+
+    @Test func findASettingFindsEverySourceByItsWords() {
+        let settings = makeSettings()
+        let expected: [(String, [String])] = [
+            ("history", ["History"]),
+            ("tabs", ["Open tabs", "Pinned tabs", "Archived tabs"]),
+            ("pinned", ["Pinned tabs"]),
+            ("favorites", ["Favorites"]),
+            ("archive", ["Archived tabs"]),
+            ("commands", ["Commands"]),
+            ("bookmarks", ["Bookmarks"])
+        ]
+        for (query, rows) in expected {
+            settings.debugFind(query)
+            let found = settings.debugSearchIncludeRows.filter { !$0.isHidden }.map(\.debugTitle)
+            for row in rows { #expect(found.contains(row), "“\(query)” should find \(row), found \(found)") }
+        }
+    }
+}
+
 /// Settings makes a pane's rows the first time it's shown or searched, and a box's when it opens (#536).
 @MainActor
 struct SettingsLazyBuildTests {
@@ -897,7 +1014,7 @@ struct SettingsLazyBuildTests {
         let answered = DownloadRule(name: "Answered", pattern: "answered.example", action: DownloadRuleAction(kind: .openURL))
         let plain = DownloadRule(name: "Plain", pattern: "plain.example", action: DownloadRuleAction(kind: .openURL))
         store.replace([answered, plain])
-        SitePermissions.remember("handOff", subject: PermissionSubject.handoff(answered.id), origin: "https://answered.example")
+        SitePermissions.remember("handOff", subject: PermissionSubject.handoff(answered.id), origin: "https://answered.example", profile: Profile.defaultID)
         let boxes = settings(.downloads).debugRuleBoxes
         #expect(boxes.map(\.headerRow.debugTitle) == ["Answered", "Plain"])
         // Its saved answer inside, under the rule's own row.

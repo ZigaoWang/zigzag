@@ -196,7 +196,7 @@ struct CLITests {
         let result = MCPToolResult.data(["closed": true])
         let out = CLIOutput.outcome(answer(result), tool: "close_tab", json: true)
         let printed = JSON.parse(Data(out.stdout.utf8))
-        #expect(printed?["structuredContent"] == ["closed": true] && printed?["content"]?.array?.count == 1)
+        #expect(printed?["structuredContent"]?["pageContent"] == ["closed": true] && printed?["content"]?.array?.count == 1)
         #expect(printed?["resultType"] == nil && out.exit == .done)
     }
 

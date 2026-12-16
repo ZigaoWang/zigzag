@@ -20,6 +20,21 @@ final class CarriedCopy {
     private let radius: CGFloat, alternateRadius: CGFloat
     /// The panel fits either shape with room for the shadow; the pointer stays at this spot in it.
     private let anchor: NSPoint
+    /// Where the panel was last put: the next follow to the same place does nothing.
+    private var origin: NSPoint?
+    /// The pointer's last place on screen, so a lead change moves the copy at once.
+    private var lastPointer: NSPoint?
+    /// How far the card sits from the pointer vertically, so its top lands at the pointer.
+    private var lead: CGFloat = 0
+    /// How far the card sits to the right of the pointer, so the line's indent shows to its left and the card stays on
+    /// screen. Fixed for the whole drag: the card never chases the line's level.
+    private var rightLead: CGFloat = 0
+    /// Enough to keep the card clear of the line's start and the left edge at every level.
+    static let rightLeadDistance: CGFloat = 60
+    #if DEBUG
+    /// How far the card leads the pointer, read by a test against its own place.
+    var debugLead: CGFloat { lead }
+    #endif
     private static let margin: CGFloat = 20
 
     /// A copy of `view`, held where the pointer pressed it (a point on screen). `ground`: drawn under the picture, for
@@ -165,15 +180,44 @@ final class CarriedCopy {
         Tokens.Motion.animate(Tokens.Motion.feedback) { self.panel.animator().alphaValue = Self.opacity }
     }
 
-    /// Keeps the pointer where it holds the copy.
+    /// Keeps the pointer where it holds the copy, with the card's lead. A move to where the panel already sits is no move.
     func follow(_ screenPoint: NSPoint) {
-        panel.setFrameOrigin(NSPoint(x: screenPoint.x - anchor.x, y: screenPoint.y - anchor.y))
+        lastPointer = screenPoint
+        let target = NSPoint(x: screenPoint.x - anchor.x + rightLead, y: screenPoint.y - anchor.y + lead)
+        guard origin != target else { return }
+        origin = target
+        panel.setFrameOrigin(target)
+    }
+
+    /// The card on screen, where it shows now.
+    var visibleCardFrame: NSRect {
+        card.frame.offsetBy(dx: panel.frame.minX, dy: panel.frame.minY)
+    }
+
+    /// Puts the card's top at the pointer and its left a fixed distance to the right. The line's indent shows to its
+    /// left and the card stays fully on screen. Set once per drag: the card then moves at the pointer's own step.
+    func hangClearOfLine() {
+        guard let pointer = lastPointer else { return }
+        // The card as the pointer would hold it with no leads, so a second call lands on the same answer.
+        let card = visibleCardFrame.offsetBy(dx: -rightLead, dy: -lead)
+        lead = pointer.y - card.maxY
+        // Only as far as the screen has room, so a sidebar on the right never pushes the card off it.
+        let screen = NSScreen.screens.first { $0.frame.contains(pointer) } ?? NSScreen.main
+        let room = screen.map { $0.visibleFrame.maxX - card.maxX } ?? Self.rightLeadDistance
+        rightLead = min(Self.rightLeadDistance, max(0, room))
+        follow(pointer)
     }
 
     /// Shows the second shape (true) or the item's own.
     var showsAlternate = false {
         didSet {
             guard showsAlternate != oldValue, let alternate else { return }
+            // The lead is the row shape's: back in its own shape, the copy is held where it was picked up again.
+            if !showsAlternate, lead != 0 || rightLead != 0, let pointer = lastPointer {
+                lead = 0
+                rightLead = 0
+                follow(pointer)
+            }
             let target = frame(alternate: showsAlternate)
             Tokens.Motion.animate(Tokens.Motion.change, moves: true) {
                 self.card.animator().frame = target
@@ -196,11 +240,14 @@ final class CarriedCopy {
     /// fades where it is.
     func land(on view: NSView?, completion: (@MainActor () -> Void)? = nil) {
         let panel = self.panel
+        origin = nil
         guard let view, let window = view.window, window.isVisible, !view.isHiddenOrHasHiddenAncestor else {
-            Tokens.Motion.animate(Tokens.Motion.feedback, { panel.animator().alphaValue = 0 }, completion: {
+            let finish = Self.once {
                 panel.orderOut(nil)
                 completion?()
-            })
+            }
+            Tokens.Motion.animate(Tokens.Motion.feedback, { panel.animator().alphaValue = 0 }, completion: finish)
+            Self.finishLate(finish, after: Tokens.Motion.feedback.duration)
             return
         }
         // Whatever the drop changed (a favorite's new row, a row's new place) settles first, so it flies to where the
@@ -210,14 +257,34 @@ final class CarriedCopy {
         let card = card.frame
         let target = NSRect(x: rect.minX - card.minX, y: rect.minY - card.minY, width: panel.frame.width, height: panel.frame.height)
         view.alphaValue = 0
-        Tokens.Motion.animate(Tokens.Motion.snappy, moves: true, {
-            panel.animator().setFrame(target, display: true)
-            panel.animator().alphaValue = 1
-        }, completion: {
+        let finish = Self.once {
             // Only if nothing else has set it since: picked up again mid-landing, the row stays faint for that drag.
             if view.alphaValue == 0 { view.alphaValue = 1 }
             panel.orderOut(nil)
             completion?()
-        })
+        }
+        Tokens.Motion.animate(Tokens.Motion.snappy, moves: true, {
+            panel.animator().setFrame(target, display: true)
+            panel.animator().alphaValue = 1
+        }, completion: finish)
+        Self.finishLate(finish, after: Tokens.Motion.snappy.duration)
+    }
+
+    /// `body` the first time it's called, and never again.
+    private static func once(_ body: @escaping @MainActor () -> Void) -> @MainActor () -> Void {
+        var done = false
+        return {
+            guard !done else { return }
+            done = true
+            body()
+        }
+    }
+
+    /// A landing whose animation never reports back (the display asleep, the window off screen) still finishes, a
+    /// little after it would have: the row shows and the copy goes (#969).
+    private static func finishLate(_ finish: @escaping @MainActor () -> Void, after duration: TimeInterval) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + duration * Tokens.Motion.debugSlowdown + 0.5) {
+            MainActor.assumeIsolated { finish() }
+        }
     }
 }

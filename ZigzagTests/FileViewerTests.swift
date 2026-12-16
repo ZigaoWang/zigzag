@@ -243,6 +243,59 @@ struct FileViewerTests {
         #expect(archive.source.resolvingSymlinksInPath() == folder.appendingPathComponent("d.zip").resolvingSymlinksInPath())
     }
 
+    /// A request for an icon, keeping what it's answered.
+    @MainActor private final class IconRequest: NSObject, WKURLSchemeTask {
+        let request: URLRequest
+        var data = Data()
+        var failed = false
+        init(_ url: URL, page: URL) {
+            var request = URLRequest(url: url)
+            request.mainDocumentURL = page
+            self.request = request
+        }
+        func didReceive(_ response: URLResponse) {}
+        func didReceive(_ data: Data) { self.data.append(data) }
+        func didFinish() {}
+        func didFailWithError(_ error: any Error) { failed = true }
+    }
+
+    @Test func aFullIconCacheMakesRoomForOneInsteadOfEmptying() {
+        let kept = FolderPage.icons
+        defer { FolderPage.icons = kept }
+        FolderPage.icons = Dictionary(uniqueKeysWithValues: (0...400).map { ("test.kind.\($0)", Data([1])) })
+        let page = FolderPage.address(for: URL(fileURLWithPath: "/tmp/notes", isDirectory: true))
+        let request = IconRequest(URL(string: "\(FilePage.scheme)://\(FolderPage.iconHost)?type=public.plain-text")!, page: page)
+        FolderPage.serveIcon(request)
+        #expect(!request.failed && !request.data.isEmpty)
+        #expect(FolderPage.icons["public.plain-text"] == request.data)
+        #expect(FolderPage.icons.count == 401)
+    }
+
+    @Test func anIconCacheForgetsTheLeastRecentlyServedAndAnAppsOldIcon() throws {
+        var cache = FolderPage.IconCache(limit: 2)
+        cache.keep(Data([1]), for: "public.plain-text")
+        cache.keep(Data([2]), for: "public.png")
+        #expect(cache.icon(for: "public.plain-text") == Data([1]))
+        cache.keep(Data([3]), for: "public.data")
+        #expect(cache.icon(for: "public.png") == nil)
+        #expect(cache.icon(for: "public.plain-text") == Data([1]))
+        #expect(cache.icon(for: "public.data") == Data([3]))
+
+        let folder = try scratch()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let app = folder.appendingPathComponent("Notes.app", isDirectory: true)
+        let plist = app.appendingPathComponent("Contents/Info.plist")
+        try FileManager.default.createDirectory(at: plist.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data().write(to: plist)
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: 1_000_000)], ofItemAtPath: plist.path)
+        let before = FolderPage.appIconKey(app)
+        cache.keep(Data([4]), for: before)
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: 2_000_000)], ofItemAtPath: plist.path)
+        let updated = FolderPage.appIconKey(app)
+        #expect(updated != before)
+        #expect(cache.icon(for: updated) == nil)
+    }
+
     @Test func aFolderPageSendsItsTabOnlyToItselfOrItsFiles() {
         let folder = URL(fileURLWithPath: "/tmp/notes", isDirectory: true)
         let page = FolderPage.address(for: folder)

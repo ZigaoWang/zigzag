@@ -295,6 +295,20 @@ enum ImportCoordinator {
         /// Something came over: anything counted above.
         var broughtAny: Bool { passwords + updatedPasswords + bookmarks + history + spaces + tabs + signedInSites + extensions > 0 }
 
+        /// Adds what brought-over history changed, and says when the import rolled back or left pages out over its cap.
+        mutating func addHistory(_ result: HistoryImport) {
+            history += result.imported
+            if result.failed {
+                problems.append(ImportProblem(message: String(localized: "Zigzag couldn’t add the history it read, so none of it was imported. Try again.",
+                                                              comment: "Problem in the Import window when adding the history failed and nothing was saved."),
+                                              fix: .retry, retries: Choice.history.rawValue))
+            }
+            if result.skipped > 0 {
+                notes.append(String(localized: "\(result.skipped) pages were left out because one import brings over up to \(HistoryDatabase.maximumImportRows) pages of history.",
+                                    comment: "Note in the Import window when a browser has more history than one import brings over. The first placeholder is how many pages were left out; the second is the limit."))
+            }
+        }
+
         /// "Imported 214 passwords and 86 bookmarks from Arc."
         var sentence: String {
             var parts: [String] = []
@@ -393,8 +407,8 @@ enum ImportCoordinator {
                 }.value
                 switch read {
                 case .success(let byProfile):
-                    summary.history = byProfile.reduce(0) { sum, entry in
-                        sum + (entry.key.map { Profiles.shared.profile($0) } ?? profile).history.importVisits(entry.value)
+                    for (profileID, visits) in byProfile {
+                        summary.addHistory((profileID.map { Profiles.shared.profile($0) } ?? profile).history.importVisits(visits))
                     }
                 case .failure(let error):
                     summary.problems.append(ArcImporter.historyProblem(error))
@@ -461,7 +475,7 @@ enum ImportCoordinator {
         }
         if choice.contains(.history), !batch.history.isEmpty {
             // Only pages new here count: the same browser again brings nothing new, and says so.
-            summary.history += profile.history.importVisits(batch.history)
+            summary.addHistory(profile.history.importVisits(batch.history))
         }
         // Only ever a profile's own store: private windows each have their own, which nothing imported reaches.
         if choice.contains(.signIns) {

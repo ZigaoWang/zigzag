@@ -126,10 +126,10 @@ struct PermissionPromptTests {
     /// A checked Remember in a private window keeps nothing for the site.
     @Test func aPrivateTabKeepsNothingForTheSite() {
         let origin = "https://remember-default-\(UUID().uuidString).test"
-        defer { SitePermissions.remember(nil, subject: PermissionSubject.notifications, origin: origin) }
+        defer { SitePermissions.remember(nil, subject: PermissionSubject.notifications, origin: origin, profile: Profile.defaultID) }
         SitePermissions.rememberAnswer(PermissionAnswer(action: "allow", remember: true), subject: PermissionSubject.notifications,
-                                       origin: origin, tab: nil, isPrivate: true)
-        #expect(SitePermissions.action(PermissionSubject.notifications, origin: origin) == nil)
+                                       origin: origin, tab: nil, isPrivate: true, profile: Profile.defaultID)
+        #expect(SitePermissions.action(PermissionSubject.notifications, origin: origin, profile: Profile.defaultID) == nil)
     }
 
     /// Other questions keep Remember for either answer, Don't Allow included.

@@ -1502,6 +1502,20 @@ final class SidebarView: NSView {
     static let pinnedTilesKey = "PinnedTabsAsTiles"
     static let pinnedTilesChanged = Notification.Name("PinnedTabsAsTilesChanged")
 
+    /// Settings › Privacy › Show Favorites and pinned tabs in private windows (#885). On by default.
+    static var pinsInPrivateWindows: Bool {
+        get { UserDefaults.standard.object(forKey: privatePinsKey) as? Bool ?? true }
+        set {
+            UserDefaults.standard.set(newValue, forKey: privatePinsKey)
+            NotificationCenter.default.post(name: privatePinsChanged, object: nil)
+        }
+    }
+    static let privatePinsKey = "PinsInPrivateWindows"
+    static let privatePinsChanged = Notification.Name("PinsInPrivateWindowsChanged")
+
+    /// Whether a window shows your favorites, pinned tabs and folders: a private one not with the setting off.
+    static func showsSavedPages(isPrivate: Bool) -> Bool { !isPrivate || pinsInPrivateWindows }
+
     /// A favorite's or pinned page's tile.
     func tile(for bookmarkID: UUID) -> NSView? { favorites.tile(for: bookmarkID) ?? pinnedTiles.tile(for: bookmarkID) }
 
@@ -1569,7 +1583,7 @@ final class SidebarView: NSView {
     }
 
     /// Where the traffic lights start, from the sidebar's left edge.
-    static let trafficLightsX = Tokens.Sidebar.lightsX
+    static var trafficLightsX: CGFloat { WindowChromeMetrics.defaultLightsX }
 
     /// The y position (from the top) where the traffic lights should be centered: midway down to the address when the
     /// sidebar holds it, so the row has as much room above as below; on the bar's line when the bar holds it.

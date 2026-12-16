@@ -46,7 +46,7 @@ struct BookmarksPageTests {
         let browser = Browser()
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .nonPersistent()
-        configuration.userContentController.addScriptMessageHandler(browser, contentWorld: .page, name: "zigzagBookmarks")
+        configuration.userContentController.addScriptMessageHandler(browser, contentWorld: .page, name: BookmarksPage.Bridge.messageName)
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 900, height: 700), styleMask: [.titled], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 900, height: 700), configuration: configuration)
@@ -303,6 +303,18 @@ struct BookmarksPageTests {
         for _ in 0..<40 where try await run(webView, "return document.getElementById('empty').hidden") as? Bool != false { try await Task.sleep(for: .milliseconds(50)) }
         #expect(try await run(webView, "return document.getElementById('importButton').hidden") as? Bool == false)
         #expect(try await run(webView, "return !!document.querySelector('#empty svg')") as? Bool == true)
+        withExtendedLifetime(window) {}
+    }
+
+    /// The policy: one script, allowed by its nonce, and nothing loaded from anywhere else (#881).
+    @Test func thePageRunsUnderItsPolicy() async throws {
+        let (webView, window, _) = try await load()
+        let page = BookmarksPage.html(for: webView, nonce: "n0nce")
+        #expect(page.contains(#"<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-n0nce'; img-src zigzag: data:; base-uri 'none'; form-action 'none'">"#))
+        #expect(page.contains(#"<script nonce="n0nce">"#))
+        #expect(page.components(separatedBy: "<script").count == 2)
+        // Its own script ran under the policy.
+        #expect(try await run(webView, "return typeof window.zigzagRefresh") as? String == "function")
         withExtendedLifetime(window) {}
     }
 }

@@ -4,10 +4,10 @@ import WebKit
 enum WebKitSetup {
     /// Sites like Google refuse sign-in from "embedded" web views. A Safari version token
     /// (matching the installed Safari, since we run the same engine) makes us a real browser to them.
-    static let applicationNameForUserAgent = applicationName(safari: safariVersion)
+    nonisolated static let applicationNameForUserAgent = applicationName(safari: safariVersion)
 
     /// The installed Safari's major and minor version, like "26.2".
-    static let safariVersion: String = {
+    nonisolated static let safariVersion: String = {
         let fallback = "26.0"
         let plist = URL(fileURLWithPath: "/Applications/Safari.app/Contents/Info.plist")
         guard let info = NSDictionary(contentsOf: plist), let full = info["CFBundleShortVersionString"] as? String else { return fallback }
@@ -15,26 +15,31 @@ enum WebKitSetup {
         return parts.count >= 2 ? "\(parts[0]).\(parts[1])" : (parts.first.map { "\($0).0" } ?? fallback)
     }()
 
-    static func applicationName(safari version: String) -> String { "Version/\(version) Safari/605.1.15" }
+    nonisolated static func applicationName(safari version: String) -> String { "Version/\(version) Safari/605.1.15" }
 
     /// The whole user agent a page here sends, for a request made outside a web view.
-    static let userAgent = userAgent(safari: safariVersion)
+    nonisolated static let userAgent = userAgent(safari: safariVersion)
 
-    static func userAgent(safari version: String) -> String {
+    /// A request for a background fetch from a site's host, sent as a page here would be, with no app name.
+    nonisolated static func pageLikeRequest(_ url: URL) -> URLRequest {
+        var request = URLRequest(url: url)
+        request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
+        return request
+    }
+
+    nonisolated static func userAgent(safari version: String) -> String {
         "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) \(applicationName(safari: version))"
     }
 
-    /// WebKit otherwise copies a user script's source into every page process once per granted match pattern; Safari
-    /// opts into sharing one copy, and so does Zigzag (#485). On macOS 27.2 the call changes nothing else.
+    /// Shares one user script's source between page processes on macOS 27 (Safari does, #485); older WebKit leaves
+    /// each process a copy. What happens without the private call is in `WebKitPrivateAPI`.
     static func shareUserScriptSources() {
-        // Sharing is new in macOS 27's WebKit; on older ones the call would only change other behaviors.
-        guard #available(macOS 27, *), let pool = NSClassFromString("WKProcessPool") as AnyObject? else { return }
-        let share = NSSelectorFromString("_setLinkedOnOrAfterEverything")
-        if pool.responds(to: share) { _ = pool.perform(share) }
+        WebKitPrivateAPI.shareUserScriptSources()
     }
 
-    /// The one process pool every web view shares; WebKit otherwise makes one per web view (#653).
-    static let processPool: AnyObject = (NSClassFromString("WKProcessPool") as! NSObject.Type).init()
+    /// The one process pool every web view shares; WebKit otherwise makes one per web view (#653). Nil where WebKit
+    /// has no `WKProcessPool`, and each configuration then keeps its own.
+    static var processPool: AnyObject? { WebKitPrivateAPI.processPool }
 
     /// A configuration in the shared process pool; every web view Zigzag makes starts from one.
     static func newConfiguration() -> WKWebViewConfiguration {
@@ -43,9 +48,10 @@ enum WebKitSetup {
         return configuration
     }
 
-    /// Puts this configuration in the shared process pool. Set by key: the property is deprecated.
+    /// Puts this configuration in the shared process pool. Where WebKit no longer answers the deprecated property,
+    /// it keeps its own pool instead of failing.
     static func share(_ configuration: WKWebViewConfiguration) {
-        configuration.setValue(processPool, forKey: "processPool")
+        WebKitPrivateAPI.shareProcessPool(configuration)
     }
 
     /// What a page in this profile is made with: the profile's website data and its extensions.
@@ -68,23 +74,21 @@ enum WebKitSetup {
     }
 
     /// This page's media with sound waits for a click or key in it; muted media still plays. WebKit's per-page policy
-    /// (`_WKWebsiteAutoplayPolicyAllowWithoutSound`), what Safari's Stop Media with Sound sets.
+    /// (`_WKWebsiteAutoplayPolicyAllowWithoutSound`), what Safari's Stop Media with Sound sets; where WebKit no longer
+    /// answers it, the page keeps WebKit's default policy.
     static func autoplayWithoutSound(_ preferences: WKWebpagePreferences) {
-        guard preferences.responds(to: NSSelectorFromString("_setAutoplayPolicy:")) else { return }
-        preferences.setValue(2, forKey: "autoplayPolicy")
+        WebKitPrivateAPI.autoplayWithoutSound(preferences)
     }
 
-    /// Sets a private WebKit preference by KVC key (`_set<Key>:`) if it exists and differs (reading only where the
-    /// getter exists too).
+    /// Sets a private WebKit preference by key (`_set<Key>:`) if it exists and differs (reading only where the getter
+    /// exists too); where it is gone, the preference stays at WebKit's default.
     static func setIfAvailable(_ on: Bool, key: String, in preferences: WKPreferences) {
-        guard hasPreference(key) else { return }
-        if preferences.responds(to: NSSelectorFromString("_" + key)), preferences.value(forKey: key) as? Bool == on { return }
-        preferences.setValue(on, forKey: key)
+        WebKitPrivateAPI.setPreferenceIfAvailable(on, key: key, in: preferences)
     }
 
-    /// Whether this WebKit has a private preference with this KVC key.
+    /// Whether this WebKit has a private preference with this key.
     static func hasPreference(_ key: String) -> Bool {
-        WKPreferences.instancesRespond(to: NSSelectorFromString("_set" + key.prefix(1).uppercased() + key.dropFirst() + ":"))
+        WebKitPrivateAPI.hasPreference(key)
     }
 
     /// WKWebView still goes Back on ⌫ (Forward on ⇧⌫) with no field focused; Safari and Chrome dropped that years
@@ -112,7 +116,7 @@ enum WebKitSetup {
         turnOffBackspaceNavigation(configuration.preferences)
         configuration.allowsAirPlayForMediaPlayback = true
         configuration.upgradeKnownHostsToHTTPS = true
-        configuration.preferences.setValue(true, forKey: "developerExtrasEnabled")
+        setIfAvailable(true, key: "developerExtrasEnabled", in: configuration.preferences)
         // The WebKit feature flags changed in Settings › Developer (#173), after Zigzag's own preferences above.
         FeatureFlags.apply(to: configuration.preferences)
         if profile.isHeadless { Headless.prepare(configuration) }
@@ -374,6 +378,14 @@ enum PageScripts {
     """
 }
 
+/// The name of a handler a page's own scripts post to. A page can ask whether a name is there
+/// (`'zigzagPageError' in window.webkit.messageHandlers`), so a fixed one says Zigzag on every site. Each gets a name
+/// at random, made once per launch, and the script that posts to it carries the name (#804).
+nonisolated enum PageBridgeName {
+    /// A name for one handler, a property name in JavaScript: `_` and random hex digits.
+    static func random() -> String { "_" + String(format: "%016llx", UInt64.random(in: 0 ... UInt64.max)) }
+}
+
 /// The page's own scrolls for Autohide: one report a frame, from the main frame only (#359). The script listens only
 /// while Autohide is on for its page.
 final class ScrollMessages: NSObject, WKScriptMessageHandler {
@@ -528,9 +540,9 @@ final class PageMessages: NSObject, WKScriptMessageHandler {
 /// (`counts(in:)`, a development tab's pages): on every other page the script stops at those few, as it always has.
 final class PageErrors: NSObject, WKScriptMessageHandler {
     static let shared = PageErrors()
-    static let messageName = "zigzagPageError"
+    nonisolated static let messageName = PageBridgeName.random()
     /// What a development tab's pages say how many more errors on (`counts(in:)`).
-    static let countName = "zigzagPageErrorCount"
+    nonisolated static let countName = PageBridgeName.random()
 
     static let script = WKUserScript(source: """
     (() => {
@@ -611,21 +623,33 @@ final class PageErrors: NSObject, WKScriptMessageHandler {
         }
     }
 
-    /// Max error text kept for Diagnostics (and problem reports).
+    /// Max error text kept for Diagnostics (and problem reports), quotes included.
     static let maxText = 300
+    /// Page events kept per kind, so a page can't push Zigzag's own events out of the record.
+    static let keptPerKind = 25
 
-    /// Keeps the start of the first line, minus characters that could pass for Zigzag's own report lines (line
-    /// breaks, controls, bidi marks). The page controls this text.
+    /// The page's words in quotes, on one line, minus characters that could pass for Zigzag's own report lines
+    /// (line breaks, controls, bidi marks, double spaces, quote marks). The page controls this text.
     static func noteText(_ text: String) -> String {
         var kept = String.UnicodeScalarView()
         for scalar in text.unicodeScalars {
-            guard kept.count < maxText else { break }
+            guard kept.count < maxText - 2 else { break }
             switch scalar.properties.generalCategory {
             case .control, .format, .lineSeparator, .paragraphSeparator, .surrogate, .unassigned, .privateUse: kept.append(" ")
-            default: kept.append(scalar)
+            default: kept.append(scalar == "\"" ? "'" : scalar)
             }
         }
-        return String(kept).trimmingCharacters(in: .whitespaces)
+        let line = String(kept).split(separator: " ", omittingEmptySubsequences: true).joined(separator: " ")
+        return "\"\(line)\""
+    }
+
+    /// "503 from example.com" as a page reports a failed request, or nil for anything else: the status and host are
+    /// all it may say.
+    static func requestNote(_ text: String) -> String? {
+        let parts = text.split(separator: " ", omittingEmptySubsequences: false)
+        guard parts.count == 3, parts[1] == "from", [401, 403].contains(Int(parts[0]) ?? 0) || (500..<600).contains(Int(parts[0]) ?? 0),
+              parts[2].count <= 253, parts[2].allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || ".-:[]".contains($0)) }) else { return nil }
+        return text
     }
 
     /// Only the tab's main document is logged; frames (ads) and unknown message kinds are ignored.
@@ -634,8 +658,9 @@ final class PageErrors: NSObject, WKScriptMessageHandler {
               ["error", "rejection", "http"].contains(kind), let text = body["text"] as? String, let webView = message.webView else { return }
         (webView as? BrowserWebView)?.owner?.countPageErrors(Self.errors(in: body))
         let title = kind == "http" ? "Request failed" : kind == "rejection" ? "Page error (promise)" : "Page error"
-        Diagnostics.note(title, site: webView.url?.host() ?? message.frameInfo.securityOrigin.host, Self.noteText(text),
-                         isPrivate: !webView.configuration.websiteDataStore.isPersistent)
+        guard let detail = kind == "http" ? Self.requestNote(text) : Optional(Self.noteText(text)) else { return }
+        Diagnostics.note(title, site: webView.url?.host() ?? message.frameInfo.securityOrigin.host, detail,
+                         isPrivate: !webView.configuration.websiteDataStore.isPersistent, limit: Self.maxText, keepingLast: Self.keptPerKind)
     }
 }
 
@@ -643,7 +668,7 @@ final class PageErrors: NSObject, WKScriptMessageHandler {
 /// error's message and where it was thrown, nothing from the page's data. Ordinary websites never send these.
 final class ExtensionPageErrors: NSObject, WKScriptMessageHandler {
     static let shared = ExtensionPageErrors()
-    static let messageName = "zigzagExtensionError"
+    nonisolated static let messageName = PageBridgeName.random()
 
     static let script = WKUserScript(source: """
     (() => {
@@ -679,7 +704,7 @@ final class ExtensionPageErrors: NSObject, WKScriptMessageHandler {
 /// a site's process (#248). Only the extension's own frame can post this.
 final class FramedExtensionPopups: NSObject, WKScriptMessageHandlerWithReply {
     static let shared = FramedExtensionPopups()
-    static let messageName = "zigzagOpenPopup"
+    nonisolated static let messageName = PageBridgeName.random()
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage,
                                replyHandler: @escaping @MainActor (Any?, String?) -> Void) {

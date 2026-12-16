@@ -67,6 +67,28 @@ nonisolated enum SpaceBackground {
                                         kCGImageSourceShouldCacheImmediately: true,
                                         kCGImageSourceThumbnailMaxPixelSize: longest]
         guard let image = CGImageSourceCreateThumbnailAtIndex(input, 0, options as CFDictionary) else { return nil }
+        return write(image, for: space, in: folder)
+    }
+
+    /// A picture from a backup: read by the sandboxed picture helper, never here, then kept as a chosen one is.
+    @concurrent static func store(_ data: Data, for space: UUID, screen: CGSize, in folder: URL = folder,
+                                  pictures: SafePictures = .shared) async -> String? {
+        guard let image = await pictures.decodeLarge(data)?.image else { return nil }
+        let longest = keptLongestSide(of: CGSize(width: image.width, height: image.height), covering: screen)
+        guard longest > 0 else { return nil }
+        guard longest < max(image.width, image.height) else { return write(image, for: space, in: folder) }
+        let scale = CGFloat(longest) / CGFloat(max(image.width, image.height))
+        let width = max(1, Int((CGFloat(image.width) * scale).rounded())), height = max(1, Int((CGFloat(image.height) * scale).rounded()))
+        guard let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                                      space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        context.interpolationQuality = .high
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        guard let scaled = context.makeImage() else { return nil }
+        return write(scaled, for: space, in: folder)
+    }
+
+    /// Writes `image` into `folder` as a JPEG under a fresh name.
+    private static func write(_ image: CGImage, for space: UUID, in folder: URL) -> String? {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let name = freshName(for: space)
         let url = folder.appendingPathComponent(name)
