@@ -136,6 +136,16 @@ struct SafePicturesTests {
         // Comments, a plain doctype, CDATA and an ordinary filter still pass.
         let ordinary = "<?xml version=\"1.0\"?><!DOCTYPE svg PUBLIC \"-//W3C//DTD SVG 1.1//EN\" \"http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd\"><!-- <use href='#nope'/> --><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"12\"><defs><style><![CDATA[rect { fill: red; }]]></style></defs><filter id=\"blur\"><feGaussianBlur stdDeviation=\"0.5\"/></filter><rect width=\"24\" height=\"12\"/></svg>"
         #expect(SVGBudget.allows(Data(ordinary.utf8)))
+        // Illustrator's doctype declares plain text entities: still read. Entities holding markup or other entities,
+        // or read from elsewhere, are not.
+        func doctype(_ subset: String) -> Data {
+            Data("<?xml version=\"1.0\"?><!DOCTYPE svg PUBLIC \"-//W3C//DTD SVG 1.1//EN\" \"http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd\" [\(subset)]><svg xmlns=\"&ns_svg;\" width=\"24\" height=\"24\"><rect width=\"24\" height=\"24\"/></svg>".utf8)
+        }
+        #expect(SVGBudget.allows(doctype("<!ENTITY ns_extend \"http://ns.adobe.com/Extensibility/1.0/\"><!ENTITY ns_svg \"http://www.w3.org/2000/svg\">")))
+        #expect(!SVGBudget.allows(doctype("<!ENTITY u \"<use href='#a'/>\">")))
+        #expect(!SVGBudget.allows(doctype("<!ENTITY a \"aa\"><!ENTITY b \"&a;&a;\">")))
+        #expect(!SVGBudget.allows(doctype("<!ENTITY x SYSTEM \"file:///etc/passwd\">")))
+        #expect(!SVGBudget.allows(doctype("<!ENTITY % p \"x\">")))
     }
 
     @Test func anSVGOverBudgetIsTurnedAwayByTheHelper() async {

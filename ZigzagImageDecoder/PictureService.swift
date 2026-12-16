@@ -401,6 +401,9 @@ nonisolated fileprivate final class SVGScan {
         while i < n {
             let b = bytes[i]
             if let q = quote {
+                // An entity in the internal subset that holds markup or other entities could hide them from this
+                // scan; plain text ones (Illustrator's namespace names) can't.
+                if bracketDepth > 0, b == 0x3C || b == 0x26 || b == 0x25 { rejected = true; return nil }
                 if b == q { quote = nil }
                 i += 1
                 continue
@@ -408,11 +411,14 @@ nonisolated fileprivate final class SVGScan {
             if b == 0x22 || b == 0x27 { quote = b; i += 1; continue }
             if b == 0x5B { bracketDepth += 1; internalSubset = true; i += 1; continue }
             if b == 0x5D && bracketDepth > 0 { bracketDepth -= 1; i += 1; continue }
-            if b == 0x3E && bracketDepth == 0 {
-                // An internal DTD subset can declare entities that hide markup from this scan.
-                if internalSubset { rejected = true }
-                return i + 1
+            if bracketDepth > 0 {
+                // Parameter entities, and entities read from elsewhere, aren't read here either.
+                if b == 0x25 || matches(Array("SYSTEM".utf8), at: i) || matches(Array("PUBLIC".utf8), at: i) {
+                    rejected = true
+                    return nil
+                }
             }
+            if b == 0x3E && bracketDepth == 0 { return i + 1 }
             i += 1
         }
         if internalSubset { rejected = true }
