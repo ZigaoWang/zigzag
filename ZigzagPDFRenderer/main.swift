@@ -14,8 +14,8 @@ final class Renderer: NSObject, PDFRendering, @unchecked Sendable {
     private var document: PDFDocument?
     /// Each page's shown size, as `open` measured it.
     private var sizes: [CGSize] = []
-    /// Where each page asked for dark paints its pictures, found once (`PictureAreas`).
-    private var pictures: [Int: [[CGPoint]]] = [:]
+    /// Where each page asked for dark paints its pictures, found once (`PictureAreas`), kept within a bounded cache.
+    private var pictures = PictureAreaCache()
 
     func ownInstance() { Listener.shared.isOwnInstance() }
 
@@ -23,7 +23,7 @@ final class Renderer: NSObject, PDFRendering, @unchecked Sendable {
         run(PDFLimits.openTime) { [self] in
             document = nil
             sizes = []
-            pictures = [:]
+            pictures.clear()
             #if DEBUG
             // Tests only: a PDF that brings the helper down, and one that keeps it busy, to see each fail alone.
             if data.starts(with: Data("%PDF-ZIGZAG-TEST-CRASH".utf8)) { exit(1) }
@@ -78,8 +78,12 @@ final class Renderer: NSObject, PDFRendering, @unchecked Sendable {
             context.translateBy(x: -rect.minX, y: -(size.height - rect.maxY))
             var kept: [[CGPoint]] = []
             if dark {
-                kept = pictures[index] ?? PictureAreas.find(on: page, size: size)
-                pictures[index] = kept
+                if let found = pictures.shapes(for: index) {
+                    kept = found
+                } else {
+                    kept = PictureAreas.find(on: page, size: size)
+                    pictures.store(kept, for: index)
+                }
             }
             Self.draw(page, dark: dark, keeping: kept, pictures: PDFPictures(rawValue: look) ?? .asTheyAre, in: context)
             guard let base = context.data else { reply(nil, true); return }
@@ -254,16 +258,17 @@ final class Renderer: NSObject, PDFRendering, @unchecked Sendable {
     }
 }
 
-/// Where a page paints pictures, for dark pages to leave them as they are. Read from the page's own drawing
-/// instructions with CGPDFScanner: the transform `q`, `Q` and `cm` build up, and at each image (`Do` of an Image
-/// XObject, or an inline `BI`…`EI`, which the scanner hands over at `EI`) the square it fills, through that
-/// transform. Form XObjects are read inside, with their `/Matrix`. Stencil masks (`/ImageMask`) paint in the ink's
-/// color as text does, so they go dark with it. Each shape is in the page's shown space, y going up from its
-/// bottom, as `Renderer.draw` draws.
+/// Where a page paints pictures, for dark pages to leave them as they are. The page's content streams, and any
+/// forms they draw, are read here a token at a time: the transform `q`, `Q` and `cm` build up, and at each image
+/// (`Do` of an Image XObject, or an inline `BI`…`EI`) the square it fills, through that transform. Form XObjects
+/// are read inside, with their `/Matrix`. Stencil masks (`/ImageMask`) paint in the ink's color as text does, so
+/// they go dark with it. Each shape is in the page's shown space, y going up from its bottom, as `Renderer.draw`
+/// draws.
 ///
 /// A picture over more than `pagePart` of the page is the page itself, a scan, and goes dark with the rest. At most
-/// `maxAreas` pictures a page, read for at most `time` seconds (within the render's own limit); a page past either
-/// keeps the ones found so far.
+/// `maxAreas` pictures a page, `time` seconds, and `PDFLimits.maxPictureScanBytes`/`Tokens` in all; a page past
+/// any keeps the ones found so far. Reading a token at a time lets the deadline and budgets stop a single huge
+/// stream or inline image too, not just the gaps between operators.
 nonisolated enum PictureAreas {
     static let maxAreas = 200
     static let time: TimeInterval = 2
@@ -273,80 +278,11 @@ nonisolated enum PictureAreas {
     static let maxSaved = 1024
 
     static func find(on page: PDFPage, size: CGSize) -> [[CGPoint]] {
-        guard let pageRef = page.pageRef, let table = CGPDFOperatorTableCreate() else { return [] }
-        let scan = Scan(shown: page.transform(for: .cropBox), size: size, table: table)
-        CGPDFOperatorTableSetCallback(table, "q") { _, info in
-            guard let scan = Scan.from(info), !scan.isDone else { return }
-            if scan.saved.count < PictureAreas.maxSaved { scan.saved.append(scan.ctm) } else { scan.lost += 1 }
-        }
-        CGPDFOperatorTableSetCallback(table, "Q") { _, info in
-            guard let scan = Scan.from(info), !scan.isDone else { return }
-            if scan.lost > 0 { scan.lost -= 1 } else if scan.saved.count > scan.floor { scan.ctm = scan.saved.removeLast() }
-        }
-        CGPDFOperatorTableSetCallback(table, "cm") { scanner, info in
-            guard let scan = Scan.from(info), !scan.isDone, let matrix = PictureAreas.popMatrix(scanner) else { return }
-            scan.ctm = matrix.concatenating(scan.ctm)
-        }
-        CGPDFOperatorTableSetCallback(table, "EI") { scanner, info in
-            guard let scan = Scan.from(info), !scan.isDone else { return }
-            var stream: CGPDFStreamRef?
-            guard CGPDFScannerPopStream(scanner, &stream), let stream, let dictionary = CGPDFStreamGetDictionary(stream) else { return }
-            if !PictureAreas.isMask(dictionary, keys: ["IM", "ImageMask"]) { scan.add() }
-        }
-        CGPDFOperatorTableSetCallback(table, "Do") { scanner, info in
-            guard let scan = Scan.from(info), !scan.isDone else { return }
-            var name: UnsafePointer<CChar>?
-            var stream: CGPDFStreamRef?
-            var subtype: UnsafePointer<CChar>?
-            let content = CGPDFScannerGetContentStream(scanner)
-            guard CGPDFScannerPopName(scanner, &name), let name,
-                  let object = CGPDFContentStreamGetResource(content, "XObject", name),
-                  CGPDFObjectGetValue(object, .stream, &stream), let stream, let dictionary = CGPDFStreamGetDictionary(stream),
-                  CGPDFDictionaryGetName(dictionary, "Subtype", &subtype), let subtype else { return }
-            switch String(cString: subtype) {
-            case "Image":
-                if !PictureAreas.isMask(dictionary, keys: ["ImageMask"]) { scan.add() }
-            case "Form":
-                guard scan.depth < PictureAreas.maxFormDepth, scan.forms < PictureAreas.maxForms else { return }
-                scan.forms += 1
-                var matrix = CGAffineTransform.identity
-                var array: CGPDFArrayRef?
-                if CGPDFDictionaryGetArray(dictionary, "Matrix", &array), let array {
-                    guard let values = PictureAreas.numbers(array), values.count == 6 else { return }
-                    matrix = CGAffineTransform(a: values[0], b: values[1], c: values[2], d: values[3], tx: values[4], ty: values[5])
-                }
-                var resources: CGPDFDictionaryRef?
-                _ = CGPDFDictionaryGetDictionary(dictionary, "Resources", &resources)
-                // Without resources of its own, a form uses those of whatever draws it: the stream's own dictionary
-                // stands in, holding none, and each name is looked for in the parent stream's (`content`) next.
-                let inner = CGPDFContentStreamCreateWithStream(stream, resources ?? dictionary, content)
-                let innerScanner = CGPDFScannerCreate(inner, scan.table, info)
-                // A form draws inside its own `q`…`Q`: what it leaves saved, or tries to restore past, is its own.
-                let (ctm, saved, floor, lost) = (scan.ctm, scan.saved, scan.floor, scan.lost)
-                scan.ctm = matrix.concatenating(ctm)
-                scan.floor = saved.count
-                scan.lost = 0
-                scan.depth += 1
-                _ = CGPDFScannerScan(innerScanner)
-                scan.depth -= 1
-                (scan.ctm, scan.saved, scan.floor, scan.lost) = (ctm, saved, floor, lost)
-            default:
-                return
-            }
-        }
+        guard let pageRef = page.pageRef else { return [] }
+        let scan = Scan(shown: page.transform(for: .cropBox), size: size)
         let content = CGPDFContentStreamCreateWithPage(pageRef)
-        let scanner = CGPDFScannerCreate(content, table, Unmanaged.passUnretained(scan).toOpaque())
-        _ = CGPDFScannerScan(scanner)
+        scan.read(content)
         return withExtendedLifetime(scan) { scan.shapes }
-    }
-
-    /// `a b c d e f cm`: the operands come off the stack last first.
-    private static func popMatrix(_ scanner: CGPDFScannerRef) -> CGAffineTransform? {
-        var values = [CGPDFReal](repeating: 0, count: 6)
-        for i in (0..<6).reversed() {
-            guard CGPDFScannerPopNumber(scanner, &values[i]), values[i].isFinite else { return nil }
-        }
-        return CGAffineTransform(a: values[0], b: values[1], c: values[2], d: values[3], tx: values[4], ty: values[5])
     }
 
     private static func numbers(_ array: CGPDFArrayRef) -> [CGFloat]? {
@@ -366,10 +302,29 @@ nonisolated enum PictureAreas {
         }
     }
 
+    private static func isWhitespace(_ byte: UInt8) -> Bool {
+        byte == 0 || byte == 9 || byte == 10 || byte == 12 || byte == 13 || byte == 32
+    }
+
+    private static func isDelimiter(_ byte: UInt8) -> Bool {
+        switch byte {
+        case 40, 41, 60, 62, 91, 93, 123, 125, 47, 37: return true // ( ) < > [ ] { } / %
+        default: return false
+        }
+    }
+
+    private static func hexValue(_ byte: UInt8) -> UInt8? {
+        switch byte {
+        case 48...57: return byte - 48
+        case 65...70: return byte - 55
+        case 97...102: return byte - 87
+        default: return nil
+        }
+    }
+
     private final class Scan {
         let shown: CGAffineTransform
         let page: CGRect
-        let table: CGPDFOperatorTableRef
         let deadline = CFAbsoluteTimeGetCurrent() + PictureAreas.time
         var ctm = CGAffineTransform.identity
         var saved: [CGAffineTransform] = []
@@ -380,18 +335,115 @@ nonisolated enum PictureAreas {
         var depth = 0
         var forms = 0
         var shapes: [[CGPoint]] = []
+        var scannedBytes = 0
+        var tokens = 0
 
-        init(shown: CGAffineTransform, size: CGSize, table: CGPDFOperatorTableRef) {
+        init(shown: CGAffineTransform, size: CGSize) {
             self.shown = shown
             page = CGRect(origin: .zero, size: size)
-            self.table = table
         }
 
-        static func from(_ info: UnsafeMutableRawPointer?) -> Scan? {
-            info.map { Unmanaged<Scan>.fromOpaque($0).takeUnretainedValue() }
+        var isTimeUp: Bool { CFAbsoluteTimeGetCurrent() > deadline }
+        var isDone: Bool {
+            shapes.count >= PictureAreas.maxAreas || tokens >= PDFLimits.maxPictureScanTokens
+                || scannedBytes > PDFLimits.maxPictureScanBytes || isTimeUp
         }
 
-        var isDone: Bool { shapes.count >= PictureAreas.maxAreas || CFAbsoluteTimeGetCurrent() > deadline }
+        /// Reads one content stream's streams in order, unless the byte budget is spent.
+        func read(_ content: CGPDFContentStreamRef) {
+            guard !isDone, let streams = CGPDFContentStreamGetStreams(content) else { return }
+            let count = CFArrayGetCount(streams)
+            var data = Data()
+            for index in 0..<count {
+                if isDone { break }
+                let stream = unsafeBitCast(CFArrayGetValueAtIndex(streams, index), to: CGPDFStreamRef.self)
+                guard let piece = load(stream) else { break }
+                data.append(piece)
+                // Streams in a content array read as one, with whitespace between.
+                if index + 1 < count { data.append(0x20) }
+            }
+            guard !data.isEmpty else { return }
+            data.withUnsafeBytes { raw in
+                var parser = Parser(scan: self, content: content, bytes: raw)
+                parser.run()
+            }
+        }
+
+        /// A stream's decoded bytes, if they fit in what's left of the page's byte budget.
+        private func load(_ stream: CGPDFStreamRef) -> Data? {
+            let remaining = PDFLimits.maxPictureScanBytes - scannedBytes
+            guard remaining >= 0 else { return nil }
+            if let dictionary = CGPDFStreamGetDictionary(stream) {
+                var length: CGPDFInteger = 0
+                if CGPDFDictionaryGetInteger(dictionary, "Length", &length) {
+                    guard length >= 0, length <= remaining else { return nil }
+                }
+            }
+            var format = CGPDFDataFormat.raw
+            guard let copied = CGPDFStreamCopyData(stream, &format) else { return nil }
+            let data = copied as Data
+            guard data.count <= remaining else { return nil }
+            scannedBytes += data.count
+            return data
+        }
+
+        private func apply(_ command: String, operands: [Operand], content: CGPDFContentStreamRef) {
+            switch command {
+            case "q":
+                if saved.count < PictureAreas.maxSaved { saved.append(ctm) } else { lost += 1 }
+            case "Q":
+                if lost > 0 { lost -= 1 } else if saved.count > floor { ctm = saved.removeLast() }
+            case "cm":
+                let tail = operands.suffix(6)
+                guard tail.count == 6 else { return }
+                var values = [CGFloat](repeating: 0, count: 6)
+                for (index, operand) in tail.enumerated() {
+                    guard case .number(let value) = operand, value.isFinite else { return }
+                    values[index] = CGFloat(value)
+                }
+                let matrix = CGAffineTransform(a: values[0], b: values[1], c: values[2], d: values[3], tx: values[4], ty: values[5])
+                ctm = matrix.concatenating(ctm)
+            case "Do":
+                guard let operand = operands.last, case .name(let name) = operand else { return }
+                var stream: CGPDFStreamRef?
+                var subtype: UnsafePointer<CChar>?
+                let object = name.withCString { CGPDFContentStreamGetResource(content, "XObject", $0) }
+                guard let object, CGPDFObjectGetValue(object, .stream, &stream), let stream,
+                      let dictionary = CGPDFStreamGetDictionary(stream),
+                      CGPDFDictionaryGetName(dictionary, "Subtype", &subtype), let subtype else { return }
+                switch String(cString: subtype) {
+                case "Image":
+                    if !PictureAreas.isMask(dictionary, keys: ["ImageMask"]) { add() }
+                case "Form":
+                    guard depth < PictureAreas.maxFormDepth, forms < PictureAreas.maxForms else { return }
+                    forms += 1
+                    var matrix = CGAffineTransform.identity
+                    var array: CGPDFArrayRef?
+                    if CGPDFDictionaryGetArray(dictionary, "Matrix", &array), let array {
+                        guard let values = PictureAreas.numbers(array), values.count == 6 else { return }
+                        matrix = CGAffineTransform(a: values[0], b: values[1], c: values[2], d: values[3], tx: values[4], ty: values[5])
+                    }
+                    var resources: CGPDFDictionaryRef?
+                    _ = CGPDFDictionaryGetDictionary(dictionary, "Resources", &resources)
+                    // Without resources of its own, a form uses those of whatever draws it: the stream's own dictionary
+                    // stands in, holding none, and each name is looked for in the parent stream's (`content`) next.
+                    let inner = CGPDFContentStreamCreateWithStream(stream, resources ?? dictionary, content)
+                    // A form draws inside its own `q`…`Q`: what it leaves saved, or tries to restore past, is its own.
+                    let (ctm, saved, floor, lost) = (self.ctm, self.saved, self.floor, self.lost)
+                    self.ctm = matrix.concatenating(ctm)
+                    self.floor = saved.count
+                    self.lost = 0
+                    depth += 1
+                    read(inner)
+                    depth -= 1
+                    (self.ctm, self.saved, self.floor, self.lost) = (ctm, saved, floor, lost)
+                default:
+                    return
+                }
+            default:
+                return
+            }
+        }
 
         /// The unit square an image fills, as the page is shown, unless it's (nearly) the whole page or nothing.
         func add() {
@@ -405,8 +457,294 @@ nonisolated enum PictureAreas {
             if transform.a * transform.d - transform.b * transform.c < 0 { shape.reverse() }
             shapes.append(shape)
         }
+
+        private enum Operand {
+            case number(Double)
+            case name(String)
+            case other
+        }
+
+        private enum Token {
+            case number(Double)
+            case name(String)
+            case boolean(Bool)
+            case other
+            case command(String)
+        }
+
+        /// Reads a content stream's tokens, checking budgets and the deadline as it goes.
+        private struct Parser {
+            let scan: Scan
+            let content: CGPDFContentStreamRef
+            let bytes: UnsafeRawBufferPointer
+            var index = 0
+            var operands: [Operand] = []
+
+            mutating func run() {
+                while index < bytes.count && !scan.isDone {
+                    guard let token = nextToken() else { return }
+                    switch token {
+                    case .number(let value):
+                        operands.append(.number(value))
+                    case .name(let name):
+                        operands.append(.name(name))
+                    case .boolean, .other:
+                        operands.append(.other)
+                    case .command(let command):
+                        if command == "BI" {
+                            operands.removeAll(keepingCapacity: true)
+                            guard inlineImage() else { return }
+                        } else {
+                            scan.apply(command, operands: operands, content: content)
+                            operands.removeAll(keepingCapacity: true)
+                        }
+                    }
+                }
+            }
+
+            private mutating func nextToken() -> Token? {
+                guard skipSpaceAndComments(), !scan.isDone, index < bytes.count else { return nil }
+                scan.tokens += 1
+                let byte = bytes[index]
+                if byte == UInt8(ascii: "(") || byte == UInt8(ascii: "[") || byte == UInt8(ascii: "<") {
+                    if byte == UInt8(ascii: "<"), index + 1 < bytes.count, bytes[index + 1] == UInt8(ascii: "<") {
+                        index += 2
+                        skipDictionary()
+                    } else if byte == UInt8(ascii: "<") {
+                        index += 1
+                        skipHexString()
+                    } else if byte == UInt8(ascii: "(") {
+                        index += 1
+                        skipLiteralString()
+                    } else {
+                        index += 1
+                        skipArray()
+                    }
+                    return .other
+                }
+                if byte == UInt8(ascii: "/") {
+                    index += 1
+                    return .name(readName())
+                }
+                if byte == UInt8(ascii: ")") || byte == UInt8(ascii: "]") || byte == UInt8(ascii: ">")
+                    || byte == UInt8(ascii: "{") || byte == UInt8(ascii: "}") {
+                    index += 1
+                    return .other
+                }
+                let text = readRegularToken()
+                guard !text.isEmpty else {
+                    index += 1
+                    return .other
+                }
+                if let value = Self.parseNumber(text) { return .number(value) }
+                if text == "true" { return .boolean(true) }
+                if text == "false" { return .boolean(false) }
+                if text == "null" { return .other }
+                return .command(text)
+            }
+
+            private mutating func skipSpaceAndComments() -> Bool {
+                var steps = 0
+                while index < bytes.count {
+                    if (steps & 0xFF) == 0 && scan.isDone { return false }
+                    steps += 1
+                    let byte = bytes[index]
+                    if PictureAreas.isWhitespace(byte) {
+                        index += 1
+                    } else if byte == UInt8(ascii: "%") {
+                        index += 1
+                        while index < bytes.count && bytes[index] != 10 && bytes[index] != 13 {
+                            if (steps & 0xFF) == 0 && scan.isDone { return false }
+                            steps += 1
+                            index += 1
+                        }
+                    } else {
+                        break
+                    }
+                }
+                return !scan.isDone
+            }
+
+            private mutating func readRegularToken() -> String {
+                let start = index
+                while index < bytes.count {
+                    let byte = bytes[index]
+                    if PictureAreas.isWhitespace(byte) || PictureAreas.isDelimiter(byte) { break }
+                    index += 1
+                }
+                return String(decoding: bytes[start..<index], as: UTF8.self)
+            }
+
+            private mutating func readName() -> String {
+                var decoded: [UInt8] = []
+                while index < bytes.count {
+                    let byte = bytes[index]
+                    if PictureAreas.isWhitespace(byte) || PictureAreas.isDelimiter(byte) { break }
+                    if byte == UInt8(ascii: "#"), index + 2 < bytes.count,
+                       let high = PictureAreas.hexValue(bytes[index + 1]), let low = PictureAreas.hexValue(bytes[index + 2]) {
+                        decoded.append(high << 4 | low)
+                        index += 3
+                    } else {
+                        decoded.append(byte)
+                        index += 1
+                    }
+                }
+                return String(decoding: decoded, as: UTF8.self)
+            }
+
+            private static func parseNumber(_ text: String) -> Double? {
+                guard let first = text.utf8.first else { return nil }
+                let digit = first >= UInt8(ascii: "0") && first <= UInt8(ascii: "9")
+                guard digit || first == UInt8(ascii: "+") || first == UInt8(ascii: "-") || first == UInt8(ascii: ".") else { return nil }
+                guard let value = Double(text), value.isFinite else { return nil }
+                return value
+            }
+
+            private mutating func skipLiteralString() {
+                var depth = 1
+                var steps = 0
+                while index < bytes.count, depth > 0 {
+                    if (steps & 0xFF) == 0 && scan.isDone { index = bytes.count; return }
+                    steps += 1
+                    let byte = bytes[index]
+                    index += 1
+                    if byte == UInt8(ascii: "\\") {
+                        if index < bytes.count {
+                            if bytes[index] == 13, index + 1 < bytes.count, bytes[index + 1] == 10 { index += 1 }
+                            index += 1
+                        }
+                    } else if byte == UInt8(ascii: "(") {
+                        depth += 1
+                    } else if byte == UInt8(ascii: ")") {
+                        depth -= 1
+                    }
+                }
+            }
+
+            private mutating func skipHexString() {
+                var steps = 0
+                while index < bytes.count {
+                    if (steps & 0xFF) == 0 && scan.isDone { index = bytes.count; return }
+                    steps += 1
+                    let byte = bytes[index]
+                    index += 1
+                    if byte == UInt8(ascii: ">") { return }
+                }
+            }
+
+            private mutating func skipArray() {
+                while index < bytes.count {
+                    if scan.isDone { index = bytes.count; return }
+                    guard skipSpaceAndComments(), index < bytes.count else { return }
+                    if bytes[index] == UInt8(ascii: "]") {
+                        index += 1
+                        return
+                    }
+                    scan.tokens += 1
+                    skipElement()
+                }
+            }
+
+            private mutating func skipDictionary() {
+                while index < bytes.count {
+                    if scan.isDone { index = bytes.count; return }
+                    guard skipSpaceAndComments(), index < bytes.count else { return }
+                    if bytes[index] == UInt8(ascii: ">"), index + 1 < bytes.count, bytes[index + 1] == UInt8(ascii: ">") {
+                        index += 2
+                        return
+                    }
+                    scan.tokens += 1
+                    skipElement()
+                }
+            }
+
+            private mutating func skipElement() {
+                guard index < bytes.count else { return }
+                let byte = bytes[index]
+                if byte == UInt8(ascii: "(") {
+                    index += 1
+                    skipLiteralString()
+                } else if byte == UInt8(ascii: "/") {
+                    index += 1
+                    _ = readName()
+                } else if byte == UInt8(ascii: "[") {
+                    index += 1
+                    skipArray()
+                } else if byte == UInt8(ascii: "<") {
+                    if index + 1 < bytes.count, bytes[index + 1] == UInt8(ascii: "<") {
+                        index += 2
+                        skipDictionary()
+                    } else {
+                        index += 1
+                        skipHexString()
+                    }
+                } else if byte == UInt8(ascii: "]") || byte == UInt8(ascii: ")") || byte == UInt8(ascii: ">")
+                    || byte == UInt8(ascii: "{") || byte == UInt8(ascii: "}") {
+                    index += 1
+                } else {
+                    let start = index
+                    _ = readRegularToken()
+                    if index == start { index += 1 }
+                }
+            }
+
+            /// `BI` starts an inline image: read its dictionary to `ID`, then its data to `EI`.
+            private mutating func inlineImage() -> Bool {
+                var expectingKey = true
+                var key = ""
+                var mask = false
+                while index < bytes.count && !scan.isDone {
+                    guard let token = nextToken() else { return false }
+                    if case .command(let command) = token, command == "ID" {
+                        if index < bytes.count, PictureAreas.isWhitespace(bytes[index]) {
+                            let first = bytes[index]
+                            index += 1
+                            if first == 13, index < bytes.count, bytes[index] == 10 { index += 1 }
+                        }
+                        return scanInlineImage(mask: mask)
+                    }
+                    if expectingKey {
+                        if case .name(let name) = token {
+                            key = name
+                            expectingKey = false
+                        }
+                    } else {
+                        if case .boolean(let value) = token, value, key == "IM" || key == "ImageMask" { mask = true }
+                        expectingKey = true
+                        key = ""
+                    }
+                }
+                return false
+            }
+
+            private mutating func scanInlineImage(mask: Bool) -> Bool {
+                if index + 1 < bytes.count, bytes[index] == UInt8(ascii: "E"), bytes[index + 1] == UInt8(ascii: "I"),
+                   index + 2 == bytes.count || PictureAreas.isWhitespace(bytes[index + 2]) || PictureAreas.isDelimiter(bytes[index + 2]) {
+                    index += 2
+                    if !mask { scan.add() }
+                    return true
+                }
+                var i = index
+                var steps = 0
+                while i + 2 < bytes.count {
+                    if (steps & 0xFF) == 0 && scan.isDone { index = bytes.count; return false }
+                    steps += 1
+                    if PictureAreas.isWhitespace(bytes[i]),
+                       bytes[i + 1] == UInt8(ascii: "E"), bytes[i + 2] == UInt8(ascii: "I"),
+                       i + 3 == bytes.count || PictureAreas.isWhitespace(bytes[i + 3]) || PictureAreas.isDelimiter(bytes[i + 3]) {
+                        index = i + 3
+                        if !mask { scan.add() }
+                        return true
+                    }
+                    i += 1
+                }
+                index = bytes.count
+                return false
+            }
+        }
     }
 }
+
 
 final class Flag: @unchecked Sendable {
     private let lock = NSLock()
