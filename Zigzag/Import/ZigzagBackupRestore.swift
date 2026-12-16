@@ -43,13 +43,26 @@ extension ZigzagBackup {
 
         let backupSpaceIDs = Set(spaces.map(\.id))
         var matched: Set<UUID> = []
+        func spaceName(_ name: String) -> String { name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+        // The first space by ID, and by profile and name, as a scan from the top finds them, from maps (#830).
+        var spaceByID: [UUID: Int] = [:]
+        var spacesByName: [Place: [Int]] = [:]
+        for (i, here) in merge.contents.spaces.enumerated() {
+            if spaceByID[here.id] == nil { spaceByID[here.id] = i }
+            guard !backupSpaceIDs.contains(here.id) else { continue }
+            spacesByName[Place(owner: directory.profileID(ofSpace: here.id), name: spaceName(here.name)), default: []].append(i)
+        }
+        var nameCursor: [Place: Int] = [:]
+        func firstUnmatched(_ place: Place) -> Int? {
+            guard let list = spacesByName[place] else { return nil }
+            var at = nameCursor[place] ?? 0
+            while at < list.count, matched.contains(merge.contents.spaces[list[at]].id) { at += 1 }
+            nameCursor[place] = at
+            return at < list.count ? list[at] : nil
+        }
         for space in spaces {
             let profile = profileHere(spaceProfiles[space.id.uuidString])
-            let name = space.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-            let index = merge.contents.spaces.firstIndex { $0.id == space.id } ?? merge.contents.spaces.firstIndex {
-                !matched.contains($0.id) && !backupSpaceIDs.contains($0.id) && directory.profileID(ofSpace: $0.id) == profile
-                    && $0.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == name
-            }
+            let index = spaceByID[space.id] ?? firstUnmatched(Place(owner: profile, name: spaceName(space.name)))
             var look = space
             look.bookmarks = []
             look.folders = nil
@@ -69,6 +82,7 @@ extension ZigzagBackup {
                 merge.spaceIDs[space.id] = here.id
             } else {
                 merge.pinned += Self.mergePages(of: space, into: &look, pageIDs: &pageIDs, folderIDs: &folderIDs, icon: icon)
+                if spaceByID[look.id] == nil { spaceByID[look.id] = merge.contents.spaces.count }
                 merge.contents.spaces.append(look)
                 directory.assign(space: look.id, to: profile)
                 merge.spaceIDs[space.id] = look.id
@@ -76,12 +90,16 @@ extension ZigzagBackup {
             }
         }
 
+        var routeIDs = Set(merge.contents.siteRoutes.map(\.id))
+        var routeSites = Set(merge.contents.siteRoutes.map { RouteSite(site: $0.site, match: $0.match) })
         for route in siteRoutes {
-            guard let space = merge.spaceIDs[route.spaceID],
-                  !merge.contents.siteRoutes.contains(where: { $0.id == route.id || ($0.site == route.site && $0.match == route.match) }) else { continue }
+            let site = RouteSite(site: route.site, match: route.match)
+            guard let space = merge.spaceIDs[route.spaceID], !routeIDs.contains(route.id), !routeSites.contains(site) else { continue }
             var copy = route
             copy.spaceID = space
             merge.contents.siteRoutes.append(copy)
+            routeIDs.insert(copy.id)
+            routeSites.insert(site)
         }
 
         var knownFavorites: [UUID: Set<String>] = [:]
@@ -109,6 +127,17 @@ extension ZigzagBackup {
         return merge
     }
 
+    /// A space's profile and name, or a folder's parent and name.
+    private struct Place: Hashable {
+        var owner: UUID?
+        var name: String
+    }
+
+    private struct RouteSite: Hashable {
+        var site: String
+        var match: SiteRoutes.Match
+    }
+
     private static func fresh(_ id: UUID, in used: inout Set<UUID>) -> UUID {
         let new = used.contains(id) ? UUID() : id
         used.insert(new)
@@ -131,10 +160,19 @@ extension ZigzagBackup {
 
         var folders = here.folders ?? []
         var folderMap: [UUID: UUID] = [:]
+        // The first folder by ID, and by parent and name, as a scan from the top finds them, from maps (#830).
+        var folderByID: [UUID: Int] = [:]
+        var folderByPlace: [Place: Int] = [:]
+        for i in folders.indices {
+            if folderByID[folders[i].id] == nil { folderByID[folders[i].id] = i }
+            let place = Place(owner: folders[i].parentID, name: folders[i].name)
+            if folderByPlace[place] == nil { folderByPlace[place] = i }
+        }
         for folder in parentsFirst(source.folders ?? []) {
             let parent = folder.parentID.flatMap { folderMap[$0] }
             let pages = folder.bookmarkIDs.compactMap { added[$0] }
-            if let same = folders.firstIndex(where: { $0.id == folder.id }) ?? folders.firstIndex(where: { $0.parentID == parent && $0.name == folder.name }) {
+            let place = Place(owner: parent, name: folder.name)
+            if let same = folderByID[folder.id] ?? folderByPlace[place] {
                 folderMap[folder.id] = folders[same].id
                 folders[same].bookmarkIDs += pages
             } else {
@@ -143,6 +181,8 @@ extension ZigzagBackup {
                 copy.parentID = parent
                 copy.bookmarkIDs = pages
                 copy.tucked = nil
+                if folderByID[copy.id] == nil { folderByID[copy.id] = folders.count }
+                if folderByPlace[place] == nil { folderByPlace[place] = folders.count }
                 folders.append(copy)
                 folderMap[folder.id] = copy.id
             }
@@ -161,20 +201,37 @@ extension ZigzagBackup {
         return added.count
     }
 
-    /// Each folder after the one it's in; a folder in a loop goes at the top level.
+    /// Each folder after the one it's in; a folder in a loop goes at the top level. Level by level, each in the
+    /// backup's order: a folder's level is one more than the shallowest folder with its parent's ID. Of folders
+    /// sharing an ID, only those on the shallowest level are kept.
     private static func parentsFirst(_ folders: [BookmarkFolder]) -> [BookmarkFolder] {
         let ids = Set(folders.map(\.id))
-        var result: [BookmarkFolder] = [], done: Set<UUID> = []
-        var rest = folders
-        while !rest.isEmpty {
-            let ready = rest.filter { folder in folder.parentID.map { !ids.contains($0) || done.contains($0) } ?? true }
-            guard !ready.isEmpty else {
-                result += rest.map { var folder = $0; folder.parentID = nil; return folder }
-                break
+        var children: [UUID: [Int]] = [:]
+        for i in folders.indices {
+            if let parent = folders[i].parentID, ids.contains(parent) { children[parent, default: []].append(i) }
+        }
+        var levels: [[Int]] = [folders.indices.filter { folders[$0].parentID.map { !ids.contains($0) } ?? true }]
+        var placed = Set(levels[0])
+        var reached: Set<UUID> = []
+        while let level = levels.last, !level.isEmpty {
+            var next: [Int] = []
+            for i in level where reached.insert(folders[i].id).inserted {
+                next += (children[folders[i].id] ?? []).filter { placed.insert($0).inserted }
             }
-            result += ready
-            done.formUnion(ready.map(\.id))
-            rest.removeAll { done.contains($0.id) }
+            levels.append(next.sorted())
+        }
+        var shallowest: [UUID: Int] = [:]
+        for (depth, level) in levels.enumerated() {
+            for i in level where shallowest[folders[i].id] == nil { shallowest[folders[i].id] = depth }
+        }
+        var result: [BookmarkFolder] = []
+        for (depth, level) in levels.enumerated() {
+            result += level.filter { shallowest[folders[$0].id] == depth }.map { folders[$0] }
+        }
+        for i in folders.indices where !placed.contains(i) && shallowest[folders[i].id] == nil {
+            var folder = folders[i]
+            folder.parentID = nil
+            result.append(folder)
         }
         return result
     }
@@ -187,7 +244,7 @@ extension ZigzagBackup {
         var summary = ImportCoordinator.Summary(source: url.lastPathComponent)
         let backup: ZigzagBackup
         let skipped: Int
-        switch readReporting(url) {
+        switch await load(url) {
         case .success(let read): backup = read.backup; skipped = read.skippedEntries
         case .failure(.newer):
             summary.problems.append(ImportProblem(message: String(localized: "\(url.lastPathComponent) was made by a newer Zigzag. Update Zigzag, then import it again.",
@@ -196,6 +253,10 @@ extension ZigzagBackup {
         case .failure(.unreadable):
             summary.problems.append(ImportProblem(message: String(localized: "\(url.lastPathComponent) isn’t a Zigzag backup Zigzag can read.",
                                                                   comment: "Problem in the Import window, for a Zigzag backup. The placeholder is the file's name."), fix: .none))
+            return summary
+        case .failure(.tooLarge):
+            summary.problems.append(ImportProblem(message: String(localized: "\(url.lastPathComponent) is too large for Zigzag to restore.",
+                                                                  comment: "Problem in the Import window, for a file far larger than any Zigzag backup. The placeholder is the file's name."), fix: .none))
             return summary
         }
 

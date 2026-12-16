@@ -178,10 +178,9 @@ final class PageCardView: NSView {
     /// The smallest a page is shown at: a full HD width still reads in a small window.
     static let minimumScale: CGFloat = 0.25
 
-    /// WebKit's view scale (`_setViewScale:`, macOS only, private): the page is laid out at its view's size divided by
-    /// it and drawn that much smaller. Asked before use, so a WebKit without it leaves the page cut to its room.
-    static let setViewScale = NSSelectorFromString("_setViewScale:")
-    static func canScale(_ webView: WKWebView?) -> Bool { webView?.responds(to: setViewScale) == true }
+    /// Whether WebKit can show a page larger than its room, fitted by its view scale
+    /// (`WebKitPrivateAPI.canScale(_:)`); without it the page is cut to its room.
+    static func canScale(_ webView: WKWebView?) -> Bool { WebKitPrivateAPI.canScale(webView) }
 
     /// The grips beside a page at a size of its own, to drag it to another (`PageSizeHandle`).
     private lazy var sizeHandles: [PageSizeHandle] = PageSizeHandle.Edge.allCases.map { edge in
@@ -222,9 +221,8 @@ final class PageCardView: NSView {
 
     /// Gives a page the view scale, or takes it back to 1, only when it changes.
     private static func apply(scale: CGFloat, to webView: WKWebView?) {
-        guard let webView, canScale(webView) else { return }
-        let now = webView.value(forKey: "viewScale") as? CGFloat ?? 1
-        if abs(now - scale) > 0.0001 { webView.setValue(scale, forKey: "viewScale") }
+        guard let webView else { return }
+        WebKitPrivateAPI.setViewScale(scale, of: webView)
     }
 
     /// Places the shown page's holder for its size, the view scale with it, and says the page's area.

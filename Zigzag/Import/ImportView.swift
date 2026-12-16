@@ -550,12 +550,15 @@ final class ImportView: NSView {
 
     /// A backup opened from Finder: asked about first, always. With settings that differ, the same question as
     /// Choose File… asks; otherwise whether to restore it at all. Cancel restores nothing.
-    func offerBackup(_ url: URL) {
-        guard stage == .choose, let host = window?.contentView else { return }
+    func offerBackup(_ url: URL) async {
+        guard stage == .choose, window?.contentView != nil else { return }
         let everything: ImportCoordinator.Choice = [.bookmarks, .history, .tabs, .openTabs]
-        guard case .success(let backup) = ZigzagBackup.read(url) else { importFile(url, data: everything); return }
-        if backup.settingsDiffer(from: .standard, searchEngine: Library.shared.searchEngine) {
-            askAboutSettings(in: url) { [weak self] settings in self?.importFile(url, data: settings ? everything.union(.settings) : everything) }
+        let read = await ZigzagBackup.load(url)
+        // The window may have moved on while the file was read.
+        guard stage == .choose, let host = window?.contentView else { return }
+        guard case .success(let decoded) = read else { importFile(url, data: everything); return }
+        if decoded.backup.settingsDiffer(from: .standard, searchEngine: Library.shared.searchEngine) {
+            askAboutSettings(decoded.backup) { [weak self] settings in self?.importFile(url, data: settings ? everything.union(.settings) : everything) }
             return
         }
         ConfirmSheet.show(in: host, title: String(localized: "Restore “\(url.deletingPathExtension().lastPathComponent)”?", comment: "Title of the question in the Import window when a Zigzag backup is opened from Finder. The placeholder is the file's name."),
@@ -576,8 +579,14 @@ final class ImportView: NSView {
 
     /// A backup whose settings differ from these asks first whether to use them; Cancel imports nothing.
     private func askAboutSettings(in url: URL, then go: @escaping (Bool) -> Void) {
-        guard case .success(let backup) = ZigzagBackup.read(url), backup.settingsDiffer(from: .standard, searchEngine: Library.shared.searchEngine),
-              let host = window?.contentView else { go(false); return }
+        Task { [weak self] in
+            guard case .success(let decoded) = await ZigzagBackup.load(url) else { go(false); return }
+            self?.askAboutSettings(decoded.backup, then: go)
+        }
+    }
+
+    private func askAboutSettings(_ backup: ZigzagBackup, then go: @escaping (Bool) -> Void) {
+        guard backup.settingsDiffer(from: .standard, searchEngine: Library.shared.searchEngine), let host = window?.contentView else { go(false); return }
         ConfirmSheet.choose(in: host, title: String(localized: "Use the backup’s settings?", comment: "Title of the question in the Import window before a Zigzag backup is restored."),
                             message: String(localized: "Its spaces, pinned tabs and favorites are added to yours either way. Its settings and site settings can replace the ones here.",
                                             comment: "Message of the question in the Import window before a Zigzag backup is restored."),
@@ -1008,7 +1017,7 @@ final class ImportWindowController: NSWindowController, NSWindowDelegate {
         show()
         guard let view = shared?.window?.contentView as? ImportView else { return }
         NSApp.activate()
-        view.offerBackup(url)
+        Task { await view.offerBackup(url) }
     }
 
     /// Whether the Import window, asked for again, opens afresh: once its import is done. Choosing or importing,

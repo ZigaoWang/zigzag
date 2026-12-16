@@ -119,6 +119,135 @@ struct FolderTests {
         return (result, folders)
     }
 
+    /// The tidy walked with stacks gives what the recursive one gave, on libraries mixing deep chains, loops, folders
+    /// whose parent is gone, doubled folder and page ids, and pages in two folders or none (#941).
+    @Test func stackTidyMatchesTheRecursiveOne() {
+        var seed: UInt64 = 941
+        func roll(_ n: Int) -> Int {
+            seed = seed &* 6364136223846793005 &+ 1442695040888963407
+            return Int((seed >> 33) % UInt64(n))
+        }
+        for _ in 0..<400 {
+            var b = pins(roll(30))
+            for _ in 0..<roll(3) where !b.isEmpty { b.append(b[roll(b.count)]) }
+            let gone = (0..<3).map { _ in UUID() }
+            let count = roll(4) == 0 ? 40 + roll(160) : roll(14)
+            var folders = (0..<count).map { n in
+                BookmarkFolder(name: "\(n)", bookmarkIDs: (0..<roll(4)).map { _ in
+                    b.isEmpty || roll(6) == 0 ? gone[roll(3)] : b[roll(b.count)].id
+                })
+            }
+            for _ in 0..<roll(4) where folders.count > 1 { folders[roll(folders.count)].id = folders[roll(folders.count)].id }
+            let chained = roll(2) == 0
+            for f in folders.indices {
+                switch roll(12) {
+                case 0: folders[f].parentID = nil
+                case 1: folders[f].parentID = UUID()
+                case 2: folders[f].parentID = folders[f].id
+                case 3, 4: folders[f].parentID = folders[roll(folders.count)].id
+                default: folders[f].parentID = chained && f > 0 ? folders[f - 1].id : f + 1 < folders.count ? folders[f + 1].id : nil
+                }
+            }
+            var shuffle = Self.Shuffle(seed: seed)
+            if roll(3) == 0 { folders.shuffle(using: &shuffle) }
+            let (pages, tidy) = Library.tidied(b, folders)
+            let (oldPages, oldTidy) = Self.recursiveTidied(b, folders)
+            #expect(pages == oldPages)
+            #expect(tidy == oldTidy)
+        }
+    }
+
+    /// Folders twenty thousand deep, listed either way round or closed in a loop, tidy at once and stay nested (#941).
+    @Test func aChainTwentyThousandDeepTidiesQuickly() {
+        let depth = 20_000
+        let b = pins(3)
+        var chain = (0..<depth).map { BookmarkFolder(name: "\($0)") }
+        for f in 1..<depth { chain[f].parentID = chain[f - 1].id }
+        chain[depth - 1].bookmarkIDs = [b[1].id]
+        for folders in [chain, chain.reversed()] {
+            let started = Date()
+            let (pages, tidy) = Library.tidied(b, folders)
+            #expect(Date().timeIntervalSince(started) < 2)
+            #expect(pages.map(\.id) == b.map(\.id))
+            #expect(tidy.filter { $0.parentID != nil }.count == depth - 1)
+        }
+        var loop = chain
+        loop[0].parentID = loop[depth - 1].id
+        let (_, tidy) = Library.tidied(b, loop)
+        #expect(tidy[0].parentID == nil)
+        #expect(tidy.filter { $0.parentID != nil }.count == depth - 1)
+    }
+
+    private struct Shuffle: RandomNumberGenerator {
+        var seed: UInt64
+        mutating func next() -> UInt64 {
+            seed = seed &* 6364136223846793005 &+ 1442695040888963407
+            return seed
+        }
+    }
+
+    /// `Library.tidied(_:_:)` as it was before it walked folders with stacks (#941), word for word, to check against.
+    private static func recursiveTidied(_ bookmarks: [Bookmark], _ folders: [BookmarkFolder]) -> ([Bookmark], [BookmarkFolder]) {
+        var folders = folders
+        let ids = bookmarks.map(\.id)
+        // Only pages that still exist, in the space's order, and each in one folder at most (the first that has it).
+        // Looked up in maps, not searched per page per folder: this runs on every load and change of the library.
+        var owner: [UUID: Int] = [:]
+        for f in folders.indices { for id in folders[f].bookmarkIDs where owner[id] == nil { owner[id] = f } }
+        var kept = Array(repeating: [UUID](), count: folders.count)
+        for id in ids { if let f = owner[id] { kept[f].append(id) } }
+        for f in folders.indices { folders[f].bookmarkIDs = kept[f] }
+        // A folder's parent is a folder that's here, and never itself or one inside it.
+        let index = Dictionary(folders.indices.map { (folders[$0].id, $0) }, uniquingKeysWith: { a, _ in a })
+        for f in folders.indices {
+            guard let parent = folders[f].parentID else { continue }
+            var seen: Set<UUID> = [folders[f].id], p: UUID? = parent, loops = false
+            while let q = p {
+                guard let at = index[q], seen.insert(q).inserted else { loops = true; break }
+                p = folders[at].parentID
+            }
+            if loops { folders[f].parentID = nil }
+        }
+        let childrenOf = Dictionary(grouping: folders.indices, by: { folders[$0].parentID })
+        // Each level in the order its first page comes; an empty folder at the top of where it sits. Pages of a folder
+        // and of all its subfolders end up side by side, each subfolder's inside its parent's.
+        let position = Dictionary(ids.enumerated().map { ($1, $0) }, uniquingKeysWith: { a, _ in a })
+        var folderOf: [UUID: UUID] = [:]
+        for folder in folders { for id in folder.bookmarkIDs { folderOf[id] = folder.id } }
+        var firstAt: [UUID: Int] = [:]
+        func first(_ id: UUID) -> Int {
+            if let known = firstAt[id] { return known }
+            firstAt[id] = -1
+            let own = index[id].map { folders[$0].bookmarkIDs.compactMap { position[$0] } } ?? []
+            let inner = (childrenOf[id] ?? []).map { first(folders[$0].id) }.filter { $0 >= 0 }
+            let at = (own + inner).min() ?? -1
+            firstAt[id] = at
+            return at
+        }
+        let byID = Dictionary(bookmarks.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        var result: [Bookmark] = []
+        var placed: Set<UUID> = []
+        var emitted: Set<UUID> = []
+        let pagesIn = Dictionary(grouping: ids.indices, by: { folderOf[ids[$0]] })
+        func emit(_ parent: UUID?) {
+            var units: [(at: Int, order: Int, page: UUID?, folder: UUID?)] = []
+            for i in pagesIn[parent] ?? [] { units.append((i, i, ids[i], nil)) }
+            for i in childrenOf[parent] ?? [] { units.append((first(folders[i].id), ids.count + i, nil, folders[i].id)) }
+            units.sort { ($0.at, $0.order) < ($1.at, $1.order) }
+            for unit in units {
+                if let page = unit.page, !placed.contains(page), let b = byID[page] { result.append(b); placed.insert(page) }
+                if let folder = unit.folder, emitted.insert(folder).inserted { emit(folder) }
+            }
+        }
+        emit(nil)
+        // Anything a broken record left out still stays pinned, at the end.
+        for bookmark in bookmarks where !placed.contains(bookmark.id) { result.append(bookmark) }
+        var inOrder = Array(repeating: [UUID](), count: folders.count)
+        for bookmark in result { if let f = owner[bookmark.id] { inOrder[f].append(bookmark.id) } }
+        for f in folders.indices { folders[f].bookmarkIDs = inOrder[f] }
+        return (result, folders)
+    }
+
     @Test func spaceFromBeforeFoldersOpens() throws {
         let space = SpaceInfo(name: "Old", color: .sage)
         var json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(space)) as! [String: Any]

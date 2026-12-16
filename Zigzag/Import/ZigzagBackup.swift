@@ -5,8 +5,8 @@ import UniformTypeIdentifiers
 /// profiles, site rules, and optionally open tabs, history and settings. Restored from File › Import, merged into
 /// what's here without making copies. Never passwords, cookies or sign-ins.
 struct ZigzagBackup {
-    static let formatName = "Zigzag Backup"
-    static let currentVersion = 1
+    nonisolated static let formatName = "Zigzag Backup"
+    nonisolated static let currentVersion = 1
     static let fileExtension = "zigzagbackup"
     static let contentType = UTType(exportedAs: "wang.zigao.zigzag.backup", conformingTo: .json)
 
@@ -14,6 +14,8 @@ struct ZigzagBackup {
     nonisolated static let historyLimit = 5_000_000
     /// How many visits a backup is read a page at a time, so it can show progress and stop when cancelled.
     nonisolated static let historyPage = 20_000
+    /// The largest file read as a backup: 2 GiB holds a profile's History at `historyLimit` (about 360 bytes a visit).
+    nonisolated static let maxFileSize = 2 << 30
 
     var format = Self.formatName
     var version = Self.currentVersion
@@ -36,6 +38,9 @@ struct ZigzagBackup {
     var openTabs: [SpaceTabs]? = nil
     var history: [ProfileHistory]? = nil
     var settings: Settings? = nil
+
+    /// An empty backup, made anywhere: the damaged-file reader builds one off the main actor.
+    nonisolated init() {}
 
     // The parts a backup is read and written off the main actor carry, so a long History is encoded there, never on the
     // window's thread (#839): what's saved is a value, not the library.
@@ -69,7 +74,7 @@ struct ZigzagBackup {
         var values: [String: SettingValue] = [:]
     }
 
-    enum ReadError: Error, Equatable { case unreadable, newer }
+    nonisolated enum ReadError: Error, Equatable { case unreadable, newer, tooLarge }
 
     // MARK: Reading and writing
 
@@ -84,18 +89,18 @@ struct ZigzagBackup {
         return try encoder.encode(self)
     }
 
-    struct Decoded {
+    nonisolated struct Decoded: Sendable {
         var backup: ZigzagBackup
         /// How many entries were malformed and left out, or sections unreadable, instead of rejecting the whole file
         /// (#838). Fields reset to their defaults, and a backup's own metadata, are repaired silently and not counted.
         var skippedEntries = 0
     }
 
-    static func decode(_ data: Data) -> Result<ZigzagBackup, ReadError> {
+    nonisolated static func decode(_ data: Data) -> Result<ZigzagBackup, ReadError> {
         decodeReporting(data).map(\.backup)
     }
 
-    static func decodeReporting(_ data: Data) -> Result<Decoded, ReadError> {
+    nonisolated static func decodeReporting(_ data: Data) -> Result<Decoded, ReadError> {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         struct Header: Decodable { var format: String; var version: Int }
@@ -115,7 +120,7 @@ struct ZigzagBackup {
 
     /// A `URL` decodes from any string, relative ones included; a backup only carries web pages, as
     /// `BookmarkAddress.canBookmark` has it, so anything else is left out and counted (#838).
-    private mutating func removeNonWebAddresses() -> Int {
+    nonisolated private mutating func removeNonWebAddresses() -> Int {
         var dropped = 0
         for index in spaces.indices {
             let before = spaces[index].bookmarks.count
@@ -146,18 +151,31 @@ struct ZigzagBackup {
         return dropped
     }
 
-    static func read(_ url: URL) -> Result<ZigzagBackup, ReadError> {
+    nonisolated static func read(_ url: URL) -> Result<ZigzagBackup, ReadError> {
         readReporting(url).map(\.backup)
     }
 
-    static func readReporting(_ url: URL) -> Result<Decoded, ReadError> {
-        guard let data = try? Data(contentsOf: url) else { return .failure(.unreadable) }
+    /// Reads and decodes the file where it's called; the Import window calls `load`, which does it off the main actor.
+    nonisolated static func readReporting(_ url: URL, maxSize: Int = maxFileSize) -> Result<Decoded, ReadError> {
+        let file = url.resolvingSymlinksInPath()
+        guard let values = try? file.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]), values.isRegularFile == true else {
+            return .failure(.unreadable)
+        }
+        // Sized before reading, so a huge file is never loaded; checked again in case it grew.
+        guard (values.fileSize ?? 0) <= maxSize else { return .failure(.tooLarge) }
+        guard let data = try? Data(contentsOf: file) else { return .failure(.unreadable) }
+        guard data.count <= maxSize else { return .failure(.tooLarge) }
         return decodeReporting(data)
+    }
+
+    /// `readReporting` on a task of its own, so a large backup never holds up the window (#830).
+    static func load(_ url: URL) async -> Result<Decoded, ReadError> {
+        await Task.detached(priority: .userInitiated) { readReporting(url) }.value
     }
 
     /// Reading a damaged backup entry by entry: what is sound is kept, and malformed entries are counted and left
     /// out instead of failing the whole file (#838).
-    private struct TolerantBackupReader {
+    nonisolated private struct TolerantBackupReader {
         let decoder: JSONDecoder
         var skipped = 0
 
@@ -602,10 +620,10 @@ struct ZigzagBackup {
     }
 }
 
-/// Written anywhere (a backup is a value), so a long History is encoded off the main actor (#839); read on the main
-/// actor, where what it names is merged into the library.
+/// Written and read anywhere (a backup is a value), so a long History is encoded and decoded off the main actor (#839,
+/// #830); what it names is merged into the library on the main actor.
 nonisolated extension ZigzagBackup: Encodable {}
-extension ZigzagBackup: Decodable {}
+nonisolated extension ZigzagBackup: Decodable {}
 
 /// A preference value as JSON: what `UserDefaults` holds. Data and dates are tagged, the rest is plain JSON.
 nonisolated indirect enum SettingValue: Codable, Equatable, Sendable {

@@ -28,6 +28,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 - 広告ブロックのリストやスクリプトを更新するとき、それらを配信するサイトに「Zigzag」と名乗らなくなりました。これらのダウンロードと、設定中に取得するアイコンは、開いたページと同じブラウザ識別情報を送ります。 ([#816](https://github.com/ZigaoWang/zigzag/issues/816))
 - 保存済みのパスワード、「Cookieを保持」、同じサイトのタブの隣に開く新しいタブが、shop.bücher.de と www.bücher.de のような国際化ドメイン名の各部分を、ほかのドメインと同じように 1 つのサイトとして扱うようになりました。[Lakeland97](https://github.com/Lakeland97) さんに感謝します。 ([#857](https://github.com/ZigaoWang/zigzag/issues/857))
 - データの書き出しで、長い履歴でも Zigzag が固まらなくなりました。バックアップはバックグラウンドで読み込み・エンコードされ、時間がかかるときは通知とキャンセルが表示され、そのあとに保存パネルが開きます。すべてのファイルを保存できなかった書き出しは、一部が残ったまま「何も保存されませんでした」と表示する代わりに、何も残さず、そのことを伝えます。[Lakeland97](https://github.com/Lakeland97) に感謝します。 ([#839](https://github.com/ZigaoWang/zigzag/issues/839), [#876](https://github.com/ZigaoWang/zigzag/issues/876))
+- 大きなバックアップの復元で Zigzag が固まらなくなりました。ファイルはバックグラウンドで読み込まれ、数千のフォルダ、スペース、サイトのルールも数分ではなく一瞬で統合されます。2 GB を超えるファイルは読み込まずに、メッセージを表示して受け付けません。 ([#830](https://github.com/ZigaoWang/zigzag/issues/830))
 - 「デフォルトのブラウザに設定」は、macOSがデフォルトのブラウザを変更しなかったとき（拒否する管理対象のMacなど）にそれを伝え、「システム設定 › デスクトップとDock」を案内するようになりました。macOSの確認をキャンセルしたときは、これまでどおり何も表示しません。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#873](https://github.com/ZigaoWang/zigzag/issues/873))
 - リーダーで検索バーを開いているときにEscを押すと、検索バーだけが閉じ、記事は開いたままになりました。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#918](https://github.com/ZigaoWang/zigzag/issues/918))
 - ミニプレーヤーは、閉じたタブのページに動画を問い合わせ続けなくなりました。タブを閉じるか、そのページがなくなった時点で止まります。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#852](https://github.com/ZigaoWang/zigzag/issues/852))
@@ -116,6 +117,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 - 要素のキャプチャは、ページ全体と同じく要素を40画面分までに収めるようになりました。巨大な要素を持つページで Zigzag が固まったりメモリが足りなくなったりすることはありません。[Lakeland97](https://github.com/Lakeland97) さんに感謝します。 ([#827](https://github.com/ZigaoWang/zigzag/issues/827))
 - プライベートウインドウから開いた履歴は、ブックマーク、アーカイブ、設定と同じく、通常のウインドウで開くようになりました。[Lakeland97](https://github.com/Lakeland97) さんに感謝します。 ([#859](https://github.com/ZigaoWang/zigzag/issues/859))
 - 履歴、ブックマーク、アーカイブのページで、%TITLE% のようなプレースホルダを含む名前やラベルが書いたとおりに表示されるようになりました。以前は、Zigzag がその場所にページの一部を入れてしまうことがありました。[Lakeland97](https://github.com/Lakeland97) さんに感謝します。 ([#907](https://github.com/ZigaoWang/zigzag/issues/907))
+- 復元したバックアップや同期によって、ピン留めしたフォルダが何千階層も入れ子になっていても、Zigzag が起動時にクラッシュしなくなりました。そこまで深いブックマークフォルダも開けます。 ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
 
 ## [1.0.0] - 2026-12-12
 

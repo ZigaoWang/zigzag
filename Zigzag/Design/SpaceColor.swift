@@ -21,7 +21,7 @@ enum SpaceColor: String, CaseIterable {
         "forest": .pine, "merlot": .red, "watermelon": .coral, "fuchsia": .pink, "volt": .fern, "lilac": .iris, "dune": .stone,
     ]
     /// A saved color's name, the betas' palette included; nil for one this version doesn't know.
-    static func named(_ name: String) -> SpaceColor? { SpaceColor(rawValue: name) ?? renamed[name] }
+    nonisolated static func named(_ name: String) -> SpaceColor? { SpaceColor(rawValue: name) ?? renamed[name] }
     /// The colors given out before the palette, in their order. Profiles and Arc imports still use them.
     nonisolated static let legacy: [SpaceColor] = [.sky, .sage, .sand, .rose, .lavender, .mint, .peach]
     nonisolated static let legacyAll: [SpaceColor] = [.snow, .graphite, .ink] + legacy
@@ -122,7 +122,7 @@ enum SpaceColor: String, CaseIterable {
 
     /// A colour this version doesn't know (saved by a newer one) reads as graphite, rather than making the whole
     /// library unreadable.
-    init(from decoder: Decoder) throws {
+    nonisolated init(from decoder: Decoder) throws {
         self = SpaceColor.named(try decoder.singleValueContainer().decode(String.self)) ?? .graphite
     }
 
@@ -340,9 +340,9 @@ enum SpaceColor: String, CaseIterable {
     }
 }
 
-/// Written off the main actor with the backup it's in (#839); read on it.
+/// Written and read off the main actor with the backup it's in (#839, #830).
 nonisolated extension SpaceColor: Encodable {}
-extension SpaceColor: Decodable {}
+nonisolated extension SpaceColor: Decodable {}
 
 /// Björn Ottosson's OKLab, the perceptual space behind `SpaceColor.paint` and `SpaceColor.shade`.
 enum OKLab {

@@ -712,7 +712,7 @@ final class ReaderView: NSView {
         webView = WKWebView(frame: .zero, configuration: Self.configuration(store: store))
 
         super.init(frame: .zero)
-        webView.setValue(false, forKey: "drawsBackground")
+        WebKitPrivateAPI.setDrawsBackground(false, of: webView)
         addSubview(webView)
         addSubview(optionsButton)
         optionsButton.button.onClick = { [weak self] _ in
@@ -1264,7 +1264,7 @@ final class ThemeSwatch: InteractiveView {
 extension ReaderView: WKNavigationDelegate {
     /// The paper is on the page now: drawn clear, the Mac's classic scroll bar had no track and showed what lay behind.
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        if webView.value(forKey: "drawsBackground") as? Bool != true { webView.setValue(true, forKey: "drawsBackground") }
+        WebKitPrivateAPI.setDrawsBackground(true, of: webView)
     }
 
     /// Links in an article open in the page, not inside the reader.

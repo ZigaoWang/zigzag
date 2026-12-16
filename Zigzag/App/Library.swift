@@ -14,9 +14,9 @@ nonisolated struct Bookmark: Identifiable, Equatable {
     @MainActor var displayIcon: NSImage? { (icon ?? SiteIcons.icon(for: url)).map(IconChoice.pageIcon) ?? FaviconStore.shared.cachedIcon(for: url) }
 }
 
-/// Written off the main actor with the backup it's in (#839); read on it.
+/// Written and read off the main actor with the backup it's in (#839, #830).
 nonisolated extension Bookmark: Encodable {}
-extension Bookmark: Decodable {}
+nonisolated extension Bookmark: Decodable {}
 
 /// A named group of a space's pinned pages, folded open or shut in the sidebar. Its pages stay in the space's own list
 /// (kept next to each other, its subfolders' with them); the folder only says which ones it holds directly.
@@ -115,9 +115,9 @@ extension Array where Element == BookmarkFolder {
     }
 }
 
-/// Written off the main actor with the backup it's in (#839); read on it.
+/// Written and read off the main actor with the backup it's in (#839, #830).
 nonisolated extension BookmarkFolder: Encodable {}
-extension BookmarkFolder: Decodable {}
+nonisolated extension BookmarkFolder: Decodable {}
 
 /// Pinned pages that open side by side, as the split view or tile group (#160, #203) they were pinned from: two
 /// halves, or three or four pages in their places. Its pages stay in the space's own list in its order (the group's
@@ -539,11 +539,11 @@ extension SpaceInfo {
     }
 
     /// A stored color's name; one this version doesn't know reads as nil.
-    private static func color(_ c: KeyedDecodingContainer<CodingKeys>, _ key: CodingKeys) -> SpaceColor? {
+    nonisolated private static func color(_ c: KeyedDecodingContainer<CodingKeys>, _ key: CodingKeys) -> SpaceColor? {
         ((try? c.decodeIfPresent(String.self, forKey: key)) ?? nil).flatMap(SpaceColor.named)
     }
 
-    init(from decoder: Decoder) throws {
+    nonisolated init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
         name = try c.decode(String.self, forKey: .name)
@@ -615,9 +615,9 @@ extension SpaceInfo {
     }
 }
 
-/// Written off the main actor with the backup it's in (#839); read on it.
+/// Written and read off the main actor with the backup it's in (#839, #830).
 nonisolated extension SpaceInfo: Encodable {}
-extension SpaceInfo: Decodable {}
+nonisolated extension SpaceInfo: Decodable {}
 
 enum SearchEngine: String, CaseIterable {
     case google, duckDuckGo, brave, bing, kagi, ecosia, startpage, perplexity, yahoo, baidu, yandex, custom
@@ -2288,53 +2288,139 @@ final class Library {
         for f in folders.indices { folders[f].bookmarkIDs = kept[f] }
         // A folder's parent is a folder that's here, and never itself or one inside it.
         let index = Dictionary(folders.indices.map { (folders[$0].id, $0) }, uniquingKeysWith: { a, _ in a })
-        for f in folders.indices {
-            guard let parent = folders[f].parentID else { continue }
-            var seen: Set<UUID> = [folders[f].id], p: UUID? = parent, loops = false
-            while let q = p {
-                guard let at = index[q], seen.insert(q).inserted else { loops = true; break }
-                p = folders[at].parentID
-            }
-            if loops { folders[f].parentID = nil }
-        }
+        cutLoops(&folders, index: index)
         let childrenOf = Dictionary(grouping: folders.indices, by: { folders[$0].parentID })
         // Each level in the order its first page comes; an empty folder at the top of where it sits. Pages of a folder
         // and of all its subfolders end up side by side, each subfolder's inside its parent's.
         let position = Dictionary(ids.enumerated().map { ($1, $0) }, uniquingKeysWith: { a, _ in a })
         var folderOf: [UUID: UUID] = [:]
         for folder in folders { for id in folder.bookmarkIDs { folderOf[id] = folder.id } }
+        // Folders are walked with stacks, not recursion: a chain thousands deep would run out of stack (#941).
         var firstAt: [UUID: Int] = [:]
         func first(_ id: UUID) -> Int {
             if let known = firstAt[id] { return known }
-            firstAt[id] = -1
-            let own = index[id].map { folders[$0].bookmarkIDs.compactMap { position[$0] } } ?? []
-            let inner = (childrenOf[id] ?? []).map { first(folders[$0].id) }.filter { $0 >= 0 }
-            let at = (own + inner).min() ?? -1
-            firstAt[id] = at
-            return at
+            func enter(_ id: UUID) -> (id: UUID, children: [Int], next: Int, low: Int) {
+                firstAt[id] = -1
+                let own = index[id].flatMap { folders[$0].bookmarkIDs.compactMap { position[$0] }.min() }
+                return (id, childrenOf[id] ?? [], 0, own ?? Int.max)
+            }
+            var stack = [enter(id)], result = -1
+            while let top = stack.indices.last {
+                if stack[top].next < stack[top].children.count {
+                    let child = folders[stack[top].children[stack[top].next]].id
+                    stack[top].next += 1
+                    if let known = firstAt[child] {
+                        if known >= 0 { stack[top].low = min(stack[top].low, known) }
+                    } else {
+                        stack.append(enter(child))
+                    }
+                    continue
+                }
+                let done = stack.removeLast()
+                let at = done.low == Int.max ? -1 : done.low
+                firstAt[done.id] = at
+                if let up = stack.indices.last {
+                    if at >= 0 { stack[up].low = min(stack[up].low, at) }
+                } else {
+                    result = at
+                }
+            }
+            return result
         }
         let byID = Dictionary(bookmarks.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         var result: [Bookmark] = []
         var placed: Set<UUID> = []
         var emitted: Set<UUID> = []
         let pagesIn = Dictionary(grouping: ids.indices, by: { folderOf[ids[$0]] })
-        func emit(_ parent: UUID?) {
+        func units(_ parent: UUID?) -> [(at: Int, order: Int, page: UUID?, folder: UUID?)] {
             var units: [(at: Int, order: Int, page: UUID?, folder: UUID?)] = []
             for i in pagesIn[parent] ?? [] { units.append((i, i, ids[i], nil)) }
             for i in childrenOf[parent] ?? [] { units.append((first(folders[i].id), ids.count + i, nil, folders[i].id)) }
             units.sort { ($0.at, $0.order) < ($1.at, $1.order) }
-            for unit in units {
-                if let page = unit.page, !placed.contains(page), let b = byID[page] { result.append(b); placed.insert(page) }
-                if let folder = unit.folder, emitted.insert(folder).inserted { emit(folder) }
-            }
+            return units
         }
-        emit(nil)
+        var levels = [(units: units(nil), next: 0)]
+        while let top = levels.indices.last {
+            guard levels[top].next < levels[top].units.count else { levels.removeLast(); continue }
+            let unit = levels[top].units[levels[top].next]
+            levels[top].next += 1
+            if let page = unit.page, !placed.contains(page), let b = byID[page] { result.append(b); placed.insert(page) }
+            if let folder = unit.folder, emitted.insert(folder).inserted { levels.append((units(folder), 0)) }
+        }
         // Anything a broken record left out still stays pinned, at the end.
         for bookmark in bookmarks where !placed.contains(bookmark.id) { result.append(bookmark) }
         var inOrder = Array(repeating: [UUID](), count: folders.count)
         for bookmark in result { if let f = owner[bookmark.id] { inOrder[f].append(bookmark.id) } }
         for f in folders.indices { folders[f].bookmarkIDs = inOrder[f] }
         return (result, folders)
+    }
+
+    /// Clears each parent that's missing or leads back to the folder, deciding in list order with each earlier
+    /// decision kept, as a walk up from every folder in turn would; in linear time (#941). `index` is each id's first
+    /// folder, the one a walk up goes through.
+    private nonisolated static func cutLoops(_ folders: inout [BookmarkFolder], index: [UUID: Int]) {
+        let n = folders.count
+        // The first folder of the parent's id; -1 for none, -2 for a parent that isn't here.
+        let up = folders.indices.map { f in folders[f].parentID.map { index[$0] ?? -2 } ?? -1 }
+        let isFirst = folders.indices.map { index[folders[$0].id] == $0 }
+        // For each first folder, as the ids were: the lowest place on its way up (itself and a loop it ends in
+        // included), whether the way reaches the top, and whether the folder is in a loop.
+        var low = Array(repeating: Int.max, count: n), top = Array(repeating: false, count: n)
+        var inLoop = Array(repeating: false, count: n), state = Array(repeating: UInt8(0), count: n)
+        var onPath = Array(repeating: -1, count: n)
+        for start in 0..<n where isFirst[start] && state[start] == 0 {
+            var path: [Int] = [], at = start
+            while at >= 0, state[at] == 0 { state[at] = 1; onPath[at] = path.count; path.append(at); at = up[at] }
+            var end = path.count, lowest = Int.max, reaches = at == -1
+            if at >= 0, state[at] == 2 {
+                lowest = low[at]
+                reaches = top[at]
+            } else if at >= 0 {
+                end = onPath[at]
+                lowest = path[end...].min() ?? Int.max
+                for f in path[end...] { low[f] = lowest; inLoop[f] = true; state[f] = 2 }
+            }
+            for f in path[..<end].reversed() {
+                lowest = min(lowest, f)
+                low[f] = lowest
+                top[f] = reaches
+                state[f] = 2
+            }
+        }
+        // A first folder keeps its parent when the way up reaches the top or a folder decided before it.
+        var cut = Array(repeating: false, count: n)
+        for f in 0..<n where isFirst[f] && up[f] != -1 {
+            let p = up[f]
+            cut[f] = p == -2 || (inLoop[f] ? low[f] == f : !(top[p] || low[p] < f))
+        }
+        // The tree as it ends up, for the folders whose id came earlier: entry and exit order, and each one's top.
+        var under = Array(repeating: [Int](), count: n)
+        for f in 0..<n where isFirst[f] && up[f] >= 0 && !cut[f] { under[up[f]].append(f) }
+        var enter = Array(repeating: 0, count: n), exit = Array(repeating: 0, count: n), root = Array(repeating: -1, count: n)
+        var clock = 0
+        for r in 0..<n where isFirst[r] && (up[r] == -1 || cut[r]) {
+            var stack = [(r, 0)]
+            enter[r] = clock; clock += 1; root[r] = r
+            while let last = stack.indices.last {
+                let (f, k) = stack[last]
+                if k < under[f].count {
+                    stack[last].1 += 1
+                    let c = under[f][k]
+                    enter[c] = clock; clock += 1; root[c] = r
+                    stack.append((c, 0))
+                } else {
+                    exit[f] = clock; clock += 1
+                    stack.removeLast()
+                }
+            }
+        }
+        // A folder whose id came earlier loses its parent when the way up meets that id, or ends at a folder that
+        // was still to lose its parent when this one was decided.
+        for f in 0..<n where !isFirst[f] && up[f] != -1 {
+            let p = up[f], own = index[folders[f].id]!
+            cut[f] = p == -2 || (enter[own] <= enter[p] && exit[p] <= exit[own]) || (cut[root[p]] && root[p] > f)
+        }
+        for f in 0..<n where cut[f] { folders[f].parentID = nil }
     }
 
     /// Spaces, bookmarks and favorites as they are now, for undo.

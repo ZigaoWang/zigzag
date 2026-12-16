@@ -36,6 +36,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 更新广告拦截的列表和脚本时，Zigzag 不再向托管它们的网站报出自己的名字：这些下载以及设置时获取的图标，现在发送的浏览器标识与你打开的网页相同。 ([#816](https://github.com/ZigaoWang/zigzag/issues/816))
 - 存储的密码、“保留 Cookie”以及开在同一网站标签页旁边的新标签页，现在会把国际化域名的各个部分（比如 shop.bücher.de 和 www.bücher.de）当作同一个网站，和其他域名一样。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#857](https://github.com/ZigaoWang/zigzag/issues/857))
 - 导出数据时，历史记录很长也不会再卡住 Zigzag：备份在后台读取和编码，耗时较长时会显示通知和“取消”，之后才出现存储面板。无法存下全部文件的导出现在不会留下任何文件，并会如实说明，而不是在有文件留下时提示什么都没保存。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#839](https://github.com/ZigaoWang/zigzag/issues/839), [#876](https://github.com/ZigaoWang/zigzag/issues/876))
+- 恢复大型备份时不会再卡住 Zigzag：文件在后台读取，成千上万的文件夹、空间或网站规则也能瞬间合并，而不是要等几分钟。超过 2 GB 的文件不会被读取，而是显示一条消息拒绝。 ([#830](https://github.com/ZigaoWang/zigzag/issues/830))
 - “设为默认浏览器”现在会在 macOS 没有更改你的默认浏览器时说明，例如在拒绝更改的受管理 Mac 上，并指向“系统设置 › 桌面与程序坞”。取消 macOS 的询问时，仍然什么都不提示。感谢 [Lakeland97](https://github.com/Lakeland97)。([#873](https://github.com/ZigaoWang/zigzag/issues/873))
 - 在阅读器中打开查找栏时按 Esc，现在只会关闭查找栏，文章保持打开。感谢 [Lakeland97](https://github.com/Lakeland97)。([#918](https://github.com/ZigaoWang/zigzag/issues/918))
 - 标签页关闭或其页面消失后，迷你播放器不再继续向已关闭标签页的页面询问视频。感谢 [Lakeland97](https://github.com/Lakeland97)。([#852](https://github.com/ZigaoWang/zigzag/issues/852))
@@ -124,6 +125,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 截取元素现在会像截取整页一样，把元素限制在四十屏以内，所以带有超大元素的页面不会再让 Zigzag 卡住或耗尽内存。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#827](https://github.com/ZigaoWang/zigzag/issues/827))
 - 从无痕窗口打开的历史记录现在会在普通窗口中打开，和书签、归档、设置一样。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#859](https://github.com/ZigaoWang/zigzag/issues/859))
 - 在历史记录、书签和归档页面上，包含 %TITLE% 这类占位符的名称或标签现在会按原样显示。以前，Zigzag 可能会在那里放入页面的一部分。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#907](https://github.com/ZigaoWang/zigzag/issues/907))
+- 固定的文件夹层层嵌套几千层时（恢复的备份或同步可能带来这种情况），Zigzag 启动时不再崩溃。嵌套这么深的书签文件夹也能正常打开。 ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
 
 ## [1.0.0] - 2026-12-12
 

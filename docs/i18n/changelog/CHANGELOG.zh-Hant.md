@@ -33,6 +33,7 @@
 - 更新廣告攔截的清單與腳本時，Zigzag 不再向代管它們的網站報出自己的名稱：這些下載以及設定時取得的圖示，現在送出的瀏覽器識別與你開啟的網頁相同。 ([#816](https://github.com/ZigaoWang/zigzag/issues/816))
 - 儲存的密碼、「保留 Cookie」以及開在同一網站分頁旁邊的新分頁，現在會把國際化網域名稱的各個部分（例如 shop.bücher.de 和 www.bücher.de）當作同一個網站，和其他網域一樣。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#857](https://github.com/ZigaoWang/zigzag/issues/857))
 - 匯出資料時，歷史記錄很長也不會再卡住 Zigzag：備份在背景讀取和編碼，耗時較長時會顯示通知和「取消」，之後才出現儲存面板。無法存下全部檔案的匯出現在不會留下任何檔案，並會如實說明，而不是在有檔案留下時提示什麼都沒儲存。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#839](https://github.com/ZigaoWang/zigzag/issues/839), [#876](https://github.com/ZigaoWang/zigzag/issues/876))
+- 還原大型備份時不會再卡住 Zigzag：檔案在背景讀取，成千上萬的資料夾、空間或網站規則也能瞬間合併，而不是要等幾分鐘。超過 2 GB 的檔案不會被讀取，而是顯示一則訊息拒絕。 ([#830](https://github.com/ZigaoWang/zigzag/issues/830))
 - 「設為預設瀏覽器」現在會在 macOS 沒有變更你的預設瀏覽器時說明，例如在拒絕變更的受管理 Mac 上，並指向「系統設定 › 桌面與 Dock」。取消 macOS 的詢問時，仍然不會有任何提示。感謝 [Lakeland97](https://github.com/Lakeland97)。([#873](https://github.com/ZigaoWang/zigzag/issues/873))
 - 在閱讀器中開啟尋找列時按 Esc，現在只會關閉尋找列，文章保持開啟。感謝 [Lakeland97](https://github.com/Lakeland97)。([#918](https://github.com/ZigaoWang/zigzag/issues/918))
 - 分頁關閉或其網頁消失後，迷你播放器不再繼續向已關閉分頁的網頁詢問影片。感謝 [Lakeland97](https://github.com/Lakeland97)。([#852](https://github.com/ZigaoWang/zigzag/issues/852))
@@ -121,6 +122,7 @@
 - 擷取元素現在會像擷取整頁一樣，把元素限制在四十個畫面以內，所以有超大元素的頁面不會再讓 Zigzag 卡住或耗盡記憶體。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#827](https://github.com/ZigaoWang/zigzag/issues/827))
 - 從私密視窗打開的瀏覽記錄現在會在一般視窗中打開，和書籤、封存、設定一樣。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#859](https://github.com/ZigaoWang/zigzag/issues/859))
 - 在瀏覽記錄、書籤和封存頁面上，包含 %TITLE% 這類預留位置的名稱或標籤現在會照原樣顯示。以前，Zigzag 可能會在那裡放入頁面的一部分。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#907](https://github.com/ZigaoWang/zigzag/issues/907))
+- 釘選的檔案夾層層巢狀幾千層時（還原的備份或同步可能帶來這種情況），Zigzag 啟動時不再當掉。巢狀這麼深的書籤檔案夾也能正常開啟。 ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
 
 ## [1.0.0] - 2026-12-12
 

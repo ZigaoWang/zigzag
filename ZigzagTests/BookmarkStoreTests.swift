@@ -244,4 +244,121 @@ struct BookmarkStoreTests {
         #expect(store.search("work", in: home).isEmpty)
         #expect(store.search("work", in: work).count == 1)
     }
+
+    /// A file whose folders are twenty thousand deep → opens, lists and saves like any other (#941).
+    @Test func aFolderChainTwentyThousandDeepOpensAndSaves() throws {
+        let bar = UUID(), other = UUID(), depth = 20_000
+        var chain = (0..<depth).map { BookmarkItem(title: "\($0)", children: []) }
+        for f in 0..<depth - 1 { chain[f].children = [chain[f + 1].id] }
+        let page = Self.page("deep")
+        chain[depth - 1].children = [page.id]
+        let list = [BookmarkItem(id: bar, title: "", children: [chain[0].id]), BookmarkItem(id: other, title: "", children: [])] + chain + [page]
+        let started = Date()
+        let tree = try JSONDecoder().decode(BookmarkTree.self, from: Self.file(bar: bar, other: other, list))
+        #expect(tree.count == depth + 1)
+        #expect(tree.allPages.map(\.id) == [page.id])
+        #expect(tree.folders.count == depth + 2)
+        #expect(tree.folders.map(\.depth).max() == depth)
+        #expect(try JSONDecoder().decode(BookmarkTree.self, from: JSONEncoder().encode(tree)) == tree)
+        #expect(Date().timeIntervalSince(started) < 5)
+    }
+
+    /// Reading, walking and writing with stacks give what the recursive walks gave, on files a crash or an older copy
+    /// could leave: items in two folders, missing, roots inside folders and folders inside themselves (#941).
+    @Test func stackWalksMatchTheRecursiveOnes() throws {
+        var seed: UInt64 = 941
+        func roll(_ n: Int) -> Int {
+            seed = seed &* 6364136223846793005 &+ 1442695040888963407
+            return Int((seed >> 33) % UInt64(n))
+        }
+        for _ in 0..<300 {
+            let bar = UUID(), other = UUID()
+            var list = [BookmarkItem(id: bar, title: "", children: []), BookmarkItem(id: other, title: "", children: [])]
+            for n in 0..<roll(roll(4) == 0 ? 150 : 25) {
+                list.append(roll(3) == 0 ? Self.page("\(n)") : BookmarkItem(title: "\(n)", children: []))
+            }
+            if roll(4) == 0 { list.remove(at: roll(2)) }
+            if list.count > 3, roll(3) == 0 { list.append(list[2 + roll(list.count - 2)]) }
+            let ids = list.map(\.id) + [UUID()]
+            for i in list.indices where list[i].children != nil {
+                list[i].children = (0..<roll(5)).map { _ in
+                    roll(3) == 0 && i + 1 < list.count ? list[i + 1].id : ids[roll(ids.count)]
+                }
+            }
+            let tree = try JSONDecoder().decode(BookmarkTree.self, from: Self.file(bar: bar, other: other, list))
+            let kept = Self.recursiveTidy(list, bar: bar, other: other)
+            #expect(tree.items == kept)
+            let written = try JSONSerialization.jsonObject(with: JSONEncoder().encode(tree)) as! [String: Any]
+            let order = (written["items"] as! [[String: Any]]).map { UUID(uuidString: $0["id"] as! String)! }
+            #expect(order == Self.recursiveOrder(kept, roots: [bar, other]))
+            #expect(tree.folders.map { "\($0.item.id) \($0.depth)" } == Self.recursiveFolders(kept, roots: [bar, other]))
+            for root in [bar, other] { #expect(tree.pages(in: root).map(\.id) == Self.recursivePages(kept, in: root)) }
+        }
+    }
+
+    private static func file(bar: UUID, other: UUID, _ list: [BookmarkItem]) throws -> Data {
+        let items = try JSONSerialization.jsonObject(with: JSONEncoder().encode(list))
+        return try JSONSerialization.data(withJSONObject: ["bar": bar.uuidString, "other": other.uuidString, "items": items])
+    }
+
+    /// `BookmarkTree`'s read tidy as it was before it used a stack (#941), word for word around its walk.
+    private static func recursiveTidy(_ list: [BookmarkItem], bar: UUID, other: UUID) -> [UUID: BookmarkItem] {
+        var items = Dictionary(list.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        for root in [bar, other] where items[root]?.children == nil { items[root] = BookmarkItem(id: root, title: "", children: []) }
+        func isRoot(_ id: UUID) -> Bool { id == bar || id == other }
+        var parents: [UUID: UUID] = [:]
+        var reached: Set<UUID> = []
+        func walk(_ id: UUID) {
+            guard reached.insert(id).inserted, let children = items[id]?.children else { return }
+            var kept: [UUID] = []
+            for child in children where items[child] != nil && !reached.contains(child) && parents[child] == nil && !isRoot(child) {
+                parents[child] = id
+                kept.append(child)
+                walk(child)
+            }
+            items[id]?.children = kept
+        }
+        [bar, other].forEach(walk)
+        for id in Array(items.keys) where !reached.contains(id) { items[id] = nil }
+        return items
+    }
+
+    /// The order `BookmarkTree` wrote items in before it used a stack.
+    private static func recursiveOrder(_ items: [UUID: BookmarkItem], roots: [UUID]) -> [UUID] {
+        var list: [UUID] = []
+        var seen: Set<UUID> = []
+        func walk(_ id: UUID) {
+            guard seen.insert(id).inserted, let item = items[id] else { return }
+            list.append(item.id)
+            item.children?.forEach(walk)
+        }
+        roots.forEach(walk)
+        return list
+    }
+
+    /// `BookmarkTree.folders` before it used a stack.
+    private static func recursiveFolders(_ items: [UUID: BookmarkItem], roots: [UUID]) -> [String] {
+        var result: [String] = []
+        var seen: Set<UUID> = []
+        func walk(_ id: UUID, _ depth: Int) {
+            guard seen.insert(id).inserted, let item = items[id], let children = item.children else { return }
+            result.append("\(item.id) \(depth)")
+            children.forEach { walk($0, depth + 1) }
+        }
+        roots.forEach { walk($0, 0) }
+        return result
+    }
+
+    /// `BookmarkTree.pages(in:)` before it used a stack.
+    private static func recursivePages(_ items: [UUID: BookmarkItem], in folder: UUID) -> [UUID] {
+        var result: [UUID] = []
+        var seen: Set<UUID> = []
+        func walk(_ id: UUID) {
+            guard seen.insert(id).inserted, let item = items[id] else { return }
+            guard let children = item.children else { result.append(item.id); return }
+            children.forEach(walk)
+        }
+        walk(folder)
+        return result
+    }
 }

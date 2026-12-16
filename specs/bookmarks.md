@@ -148,6 +148,8 @@ bookmarks and folders in your order.
   Test: BookmarkStoreTests.aChangeBeforeTheReadWaitsForIt
 - A search, the command bar or the bar over ten thousand bookmarks → answers in a few milliseconds.
   Test: BookmarkStoreTests.tenThousandBookmarksAnswerQuickly
+- A bookmarks file with folders twenty thousand deep → opens, lists and saves like any other.
+  Test: BookmarkStoreTests.aFolderChainTwentyThousandDeepOpensAndSaves
 
 ## Private windows
 - A private window → shows the bookmarks bar and opens bookmarks in itself, but adds, moves or removes nothing: no Bookmark Page… or Bookmark Link…, no Edit, Rename or Delete in the bar's menus, and drops on the bar do nothing. Nothing about it is written.

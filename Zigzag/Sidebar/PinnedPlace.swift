@@ -363,26 +363,28 @@ nonisolated enum PinnedRows {
             }
             return false
         }
-        func emit(_ parent: UUID?, depth: Int, shut: Int?) {
-            for item in children(of: parent) {
-                switch item {
-                case .folder(let id):
-                    guard let folder = byID[id] else { continue }
-                    if shut == nil { result.append(.folder(id)); rowDepth[.folder(id)] = depth }
-                    emit(id, depth: depth + 1, shut: shut ?? (folder.isOpen ? nil : depth))
-                case .bookmark(let id):
-                    if let shut {
-                        guard id == current || (isOpen(id) && !tuckedAway(id)) else { continue }
-                        result.append(.bookmark(id)); rowDepth[.bookmark(id)] = shut + 1
-                    } else {
-                        result.append(.bookmark(id)); rowDepth[.bookmark(id)] = depth
-                    }
-                default:
-                    break
+        // A stack of levels, not recursion: folders thousands deep would run out of stack (#941).
+        var levels: [(items: [SidebarItem], next: Int, depth: Int, shut: Int?)] = [(children(of: nil), 0, 0, nil)]
+        while let top = levels.indices.last {
+            guard levels[top].next < levels[top].items.count else { levels.removeLast(); continue }
+            let item = levels[top].items[levels[top].next], depth = levels[top].depth, shut = levels[top].shut
+            levels[top].next += 1
+            switch item {
+            case .folder(let id):
+                guard let folder = byID[id] else { continue }
+                if shut == nil { result.append(.folder(id)); rowDepth[.folder(id)] = depth }
+                levels.append((children(of: id), 0, depth + 1, shut ?? (folder.isOpen ? nil : depth)))
+            case .bookmark(let id):
+                if let shut {
+                    guard id == current || (isOpen(id) && !tuckedAway(id)) else { continue }
+                    result.append(.bookmark(id)); rowDepth[.bookmark(id)] = shut + 1
+                } else {
+                    result.append(.bookmark(id)); rowDepth[.bookmark(id)] = depth
                 }
+            default:
+                break
             }
         }
-        emit(nil, depth: 0, shut: nil)
         return (result, rowDepth, folderPageCounts)
     }
 }
