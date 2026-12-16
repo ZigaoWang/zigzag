@@ -3530,7 +3530,7 @@ extension SyncTests {
     @Test func theFirstMergeMatchesTheWalkedOne() {
         var roll = Roll(seed: 9_610)
         let now = Date(timeIntervalSince1970: 1_800_000_000)
-        var raced = 0, compared = 0
+        var clashed = 0
         for round in 0..<300 {
             let spaces = (0..<4).map { _ in UUID() }, folders = (0..<200).map { _ in UUID() }, pages = (0..<30).map { _ in UUID() }
             let mine = Self.randomLibrary(&roll, spaces: spaces, folders: folders, pages: pages)
@@ -3548,23 +3548,75 @@ extension SyncTests {
             for _ in 0..<roll(4) { previous.link(local: folders[roll(folders.count)], server: roll(2) == 0 ? folders[roll(folders.count)] : UUID()) }
             let new = SyncMerge.merge(local: mine, server: server, previous: previous, now: now)
             let old = WalkedSyncMerge.merge(local: mine, server: server, previous: previous, now: now)
+            // The clash (#962): a record iCloud has under this Mac's own ID went to another item's match. The new
+            // merge keeps it for that item; every other merge comes out exactly as before.
+            let local = SyncMapping.export(mine, previous: [:], aliases: SyncAliases(), now: now).items.keys
+            let sameID = local.compactMap { name in server[name] == nil ? nil : SyncName.id(name) }
+            if sameID.contains(where: { old.aliases.local($0) != $0 || old.aliases.server($0) != $0 }) {
+                clashed += 1
+                for id in sameID { #expect(new.aliases.server(id) == id && new.aliases.local(id) == id) }
+                continue
+            }
             #expect(new.aliases == old.aliases)
             #expect(new.added == old.added)
-            #expect(Set(new.items.keys) == Set(old.items.keys))
-            // A folder whose record another's match took is added under its own name, over iCloud's record moved to
-            // a new place; which of the two writes lands last goes by dictionary order, in the old merge as in the new.
-            let local = Set(SyncMapping.export(mine, previous: [:], aliases: SyncAliases(), now: now).items.keys)
-            let racing = Set(new.items.keys.filter { name in
-                guard let id = SyncName.id(name) else { return false }
-                return server[name] != nil && local.contains(name) && new.aliases.local(id) != id && new.aliases.server(id) == id
-            })
-            raced += racing.count
-            for (name, item) in new.items where !racing.contains(name) {
-                compared += 1
-                #expect(item == old.items[name], "\(name)")
+            let differing = Set(new.items.keys).union(old.items.keys).filter { new.items[$0] != old.items[$0] }
+            #expect(differing.isEmpty, "\(round) \(differing.sorted())")
+        }
+        // Both kinds of round come up.
+        #expect(clashed > 0 && clashed * 4 < 300)
+    }
+
+    /// A folder iCloud has under its own ID keeps that record when another folder here has its name and place, or had
+    /// it matched before, and the merge comes out the same whatever order it reads in (#962).
+    @Test func aFolderWithTheSameIDKeepsItsRecordWhateverTheOrder() {
+        var roll = Roll(seed: 962)
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        var clashedBefore = 0
+        for round in 0..<64 {
+            let spaceID = UUID(), shared = UUID(), outer = UUID()
+            let nested = round % 2 == 0, byEarlier = round % 4 >= 2
+            // Here: a folder only here with the shared folder's name, or matched to it before, and the shared one renamed.
+            let fresh = BookmarkFolder(name: byEarlier ? "Notes" : "Work")
+            var here = Sample.space("Home", folders: [fresh, BookmarkFolder(id: outer, name: "Outer"),
+                                                      BookmarkFolder(id: shared, name: "Reading", parentID: nested ? outer : nil)])
+            here.id = spaceID
+            var there = Sample.space("Home", folders: [BookmarkFolder(id: outer, name: "Outer"), BookmarkFolder(id: shared, name: "Work")])
+            there.id = spaceID
+            let server = SyncMapping.export(Sample.library([there]), previous: [:], aliases: SyncAliases(), now: now).items
+            var previous = SyncAliases()
+            if byEarlier { previous.link(local: fresh.id, server: shared) }
+            let mine = Sample.library([here])
+            if WalkedSyncMerge.merge(local: mine, server: server, previous: previous, now: now).aliases.server(fresh.id) == shared { clashedBefore += 1 }
+
+            var first: SyncMerge.Result?
+            for _ in 0..<8 {
+                // iCloud's records in another order, into a table of another size.
+                var records = Array(server)
+                for k in records.indices.reversed() { records.swapAt(k, roll(k + 1)) }
+                var shuffled: [String: SyncItem] = [:]
+                shuffled.reserveCapacity(roll(64))
+                for (name, item) in records { shuffled[name] = item }
+                let merged = SyncMerge.merge(local: mine, server: shuffled, previous: previous, now: now)
+                #expect(merged.aliases.server(shared) == shared)
+                #expect(merged.aliases.server(fresh.id) == fresh.id)
+                #expect(merged.added == 1)
+                // iCloud's shared folder as iCloud has it, and the new one as it is here, both at the top of Home.
+                guard case .folder(let kept)? = merged.items[SyncName.folder(shared)]?.body,
+                      case .folder(let added)? = merged.items[SyncName.folder(fresh.id)]?.body else {
+                    Issue.record("\(round): a folder is missing")
+                    continue
+                }
+                #expect(kept.name == "Work" && kept.parent == nil && kept.space == spaceID)
+                #expect(added.name == fresh.name && added.parent == nil && added.space == spaceID)
+                if let first {
+                    #expect(merged.items == first.items && merged.aliases == first.aliases, "\(round)")
+                } else {
+                    first = merged
+                }
             }
         }
-        #expect(raced * 20 < compared)
+        // The old merge gave the shared record away in these.
+        #expect(clashedBefore > 0)
     }
 
     /// A Mac with pinned folders twenty thousand deep turns sync on next to a copy of them in iCloud, at once.
