@@ -374,3 +374,96 @@ import Testing
         #expect(one.map(\.profile) == [into] && one.first?.cookies.count == 3)
     }
 }
+
+/// Sidebar files as Arc writes them in the wild: odd, partial, unknown or very large, never a crash or a lost page.
+@MainActor struct ArcSidebarShapesTests {
+    private func tab(_ id: String, _ url: String, title: Any? = nil, saved: String? = nil) -> [String: Any] {
+        var tab: [String: Any] = ["savedURL": url]
+        if let saved { tab["savedTitle"] = saved }
+        var node: [String: Any] = ["id": id, "data": ["tab": tab], "childrenIds": [String]()]
+        if let title { node["title"] = title }
+        return node
+    }
+
+    private func root(spaces: [Any], items: [Any], top: [Any] = []) -> [String: Any] {
+        ["sidebar": ["containers": [["global": [:]], ["spaces": spaces, "items": items, "topAppsContainerIDs": top]]]]
+    }
+
+    /// Easels, Notes and item kinds from newer Arc stay behind; nulls and missing fields read as absent.
+    @Test func unknownAndPartialItemsStayBehind() throws {
+        let items: [Any] = [
+            ["id": "pin", "childrenIds": ["easel", "note", "future", "t1", "folder", "nulls"], "data": ["itemContainer": [:]]],
+            ["id": "easel", "title": "Board", "data": ["easel": ["easelID": "x"]], "childrenIds": [String]()],
+            ["id": "note", "title": "Notes", "data": ["arcDocument": ["arcDocumentID": "y"]]],
+            ["id": "future", "title": "New Thing", "data": ["somethingNew": [:]], "childrenIds": NSNull()],
+            tab("t1", "https://example.com/1", title: NSNull(), saved: "One"),
+            ["id": "folder", "title": "Mixed", "data": ["list": [:]], "childrenIds": ["easel2", "t2", "missing"]],
+            ["id": "easel2", "title": "Inner Board", "data": ["easel": [:]], "childrenIds": [String]()],
+            tab("t2", "https://example.com/2"),
+            ["id": "nulls", "title": NSNull(), "data": NSNull(), "childrenIds": NSNull()],
+            ["id": "open", "childrenIds": ["t3", "easel3"], "data": ["itemContainer": [:]]],
+            tab("t3", "https://example.com/3"),
+            ["id": "easel3", "data": ["easel": [:]]],
+            "a stray string", 42, NSNull(),
+        ]
+        let spaces: [Any] = ["s", ["id": "s", "title": NSNull(), "containerIDs": ["pinned", "pin", "unpinned", "open"]],
+                             "bad", ["id": "bad", "containerIDs": NSNull()], 7]
+        let parsed = try ArcImporter.readSidebar(JSONSerialization.data(withJSONObject: root(spaces: spaces, items: items, top: [NSNull(), "nowhere"])))
+        let space = try #require(parsed.spaces.first)
+        #expect(space.bookmarks.map(\.url.lastPathComponent) == ["1", "2"])
+        #expect(space.bookmarks.first?.title == "One")
+        #expect((space.folders ?? []).map(\.name) == ["Mixed"])
+        #expect(parsed.openTabs[space.id]?.map { $0.pages.map(\.url.lastPathComponent) } == [["3"]])
+    }
+
+    /// A file cut short, empty, or not Arc's sidebar at all is an error to report, never a crash or an empty success.
+    @Test func malformedFilesThrow() throws {
+        let good = try JSONSerialization.data(withJSONObject: root(spaces: ["a", ["id": "a", "title": "Home", "containerIDs": [String]()]], items: []))
+        for data in [good.prefix(good.count / 2), Data(), Data("[]".utf8), Data("{}".utf8), Data("{\"sidebar\": {}}".utf8), Data("null".utf8)] {
+            #expect(throws: (any Error).self) { try ArcImporter.readSidebar(Data(data)) }
+        }
+    }
+
+    /// Children that loop back on themselves end instead of hanging.
+    @Test func loopsEnd() throws {
+        let items: [Any] = [
+            ["id": "pin", "childrenIds": ["f1"], "data": ["itemContainer": [:]]],
+            ["id": "f1", "title": "One", "data": ["list": [:]], "childrenIds": ["f2", "t1"]],
+            ["id": "f2", "title": "Two", "data": ["list": [:]], "childrenIds": ["f1", "t2"]],
+            tab("t1", "https://example.com/1"), tab("t2", "https://example.com/2"),
+            ["id": "open", "childrenIds": ["loop"], "data": ["itemContainer": [:]]],
+            ["id": "loop", "data": ["list": [:]], "childrenIds": ["loop", "t1"]],
+        ]
+        let parsed = try ArcImporter.readSidebar(JSONSerialization.data(withJSONObject: root(
+            spaces: ["a", ["id": "a", "title": "Home", "containerIDs": ["pinned", "pin", "unpinned", "open"]]], items: items)))
+        #expect(parsed.spaces.count == 1)
+        #expect(!(parsed.spaces[0].bookmarks.isEmpty))
+    }
+
+    /// Thousands of pins in folders across many spaces all come over, read quickly.
+    @Test func thousandsOfPins() throws {
+        var items: [Any] = [], spaces: [Any] = []
+        let perSpace = 400, spaceCount = 15
+        for s in 0..<spaceCount {
+            var top: [String] = []
+            for f in 0..<20 {
+                let folder = "f\(s)-\(f)", inner = "i\(s)-\(f)"
+                let pages = (0..<(perSpace / 20)).map { "t\(s)-\(f)-\($0)" }
+                top.append(folder)
+                items.append(["id": folder, "title": "Folder \(f)", "data": ["list": [:]], "childrenIds": [inner] + pages.prefix(10)])
+                items.append(["id": inner, "title": "Inner", "data": ["list": [:]], "childrenIds": Array(pages.dropFirst(10))])
+                items += pages.map { tab($0, "https://example.com/\($0)", title: "Página \($0)") }
+            }
+            items.append(["id": "pin\(s)", "childrenIds": top, "data": ["itemContainer": [:]]])
+            spaces += ["s\(s)", ["id": "s\(s)", "title": "Space \(s)", "containerIDs": ["pinned", "pin\(s)"]]]
+        }
+        let data = try JSONSerialization.data(withJSONObject: root(spaces: spaces, items: items))
+        let start = Date()
+        let parsed = try ArcImporter.readSidebar(data)
+        let took = Date().timeIntervalSince(start)
+        #expect(parsed.spaces.count == spaceCount)
+        #expect(parsed.spaces.map(\.bookmarks.count).reduce(0, +) == perSpace * spaceCount)
+        #expect(parsed.spaces.allSatisfy { Set(($0.folders ?? []).flatMap(\.bookmarkIDs)) == Set($0.bookmarks.map(\.id)) })
+        #expect(took < 2)
+    }
+}
