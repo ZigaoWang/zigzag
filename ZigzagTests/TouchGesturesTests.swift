@@ -2218,6 +2218,41 @@ struct TouchMovesTests {
         #expect(!spread)
     }
 
+    @Test func pinchingOutOnACardWithTheTrackpadOpensIt() async throws {
+        let added = Library.shared.addSpace(name: "Touch pinch test")
+        defer { Library.shared.removeSpace(added.id) }
+        let manager = TabManager(spaceID: added.id)
+        defer { manager.invalidate() }
+        let first = Tab(url: URL(string: "https://example.com/pinch-one")!, title: "One", spaceID: added.id)
+        let second = Tab(url: URL(string: "https://example.com/pinch-two")!, title: "Two", spaceID: added.id)
+        manager.adopt([first, second], in: added.id)
+        manager.select(first)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1100, height: 720))
+        defer { controller.window?.close() }
+        controller.window?.contentView?.layoutSubtreeIfNeeded()
+        let desk = controller.desk
+        desk.show()
+        #expect(desk.isVisible)
+        func cardViews(in view: NSView) -> [TabThumbnailView] {
+            (view as? TabThumbnailView).map { [$0] } ?? [] + view.subviews.flatMap { cardViews(in: $0) }
+        }
+        let content = try #require(controller.window?.contentView)
+        let card = try #require(cardViews(in: content).first { $0.tab === second })
+        let host = try #require(card.superview)
+        let center = host.convert(NSPoint(x: card.bounds.midX, y: card.bounds.midY), from: card)
+        desk.canvasMagnified(by: 0.1, phase: .began, at: center)
+        desk.canvasMagnified(by: 0.05, phase: .changed, at: center)
+        #expect(desk.isVisible)
+        desk.canvasMagnified(by: 0, phase: .ended, at: center)
+        desk.canvasMagnified(by: 0.1, phase: .began, at: center)
+        desk.canvasMagnified(by: 0.12, phase: .changed, at: center)
+        #expect(!desk.isVisible)
+        for _ in 0..<100 where manager.selectedTab !== second {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        #expect(manager.selectedTab === second)
+    }
+
     // MARK: Touch-sized menus
 
     @Test func aMenuAFingerOpensHasTouchSizedRows() throws {
