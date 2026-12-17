@@ -1381,6 +1381,55 @@ final class SwipeAnswers: NSObject, WKScriptMessageHandler {
     }
 }
 
+/// The page's side of a pinch: whether it wants the gesture for itself, through a `touch-action` that leaves out
+/// `pinch-zoom` (as maps and carousels set) or by cancelling Safari's gesture event. Zigzag's script world sees the
+/// page's gesture events and their cancellation; `touch-action` is asked where the pointer is when the pinch reaches
+/// the browser.
+final class PinchAnswers: NSObject, WKScriptMessageHandler {
+    static let shared = PinchAnswers()
+    static let messageName = "zigzagPinchTaken"
+
+    /// A function of the element under the pointer: whether it or anything around it claims pinch for itself, setting
+    /// a `touch-action` without `pinch-zoom` (`none`, `pan-y`, `pan-x pan-y` ...). `auto`, `manipulation` and
+    /// `pinch-zoom` leave pinch to the browser. `style` is getComputedStyle.
+    static let takesPinch = """
+    (el, style) => {
+      for (; el; el = el.parentElement || (el.parentNode && el.parentNode.host) || null) {
+        if (el.nodeType !== 1) continue;
+        const t = style(el).touchAction;
+        if (t && !/(auto|manipulation|pinch-zoom)/.test(t)) return true;
+      }
+      return false;
+    }
+    """
+
+    /// Injected into every frame at document start. Safari dispatches gesturestart and gesturechange for a trackpad
+    /// pinch; a page that cancels one wants the pinch itself. Tells Zigzag once the page's own listeners have run.
+    static let script = WKUserScript(source: """
+    (() => {
+      let lastSent = -1e9;
+      const tell = (e) => {
+        setTimeout(() => {
+          if (!e.defaultPrevented) return;
+          const now = performance.now();
+          if (now - lastSent < 40) return;
+          lastSent = now;
+          const age = now - e.timeStamp, at = Date.now() - (age >= 0 && age < 2000 ? age : 0);
+          try { window.webkit.messageHandlers.\(messageName).postMessage({ canceled: true, at }); } catch (_) {}
+        }, 0);
+      };
+      addEventListener('gesturestart', tell, { capture: true });
+      addEventListener('gesturechange', tell, { capture: true });
+    })();
+    """, injectionTime: .atDocumentStart, forMainFrameOnly: false, in: .defaultClient)
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.name == Self.messageName, let body = message.body as? [String: Any],
+              let canceled = body["canceled"] as? Bool, canceled,
+              let at = body["at"] as? Double, let webView = message.webView as? BrowserWebView else { return }
+        webView.pageCanceledPinch(at: at)
+    }
+}
 
 /// The page a swipe uncovers: its picture as it was left, or with none (the first visit after a relaunch) its color,
 /// icon and title.
