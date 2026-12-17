@@ -35,6 +35,7 @@
 - 網址列設為「自動隱藏」時，載入時就開啟捲動回報的頁面會繼續跟隨捲動，游標移到視窗頂端會讓列回來；在「顯示所有分頁」中用觸控式軌跡板在卡片上向外捏合會開啟該卡片。感謝 [Lakeland97](https://github.com/Lakeland97)。([#972](https://github.com/ZigaoWang/zigzag/issues/972))
 - 在側邊欄裡拖到新位置的列，放開後一定會顯示出來，即使 Mac 的顯示器剛好在那時關閉。之前它可能一直看不見，直到列表重新繪製。 ([#969](https://github.com/ZigaoWang/zigzag/issues/969))
 - 選單開著停一下再選「在新分頁中開啟影像」或「在新分頁中開啟影片」，也能開啟分頁了，例如 Outlook 裡的聯絡人照片。之前被彈出式視窗阻擋擋住了。 ([#968](https://github.com/ZigaoWang/zigzag/issues/968))
+- 「網站搜尋」現在會在你在網站的文字欄位中按下 Enter 鍵，且抵達的網址中有一個新的或變更過的查詢參數、其值與你輸入的內容完全相同時記住這個網站，就像 Yandex 那樣，因此搜尋框不送出一般 HTML 表單的網站也能被記住。它會等待 Enter 鍵發起的跳轉，忽略其他參數也帶有這些字詞、或先前網址裡已有這些字詞的網址，而且單純造訪網站時絕不會取得它的 OpenSearch 描述；如果網頁在搜尋過程中指明了描述，仍會優先使用它。感謝 [Lakeland97](https://github.com/Lakeland97)。([#791](https://github.com/ZigaoWang/zigzag/issues/791))
 - 已固定分頁和收藏有幾千個時，在指令列裡輸入也跟手了。Zigzag 不再每輸入一個字就把它們全部過一遍，結果和網址自動完成都和以前一樣。感謝 [datarip](https://github.com/datarip)。([#964](https://github.com/ZigaoWang/zigzag/issues/964))
 - 在指令列自動完成的網址上接著輸入時，自動完成的其餘部分會一直顯示。以前每輸入一個字，都會短暫退回到只有你輸入的部分。感謝 [datarip](https://github.com/datarip)。([#964](https://github.com/ZigaoWang/zigzag/issues/964))
 - 已固定分頁和收藏有幾千個時，變更或 iCloud 同步後儲存它們，視窗不會再卡一下。感謝 [datarip](https://github.com/datarip)。([#964](https://github.com/ZigaoWang/zigzag/issues/964))

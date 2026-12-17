@@ -336,6 +336,221 @@ import WebKit
         }
     }
 
+    @Test func urlTemplateLearnsTheChangedSearchParameter() throws {
+        let cases: [(from: String, to: String, typed: String, field: SiteSearchLearning.FieldKind, template: String)] = [
+            ("https://yandex.com/", "https://yandex.com/search/?text=cats&lr=213", "cats", .text,
+             "https://yandex.com/search/?text=%s&lr=213"),
+            ("https://www.amazon.com/", "https://www.amazon.com/s?k=cats&ref=nb_sb_noss", "cats", .text,
+             "https://www.amazon.com/s?k=%s&ref=nb_sb_noss"),
+            ("https://www.ebay.com/", "https://www.ebay.com/sch/i.html?_nkw=cats&_sacat=0", "cats", .text,
+             "https://www.ebay.com/sch/i.html?_nkw=%s&_sacat=0"),
+            ("https://www.imdb.com/", "https://www.imdb.com/find/?q=cats#results", "cats", .text,
+             "https://www.imdb.com/find/?q=%s#results"),
+            ("https://www.youtube.com/", "https://www.youtube.com/results?search_query=cats", "cats", .text,
+             "https://www.youtube.com/results?search_query=%s"),
+            ("https://shop.test/", "https://shop.test/search?q=red+shoes&sort=new", "red shoes", .text,
+             "https://shop.test/search?q=%s&sort=new"),
+            ("https://shop.test/", "https://shop.test/search?q=red%20shoes", "red shoes", .search,
+             "https://shop.test/search?q=%s"),
+            ("https://shop.test/", "https://shop.test/?q=a%2Bb", "a+b", .text,
+             "https://shop.test/?q=%s"),
+            ("https://shop.test/search?lang=en&q=old", "https://shop.test/search?lang=en&q=cats", "cats", .text,
+             "https://shop.test/search?lang=en&q=%s"),
+            ("https://shop.test/?lang=en", "https://shop.test/?lang=en&q=cats", "cats", .text,
+             "https://shop.test/?lang=en&q=%s"),
+            ("https://shop.test/", "https://shop.test/find?term2=cats&x=1", "cats", .text,
+             "https://shop.test/find?term2=%s&x=1"),
+        ]
+        for item in cases {
+            let from = try #require(URL(string: item.from))
+            let to = try #require(URL(string: item.to))
+            #expect(SiteSearchLearning.urlTemplate(from: from, to: to, typed: item.typed, field: item.field) == item.template, "\(item.to)")
+        }
+    }
+
+    @Test func urlTemplateRefusesUnsafeOrAmbiguousMatches() throws {
+        func template(_ from: String, _ to: String, typed: String = "cats",
+                      field: SiteSearchLearning.FieldKind = .text) throws -> String? {
+            SiteSearchLearning.urlTemplate(from: try #require(URL(string: from)), to: try #require(URL(string: to)),
+                                           typed: typed, field: field)
+        }
+        #expect(try template("https://shop.test/", "https://shop.test/search?q=cats", field: .search) == "https://shop.test/search?q=%s")
+        for field in [SiteSearchLearning.FieldKind.password, .email, .username, .currentPassword] {
+            #expect(try template("https://shop.test/", "https://shop.test/search?q=cats", field: field) == nil)
+        }
+        #expect(try template("https://www.shop.test/", "https://m.shop.test/search?q=cats") == "https://m.shop.test/search?q=%s")
+        #expect(try template("https://www.shop.co.uk/", "https://search.shop.co.uk/?q=cats") == "https://search.shop.co.uk/?q=%s")
+        #expect(try template("https://www.shop.test/", "https://evil.test/search?q=cats") == nil)
+        #expect(try template("http://shop.test/", "https://shop.test/search?q=cats") == nil)
+        #expect(try template("https://shop.test/", "http://shop.test/search?q=cats") == nil)
+        #expect(try template("https://shop.test/", "https://user:pw@shop.test/search?q=cats") == nil)
+        #expect(try template("https://shop.test/search?q=cats", "https://shop.test/search?q=cats&page=2") == nil)
+        #expect(try template("https://shop.test/search?q=red+shoes", "https://shop.test/search?q=red+shoes&page=2",
+                             typed: "red shoes") == nil)
+        #expect(try template("https://shop.test/search/cats", "https://shop.test/search?q=cats") == nil)
+        #expect(try template("https://shop.test/", "https://shop.test/search") == nil)
+        #expect(try template("https://shop.test/", "https://shop.test/search?q=dogs") == nil)
+        #expect(try template("https://shop.test/", "https://shop.test/search?q=cats+shoes") == nil)
+        #expect(try template("https://shop.test/", "https://shop.test/search?q=cats+-+Search") == nil)
+        #expect(try template("https://shop.test/", "https://shop.test/search?q=cats&oq=cats") == nil)
+        #expect(try template("https://shop.test/", "https://shop.test/?q=cats&foo=cats") == nil)
+        #expect(try template("https://shop.test/", "https://shop.test/?q=cats&search=cats") == nil)
+        #expect(try template("https://shop.test/", "https://shop.test/?q=cats&next=/search?q=cats") == nil)
+        #expect(try template("https://shop.test/", "https://shop.test/?q=cats&other=my+cats") == nil)
+        #expect(try template("https://shop.test/", "https://shop.test/?q=cats", typed: "  ") == nil)
+    }
+
+    @Test func enterInATextFieldIsCapturedOnlyWhenSearchable() async throws {
+        let html = """
+        <form id="login" autocomplete="current-password"><input id="loginp" type="text" name="u" value="cats"></form>
+        <form id="signup" autocomplete="section-signup username"><input id="signupp" type="text" name="u" value="cats"></form>
+        <form id="userform"><input id="user" type="text" name="u" value="cats" autocomplete="section-blue username"></form>
+        <input id="text" type="text" value="cats">
+        <input id="search" type="search" value="cats">
+        <input id="bare" value="cats">
+        <input id="off" type="text" autocomplete="off" value="cats">
+        <input id="password" type="password" value="secret">
+        <input id="email" type="email" value="cats">
+        <input id="username" type="text" autocomplete="username" value="cats">
+        <input id="current" type="text" autocomplete="current-password" value="cats">
+        <input id="disabled" type="text" value="cats" disabled>
+        <input id="empty" type="text" value="  ">
+        """
+        let webView = await page(html)
+        func read(_ id: String, typed: Bool = true) async throws -> [String: Any]? {
+            let result = try await webView.evaluateJavaScript("""
+                (() => { const input = document.getElementById('\(id)');
+                  return JSON.stringify((\(SiteSearchLearning.enterReader))(input, () => \(typed))); })()
+                """) as? String
+            return try result.flatMap { try JSONSerialization.jsonObject(with: Data($0.utf8), options: .fragmentsAllowed) as? [String: Any] }
+        }
+        let text = try #require(try await read("text"))
+        #expect(text["previous"] as? String == "https://forms.test/")
+        #expect(text["typed"] as? String == "cats")
+        #expect(text["field"] as? String == "text")
+        let search = try #require(try await read("search"))
+        #expect(search["previous"] as? String == "https://forms.test/")
+        #expect(search["typed"] as? String == "cats" && search["field"] as? String == "search")
+        let bare = try #require(try await read("bare"))
+        #expect(bare["field"] as? String == "text")
+        let off = try #require(try await read("off"))
+        #expect(off["field"] as? String == "text")
+        #expect(try await read("text", typed: false) == nil)
+        #expect(try await read("disabled") == nil)
+        #expect(try await read("empty") == nil)
+        for id in ["password", "email", "username", "current", "loginp", "signupp", "user"] {
+            #expect(try await read(id) == nil, "\(id)")
+        }
+        // The message the script sends parses on Zigzag's side; one it can't read teaches nothing.
+        let body: [String: Any] = ["enter": ["previous": "https://forms.test/", "typed": "cats", "field": "search"],
+                                   "openSearch": "", "siteName": ""]
+        let submission = try #require(Submission(body))
+        #expect(submission.previous == URL(string: "https://forms.test/"))
+        #expect(submission.typed == "cats" && submission.field == .search)
+        #expect(Submission(["enter": ["previous": "https://forms.test/", "typed": "cats", "field": "checkbox"]]) == nil)
+    }
+
+    @Test func aVisitedPageWithOpenSearchSaysNothing() async throws {
+        let messages = Recorder()
+        let html = """
+        <link rel="search" type="application/opensearchdescription+xml" href="/opensearch.xml" title="Shop Search">
+        <form action="/s"><input id="q" type="search" name="q" value="cats"></form>
+        """
+        let webView = await page(html, watched: messages)
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(messages.bodies.isEmpty)
+        // An Enter event the page raises itself isn't trusted, so the script says nothing more.
+        _ = try await webView.evaluateJavaScript("""
+            (() => { const input = document.getElementById('q');
+              input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); })()
+            """)
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(messages.bodies.isEmpty)
+    }
+
+    @Test func enterLearnsOnlyAfterTheNavigationItStarted() async throws {
+        try await withStore {
+            let space = Library.shared.spaces[0].id
+            let from = try #require(URL(string: "https://www.shop.test/"))
+            let to = try #require(URL(string: "https://www.shop.test/search?q=cats&sort=new"))
+            let tab = Tab(url: from, title: "Shop", spaceID: space)
+            defer { tab.close() }
+            let body: [String: Any] = ["enter": ["previous": from.absoluteString, "typed": "cats", "field": "text"],
+                                       "openSearch": "", "siteName": "Shop"]
+            let learning = try #require(SiteSearchLearning.shared.receive(body, from: tab, scheme: "https", host: "www.shop.test", fetch: noFetch))
+            await Task.yield()
+            #expect(SiteSearches.learned.isEmpty)
+            tab.load(to)
+            #expect(await learning.value)
+            let learned = try #require(SiteSearches.learned.first)
+            #expect(learned.domain == "shop.test")
+            #expect(learned.name == "Shop")
+            #expect(learned.template == "https://www.shop.test/search?q=%s&sort=new")
+        }
+    }
+
+    @Test func enterRefusesAStaleTabAndAnAddressWithoutTheExactQuery() async throws {
+        try await withStore {
+            let space = Library.shared.spaces[0].id
+            let from = try #require(URL(string: "https://www.shop.test/"))
+            let destination = try #require(URL(string: "https://www.shop.test/search?q=cats"))
+            let body: [String: Any] = ["enter": ["previous": from.absoluteString, "typed": "cats", "field": "search"],
+                                       "openSearch": "", "siteName": "Shop"]
+            // A different navigation arrived before the search words reached a changed query parameter.
+            let redirect = try #require(URL(string: "https://www.shop.test/login?next=/search?q=cats"))
+            let redirected = Tab(url: from, title: "Shop", spaceID: space)
+            defer { redirected.close() }
+            let refused = try #require(SiteSearchLearning.shared.receive(body, from: redirected, scheme: "https", host: "www.shop.test", fetch: noFetch))
+            await Task.yield()
+            redirected.load(redirect)
+            #expect(await !refused.value)
+            #expect(SiteSearches.learned.isEmpty)
+
+            // A tab already away from where Enter was pressed teaches nothing, even as it navigates later.
+            let stale = Tab(url: redirect, title: "Shop", spaceID: space)
+            defer { stale.close() }
+            let staleLearning = try #require(SiteSearchLearning.shared.receive(body, from: stale, scheme: "https", host: "www.shop.test", fetch: noFetch))
+            await Task.yield()
+            stale.load(destination)
+            #expect(await !staleLearning.value)
+            #expect(SiteSearches.learned.isEmpty)
+        }
+    }
+
+    @Test func openSearchWaitsForEnterToLandAndIsThenPreferred() async throws {
+        try await withStore {
+            let description = """
+            <?xml version="1.0"?>
+            <OpenSearchDescription xmlns="http://a9.com/-/spec/opensearch/1.1/">
+              <ShortName>Arrive Shop</ShortName>
+              <Url type="text/html" method="get" template="https://arrive-shop.com/find?q={searchTerms}"/>
+            </OpenSearchDescription>
+            """
+            let space = Library.shared.spaces[0].id
+            let from = try #require(URL(string: "https://www.arrive-shop.com/"))
+            let to = try #require(URL(string: "https://www.arrive-shop.com/search?q=cats"))
+            let tab = Tab(url: from, title: "Arrive", spaceID: space)
+            defer { tab.close() }
+            let identifier = try #require(URL(string: "https://www.arrive-shop.com/opensearch.xml"))
+            let body: [String: Any] = ["enter": ["previous": from.absoluteString, "typed": "cats", "field": "text"],
+                                       "openSearch": identifier.absoluteString, "siteName": "Page Name"]
+            var fetched: [URL] = []
+            let learning = try #require(SiteSearchLearning.shared.receive(body, from: tab, scheme: "https", host: "www.arrive-shop.com") { url in
+                fetched.append(url)
+                return Data(description.utf8)
+            })
+            await Task.yield()
+            #expect(fetched.isEmpty && SiteSearches.learned.isEmpty)
+            tab.load(to)
+            #expect(await learning.value)
+            #expect(fetched == [identifier])
+            let learned = try #require(SiteSearches.learned.first)
+            #expect(learned.domain == "arrive-shop.com")
+            #expect(learned.name == "Arrive Shop")
+            #expect(learned.template == "https://arrive-shop.com/find?q=%s")
+        }
+    }
+
     @Test func formsThatAreNotASearchAreNotLearned() async throws {
         // The page's side: what the script reads from each form.
         let html = """
@@ -346,6 +561,10 @@ import WebKit
         <form id="textarea" action="/s"><input name="q" value="shoes"><textarea name="t"></textarea></form>
         <form id="two" action="/s"><input name="q" value="shoes"><input name="r" value="x"></form>
         <form id="email" action="/s"><input type="email" name="q" value="a@b.c"></form>
+        <form id="login" autocomplete="current-password" action="/s"><input name="q" value="shoes"></form>
+        <form id="signup" autocomplete="section-signup username" action="/s"><input name="q" value="shoes"></form>
+        <form id="username" action="/s"><input name="q" value="shoes" autocomplete="section-blue username"></form>
+        <form id="current" action="/s"><input name="q" value="shoes" autocomplete="current-password"></form>
         <form id="checked" action="/s"><input name="q" value="shoes"><input type="checkbox" name="new" value="1"></form>
         <form id="empty" action="/s"><input name="q" value=" "></form>
         """
@@ -361,7 +580,9 @@ import WebKit
         #expect(search["action"] as? String == "https://forms.test/s")
         #expect((search["pairs"] as? [[Any]])?.map { "\($0[0])=\($0[1] is NSNull ? "%s" : "\($0[1])")" } == ["q=%s", "ie=utf8", "sort=a"])
         #expect(try await read("search", typed: false) == nil)
-        for id in ["post", "password", "textarea", "two", "email", "empty"] { #expect(try await read(id) == nil, "\(id)") }
+        for id in ["post", "password", "textarea", "two", "email", "login", "signup", "username", "current", "empty"] {
+            #expect(try await read(id) == nil, "\(id)")
+        }
         #expect(try await read("checked", prepare: "document.querySelector('#checked [name=new]').checked = true") == nil)
         #expect(try await read("search", prepare: "document.querySelector('#search select').value = 'b'") == nil)
 

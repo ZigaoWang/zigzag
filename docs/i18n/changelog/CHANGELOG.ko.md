@@ -30,6 +30,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 주소 막대가 자동 숨기기일 때, 로드할 때 스크롤 보고를 켠 페이지도 스크롤을 따라가고, 창 맨 위의 포인터로 막대가 돌아옵니다. 트랙패드로 모든 탭 보기의 카드를 핀치 아웃하면 그 카드가 열립니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#972](https://github.com/ZigaoWang/zigzag/issues/972))
 - 사이드바에서 새 위치로 드래그한 행은 놓은 직후 Mac의 디스플레이가 꺼져도 항상 표시됩니다. 이전에는 목록이 다시 그려질 때까지 보이지 않을 수 있었습니다. ([#969](https://github.com/ZigaoWang/zigzag/issues/969))
 - 메뉴를 잠시 열어 둔 뒤에도 새로운 탭에서 이미지 열기와 새로운 탭에서 비디오 열기가 다시 탭을 엽니다. Outlook 연락처 사진 같은 경우입니다. 팝업 차단이 이를 막고 있었습니다. ([#968](https://github.com/ZigaoWang/zigzag/issues/968))
+- ‘사이트 검색’은 이제 사이트의 텍스트 필드에서 Enter 키를 누르고 도착한 주소에 입력한 내용과 정확히 같은 값을 가진 새 쿼리 매개변수 또는 변경된 쿼리 매개변수가 하나 있으면 그 사이트를 기억합니다. Yandex처럼 일반 HTML 양식을 제출하지 않는 검색창이 있는 사이트도 기억합니다. Enter 키가 시작한 이동을 기다리고, 다른 매개변수에도 입력한 단어가 들어 있거나 이전 주소에 이미 그 단어가 있던 주소는 무시하며, 사이트를 방문하기만 해서 OpenSearch 설명을 가져오지 않습니다. 검색 중에 페이지가 설명을 알려 주면 그 설명을 계속 우선합니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#791](https://github.com/ZigaoWang/zigzag/issues/791))
 - 고정된 탭과 즐겨찾기가 수천 개여도 명령 막대에 입력할 때 빠르게 따라옵니다. 이제 글자마다 전부 훑지 않으며, 결과와 주소 자동 완성은 그대로입니다. [datarip](https://github.com/datarip) 님께 감사드립니다. ([#964](https://github.com/ZigaoWang/zigzag/issues/964))
 - 명령 막대가 자동 완성한 주소 위에 입력해도 나머지 부분이 계속 보입니다. 이전에는 글자마다 잠깐 입력한 부분으로만 돌아갔습니다. [datarip](https://github.com/datarip) 님께 감사드립니다. ([#964](https://github.com/ZigaoWang/zigzag/issues/964))
 - 고정된 탭과 즐겨찾기가 수천 개여도 변경이나 iCloud 동기화 후 저장할 때마다 윈도우가 잠깐 멈추지 않습니다. [datarip](https://github.com/datarip) 님께 감사드립니다. ([#964](https://github.com/ZigaoWang/zigzag/issues/964))

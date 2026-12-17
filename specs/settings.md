@@ -62,16 +62,26 @@
   Test: SiteSearchLearningTests.deletedBuiltInsSavedByBeta9StayDeleted
 
 ## Sites you search on
-- A search sent from a site's own search box → Zigzag remembers how that site searches; from then on typing its name or address in the command bar offers Search and the name, and Tab searches it, as with Zigzag's own.
+- A search sent from a site's own search box, or Enter in one of its text fields → Zigzag remembers how that site searches; from then on typing its name or address in the command bar offers Search and the name, and Tab searches it, as with Zigzag's own.
   Test: SiteSearchLearningTests.aSiteSearchedOnIsLearned
-- How it searches → the address its OpenSearch description gives, when the page you searched on names one; otherwise the address its search form sends to. The description is fetched once, after you searched there, without cookies; nothing else is fetched.
+  Test: SiteSearchLearningTests.enterLearnsOnlyAfterTheNavigationItStarted
+- How it searches → the address its OpenSearch description gives, when the page you searched on names one; otherwise the address its search form sends to, or the address Enter leads to. The description is fetched once, after you searched there, without cookies; visiting a page never fetches it, and nothing else is fetched.
   Test: SiteSearchLearningTests.openSearchIsPreferredAndReadSafely
-- A form → only one sent by GET with one text field, that you typed in, and nothing else changed by you; never one with a password, file, text area or other kind of field, a hidden field that looks like a key or token, or one the page sends itself.
+  Test: SiteSearchLearningTests.openSearchWaitsForEnterToLandAndIsThenPreferred
+  Test: SiteSearchLearningTests.aVisitedPageWithOpenSearchSaysNothing
+- Enter in a text field → Zigzag waits for the navigation Enter starts and keeps only the one query parameter that is new or changed in the address you land on and whose value equals what you typed exactly. Same registrable domain, https only, without credentials; nothing when another parameter also carries the text, when the words were already in the previous address, or in any field but text or search (never password, email, username or current-password fields or autocomplete).
+  Test: SiteSearchLearningTests.enterInATextFieldIsCapturedOnlyWhenSearchable
+  Test: SiteSearchLearningTests.enterLearnsOnlyAfterTheNavigationItStarted
+  Test: SiteSearchLearningTests.enterRefusesAStaleTabAndAnAddressWithoutTheExactQuery
+  Test: SiteSearchLearningTests.urlTemplateLearnsTheChangedSearchParameter
+  Test: SiteSearchLearningTests.urlTemplateRefusesUnsafeOrAmbiguousMatches
+- A form → only one sent by GET with one text field, that you typed in, and nothing else changed by you; never one with a password, file, text area or other kind of field, a field or form marked username or current-password, a hidden field that looks like a key or token, or one the page sends itself.
   Test: SiteSearchLearningTests.formsThatAreNotASearchAreNotLearned
 - An address learned → https only, on the same site as the page you searched on, with one place for the words; anything else is dropped.
   Test: SiteSearchLearningTests.onlySameSiteHttpsAddressesAreKept
-- A page only visited, a search in a private window, or a site that's one of Zigzag's own or yours → nothing is learned.
+- A page only visited (even one that publishes an OpenSearch description), a search in a private window, or a site that's one of Zigzag's own or yours → nothing is learned.
   Test: SiteSearchLearningTests.visitsPrivateWindowsAndKnownSitesTeachNothing
+  Test: SiteSearchLearningTests.aVisitedPageWithOpenSearchSaysNothing
 - A learned site and one of Zigzag's own or yours both matching what you typed → Zigzag's own or yours comes first, as before.
   Test: SiteSearchLearningTests.learnedSitesComeAfterBuiltInsAndYours
 - At most 50 sites are kept; a new one beyond that replaces the one searched least recently. Searching a learned site on the site or with Tab counts.

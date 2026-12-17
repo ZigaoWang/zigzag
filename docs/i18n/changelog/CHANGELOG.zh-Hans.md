@@ -38,6 +38,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 地址栏设为“自动隐藏”时，加载时就打开了滚动上报的页面会继续跟随滚动，指针移到窗口顶部会让栏回来；在“显示所有标签页”中用触控板在卡片上向外捏合会打开该卡片。感谢 [Lakeland97](https://github.com/Lakeland97)。([#972](https://github.com/ZigaoWang/zigzag/issues/972))
 - 在边栏里拖到新位置的行，放下后总会显示出来，即使 Mac 的显示器恰好在那时关闭。之前它可能一直不可见，直到列表重新绘制。 ([#969](https://github.com/ZigaoWang/zigzag/issues/969))
 - 菜单开着停一会儿再选“在新标签页中打开图像”或“在新标签页中打开视频”，也能打开标签页了，比如 Outlook 里的联系人照片。之前被弹出式窗口拦截挡住了。 ([#968](https://github.com/ZigaoWang/zigzag/issues/968))
+- “网站搜索”现在会在你在网站的文本框中按 Enter 键，且到达的地址中有一个新的或改动过的查询参数、其值与你输入的内容完全相同时记住这个网站，就像 Yandex 那样，因此搜索框不提交普通 HTML 表单的网站也能被记住。它会等待 Enter 键发起的跳转，忽略其他参数也带有这些字词、或之前地址里已有这些字词的地址，并且单纯访问网站时绝不会获取它的 OpenSearch 描述；如果页面在搜索过程中指明了描述，仍会优先使用它。感谢 [Lakeland97](https://github.com/Lakeland97)。([#791](https://github.com/ZigaoWang/zigzag/issues/791))
 - 已固定标签页和收藏有几千个时，在命令栏里输入也跟手了。Zigzag 不再每输入一个字就把它们全部过一遍，结果和地址补全都和以前一样。感谢 [datarip](https://github.com/datarip)。([#964](https://github.com/ZigaoWang/zigzag/issues/964))
 - 在命令栏补全的地址上接着输入时，补全的其余部分会一直显示。以前每输入一个字，都会短暂退回到只有你输入的部分。感谢 [datarip](https://github.com/datarip)。([#964](https://github.com/ZigaoWang/zigzag/issues/964))
 - 已固定标签页和收藏有几千个时，改动或 iCloud 同步后保存它们，窗口不会再卡一下。感谢 [datarip](https://github.com/datarip)。([#964](https://github.com/ZigaoWang/zigzag/issues/964))
