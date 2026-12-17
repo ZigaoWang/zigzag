@@ -200,8 +200,9 @@
   Test: InPageMiniHostTests.expandKeepsTheSameLivePage
 
 ## A part of a page in Zigzag Mini
-- Move Section to Zigzag Mini in a page's right-click menu → the page shows the picker: the block under the pointer is outlined with its tag and size, inline text counts as the block around it, and a click confirms it for Zigzag Mini while Esc cancels; a toast gives the hint, the page sees none of the picker's clicks, and a click or Esc the page makes up itself picks nothing.
+- Move Section to Zigzag Mini in a page's right-click menu → the page shows the picker with the right-clicked block already outlined with its tag and size; moving the pointer outlines the block under it instead, inline text counts as the block around it, and a click or Return confirms the outlined block for Zigzag Mini while Esc cancels; a toast gives the hint, the page sees none of the picker's clicks, and a click, Return or Esc the page makes up itself does nothing.
   Test: MiniSectionTests.thePickerNamesItsHandlerAndWalksToTheBlock
+  Test: MiniSectionTests.thePickerStartsOnTheRightClickedBlock
   Test: MiniSectionTests.thePickerOutlinesConfirmsAndCancelsOnThePage
   Test: MiniSectionTests.thePickerOutlinesTheBoxAndItFollowsWithoutLayingThePageOutAgain
 - The picked section opens in a Zigzag Mini window at the element's size with Keep on Top on, scaled so the block fills the window, never over the page; its toolbar follows Settings › Zigzag Mini › Hide the Mini’s toolbar when not in use, and Show the Whole Page returns to the whole page.
