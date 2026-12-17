@@ -89,4 +89,24 @@ struct ExtensionImportQueueTests {
         _ = await ExtensionImport.install(items.map { ($0, $0.id) }, with: Self.steps(log)) { index, item in seen.append("\(index) \(item.name)") }
         #expect(seen == ["0 A", "1 B"])
     }
+
+    @Test func stoppingWhilePreparingThrowsAwayReadyAndInFlightAndStopsTheRest() async {
+        let log = Log()
+        let items = [Self.found("a", "A"), Self.found("b", "B"), Self.found("c", "C")]
+        let steps = ExtensionImport.Steps<String>(
+            prepare: { id in
+                log.calls.append("prepare \(id.prefix(1))")
+                if id == items[1].id { withUnsafeCurrentTask { $0?.cancel() } }
+                await Task.yield()
+                return .success(id)
+            },
+            finish: { id in .success("Name \(id.prefix(1))") },
+            discard: { log.discarded.append(String($0.prefix(1))) },
+            pause: .zero)
+        let task = Task { @MainActor in await ExtensionImport.prepare(items, with: steps) }
+        let result = await task.value
+        #expect(result.ready.isEmpty)
+        #expect(log.calls == ["prepare a", "prepare b"])
+        #expect(log.discarded.sorted() == ["a", "b"])
+    }
 }

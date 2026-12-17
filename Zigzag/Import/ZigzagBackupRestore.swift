@@ -239,8 +239,9 @@ extension ZigzagBackup {
     // MARK: Restoring
 
     /// File › Import with a backup chosen: merges it in, opens its open tabs (they wait to load), adds its history and,
-    /// with `settings`, puts in its settings.
-    static func restore(_ url: URL, settings useSettings: Bool) async -> ImportCoordinator.Summary {
+    /// with `settings`, puts in its settings. `undo`: the library and tabs it writes are recorded around the write and
+    /// the restored window's tabs; its history is recorded as it is added.
+    static func restore(_ url: URL, settings useSettings: Bool, undo: ImportUndo? = nil) async -> ImportCoordinator.Summary {
         var summary = ImportCoordinator.Summary(source: url.lastPathComponent)
         let backup: ZigzagBackup
         var skipped: Int
@@ -265,7 +266,13 @@ extension ZigzagBackup {
         skipped += iconsSkipped + backgroundsSkipped
         let library = Library.shared
         let merge = backup.merged(into: library.contents, icons: icons, backgrounds: backgrounds)
-        library.importing(into: Profile.defaultID) { library.replaceContents(merge.contents) }
+        // Marked here, after the await above and just before the write: edits made while icons were restored are
+        // the person's, not this import's.
+        var mark: ImportUndo.Marks?
+        library.importing(into: Profile.defaultID) {
+            mark = undo?.mark()
+            library.replaceContents(merge.contents)
+        }
         summary.bookmarks = merge.pinned + merge.favorites
         summary.spaces = merge.spaces
 
@@ -276,14 +283,24 @@ extension ZigzagBackup {
             }
             summary.tabs = ArcImporter.openInWindow(rows)
         }
+        // Right after the restored window is opened: the library write and the tabs it opened are this import's.
+        undo?.record(since: mark)
         for profile in backup.history ?? [] {
             let here = merge.profileIDs[profile.profile] ?? Profile.defaultID
-            summary.addHistory(Profiles.shared.profile(here).history.importVisits(profile.visits.map { ($0.url, $0.title, $0.count, $0.lastVisit) }, limit: .max))
+            let entries = profile.visits.map { ($0.url, $0.title, $0.count, $0.lastVisit) }
+            if let undo {
+                let (result, changes) = Profiles.shared.profile(here).history.importVisitsRecording(entries, limit: .max)
+                summary.addHistory(result)
+                undo.record(history: changes, in: here)
+            } else {
+                summary.addHistory(Profiles.shared.profile(here).history.importVisits(entries, limit: .max))
+            }
         }
         if useSettings, let settings = backup.settings {
             apply(settings, to: .standard, profiles: Set(library.profiles.map(\.id)), icons: icons)
             if let engine = settings.searchEngine, engine != .fromExtension { library.searchEngine = engine }
             if let language = settings.language, Bundle.main.localizations.contains(language) { AppLanguage.chosen = language }
+            undo?.record(settingsCame: true)
             summary.notes.append(String(localized: "Your settings came over too. Some take effect the next time Zigzag opens.",
                                         comment: "Note in the Import window after a Zigzag backup's settings were restored."))
         }

@@ -272,6 +272,8 @@ nonisolated enum SignInImporter {
         /// Already here for the same name, domain and path: Zigzag's own stays.
         var kept = 0
         var failed = 0
+        /// The cookies actually set, kept so a stopped import can take them back (`takeBack`).
+        var set: [Cookie] = []
     }
 
     /// The same cookie whether or not its domain has a leading dot, so a host cookie here and a domain cookie
@@ -294,6 +296,7 @@ nonisolated enum SignInImporter {
         var taken = Set(await store.allCookies().map { Key($0.name, $0.domain, $0.path) })
         let alreadyHere = taken
         var ready: [HTTPCookie] = []
+        var brought: [Cookie] = []
         var sites = Set<String>()
         for cookie in cookies {
             let key = Key(cookie.name, cookie.domain, cookie.path)
@@ -301,6 +304,7 @@ nonisolated enum SignInImporter {
             guard taken.insert(key).inserted else { continue }
             guard let http = cookie.httpCookie else { applied.failed += 1; continue }
             ready.append(http)
+            brought.append(cookie)
             sites.insert(cookie.site)
         }
         // In batches, letting the window draw between them: thousands of cookies at once would stall it.
@@ -320,7 +324,33 @@ nonisolated enum SignInImporter {
         }
         applied.cookies = ready.count
         applied.sites = sites.count
+        applied.set = brought
         return applied
+    }
+
+    /// Takes back the cookies `apply` set, where they still hold what it set. A cookie the site changed since stays,
+    /// as does one already gone. Returns how many went and for which sites.
+    @MainActor
+    static func takeBack(_ cookies: [Cookie], from store: WKHTTPCookieStore) async -> (cookies: Int, sites: Set<String>) {
+        let here = Dictionary(await store.allCookies().map { (Key($0.name, $0.domain, $0.path), $0) }, uniquingKeysWith: { first, _ in first })
+        var doomed: [HTTPCookie] = []
+        var sites = Set<String>()
+        for cookie in cookies {
+            guard let current = here[Key(cookie.name, cookie.domain, cookie.path)], current.value == cookie.value else { continue }
+            doomed.append(current)
+            sites.insert(cookie.site)
+        }
+        var index = 0
+        while index < doomed.count {
+            let batch = Array(doomed[index..<min(index + 400, doomed.count)])
+            index += batch.count
+            await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+                let left = Countdown(batch.count) { done.resume() }
+                for cookie in batch { store.delete(cookie) { left.tick() } }
+            }
+            await Task.yield()
+        }
+        return (doomed.count, sites)
     }
 
     /// Runs `done` once every one of `count` calls has come back.

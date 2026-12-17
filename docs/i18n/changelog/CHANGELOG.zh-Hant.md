@@ -71,6 +71,7 @@
 - 沒有任何空間的資料庫檔案現在會像無法讀取的檔案一樣被放到一旁，啟動時顯示提示，而不會被新的資料庫覆蓋。以前，其中的所有收藏、分割畫面和設定都會被取代。 ([#841](https://github.com/ZigaoWang/zigzag/issues/841))
 - 打開 Zigzag 時如果瀏覽記錄檔案被佔用，你瀏覽的頁面在結束時不會再遺失：Zigzag 會繼續嘗試開啟檔案，開啟後儲存這些頁面，如果一直被佔用會提示一次。匯入瀏覽記錄現在要麼全部加入，要麼一頁都不加，失敗時會告訴你。 ([#844](https://github.com/ZigaoWang/zigzag/issues/844), [#845](https://github.com/ZigaoWang/zigzag/issues/845))
 - 結束時的提示現在只計算會暫停、下次啟動後能繼續的下載，並清楚說明哪些會被取消，例如頁面自己產生的檔案或私密視窗裡的下載。下載項目列表也會在 Zigzag 結束前寫入磁碟。 ([#846](https://github.com/ZigaoWang/zigzag/issues/846), [#869](https://github.com/ZigaoWang/zigzag/issues/869))
+- 匯入過程中停止匯入或關閉匯入視窗時，現在會先詢問，並說明已經匯入的內容：「保留已匯入的內容」會將摘要留在畫面上，「復原」會收回此前匯入且此後未發生變化的空間、書籤、密碼、瀏覽記錄和登入狀態。 ([#872](https://github.com/ZigaoWang/zigzag/issues/872))
 - 書籤、下載項目和下載規則現在能察覺由較新版本 Zigzag 寫入的檔案或無法讀取的檔案：較新的檔案保持原樣，絕不會被覆寫；無法讀取的檔案會放在旁邊保留，並有提示說明，而不是讓清單直接從空白開始。 ([#840](https://github.com/ZigaoWang/zigzag/issues/840))
 - 在網址列、命令列、尋找列或重新命名時輸入過之後，在頁面上按 ⌘Z 不會再讓 Zigzag 結束。離開輸入框後，它的輸入會從視窗的還原中移除，⌘Z 會像以前一樣還原你在側邊欄的上一次變更。以前它可能會把舊的輸入重新套用到已經改變的文字上，導致當機。 ([#786](https://github.com/ZigaoWang/zigzag/issues/786))
 - 從螢幕邊緣拉出的側邊欄裡的頁面，不會再讓瀏覽器頁面一片空白、沒有分頁能接收鍵盤，直到重新啟動 Zigzag。收起途中被打斷的頁面現在總會回到它的分頁。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#798](https://github.com/ZigaoWang/zigzag/issues/798))

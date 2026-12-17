@@ -1,0 +1,26 @@
+# Importing
+
+## Stopping an import
+- Stop while importing, or closing the Import window then → Stop importing?, saying what has come over so far and which browser is still at it; Cancel goes on importing, and the window stays.
+  Test: ImportStopTests.theStopQuestionSaysWhatCameAndWhatIsStillComing
+  Test: ImportStopTests.stopIsOfferedAndClosingAsksFirst
+  Test: ImportStopShots.theStopButtonAndQuestion
+- Keep What Came → the import stops and its window stays with the summary of what came over, rather than closing over it; Done closes it.
+  Test: ImportStopTests.keepWhatCameShowsTheSummary
+  Test: ImportStopTests.keepWhatCameHidesAnUnfinishedExtensionsRow
+  Test: ImportStopShots.keepWhatCameLeavesTheSummary
+- Undo It → what the import wrote is taken back where each store still has it as the import left it: spaces, favorites and pinned pages, bookmarks, passwords, history, sign-ins, extensions and the tabs it opened. What changed since stays, and the summary names it.
+  Test: ImportStopTests.theLibraryComesBack
+  Test: ImportStopTests.passwordsComeBack
+  Test: ImportStopTests.historyUndoTakesBackOnlyTheImportsRows
+  Test: ImportStopTests.arcHistoryIsRecordedForUndo
+  Test: ImportStopShots.undoItShowsWhatWasTakenBack
+- Bookmark undo takes back only the pages and folders the import added, where they still hold what it created: one edited, moved or deleted since, or a folder something was later put in, stays and the summary says so.
+  Test: ImportStopTests.bookmarksUndoRemovesAddedPagesAndFolders
+  Test: ImportStopTests.bookmarksUndoLeavesChangedMovedLaterAndDeletedAlone
+- A page visited again since the import, or a password changed since → it stays as it is now, not as the import left it.
+  Test: ImportStopTests.historyUndoLeavesAPageVisitedAgain
+- Undo It with nothing come over yet → says so, and the window can still be closed with Done.
+  Test: ImportStopTests.undoWithNothingToTakeBackSaysSo
+- Stopping also ends what is still waiting: browsers not started yet are not run, and extensions being prepared or downloaded are discarded rather than added.
+  Test: ExtensionImportQueueTests.stoppingWhilePreparingThrowsAwayReadyAndInFlightAndStopsTheRest

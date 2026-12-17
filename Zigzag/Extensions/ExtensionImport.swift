@@ -23,21 +23,30 @@ enum ExtensionImport {
         var pause: Duration = .milliseconds(400)
     }
 
-    /// Gets each one ready, in order. Stopped (the window closed), what was ready is thrown away.
+    /// Gets each one ready, in order. Stopped (the window closed, or Stop pressed), a download in flight is aborted and
+    /// both what was ready and anything that just finished downloading are thrown away.
     @MainActor static func prepare<P>(_ found: [ChromiumExtensions.Found], with steps: Steps<P>,
                            progress: (Int) -> Void = { _ in }) async -> (ready: [(ChromiumExtensions.Found, P)], failed: [Failure]) {
         var ready: [(ChromiumExtensions.Found, P)] = [], failed: [Failure] = []
+        func stopped() -> (ready: [(ChromiumExtensions.Found, P)], failed: [Failure]) {
+            ready.forEach { steps.discard($0.1) }
+            return ([], failed)
+        }
         for (index, item) in found.enumerated() {
-            if Task.isCancelled {
-                ready.forEach { steps.discard($0.1) }
-                return ([], failed)
-            }
+            if Task.isCancelled { return stopped() }
             progress(index)
-            switch await steps.prepare(item.id) {
+            if Task.isCancelled { return stopped() }
+            let result = await steps.prepare(item.id)
+            if Task.isCancelled {
+                if case .success(let prepared) = result { steps.discard(prepared) }
+                return stopped()
+            }
+            switch result {
             case .success(let prepared): ready.append((item, prepared))
             case .failure(let error): failed.append(Failure(found: item, reason: error.reason))
             }
         }
+        if Task.isCancelled { return stopped() }
         return (ready, failed)
     }
 

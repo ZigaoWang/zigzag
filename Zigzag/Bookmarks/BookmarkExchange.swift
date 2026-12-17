@@ -24,6 +24,15 @@ enum BookmarkExchange {
         }
     }
 
+    /// What an import added to the bookmarks: the pages, and the folders it made for them, in the order added.
+    nonisolated struct Added: Sendable, Equatable {
+        var pages: [UUID] = []
+        var folders: [UUID] = []
+        /// How many bookmarks (not folders) came.
+        var count: Int { pages.count }
+        var isEmpty: Bool { pages.isEmpty && folders.isEmpty }
+    }
+
     // MARK: Merging
 
     /// `incoming` added to `tree`: a browser's bar into the Bookmarks Bar, the rest into Other Bookmarks, each in its
@@ -31,20 +40,32 @@ enum BookmarkExchange {
     /// in, as `BookmarkAddress.canBookmark` has it, whatever a source hands over. How many came.
     @discardableResult
     nonisolated static func merge(_ incoming: [Incoming], into tree: inout BookmarkTree) -> Int {
+        mergeAdded(incoming, into: &tree).pages.count
+    }
+
+    /// `merge`, also naming every page and folder it added, in the order it added them.
+    nonisolated static func mergeAdded(_ incoming: [Incoming], into tree: inout BookmarkTree) -> Added {
         var folders: [String: UUID] = [:]
         var known: [UUID: Set<String>] = [:]
+        var added = Added()
         func folder(_ path: [String], under root: UUID) -> UUID {
             var at = root
             for name in path {
                 let key = at.uuidString + "/" + name
                 if let found = folders[key] { at = found; continue }
-                let made = tree.folder(named: name, in: at)
-                folders[key] = made
-                at = made
+                if let existing = tree.children(of: at).first(where: { $0.isFolder && $0.title == name }) {
+                    folders[key] = existing.id
+                    at = existing.id
+                    continue
+                }
+                let made = BookmarkItem.folder(name)
+                guard let id = tree.add(made, to: at) else { continue }
+                added.folders.append(id)
+                folders[key] = id
+                at = id
             }
             return at
         }
-        var added = 0
         for page in incoming {
             // The sources already keep to web addresses; this guard keeps a new one from making a `javascript:` or
             // `file:` bookmark the page would later open.
@@ -55,8 +76,9 @@ enum BookmarkExchange {
             }
             let key = BookmarkAddress.key(page.url)
             guard known[target]?.insert(key).inserted == true else { continue }
-            tree.add(.page(page.url, title: page.title), to: target)
-            added += 1
+            if let id = tree.add(.page(page.url, title: page.title), to: target) {
+                added.pages.append(id)
+            }
         }
         return added
     }
@@ -161,8 +183,8 @@ enum BookmarkExchange {
                 return
             }
             let added = await importPages(read.pages, into: profile, in: controller)
-            let text = added > 0
-                ? String(localized: "Imported \(Words.list([String(localized: "\(added) bookmarks", comment: "Item in a list of what a browser holds or what came over, in the Import window.")])) from \(source.name).",
+            let text = added.count > 0
+                ? String(localized: "Imported \(Words.list([String(localized: "\(added.count) bookmarks", comment: "Item in a list of what a browser holds or what came over, in the Import window.")])) from \(source.name).",
                          comment: "Import window: a list like “214 passwords and 86 bookmarks”, then a browser's name, like Chrome.")
                 : String(localized: "Nothing new to bring over from \(source.name).", comment: "Import window. The placeholder is a browser's name, like Chrome.")
             Toast.show(text, symbol: "book", duration: Toast.confirmationDuration, in: controller)
@@ -178,22 +200,24 @@ enum BookmarkExchange {
     }
 
     /// Merges off the main thread into the bookmarks as they are, and puts the result in as one change; merged
-    /// again if they changed meanwhile. How many came.
+    /// again if they changed meanwhile. Returns the exact pages and folders it added, or an empty result.
     @discardableResult
-    static func importPages(_ pages: [Incoming], into profile: UUID, in controller: BrowserWindowController?) async -> Int {
+    static func importPages(_ pages: [Incoming], into profile: UUID, in controller: BrowserWindowController?) async -> Added {
         let store = BookmarkStore.shared
         await withCheckedContinuation { done in store.whenLoaded { done.resume() } }
         for _ in 0..<3 {
             let before = store.tree(profile)
-            let (after, added, entries) = await Task.detached(priority: .userInitiated) { () -> (BookmarkTree, Int, [UUID: BookmarkStore.Entry]) in
+            let (after, added, entries) = await Task.detached(priority: .userInitiated) { () -> (BookmarkTree, Added, [UUID: BookmarkStore.Entry]) in
                 var tree = before
-                let added = merge(pages, into: &tree)
+                let added = mergeAdded(pages, into: &tree)
                 var entries: [UUID: BookmarkStore.Entry] = [:]
-                for page in tree.allPages where before[page.id] == nil { entries[page.id] = BookmarkStore.Entry(page) }
+                for id in added.pages {
+                    if let page = tree[id] { entries[id] = BookmarkStore.Entry(page) }
+                }
                 return (tree, added, entries)
             }.value
             guard store.tree(profile) == before else { continue }
-            guard added > 0 else { return 0 }
+            guard !added.isEmpty else { return added }
             store.importing.send((true, profile))
             store.set(after, for: profile, entries: entries)
             store.importing.send((false, profile))
@@ -201,7 +225,7 @@ enum BookmarkExchange {
                                              profile: profile, from: after, to: before)
             return added
         }
-        return 0
+        return Added()
     }
 
     // MARK: Exporting
