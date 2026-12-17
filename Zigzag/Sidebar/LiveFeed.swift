@@ -186,7 +186,7 @@ nonisolated enum LiveFeedParser {
             // RSS without a link: a guid that is the page's address stands in.
             let guidLink = kind == .rss && draft.guidIsLink ? draft.guid : nil
             guard let raw = draft.alternate ?? draft.link ?? guidLink ?? draft.about,
-                  let url = FeedText.pageURL(raw, base: draft.base) else { return nil }
+                  let url = FeedText.pageURL(raw, base: draft.base, allowingMagnet: true) else { return nil }
             let date = (draft.published ?? draft.updated).flatMap(FeedDates.parse) ?? draft.updated.flatMap(FeedDates.parse)
             let title = draft.title.flatMap { draft.titleIsHTML ? FeedText.title($0) : FeedText.plainTitle($0) } ?? FeedText.fallbackTitle(for: url)
             let key = draft.guid.flatMap { $0.isEmpty ? nil : $0 } ?? draft.about ?? url.absoluteString
@@ -200,9 +200,13 @@ nonisolated enum FeedText {
     /// The longest a title is kept.
     static let maxTitle = 300
 
-    /// A web address for a link, resolved against `base`; nil for anything but http and https.
-    static func pageURL(_ raw: String, base: URL) -> URL? {
+    /// A web address for a link, resolved against `base`; nil for anything but http and https, and magnet when allowed.
+    static func pageURL(_ raw: String, base: URL, allowingMagnet: Bool = false) -> URL? {
         let trimmed = decodeEntities(raw.trimmingCharacters(in: .whitespacesAndNewlines))
+        if allowingMagnet, trimmed.lowercased().hasPrefix("magnet:") {
+            let url = URL(string: trimmed) ?? trimmed.addingPercentEncoding(withAllowedCharacters: .urlFragmentAllowed.union(["#", "%"])).flatMap { URL(string: $0) }
+            return url?.scheme?.lowercased() == "magnet" ? url : nil
+        }
         // An address with spaces or other unescaped characters in it, escaped.
         let escaped = trimmed.addingPercentEncoding(withAllowedCharacters: .urlFragmentAllowed.union(["#", "%"])) ?? trimmed
         guard !trimmed.isEmpty, let url = (URL(string: trimmed, relativeTo: base) ?? URL(string: escaped, relativeTo: base))?.absoluteURL,
@@ -232,9 +236,20 @@ nonisolated enum FeedText {
 
     /// The host and path, for an entry with no title.
     static func fallbackTitle(for url: URL) -> String {
+        if url.scheme?.lowercased() == "magnet" { return magnetTitle(url) }
         let host = url.host() ?? ""
         let path = url.path() == "/" ? "" : url.path()
         return (host.hasPrefix("www.") ? String(host.dropFirst(4)) : host) + path
+    }
+
+    /// A magnet link's `dn` name, else its btih hash, else the link itself.
+    static func magnetTitle(_ url: URL) -> String {
+        let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.percentEncodedQueryItems ?? []
+        let name = items.first { $0.name == "dn" }?.value.flatMap { $0.replacingOccurrences(of: "+", with: " ").removingPercentEncoding }
+        if let name = name.flatMap(plainTitle) { return name }
+        let hash = items.compactMap { $0.name == "xt" ? $0.value?.removingPercentEncoding : nil }
+            .first { $0.lowercased().hasPrefix("urn:btih:") }.map { String($0.dropFirst(9)) }
+        return hash.flatMap(plainTitle) ?? plainTitle(url.absoluteString) ?? "magnet"
     }
 
     /// The named entities feeds use most, past the five XML has.
