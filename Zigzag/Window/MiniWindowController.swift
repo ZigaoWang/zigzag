@@ -23,6 +23,22 @@ enum MiniChromeLayout {
     }
 }
 
+/// Where a Mini is presented: a window of its own, or in a browser page as the peek and the edge preview are.
+enum MiniPresentation {
+    case standalone
+    case inPage
+}
+
+/// How a Mini presents its chrome: a strip above the page in a window of its own, or over the page, out of the way
+/// until the pointer comes near the top. Every variant shares `MiniRootView`'s overlay chrome; the mode only decides
+/// whether one uses it.
+enum MiniChromePresentation {
+    /// The page under the strip, as a standalone Mini has always shown it.
+    case inWindow
+    /// The page fills the card, and the strip drops over it near the pointer, as the in-page preview's does.
+    case overlay
+}
+
 /// Where the docked Mini sits in the page, and how its frame follows a resized page.
 enum MiniDockLayout {
     /// The frame the old Peek used: 8% of the page card in from each side, 4.8% above and below.
@@ -163,7 +179,15 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     let root = MiniRootView()
     private var strip: MiniStripView { root.strip }
     /// The Mini is presented in a page: dimmed page, click-out and Esc, the same root and page.
-    private(set) var isDockedInPage = false
+    private(set) var presentation: MiniPresentation = .standalone
+    /// Whether that presentation is in a page, kept as the name most of the code knows it by.
+    var isDockedInPage: Bool { presentation == .inPage }
+    /// How the chrome sits: above the page in a window of its own, or over it and out of the way until needed. Shared
+    /// by every Mini variant, set as the window is made.
+    private(set) var chromePresentation: MiniChromePresentation = .inWindow
+    /// Whether this Mini keeps above other windows whenever it is a window of its own. In a page there is nothing to
+    /// keep above; a variant that wants it sets this as it opens, and it applies on promotion too.
+    var keepsOnTopAsWindow = false
     /// The page this Mini is docked in, while it is: a browser card or the screen-edge sidebar's pane.
     private weak var dockedHost: (any MiniDockHosting)?
     /// Where the docked Mini sits on screen, kept for anything that asks while the child window is ordered out.
@@ -339,6 +363,49 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     /// Size for the next window.
     static var openingSize: NSSize { size(remembered: rememberedSize) }
 
+    // MARK: - Opening one
+
+    /// Makes every Mini here and records it once, whatever opened it: a link, a moved tab, a page, the edge preview,
+    /// or a relaunch.
+    private static func make(tab: Tab, frame: NSRect, overFullScreen: Bool,
+                             chrome: MiniChromePresentation = .inWindow,
+                             deferPage: Bool = false) -> MiniWindowController {
+        let controller = MiniWindowController(tab: tab, frame: frame, overFullScreen: overFullScreen,
+                                              chrome: chrome, deferPage: deferPage)
+        all.append(controller)
+        return controller
+    }
+
+    /// Brings a made Mini in the one way every variant does: docked when the host takes it, otherwise as a window of
+    /// its own. The page has the keyboard before the window comes forward where that matters, so WebKit doesn't take
+    /// it for a Tab from the end and scroll to the page's last link.
+    @discardableResult
+    private static func present(_ controller: MiniWindowController, from origin: NSRect? = nil,
+                                focusesPage: Bool = true, focusBeforeAppear: Bool = true,
+                                dockedIn host: (any MiniDockHosting)? = nil,
+                                quiet: Bool = false, reveal: Bool = true,
+                                notifiesExtensions: Bool = true,
+                                appearsWhenNotDocked: Bool = true) -> MiniWindowController {
+        if let host {
+            controller.attachDocked(in: host, quiet: quiet, reveal: reveal)
+            if controller.isDockedInPage {
+                if notifiesExtensions, #available(macOS 15.4, *) { ExtensionCenter.miniOpened(controller) }
+                return controller
+            }
+            // No host window to be a child of after all: carry on as the standalone Mini, as if it had never docked.
+            guard appearsWhenNotDocked else { return controller }
+        }
+        if focusesPage, focusBeforeAppear, let webView = controller.tab.webView {
+            controller.window?.makeFirstResponder(webView)
+        }
+        controller.appear(from: origin)
+        if focusesPage, !focusBeforeAppear, let webView = controller.tab.webView {
+            controller.window?.makeFirstResponder(webView)
+        }
+        if notifiesExtensions, #available(macOS 15.4, *) { ExtensionCenter.miniOpened(controller) }
+        return controller
+    }
+
     /// Opens one on `url`. `origin`: where it grows from (the quick open bar); without it, screen center, cascaded
     /// below existing ones. `httpFallback`: `url` is https for a scheme-less address, retried over http if unreachable
     /// (`CommandRanker.Destination`).
@@ -354,12 +421,10 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         tab.isSearchTab = isSearch
         // Before the window is created, since it loads during setup.
         tab.firstLoad.httpFallback = httpFallback
-        let controller = MiniWindowController(tab: tab, frame: frame, overFullScreen: overFullScreen ?? (NSApp.keyWindow?.styleMask.contains(.fullScreen) == true))
-        all.append(controller)
+        let controller = make(tab: tab, frame: frame,
+                              overFullScreen: overFullScreen ?? (NSApp.keyWindow?.styleMask.contains(.fullScreen) == true))
         Diagnostics.note("Zigzag Mini opened", site: url.host())
-        controller.appear(from: origin)
-        if #available(macOS 15.4, *) { ExtensionCenter.miniOpened(controller) }
-        if let webView = controller.tab.webView { controller.window?.makeFirstResponder(webView) }
+        present(controller, from: origin, focusBeforeAppear: false)
         if fromAnotherApp {
             // From a link in another app, as Little Arc: only this window comes forward, the browser windows stay
             // where they were, and closing it goes back to the app the link came from.
@@ -385,14 +450,10 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         let frame = point.map { Self.frame(size: size, under: NSRect(origin: $0, size: .zero), in: area) }
             ?? Self.frame(size: size, in: area, taken: taken, around: browser.map { NSPoint(x: $0.frame.midX, y: $0.frame.midY) })
         tab.pageHolder?.removeFromSuperview()
-        let controller = MiniWindowController(tab: tab, frame: frame, overFullScreen: browser?.styleMask.contains(.fullScreen) == true)
-        all.append(controller)
+        let controller = make(tab: tab, frame: frame,
+                              overFullScreen: browser?.styleMask.contains(.fullScreen) == true)
         Diagnostics.note("Zigzag Mini opened", site: tab.url?.host())
-        // The page has the keyboard before the window comes forward: given it as the window becomes key, WebKit takes
-        // it for a Tab from the end and focuses the page's last link, scrolling down to it.
-        if let webView = controller.tab.webView { controller.window?.makeFirstResponder(webView) }
-        controller.appear(from: nil)
-        if #available(macOS 15.4, *) { ExtensionCenter.miniOpened(controller) }
+        present(controller)
         return controller
     }
 
@@ -408,38 +469,28 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     /// opener and the returned controller's web view is the one WebKit asked for.
     @discardableResult
     static func open(fromPage url: URL?, configuration: WKWebViewConfiguration?, opener: Tab?, in browser: BrowserWindowController,
-                     by sender: Tab.LoadSender = .page, dockedIn: BrowserWindowController? = nil) -> MiniWindowController {
+                     by sender: Tab.LoadSender = .page, dockedIn: BrowserWindowController? = nil,
+                     size: NSSize? = nil, chrome: MiniChromePresentation = .inWindow) -> MiniWindowController {
         let window = browser.window
         let root = browser.root
         let page = window.map { $0.convertToScreen(root.convert(root.cardFrame, to: nil)) }
         let screen = page.flatMap { p in NSScreen.screens.first { $0.frame.contains(NSPoint(x: p.midX, y: p.midY)) } } ?? window?.screen ?? NSScreen.main
         let area = screen?.visibleFrame ?? NSRect(origin: .zero, size: Tokens.Metric.windowDefaultSize)
-        let frame = Self.frame(size: openingSize, in: area, taken: all.compactMap { $0.window?.frame }, around: page.map { NSPoint(x: $0.midX, y: $0.midY) })
+        let frame = Self.frame(size: size ?? openingSize, in: area, taken: all.compactMap { $0.window?.frame },
+                               around: page.map { NSPoint(x: $0.midX, y: $0.midY) })
         // With a configuration from the page that opened it, it's in that page's profile, so in its space.
         let spaceID = (configuration != nil ? opener?.spaceID : nil) ?? browser.tabManager.currentSpaceID
         let tab = Tab(url: url, spaceID: spaceID, configuration: configuration)
         tab.privateStore = browser.tabManager.privateStore
         tab.opener = opener
         tab.firstLoad.sender = sender
-        let controller = MiniWindowController(tab: tab, frame: frame, overFullScreen: window?.styleMask.contains(.fullScreen) == true)
+        let controller = make(tab: tab, frame: frame,
+                              overFullScreen: window?.styleMask.contains(.fullScreen) == true, chrome: chrome)
         controller.fromPage = true
         controller.source = browser
         controller.sourceTab = opener
-        all.append(controller)
         Diagnostics.note("Zigzag Mini opened", site: url?.host(), "from a page", isPrivate: tab.isPrivate)
-        if let host = dockedIn {
-            controller.attachDocked(in: host)
-            if controller.isDockedInPage {
-                // The docked Mini is still a Mini window for extensions, as the standalone one is.
-                if #available(macOS 15.4, *) { ExtensionCenter.miniOpened(controller) }
-                return controller
-            }
-            // No browser window to be a child of after all: the standalone Mini, as if it had never been docked.
-        }
-        if let webView = controller.tab.webView { controller.window?.makeFirstResponder(webView) }
-        controller.appear(from: nil)
-        if #available(macOS 15.4, *) { ExtensionCenter.miniOpened(controller) }
-        return controller
+        return present(controller, dockedIn: dockedIn)
     }
 
     /// Opens a Mini for a row's page, docked in the host. The page is on loan: closing the Mini gives it back to the
@@ -462,17 +513,17 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         // Mini already has the page's room, never at the remembered window's size to be resized after it is visible.
         let room = edge.dockCardFrame(in: edge.dockPageFrame).size
         let size = room.width > 1 && room.height > 1 ? room : openingSize
-        let controller = MiniWindowController(tab: tab, frame: NSRect(origin: .zero, size: size),
-                                              overFullScreen: false, docked: true, deferPage: deferPage)
+        let controller = make(tab: tab, frame: NSRect(origin: .zero, size: size), overFullScreen: false,
+                              chrome: .overlay, deferPage: deferPage)
         controller.fromPage = true
         controller.source = browser
         controller.sourceTab = tab
         controller.borrowed = borrow
         // The row keeps its place in the list: the Mini has its page, not its tab.
         controller.tab.isOutsideTabList = borrow.wasOutsideTabList
-        all.append(controller)
         Diagnostics.note("Zigzag Mini opened", site: url.host(), "from the edge sidebar")
-        controller.attachDocked(in: edge, quiet: true, reveal: reveal)
+        present(controller, dockedIn: edge, quiet: true, reveal: reveal,
+                notifiesExtensions: false, appearsWhenNotDocked: false)
         guard controller.isDockedInPage else {
             all.removeAll { $0 === controller }
             controller.window?.close()
@@ -661,10 +712,9 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     /// of the page. `quiet`: shown without taking the keyboard, as the edge sidebar's preview is.
     func attachDocked(in host: any MiniDockHosting, quiet: Bool = false, reveal: Bool = true) {
         guard let window, let parent = host.dockParentWindow else { return }
-        isDockedInPage = true
+        presentation = .inPage
         dockedHost = host
-        root.chromeOverlay = true
-        root.setChromeRevealed(false, animated: false)
+        setChromePresentation(.overlay)
         strip.trafficLightsWidth = 0
         refreshStrip()
         if let dim = host.dockShowDim(owner: self, onClick: { [weak self] in self?.closeInPage(asking: true) }) {
@@ -689,7 +739,6 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         parent.addChildWindow(window, ordered: .above)
         observeDockedParent()
         layoutInDock(force: true)
-        installChromePointerMonitor()
         if quiet {
             window.orderFront(nil)
         } else {
@@ -818,7 +867,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         dockedHost?.dockHideDim(owner: self)
         inPageMiniDim = nil
         dockedHost = nil
-        isDockedInPage = false
+        presentation = .standalone
         isCoveredInDock = false
         isTransitioningWithParent = false
         dockedScreenFrame = nil
@@ -836,8 +885,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         releaseDock()
         // A child of a Keep on Top browser window inherits its level; out of the page it is an ordinary window again.
         window.level = .normal
-        root.chromeOverlay = false
-        root.setChromeRevealed(true, animated: false)
+        setChromePresentation(.inWindow)
         (window as? BrowserWindow)?.isOverlayChild = false
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
         window.titlebarAppearsTransparent = true
@@ -860,6 +908,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         // The root was kept clear for the child; now the window is a window again and the space paints it as one.
         root.paint(space, isPrivate: isPrivate, animated: false)
         refreshStrip()
+        if keepsOnTopAsWindow { KeepOnTop.set(true, for: window) }
     }
 
     /// The parent window's moves that do not come through the page's own layout: full screen, resizes and screens.
@@ -942,14 +991,31 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         DispatchQueue.main.asyncAfter(deadline: .now() + max(0, duration) + 0.02, execute: work)
     }
 
-    /// The pointer over the browser or the docked Mini: near the top the strip comes down; away from it, it goes back up.
+    /// Sets how the chrome sits and keeps the shared overlay behaviour in step: the page fills the card and the strip
+    /// starts away, or the strip is above the page again. Both docked Minis and standalone windows use this; nothing
+    /// else turns overlay chrome on or handles its pointer.
+    func setChromePresentation(_ presentation: MiniChromePresentation) {
+        chromePresentation = presentation
+        root.chromeOverlay = presentation == .overlay
+        root.setChromeRevealed(presentation != .overlay, animated: false)
+        if presentation == .overlay {
+            installChromePointerMonitor()
+        } else {
+            removeChromePointerMonitor()
+            window?.acceptsMouseMovedEvents = false
+        }
+    }
+
+    /// The pointer over the Mini or the page it is docked in: near the top the strip comes down; away from it, it goes
+    /// back up.
     private func installChromePointerMonitor() {
         guard chromePointerToken == nil else { return }
         // The child is the key window while you're in the Mini, so its tracking areas alone would not bring moves in.
         window?.acceptsMouseMovedEvents = true
         chromePointerToken = NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved]) { [weak self] event in
             guard let self, !self.isLeaving, let window = self.window else { return event }
-            guard let point = self.pointInDock(from: event) else { return event }
+            guard let point = self.pointInRoot(from: event) else { return event }
+            self.lastRootPointer = point
             if self.strip.isEditing {
                 self.root.setChromeRevealed(true, animated: false)
             } else {
@@ -959,8 +1025,8 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         }
     }
 
-    /// A move in either window, in the docked Mini's own root coordinates.
-    private func pointInDock(from event: NSEvent) -> NSPoint? {
+    /// A move in either window, in the Mini's own root coordinates: its own, or the page it is docked in.
+    private func pointInRoot(from event: NSEvent) -> NSPoint? {
         guard let window, let source = event.window,
               source === window || source === dockedHost?.dockParentWindow else { return nil }
         if source === window { return root.convert(event.locationInWindow, from: nil) }
@@ -968,6 +1034,10 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         let inMini = window.convertFromScreen(NSRect(origin: onScreen, size: .zero)).origin
         return root.convert(inMini, from: nil)
     }
+
+    /// The last pointer position over this Mini, in root coordinates: after editing ends, the chrome follows it again
+    /// without waiting for the pointer to move.
+    private var lastRootPointer: NSPoint?
 
     /// A pointer position from outside this app's event stream, as the edge sidebar's follow timer has: near the top
     /// the strip comes down; away from it, it goes back up.
@@ -977,6 +1047,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         lastScreenPointer = point
         let inWindow = window.convertFromScreen(NSRect(origin: point, size: .zero)).origin
         let inRoot = root.convert(inWindow, from: nil)
+        lastRootPointer = inRoot
         if strip.isEditing {
             root.setChromeRevealed(true, animated: false)
         } else {
@@ -985,6 +1056,17 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     }
 
     private var lastScreenPointer: NSPoint?
+
+    /// While the address is being edited the chrome stays down; afterward it follows the pointer again, going back
+    /// up after the usual delay when the pointer is away from the top.
+    func chromeEditingChanged() {
+        guard root.chromeOverlay else { return }
+        guard !strip.isEditing else {
+            root.setChromeRevealed(true, animated: false)
+            return
+        }
+        root.pointerMoved(to: lastRootPointer ?? NSPoint(x: root.bounds.midX, y: root.bounds.midY))
+    }
 
     private func removeChromePointerMonitor() {
         if let chromePointerToken { NSEvent.removeMonitor(chromePointerToken) }
@@ -1019,7 +1101,8 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     private var browserKeyToken: NSObjectProtocol?
     private var keepOnTopToken: NSObjectProtocol?
 
-    private init(tab: Tab, frame: NSRect, overFullScreen: Bool, docked: Bool = false, deferPage: Bool = false) {
+    private init(tab: Tab, frame: NSRect, overFullScreen: Bool, chrome: MiniChromePresentation = .inWindow,
+                 deferPage: Bool = false) {
         self.tab = tab
         self.startedWithoutPage = deferPage
         // Back to the page that opened it belongs to a browser window's tabs; here the page is shown outside a tab list,
@@ -1041,11 +1124,10 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
             return self.noteEscape(event)
         }
         window.setAccessibilityTitle(Self.name)
-        // A page that opens already docked is laid out once, in the room it will be shown in: the card is the whole
-        // root from the start, not the window's card under a strip that the docking then takes away.
-        if docked {
-            root.chromeOverlay = true
-            root.setChromeRevealed(false, animated: false)
+        // A page that opens with overlay chrome is laid out once, in the room it will be shown in: the card is the
+        // whole root from the start, not the window's card under a strip that the presentation then takes away.
+        if chrome == .overlay {
+            setChromePresentation(.overlay)
             root.layoutSubtreeIfNeeded()
         }
         // A waiting question while the window isn't key: the edge glows, and clicking it brings the window forward.
@@ -1988,11 +2070,9 @@ extension MiniWindowController {
         let area = NSScreen.main?.visibleFrame ?? NSRect(origin: .zero, size: Tokens.Metric.windowDefaultSize)
         var frame = f.count == 4 ? NSRect(x: f[0], y: f[1], width: f[2], height: f[3]) : nil
         if let rect = frame, !NSScreen.screens.contains(where: { $0.visibleFrame.intersects(rect) }) { frame = nil }
-        let controller = MiniWindowController(tab: tab, frame: frame ?? Self.frame(size: openingSize, in: area, taken: all.compactMap { $0.window?.frame }),
-                                              overFullScreen: false)
-        all.append(controller)
-        controller.appear(from: nil)
-        if #available(macOS 15.4, *) { ExtensionCenter.miniOpened(controller) }
+        let controller = make(tab: tab, frame: frame ?? Self.frame(size: openingSize, in: area, taken: all.compactMap { $0.window?.frame }),
+                              overFullScreen: false)
+        present(controller, focusesPage: false)
         if saved.keepOnTop, let window = controller.window { KeepOnTop.set(true, for: window) }
         return controller
     }
@@ -2066,6 +2146,7 @@ extension MiniWindowController: CommandBarHost {
         linkStatus.hide()
         strip.title.isHidden = true
         strip.isEditing = true
+        chromeEditingChanged()
         strip.layoutSubtreeIfNeeded()
     }
 
@@ -2076,6 +2157,7 @@ extension MiniWindowController: CommandBarHost {
     func commandBarDidHide() {
         strip.title.isHidden = false
         strip.isEditing = false
+        chromeEditingChanged()
     }
 
     /// The field takes the strip's light or dark, not the window's: it sits in the strip.
