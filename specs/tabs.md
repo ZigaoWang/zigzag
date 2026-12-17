@@ -204,17 +204,10 @@
   Test: MiniSectionTests.thePickerNamesItsHandlerAndWalksToTheBlock
   Test: MiniSectionTests.thePickerOutlinesConfirmsAndCancelsOnThePage
   Test: MiniSectionTests.thePickerOutlinesTheBoxAndItFollowsWithoutLayingThePageOutAgain
-- Settings › Zigzag Mini › Open sections in the page off, as it starts → the picked section opens in a standalone Zigzag Mini at the element's size with Keep on Top on, scaled so the block fills the window, and Show the Whole Page returns to the whole page.
-  Test: MiniSectionTests.theInPageSectionSettingIsOffUntilTurnedOn
+- The picked section opens in a Zigzag Mini window at the element's size with Keep on Top on, scaled so the block fills the window, never over the page; its toolbar follows Settings › Zigzag Mini › Hide the Mini’s toolbar when not in use, and Show the Whole Page returns to the whole page.
+  Test: MiniFromPageTests.aPickedSectionOpensAMiniWindowOnTop
   Test: MiniFromPageTests.aStandaloneSectionOpensOnTopAndFollowsTheToolbarSetting
-  Test: MiniFromPageTests.withTheSectionSettingOffAPickedSectionOpensAStandaloneMiniOnTop
   Test: MiniFromPageTests.aSectionMiniOpensAtItsElementsSizeAndKeepsItInView
-- The same setting on → the picked section opens over the page like a ⇧-clicked link, with its toolbar over the page; when the window can't hold it, the section opens as a standalone Mini with Keep on Top on.
-  Test: MiniFromPageTests.aPickedSectionDocksInThePageWhenAllowedAndPromotesOnTop
-  Test: MiniFromPageTests.aPickedSectionFallsBackToAStandaloneMiniWhenTheWindowCannotDock
-- Expand on a section over the page → the same section Mini leaves the page as a window of its own, keeps Keep on Top on, and its toolbar follows Settings › Zigzag Mini › Hide the Mini’s toolbar when not in use; a standalone section Mini does the same.
-  Test: MiniFromPageTests.aPickedSectionDocksInThePageWhenAllowedAndPromotesOnTop
-  Test: MiniFromPageTests.aStandaloneSectionOpensOnTopAndFollowsTheToolbarSetting
 - The section is found again as the window resizes, even where a narrow window moves it on the page; a reload or an anchor on the same page keeps it, another page ends it, and scrolling by hand leaves the page where you put it.
   Test: MiniFromPageTests.aSectionOnAResponsivePageIsFoundWhereItWent
   Test: MiniFromPageTests.aSectionSurvivesAReloadAndEndsOnAnotherPage
