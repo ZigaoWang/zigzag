@@ -371,6 +371,8 @@ struct HistoryStoreTests {
     private static func rows(at path: String) throws -> [(url: String, title: String, count: Int)] {
         var db: OpaquePointer?
         try #require(sqlite3_open(path, &db) == SQLITE_OK)
+        // The store writes from its own queue while the tests poll; wait for that write instead of failing the read.
+        sqlite3_busy_timeout(db, 5000)
         defer { sqlite3_close(db) }
         var statement: OpaquePointer?
         try #require(sqlite3_prepare_v2(db, "SELECT url, title, visit_count FROM visits ORDER BY url", -1, &statement, nil) == SQLITE_OK)

@@ -3812,9 +3812,12 @@ final class BrowserRootView: SpaceFrameView {
             if isTouchHeld { isTouchHeld = false }
             notePointerMoved(at: event.timestamp)
         }
-        noteEdgeLeft(at: convert(event.locationInWindow, from: nil))
-        if edgeZone.opens(at: convert(event.locationInWindow, from: nil)) { pointerAtEdge(at: event.timestamp, speed: lastMoveSpeed) }
-        revealTopBar(near: convert(event.locationInWindow, from: nil))
+        let point = convert(event.locationInWindow, from: nil)
+        noteEdgeLeft(at: point)
+        if edgeZone.opens(at: point) { pointerAtEdge(at: event.timestamp, speed: lastMoveSpeed) }
+        revealTopBar(near: point)
+        // The same move brings an Autohide bar back, without waiting on the window's local event monitor.
+        (window?.windowController as? BrowserWindowController)?.pointerMoved(to: point)
     }
 
     /// In The Whole Screen, the pointer leaving the bar puts it away again (#462).

@@ -184,6 +184,9 @@ final class DeskCanvasView: NSView {
     weak var desk: DeskController?
     override var isFlipped: Bool { true }
 
+    override func magnify(with event: NSEvent) {
+        desk?.canvasMagnified(by: event.magnification, phase: event.phase, at: convert(event.locationInWindow, from: nil))
+    }
     override func mouseDown(with event: NSEvent) { desk?.backgroundMouseDown(event) }
     override func keyDown(with event: NSEvent) { if desk?.keyDown(event) != true { super.keyDown(with: event) } }
     override var acceptsFirstResponder: Bool { true }
@@ -387,6 +390,27 @@ final class DeskController {
         }
     }
 
+    /// A trackpad pinch out over a card under way: how far it has gone, and whether it has opened the card.
+    private struct CardPinch {
+        var total: CGFloat = 0
+        var opened = false
+    }
+    private var cardPinch: CardPinch?
+
+    /// A trackpad pinch out over a card opens it, as a touch pinch does. `point` is in the canvas's coordinates.
+    func canvasMagnified(by magnification: CGFloat, phase: NSEvent.Phase, at point: NSPoint) {
+        guard isVisible else { cardPinch = nil; return }
+        if phase.contains(.began) || cardPinch == nil { cardPinch = CardPinch() }
+        if var pinch = cardPinch {
+            if !pinch.opened {
+                pinch.total += magnification
+                if TouchPinch.opensCard(magnification: pinch.total) { pinch.opened = openCard(at: point) }
+            }
+            cardPinch = pinch
+        }
+        if phase.contains(.ended) || phase.contains(.cancelled) { cardPinch = nil }
+    }
+
     /// Opens the card at `point` in the canvas; false when there's none.
     @discardableResult
     func openCard(at point: NSPoint) -> Bool {
@@ -419,6 +443,7 @@ final class DeskController {
         #endif
         isVisible = true
         transition += 1
+        cardPinch = nil
         // Opened again while still closing: the desk is there, and carries on from where it is.
         let reopening = backdrop.superview != nil && !backdrop.isHidden
         let zooms = !Tokens.Motion.reduceMotion && !reopening
