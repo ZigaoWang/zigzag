@@ -169,6 +169,8 @@
   Test: LiveFoldersTests.itWearsItsSitesIcon
 - Opening one of its pages → it opens in place as a pinned page does, and its dot goes; Mark All as Read takes every dot off. A private window shows no live folders and reads nothing.
   Test: LiveFoldersTests.openingAPageReadsIt
+- A feed entry whose only link is a magnet link → it is in the folder, titled by the link's name; opening it goes to a matching link rule or the app for magnet links, with no tab opened.
+  Test: LiveFoldersTests.openingAMagnetEntryHandsItOffWithNoTab
 - A page that leaves the feed and comes back → it isn't new again.
   Test: LiveFoldersTests.newPagesAreUnreadOnceAndStayReadWhenTheyComeBack
 - Feeds are fetched every half hour in the background, at most hourly in Low Power Mode, and later and later after failures; each fetch asks only for what changed.
