@@ -173,6 +173,15 @@
 - The same setting on → ⇧-click opens the Mini over the page you clicked from, the page dimmed behind it, following the page as the window moves or resizes.
   Test: InPageMiniHostTests.aDockedMiniIsABorderlessChildOfTheBrowserWindow
   Test: InPageMiniHostTests.theDockedMiniFollowsThePageCard
+- Settings › Zigzag Mini › Hide the Mini’s toolbar when not in use off, as it starts → a standalone Zigzag Mini shows its toolbar above the page, as before; an in-page Mini keeps its toolbar over the page.
+  Test: InPageMiniPolicyTests.theToolbarHidingSettingIsOffUntilTurnedOn
+  Test: InPageMiniPolicyTests.thePreferenceChoosesStandaloneChromeAndInPageStaysOverlay
+  Test: InPageMiniHostTests.theSharedPreferenceChoosesStandaloneChromeWhileDockedStaysOverlay
+- Hide the Mini’s toolbar when not in use on → every standalone Zigzag Mini (links from Zigzag or another app, moved tabs, relaunch restores and Minis expanded from a page) fills its window with the page; the toolbar comes down near the top, goes back up after the shared delay, and stays down while editing or searching; the edge preview keeps its toolbar over the page.
+  Test: MiniWindowTests.theToolbarHidingPreferenceAppliesToEveryStandaloneOpener
+  Test: InPageMiniHostTests.aPromotedMiniFollowsTheStandaloneChromePreference
+  Test: InPageMiniHostTests.overlayChromeStaysForSearchingAndEditingThenHidesAwayFromTheTop
+  Test: InPageMiniHostTests.theEdgePreviewKeepsOverlayChromeWhateverThePreference
 - Esc, a click on the dimmed page, ⌘W, the page's `window.close()` or switching tabs → the Mini over the page closes.
   Test: InPageMiniHostTests.escClosesTheDockedMini
   Test: InPageMiniHostTests.aClickOnTheDimClosesTheDockedMini

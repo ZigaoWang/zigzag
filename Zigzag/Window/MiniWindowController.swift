@@ -39,6 +39,27 @@ enum MiniChromePresentation {
     case overlay
 }
 
+/// Settings › Zigzag Mini: a standalone Mini hides its toolbar until the pointer reaches the top. One preference for
+/// every standalone Mini; docked and preview Minis always use overlay chrome, whether it is on or not.
+enum MiniChromeAutohide {
+    static let key = "MiniAutohideChrome"
+    static var defaults: UserDefaults = .standard
+
+    static var isOn: Bool {
+        get { isOn(in: defaults) }
+        set { setOn(newValue, in: defaults) }
+    }
+
+    /// The setting from `defaults`; off when unset.
+    static func isOn(in defaults: UserDefaults) -> Bool {
+        defaults.object(forKey: key) as? Bool ?? false
+    }
+
+    static func setOn(_ on: Bool, in defaults: UserDefaults) {
+        defaults.set(on, forKey: key)
+    }
+}
+
 /// Where the docked Mini sits in the page, and how its frame follows a resized page.
 enum MiniDockLayout {
     /// The frame the old Peek used: 8% of the page card in from each side, 4.8% above and below.
@@ -365,13 +386,23 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
 
     // MARK: - Opening one
 
+    /// The chrome mode a Mini of this presentation uses. Every standalone variant takes the one toolbar-hiding
+    /// preference; an in-page Mini (the peek, section-in-page and edge preview) always overlays its chrome.
+    static func chromeMode(for presentation: MiniPresentation,
+                           autohidesChrome: Bool = MiniChromeAutohide.isOn) -> MiniChromePresentation {
+        switch presentation {
+        case .inPage: .overlay
+        case .standalone: autohidesChrome ? .overlay : .inWindow
+        }
+    }
+
     /// Makes every Mini here and records it once, whatever opened it: a link, a moved tab, a page, the edge preview,
-    /// or a relaunch.
+    /// or a relaunch. The shared presentation choice picks its chrome from the one preference; nothing per-variant.
     private static func make(tab: Tab, frame: NSRect, overFullScreen: Bool,
-                             chrome: MiniChromePresentation = .inWindow,
+                             presentation: MiniPresentation = .standalone,
                              deferPage: Bool = false) -> MiniWindowController {
         let controller = MiniWindowController(tab: tab, frame: frame, overFullScreen: overFullScreen,
-                                              chrome: chrome, deferPage: deferPage)
+                                              chrome: chromeMode(for: presentation), deferPage: deferPage)
         all.append(controller)
         return controller
     }
@@ -393,6 +424,8 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
                 return controller
             }
             // No host window to be a child of after all: carry on as the standalone Mini, as if it had never docked.
+            // Its chrome follows the standalone choice again, not the docked overlay it was made for.
+            controller.setChromePresentation(chromeMode(for: .standalone))
             guard appearsWhenNotDocked else { return controller }
         }
         if focusesPage, focusBeforeAppear, let webView = controller.tab.webView {
@@ -470,7 +503,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     @discardableResult
     static func open(fromPage url: URL?, configuration: WKWebViewConfiguration?, opener: Tab?, in browser: BrowserWindowController,
                      by sender: Tab.LoadSender = .page, dockedIn: BrowserWindowController? = nil,
-                     size: NSSize? = nil, chrome: MiniChromePresentation = .inWindow) -> MiniWindowController {
+                     size: NSSize? = nil) -> MiniWindowController {
         let window = browser.window
         let root = browser.root
         let page = window.map { $0.convertToScreen(root.convert(root.cardFrame, to: nil)) }
@@ -485,7 +518,8 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         tab.opener = opener
         tab.firstLoad.sender = sender
         let controller = make(tab: tab, frame: frame,
-                              overFullScreen: window?.styleMask.contains(.fullScreen) == true, chrome: chrome)
+                              overFullScreen: window?.styleMask.contains(.fullScreen) == true,
+                              presentation: dockedIn != nil ? .inPage : .standalone)
         controller.fromPage = true
         controller.source = browser
         controller.sourceTab = opener
@@ -514,7 +548,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         let room = edge.dockCardFrame(in: edge.dockPageFrame).size
         let size = room.width > 1 && room.height > 1 ? room : openingSize
         let controller = make(tab: tab, frame: NSRect(origin: .zero, size: size), overFullScreen: false,
-                              chrome: .overlay, deferPage: deferPage)
+                              presentation: .inPage, deferPage: deferPage)
         controller.fromPage = true
         controller.source = browser
         controller.sourceTab = tab
@@ -714,7 +748,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         guard let window, let parent = host.dockParentWindow else { return }
         presentation = .inPage
         dockedHost = host
-        setChromePresentation(.overlay)
+        setChromePresentation(Self.chromeMode(for: .inPage))
         strip.trafficLightsWidth = 0
         refreshStrip()
         if let dim = host.dockShowDim(owner: self, onClick: { [weak self] in self?.closeInPage(asking: true) }) {
@@ -885,7 +919,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         releaseDock()
         // A child of a Keep on Top browser window inherits its level; out of the page it is an ordinary window again.
         window.level = .normal
-        setChromePresentation(.inWindow)
+        setChromePresentation(Self.chromeMode(for: .standalone))
         (window as? BrowserWindow)?.isOverlayChild = false
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
         window.titlebarAppearsTransparent = true
@@ -997,7 +1031,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     func setChromePresentation(_ presentation: MiniChromePresentation) {
         chromePresentation = presentation
         root.chromeOverlay = presentation == .overlay
-        root.setChromeRevealed(presentation != .overlay, animated: false)
+        root.setChromeRevealed(presentation != .overlay || keepsChromeRevealed, animated: false)
         if presentation == .overlay {
             installChromePointerMonitor()
         } else {
@@ -1007,7 +1041,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     }
 
     /// The pointer over the Mini or the page it is docked in: near the top the strip comes down; away from it, it goes
-    /// back up.
+    /// back up. Editing or searching keeps it down whatever the pointer does.
     private func installChromePointerMonitor() {
         guard chromePointerToken == nil else { return }
         // The child is the key window while you're in the Mini, so its tracking areas alone would not bring moves in.
@@ -1015,14 +1049,24 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         chromePointerToken = NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved]) { [weak self] event in
             guard let self, !self.isLeaving, let window = self.window else { return event }
             guard let point = self.pointInRoot(from: event) else { return event }
-            self.lastRootPointer = point
-            if self.strip.isEditing {
-                self.root.setChromeRevealed(true, animated: false)
-            } else {
-                self.root.pointerMoved(to: point)
-            }
+            self.updateChromeForPointer(at: point)
             return event
         }
+    }
+
+    /// The one pointer path for overlay chrome, shared by standalone windows and docked Minis.
+    private func updateChromeForPointer(at point: NSPoint) {
+        lastRootPointer = point
+        if keepsChromeRevealed {
+            root.setChromeRevealed(true, animated: false)
+        } else {
+            root.pointerMoved(to: point)
+        }
+    }
+
+    /// Editing the address or searching keeps the strip down.
+    private var keepsChromeRevealed: Bool {
+        strip.isEditing || madeFindBar?.isVisible == true
     }
 
     /// A move in either window, in the Mini's own root coordinates: its own, or the page it is docked in.
@@ -1047,21 +1091,16 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         lastScreenPointer = point
         let inWindow = window.convertFromScreen(NSRect(origin: point, size: .zero)).origin
         let inRoot = root.convert(inWindow, from: nil)
-        lastRootPointer = inRoot
-        if strip.isEditing {
-            root.setChromeRevealed(true, animated: false)
-        } else {
-            root.pointerMoved(to: inRoot)
-        }
+        updateChromeForPointer(at: inRoot)
     }
 
     private var lastScreenPointer: NSPoint?
 
-    /// While the address is being edited the chrome stays down; afterward it follows the pointer again, going back
-    /// up after the usual delay when the pointer is away from the top.
-    func chromeEditingChanged() {
+    /// While the address is being edited or the find bar is up the chrome stays down; afterward it follows the
+    /// pointer again, going back up after the usual delay when the pointer is away from the top.
+    func chromeActivityChanged() {
         guard root.chromeOverlay else { return }
-        guard !strip.isEditing else {
+        guard !keepsChromeRevealed else {
             root.setChromeRevealed(true, animated: false)
             return
         }
@@ -1633,6 +1672,9 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
 
     func debugHoverStrip(_ name: String) { strip.debugHover(name) }
 
+    /// Tests: a pointer move in the Mini's own root, by the same path the shared overlay monitor takes.
+    func debugPointerMoved(_ point: NSPoint) { updateChromeForPointer(at: point) }
+
     func debugEscape() {
         if commandBar.isVisible { commandBar.debugEscape() } else { cancelOperation(nil) }
     }
@@ -2113,6 +2155,10 @@ extension MiniWindowController: NSMenuItemValidation {
 // MARK: - Find on its page
 
 extension MiniWindowController: FindBarHost {
+    func findBarVisibilityChanged(_ visible: Bool) {
+        chromeActivityChanged()
+    }
+
     var findBarHeaderHeight: CGFloat { 0 }
     var findBarOverlay: NSView { overlay }
     var findBarIsCovered: Bool { commandBar.isVisible }
@@ -2146,7 +2192,7 @@ extension MiniWindowController: CommandBarHost {
         linkStatus.hide()
         strip.title.isHidden = true
         strip.isEditing = true
-        chromeEditingChanged()
+        chromeActivityChanged()
         strip.layoutSubtreeIfNeeded()
     }
 
@@ -2157,7 +2203,7 @@ extension MiniWindowController: CommandBarHost {
     func commandBarDidHide() {
         strip.title.isHidden = false
         strip.isEditing = false
-        chromeEditingChanged()
+        chromeActivityChanged()
     }
 
     /// The field takes the strip's light or dark, not the window's: it sits in the strip.

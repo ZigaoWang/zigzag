@@ -232243,6 +232243,172 @@
         }
       }
     },
+    "Hide the Mini’s toolbar when not in use" : {
+      "comment" : "A setting in Settings › Zigzag Mini: whether standalone Mini windows hide their toolbar when it isn’t in use, until the pointer reaches the top.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Symbolleiste des Minis ausblenden, wenn sie nicht genutzt wird"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar la barra de herramientas del Mini cuando no está en uso"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer la barre d’outils du Mini lorsqu’elle n’est pas utilisée"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nascondi la barra degli strumenti del Mini quando non è in uso"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使っていないときはMiniのツールバーを隠す"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mini 도구 막대를 사용하지 않을 때 가리기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gereedschapsbalk van de Mini verbergen wanneer niet in gebruik"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ukryj pasek narzędzi Mini, gdy nie jest używany"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar a barra de ferramentas do Mini quando não estiver em uso"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скрывать панель инструментов Mini, когда она не используется"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kullanılmadığında Mini araç çubuğunu gizle"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不使用时隐藏 Mini 的工具栏"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不使用時隱藏 Mini 的工具列"
+          }
+        }
+      }
+    },
+    "The toolbar stays out of the way until you point near the top of the Mini’s window. When off, it stays in view." : {
+      "comment" : "Explanation under “Hide the Mini’s toolbar when not in use” in Settings › Zigzag Mini.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Symbolleiste bleibt außer Sicht, bis du in die Nähe des oberen Rands des Mini-Fensters zeigst. Ist die Option aus, bleibt sie sichtbar."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La barra de herramientas permanece fuera de la vista hasta que apuntas cerca de la parte superior de la ventana Mini. Si está desactivada, permanece a la vista."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La barre d’outils reste en retrait jusqu’à ce que vous pointiez près du haut de la fenêtre Mini. Si cette option est désactivée, elle reste affichée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La barra degli strumenti resta fuori vista finché non punti vicino alla parte superiore della finestra Mini. Se l’opzione è disattivata, resta visibile."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ツールバーは、Miniウインドウの上部付近にポインタを合わせるまで表示されません。オフにすると、常に表示されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "도구 막대는 Mini 윈도우 상단 근처에 포인터를 가져가기 전까지 숨겨져 있습니다. 끄면 도구 막대가 계속 표시됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De gereedschapsbalk blijft buiten beeld tot je bij de bovenkant van het Mini-venster wijst. Als dit uit staat, blijft hij zichtbaar."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pasek narzędzi pozostaje poza widokiem, dopóki wskaźnik nie zbliży się do górnej części okna Mini. Gdy opcja jest wyłączona, pozostaje widoczny."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A barra de ferramentas fica fora de vista até você apontar perto do topo da janela Mini. Com isto desativado, ela fica visível."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Панель инструментов скрыта, пока указатель не окажется рядом с верхним краем окна Mini. Если выключить, она остаётся видимой."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Araç çubuğu, imleci Mini penceresinin üst kısmına yaklaştırana kadar görünmez kalır. Kapalıyken görünür kalır."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在你将指针移到 Mini 窗口顶部附近之前，工具栏会一直隐藏。关闭后，它保持可见。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在你將指標移到 Mini 視窗頂部附近之前，工具列會一直隱藏。關閉後，它保持可見。"
+          }
+        }
+      }
+    },
     "Open ⇧-clicked links in the page" : {
       "comment" : "A setting in Settings › Zigzag Mini.",
       "localizations" : {
