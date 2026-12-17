@@ -100,6 +100,8 @@
   Test: CommandBarSourcesTests.eachSourceFlagHidesOnlyItsOwnRows
 - Open tabs off skips tab rows and the recent-tabs empty state. Favorites and pinned tabs off filter the per-profile index without a full scan. Bookmarks off skips the bookmark search.
   Test: CommandBarSourcesTests.flagsFilterTheIndexMemoAndSkipAllOffWork
+- Open tabs off also skips the rows for open Zigzag Minis.
+  Test: MiniSwitchTests.openTabsOffHidesMinis
 - History off skips HistoryLookup pages and completion sites. Archived tabs off skips the archive search. Commands off skips the page context.
   Test: CommandBarSourcesTests.inlineCompletionHonorsEachSourceFlag
 - With every local source off, the bar still opens typed addresses and searches the web.

@@ -202,6 +202,10 @@
 - Expand on the Mini over the page → the same live page goes into a Mini window of its own, without reloading.
   Test: InPageMiniHostTests.promotingTakesTheMiniOutIntoAWindowOfItsOwn
   Test: InPageMiniHostTests.expandKeepsTheSameLivePage
+- Words typed in the command bar that match an open standalone Zigzag Mini's title or address → a row for it after the open tabs, in what's left of their three; it says Switch to Mini, and Return brings that window forward, out of the Dock if minimized. Minis over a page and the edge preview aren't listed. A private window's Minis show only in that window's bar, and a normal one's never in a private window's.
+  Test: MiniSwitchTests.aStandaloneMiniIsFoundByTitleAndAddressAndComesForward
+  Test: MiniSwitchTests.dockedAndPreviewMinisAreLeftOut
+  Test: MiniSwitchTests.privateAndNormalMinisStayApart
 
 ## A part of a page in Zigzag Mini
 - Open Section in Zigzag Mini in a page's right-click menu → the page shows the picker with the right-clicked block already outlined with its tag and size; moving the pointer outlines the block under it instead, inline text counts as the block around it, and a click or Return confirms the outlined block for Zigzag Mini while Esc cancels; a toast gives the hint, the page sees none of the picker's clicks, and a click, Return or Esc the page makes up itself does nothing.
