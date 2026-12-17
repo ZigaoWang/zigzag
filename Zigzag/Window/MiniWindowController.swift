@@ -1257,6 +1257,8 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
 
         tab.host = self
         observeTab()
+        // The Window and Dock menus list it by its page's title from the start, not only after the next change.
+        window.title = tab.displayTitle
         // The space's color or name changed, or the space went: the window follows, as a browser window does.
         tokens.append(Library.shared.changed.observe { [weak self] in
             self?.settleProfile()
