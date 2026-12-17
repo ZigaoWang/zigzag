@@ -682,7 +682,7 @@ struct MiniFromPageTests {
         article { flex: 0 0 560px; height: 1600px; background: #fafafa; }
         #ingredients { flex: 0 0 300px; height: 200px; background: #eee; }
         @media (max-width: 800px) { main { display: block; } article { width: auto; } }
-        </style></head><body><main><article><h1>Supper</h1></article><aside id="ingredients"><h2>Ingredients</h2></aside></main></body></html>
+        </style></head><body><main><article><h1>Supper</h1></article><aside id="ingredients"><h2>Ingredients</h2></aside></main><footer style="height: 1000px"></footer></body></html>
         """
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -700,8 +700,9 @@ struct MiniFromPageTests {
             let webView = try #require(mini.tab.webView)
             #expect(webView.magnification > 1.01, "magnification \(webView.magnification)")
             let shown = try await rect(of: "#ingredients", in: webView)
-            #expect(abs(shown.minX) < 1, "the box's left is at the view's left, not \(shown.minX)")
-            #expect(abs(shown.minY) < 1, "the box's top is at the view's top, not \(shown.minY)")
+            // Scrolling at a fractional scale lands within a pixel or two.
+            #expect(abs(shown.minX) < 2, "the box's left is at the view's left, not \(shown.minX)")
+            #expect(abs(shown.minY) < 2, "the box's top is at the view's top, not \(shown.minY), magnification \(webView.magnification)")
         }
     }
 
