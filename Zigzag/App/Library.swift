@@ -2013,9 +2013,12 @@ final class Library {
         for parent in children.keys {
             sortedChildren[parent] = inOrder(children[parent] ?? [], name: { $0.folder.name }, at: { $0.at }).map(\.folder)
         }
+        // A live folder's pages stay in its feed's order.
+        let live = Set(folders.filter { $0.live != nil }.map(\.id))
         var sortedUnits: [UUID?: [Unit]] = [:]
         for parent in units.keys {
-            sortedUnits[parent] = inOrder(units[parent] ?? [], name: { $0.title }, at: { $0.at })
+            let list = units[parent] ?? []
+            sortedUnits[parent] = parent.map(live.contains) == true ? list : inOrder(list, name: { $0.title }, at: { $0.at })
         }
         // Every folder takes a place before its parent's pages: negative, so a page put in at 0 or more never moves it.
         var result = folders
