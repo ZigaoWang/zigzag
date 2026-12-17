@@ -149,6 +149,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 복원한 백업이나 동기화로 고정한 폴더가 수천 단계로 중첩되어 있어도 Zigzag가 시작할 때, 동기화를 켤 때, 동기화할 때, 사이드바에서 드래그할 때, 데이터를 내보낼 때 더 이상 충돌하거나 멈추지 않습니다. 그만큼 깊이 중첩된 북마크 폴더도 열고 내보낼 수 있습니다. ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
 - 전체 화면(⌃⌘F) 윈도우에서 Reddit 메뉴처럼 사이트 자체 메뉴를 Esc로 닫을 때 이제 윈도우가 전체 화면에서 함께 나가지 않습니다. Safari와 Chrome과 같습니다. 화면을 채운 비디오나 페이지는 여전히 Esc로 끝납니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#942](https://github.com/ZigaoWang/zigzag/issues/942))
 - 첫 iCloud 동기화에서 iCloud에 이미 있는 폴더와 이 Mac의 같은 위치에 있는 같은 이름의 다른 폴더가 더 이상 뒤섞이지 않습니다. 두 폴더 모두 남고, iCloud에 있는 폴더는 iCloud에 있는 그대로이며, 매번 같은 결과가 나옵니다. ([#962](https://github.com/ZigaoWang/zigzag/issues/962))
+- Arc에서 가져올 때 Arc에서 이름이 비어 있던 고정된 탭은 이제 페이지 제목을 씁니다. 전에는 이름 없이 들어왔습니다.
 
 ## [1.0.0] - 2026-12-12
 

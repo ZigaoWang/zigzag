@@ -428,7 +428,10 @@ enum ArcImporter {
         func tabPage(_ node: [String: Any]) -> [Bookmark] {
             guard let data = node["data"] as? [String: Any], let tab = data["tab"] as? [String: Any],
                   let urlString = tab["savedURL"] as? String, let url = URL(string: urlString), url.scheme == "http" || url.scheme == "https" else { return [] }
-            let title = (node["title"] as? String) ?? (tab["savedTitle"] as? String) ?? url.host() ?? urlString
+            // An empty name is none, as for open tabs.
+            let named = (node["title"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+            let saved = (tab["savedTitle"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+            let title = named ?? saved ?? url.host() ?? urlString
             return [Bookmark(url: url, title: TabManager.bookmarkTitle(title, url: url))]
         }
 
@@ -436,11 +439,9 @@ enum ArcImporter {
             guard depth < 8, let item = items[id] else { return [] }
             var result: [Bookmark] = []
             for child in item["childrenIds"] as? [String] ?? [] {
-                guard let node = items[child], let data = node["data"] as? [String: Any] else { continue }
-                if let tab = data["tab"] as? [String: Any], let urlString = tab["savedURL"] as? String, let url = URL(string: urlString),
-                   url.scheme == "http" || url.scheme == "https" {
-                    let title = (node["title"] as? String) ?? (tab["savedTitle"] as? String) ?? url.host() ?? urlString
-                    result.append(Bookmark(url: url, title: TabManager.bookmarkTitle(title, url: url)))
+                guard let node = items[child], node["data"] is [String: Any] else { continue }
+                if case let page = tabPage(node), !page.isEmpty {
+                    result += page
                 } else {
                     // Folders flatten into the list, keeping their order.
                     result += bookmarks(under: child, depth: depth + 1)

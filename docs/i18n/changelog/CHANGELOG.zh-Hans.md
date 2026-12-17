@@ -157,6 +157,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 固定的文件夹层层嵌套几千层时（恢复的备份或同步可能带来这种情况），Zigzag 在启动、开启同步、同步、在侧边栏拖动和导出数据时不再崩溃或卡住。嵌套这么深的书签文件夹也能正常打开和导出。 ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
 - 在全屏（⌃⌘F）的窗口里，按 Esc 关闭网站自己的菜单（比如 Reddit 的）时，窗口不再同时退出全屏，与 Safari 和 Chrome 一致。铺满屏幕的视频或页面仍可按 Esc 退出。感谢 [Lakeland97](https://github.com/Lakeland97)。([#942](https://github.com/ZigaoWang/zigzag/issues/942))
 - 首次 iCloud 同步时，iCloud 里已有的文件夹和这台 Mac 上同一位置同名的另一个文件夹不会再被混在一起：两个都会保留，iCloud 里的那个保持 iCloud 中的样子，每次结果都一样。([#962](https://github.com/ZigaoWang/zigzag/issues/962))
+- 从 Arc 导入时，在 Arc 里名称为空的已固定标签页现在会用页面自己的标题。以前导入后没有名称。
 
 ## [1.0.0] - 2026-12-12
 

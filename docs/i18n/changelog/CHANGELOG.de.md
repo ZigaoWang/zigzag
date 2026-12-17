@@ -149,6 +149,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Zigzag stürzt nicht mehr ab und friert nicht mehr ein, wenn angeheftete Ordner tausendfach ineinander verschachtelt sind, wie es eine wiederhergestellte Sicherung oder ein Abgleich mitbringen kann: beim Start, beim Einschalten des Abgleichs, beim Abgleich, beim Ziehen in der Seitenleiste und beim Exportieren deiner Daten. So tief verschachtelte Lesezeichenordner lassen sich ebenfalls öffnen und exportieren. ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
 - In einem Fenster im Vollbildmodus (⌃⌘F) beendet Esc, das ein Menü der Website schließt, etwa bei Reddit, nicht mehr zugleich den Vollbildmodus des Fensters, wie in Safari und Chrome. Ein Video oder eine Seite, die den Bildschirm füllt, beendet Esc weiterhin. Danke an [Lakeland97](https://github.com/Lakeland97). ([#942](https://github.com/ZigaoWang/zigzag/issues/942))
 - Die erste iCloud-Synchronisierung bringt zwei Ordner nicht mehr durcheinander, wenn einer schon in iCloud ist und der andere auf diesem Mac am selben Ort seinen Namen trägt: Beide bleiben erhalten, der aus iCloud so, wie iCloud ihn hat, und das Ergebnis ist jedes Mal gleich. ([#962](https://github.com/ZigaoWang/zigzag/issues/962))
+- Beim Import aus Arc bekommt ein fixierter Tab, dessen Name in Arc leer war, den Titel der Seite. Vorher kam er ohne Namen an.
 
 ## [1.0.0] - 2026-12-12
 

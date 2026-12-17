@@ -149,6 +149,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Sabitlenmiş klasörler, geri yüklenen bir yedeğin ya da eşzamanlamanın getirebileceği gibi binlerce düzey iç içe olduğunda Zigzag artık açılışta, eşzamanlamayı açarken, eşzamanlarken, kenar çubuğunda sürüklerken ya da verilerini dışa aktarırken çökmüyor veya donmuyor. Bu kadar derin iç içe yer imi klasörleri de açılıyor ve dışa aktarılıyor. ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
 - Tam ekrandaki (⌃⌘F) bir pencerede, Reddit’teki gibi sitenin kendi menüsünü kapatan Esc artık pencereyi de tam ekrandan çıkarmaz; Safari ve Chrome’da olduğu gibi. Ekranı dolduran bir video ya da sayfa yine Esc ile kapanır. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#942](https://github.com/ZigaoWang/zigzag/issues/942))
 - İlk iCloud eşzamanlaması, biri zaten iCloud’da olan ve diğeri bu Mac’te aynı yerde aynı adı taşıyan iki klasörü artık karıştırmıyor: ikisi de korunuyor, iCloud’daki iCloud’da olduğu gibi kalıyor ve sonuç her seferinde aynı oluyor. ([#962](https://github.com/ZigaoWang/zigzag/issues/962))
+- Arc’tan içe aktarırken, Arc’ta adı boş bırakılmış sabitlenmiş bir sekme artık sayfanın kendi başlığını alıyor. Önceden adsız geliyordu.
 
 ## [1.0.0] - 2026-12-12
 

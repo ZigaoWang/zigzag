@@ -149,6 +149,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Zigzag crasht en loopt niet meer vast als vastgezette mappen duizenden niveaus diep genest zijn, zoals een teruggezette back-up of een synchronisatie kan meebrengen: bij het opstarten, bij het aanzetten van synchronisatie, tijdens het synchroniseren, bij het slepen in de zijbalk of bij het exporteren van je gegevens. Bladwijzermappen die zo diep genest zijn, kun je ook openen en exporteren. ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
 - In een venster in schermvullende weergave (⌃⌘F) haalt Esc die een eigen menu van een site sluit, zoals bij Reddit, het venster niet meer ook uit schermvullende weergave, net als in Safari en Chrome. Een video of pagina die het scherm vult, beëindigt Esc nog steeds. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#942](https://github.com/ZigaoWang/zigzag/issues/942))
 - De eerste iCloud-synchronisatie haalt twee mappen niet meer door elkaar als de ene al in iCloud staat en de andere op dezelfde plek op deze Mac dezelfde naam heeft: beide blijven bewaard, die uit iCloud zoals iCloud hem heeft, en de uitkomst is elke keer hetzelfde. ([#962](https://github.com/ZigaoWang/zigzag/issues/962))
+- Bij importeren uit Arc krijgt een vastgezet tabblad waarvan de naam in Arc leeg was de titel van de pagina. Eerder kwam het zonder naam binnen.
 
 ## [1.0.0] - 2026-12-12
 

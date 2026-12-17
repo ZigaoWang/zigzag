@@ -149,6 +149,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - O Zigzag não fecha nem trava mais quando pastas fixadas estão aninhadas milhares de níveis, como um backup restaurado ou uma sincronização pode trazer: ao abrir, ao ativar a sincronização, ao sincronizar, ao arrastar na barra lateral ou ao exportar seus dados. Pastas de favoritos aninhadas nessa profundidade também podem ser abertas e exportadas. ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
 - Em uma janela em tela cheia (⌃⌘F), o Esc que fecha um menu do próprio site, como os do Reddit, não tira mais a janela da tela cheia junto, como no Safari e no Chrome. O Esc ainda encerra um vídeo ou uma página que ocupa a tela. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#942](https://github.com/ZigaoWang/zigzag/issues/942))
 - A primeira sincronização com o iCloud não confunde mais duas pastas quando uma já está no iCloud e a outra tem o mesmo nome no mesmo lugar neste Mac: as duas são mantidas, a do iCloud como o iCloud a tem, e o resultado é sempre o mesmo. ([#962](https://github.com/ZigaoWang/zigzag/issues/962))
+- Ao importar do Arc, uma aba fixada cujo nome estava vazio no Arc recebe o título da página. Antes, ela chegava sem nome.
 
 ## [1.0.0] - 2026-12-12
 

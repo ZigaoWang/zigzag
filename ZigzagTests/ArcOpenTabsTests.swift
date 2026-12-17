@@ -416,6 +416,26 @@ import Testing
         #expect(parsed.openTabs[space.id]?.map { $0.pages.map(\.url.lastPathComponent) } == [["3"]])
     }
 
+    /// A space named only by its emoji keeps it; one with no name is numbered; titles in any script come over as they are.
+    @Test func namesAndTitlesInAnyScript() throws {
+        let items: [Any] = [
+            ["id": "p1", "childrenIds": ["t1", "t2"], "data": ["itemContainer": [:]]],
+            tab("t1", "https://例子.测试/路径?q=中文", title: "日本語のタイトル 🎌"),
+            tab("t2", "https://example.com/é", title: "", saved: "Café"),
+            ["id": "p2", "childrenIds": [String](), "data": ["itemContainer": [:]]],
+        ]
+        let spaces: [Any] = ["a", ["id": "a", "title": "🏠", "containerIDs": ["pinned", "p1"]],
+                             "b", ["id": "b", "title": "", "containerIDs": ["pinned", "p2"]]]
+        let parsed = try ArcImporter.readSidebar(JSONSerialization.data(withJSONObject: root(spaces: spaces, items: items)))
+        #expect(parsed.spaces.map(\.name) == ["🏠", String(localized: "Space \(2)")])
+        let pins = parsed.spaces[0].bookmarks
+        #expect(pins.count == 2)
+        #expect(pins.first?.title == "日本語のタイトル 🎌")
+        #expect(pins.first?.url.host()?.isEmpty == false)
+        // An empty name reads as none, as for open tabs: the page's own title.
+        #expect(pins.last?.title == "Café")
+    }
+
     /// A file cut short, empty, or not Arc's sidebar at all is an error to report, never a crash or an empty success.
     @Test func malformedFilesThrow() throws {
         let good = try JSONSerialization.data(withJSONObject: root(spaces: ["a", ["id": "a", "title": "Home", "containerIDs": [String]()]], items: []))
