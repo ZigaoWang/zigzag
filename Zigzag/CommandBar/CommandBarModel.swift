@@ -9,6 +9,8 @@ struct CommandResult: Equatable {
         /// A search on one site, from the address bar's site search.
         case searchOn(URL)
         case switchTo(UUID)
+        /// An open standalone Zigzag Mini, by its page's tab ID (#304).
+        case switchToMini(UUID)
         case bookmark(UUID)
         case history(URL)
         /// A page in Bookmarks (#630); `bookmark` is a pinned page or favorite.
@@ -38,6 +40,7 @@ struct CommandResult: Equatable {
         case .open, .history, .omnibox(_, _, false): String(localized: "Open", comment: "Action label at the right of the selected command bar result, saying what Return does: opens the page.")
         case .search, .suggestion, .searchOn, .omnibox(_, _, true): String(localized: "Search", comment: "Action label at the right of the selected command bar result, saying what Return does: searches for it.")
         case .switchTo: String(localized: "Switch to Tab", comment: "Action label at the right of the selected command bar result, saying what Return does: goes to the open tab.")
+        case .switchToMini: String(localized: "Switch to Mini", comment: "Action label at the right of the selected command bar result, saying what Return does: brings that open Zigzag Mini window forward. Mini stays in Latin letters, as in Zigzag Mini.")
         case .bookmark: isFavorite ? String(localized: "Open Favorite", comment: "Action label at the right of the selected command bar result, saying what Return does: opens the favorite.")
                                     : String(localized: "Open Pinned Tab", comment: "Action label at the right of the selected command bar result, saying what Return does: opens the pinned tab.")
         case .action: String(localized: "Run", comment: "Action label at the right of the selected command bar result, saying what Return does: runs the command.")
@@ -596,9 +599,10 @@ enum CommandRanker {
     /// `manager`: the browser window whose tabs and commands are offered; with none (Zigzag Mini on its own), only
     /// pages to open and searches. `history`: the pages History has for the text, read off the main thread
     /// (`HistoryLookup`, asked for `historyLimit` of them; nil while it still is), so these results never wait on History.
+    /// `minis`: the pages of open standalone Zigzag Minis (`MiniWindowController.switchable`).
     static func results(for text: String, manager: TabManager?, profile: Profile, suggestions: [String], history: [HistoryEntry]?,
                         editingCurrent: Bool, historyOnly: Bool, leavingOutFailed: Bool = false,
-                        sources: CommandBarSources = .current) -> [CommandResult] {
+                        sources: CommandBarSources = .current, minis: [Tab] = []) -> [CommandResult] {
         let query = text.trimmingCharacters(in: .whitespacesAndNewlines)
         // Search history asks for history itself, so the History switch leaves it alone.
         let includesHistory = sources.history || historyOnly
@@ -679,6 +683,14 @@ enum CommandRanker {
                     let key = TabManager.normalize(url)
                     guard !seen.contains(key) else { continue }
                     add(CommandResult(kind: .switchTo(tab.id), title: tab.displayTitle, detail: detail(displayURL(url), under: tab.displayTitle), icon: tab.displayIcon), key: key)
+                    tabCount += 1
+                }
+                // Open Minis take only what the tabs left of the three, in this profile and this window's privacy (#304).
+                for mini in minis where tabCount < 3 && mini.homeProfile === profile && mini.privateStore === manager?.privateStore {
+                    guard let url = mini.url, matches(words, mini.displayTitle, url.absoluteString),
+                          !repeatsCommand(url, offered: offered) else { continue }
+                    add(CommandResult(kind: .switchToMini(mini.id), title: mini.displayTitle, detail: detail(displayURL(url), under: mini.displayTitle), icon: mini.displayIcon),
+                        key: "mini:\(mini.id)")
                     tabCount += 1
                 }
             }

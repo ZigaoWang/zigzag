@@ -189,6 +189,25 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     static var key: MiniWindowController? { all.first { $0.window?.isKeyWindow == true } }
     /// Whether a Mini, or the edge sidebar's preview, has the tab's page out: it's seen, so it doesn't sleep.
     static func shows(_ tab: Tab) -> Bool { all.contains { $0.tab === tab && !$0.startedWithoutPage } }
+    /// The pages of open standalone Minis, for the command bar: never one over a page or the edge preview (#304).
+    static var switchable: [Tab] { all.filter(\.isSwitchable).map(\.tab) }
+    private var isSwitchable: Bool {
+        presentation == .standalone && !isBorrowingPage && !isEndingBorrow && !movedOut && !isClosing && !isLeaving
+            && window != nil && !tab.isClosed
+    }
+
+    /// Switch to Mini: brings the standalone Mini showing that page forward, out of the Dock if minimized.
+    @discardableResult
+    static func bringForward(tabID: UUID) -> Bool {
+        guard let mini = all.first(where: { $0.tab.id == tabID && $0.isSwitchable }), let window = mini.window else { return false }
+        if NSApp.isHidden { NSApp.unhide(nil) }
+        if window.isMiniaturized { window.deminiaturize(nil) }
+        if !NSApp.isActive { MiniLinkWake.activatingForOneWindow() }
+        NSApp.activate()
+        window.makeKeyAndOrderFront(nil)
+        if let webView = mini.tab.webView { window.makeFirstResponder(webView) }
+        return true
+    }
 
     /// What the feature is called wherever Zigzag names it.
     static var name: String { String(localized: "Zigzag Mini", comment: "The name of Zigzag's small window for one page, without the sidebar (Arc called it Little Arc). Kept in Latin letters, like the app's name.") }

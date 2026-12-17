@@ -776,7 +776,8 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         #endif
         var results = CommandRanker.results(for: query, manager: host.commandBarTabs, profile: host.commandBarProfile, suggestions: suggestions, history: pages,
                                             editingCurrent: mode == .editCurrent, historyOnly: mode == .history,
-                                            leavingOutFailed: controller == nil, sources: sources)
+                                            leavingOutFailed: controller == nil, sources: sources,
+                                            minis: sources.openTabs && mode != .split ? MiniWindowController.switchable.filter { $0 !== host.commandBarTab } : [])
         #if DEBUG
         CommandBarTiming.log("results", typed: typed, source: source, start: resultsStarted, rows: results.count)
         #endif
@@ -1381,6 +1382,11 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         }
         dismiss(restoringFocus: false)
         unsent = nil
+        // A Mini is a window of its own, whichever bar chose it.
+        if case .switchToMini(let id) = result.kind {
+            MiniWindowController.bringForward(tabID: id)
+            return
+        }
         if host.commandBarOpen(result.kind, modifiers: modifiers, editing: editing) { return }
         guard let controller else { return }
         if let beside {
@@ -1440,7 +1446,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         case .action(let id):
             runAction(id)
             return
-        case .note, .omnibox:
+        case .note, .omnibox, .switchToMini:
             return
         }
         if let webView = controller.selectedWebView { controller.window?.makeFirstResponder(webView) }
@@ -1488,7 +1494,7 @@ extension CommandBarController {
             } else {
                 page(bookmark.url)
             }
-        case .action, .note, .omnibox:
+        case .action, .note, .omnibox, .switchToMini:
             return
         }
     }
