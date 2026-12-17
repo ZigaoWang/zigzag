@@ -42,6 +42,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - La prima sincronizzazione con iCloud non confonde più due cartelle quando una è già su iCloud e l’altra ha il suo nome nello stesso punto su questo Mac: restano entrambe, quella di iCloud così com’è su iCloud, e il risultato è sempre lo stesso. ([#962](https://github.com/ZigaoWang/zigzag/issues/962))
 - Apri immagine in un nuovo pannello e Apri video in un nuovo pannello aprono di nuovo il pannello anche se il menu resta aperto per un momento, come sulla foto di un contatto in Outlook. Il blocco dei pop-up le fermava. ([#968](https://github.com/ZigaoWang/zigzag/issues/968))
 - Importando da Arc, un pannello fissato con il nome vuoto in Arc prende il titolo della pagina. Prima arrivava senza nome.
+- Importando di nuovo da Arc, due spazi di Arc con lo stesso nome si uniscono ciascuno al proprio spazio qui. Prima finivano entrambi nel primo, che riceveva anche i pannelli fissati del secondo.
 
 ## [1.0.0] - 2026-12-12
 

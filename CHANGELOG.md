@@ -43,6 +43,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - The first iCloud sync no longer mixes up two folders when one is already in iCloud and the other has its name in the same place on this Mac: both are kept, the one iCloud has as iCloud has it, and the merge comes out the same every time. ([#962](https://github.com/ZigaoWang/zigzag/issues/962))
 - Open Image in New Tab and Open Video in New Tab open the tab again when the menu stays open for a moment, as on an Outlook contact photo. The pop-up blocker had been stopping them. ([#968](https://github.com/ZigaoWang/zigzag/issues/968))
 - Importing from Arc gives a pinned tab whose name was left empty in Arc the page's own title. Before, it came over with no name.
+- Importing from Arc again, two of Arc's spaces with the same name each merge into their own space here. Before, both merged into the first, so the second one's pinned tabs were added there too.
 
 ## [1.0.0] - 2026-12-12
 

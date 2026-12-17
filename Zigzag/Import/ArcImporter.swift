@@ -119,9 +119,10 @@ enum ArcImporter {
         if parts.contains(.favorites) { plan.favorites = sidebar.favorites; plan.favoriteGroups = sidebar.favoriteGroups }
         if parts.contains(.spaces) { plan.spaces = sidebar.spaces }
         if parts.contains(.openTabs) {
+            let here = matches(sidebar.spaces, in: existing, wants: wants, profileOf: profileOf)
             plan.openTabs = sidebar.spaces.compactMap { space in
                 guard let tabs = sidebar.openTabs[space.id], !tabs.isEmpty else { return nil }
-                let here = match(space, in: existing, wants: wants(space.id), profileOf: profileOf)?.id
+                let here = here[space.id]?.id
                 return (here ?? (parts.contains(.spaces) ? space.id : nil), tabs)
             }
         }
@@ -134,6 +135,25 @@ enum ArcImporter {
         let named = existing.filter { $0.name == incoming.name }
         if let wants, let same = named.first(where: { profileOf($0.id) == wants }) { return same }
         return named.first
+    }
+
+    /// Each Arc space's local space to merge into, as `match` finds it, but each local space taken by one Arc space
+    /// only: two Arc spaces of one name go to two spaces here, not both into the first.
+    static func matches(_ incoming: [SpaceInfo], in existing: [SpaceInfo], wants: (UUID) -> UUID?,
+                        profileOf: (UUID) -> UUID) -> [UUID: SpaceInfo] {
+        var found: [UUID: SpaceInfo] = [:]
+        var taken = Set<UUID>()
+        // Same name on its own profile first, then same name on any.
+        for sameProfile in [true, false] {
+            for space in incoming where found[space.id] == nil {
+                let free = existing.filter { !taken.contains($0.id) }
+                let pick = sameProfile
+                    ? wants(space.id).flatMap { target in free.first { $0.name == space.name && profileOf($0.id) == target } }
+                    : match(space, in: free, wants: wants(space.id), profileOf: profileOf)
+                if let pick { found[space.id] = pick; taken.insert(pick.id) }
+            }
+        }
+        return found
     }
 
     /// Arc's display name from Local State (`names`, by folder), else the folder.
@@ -208,8 +228,9 @@ enum ArcImporter {
         // Importing again merges: spaces with the same name gain only the bookmarks they don't have yet, in their Arc
         // folders, and pages already there but in no folder move into theirs (an earlier merge left them loose).
         var merged = 0
+        let here = matches(newSpaces, in: library.spaces, wants: wants, profileOf: library.profileID(ofSpace:))
         newSpaces = newSpaces.filter { incoming in
-            guard let existing = match(incoming, in: library.spaces, wants: wants(incoming.id), profileOf: library.profileID(ofSpace:)) else { return true }
+            guard let existing = here[incoming.id] else { return true }
             merged += merge(incoming, into: existing.id)
             return false
         }

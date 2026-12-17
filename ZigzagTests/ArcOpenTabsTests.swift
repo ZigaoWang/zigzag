@@ -460,6 +460,22 @@ import Testing
         #expect(!(parsed.spaces[0].bookmarks.isEmpty))
     }
 
+    /// Importing again with two Arc spaces of one name merges each into its own space here, never both into the first.
+    @Test func spacesOfOneNameMergeIntoOneEach() {
+        let first = SpaceInfo(name: "Work", color: .sky), second = SpaceInfo(name: "Work", color: .sky)
+        let a = SpaceInfo(name: "Work", color: .sky), b = SpaceInfo(name: "Work", color: .sky)
+        let found = ArcImporter.matches([a, b], in: [first, second], wants: { _ in nil }, profileOf: { _ in Profile.defaultID })
+        #expect(found[a.id]?.id == first.id && found[b.id]?.id == second.id)
+        // A third has none left, so it comes over as a space of its own.
+        let c = SpaceInfo(name: "Work", color: .sky)
+        #expect(ArcImporter.matches([a, b, c], in: [first, second], wants: { _ in nil }, profileOf: { _ in Profile.defaultID })[c.id] == nil)
+        // One on its own profile takes that profile's space, even listed after one that would take any.
+        let work = UUID()
+        let mine = ArcImporter.matches([a, b], in: [first, second], wants: { $0 == b.id ? work : nil },
+                                       profileOf: { $0 == first.id ? work : Profile.defaultID })
+        #expect(mine[b.id]?.id == first.id && mine[a.id]?.id == second.id)
+    }
+
     /// Thousands of pins in folders across many spaces all come over, read quickly.
     @Test func thousandsOfPins() throws {
         var items: [Any] = [], spaces: [Any] = []

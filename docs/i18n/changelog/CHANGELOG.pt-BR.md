@@ -42,6 +42,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - A primeira sincronização com o iCloud não confunde mais duas pastas quando uma já está no iCloud e a outra tem o mesmo nome no mesmo lugar neste Mac: as duas são mantidas, a do iCloud como o iCloud a tem, e o resultado é sempre o mesmo. ([#962](https://github.com/ZigaoWang/zigzag/issues/962))
 - Abrir imagem em nova aba e Abrir vídeo em nova aba voltam a abrir a aba quando o menu fica aberto por um momento, como na foto de um contato no Outlook. O bloqueador de pop-ups as impedia. ([#968](https://github.com/ZigaoWang/zigzag/issues/968))
 - Ao importar do Arc, uma aba fixada cujo nome estava vazio no Arc recebe o título da página. Antes, ela chegava sem nome.
+- Ao importar do Arc de novo, dois espaços do Arc com o mesmo nome se juntam cada um ao seu próprio espaço aqui. Antes, os dois iam para o primeiro, que recebia também as abas fixadas do segundo.
 
 ## [1.0.0] - 2026-12-12
 

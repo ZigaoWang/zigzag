@@ -42,6 +42,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - De eerste iCloud-synchronisatie haalt twee mappen niet meer door elkaar als de ene al in iCloud staat en de andere op dezelfde plek op deze Mac dezelfde naam heeft: beide blijven bewaard, die uit iCloud zoals iCloud hem heeft, en de uitkomst is elke keer hetzelfde. ([#962](https://github.com/ZigaoWang/zigzag/issues/962))
 - Open afbeelding in nieuw tabblad en Open video in nieuw tabblad openen het tabblad weer als het menu even open blijft, zoals bij een contactfoto in Outlook. De pop-upblokkering hield ze tegen. ([#968](https://github.com/ZigaoWang/zigzag/issues/968))
 - Bij importeren uit Arc krijgt een vastgezet tabblad waarvan de naam in Arc leeg was de titel van de pagina. Eerder kwam het zonder naam binnen.
+- Bij opnieuw importeren uit Arc gaan twee spaces van Arc met dezelfde naam elk op in hun eigen space hier. Eerder gingen beide op in de eerste, die zo ook de vastgezette tabbladen van de tweede kreeg.
 
 ## [1.0.0] - 2026-12-12
 

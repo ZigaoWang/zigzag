@@ -42,6 +42,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - La première synchronisation iCloud ne confond plus deux dossiers quand l’un est déjà dans iCloud et que l’autre porte son nom au même endroit sur ce Mac : les deux sont gardés, celui d’iCloud tel qu’iCloud l’a, et le résultat est le même à chaque fois. ([#962](https://github.com/ZigaoWang/zigzag/issues/962))
 - Ouvrir l’image dans un nouvel onglet et Ouvrir la vidéo dans un nouvel onglet ouvrent de nouveau l’onglet quand le menu reste ouvert un moment, comme sur la photo d’un contact dans Outlook. Le bloqueur de pop-ups les arrêtait. ([#968](https://github.com/ZigaoWang/zigzag/issues/968))
 - À l’import depuis Arc, un onglet épinglé dont le nom était vide dans Arc reçoit le titre de la page. Avant, il arrivait sans nom.
+- En important à nouveau depuis Arc, deux espaces d’Arc du même nom se fusionnent chacun dans leur propre espace ici. Avant, les deux allaient dans le premier, qui recevait aussi les onglets épinglés du second.
 
 ## [1.0.0] - 2026-12-12
 
