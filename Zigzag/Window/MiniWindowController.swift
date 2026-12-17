@@ -2749,7 +2749,7 @@ final class MiniStripView: TitlebarStrip {
     let siteButton = TitlebarStrip.button("slider.horizontal.3", toolTip: String(localized: "Site Controls", comment: "Name of the button by the address that opens the site panel: its tooltip and VoiceOver name."))
     /// A Mini keeping part of the page in view goes back to the whole page. Hidden otherwise, so the strip is as it
     /// was (#784).
-    let wholePageButton = TitlebarStrip.button("rectangle",
+    let wholePageButton = TitlebarStrip.button("rectangle.expand.vertical",
         toolTip: String(localized: "Show the Whole Page", comment: "Tooltip of Zigzag Mini's button that goes back from a part of the page to all of it."))
 
     let openButton = MiniOpenButton()
