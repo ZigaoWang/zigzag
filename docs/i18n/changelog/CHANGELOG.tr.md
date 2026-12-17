@@ -151,6 +151,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - İlk iCloud eşzamanlaması, biri zaten iCloud’da olan ve diğeri bu Mac’te aynı yerde aynı adı taşıyan iki klasörü artık karıştırmıyor: ikisi de korunuyor, iCloud’daki iCloud’da olduğu gibi kalıyor ve sonuç her seferinde aynı oluyor. ([#962](https://github.com/ZigaoWang/zigzag/issues/962))
 - Arc’tan içe aktarırken, Arc’ta adı boş bırakılmış sabitlenmiş bir sekme artık sayfanın kendi başlığını alıyor. Önceden adsız geliyordu.
 - Arc’tan yeniden içe aktarırken, aynı adlı iki Arc Space’i artık her biri kendi Space’ine birleşiyor. Önceden ikisi de ilkine birleşiyor, ikincinin sabitlenmiş sekmeleri de oraya ekleniyordu.
+- Büyük bir Arc kitaplığını içe aktarmak, Arc’ın kenar çubuğu okunurken artık Zigzag’i dondurmuyor: dosya artık önce arka planda okunuyor.
 
 ## [1.0.0] - 2026-12-12
 

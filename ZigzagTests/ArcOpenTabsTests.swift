@@ -476,6 +476,25 @@ import Testing
         #expect(mine[b.id]?.id == first.id && mine[a.id]?.id == second.id)
     }
 
+    /// The file is read and parsed before the import, off the main thread, and the import uses what was read.
+    @Test func theImportUsesTheFileReadOffTheMainThread() async throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let name = "Arc Loaded \(UUID().uuidString)"
+        let items: [Any] = [["id": "pin", "childrenIds": ["t1"], "data": ["itemContainer": [:]]], tab("t1", "https://example.com/loaded")]
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("arc-\(UUID().uuidString).json")
+        try JSONSerialization.data(withJSONObject: root(spaces: ["a", ["id": "a", "title": name, "containerIDs": ["pinned", "pin"]]], items: items)).write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let loaded = await ArcImporter.loadSidebar(file)
+        let result = ArcImporter.importSidebar(parts: .spaces, from: loaded).result
+        #expect(result.problems.isEmpty)
+        #expect(result.spaces == 1 && result.bookmarks == 1)
+        #expect(Library.shared.spaces.first { $0.name == name }?.bookmarks.map(\.url.lastPathComponent) == ["loaded"])
+        // A file cut short is an error to show.
+        try Data("{\"sidebar\": {\"contain".utf8).write(to: file)
+        #expect(ArcImporter.importSidebar(parts: .spaces, from: await ArcImporter.loadSidebar(file)).result.problems.count == 1)
+    }
+
     /// Thousands of pins in folders across many spaces all come over, read quickly.
     @Test func thousandsOfPins() throws {
         var items: [Any] = [], spaces: [Any] = []

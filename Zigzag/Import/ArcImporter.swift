@@ -189,20 +189,22 @@ enum ArcImporter {
 
     /// Local profiles earlier imports made for Arc's, by folder, for history and sign-ins imported without the sidebar.
     /// Empty with one profile or an unreadable sidebar.
-    static func knownProfiles() -> [String: UUID] {
-        guard let sidebar = try? readSidebar() else { return [:] }
+    static func knownProfiles(from loaded: Swift.Result<ParsedJSON, Error>? = nil) -> [String: UUID] {
+        guard let sidebar = try? loaded.map({ try readSidebar(root: $0.get().root) }) ?? readSidebar() else { return [:] }
         return profiles(for: sidebar, create: false)
     }
 
     /// Imports the chosen `parts` of Arc's sidebar into `into`. When Arc's spaces span several profiles, each goes to
     /// the local profile with its name (created if needed); Arc's default goes to `into`. Existing spaces stay on their
     /// own profile.
+    /// `loaded`: the file already read off the main thread (`loadSidebar`); nil reads it here.
     @discardableResult
-    static func importSidebar(into profile: UUID = Profile.defaultID, parts: Parts = .all) -> (result: Result, firstSpace: UUID?) {
+    static func importSidebar(into profile: UUID = Profile.defaultID, parts: Parts = .all,
+                              from loaded: Swift.Result<ParsedJSON, Error>? = nil) -> (result: Result, firstSpace: UUID?) {
         var result = Result()
         let sidebar: Sidebar
         do {
-            sidebar = try readSidebar()
+            sidebar = try loaded.map { try readSidebar(root: $0.get().root) } ?? readSidebar()
         } catch {
             result.problems.append(problem(reading: .sidebar, error))
             sidebar = Sidebar()
@@ -310,7 +312,7 @@ enum ArcImporter {
 
     // MARK: Sidebar
 
-    struct FormatError: LocalizedError {
+    nonisolated struct FormatError: LocalizedError {
         var errorDescription: String? { "its sidebar file is in a format Zigzag doesn’t know yet" }
     }
 
@@ -362,9 +364,17 @@ enum ArcImporter {
 
     /// Arc's sidebar file read and parsed as JSON, off the main thread; nil when it can't be.
     nonisolated static func parsedSidebar() async -> ParsedJSON? {
-        let file = arcSupport.appendingPathComponent("StorableSidebar.json")
+        try? await loadSidebar().get()
+    }
+
+    /// Arc's sidebar file read and parsed as JSON off the main thread, or why it couldn't be. `file`: another file, for tests.
+    nonisolated static func loadSidebar(_ file: URL? = nil) async -> Swift.Result<ParsedJSON, Error> {
+        let file = file ?? arcSupport.appendingPathComponent("StorableSidebar.json")
         return await Task.detached(priority: .userInitiated) {
-            (try? Data(contentsOf: file)).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }.map(ParsedJSON.init)
+            Swift.Result {
+                guard let root = try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any] else { throw FormatError() }
+                return ParsedJSON(root: root)
+            }
         }.value
     }
 

@@ -151,6 +151,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - La primera sincronización con iCloud ya no confunde dos carpetas cuando una ya está en iCloud y la otra tiene su nombre en el mismo lugar de este Mac: se conservan las dos, la de iCloud tal como la tiene iCloud, y el resultado es siempre el mismo. ([#962](https://github.com/ZigaoWang/zigzag/issues/962))
 - Al importar desde Arc, una pestaña fijada cuyo nombre estaba vacío en Arc recibe el título de la página. Antes llegaba sin nombre.
 - Al importar de nuevo desde Arc, dos espacios de Arc con el mismo nombre se combinan cada uno con su propio espacio aquí. Antes, ambos iban al primero, así que las pestañas fijadas del segundo también se añadían allí.
+- Importar una biblioteca grande de Arc ya no congela Zigzag mientras lee la barra lateral de Arc: ahora el archivo se lee primero en segundo plano.
 
 ## [1.0.0] - 2026-12-12
 

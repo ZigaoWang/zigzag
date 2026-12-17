@@ -151,6 +151,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Pierwsza synchronizacja z iCloud nie myli już dwóch folderów, gdy jeden jest już w iCloud, a drugi ma jego nazwę w tym samym miejscu na tym Macu: oba zostają, ten z iCloud taki, jak ma go iCloud, a wynik jest za każdym razem taki sam. ([#962](https://github.com/ZigaoWang/zigzag/issues/962))
 - Przy imporcie z Arc przypięta karta, której nazwa w Arc była pusta, dostaje tytuł strony. Wcześniej przychodziła bez nazwy.
 - Przy ponownym imporcie z Arc dwie przestrzenie Arc o tej samej nazwie łączą się każda z własną przestrzenią tutaj. Wcześniej obie trafiały do pierwszej, więc dostawała ona też przypięte karty drugiej.
+- Import dużej biblioteki Arc nie zawiesza już Zigzag podczas odczytu paska bocznego Arc: plik jest teraz najpierw odczytywany w tle.
 
 ## [1.0.0] - 2026-12-12
 
