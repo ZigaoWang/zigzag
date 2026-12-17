@@ -414,6 +414,47 @@ struct TouchMovesTests {
 
     private func middle(of view: NSView) -> NSPoint { view.convert(NSPoint(x: view.bounds.midX, y: view.bounds.midY), to: nil) }
 
+    /// Polls until `condition` holds or `seconds` pass.
+    private func until(_ seconds: Double = 5, _ condition: () -> Bool) async -> Bool {
+        let deadline = Date().addingTimeInterval(seconds)
+        while Date() < deadline {
+            if condition() { return true }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return condition()
+    }
+
+    /// A window showing `html` from a local file, with Pinch to Show All Tabs on; put back afterwards.
+    private func pinchPage(_ html: String, _ body: (BrowserWebView, BrowserWindowController, Tab) async throws -> Void) async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("pinch-gate-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appendingPathComponent("page.html")
+        try html.write(to: url, atomically: true, encoding: .utf8)
+        let saved = UserDefaults.standard.object(forKey: "PinchShowsAllTabs")
+        TouchPinch.showsAllTabs = true
+        defer {
+            if let saved { UserDefaults.standard.set(saved, forKey: "PinchShowsAllTabs") }
+            else { UserDefaults.standard.removeObject(forKey: "PinchShowsAllTabs") }
+        }
+        let added = Library.shared.addSpace(name: "Pinch gate test")
+        defer { Library.shared.removeSpace(added.id) }
+        let manager = TabManager(spaceID: added.id)
+        defer { manager.invalidate() }
+        let tab = Tab(url: url, title: "Page", spaceID: added.id)
+        manager.adopt([tab], in: added.id)
+        manager.select(tab)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1100, height: 720))
+        defer { controller.window?.close() }
+        controller.window?.contentView?.layoutSubtreeIfNeeded()
+        #expect(await until {
+            guard let page = tab.webView as? BrowserWebView else { return false }
+            return page.url == url && !page.isLoading
+        }, "the page loads")
+        let page = try #require(tab.webView as? BrowserWebView)
+        try await body(page, controller, tab)
+    }
+
     // MARK: The helper
 
     @Test func theNewRecognizersAreTouchOnly() throws {
@@ -1658,6 +1699,33 @@ struct TouchMovesTests {
         #expect(!check("[undefined, '']"))
     }
 
+    /// `touch-action` without `pinch-zoom` (a map's `none`, a carousel's `pan-y`) is a page that takes pinch itself.
+    @Test func touchActionTellsWhoTakesPinch() throws {
+        let context = try #require(JSContext())
+        context.evaluateScript("const takesPinch = \(PinchAnswers.takesPinch);")
+        let check: (String) -> Bool = { actions in
+            let script = """
+            (() => {
+              const list = \(actions);
+              let el = null;
+              for (let i = list.length - 1; i >= 0; i--) el = { nodeType: 1, touchAction: list[i], parentElement: el };
+              return takesPinch(el, (e) => ({ touchAction: e.touchAction }));
+            })()
+            """
+            return context.evaluateScript(script)?.toBool() ?? false
+        }
+        #expect(!check("['auto', 'auto']"))
+        #expect(!check("['manipulation', 'auto']"))
+        #expect(!check("['pinch-zoom', 'auto']"))
+        #expect(!check("['pan-x pan-y pinch-zoom', 'auto']"))
+        #expect(check("['none', 'auto']"))
+        #expect(check("['auto', 'pan-y']"))
+        #expect(check("['pan-x pan-y', 'auto']"))
+        #expect(check("['pan-left', 'auto']"))
+        // An engine without the property leaves pinch to the browser.
+        #expect(!check("[undefined, '']"))
+    }
+
     // MARK: The hidden sidebar from the edge
 
     @Test func theEdgeRules() {
@@ -2195,6 +2263,14 @@ struct TouchMovesTests {
         #expect(TouchPinch.opensCard(magnification: 0.25))
         #expect(!TouchPinch.opensCard(magnification: 0.1))
         #expect(!TouchPinch.opensCard(magnification: -0.3))
+        // The page is asked first: it keeps the pinch if it claims it, may still cancel it for a moment after the
+        // browser would open, and a page that hasn't answered in time is taken to leave it.
+        #expect(!TouchPinch.pageLeaves(true, waited: 10))
+        #expect(!TouchPinch.pageLeaves(false, waited: 0))
+        #expect(!TouchPinch.pageLeaves(false, waited: TouchPinch.pageWait - 0.01))
+        #expect(TouchPinch.pageLeaves(false, waited: TouchPinch.pageWait))
+        #expect(!TouchPinch.pageLeaves(nil, waited: TouchPinch.pageWait))
+        #expect(TouchPinch.pageLeaves(nil, waited: TouchPinch.probeWait))
     }
 
     @Test func pinchingForAllTabsIsOffUntilTurnedOn() {
@@ -2251,6 +2327,82 @@ struct TouchMovesTests {
             try await Task.sleep(for: .milliseconds(20))
         }
         #expect(manager.selectedTab === second)
+    }
+
+    /// Pinch to Show All Tabs asks the page first: a map that handles pinch itself keeps it.
+    @Test func pinchingInOnAMapWithTheTrackpadIsTheMaps() async throws {
+        try await pinchPage("""
+        <title>Map</title>
+        <style>html,body{margin:0;height:100%}#map{width:100%;height:100%;touch-action:none}</style>
+        <div id="map"></div>
+        """) { page, controller, _ in
+            let at = NSPoint(x: page.bounds.midX, y: page.bounds.midY)
+            page.magnified(by: -0.25, phase: .began, at: at)
+            #expect(page.pageTakesPinch == nil, "the page is asked, not assumed")
+            #expect(await until { page.pageTakesPinch == true }, "the map answered it takes pinch")
+            try await Task.sleep(for: .milliseconds(300))
+            #expect(!controller.desk.isVisible, "Show All Tabs waited for the map's answer and stayed away")
+            page.magnified(by: 0, phase: .ended, at: at)
+        }
+    }
+
+    /// A page that leaves pinch to the browser still opens Show All Tabs on a pinch-in.
+    @Test func pinchingInOnAnOrdinaryPageStillOpensShowAllTabs() async throws {
+        try await pinchPage("<title>Plain</title><p>Plain page") { page, controller, _ in
+            let at = NSPoint(x: page.bounds.midX, y: page.bounds.midY)
+            page.magnified(by: -0.25, phase: .began, at: at)
+            #expect(await until { page.pageTakesPinch == false }, "the page left pinch to the browser")
+            #expect(await until { controller.desk.isVisible }, "Show All Tabs opens")
+        }
+    }
+
+    /// A page that cancels Safari's gesture event keeps the pinch too.
+    @Test func aPageCancellingTheGestureKeepsThePinch() async throws {
+        try await pinchPage("""
+        <title>Canvas</title>
+        <style>html,body{margin:0;height:100%}#surface{width:100%;height:100%;display:block}</style>
+        <canvas id="surface"></canvas>
+        <script>
+          document.getElementById('surface').addEventListener('gesturestart', (event) => event.preventDefault());
+        </script>
+        """) { page, controller, _ in
+            let at = NSPoint(x: page.bounds.midX, y: page.bounds.midY)
+            page.magnified(by: -0.05, phase: .began, at: at)
+            _ = try await page.evaluateJavaScript("document.getElementById('surface').dispatchEvent(new Event('gesturestart', { bubbles: true, cancelable: true }))")
+            #expect(await until { page.pageTakesPinch == true }, "the page's cancellation was heard")
+            page.magnified(by: -0.3, phase: .changed, at: at)
+            try await Task.sleep(for: .milliseconds(300))
+            #expect(!controller.desk.isVisible, "the cancelled pinch did not open Show All Tabs")
+            page.magnified(by: 0, phase: .ended, at: at)
+        }
+    }
+
+    /// A touch pinch asks the page too: on a map it stays the map's.
+    @Test func pinchingInOnAMapWithFingersIsTheMaps() async throws {
+        try await pinchPage("""
+        <title>Map</title>
+        <style>html,body{margin:0;height:100%}#map{width:100%;height:100%;touch-action:none}</style>
+        <div id="map"></div>
+        """) { page, controller, tab in
+            let holder = try #require(tab.pageHolder)
+            holder.layoutSubtreeIfNeeded()
+            holder.touchPinchBegan(at: NSPoint(x: holder.bounds.midX, y: holder.bounds.midY))
+            holder.touchPinchChanged(magnification: -0.25)
+            #expect(await until { page.pageTakesPinch == true }, "the map answered it takes pinch")
+            try await Task.sleep(for: .milliseconds(300))
+            #expect(!controller.desk.isVisible, "Show All Tabs waited for the map's answer and stayed away")
+        }
+    }
+
+    /// A touch pinch on a page that leaves it to the browser opens Show All Tabs.
+    @Test func pinchingInOnAnOrdinaryPageWithFingersOpensShowAllTabs() async throws {
+        try await pinchPage("<title>Plain</title><p>Plain page") { page, controller, tab in
+            let holder = try #require(tab.pageHolder)
+            holder.layoutSubtreeIfNeeded()
+            holder.touchPinchBegan(at: NSPoint(x: holder.bounds.midX, y: holder.bounds.midY))
+            holder.touchPinchChanged(magnification: -0.25)
+            #expect(await until { controller.desk.isVisible }, "Show All Tabs opens")
+        }
     }
 
     // MARK: Touch-sized menus

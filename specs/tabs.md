@@ -625,10 +625,16 @@
   Test: SplitDragTests.theWindowFollowsTheFingerOverThePage
 - One finger sideways across the sidebar → the previous or next space, as two fingers on the trackpad; up and down scrolls.
   Test: TouchMovesTests.aFingerAcrossTheSidebarSwitchesSpaces
-- Pinch in on a page at its usual size, with Pinch to show all tabs on in Settings › Tabs (off by default) → Show All Tabs, the same on the trackpad and a touch screen; off, zoomed in, or pinching out, the page zooms. Pinch out on a card → it opens.
+- Pinch in on a page at its usual size, with Pinch to show all tabs on in Settings › Tabs (off by default) → Show All Tabs, the same on the trackpad and a touch screen; off, zoomed in, pinching out, or a page that takes pinch itself (`touch-action` without `pinch-zoom`, or cancelling the gesture) keeps the pinch and the page zooms. Pinch out on a card → it opens.
   Test: TouchMovesTests.pinchingInAtTheUsualSizeOpensTheOverview
   Test: TouchMovesTests.pinchingForAllTabsIsOffUntilTurnedOn
   Test: TouchMovesTests.pinchingOutOnACardWithTheTrackpadOpensIt
+  Test: TouchMovesTests.touchActionTellsWhoTakesPinch
+  Test: TouchMovesTests.pinchingInOnAMapWithTheTrackpadIsTheMaps
+  Test: TouchMovesTests.pinchingInOnAnOrdinaryPageStillOpensShowAllTabs
+  Test: TouchMovesTests.aPageCancellingTheGestureKeepsThePinch
+  Test: TouchMovesTests.pinchingInOnAMapWithFingersIsTheMaps
+  Test: TouchMovesTests.pinchingInOnAnOrdinaryPageWithFingersOpensShowAllTabs
 - Two fingers sideways on a page → Back or Forward with the trackpad swipe's slide, when the Mac's touch setting and Zigzag's allow swiping.
   Test: TouchMovesTests.twoFingersOnAPageGoBackAndForward
 - One finger on a page is the page's, two go back or forward; each decides only after the fingers have moved ten points.
