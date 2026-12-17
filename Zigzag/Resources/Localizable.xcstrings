@@ -232575,6 +232575,89 @@
         }
       }
     },
+    "Couldn’t find that part of the page, so the whole page is shown." : {
+      "comment" : "Toast in Zigzag Mini, the small window for one page, when the part of the page picked with Move Section to Zigzag Mini can't be found after loading.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Teil der Seite wurde nicht gefunden, daher wird die ganze Seite angezeigt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se encontró esa parte de la página, así que se muestra toda la página."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette partie de la page est introuvable, la page entière est donc affichée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quella parte della pagina non è stata trovata, quindi viene mostrata l'intera pagina."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ページのその部分が見つからなかったため、ページ全体を表示しています。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "페이지의 해당 부분을 찾을 수 없어 전체 페이지를 표시합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dat deel van de pagina is niet gevonden, dus de hele pagina wordt getoond."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie znaleziono tej części strony, więc pokazano całą stronę."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível encontrar essa parte da página, então a página inteira é mostrada."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось найти эту часть страницы, поэтому показана вся страница."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sayfanın o bölümü bulunamadı, bu yüzden tüm sayfa gösteriliyor."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到页面的这部分，已显示整个页面。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到頁面的這部分，已顯示整頁。"
+          }
+        }
+      }
+    },
     "Click the part to keep in Zigzag Mini. Press Esc to cancel." : {
       "comment" : "Toast while picking the part of a page to keep in Zigzag Mini, the small window for one page.",
       "localizations" : {

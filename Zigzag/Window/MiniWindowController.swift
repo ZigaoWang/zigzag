@@ -1999,6 +1999,11 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         followSection()
     }
 
+    static var sectionNotFound: String {
+        String(localized: "Couldn’t find that part of the page, so the whole page is shown.",
+               comment: "Toast in Zigzag Mini, the small window for one page, when the part of the page picked with Move Section to Zigzag Mini can't be found after loading.")
+    }
+
     /// Back to the whole page, at its own size, from the top.
     @objc func showWholePage(_ sender: Any? = nil) {
         endSection(resettingPage: true)
@@ -2080,6 +2085,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         // A page that never finishes loading is asked for at most 30 seconds.
         if (!waiting && tries >= 12) || tries >= 60 {
             endSection(resettingPage: true)
+            Toast.show(Self.sectionNotFound, symbol: "scope", duration: Toast.confirmationDuration, over: overlay, area: overlay.bounds)
             return
         }
         let next = tries + 1

@@ -706,6 +706,29 @@ struct MiniFromPageTests {
         }
     }
 
+    /// A section the page doesn't have shows the whole page at its own size, with a toast in the Mini saying so.
+    @Test func aSectionThatIsntFoundShowsTheWholePageWithAToast() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("recipe.html")
+        try Self.sectionPage.write(to: file, atomically: true, encoding: .utf8)
+        try await inWindow { controller, source in
+            let section = MiniSection(selector: "#gone", size: CGSize(width: 300, height: 200))
+            let mini = MiniWindowController.open(section: section, from: file, in: controller, opener: source)
+            defer {
+                if let window = mini.window { KeepOnTop.set(false, for: window) }
+                mini.window?.close()
+            }
+            for _ in 0..<600 where mini.section != nil { try await Task.sleep(for: .milliseconds(20)) }
+            #expect(mini.section == nil)
+            #expect(mini.debugState["sectionButton"] as? Bool == false)
+            #expect(abs((mini.tab.webView?.magnification ?? 0) - 1) < 0.001)
+            let toasts = mini.overlay.subviews.compactMap { $0 as? ToastView }
+            #expect(toasts.contains { $0.label.stringValue == MiniWindowController.sectionNotFound })
+        }
+    }
+
     /// A reload keeps the section; going to another page ends it and leaves the whole page at its own size.
     @Test func aSectionSurvivesAReloadAndEndsOnAnotherPage() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
