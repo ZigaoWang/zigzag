@@ -108,6 +108,7 @@
 - 在「瀏覽記錄」頁面移除某個網站的所有網頁現在很快，即使你造訪過這個網站幾千次。以前 Zigzag 一頁一頁地刪，可能會有一陣子沒有回應。感謝 [fatyzzz](https://github.com/fatyzzz)。([#780](https://github.com/ZigaoWang/zigzag/pull/780))
 - 拖移指令列更跟手了。以前拖移時滑鼠每動一下，Zigzag 都要把你的分頁、書籤和瀏覽記錄重新排序一遍，即使列表的空間沒變。感謝 [fatyzzz](https://github.com/fatyzzz)。([#782](https://github.com/ZigaoWang/zigzag/pull/782))
 - Zigzag 打開後的第一次儲存不再把每個分頁的上一頁和下一頁記錄重新寫到磁碟上。以前即使什麼都沒變也會全部重寫，開著很多分頁時第一次儲存做了很多白工。感謝 [fatyzzz](https://github.com/fatyzzz)。([#783](https://github.com/ZigaoWang/zigzag/pull/783))
+- 翻譯很長的頁面不再越往後越慢。以前每一輪都要把還在等待的每一段文字重新看一遍，所以長頁面越往後的輪次花的時間越長。感謝 [fatyzzz](https://github.com/fatyzzz)。([#781](https://github.com/ZigaoWang/zigzag/pull/781))
 - ZeroOmega（Proxy SwitchyOmega 3）在重新啟動 Zigzag 後不再遺失代理設定。它新增的一個選單項目寫了 ftp:// 頁面，WebKit 不接受，這個錯誤讓 ZeroOmega 把設定重設了。現在 Zigzag 會去掉 WebKit 不接受的規則再建立選單項目，對所有延伸功能都有效，以前只對 Firefox 附加元件有效。感謝 [chiimagnus](https://github.com/chiimagnus)。([#788](https://github.com/ZigaoWang/zigzag/issues/788))
 - 在 Zigzag Mini 或已安裝 App 的視窗裡打開的 PDF，現在和分頁裡一樣用 Zigzag 的 PDF 檢視器顯示，工具列、尋找、縮放和深色頁面都一樣。以前除非分頁移過去時已經在顯示這個 PDF，否則會用 WebKit 內建的檢視器顯示。 ([#901](https://github.com/ZigaoWang/zigzag/issues/901))
 - Zigzag 為網站呼叫這台 Mac 上的 App 時，Cookie 只會傳送到它自己的路徑及其下層路徑：/a 的 Cookie 會傳送到 /a 和 /a/b，不再傳送到 /abc。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#821](https://github.com/ZigaoWang/zigzag/issues/821))
