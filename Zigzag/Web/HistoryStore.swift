@@ -124,24 +124,27 @@ final class HistoryStore {
     /// anything. `limit`: tests pass a small one. `whileInMemory`: ⌘Z putting pages back, kept to write when the file opens.
     @discardableResult
     func importVisits(_ entries: [(URL, String, Int, Date)], limit: Int = HistoryDatabase.maximumImportRows, whileInMemory: Bool = false) -> HistoryImport {
-        database.sync { db in
-            // Pages only in memory are dropped when the real file opens, so an import there would say it worked and
-            // then vanish: say it failed, and let the Import window offer trying again once History's file is free.
-            guard whileInMemory || !database.isOnlyInMemory else { return HistoryImport(failed: true) }
-            let cap = max(0, limit)
-            var rows: [HistoryDatabase.ImportRow] = []
-            rows.reserveCapacity(min(entries.count, cap))
-            var skipped = 0
-            for (url, title, count, date) in entries {
-                guard Self.shouldRecord(url) else { continue }
-                guard rows.count < cap else { skipped += 1; continue }
-                rows.append((url: url.absoluteString, host: Self.normalizedHost(url), title: title,
-                             count: Int32(clamping: max(1, count)), when: date.timeIntervalSince1970))
-            }
-            let result = HistoryDatabase.importRows(rows, into: db)
-            if !result.failed { database.keepPending(rows) }
-            return HistoryImport(imported: result.imported, skipped: result.skipped + skipped, failed: result.failed)
+        database.sync { db in importVisits(entries, limit: limit, whileInMemory: whileInMemory, into: db) }
+    }
+
+    /// `importVisits`' work, on the history's queue.
+    private func importVisits(_ entries: [(URL, String, Int, Date)], limit: Int, whileInMemory: Bool, into db: OpaquePointer?) -> HistoryImport {
+        // Pages only in memory are dropped when the real file opens, so an import there would say it worked and
+        // then vanish: say it failed, and let the Import window offer trying again once History's file is free.
+        guard whileInMemory || !database.isOnlyInMemory else { return HistoryImport(failed: true) }
+        let cap = max(0, limit)
+        var rows: [HistoryDatabase.ImportRow] = []
+        rows.reserveCapacity(min(entries.count, cap))
+        var skipped = 0
+        for (url, title, count, date) in entries {
+            guard Self.shouldRecord(url) else { continue }
+            guard rows.count < cap else { skipped += 1; continue }
+            rows.append((url: url.absoluteString, host: Self.normalizedHost(url), title: title,
+                         count: Int32(clamping: max(1, count)), when: date.timeIntervalSince1970))
         }
+        let result = HistoryDatabase.importRows(rows, into: db)
+        if !result.failed { database.keepPending(rows) }
+        return HistoryImport(imported: result.imported, skipped: result.skipped + skipped, failed: result.failed)
     }
 
     /// `importVisits`, keeping each page it changed as it was before and after, so a stopped import can put
@@ -150,9 +153,10 @@ final class HistoryStore {
     func importVisitsRecording(_ entries: [(URL, String, Int, Date)], limit: Int = HistoryDatabase.maximumImportRows,
                                whileInMemory: Bool = false) -> (result: HistoryImport, changes: [ImportedVisit]) {
         let urls = entries.filter { Self.shouldRecord($0.0) }.map { $0.0.absoluteString }
-        let before = visitRows(urls)
-        let result = importVisits(entries, limit: limit, whileInMemory: whileInMemory)
-        let after = visitRows(urls)
+        // One turn on the queue, so a visit written meanwhile is never taken for the import's.
+        let (before, result, after) = database.sync { db in
+            (Self.visitRows(urls, in: db), importVisits(entries, limit: limit, whileInMemory: whileInMemory, into: db), Self.visitRows(urls, in: db))
+        }
         var changes: [ImportedVisit] = []
         var seen = Set<String>()
         for url in urls where seen.insert(url).inserted {
@@ -210,25 +214,23 @@ final class HistoryStore {
         return result
     }
 
-    /// The rows `urls` have now, by address, read on the history's own queue.
-    private func visitRows(_ urls: [String]) -> [String: ImportedRow] {
+    /// The rows `urls` have now, by address. On the history's queue.
+    private static func visitRows(_ urls: [String], in db: OpaquePointer?) -> [String: ImportedRow] {
         guard !urls.isEmpty else { return [:] }
-        return database.sync { db in
-            var found: [String: ImportedRow] = [:]
-            var statement: OpaquePointer?
-            guard sqlite3_prepare_v2(db, "SELECT title, visit_count, last_visit FROM visits WHERE url = ?1", -1, &statement, nil) == SQLITE_OK,
-                  let statement else { return found }
-            defer { sqlite3_finalize(statement) }
-            for url in Set(urls) {
-                sqlite3_reset(statement)
-                HistoryDatabase.bind(statement, 1, url)
-                guard sqlite3_step(statement) == SQLITE_ROW else { continue }
-                found[url] = ImportedRow(title: sqlite3_column_text(statement, 0).map { String(cString: $0) } ?? "",
-                                         count: Int(sqlite3_column_int(statement, 1)),
-                                         lastVisit: Date(timeIntervalSince1970: sqlite3_column_double(statement, 2)))
-            }
-            return found
+        var found: [String: ImportedRow] = [:]
+        var statement: OpaquePointer?
+        guard sqlite3_prepare_v2(db, "SELECT title, visit_count, last_visit FROM visits WHERE url = ?1", -1, &statement, nil) == SQLITE_OK,
+              let statement else { return found }
+        defer { sqlite3_finalize(statement) }
+        for url in Set(urls) {
+            sqlite3_reset(statement)
+            HistoryDatabase.bind(statement, 1, url)
+            guard sqlite3_step(statement) == SQLITE_ROW else { continue }
+            found[url] = ImportedRow(title: sqlite3_column_text(statement, 0).map { String(cString: $0) } ?? "",
+                                     count: Int(sqlite3_column_int(statement, 1)),
+                                     lastVisit: Date(timeIntervalSince1970: sqlite3_column_double(statement, 2)))
         }
+        return found
     }
 
     /// Takes everything visited out of History, or everything since `date`. Archived tabs go with it (they're pages
