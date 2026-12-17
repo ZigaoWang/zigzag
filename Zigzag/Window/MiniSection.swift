@@ -110,7 +110,8 @@ final class MiniSectionPicker: NSObject, WKScriptMessageHandler {
         self.browser = browser
     }
 
-    static func start(in webView: BrowserWebView, browser: BrowserWindowController) {
+    /// `at`: the right-clicked point in the page's CSS pixels, whose block is picked until the pointer moves.
+    static func start(in webView: BrowserWebView, browser: BrowserWindowController, at point: CGPoint? = nil) {
         current?.stop()
         // One picker at a time: Zap Element's steps aside if it was running.
         ZapPicker.current?.stop()
@@ -121,7 +122,7 @@ final class MiniSectionPicker: NSObject, WKScriptMessageHandler {
         content.removeScriptMessageHandler(forName: messageName, contentWorld: PageBoosts.world)
         content.add(picker, contentWorld: PageBoosts.world, name: messageName)
         let accent = DarkPages.hex(Brand.Theme.for(webView).accent)
-        webView.runOwnScript(PageBoosts.pickerSource(accent: accent, hint: hint, message: messageName, section: true),
+        webView.runOwnScript(PageBoosts.pickerSource(accent: accent, hint: hint, message: messageName, section: true, start: point),
                              world: PageBoosts.world)
         browser.window?.makeFirstResponder(webView)
         // Esc, shortcuts and clicks outside the page end it from Zigzag's side too.

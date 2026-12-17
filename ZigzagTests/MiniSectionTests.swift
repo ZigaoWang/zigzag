@@ -198,6 +198,37 @@ private final class PickerMessageRecorder: NSObject, WKScriptMessageHandler {
         #expect(!MiniSectionPicker.hint.isEmpty)
     }
 
+    /// Started from the right-click menu, the picker outlines the block under the right-clicked point before the
+    /// pointer moves, and a made-up Return doesn't take it.
+    @Test func thePickerStartsOnTheRightClickedBlock() async throws {
+        let recorder = PickerMessageRecorder()
+        let configuration = WKWebViewConfiguration()
+        configuration.userContentController.add(recorder, name: MiniSectionPicker.messageName)
+        defer { configuration.userContentController.removeScriptMessageHandler(forName: MiniSectionPicker.messageName) }
+        let page = try await loadedPage(Self.pickerPage, configuration: configuration)
+        let word = try await page.evaluateJavaScript("""
+        (() => { const r = document.getElementById('picker-word').getBoundingClientRect(); return [r.left + 2, r.top + 2]; })()
+        """) as? [Double] ?? []
+        #expect(word.count == 2)
+        _ = try await page.evaluateJavaScript(PageBoosts.pickerSource(accent: "#000000", hint: "Pick", message: MiniSectionPicker.messageName,
+                                                                     section: true, start: CGPoint(x: word[0], y: word[1])))
+        defer { _ = page.evaluateJavaScript("window.__zigzagZap && window.__zigzagZap.stop()") }
+        let outlined = try await page.evaluateJavaScript("window.__zigzagZap.target() && window.__zigzagZap.target().id") as? String
+        #expect(outlined == "picker-line")
+        let allowed = try await page.evaluateJavaScript("""
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+        """) as? Bool
+        #expect(allowed == true)
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(recorder.messages.isEmpty)
+        // Without a point, nothing is outlined until the pointer moves.
+        _ = try await page.evaluateJavaScript("window.__zigzagZap.stop()")
+        _ = try await page.evaluateJavaScript(PageBoosts.pickerSource(accent: "#000000", hint: "Pick", message: MiniSectionPicker.messageName,
+                                                                     section: true))
+        let none = try await page.evaluateJavaScript("window.__zigzagZap.target() === null") as? Bool
+        #expect(none == true)
+    }
+
     // MARK: - A page to pick from
 
     /// A small page for the picker's own messages: inline text inside a block.

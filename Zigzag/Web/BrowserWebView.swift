@@ -4,6 +4,8 @@ import WebKit
 /// Our WKWebView. Only adds what the browser frame needs: context menu tweaks and swipes.
 final class BrowserWebView: WKWebView {
     weak var owner: Tab?
+    /// Where the page's right-click menu last opened, in this view.
+    private var menuPoint: NSPoint?
     /// The user scrolled the page: a section following an element stops moving the page under them (#784).
     var onUserScroll: (() -> Void)?
     private lazy var swipe = SwipeNavigator(webView: self)
@@ -509,6 +511,7 @@ final class BrowserWebView: WKWebView {
 
     override func willOpenMenu(_ menu: NSMenu, with event: NSEvent) {
         super.willOpenMenu(menu, with: event)
+        menuPoint = convert(event.locationInWindow, from: nil)
         // Extensions' own items ("Translate this page", "Save to Notion") go at the end.
         if #available(macOS 15.4, *), let owner { owner.extensionHost?.addMenuItems(for: owner, to: menu) }
         Self.arrangeLinkItems(in: menu, target: self)
@@ -799,7 +802,10 @@ final class BrowserWebView: WKWebView {
 
     @objc private func moveSectionToMini(_ sender: NSMenuItem) {
         guard let window, let browser = WindowManager.shared.controller(for: window) else { return }
-        MiniSectionPicker.start(in: self, browser: browser)
+        // The right-clicked point in the page's CSS pixels: its block is picked straight away.
+        let zoom = pageZoom * magnification
+        let start = menuPoint.map { CGPoint(x: $0.x / zoom, y: (isFlipped ? $0.y : bounds.height - $0.y) / zoom) }
+        MiniSectionPicker.start(in: self, browser: browser, at: start)
     }
 
     @objc private func openInNewTab(_ sender: NSMenuItem) {

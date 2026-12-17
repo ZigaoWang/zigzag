@@ -544,11 +544,13 @@ enum PageBoosts {
     /// Outlines the hovered element in `accent` with its tag and size; a click confirms it and the page never sees the
     /// click. With `section`, an inline element under the pointer becomes the nearest block around it, and the click
     /// reports that block's selector and size for Zigzag Mini. `stop()` removes every trace.
-    static func pickerSource(accent: String, hint: String, message: String = "zigzagZap", section: Bool = false) -> String {
+    /// `start`: a point in the page's CSS pixels whose element is outlined before the pointer moves.
+    static func pickerSource(accent: String, hint: String, message: String = "zigzagZap", section: Bool = false,
+                             start: CGPoint? = nil) -> String {
         selectorSource + "\n" + #"""
         (() => {
           if (window.__zigzagZap) return;
-          const accent = ACCENT, hint = HINT, section = SECTION;
+          const accent = ACCENT, hint = HINT, section = SECTION, start = START;
           const host = document.createElement('zigzag-zap');
           host.style.cssText = 'all: initial; position: fixed; inset: 0; pointer-events: none; z-index: 2147483647;';
           const root = host.attachShadow({ mode: 'closed' });
@@ -599,9 +601,15 @@ enum PageBoosts {
             swallow(event);
             // Only the user's own click picks; a page's synthetic one can't.
             if (event.button !== 0 || !event.isTrusted) return;
-            choose(block(document.elementFromPoint(event.clientX, event.clientY)) || target);
+            const under = block(document.elementFromPoint(event.clientX, event.clientY));
+            // A section takes what's outlined, which may be the right-clicked block the pointer has since left.
+            choose(section ? target || under : under || target);
           };
-          const key = (event) => { if (event.key === 'Escape' && event.isTrusted) { swallow(event); post({ done: true }); } };
+          const key = (event) => {
+            if (!event.isTrusted) return;
+            if (event.key === 'Escape') { swallow(event); post({ done: true }); }
+            else if (section && event.key === 'Enter' && target) { swallow(event); choose(target); }
+          };
           const scrolled = () => show(target);
           const blocked = ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'auxclick', 'dblclick', 'touchstart', 'touchend'];
           addEventListener('mousemove', move, true);
@@ -612,6 +620,10 @@ enum PageBoosts {
           (document.body || document.documentElement).appendChild(host);
           document.documentElement.style.setProperty('cursor', 'crosshair', 'important');
           host.title = hint;
+          if (start) {
+            const v = window.visualViewport;
+            show(document.elementFromPoint(start[0] + (v ? v.offsetLeft : 0), start[1] + (v ? v.offsetTop : 0)));
+          }
           window.__zigzagZap = {
             show: (element) => show(element),
             target: () => target,
@@ -632,6 +644,7 @@ enum PageBoosts {
             .replacingOccurrences(of: "HINT", with: PageFilters.jsString(hint))
             .replacingOccurrences(of: "MESSAGE", with: PageFilters.jsString(message))
             .replacingOccurrences(of: "SECTION", with: section ? "true" : "false")
+            .replacingOccurrences(of: "START", with: start.map { "[\(Double($0.x)), \(Double($0.y))]" } ?? "null")
     }
 
     static let stopSource = "window.__zigzagZap && window.__zigzagZap.stop();"
