@@ -298,6 +298,112 @@ struct InPageMiniHostTests {
         }
     }
 
+    /// Turning the setting on or off changes open standalone Minis at once; a docked Mini keeps its overlay chrome.
+    @Test func openMinisFollowTheToolbarSettingAtOnce() {
+        withAutohideDefaults { defaults in
+            inWindow { browser, tab in
+                MiniChromeAutohide.setOn(false, in: defaults)
+                let standalone = MiniWindowController.open(fromPage: nil, configuration: nil, opener: tab, in: browser)
+                defer { standalone.window?.close() }
+                let docked = MiniWindowController.open(fromPage: nil, configuration: nil, opener: tab,
+                                                      in: browser, by: .page, dockedIn: browser)
+                defer { docked.closeInPage(animated: false) }
+                MiniChromeAutohide.setOn(true, in: defaults)
+                MiniWindowController.chromeAutohideChanged()
+                #expect(standalone.chromePresentation == .overlay)
+                #expect(standalone.root.chromeOverlay && !standalone.root.chromeRevealed)
+                standalone.root.layoutSubtreeIfNeeded()
+                #expect(standalone.root.card.frame == standalone.root.bounds)
+                #expect(docked.chromePresentation == .overlay)
+                MiniChromeAutohide.setOn(false, in: defaults)
+                MiniWindowController.chromeAutohideChanged()
+                #expect(standalone.chromePresentation == .inWindow)
+                #expect(!standalone.root.chromeOverlay && standalone.root.chromeRevealed)
+                #expect(standalone.window?.acceptsMouseMovedEvents == false)
+                #expect(docked.chromePresentation == .overlay)
+                #expect(docked.isDockedInPage)
+            }
+        }
+    }
+
+    /// A standalone Mini with its toolbar hidden follows the pointer while it isn't the key window too; a docked Mini
+    /// and the toolbar above the page don't track it this way.
+    @Test func aHiddenToolbarFollowsThePointerWhenTheMiniIsNotKey() throws {
+        try withAutohideDefaults { defaults in
+            try inWindow { browser, tab in
+                MiniChromeAutohide.setOn(true, in: defaults)
+                let mini = MiniWindowController.open(fromPage: nil, configuration: nil, opener: tab, in: browser)
+                defer { mini.window?.close() }
+                let track = try #require(mini.root.onPointerOver)
+                track(NSPoint(x: 4, y: 1))
+                #expect(mini.root.chromeRevealed)
+                let docked = MiniWindowController.open(fromPage: nil, configuration: nil, opener: tab,
+                                                      in: browser, by: .page, dockedIn: browser)
+                #expect(docked.root.onPointerOver == nil)
+                docked.closeInPage(animated: false)
+                MiniChromeAutohide.setOn(false, in: defaults)
+                MiniWindowController.chromeAutohideChanged()
+                #expect(mini.root.onPointerOver == nil)
+            }
+        }
+    }
+
+    /// With the toolbar away the traffic lights hide too, and come back with it; the Window menu and ⌘W still work.
+    @Test func theTrafficLightsHideAndShowWithTheToolbar() async throws {
+        let name = "InPageMiniHostTests.autohide-lights.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removeScratchSuite(name) }
+        let saved = MiniChromeAutohide.defaults
+        MiniChromeAutohide.defaults = defaults
+        defer { MiniChromeAutohide.defaults = saved }
+        try await inWindowAsync { browser, tab in
+            func lights(_ mini: MiniWindowController) -> [NSButton] {
+                [.closeButton, .miniaturizeButton, .zoomButton].compactMap { mini.window?.standardWindowButton($0) }
+            }
+            // Off: the lights stay, as before.
+            MiniChromeAutohide.setOn(false, in: defaults)
+            let plain = MiniWindowController.open(fromPage: nil, configuration: nil, opener: tab, in: browser)
+            #expect(lights(plain).count == 3 && lights(plain).allSatisfy { !$0.isHidden })
+            plain.window?.close()
+
+            MiniChromeAutohide.setOn(true, in: defaults)
+            let mini = MiniWindowController.open(fromPage: nil, configuration: nil, opener: tab, in: browser)
+            defer { mini.window?.close() }
+            let window = try #require(mini.window as? BrowserWindow)
+            #expect(lights(mini).count == 3 && lights(mini).allSatisfy { $0.isHidden })
+            mini.debugPointerMoved(NSPoint(x: 4, y: 1))
+            #expect(mini.root.chromeRevealed)
+            #expect(lights(mini).allSatisfy { !$0.isHidden })
+            mini.root.setChromeRevealed(false, animated: false)
+            #expect(lights(mini).allSatisfy { $0.isHidden })
+
+            // Hidden, the Window menu still minimizes, zooms and closes it.
+            for action in [#selector(NSWindow.performMiniaturize(_:)), #selector(NSWindow.performZoom(_:)),
+                           #selector(NSWindow.performClose(_:))] {
+                let item = NSMenuItem(title: "", action: action, keyEquivalent: "")
+                #expect(window.validateMenuItem(item), "\(action)")
+            }
+            let before = window.frame
+            window.performZoom(nil)
+            #expect(window.frame != before)
+            window.performZoom(nil)
+
+            // Docked, then expanded: the new title bar's lights go with the strip as well.
+            let docked = MiniWindowController.open(fromPage: nil, configuration: nil, opener: tab,
+                                                  in: browser, by: .page, dockedIn: browser)
+            defer { docked.window?.close() }
+            #expect(docked.isDockedInPage)
+            docked.promoteFromPage()
+            #expect(!docked.root.chromeRevealed)
+            #expect(lights(docked).count == 3 && lights(docked).allSatisfy { $0.isHidden })
+
+            // ⌘W closes it with its lights hidden.
+            window.performClose(nil)
+            for _ in 0..<40 where window.isVisible { try await Task.sleep(for: .milliseconds(50)) }
+            #expect(!window.isVisible)
+        }
+    }
+
     /// Searching and editing keep the toolbar down; closed, it goes back up after the shared delay.
     @Test func overlayChromeStaysForSearchingAndEditingThenHidesAwayFromTheTop() async throws {
         let name = "InPageMiniHostTests.autohide-search.\(UUID().uuidString)"

@@ -962,6 +962,8 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         window.animationBehavior = .documentWindow
         window.isMovableByWindowBackground = true
         window.isExcludedFromWindowsMenu = false
+        // The title bar's buttons are new: they go with the strip as well.
+        refreshTrafficLightsHidden(reapplying: true)
         refreshTrafficLightsRoom(animated: false)
         // The root was kept clear for the child; now the window is a window again and the space paints it as one.
         root.paint(space, isPrivate: isPrivate, animated: false)
@@ -1061,6 +1063,27 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         } else {
             removeChromePointerMonitor()
             window?.acceptsMouseMovedEvents = false
+        }
+        let tracksWhenNotKey = presentation == .overlay && self.presentation == .standalone
+        root.onPointerOver = tracksWhenNotKey ? { [weak self] point in
+            guard let self, !self.isLeaving else { return }
+            self.updateChromeForPointer(at: point)
+        } : nil
+    }
+
+    /// A standalone window with its strip away hides its traffic lights too, as a browser window does with its sidebar.
+    /// `reapplying`: the window's buttons were just made again, so hidden ones are hidden again.
+    private func refreshTrafficLightsHidden(reapplying: Bool = false) {
+        guard let window = window as? BrowserWindow else { return }
+        let hidden = presentation == .standalone && chromePresentation == .overlay && !root.chromeRevealed
+        guard (reapplying && hidden) || window.trafficLightsHidden != hidden else { return }
+        window.trafficLightsHidden = hidden
+    }
+
+    /// Settings › Zigzag Mini › Hide the Mini’s toolbar changed: open standalone Minis follow it at once.
+    static func chromeAutohideChanged() {
+        for controller in all where controller.presentation == .standalone && !controller.isLeaving {
+            controller.setChromePresentation(chromeMode(for: .standalone))
         }
     }
 
@@ -1187,6 +1210,8 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
             return self.noteEscape(event)
         }
         window.setAccessibilityTitle(Self.name)
+        // The traffic lights come and go with the strip.
+        root.onChromeRevealedChange = { [weak self] in self?.refreshTrafficLightsHidden() }
         // A page that opens with overlay chrome is laid out once, in the room it will be shown in: the card is the
         // whole root from the start, not the window's card under a strip that the presentation then takes away.
         if chrome == .overlay {
@@ -2199,6 +2224,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
             releaseDock()
         }
         removeChromePointerMonitor()
+        root.onPointerOver = nil
         returnTo = nil
         isClosing = true
         settleLinksNote()
@@ -2611,6 +2637,37 @@ final class MiniRootView: SpaceFrameView {
         MiniChromeLayout.cardFrame(in: bounds, stripHeight: Tokens.Metric.miniStripHeight, overlays: chromeOverlay)
     }
 
+    /// Set while a standalone window overlays its chrome: the pointer over it even when the window isn't key.
+    var onPointerOver: ((NSPoint) -> Void)? { didSet { updateTrackingAreas() } }
+    private var pointerTracking: NSTrackingArea?
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let pointerTracking { removeTrackingArea(pointerTracking) }
+        pointerTracking = nil
+        guard onPointerOver != nil else { return }
+        // A Mini beside your work is often not key: moves over it still bring the strip down.
+        let area = NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .mouseMoved, .activeAlways, .inVisibleRect],
+                                  owner: self)
+        addTrackingArea(area)
+        pointerTracking = area
+    }
+
+    override func mouseMoved(with event: NSEvent) {
+        super.mouseMoved(with: event)
+        trackedPointer(event)
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        super.mouseExited(with: event)
+        trackedPointer(event)
+    }
+
+    private func trackedPointer(_ event: NSEvent) {
+        guard let onPointerOver, event.window === window else { return }
+        onPointerOver(convert(event.locationInWindow, from: nil))
+    }
+
     /// The pointer's place in the Mini: near the top the strip comes down; away from it, it goes back up.
     func pointerMoved(to point: NSPoint) {
         guard chromeOverlay else { return }
@@ -2623,10 +2680,14 @@ final class MiniRootView: SpaceFrameView {
         }
     }
 
+    /// Called whenever the strip is set down or away.
+    var onChromeRevealedChange: (() -> Void)?
+
     /// Drops the strip down, or takes it back above the page. In full chrome it is always down.
     func setChromeRevealed(_ revealed: Bool, animated: Bool) {
         chromeHideWork?.cancel()
         chromeHideWork = nil
+        defer { onChromeRevealedChange?() }
         guard chromeOverlay else {
             chromeRevealed = true
             let frame = NSRect(x: bounds.minX, y: 0, width: bounds.width, height: Tokens.Metric.miniStripHeight)
