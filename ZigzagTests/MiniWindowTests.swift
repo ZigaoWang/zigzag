@@ -672,6 +672,39 @@ struct MiniFromPageTests {
         }
     }
 
+    /// A responsive page stacks its columns in the Mini's narrow window: the box is found where it went, scaled up and
+    /// at the view's top left, not left at the place it had in the wide page.
+    @Test func aSectionOnAResponsivePageIsFoundWhereItWent() async throws {
+        let page = """
+        <!doctype html><html><head><meta charset="utf-8"><style>
+        body { margin: 0; font: 16px sans-serif; }
+        main { display: flex; gap: 20px; margin-top: 200px; }
+        article { flex: 0 0 560px; height: 1600px; background: #fafafa; }
+        #ingredients { flex: 0 0 300px; height: 200px; background: #eee; }
+        @media (max-width: 800px) { main { display: block; } article { width: auto; } }
+        </style></head><body><main><article><h1>Supper</h1></article><aside id="ingredients"><h2>Ingredients</h2></aside></main></body></html>
+        """
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("responsive.html")
+        try page.write(to: file, atomically: true, encoding: .utf8)
+        try await inWindow { controller, source in
+            let section = MiniSection(selector: "#ingredients", size: CGSize(width: 300, height: 200))
+            let mini = MiniWindowController.open(section: section, from: file, in: controller, opener: source)
+            defer {
+                if let window = mini.window { KeepOnTop.set(false, for: window) }
+                mini.window?.close()
+            }
+            try await waitForSection(mini)
+            let webView = try #require(mini.tab.webView)
+            #expect(webView.magnification > 1.01, "magnification \(webView.magnification)")
+            let shown = try await rect(of: "#ingredients", in: webView)
+            #expect(abs(shown.minX) < 1, "the box's left is at the view's left, not \(shown.minX)")
+            #expect(abs(shown.minY) < 1, "the box's top is at the view's top, not \(shown.minY)")
+        }
+    }
+
     /// A reload keeps the section; going to another page ends it and leaves the whole page at its own size.
     @Test func aSectionSurvivesAReloadAndEndsOnAnotherPage() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
