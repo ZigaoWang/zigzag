@@ -651,7 +651,7 @@ final class EdgeSidebar {
         return nil
     }
 
-    /// The page of the tab row right under a point on screen: a split's or tile group's part, or the row's own.
+    /// The page of the tab row or tile right under a point on screen: a split's or tile group's part, or its own.
     private func pageOnRow(at point: NSPoint) -> Tab? {
         guard let panel, let host, panel.frame.contains(point) else { return nil }
         let inWindow = panel.convertPoint(fromScreen: point)
@@ -660,6 +660,10 @@ final class EdgeSidebar {
             if let row = current as? TabRowView, row.tab != nil {
                 let inRow = row.convert(inWindow, from: nil)
                 return row.isSplit ? row.page(at: inRow) : row.tab
+            }
+            if let tile = current as? FavoriteTile, let page = tile.page(at: tile.convert(inWindow, from: nil)),
+               let tab = target?.tabManager.bookmarkTab(for: page.id) {
+                return tab
             }
             view = current.superview
         }

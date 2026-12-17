@@ -317,6 +317,111 @@ struct EdgeSidebarTests {
         #expect(reported[1] === right)
     }
 
+    /// A split or group tile's parts are pages of their own too: the tile reports the page under the pointer, and
+    /// only when the pointer moves to another part.
+    @Test func aMultiPageTileReportsThePartUnderThePointer() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.spaces[0].id
+        let left = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/left")!, title: "Left", to: space))
+        let right = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/right")!, title: "Right", to: space))
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 200, height: 200), styleMask: [.borderless],
+                              backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let tile = FavoriteTile(bookmark: left, partners: [right])
+        tile.frame = NSRect(x: 0, y: 0, width: 160, height: 60)
+        window.contentView?.addSubview(tile)
+
+        var reported: [UUID?] = []
+        tile.onHoverPart = { reported.append($0?.id) }
+        func move(to x: CGFloat) throws {
+            let event = try #require(NSEvent.mouseEvent(with: .mouseMoved, location: NSPoint(x: x, y: tile.bounds.midY),
+                                                        modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber,
+                                                        context: nil, eventNumber: 0, clickCount: 0, pressure: 0))
+            tile.mouseMoved(with: event)
+        }
+        try move(to: 20)
+        try move(to: 60)
+        try move(to: 140)
+        #expect(reported == [left.id, right.id])
+    }
+
+    /// The panel out with pinned tiles on, and `body` given the window and its manager.
+    private func panelWithTiles(_ body: (BrowserWindowController, TabManager, UUID) async throws -> Void) async throws {
+        let saved = UserDefaults.standard.object(forKey: SidebarView.pinnedTilesKey)
+        defer { UserDefaults.standard.set(saved, forKey: SidebarView.pinnedTilesKey) }
+        SidebarView.pinnedTabsAsTiles = true
+        let space = Library.shared.spaces[0].id
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 100, y: 100, width: 1000, height: 700))
+        defer { controller.window?.close() }
+        controller.window?.layoutIfNeeded()
+        EdgeSidebar.debugHoldsOpen = true
+        EdgeSidebar.debugPointer = offScreen
+        defer { EdgeSidebar.debugHoldsOpen = false; EdgeSidebar.debugPointer = nil; EdgeSidebar.shared.hide(animated: false) }
+        try await body(controller, manager, space)
+    }
+
+    /// A tile in the panel, on screen.
+    private func tileOnScreen(_ id: UUID, in grid: FavoritesView?) throws -> NSRect {
+        let tile = try #require(grid?.tile(for: id))
+        let window = try #require(tile.window)
+        #expect(EdgeSidebar.shared.isPanel(window))
+        window.contentView?.layoutSubtreeIfNeeded()
+        let frame = window.convertToScreen(tile.convert(tile.bounds, to: nil))
+        try #require(frame.width > 0)
+        return frame
+    }
+
+    /// Resting on a pinned tile brings its page out, as resting on its row would; each part of a split tile brings
+    /// out its own page.
+    @Test func aPinnedTileBringsOutItsPage() async throws {
+        try await panelWithTiles { controller, manager, space in
+            let marks = try ["A", "B"].map { title in
+                try #require(Library.shared.addBookmark(url: URL(string: "https://example.test/tiles/\(title)")!, title: title, to: space))
+            }
+            for mark in marks { manager.openBookmark(mark) }
+            let pages = try marks.map { try #require(manager.bookmarkTab(for: $0.id)) }
+            EdgeSidebar.shared.show(on: visible, for: controller)
+            #expect(controller.edgeSidebar?.pinnedTiles.onHoverPage != nil)
+            #expect(controller.sidebar.pinnedTiles.onHoverPage == nil)
+            let a = try tileOnScreen(marks[0].id, in: controller.edgeSidebar?.pinnedTiles)
+            EdgeSidebar.debugPointer = NSPoint(x: a.midX, y: a.midY)
+            EdgeSidebar.shared.hover(nil, in: controller)
+            #expect(await until(3) { EdgeSidebar.shared.pagePreview?.tab === pages[0] })
+
+            // Made one split tile: its right part is B's page.
+            controller.listJoinPinned(marks[1].id, onto: marks[0].id, onRight: true)
+            let split = try tileOnScreen(marks[0].id, in: controller.edgeSidebar?.pinnedTiles)
+            EdgeSidebar.debugPointer = NSPoint(x: split.maxX - 4, y: split.midY)
+            EdgeSidebar.shared.hover(nil, in: controller)
+            #expect(await until(3) { EdgeSidebar.shared.pagePreview?.tab === pages[1] })
+            EdgeSidebar.debugPointer = NSPoint(x: split.minX + 4, y: split.midY)
+            EdgeSidebar.shared.hover(nil, in: controller)
+            #expect(await until(3) { EdgeSidebar.shared.pagePreview?.tab === pages[0] })
+        }
+    }
+
+    /// Resting on a favorite's tile brings its page out, as resting on a row does.
+    @Test func aFavoriteTileBringsOutItsPage() async throws {
+        try await panelWithTiles { controller, manager, space in
+            let tab = manager.newTab(url: URL(string: "https://example.test/favorite"), spaceID: space)
+            manager.favoriteTab(tab, at: 0)
+            let id = try #require(tab.bookmarkID)
+            #expect(tab.isFavorite)
+            EdgeSidebar.shared.show(on: visible, for: controller)
+            #expect(controller.edgeSidebar?.favorites.onHoverPage != nil)
+            let frame = try tileOnScreen(id, in: controller.edgeSidebar?.favorites)
+            EdgeSidebar.debugPointer = NSPoint(x: frame.midX, y: frame.midY)
+            EdgeSidebar.shared.hover(nil, in: controller)
+            #expect(await until(3) { EdgeSidebar.shared.pagePreview?.tab === tab })
+        }
+    }
+
     /// A tile group's part is previewed at the pill's size from its first layout, never at its pane's size first.
     @Test func aTileGroupPreviewStartsAtThePagePillSize() throws {
         let space = Library.shared.spaces[0].id

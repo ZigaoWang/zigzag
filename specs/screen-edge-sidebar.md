@@ -53,6 +53,10 @@ Settings › Appearance › Sidebar from the screen edge (#363).
   Test: InPageMiniHostTests.aBorrowedPreviewKeepsTheSpaceChipHidden
 - Move across a split's or tile group's parts → each part's page comes out as the pointer reaches it.
   Test: EdgeSidebarTests.aMultiPageRowReportsThePartUnderThePointer
+- Rest on a favorite's tile or a pinned tab's tile → its page comes out just as a row's does; on a split's or tile group's tile, the part under the pointer, each part's page as the pointer reaches it.
+  Test: EdgeSidebarTests.aPinnedTileBringsOutItsPage
+  Test: EdgeSidebarTests.aFavoriteTileBringsOutItsPage
+  Test: EdgeSidebarTests.aMultiPageTileReportsThePartUnderThePointer
 - Cross from one row to the next, however slowly, or rest on the gap between them → the page stays out; the row the pointer rests on is the one whose page comes out.
   Test: EdgeSidebarTests.aCrossingBetweenRowsKeepsThePage
 - A row whose page is asleep or not loaded yet → a card with its name and why it isn't running, in the page's place. Resting on it never wakes the page.
