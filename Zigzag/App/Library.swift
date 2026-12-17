@@ -1955,6 +1955,14 @@ final class Library {
                                      splits: spaces[s].pinnedSplits ?? [])
         guard tidy.bookmarks != spaces[s].bookmarks || tidy.folders != (spaces[s].folders ?? [])
                 || tidy.splits != (spaces[s].pinnedSplits ?? []) else { return }
+        // Already drawn in this order: new folder ranks alone would only add an undo step that changes nothing.
+        let folders = spaces[s].folders ?? [], splits = spaces[s].pinnedSplits ?? []
+        if tidy.bookmarks == spaces[s].bookmarks, tidy.splits == splits, tidy.folders.count == folders.count {
+            let now = PinnedLine(pages: spaces[s].bookmarks.map(\.id), folders: folders, riders: Set(splits.flatMap(\.riders)))
+            let then = PinnedLine(pages: tidy.bookmarks.map(\.id), folders: tidy.folders, riders: Set(tidy.splits.flatMap(\.riders)))
+            let parents: [UUID?] = [nil] + folders.map(\.id)
+            if parents.allSatisfy({ now.children(of: $0) == then.children(of: $0) }) { return }
+        }
         spaces[s].bookmarks = tidy.bookmarks
         if spaces[s].folders != nil { spaces[s].folders = tidy.folders }
         spaces[s].pinnedSplits = tidy.splits.isEmpty ? nil : tidy.splits
