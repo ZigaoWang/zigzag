@@ -1925,7 +1925,6 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private lazy var miniToggle = Toggle()
     private lazy var autohideMiniChromeToggle = Toggle()
     private lazy var inPageMiniToggle = Toggle()
-    private lazy var sectionMiniToggle = Toggle()
     private lazy var energyToggle = Toggle()
     private let languagePicker = DropdownButton()
     private let launchChoice = DropdownButton()
@@ -2819,10 +2818,6 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         miniGroup.add(FormRow(title: String(localized: "Open ⇧-clicked links in the page", comment: "A setting in Settings › Zigzag Mini."),
                               detail: String(localized: "The Mini opens over the page you clicked from, and Expand makes it a window. When off, ⇧-clicked links open in a Mini window.", comment: "Explanation under “Open ⇧-clicked links in the page” in Settings › Zigzag Mini."),
                               control: inPageMiniToggle))
-        sectionMiniToggle.onChange = { on in SectionMiniSettings.isEnabled = on }
-        miniGroup.add(FormRow(title: String(localized: "Open sections in the page", comment: "A setting in Settings › Zigzag Mini: whether Move Section to Zigzag Mini opens over the page or in a window of its own."),
-                              detail: String(localized: "Move Section to Zigzag Mini opens over the page you picked from, and Expand makes it a window. When off, sections open in a Mini window with Keep on Top on.", comment: "Explanation under “Open sections in the page” in Settings › Zigzag Mini."),
-                              control: sectionMiniToggle))
     }
 
     /// Privacy, with Website Data: blocking, what sites keep and the choices made for them.
@@ -5779,7 +5774,6 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             miniToggle.isOn = MiniWindowController.opensExternalLinks
             autohideMiniChromeToggle.isOn = MiniChromeAutohide.isOn
             inPageMiniToggle.isOn = InPageMiniSettings.isEnabled
-            sectionMiniToggle.isOn = SectionMiniSettings.isEnabled
             miniKeys.keys = Shortcuts.allItems.first { $0.action == #selector(AppDelegate.newMiniWindow(_:)) }.map(Shortcuts.caps) ?? []
             miniRow?.detailText = Self.miniDetail
         }

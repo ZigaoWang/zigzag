@@ -88,27 +88,6 @@ struct MiniSection: Equatable {
     }
 }
 
-/// Settings for opening a section Mini in the page instead of a window of its own. A separate choice from the
-/// ⇧-click in-page setting, since its label is about links. Off by default: a section opens as a window with Keep on
-/// Top, like other link Minis.
-enum SectionMiniSettings {
-    static let key = "InPageSectionMini"
-    static var defaults: UserDefaults = .standard
-
-    static var isEnabled: Bool {
-        get { isEnabled(in: defaults) }
-        set { setEnabled(newValue, in: defaults) }
-    }
-
-    static func isEnabled(in defaults: UserDefaults) -> Bool {
-        defaults.object(forKey: key) as? Bool ?? false
-    }
-
-    static func setEnabled(_ on: Bool, in defaults: UserDefaults) {
-        defaults.set(on, forKey: key)
-    }
-}
-
 /// Picks the part of a page to keep in Zigzag Mini (#784): the same on-page overlay as Zap Element, with an inline
 /// element under the pointer walked out to the nearest block around it. A click confirms the outlined element and
 /// opens the Mini; Esc, a shortcut or navigation cancels. One page at a time.
@@ -198,12 +177,10 @@ final class MiniSectionPicker: NSObject, WKScriptMessageHandler {
         Self.open(section, from: url, in: browser, opener: tab)
     }
 
-    /// Opens a picked section the one way: in the page when the setting is on and the page's window can hold it, else
-    /// as a standalone Mini with Keep on Top.
+    /// Opens a picked section as a Mini window with Keep on Top.
     @discardableResult
     static func open(_ section: MiniSection, from url: URL?, in browser: BrowserWindowController,
                      opener: Tab?) -> MiniWindowController {
-        if let docked = browser.inPageMini.openSection(section, from: url, opener: opener) { return docked }
-        return MiniWindowController.open(section: section, from: url, in: browser, opener: opener)
+        MiniWindowController.open(section: section, from: url, in: browser, opener: opener)
     }
 }

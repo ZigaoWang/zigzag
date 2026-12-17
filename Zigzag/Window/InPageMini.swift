@@ -44,46 +44,21 @@ final class InPageMiniHost {
     var onRecordChanged: (() -> Void)?
     private(set) var record: Record? { didSet { onRecordChanged?() } }
 
-    /// Whether this window may hold a Mini in the page: frontmost, visible, not minimized and on the active Space.
-    private func shouldDock(in window: NSWindow) -> Bool {
-        #if DEBUG
-        if debugTreatsWindowAsFrontmost {
-            return InPageMiniPolicy.shouldDock(enabled: true, windowIsKey: true, windowIsVisible: true,
-                                               windowIsMiniaturized: false, windowIsOnActiveSpace: true)
-        }
-        #endif
-        return InPageMiniPolicy.shouldDock(enabled: true, windowIsKey: window.isKeyWindow,
-                                           windowIsVisible: window.isVisible,
-                                           windowIsMiniaturized: window.isMiniaturized,
-                                           windowIsOnActiveSpace: window.isOnActiveSpace)
-    }
-
     /// Opens `url` in the page if the setting is on and this window can hold it. Returns false to fall back to the
     /// standalone Mini.
     func openURL(url: URL?, configuration: WKWebViewConfiguration?, opener: Tab?, by sender: Tab.LoadSender) -> Bool {
         guard InPageMiniSettings.isEnabled, let browser, let window = browser.window,
               let host = opener ?? browser.tabManager.selectedTab else { return false }
-        guard shouldDock(in: window) else { return false }
+        guard InPageMiniPolicy.shouldDock(enabled: true, windowIsKey: window.isKeyWindow,
+                                          windowIsVisible: window.isVisible,
+                                          windowIsMiniaturized: window.isMiniaturized,
+                                          windowIsOnActiveSpace: window.isOnActiveSpace) else { return false }
         closeShown(animated: false)
         let controller = MiniWindowController.open(fromPage: url, configuration: configuration, opener: host,
                                                    in: browser, by: sender, dockedIn: browser)
         guard controller.isDockedInPage else { return false }
         adopt(controller, from: host)
         return true
-    }
-
-    /// Opens a section Mini in the page when its setting is on and this window can hold it. Returns the Mini (which may
-    /// have fallen back to a window if docking failed); nil means no in-page attempt was made and the caller opens the
-    /// standalone Mini. Reuses the same slot, policy and adoption as a ⇧-clicked link.
-    func openSection(_ section: MiniSection, from url: URL?, opener: Tab?) -> MiniWindowController? {
-        guard SectionMiniSettings.isEnabled, let browser, let window = browser.window,
-              let host = opener ?? browser.tabManager.selectedTab else { return nil }
-        guard shouldDock(in: window) else { return nil }
-        closeShown(animated: false)
-        let controller = MiniWindowController.open(section: section, from: url, in: browser, opener: host,
-                                                   dockedIn: browser)
-        if controller.isDockedInPage { adopt(controller, from: host) }
-        return controller
     }
 
     /// The host owns the controller through the record; the controller's own callbacks must not own it back, or
@@ -101,8 +76,6 @@ final class InPageMiniHost {
     }
 
     #if DEBUG
-    /// Tests: treat the browser window as frontmost in the dock policy, since test windows never become key.
-    var debugTreatsWindowAsFrontmost = false
     /// Tests: adopt a docked Mini without needing the browser window to be key.
     func debugAdopt(_ controller: MiniWindowController, from host: Tab) { adopt(controller, from: host) }
     #endif

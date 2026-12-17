@@ -510,17 +510,13 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     }
 
     /// Opens one keeping part of the page in view, from the page's menu (Move Section to Zigzag Mini), as Firefox's
-    /// Mini Window does (#784). It sits above other windows as a window of its own, or in the page when asked
-    /// (`dockedIn`); either way it is the same Mini, root and page, configured rather than a separate path.
+    /// Mini Window does (#784): a window of its own above other windows, the same Mini, root and page as any other.
     @discardableResult
-    static func open(section: MiniSection, from url: URL?, in browser: BrowserWindowController, opener: Tab?,
-                     dockedIn: BrowserWindowController? = nil) -> MiniWindowController {
+    static func open(section: MiniSection, from url: URL?, in browser: BrowserWindowController, opener: Tab?) -> MiniWindowController {
         let screen = browser.window?.screen ?? NSScreen.main
         let controller = open(fromPage: url, configuration: nil, opener: opener, in: browser,
-                              dockedIn: dockedIn,
                               size: MiniSection.windowSize(for: section.size, on: screen?.visibleFrame.size))
-        controller.keepsOnTopAsWindow = true
-        if !controller.isDockedInPage, let window = controller.window { KeepOnTop.set(true, for: window) }
+        if let window = controller.window { KeepOnTop.set(true, for: window) }
         controller.showSection(section, from: url)
         return controller
     }

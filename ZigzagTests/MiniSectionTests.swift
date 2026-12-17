@@ -78,19 +78,6 @@ private final class PickerMessageRecorder: NSObject, WKScriptMessageHandler {
         #expect(!MiniWindowController.samePage(page, try #require(URL(string: "https://recipe.test/lunch"))))
     }
 
-    /// The in-page choice for sections is off, as it starts, and keeps what's chosen.
-    @Test func theInPageSectionSettingIsOffUntilTurnedOn() {
-        let name = "MiniSectionTests.section-setting.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: name)!
-        defer { defaults.removeScratchSuite(name) }
-        #expect(SectionMiniSettings.key == "InPageSectionMini")
-        #expect(SectionMiniSettings.isEnabled(in: defaults) == false)
-        SectionMiniSettings.setEnabled(true, in: defaults)
-        #expect(SectionMiniSettings.isEnabled(in: defaults))
-        SectionMiniSettings.setEnabled(false, in: defaults)
-        #expect(SectionMiniSettings.isEnabled(in: defaults) == false)
-    }
-
     /// Move Section and Zap Element share one overlay, each with its own message and click meaning; the section picker
     /// walks an inline element out to its block.
     @Test func thePickerNamesItsHandlerAndWalksToTheBlock() {

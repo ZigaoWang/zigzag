@@ -766,28 +766,16 @@ struct MiniFromPageTests {
         }
     }
 
-    /// Fresh suites for the section and toolbar settings, put back after the test.
-    private func withMiniDefaults(section: Bool? = nil, autohide: Bool? = nil,
-                                  _ body: (UserDefaults, UserDefaults) async throws -> Void) async rethrows {
-        let sectionName = "MiniFromPageTests.section-settings.\(UUID().uuidString)"
-        let autohideName = "MiniFromPageTests.autohide-settings.\(UUID().uuidString)"
-        let sectionDefaults = UserDefaults(suiteName: sectionName)!
-        let autohideDefaults = UserDefaults(suiteName: autohideName)!
-        defer {
-            sectionDefaults.removeScratchSuite(sectionName)
-            autohideDefaults.removeScratchSuite(autohideName)
-        }
-        let savedSection = SectionMiniSettings.defaults
-        let savedAutohide = MiniChromeAutohide.defaults
-        SectionMiniSettings.defaults = sectionDefaults
-        MiniChromeAutohide.defaults = autohideDefaults
-        defer {
-            SectionMiniSettings.defaults = savedSection
-            MiniChromeAutohide.defaults = savedAutohide
-        }
-        if let section { SectionMiniSettings.setEnabled(section, in: sectionDefaults) }
-        if let autohide { MiniChromeAutohide.setOn(autohide, in: autohideDefaults) }
-        try await body(sectionDefaults, autohideDefaults)
+    /// A fresh suite for the toolbar setting, put back after the test.
+    private func withMiniDefaults(autohide: Bool? = nil, _ body: (UserDefaults) async throws -> Void) async rethrows {
+        let name = "MiniFromPageTests.autohide-settings.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removeScratchSuite(name) }
+        let saved = MiniChromeAutohide.defaults
+        MiniChromeAutohide.defaults = defaults
+        defer { MiniChromeAutohide.defaults = saved }
+        if let autohide { MiniChromeAutohide.setOn(autohide, in: defaults) }
+        try await body(defaults)
     }
 
     /// A standalone section Mini opens above other windows and takes the shared toolbar setting for standalone Minis.
@@ -797,7 +785,7 @@ struct MiniFromPageTests {
         defer { try? FileManager.default.removeItem(at: folder) }
         let file = folder.appendingPathComponent("recipe.html")
         try Self.sectionPage.write(to: file, atomically: true, encoding: .utf8)
-        try await withMiniDefaults { _, autohideDefaults in
+        try await withMiniDefaults { autohideDefaults in
             try await inWindow { controller, source in
                 for hidesToolbar in [false, true] {
                     MiniChromeAutohide.setOn(hidesToolbar, in: autohideDefaults)
@@ -810,7 +798,6 @@ struct MiniFromPageTests {
                     let window = try #require(mini.window)
                     #expect(mini.presentation == .standalone)
                     #expect(!mini.isDockedInPage)
-                    #expect(mini.keepsOnTopAsWindow)
                     #expect(KeepOnTop.isOn(window))
                     #expect(mini.section == section)
                     #expect(mini.debugState["sectionButton"] as? Bool == true)
@@ -827,16 +814,12 @@ struct MiniFromPageTests {
         }
     }
 
-    /// With Open sections in the page off, as it starts, a picked section opens as a standalone Mini window with Keep
-    /// on Top, even if the page's window could hold it.
-    @Test func withTheSectionSettingOffAPickedSectionOpensAStandaloneMiniOnTop() async throws {
-        try await withMiniDefaults(section: false, autohide: false) { _, _ in
+    /// A picked section opens as a Mini window with Keep on Top, never in the page.
+    @Test func aPickedSectionOpensAMiniWindowOnTop() async throws {
+        try await withMiniDefaults(autohide: false) { _ in
             try await inWindow { browser, source in
-                browser.inPageMini.debugTreatsWindowAsFrontmost = true
-                defer { browser.inPageMini.debugTreatsWindowAsFrontmost = false }
                 let section = MiniSection(selector: "#ingredients", size: CGSize(width: 600, height: 400))
-                let mini = MiniSectionPicker.open(section, from: URL(string: "about:blank#section-off")!,
-                                                  in: browser, opener: source)
+                let mini = MiniSectionPicker.open(section, from: URL(string: "about:blank#section")!, in: browser, opener: source)
                 defer {
                     if let window = mini.window { KeepOnTop.set(false, for: window) }
                     mini.window?.close()
@@ -848,72 +831,6 @@ struct MiniFromPageTests {
                 #expect(mini.chromePresentation == .inWindow)
                 #expect(browser.inPageMini.record == nil)
                 #expect(!browser.root.hasInPageMini)
-            }
-        }
-    }
-
-    /// On, but the browser window can't hold a Mini in the page (here, it isn't the front window): the picker falls
-    /// back to a standalone Mini with Keep on Top.
-    @Test func aPickedSectionFallsBackToAStandaloneMiniWhenTheWindowCannotDock() async throws {
-        try await withMiniDefaults(section: true, autohide: false) { _, _ in
-            try await inWindow { browser, source in
-                browser.inPageMini.debugTreatsWindowAsFrontmost = false
-                let url = URL(string: "about:blank#section-fallback")!
-                let section = MiniSection(selector: "#ingredients", size: CGSize(width: 600, height: 400))
-                #expect(browser.inPageMini.openSection(section, from: url, opener: source) == nil)
-                let mini = MiniSectionPicker.open(section, from: url, in: browser, opener: source)
-                defer {
-                    if let window = mini.window { KeepOnTop.set(false, for: window) }
-                    mini.window?.close()
-                }
-                let window = try #require(mini.window)
-                #expect(mini.presentation == .standalone)
-                #expect(!mini.isDockedInPage)
-                #expect(KeepOnTop.isOn(window))
-                #expect(browser.inPageMini.record == nil)
-                #expect(!browser.root.hasInPageMini)
-            }
-        }
-    }
-
-    /// On and the window in front can hold it: the picked section docks in the page through the shared host and
-    /// policy, with overlay toolbar; Expand leaves it a standalone Mini that keeps Keep on Top and follows the toolbar
-    /// setting.
-    @Test func aPickedSectionDocksInThePageWhenAllowedAndPromotesOnTop() async throws {
-        try await withMiniDefaults(section: true) { _, autohideDefaults in
-            try await inWindow { browser, source in
-                browser.inPageMini.debugTreatsWindowAsFrontmost = true
-                defer { browser.inPageMini.debugTreatsWindowAsFrontmost = false }
-                for hidesToolbar in [false, true] {
-                    MiniChromeAutohide.setOn(hidesToolbar, in: autohideDefaults)
-                    let section = MiniSection(selector: "#ingredients", size: CGSize(width: 600, height: 400))
-                    let mini = MiniSectionPicker.open(section, from: URL(string: "about:blank#section-docked-\(hidesToolbar)")!,
-                                                      in: browser, opener: source)
-                    defer {
-                        if let window = mini.window { KeepOnTop.set(false, for: window) }
-                        mini.window?.close()
-                    }
-                    let window = try #require(mini.window)
-                    #expect(mini.isDockedInPage)
-                    #expect(mini.presentation == .inPage)
-                    #expect(window.parent === browser.window)
-                    #expect(browser.inPageMini.record?.controller === mini)
-                    #expect(browser.inPageMini.record?.tab === mini.tab)
-                    #expect(browser.root.hasInPageMini)
-                    #expect(mini.keepsOnTopAsWindow)
-                    #expect(mini.chromePresentation == .overlay)
-                    #expect(mini.root.chromeOverlay && !mini.root.chromeRevealed)
-                    #expect(!KeepOnTop.isOn(window))
-                    mini.promoteFromPage()
-                    #expect(!mini.isDockedInPage)
-                    #expect(mini.presentation == .standalone)
-                    #expect(browser.inPageMini.record == nil)
-                    #expect(!browser.root.hasInPageMini)
-                    #expect(KeepOnTop.isOn(window))
-                    #expect(mini.chromePresentation == (hidesToolbar ? .overlay : .inWindow))
-                    #expect(mini.root.chromeOverlay == hidesToolbar)
-                    #expect(mini.root.chromeRevealed == !hidesToolbar)
-                }
             }
         }
     }
