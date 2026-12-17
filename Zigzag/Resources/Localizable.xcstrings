@@ -232481,13 +232481,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "将分区移到 Zigzag Mini"
+            "value" : "将区块移到 Zigzag Mini"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "將區段移到 Zigzag Mini"
+            "value" : "將區塊移到 Zigzag Mini"
           }
         }
       }
@@ -232813,13 +232813,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在页面中打开分区"
+            "value" : "在页面中打开区块"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在頁面中開啟區段"
+            "value" : "在頁面中開啟區塊"
           }
         }
       }
@@ -232896,13 +232896,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“将分区移到 Zigzag Mini”会在你选择的页面上面打开，“在独立窗口中打开”会把它变成独立窗口。关闭后，分区会在开启“保持置顶”的 Mini 窗口中打开。"
+            "value" : "“将区块移到 Zigzag Mini”会在你选择的页面上面打开，“在独立窗口中打开”会把它变成独立窗口。关闭后，区块会在开启“保持置顶”的 Mini 窗口中打开。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「將區段移到 Zigzag Mini」會在你選擇的頁面上面開啟，「在獨立視窗中開啟」會把它變成獨立視窗。關閉後，區段會在開啟「保持置頂」的 Mini 視窗中開啟。"
+            "value" : "「將區塊移到 Zigzag Mini」會在你選擇的頁面上面開啟，「在獨立視窗中開啟」會把它變成獨立視窗。關閉後，區塊會在開啟「保持置頂」的 Mini 視窗中開啟。"
           }
         }
       }
