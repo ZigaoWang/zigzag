@@ -1997,7 +1997,9 @@ final class Library {
         }
         var units: [UUID?: [Unit]] = [:]
         for (at, page) in bookmarks.enumerated() where riderOf[page.id] == nil {
-            units[listedIn[page.id], default: []].append(Unit(ids: [page.id] + (riders[page.id] ?? []), at: at, title: page.title))
+            // A page with no title sorts by its site.
+            let title = page.title.isEmpty ? (page.url.host() ?? page.url.absoluteString).withoutWWW : page.title
+            units[listedIn[page.id], default: []].append(Unit(ids: [page.id] + (riders[page.id] ?? []), at: at, title: title))
         }
         var children: [UUID?: [(folder: BookmarkFolder, at: Int)]] = [:]
         for (at, folder) in folders.enumerated() { children[parent(of: folder), default: []].append((folder, at)) }
