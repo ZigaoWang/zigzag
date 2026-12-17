@@ -2728,6 +2728,7 @@ final class MiniStripView: TitlebarStrip {
     /// A Mini keeping part of the page in view has the one button back to all of it; hidden otherwise (#784).
     var showsWholePage = false {
         didSet {
+            guard showsWholePage != oldValue else { return }
             needsLayout = true
             wholePageButton.isHidden = !showsWholePage
         }
