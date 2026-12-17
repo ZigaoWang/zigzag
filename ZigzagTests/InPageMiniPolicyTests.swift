@@ -15,6 +15,26 @@ struct InPageMiniPolicyTests {
         #expect(InPageMiniSettings.isEnabled(in: defaults) == false)
     }
 
+    @Test func theToolbarHidingSettingIsOffUntilTurnedOn() {
+        let name = "InPageMiniPolicyTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removeScratchSuite(name) }
+        #expect(MiniChromeAutohide.isOn(in: defaults) == false)
+        MiniChromeAutohide.setOn(true, in: defaults)
+        #expect(MiniChromeAutohide.isOn(in: defaults))
+        MiniChromeAutohide.setOn(false, in: defaults)
+        #expect(MiniChromeAutohide.isOn(in: defaults) == false)
+    }
+
+    /// One shared choice: the standalone preference decides every standalone Mini's chrome, while an in-page Mini
+    /// always overlays its chrome, whatever the preference says.
+    @Test func thePreferenceChoosesStandaloneChromeAndInPageStaysOverlay() {
+        #expect(MiniWindowController.chromeMode(for: .standalone, autohidesChrome: false) == .inWindow)
+        #expect(MiniWindowController.chromeMode(for: .standalone, autohidesChrome: true) == .overlay)
+        #expect(MiniWindowController.chromeMode(for: .inPage, autohidesChrome: false) == .overlay)
+        #expect(MiniWindowController.chromeMode(for: .inPage, autohidesChrome: true) == .overlay)
+    }
+
     @Test func docksOnlyInAFrontWindow() {
         func dock(enabled: Bool = true, key: Bool = true, visible: Bool = true,
                   mini: Bool = false, space: Bool = true) -> Bool {

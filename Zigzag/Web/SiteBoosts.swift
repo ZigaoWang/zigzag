@@ -541,13 +541,14 @@ enum PageBoosts {
     };
     """#
 
-    /// Outlines the hovered element in `accent` with its tag and size; a click zaps it and the page never sees the
-    /// click. `stop()` removes every trace.
-    static func pickerSource(accent: String, hint: String) -> String {
+    /// Outlines the hovered element in `accent` with its tag and size; a click confirms it and the page never sees the
+    /// click. With `section`, an inline element under the pointer becomes the nearest block around it, and the click
+    /// reports that block's selector and size for Zigzag Mini. `stop()` removes every trace.
+    static func pickerSource(accent: String, hint: String, message: String = "zigzagZap", section: Bool = false) -> String {
         selectorSource + "\n" + #"""
         (() => {
           if (window.__zigzagZap) return;
-          const accent = ACCENT, hint = HINT;
+          const accent = ACCENT, hint = HINT, section = SECTION;
           const host = document.createElement('zigzag-zap');
           host.style.cssText = 'all: initial; position: fixed; inset: 0; pointer-events: none; z-index: 2147483647;';
           const root = host.attachShadow({ mode: 'closed' });
@@ -558,9 +559,18 @@ enum PageBoosts {
             '</style><div class="box"></div><div class="tag"></div>';
           const box = root.querySelector('.box'), tag = root.querySelector('.tag');
           let target = null;
+          const block = (element) => {
+            if (!element) return null;
+            if (section) {
+              if (element.localName === 'svg') return element;
+              while (element !== document.body && element !== document.documentElement
+                     && getComputedStyle(element).display === 'inline') element = element.parentElement;
+            }
+            return !['html', 'body'].includes(element.localName) ? element : null;
+          };
           const show = (element) => {
             if (element && element.closest && element.closest('svg') && element.closest('svg') !== element) element = element.closest('svg');
-            target = element && !['html', 'body'].includes(element.localName) ? element : null;
+            target = block(element);
             if (!target) { box.style.display = 'none'; tag.style.display = 'none'; return; }
             const r = target.getBoundingClientRect();
             Object.assign(box.style, { display: 'block', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
@@ -570,15 +580,22 @@ enum PageBoosts {
             tag.style.left = Math.max(4, Math.min(r.left, innerWidth - tag.offsetWidth - 4)) + 'px';
             tag.style.top = (above >= 4 ? above : Math.min(r.bottom + 4, innerHeight - 20)) + 'px';
           };
-          const post = (body) => { try { webkit.messageHandlers.zigzagZap.postMessage(body); } catch (e) {} };
+          const post = (body) => { try { webkit.messageHandlers[MESSAGE].postMessage(body); } catch (e) {} };
           const move = (event) => show(document.elementFromPoint(event.clientX, event.clientY));
           const swallow = (event) => { event.preventDefault(); event.stopImmediatePropagation(); };
           const click = (event) => {
             swallow(event);
             if (event.button !== 0) return;
-            const picked = document.elementFromPoint(event.clientX, event.clientY) || target;
+            const picked = block(document.elementFromPoint(event.clientX, event.clientY)) || target;
+            if (!picked) { post({ failed: true }); show(null); return; }
             const selector = window.ZigzagBoostSelector(picked);
-            post(selector ? { zap: selector, name: window.ZigzagBoostName(picked) } : { failed: true });
+            if (section) {
+              const r = picked.getBoundingClientRect();
+              post(selector && r.width >= 8 && r.height >= 8
+                   ? { section: selector, width: Math.round(r.width), height: Math.round(r.height) } : { failed: true });
+            } else {
+              post(selector ? { zap: selector, name: window.ZigzagBoostName(picked) } : { failed: true });
+            }
             show(null);
           };
           const key = (event) => { if (event.key === 'Escape') { swallow(event); post({ done: true }); } };
@@ -594,6 +611,7 @@ enum PageBoosts {
           host.title = hint;
           window.__zigzagZap = {
             show: (element) => show(element),
+            target: () => target,
             stop: () => {
               removeEventListener('mousemove', move, true);
               removeEventListener('click', click, true);
@@ -606,7 +624,10 @@ enum PageBoosts {
             },
           };
         })();
-        """#.replacingOccurrences(of: "ACCENT", with: PageFilters.jsString(accent)).replacingOccurrences(of: "HINT", with: PageFilters.jsString(hint))
+        """#.replacingOccurrences(of: "ACCENT", with: PageFilters.jsString(accent))
+            .replacingOccurrences(of: "HINT", with: PageFilters.jsString(hint))
+            .replacingOccurrences(of: "MESSAGE", with: PageFilters.jsString(message))
+            .replacingOccurrences(of: "SECTION", with: section ? "true" : "false")
     }
 
     static let stopSource = "window.__zigzagZap && window.__zigzagZap.stop();"
@@ -639,6 +660,7 @@ final class ZapPicker: NSObject, WKScriptMessageHandler {
 
     static func start(in tab: Tab, controller: BrowserWindowController) {
         current?.stop()
+        MiniSectionPicker.current?.stop()
         guard canZap(tab), let webView = tab.webView, let site = SiteBoosts.site(of: webView.url ?? tab.url) else { return }
         let picker = ZapPicker(tab: tab, webView: webView, site: site, controller: controller)
         current = picker
