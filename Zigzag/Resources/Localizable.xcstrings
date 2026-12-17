@@ -232243,91 +232243,91 @@
         }
       }
     },
-    "Hide the Mini’s toolbar" : {
-      "comment" : "A setting in Settings › Zigzag Mini: whether standalone Mini windows hide their toolbar until the pointer reaches the top.",
+    "Hide the Mini’s toolbar when not in use" : {
+      "comment" : "A setting in Settings › Zigzag Mini: whether standalone Mini windows hide their toolbar when it isn’t in use, until the pointer reaches the top.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Symbolleiste des Minis ausblenden"
+            "value" : "Die Symbolleiste des Minis ausblenden, wenn sie nicht genutzt wird"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ocultar la barra de herramientas del Mini"
+            "value" : "Ocultar la barra de herramientas del Mini cuando no está en uso"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Masquer la barre d’outils du Mini"
+            "value" : "Masquer la barre d’outils du Mini lorsqu’elle n’est pas utilisée"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nascondi la barra degli strumenti del Mini"
+            "value" : "Nascondi la barra degli strumenti del Mini quando non è in uso"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Miniのツールバーを隠す"
+            "value" : "使っていないときはMiniのツールバーを隠す"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mini 도구 막대 가리기"
+            "value" : "Mini 도구 막대를 사용하지 않을 때 가리기"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gereedschapsbalk van de Mini verbergen"
+            "value" : "Gereedschapsbalk van de Mini verbergen wanneer niet in gebruik"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ukryj pasek narzędzi Mini"
+            "value" : "Ukryj pasek narzędzi Mini, gdy nie jest używany"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ocultar a barra de ferramentas do Mini"
+            "value" : "Ocultar a barra de ferramentas do Mini quando não estiver em uso"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Скрывать панель инструментов Mini"
+            "value" : "Скрывать панель инструментов Mini, когда она не используется"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mini araç çubuğunu gizle"
+            "value" : "Kullanılmadığında Mini araç çubuğunu gizle"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "隐藏 Mini 的工具栏"
+            "value" : "不使用时隐藏 Mini 的工具栏"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "隱藏 Mini 的工具列"
+            "value" : "不使用時隱藏 Mini 的工具列"
           }
         }
       }
     },
     "The toolbar stays out of the way until you point near the top of the Mini’s window. When off, it stays in view." : {
-      "comment" : "Explanation under “Hide the Mini’s toolbar” in Settings › Zigzag Mini.",
+      "comment" : "Explanation under “Hide the Mini’s toolbar when not in use” in Settings › Zigzag Mini.",
       "localizations" : {
         "de" : {
           "stringUnit" : {

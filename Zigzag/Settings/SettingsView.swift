@@ -2811,8 +2811,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                               detail: String(localized: "Sign-in pages and links from scripts and other apps open in a small window instead of a new tab.", comment: "Explanation under “Open links from other apps in Zigzag Mini” in Settings › Zigzag Mini."),
                               control: miniToggle))
         autohideMiniChromeToggle.onChange = { on in MiniChromeAutohide.isOn = on }
-        miniGroup.add(FormRow(title: String(localized: "Hide the Mini’s toolbar", comment: "A setting in Settings › Zigzag Mini: whether standalone Mini windows hide their toolbar until the pointer reaches the top."),
-                              detail: String(localized: "The toolbar stays out of the way until you point near the top of the Mini’s window. When off, it stays in view.", comment: "Explanation under “Hide the Mini’s toolbar” in Settings › Zigzag Mini."),
+        miniGroup.add(FormRow(title: String(localized: "Hide the Mini’s toolbar when not in use", comment: "A setting in Settings › Zigzag Mini: whether standalone Mini windows hide their toolbar when it isn’t in use, until the pointer reaches the top."),
+                              detail: String(localized: "The toolbar stays out of the way until you point near the top of the Mini’s window. When off, it stays in view.", comment: "Explanation under “Hide the Mini’s toolbar when not in use” in Settings › Zigzag Mini."),
                               control: autohideMiniChromeToggle))
         inPageMiniToggle.onChange = { on in InPageMiniSettings.isEnabled = on }
         miniGroup.add(FormRow(title: String(localized: "Open ⇧-clicked links in the page", comment: "A setting in Settings › Zigzag Mini."),
