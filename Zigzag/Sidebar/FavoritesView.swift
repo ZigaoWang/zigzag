@@ -6,6 +6,8 @@ final class FavoritesView: NSView {
     var onMenu: ((Bookmark) -> NSMenu?)?
     /// The × on an open favorite: unloads its page, the favorite stays.
     var onClose: ((Bookmark) -> Void)?
+    /// The page of the tile under the pointer, the part of a split or group one; nil when the pointer leaves a tile.
+    var onHoverPage: ((Bookmark?, NSView) -> Void)?
     private var tiles: [FavoriteTile] = []
     /// What its tiles are: favorites, or the space's pinned pages shown as tiles (#539).
     var kind: TabManager.SplitSide.Kind = .favorite
@@ -367,6 +369,15 @@ final class FavoritesView: NSView {
                     return true
                 }
                 tile.dragsByTouch = true
+                tile.hoverChanged = { [weak self, weak tile] hovering in
+                    guard let self, let tile else { return }
+                    self.onHoverPage?(hovering ? tile.pageUnderPointer : nil, tile)
+                }
+                // Moving across a split's or tile group's parts reports each part.
+                tile.onHoverPart = { [weak self, weak tile] page in
+                    guard let self, let tile, let page else { return }
+                    self.onHoverPage?(page, tile)
+                }
                 addSubview(tile)
                 if animated {
                     tile.alphaValue = 0
@@ -674,6 +685,12 @@ final class FavoriteTile: InteractiveView {
         let area = NSTrackingArea(rect: Self.badgeFrame(in: bounds, flipped: isFlipped), options: [.mouseEnteredAndExited, .activeInActiveApp], owner: self)
         addTrackingArea(area)
         badgeTracking = area
+        if let moveTracking { removeTrackingArea(moveTracking) }
+        // The edge panel answers hover with another app in front, so its parts must too.
+        let active: NSTrackingArea.Options = tracksHoverWhileInactive ? .activeAlways : .activeInActiveApp
+        let moves = NSTrackingArea(rect: .zero, options: [.mouseMoved, active, .inVisibleRect], owner: self)
+        addTrackingArea(moves)
+        moveTracking = moves
     }
 
     override func mouseEntered(with event: NSEvent) {
@@ -681,6 +698,31 @@ final class FavoriteTile: InteractiveView {
         if let badgeTracking, event.trackingArea === badgeTracking { return }
         TouchReveal.pointerMoved(over: self)
         super.mouseEntered(with: event)
+        trackPart(event)
+    }
+
+    override func mouseMoved(with event: NSEvent) {
+        super.mouseMoved(with: event)
+        trackPart(event)
+    }
+
+    private var moveTracking: NSTrackingArea?
+    /// The part of a split or tile group the pointer moved onto, for the edge sidebar's preview.
+    var onHoverPart: ((Bookmark?) -> Void)?
+    private var reportedPart: UUID?
+    /// The page under the pointer: the part of a split or tile group, or the tile's own.
+    var pageUnderPointer: Bookmark? {
+        guard let window else { return bookmark }
+        let point = convert(window.mouseLocationOutsideOfEventStream, from: nil)
+        return bounds.contains(point) ? page(at: point) : bookmark
+    }
+
+    private func trackPart(_ event: NSEvent) {
+        let point = convert(event.locationInWindow, from: nil)
+        let part = !partners.isEmpty && bounds.contains(point) ? page(at: point) : nil
+        guard part?.id != reportedPart else { return }
+        reportedPart = part?.id
+        onHoverPart?(part)
     }
 
     // MARK: Touch

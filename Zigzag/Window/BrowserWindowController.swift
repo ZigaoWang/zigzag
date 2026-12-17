@@ -5419,6 +5419,14 @@ extension BrowserWindowController {
         }
         mirror.pinnedTiles.onOpen = { [weak self] page in self?.listOpenBookmark(page) }
         mirror.pinnedTiles.onMenu = { [weak self] page in self?.listMenu(for: .bookmark(page.id)) }
+        // Resting on a tile previews its page, as resting on a row does.
+        let tileHover: (Bookmark?, NSView) -> Void = { [weak self] page, tile in
+            guard let self else { return }
+            guard let page else { return self.listHover(nil, row: nil, bookmark: nil) }
+            self.listHover(self.tabManager.bookmarkTab(for: page.id), row: tile, bookmark: page)
+        }
+        mirror.favorites.onHoverPage = tileHover
+        mirror.pinnedTiles.onHoverPage = tileHover
         mirror.list.onFold = { [weak self] in self?.reloadPinnedTiles() }
         mirror.onNowPlayingShow = { [weak self] tab in
             self?.bringForwardForEdge()
