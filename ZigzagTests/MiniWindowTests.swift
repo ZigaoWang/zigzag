@@ -858,3 +858,123 @@ struct MiniFromPageTests {
         }
     }
 }
+
+/// Open standalone Minis in the command bar, scoped as open tabs are (#304).
+@MainActor
+struct MiniSwitchTests {
+    private func inWindow(isPrivate: Bool = false, _ body: (BrowserWindowController) async throws -> Void) async rethrows {
+        let space = Library.shared.spaces[0].id
+        let before = Library.shared.snapshot
+        let manager = TabManager(spaceID: space, isPrivate: isPrivate)
+        defer { manager.invalidate(); Library.shared.restore(before) }
+        manager.select(manager.newTab(url: URL(string: "about:blank"), spaceID: space))
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 100, y: 100, width: 1000, height: 700))
+        defer { controller.window?.close() }
+        controller.window?.orderBack(nil)
+        controller.window?.layoutIfNeeded()
+        try await body(controller)
+    }
+
+    /// A page on disk titled `title`, its file name starting with `name`.
+    private func page(_ title: String, name: String) throws -> URL {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(name)-\(UUID().uuidString).html")
+        try "<title>\(title)</title><p>\(title)</p>".write(to: file, atomically: true, encoding: .utf8)
+        return file
+    }
+
+    private func mini(_ title: String, name: String, in controller: BrowserWindowController,
+                      docked: Bool = false) async throws -> MiniWindowController {
+        let mini = MiniWindowController.open(fromPage: try page(title, name: name), configuration: nil, opener: nil, in: controller,
+                                             dockedIn: docked ? controller : nil)
+        for _ in 0..<250 where mini.tab.displayTitle != title { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(mini.tab.displayTitle == title)
+        return mini
+    }
+
+    private func rows(_ query: String, in controller: BrowserWindowController, sources: CommandBarSources = .all,
+                      minis: [Tab] = MiniWindowController.switchable) -> [CommandResult] {
+        CommandRanker.results(for: query, manager: controller.tabManager, profile: controller.tabManager.profile, suggestions: [],
+                              history: [], editingCurrent: false, historyOnly: false, sources: sources, minis: minis)
+    }
+
+    private func miniRows(_ results: [CommandResult]) -> [UUID] {
+        results.compactMap { if case .switchToMini(let id) = $0.kind { id } else { nil } }
+    }
+
+    @Test func aStandaloneMiniIsFoundByTitleAndAddressAndComesForward() async throws {
+        try await inWindow { controller in
+            let mini = try await mini("zqswitch Quarterly notes", name: "zqswitchpage", in: controller)
+            defer { mini.window?.close() }
+            let window = try #require(mini.window)
+            #expect(MiniWindowController.switchable.contains { $0 === mini.tab })
+            // The Window menu, and so the Dock menu, lists it by its page's title.
+            #expect(!window.isExcludedFromWindowsMenu)
+            #expect(window.title == "zqswitch Quarterly notes")
+
+            let byTitle = rows("quarterly zqswitch", in: controller)
+            #expect(miniRows(byTitle) == [mini.tab.id])
+            let row = try #require(byTitle.first { $0.kind == .switchToMini(mini.tab.id) })
+            #expect(row.title == "zqswitch Quarterly notes")
+            #expect(row.actionLabel == String(localized: "Switch to Mini", comment: "Action label at the right of the selected command bar result, saying what Return does: brings that open Zigzag Mini window forward. Mini stays in Latin letters, as in Zigzag Mini."))
+            #expect(miniRows(rows("zqswitchpage", in: controller)) == [mini.tab.id])
+            // Every other row is as it was without Minis.
+            #expect(byTitle.filter { $0.kind != row.kind } == rows("quarterly zqswitch", in: controller, minis: []))
+
+            window.orderOut(nil)
+            #expect(!window.isVisible)
+            #expect(MiniWindowController.bringForward(tabID: mini.tab.id))
+            #expect(window.isVisible)
+            #expect(!MiniWindowController.bringForward(tabID: UUID()))
+        }
+    }
+
+    @Test func dockedAndPreviewMinisAreLeftOut() async throws {
+        try await inWindow { controller in
+            let docked = try await mini("zqdocked page", name: "zqdocked", in: controller, docked: true)
+            #expect(docked.isDockedInPage)
+            #expect(!MiniWindowController.switchable.contains { $0 === docked.tab })
+            #expect(miniRows(rows("zqdocked", in: controller)).isEmpty)
+            // Expanded into a window of its own, it is a standalone Mini.
+            docked.promoteFromPage()
+            #expect(MiniWindowController.switchable.contains { $0 === docked.tab })
+            #expect(miniRows(rows("zqdocked", in: controller)) == [docked.tab.id])
+            docked.window?.close()
+
+            let tab = controller.tabManager.newTab(url: URL(string: "https://example.test/zqpreview"), spaceID: controller.tabManager.currentSpaceID)
+            let preview = try #require(MiniWindowController.openPreview(of: tab, from: controller, dockedIn: controller))
+            #expect(!MiniWindowController.switchable.contains { $0 === preview.tab })
+            #expect(!miniRows(rows("zqpreview", in: controller)).contains(tab.id))
+            #expect(!MiniWindowController.bringForward(tabID: tab.id))
+            preview.closeInPage(focusBack: false, animated: false)
+        }
+    }
+
+    @Test func privateAndNormalMinisStayApart() async throws {
+        try await inWindow { normal in
+            try await inWindow(isPrivate: true) { priv in
+                try await inWindow(isPrivate: true) { otherPrivate in
+                    let everyday = try await mini("zqscope everyday", name: "zqscope-a", in: normal)
+                    defer { everyday.window?.close() }
+                    let secret = try await mini("zqscope private", name: "zqscope-b", in: priv)
+                    defer { secret.window?.close() }
+                    #expect(secret.isPrivate && !everyday.isPrivate)
+                    #expect(miniRows(rows("zqscope", in: normal)) == [everyday.tab.id])
+                    #expect(miniRows(rows("zqscope", in: priv)) == [secret.tab.id])
+                    // Another private window's bar has neither, as it has neither's tabs.
+                    #expect(miniRows(rows("zqscope", in: otherPrivate)).isEmpty)
+                }
+            }
+        }
+    }
+
+    @Test func openTabsOffHidesMinis() async throws {
+        try await inWindow { controller in
+            let mini = try await mini("zqsourceoff page", name: "zqsourceoff", in: controller)
+            defer { mini.window?.close() }
+            #expect(miniRows(rows("zqsourceoff", in: controller)) == [mini.tab.id])
+            var off = CommandBarSources.all
+            off[.openTabs] = false
+            #expect(miniRows(rows("zqsourceoff", in: controller, sources: off)).isEmpty)
+        }
+    }
+}
