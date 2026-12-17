@@ -461,6 +461,9 @@ final class ScrollMessages: NSObject, WKScriptMessageHandler {
       };
       // Listening only while the window's address bar is on Autohide: otherwise every wheel and scroll event of a
       // scroll was handed to this script for nothing.
+      // The window may have turned reports on before this script ran (the controller says so as the page commits):
+      // that setting is kept, and the listeners go on as the setter below would put them.
+      const wanted = window.__zigzagAutohide === true;
       Object.defineProperty(window, '__zigzagAutohide', {
         configurable: true,
         get: () => on,
@@ -475,6 +478,7 @@ final class ScrollMessages: NSObject, WKScriptMessageHandler {
           }
         },
       });
+      if (wanted) window.__zigzagAutohide = true;
     })();
     """, injectionTime: .atDocumentStart, forMainFrameOnly: true, in: .defaultClient)
 

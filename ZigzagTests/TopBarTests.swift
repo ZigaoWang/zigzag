@@ -894,6 +894,25 @@ struct TopBarTests {
         #expect(root.autohideOffset(at: 0) == 0)
     }
 
+    /// The root view's own mouse-move handling also brings the bar back, without the window's event monitor.
+    @Test func theRootViewsPointerMoveBringsTheBarBack() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let (controller, manager, _) = autohideWindow("root-pointer-top")
+        defer { controller.window?.close(); manager.invalidate() }
+        let root = controller.root
+        let travel = root.autohideTravel(at: 0)
+        controller.pageScrolled(to: 0, trusted: true, editing: false)
+        controller.pageScrolled(to: travel * 2, trusted: true, editing: false)
+        #expect(root.autohideOffset(at: 0) == travel)
+        let location = root.convert(NSPoint(x: 450, y: 2), to: nil)
+        let event = try #require(NSEvent.mouseEvent(with: .mouseMoved, location: location, modifierFlags: [],
+                                                    timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: controller.window?.windowNumber ?? 0,
+                                                    context: nil, eventNumber: 0, clickCount: 0, pressure: 0))
+        root.mouseMoved(with: event)
+        #expect(root.autohideOffset(at: 0) == 0)
+    }
+
     /// Another tab is shown with its bar there, whatever the last one's scroll did.
     @Test func switchingTabsBringsTheBarBack() {
         let before = Library.shared.snapshot
@@ -1119,6 +1138,27 @@ struct TopBarTests {
         #expect(context.evaluateScript("posted[1].dy").toInt32() == 15)
         context.evaluateScript("window.__zigzagAutohide = false")
         #expect(context.evaluateScript("Object.keys(handlers).length").toInt32() == 0, "off again, the listeners go")
+
+        // The window may turn reports on as the page commits, before this document's script has run: that setting is
+        // kept, and the listeners are on without another word from the controller.
+        let early = try #require(JSContext())
+        early.evaluateScript("""
+        var handlers = {}, posted = [], frames = [];
+        var window = this;
+        var document = { documentElement: { clientWidth: 800 }, activeElement: null };
+        document.scrollingElement = document.documentElement;
+        window.scrollY = 0;
+        window.addEventListener = function (type, f) { handlers[type] = f; };
+        window.removeEventListener = function (type, f) { if (handlers[type] === f) delete handlers[type]; };
+        var requestAnimationFrame = function (f) { frames.push(f); return frames.length; };
+        var flush = function () { var q = frames; frames = []; q.forEach(function (f) { f(); }); };
+        window.webkit = { messageHandlers: { \(ScrollMessages.messageName): { postMessage: function (m) { posted.push(m); } } } };
+        window.__zigzagAutohide = true;
+        """)
+        early.evaluateScript(ScrollMessages.script.source)
+        #expect(early.evaluateScript("Object.keys(handlers).length").toInt32() > 0, "reports already on keep their listeners")
+        early.evaluateScript("window.scrollY = 60; handlers.scroll({ target: document }); flush();")
+        #expect(early.evaluateScript("posted.length").toInt32() == 1)
     }
 
     /// ⌘L brings the bar back to edit the address there, and the next scroll down can take it again.
