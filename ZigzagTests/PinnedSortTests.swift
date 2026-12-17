@@ -265,6 +265,44 @@ struct PinnedSortTests {
         #expect(r11At < r12At)
     }
 
+    /// A live folder's pages keep its feed's order; the folder itself sorts by name with the others.
+    @Test func aLiveFoldersPagesKeepTheFeedsOrder() throws {
+        var tree = PinnedSortFixture()
+        let newest = tree.page("Zebra"), older = tree.page("Apple")
+        tree.folder("Mine", holding: [tree.page("M")])
+        let news = tree.folder("News", holding: [newest, older])
+        var input = tree.folders
+        let i = try #require(input.firstIndex { $0.id == news })
+        input[i].live = LiveFolder(source: .feed(URL(string: "https://example.com/feed")!), limit: 10, namedByFeed: false)
+        let sorted = Library.sortedPinned(bookmarks: tree.bookmarks, folders: input, splits: [])
+        #expect(sorted.folders.first { $0.id == news }?.bookmarkIDs == [newest, older])
+        let ids = sorted.bookmarks.map(\.id)
+        #expect(try #require(ids.firstIndex(of: newest)) < (try #require(ids.firstIndex(of: older))))
+    }
+
+    /// A page with no title sorts by its site, not ahead of every name.
+    @Test func aPageWithNoTitleSortsByItsSite() throws {
+        let named = Bookmark(url: URL(string: "https://example.com/b")!, title: "Beta")
+        let untitled = Bookmark(url: URL(string: "https://www.zulu.example/")!, title: "")
+        let first = Bookmark(url: URL(string: "https://example.com/a")!, title: "Alpha")
+        let sorted = Library.sortedPinned(bookmarks: [untitled, named, first], folders: [], splits: [])
+        #expect(sorted.bookmarks.map(\.id) == [first.id, named.id, untitled.id])
+    }
+
+    /// A pinned group of four stays whole, in order, in its folder, sorted by its first page.
+    @Test func aPinnedGroupOfFourStaysWholeInItsFolder() throws {
+        var tree = PinnedSortFixture()
+        let a = tree.page("Z1"), b = tree.page("A2"), c = tree.page("M3"), d = tree.page("B4"), lone = tree.page("Q")
+        let folder = tree.folder("Box", holding: [lone, a, b, c, d])
+        let shape = TileShape(regions: [.topLeft, .topRight, .bottomLeft, .bottomRight], column: 0.3, row: 0.7)
+        let layout = try #require(TabManager.SplitPair(ids: shape.regions.map { _ in UUID() }, shape: shape))
+        let group = try #require(PinnedSplit([a, b, c, d], as: layout))
+        let sorted = Library.sortedPinned(bookmarks: tree.bookmarks, folders: tree.folders, splits: [group])
+        #expect(sorted.splits == [group])
+        #expect(sorted.bookmarks.map(\.id) == [lone, a, b, c, d])
+        #expect(sorted.folders.first { $0.id == folder }?.bookmarkIDs == [lone, a, b, c, d])
+    }
+
     /// The result is already tidy: running the folder and split rule again changes nothing and breaks no split.
     @Test func theResultPassesTidiedUnchanged() throws {
         let sorted = tree.sorted()
@@ -321,6 +359,52 @@ struct PinnedSortLibraryTests {
         let sorted = Library.shared.space(space)
         Library.shared.sortPinnedTabs(in: space)
         #expect(Library.shared.space(space) == sorted)
+    }
+}
+
+/// Sorting from a window: one undo step that puts the whole space back, and none when nothing moves.
+@MainActor
+struct PinnedSortUndoTests {
+    private func inWindow(_ titles: [String], folders: [[String]], _ body: (BrowserWindowController, UUID, [Bookmark]) throws -> Void) throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.addSpace(name: "Sort Undo").id
+        let pages = Library.shared.appendBookmarks(
+            titles.enumerated().map { (URL(string: "http://127.0.0.1:9/sort/undo/\($0.offset)")!, $0.element) },
+            to: space, folders: folders)
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 600))
+        defer { controller.window?.close() }
+        try body(controller, space, pages)
+    }
+
+    @Test func oneUndoPutsTheWholeSpaceBack() throws {
+        try inWindow(["Z", "Y", "X", "W", "V", "U"], folders: [["Work"], ["Work", "Old"], ["Work", "Docs"], ["Alpha"], [], []]) { controller, space, pages in
+            Library.shared.addPinnedSplits([PinnedSplit(left: pages[4].id, right: pages[5].id)], in: space)
+            let original = try #require(Library.shared.space(space))
+            controller.sortPinnedTabs(in: space)
+            let sorted = try #require(Library.shared.space(space))
+            #expect(sorted != original)
+            #expect(sorted.pinnedSplits == original.pinnedSplits)
+            // Sorting again changes nothing and adds no step, so one undo goes all the way back.
+            controller.sortPinnedTabs(in: space)
+            #expect(Library.shared.space(space) == sorted)
+            controller.sidebarUndo.undo()
+            #expect(Library.shared.space(space) == original)
+            #expect(!controller.sidebarUndo.canUndo)
+            controller.sidebarUndo.redo()
+            #expect(Library.shared.space(space) == sorted)
+        }
+    }
+
+    @Test func aSpaceAlreadyInOrderAddsNoUndoStep() throws {
+        try inWindow(["A", "B", "C"], folders: [["Alpha"], ["Beta"], []]) { controller, space, _ in
+            let original = try #require(Library.shared.space(space))
+            controller.sortPinnedTabs(in: space)
+            #expect(Library.shared.space(space) == original)
+            #expect(!controller.sidebarUndo.canUndo)
+        }
     }
 }
 
