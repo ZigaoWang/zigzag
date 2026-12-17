@@ -200,7 +200,7 @@
   Test: InPageMiniHostTests.expandKeepsTheSameLivePage
 
 ## A part of a page in Zigzag Mini
-- Move Section to Zigzag Mini in a page's right-click menu → the page shows the picker: the block under the pointer is outlined with its tag and size, inline text counts as the block around it, and a click confirms it for Zigzag Mini while Esc cancels; a toast gives the hint, and the page sees none of the picker's clicks.
+- Move Section to Zigzag Mini in a page's right-click menu → the page shows the picker: the block under the pointer is outlined with its tag and size, inline text counts as the block around it, and a click confirms it for Zigzag Mini while Esc cancels; a toast gives the hint, the page sees none of the picker's clicks, and a click or Esc the page makes up itself picks nothing.
   Test: MiniSectionTests.thePickerNamesItsHandlerAndWalksToTheBlock
   Test: MiniSectionTests.thePickerOutlinesConfirmsAndCancelsOnThePage
   Test: MiniSectionTests.thePickerOutlinesTheBoxAndItFollowsWithoutLayingThePageOutAgain
@@ -215,8 +215,10 @@
 - Expand on a section over the page → the same section Mini leaves the page as a window of its own, keeps Keep on Top on, and its toolbar follows Settings › Zigzag Mini › Hide the Mini’s toolbar when not in use; a standalone section Mini does the same.
   Test: MiniFromPageTests.aPickedSectionDocksInThePageWhenAllowedAndPromotesOnTop
   Test: MiniFromPageTests.aStandaloneSectionOpensOnTopAndFollowsTheToolbarSetting
-- The section stays as the window resizes or the page lays out again; a reload keeps it, another page ends it, and scrolling by hand leaves the page where you put it.
+- The section is found again as the window resizes, even where a narrow window moves it on the page; a reload or an anchor on the same page keeps it, another page ends it, and scrolling by hand leaves the page where you put it.
+  Test: MiniFromPageTests.aSectionOnAResponsivePageIsFoundWhereItWent
   Test: MiniFromPageTests.aSectionSurvivesAReloadAndEndsOnAnotherPage
+  Test: MiniSectionTests.anAnchorKeepsTheSection
   Test: MiniFromPageTests.aUserScrollStopsAResizeFromPullingTheSectionBack
 
 ## Order and sidebar keys
