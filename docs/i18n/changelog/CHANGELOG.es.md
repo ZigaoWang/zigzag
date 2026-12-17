@@ -43,6 +43,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Abrir imagen en una pestaña nueva y Abrir vídeo en una pestaña nueva vuelven a abrir la pestaña aunque el menú quede abierto un momento, como con la foto de un contacto en Outlook. El bloqueador de ventanas emergentes las detenía. ([#968](https://github.com/ZigaoWang/zigzag/issues/968))
 - Al importar desde Arc, una pestaña fijada cuyo nombre estaba vacío en Arc recibe el título de la página. Antes llegaba sin nombre.
 - Al importar de nuevo desde Arc, dos espacios de Arc con el mismo nombre se combinan cada uno con su propio espacio aquí. Antes, ambos iban al primero, así que las pestañas fijadas del segundo también se añadían allí.
+- Importar una biblioteca grande de Arc ya no congela Zigzag mientras lee la barra lateral de Arc: ahora el archivo se lee primero en segundo plano.
 
 ## [1.0.0] - 2026-12-12
 

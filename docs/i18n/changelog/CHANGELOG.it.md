@@ -43,6 +43,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Apri immagine in un nuovo pannello e Apri video in un nuovo pannello aprono di nuovo il pannello anche se il menu resta aperto per un momento, come sulla foto di un contatto in Outlook. Il blocco dei pop-up le fermava. ([#968](https://github.com/ZigaoWang/zigzag/issues/968))
 - Importando da Arc, un pannello fissato con il nome vuoto in Arc prende il titolo della pagina. Prima arrivava senza nome.
 - Importando di nuovo da Arc, due spazi di Arc con lo stesso nome si uniscono ciascuno al proprio spazio qui. Prima finivano entrambi nel primo, che riceveva anche i pannelli fissati del secondo.
+- Importare una grande libreria di Arc non blocca più Zigzag mentre legge la barra laterale di Arc: ora il file viene letto prima in background.
 
 ## [1.0.0] - 2026-12-12
 

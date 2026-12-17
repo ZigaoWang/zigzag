@@ -43,6 +43,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Bild in neuem Tab öffnen und Video in neuem Tab öffnen öffnen den Tab wieder, auch wenn das Menü einen Moment offen bleibt, etwa bei einem Kontaktfoto in Outlook. Der Pop-up-Blocker hatte sie gestoppt. ([#968](https://github.com/ZigaoWang/zigzag/issues/968))
 - Beim Import aus Arc bekommt ein fixierter Tab, dessen Name in Arc leer war, den Titel der Seite. Vorher kam er ohne Namen an.
 - Beim erneuten Import aus Arc wird jeder von zwei gleichnamigen Spaces in seinen eigenen Space hier übernommen. Vorher landeten beide im ersten, sodass die fixierten Tabs des zweiten auch dort hinzukamen.
+- Der Import einer großen Arc-Sammlung lässt Zigzag nicht mehr hängen, während die Seitenleiste von Arc gelesen wird: Die Datei wird jetzt zuerst im Hintergrund gelesen.
 
 ## [1.0.0] - 2026-12-12
 

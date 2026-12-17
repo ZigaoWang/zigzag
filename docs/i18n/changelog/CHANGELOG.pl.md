@@ -43,6 +43,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Otwórz obraz w nowej karcie i Otwórz wideo w nowej karcie znowu otwierają kartę, gdy menu zostaje chwilę otwarte, na przykład na zdjęciu kontaktu w Outlooku. Blokada wyskakujących okien je zatrzymywała. ([#968](https://github.com/ZigaoWang/zigzag/issues/968))
 - Przy imporcie z Arc przypięta karta, której nazwa w Arc była pusta, dostaje tytuł strony. Wcześniej przychodziła bez nazwy.
 - Przy ponownym imporcie z Arc dwie przestrzenie Arc o tej samej nazwie łączą się każda z własną przestrzenią tutaj. Wcześniej obie trafiały do pierwszej, więc dostawała ona też przypięte karty drugiej.
+- Import dużej biblioteki Arc nie zawiesza już Zigzag podczas odczytu paska bocznego Arc: plik jest teraz najpierw odczytywany w tle.
 
 ## [1.0.0] - 2026-12-12
 

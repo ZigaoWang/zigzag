@@ -365,8 +365,10 @@ enum ImportCoordinator {
         // tabs, history for history.
         if isArc {
             let parts = ArcImporter.Parts(choice)
+            // Read and parsed off the main thread: a big library's file runs to tens of megabytes.
+            let loaded = !parts.isEmpty || choice.contains(.history) || choice.contains(.signIns) ? await ArcImporter.loadSidebar() : nil
             if !parts.isEmpty {
-                let sidebar = { ArcImporter.importSidebar(into: profile.id, parts: parts).result }
+                let sidebar = { ArcImporter.importSidebar(into: profile.id, parts: parts, from: loaded).result }
                 // Spaces and favorites are bookmarks to extensions; open tabs alone aren't.
                 let result = parts.isDisjoint(with: [.spaces, .favorites]) ? sidebar() : Library.shared.importing(into: profile.id, sidebar)
                 summary.spaces = result.spaces
@@ -376,7 +378,7 @@ enum ImportCoordinator {
                 arcProfiles = result.profiles
             } else if choice.contains(.history) || choice.contains(.signIns) {
                 // Without the sidebar, only profiles an earlier import created; none are created now.
-                arcProfiles = ArcImporter.knownProfiles()
+                arcProfiles = ArcImporter.knownProfiles(from: loaded)
             }
             // Ones mapped to `profile` merge with the rest; deleted ones get nothing.
             arcProfiles = arcProfiles.filter { _, id in

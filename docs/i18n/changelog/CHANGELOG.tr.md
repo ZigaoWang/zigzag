@@ -43,6 +43,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Resmi Yeni Sekmede Aç ve Videoyu Yeni Sekmede Aç, menü bir süre açık kaldığında da sekmeyi yeniden açıyor; örneğin Outlook'ta bir kişinin fotoğrafında. Açılır pencere engelleyicisi bunları durduruyordu. ([#968](https://github.com/ZigaoWang/zigzag/issues/968))
 - Arc’tan içe aktarırken, Arc’ta adı boş bırakılmış sabitlenmiş bir sekme artık sayfanın kendi başlığını alıyor. Önceden adsız geliyordu.
 - Arc’tan yeniden içe aktarırken, aynı adlı iki Arc Space’i artık her biri kendi Space’ine birleşiyor. Önceden ikisi de ilkine birleşiyor, ikincinin sabitlenmiş sekmeleri de oraya ekleniyordu.
+- Büyük bir Arc kitaplığını içe aktarmak, Arc’ın kenar çubuğu okunurken artık Zigzag’i dondurmuyor: dosya artık önce arka planda okunuyor.
 
 ## [1.0.0] - 2026-12-12
 

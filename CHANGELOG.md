@@ -44,6 +44,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Open Image in New Tab and Open Video in New Tab open the tab again when the menu stays open for a moment, as on an Outlook contact photo. The pop-up blocker had been stopping them. ([#968](https://github.com/ZigaoWang/zigzag/issues/968))
 - Importing from Arc gives a pinned tab whose name was left empty in Arc the page's own title. Before, it came over with no name.
 - Importing from Arc again, two of Arc's spaces with the same name each merge into their own space here. Before, both merged into the first, so the second one's pinned tabs were added there too.
+- Importing a large Arc library no longer freezes Zigzag while it reads Arc's sidebar: the file is now read in the background first.
 
 ## [1.0.0] - 2026-12-12
 
