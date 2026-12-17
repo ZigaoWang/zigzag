@@ -17,6 +17,8 @@ struct ImportStopShots {
 
     private func save(_ view: NSView, _ name: String, dark: Bool) throws {
         view.layoutSubtreeIfNeeded()
+        // Lets the layers draw first; saved straight away, a screen just set up came out blank.
+        pump(0.3)
         view.displayIfNeeded()
         let layer = try #require(view.layer)
         let scale: CGFloat = 2, size = view.bounds.size
@@ -25,6 +27,11 @@ struct ImportStopShots {
                                                 colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
         let context = try #require(NSGraphicsContext(bitmapImageRep: rep)).cgContext
         context.scaleBy(x: scale, y: scale)
+        // The window's ground, which a layer render leaves out: dark text would otherwise sit on nothing.
+        view.effectiveAppearance.performAsCurrentDrawingAppearance {
+            context.setFillColor((view.window?.backgroundColor ?? Tokens.Color.formBackground).cgColor)
+        }
+        context.fill(CGRect(origin: .zero, size: size))
         if layer.contentsAreFlipped() || view.isFlipped {
             context.translateBy(x: 0, y: size.height)
             context.scaleBy(x: 1, y: -1)
