@@ -155,6 +155,7 @@
 - 在全螢幕（⌃⌘F）的視窗裡，按 Esc 關閉網站自己的選單（例如 Reddit 的）時，視窗不再同時離開全螢幕，與 Safari 和 Chrome 一致。佔滿螢幕的影片或頁面仍可按 Esc 離開。感謝 [Lakeland97](https://github.com/Lakeland97)。([#942](https://github.com/ZigaoWang/zigzag/issues/942))
 - 首次 iCloud 同步時，iCloud 裡已有的資料夾和這台 Mac 上同一位置同名的另一個資料夾不會再被混在一起：兩個都會保留，iCloud 裡的那個保持 iCloud 中的樣子，每次結果都一樣。([#962](https://github.com/ZigaoWang/zigzag/issues/962))
 - 從 Arc 匯入時，在 Arc 裡名稱為空的已固定分頁現在會用頁面自己的標題。以前匯入後沒有名稱。
+- 再次從 Arc 匯入時，Arc 裡兩個同名的空間現在會各自合併到自己的空間。以前兩個都合併到第一個，第二個的已固定分頁也被加到了那裡。
 
 ## [1.0.0] - 2026-12-12
 

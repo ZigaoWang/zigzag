@@ -151,6 +151,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - In a window in full screen (⌃⌘F), Esc that closes a site's own menu, like Reddit's, no longer also takes the window out of full screen, as in Safari and Chrome. Esc still ends a video or page that fills the screen. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#942](https://github.com/ZigaoWang/zigzag/issues/942))
 - The first iCloud sync no longer mixes up two folders when one is already in iCloud and the other has its name in the same place on this Mac: both are kept, the one iCloud has as iCloud has it, and the merge comes out the same every time. ([#962](https://github.com/ZigaoWang/zigzag/issues/962))
 - Importing from Arc gives a pinned tab whose name was left empty in Arc the page's own title. Before, it came over with no name.
+- Importing from Arc again, two of Arc's spaces with the same name each merge into their own space here. Before, both merged into the first, so the second one's pinned tabs were added there too.
 
 ## [1.0.0] - 2026-12-12
 

@@ -150,6 +150,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - In una finestra a schermo intero (⌃⌘F), Esc che chiude un menu del sito, come quelli di Reddit, non fa più uscire anche la finestra dallo schermo intero, come in Safari e Chrome. Esc chiude ancora un video o una pagina che riempie lo schermo. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#942](https://github.com/ZigaoWang/zigzag/issues/942))
 - La prima sincronizzazione con iCloud non confonde più due cartelle quando una è già su iCloud e l’altra ha il suo nome nello stesso punto su questo Mac: restano entrambe, quella di iCloud così com’è su iCloud, e il risultato è sempre lo stesso. ([#962](https://github.com/ZigaoWang/zigzag/issues/962))
 - Importando da Arc, un pannello fissato con il nome vuoto in Arc prende il titolo della pagina. Prima arrivava senza nome.
+- Importando di nuovo da Arc, due spazi di Arc con lo stesso nome si uniscono ciascuno al proprio spazio qui. Prima finivano entrambi nel primo, che riceveva anche i pannelli fissati del secondo.
 
 ## [1.0.0] - 2026-12-12
 
