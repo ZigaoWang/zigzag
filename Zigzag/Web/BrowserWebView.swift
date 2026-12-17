@@ -783,12 +783,18 @@ final class BrowserWebView: WKWebView {
     /// Move Section to Zigzag Mini, as Firefox's Mini Window (#784): pick the thing to keep, then it opens in a Mini
     /// of its own, while the page stays here.
     private func addMoveSectionToMini(to menu: NSMenu) {
-        guard owner != nil, WindowManager.shared.controller(for: window) != nil else { return }
+        guard let owner, ZapPicker.canZap(owner), WindowManager.shared.controller(for: window) != nil else { return }
         let item = NSMenuItem(title: String(localized: "Move Section to Zigzag Mini",
                                             comment: "Item in a page's right-click menu: opens just the part of the page you clicked in Zigzag Mini, the small window for one page."),
                               action: #selector(moveSectionToMini(_:)), keyEquivalent: "")
         item.target = self
-        menu.addItem(item)
+        // With the page's own items, after Reload; elsewhere in its own group at the end.
+        if let reload = menu.items.firstIndex(where: { $0.identifier?.rawValue == "WKMenuItemIdentifierReload" }) {
+            menu.insertItem(item, at: reload + 1)
+        } else {
+            if let last = menu.items.last, !last.isSeparatorItem { menu.addItem(.separator()) }
+            menu.addItem(item)
+        }
     }
 
     @objc private func moveSectionToMini(_ sender: NSMenuItem) {
