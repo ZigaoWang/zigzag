@@ -232409,85 +232409,85 @@
         }
       }
     },
-    "Move Section to Zigzag Mini" : {
+    "Open Section in Zigzag Mini" : {
       "comment" : "Item in a page's right-click menu: opens just the part of the page you clicked in Zigzag Mini, the small window for one page.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abschnitt in Zigzag Mini verschieben"
+            "value" : "Abschnitt in Zigzag Mini öffnen"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mover la sección a Zigzag Mini"
+            "value" : "Abrir sección en Zigzag Mini"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Déplacer la section vers Zigzag Mini"
+            "value" : "Ouvrir la section dans Zigzag Mini"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sposta la sezione in Zigzag Mini"
+            "value" : "Apri sezione in Zigzag Mini"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "セクションをZigzag Miniに移動"
+            "value" : "セクションをZigzag Miniで開く"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "섹션을 Zigzag Mini로 이동"
+            "value" : "Zigzag Mini에서 섹션 열기"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sectie naar Zigzag Mini verplaatsen"
+            "value" : "Open sectie in Zigzag Mini"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Przenieś sekcję do Zigzag Mini"
+            "value" : "Otwórz sekcję w Zigzag Mini"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mover a seção para o Zigzag Mini"
+            "value" : "Abrir seção no Zigzag Mini"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Переместить раздел в Zigzag Mini"
+            "value" : "Открыть раздел в Zigzag Mini"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bölümü Zigzag Mini'ye taşı"
+            "value" : "Bölümü Zigzag Mini’de Aç"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "将区块移到 Zigzag Mini"
+            "value" : "在 Zigzag Mini 中打开区块"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "將區塊移到 Zigzag Mini"
+            "value" : "在 Zigzag Mini 中開啟區塊"
           }
         }
       }
@@ -232576,7 +232576,7 @@
       }
     },
     "Couldn’t find that part of the page, so the whole page is shown." : {
-      "comment" : "Toast in Zigzag Mini, the small window for one page, when the part of the page picked with Move Section to Zigzag Mini can't be found after loading.",
+      "comment" : "Toast in Zigzag Mini, the small window for one page, when the part of the page picked with Open Section in Zigzag Mini can't be found after loading.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -232742,7 +232742,7 @@
       }
     },
     "That can’t be kept in Zigzag Mini. Try something around it." : {
-      "comment" : "Toast when the part clicked with Move Section to Zigzag Mini can't be named well enough to follow.",
+      "comment" : "Toast when the part clicked with Open Section in Zigzag Mini can't be named well enough to follow.",
       "localizations" : {
         "de" : {
           "stringUnit" : {

@@ -509,7 +509,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         return MiniQuickOpen.space.id
     }
 
-    /// Opens one keeping part of the page in view, from the page's menu (Move Section to Zigzag Mini), as Firefox's
+    /// Opens one keeping part of the page in view, from the page's menu (Open Section in Zigzag Mini), as Firefox's
     /// Mini Window does (#784): a window of its own above other windows, the same Mini, root and page as any other.
     @discardableResult
     static func open(section: MiniSection, from url: URL?, in browser: BrowserWindowController, opener: Tab?) -> MiniWindowController {
@@ -2026,7 +2026,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
 
     static var sectionNotFound: String {
         String(localized: "Couldn’t find that part of the page, so the whole page is shown.",
-               comment: "Toast in Zigzag Mini, the small window for one page, when the part of the page picked with Move Section to Zigzag Mini can't be found after loading.")
+               comment: "Toast in Zigzag Mini, the small window for one page, when the part of the page picked with Open Section in Zigzag Mini can't be found after loading.")
     }
 
     /// Back to the whole page, at its own size, from the top.

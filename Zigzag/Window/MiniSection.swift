@@ -167,7 +167,7 @@ final class MiniSectionPicker: NSObject, WKScriptMessageHandler {
         guard let section = MiniSection.section(in: body) else {
             if body["failed"] != nil, let browser {
                 Toast.show(String(localized: "That can’t be kept in Zigzag Mini. Try something around it.",
-                                  comment: "Toast when the part clicked with Move Section to Zigzag Mini can't be named well enough to follow."),
+                                  comment: "Toast when the part clicked with Open Section in Zigzag Mini can't be named well enough to follow."),
                            symbol: "scope", in: browser)
             }
             return

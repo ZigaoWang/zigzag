@@ -578,7 +578,7 @@ struct MiniFromPageTests {
         #expect(title.text.contains("example.com"))
     }
 
-    // MARK: - Move Section to Zigzag Mini (#784)
+    // MARK: - Open Section in Zigzag Mini (#784)
 
     /// A two-column recipe page: the ingredients box is below the fold, beside a long story.
     private static let sectionPage = """

@@ -783,11 +783,11 @@ final class BrowserWebView: WKWebView {
         trigger(sender.representedObject as? NSMenuItem, disposition: .mini)
     }
 
-    /// Move Section to Zigzag Mini, as Firefox's Mini Window (#784): pick the thing to keep, then it opens in a Mini
+    /// Open Section in Zigzag Mini, as Firefox's Mini Window (#784): pick the thing to keep, then it opens in a Mini
     /// of its own, while the page stays here.
     private func addMoveSectionToMini(to menu: NSMenu) {
         guard let owner, ZapPicker.canZap(owner), WindowManager.shared.controller(for: window) != nil else { return }
-        let item = NSMenuItem(title: String(localized: "Move Section to Zigzag Mini",
+        let item = NSMenuItem(title: String(localized: "Open Section in Zigzag Mini",
                                             comment: "Item in a page's right-click menu: opens just the part of the page you clicked in Zigzag Mini, the small window for one page."),
                               action: #selector(moveSectionToMini(_:)), keyEquivalent: "")
         item.target = self

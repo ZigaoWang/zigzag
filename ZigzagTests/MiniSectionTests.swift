@@ -78,7 +78,7 @@ private final class PickerMessageRecorder: NSObject, WKScriptMessageHandler {
         #expect(!MiniWindowController.samePage(page, try #require(URL(string: "https://recipe.test/lunch"))))
     }
 
-    /// Move Section and Zap Element share one overlay, each with its own message and click meaning; the section picker
+    /// Open Section and Zap Element share one overlay, each with its own message and click meaning; the section picker
     /// walks an inline element out to its block.
     @Test func thePickerNamesItsHandlerAndWalksToTheBlock() {
         let section = PageBoosts.pickerSource(accent: "#000000", hint: "Pick",
