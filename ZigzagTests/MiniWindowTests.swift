@@ -132,6 +132,53 @@ struct MiniWindowTests {
         #expect(!MiniWindowController.needsLinksNote(in: defaults))
     }
 
+    /// The one toolbar-hiding preference chooses chrome for links, moved tabs and relaunch restores alike; off, every
+    /// one of them is back in a window with the toolbar above the page.
+    @Test func theToolbarHidingPreferenceAppliesToEveryStandaloneOpener() {
+        let suite = "zigzag-mini-autohide-test-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removeScratchSuite(suite) }
+        let saved = MiniChromeAutohide.defaults
+        MiniChromeAutohide.defaults = defaults
+        defer { MiniChromeAutohide.defaults = saved }
+        MiniChromeAutohide.setOn(true, in: defaults)
+        let url = URL(string: "https://example.test/mini-toolbar")!
+        let space = Library.shared.spaces[0].id
+
+        // A link from another app and one from Zigzag itself.
+        let external = MiniWindowController.open(url: url, fromAnotherApp: true)
+        defer { external.window?.close() }
+        #expect(external.chromePresentation == .overlay)
+        #expect(external.root.chromeOverlay && !external.root.chromeRevealed)
+        let linked = MiniWindowController.open(url: url)
+        defer { linked.window?.close() }
+        #expect(linked.chromePresentation == .overlay)
+        #expect(linked.root.chromeOverlay && !linked.root.chromeRevealed)
+
+        // A tab moved out of a browser window.
+        let tab = Tab(url: url, title: "Example", spaceID: space)
+        let moved = MiniWindowController.open(moving: tab, from: nil)
+        defer { moved.window?.close() }
+        #expect(moved.chromePresentation == .overlay)
+        #expect(moved.root.chromeOverlay && !moved.root.chromeRevealed)
+
+        // A Mini brought back after an update's restart.
+        let restored = MiniWindowController.reopen(UpdateRelaunch.Mini(url: url, title: "Example", spaceID: space,
+                                                                      frame: [100, 100, 600, 500], keepOnTop: false,
+                                                                      interactionState: nil))
+        defer { restored.window?.close() }
+        #expect(restored.chromePresentation == .overlay)
+        #expect(restored.root.chromeOverlay && !restored.root.chromeRevealed)
+
+        // Off: the same openers keep the toolbar above the page, as before.
+        MiniChromeAutohide.setOn(false, in: defaults)
+        let standard = MiniWindowController.open(url: url)
+        defer { standard.window?.close() }
+        #expect(standard.chromePresentation == .inWindow)
+        #expect(!standard.root.chromeOverlay)
+        #expect(standard.root.chromeRevealed)
+    }
+
     // MARK: Open in
 
     @Test func openInPrefersAWindowOnThisDesktop() {

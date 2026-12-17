@@ -1923,6 +1923,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private lazy var smoothWheelToggle = Toggle()
     private lazy var paneStripsToggle = Toggle()
     private lazy var miniToggle = Toggle()
+    private lazy var autohideMiniChromeToggle = Toggle()
     private lazy var inPageMiniToggle = Toggle()
     private lazy var energyToggle = Toggle()
     private let languagePicker = DropdownButton()
@@ -2809,6 +2810,10 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         miniGroup.add(FormRow(title: String(localized: "Open links from other apps in Zigzag Mini", comment: "A setting in Settings › Zigzag Mini."),
                               detail: String(localized: "Sign-in pages and links from scripts and other apps open in a small window instead of a new tab.", comment: "Explanation under “Open links from other apps in Zigzag Mini” in Settings › Zigzag Mini."),
                               control: miniToggle))
+        autohideMiniChromeToggle.onChange = { on in MiniChromeAutohide.isOn = on }
+        miniGroup.add(FormRow(title: String(localized: "Hide the Mini’s toolbar", comment: "A setting in Settings › Zigzag Mini: whether standalone Mini windows hide their toolbar until the pointer reaches the top."),
+                              detail: String(localized: "The toolbar stays out of the way until you point near the top of the Mini’s window. When off, it stays in view.", comment: "Explanation under “Hide the Mini’s toolbar” in Settings › Zigzag Mini."),
+                              control: autohideMiniChromeToggle))
         inPageMiniToggle.onChange = { on in InPageMiniSettings.isEnabled = on }
         miniGroup.add(FormRow(title: String(localized: "Open ⇧-clicked links in the page", comment: "A setting in Settings › Zigzag Mini."),
                               detail: String(localized: "The Mini opens over the page you clicked from, and Expand makes it a window. When off, ⇧-clicked links open in a Mini window.", comment: "Explanation under “Open ⇧-clicked links in the page” in Settings › Zigzag Mini."),
@@ -5767,6 +5772,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         if isBuilt(.spaces) { ownProfileToggle.isOn = Library.newSpacesGetOwnProfile }
         if isBuilt(.mini) {
             miniToggle.isOn = MiniWindowController.opensExternalLinks
+            autohideMiniChromeToggle.isOn = MiniChromeAutohide.isOn
             inPageMiniToggle.isOn = InPageMiniSettings.isEnabled
             miniKeys.keys = Shortcuts.allItems.first { $0.action == #selector(AppDelegate.newMiniWindow(_:)) }.map(Shortcuts.caps) ?? []
             miniRow?.detailText = Self.miniDetail

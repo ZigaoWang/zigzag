@@ -27,6 +27,16 @@ private final class SlidingDockHost: MiniDockHosting {
 
 @MainActor
 struct InPageMiniHostTests {
+    private func withAutohideDefaults(_ body: (UserDefaults) throws -> Void) rethrows {
+        let name = "InPageMiniHostTests.autohide.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removeScratchSuite(name) }
+        let saved = MiniChromeAutohide.defaults
+        MiniChromeAutohide.defaults = defaults
+        defer { MiniChromeAutohide.defaults = saved }
+        try body(defaults)
+    }
+
     private func inWindow(_ body: (BrowserWindowController, Tab) throws -> Void) rethrows {
         let space = Library.shared.spaces[0].id
         let before = Library.shared.snapshot
@@ -218,19 +228,107 @@ struct InPageMiniHostTests {
         }
     }
 
-    /// The same overlay chrome works for a Mini that isn't docked: it is one state on the shared controller, not the
-    /// peek's own code.
-    @Test func aStandaloneMiniCanUseTheSameOverlayChrome() {
-        inWindow { browser, tab in
-            let mini = MiniWindowController.open(fromPage: nil, configuration: nil, opener: tab,
-                                                in: browser, chrome: .overlay)
+    /// One shared preference chooses every standalone Mini's chrome; a docked Mini stays overlay regardless.
+    @Test func theSharedPreferenceChoosesStandaloneChromeWhileDockedStaysOverlay() {
+        withAutohideDefaults { defaults in
+            inWindow { browser, tab in
+                for hidesToolbar in [false, true] {
+                    MiniChromeAutohide.setOn(hidesToolbar, in: defaults)
+                    let standalone = MiniWindowController.open(fromPage: nil, configuration: nil, opener: tab, in: browser)
+                    defer { standalone.window?.close() }
+                    #expect(standalone.presentation == .standalone)
+                    #expect(standalone.chromePresentation == (hidesToolbar ? .overlay : .inWindow))
+                    #expect(standalone.root.chromeOverlay == hidesToolbar)
+                    #expect(standalone.root.chromeRevealed == !hidesToolbar)
+                    if hidesToolbar {
+                        // The page fills the window, and the window stays a real, closable, movable window.
+                        #expect(standalone.root.card.frame == standalone.root.bounds)
+                        let window = standalone.window
+                        #expect(window?.styleMask.contains(.closable) == true)
+                        #expect(window?.styleMask.contains(.miniaturizable) == true)
+                        #expect(window?.styleMask.contains(.resizable) == true)
+                        #expect(window?.isMovableByWindowBackground == true)
+                        #expect(window?.standardWindowButton(.closeButton) != nil)
+                        standalone.debugPointerMoved(NSPoint(x: 4, y: 1))
+                        #expect(standalone.root.chromeRevealed)
+                    }
+                    let docked = MiniWindowController.open(fromPage: nil, configuration: nil, opener: tab,
+                                                          in: browser, by: .page, dockedIn: browser)
+                    #expect(docked.presentation == .inPage)
+                    #expect(docked.chromePresentation == .overlay)
+                    #expect(docked.root.chromeOverlay)
+                    #expect(!docked.root.chromeRevealed)
+                    docked.closeInPage(animated: false)
+                }
+            }
+        }
+    }
+
+    /// A docked Mini expanded to a window takes the standalone preference too, as any other window of its own does.
+    @Test func aPromotedMiniFollowsTheStandaloneChromePreference() {
+        withAutohideDefaults { defaults in
+            inWindow { browser, tab in
+                for hidesToolbar in [false, true] {
+                    MiniChromeAutohide.setOn(hidesToolbar, in: defaults)
+                    let mini = MiniWindowController.open(fromPage: nil, configuration: nil, opener: tab,
+                                                        in: browser, by: .page, dockedIn: browser)
+                    defer { mini.window?.close() }
+                    #expect(mini.root.chromeOverlay)
+                    mini.promoteFromPage()
+                    #expect(!mini.isDockedInPage)
+                    #expect(mini.chromePresentation == (hidesToolbar ? .overlay : .inWindow))
+                    #expect(mini.root.chromeOverlay == hidesToolbar)
+                }
+            }
+        }
+    }
+
+    /// The edge preview is an in-page Mini: it keeps overlay chrome whether the standalone preference is on or off.
+    @Test func theEdgePreviewKeepsOverlayChromeWhateverThePreference() throws {
+        try withAutohideDefaults { defaults in
+            MiniChromeAutohide.setOn(true, in: defaults)
+            try inWindow(pageAt: "https://example.test/preview-toolbar") { browser, tab in
+                let mini = try #require(MiniWindowController.openPreview(of: tab, from: browser, dockedIn: browser))
+                #expect(mini.presentation == .inPage)
+                #expect(mini.chromePresentation == .overlay)
+                #expect(mini.root.chromeOverlay)
+                #expect(!mini.root.chromeRevealed)
+                mini.closeInPage(focusBack: false, animated: false)
+            }
+        }
+    }
+
+    /// Searching and editing keep the toolbar down; closed, it goes back up after the shared delay.
+    @Test func overlayChromeStaysForSearchingAndEditingThenHidesAwayFromTheTop() async throws {
+        let name = "InPageMiniHostTests.autohide-search.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removeScratchSuite(name) }
+        MiniChromeAutohide.setOn(true, in: defaults)
+        let saved = MiniChromeAutohide.defaults
+        MiniChromeAutohide.defaults = defaults
+        defer { MiniChromeAutohide.defaults = saved }
+        try await inWindowAsync { browser, tab in
+            let mini = MiniWindowController.open(fromPage: nil, configuration: nil, opener: tab, in: browser)
             defer { mini.window?.close() }
-            #expect(mini.presentation == .standalone)
             #expect(mini.root.chromeOverlay)
             #expect(!mini.root.chromeRevealed)
-            #expect(mini.root.card.frame == mini.root.bounds)
-            mini.root.pointerMoved(to: NSPoint(x: 4, y: 1))
+            let away = NSPoint(x: mini.root.bounds.midX, y: mini.root.bounds.midY)
+            mini.debugPointerMoved(NSPoint(x: 4, y: 1))
             #expect(mini.root.chromeRevealed)
+            // Editing the address keeps the toolbar down while the pointer is away.
+            mini.debugBar("")
+            mini.debugPointerMoved(away)
+            #expect(mini.root.chromeRevealed)
+            mini.debugCommandBar.dismiss(restoringFocus: false)
+            // Searching keeps it down too.
+            mini.debugFind("")
+            #expect(mini.root.chromeRevealed)
+            mini.debugPointerMoved(away)
+            #expect(mini.root.chromeRevealed)
+            // Closed, the toolbar goes back up after the shared delay, with the pointer still away.
+            mini.debugFind("close")
+            try await Task.sleep(for: .milliseconds(500))
+            #expect(!mini.root.chromeRevealed)
         }
     }
 

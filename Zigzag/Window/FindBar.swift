@@ -113,6 +113,12 @@ protocol FindBarHost: AnyObject {
     var findableWebView: WKWebView? { get }
     /// Zigzag's PDF viewer, which searches the PDF itself.
     var findablePDF: PDFViewerView? { get }
+    /// The bar opened or closed: a Mini with overlay chrome keeps its strip down while searching.
+    func findBarVisibilityChanged(_ visible: Bool)
+}
+
+extension FindBarHost {
+    func findBarVisibilityChanged(_ visible: Bool) {}
 }
 
 extension BrowserWindowController: FindBarHost {
@@ -235,6 +241,7 @@ final class FindBarController: NSObject, NSTextFieldDelegate {
             window.findBarOverlay.addSubview(panel)
             panel.present(arrival: animated ? .pop : .instant)
             watchEscape()
+            window.findBarVisibilityChanged(true)
         } else {
             panel.frame = frame
         }
@@ -302,6 +309,7 @@ final class FindBarController: NSObject, NSTextFieldDelegate {
         panel.dismiss(instantly: !animated)
         clearHighlights()
         if focusPage, let webView = window?.findableWebView { window?.window?.makeFirstResponder(webView) }
+        self.window?.findBarVisibilityChanged(false)
     }
 
     func next(backwards: Bool) {
