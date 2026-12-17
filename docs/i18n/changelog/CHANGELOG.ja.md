@@ -5,7 +5,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 ## [Unreleased]
 
 ### 新機能
-- Zigzag Mini はページの一部を表示したままにできます。ページの右クリックメニューの「セクションをZigzag Miniに移動」で、ポインタを合わせた部分を枠で示し、ウインドウに合わせて拡大したMiniで開きます。「ページ全体を表示」で残りが戻ります。標準ではMiniは「常に手前に表示」で他のウインドウの上に残り、「設定」›「Zigzag Mini」›「セクションをページ内で開く」で代わりにページの上に開き、「ウインドウで開く」でウインドウにできます。([#784](https://github.com/ZigaoWang/zigzag/issues/784))
+- ページの右クリックメニューの「セクションをZigzag Miniに移動」で、レシピの材料などページの一部だけを表示したままにできます。その部分をクリックすると、「常に手前に表示」のMiniでウインドウに合わせて拡大して開きます。Miniのバーの「ページ全体を表示」で残りが戻り、「設定」›「Zigzag Mini」›「セクションをページ内で開く」をオンにするとページの上に開きます。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#784](https://github.com/ZigaoWang/zigzag/issues/784))
 - 「設定」›「検索」›「検索対象」で、コマンドバーが検索するものを選べるようになりました：開いているタブ、お気に入り、固定タブ、ブックマーク、履歴、アーカイブされたタブ、コマンド。これまでどおりすべてオンで、入力したアドレスとウェブ検索は常に使えます。[datarip](https://github.com/datarip) さんに感謝します。 ([#964](https://github.com/ZigaoWang/zigzag/issues/964))
 - SwitchyOmega の自動切り替えなど、プロキシ拡張機能の PAC スクリプトが使えるようになりました。サイトごとに、スクリプトが選んだ HTTP、HTTPS、SOCKS プロキシ経由または直接で接続し、プロキシが応答しないときはリストの次を試します。スクリプトのエラーは拡張機能に通知され、拡張機能がスクリプトを必須にしていなければページは直接接続します。 ([#701](https://github.com/ZigaoWang/zigzag/issues/701))
 - ターミナルのコーディングエージェントが `zigzag` コマンドでZigzagを使えるようになりました。AI Appと同じツールを、「AI AppにZigzagの使用を許可」がオンのあいだだけ、「設定 › オートメーション」で許可したタブだけで使えます。ほかのAppと同じく帯の「停止」で止められます。「Zigzag › コマンドラインツールをインストール…」で ~/.local/bin にリンクされ、`zigzag skill` でエージェントに必要な説明を出力できます。[vandenbulckjean](https://github.com/vandenbulckjean)さんに感謝します。 ([#214](https://github.com/ZigaoWang/zigzag/issues/214))

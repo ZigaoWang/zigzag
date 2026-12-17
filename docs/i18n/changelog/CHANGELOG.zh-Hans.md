@@ -13,7 +13,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 ## [Unreleased]
 
 ### 新功能
-- Zigzag Mini 可以让页面的一部分保持可见：在页面的右键菜单中选择“将分区移到 Zigzag Mini”，会圈出你指向的部分，并在缩放到窗口大小的 Mini 中打开；“显示整个页面”会将其余部分带回。默认情况下，Mini 会通过“保持置顶”留在其他窗口之上；开启“设置 › Zigzag Mini › 在页面中打开分区”后，则会在页面上打开，“在独立窗口中打开”会把它变成独立窗口。([#784](https://github.com/ZigaoWang/zigzag/issues/784))
+- 在页面的右键菜单中选择“将区块移到 Zigzag Mini”，可以只让页面的一部分保持可见，比如菜谱的配料：点一下那部分，它就会在开启“保持置顶”的 Mini 中打开，并缩放到窗口大小。Mini 工具栏上的“显示整个页面”会带回其余部分；开启“设置 › Zigzag Mini › 在页面中打开区块”后，它会在页面上打开。感谢 [Lakeland97](https://github.com/Lakeland97)。([#784](https://github.com/ZigaoWang/zigzag/issues/784))
 - “设置 › 搜索 › 搜索范围”可以选择命令栏搜索哪些内容：打开的标签页、收藏、已固定标签页、书签、历史记录、已归档标签页和命令。默认和以前一样全部打开，输入的地址和网页搜索始终可用。感谢 [datarip](https://github.com/datarip)。 ([#964](https://github.com/ZigaoWang/zigzag/issues/964))
 - 代理扩展的 PAC 脚本现在可以用了，比如 SwitchyOmega 的自动切换：每个网站按脚本的选择直连，或走 HTTP、HTTPS、SOCKS 代理，某个代理连不上时会试列表里的下一个。脚本出错会报告给扩展，网页随后直连，除非扩展要求必须用它的脚本。 ([#701](https://github.com/ZigaoWang/zigzag/issues/701))
 - 终端里的编程代理可以用 `zigzag` 命令使用 Zigzag：和 AI 应用相同的工具，仅在“允许 AI 应用使用 Zigzag”打开时，且仅限你在“设置 › 自动化”中允许的标签页，和其他应用一样可用横条上的“停止”叫停。“Zigzag › 安装命令行工具…”会把它链接到 ~/.local/bin，`zigzag skill` 会输出代理需要知道的内容。感谢 [vandenbulckjean](https://github.com/vandenbulckjean)。 ([#214](https://github.com/ZigaoWang/zigzag/issues/214))
