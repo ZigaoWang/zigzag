@@ -45,6 +45,16 @@
   Test: ArcFolderTests.expandAndCollapseAllReachEveryLevel
 - Collapse All Folders / Expand All Folders in a space's menu → all of that space's folders at once.
   Test: FolderBulkTests.aSpacesFoldersFoldAtOnceWithTheMenuOfferingOnlyWhatChanges
+- Sort Alphabetically in a space's menu → at every level its folders by name, then its pages by title (one with no title by its site), as Finder orders names (2 before 10); a pinned split or group stays whole and sorts by its first page, and a live folder's pages keep the feed's order. One ⌘Z puts the space back; a space already in order adds no step.
+  Test: PinnedSortTests.topLevelFoldersSortByName
+  Test: PinnedSortTests.pagesInsideAFolderSortAfterItsChildFolders
+  Test: PinnedSortTests.r2ComesBeforeR10
+  Test: PinnedSortTests.aPageWithNoTitleSortsByItsSite
+  Test: PinnedSortTests.aPinnedSplitStaysOneUnitAndSortsByItsFirstPage
+  Test: PinnedSortTests.aPinnedGroupOfFourStaysWholeInItsFolder
+  Test: PinnedSortTests.aLiveFoldersPagesKeepTheFeedsOrder
+  Test: PinnedSortUndoTests.oneUndoPutsTheWholeSpaceBack
+  Test: PinnedSortUndoTests.aSpaceAlreadyInOrderAddsNoUndoStep
 - A shut folder → it still shows the page you're on and its pages opened since it was shut that are still open, never the ones open when you shut it.
   Test: ShutFolderRowsTests.thePageYouAreOnStillShows
   Test: ShutFolderRowsTests.aPageOpenedSinceItWasShutShows
