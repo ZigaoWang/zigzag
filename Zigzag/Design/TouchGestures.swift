@@ -1552,6 +1552,25 @@ enum TouchPinch {
 
     nonisolated static func opensCard(magnification: CGFloat) -> Bool { magnification >= threshold }
 
+    /// How long after a pinch goes far enough in the overview waits for the page to say it leaves pinch to the browser,
+    /// and for a page that cancels the gesture to have done so.
+    nonisolated static let pageWait: TimeInterval = 0.12
+
+    /// How long it waits for a page to say at all before going without the answer, as a busy page is.
+    nonisolated static let probeWait: TimeInterval = 0.25
+
+    /// How long after Safari's gesture event a page's cancellation still counts for the pinch that starts right after
+    /// it (`PinchAnswers`).
+    nonisolated static let cancelSlop: TimeInterval = 0.25
+
+    /// Whether a pinch-in that reached the threshold opens Show All Tabs once `waited` has passed since it did: only
+    /// if the page didn't claim pinch (`takes` true), and either it answered it leaves pinch to the browser (`false`,
+    /// after `pageWait` so its late cancellation still counts) or it didn't answer by `probeWait`.
+    nonisolated static func pageLeaves(_ takes: Bool?, waited: TimeInterval) -> Bool {
+        if takes == true { return false }
+        return waited >= (takes == nil ? probeWait : pageWait)
+    }
+
     /// One trackpad pinch, its steps added up as they come: whether it has just gone far enough in to show all tabs.
     struct Trackpad {
         let startZoom: CGFloat

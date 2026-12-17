@@ -32,6 +32,7 @@
 - 在從螢幕邊緣拉出的側邊欄裡，點按休眠分頁的卡片，現在會在面板裡原地喚醒它的頁面，直接就能輸入，和點按沒在休眠的頁面一樣。以前面板會收起，瀏覽器視窗帶著那個分頁跳到前面。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#797](https://github.com/ZigaoWang/zigzag/issues/797))
 
 ### 修正
+- 開啟「雙指捏合以顯示所有分頁」時，在地圖或其他自行處理捏合的頁面上捏合，觸控式軌跡板和觸控螢幕上的捏合都會留在頁面裡，不再顯示所有分頁。感謝 [Lakeland97](https://github.com/Lakeland97)。([#974](https://github.com/ZigaoWang/zigzag/issues/974))
 - 網址列設為「自動隱藏」時，載入時就開啟捲動回報的頁面會繼續跟隨捲動，游標移到視窗頂端會讓列回來；在「顯示所有分頁」中用觸控式軌跡板在卡片上向外捏合會開啟該卡片。感謝 [Lakeland97](https://github.com/Lakeland97)。([#972](https://github.com/ZigaoWang/zigzag/issues/972))
 - 在側邊欄裡拖到新位置的列，放開後一定會顯示出來，即使 Mac 的顯示器剛好在那時關閉。之前它可能一直看不見，直到列表重新繪製。 ([#969](https://github.com/ZigaoWang/zigzag/issues/969))
 - 選單開著停一下再選「在新分頁中開啟影像」或「在新分頁中開啟影片」，也能開啟分頁了，例如 Outlook 裡的聯絡人照片。之前被彈出式視窗阻擋擋住了。 ([#968](https://github.com/ZigaoWang/zigzag/issues/968))

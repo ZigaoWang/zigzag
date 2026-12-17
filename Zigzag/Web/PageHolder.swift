@@ -333,15 +333,36 @@ final class PageHolder: NSView {
     private func pinchChanged(_ pinch: TouchPinchRecognizer) {
         switch pinch.state {
         case .began:
-            pinchStartZoom = page?.magnification ?? 1
             pinchFired = false
             TouchReport.decided("pinch")
+            touchPinchBegan(at: pinch.location(in: self))
         case .changed:
-            guard !pinchFired, TouchPinch.showsAllTabs,
-                  TouchPinch.opensOverview(magnification: pinch.magnification, startZoom: pinchStartZoom) else { return }
-            pinchFired = true
-            touchPinchedIn()
+            touchPinchChanged(magnification: pinch.magnification)
+        case .ended, .cancelled, .failed:
+            (page as? BrowserWebView)?.pinchEnded()
         default: break
+        }
+    }
+
+    /// A pinch on the touch screen began at `point` (the holder's coordinates): the page is asked whether it takes
+    /// pinch itself.
+    func touchPinchBegan(at point: NSPoint) {
+        pinchStartZoom = page?.magnification ?? 1
+        pinchFired = false
+        guard TouchPinch.showsAllTabs, let page = page as? BrowserWebView else { return }
+        page.pinchBegan(at: page.convert(point, from: self), time: ProcessInfo.processInfo.systemUptime)
+    }
+
+    /// The pinch has magnified by `magnification` from where it began: Show All Tabs once it has gone far enough in
+    /// and the page leaves pinch to the browser.
+    func touchPinchChanged(magnification: CGFloat, time: TimeInterval = ProcessInfo.processInfo.systemUptime) {
+        guard !pinchFired, TouchPinch.showsAllTabs,
+              TouchPinch.opensOverview(magnification: magnification, startZoom: pinchStartZoom) else { return }
+        pinchFired = true
+        if let page = page as? BrowserWebView {
+            page.pinchReachedOverview(at: time)
+        } else {
+            touchPinchedIn()
         }
     }
 
