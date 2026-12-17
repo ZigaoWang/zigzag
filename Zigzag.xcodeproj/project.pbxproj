@@ -19,6 +19,7 @@
 		038B1D66977B38EB772C0ECD /* HistoryClustersTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF7284017D3B3ADB15E236C1 /* HistoryClustersTests.swift */; };
 		042871C2F2FBB3DE6063F8EC /* UpdateReadyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9639DF654DDE86C4358E43CB /* UpdateReadyTests.swift */; };
 		045ED3408AB26EF379758FB3 /* MiniPlayerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31C428612569D93D17E6153 /* MiniPlayerTests.swift */; };
+		A1B2C3D4E5F60718293A4B5F /* MiniSectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B5E /* MiniSectionTests.swift */; };
 		047DAED3116BEE3A802DA10C /* UpgradeFixtureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15D7B0972421588CCD0C3AD3 /* UpgradeFixtureTests.swift */; };
 		05AACE683DDD246D9E226BAE /* ViewportPageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 311D5CAABBB665E99F6AAB76 /* ViewportPageTests.swift */; };
 		0617A9798A9371758CAD4DE8 /* chrome-bookmarks-work.json in Resources */ = {isa = PBXBuildFile; fileRef = BD3E507FE9CD5CD3025750FE /* chrome-bookmarks-work.json */; };
@@ -358,6 +359,7 @@
 		6D90E40E3086238832638F7A /* ExtensionShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 676731E0F17AE9ACA32C7986 /* ExtensionShortcuts.swift */; };
 		6DA323A8CCC086574980EADF /* SidebarIconsShots.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00A3F268ECD9470A61397040 /* SidebarIconsShots.swift */; };
 		6DB21398E0868F1B0DE29D05 /* MiniQuickOpen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67AF95E0EFA8B1BC26E4F70F /* MiniQuickOpen.swift */; };
+		A1B2C3D4E5F60718293A4B5D /* MiniSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B5C /* MiniSection.swift */; };
 		6E1BA2415EED1D37F83470FF /* SiteIconChoiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3856B5489198A7127B174015 /* SiteIconChoiceTests.swift */; };
 		6E7C92A60154EF30AE8E1983 /* SitePermissions.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE540F10C9C2A1FC95F65083 /* SitePermissions.swift */; };
 		6F00D32C32387168F17DADDA /* Passkeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4BA1C91E3BBFB79F23D274B4 /* Passkeys.swift */; };
@@ -1238,6 +1240,7 @@
 		676731E0F17AE9ACA32C7986 /* ExtensionShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtensionShortcuts.swift; sourceTree = "<group>"; };
 		678508C7DDFDC96D0AEEB79A /* KeptCookiesSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeptCookiesSheet.swift; sourceTree = "<group>"; };
 		67AF95E0EFA8B1BC26E4F70F /* MiniQuickOpen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniQuickOpen.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293A4B5C /* MiniSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniSection.swift; sourceTree = "<group>"; };
 		67B6B0BECF34D62E3B175E0A /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		683CCE47B510EA40E8885D53 /* MainThreadStallTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainThreadStallTests.swift; sourceTree = "<group>"; };
 		687E897D4F5886E6376DAA6D /* SafePDFTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafePDFTests.swift; sourceTree = "<group>"; };
@@ -1435,6 +1438,7 @@
 		7B2C3D4E5F60718293A4B5C6 /* SiteControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiteControl.swift; sourceTree = "<group>"; };
 		A274EC7489E7F31FF1125EDC /* PendingQuestions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PendingQuestions.swift; sourceTree = "<group>"; };
 		A31C428612569D93D17E6153 /* MiniPlayerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniPlayerTests.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293A4B5E /* MiniSectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniSectionTests.swift; sourceTree = "<group>"; };
 		A34665F5B0772208AD8F75F5 /* firefox-bookmarks.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = "firefox-bookmarks.html"; sourceTree = "<group>"; };
 		A415AA1C66517812829F10FF /* MCPHTTPTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCPHTTPTests.swift; sourceTree = "<group>"; };
 		A43306E6C8C1E74DFDB70B17 /* HistoryStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryStoreTests.swift; sourceTree = "<group>"; };
@@ -2675,6 +2679,7 @@
 				3BB8D6AE5BD5C5DA60B5104A /* MiniPlayerDockTests.swift */,
 				165A889A6DCFB9D1F338BC7C /* MiniPlayerPageTests.swift */,
 				A31C428612569D93D17E6153 /* MiniPlayerTests.swift */,
+				A1B2C3D4E5F60718293A4B5E /* MiniSectionTests.swift */,
 				14B29697A37D4F1246B87A27 /* MiniWindowTests.swift */,
 				DB66B99FEE7EFE1C0888001B /* MotionTests.swift */,
 				11F2F4A8F4A424FF36C24EBF /* NativeKeepAliveTests.swift */,
@@ -2918,6 +2923,7 @@
 				50674083F43B5C03C52E0107 /* MiniPlayer.swift */,
 				F1B83A1FED706DC751940773 /* MiniPlayerLayout.swift */,
 				67AF95E0EFA8B1BC26E4F70F /* MiniQuickOpen.swift */,
+				A1B2C3D4E5F60718293A4B5C /* MiniSection.swift */,
 				60AEE03EBEB4A7817E6E100A /* MiniWindowController.swift */,
 				FDB6D01F72F4BF7CB220428F /* NewTabNote.swift */,
 				BC5341AE8E309458881B2FF2 /* PageBar.swift */,
@@ -3469,6 +3475,7 @@
 				860ED73F77E29040793274B5 /* MiniPlayerDock.swift in Sources */,
 				5FDB01E014959F64469D16F6 /* MiniPlayerLayout.swift in Sources */,
 				6DB21398E0868F1B0DE29D05 /* MiniQuickOpen.swift in Sources */,
+				A1B2C3D4E5F60718293A4B5D /* MiniSection.swift in Sources */,
 				683F5B85A025D428AE54D386 /* MiniWindowController.swift in Sources */,
 				B3E930E711A57185C86F557F /* MoveToApplications.swift in Sources */,
 				1671A500AF6F5DBB43EC1473 /* MultilineField.swift in Sources */,
@@ -3860,6 +3867,7 @@
 				1A97FC4613BE50255DBFA3B2 /* MiniPlayerDockTests.swift in Sources */,
 				84475A03BF280A73B4048B32 /* MiniPlayerPageTests.swift in Sources */,
 				045ED3408AB26EF379758FB3 /* MiniPlayerTests.swift in Sources */,
+				A1B2C3D4E5F60718293A4B5F /* MiniSectionTests.swift in Sources */,
 				399F77AEC5D2395192042789 /* MiniWindowTests.swift in Sources */,
 				3D3B6AF550CC2E40D121A8F4 /* MotionTests.swift in Sources */,
 				A50EE35A3FE6739F05634727 /* NativeKeepAliveTests.swift in Sources */,

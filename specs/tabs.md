@@ -199,6 +199,26 @@
   Test: InPageMiniHostTests.promotingTakesTheMiniOutIntoAWindowOfItsOwn
   Test: InPageMiniHostTests.expandKeepsTheSameLivePage
 
+## A part of a page in Zigzag Mini
+- Move Section to Zigzag Mini in a page's right-click menu → the page shows the picker: the block under the pointer is outlined with its tag and size, inline text counts as the block around it, and a click confirms it for Zigzag Mini while Esc cancels; a toast gives the hint, and the page sees none of the picker's clicks.
+  Test: MiniSectionTests.thePickerNamesItsHandlerAndWalksToTheBlock
+  Test: MiniSectionTests.thePickerOutlinesConfirmsAndCancelsOnThePage
+  Test: MiniSectionTests.thePickerOutlinesTheBoxAndItFollowsWithoutLayingThePageOutAgain
+- Settings › Zigzag Mini › Open sections in the page off, as it starts → the picked section opens in a standalone Zigzag Mini at the element's size with Keep on Top on, scaled so the block fills the window, and Show the Whole Page returns to the whole page.
+  Test: MiniSectionTests.theInPageSectionSettingIsOffUntilTurnedOn
+  Test: MiniFromPageTests.aStandaloneSectionOpensOnTopAndFollowsTheToolbarSetting
+  Test: MiniFromPageTests.withTheSectionSettingOffAPickedSectionOpensAStandaloneMiniOnTop
+  Test: MiniFromPageTests.aSectionMiniOpensAtItsElementsSizeAndKeepsItInView
+- The same setting on → the picked section opens over the page like a ⇧-clicked link, with its toolbar over the page; when the window can't hold it, the section opens as a standalone Mini with Keep on Top on.
+  Test: MiniFromPageTests.aPickedSectionDocksInThePageWhenAllowedAndPromotesOnTop
+  Test: MiniFromPageTests.aPickedSectionFallsBackToAStandaloneMiniWhenTheWindowCannotDock
+- Expand on a section over the page → the same section Mini leaves the page as a window of its own, keeps Keep on Top on, and its toolbar follows Settings › Zigzag Mini › Hide the Mini’s toolbar when not in use; a standalone section Mini does the same.
+  Test: MiniFromPageTests.aPickedSectionDocksInThePageWhenAllowedAndPromotesOnTop
+  Test: MiniFromPageTests.aStandaloneSectionOpensOnTopAndFollowsTheToolbarSetting
+- The section stays as the window resizes or the page lays out again; a reload keeps it, another page ends it, and scrolling by hand leaves the page where you put it.
+  Test: MiniFromPageTests.aSectionSurvivesAReloadAndEndsOnAnotherPage
+  Test: MiniFromPageTests.aUserScrollStopsAResizeFromPullingTheSectionBack
+
 ## Order and sidebar keys
 - ⌥⌘↓ / ⌥⌘↑ or ⇧⌘] / ⇧⌘[ → next or previous row as the sidebar shows it, wrapping, never another space.
   Test: TabNavigationTests.goesDownTheSidebarAndWraps

@@ -4,6 +4,8 @@ import WebKit
 /// Our WKWebView. Only adds what the browser frame needs: context menu tweaks and swipes.
 final class BrowserWebView: WKWebView {
     weak var owner: Tab?
+    /// The user scrolled the page: a section following an element stops moving the page under them (#784).
+    var onUserScroll: (() -> Void)?
     private lazy var swipe = SwipeNavigator(webView: self)
     /// Pictures of the pages this one has left, for the page a swipe uncovers.
     private(set) lazy var snapshots: SwipeSnapshots = {
@@ -372,6 +374,7 @@ final class BrowserWebView: WKWebView {
         // A sideways swipe to go back or forward is taken here; everything else scrolls the page.
         if TouchSwipeRecognizer.claims(event) || swipe.handle(event) { return }
         owner?.scrolledSinceSave = true
+        onUserScroll?()
         // Pictured where it stops, so a swipe back to it shows it as you left it, even after an address change.
         owner?.refreshPictureAfterScroll()
         if wheelGlide.take(event) { return }
@@ -528,6 +531,7 @@ final class BrowserWebView: WKWebView {
                 break
             }
         }
+        addMoveSectionToMini(to: menu)
         addOpenSelection(to: menu)
         addSaveToPins(to: menu)
         // In a browser window's page or Zigzag Mini's, which a browser window translates; not a web app's.
@@ -774,6 +778,22 @@ final class BrowserWebView: WKWebView {
 
     @objc private func openInMini(_ sender: NSMenuItem) {
         trigger(sender.representedObject as? NSMenuItem, disposition: .mini)
+    }
+
+    /// Move Section to Zigzag Mini, as Firefox's Mini Window (#784): pick the thing to keep, then it opens in a Mini
+    /// of its own, while the page stays here.
+    private func addMoveSectionToMini(to menu: NSMenu) {
+        guard owner != nil, WindowManager.shared.controller(for: window) != nil else { return }
+        let item = NSMenuItem(title: String(localized: "Move Section to Zigzag Mini",
+                                            comment: "Item in a page's right-click menu: opens just the part of the page you clicked in Zigzag Mini, the small window for one page."),
+                              action: #selector(moveSectionToMini(_:)), keyEquivalent: "")
+        item.target = self
+        menu.addItem(item)
+    }
+
+    @objc private func moveSectionToMini(_ sender: NSMenuItem) {
+        guard let window, let browser = WindowManager.shared.controller(for: window) else { return }
+        MiniSectionPicker.start(in: self, browser: browser)
     }
 
     @objc private func openInNewTab(_ sender: NSMenuItem) {

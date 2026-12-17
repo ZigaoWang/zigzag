@@ -307,6 +307,62 @@ struct MiniWindowTests {
             #expect(strip.openButton.frame.maxX == width - strip.openButton.frame.minY, "at \(width)")
         }
     }
+
+    /// A Mini keeping part of a page in view has one button more than the strip was laid out for. At 360 it keeps its
+    /// room from its neighbours and the address never sits under it, and at 520 the space's name and the site still
+    /// have their room (#784).
+    @Test func theWholePageButtonKeepsItsRoom() {
+        let strip = MiniStripView()
+        strip.trafficLightsWidth = 52
+        strip.openButton.show("Open in A Space With a Long Name", keys: "⌘O")
+        strip.spaceChip.show(SpaceInfo(name: "A Space With a Long Name", color: .sky))
+        strip.title.show(Tab(url: URL(string: "https://www.example.com/a"), title: "Example", spaceID: UUID()))
+        strip.showsWholePage = true
+        let minimum = Tokens.Metric.miniWindowMinSize.width
+        for width in stride(from: minimum, through: 900, by: 20) {
+            strip.frame = NSRect(x: 0, y: 0, width: width, height: Tokens.Metric.miniStripHeight)
+            strip.layout()
+            let views: [(String, NSView)] = [("back", strip.backButton), ("forward", strip.forwardButton),
+                                             ("reload", strip.reloadButton), ("space", strip.spaceChip),
+                                             ("title", strip.title), ("whole", strip.wholePageButton),
+                                             ("site", strip.siteButton), ("pin", strip.pinButton),
+                                             ("copy", strip.copyButton), ("open", strip.openButton)]
+            let row = views.filter { !$0.1.isHidden && $0.1.frame.width > 0 }
+            for ((firstName, first), (secondName, second)) in zip(row, row.dropFirst()) {
+                #expect(first.frame.maxX + Tokens.Pane.stripGap <= second.frame.minX + 0.5,
+                        "at \(width): \(firstName) \(first.frame) over \(secondName) \(second.frame)")
+            }
+            #expect(!strip.wholePageButton.isHidden, "at \(width)")
+            #expect(strip.wholePageButton.frame.maxX + Tokens.Pane.stripGap <= strip.siteButton.frame.minX + 0.5, "at \(width)")
+        }
+        // While editing, the field either leaves a visible button clear or the button steps aside.
+        strip.isEditing = true
+        for width in stride(from: minimum, through: 900, by: 20) {
+            strip.frame = NSRect(x: 0, y: 0, width: width, height: Tokens.Metric.miniStripHeight)
+            strip.layout()
+            let field = strip.anchor.frame
+            #expect(field.width >= MiniStripView.narrowestField, "at \(width)")
+            #expect(field.maxX <= width - Tokens.Pane.stripGap, "at \(width)")
+            for button in [strip.wholePageButton, strip.siteButton, strip.pinButton, strip.copyButton, strip.openButton]
+            where !button.isHidden {
+                #expect(field.maxX + Tokens.Space.x2 <= button.frame.minX + 0.5, "at \(width)")
+            }
+        }
+        // At 520 the section's button doesn't squeeze out the space's name or the site.
+        strip.isEditing = false
+        strip.openButton.show("Open in Work", keys: "⌘O")
+        strip.spaceChip.show(SpaceInfo(name: "Work", color: .sky))
+        strip.title.show(Tab(url: URL(string: "https://example.com/"), title: "Example", spaceID: UUID()))
+        strip.frame = NSRect(x: 0, y: 0, width: 520, height: Tokens.Metric.miniStripHeight)
+        strip.layout()
+        #expect(!strip.spaceChip.isHidden)
+        #expect(strip.title.frame.width > 0, "at 520: \(strip.debugFrames), bounds \(strip.bounds)")
+        // Without a section, the strip is as it was: the whole-page button gives its room back.
+        strip.showsWholePage = false
+        strip.layout()
+        #expect(strip.wholePageButton.isHidden)
+        #expect(!strip.siteButton.isHidden)
+    }
 }
 
 /// Zigzag Mini opened from a link on a page: over that window, in the page's profile and privacy, and ⌘O puts the
@@ -520,5 +576,311 @@ struct MiniFromPageTests {
         #expect(title.text == "Notes.html")
         title.show(Tab(url: URL(string: "https://www.example.com/a"), title: "Example", spaceID: UUID()))
         #expect(title.text.contains("example.com"))
+    }
+
+    // MARK: - Move Section to Zigzag Mini (#784)
+
+    /// A two-column recipe page: the ingredients box is below the fold, beside a long story.
+    private static let sectionPage = """
+    <!doctype html><html><head><meta charset="utf-8"><style>
+    body { margin: 0; font: 16px sans-serif; }
+    main { display: flex; align-items: flex-start; gap: 20px; width: 1180px; margin-top: 200px; }
+    article { width: 560px; height: 1600px; background: #fafafa; }
+    #ingredients { width: 600px; height: 400px; padding: 20px; box-sizing: border-box; background: #eee; }
+    </style></head><body><main><article><h1>Supper</h1><p>Story text.</p></article>\
+    <aside id="ingredients"><h2>Ingredients</h2><p>Flour, butter, sugar.</p></aside></main></body></html>
+    """
+
+    private func waitForSection(_ mini: MiniWindowController) async throws {
+        for _ in 0..<300 where !mini.sectionHasLoaded || mini.tab.isLoading {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        #expect(mini.sectionHasLoaded)
+    }
+
+    private func rect(of selector: String, in webView: WKWebView) async throws -> CGRect {
+        let answer = try await webView.evaluateJavaScript("""
+        (() => {
+          const r = document.querySelector('\(selector)').getBoundingClientRect();
+          return [r.left, r.top, r.width, r.height];
+        })()
+        """) as? [Double] ?? []
+        #expect(answer.count == 4)
+        return CGRect(x: answer[0], y: answer[1], width: answer[2], height: answer[3])
+    }
+
+    /// The Mini opens at the element's size, on top, with the element at its view's top left and at the page's own
+    /// layout: zooming it changes magnification, never the page's zoom or the site's saved zoom.
+    @Test func aSectionMiniOpensAtItsElementsSizeAndKeepsItInView() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("recipe.html")
+        try Self.sectionPage.write(to: file, atomically: true, encoding: .utf8)
+        try await inWindow { controller, source in
+            let size = CGSize(width: 600, height: 400)
+            let section = MiniSection(selector: "#ingredients", size: size)
+            let mini = MiniWindowController.open(section: section, from: file, in: controller, opener: source)
+            defer {
+                if let window = mini.window { KeepOnTop.set(false, for: window) }
+                mini.window?.close()
+            }
+            try await waitForSection(mini)
+            let window = try #require(mini.window)
+            let expected = MiniSection.windowSize(for: size, on: window.screen?.visibleFrame.size)
+            #expect(abs(window.frame.width - expected.width) <= 1, "width \(window.frame.width), wanted \(expected.width)")
+            #expect(abs(window.frame.height - expected.height) <= 1, "height \(window.frame.height), wanted \(expected.height)")
+            #expect(window.level == .floating)
+            #expect(mini.section == section)
+            #expect(mini.debugState["sectionButton"] as? Bool == true)
+            let webView = try #require(mini.tab.webView)
+            #expect(abs(webView.pageZoom - 1) < 0.001)
+            let shown = try await rect(of: "#ingredients", in: webView)
+            #expect(abs(shown.minX) < 1, "the box's left is at the view's left, not \(shown.minX)")
+            #expect(abs(shown.minY) < 1, "the box's top is at the view's top, not \(shown.minY)")
+            #expect(abs(shown.width - 600) < 2 && abs(shown.height - 400) < 2)
+            // Magnifying the section didn't lay the page out again: both columns keep their top and width.
+            let columns = try await webView.evaluateJavaScript("""
+            (() => {
+              const a = document.querySelector('article'), i = document.getElementById('ingredients');
+              return [a.offsetTop, i.offsetTop, a.offsetWidth, i.offsetWidth];
+            })()
+            """) as? [Double] ?? []
+            #expect(columns.count == 4)
+            #expect(columns[0] == columns[1])
+            #expect(columns[2] == 560 && columns[3] == 600)
+            // ⌘+ and ⌘− change the section's magnification; no site zoom is written.
+            let saved = ZoomLevels.count
+            let pageZoom = webView.pageZoom
+            let fit = webView.magnification
+            mini.zoomIn(nil)
+            #expect(webView.magnification > fit)
+            #expect(abs(webView.pageZoom - pageZoom) < 0.001)
+            #expect(ZoomLevels.count == saved)
+            mini.zoomOut(nil)
+            #expect(abs(webView.magnification - fit) < 0.01)
+            mini.actualSize(nil)
+            for _ in 0..<100 where abs(webView.magnification - fit) > 0.01 { try await Task.sleep(for: .milliseconds(20)) }
+            #expect(abs(webView.magnification - fit) < 0.01)
+            #expect(ZoomLevels.count == saved)
+            // Show the Whole Page is the one way back: no framing, at the page's own size.
+            mini.showWholePage(nil)
+            for _ in 0..<100 where abs(webView.magnification - 1) > 0.01 { try await Task.sleep(for: .milliseconds(20)) }
+            #expect(mini.section == nil)
+            #expect(abs(webView.magnification - 1) < 0.01)
+            #expect(mini.debugState["sectionButton"] as? Bool == false)
+        }
+    }
+
+    /// A reload keeps the section; going to another page ends it and leaves the whole page at its own size.
+    @Test func aSectionSurvivesAReloadAndEndsOnAnotherPage() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let first = folder.appendingPathComponent("recipe.html"), second = folder.appendingPathComponent("elsewhere.html")
+        try Self.sectionPage.write(to: first, atomically: true, encoding: .utf8)
+        try "<p>Elsewhere</p>".write(to: second, atomically: true, encoding: .utf8)
+        try await inWindow { controller, source in
+            let section = MiniSection(selector: "#ingredients", size: CGSize(width: 600, height: 400))
+            let mini = MiniWindowController.open(section: section, from: first, in: controller, opener: source)
+            defer {
+                if let window = mini.window { KeepOnTop.set(false, for: window) }
+                mini.window?.close()
+            }
+            try await waitForSection(mini)
+            let webView = try #require(mini.tab.webView)
+            mini.tab.reload()
+            for _ in 0..<300 where mini.tab.isLoading { try await Task.sleep(for: .milliseconds(20)) }
+            try await Task.sleep(for: .milliseconds(100))
+            #expect(mini.section == section)
+            #expect(mini.debugState["sectionButton"] as? Bool == true)
+            #expect(webView.magnification > 0.9)
+            mini.tab.load(second)
+            for _ in 0..<300 where mini.section != nil || mini.tab.isLoading || mini.tab.url != second {
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            #expect(mini.section == nil)
+            #expect(mini.debugState["sectionButton"] as? Bool == false)
+            #expect(abs(webView.magnification - 1) < 0.001)
+        }
+    }
+
+    /// Scrolling inside the section is the user's: resizing the window then leaves the page where they put it.
+    @Test func aUserScrollStopsAResizeFromPullingTheSectionBack() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("recipe.html")
+        try Self.sectionPage.write(to: file, atomically: true, encoding: .utf8)
+        try await inWindow { controller, source in
+            let mini = MiniWindowController.open(section: MiniSection(selector: "#ingredients", size: CGSize(width: 600, height: 400)),
+                                                  from: file, in: controller, opener: source)
+            defer {
+                if let window = mini.window { KeepOnTop.set(false, for: window) }
+                mini.window?.close()
+            }
+            try await waitForSection(mini)
+            let window = try #require(mini.window)
+            let webView = try #require(mini.tab.webView)
+            let fit = webView.magnification
+            webView.onUserScroll?()
+            window.setFrame(NSRect(x: window.frame.minX, y: window.frame.minY,
+                                   width: window.frame.width + 100, height: window.frame.height + 100), display: false)
+            mini.windowDidResize(Notification(name: NSWindow.didResizeNotification, object: window))
+            try await Task.sleep(for: .milliseconds(400))
+            #expect(abs(webView.magnification - fit) < 0.001)
+        }
+    }
+
+    /// Fresh suites for the section and toolbar settings, put back after the test.
+    private func withMiniDefaults(section: Bool? = nil, autohide: Bool? = nil,
+                                  _ body: (UserDefaults, UserDefaults) async throws -> Void) async rethrows {
+        let sectionName = "MiniFromPageTests.section-settings.\(UUID().uuidString)"
+        let autohideName = "MiniFromPageTests.autohide-settings.\(UUID().uuidString)"
+        let sectionDefaults = UserDefaults(suiteName: sectionName)!
+        let autohideDefaults = UserDefaults(suiteName: autohideName)!
+        defer {
+            sectionDefaults.removeScratchSuite(sectionName)
+            autohideDefaults.removeScratchSuite(autohideName)
+        }
+        let savedSection = SectionMiniSettings.defaults
+        let savedAutohide = MiniChromeAutohide.defaults
+        SectionMiniSettings.defaults = sectionDefaults
+        MiniChromeAutohide.defaults = autohideDefaults
+        defer {
+            SectionMiniSettings.defaults = savedSection
+            MiniChromeAutohide.defaults = savedAutohide
+        }
+        if let section { SectionMiniSettings.setEnabled(section, in: sectionDefaults) }
+        if let autohide { MiniChromeAutohide.setOn(autohide, in: autohideDefaults) }
+        try await body(sectionDefaults, autohideDefaults)
+    }
+
+    /// A standalone section Mini opens above other windows and takes the shared toolbar setting for standalone Minis.
+    @Test func aStandaloneSectionOpensOnTopAndFollowsTheToolbarSetting() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("recipe.html")
+        try Self.sectionPage.write(to: file, atomically: true, encoding: .utf8)
+        try await withMiniDefaults { _, autohideDefaults in
+            try await inWindow { controller, source in
+                for hidesToolbar in [false, true] {
+                    MiniChromeAutohide.setOn(hidesToolbar, in: autohideDefaults)
+                    let section = MiniSection(selector: "#ingredients", size: CGSize(width: 600, height: 400))
+                    let mini = MiniWindowController.open(section: section, from: file, in: controller, opener: source)
+                    defer {
+                        if let window = mini.window { KeepOnTop.set(false, for: window) }
+                        mini.window?.close()
+                    }
+                    let window = try #require(mini.window)
+                    #expect(mini.presentation == .standalone)
+                    #expect(!mini.isDockedInPage)
+                    #expect(mini.keepsOnTopAsWindow)
+                    #expect(KeepOnTop.isOn(window))
+                    #expect(mini.section == section)
+                    #expect(mini.debugState["sectionButton"] as? Bool == true)
+                    #expect(mini.chromePresentation == (hidesToolbar ? .overlay : .inWindow))
+                    #expect(mini.root.chromeOverlay == hidesToolbar)
+                    #expect(mini.root.chromeRevealed == !hidesToolbar)
+                    if hidesToolbar {
+                        #expect(mini.root.card.frame == mini.root.bounds)
+                        mini.debugPointerMoved(NSPoint(x: 4, y: 1))
+                        #expect(mini.root.chromeRevealed)
+                    }
+                }
+            }
+        }
+    }
+
+    /// With Open sections in the page off, as it starts, a picked section opens as a standalone Mini window with Keep
+    /// on Top, even if the page's window could hold it.
+    @Test func withTheSectionSettingOffAPickedSectionOpensAStandaloneMiniOnTop() async throws {
+        try await withMiniDefaults(section: false, autohide: false) { _, _ in
+            try await inWindow { browser, source in
+                browser.inPageMini.debugTreatsWindowAsFrontmost = true
+                defer { browser.inPageMini.debugTreatsWindowAsFrontmost = false }
+                let section = MiniSection(selector: "#ingredients", size: CGSize(width: 600, height: 400))
+                let mini = MiniSectionPicker.open(section, from: URL(string: "about:blank#section-off")!,
+                                                  in: browser, opener: source)
+                defer {
+                    if let window = mini.window { KeepOnTop.set(false, for: window) }
+                    mini.window?.close()
+                }
+                let window = try #require(mini.window)
+                #expect(mini.presentation == .standalone)
+                #expect(!mini.isDockedInPage)
+                #expect(KeepOnTop.isOn(window))
+                #expect(mini.chromePresentation == .inWindow)
+                #expect(browser.inPageMini.record == nil)
+                #expect(!browser.root.hasInPageMini)
+            }
+        }
+    }
+
+    /// On, but the browser window can't hold a Mini in the page (here, it isn't the front window): the picker falls
+    /// back to a standalone Mini with Keep on Top.
+    @Test func aPickedSectionFallsBackToAStandaloneMiniWhenTheWindowCannotDock() async throws {
+        try await withMiniDefaults(section: true, autohide: false) { _, _ in
+            try await inWindow { browser, source in
+                browser.inPageMini.debugTreatsWindowAsFrontmost = false
+                let url = URL(string: "about:blank#section-fallback")!
+                let section = MiniSection(selector: "#ingredients", size: CGSize(width: 600, height: 400))
+                #expect(browser.inPageMini.openSection(section, from: url, opener: source) == nil)
+                let mini = MiniSectionPicker.open(section, from: url, in: browser, opener: source)
+                defer {
+                    if let window = mini.window { KeepOnTop.set(false, for: window) }
+                    mini.window?.close()
+                }
+                let window = try #require(mini.window)
+                #expect(mini.presentation == .standalone)
+                #expect(!mini.isDockedInPage)
+                #expect(KeepOnTop.isOn(window))
+                #expect(browser.inPageMini.record == nil)
+                #expect(!browser.root.hasInPageMini)
+            }
+        }
+    }
+
+    /// On and the window in front can hold it: the picked section docks in the page through the shared host and
+    /// policy, with overlay toolbar; Expand leaves it a standalone Mini that keeps Keep on Top and follows the toolbar
+    /// setting.
+    @Test func aPickedSectionDocksInThePageWhenAllowedAndPromotesOnTop() async throws {
+        try await withMiniDefaults(section: true) { _, autohideDefaults in
+            try await inWindow { browser, source in
+                browser.inPageMini.debugTreatsWindowAsFrontmost = true
+                defer { browser.inPageMini.debugTreatsWindowAsFrontmost = false }
+                for hidesToolbar in [false, true] {
+                    MiniChromeAutohide.setOn(hidesToolbar, in: autohideDefaults)
+                    let section = MiniSection(selector: "#ingredients", size: CGSize(width: 600, height: 400))
+                    let mini = MiniSectionPicker.open(section, from: URL(string: "about:blank#section-docked-\(hidesToolbar)")!,
+                                                      in: browser, opener: source)
+                    defer {
+                        if let window = mini.window { KeepOnTop.set(false, for: window) }
+                        mini.window?.close()
+                    }
+                    let window = try #require(mini.window)
+                    #expect(mini.isDockedInPage)
+                    #expect(mini.presentation == .inPage)
+                    #expect(window.parent === browser.window)
+                    #expect(browser.inPageMini.record?.controller === mini)
+                    #expect(browser.inPageMini.record?.tab === mini.tab)
+                    #expect(browser.root.hasInPageMini)
+                    #expect(mini.keepsOnTopAsWindow)
+                    #expect(mini.chromePresentation == .overlay)
+                    #expect(mini.root.chromeOverlay && !mini.root.chromeRevealed)
+                    #expect(!KeepOnTop.isOn(window))
+                    mini.promoteFromPage()
+                    #expect(!mini.isDockedInPage)
+                    #expect(mini.presentation == .standalone)
+                    #expect(browser.inPageMini.record == nil)
+                    #expect(!browser.root.hasInPageMini)
+                    #expect(KeepOnTop.isOn(window))
+                    #expect(mini.chromePresentation == (hidesToolbar ? .overlay : .inWindow))
+                    #expect(mini.root.chromeOverlay == hidesToolbar)
+                    #expect(mini.root.chromeRevealed == !hidesToolbar)
+                }
+            }
+        }
     }
 }
