@@ -218,6 +218,22 @@ struct InPageMiniHostTests {
         }
     }
 
+    /// The same overlay chrome works for a Mini that isn't docked: it is one state on the shared controller, not the
+    /// peek's own code.
+    @Test func aStandaloneMiniCanUseTheSameOverlayChrome() {
+        inWindow { browser, tab in
+            let mini = MiniWindowController.open(fromPage: nil, configuration: nil, opener: tab,
+                                                in: browser, chrome: .overlay)
+            defer { mini.window?.close() }
+            #expect(mini.presentation == .standalone)
+            #expect(mini.root.chromeOverlay)
+            #expect(!mini.root.chromeRevealed)
+            #expect(mini.root.card.frame == mini.root.bounds)
+            mini.root.pointerMoved(to: NSPoint(x: 4, y: 1))
+            #expect(mini.root.chromeRevealed)
+        }
+    }
+
     @Test func theStripGoesBackUpWhileThePointerRestsAway() async throws {
         try await inWindowAsync { browser, tab in
             let mini = MiniWindowController.open(fromPage: nil, configuration: nil, opener: tab,
@@ -406,6 +422,22 @@ struct InPageMiniHostTests {
             #expect(tab.host === mini)
             mini.window?.close()
             #expect(tab.isClosed)
+        }
+    }
+
+    /// A variant that wants to keep above other apps asks the shared presentation once; it applies when the Mini is
+    /// promoted out of the page, not only when it opens as a window.
+    @Test func aPromotedMiniKeepsOnTopWhenItAskedTo() throws {
+        try inWindow { browser, tab in
+            let mini = MiniWindowController.open(fromPage: nil, configuration: nil, opener: tab,
+                                                in: browser, dockedIn: browser)
+            defer { mini.window?.close() }
+            let window = try #require(mini.window)
+            #expect(!KeepOnTop.isOn(window))
+            mini.keepsOnTopAsWindow = true
+            mini.promoteFromPage()
+            #expect(!mini.isDockedInPage)
+            #expect(KeepOnTop.isOn(window))
         }
     }
 
