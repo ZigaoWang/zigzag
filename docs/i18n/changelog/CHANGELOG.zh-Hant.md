@@ -34,6 +34,7 @@
 - 在從螢幕邊緣拉出的側邊欄裡，點按休眠分頁的卡片，現在會在面板裡原地喚醒它的頁面，直接就能輸入，和點按沒在休眠的頁面一樣。以前面板會收起，瀏覽器視窗帶著那個分頁跳到前面。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#797](https://github.com/ZigaoWang/zigzag/issues/797))
 
 ### 修正
+- 在從螢幕邊緣拉出的側邊欄裡，指標停在已固定分頁或收藏的方塊上，現在會像停在分頁的列上一樣，把它的頁面拉到側邊欄旁邊。分割顯示或方塊群組的方塊上，出來的是指標下那一部分的頁面。 感謝 [Lakeland97](https://github.com/Lakeland97) 的回報。 ([#982](https://github.com/ZigaoWang/zigzag/issues/982))
 - 即時資料夾現在會保留只有 magnet: 連結的訂閱項目，並用連結裡的名稱當標題。開啟一個會交給你的連結規則或開啟 magnet 連結的 App，不會留下分頁。 感謝 [Lakeland97](https://github.com/Lakeland97) 的回報。 ([#976](https://github.com/ZigaoWang/zigzag/issues/976))
 - 開啟「雙指捏合以顯示所有分頁」時，在地圖或其他自行處理捏合的頁面上捏合，觸控式軌跡板和觸控螢幕上的捏合都會留在頁面裡，不再顯示所有分頁。感謝 [Lakeland97](https://github.com/Lakeland97)。([#974](https://github.com/ZigaoWang/zigzag/issues/974))
 - 網址列設為「自動隱藏」時，載入時就開啟捲動回報的頁面會繼續跟隨捲動，游標移到視窗頂端會讓列回來；在「顯示所有分頁」中用觸控式軌跡板在卡片上向外捏合會開啟該卡片。感謝 [Lakeland97](https://github.com/Lakeland97)。([#972](https://github.com/ZigaoWang/zigzag/issues/972))
