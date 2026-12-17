@@ -141,8 +141,8 @@ private final class PickerMessageRecorder: NSObject, WKScriptMessageHandler {
         #expect(abs(shown.width - 300) < 1 && abs(shown.height - 400) < 1)
     }
 
-    /// Pointing at inline text outlines the block around it with its tag and size; the click confirms that block for
-    /// Zigzag Mini without reaching the page, and Esc cancels with a done message.
+    /// Pointing at inline text outlines the block around it with its tag and size; the page sees none of the
+    /// picker's clicks, a confirmed block goes to Zigzag Mini, and the page's own synthetic click or Esc drives nothing.
     @Test func thePickerOutlinesConfirmsAndCancelsOnThePage() async throws {
         let recorder = PickerMessageRecorder()
         let configuration = WKWebViewConfiguration()
@@ -171,6 +171,7 @@ private final class PickerMessageRecorder: NSObject, WKScriptMessageHandler {
         })()
         """) as? [Bool] ?? []
         #expect(blocked == [false, true])
+        // A click the page makes up is held from the page and picks nothing.
         let clicked = try await page.evaluateJavaScript("""
         (() => {
           const r = document.getElementById('picker-word').getBoundingClientRect();
@@ -184,22 +185,22 @@ private final class PickerMessageRecorder: NSObject, WKScriptMessageHandler {
         #expect(clicked.first as? String == "picker-word")
         #expect(clicked[1] as? Bool == false && clicked[2] as? Bool == true)
         #expect((clicked[3] as? NSNumber)?.intValue == 0)
+        // A made-up Esc doesn't end it either.
+        let escaped = try await page.evaluateJavaScript("""
+        (() => {
+          const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+          return window.dispatchEvent(escape);
+        })()
+        """) as? Bool
+        #expect(escaped == true)
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(recorder.messages.isEmpty)
+        // The user's click, as the picker takes it: the block around the word, for Zigzag Mini.
+        _ = try await page.evaluateJavaScript("window.__zigzagZap.pick(document.getElementById('picker-word'))")
         for _ in 0..<100 where recorder.messages.isEmpty { try await Task.sleep(for: .milliseconds(20)) }
         let picked = try #require(recorder.messages.compactMap(MiniSection.section(in:)).first)
         #expect(picked.size.width > 100 && picked.size.height >= 8)
         #expect(picked.selector.contains("p"))
-        let escaped = try await page.evaluateJavaScript("""
-        (() => {
-          const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
-          const allowed = window.dispatchEvent(escape);
-          return [allowed, escape.defaultPrevented];
-        })()
-        """) as? [Bool] ?? []
-        #expect(escaped == [false, true])
-        for _ in 0..<100 where !recorder.messages.contains(where: { $0["done"] != nil }) {
-            try await Task.sleep(for: .milliseconds(20))
-        }
-        #expect(recorder.messages.contains { $0["done"] != nil })
         #expect(!MiniSectionPicker.hint.isEmpty)
     }
 

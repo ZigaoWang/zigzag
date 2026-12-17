@@ -583,10 +583,7 @@ enum PageBoosts {
           const post = (body) => { try { webkit.messageHandlers[MESSAGE].postMessage(body); } catch (e) {} };
           const move = (event) => show(document.elementFromPoint(event.clientX, event.clientY));
           const swallow = (event) => { event.preventDefault(); event.stopImmediatePropagation(); };
-          const click = (event) => {
-            swallow(event);
-            if (event.button !== 0) return;
-            const picked = block(document.elementFromPoint(event.clientX, event.clientY)) || target;
+          const choose = (picked) => {
             if (!picked) { post({ failed: true }); show(null); return; }
             const selector = window.ZigzagBoostSelector(picked);
             if (section) {
@@ -598,7 +595,13 @@ enum PageBoosts {
             }
             show(null);
           };
-          const key = (event) => { if (event.key === 'Escape') { swallow(event); post({ done: true }); } };
+          const click = (event) => {
+            swallow(event);
+            // Only the user's own click picks; a page's synthetic one can't.
+            if (event.button !== 0 || !event.isTrusted) return;
+            choose(block(document.elementFromPoint(event.clientX, event.clientY)) || target);
+          };
+          const key = (event) => { if (event.key === 'Escape' && event.isTrusted) { swallow(event); post({ done: true }); } };
           const scrolled = () => show(target);
           const blocked = ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'auxclick', 'dblclick', 'touchstart', 'touchend'];
           addEventListener('mousemove', move, true);
@@ -612,6 +615,7 @@ enum PageBoosts {
           window.__zigzagZap = {
             show: (element) => show(element),
             target: () => target,
+            pick: (element) => choose(block(element)),
             stop: () => {
               removeEventListener('mousemove', move, true);
               removeEventListener('click', click, true);
