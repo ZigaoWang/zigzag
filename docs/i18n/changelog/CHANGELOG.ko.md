@@ -5,6 +5,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 ## [Unreleased]
 
 ### 새로운 기능
+- 설정 › Zigzag Mini에 'Mini 도구 막대를 사용하지 않을 때 가리기'가 추가되었습니다. 켜기 전까지는 꺼져 있습니다. Mini 윈도우에 페이지 전체가 보이고, 위쪽 가장자리 근처를 가리키면 도구 막대가 내려옵니다. 주소를 편집하거나 페이지에서 찾는 동안에는 내려온 채로 있습니다. 이미 열린 Mini에도 바로 적용되며, 페이지 위에 열린 Mini는 도구 막대가 전과 같습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#979](https://github.com/ZigaoWang/zigzag/issues/979))
 - 설정 › 검색 › 검색 포함에서 명령 막대가 검색할 대상을 고를 수 있습니다: 열린 탭, 즐겨찾기, 고정된 탭, 책갈피, 방문 기록, 보관된 탭, 명령. 기본값은 이전처럼 모두 켜져 있으며, 입력한 주소와 웹 검색은 항상 작동합니다. [datarip](https://github.com/datarip) 님께 감사드립니다. ([#964](https://github.com/ZigaoWang/zigzag/issues/964))
 - SwitchyOmega의 자동 전환처럼 프록시 확장 프로그램의 PAC 스크립트가 이제 작동합니다. 사이트마다 스크립트가 고른 HTTP, HTTPS, SOCKS 프록시를 거치거나 직접 연결하며, 프록시가 응답하지 않으면 목록의 다음 프록시를 시도합니다. 스크립트 오류는 확장 프로그램에 알려지고, 확장 프로그램이 스크립트를 필수로 하지 않았다면 페이지는 직접 연결됩니다. ([#701](https://github.com/ZigaoWang/zigzag/issues/701))
 - 터미널의 코딩 에이전트가 `zigzag` 명령어로 Zigzag를 사용할 수 있습니다. AI 앱과 같은 도구를, ‘AI 앱이 Zigzag를 사용하도록 허용’이 켜져 있는 동안에만, 설정 › 자동화에서 허용한 탭에서만 사용하며, 다른 앱처럼 띠의 중단으로 멈출 수 있습니다. Zigzag › 명령어 도구 설치…로 ~/.local/bin에 연결되고, `zigzag skill`은 에이전트가 알아야 할 내용을 출력합니다. [vandenbulckjean](https://github.com/vandenbulckjean) 님께 감사드립니다. ([#214](https://github.com/ZigaoWang/zigzag/issues/214))
