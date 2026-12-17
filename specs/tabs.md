@@ -209,8 +209,9 @@
   Test: MiniFromPageTests.aPickedSectionOpensAMiniWindowOnTop
   Test: MiniFromPageTests.aStandaloneSectionOpensOnTopAndFollowsTheToolbarSetting
   Test: MiniFromPageTests.aSectionMiniOpensAtItsElementsSizeAndKeepsItInView
-- The section is found again as the window resizes, even where a narrow window moves it on the page; a reload or an anchor on the same page keeps it, another page ends it, and scrolling by hand leaves the page where you put it.
+- The section is found again as the window resizes, even where a narrow window moves it on the page; a reload or an anchor on the same page keeps it, another page ends it, and scrolling by hand leaves the page where you put it. A section the loaded page doesn't have shows the whole page, with a toast in the Mini saying so.
   Test: MiniFromPageTests.aSectionOnAResponsivePageIsFoundWhereItWent
+  Test: MiniFromPageTests.aSectionThatIsntFoundShowsTheWholePageWithAToast
   Test: MiniFromPageTests.aSectionSurvivesAReloadAndEndsOnAnotherPage
   Test: MiniSectionTests.anAnchorKeepsTheSection
   Test: MiniFromPageTests.aUserScrollStopsAResizeFromPullingTheSectionBack
