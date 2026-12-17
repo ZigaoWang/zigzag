@@ -308,6 +308,29 @@ struct PageTranslatorTests {
         #expect((measured ?? .max) <= 40)
     }
 
+    /// Text the layout moves near the screen, with no scroll, still comes first after a round that took everything
+    /// near: here what was read above folds away and the end of the page moves up onto the screen.
+    @Test func textTheLayoutMovesOnScreenComesFirst() async throws {
+        let paragraph = { (index: Int) in "<p>Paragraphe numéro \(index) de la page.</p>" }
+        let read = (0..<1500).map(paragraph).joined()
+        let below = (1500..<1900).map(paragraph).joined()
+        let end = (1900..<2000).map(paragraph).joined()
+        let (webView, loading) = await page("""
+        <html><body style='margin:0'><div id='read'>\(read)<div style='height:100000px'></div></div>\
+        <div style='position:absolute;top:400000px'>\(below)</div>\(end)</body></html>
+        """)
+        defer { _ = loading }
+        let first = await PageTranslator.text(in: webView)
+        #expect(first.pieces.last == "Paragraphe numéro 1499 de la page.")
+        _ = try await webView.runOwnScript("""
+        document.getElementById('read').style.display = 'none';
+        await new Promise((done) => { requestAnimationFrame(() => setTimeout(done, 0)); setTimeout(done, 1000); });
+        """, asFunction: true)
+        let next = await PageTranslator.more(in: webView, limit: 10)
+        #expect(next.pieces == (1900..<1910).map { "Paragraphe numéro \($0) de la page." })
+        PageTranslator.restore(in: webView)
+    }
+
     @Test func aTranslatedPageStaysTranslatedOnARouteOfItsOwn() async throws {
         let tab = Tab(url: URL(string: "https://example.com/a"), spaceID: UUID())
         let webView = tab.ensureWebView()
