@@ -72,6 +72,12 @@ final class ImportView: NSView {
     private var review: ImportExtensionsReview?
     private var reviewAnswer: CheckedContinuation<Bool, Never>?
     private var importTask: Task<Void, Never>?
+    /// Takes back what a stopped import has written, once it has stopped.
+    private var undo: ImportUndo?
+    /// A stop question is up: a window close waits for its answer.
+    private var askingToStop = false
+    /// The import has been told to stop and is finishing its current write or undo; the window waits for it.
+    private var stopping = false
     private var extensionFailures: [ExtensionImport.Failure] = []
     /// With no other browser found: says so, and what can still come over from a file.
     private let emptyState = ImportEmptyState()
@@ -234,7 +240,13 @@ final class ImportView: NSView {
 
     /// Not Now, or Don't Add while the extensions are asked about.
     private func secondaryAction() {
-        if review != nil { answerReview(false) } else { onClose?() }
+        if review != nil { answerReview(false) }
+        else if stage == .importing { askToStop() }
+        else { onClose?() }
+    }
+
+    private static var stopTitle: String {
+        String(localized: "Stop", comment: "Button in the Import window while importing: stops the import, asking first.")
     }
 
     // MARK: Importing
@@ -261,7 +273,9 @@ final class ImportView: NSView {
         subtitle.stringValue = fromChromium ? note : ""
         primary.title = String(localized: "Importing…", comment: "Main button in the Import window while importing.")
         primary.isEnabled = false
-        secondary.isHidden = true
+        secondary.title = Self.stopTitle
+        secondary.isHidden = false
+        secondary.isEnabled = true
         chooseFile.isHidden = true
         choiceLabel.isHidden = true
         signInsNote.isHidden = true
@@ -269,9 +283,15 @@ final class ImportView: NSView {
         rows.filter { !$0.isChosen }.forEach { $0.isHidden = true }
         chosen.forEach { $0.state = .waiting }
         needsLayout = true
+        let undo = ImportUndo()
+        self.undo = undo
+        stopping = false
         importTask = Task { @MainActor in
-            for row in chosen { await run(row, data) }
-            if data.contains(.extensions) { await importExtensions() }
+            for row in chosen {
+                guard !Task.isCancelled else { break }
+                await run(row, data, undo: undo)
+            }
+            if !Task.isCancelled, data.contains(.extensions) { await importExtensions() }
             guard !Task.isCancelled else { return }
             finish()
         }
@@ -281,6 +301,7 @@ final class ImportView: NSView {
     func stop() {
         importTask?.cancel()
         answerReview(false)
+        undo = nil
     }
 
     /// Every browser's extensions Zigzag doesn't have, once each: got ready one by one, asked about once, then added
@@ -308,7 +329,7 @@ final class ImportView: NSView {
         var failed = prepared.failed
         var declined = false
         if !prepared.ready.isEmpty {
-            if await askToAdd(prepared.ready), !Task.isCancelled {
+            if !Task.isCancelled, await askToAdd(prepared.ready), !Task.isCancelled {
                 let installed = await ExtensionImport.install(prepared.ready, with: steps) { [weak self] index, item in
                     // By the name it gives itself, as the question showed it.
                     let name = prepared.ready[index].1.extensionInfo.displayName ?? item.name
@@ -316,15 +337,15 @@ final class ImportView: NSView {
                 }
                 added = installed.added
                 failed += installed.failed
+                if !installed.added.isEmpty { undo?.record(extensions: installed.added.map(\.0.id), in: profile.id) }
             } else {
                 prepared.ready.forEach { steps.discard($0.1) }
                 declined = true
             }
         }
-        guard !Task.isCancelled else { return }
+        // Keep what was added counted even if Stop landed during the install: Keep What Came reports it, and
+        // Undo It has already recorded it above.
         extensionFailures = failed
-        extensionsRow.state = .finished(added: added.map(\.1), failed: failed, declined: declined)
-        // Each browser's line counts what came from it.
         for (item, _) in added {
             guard let index = summaries.firstIndex(where: { $0.source == item.source }) else { continue }
             summaries[index].extensions += 1
@@ -332,6 +353,8 @@ final class ImportView: NSView {
         for row in rows {
             if case .done = row.state, let summary = summaries.first(where: { $0.source == row.source.name }) { row.state = .done(summary) }
         }
+        guard !Task.isCancelled else { return }
+        extensionsRow.state = .finished(added: added.map(\.1), failed: failed, declined: declined)
         needsLayout = true
     }
 
@@ -363,7 +386,9 @@ final class ImportView: NSView {
         subtitle.stringValue = ""
         primary.title = String(localized: "Importing…", comment: "Main button in the Import window while importing.")
         primary.isEnabled = false
-        secondary.isHidden = true
+        secondary.title = Self.stopTitle
+        secondary.isHidden = false
+        secondary.isEnabled = true
         needsLayout = true
         return answer
     }
@@ -374,10 +399,150 @@ final class ImportView: NSView {
         answer?.resume(returning: add)
     }
 
-    private func run(_ row: SourceRow, _ data: ImportCoordinator.Choice, primaryPassword: String = "") async {
+    // MARK: Stopping
+
+    /// Stop, or a window close while importing: asks first, saying what has already come over. Keep What Came
+    /// stops and shows the summary; Undo It takes what came back; Cancel goes on importing.
+    private func askToStop() {
+        guard stage == .importing, !askingToStop, !stopping else { return }
+        askingToStop = true
+        let working = rows.first { if case .working = $0.state { true } else { false } }?.source.name
+        let waiting = rows.filter { if case .waiting = $0.state { true } else { false } }.map(\.source.name)
+        ConfirmSheet.choose(in: self,
+                            title: String(localized: "Stop importing?",
+                                          comment: "Title of the question in the Import window when Stop is pressed, or its window is closed while importing."),
+                            message: Self.stopMessage(summaries: summaries, working: working, waiting: waiting),
+                            confirmTitle: String(localized: "Keep What Came",
+                                                 comment: "Button in the Import window's stop question: stop and keep what has already come over."),
+                            alternateTitle: String(localized: "Undo It",
+                                                   comment: "Button in the Import window's stop question: stop and take back what has already come over.")) { [weak self] choice in
+            guard let self else { return }
+            self.askingToStop = false
+            switch choice {
+            case .confirm: self.stopImport(undoing: false)
+            case .alternate: self.stopImport(undoing: true)
+            case .cancel: break
+            }
+        }
+    }
+
+    /// What has already come over, for the stop question: a browser's own sentence, and which ones are still at it.
+    static func stopMessage(summaries: [ImportCoordinator.Summary], working: String?, waiting: [String]) -> String {
+        var parts = summaries.filter(\.broughtAny).map(\.sentence)
+        if parts.isEmpty {
+            parts.append(String(localized: "Nothing has come over yet.",
+                                comment: "Import window's stop question, when no browser has brought anything over yet."))
+        }
+        if let working {
+            parts.append(String(localized: "\(working) is still coming over.",
+                                comment: "Import window's stop question: the browser being imported from right now. The placeholder is a browser's name."))
+        }
+        if !waiting.isEmpty {
+            let names = Words.list(waiting)
+            parts.append(waiting.count == 1
+                ? String(localized: "\(names) hasn’t started yet.",
+                         comment: "Import window's stop question: a browser not imported from yet. The placeholder is a browser's name.")
+                : String(localized: "\(names) haven’t started yet.",
+                         comment: "Import window's stop question: browsers not imported from yet. The placeholder is their names, like Chrome and Safari."))
+        }
+        return parts.reduce("") { Words.sentences($0, $1) }
+    }
+
+    /// Stops now (the current browser finishes what it is writing), then shows the summary; `undoing` takes back what
+    /// the import wrote before showing it.
+    private func stopImport(undoing: Bool) {
+        guard stage == .importing, !stopping else { return }
+        stopping = true
+        title.stringValue = String(localized: "Stopping…", comment: "Title of the Import window while the stopped import is stopping.")
+        subtitle.stringValue = ""
+        primary.isEnabled = false
+        secondary.isEnabled = false
+        importTask?.cancel()
+        answerReview(false)
+        let task = importTask
+        Task { @MainActor [weak self] in
+            await task?.value
+            guard let self else { return }
+            self.importTask = nil
+            if undoing, let undo = self.undo {
+                self.undo = nil
+                let report = await undo.undo()
+                self.finishStopped(report: report)
+            } else {
+                self.undo = nil
+                self.finishStopped(report: nil)
+            }
+            self.stopping = false
+        }
+    }
+
+    /// A window close during the import: asks first, and says yes when it may close (only once the import is done).
+    func stopBeforeClosing() -> Bool {
+        guard stage == .importing else { return false }
+        if stopping { return true }
+        askToStop()
+        return true
+    }
+
+    /// The stopped import's screen: what came over, or what was taken back. It stays up so the summary can be read;
+    /// Done closes it.
+    private func finishStopped(report: ImportUndo.Report?) {
+        stage = .done
+        stopping = false
+        askingToStop = false
+        let passwords = summaries.map { $0.passwords + $0.updatedPasswords }.reduce(0, +)
+        let came = summaries.filter(\.broughtAny).map(\.sentence).reduce("") { Words.sentences($0, $1) }
+        title.stringValue = String(localized: "Import stopped", comment: "Title of the Import window when the import was stopped.")
+        if let report {
+            if report.tookAnythingBack {
+                let took = Words.list(report.takenBack)
+                let left = report.stayed.reduce("") { Words.sentences($0, $1) }
+                subtitle.stringValue = Words.sentences(
+                    String(localized: "Took back \(took).", comment: "Import window after Undo It on a stopped import: what was taken back, like “Took back 214 passwords and 86 bookmarks.”"),
+                    left.isEmpty ? String(localized: "Nothing from this import is left.", comment: "Import window after Undo It on a stopped import: everything it brought was taken back.")
+                                 : left)
+            } else {
+                let left = report.stayed.reduce("") { Words.sentences($0, $1) }
+                subtitle.stringValue = left.isEmpty
+                    ? String(localized: "Nothing had come over, so there was nothing to take back.",
+                             comment: "Import window after Undo It on a stopped import, before anything came over.")
+                    : Words.sentences(String(localized: "Nothing could be taken back.", comment: "Import window after Undo It on a stopped import, when nothing it brought could be taken back."), left)
+            }
+            for row in rows { row.state = .idle; row.isHidden = true }
+            extensionsRow.isHidden = true
+            showPasswords.isHidden = true
+            secondary.isHidden = true
+        } else {
+            subtitle.stringValue = came.isEmpty
+                ? String(localized: "Nothing came over before you stopped. You can bring it over anytime from Settings.",
+                         comment: "Import window when an import was stopped before anything came over.")
+                : Words.sentences(came, String(localized: "What came over before you stopped is in your sidebar. You can bring the rest over anytime from Settings.",
+                                                comment: "Import window when an import was stopped after some things came over."))
+            // A browser still waiting or working never finished; its row would say "Waiting…" on a screen that is over.
+            for row in rows {
+                switch row.state {
+                case .waiting, .working: row.state = .idle; row.isHidden = true
+                case .idle, .done: break
+                }
+            }
+            // An extensions row still preparing or adding would leave a stale spinner on the stopped screen.
+            extensionsRow.isHidden = true
+            showPasswords.isHidden = passwords == 0
+            secondary.isHidden = true
+        }
+        banner.isHidden = true
+        primary.title = presentation == .welcome ? String(localized: "Start Browsing", comment: "Last button of the welcome window, after importing.")
+                                                  : String(localized: "Done", comment: "Button that closes the Import window when the import is done.")
+        primary.isEnabled = true
+        fitWindow()
+        needsLayout = true
+    }
+
+    private func run(_ row: SourceRow, _ data: ImportCoordinator.Choice, primaryPassword: String = "", undo: ImportUndo? = nil) async {
+        guard !Task.isCancelled else { return }
         row.state = .working
         let choice = data.intersection(row.source.offers)
-        var summary = await ImportCoordinator.run(row.source, choice, primaryPassword: primaryPassword, into: target)
+        var summary = await ImportCoordinator.run(row.source, choice, primaryPassword: primaryPassword, into: target, undo: undo)
         // Trying again brings the rest; what came the first time still counts.
         summary.extensions += summaries.first { $0.source == summary.source }?.extensions ?? 0
         summaries.removeAll { $0.source == summary.source }
@@ -392,6 +557,9 @@ final class ImportView: NSView {
 
     private func finish() {
         stage = .done
+        stopping = false
+        askingToStop = false
+        undo = nil
         let passwords = summaries.map { $0.passwords + $0.updatedPasswords }.reduce(0, +)
         let signedIn = summaries.map(\.signedInSites).reduce(0, +)
         let fixable = summaries.contains { !$0.problems.isEmpty }
@@ -432,6 +600,7 @@ final class ImportView: NSView {
         hero.showSuccess(summaries, somethingFailed: problems)
         primary.title = presentation == .welcome ? String(localized: "Start Browsing", comment: "Last button of the welcome window, after importing.")
                                                   : String(localized: "Done", comment: "Button that closes the Import window when the import is done.")
+        secondary.isHidden = true
         fitWindow()
         primary.isEnabled = true
         needsLayout = true
@@ -488,6 +657,46 @@ final class ImportView: NSView {
 
     func debugImport() { primaryAction() }
     func debugNotNow() { secondaryAction() }
+    /// For the stop tests: importing with nothing to read, then the question a close asks. A shot can name what has
+    /// already come over and which browsers are working or waiting.
+    func debugBeginImporting(summaries: [ImportCoordinator.Summary] = [], working: String? = nil, waiting: [String] = []) {
+        self.summaries = summaries
+        stage = .importing
+        undo = ImportUndo()
+        stopping = false
+        title.stringValue = String(localized: "Bringing it over…", comment: "Title of the Import window while importing.")
+        primary.title = String(localized: "Importing…", comment: "Main button in the Import window while importing.")
+        primary.isEnabled = false
+        secondary.title = Self.stopTitle
+        secondary.isHidden = false
+        secondary.isEnabled = true
+        chooseFile.isHidden = true
+        choiceLabel.isHidden = true
+        signInsNote.isHidden = true
+        choiceButtons.forEach { $0.1.isHidden = true }
+        for row in rows {
+            if row.source.name == working || waiting.contains(row.source.name) { row.isChosen = true }
+            row.isHidden = !row.isChosen
+            if row.source.name == working { row.state = .working }
+            else if waiting.contains(row.source.name) { row.state = .waiting }
+        }
+        needsLayout = true
+    }
+    func debugAskToStop() { askToStop() }
+    func debugFinishStopped(_ report: ImportUndo.Report? = nil) { finishStopped(report: report) }
+    /// For the stop tests: an extensions row still preparing when Stop lands.
+    func debugShowExtensionsPreparing() {
+        rowList.addSubview(extensionsRow)
+        extensionsRow.isHidden = false
+        extensionsRow.state = .preparing(0, of: 2)
+        needsLayout = true
+    }
+    var debugExtensionsRowHidden: Bool { extensionsRow.isHidden }
+    var debugStage: Stage { stage }
+    var debugStopButton: PillButton { secondary }
+    var debugTitleText: String { title.stringValue }
+    var debugSubtitleText: String { subtitle.stringValue }
+    var debugPrimaryTitle: String { primary.title }
     #endif
 
     private func fix(_ fix: ImportProblem.Fix, for row: SourceRow, data: ImportCoordinator.Choice, primaryPassword: String) {
@@ -496,13 +705,21 @@ final class ImportView: NSView {
             // One import at a time: while the others are still coming over, this one waits for them.
             guard stage != .importing else { return }
             stage = .importing
+            stopping = false
             primary.isEnabled = false
+            secondary.title = Self.stopTitle
+            secondary.isHidden = false
+            secondary.isEnabled = true
+            let undo = ImportUndo()
+            self.undo = undo
             var scope = data
             if case .done(let summary) = row.state { scope = ImportCoordinator.Choice.retrying(summary.problems, else: data) }
             // Extensions are asked about once, for every browser together: never again from one row's Try Again.
             scope.remove(.extensions)
-            Task { @MainActor in
-                await run(row, scope, primaryPassword: primaryPassword)
+            importTask = Task { @MainActor in
+                guard !Task.isCancelled else { return }
+                await run(row, scope, primaryPassword: primaryPassword, undo: undo)
+                guard !Task.isCancelled else { return }
                 finish()
             }
         case .fullDiskAccess:
@@ -1028,6 +1245,13 @@ final class ImportWindowController: NSWindowController, NSWindowDelegate {
     func windowDidBecomeKey(_ notification: Notification) {
         guard let view = window?.contentView as? ImportView, view.foundNone else { return }
         view.reloadSources()
+    }
+
+    /// Closing the window during an import asks first, rather than throwing away what has already come over: the
+    /// window stays until the question is answered, and its summary can be read.
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        guard let view = sender.contentView as? ImportView else { return true }
+        return !view.stopBeforeClosing()
     }
 
     func windowWillClose(_ notification: Notification) {

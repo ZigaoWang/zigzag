@@ -22,6 +22,20 @@ nonisolated struct HistoryImport: Equatable, Sendable {
     }
 }
 
+/// One page's visit as History held it, for taking an import back.
+nonisolated struct ImportedRow: Sendable, Equatable {
+    var title: String
+    var count: Int
+    var lastVisit: Date
+}
+
+/// A page an import changed, as it was before and after: what Undo It puts back.
+nonisolated struct ImportedVisit: Sendable {
+    var url: URL
+    var before: ImportedRow?
+    var after: ImportedRow?
+}
+
 /// What taking pages out of History took with them, kept so ⌘Z can put it all back (`HistoryStore.restore`).
 struct HistoryRemoval {
     let visits: [HistoryEntry]
@@ -127,6 +141,93 @@ final class HistoryStore {
             let result = HistoryDatabase.importRows(rows, into: db)
             if !result.failed { database.keepPending(rows) }
             return HistoryImport(imported: result.imported, skipped: result.skipped + skipped, failed: result.failed)
+        }
+    }
+
+    /// `importVisits`, keeping each page it changed as it was before and after, so a stopped import can put
+    /// them back (`undoImport`). Only an import that may be stopped pays for the two readings around it; the
+    /// import itself keeps its cap, rollback and in-memory rules.
+    func importVisitsRecording(_ entries: [(URL, String, Int, Date)], limit: Int = HistoryDatabase.maximumImportRows,
+                               whileInMemory: Bool = false) -> (result: HistoryImport, changes: [ImportedVisit]) {
+        let urls = entries.filter { Self.shouldRecord($0.0) }.map { $0.0.absoluteString }
+        let before = visitRows(urls)
+        let result = importVisits(entries, limit: limit, whileInMemory: whileInMemory)
+        let after = visitRows(urls)
+        var changes: [ImportedVisit] = []
+        var seen = Set<String>()
+        for url in urls where seen.insert(url).inserted {
+            guard before[url] != after[url], let address = URL(string: url) else { continue }
+            changes.append(ImportedVisit(url: address, before: before[url], after: after[url]))
+        }
+        return (result, changes)
+    }
+
+    /// Puts back what `importVisitsRecording` changed, where the page is still as the import left it. A page visited
+    /// again since keeps what was added to it, and counts as skipped.
+    @discardableResult
+    func undoImport(_ visits: [ImportedVisit]) -> (restored: Int, skipped: Int) {
+        guard !visits.isEmpty else { return (0, 0) }
+        var removed: [URL] = []
+        let result = database.sync { db -> (restored: Int, skipped: Int) in
+            var restored = 0, skipped = 0
+            var select: OpaquePointer?, update: OpaquePointer?, delete: OpaquePointer?
+            guard sqlite3_prepare_v2(db, "SELECT title, visit_count, last_visit FROM visits WHERE url = ?1", -1, &select, nil) == SQLITE_OK,
+                  sqlite3_prepare_v2(db, "UPDATE visits SET title = ?1, visit_count = ?2, last_visit = ?3 WHERE url = ?4", -1, &update, nil) == SQLITE_OK,
+                  sqlite3_prepare_v2(db, "DELETE FROM visits WHERE url = ?1", -1, &delete, nil) == SQLITE_OK,
+                  let select, let update, let delete else { return (0, visits.count) }
+            defer {
+                sqlite3_finalize(select); sqlite3_finalize(update); sqlite3_finalize(delete)
+            }
+            HistoryDatabase.exec(db, "BEGIN")
+            defer { HistoryDatabase.exec(db, "COMMIT") }
+            for visit in visits {
+                let url = visit.url.absoluteString
+                sqlite3_reset(select)
+                HistoryDatabase.bind(select, 1, url)
+                guard sqlite3_step(select) == SQLITE_ROW else { skipped += 1; continue }
+                let current = ImportedRow(title: sqlite3_column_text(select, 0).map { String(cString: $0) } ?? "",
+                                          count: Int(sqlite3_column_int(select, 1)),
+                                          lastVisit: Date(timeIntervalSince1970: sqlite3_column_double(select, 2)))
+                guard current == visit.after else { skipped += 1; continue }
+                if let before = visit.before {
+                    sqlite3_reset(update)
+                    HistoryDatabase.bind(update, 1, before.title)
+                    sqlite3_bind_int(update, 2, Int32(clamping: before.count))
+                    sqlite3_bind_double(update, 3, before.lastVisit.timeIntervalSince1970)
+                    HistoryDatabase.bind(update, 4, url)
+                    guard sqlite3_step(update) == SQLITE_DONE else { skipped += 1; continue }
+                } else {
+                    sqlite3_reset(delete)
+                    HistoryDatabase.bind(delete, 1, url)
+                    guard sqlite3_step(delete) == SQLITE_DONE else { skipped += 1; continue }
+                    removed.append(visit.url)
+                }
+                restored += 1
+            }
+            return (restored, skipped)
+        }
+        if !removed.isEmpty { onRemove?(removed) }
+        return result
+    }
+
+    /// The rows `urls` have now, by address, read on the history's own queue.
+    private func visitRows(_ urls: [String]) -> [String: ImportedRow] {
+        guard !urls.isEmpty else { return [:] }
+        return database.sync { db in
+            var found: [String: ImportedRow] = [:]
+            var statement: OpaquePointer?
+            guard sqlite3_prepare_v2(db, "SELECT title, visit_count, last_visit FROM visits WHERE url = ?1", -1, &statement, nil) == SQLITE_OK,
+                  let statement else { return found }
+            defer { sqlite3_finalize(statement) }
+            for url in Set(urls) {
+                sqlite3_reset(statement)
+                HistoryDatabase.bind(statement, 1, url)
+                guard sqlite3_step(statement) == SQLITE_ROW else { continue }
+                found[url] = ImportedRow(title: sqlite3_column_text(statement, 0).map { String(cString: $0) } ?? "",
+                                         count: Int(sqlite3_column_int(statement, 1)),
+                                         lastVisit: Date(timeIntervalSince1970: sqlite3_column_double(statement, 2)))
+            }
+            return found
         }
     }
 

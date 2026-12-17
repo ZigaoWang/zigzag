@@ -481,6 +481,244 @@ struct ImportAgainTests {
     }
 }
 
+/// Stopping an import: the Stop path asks, keeps or takes back what came over, and a close waits for the answer.
+@MainActor
+struct ImportStopTests {
+    private func summary(_ source: String, passwords: Int = 0, bookmarks: Int = 0) -> ImportCoordinator.Summary {
+        var summary = ImportCoordinator.Summary(source: source)
+        summary.passwords = passwords
+        summary.bookmarks = bookmarks
+        return summary
+    }
+
+    /// The question names what has come over and what is still at it, so stopping never hides a partial import.
+    @Test func theStopQuestionSaysWhatCameAndWhatIsStillComing() {
+        let message = ImportView.stopMessage(summaries: [summary("Arc", passwords: 214, bookmarks: 86)],
+                                             working: "Chrome", waiting: ["Safari"])
+        #expect(message.contains("214 passwords") && message.contains("86 bookmarks"))
+        #expect(message.contains("Chrome is still coming over."))
+        #expect(message.contains("Safari hasn’t started yet."))
+        #expect(ImportView.stopMessage(summaries: [], working: nil, waiting: []).contains("Nothing has come over yet."))
+        #expect(ImportView.stopMessage(summaries: [], working: nil, waiting: ["Chrome", "Safari"]).contains("haven’t started yet."))
+    }
+
+    /// The Stop button is offered while importing, and closing the window asks rather than closing.
+    @Test func stopIsOfferedAndClosingAsksFirst() {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 560, height: 560), styleMask: [.titled], backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let view = ImportView(presentation: .window, detect: { [] })
+        window.contentView = view
+        let controller = ImportWindowController(window: window)
+        view.debugBeginImporting()
+        #expect(view.debugStage == .importing)
+        #expect(!view.debugStopButton.isHidden)
+        #expect(!controller.windowShouldClose(window))
+        #expect(view.subviews.contains { $0 is ConfirmSheet })
+        // Cancel goes on importing: the window still may not close.
+        (view.subviews.last as? ConfirmSheet)?.debugCancel()
+        #expect(view.debugStage == .importing)
+        #expect(!controller.windowShouldClose(window))
+    }
+
+    /// Keep What Came stops and leaves the summary on screen, rather than throwing it away with the window.
+    @Test func keepWhatCameShowsTheSummary() async {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 560, height: 560), styleMask: [.titled], backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let view = ImportView(presentation: .window, detect: { [] })
+        window.contentView = view
+        view.debugBeginImporting()
+        #expect(view.stopBeforeClosing())
+        (view.subviews.last as? ConfirmSheet)?.debugConfirm()
+        for _ in 0..<20 where view.debugStage != .done { await Task.yield() }
+        #expect(view.debugStage == .done)
+        #expect(view.debugTitleText.contains("stopped"))
+        #expect(view.debugSubtitleText.contains("Nothing came over"))
+        #expect(view.debugPrimaryTitle == "Done")
+    }
+
+    /// Keep What Came also clears an extensions row that was still preparing or adding.
+    @Test func keepWhatCameHidesAnUnfinishedExtensionsRow() async {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 560, height: 560), styleMask: [.titled], backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let view = ImportView(presentation: .window, detect: { [] })
+        window.contentView = view
+        view.debugBeginImporting()
+        view.debugShowExtensionsPreparing()
+        #expect(!view.debugExtensionsRowHidden)
+        #expect(view.stopBeforeClosing())
+        (view.subviews.last as? ConfirmSheet)?.debugConfirm()
+        for _ in 0..<20 where view.debugStage != .done { await Task.yield() }
+        #expect(view.debugStage == .done)
+        #expect(view.debugExtensionsRowHidden)
+    }
+
+    /// Undo It with nothing behind it says so, and still leaves a screen that can be read.
+    @Test func undoWithNothingToTakeBackSaysSo() async {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 560, height: 560), styleMask: [.titled], backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let view = ImportView(presentation: .window, detect: { [] })
+        window.contentView = view
+        view.debugBeginImporting()
+        #expect(view.stopBeforeClosing())
+        (view.subviews.last as? ConfirmSheet)?.debugAlternate()
+        for _ in 0..<20 where view.debugStage != .done { await Task.yield() }
+        #expect(view.debugStage == .done)
+        #expect(view.debugSubtitleText.contains("nothing to take back"))
+    }
+
+    /// Bookmarks take back only the pages and folders they added, where they are still as the import left them.
+    @Test func bookmarksUndoRemovesAddedPagesAndFolders() async throws {
+        await BookmarkStoreTests.loaded()
+        let store = BookmarkStore.shared
+        let before = store.snapshot
+        defer { store.restore(before) }
+        let profile = UUID()
+        let pages = [
+            BookmarkExchange.Incoming(url: URL(string: "https://one.test/")!, title: "One", folders: ["Imported Folder"]),
+            BookmarkExchange.Incoming(url: URL(string: "https://two.test/")!, title: "Two", folders: ["Imported Folder"]),
+        ]
+        let added = await BookmarkExchange.importPages(pages, into: profile, in: nil)
+        #expect(added.pages.count == 2 && added.folders.count == 1)
+        let folderID = try #require(added.folders.first)
+        let undo = ImportUndo()
+        undo.recordBookmarks(profile: profile, added: added)
+        let report = await undo.undo()
+        let left = store.tree(profile)
+        #expect(left.allPages.isEmpty)
+        #expect(left[folderID] == nil)
+        #expect(report.takenBack.contains { $0.contains("2 bookmarks") })
+        #expect(report.stayed.isEmpty)
+    }
+
+    /// A bookmark edited, moved or deleted later, or a folder with a later bookmark added in it, stays as it is now.
+    @Test func bookmarksUndoLeavesChangedMovedLaterAndDeletedAlone() async throws {
+        await BookmarkStoreTests.loaded()
+        let store = BookmarkStore.shared
+        let before = store.snapshot
+        defer { store.restore(before) }
+        let profile = UUID()
+        let pages = [
+            BookmarkExchange.Incoming(url: URL(string: "https://keep.test/")!, title: "Keep", folders: ["Imported Folder"]),
+            BookmarkExchange.Incoming(url: URL(string: "https://edit.test/")!, title: "Edit", folders: ["Imported Folder"]),
+            BookmarkExchange.Incoming(url: URL(string: "https://move.test/")!, title: "Move", folders: ["Imported Folder"]),
+            BookmarkExchange.Incoming(url: URL(string: "https://delete.test/")!, title: "Delete", folders: ["Imported Folder"]),
+        ]
+        let added = await BookmarkExchange.importPages(pages, into: profile, in: nil)
+        #expect(added.pages.count == 4 && added.folders.count == 1)
+        let folderID = try #require(added.folders.first)
+        let undo = ImportUndo()
+        undo.recordBookmarks(profile: profile, added: added)
+        var tree = store.tree(profile)
+        let edit = try #require(tree.allPages.first { $0.title == "Edit" })
+        let move = try #require(tree.allPages.first { $0.title == "Move" })
+        let delete = try #require(tree.allPages.first { $0.title == "Delete" })
+        tree.rename(edit.id, to: "Edited Later")
+        tree.move([move.id], to: tree.other, at: 0)
+        tree.remove([delete.id])
+        let later = BookmarkItem.page(URL(string: "https://later.test/")!, title: "Added Later")
+        tree.add(later, to: folderID)
+        store.set(tree, for: profile)
+        let report = await undo.undo()
+        let left = store.tree(profile)
+        #expect(!left.allPages.contains { $0.title == "Keep" })
+        #expect(left.allPages.contains { $0.title == "Edited Later" })
+        #expect(left.allPages.contains { $0.title == "Move" } && left.parent(of: move.id) == left.other)
+        #expect(!left.allPages.contains { $0.title == "Delete" })
+        #expect(left.allPages.contains { $0.title == "Added Later" } && left.parent(of: later.id) == folderID)
+        #expect(left[folderID] != nil)
+        #expect(report.takenBack.contains { $0.contains("1 bookmark") })
+        #expect(report.stayed.contains { $0.contains("bookmarks") })
+    }
+
+    /// History takes back exactly what the import added, and puts back a visit it changed.
+    @Test func historyUndoTakesBackOnlyTheImportsRows() {
+        let store = HistoryStore(path: ":memory:")
+        let old = URL(string: "https://old.test/")!, fresh = URL(string: "https://new.test/")!
+        #expect(store.importVisits([(old, "Old", 3, Date(timeIntervalSince1970: 1_000))]).imported == 1)
+        let (result, changes) = store.importVisitsRecording([
+            (old, "Imported Old", 5, Date(timeIntervalSince1970: 2_000)),
+            (fresh, "New", 1, Date(timeIntervalSince1970: 2_000)),
+        ])
+        #expect(result.imported == 1)
+        #expect(changes.count == 2)
+        let back = store.undoImport(changes)
+        #expect(back.restored == 2)
+        #expect(back.skipped == 0)
+        let left = Dictionary(uniqueKeysWithValues: store.recent(limit: 10).map { ($0.url, $0) })
+        #expect(left[old]?.title == "Old" && left[old]?.visitCount == 3)
+        #expect(left[fresh] == nil)
+    }
+
+    /// Arc's history, read per target profile, is recorded so Undo It takes its rows back too.
+    @Test func arcHistoryIsRecordedForUndo() async {
+        let profile = Profiles.shared.default
+        let url = URL(string: "https://arc-history-\(UUID().uuidString).test/")!
+        let undo = ImportUndo()
+        var summary = ImportCoordinator.Summary(source: "Arc")
+        ImportCoordinator.applyArcHistory([nil: [(url, "Arc History", 1, Date(timeIntervalSince1970: 2_000))]],
+                                          into: profile, undo: undo, summary: &summary)
+        #expect(summary.history == 1)
+        #expect(profile.history.recent(limit: 10).contains { $0.url == url })
+        let report = await undo.undo()
+        #expect(report.takenBack.contains { $0.contains("history") })
+        #expect(!profile.history.recent(limit: 10).contains { $0.url == url })
+    }
+
+    /// A page visited again since the import is newer than what came over, so it stays.
+    @Test func historyUndoLeavesAPageVisitedAgain() {
+        let store = HistoryStore(path: ":memory:")
+        let url = URL(string: "https://again.test/")!
+        let (_, changes) = store.importVisitsRecording([(url, "Imported", 1, Date(timeIntervalSince1970: 1_000))])
+        #expect(store.importVisits([(url, "Later", 4, Date(timeIntervalSince1970: 3_000))]).imported == 0)
+        let back = store.undoImport(changes)
+        #expect(back.restored == 0 && back.skipped == 1)
+        #expect(store.recent(limit: 1).first?.title == "Later")
+    }
+
+    /// A password the import added goes; one it changed gets its old password back.
+    @Test func passwordsComeBack() async throws {
+        let store = PasswordStore(label: "Zigzag Test memory", synchronizable: false)
+        let origin = try #require(Origin(URL(string: "https://example.com/")))
+        let added = try await store.addImported(origin: origin, username: "new", password: SecretString("one"), notes: "", otpAuth: "",
+                                                created: Date(timeIntervalSince1970: 1_000), modified: Date(timeIntervalSince1970: 1_000))
+        let old = try await store.addImported(origin: origin, username: "old", password: SecretString("before"), notes: "", otpAuth: "",
+                                             created: Date(timeIntervalSince1970: 1_000), modified: Date(timeIntervalSince1970: 1_000))
+        var changed = old
+        changed.modified = Date(timeIntervalSince1970: 2_000)
+        try await store.replaceImported(changed, password: SecretString("after"))
+        let undo = ImportUndo(passwords: store)
+        undo.record(passwordAdded: added)
+        undo.record(passwordUpdated: old, was: SecretString("before"), after: changed, now: SecretString("after"))
+        let report = await undo.undo()
+        #expect(report.takenBack.contains { $0.contains("2 passwords") })
+        let left = try await store.all()
+        #expect(left.map(\.username) == ["old"])
+        #expect(try await store.password(for: old.id).matches(SecretString("before")))
+    }
+
+    /// A space and a favorite the import added go, and the library is as it was before it.
+    @Test func theLibraryComesBack() async {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let undo = ImportUndo()
+        let mark = undo.mark()
+        let space = Library.shared.addSpace(name: "Imported \(UUID().uuidString)")
+        let pinned = Library.shared.addBookmark(url: URL(string: "https://example.com/pinned")!, title: "Pinned", to: space.id)
+        let favorite = Library.shared.addFavorite(url: URL(string: "https://example.com/favorite")!, title: "Favorite", in: Profile.defaultID)
+        undo.record(since: mark)
+        let report = await undo.undo()
+        #expect(Library.shared.space(space.id) == nil)
+        #expect(Library.shared.favorites.allSatisfy { $0.id != favorite.id })
+        _ = pinned
+        #expect(report.takenBack.contains { $0.contains("space") })
+        #expect(report.takenBack.contains { $0.contains("bookmark") })
+    }
+}
+
 /// The Import window laid out with no browser, with some, and going from one to the other: everything it shows has
 /// a place of its own. With none found, its choices once drew piled in the top-left corner (#212).
 @MainActor

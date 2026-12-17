@@ -347,11 +347,30 @@ enum ImportCoordinator {
         }
     }
 
+    /// Imports Arc's history per target profile and records the rows it changed, so Undo It can take Arc's history
+    /// back like every other browser's.
+    static func applyArcHistory(_ byProfile: [UUID?: [(URL, String, Int, Date)]], into profile: Profile,
+                                undo: ImportUndo?, summary: inout Summary) {
+        for (profileID, visits) in byProfile {
+            let target = profileID.map { Profiles.shared.profile($0) } ?? profile
+            if let undo {
+                let (result, changes) = target.history.importVisitsRecording(visits)
+                summary.addHistory(result)
+                undo.record(history: changes, in: target.id)
+            } else {
+                summary.addHistory(target.history.importVisits(visits))
+            }
+        }
+    }
+
     /// Imports from one source, reading off the main thread; macOS may prompt along the way (browser password access).
     /// `into` (default: the first profile) gets history, sign-ins, and the new spaces and favorites. Passwords go into
     /// the shared vault. From multi-profile Arc, `into` gets the default profile and the rest map by name
     /// (`ArcImporter.importSidebar`).
-    static func run(_ source: Source, _ choice: Choice, primaryPassword: String = "", into target: Profile? = nil) async -> Summary {
+    ///
+    /// `undo`: what the import writes is recorded in it as it lands, so a stopped import can be taken back.
+    static func run(_ source: Source, _ choice: Choice, primaryPassword: String = "", into target: Profile? = nil,
+                    undo: ImportUndo? = nil) async -> Summary {
         let choice = choice.intersection(source.offers)
         let profile = target ?? Profiles.shared.default
         var summary = Summary(source: source.name)
@@ -363,7 +382,9 @@ enum ImportCoordinator {
             return summary
         }
         defer { Profiles.shared.done(profile.id) }
-        if case .file(let url) = source.kind, ZigzagBackup.isBackup(url) { return await ZigzagBackup.restore(url, settings: choice.contains(.settings)) }
+        if case .file(let url) = source.kind, ZigzagBackup.isBackup(url) {
+            return await ZigzagBackup.restore(url, settings: choice.contains(.settings), undo: undo)
+        }
         let reading = choice.reading
         let isArc: Bool = { if case .chromium(let b) = source.kind { return b.name == "Arc" } else { return false } }()
 
@@ -382,7 +403,9 @@ enum ImportCoordinator {
             if !parts.isEmpty {
                 let sidebar = { ArcImporter.importSidebar(into: profile.id, parts: parts).result }
                 // Spaces and favorites are bookmarks to extensions; open tabs alone aren't.
+                let mark = undo?.mark()
                 let result = parts.isDisjoint(with: [.spaces, .favorites]) ? sidebar() : Library.shared.importing(into: profile.id, sidebar)
+                undo?.record(since: mark)
                 summary.spaces = result.spaces
                 summary.bookmarks = result.bookmarks
                 summary.tabs = result.tabs
@@ -407,9 +430,7 @@ enum ImportCoordinator {
                 }.value
                 switch read {
                 case .success(let byProfile):
-                    for (profileID, visits) in byProfile {
-                        summary.addHistory((profileID.map { Profiles.shared.profile($0) } ?? profile).history.importVisits(visits))
-                    }
+                    applyArcHistory(byProfile, into: profile, undo: undo, summary: &summary)
                 case .failure(let error):
                     summary.problems.append(ArcImporter.historyProblem(error))
                 }
@@ -423,7 +444,9 @@ enum ImportCoordinator {
             let parts = ArcImporter.Parts(choice)
             if !parts.isEmpty {
                 let sidebar = { DiaImporter.importSidebar(browser, into: profile.id, parts: parts) }
+                let mark = undo?.mark()
                 let result = parts.isDisjoint(with: [.spaces, .favorites]) ? sidebar() : Library.shared.importing(into: profile.id, sidebar)
+                undo?.record(since: mark)
                 summary.spaces += result.spaces
                 summary.bookmarks += result.bookmarks
                 summary.tabs += result.tabs
@@ -467,15 +490,23 @@ enum ImportCoordinator {
         // macOS keeping Dia's data private is said once.
         let saidPrivate = batch.problems.contains { $0.fix == .fullDiskAccess }
         summary.problems += diaProblems.filter { !saidPrivate || $0.fix != .fullDiskAccess }
-        if choice.contains(.passwords) { await savePasswords(batch.logins, into: &summary) }
+        if choice.contains(.passwords) { await savePasswords(batch.logins, into: &summary, undo: undo) }
         // Into Bookmarks, as every browser imports them: its bar into the Bookmarks Bar, the rest into Other Bookmarks (#630).
         if choice.contains(.bookmarks), !batch.bookmarks.isEmpty {
             let pages = batch.bookmarks.map(BookmarkExchange.Incoming.init)
-            summary.bookmarks += await BookmarkExchange.importPages(pages, into: profile.id, in: WindowManager.shared.keyController)
+            let added = await BookmarkExchange.importPages(pages, into: profile.id, in: WindowManager.shared.keyController)
+            summary.bookmarks += added.count
+            undo?.recordBookmarks(profile: profile.id, added: added)
         }
         if choice.contains(.history), !batch.history.isEmpty {
             // Only pages new here count: the same browser again brings nothing new, and says so.
-            summary.addHistory(profile.history.importVisits(batch.history))
+            if let undo {
+                let (result, changes) = profile.history.importVisitsRecording(batch.history)
+                summary.addHistory(result)
+                undo.record(history: changes, in: profile.id)
+            } else {
+                summary.addHistory(profile.history.importVisits(batch.history))
+            }
         }
         // Only ever a profile's own store: private windows each have their own, which nothing imported reaches.
         if choice.contains(.signIns) {
@@ -486,6 +517,7 @@ enum ImportCoordinator {
                 applied.cookies += one.cookies
                 applied.kept += one.kept
                 applied.failed += one.failed
+                undo?.record(signIns: one.set, in: target)
             }
             summary.signedInSites = applied.sites
             if let note = SignInImporter.note(unreadable: batch.unreadableCookies + applied.failed,
@@ -516,7 +548,7 @@ enum ImportCoordinator {
     /// New logins are saved. A login already here is replaced only when the imported password is known to be
     /// newer: a source without dates (a CSV file) never overwrites one. The same login twice in one import (Chrome
     /// keeps it in two files) counts once, the newer copy.
-    private static func savePasswords(_ logins: [ImportBatch.Login], into summary: inout Summary) async {
+    private static func savePasswords(_ logins: [ImportBatch.Login], into summary: inout Summary, undo: ImportUndo?) async {
         struct Key: Hashable { let origin: Origin; let username: String }
         func when(_ login: ImportBatch.Login) -> Date? { login.changed ?? login.created }
         var newest: [Key: ImportBatch.Login] = [:]
@@ -553,11 +585,14 @@ enum ImportCoordinator {
                     if saved != nil { summary.keptPasswords += 1 }
                     continue
                 }
+                let before = current
                 current.modified = date
                 if (try? await store.replaceImported(current, password: login.password)) != nil {
                     here[key] = current
                     summary.updatedPasswords += 1
                     changed = true
+                    if let saved { undo?.record(passwordUpdated: before, was: saved, after: current, now: login.password) }
+                    else { undo?.record(passwordUnread: 1) }
                 } else {
                     failed += 1
                 }
@@ -567,6 +602,7 @@ enum ImportCoordinator {
                 here[key] = added
                 summary.passwords += 1
                 changed = true
+                undo?.record(passwordAdded: added)
             } else {
                 failed += 1
             }

@@ -285,7 +285,7 @@ struct BookmarkImportTests {
         controller.root.layoutSubtreeIfNeeded()
         _ = BookmarkStore.shared.search("page 9999", in: profile)
         let longest = await watch.stop()
-        #expect(added == 10_000)
+        #expect(added.count == 10_000)
         #expect(longest < 0.1, "the main thread waited \(longest)s")
         // One ⌘Z takes the whole import back.
         controller.sidebarUndo.undo()

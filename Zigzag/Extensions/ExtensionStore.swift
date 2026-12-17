@@ -638,11 +638,15 @@ enum ExtensionStore {
     /// Downloads and verifies a package and reads what it asks for, without installing it.
     @available(macOS 15.4, *)
     static func prepareInstall(_ id: String) async -> Result<PreparedInstall, InstallError> {
-        guard isExtensionID(id) else { return .failure(.download) }
+        guard !Task.isCancelled, isExtensionID(id) else { return .failure(.download) }
         let package: (folder: URL, version: String)
         switch await download(id) {
         case .success(let value): package = value
         case .failure(let error): return .failure(error)
+        }
+        if Task.isCancelled {
+            try? FileManager.default.removeItem(at: package.folder)
+            return .failure(.download)
         }
         guard let manifest = manifest(in: package.folder) else {
             try? FileManager.default.removeItem(at: package.folder)
@@ -656,6 +660,10 @@ enum ExtensionStore {
         guard let ext = try? await WKWebExtension(resourceBaseURL: package.folder) else {
             try? FileManager.default.removeItem(at: package.folder)
             return .failure(.unsupported)
+        }
+        if Task.isCancelled {
+            try? FileManager.default.removeItem(at: package.folder)
+            return .failure(.download)
         }
         let report = ExtensionReport(extension: ext, manifest: manifest, id: id)
         return .success(PreparedInstall(id: id, version: package.version, kind: .chromium, firefoxID: nil,
@@ -940,6 +948,7 @@ enum ExtensionStore {
 
     /// Fetches, verifies and unpacks a package into a fresh temporary folder.
     private static func download(_ id: String) async -> Result<(folder: URL, version: String), InstallError> {
+        guard !Task.isCancelled else { return .failure(.download) }
         var components = URLComponents(string: "https://clients2.google.com/service/update2/crx")!
         components.queryItems = [
             .init(name: "response", value: "redirect"),
@@ -948,12 +957,18 @@ enum ExtensionStore {
             .init(name: "x", value: "id=\(id)&uc"),
         ]
         guard let url = components.url, let (data, response) = try? await fetch(url) else { return .failure(.download) }
+        if Task.isCancelled { return .failure(.download) }
         let status = (response as? HTTPURLResponse)?.statusCode
         // The store answers an ID it doesn't have with nothing at all.
         if status == 404 || status == 204 { return .failure(.notListed) }
         guard status == 200, let data else { return .failure(.download) }
         // Checking the signature over the whole package and unpacking it take a moment: off the main thread.
-        return await Task.detached(priority: .userInitiated) { unpack(data, id: id) }.value
+        let unpacked = await Task.detached(priority: .userInitiated) { unpack(data, id: id) }.value
+        if Task.isCancelled {
+            if case .success(let package) = unpacked { try? FileManager.default.removeItem(at: package.folder) }
+            return .failure(.download)
+        }
+        return unpacked
     }
 
     /// Far above the store's largest packages (a few hundred MB).
@@ -968,15 +983,18 @@ enum ExtensionStore {
     }
 
     /// Package bytes, or nil past `limit`, so a server can't exhaust memory. `@concurrent`: reading a few hundred MB byte
-    /// by byte must stay off the main actor.
+    /// by byte must stay off the main actor. Stops reading and cancels the URL session task when the caller is cancelled.
     @concurrent nonisolated static func fetch(_ url: URL, limit: Int = maxPackageBytes, session: URLSession = .cookieless) async throws -> (Data?, URLResponse) {
+        if Task.isCancelled { throw CancellationError() }
         let (bytes, response) = try await session.bytes(from: url)
+        if Task.isCancelled { bytes.task.cancel(); throw CancellationError() }
         if response.expectedContentLength > Int64(limit) { bytes.task.cancel(); return (nil, response) }
         var data = Data()
         if response.expectedContentLength > 0 { data.reserveCapacity(Int(response.expectedContentLength)) }
         var chunk = [UInt8]()
         chunk.reserveCapacity(64 * 1024)
         for try await byte in bytes {
+            if Task.isCancelled { bytes.task.cancel(); throw CancellationError() }
             chunk.append(byte)
             if chunk.count == 64 * 1024 {
                 guard data.count + chunk.count <= limit else { bytes.task.cancel(); return (nil, response) }
@@ -984,6 +1002,7 @@ enum ExtensionStore {
                 chunk.removeAll(keepingCapacity: true)
             }
         }
+        if Task.isCancelled { throw CancellationError() }
         guard data.count + chunk.count <= limit else { return (nil, response) }
         data.append(contentsOf: chunk)
         return (data, response)

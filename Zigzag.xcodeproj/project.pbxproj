@@ -499,6 +499,8 @@
 		95A0A278C6E484155212F812 /* FaviconRankTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 888D287756137DE5F88678F5 /* FaviconRankTests.swift */; };
 		95C884EC5F3B95AC38A8E0F3 /* PageBrowserGlobalTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6FFF4026B73131D9A02C72E /* PageBrowserGlobalTests.swift */; };
 		95C8F38A5DC38E15187B8AC4 /* ImportExtensionViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0943F5424EE8E9EE3A714D4 /* ImportExtensionViews.swift */; };
+		B1A7C0DE0701000000000872 /* ImportUndo.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1A7C0DE0701000000000873 /* ImportUndo.swift */; };
+		B1A7C0DE0701000000000874 /* ImportStopShots.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1A7C0DE0701000000000875 /* ImportStopShots.swift */; };
 		95DDD4B1B3AB548044721FF0 /* ExtensionInstallsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75AEFFC9B5B716F7E433F914 /* ExtensionInstallsTests.swift */; };
 		95F74CDE51DB6895673489C5 /* ReaderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47104C74FDC45A440611D21F /* ReaderTests.swift */; };
 		9663A7E0A6D077696C60C6CB /* AttentionEdge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4BB6B0BE0D1726AC5916AEE9 /* AttentionEdge.swift */; };
@@ -1524,6 +1526,8 @@
 		BFA4024AB1ACBF6FB0BDD0BD /* web-store.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "web-store.js"; sourceTree = "<group>"; };
 		C07FFC0A0F58B379C40EE66C /* TabMuteTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TabMuteTests.swift; sourceTree = "<group>"; };
 		C0943F5424EE8E9EE3A714D4 /* ImportExtensionViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportExtensionViews.swift; sourceTree = "<group>"; };
+		B1A7C0DE0701000000000873 /* ImportUndo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportUndo.swift; sourceTree = "<group>"; };
+		B1A7C0DE0701000000000875 /* ImportStopShots.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportStopShots.swift; sourceTree = "<group>"; };
 		C09641835EC802C4387DBF55 /* ErrorPageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ErrorPageTests.swift; sourceTree = "<group>"; };
 		C1A5DAD33DF3076DABEC1B08 /* PaneHeaderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaneHeaderTests.swift; sourceTree = "<group>"; };
 		C1AFC42FCF4DA3ED1DED88E3 /* WebStoreButtonTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebStoreButtonTests.swift; sourceTree = "<group>"; };
@@ -2312,6 +2316,7 @@
 				0F8D15DA6B83F9C7DF8A4CB0 /* ImportBatch.swift */,
 				58DD59DED7B66593D3CED57A /* ImportCoordinator.swift */,
 				C0943F5424EE8E9EE3A714D4 /* ImportExtensionViews.swift */,
+				B1A7C0DE0701000000000873 /* ImportUndo.swift */,
 				8F50C552DADDAC51AC86787B /* ImportView.swift */,
 				D31A2391B831DAAD2A652FCA /* Onboarding.swift */,
 				7520635385AA4E5E5C5AC9FB /* OrionImporter.swift */,
@@ -2627,6 +2632,7 @@
 				C365A80CA95A963BF8C2E024 /* HostTextTests.swift */,
 				1008395A16CD35E9378080E3 /* IMECommitTests.swift */,
 				3BD5AAEBB8EB9458DBC73239 /* ImportTests.swift */,
+				B1A7C0DE0701000000000875 /* ImportStopShots.swift */,
 				9B09FDD82E339C4D35FD657C /* InlineCompletionTests.swift */,
 				3FBB582EB52A8F487CE01AB7 /* InPageMiniHostTests.swift */,
 				5B209C1163087A8AF33C953D /* InPageMiniPolicyTests.swift */,
@@ -3420,6 +3426,7 @@
 				F68205100699AE990735AFB7 /* ImportBatch.swift in Sources */,
 				E12D59946BA4DF7046EFE6F7 /* ImportCoordinator.swift in Sources */,
 				95C8F38A5DC38E15187B8AC4 /* ImportExtensionViews.swift in Sources */,
+				B1A7C0DE0701000000000872 /* ImportUndo.swift in Sources */,
 				116CB32D6BD3C4918FCD3F1C /* ImportView.swift in Sources */,
 				7CF9EA5423CF3BBED26DA49B /* InPageMini.swift in Sources */,
 				41236E9E7BE28A49C8AF9479 /* InlineCompletion.swift in Sources */,
@@ -3812,6 +3819,7 @@
 				A698488EDA6EA723DE9A51C8 /* HostTextTests.swift in Sources */,
 				5B7F136039DAA580ED3ED82D /* IMECommitTests.swift in Sources */,
 				3F301EE8453229EED42DFAED /* ImportTests.swift in Sources */,
+				B1A7C0DE0701000000000874 /* ImportStopShots.swift in Sources */,
 				5504209181CE56D8AE4A052E /* InPageMiniHostTests.swift in Sources */,
 				305C1B0D98D51109FD096CEE /* InPageMiniPolicyTests.swift in Sources */,
 				AD420686AFB0AEBB23F9ADF7 /* InlineCompletionTests.swift in Sources */,
