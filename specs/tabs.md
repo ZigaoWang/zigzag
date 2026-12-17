@@ -182,6 +182,9 @@
   Test: InPageMiniHostTests.aPromotedMiniFollowsTheStandaloneChromePreference
   Test: InPageMiniHostTests.overlayChromeStaysForSearchingAndEditingThenHidesAwayFromTheTop
   Test: InPageMiniHostTests.theEdgePreviewKeepsOverlayChromeWhateverThePreference
+- Hide the Mini’s toolbar when not in use turned on or off → open standalone Zigzag Minis change at once; a hidden toolbar comes down near the top even while the Mini isn't the front window.
+  Test: InPageMiniHostTests.openMinisFollowTheToolbarSettingAtOnce
+  Test: InPageMiniHostTests.aHiddenToolbarFollowsThePointerWhenTheMiniIsNotKey
 - Esc, a click on the dimmed page, ⌘W, the page's `window.close()` or switching tabs → the Mini over the page closes.
   Test: InPageMiniHostTests.escClosesTheDockedMini
   Test: InPageMiniHostTests.aClickOnTheDimClosesTheDockedMini

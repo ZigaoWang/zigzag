@@ -1038,6 +1038,18 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
             removeChromePointerMonitor()
             window?.acceptsMouseMovedEvents = false
         }
+        let tracksWhenNotKey = presentation == .overlay && self.presentation == .standalone
+        root.onPointerOver = tracksWhenNotKey ? { [weak self] point in
+            guard let self, !self.isLeaving else { return }
+            self.updateChromeForPointer(at: point)
+        } : nil
+    }
+
+    /// Settings › Zigzag Mini › Hide the Mini’s toolbar changed: open standalone Minis follow it at once.
+    static func chromeAutohideChanged() {
+        for controller in all where controller.presentation == .standalone && !controller.isLeaving {
+            controller.setChromePresentation(chromeMode(for: .standalone))
+        }
     }
 
     /// The pointer over the Mini or the page it is docked in: near the top the strip comes down; away from it, it goes
@@ -2021,6 +2033,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
             releaseDock()
         }
         removeChromePointerMonitor()
+        root.onPointerOver = nil
         returnTo = nil
         isClosing = true
         settleLinksNote()
@@ -2415,6 +2428,37 @@ final class MiniRootView: SpaceFrameView {
 
     var cardFrame: NSRect {
         MiniChromeLayout.cardFrame(in: bounds, stripHeight: Tokens.Metric.miniStripHeight, overlays: chromeOverlay)
+    }
+
+    /// Set while a standalone window overlays its chrome: the pointer over it even when the window isn't key.
+    var onPointerOver: ((NSPoint) -> Void)? { didSet { updateTrackingAreas() } }
+    private var pointerTracking: NSTrackingArea?
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let pointerTracking { removeTrackingArea(pointerTracking) }
+        pointerTracking = nil
+        guard onPointerOver != nil else { return }
+        // A Mini beside your work is often not key: moves over it still bring the strip down.
+        let area = NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .mouseMoved, .activeAlways, .inVisibleRect],
+                                  owner: self)
+        addTrackingArea(area)
+        pointerTracking = area
+    }
+
+    override func mouseMoved(with event: NSEvent) {
+        super.mouseMoved(with: event)
+        trackedPointer(event)
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        super.mouseExited(with: event)
+        trackedPointer(event)
+    }
+
+    private func trackedPointer(_ event: NSEvent) {
+        guard let onPointerOver, event.window === window else { return }
+        onPointerOver(convert(event.locationInWindow, from: nil))
     }
 
     /// The pointer's place in the Mini: near the top the strip comes down; away from it, it goes back up.
