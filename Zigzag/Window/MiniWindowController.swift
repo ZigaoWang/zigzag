@@ -2069,7 +2069,8 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     private func retryFollowingSection(tries: Int, generation: Int) {
         guard sectionGeneration == generation, section != nil, sectionFollows else { return }
         let waiting = tab.isLoading || tab.webView?.url == nil
-        if !waiting, tries >= 12 {
+        // A page that never finishes loading is asked for at most 30 seconds.
+        if (!waiting && tries >= 12) || tries >= 60 {
             endSection(resettingPage: true)
             return
         }
