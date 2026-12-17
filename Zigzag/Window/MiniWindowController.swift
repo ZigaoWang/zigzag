@@ -399,10 +399,10 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
             controller.window?.makeFirstResponder(webView)
         }
         controller.appear(from: origin)
+        if notifiesExtensions, #available(macOS 15.4, *) { ExtensionCenter.miniOpened(controller) }
         if focusesPage, !focusBeforeAppear, let webView = controller.tab.webView {
             controller.window?.makeFirstResponder(webView)
         }
-        if notifiesExtensions, #available(macOS 15.4, *) { ExtensionCenter.miniOpened(controller) }
         return controller
     }
 
