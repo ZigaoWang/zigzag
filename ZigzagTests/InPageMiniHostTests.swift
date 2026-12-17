@@ -312,6 +312,7 @@ struct InPageMiniHostTests {
                 MiniWindowController.chromeAutohideChanged()
                 #expect(standalone.chromePresentation == .overlay)
                 #expect(standalone.root.chromeOverlay && !standalone.root.chromeRevealed)
+                standalone.root.layoutSubtreeIfNeeded()
                 #expect(standalone.root.card.frame == standalone.root.bounds)
                 #expect(docked.chromePresentation == .overlay)
                 MiniChromeAutohide.setOn(false, in: defaults)
