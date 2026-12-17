@@ -35,7 +35,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 在从屏幕边缘拉出的侧边栏里，点按休眠标签页的卡片，现在会在面板里原地唤醒它的页面，直接就能输入，和点按没在休眠的页面一样。以前面板会收起，浏览器窗口带着那个标签页跳到前面。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#797](https://github.com/ZigaoWang/zigzag/issues/797))
 
 ### 修复
-- 开启“双指捏合以显示所有标签页”时，在地图或其他自行处理捏合的页面上捏合，触控板和触摸屏上的捏合都会留在页面里，不再显示所有标签页。页面会用不含 `pinch-zoom` 的 `touch-action` 或取消手势来表示自己要用捏合。感谢 [Lakeland97](https://github.com/Lakeland97)。([#974](https://github.com/ZigaoWang/zigzag/issues/974))
+- 开启“双指捏合以显示所有标签页”时，在地图或其他自行处理捏合的页面上捏合，触控板和触摸屏上的捏合都会留在页面里，不再显示所有标签页。感谢 [Lakeland97](https://github.com/Lakeland97)。([#974](https://github.com/ZigaoWang/zigzag/issues/974))
 - 地址栏设为“自动隐藏”时，加载时就打开了滚动上报的页面会继续跟随滚动，指针移到窗口顶部会让栏回来；在“显示所有标签页”中用触控板在卡片上向外捏合会打开该卡片。感谢 [Lakeland97](https://github.com/Lakeland97)。([#972](https://github.com/ZigaoWang/zigzag/issues/972))
 - 在边栏里拖到新位置的行，放下后总会显示出来，即使 Mac 的显示器恰好在那时关闭。之前它可能一直不可见，直到列表重新绘制。 ([#969](https://github.com/ZigaoWang/zigzag/issues/969))
 - 菜单开着停一会儿再选“在新标签页中打开图像”或“在新标签页中打开视频”，也能打开标签页了，比如 Outlook 里的联系人照片。之前被弹出式窗口拦截挡住了。 ([#968](https://github.com/ZigaoWang/zigzag/issues/968))
