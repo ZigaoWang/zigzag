@@ -712,14 +712,36 @@ enum PageTranslator {
       let nodes = [], expected = [];
       // Each node's own text, and the translation Zigzag wrote in it.
       let originals = new WeakMap(), ours = new WeakMap();
-      // Nodes holding a translation, for Show Original; nodes and added elements still to translate.
-      let written = new Set(), queue = new Set(), roots = new Set(), pruneAt = 2000;
+      // Nodes holding a translation, for Show Original; nodes still to translate, each with the element it's measured
+      // by; added elements still to translate.
+      let written = new Set(), queue = new Map(), roots = new Set(), pruneAt = 2000;
       let watching = false, timer = 0, firstChange = 0, observedRoots = new WeakSet();
-      // Where things stood after a round that took everything near the screen: until the queue grows or anything
-      // scrolls or resizes, nothing near is left, so a round stops once it has its far pieces.
+      // Where things stood after a round that took everything near the screen: until the queue grows, anything
+      // scrolls or resizes, or waiting text comes near, nothing near is left, so a round stops once it has its far pieces.
       let settled = '';
       const spot = () => [queue.size, window.scrollX, window.scrollY, window.innerWidth, window.innerHeight].join(' ');
       const up = (el) => el.parentElement || (el.parentNode && el.parentNode.host) || null;
+      // Waiting text moved near the screen by the layout, with no scroll: the band `handout` takes first, any width.
+      const nearing = (entries) => { if (entries.some((entry) => entry.isIntersecting)) settled = ''; };
+      const nearby = new IntersectionObserver(nearing, { root: document, rootMargin: '100% 100000px 200% 100000px' });
+      // Elements watched by `nearby`, with how many waiting nodes each holds.
+      const held = new Map();
+      const hold = (el) => { if (!el) return; const count = held.get(el) || 0; held.set(el, count + 1); if (!count) nearby.observe(el); };
+      const release = (el) => {
+        if (!el) return;
+        const count = held.get(el) - 1;
+        if (count) held.set(el, count); else { held.delete(el); nearby.unobserve(el); }
+      };
+      const enqueue = (node) => {
+        const was = queue.has(node);
+        if (!was && queue.size >= queueLimit) return;
+        const el = up(node);
+        if (was) { if (queue.get(node) === el) return; release(queue.get(node)); }
+        queue.set(node, el);
+        hold(el);
+      };
+      const dequeue = (node) => { if (queue.has(node)) { release(queue.get(node)); queue.delete(node); } };
+      const empty = () => { nearby.disconnect(); held.clear(); queue = new Map(); };
       const excluded = (el) => skip.has(el.tagName) || el.isContentEditable || el.getAttribute('translate') === 'no' || el.classList.contains('notranslate');
       const blocked = (node) => {
         for (let el = node.nodeType === 1 ? node : up(node); el; el = up(el)) { if (el.nodeType === 1 && excluded(el)) return true; }
@@ -739,10 +761,10 @@ enum PageTranslator {
             // The page wrote new text: that's its original now.
             ours.delete(node);
             originals.delete(node);
-            if (queue.size < queueLimit) queue.add(node);
+            enqueue(node);
           } else {
             for (const added of record.addedNodes) {
-              if (added.nodeType === 3 && queue.size < queueLimit) queue.add(added);
+              if (added.nodeType === 3) enqueue(added);
               else if (added.nodeType === 1) roots.add(added);
             }
           }
@@ -757,13 +779,13 @@ enum PageTranslator {
       const filter = { acceptNode: (node) => node.nodeType === 1 && excluded(node) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT };
       // Queues the text under `root`, in page order, open shadow roots included.
       const gather = (root) => {
-        if (root.nodeType === 3) { if (queue.size < queueLimit) queue.add(root); return; }
+        if (root.nodeType === 3) { enqueue(root); return; }
         if (root.nodeType === 1 && blocked(root)) return;
         if (root.shadowRoot) { observe(root.shadowRoot); gather(root.shadowRoot); }
         const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, filter);
         while (queue.size < queueLimit && walker.nextNode()) {
           const node = walker.currentNode;
-          if (node.nodeType === 3) { if (/\\p{L}/u.test(node.nodeValue)) queue.add(node); }
+          if (node.nodeType === 3) { if (/\\p{L}/u.test(node.nodeValue)) enqueue(node); }
           else if (node.shadowRoot) { observe(node.shadowRoot); gather(node.shadowRoot); }
         }
       };
@@ -800,17 +822,20 @@ enum PageTranslator {
         timer = 0;
       };
       const boxOf = (node) => {
-        const el = node.parentElement || (node.parentNode && node.parentNode.host);
+        const el = up(node);
         return el ? el.getBoundingClientRect() : null;
       };
       // Up to `limit` queued pieces, the ones on or near the screen first, then the rest in page order.
       const handout = (limit) => {
         const height = window.innerHeight, width = window.innerWidth;
         const near = [], far = [];
+        nearing(nearby.takeRecords());
         const still = settled === spot();
-        for (const node of queue) {
+        for (const [node, el] of queue) {
           if (still && far.length >= limit) break;
-          if (!node.isConnected || ours.get(node) === node.nodeValue || !wanted(node)) { queue.delete(node); continue; }
+          if (!node.isConnected || ours.get(node) === node.nodeValue || !wanted(node)) { dequeue(node); continue; }
+          // Moved to another element while waiting: watch that one.
+          if (el !== up(node)) enqueue(node);
           const box = boxOf(node);
           if (box && box.bottom > -height && box.top < height * 2) { near.push(node); if (near.length >= limit) break; }
           else if (far.length < limit) far.push(node);
@@ -821,7 +846,7 @@ enum PageTranslator {
         expected = [];
         const pieces = [], blocks = [], blockTexts = [], shown = [], places = new Map();
         for (const node of picked) {
-          queue.delete(node);
+          dequeue(node);
           const box = boxOf(node);
           if (box && box.width > 0 && box.height > 0 && box.bottom > 0 && box.top < height && box.right > 0 && box.left < width) shown.push(pieces.length);
           originals.set(node, node.nodeValue);
@@ -875,7 +900,7 @@ enum PageTranslator {
         // The page's text from the start. `watch`: its new and changed text is kept for `more` until `restore`.
         collect: (watch, limit) => {
           stop();
-          queue = new Set();
+          empty();
           roots.clear();
           settled = '';
           if (watch) { watching = true; observe(document.documentElement); }
@@ -908,7 +933,7 @@ enum PageTranslator {
           stop();
           for (const node of written) { if (ours.get(node) === node.nodeValue && originals.has(node)) node.nodeValue = originals.get(node); }
           written = new Set();
-          queue = new Set();
+          empty();
           roots.clear();
           nodes = [];
           expected = [];
