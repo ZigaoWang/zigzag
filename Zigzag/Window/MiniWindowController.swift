@@ -938,6 +938,8 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         window.animationBehavior = .documentWindow
         window.isMovableByWindowBackground = true
         window.isExcludedFromWindowsMenu = false
+        // The title bar's buttons are new: they go with the strip as well.
+        refreshTrafficLightsHidden(reapplying: true)
         refreshTrafficLightsRoom(animated: false)
         // The root was kept clear for the child; now the window is a window again and the space paints it as one.
         root.paint(space, isPrivate: isPrivate, animated: false)
@@ -1043,6 +1045,15 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
             guard let self, !self.isLeaving else { return }
             self.updateChromeForPointer(at: point)
         } : nil
+    }
+
+    /// A standalone window with its strip away hides its traffic lights too, as a browser window does with its sidebar.
+    /// `reapplying`: the window's buttons were just made again, so hidden ones are hidden again.
+    private func refreshTrafficLightsHidden(reapplying: Bool = false) {
+        guard let window = window as? BrowserWindow else { return }
+        let hidden = presentation == .standalone && chromePresentation == .overlay && !root.chromeRevealed
+        guard (reapplying && hidden) || window.trafficLightsHidden != hidden else { return }
+        window.trafficLightsHidden = hidden
     }
 
     /// Settings › Zigzag Mini › Hide the Mini’s toolbar changed: open standalone Minis follow it at once.
@@ -1175,6 +1186,8 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
             return self.noteEscape(event)
         }
         window.setAccessibilityTitle(Self.name)
+        // The traffic lights come and go with the strip.
+        root.onChromeRevealedChange = { [weak self] in self?.refreshTrafficLightsHidden() }
         // A page that opens with overlay chrome is laid out once, in the room it will be shown in: the card is the
         // whole root from the start, not the window's card under a strip that the presentation then takes away.
         if chrome == .overlay {
@@ -2473,10 +2486,14 @@ final class MiniRootView: SpaceFrameView {
         }
     }
 
+    /// Called whenever the strip is set down or away.
+    var onChromeRevealedChange: (() -> Void)?
+
     /// Drops the strip down, or takes it back above the page. In full chrome it is always down.
     func setChromeRevealed(_ revealed: Bool, animated: Bool) {
         chromeHideWork?.cancel()
         chromeHideWork = nil
+        defer { onChromeRevealedChange?() }
         guard chromeOverlay else {
             chromeRevealed = true
             let frame = NSRect(x: bounds.minX, y: 0, width: bounds.width, height: Tokens.Metric.miniStripHeight)
