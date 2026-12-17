@@ -74,7 +74,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 没有任何空间的资料库文件现在会像无法读取的文件一样被放到一边，启动时显示提示，而不会被新的资料库覆盖。以前，其中的所有收藏、分屏和设置都会被替换。 ([#841](https://github.com/ZigaoWang/zigzag/issues/841))
 - 打开 Zigzag 时如果历史记录文件被占用，你访问的页面在退出时不会再丢失：Zigzag 会继续尝试打开文件，打开后保存这些页面，如果一直被占用会提示一次。导入历史记录现在要么全部添加，要么一页都不加，失败时会告诉你。 ([#844](https://github.com/ZigaoWang/zigzag/issues/844), [#845](https://github.com/ZigaoWang/zigzag/issues/845))
 - 退出时的提示现在只计算会暂停、下次启动后能继续的下载，并清楚说明哪些会被取消，比如页面自己生成的文件或无痕浏览窗口里的下载。下载列表也会在 Zigzag 结束前写入磁盘。 ([#846](https://github.com/ZigaoWang/zigzag/issues/846), [#869](https://github.com/ZigaoWang/zigzag/issues/869))
-- 导入过程中停止导入或关闭导入窗口时，现在会先询问，并说明已经导入的内容：“保留已导入的内容”会将摘要留在屏幕上，“撤销”会收回此前导入且此后未发生变化的空间、书签、密码、历史记录和登录状态。 ([#872](https://github.com/ZigaoWang/zigzag/issues/872))
+- 导入过程中停止导入或关闭导入窗口时，现在会先询问，并说明已经导入的内容：“保留已导入的内容”会将摘要留在屏幕上，“撤销”会收回此前导入且此后未发生变化的空间、书签、密码、历史记录和登录状态。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#872](https://github.com/ZigaoWang/zigzag/issues/872))
 - 书签、下载和下载规则现在能察觉由较新版本 Zigzag 写入的文件或无法读取的文件：较新的文件保持原样，绝不会被覆盖；无法读取的文件会放在旁边保留，并有提示说明，而不是让列表直接从空白开始。 ([#840](https://github.com/ZigaoWang/zigzag/issues/840))
 - 在地址栏、命令栏、查找栏或重命名时输入过之后，在页面上按 ⌘Z 不会再让 Zigzag 退出。离开输入框后，它的输入会从窗口的撤销里去掉，⌘Z 会像以前一样撤销你在边栏里的上一次改动。以前它可能会把旧的输入重放到已经变了的文字上，导致崩溃。 ([#786](https://github.com/ZigaoWang/zigzag/issues/786))
 - 从屏幕边缘拉出的侧边栏里的页面，不会再让浏览器页面一片空白、没有标签页能接收键盘，直到重启 Zigzag。收起途中被打断的页面现在总会回到它的标签页。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#798](https://github.com/ZigaoWang/zigzag/issues/798))
