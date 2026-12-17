@@ -44,6 +44,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - À l’import depuis Arc, un onglet épinglé dont le nom était vide dans Arc reçoit le titre de la page. Avant, il arrivait sans nom.
 - En important à nouveau depuis Arc, deux espaces d’Arc du même nom se fusionnent chacun dans leur propre espace ici. Avant, les deux allaient dans le premier, qui recevait aussi les onglets épinglés du second.
 - Importer une grande bibliothèque Arc ne fige plus Zigzag pendant la lecture de la barre latérale d’Arc : le fichier est maintenant lu d’abord en arrière-plan.
+- Importer depuis un Arc installé mais où vous ne vous êtes jamais connecté indique maintenant qu’Arc n’a encore enregistré aucun espace sur ce Mac et qu’il faut d’abord ouvrir Arc et vous connecter, au lieu de dire seulement que ses espaces n’ont pas pu être lus.
 
 ## [1.0.0] - 2026-12-12
 

@@ -244175,6 +244175,89 @@
           }
         }
       }
+    },
+    "Arc hasn’t saved any spaces on this Mac yet. Open Arc and sign in, then try again." : {
+      "comment" : "Problem in the Import window when Arc has no sidebar file. Arc is a browser's name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arc hat auf diesem Mac noch keine Spaces gespeichert. Öffne Arc und melde dich an, dann versuche es erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arc aún no ha guardado ningún espacio en este Mac. Abre Arc e inicia sesión, y luego inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arc n’a encore enregistré aucun espace sur ce Mac. Ouvrez Arc et connectez-vous, puis réessayez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arc non ha ancora salvato nessuno spazio su questo Mac. Apri Arc e accedi, poi riprova."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ArcはこのMacにまだスペースを保存していません。Arcを開いてログインしてから、もう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arc가 이 Mac에 아직 스페이스를 저장하지 않았습니다. Arc를 열고 로그인한 다음 다시 시도하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arc heeft nog geen spaces op deze Mac bewaard. Open Arc en log in, en probeer het dan opnieuw."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arc nie zapisał jeszcze żadnych przestrzeni na tym Macu. Otwórz Arc i zaloguj się, a potem spróbuj ponownie."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Arc ainda não salvou nenhum espaço neste Mac. Abra o Arc e faça login, depois tente novamente."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arc ещё не сохранил ни одного пространства на этом Mac. Откройте Arc и войдите, затем повторите попытку."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arc bu Mac’te henüz hiç Space kaydetmedi. Arc’ı açıp giriş yapın, sonra yeniden deneyin."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arc 还没有在这台 Mac 上保存任何空间。请打开 Arc 并登录，然后再试一次。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arc 尚未在這台 Mac 上儲存任何空間。請開啟 Arc 並登入，然後再試一次。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

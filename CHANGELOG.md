@@ -45,6 +45,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Importing from Arc gives a pinned tab whose name was left empty in Arc the page's own title. Before, it came over with no name.
 - Importing from Arc again, two of Arc's spaces with the same name each merge into their own space here. Before, both merged into the first, so the second one's pinned tabs were added there too.
 - Importing a large Arc library no longer freezes Zigzag while it reads Arc's sidebar: the file is now read in the background first.
+- Importing from an Arc that was installed but never signed in now says Arc hasn't saved any spaces on this Mac yet, and to open Arc and sign in first, instead of only saying its spaces couldn't be read.
 
 ## [1.0.0] - 2026-12-12
 

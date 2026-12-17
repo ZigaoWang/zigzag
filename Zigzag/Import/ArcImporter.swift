@@ -38,11 +38,24 @@ enum ArcImporter {
             }
             return ImportProblem(message: message, fix: .fullDiskAccess)
         }
+        if part == .sidebar, isMissing(error) {
+            // Arc set up but never past its sign-in: trying again only helps once Arc has saved a sidebar.
+            return ImportProblem(message: String(localized: "Arc hasn’t saved any spaces on this Mac yet. Open Arc and sign in, then try again.",
+                                                 comment: "Problem in the Import window when Arc has no sidebar file. Arc is a browser's name."),
+                                 fix: .retry, retries: retries)
+        }
         let message = switch part {
         case .history: String(localized: "Zigzag couldn’t read Arc’s history. Try again.", comment: "Problem in the Import window. Arc is a browser's name.")
         case .sidebar: String(localized: "Zigzag couldn’t read Arc’s spaces and pinned tabs. Try again.", comment: "Problem in the Import window. Arc is a browser's name.")
         }
         return ImportProblem(message: message, fix: .retry, retries: retries)
+    }
+
+    /// Whether a file error is the file not being there at all.
+    static func isMissing(_ error: Error) -> Bool {
+        let ns = error as NSError
+        return (ns.domain == NSCocoaErrorDomain && ns.code == NSFileReadNoSuchFileError)
+            || (ns.domain == NSPOSIXErrorDomain && ns.code == Int(ENOENT))
     }
 
     /// Whether a file error is macOS refusing access, which Files & Folders fixes.

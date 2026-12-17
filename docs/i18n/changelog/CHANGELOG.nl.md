@@ -44,6 +44,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Bij importeren uit Arc krijgt een vastgezet tabblad waarvan de naam in Arc leeg was de titel van de pagina. Eerder kwam het zonder naam binnen.
 - Bij opnieuw importeren uit Arc gaan twee spaces van Arc met dezelfde naam elk op in hun eigen space hier. Eerder gingen beide op in de eerste, die zo ook de vastgezette tabbladen van de tweede kreeg.
 - Het importeren van een grote Arc-bibliotheek laat Zigzag niet meer vastlopen terwijl de zijbalk van Arc wordt gelezen: het bestand wordt nu eerst op de achtergrond gelezen.
+- Importeren uit een Arc dat geïnstalleerd is maar waarin nooit is ingelogd, zegt nu dat Arc nog geen spaces op deze Mac heeft bewaard en dat je eerst Arc opent en inlogt, in plaats van alleen dat de spaces niet gelezen konden worden.
 
 ## [1.0.0] - 2026-12-12
 
