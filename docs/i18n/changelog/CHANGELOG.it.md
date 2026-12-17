@@ -152,6 +152,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Importando da Arc, un pannello fissato con il nome vuoto in Arc prende il titolo della pagina. Prima arrivava senza nome.
 - Importando di nuovo da Arc, due spazi di Arc con lo stesso nome si uniscono ciascuno al proprio spazio qui. Prima finivano entrambi nel primo, che riceveva anche i pannelli fissati del secondo.
 - Importare una grande libreria di Arc non blocca più Zigzag mentre legge la barra laterale di Arc: ora il file viene letto prima in background.
+- Importare da un Arc installato in cui non hai mai fatto l’accesso ora dice che Arc non ha ancora salvato nessuno spazio su questo Mac e di aprire Arc e accedere prima, invece di dire solo che i suoi spazi non si potevano leggere.
 
 ## [1.0.0] - 2026-12-12
 

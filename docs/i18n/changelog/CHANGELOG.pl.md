@@ -152,6 +152,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Przy imporcie z Arc przypięta karta, której nazwa w Arc była pusta, dostaje tytuł strony. Wcześniej przychodziła bez nazwy.
 - Przy ponownym imporcie z Arc dwie przestrzenie Arc o tej samej nazwie łączą się każda z własną przestrzenią tutaj. Wcześniej obie trafiały do pierwszej, więc dostawała ona też przypięte karty drugiej.
 - Import dużej biblioteki Arc nie zawiesza już Zigzag podczas odczytu paska bocznego Arc: plik jest teraz najpierw odczytywany w tle.
+- Import z Arc, który jest zainstalowany, ale nigdy się w nim nie zalogowano, mówi teraz, że Arc nie zapisał jeszcze żadnych przestrzeni na tym Macu i że najpierw trzeba otworzyć Arc i się zalogować, zamiast tylko, że nie dało się odczytać jego przestrzeni.
 
 ## [1.0.0] - 2026-12-12
 

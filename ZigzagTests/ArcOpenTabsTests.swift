@@ -476,6 +476,17 @@ import Testing
         #expect(mine[b.id]?.id == first.id && mine[a.id]?.id == second.id)
     }
 
+    /// Arc set up but never past sign-in has no sidebar file: said plainly, not as a read to try again blindly.
+    @Test func noSidebarFileSaysArcHasNoSpacesYet() async throws {
+        let missing = FileManager.default.temporaryDirectory.appendingPathComponent("no-arc-\(UUID().uuidString).json")
+        let loaded = await ArcImporter.loadSidebar(missing)
+        #expect(throws: (any Error).self) { try loaded.get() }
+        let result = ArcImporter.importSidebar(parts: .all, from: loaded).result
+        #expect(result.spaces == 0 && result.bookmarks == 0 && result.tabs == 0)
+        #expect(result.problems.map(\.message) == [String(localized: "Arc hasn’t saved any spaces on this Mac yet. Open Arc and sign in, then try again.")])
+        #expect(result.problems.first?.fix == .retry)
+    }
+
     /// The file is read and parsed before the import, off the main thread, and the import uses what was read.
     @Test func theImportUsesTheFileReadOffTheMainThread() async throws {
         let before = Library.shared.snapshot
