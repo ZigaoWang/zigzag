@@ -71,6 +71,13 @@ private final class PickerMessageRecorder: NSObject, WKScriptMessageHandler {
         #expect(MiniSection.place(nil) == nil)
     }
 
+    /// An anchor on the same page keeps the section; another page doesn't.
+    @Test func anAnchorKeepsTheSection() throws {
+        let page = try #require(URL(string: "https://recipe.test/supper"))
+        #expect(MiniWindowController.samePage(page, try #require(URL(string: "https://recipe.test/supper#ingredients"))))
+        #expect(!MiniWindowController.samePage(page, try #require(URL(string: "https://recipe.test/lunch"))))
+    }
+
     /// The in-page choice for sections is off, as it starts, and keeps what's chosen.
     @Test func theInPageSectionSettingIsOffUntilTurnedOn() {
         let name = "MiniSectionTests.section-setting.\(UUID().uuidString)"

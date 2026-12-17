@@ -1472,7 +1472,8 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         }
         // A section is found again after a load, and ends when the page goes somewhere else. A reload keeps it.
         if section != nil {
-            if change == .url, sectionHasLoaded, let current = tab.url, let sectionURL, current != sectionURL {
+            if change == .url, sectionHasLoaded, let current = tab.url, let sectionURL,
+               !Self.samePage(current, sectionURL) {
                 endSection(resettingPage: true)
             } else if change == .document || change == .webView {
                 sectionFollows = true
@@ -2017,6 +2018,14 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         followWork = nil
         refreshStrip()
         if resettingPage { tab.webView?.magnification = 1 }
+    }
+
+    /// The same document: an address that changes only after # (an anchor) keeps the section.
+    static func samePage(_ a: URL, _ b: URL) -> Bool {
+        var a = URLComponents(url: a, resolvingAgainstBaseURL: false), b = URLComponents(url: b, resolvingAgainstBaseURL: false)
+        a?.fragment = nil
+        b?.fragment = nil
+        return a?.url == b?.url
     }
 
     /// The page's room, under the strip: what the section is scaled to fit.
