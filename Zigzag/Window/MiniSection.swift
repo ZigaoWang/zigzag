@@ -53,7 +53,7 @@ struct MiniSection: Equatable {
     static func layoutScript(for selector: String) -> String {
         """
         (function () {
-          var el = document.querySelector(\(jsString(selector)));
+          var el = document.querySelector(\(PageFilters.jsString(selector)));
           if (!el) { return null; }
           var r = el.getBoundingClientRect();
           if (r.width < 1 || r.height < 1) { return null; }
@@ -85,14 +85,6 @@ struct MiniSection: Equatable {
     private static func decode(_ answer: Any?) -> [String: Any]? {
         guard let text = answer as? String, let data = text.data(using: .utf8) else { return nil }
         return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
-    }
-
-    /// A string as a JavaScript literal, escaped, since a selector carries quotes and backslashes.
-    private static func jsString(_ text: String) -> String {
-        let escaped = text.replacingOccurrences(of: "\\", with: "\\\\")
-            .replacingOccurrences(of: "'", with: "\\'")
-            .replacingOccurrences(of: "\n", with: "\\n")
-        return "'\(escaped)'"
     }
 }
 
@@ -143,7 +135,7 @@ final class MiniSectionPicker: NSObject, WKScriptMessageHandler {
         current?.stop()
         // One picker at a time: Zap Element's steps aside if it was running.
         ZapPicker.current?.stop()
-        guard let tab = webView.owner, webView.window != nil else { return }
+        guard let tab = webView.owner, webView.window != nil, ZapPicker.canZap(tab) else { return }
         let picker = MiniSectionPicker(tab: tab, webView: webView, browser: browser)
         current = picker
         let content = webView.configuration.userContentController

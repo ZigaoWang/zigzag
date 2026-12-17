@@ -2002,7 +2002,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     /// Back to the whole page, at its own size, from the top.
     @objc func showWholePage(_ sender: Any? = nil) {
         endSection(resettingPage: true)
-        tab.webView?.evaluateJavaScript("window.scrollTo(0, 0)")
+        tab.webView?.runOwnScript("window.scrollTo(0, 0)")
     }
 
     /// Ends following an element. `resettingPage`: the page is back at its own size, as Show the Whole Page does; a
@@ -2046,17 +2046,18 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
             retryFollowingSection(tries: tries, generation: generation)
             return
         }
-        webView.evaluateJavaScript(MiniSection.layoutScript(for: section.selector)) { [weak self] answer, error in
+        // Zigzag's own world: page code can't answer for the element or see the selector.
+        webView.runOwnScript(MiniSection.layoutScript(for: section.selector)) { [weak self] result in
             MainActor.assumeIsolated {
                 guard let self, self.sectionGeneration == generation, self.section != nil, self.sectionFollows,
                       let webView = self.tab.webView else { return }
-                guard error == nil, let place = MiniSection.place(answer) else {
+                guard case .success(let answer) = result, let place = MiniSection.place(answer) else {
                     self.retryFollowingSection(tries: tries, generation: generation)
                     return
                 }
                 webView.magnification = CGFloat(MiniSection.magnification(for: place.size, in: self.sectionViewport))
                 // Scroll positions are the page's own CSS pixels, which magnification leaves alone.
-                webView.evaluateJavaScript("window.scrollTo(\(Int(place.minX)), \(Int(place.minY)))")
+                webView.runOwnScript("window.scrollTo(\(Int(place.minX)), \(Int(place.minY)))")
                 self.sectionURL = self.tab.url
                 self.sectionHasLoaded = true
             }
