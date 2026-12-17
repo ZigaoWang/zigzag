@@ -1883,6 +1883,9 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     /// The page is leaving for a browser window: this window lets go of it, and closing leaves it open.
     private func letGo() {
         if SitePanel.isOpen(in: window) { SitePanel.closeCurrent() }
+        // A tab in a browser window isn't kept magnified to a section it no longer frames.
+        if section != nil { endSection(resettingPage: true) }
+        tab.webView?.onUserScroll = nil
         settleLinksNote()
         movedOut = true
         madeFindBar?.hide()
