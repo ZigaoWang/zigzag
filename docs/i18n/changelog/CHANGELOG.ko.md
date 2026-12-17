@@ -27,6 +27,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 화면 가장자리에서 꺼내는 사이드바에서 잠자는 탭의 카드를 클릭하면 이제 그 페이지가 패널 안 바로 그 자리에서 깨어나 바로 입력할 수 있습니다. 깨어 있는 페이지를 클릭할 때와 같습니다. 이전에는 패널이 사라지고 그 탭과 함께 브라우저 윈도우가 앞으로 나왔습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#797](https://github.com/ZigaoWang/zigzag/issues/797))
 
 ### 수정 사항
+- 라이브 폴더가 링크가 magnet: 링크뿐인 피드 항목도 이제 유지하며, 링크에 들어 있는 이름을 제목으로 씁니다. 항목을 열면 링크 규칙이나 magnet 링크를 여는 앱으로 넘어가고, 탭은 남지 않습니다. 제보해 주신 [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#976](https://github.com/ZigaoWang/zigzag/issues/976))
 - ‘핀치하여 모든 탭 보기’가 켜져 있을 때 지도처럼 핀치를 직접 처리하는 페이지에서 핀치 인해도 트랙패드와 터치스크린 모두 모든 탭이 열리지 않고 핀치가 페이지에 남습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#974](https://github.com/ZigaoWang/zigzag/issues/974))
 - 주소 막대가 자동 숨기기일 때, 로드할 때 스크롤 보고를 켠 페이지도 스크롤을 따라가고, 창 맨 위의 포인터로 막대가 돌아옵니다. 트랙패드로 모든 탭 보기의 카드를 핀치 아웃하면 그 카드가 열립니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#972](https://github.com/ZigaoWang/zigzag/issues/972))
 - 사이드바에서 새 위치로 드래그한 행은 놓은 직후 Mac의 디스플레이가 꺼져도 항상 표시됩니다. 이전에는 목록이 다시 그려질 때까지 보이지 않을 수 있었습니다. ([#969](https://github.com/ZigaoWang/zigzag/issues/969))
