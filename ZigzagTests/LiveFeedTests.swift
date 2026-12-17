@@ -69,6 +69,21 @@ struct LiveFeedTests {
         #expect(feed.entries.map(\.url.absoluteString) == ["https://example.com/posts/1", "https://example.com/posts/2", "https://example.com/posts/3"])
     }
 
+    /// A magnet link is an entry, titled by its name or its hash; other schemes stay out.
+    @Test func keepsMagnetLinksAndNothingElseNonWeb() throws {
+        let feed = try #require(parse("""
+        <rss><channel><title>T</title>
+          <item><link>magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&amp;dn=Some+Show%20S01</link></item>
+          <item><link>magnet:?xt=urn:btih:89abcdef0123456789abcdef0123456789abcdef</link></item>
+          <item><title>Script</title><link>javascript:alert(1)</link></item>
+          <item><title>Data</title><link>data:text/html,hi</link></item>
+          <item><title>File</title><link>file:///etc/hosts</link></item>
+        </channel></rss>
+        """))
+        #expect(feed.entries.map(\.title) == ["Some Show S01", "89abcdef0123456789abcdef0123456789abcdef"])
+        #expect(feed.entries.allSatisfy { $0.url.scheme == "magnet" })
+    }
+
     /// HTML's entities XML doesn't know, and a bare &, as hand-written feeds have them.
     @Test func readsAFeedWithHTMLEntitiesAndBareAmpersands() throws {
         let feed = try #require(parse("""

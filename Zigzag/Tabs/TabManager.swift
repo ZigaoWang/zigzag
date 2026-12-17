@@ -1241,6 +1241,12 @@ final class TabManager {
     /// Opens the bookmark's live tab, creating it on first use. A page of a pinned split or group opens with the
     /// rest of it, side by side again as it was laid out. `closed`: it closed there, and comes back as it was (#549).
     func openBookmark(_ bookmark: Bookmark, reopening closed: ClosedTab? = nil) {
+        // A magnet link has no page: it goes where a clicked one does, and no tab is made.
+        if bookmark.url.scheme?.lowercased() == "magnet" {
+            if !isPrivate { LiveFolders.shared.markRead(bookmark: bookmark.id) }
+            Task { @MainActor [weak self] in await self?.handOffLink(bookmark.url, space: Library.shared.spaceID(ofBookmark: bookmark.id)) }
+            return
+        }
         let tab = liveTab(for: bookmark, reopening: closed)
         if let pinned = Library.shared.pinnedSplit(containing: bookmark.id), split(for: tab)?.count != pinned.ids.count {
             let marks = pinned.ids.compactMap { Library.shared.bookmark($0) }
@@ -1257,6 +1263,34 @@ final class TabManager {
         // A live folder's new page, opened: read.
         if !isPrivate { LiveFolders.shared.markRead(bookmark: bookmark.id) }
         select(tab)
+    }
+
+    /// A link rule takes the link as it would a click on a page; with none, the system's app for it opens it.
+    func handOffLink(_ url: URL, space: UUID? = nil) async {
+        let space = space ?? currentSpaceID
+        let profile = Profiles.shared.profile(forSpace: space)
+        if let rule = DownloadHandoff.firstMatch(url, appliesToLinks: true, isPrivate: isPrivate, in: profile) {
+            let name = DownloadHandoff.name(for: url, given: nil)
+            var request = DownloadHandoff.Request(url: url, referrer: nil, pageOrigin: nil, filename: name.filename, filenameIsKnown: name.isKnown,
+                                                  space: Library.shared.space(space)?.name ?? "", dataStore: nil, isPrivate: isPrivate,
+                                                  window: host?.hostWindow, tab: nil, wasClicked: true)
+            let decision = await DownloadHandoff.decide(rule, request: request, forDownload: false, profile: profile.id)
+            request.place = decision.place
+            if decision.gate == .handOff {
+                let outcome = await DownloadHandoff.perform(rule, request: request)
+                if case .failed = outcome { DownloadHandoff.report(outcome, rule: rule, request: request) }
+                if outcome == .handedOff { DownloadManager.shared.recordHandoff(rule, request: request, profile: profile.id) }
+                if outcome != .noMatch { return }
+            } else if decision.gate != .browser {
+                return
+            }
+        }
+        if NSWorkspace.shared.urlForApplication(toOpen: url) != nil {
+            NSWorkspace.shared.open(url)
+        } else if let host = host as? PromptHost {
+            let scheme = url.scheme ?? ""
+            host.promptToast(String(localized: "No app on this Mac opens “\(scheme):” links", comment: "Toast when a page opens a link no app handles. The placeholder is the link's scheme, like “zoommtg”."), symbol: "questionmark.app", duration: 3)
+        }
     }
 
     /// A bookmark's live tab, made (not yet shown) if it isn't open: at its own address, or where `closed` left it.

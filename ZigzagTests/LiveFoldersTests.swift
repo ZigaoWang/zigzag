@@ -445,6 +445,41 @@ struct LiveFoldersTests {
         #expect(live.isUnread(bookmark: page.id))
     }
 
+    /// A magnet entry has no page: opening it hands it off, makes no tab and reads it.
+    @Test func openingAMagnetEntryHandsItOffWithNoTab() async throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.addSpace(name: "Live").id
+        let folder = try #require(Library.shared.addLiveFolder(named: "Feed", source: .feed(URL(string: "https://example.com/f")!), limit: 25, namedByFeed: false, in: space))
+        let live = LiveFolders.shared
+        let magnet = URL(string: "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=Show")!
+        live.apply(.entries([LiveFeed.Entry(key: "m", url: magnet, title: "Show")], title: nil, feed: nil, validators: .init()), to: folder.id)
+        let page = try #require(Library.shared.allBookmarkIDs(inFolder: folder.id).first.flatMap(Library.shared.bookmark))
+        #expect(live.isUnread(bookmark: page.id))
+        var action = DownloadRuleAction(kind: .runScript)
+        action.scriptPath = "/usr/bin/true"
+        var rule = DownloadRule(name: "Magnets \(UUID().uuidString)", applies: .linksAndDownloads, match: .contains, pattern: "btih:0123456789abcdef0123456789abcdef01234567", action: action)
+        rule.handoffAnswer = "handOff"
+        let store = DownloadRulesStore.shared
+        store.replace(store.rules + [rule])
+        final class Seen: @unchecked Sendable { var urls: [URL] = [] }
+        let seen = Seen()
+        DownloadHandoff.debugPerformed = { if $0.url == magnet { seen.urls.append($0.url) } }
+        defer {
+            DownloadHandoff.debugPerformed = nil
+            store.replace(store.rules.filter { $0.id != rule.id })
+            for record in DownloadManager.shared.items where record.sourceURL == magnet { DownloadManager.shared.remove(record) }
+        }
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let tabs = manager.allTabs.count
+        manager.openBookmark(page)
+        for _ in 0..<100 where seen.urls.isEmpty { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(seen.urls == [magnet])
+        #expect(manager.allTabs.count == tabs)
+        #expect(!live.isUnread(bookmark: page.id))
+    }
+
     /// Its menu says when it last fetched, in words, or that it's fetching; a failure keeps the last good time, and
     /// the time is kept on disk, older files without it still reading.
     @Test func itSaysWhenItWasLastUpdated() async throws {
