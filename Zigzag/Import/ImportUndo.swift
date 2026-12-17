@@ -54,7 +54,8 @@ final class ImportUndo {
     private var passwordsUnread = 0
     private var signIns: [(profile: UUID, cookies: [SignInImporter.Cookie])] = []
     private var extensions: [(profile: UUID, id: String)] = []
-    private var addedTabs: Set<UUID> = []
+    /// Each tab the import opened, with the page it opened on.
+    private var addedTabs: [UUID: URL?] = [:]
     private var addedProfiles: Set<UUID> = []
     private var settingsCame = false
     /// What Autofill remembered before the import, put back if its passwords are.
@@ -86,7 +87,9 @@ final class ImportUndo {
         guard let mark else { return }
         let after = Library.shared.contents
         if !Self.sameLibrary(mark.library, after) { libraries.append(LibraryWrite(before: mark.library, after: after)) }
-        addedTabs.formUnion(Self.openTabIDs().subtracting(mark.tabs))
+        for controller in WindowManager.shared.controllers {
+            for tab in controller.tabManager.allTabs where !mark.tabs.contains(tab.id) { addedTabs[tab.id] = tab.url }
+        }
         addedProfiles.formUnion(Set(Library.shared.profiles.map(\.id)).subtracting(mark.profiles))
     }
 
@@ -158,10 +161,10 @@ final class ImportUndo {
     }
 
     private func takeBackTabs(_ report: inout Report) {
-        let open = Self.openTabIDs()
         var closed = 0
         for controller in WindowManager.shared.controllers {
-            let tabs = controller.tabManager.allTabs.filter { open.contains($0.id) && addedTabs.contains($0.id) }
+            // A tab gone somewhere else since is the person's now: it stays.
+            let tabs = controller.tabManager.allTabs.filter { tab in addedTabs[tab.id].map { $0 == tab.url } ?? false }
             if !tabs.isEmpty { closed += controller.tabManager.close(tabs).count }
         }
         if closed > 0 {
