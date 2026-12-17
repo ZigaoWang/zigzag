@@ -41,6 +41,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - ZeroOmega (Proxy SwitchyOmega 3) conserva sus perfiles de proxy al reiniciar Zigzag. Un elemento de menú que crea incluye páginas ftp://, que WebKit rechaza, y el error hacía que ZeroOmega restableciera sus ajustes. Ahora Zigzag crea el elemento sin los patrones que WebKit no acepta, para cualquier extensión. Antes, solo los complementos de Firefox lo tenían. Gracias a [chiimagnus](https://github.com/chiimagnus). ([#788](https://github.com/ZigaoWang/zigzag/issues/788))
 - La primera sincronización con iCloud ya no confunde dos carpetas cuando una ya está en iCloud y la otra tiene su nombre en el mismo lugar de este Mac: se conservan las dos, la de iCloud tal como la tiene iCloud, y el resultado es siempre el mismo. ([#962](https://github.com/ZigaoWang/zigzag/issues/962))
 - Abrir imagen en una pestaña nueva y Abrir vídeo en una pestaña nueva vuelven a abrir la pestaña aunque el menú quede abierto un momento, como con la foto de un contacto en Outlook. El bloqueador de ventanas emergentes las detenía. ([#968](https://github.com/ZigaoWang/zigzag/issues/968))
+- Al importar desde Arc, una pestaña fijada cuyo nombre estaba vacío en Arc recibe el título de la página. Antes llegaba sin nombre.
 
 ## [1.0.0] - 2026-12-12
 

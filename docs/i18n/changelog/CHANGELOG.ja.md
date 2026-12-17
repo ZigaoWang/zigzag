@@ -41,6 +41,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 - ZeroOmega（Proxy SwitchyOmega 3）が、Zigzagを再起動してもプロキシのプロファイルを保つようになりました。ZeroOmegaが追加するメニュー項目にはWebKitが受け付けないftp://のページが含まれていて、そのエラーでZeroOmegaが設定をリセットしていました。Zigzagは、WebKitが受け付けないパターンを除いて項目を作るようになり、これがすべての拡張機能に適用されます。以前はFirefoxのアドオンだけでした。[chiimagnus](https://github.com/chiimagnus)さん、ありがとうございます。([#788](https://github.com/ZigaoWang/zigzag/issues/788))
 - 最初の iCloud 同期で、iCloud にすでにあるフォルダと、この Mac の同じ場所にある同じ名前の別のフォルダが混ざらなくなりました。どちらも残り、iCloud にあるほうは iCloud のとおりになり、毎回同じ結果になります。([#962](https://github.com/ZigaoWang/zigzag/issues/962))
 - メニューを少し開いたままにしても、「画像を新規タブで開く」と「ビデオを新規タブで開く」でタブが開くようになりました（Outlook の連絡先の写真など）。ポップアップブロックが止めていました。 ([#968](https://github.com/ZigaoWang/zigzag/issues/968))
+- Arcから読み込むとき、Arcで名前が空だった固定タブにはページのタイトルが付くようになりました。以前は名前なしで読み込まれていました。
 
 ## [1.0.0] - 2026-12-12
 

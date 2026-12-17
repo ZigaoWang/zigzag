@@ -41,6 +41,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - ZeroOmega (Proxy SwitchyOmega 3), Zigzag yeniden başlatıldığında proxy profillerini koruyor. Eklediği bir menü öğesi WebKit'in kabul etmediği ftp:// sayfalarını içeriyordu ve bu hata ZeroOmega'nın ayarlarını sıfırlamasına yol açıyordu. Zigzag artık öğeyi WebKit'in kabul etmediği kalıplar olmadan oluşturuyor, bu her eklenti için geçerli. Önceden yalnızca Firefox eklentileri için böyleydi. [chiimagnus](https://github.com/chiimagnus) kullanıcısına teşekkürler. ([#788](https://github.com/ZigaoWang/zigzag/issues/788))
 - İlk iCloud eşzamanlaması, biri zaten iCloud’da olan ve diğeri bu Mac’te aynı yerde aynı adı taşıyan iki klasörü artık karıştırmıyor: ikisi de korunuyor, iCloud’daki iCloud’da olduğu gibi kalıyor ve sonuç her seferinde aynı oluyor. ([#962](https://github.com/ZigaoWang/zigzag/issues/962))
 - Resmi Yeni Sekmede Aç ve Videoyu Yeni Sekmede Aç, menü bir süre açık kaldığında da sekmeyi yeniden açıyor; örneğin Outlook'ta bir kişinin fotoğrafında. Açılır pencere engelleyicisi bunları durduruyordu. ([#968](https://github.com/ZigaoWang/zigzag/issues/968))
+- Arc’tan içe aktarırken, Arc’ta adı boş bırakılmış sabitlenmiş bir sekme artık sayfanın kendi başlığını alıyor. Önceden adsız geliyordu.
 
 ## [1.0.0] - 2026-12-12
 

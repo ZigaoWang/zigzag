@@ -42,6 +42,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - ZeroOmega (Proxy SwitchyOmega 3) keeps its proxy profiles after you restart Zigzag. A menu item it adds lists ftp:// pages, which WebKit refuses, and the error made ZeroOmega reset its settings. Zigzag now makes the item without the patterns WebKit can't take, for every extension. Before, only Firefox add-ons got this. Thanks to [chiimagnus](https://github.com/chiimagnus). ([#788](https://github.com/ZigaoWang/zigzag/issues/788))
 - The first iCloud sync no longer mixes up two folders when one is already in iCloud and the other has its name in the same place on this Mac: both are kept, the one iCloud has as iCloud has it, and the merge comes out the same every time. ([#962](https://github.com/ZigaoWang/zigzag/issues/962))
 - Open Image in New Tab and Open Video in New Tab open the tab again when the menu stays open for a moment, as on an Outlook contact photo. The pop-up blocker had been stopping them. ([#968](https://github.com/ZigaoWang/zigzag/issues/968))
+- Importing from Arc gives a pinned tab whose name was left empty in Arc the page's own title. Before, it came over with no name.
 
 ## [1.0.0] - 2026-12-12
 

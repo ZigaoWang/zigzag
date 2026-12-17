@@ -41,6 +41,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - ZeroOmega (Proxy SwitchyOmega 3) mantiene i suoi profili proxy dopo il riavvio di Zigzag. Una voce di menu che aggiunge indica le pagine ftp://, che WebKit rifiuta, e l’errore faceva ripristinare a ZeroOmega le sue impostazioni. Ora Zigzag crea la voce senza i pattern che WebKit non accetta, per ogni estensione. Prima valeva solo per i componenti aggiuntivi di Firefox. Grazie a [chiimagnus](https://github.com/chiimagnus). ([#788](https://github.com/ZigaoWang/zigzag/issues/788))
 - La prima sincronizzazione con iCloud non confonde più due cartelle quando una è già su iCloud e l’altra ha il suo nome nello stesso punto su questo Mac: restano entrambe, quella di iCloud così com’è su iCloud, e il risultato è sempre lo stesso. ([#962](https://github.com/ZigaoWang/zigzag/issues/962))
 - Apri immagine in un nuovo pannello e Apri video in un nuovo pannello aprono di nuovo il pannello anche se il menu resta aperto per un momento, come sulla foto di un contatto in Outlook. Il blocco dei pop-up le fermava. ([#968](https://github.com/ZigaoWang/zigzag/issues/968))
+- Importando da Arc, un pannello fissato con il nome vuoto in Arc prende il titolo della pagina. Prima arrivava senza nome.
 
 ## [1.0.0] - 2026-12-12
 

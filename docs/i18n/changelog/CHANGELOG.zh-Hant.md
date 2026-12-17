@@ -46,6 +46,7 @@
 - ZeroOmega（Proxy SwitchyOmega 3）在重新啟動 Zigzag 後不再遺失代理設定。它新增的一個選單項目寫了 ftp:// 頁面，WebKit 不接受，這個錯誤讓 ZeroOmega 把設定重設了。現在 Zigzag 會去掉 WebKit 不接受的規則再建立選單項目，對所有延伸功能都有效，以前只對 Firefox 附加元件有效。感謝 [chiimagnus](https://github.com/chiimagnus)。([#788](https://github.com/ZigaoWang/zigzag/issues/788))
 - 首次 iCloud 同步時，iCloud 裡已有的資料夾和這台 Mac 上同一位置同名的另一個資料夾不會再被混在一起：兩個都會保留，iCloud 裡的那個保持 iCloud 中的樣子，每次結果都一樣。([#962](https://github.com/ZigaoWang/zigzag/issues/962))
 - 選單開著停一下再選「在新分頁中開啟影像」或「在新分頁中開啟影片」，也能開啟分頁了，例如 Outlook 裡的聯絡人照片。之前被彈出式視窗阻擋擋住了。 ([#968](https://github.com/ZigaoWang/zigzag/issues/968))
+- 從 Arc 匯入時，在 Arc 裡名稱為空的已固定分頁現在會用頁面自己的標題。以前匯入後沒有名稱。
 
 ## [1.0.0] - 2026-12-12
 

@@ -41,6 +41,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - O ZeroOmega (Proxy SwitchyOmega 3) mantém seus perfis de proxy depois que você reinicia o Zigzag. Um item de menu que ele cria inclui páginas ftp://, que o WebKit recusa, e o erro fazia o ZeroOmega redefinir as configurações. Agora o Zigzag cria o item sem os padrões que o WebKit não aceita, para qualquer extensão. Antes, só os complementos do Firefox tinham isso. Obrigado a [chiimagnus](https://github.com/chiimagnus). ([#788](https://github.com/ZigaoWang/zigzag/issues/788))
 - A primeira sincronização com o iCloud não confunde mais duas pastas quando uma já está no iCloud e a outra tem o mesmo nome no mesmo lugar neste Mac: as duas são mantidas, a do iCloud como o iCloud a tem, e o resultado é sempre o mesmo. ([#962](https://github.com/ZigaoWang/zigzag/issues/962))
 - Abrir imagem em nova aba e Abrir vídeo em nova aba voltam a abrir a aba quando o menu fica aberto por um momento, como na foto de um contato no Outlook. O bloqueador de pop-ups as impedia. ([#968](https://github.com/ZigaoWang/zigzag/issues/968))
+- Ao importar do Arc, uma aba fixada cujo nome estava vazio no Arc recebe o título da página. Antes, ela chegava sem nome.
 
 ## [1.0.0] - 2026-12-12
 

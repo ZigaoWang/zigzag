@@ -41,6 +41,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - ZeroOmega (Proxy SwitchyOmega 3) zachowuje swoje profile proxy po ponownym uruchomieniu Zigzaga. Element menu, który dodaje, wskazuje strony ftp://, których WebKit nie przyjmuje, a ten błąd sprawiał, że ZeroOmega resetował ustawienia. Zigzag tworzy teraz element bez wzorców, których WebKit nie przyjmuje, dla każdego rozszerzenia. Wcześniej dotyczyło to tylko dodatków do Firefoksa. Podziękowania dla [chiimagnus](https://github.com/chiimagnus). ([#788](https://github.com/ZigaoWang/zigzag/issues/788))
 - Pierwsza synchronizacja z iCloud nie myli już dwóch folderów, gdy jeden jest już w iCloud, a drugi ma jego nazwę w tym samym miejscu na tym Macu: oba zostają, ten z iCloud taki, jak ma go iCloud, a wynik jest za każdym razem taki sam. ([#962](https://github.com/ZigaoWang/zigzag/issues/962))
 - Otwórz obraz w nowej karcie i Otwórz wideo w nowej karcie znowu otwierają kartę, gdy menu zostaje chwilę otwarte, na przykład na zdjęciu kontaktu w Outlooku. Blokada wyskakujących okien je zatrzymywała. ([#968](https://github.com/ZigaoWang/zigzag/issues/968))
+- Przy imporcie z Arc przypięta karta, której nazwa w Arc była pusta, dostaje tytuł strony. Wcześniej przychodziła bez nazwy.
 
 ## [1.0.0] - 2026-12-12
 

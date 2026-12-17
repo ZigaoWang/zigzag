@@ -41,6 +41,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - ZeroOmega (Proxy SwitchyOmega 3) houdt zijn proxyprofielen na een herstart van Zigzag. Een menu-item dat het toevoegt noemt ftp://-pagina’s, die WebKit weigert, en door die fout zette ZeroOmega zijn instellingen terug. Zigzag maakt het item nu zonder de patronen die WebKit niet aanneemt, voor elke extensie. Eerst gold dat alleen voor Firefox-add-ons. Met dank aan [chiimagnus](https://github.com/chiimagnus). ([#788](https://github.com/ZigaoWang/zigzag/issues/788))
 - De eerste iCloud-synchronisatie haalt twee mappen niet meer door elkaar als de ene al in iCloud staat en de andere op dezelfde plek op deze Mac dezelfde naam heeft: beide blijven bewaard, die uit iCloud zoals iCloud hem heeft, en de uitkomst is elke keer hetzelfde. ([#962](https://github.com/ZigaoWang/zigzag/issues/962))
 - Open afbeelding in nieuw tabblad en Open video in nieuw tabblad openen het tabblad weer als het menu even open blijft, zoals bij een contactfoto in Outlook. De pop-upblokkering hield ze tegen. ([#968](https://github.com/ZigaoWang/zigzag/issues/968))
+- Bij importeren uit Arc krijgt een vastgezet tabblad waarvan de naam in Arc leeg was de titel van de pagina. Eerder kwam het zonder naam binnen.
 
 ## [1.0.0] - 2026-12-12
 
