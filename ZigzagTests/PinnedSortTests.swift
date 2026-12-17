@@ -408,6 +408,30 @@ struct PinnedSortUndoTests {
     }
 }
 
+/// A sorted space syncs in its new order, and only the records that moved are sent again.
+@MainActor
+struct PinnedSortSyncTests {
+    @Test func aSortedSpaceResendsOnlyWhatMoved() throws {
+        let z1 = Sample.page("z1", "Z1"), a = Sample.page("a", "A"), c = Sample.page("c", "C")
+        let b = Sample.page("b", "B"), d = Sample.page("d", "D"), m1 = Sample.page("m1", "M1")
+        let folders = [BookmarkFolder(name: "Z", bookmarkIDs: [z1.id]), BookmarkFolder(name: "M", bookmarkIDs: [m1.id])]
+        var library = Sample.library([Sample.space("Home", [z1, a, c, b, d, m1], folders: folders)])
+        let first = SyncMapping.export(library, previous: [:], aliases: SyncAliases())
+        library.editSpace("Home") { space in
+            let sorted = Library.sortedPinned(bookmarks: space.bookmarks, folders: space.folders ?? [], splits: [])
+            space.bookmarks = sorted.bookmarks
+            space.folders = sorted.folders
+        }
+        let second = SyncMapping.export(library, previous: first.items, aliases: SyncAliases())
+        let resent = second.items.keys.filter { second.items[$0]?.payload != first.items[$0]?.payload }
+        // The folder M moves ahead of Z, and one of B and C moves; everything else keeps its place.
+        #expect(resent.count == 2, "\(resent)")
+        #expect(resent.contains(SyncName.folder(folders[1].id)))
+        let applied = SyncMapping.apply(second.items, onto: Sample.library([Sample.space("Home")]), aliases: SyncAliases()).library
+        #expect(applied.urls(in: "Home") == ["m1", "z1", "a", "b", "c", "d"])
+    }
+}
+
 /// A recorded measurement of the sorter, for the shipping notes. It builds the three trees the sort plan names and
 /// times `Library.sortedPinned` alone, three runs each and the best of them. The sidebar reload is a window, so it is
 /// not measured here. It only runs when asked:
