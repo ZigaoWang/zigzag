@@ -59,6 +59,22 @@ struct SpaceSwipeGrowthTests {
         return c
     }
 
+    /// The census once no page is loading or being pictured and the counts have held still for 0.3 s (at most 45 s: a
+    /// page that can't be reached through a proxy gives up after 10 to 30 s and is pictured again), and how long that took.
+    static func quietCensus(_ window: NSWindow, _ manager: TabManager, _ spaces: [UUID]) async throws -> (census: Census, waited: Double) {
+        let began = CACurrentMediaTime()
+        var last = census(window), held = 0
+        while held < 3, CACurrentMediaTime() - began < 45 {
+            try await Task.sleep(for: .milliseconds(100))
+            let now = census(window)
+            let same = now.views == last.views && now.layers == last.layers && now.pictures == last.pictures && now.pictureBytes == last.pictureBytes
+            let working = spaces.contains { id in manager.tabs(in: id).contains { $0.isLoading || $0.isTakingPicture } }
+            held = same && !working ? held + 1 : 0
+            last = now
+        }
+        return (last, CACurrentMediaTime() - began)
+    }
+
     private func scroll(_ dx: Double, phase: Int64) -> NSEvent? {
         guard let cg = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: 0, wheel2: Int32(dx), wheel3: 0) else { return nil }
         cg.setIntegerValueField(.scrollWheelEventScrollPhase, value: phase)
@@ -165,10 +181,10 @@ struct SpaceSwipeGrowthTests {
                 manager.switchSpace(by: at == 2 ? 1 : -1)
                 try await Task.sleep(for: .milliseconds(700))
             }
-            let c = Self.census(window)
+            let (c, waited) = try await Self.quietCensus(window, manager, busy.spaces)
             censuses.append(c)
             costs.append(cost)
-            lines.append(String(format: "swipe %2d: p95 %.2f most %.1f release %.1f ms; ", n, cost.p95, cost.most, cost.release) + c.description)
+            lines.append(String(format: "swipe %2d: p95 %.2f most %.1f release %.1f ms, quiet after %.1f s; ", n, cost.p95, cost.most, cost.release, waited) + c.description)
         }
         let log = lines.joined(separator: "\n")
         print("SWIPE GROWTH\n" + log)
