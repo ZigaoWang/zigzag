@@ -81,13 +81,10 @@ class SidebarRowView: InteractiveView {
         let base: NSColor?
         // While the list slides the card here from the row it was on, this row leaves its own card to it.
         let showsCard = (isSelected && !holdsCardBack) || isLifted
-        // A row explicitly picked with ⌘ or ⇧ shows its blue mark over the selected card too; an unmarked active row
-        // keeps the normal card style.
-        if isMarked {
+        if showsCard {
+            base = isHovered ? Tokens.Chrome.cardHover : Tokens.Chrome.card
+        } else if isMarked {
             base = Brand.Theme.for(self).accent.withAlphaComponent(isHovered ? 0.26 : 0.2)
-        } else if showsCard {
-            base = isLifted ? Brand.Theme.for(self).liftedCard
-                : isHovered ? Tokens.Chrome.cardHover : Tokens.Chrome.card
         } else if isSelected {
             // Waiting for the sliding card: no wash of its own under the pointer, so one card arrives, not a second box.
             base = nil
@@ -109,7 +106,6 @@ class SidebarRowView: InteractiveView {
         // up to carry stands off the list.
         if isLifted {
             setLifted(true)
-            layer?.borderColor = cgColor(Brand.Theme.for(self).accent.withAlphaComponent(0.45))
         } else {
             Tokens.Motion.withoutAnimation {
                 // An open pinned page has its wash and no edge (#351).

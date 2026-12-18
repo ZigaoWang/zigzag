@@ -62,14 +62,12 @@ struct FolderSelectionTests {
         let space = try #require(Library.shared.space(id))
         let theme = Brand.Theme.of(space)
         let appearance = NSAppearance(named: .aqua)!
-        var background = space.background, stored = theme.frameTint, lifted = theme.liftedCard
+        var background = space.background, stored = theme.frameTint
         appearance.performAsCurrentDrawingAppearance {
             background = space.background.usingColorSpace(.sRGB) ?? background
             stored = theme.frameTint?.usingColorSpace(.sRGB)
-            lifted = theme.liftedCard.usingColorSpace(.sRGB) ?? lifted
         }
         #expect(stored == background)
-        #expect(Brand.relativeLuminance(lifted) > Brand.relativeLuminance(background))
     }
 
     /// ⇧-click over folders and pages keeps the list's order, and a picked folder leaves its own pages and subfolders

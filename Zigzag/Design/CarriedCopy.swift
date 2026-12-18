@@ -39,8 +39,6 @@ final class CarriedCopy {
     /// How far the card leads the pointer, read by a test against its own place.
     var debugLead: CGFloat { lead }
     var debugStackBadgeText: String? { stackBadge?.stringValue }
-    var debugDeckFill: NSColor? { card.layer?.backgroundColor.flatMap { NSColor(cgColor: $0) } }
-    var debugDeckBorder: NSColor? { card.layer?.borderColor.flatMap { NSColor(cgColor: $0) } }
     #endif
     private static let margin: CGFloat = 20
 
@@ -100,8 +98,11 @@ final class CarriedCopy {
         var fill: CGColor?
         appearance.performAsCurrentDrawingAppearance { fill = ground?.cgColor }
         card.layer?.backgroundColor = fill
-        card.layer?.borderWidth = 1
-        card.layer?.borderColor = deck.edge.cgColor
+        // A carried set takes the space's edge; one row keeps its own look.
+        if let stack, stack.total > 1 {
+            card.layer?.borderWidth = 1
+            card.layer?.borderColor = deck.edge.cgColor
+        }
         content.addSubview(card)
         picture.image = image
         picture.imageScaling = .scaleNone
@@ -115,30 +116,28 @@ final class CarriedCopy {
         card.frame = frame(alternate: false)
         picture.frame = card.bounds
         alternate?.view.frame = card.bounds
-        if let stack { showStack(stack, in: content, fill: fill, appearance: appearance) }
+        if let stack, stack.total > 1 { showStack(stack, in: content, fill: fill, appearance: appearance) }
         updateShadow()
         follow(screenPoint)
     }
 
-    /// Draws the count of every carried item, with up to two more cards behind the top one for a set.
+    /// Draws the count of a carried set, with up to two more cards behind the top one.
     private func showStack(_ stack: Stack, in content: NSView, fill: CGColor?, appearance: NSAppearance) {
-        if stack.total > 1 {
-            var backFill: CGColor?, edge: CGColor?
-            appearance.performAsCurrentDrawingAppearance {
-                backFill = fill?.copy(alpha: 0.65) ?? spaceTheme.panel.withAlphaComponent(0.65).cgColor
-                edge = spaceTheme.accent.withAlphaComponent(0.45).cgColor
-            }
-            for step in (1...min(2, stack.total - 1)).reversed() {
-                let back = NSView(frame: card.frame.insetBy(dx: CGFloat(step) * 3, dy: 0)
-                    .offsetBy(dx: -CGFloat(step) * 4, dy: CGFloat(step) * 4))
-                back.wantsLayer = true
-                back.layer?.cornerRadius = radius
-                back.layer?.cornerCurve = .continuous
-                back.layer?.backgroundColor = backFill
-                back.layer?.borderWidth = 1
-                back.layer?.borderColor = edge
-                content.addSubview(back, positioned: .below, relativeTo: card)
-            }
+        var backFill: CGColor?, edge: CGColor?
+        appearance.performAsCurrentDrawingAppearance {
+            backFill = fill?.copy(alpha: 0.65) ?? spaceTheme.panel.withAlphaComponent(0.65).cgColor
+            edge = spaceTheme.accent.withAlphaComponent(0.45).cgColor
+        }
+        for step in (1...min(2, stack.total - 1)).reversed() {
+            let back = NSView(frame: card.frame.insetBy(dx: CGFloat(step) * 3, dy: 0)
+                .offsetBy(dx: -CGFloat(step) * 4, dy: CGFloat(step) * 4))
+            back.wantsLayer = true
+            back.layer?.cornerRadius = radius
+            back.layer?.cornerCurve = .continuous
+            back.layer?.backgroundColor = backFill
+            back.layer?.borderWidth = 1
+            back.layer?.borderColor = edge
+            content.addSubview(back, positioned: .below, relativeTo: card)
         }
         let colors = Self.badgeColors(for: spaceTheme, appearance: appearance)
         let badge = NSTextField(labelWithString: Self.stackText(for: stack))

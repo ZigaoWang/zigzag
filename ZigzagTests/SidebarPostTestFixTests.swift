@@ -389,8 +389,8 @@ struct SidebarPostTestFixTests {
         #expect(Library.shared.snapshot == starting)
     }
 
-    /// A plain drag of one unmarked row carries the same one-count badge as a picked row.
-    @Test func anUnmarkedSingleRowDragStillShowsAOneBadge() throws {
+    /// A plain drag of one unmarked row is carried as before: no count, no deck.
+    @Test func anUnmarkedSingleRowDragShowsNoCount() throws {
         let space = Library.shared.spaces[0].id
         let manager = TabManager(spaceID: space)
         let tab = manager.newTab(url: URL(string: "https://example.com/single-badge")!, spaceID: space, select: true)
@@ -407,10 +407,7 @@ struct SidebarPostTestFixTests {
         #expect(list.marked.isEmpty)
         let (finger, start) = try beginRowDrag(row, in: window)
         defer { TouchCarry.starting = nil }
-        #expect(list.debugCarriedBadgeText == "1")
-        let deck = CarriedCopy.deckColors(for: Brand.Theme.for(row), appearance: row.effectiveAppearance)
-        #expect(list.debugCarriedDeckFill?.usingColorSpace(.sRGB) == deck.fill)
-        #expect(list.debugCarriedDeckBorder?.usingColorSpace(.sRGB) == deck.edge)
+        #expect(list.debugCarriedBadgeText == nil)
         finger.release(at: start)
     }
 

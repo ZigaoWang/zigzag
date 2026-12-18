@@ -2117,10 +2117,8 @@ final class SidebarListView: NSView {
 
     /// The carried card on screen, for checking where the line sits against it.
     var debugCarriedCardFrame: NSRect? { drag?.copy.visibleCardFrame }
-    /// The count over the carried card. A single row still shows "1".
+    /// The count over the carried card; nil for a single row.
     var debugCarriedBadgeText: String? { drag?.copy.debugStackBadgeText }
-    var debugCarriedDeckFill: NSColor? { drag?.copy.debugDeckFill }
-    var debugCarriedDeckBorder: NSColor? { drag?.copy.debugDeckBorder }
 
     /// How far the carried card leads the pointer.
     var debugLead: CGFloat? { drag?.copy.debugLead }
@@ -2729,11 +2727,12 @@ final class SidebarListView: NSView {
         (view as? SidebarRowView)?.isLifted = true
         let picture = CarriedCopy.picture(of: view)
         (view as? SidebarRowView)?.isLifted = false
-        let stack = CarriedCopy.Stack(total: together.count)
-        let theme = Brand.Theme.for(view)
+        // A carried set shows its count over a deck in the space's tint; one row is carried as before.
+        let stack = together.count > 1 ? CarriedCopy.Stack(total: together.count) : nil
+        let ground = stack == nil ? Tokens.Color.panelBackground
+            : CarriedCopy.deckColors(for: Brand.Theme.for(view), appearance: view.effectiveAppearance).fill
         let copy = CarriedCopy(of: view, picture: picture, grabbedAt: window.convertPoint(toScreen: event.locationInWindow),
-                               ground: CarriedCopy.deckColors(for: theme, appearance: view.effectiveAppearance).fill,
-                               radius: Tokens.Sidebar.rowRadius, stack: stack)
+                               ground: ground, radius: Tokens.Sidebar.rowRadius, stack: stack)
         // Built once for the whole drag. The carried rows are still in it, faint in their places.
         let snapshot = dragSnapshot(carrying: item, carried: carried)
         let tabs = tabSnapshot(carrying: item, carried: carried)
