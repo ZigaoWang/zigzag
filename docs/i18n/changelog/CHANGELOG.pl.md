@@ -5,7 +5,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 ## [Unreleased]
 
 ### Nowe
-- „Zgłoś problem…” jest też w menu ikony w Docku, na wypadek gdy pasek menu nie odpowiada, a raport mówi teraz, dokąd trafiały kliknięcia i klawisze w chwili jego otwarcia. ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
+- „Pokaż raport o problemie w Finderze” w menu ikony w Docku zapisuje raport o problemie i pokazuje go w Finderze, na wypadek gdy okno lub pasek menu nie odpowiada. Raport mówi teraz też, dokąd trafiały kliknięcia i klawisze w tamtej chwili. ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
 
 ### Naprawiono
 - Zamknięcie paska bocznego z krawędzi ekranu klawiszem Esc lub kliknięciem obok jego karty oddaje klawiaturę aplikacji, która była na wierzchu przed wysunięciem panelu, zamiast wysuwać na wierzch okno przeglądarki. Dzięki [Lakeland97](https://github.com/Lakeland97). ([#988](https://github.com/ZigaoWang/zigzag/issues/988))

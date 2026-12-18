@@ -5,7 +5,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 ## [Unreleased]
 
 ### Nouveautés
-- « Signaler un problème… » est aussi dans le menu de l’icône du Dock, pour quand la barre des menus ne répond pas, et le rapport indique maintenant où allaient les clics et les touches à son ouverture. ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
+- « Afficher le rapport de problème dans le Finder », dans le menu de l’icône du Dock, écrit le rapport de problème et l’affiche dans le Finder, pour quand la fenêtre ou la barre des menus ne répond pas. Le rapport indique aussi où allaient les clics et les touches à ce moment-là. ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
 
 ### Corrections
 - Fermer la barre latérale du bord de l’écran avec Échap ou en cliquant à côté de sa carte rend le clavier à l’app qui était au premier plan avant l’ouverture du panneau, au lieu d’amener la fenêtre du navigateur au premier plan. Merci à [Lakeland97](https://github.com/Lakeland97). ([#988](https://github.com/ZigaoWang/zigzag/issues/988))

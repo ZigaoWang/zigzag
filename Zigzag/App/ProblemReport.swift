@@ -144,6 +144,15 @@ enum ProblemReport {
                    symbol: "paperclip", duration: 6, in: controller)
     }
 
+    /// From the Dock, for when the window doesn't answer (#993): written with `input` and shown in Finder, no sheet.
+    @discardableResult
+    static func saveAndReveal(input: InputState,
+                              reveal: @escaping @MainActor ([URL]) -> Void = { NSWorkspace.shared.activateFileViewerSelecting($0) }) async -> URL? {
+        guard let report = await write(input: input) else { AlertSound.beep(); return nil }
+        reveal([report])
+        return report
+    }
+
     /// Writes the report and returns where, or nil if it couldn't be saved. What's open is read here, the rest
     /// (the crash reports on disk, the file itself) away from the main thread.
     static func write(input: InputState? = nil) async -> URL? {
@@ -314,7 +323,7 @@ enum ProblemReport {
         func yesNo(_ on: Bool) -> String { on ? "yes" : "no" }
         let total = input.monitors.values.reduce(0, +)
         let owners = input.monitors.sorted { $0.key < $1.key }.map { "\($0.key) \($0.value)" }
-        return ["", "Input, as Report a Problem opened",
+        return ["", "Input, when the report was asked for",
                 "Zigzag in front: \(yesNo(input.appActive))",
                 "Key window: \(describe(input.key))",
                 "Main window: \(describe(input.main))",

@@ -5,7 +5,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 ## [Unreleased]
 
 ### Yeni Özellikler
-- Menü çubuğu yanıt vermediğinde kullanmak için Sorun Bildir… artık Dock simgesinin menüsünde de var; rapor da açıldığı anda tıklamaların ve tuşların nereye gittiğini söylüyor. ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
+- Pencere ya da menü çubuğu yanıt vermediğinde kullanmak için Dock simgesinin menüsündeki Sorun Raporunu Finder’da Göster, sorun raporunu yazıp Finder’da gösterir. Rapor artık o anda tıklamaların ve tuşların nereye gittiğini de söylüyor. ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
 
 ### Düzeltmeler
 - Ekran kenarından açılan kenar çubuğunu Esc ile ya da kartının yanına tıklayarak kapatmak, tarayıcı penceresini öne getirmek yerine panel açılmadan önce önde olan uygulamaya klavyeyi geri verir. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#988](https://github.com/ZigaoWang/zigzag/issues/988))

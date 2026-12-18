@@ -5,7 +5,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 ## [Unreleased]
 
 ### Novo
-- “Relatar um problema…” agora também está no menu do ícone no Dock, para quando a barra de menus não responde, e o relatório diz para onde iam os cliques e as teclas quando ele foi aberto. ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
+- “Mostrar relatório do problema no Finder”, no menu do ícone no Dock, grava o relatório do problema e o mostra no Finder, para quando a janela ou a barra de menus não responde. O relatório agora também diz para onde iam os cliques e as teclas naquele momento. ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
 
 ### Corrigido
 - Fechar a barra lateral pela borda da tela com Esc ou clicando ao lado do cartão devolve o teclado ao app que estava em primeiro plano antes de o painel aparecer, em vez de trazer a janela do navegador para a frente. Obrigado a [Lakeland97](https://github.com/Lakeland97). ([#988](https://github.com/ZigaoWang/zigzag/issues/988))

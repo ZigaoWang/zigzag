@@ -5,7 +5,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 ## [Unreleased]
 
 ### Neu
-- „Problem melden …“ gibt es jetzt auch im Menü des Dock-Symbols, falls die Menüleiste nicht reagiert, und der Bericht sagt jetzt, wohin Klicks und Tasten beim Öffnen gingen. ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
+- „Problembericht im Finder zeigen“ im Menü des Dock-Symbols schreibt den Problembericht und zeigt ihn im Finder, falls das Fenster oder die Menüleiste nicht reagiert. Der Bericht sagt jetzt auch, wohin Klicks und Tasten in dem Moment gingen. ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
 
 ### Behoben
 - Schließt du die Seitenleiste am Bildschirmrand mit Esc oder einem Klick neben ihrer Karte, geht die Tastatur zurück an die App, die vor dem Öffnen des Bereichs vorne war, statt das Browserfenster nach vorne zu holen. Danke an [Lakeland97](https://github.com/Lakeland97). ([#988](https://github.com/ZigaoWang/zigzag/issues/988))

@@ -5,7 +5,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 ## [Unreleased]
 
 ### Nieuw
-- ‘Meld een probleem…’ staat nu ook in het menu van het Dock-symbool, voor als de menubalk niet reageert, en het rapport zegt nu waar klikken en toetsen heen gingen toen het openging. ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
+- ‘Toon probleemrapport in Finder’ in het menu van het Dock-symbool schrijft het probleemrapport en toont het in Finder, voor als het venster of de menubalk niet reageert. Het rapport zegt nu ook waar klikken en toetsen op dat moment heen gingen. ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
 
 ### Opgelost
 - Sluit je de zijbalk aan de schermrand met Esc of door naast de kaart te klikken, dan gaat het toetsenbord terug naar de app die voor het openen van het paneel op de voorgrond stond, in plaats van dat het browservenster naar voren komt. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#988](https://github.com/ZigaoWang/zigzag/issues/988))

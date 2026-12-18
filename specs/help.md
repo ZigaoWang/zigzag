@@ -14,9 +14,10 @@
   No test yet.
 - Email Report when mail links open in a web browser (webmail) → the email still opens there, the report shows in Finder to drag in, and the sheet stays, with the address to copy. Zigzag never changes which app handles mail.
   Test: ReportChannelsTests.aMailHandlerThatOpensWebPagesIsABrowser
-- The Dock icon's menu → Report a Problem… opens the same sheet, for when the menu bar doesn't answer.
-  Test: InputReportTests.theDockMenuReportsAProblem
-- Help › Report a Problem → says where clicks and keys went as it opened, before any window came forward for it: whether Zigzag was in front, the key and main windows' kinds (browser, Zigzag Mini, app window, panel) and whether each was visible, the first responder's class, any modal window, attached sheets, shown windows ignoring the mouse, whether Zigzag Mini's link wake was holding windows, whether a finger was down or holding, and how many event monitors Zigzag had, by the file that added each. Never a title or an address.
+- The Dock icon's menu → Show Problem Report in Finder writes the whole report where Show Report does and shows it selected in Finder, with no sheet to click, for when the window or the menu bar doesn't answer. Help › Report a Problem stays as it is.
+  Test: InputReportTests.theDockMenuShowsTheReportInFinder
+  Test: InputReportTests.savingFromTheDockWritesTheReportWithItsInputAndShowsIt
+- Help › Report a Problem → says where clicks and keys went when the report was asked for, before any window came forward for it: whether Zigzag was in front, the key and main windows' kinds (browser, Zigzag Mini, app window, panel) and whether each was visible, the first responder's class, any modal window, attached sheets, shown windows ignoring the mouse, whether Zigzag Mini's link wake was holding windows, whether a finger was down or holding, and how many event monitors Zigzag had, by the file that added each. Never a title or an address.
   Test: InputReportTests.theInputSectionSaysWhereClicksAndKeysGo
   Test: InputReportTests.aClearWindowAndNothingHeldReadPlainly
   Test: InputReportTests.monitorsCountByTheirOwnerUntilRemoved

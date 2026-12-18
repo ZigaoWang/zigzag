@@ -5,7 +5,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 ## [Unreleased]
 
 ### Novità
-- «Segnala un problema…» è anche nel menu dell’icona nel Dock, per quando la barra dei menu non risponde, e il resoconto ora dice dove andavano clic e tasti quando si è aperto. ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
+- «Mostra il rapporto del problema nel Finder», nel menu dell’icona nel Dock, scrive il rapporto del problema e lo mostra nel Finder, per quando la finestra o la barra dei menu non rispondono. Il rapporto ora dice anche dove andavano clic e tasti in quel momento. ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
 
 ### Correzioni
 - Chiudere la barra laterale dal bordo dello schermo con Esc o cliccando accanto alla sua scheda restituisce la tastiera all’app che era in primo piano prima che comparisse il pannello, invece di portare avanti la finestra del browser. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#988](https://github.com/ZigaoWang/zigzag/issues/988))

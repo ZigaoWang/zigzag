@@ -647,8 +647,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                      keyEquivalent: "").target = self
         // Here too, for when the menu bar doesn't answer (#993).
         menu.addItem(.separator())
-        menu.addItem(withTitle: String(localized: "Report a Problem…", comment: "Help menu item."), action: #selector(reportProblem(_:)),
-                     keyEquivalent: "").target = self
+        menu.addItem(withTitle: String(localized: "Show Problem Report in Finder", comment: "Item in the Dock icon's menu: writes the problem report and shows it in Finder."),
+                     action: #selector(showProblemReportInFinder(_:)), keyEquivalent: "").target = self
         return menu
     }
 
@@ -830,6 +830,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Read before a window is brought forward for the sheet.
         let input = ProblemReport.inputNow
         frontBrowserWindow().map { ProblemReport.show(in: $0, input: input) }
+    }
+
+    /// The Dock's: the report written as things are now and shown in Finder, with no sheet to click (#993).
+    @objc func showProblemReportInFinder(_ sender: Any?) {
+        let input = ProblemReport.inputNow
+        Task { await ProblemReport.saveAndReveal(input: input) }
     }
     /// Help › Zigzag on GitHub: the source, issues and releases, opened in a tab here.
     @objc func showSourceCode(_ sender: Any?) {

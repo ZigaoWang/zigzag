@@ -5,7 +5,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 ## [Unreleased]
 
 ### 新機能
-- メニューバーが反応しないときのために、「問題を報告…」をDockアイコンのメニューにも追加しました。レポートには、開いた時点でクリックとキー入力がどこに届いていたかも記録されます。 ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
+- ウインドウやメニューバーが反応しないときのために、Dockアイコンのメニューの「問題レポートをFinderに表示」で問題レポートを書き出してFinderに表示できるようになりました。レポートには、その時点でクリックとキー入力がどこに届いていたかも記録されます。 ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
 
 ### 修正
 - 画面の端から出すサイドバーを Esc やカードの外側をクリックして閉じると、ブラウザウインドウが前面に出るのではなく、パネルが出る前に使っていたアプリにキーボードが戻ります。[Lakeland97](https://github.com/Lakeland97) さんに感謝します。 ([#988](https://github.com/ZigaoWang/zigzag/issues/988))

@@ -6,7 +6,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 ## [Unreleased]
 
 ### New
-- Report a Problem… is in the Dock icon's menu too, for when the menu bar doesn't answer, and the report now says where clicks and keys were going as it opened. ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
+- Show Problem Report in Finder in the Dock icon's menu writes the problem report and shows it in Finder, for when the window or the menu bar doesn't answer. The report now also says where clicks and keys were going when it was asked for. ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
 
 ### Fixed
 - Closing the sidebar from the screen edge with Esc or by clicking beside its card gives the keyboard back to the app that was in front before the panel came out, instead of bringing the browser window forward. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
