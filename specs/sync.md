@@ -150,7 +150,6 @@
   Test: SyncTests.aSecondMacsFirstSpaceIsMatchedByNameNotCopied
 - Something this Mac and iCloud both have under the same ID → matched by that ID before anything is matched by name or address, so another item's match never takes its record; the merge comes out the same whatever order it reads them in.
   Test: SyncTests.aFolderWithTheSameIDKeepsItsRecordWhateverTheOrder
-  Test: SyncTests.theFirstMergeMatchesTheWalkedOne
 - Two pinned pages or favorites whose addresses differ only after the # (a web app's views) → stay two.
   Test: SyncTests.pinsThatDifferOnlyAfterTheHashStayTwo
 - The first Mac to turn sync on, finding iCloud empty → claims it with one record, saved only if no other Mac's claim is there, sends its library, then marks the claim complete. The claim stays until iCloud's copy is removed or reset.
