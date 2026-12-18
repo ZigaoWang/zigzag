@@ -415,6 +415,20 @@
   Test: FramePacingTests.aPageThatCantKeepUpAfterClicksIsHeldNear60
   Test: FramePacingTests.aPageKeepingUpAfterClicksStaysAtTheFullRate
   Test: FramePacingTests.aHeavyPageIsHeldAfterClicks
+- A page on a display faster than 60 Hz that answers clicks and keys late, a task queued as each comes running 100 ms or more after it in two of the last three, even while it draws on the display's beat (a YouTube video page on a 160 Hz display) → held near 60 fps the same way, at 160 Hz, 120 Hz or any rate above 60; on a 60 Hz display it isn't judged. Held, answering in time keeps it held; answering no quicker lets it go back to the full rate, judged by its frames only from then on, and its site isn't let go for good.
+  Test: FramePacingTests.aPageAnsweringLateIsHeldThoughItsFramesKeepUp
+  Test: FramePacingTests.clicksAnsweredInTimeHoldNothing
+  Test: FramePacingTests.theRuleOnA160A120AndA60HzDisplay
+  Test: FramePacingTests.aHoldForLateAnswersStaysOnlyWhenItHelps
+  Test: FramePacingTests.aHoldForAnswersFromBeforeIsMeasuredAgain
+  Test: FramePacingTests.aRealPageAnsweringLateIsHeldByItsAnswers
+- A window moved to a display at another rate → its pages are judged at the rate of the display they're on now, never with frames from the one before; a page held there takes the setting as any held page does.
+  Test: FramePacingTests.aWindowMovedToAFasterDisplayIsJudgedThere
+  Test: FramePacingTests.framesFromAnotherDisplayAreNotMixedIn
+- A page held near 60 → only that page's setting changes; other pages, new ones, and Zigzag's own sidebar, swipes and animations keep the display's full rate.
+  Test: FramePacingTests.holdingAPageLeavesZigzagAtTheFullRate
+- The same report, for a site held for late answers → says so: answering clicks late.
+  Test: FreezeReportTests.theReportSaysASiteHeldForLateAnswers
 
 ## Mini player
 - Leave a tab while a video plays with sound you can hear (it has a sound track, it isn't muted, its volume is above zero, and its tab is playing sound, as its row's speaker shows), at least 320 by 180 and half of it in view → it follows you into the mini player, every time you leave: however it started (you pressed play, it opened from a link or a thumbnail, the page played it next), however long it has played and however short it is.
