@@ -4,6 +4,9 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
+### Opgelost
+- Sluit je de zijbalk aan de schermrand met Esc of door naast de kaart te klikken, dan gaat het toetsenbord terug naar de app die voor het openen van het paneel op de voorgrond stond, in plaats van dat het browservenster naar voren komt. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nieuw
@@ -33,7 +36,6 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ### Opgelost
 - In de zijbalk vanaf de schermrand brengt de aanwijzer op de tegel van een vastgezet tabblad of een favoriet nu de pagina naast de zijbalk, zoals op de rij van een tabblad. Op de tegel van een Split View of tegelgroep komt de pagina van het deel onder de aanwijzer. Met dank aan [Lakeland97](https://github.com/Lakeland97) voor de melding. ([#982](https://github.com/ZigaoWang/zigzag/issues/982))
-- Sluit je de zijbalk aan de schermrand met Esc of door naast de kaart te klikken, dan gaat het toetsenbord terug naar de app die voor het openen van het paneel op de voorgrond stond, in plaats van dat het browservenster naar voren komt. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
 - Een live map bewaart nu feeditems waarvan de enige link een magnet:-link is, met de naam uit de link als titel. Open je er een, dan gaat die naar je linkregel of naar de app die magnet-links opent, en blijft er geen tabblad achter. Met dank aan [Lakeland97](https://github.com/Lakeland97) voor de melding. ([#976](https://github.com/ZigaoWang/zigzag/issues/976))
 - Met Knijp om alle tabbladen te tonen aan blijft knijpen op een kaart of een andere pagina die knijpen zelf afhandelt, op het trackpad en op een touchscreen in de pagina, in plaats van alle tabbladen te tonen. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#974](https://github.com/ZigaoWang/zigzag/issues/974))
 - Met de adresbalk op Automatisch verbergen blijft een pagina die bij het laden al scrollmeldingen aanzette, zijn scroll volgen, en de aanwijzer bovenaan het venster brengt de balk terug; een kaart in Alle tabbladen tonen gaat open als je er met het trackpad op uitzoomt. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#972](https://github.com/ZigaoWang/zigzag/issues/972))

@@ -4,6 +4,9 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 
 ## [Unreleased]
 
+### 修正
+- 画面の端から出すサイドバーを Esc やカードの外側をクリックして閉じると、ブラウザウインドウが前面に出るのではなく、パネルが出る前に使っていたアプリにキーボードが戻ります。[Lakeland97](https://github.com/Lakeland97) さんに感謝します。 ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
+
 ## [1.1.0] - 2026-12-18
 
 ### 新機能
@@ -33,7 +36,6 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 
 ### 修正
 - 画面の端から出すサイドバーで、固定タブやお気に入りのタイルにポインタを置くと、タブの行と同じように、そのページがサイドバーの横に出るようになりました。Split Viewやタイルグループのタイルでは、ポインタの下の部分のページが出ます。 報告してくれた[Lakeland97](https://github.com/Lakeland97)さん、ありがとうございます。 ([#982](https://github.com/ZigaoWang/zigzag/issues/982))
-- 画面の端から出すサイドバーを Esc やカードの外側をクリックして閉じると、ブラウザウインドウが前面に出るのではなく、パネルが出る前に使っていたアプリにキーボードが戻ります。[Lakeland97](https://github.com/Lakeland97) さんに感謝します。 ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
 - ライブフォルダは、リンクがmagnet:リンクだけのフィードの項目も残すようになり、リンク内の名前をタイトルにします。開くとリンクのルールか、magnetリンクを開くAppに渡され、タブは残りません。 報告してくれた[Lakeland97](https://github.com/Lakeland97)さん、ありがとうございます。 ([#976](https://github.com/ZigaoWang/zigzag/issues/976))
 - 「ピンチですべてのタブを表示」がオンのとき、地図などピンチを自分で処理するページでピンチインしても、トラックパッドでもタッチスクリーンでもすべてのタブは表示されず、ピンチはページに残ります。[Lakeland97](https://github.com/Lakeland97)さん、ありがとうございます。([#974](https://github.com/ZigaoWang/zigzag/issues/974))
 - アドレスバーが「自動的に隠す」のとき、読み込み時にスクロール通知をオンにしたページもスクロールに追従し、ウインドウ上端のポインタでバーが戻ります。トラックパッドで「すべてのタブを表示」のカードをピンチアウトすると、そのカードが開きます。[Lakeland97](https://github.com/Lakeland97)さん、ありがとうございます。([#972](https://github.com/ZigaoWang/zigzag/issues/972))

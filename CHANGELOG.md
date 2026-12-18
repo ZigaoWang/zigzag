@@ -5,6 +5,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
+### Fixed
+- Closing the sidebar from the screen edge with Esc or by clicking beside its card gives the keyboard back to the app that was in front before the panel came out, instead of bringing the browser window forward. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
+
 ## [1.1.0] - 2026-12-18
 
 ### New
@@ -34,7 +37,6 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ### Fixed
 - In the sidebar from the screen edge, resting the pointer on a pinned tab's tile or a favorite's tile now brings its page out beside the sidebar, as resting on a tab row does. On a split's or tile group's tile, the part under the pointer is the page that comes out. Thanks to [Lakeland97](https://github.com/Lakeland97) for the report. ([#982](https://github.com/ZigaoWang/zigzag/issues/982))
-- Closing the sidebar from the screen edge with Esc or by clicking beside its card gives the keyboard back to the app that was in front before the panel came out, instead of bringing the browser window forward. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
 - A live folder keeps feed entries whose only link is a magnet link, titled by the name in the link. Opening one hands it to your link rule or to the app that opens magnet links, and leaves no tab behind. Thanks to [Lakeland97](https://github.com/Lakeland97) for the report. ([#976](https://github.com/ZigaoWang/zigzag/issues/976))
 - With Pinch to Show All Tabs on, pinching in on a map or another page that handles pinch itself keeps the pinch in the page, on the trackpad and on a touch screen, instead of opening Show All Tabs. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#974](https://github.com/ZigaoWang/zigzag/issues/974))
 - With the address bar on Autohide, a page that turned scroll reports on as it loaded keeps following its scroll, and the pointer at the window’s top brings the bar back; pinching out on a card in Show All Tabs with the trackpad opens it. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#972](https://github.com/ZigaoWang/zigzag/issues/972))

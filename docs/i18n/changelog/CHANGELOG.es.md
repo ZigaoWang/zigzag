@@ -4,6 +4,9 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ## [Unreleased]
 
+### Correcciones
+- Cerrar la barra lateral del borde de la pantalla con Esc o haciendo clic junto a su tarjeta devuelve el teclado a la app que estaba al frente antes de que saliera el panel, en lugar de traer al frente la ventana del navegador. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nuevo
@@ -33,7 +36,6 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ### Correcciones
 - En la barra lateral desde el borde de la pantalla, dejar el puntero sobre el mosaico de una pestaña fijada o de un favorito ahora saca su página junto a la barra lateral, como al dejarlo sobre la fila de una pestaña. En el mosaico de un Split View o de un grupo de mosaicos sale la página de la parte bajo el puntero. Gracias a [Lakeland97](https://github.com/Lakeland97) por avisarnos. ([#982](https://github.com/ZigaoWang/zigzag/issues/982))
-- Cerrar la barra lateral del borde de la pantalla con Esc o haciendo clic junto a su tarjeta devuelve el teclado a la app que estaba al frente antes de que saliera el panel, en lugar de traer al frente la ventana del navegador. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
 - Una carpeta en vivo ahora conserva las entradas del feed cuyo único enlace es un enlace magnet:, con el nombre del enlace como título. Al abrir una, pasa a tu regla de enlaces o a la app que abre enlaces magnet, y no queda ninguna pestaña. Gracias a [Lakeland97](https://github.com/Lakeland97) por avisarnos. ([#976](https://github.com/ZigaoWang/zigzag/issues/976))
 - Con Pellizcar para mostrar todas las pestañas activado, pellizcar en un mapa u otra página que maneja el pellizco por su cuenta deja el pellizco en la página, en el trackpad y en una pantalla táctil, en lugar de mostrar todas las pestañas. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#974](https://github.com/ZigaoWang/zigzag/issues/974))
 - Con la barra de direcciones en Ocultar automáticamente, una página que activó sus avisos de desplazamiento al cargar sigue su desplazamiento, y el puntero en la parte superior de la ventana devuelve la barra; pellizcar hacia fuera sobre una tarjeta en Mostrar todas las pestañas con el trackpad la abre. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#972](https://github.com/ZigaoWang/zigzag/issues/972))

@@ -4,6 +4,9 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
+### Naprawiono
+- Zamknięcie paska bocznego z krawędzi ekranu klawiszem Esc lub kliknięciem obok jego karty oddaje klawiaturę aplikacji, która była na wierzchu przed wysunięciem panelu, zamiast wysuwać na wierzch okno przeglądarki. Dzięki [Lakeland97](https://github.com/Lakeland97). ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nowe
@@ -33,7 +36,6 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ### Naprawiono
 - Na pasku bocznym z krawędzi ekranu wskaźnik zatrzymany na kafelku przypiętej karty lub ulubionej strony wysuwa teraz jej stronę obok paska, tak jak na wierszu karty. Na kafelku Split View lub grupy kafelków wysuwa się strona części pod wskaźnikiem. Podziękowania dla [Lakeland97](https://github.com/Lakeland97) za zgłoszenie. ([#982](https://github.com/ZigaoWang/zigzag/issues/982))
-- Zamknięcie paska bocznego z krawędzi ekranu klawiszem Esc lub kliknięciem obok jego karty oddaje klawiaturę aplikacji, która była na wierzchu przed wysunięciem panelu, zamiast wysuwać na wierzch okno przeglądarki. Dzięki [Lakeland97](https://github.com/Lakeland97). ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
 - Folder na żywo zachowuje teraz wpisy kanału, których jedynym linkiem jest link magnet:, z nazwą z linku jako tytułem. Otwarcie takiego wpisu przekazuje go do Twojej reguły linków albo aplikacji otwierającej linki magnet i nie zostawia karty. Podziękowania dla [Lakeland97](https://github.com/Lakeland97) za zgłoszenie. ([#976](https://github.com/ZigaoWang/zigzag/issues/976))
 - Gdy opcja Zsuń palce, aby pokazać wszystkie karty jest włączona, zsunięcie palców na mapie lub innej stronie, która sama obsługuje zsuwanie, zostawia gest na stronie, na gładziku i na ekranie dotykowym, zamiast pokazywać wszystkie karty. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#974](https://github.com/ZigaoWang/zigzag/issues/974))
 - Gdy pasek adresu jest ustawiony na Ukrywaj automatycznie, strona, która włączyła raporty przewijania podczas ładowania, nadal podąża za przewijaniem, a wskaźnik u góry okna przywraca pasek; karta w Pokaż wszystkie karty otwiera się po rozsunięciu palcami na trackpadzie. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#972](https://github.com/ZigaoWang/zigzag/issues/972))

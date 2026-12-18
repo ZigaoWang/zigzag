@@ -4,6 +4,9 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ## [Unreleased]
 
+### Correzioni
+- Chiudere la barra laterale dal bordo dello schermo con Esc o cliccando accanto alla sua scheda restituisce la tastiera all’app che era in primo piano prima che comparisse il pannello, invece di portare avanti la finestra del browser. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
+
 ## [1.1.0] - 2026-12-18
 
 ### Novità
@@ -33,7 +36,6 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ### Correzioni
 - Nella barra laterale dal bordo dello schermo, lasciare il puntatore sul riquadro di un pannello fissato o di un preferito ora fa uscire la sua pagina accanto alla barra, come sulla riga di un pannello. Sul riquadro di una vista divisa o di un gruppo di riquadri esce la pagina della parte sotto il puntatore. Grazie a [Lakeland97](https://github.com/Lakeland97) per la segnalazione. ([#982](https://github.com/ZigaoWang/zigzag/issues/982))
-- Chiudere la barra laterale dal bordo dello schermo con Esc o cliccando accanto alla sua scheda restituisce la tastiera all’app che era in primo piano prima che comparisse il pannello, invece di portare avanti la finestra del browser. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
 - Una cartella live ora mantiene le voci del feed il cui unico link è un link magnet:, con il nome nel link come titolo. Aprirne una la passa alla tua regola per i link o all’app che apre i link magnet, senza lasciare nessuna scheda. Grazie a [Lakeland97](https://github.com/Lakeland97) per la segnalazione. ([#976](https://github.com/ZigaoWang/zigzag/issues/976))
 - Con Pizzica per mostrare tutti i pannelli attivo, pizzicare su una mappa o un’altra pagina che gestisce il pizzico da sola lascia il pizzico nella pagina, sul trackpad e su uno schermo touch, invece di mostrare tutti i pannelli. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#974](https://github.com/ZigaoWang/zigzag/issues/974))
 - Con la barra degli indirizzi su Nascondi automaticamente, una pagina che ha attivato i rapporti di scorrimento durante il caricamento continua a seguire lo scorrimento, e il puntatore in cima alla finestra riporta la barra; pizzicare verso l’esterno su una scheda in Mostra tutte le schede con il trackpad la apre. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#972](https://github.com/ZigaoWang/zigzag/issues/972))
