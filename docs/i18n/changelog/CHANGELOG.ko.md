@@ -4,6 +4,9 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 
 ## [Unreleased]
 
+### 새로운 기능
+- 메뉴 막대가 응답하지 않을 때를 위해 ‘문제 보고…’가 Dock 아이콘 메뉴에도 생겼고, 보고서에는 이제 열린 순간 클릭과 키 입력이 어디로 가고 있었는지가 담깁니다. ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
+
 ### 수정 사항
 - 화면 가장자리에서 꺼낸 사이드바를 Esc로 닫거나 카드 옆을 클릭해 닫으면, 브라우저 창이 앞으로 오는 대신 패널이 나오기 전에 쓰던 앱으로 키보드가 돌아갑니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
 - ‘핀치하여 모든 탭 보기’가 켜져 있을 때 지도 위의 검색 필드처럼 핀치를 쓰지 않는 페이지 부분에서 핀치 인하면 이제 모든 탭이 열립니다. 핀치로 확대/축소하는 지도에서는 여전히 핀치가 지도에 남습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#986](https://github.com/ZigaoWang/zigzag/issues/986))

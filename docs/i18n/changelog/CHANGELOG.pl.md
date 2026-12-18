@@ -4,6 +4,9 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
+### Nowe
+- „Zgłoś problem…” jest też w menu ikony w Docku, na wypadek gdy pasek menu nie odpowiada, a raport mówi teraz, dokąd trafiały kliknięcia i klawisze w chwili jego otwarcia. ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
+
 ### Naprawiono
 - Zamknięcie paska bocznego z krawędzi ekranu klawiszem Esc lub kliknięciem obok jego karty oddaje klawiaturę aplikacji, która była na wierzchu przed wysunięciem panelu, zamiast wysuwać na wierzch okno przeglądarki. Dzięki [Lakeland97](https://github.com/Lakeland97). ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
 - Gdy opcja Zsuń palce, aby pokazać wszystkie karty jest włączona, zsunięcie palców nad częścią strony, która nie korzysta z tego gestu, np. nad polem wyszukiwania na mapie, pokazuje teraz wszystkie karty. Mapa, która przybliża się tym gestem, nadal zatrzymuje go dla siebie. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#986](https://github.com/ZigaoWang/zigzag/issues/986))

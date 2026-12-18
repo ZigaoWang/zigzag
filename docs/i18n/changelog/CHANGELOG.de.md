@@ -4,6 +4,9 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
+### Neu
+- „Problem melden …“ gibt es jetzt auch im Menü des Dock-Symbols, falls die Menüleiste nicht reagiert, und der Bericht sagt jetzt, wohin Klicks und Tasten beim Öffnen gingen. ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
+
 ### Behoben
 - Schließt du die Seitenleiste am Bildschirmrand mit Esc oder einem Klick neben ihrer Karte, geht die Tastatur zurück an die App, die vor dem Öffnen des Bereichs vorne war, statt das Browserfenster nach vorne zu holen. Danke an [Lakeland97](https://github.com/Lakeland97). ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
 - Mit „Zum Einblenden aller Tabs zusammenziehen“ an blendet ein Zusammenziehen über einem Teil einer Seite, der das Zusammenziehen nicht nutzt, etwa einem Suchfeld über einer Karte, jetzt alle Tabs ein. Eine Karte, die mit dem Zusammenziehen zoomt, behält es weiterhin. Danke an [Lakeland97](https://github.com/Lakeland97). ([#986](https://github.com/ZigaoWang/zigzag/issues/986))

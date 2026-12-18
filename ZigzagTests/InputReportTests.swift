@@ -53,4 +53,12 @@ import Testing
         #expect(EventMonitors.name("Zigzag/Window/MiniListPanel.swift") == "MiniListPanel")
         #expect(EventMonitors.name("Controls.swift") == "Controls")
     }
+
+    @Test func theDockMenuReportsAProblem() throws {
+        let delegate = try #require(NSApp.delegate as? AppDelegate)
+        let menu = try #require(delegate.applicationDockMenu(NSApp))
+        let item = try #require(menu.items.first { $0.action == #selector(AppDelegate.reportProblem(_:)) })
+        #expect(item.title == String(localized: "Report a Problem…", comment: "Help menu item."))
+        #expect(item.target === delegate)
+    }
 }

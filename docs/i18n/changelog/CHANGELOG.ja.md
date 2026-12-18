@@ -4,6 +4,9 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 
 ## [Unreleased]
 
+### 新機能
+- メニューバーが反応しないときのために、「問題を報告…」をDockアイコンのメニューにも追加しました。レポートには、開いた時点でクリックとキー入力がどこに届いていたかも記録されます。 ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
+
 ### 修正
 - 画面の端から出すサイドバーを Esc やカードの外側をクリックして閉じると、ブラウザウインドウが前面に出るのではなく、パネルが出る前に使っていたアプリにキーボードが戻ります。[Lakeland97](https://github.com/Lakeland97) さんに感謝します。 ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
 - 「ピンチですべてのタブを表示」がオンのとき、地図の上の検索フィールドなど、ピンチを使わないページの部分でピンチインすると、すべてのタブが表示されるようになりました。ピンチでズームする地図では、これまでどおりピンチは地図に残ります。[Lakeland97](https://github.com/Lakeland97)さん、ありがとうございます。([#986](https://github.com/ZigaoWang/zigzag/issues/986))

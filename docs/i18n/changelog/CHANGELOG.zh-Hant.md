@@ -9,6 +9,9 @@
 
 ## [Unreleased]
 
+### 新功能
+- 「報告問題…」現在也在 Dock 圖示的選單裡，選單列沒反應時也能打開；報告也會寫明打開那一刻點按和按鍵送到了哪裡。 ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
+
 ### 修正
 - 用 Esc 或點按卡片旁邊來關閉從螢幕邊緣拉出的側邊欄時，鍵盤會回到面板出現前在用的 App，而不是把瀏覽器視窗帶到前面。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
 - 開啟「雙指捏合以顯示所有分頁」時，在頁面上不使用捏合的部分（例如地圖上的搜尋欄位）捏合，現在會顯示所有分頁。會隨捏合縮放的地圖仍會自己保留捏合。感謝 [Lakeland97](https://github.com/Lakeland97)。([#986](https://github.com/ZigaoWang/zigzag/issues/986))

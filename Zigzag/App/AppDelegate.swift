@@ -645,6 +645,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                      keyEquivalent: "").target = self
         menu.addItem(withTitle: String(localized: "New Private Window", comment: "Item in the Dock icon's menu."), action: #selector(newPrivateWindow(_:)),
                      keyEquivalent: "").target = self
+        // Here too, for when the menu bar doesn't answer (#993).
+        menu.addItem(.separator())
+        menu.addItem(withTitle: String(localized: "Report a Problem…", comment: "Help menu item."), action: #selector(reportProblem(_:)),
+                     keyEquivalent: "").target = self
         return menu
     }
 

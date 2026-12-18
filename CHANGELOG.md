@@ -5,6 +5,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
+### New
+- Report a Problem… is in the Dock icon's menu too, for when the menu bar doesn't answer, and the report now says where clicks and keys were going as it opened. ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
+
 ### Fixed
 - Closing the sidebar from the screen edge with Esc or by clicking beside its card gives the keyboard back to the app that was in front before the panel came out, instead of bringing the browser window forward. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
 - With Pinch to Show All Tabs on, pinching in over a part of a page that doesn't use the pinch, like a search field over a map, opens Show All Tabs. A map that zooms with the pinch still keeps it. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#986](https://github.com/ZigaoWang/zigzag/issues/986))
