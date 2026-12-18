@@ -4,6 +4,8 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-18
+
 ### 새로운 기능
 - 페이지의 우클릭 메뉴에서 ‘Zigzag Mini에서 섹션 열기’를 선택하면 레시피의 재료처럼 페이지의 일부만 계속 볼 수 있습니다. 그 부분을 클릭하면 ‘항상 위에 유지’가 켜진 Mini에서 윈도우에 맞게 확대되어 열립니다. Mini 막대의 ‘전체 페이지 보기’로 나머지가 돌아옵니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#784](https://github.com/ZigaoWang/zigzag/issues/784))
 - 스페이스의 우클릭 메뉴에서 ‘가나다순 정렬’을 선택하면 고정된 폴더와 고정된 탭이 이름순으로 정렬되며, 폴더가 먼저 오고 각 폴더 안도 정렬됩니다. 고정된 Split View는 함께 유지되고, ⌘Z 한 번으로 모두 되돌릴 수 있습니다. [datarip](https://github.com/datarip) 님께 감사드립니다. ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
@@ -17,7 +19,6 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 체크 표시와 단축키가 함께 있는 Zigzag 메뉴(스페이스 버튼, 개발자 도구 등)에서 이제 Mac의 메뉴처럼 체크 표시가 맨 앞에 와서 단축키를 가리지 않습니다. ([#737](https://github.com/ZigaoWang/zigzag/issues/737))
 - 설정 › 일반의 복원…에서 이제 데이터뿐 아니라 마지막 업데이트 전의 버전으로도 돌아갈 수 있습니다. Zigzag는 업데이트할 때 그 이전 버전 하나를 보관해 두었다가, 업데이트 전의 스페이스, 탭, 방문 기록과 함께 되돌리고 그 버전으로 재시동합니다. 떠나온 버전은 저절로 다시 설치되지 않으며, 더 새로운 버전은 그대로 설치됩니다. [Lakeland97](https://github.com/Lakeland97)님께 감사드립니다. ([#720](https://github.com/ZigaoWang/zigzag/issues/720))
 - 설정 › 탭 › ⌃Tab으로 전환할 대상에 세 번째 선택지인 '이 스페이스의 최근 탭'이 추가되었습니다. ⌃Tab이 지금 있는 스페이스에서 최근에 사용한 탭을 즐겨찾기와 고정된 탭까지 포함해 차례로 오가며, 다른 스페이스로 넘어가지 않습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#746](https://github.com/ZigaoWang/zigzag/issues/746))
-- ⌘T나 ⌘L 다음에 ↓ 또는 ↑로 검색 제안으로 이동하면 그 단어가 필드에 들어가, Return을 누르기 전에 고칠 수 있습니다. Safari, Chrome, Firefox와 같습니다. 맨 위 행으로 돌아가거나 Esc를 누르면 입력한 내용으로 돌아갑니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#749](https://github.com/ZigaoWang/zigzag/issues/749))
 - 설정 › 개인정보 보호에 개인 정보 보호 윈도우에서 즐겨찾기 및 고정된 탭 보기가 생겼습니다. 끄지 않는 한 켜져 있습니다. 끄면 개인 정보 보호 윈도우의 사이드바에 해당 윈도우의 탭만 표시되고 즐겨찾기, 고정된 탭, 폴더는 보이지 않으며, ⌘1–⌘9도 그 탭만 셉니다. 일반 윈도우에는 항상 표시됩니다. [pranitnaik43](https://github.com/pranitnaik43) 님께 감사드립니다. ([#885](https://github.com/ZigaoWang/zigzag/issues/885))
 - 보기 › Split View › 새로운 Split View(⌃⇧=)로 Arc처럼 지금 보고 있는 페이지 옆에 페이지를 엽니다. ⌘T처럼 명령 막대가 열리고, 고르거나 입력한 것이 오른쪽에 Split View로 열립니다. Esc를 누르면 아무것도 바뀌지 않습니다. 설정 › 단축키에서 다른 키를 지정할 수 있습니다. ([#931](https://github.com/ZigaoWang/zigzag/issues/931))
 - 보기 › Split View에 패널에 다음 탭 표시와 패널에 이전 탭 표시(⌃⌘] 및 ⌃⌘[)가 추가되었습니다. 지금 있는 패널에 사이드바의 다음 탭이나 이전 탭이 표시되고, 그 자리에 있던 페이지는 자기 행으로 돌아갑니다. 다른 페이지는 그대로라서 한쪽에 메모를 열어 둔 채 다른 쪽에서 탭을 차례로 볼 수 있습니다. ([#932](https://github.com/ZigaoWang/zigzag/issues/932))
@@ -36,7 +37,6 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - ‘핀치하여 모든 탭 보기’가 켜져 있을 때 지도처럼 핀치를 직접 처리하는 페이지에서 핀치 인해도 트랙패드와 터치스크린 모두 모든 탭이 열리지 않고 핀치가 페이지에 남습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#974](https://github.com/ZigaoWang/zigzag/issues/974))
 - 주소 막대가 자동 숨기기일 때, 로드할 때 스크롤 보고를 켠 페이지도 스크롤을 따라가고, 창 맨 위의 포인터로 막대가 돌아옵니다. 트랙패드로 모든 탭 보기의 카드를 핀치 아웃하면 그 카드가 열립니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#972](https://github.com/ZigaoWang/zigzag/issues/972))
 - 사이드바에서 새 위치로 드래그한 행은 놓은 직후 Mac의 디스플레이가 꺼져도 항상 표시됩니다. 이전에는 목록이 다시 그려질 때까지 보이지 않을 수 있었습니다. ([#969](https://github.com/ZigaoWang/zigzag/issues/969))
-- 메뉴를 잠시 열어 둔 뒤에도 새로운 탭에서 이미지 열기와 새로운 탭에서 비디오 열기가 다시 탭을 엽니다. Outlook 연락처 사진 같은 경우입니다. 팝업 차단이 이를 막고 있었습니다. ([#968](https://github.com/ZigaoWang/zigzag/issues/968))
 - ‘사이트 검색’은 이제 사이트의 텍스트 필드에서 Enter 키를 누르고 도착한 주소에 입력한 내용과 정확히 같은 값을 가진 새 쿼리 매개변수 또는 변경된 쿼리 매개변수가 하나 있으면 그 사이트를 기억합니다. Yandex처럼 일반 HTML 양식을 제출하지 않는 검색창이 있는 사이트도 기억합니다. Enter 키가 시작한 이동을 기다리고, 다른 매개변수에도 입력한 단어가 들어 있거나 이전 주소에 이미 그 단어가 있던 주소는 무시하며, 사이트를 방문하기만 해서 OpenSearch 설명을 가져오지 않습니다. 검색 중에 페이지가 설명을 알려 주면 그 설명을 계속 우선합니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#791](https://github.com/ZigaoWang/zigzag/issues/791))
 - 고정된 탭과 즐겨찾기가 수천 개여도 명령 막대에 입력할 때 빠르게 따라옵니다. 이제 글자마다 전부 훑지 않으며, 결과와 주소 자동 완성은 그대로입니다. [datarip](https://github.com/datarip) 님께 감사드립니다. ([#964](https://github.com/ZigaoWang/zigzag/issues/964))
 - 명령 막대가 자동 완성한 주소 위에 입력해도 나머지 부분이 계속 보입니다. 이전에는 글자마다 잠깐 입력한 부분으로만 돌아갔습니다. [datarip](https://github.com/datarip) 님께 감사드립니다. ([#964](https://github.com/ZigaoWang/zigzag/issues/964))
@@ -75,37 +75,9 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 종료 시트는 이제 일시 정지되어 다음 실행 후 돌아오는 다운로드만 세고, 페이지가 직접 만든 파일이나 비공개 윈도우의 다운로드처럼 취소될 다운로드가 있으면 분명히 알려 줍니다. 다운로드 목록도 Zigzag가 끝나기 전에 디스크에 저장됩니다. ([#846](https://github.com/ZigaoWang/zigzag/issues/846), [#869](https://github.com/ZigaoWang/zigzag/issues/869))
 - 가져오는 중에 가져오기를 중지하거나 가져오기 윈도우를 닫으면 이제 먼저 확인하며 이미 가져온 내용을 알려 줍니다. ‘가져온 항목 유지’는 요약을 화면에 남기고, ‘실행 취소’는 그때까지 가져온 스페이스, 책갈피, 암호, 방문 기록, 로그인 상태를 이후에 변경되지 않은 경우에만 되돌립니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#872](https://github.com/ZigaoWang/zigzag/issues/872))
 - 책갈피, 다운로드 및 다운로드 규칙이 이제 더 새로운 Zigzag가 쓴 파일이나 읽을 수 없는 파일을 알아챕니다. 더 새로운 파일은 그대로 두고 덮어쓰지 않으며, 읽을 수 없는 파일은 옆에 보관하고, 목록이 그냥 비어 있는 채로 시작하는 대신 알림으로 알려 줍니다. ([#840](https://github.com/ZigaoWang/zigzag/issues/840))
-- 주소 필드, 명령 막대, 찾기 막대나 이름 바꾸기에서 입력한 뒤 페이지에서 ⌘Z를 눌러도 더 이상 Zigzag가 종료되지 않습니다. 필드를 벗어나면 그 입력이 창의 실행 취소에서 빠지므로, ⌘Z는 이전처럼 사이드바에서 마지막으로 바꾼 것을 취소합니다. 이전에는 그사이 바뀐 텍스트에 예전 입력을 다시 적용하려다 충돌할 수 있었습니다. ([#786](https://github.com/ZigaoWang/zigzag/issues/786))
 - 화면 가장자리에서 꺼내는 사이드바의 페이지 때문에 Zigzag를 다시 시작할 때까지 브라우저 페이지가 비고 어떤 탭도 키보드를 받지 못하는 일이 더 이상 없습니다. 접히는 도중에 끊긴 페이지도 이제 항상 탭으로 돌아갑니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#798](https://github.com/ZigaoWang/zigzag/issues/798))
 - 화면 가장자리에서 꺼낸 사이드바의 페이지를 클릭한 뒤 포인터를 치우면, 브라우저 창이 앞으로 오는 대신 쓰던 앱으로 키보드가 돌아갑니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#799](https://github.com/ZigaoWang/zigzag/issues/799))
 - ⌘L를 누르면 주소가 보이는 자리에서 선택된 채로 편집이 열립니다. 페이지 위 막대나 사이드바에서 열립니다. 사이드바를 가리고 페이지 위 막대도 없을 때는 이제 창 가운데의 명령 막대 대신 지금 있는 분할된 페이지 위 막대, 또는 페이지 맨 위 막대의 주소가 있을 자리에서 열립니다. ([#733](https://github.com/ZigaoWang/zigzag/issues/733))
-- ⌃Tab 탭 전환기에서 ⌃를 누르고 있는 동안 화살표 키로 탭 사이를 이동할 수 있습니다. ⌘Tab의 앱 전환기처럼 ←와 →는 카드 하나, ↑와 ↓는 한 줄씩 이동합니다. 이전에는 macOS가 ⌃←와 ⌃→를 다른 데스크탑으로 이동하는 데 사용했습니다. ([#742](https://github.com/ZigaoWang/zigzag/issues/742))
-- Chrome 웹 스토어의 확장 프로그램 페이지 위에 나오는 막대가 확장 프로그램이 더 이상 스토어에 없다는 메시지 등을 끝까지 보여 줍니다. 이전에는 긴 메시지가 잘렸고, 좁은 윈도우나 긴 언어에서는 더 많이 잘렸습니다. ([#774](https://github.com/ZigaoWang/zigzag/issues/774))
-- MetaMask 창에 백그라운드 연결이 응답하지 않는다는 메시지가 더 이상 나오지 않습니다. MetaMask는 시작하면 쓰지 않는 전역 객체를 모두 숨기는데, Zigzag가 메시지를 전달하는 데 쓰는 것까지 숨겨서 백그라운드가 창의 요청을 받지 못했습니다. [ethdev279](https://github.com/ethdev279)님께 감사드립니다. ([#741](https://github.com/ZigaoWang/zigzag/issues/741))
-- 방문 기록 파일이 잠시 사용 중일 때(다른 Zigzag가 아직 열고 있을 때 등) 방문 기록이 지워지지 않습니다. Zigzag는 파일을 기다리고, 계속 사용 중이면 방문한 페이지는 종료할 때까지 보관하며 저장된 방문 기록은 그대로 둡니다. 이전에는 방문 기록 전체를 손상된 것으로 치우고 빈 상태로 시작했습니다.
-- 다운로드 중이거나 일시 정지되었거나 중간에 멈춘 파일은 report.pdf.download처럼 이름 뒤에 .download가 붙어 저장되고, 다운로드가 끝나면 원래 이름이 됩니다. 이전에는 중간에 끊긴 설치 프로그램이나 압축 파일이 다운로드 폴더에서 완료된 파일처럼 보였습니다.
-- 한 사이트에서 두 번째로 제안된 강력한 암호는(다른 가입 양식에서, 또는 사이트가 첫 번째 암호를 거절한 뒤) 이제 첫 번째 암호 옆에 저장됩니다. 이전에는 Zigzag가 새 암호를 저장할 수 없다고 했고, 복사해 두지 않았다면 잃어버릴 수 있었습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#750](https://github.com/ZigaoWang/zigzag/pull/750))
-- 앞에 둔 채 아무것도 하지 않는 Zigzag가 멈췄는지 확인하려고 1초에 여러 번 깨어나지 않습니다. 이제 할 일이 있을 때만 확인하며, 1초 이상 멈춘 것은 전처럼 기록합니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#751](https://github.com/ZigaoWang/zigzag/pull/751))
-- 미니 플레이어에 비디오가 있는 동안, 그 페이지는 비디오가 재생 중이고 페이지가 보일 때만 비디오의 위치를 Zigzag에 알리고, 플레이어가 사이드바에 접혀 있을 때는 전혀 알리지 않습니다. 이전에는 비디오가 일시 정지되었거나 페이지가 보이지 않거나 플레이어가 접혀 있어도 1초에 네 번 알렸습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#752](https://github.com/ZigaoWang/zigzag/pull/752))
-- 5분마다 하는 저장에서, 종료하면 끝나는 로그인은 이제 마지막 저장 이후 쿠키가 바뀐 프로필만 저장합니다. 이전에는 아무것도 바뀌지 않았어도 열린 모든 프로필의 쿠키를 매번 읽고 썼습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#753](https://github.com/ZigaoWang/zigzag/pull/753))
-- 다크 페이지를 켜면 탭을 많이 열어도 Mac 메모리를 덜 씁니다. 이제 Zigzag는 어두운 화면을 만드는 엔진을 모든 탭에 하나만 둡니다. 이전에는 탭마다 하나씩 두었습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#754](https://github.com/ZigaoWang/zigzag/pull/754))
-- 보관함 파일에 같은 즐겨찾기가 두 번 들어 있어도(iCloud에서 합친 사본이나 복원한 백업에서 생길 수 있음) Zigzag가 다시 열리고, 첫 번째 것을 남깁니다. 이전에는 실행할 때마다 종료되었습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#755](https://github.com/ZigaoWang/zigzag/pull/755))
-- 저장된 설정에 같은 고정된 확장 프로그램이 두 번 들어 있어도(이전 버전이나 가져오기에서) Zigzag가 종료되지 않습니다. 이제 확장 프로그램은 버튼 하나로 보입니다. 이전에는 다음 탭으로 전환하면 충돌했습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#756](https://github.com/ZigaoWang/zigzag/pull/756))
-- 손상된 Firefox 프로필에서 암호를 가져와도 Zigzag가 종료되거나 멈추지 않습니다. 이전에는 깨진 키 파일이나 저장된 암호 파일을 읽다가 충돌할 수 있었습니다. 이제는 손상된 부분에서 멈춥니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#757](https://github.com/ZigaoWang/zigzag/pull/757))
-- 책갈피가 많아도 명령 막대에 입력하거나 책갈피 페이지에서 검색할 때 더 빠르게 따라옵니다. 이전에는 처음 몇 개만 보여 주더라도 글자마다 모든 책갈피를 복사했습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#758](https://github.com/ZigaoWang/zigzag/pull/758))
-- 주소 막대에 입력할 때 키를 누를 때마다 설정에서 모든 사이트 검색을 다시 읽지 않습니다. 이전에는 키 하나에 여러 번 디코딩했습니다. 이제는 읽어 둔 것을 유지하고, 하나를 바꿀 때만 다시 읽습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#759](https://github.com/ZigaoWang/zigzag/pull/759))
-- 긴 페이지에서 찾기 막대에 입력할 때 글자마다 멈칫하지 않습니다. 이전에는 일치하는 부분을 표시하려고 글자마다 페이지 전체를 다시 읽었습니다. 이제는 한 번만 읽고, 페이지가 바뀔 때만 다시 읽습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#760](https://github.com/ZigaoWang/zigzag/pull/760))
-- 사이드바에서 탭을 한꺼번에 많이 선택해도(⌘A로 전체 선택 등) 사이드바가 느려지지 않습니다. 이전에는 선택한 행마다 전체 목록에서 자신을 다시 찾았기 때문에, 탭이 많으면 선택할 때마다, 목록이 바뀔 때마다 더 오래 걸렸습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#761](https://github.com/ZigaoWang/zigzag/pull/761))
-- 질문에 대한 답을 기다리는 탭이 없을 때 Zigzag가 윈도우를 배치할 때마다 하는 일이 줄어, 탭이 많은 윈도우도 더 부드럽습니다. 이전에는 보여 줄 것이 없어도 배치할 때마다 모든 탭의 패널을 살폈습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#762](https://github.com/ZigaoWang/zigzag/pull/762))
-- 큰 PDF 때문에 Zigzag의 PDF 뷰어가 멈추거나 너무 오래 걸려도 Zigzag가 1초 넘게 멈추지 않습니다. 이전에는 윈도우를 기다리게 한 채 파일 전체를 읽어 기억했습니다. 이제는 백그라운드에서 읽습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#763](https://github.com/ZigaoWang/zigzag/pull/763))
-- 책갈피 관리자처럼 책갈피를 쓰는 확장 프로그램이 있을 때, 책갈피가 수천 개여도 책갈피를 추가, 이동하거나 이름을 바꿀 때 Zigzag가 멈칫하지 않습니다. 이전에는 무엇이 바뀌었는지 확장 프로그램에 알리려고 책갈피마다 모든 책갈피를 다시 살폈습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#764](https://github.com/ZigaoWang/zigzag/pull/764))
-- 방문 기록이 길어도 방문 기록 메뉴를 열 때 Zigzag가 잠깐 멈추지 않습니다. 이전에는 메뉴를 열 때마다 메인 스레드에서 이번 주 방문을 정렬하고 걸렀습니다. 이제는 백그라운드에서 하고, 윈도우는 계속 쓸 수 있습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#765](https://github.com/ZigaoWang/zigzag/pull/765))
-- Arc에서 많이 가져온 경우처럼 고정된 페이지와 폴더가 많은 스페이스에서 고정된 페이지를 고정, 이동하거나 제거해도 Zigzag가 잠깐 멈추지 않고, 실행할 때 스페이스도 더 빨리 열립니다. 이전에는 바꿀 때마다 모든 페이지를 모든 폴더와 비교했습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#766](https://github.com/ZigaoWang/zigzag/pull/766))
-- 탭을 많이 열어 두어도 명령 막대에 입력할 때 더 빠르게 따라옵니다. 이전에는 입력한 내용을 이미 연 탭을 찾으려고 키를 누를 때마다 열린 모든 탭의 주소를 새로 읽었습니다. 이제는 페이지가 바뀐 탭만 다시 읽습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#767](https://github.com/ZigaoWang/zigzag/pull/767))
-- 탭을 수백 개 열어 두어도 사이드바가 멈칫하지 않고 다시 그려집니다. 이전에는 행을 하나 그릴 때마다 모든 탭을 살폈기 때문에, 기다리는 시간이 탭 수의 제곱으로 늘었습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#768](https://github.com/ZigaoWang/zigzag/pull/768))
-- 보고 있지 않은 탭의 번역된 페이지가 라이브 피드처럼 새로 추가하거나 바꾸는 텍스트를 계속 번역하지 않습니다. 그동안 들어온 내용은 탭으로 돌아갈 때 번역됩니다. 이전에는 내용이 자주 바뀌는 페이지 때문에 백그라운드에서 번역이 계속 돌아갔습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#769](https://github.com/ZigaoWang/zigzag/pull/769))
-- Zigzag 설정이나 Mac 설정에서 페이지 간 쓸어넘기기를 끄면, 스크롤, 클릭, 페이지 로드 후에 뒤로 또는 앞으로 쓸어넘기기용 페이지 이미지를 찍지 않습니다. 이전에는 쓸어넘기기로 보일 일이 없는데도 계속 찍었습니다. 쓸어넘기기를 다시 켜면 바로 다시 찍습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#770](https://github.com/ZigaoWang/zigzag/pull/770))
-- 탭을 많이 열어 두어도 Zigzag가 탭이 열려 있는 동안 모든 탭 페이지의 원본 크기 그림을 메모리에 들고 있지 않습니다. 마지막으로 떠난 탭들은 화면 약 12개 분량까지 그림을 바로 쓸 수 있게 두고, 더 오래된 탭은 압축한 사본을 둡니다. 그런 탭으로 돌아가면 페이지가 나오기 전에 잠깐 페이지의 색이 보입니다. 이전에는 Retina 디스플레이에서 본 탭마다 약 16MB를 써서 탭 100개면 그림에만 1.5GB 넘게 썼습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#772](https://github.com/ZigaoWang/zigzag/issues/772))
 - 찾기에서 일치하는 항목이 많이 보이는 동안 PDF를 스크롤해도 부드럽습니다. 이전에는 화면에 들어오는 페이지마다 문서의 모든 일치 항목을 뒤져 자기 것을 찾았습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#776](https://github.com/ZigaoWang/zigzag/pull/776))
 - 고정된 페이지가 많아도 사이트 아이콘이 들어오는 동안 사이드바가 느려지지 않습니다. 이전에는 고정된 행마다 아이콘이 들어올 때마다 자기 것인지 보려고 라이브러리 전체를 다시 찾아봤습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#777](https://github.com/ZigaoWang/zigzag/pull/777))
 - 모든 페이지와 탭에서 일어나는, 사이트가 무엇을 할 수 있는지 확인하는 일이 더 이상 매번 저장된 사이트 권한을 모두 다시 훑지 않아, 저장된 답과 탭이 많을 때 메인 스레드에서 걸리는 시간이 줄었습니다. 권한이 바뀐 뒤에만 다시 모읍니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#778](https://github.com/ZigaoWang/zigzag/pull/778))
@@ -114,7 +86,6 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 명령 막대를 끌어 옮길 때 더 잘 따라옵니다. 이전에는 목록이 같은 공간을 유지할 때도 끄는 동안 마우스가 움직일 때마다 탭, 북마크, 방문 기록의 순위를 다시 매겼습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#782](https://github.com/ZigaoWang/zigzag/pull/782))
 - Zigzag를 연 뒤 첫 저장에서 각 탭의 뒤로 및 앞으로 기록을 디스크에 다시 쓰지 않습니다. 이전에는 바뀐 것이 없어도 모두 다시 써서, 탭을 많이 열어 두면 첫 저장에서 불필요한 일을 많이 했습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#783](https://github.com/ZigaoWang/zigzag/pull/783))
 - 아주 긴 페이지를 번역할 때 진행될수록 느려지지 않습니다. 이전에는 텍스트를 처리하는 매 회차마다 아직 기다리는 모든 부분을 다시 살펴서, 긴 페이지의 뒤쪽 회차일수록 점점 오래 걸렸습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#781](https://github.com/ZigaoWang/zigzag/pull/781))
-- ZeroOmega(Proxy SwitchyOmega 3)가 Zigzag를 다시 시작해도 프록시 프로필을 유지합니다. ZeroOmega가 추가하는 메뉴 항목에 WebKit이 받지 않는 ftp:// 페이지가 들어 있었고, 그 오류 때문에 ZeroOmega가 설정을 초기화했습니다. 이제 Zigzag는 WebKit이 받지 않는 패턴을 빼고 항목을 만들며, 모든 확장 프로그램에 적용됩니다. 이전에는 Firefox 부가 기능에만 적용되었습니다. [chiimagnus](https://github.com/chiimagnus)님께 감사드립니다. ([#788](https://github.com/ZigaoWang/zigzag/issues/788))
 - Zigzag Mini나 설치한 앱의 창에서 연 PDF가 이제 탭에서처럼 Zigzag의 PDF 뷰어로 표시되며, 막대, 찾기, 확대/축소, 어두운 페이지도 탭과 같습니다. 이전에는 이미 PDF를 보여 주던 탭을 옮긴 경우가 아니면 WebKit 자체 뷰어로 표시됐습니다. ([#901](https://github.com/ZigaoWang/zigzag/issues/901))
 - Zigzag가 사이트를 위해 이 Mac의 앱을 호출할 때 쿠키는 그 쿠키의 경로와 그 아래에만 보냅니다. /a용 쿠키는 /a와 /a/b로 가고, 이제 /abc로는 가지 않습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#821](https://github.com/ZigaoWang/zigzag/issues/821))
 - AI 앱이 페이지에서 받는 내용은 이제 답변의 텍스트뿐 아니라 데이터에서도 사이트가 쓴 내용으로 표시됩니다. 그래서 데이터를 읽는 앱도 페이지의 말을 지시로 받아들이지 않아야 한다는 것을 압니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#819](https://github.com/ZigaoWang/zigzag/issues/819))
@@ -148,7 +119,44 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 전체 화면에서 나온 뒤 페이지가 스스로 다시 전체 화면으로 돌아가거나 계속 전환할 수 없습니다. Chrome과 Safari처럼 클릭이나 키 입력 한 번에 전체 화면은 한 번만 됩니다. ([#943](https://github.com/ZigaoWang/zigzag/issues/943))
 - 복원한 백업이나 동기화로 고정한 폴더가 수천 단계로 중첩되어 있어도 Zigzag가 시작할 때, 동기화를 켤 때, 동기화할 때, 사이드바에서 드래그할 때, 데이터를 내보낼 때 더 이상 충돌하거나 멈추지 않습니다. 그만큼 깊이 중첩된 북마크 폴더도 열고 내보낼 수 있습니다. ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
 - 전체 화면(⌃⌘F) 윈도우에서 Reddit 메뉴처럼 사이트 자체 메뉴를 Esc로 닫을 때 이제 윈도우가 전체 화면에서 함께 나가지 않습니다. Safari와 Chrome과 같습니다. 화면을 채운 비디오나 페이지는 여전히 Esc로 끝납니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#942](https://github.com/ZigaoWang/zigzag/issues/942))
+
+## [1.0.1] - 2026-12-12
+
+### 새로운 기능
+- ⌘T나 ⌘L 다음에 ↓ 또는 ↑로 검색 제안으로 이동하면 그 단어가 필드에 들어가, Return을 누르기 전에 고칠 수 있습니다. Safari, Chrome, Firefox와 같습니다. 맨 위 행으로 돌아가거나 Esc를 누르면 입력한 내용으로 돌아갑니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#749](https://github.com/ZigaoWang/zigzag/issues/749))
+
+### 수정 사항
+- ⌃Tab 탭 전환기에서 ⌃를 누르고 있는 동안 화살표 키로 탭 사이를 이동할 수 있습니다. ⌘Tab의 앱 전환기처럼 ←와 →는 카드 하나, ↑와 ↓는 한 줄씩 이동합니다. 이전에는 macOS가 ⌃←와 ⌃→를 다른 데스크탑으로 이동하는 데 사용했습니다. ([#742](https://github.com/ZigaoWang/zigzag/issues/742))
+- Chrome 웹 스토어의 확장 프로그램 페이지 위에 나오는 막대가 확장 프로그램이 더 이상 스토어에 없다는 메시지 등을 끝까지 보여 줍니다. 이전에는 긴 메시지가 잘렸고, 좁은 윈도우나 긴 언어에서는 더 많이 잘렸습니다. ([#774](https://github.com/ZigaoWang/zigzag/issues/774))
+- MetaMask 창에 백그라운드 연결이 응답하지 않는다는 메시지가 더 이상 나오지 않습니다. MetaMask는 시작하면 쓰지 않는 전역 객체를 모두 숨기는데, Zigzag가 메시지를 전달하는 데 쓰는 것까지 숨겨서 백그라운드가 창의 요청을 받지 못했습니다. [ethdev279](https://github.com/ethdev279)님께 감사드립니다. ([#741](https://github.com/ZigaoWang/zigzag/issues/741))
+- 방문 기록 파일이 잠시 사용 중일 때(다른 Zigzag가 아직 열고 있을 때 등) 방문 기록이 지워지지 않습니다. Zigzag는 파일을 기다리고, 계속 사용 중이면 방문한 페이지는 종료할 때까지 보관하며 저장된 방문 기록은 그대로 둡니다. 이전에는 방문 기록 전체를 손상된 것으로 치우고 빈 상태로 시작했습니다.
+- 다운로드 중이거나 일시 정지되었거나 중간에 멈춘 파일은 report.pdf.download처럼 이름 뒤에 .download가 붙어 저장되고, 다운로드가 끝나면 원래 이름이 됩니다. 이전에는 중간에 끊긴 설치 프로그램이나 압축 파일이 다운로드 폴더에서 완료된 파일처럼 보였습니다.
+- 한 사이트에서 두 번째로 제안된 강력한 암호는(다른 가입 양식에서, 또는 사이트가 첫 번째 암호를 거절한 뒤) 이제 첫 번째 암호 옆에 저장됩니다. 이전에는 Zigzag가 새 암호를 저장할 수 없다고 했고, 복사해 두지 않았다면 잃어버릴 수 있었습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#750](https://github.com/ZigaoWang/zigzag/pull/750))
+- 앞에 둔 채 아무것도 하지 않는 Zigzag가 멈췄는지 확인하려고 1초에 여러 번 깨어나지 않습니다. 이제 할 일이 있을 때만 확인하며, 1초 이상 멈춘 것은 전처럼 기록합니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#751](https://github.com/ZigaoWang/zigzag/pull/751))
+- 미니 플레이어에 비디오가 있는 동안, 그 페이지는 비디오가 재생 중이고 페이지가 보일 때만 비디오의 위치를 Zigzag에 알리고, 플레이어가 사이드바에 접혀 있을 때는 전혀 알리지 않습니다. 이전에는 비디오가 일시 정지되었거나 페이지가 보이지 않거나 플레이어가 접혀 있어도 1초에 네 번 알렸습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#752](https://github.com/ZigaoWang/zigzag/pull/752))
+- 5분마다 하는 저장에서, 종료하면 끝나는 로그인은 이제 마지막 저장 이후 쿠키가 바뀐 프로필만 저장합니다. 이전에는 아무것도 바뀌지 않았어도 열린 모든 프로필의 쿠키를 매번 읽고 썼습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#753](https://github.com/ZigaoWang/zigzag/pull/753))
+- 다크 페이지를 켜면 탭을 많이 열어도 Mac 메모리를 덜 씁니다. 이제 Zigzag는 어두운 화면을 만드는 엔진을 모든 탭에 하나만 둡니다. 이전에는 탭마다 하나씩 두었습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#754](https://github.com/ZigaoWang/zigzag/pull/754))
+- 보관함 파일에 같은 즐겨찾기가 두 번 들어 있어도(iCloud에서 합친 사본이나 복원한 백업에서 생길 수 있음) Zigzag가 다시 열리고, 첫 번째 것을 남깁니다. 이전에는 실행할 때마다 종료되었습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#755](https://github.com/ZigaoWang/zigzag/pull/755))
+- 저장된 설정에 같은 고정된 확장 프로그램이 두 번 들어 있어도(이전 버전이나 가져오기에서) Zigzag가 종료되지 않습니다. 이제 확장 프로그램은 버튼 하나로 보입니다. 이전에는 다음 탭으로 전환하면 충돌했습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#756](https://github.com/ZigaoWang/zigzag/pull/756))
+- 손상된 Firefox 프로필에서 암호를 가져와도 Zigzag가 종료되거나 멈추지 않습니다. 이전에는 깨진 키 파일이나 저장된 암호 파일을 읽다가 충돌할 수 있었습니다. 이제는 손상된 부분에서 멈춥니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#757](https://github.com/ZigaoWang/zigzag/pull/757))
+- 책갈피가 많아도 명령 막대에 입력하거나 책갈피 페이지에서 검색할 때 더 빠르게 따라옵니다. 이전에는 처음 몇 개만 보여 주더라도 글자마다 모든 책갈피를 복사했습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#758](https://github.com/ZigaoWang/zigzag/pull/758))
+- 주소 막대에 입력할 때 키를 누를 때마다 설정에서 모든 사이트 검색을 다시 읽지 않습니다. 이전에는 키 하나에 여러 번 디코딩했습니다. 이제는 읽어 둔 것을 유지하고, 하나를 바꿀 때만 다시 읽습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#759](https://github.com/ZigaoWang/zigzag/pull/759))
+- 긴 페이지에서 찾기 막대에 입력할 때 글자마다 멈칫하지 않습니다. 이전에는 일치하는 부분을 표시하려고 글자마다 페이지 전체를 다시 읽었습니다. 이제는 한 번만 읽고, 페이지가 바뀔 때만 다시 읽습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#760](https://github.com/ZigaoWang/zigzag/pull/760))
+- 사이드바에서 탭을 한꺼번에 많이 선택해도(⌘A로 전체 선택 등) 사이드바가 느려지지 않습니다. 이전에는 선택한 행마다 전체 목록에서 자신을 다시 찾았기 때문에, 탭이 많으면 선택할 때마다, 목록이 바뀔 때마다 더 오래 걸렸습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#761](https://github.com/ZigaoWang/zigzag/pull/761))
+- 질문에 대한 답을 기다리는 탭이 없을 때 Zigzag가 윈도우를 배치할 때마다 하는 일이 줄어, 탭이 많은 윈도우도 더 부드럽습니다. 이전에는 보여 줄 것이 없어도 배치할 때마다 모든 탭의 패널을 살폈습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#762](https://github.com/ZigaoWang/zigzag/pull/762))
+- 큰 PDF 때문에 Zigzag의 PDF 뷰어가 멈추거나 너무 오래 걸려도 Zigzag가 1초 넘게 멈추지 않습니다. 이전에는 윈도우를 기다리게 한 채 파일 전체를 읽어 기억했습니다. 이제는 백그라운드에서 읽습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#763](https://github.com/ZigaoWang/zigzag/pull/763))
+- 책갈피 관리자처럼 책갈피를 쓰는 확장 프로그램이 있을 때, 책갈피가 수천 개여도 책갈피를 추가, 이동하거나 이름을 바꿀 때 Zigzag가 멈칫하지 않습니다. 이전에는 무엇이 바뀌었는지 확장 프로그램에 알리려고 책갈피마다 모든 책갈피를 다시 살폈습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#764](https://github.com/ZigaoWang/zigzag/pull/764))
+- 방문 기록이 길어도 방문 기록 메뉴를 열 때 Zigzag가 잠깐 멈추지 않습니다. 이전에는 메뉴를 열 때마다 메인 스레드에서 이번 주 방문을 정렬하고 걸렀습니다. 이제는 백그라운드에서 하고, 윈도우는 계속 쓸 수 있습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#765](https://github.com/ZigaoWang/zigzag/pull/765))
+- Arc에서 많이 가져온 경우처럼 고정된 페이지와 폴더가 많은 스페이스에서 고정된 페이지를 고정, 이동하거나 제거해도 Zigzag가 잠깐 멈추지 않고, 실행할 때 스페이스도 더 빨리 열립니다. 이전에는 바꿀 때마다 모든 페이지를 모든 폴더와 비교했습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#766](https://github.com/ZigaoWang/zigzag/pull/766))
+- 탭을 많이 열어 두어도 명령 막대에 입력할 때 더 빠르게 따라옵니다. 이전에는 입력한 내용을 이미 연 탭을 찾으려고 키를 누를 때마다 열린 모든 탭의 주소를 새로 읽었습니다. 이제는 페이지가 바뀐 탭만 다시 읽습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#767](https://github.com/ZigaoWang/zigzag/pull/767))
+- 탭을 수백 개 열어 두어도 사이드바가 멈칫하지 않고 다시 그려집니다. 이전에는 행을 하나 그릴 때마다 모든 탭을 살폈기 때문에, 기다리는 시간이 탭 수의 제곱으로 늘었습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#768](https://github.com/ZigaoWang/zigzag/pull/768))
+- 보고 있지 않은 탭의 번역된 페이지가 라이브 피드처럼 새로 추가하거나 바꾸는 텍스트를 계속 번역하지 않습니다. 그동안 들어온 내용은 탭으로 돌아갈 때 번역됩니다. 이전에는 내용이 자주 바뀌는 페이지 때문에 백그라운드에서 번역이 계속 돌아갔습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#769](https://github.com/ZigaoWang/zigzag/pull/769))
+- Zigzag 설정이나 Mac 설정에서 페이지 간 쓸어넘기기를 끄면, 스크롤, 클릭, 페이지 로드 후에 뒤로 또는 앞으로 쓸어넘기기용 페이지 이미지를 찍지 않습니다. 이전에는 쓸어넘기기로 보일 일이 없는데도 계속 찍었습니다. 쓸어넘기기를 다시 켜면 바로 다시 찍습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#770](https://github.com/ZigaoWang/zigzag/pull/770))
+- 탭을 많이 열어 두어도 Zigzag가 탭이 열려 있는 동안 모든 탭 페이지의 원본 크기 그림을 메모리에 들고 있지 않습니다. 마지막으로 떠난 탭들은 화면 약 12개 분량까지 그림을 바로 쓸 수 있게 두고, 더 오래된 탭은 압축한 사본을 둡니다. 그런 탭으로 돌아가면 페이지가 나오기 전에 잠깐 페이지의 색이 보입니다. 이전에는 Retina 디스플레이에서 본 탭마다 약 16MB를 써서 탭 100개면 그림에만 1.5GB 넘게 썼습니다. [fatyzzz](https://github.com/fatyzzz) 님께 감사드립니다. ([#772](https://github.com/ZigaoWang/zigzag/issues/772))
+- 주소 필드, 명령 막대, 찾기 막대나 이름 바꾸기에서 입력한 뒤 페이지에서 ⌘Z를 눌러도 더 이상 Zigzag가 종료되지 않습니다. 필드를 벗어나면 그 입력이 창의 실행 취소에서 빠지므로, ⌘Z는 이전처럼 사이드바에서 마지막으로 바꾼 것을 취소합니다. 이전에는 그사이 바뀐 텍스트에 예전 입력을 다시 적용하려다 충돌할 수 있었습니다. ([#786](https://github.com/ZigaoWang/zigzag/issues/786))
+- ZeroOmega(Proxy SwitchyOmega 3)가 Zigzag를 다시 시작해도 프록시 프로필을 유지합니다. ZeroOmega가 추가하는 메뉴 항목에 WebKit이 받지 않는 ftp:// 페이지가 들어 있었고, 그 오류 때문에 ZeroOmega가 설정을 초기화했습니다. 이제 Zigzag는 WebKit이 받지 않는 패턴을 빼고 항목을 만들며, 모든 확장 프로그램에 적용됩니다. 이전에는 Firefox 부가 기능에만 적용되었습니다. [chiimagnus](https://github.com/chiimagnus)님께 감사드립니다. ([#788](https://github.com/ZigaoWang/zigzag/issues/788))
 - 첫 iCloud 동기화에서 iCloud에 이미 있는 폴더와 이 Mac의 같은 위치에 있는 같은 이름의 다른 폴더가 더 이상 뒤섞이지 않습니다. 두 폴더 모두 남고, iCloud에 있는 폴더는 iCloud에 있는 그대로이며, 매번 같은 결과가 나옵니다. ([#962](https://github.com/ZigaoWang/zigzag/issues/962))
+- 메뉴를 잠시 열어 둔 뒤에도 새로운 탭에서 이미지 열기와 새로운 탭에서 비디오 열기가 다시 탭을 엽니다. Outlook 연락처 사진 같은 경우입니다. 팝업 차단이 이를 막고 있었습니다. ([#968](https://github.com/ZigaoWang/zigzag/issues/968))
 - Arc에서 가져올 때 Arc에서 이름이 비어 있던 고정된 탭은 이제 페이지 제목을 씁니다. 전에는 이름 없이 들어왔습니다.
 - Arc에서 다시 가져올 때 이름이 같은 Arc 스페이스 두 개가 이제 각자 자기 스페이스로 합쳐집니다. 전에는 둘 다 첫 번째로 합쳐져서 두 번째의 고정된 탭도 그곳에 추가되었습니다.
 - 큰 Arc 라이브러리를 가져올 때 Arc의 사이드바를 읽는 동안 Zigzag가 더 이상 멈추지 않습니다. 이제 파일을 먼저 백그라운드에서 읽습니다.

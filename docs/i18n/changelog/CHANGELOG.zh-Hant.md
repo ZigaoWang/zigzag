@@ -9,6 +9,8 @@
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-18
+
 ### 新功能
 - 在頁面的右鍵選單中選擇「在 Zigzag Mini 中開啟區塊」，可以只讓頁面的一部分保持可見，例如食譜的材料：點一下那部分，它就會在開啟「保持置頂」的 Mini 中開啟，並縮放至視窗大小。Mini 工具列上的「顯示整頁」會帶回其餘部分。感謝 [Lakeland97](https://github.com/Lakeland97)。([#784](https://github.com/ZigaoWang/zigzag/issues/784))
 - 在空間的右鍵選單中選擇「按名稱排序」，會把已固定的資料夾和已固定分頁按名稱排好，資料夾在前，每個資料夾裡面也一樣。已固定的分割顯示保持在一起，按一次 ⌘Z 就能全部還原。感謝 [datarip](https://github.com/datarip)。([#569](https://github.com/ZigaoWang/zigzag/issues/569))
@@ -22,7 +24,6 @@
 - Zigzag 中同時有勾選和快速鍵的選單（例如空間按鈕的選單和開發者工具），勾選現在像 Mac 內建選單一樣放在最前面，不會再蓋住快速鍵。 ([#737](https://github.com/ZigaoWang/zigzag/issues/737))
 - 「設定 › 一般」裡的「還原…」現在不只能還原你的資料，還能回到上次更新前的版本。Zigzag 更新時會保留那一個之前的版本，連同更新前的空間、分頁和瀏覽記錄一起放回去，並在那個版本中重新啟動。退回前的版本不會再自動安裝，更新的版本照常會裝。感謝 [Lakeland97](https://github.com/Lakeland97)。([#720](https://github.com/ZigaoWang/zigzag/issues/720))
 - 「設定 › 分頁 › ⌃Tab 切換到」多了第三個選項「這個空間裡最近用過的分頁」：⌃Tab 只在你所在空間裡最近用過的分頁之間切換，包括這個空間的收藏和固定分頁，不會把你帶到別的空間。感謝 [fatyzzz](https://github.com/fatyzzz)。([#746](https://github.com/ZigaoWang/zigzag/issues/746))
-- 按 ⌘T 或 ⌘L 後，用 ↓ 或 ↑ 移到一條搜尋建議上，它的文字會填進輸入框，按 Return 前可以先改，和 Safari、Chrome、Firefox 一樣。回到最上面一行，或按 Esc，就恢復成你輸入的內容。感謝 [Lakeland97](https://github.com/Lakeland97)。([#749](https://github.com/ZigaoWang/zigzag/issues/749))
 - 設定 › 隱私新增「在私密瀏覽視窗中顯示收藏和已固定分頁」，預設開啟。關閉後，私密瀏覽視窗的側邊欄只會顯示它自己的分頁，不顯示收藏、已固定分頁和資料夾，⌘1–⌘9 也只算這些分頁。一般視窗始終照常顯示。感謝 [pranitnaik43](https://github.com/pranitnaik43)。([#885](https://github.com/ZigaoWang/zigzag/issues/885))
 - 「顯示 › 分割顯示 › 新增分割顯示」（⌃⇧=）可以像 Arc 一樣在目前頁面旁開啟一個頁面：命令列和按 ⌘T 時一樣出現，你選的或輸入的內容會以分割顯示在右邊開啟。按 Esc 則一切不變。可以在「設定 › 鍵盤快速鍵」裡改成別的按鍵。([#931](https://github.com/ZigaoWang/zigzag/issues/931))
 - 顯示 › 分割顯示新增「在窗格中顯示下一個分頁」和「在窗格中顯示上一個分頁」（⌃⌘] 和 ⌃⌘[）：你所在的窗格會顯示側邊欄中的下一個或上一個分頁，原本那個頁面回到它自己的那一列。其他頁面不變，所以可以一邊開著筆記，一邊在另一側逐一查看分頁。([#932](https://github.com/ZigaoWang/zigzag/issues/932))
@@ -41,7 +42,6 @@
 - 開啟「雙指捏合以顯示所有分頁」時，在地圖或其他自行處理捏合的頁面上捏合，觸控式軌跡板和觸控螢幕上的捏合都會留在頁面裡，不再顯示所有分頁。感謝 [Lakeland97](https://github.com/Lakeland97)。([#974](https://github.com/ZigaoWang/zigzag/issues/974))
 - 網址列設為「自動隱藏」時，載入時就開啟捲動回報的頁面會繼續跟隨捲動，游標移到視窗頂端會讓列回來；在「顯示所有分頁」中用觸控式軌跡板在卡片上向外捏合會開啟該卡片。感謝 [Lakeland97](https://github.com/Lakeland97)。([#972](https://github.com/ZigaoWang/zigzag/issues/972))
 - 在側邊欄裡拖到新位置的列，放開後一定會顯示出來，即使 Mac 的顯示器剛好在那時關閉。之前它可能一直看不見，直到列表重新繪製。 ([#969](https://github.com/ZigaoWang/zigzag/issues/969))
-- 選單開著停一下再選「在新分頁中開啟影像」或「在新分頁中開啟影片」，也能開啟分頁了，例如 Outlook 裡的聯絡人照片。之前被彈出式視窗阻擋擋住了。 ([#968](https://github.com/ZigaoWang/zigzag/issues/968))
 - 「網站搜尋」現在會在你在網站的文字欄位中按下 Enter 鍵，且抵達的網址中有一個新的或變更過的查詢參數、其值與你輸入的內容完全相同時記住這個網站，就像 Yandex 那樣，因此搜尋框不送出一般 HTML 表單的網站也能被記住。它會等待 Enter 鍵發起的跳轉，忽略其他參數也帶有這些字詞、或先前網址裡已有這些字詞的網址，而且單純造訪網站時絕不會取得它的 OpenSearch 描述；如果網頁在搜尋過程中指明了描述，仍會優先使用它。感謝 [Lakeland97](https://github.com/Lakeland97)。([#791](https://github.com/ZigaoWang/zigzag/issues/791))
 - 已固定分頁和收藏有幾千個時，在指令列裡輸入也跟手了。Zigzag 不再每輸入一個字就把它們全部過一遍，結果和網址自動完成都和以前一樣。感謝 [datarip](https://github.com/datarip)。([#964](https://github.com/ZigaoWang/zigzag/issues/964))
 - 在指令列自動完成的網址上接著輸入時，自動完成的其餘部分會一直顯示。以前每輸入一個字，都會短暫退回到只有你輸入的部分。感謝 [datarip](https://github.com/datarip)。([#964](https://github.com/ZigaoWang/zigzag/issues/964))
@@ -80,37 +80,9 @@
 - 結束時的提示現在只計算會暫停、下次啟動後能繼續的下載，並清楚說明哪些會被取消，例如頁面自己產生的檔案或私密視窗裡的下載。下載項目列表也會在 Zigzag 結束前寫入磁碟。 ([#846](https://github.com/ZigaoWang/zigzag/issues/846), [#869](https://github.com/ZigaoWang/zigzag/issues/869))
 - 匯入過程中停止匯入或關閉匯入視窗時，現在會先詢問，並說明已經匯入的內容：「保留已匯入的內容」會將摘要留在畫面上，「復原」會收回此前匯入且此後未發生變化的空間、書籤、密碼、瀏覽記錄和登入狀態。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#872](https://github.com/ZigaoWang/zigzag/issues/872))
 - 書籤、下載項目和下載規則現在能察覺由較新版本 Zigzag 寫入的檔案或無法讀取的檔案：較新的檔案保持原樣，絕不會被覆寫；無法讀取的檔案會放在旁邊保留，並有提示說明，而不是讓清單直接從空白開始。 ([#840](https://github.com/ZigaoWang/zigzag/issues/840))
-- 在網址列、命令列、尋找列或重新命名時輸入過之後，在頁面上按 ⌘Z 不會再讓 Zigzag 結束。離開輸入框後，它的輸入會從視窗的還原中移除，⌘Z 會像以前一樣還原你在側邊欄的上一次變更。以前它可能會把舊的輸入重新套用到已經改變的文字上，導致當機。 ([#786](https://github.com/ZigaoWang/zigzag/issues/786))
 - 從螢幕邊緣拉出的側邊欄裡的頁面，不會再讓瀏覽器頁面一片空白、沒有分頁能接收鍵盤，直到重新啟動 Zigzag。收起途中被打斷的頁面現在總會回到它的分頁。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#798](https://github.com/ZigaoWang/zigzag/issues/798))
 - 點進從螢幕邊緣拉出的側邊欄裡的頁面後，把指標移開，鍵盤會回到你原本在用的 App，而不是把瀏覽器視窗帶到前面。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#799](https://github.com/ZigaoWang/zigzag/issues/799))
 - ⌘L 會在網址顯示的地方直接編輯網址，並選取它：在網頁上方的列中，或在側邊欄中。隱藏側邊欄、網頁上方也沒有列時，現在會在你所在的分割頁面上方的列中打開，或在網頁頂端、列中網址所在的位置打開，而不是在視窗中間打開指令列。 ([#733](https://github.com/ZigaoWang/zigzag/issues/733))
-- 在 ⌃Tab 標籤頁切換器裡，按住 ⌃ 時可以用方向鍵在標籤頁之間移動，和 ⌘Tab 的 App 切換器一樣：← 和 → 移動一張，↑ 和 ↓ 移動一行。以前 macOS 會把 ⌃← 和 ⌃→ 用來切換桌面。([#742](https://github.com/ZigaoWang/zigzag/issues/742))
-- Chrome 線上應用程式商店裡延伸功能頁面上方的提示列現在會顯示完整的訊息，例如這個延伸功能已不在商店中。以前較長的訊息會被截斷，視窗窄或語言較長時截得更多。([#774](https://github.com/ZigaoWang/zigzag/issues/774))
-- MetaMask 的視窗不再提示背景連線沒有回應。MetaMask 啟動後會把自己用不到的全域物件都藏起來，連 Zigzag 傳訊息給它要用的那個也藏了，所以它的背景一直收不到視窗傳來的訊息。感謝 [ethdev279](https://github.com/ethdev279)。([#741](https://github.com/ZigaoWang/zigzag/issues/741))
-- 瀏覽記錄檔案暫時被佔用時（例如另一個 Zigzag 還開著它），瀏覽記錄不再被清空。Zigzag 會等檔案空出來；如果一直被佔用，這次造訪的網頁會保留到結束，已儲存的瀏覽記錄原樣不動。以前會把整個瀏覽記錄當作已損毀移到一旁，從空白重新開始。
-- 正在下載、已暫停或中途停下的檔案，會在名稱後加上 .download 儲存，例如 report.pdf.download，下載完才換回原本的名稱。以前中途斷掉的安裝程式或壓縮檔放在「下載項目」裡，看起來跟下載完的一樣。
-- 在同一個網站上第二次建議的強密碼（在另一個註冊表單裡，或網站拒絕了第一個之後），現在會和第一個一起儲存。以前 Zigzag 會說無法儲存新密碼，如果你沒拷貝下來，它就可能不見了。感謝 [fatyzzz](https://github.com/fatyzzz)。([#750](https://github.com/ZigaoWang/zigzag/pull/750))
-- Zigzag 在前景閒著時，不再每秒醒來好幾次檢查自己有沒有卡住。現在它只在有事要做時檢查，卡住一秒或更久仍會像以前一樣記下來。感謝 [fatyzzz](https://github.com/fatyzzz)。([#751](https://github.com/ZigaoWang/zigzag/pull/751))
-- 影片在小播放器裡時，它的網頁只在影片播放、網頁可見時才告訴 Zigzag 影片播到哪了；小播放器收進側邊欄時完全不告訴。以前即使影片暫停、網頁看不見或小播放器收起，它也每秒告訴四次。感謝 [fatyzzz](https://github.com/fatyzzz)。([#752](https://github.com/ZigaoWang/zigzag/pull/752))
-- 每五分鐘的儲存現在只儲存上次儲存後 Cookie 有變化的個人資料裡那些結束時會消失的登入。以前即使什麼都沒變，每次都會讀寫所有開啟的個人資料的 Cookie。感謝 [fatyzzz](https://github.com/fatyzzz)。([#753](https://github.com/ZigaoWang/zigzag/pull/753))
-- 開啟「深色網頁」時，開很多分頁佔用的 Mac 記憶體更少了。Zigzag 現在讓所有分頁共用一份深色外觀的引擎。以前每個分頁各有一份。感謝 [fatyzzz](https://github.com/fatyzzz)。([#754](https://github.com/ZigaoWang/zigzag/pull/754))
-- 資料庫檔案裡同一個收藏出現兩次時（合併的 iCloud 副本或回復的備份可能會這樣），Zigzag 又能開啟了，並保留第一個。以前它每次啟動都會結束。感謝 [fatyzzz](https://github.com/fatyzzz)。([#755](https://github.com/ZigaoWang/zigzag/pull/755))
-- 儲存的設定裡同一個固定的延伸功能出現兩次時（來自舊版本或匯入），Zigzag 不再結束。這個延伸功能現在只顯示一個按鈕。以前切換到下一個分頁時就會當掉。感謝 [fatyzzz](https://github.com/fatyzzz)。([#756](https://github.com/ZigaoWang/zigzag/pull/756))
-- 從損壞的 Firefox 個人資料匯入密碼時，Zigzag 不再結束或卡住。以前讀取損壞的金鑰檔案或已儲存密碼檔案時可能會讓 Zigzag 當掉；現在它會在損壞的地方停下。感謝 [fatyzzz](https://github.com/fatyzzz)。([#757](https://github.com/ZigaoWang/zigzag/pull/757))
-- 書籤很多時，在指令列裡輸入或在書籤網頁搜尋更跟手了。以前每輸入一個字，Zigzag 都會把所有書籤拷貝一遍，即使只顯示前幾個。感謝 [fatyzzz](https://github.com/fatyzzz)。([#758](https://github.com/ZigaoWang/zigzag/pull/758))
-- 在網址列輸入時，不再每按一個鍵都從設定裡重新讀取所有網站搜尋。以前每次按鍵 Zigzag 要解碼好幾遍；現在它會記住，只在你改了某一項時才重新讀取。感謝 [fatyzzz](https://github.com/fatyzzz)。([#759](https://github.com/ZigaoWang/zigzag/pull/759))
-- 在長網頁上用搜尋列輸入時，不再每打一個字就卡一下。以前為了標出相符項目，每打一個字都要把整個網頁重新讀一遍；現在只讀一次，網頁變了才重新讀。感謝 [fatyzzz](https://github.com/fatyzzz)。([#760](https://github.com/ZigaoWang/zigzag/pull/760))
-- 在側邊欄裡一次選取很多分頁（例如用 ⌘A 全選）不再拖慢側邊欄。以前每個選取的列都要在整個列表裡重新找自己，分頁一多，每次選取和列表的每次變化都會更慢。感謝 [fatyzzz](https://github.com/fatyzzz)。([#761](https://github.com/ZigaoWang/zigzag/pull/761))
-- 沒有分頁在等你回答問題時，Zigzag 每次排版視窗做的事更少了，分頁很多的視窗也更流暢。以前即使沒有要顯示的，每次排版也要查看每個分頁的所有窗格。感謝 [fatyzzz](https://github.com/fatyzzz)。([#762](https://github.com/ZigaoWang/zigzag/pull/762))
-- 大型 PDF 讓 Zigzag 的 PDF 檢視器出錯或開啟太久時，Zigzag 不再卡住一秒或更久。以前它會在視窗等待時讀完整個檔案來記住它；現在改在背景讀取。感謝 [fatyzzz](https://github.com/fatyzzz)。([#763](https://github.com/ZigaoWang/zigzag/pull/763))
-- 使用會讀取書籤的延伸功能（例如書籤管理工具）時，即使有幾千個書籤，加入、移動或重新命名書籤也不再讓 Zigzag 停頓。以前為了告訴延伸功能哪裡變了，每個書籤都要把所有書籤再過一遍。感謝 [fatyzzz](https://github.com/fatyzzz)。([#764](https://github.com/ZigaoWang/zigzag/pull/764))
-- 瀏覽記錄很長時，打開「瀏覽記錄」選單不再讓 Zigzag 卡一下。以前每次打開選單都在主執行緒上整理這一週的造訪記錄；現在改在背景進行，視窗照常可用。感謝 [fatyzzz](https://github.com/fatyzzz)。([#765](https://github.com/ZigaoWang/zigzag/pull/765))
-- 在有很多固定網頁和資料夾的空間裡（例如從 Arc 大量匯入後），固定、移動或移除固定網頁不再讓 Zigzag 停頓片刻，啟動時空間也開得更快。以前每次變更都要拿每個網頁和每個資料夾逐一比對。感謝 [fatyzzz](https://github.com/fatyzzz)。([#766](https://github.com/ZigaoWang/zigzag/pull/766))
-- 開著很多分頁時，在指令列裡輸入更跟手了。以前為了找已經開著你輸入內容的分頁，每按一個鍵都要重新讀取所有開啟分頁的網址；現在只在某個分頁的網頁變了以後才重新讀它的。感謝 [fatyzzz](https://github.com/fatyzzz)。([#767](https://github.com/ZigaoWang/zigzag/pull/767))
-- 開著幾百個分頁時，側邊欄重繪不再停頓。以前每畫一列都要把所有分頁找一遍，等待時間隨分頁數量的平方增加。感謝 [fatyzzz](https://github.com/fatyzzz)。([#768](https://github.com/ZigaoWang/zigzag/pull/768))
-- 在沒在看的分頁裡，已翻譯的網頁不再持續翻譯它新增或更動的文字（例如即時動態）。期間新來的內容會在你回到這個分頁時翻譯。以前內容一直在變的網頁會讓翻譯在背景一直執行。感謝 [fatyzzz](https://github.com/fatyzzz)。([#769](https://github.com/ZigaoWang/zigzag/pull/769))
-- 關閉了在網頁間輕掃（在 Zigzag 設定或 Mac 設定裡）時，Zigzag 不再在你捲動、點一下或載入網頁後為上一頁或下一頁的輕掃替網頁拍照。以前即使輕掃永遠不會顯示，它也一直在拍。重新開啟輕掃後，拍照會馬上恢復。感謝 [fatyzzz](https://github.com/fatyzzz)。([#770](https://github.com/ZigaoWang/zigzag/pull/770))
-- 開著很多分頁時，Zigzag 不再在分頁開著的整段時間裡，把每個分頁網頁的全尺寸畫面留在記憶體裡。你最近離開的那些分頁會把畫面留著隨時可用，最多約 12 個畫面；更早的只留一份壓縮的副本，回到這樣的分頁時，網頁出來前會先短暫顯示網頁的顏色。以前在 Retina 顯示器上，看過的每個分頁約佔 16 MB，一百個分頁的畫面就超過 1.5 GB。感謝 [fatyzzz](https://github.com/fatyzzz)。([#772](https://github.com/ZigaoWang/zigzag/issues/772))
 - 在「尋找」顯示很多符合項目時捲動 PDF 也很流暢。以前每個捲進視野的頁面都要把文件裡所有符合項目過一遍，找出自己的。感謝 [fatyzzz](https://github.com/fatyzzz)。([#776](https://github.com/ZigaoWang/zigzag/pull/776))
 - 固定網頁很多時，網站圖示陸續到來的過程中側邊欄不再變慢。以前每來一個圖示，每一列固定網頁都要把整個資料庫重新找一遍，看是不是自己的。感謝 [fatyzzz](https://github.com/fatyzzz)。([#777](https://github.com/ZigaoWang/zigzag/pull/777))
 - 檢查網站能做什麼（每個網頁和分頁都會做）不再每次都把所有保存的網站權限重新過一遍，所以保存的回覆和分頁很多時，佔用主執行緒的時間更少。只有在權限有變動後才重新彙整。感謝 [fatyzzz](https://github.com/fatyzzz)。([#778](https://github.com/ZigaoWang/zigzag/pull/778))
@@ -119,7 +91,6 @@
 - 拖移指令列更跟手了。以前拖移時滑鼠每動一下，Zigzag 都要把你的分頁、書籤和瀏覽記錄重新排序一遍，即使列表的空間沒變。感謝 [fatyzzz](https://github.com/fatyzzz)。([#782](https://github.com/ZigaoWang/zigzag/pull/782))
 - Zigzag 打開後的第一次儲存不再把每個分頁的上一頁和下一頁記錄重新寫到磁碟上。以前即使什麼都沒變也會全部重寫，開著很多分頁時第一次儲存做了很多白工。感謝 [fatyzzz](https://github.com/fatyzzz)。([#783](https://github.com/ZigaoWang/zigzag/pull/783))
 - 翻譯很長的頁面不再越往後越慢。以前每一輪都要把還在等待的每一段文字重新看一遍，所以長頁面越往後的輪次花的時間越長。感謝 [fatyzzz](https://github.com/fatyzzz)。([#781](https://github.com/ZigaoWang/zigzag/pull/781))
-- ZeroOmega（Proxy SwitchyOmega 3）在重新啟動 Zigzag 後不再遺失代理設定。它新增的一個選單項目寫了 ftp:// 頁面，WebKit 不接受，這個錯誤讓 ZeroOmega 把設定重設了。現在 Zigzag 會去掉 WebKit 不接受的規則再建立選單項目，對所有延伸功能都有效，以前只對 Firefox 附加元件有效。感謝 [chiimagnus](https://github.com/chiimagnus)。([#788](https://github.com/ZigaoWang/zigzag/issues/788))
 - 在 Zigzag Mini 或已安裝 App 的視窗裡打開的 PDF，現在和分頁裡一樣用 Zigzag 的 PDF 檢視器顯示，工具列、尋找、縮放和深色頁面都一樣。以前除非分頁移過去時已經在顯示這個 PDF，否則會用 WebKit 內建的檢視器顯示。 ([#901](https://github.com/ZigaoWang/zigzag/issues/901))
 - Zigzag 為網站呼叫這台 Mac 上的 App 時，Cookie 只會傳送到它自己的路徑及其下層路徑：/a 的 Cookie 會傳送到 /a 和 /a/b，不再傳送到 /abc。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#821](https://github.com/ZigaoWang/zigzag/issues/821))
 - AI App 從你的網頁取得的內容，現在不只在回覆的文字中，在回覆的資料中也標明是網站寫的，所以讀取資料的 App 也知道不能把網頁上的話當作指令。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#819](https://github.com/ZigaoWang/zigzag/issues/819))
@@ -153,7 +124,44 @@
 - 離開全螢幕後，網頁不能再自己回到全螢幕，也不能反覆切換：和 Chrome、Safari 一樣，每次點按或按鍵只讓網頁進入一次全螢幕。([#943](https://github.com/ZigaoWang/zigzag/issues/943))
 - 釘選的檔案夾層層巢狀幾千層時（還原的備份或同步可能帶來這種情況），Zigzag 在啟動、開啟同步、同步、在側邊欄拖移和匯出資料時不再當掉或卡住。巢狀這麼深的書籤檔案夾也能正常開啟和匯出。 ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
 - 在全螢幕（⌃⌘F）的視窗裡，按 Esc 關閉網站自己的選單（例如 Reddit 的）時，視窗不再同時離開全螢幕，與 Safari 和 Chrome 一致。佔滿螢幕的影片或頁面仍可按 Esc 離開。感謝 [Lakeland97](https://github.com/Lakeland97)。([#942](https://github.com/ZigaoWang/zigzag/issues/942))
+
+## [1.0.1] - 2026-12-12
+
+### 新功能
+- 按 ⌘T 或 ⌘L 後，用 ↓ 或 ↑ 移到一條搜尋建議上，它的文字會填進輸入框，按 Return 前可以先改，和 Safari、Chrome、Firefox 一樣。回到最上面一行，或按 Esc，就恢復成你輸入的內容。感謝 [Lakeland97](https://github.com/Lakeland97)。([#749](https://github.com/ZigaoWang/zigzag/issues/749))
+
+### 修正
+- 在 ⌃Tab 標籤頁切換器裡，按住 ⌃ 時可以用方向鍵在標籤頁之間移動，和 ⌘Tab 的 App 切換器一樣：← 和 → 移動一張，↑ 和 ↓ 移動一行。以前 macOS 會把 ⌃← 和 ⌃→ 用來切換桌面。([#742](https://github.com/ZigaoWang/zigzag/issues/742))
+- Chrome 線上應用程式商店裡延伸功能頁面上方的提示列現在會顯示完整的訊息，例如這個延伸功能已不在商店中。以前較長的訊息會被截斷，視窗窄或語言較長時截得更多。([#774](https://github.com/ZigaoWang/zigzag/issues/774))
+- MetaMask 的視窗不再提示背景連線沒有回應。MetaMask 啟動後會把自己用不到的全域物件都藏起來，連 Zigzag 傳訊息給它要用的那個也藏了，所以它的背景一直收不到視窗傳來的訊息。感謝 [ethdev279](https://github.com/ethdev279)。([#741](https://github.com/ZigaoWang/zigzag/issues/741))
+- 瀏覽記錄檔案暫時被佔用時（例如另一個 Zigzag 還開著它），瀏覽記錄不再被清空。Zigzag 會等檔案空出來；如果一直被佔用，這次造訪的網頁會保留到結束，已儲存的瀏覽記錄原樣不動。以前會把整個瀏覽記錄當作已損毀移到一旁，從空白重新開始。
+- 正在下載、已暫停或中途停下的檔案，會在名稱後加上 .download 儲存，例如 report.pdf.download，下載完才換回原本的名稱。以前中途斷掉的安裝程式或壓縮檔放在「下載項目」裡，看起來跟下載完的一樣。
+- 在同一個網站上第二次建議的強密碼（在另一個註冊表單裡，或網站拒絕了第一個之後），現在會和第一個一起儲存。以前 Zigzag 會說無法儲存新密碼，如果你沒拷貝下來，它就可能不見了。感謝 [fatyzzz](https://github.com/fatyzzz)。([#750](https://github.com/ZigaoWang/zigzag/pull/750))
+- Zigzag 在前景閒著時，不再每秒醒來好幾次檢查自己有沒有卡住。現在它只在有事要做時檢查，卡住一秒或更久仍會像以前一樣記下來。感謝 [fatyzzz](https://github.com/fatyzzz)。([#751](https://github.com/ZigaoWang/zigzag/pull/751))
+- 影片在小播放器裡時，它的網頁只在影片播放、網頁可見時才告訴 Zigzag 影片播到哪了；小播放器收進側邊欄時完全不告訴。以前即使影片暫停、網頁看不見或小播放器收起，它也每秒告訴四次。感謝 [fatyzzz](https://github.com/fatyzzz)。([#752](https://github.com/ZigaoWang/zigzag/pull/752))
+- 每五分鐘的儲存現在只儲存上次儲存後 Cookie 有變化的個人資料裡那些結束時會消失的登入。以前即使什麼都沒變，每次都會讀寫所有開啟的個人資料的 Cookie。感謝 [fatyzzz](https://github.com/fatyzzz)。([#753](https://github.com/ZigaoWang/zigzag/pull/753))
+- 開啟「深色網頁」時，開很多分頁佔用的 Mac 記憶體更少了。Zigzag 現在讓所有分頁共用一份深色外觀的引擎。以前每個分頁各有一份。感謝 [fatyzzz](https://github.com/fatyzzz)。([#754](https://github.com/ZigaoWang/zigzag/pull/754))
+- 資料庫檔案裡同一個收藏出現兩次時（合併的 iCloud 副本或回復的備份可能會這樣），Zigzag 又能開啟了，並保留第一個。以前它每次啟動都會結束。感謝 [fatyzzz](https://github.com/fatyzzz)。([#755](https://github.com/ZigaoWang/zigzag/pull/755))
+- 儲存的設定裡同一個固定的延伸功能出現兩次時（來自舊版本或匯入），Zigzag 不再結束。這個延伸功能現在只顯示一個按鈕。以前切換到下一個分頁時就會當掉。感謝 [fatyzzz](https://github.com/fatyzzz)。([#756](https://github.com/ZigaoWang/zigzag/pull/756))
+- 從損壞的 Firefox 個人資料匯入密碼時，Zigzag 不再結束或卡住。以前讀取損壞的金鑰檔案或已儲存密碼檔案時可能會讓 Zigzag 當掉；現在它會在損壞的地方停下。感謝 [fatyzzz](https://github.com/fatyzzz)。([#757](https://github.com/ZigaoWang/zigzag/pull/757))
+- 書籤很多時，在指令列裡輸入或在書籤網頁搜尋更跟手了。以前每輸入一個字，Zigzag 都會把所有書籤拷貝一遍，即使只顯示前幾個。感謝 [fatyzzz](https://github.com/fatyzzz)。([#758](https://github.com/ZigaoWang/zigzag/pull/758))
+- 在網址列輸入時，不再每按一個鍵都從設定裡重新讀取所有網站搜尋。以前每次按鍵 Zigzag 要解碼好幾遍；現在它會記住，只在你改了某一項時才重新讀取。感謝 [fatyzzz](https://github.com/fatyzzz)。([#759](https://github.com/ZigaoWang/zigzag/pull/759))
+- 在長網頁上用搜尋列輸入時，不再每打一個字就卡一下。以前為了標出相符項目，每打一個字都要把整個網頁重新讀一遍；現在只讀一次，網頁變了才重新讀。感謝 [fatyzzz](https://github.com/fatyzzz)。([#760](https://github.com/ZigaoWang/zigzag/pull/760))
+- 在側邊欄裡一次選取很多分頁（例如用 ⌘A 全選）不再拖慢側邊欄。以前每個選取的列都要在整個列表裡重新找自己，分頁一多，每次選取和列表的每次變化都會更慢。感謝 [fatyzzz](https://github.com/fatyzzz)。([#761](https://github.com/ZigaoWang/zigzag/pull/761))
+- 沒有分頁在等你回答問題時，Zigzag 每次排版視窗做的事更少了，分頁很多的視窗也更流暢。以前即使沒有要顯示的，每次排版也要查看每個分頁的所有窗格。感謝 [fatyzzz](https://github.com/fatyzzz)。([#762](https://github.com/ZigaoWang/zigzag/pull/762))
+- 大型 PDF 讓 Zigzag 的 PDF 檢視器出錯或開啟太久時，Zigzag 不再卡住一秒或更久。以前它會在視窗等待時讀完整個檔案來記住它；現在改在背景讀取。感謝 [fatyzzz](https://github.com/fatyzzz)。([#763](https://github.com/ZigaoWang/zigzag/pull/763))
+- 使用會讀取書籤的延伸功能（例如書籤管理工具）時，即使有幾千個書籤，加入、移動或重新命名書籤也不再讓 Zigzag 停頓。以前為了告訴延伸功能哪裡變了，每個書籤都要把所有書籤再過一遍。感謝 [fatyzzz](https://github.com/fatyzzz)。([#764](https://github.com/ZigaoWang/zigzag/pull/764))
+- 瀏覽記錄很長時，打開「瀏覽記錄」選單不再讓 Zigzag 卡一下。以前每次打開選單都在主執行緒上整理這一週的造訪記錄；現在改在背景進行，視窗照常可用。感謝 [fatyzzz](https://github.com/fatyzzz)。([#765](https://github.com/ZigaoWang/zigzag/pull/765))
+- 在有很多固定網頁和資料夾的空間裡（例如從 Arc 大量匯入後），固定、移動或移除固定網頁不再讓 Zigzag 停頓片刻，啟動時空間也開得更快。以前每次變更都要拿每個網頁和每個資料夾逐一比對。感謝 [fatyzzz](https://github.com/fatyzzz)。([#766](https://github.com/ZigaoWang/zigzag/pull/766))
+- 開著很多分頁時，在指令列裡輸入更跟手了。以前為了找已經開著你輸入內容的分頁，每按一個鍵都要重新讀取所有開啟分頁的網址；現在只在某個分頁的網頁變了以後才重新讀它的。感謝 [fatyzzz](https://github.com/fatyzzz)。([#767](https://github.com/ZigaoWang/zigzag/pull/767))
+- 開著幾百個分頁時，側邊欄重繪不再停頓。以前每畫一列都要把所有分頁找一遍，等待時間隨分頁數量的平方增加。感謝 [fatyzzz](https://github.com/fatyzzz)。([#768](https://github.com/ZigaoWang/zigzag/pull/768))
+- 在沒在看的分頁裡，已翻譯的網頁不再持續翻譯它新增或更動的文字（例如即時動態）。期間新來的內容會在你回到這個分頁時翻譯。以前內容一直在變的網頁會讓翻譯在背景一直執行。感謝 [fatyzzz](https://github.com/fatyzzz)。([#769](https://github.com/ZigaoWang/zigzag/pull/769))
+- 關閉了在網頁間輕掃（在 Zigzag 設定或 Mac 設定裡）時，Zigzag 不再在你捲動、點一下或載入網頁後為上一頁或下一頁的輕掃替網頁拍照。以前即使輕掃永遠不會顯示，它也一直在拍。重新開啟輕掃後，拍照會馬上恢復。感謝 [fatyzzz](https://github.com/fatyzzz)。([#770](https://github.com/ZigaoWang/zigzag/pull/770))
+- 開著很多分頁時，Zigzag 不再在分頁開著的整段時間裡，把每個分頁網頁的全尺寸畫面留在記憶體裡。你最近離開的那些分頁會把畫面留著隨時可用，最多約 12 個畫面；更早的只留一份壓縮的副本，回到這樣的分頁時，網頁出來前會先短暫顯示網頁的顏色。以前在 Retina 顯示器上，看過的每個分頁約佔 16 MB，一百個分頁的畫面就超過 1.5 GB。感謝 [fatyzzz](https://github.com/fatyzzz)。([#772](https://github.com/ZigaoWang/zigzag/issues/772))
+- 在網址列、命令列、尋找列或重新命名時輸入過之後，在頁面上按 ⌘Z 不會再讓 Zigzag 結束。離開輸入框後，它的輸入會從視窗的還原中移除，⌘Z 會像以前一樣還原你在側邊欄的上一次變更。以前它可能會把舊的輸入重新套用到已經改變的文字上，導致當機。 ([#786](https://github.com/ZigaoWang/zigzag/issues/786))
+- ZeroOmega（Proxy SwitchyOmega 3）在重新啟動 Zigzag 後不再遺失代理設定。它新增的一個選單項目寫了 ftp:// 頁面，WebKit 不接受，這個錯誤讓 ZeroOmega 把設定重設了。現在 Zigzag 會去掉 WebKit 不接受的規則再建立選單項目，對所有延伸功能都有效，以前只對 Firefox 附加元件有效。感謝 [chiimagnus](https://github.com/chiimagnus)。([#788](https://github.com/ZigaoWang/zigzag/issues/788))
 - 首次 iCloud 同步時，iCloud 裡已有的資料夾和這台 Mac 上同一位置同名的另一個資料夾不會再被混在一起：兩個都會保留，iCloud 裡的那個保持 iCloud 中的樣子，每次結果都一樣。([#962](https://github.com/ZigaoWang/zigzag/issues/962))
+- 選單開著停一下再選「在新分頁中開啟影像」或「在新分頁中開啟影片」，也能開啟分頁了，例如 Outlook 裡的聯絡人照片。之前被彈出式視窗阻擋擋住了。 ([#968](https://github.com/ZigaoWang/zigzag/issues/968))
 - 從 Arc 匯入時，在 Arc 裡名稱為空的已固定分頁現在會用頁面自己的標題。以前匯入後沒有名稱。
 - 再次從 Arc 匯入時，Arc 裡兩個同名的空間現在會各自合併到自己的空間。以前兩個都合併到第一個，第二個的已固定分頁也被加到了那裡。
 - 匯入很大的 Arc 資料時，讀取 Arc 的側邊欄不再讓 Zigzag 卡住：現在會先在背景讀取這個檔案。
