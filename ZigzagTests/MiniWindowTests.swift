@@ -915,6 +915,18 @@ struct MiniFromPageTests {
                 return abs(y - 800) < 5 && abs(shown.minY) < 2
             }
             #expect(followedScroll)
+            // A ⌘+ scale holds when the page moves the element again.
+            let fit = webView.magnification
+            mini.zoomIn(nil)
+            #expect(try await waitUntil { webView.magnification > fit + 0.01 })
+            let zoomed = webView.magnification
+            _ = try await webView.evaluateJavaScript("document.getElementById('spacer').style.height = '500px'")
+            let followedZoomed = try await waitUntil {
+                let y = try await self.scrollY(of: webView)
+                return abs(y - 500) < 5 && abs((mini.root.card.sectionCrop?.scale ?? 0) - zoomed) < 0.01
+            }
+            #expect(followedZoomed)
+            #expect(abs(webView.magnification - zoomed) < 0.01)
             #expect(mini.tab !== source)
             #expect(mini.section != nil)
             #expect(mini.root.card.sectionCrop != nil)
