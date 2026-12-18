@@ -12,6 +12,7 @@
 ### 修正
 - 用 Esc 或點按卡片旁邊來關閉從螢幕邊緣拉出的側邊欄時，鍵盤會回到面板出現前在用的 App，而不是把瀏覽器視窗帶到前面。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
 - 開啟「雙指捏合以顯示所有分頁」時，在頁面上不使用捏合的部分（例如地圖上的搜尋欄位）捏合，現在會顯示所有分頁。會隨捏合縮放的地圖仍會自己保留捏合。感謝 [Lakeland97](https://github.com/Lakeland97)。([#986](https://github.com/ZigaoWang/zigzag/issues/986))
+- 點進從螢幕邊緣拉出的側邊欄旁邊的頁面後，按 ⌘T 會像在側邊欄裡按 ⌘T 一樣，在螢幕上打開指令列，而不是把瀏覽器視窗連同它自己的指令列帶到前面。頁面會收回去。感謝 [Lakeland97](https://github.com/Lakeland97) 的回報。 ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
 
 ## [1.1.0] - 2026-12-18
 

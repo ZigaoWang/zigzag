@@ -7,6 +7,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 ### Naprawiono
 - Zamknięcie paska bocznego z krawędzi ekranu klawiszem Esc lub kliknięciem obok jego karty oddaje klawiaturę aplikacji, która była na wierzchu przed wysunięciem panelu, zamiast wysuwać na wierzch okno przeglądarki. Dzięki [Lakeland97](https://github.com/Lakeland97). ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
 - Gdy opcja Zsuń palce, aby pokazać wszystkie karty jest włączona, zsunięcie palców nad częścią strony, która nie korzysta z tego gestu, np. nad polem wyszukiwania na mapie, pokazuje teraz wszystkie karty. Mapa, która przybliża się tym gestem, nadal zatrzymuje go dla siebie. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#986](https://github.com/ZigaoWang/zigzag/issues/986))
+- Po kliknięciu w stronę obok paska bocznego z krawędzi ekranu ⌘T otwiera pasek poleceń na ekranie, tak jak ⌘T na pasku bocznym, zamiast przenosić na wierzch okno przeglądarki z jego własnym paskiem. Strona się chowa. Podziękowania dla [Lakeland97](https://github.com/Lakeland97) za zgłoszenie. ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
 
 ## [1.1.0] - 2026-12-18
 

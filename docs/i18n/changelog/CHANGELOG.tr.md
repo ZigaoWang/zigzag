@@ -7,6 +7,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 ### Düzeltmeler
 - Ekran kenarından açılan kenar çubuğunu Esc ile ya da kartının yanına tıklayarak kapatmak, tarayıcı penceresini öne getirmek yerine panel açılmadan önce önde olan uygulamaya klavyeyi geri verir. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
 - Tüm sekmeleri göstermek için kıstır açıkken, bir sayfanın kıstırmayı kullanmayan bir bölümünde, örneğin bir haritanın üstündeki arama alanında içe kıstırmak artık tüm sekmeleri gösterir. Kıstırmayla yakınlaşan bir harita kıstırmayı yine kendisi için tutar. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#986](https://github.com/ZigaoWang/zigzag/issues/986))
+- Ekran kenarından açılan kenar çubuğunun yanındaki bir sayfaya tıklandığında ⌘T, tarayıcı penceresini kendi komut çubuğuyla öne getirmek yerine, kenar çubuğundaki ⌘T gibi komut çubuğunu ekranın üstünde açıyor. Sayfa geri katlanır. Bildirdiği için teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
 
 ## [1.1.0] - 2026-12-18
 

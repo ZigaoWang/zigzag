@@ -7,6 +7,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 ### 수정 사항
 - 화면 가장자리에서 꺼낸 사이드바를 Esc로 닫거나 카드 옆을 클릭해 닫으면, 브라우저 창이 앞으로 오는 대신 패널이 나오기 전에 쓰던 앱으로 키보드가 돌아갑니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
 - ‘핀치하여 모든 탭 보기’가 켜져 있을 때 지도 위의 검색 필드처럼 핀치를 쓰지 않는 페이지 부분에서 핀치 인하면 이제 모든 탭이 열립니다. 핀치로 확대/축소하는 지도에서는 여전히 핀치가 지도에 남습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#986](https://github.com/ZigaoWang/zigzag/issues/986))
+- 화면 가장자리에서 꺼낸 사이드바 옆의 페이지를 클릭한 뒤 ⌘T를 누르면, 브라우저 윈도우가 자기 명령 막대와 함께 앞으로 오는 대신 사이드바에서 ⌘T를 누를 때처럼 화면 위에 명령 막대가 열립니다. 페이지는 다시 접힙니다. 제보해 주신 [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
 
 ## [1.1.0] - 2026-12-18
 

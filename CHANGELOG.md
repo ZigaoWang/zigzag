@@ -8,6 +8,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 ### Fixed
 - Closing the sidebar from the screen edge with Esc or by clicking beside its card gives the keyboard back to the app that was in front before the panel came out, instead of bringing the browser window forward. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
 - With Pinch to Show All Tabs on, pinching in over a part of a page that doesn't use the pinch, like a search field over a map, opens Show All Tabs. A map that zooms with the pinch still keeps it. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#986](https://github.com/ZigaoWang/zigzag/issues/986))
+- With a page clicked into beside the sidebar from the screen edge, ⌘T opens the command bar over the screen, as ⌘T in the sidebar does, instead of bringing the browser window forward with its own. The page folds back. Thanks to [Lakeland97](https://github.com/Lakeland97) for the report. ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
 
 ## [1.1.0] - 2026-12-18
 

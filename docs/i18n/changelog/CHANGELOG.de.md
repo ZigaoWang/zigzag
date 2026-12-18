@@ -7,6 +7,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 ### Behoben
 - Schließt du die Seitenleiste am Bildschirmrand mit Esc oder einem Klick neben ihrer Karte, geht die Tastatur zurück an die App, die vor dem Öffnen des Bereichs vorne war, statt das Browserfenster nach vorne zu holen. Danke an [Lakeland97](https://github.com/Lakeland97). ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
 - Mit „Zum Einblenden aller Tabs zusammenziehen“ an blendet ein Zusammenziehen über einem Teil einer Seite, der das Zusammenziehen nicht nutzt, etwa einem Suchfeld über einer Karte, jetzt alle Tabs ein. Eine Karte, die mit dem Zusammenziehen zoomt, behält es weiterhin. Danke an [Lakeland97](https://github.com/Lakeland97). ([#986](https://github.com/ZigaoWang/zigzag/issues/986))
+- Ist eine Seite neben der Seitenleiste vom Bildschirmrand angeklickt, öffnet ⌘T die Befehlsleiste über dem Bildschirm, wie ⌘T in der Seitenleiste, statt das Browserfenster mit seiner eigenen nach vorn zu holen. Die Seite klappt zurück. Danke an [Lakeland97](https://github.com/Lakeland97) für die Meldung. ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
 
 ## [1.1.0] - 2026-12-18
 

@@ -7,6 +7,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 ### Corrigido
 - Fechar a barra lateral pela borda da tela com Esc ou clicando ao lado do cartão devolve o teclado ao app que estava em primeiro plano antes de o painel aparecer, em vez de trazer a janela do navegador para a frente. Obrigado a [Lakeland97](https://github.com/Lakeland97). ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
 - Com Pinçar para mostrar todas as abas ativado, pinçar sobre uma parte da página que não usa a pinça, como um campo de busca sobre um mapa, agora mostra todas as abas. Um mapa que dá zoom com a pinça continua ficando com ela. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#986](https://github.com/ZigaoWang/zigzag/issues/986))
+- Com uma página clicada ao lado da barra lateral da borda da tela, ⌘T abre a barra de comandos sobre a tela, como ⌘T na barra lateral, em vez de trazer para a frente a janela do navegador com a dela. A página se recolhe. Agradecimentos a [Lakeland97](https://github.com/Lakeland97) por relatar. ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
 
 ## [1.1.0] - 2026-12-18
 
