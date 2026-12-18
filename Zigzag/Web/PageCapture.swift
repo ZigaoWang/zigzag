@@ -216,7 +216,7 @@ final class PageCapture {
     // MARK: Keys and clicks
 
     private func installMonitors() {
-        let keys = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+        let keys = EventMonitors.add(matching: .keyDown) { [weak self] event in
             guard let self, self.isActive, event.window === self.controller?.window else { return event }
             // A field taking the typing (the command bar, Find) ends Capture: the keys are the field's.
             if let text = event.window?.firstResponder as? NSTextView, text.isEditable { self.cancel(); return event }

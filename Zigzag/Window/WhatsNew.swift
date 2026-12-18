@@ -471,7 +471,7 @@ final class WhatsNewSheet: NSView, NSTextViewDelegate {
         sheet.layoutSubtreeIfNeeded()
         sheet.panel.growsFrom = Tokens.Motion.sheetOrigin
         sheet.panel.present(arrival: .pop)
-        sheet.monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak sheet] event in
+        sheet.monitor = EventMonitors.add(matching: .keyDown) { [weak sheet] event in
             guard let sheet, event.window === host.window else { return event }
             return sheet.handle(event)
         }
@@ -560,7 +560,7 @@ final class WhatsNewSheet: NSView, NSTextViewDelegate {
 
     private func close() {
         tabsToken = nil
-        if let monitor { NSEvent.removeMonitor(monitor) }
+        if let monitor { EventMonitors.remove(monitor) }
         monitor = nil
         panel.dismiss()
         isLeaving = true
@@ -571,7 +571,7 @@ final class WhatsNewSheet: NSView, NSTextViewDelegate {
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         guard window == nil else { return }
-        if let monitor { NSEvent.removeMonitor(monitor) }
+        if let monitor { EventMonitors.remove(monitor) }
         monitor = nil
         let waiting = self.waiting
         self.waiting = []
@@ -738,7 +738,7 @@ final class WhatsNewOffer: FloatingPanelView {
         }
         // Return and Esc answer it while the keyboard isn't anywhere else: never a Return meant for a page, a field
         // or the command bar.
-        offer.keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak offer] event in
+        offer.keyMonitor = EventMonitors.add(matching: .keyDown) { [weak offer] event in
             guard let offer, let window = offer.window, event.window === window, offer.takesKeys,
                   event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty else { return event }
             switch event.keyCode {
@@ -794,7 +794,7 @@ final class WhatsNewOffer: FloatingPanelView {
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         guard window == nil, let keyMonitor else { return }
-        NSEvent.removeMonitor(keyMonitor)
+        EventMonitors.remove(keyMonitor)
         self.keyMonitor = nil
     }
 
@@ -838,7 +838,7 @@ final class WhatsNewOffer: FloatingPanelView {
         expiry = nil
         frameObservers.forEach { NotificationCenter.default.removeObserver($0) }
         frameObservers = []
-        if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
+        if let keyMonitor { EventMonitors.remove(keyMonitor) }
         keyMonitor = nil
         dismiss()
         // Move a toast that was below it back to the top.

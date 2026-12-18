@@ -575,7 +575,7 @@ final class SystemPanelWatch {
                 MainActor.assumeIsolated { if change.newValue == true { self?.end(.navigated) } }
             },
         ]
-        scrollMonitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
+        scrollMonitor = EventMonitors.add(matching: .scrollWheel) { [weak self] event in
             MainActor.assumeIsolated { self?.scrolled(in: event.window, phase: event.phase, momentumPhase: event.momentumPhase) }
             return event
         }

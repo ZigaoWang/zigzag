@@ -259,7 +259,7 @@ final class CapturePreview: FloatingPanelView {
             if !self.bounds.contains(self.convert(event.locationInWindow, from: nil)) { self.close() }
             return event
         }
-        let keys = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+        let keys = EventMonitors.add(matching: .keyDown) { [weak self] event in
             guard let self, !self.holds, event.window === self.window, event.keyCode == 53 else { return event }
             self.close()
             return nil

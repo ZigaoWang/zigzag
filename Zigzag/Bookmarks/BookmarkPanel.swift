@@ -140,7 +140,7 @@ final class BookmarkPanel: FloatingPanelView, NSTextFieldDelegate {
 
     private func watch() {
         guard let window = controller?.window else { return }
-        monitors.append(NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+        monitors.append(EventMonitors.add(matching: .keyDown) { [weak self] event in
             guard let self, event.window === window, !self.isClosing else { return event }
             // A word still being composed (Chinese, Japanese) keeps its Return.
             if (window.firstResponder as? NSTextView)?.hasMarkedText() == true { return event }
@@ -150,7 +150,7 @@ final class BookmarkPanel: FloatingPanelView, NSTextFieldDelegate {
             }
         } as Any)
         // A click anywhere else keeps what's in it and closes it; a menu it opened is its own.
-        monitors.append(NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] event in
+        monitors.append(EventMonitors.add(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] event in
             guard let self, event.window === window, MenuPanel.current == nil else { return event }
             let point = self.convert(event.locationInWindow, from: nil)
             if !self.bounds.contains(point) { self.close(keeping: true) }
@@ -167,7 +167,7 @@ final class BookmarkPanel: FloatingPanelView, NSTextFieldDelegate {
     func close(keeping: Bool) {
         guard !isClosing else { return }
         isClosing = true
-        monitors.forEach(NSEvent.removeMonitor)
+        monitors.forEach(EventMonitors.remove)
         monitors = []
         tabsToken = nil
         if Self.current === self { Self.current = nil }

@@ -174,7 +174,7 @@ final class GuidedTour: NSView {
 
     isolated deinit {
         watch?.invalidate()
-        if let answerKeys { NSEvent.removeMonitor(answerKeys) }
+        if let answerKeys { EventMonitors.remove(answerKeys) }
         observers.forEach(NotificationCenter.default.removeObserver)
     }
 
@@ -264,14 +264,14 @@ final class GuidedTour: NSView {
     /// While the question is up, Return and Esc both answer Keep Going, so no key ends the guide by accident.
     private func watchAnswerKeys(_ on: Bool) {
         if on, answerKeys == nil {
-            answerKeys = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            answerKeys = EventMonitors.add(matching: .keyDown) { [weak self] event in
                 guard let self, self.asksToEnd, event.window === self.window, [36, 76, 53].contains(event.keyCode),
                       event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty else { return event }
                 self.keepGoingOn()
                 return nil
             }
         } else if !on, let answerKeys {
-            NSEvent.removeMonitor(answerKeys)
+            EventMonitors.remove(answerKeys)
             self.answerKeys = nil
         }
     }

@@ -147,7 +147,7 @@ final class SavePasswordPrompt: FloatingPanelView {
         }
         // The keyboard stays where you were typing: a prompt that appears mid-sign-in must never catch the rest of
         // a password, or a second Return. Once you click into it, Return saves and Esc says Not Now.
-        prompt.keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak prompt] event in
+        prompt.keyMonitor = EventMonitors.add(matching: .keyDown) { [weak prompt] event in
             guard let prompt, prompt.superview != nil, !prompt.isHidden, let window = prompt.window, event.window === window else { return event }
             let focused = (window.firstResponder as? NSView).map { $0 === prompt || $0.isDescendant(of: prompt) } ?? false
             // Return that commits a word being composed (Chinese, Japanese) belongs to the field.
@@ -283,7 +283,7 @@ final class SavePasswordPrompt: FloatingPanelView {
         guard !isClosing else { return }
         isClosing = true
         hideWork?.cancel()
-        if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
+        if let keyMonitor { EventMonitors.remove(keyMonitor) }
         keyMonitor = nil
         tabsToken = nil
         urlToken = nil

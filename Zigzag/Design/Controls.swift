@@ -163,7 +163,7 @@ enum HoverHold {
         settled = done
         holder = area
         guard monitor == nil else { return }
-        monitor = NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved, .leftMouseDown, .rightMouseDown]) { event in
+        monitor = EventMonitors.add(matching: [.mouseMoved, .leftMouseDown, .rightMouseDown]) { event in
             pointer(event)
             return event
         }
@@ -176,7 +176,7 @@ enum HoverHold {
 
     static func release() {
         holder = nil
-        if let monitor { NSEvent.removeMonitor(monitor) }
+        if let monitor { EventMonitors.remove(monitor) }
         monitor = nil
     }
 }

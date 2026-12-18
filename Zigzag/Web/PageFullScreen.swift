@@ -132,7 +132,7 @@ enum PageFullScreen {
     /// What else is open over the page (a panel, the command bar) takes it first, and so does a field.
     private static func watchEsc() {
         guard escMonitor == nil else { return }
-        escMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+        escMonitor = EventMonitors.add(matching: .keyDown) { event in
             guard event.keyCode == 53, !event.isARepeat, event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty,
                   let window = event.window, let controller = window.windowController as? BrowserWindowController,
                   !controller.hasFloatingPanel, !controller.commandBar.isVisible,

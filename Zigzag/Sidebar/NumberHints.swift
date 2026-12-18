@@ -165,7 +165,7 @@ final class NumberHints {
 
     init(controller: BrowserWindowController) {
         self.controller = controller
-        monitor = NSEvent.addLocalMonitorForEvents(matching: [.flagsChanged, .keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown, .scrollWheel, .magnify, .swipe]) { [weak self] event in
+        monitor = EventMonitors.add(matching: [.flagsChanged, .keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown, .scrollWheel, .magnify, .swipe]) { [weak self] event in
             MainActor.assumeIsolated { self?.handle(event) }
             return event
         }
@@ -179,7 +179,7 @@ final class NumberHints {
     }
 
     func stop() {
-        if let monitor { NSEvent.removeMonitor(monitor) }
+        if let monitor { EventMonitors.remove(monitor) }
         monitor = nil
         observers.forEach(NotificationCenter.default.removeObserver)
         observers = []

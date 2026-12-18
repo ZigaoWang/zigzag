@@ -256,7 +256,7 @@ final class FindBarController: NSObject, NSTextFieldDelegate {
     private var escapeMonitor: Any?
     private func watchEscape() {
         guard escapeMonitor == nil else { return }
-        escapeMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+        escapeMonitor = EventMonitors.add(matching: .keyDown) { [weak self] event in
             guard let self, event.keyCode == 53, self.isVisible, event.window === self.window?.window,
                   event.modifierFlags.intersection(.deviceIndependentFlagsMask).isEmpty,
                   // Something else in front (the address bar) takes its own Esc first.
@@ -302,7 +302,7 @@ final class FindBarController: NSObject, NSTextFieldDelegate {
     private func hide(keepingMemory: Bool, focusPage: Bool, animated: Bool = true) {
         guard isVisible else { return }
         isVisible = false
-        if let escapeMonitor { NSEvent.removeMonitor(escapeMonitor) }
+        if let escapeMonitor { EventMonitors.remove(escapeMonitor) }
         escapeMonitor = nil
         // Closed on purpose: that tab's search is done.
         if !keepingMemory, let webView = searched ?? window?.findableWebView { remembered.removeObject(forKey: webView) }

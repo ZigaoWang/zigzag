@@ -343,7 +343,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         NotificationCenter.default.addObserver(self, selector: #selector(placeSidebarSide), name: BrowserRootView.sidebarSideChanged, object: nil)
         placeAddress()
         // Autohide's pointer reveal: the person's pointer near the top brings the bar back, trusted input only.
-        autohidePointerMonitor = NSEvent.addLocalMonitorForEvents(matching: .mouseMoved) { [weak self] event in
+        autohidePointerMonitor = EventMonitors.add(matching: .mouseMoved) { [weak self] event in
             self?.autohidePointerMoved(event)
             return event
         }
@@ -1570,7 +1570,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     /// While a pane is zoomed, Esc puts it back; other keys go to the page as usual.
     private func refreshZoomEsc() {
         if paneZoom.isZoomed, zoomEscMonitor == nil {
-            zoomEscMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            zoomEscMonitor = EventMonitors.add(matching: .keyDown) { [weak self] event in
                 guard let self, self.paneZoom.isZoomed, event.keyCode == 53, event.window === self.window,
                       event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty,
                       !(self.window?.firstResponder is NSText) else { return event }
@@ -1578,7 +1578,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
                 return nil
             }
         } else if !paneZoom.isZoomed, let monitor = zoomEscMonitor {
-            NSEvent.removeMonitor(monitor)
+            EventMonitors.remove(monitor)
             zoomEscMonitor = nil
         }
     }
@@ -3215,8 +3215,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         Self.readerTransition(view, entering: true)
         window?.makeFirstResponder(view.webView)
         // Opened again quickly: one listener, never two.
-        if let old = readerKeyMonitor { NSEvent.removeMonitor(old) }
-        readerKeyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+        if let old = readerKeyMonitor { EventMonitors.remove(old) }
+        readerKeyMonitor = EventMonitors.add(matching: .keyDown) { [weak self] event in
             // The command bar or a panel over it, the find bar, and mid-word in an input method: Esc belongs to that.
             guard let self, event.keyCode == 53, event.window === self.window, self.reader != nil,
                   Self.readerTakesEscape(floatingPanel: self.hasFloatingPanel, findBarVisible: self.findBar.isVisible,
@@ -3257,7 +3257,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         readerURL = nil
         let card = readerCard ?? root.card
         readerCard = nil
-        if let monitor = readerKeyMonitor { NSEvent.removeMonitor(monitor) }
+        if let monitor = readerKeyMonitor { EventMonitors.remove(monitor) }
         readerKeyMonitor = nil
         Self.readerTransition(view, entering: false) {
             guard card.overlay === view else { view.removeFromSuperview(); return }
@@ -3956,7 +3956,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
 
     private func installInPageMiniEscMonitor() {
         guard inPageMiniEscMonitor == nil else { return }
-        inPageMiniEscMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+        inPageMiniEscMonitor = EventMonitors.add(matching: .keyDown) { [weak self] event in
             guard let self, event.keyCode == 53, !event.isARepeat,
                   self.window?.isKeyWindow == true, self.inPageMini.record != nil,
                   self.inPageMiniPageHasKeyboard else { return event }
@@ -3965,7 +3965,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     }
 
     private func removeInPageMiniEscMonitor() {
-        if let monitor = inPageMiniEscMonitor { NSEvent.removeMonitor(monitor) }
+        if let monitor = inPageMiniEscMonitor { EventMonitors.remove(monitor) }
         inPageMiniEscMonitor = nil
     }
 
@@ -4017,9 +4017,9 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         if MiniListPanel.isOpen(in: window) { MiniListPanel.closeCurrent() }
         if let editor = SpaceEditorPanel.current, editor.window === window { editor.close() }
         // Nor the zoomed pane's Esc, or Autohide's pointer reveal.
-        if let monitor = zoomEscMonitor { NSEvent.removeMonitor(monitor) }
+        if let monitor = zoomEscMonitor { EventMonitors.remove(monitor) }
         zoomEscMonitor = nil
-        if let monitor = autohidePointerMonitor { NSEvent.removeMonitor(monitor) }
+        if let monitor = autohidePointerMonitor { EventMonitors.remove(monitor) }
         autohidePointerMonitor = nil
         pinnedTilesToken.map(NotificationCenter.default.removeObserver)
         pinnedTilesToken = nil

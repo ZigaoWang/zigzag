@@ -115,7 +115,7 @@ final class ConfirmSheet: NSView {
             sheet.previousResponder = window.firstResponder
             window.makeFirstResponder(sheet)
         }
-        sheet.monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak sheet] event in
+        sheet.monitor = EventMonitors.add(matching: .keyDown) { [weak sheet] event in
             guard let sheet, let window = sheet.window, event.window === window else { return event }
             return sheet.handle(event, in: window)
         }
@@ -228,7 +228,7 @@ final class ConfirmSheet: NSView {
     #endif
 
     private func finish(_ choice: Choice) {
-        if let monitor { NSEvent.removeMonitor(monitor) }
+        if let monitor { EventMonitors.remove(monitor) }
         monitor = nil
         giveBackKeyboard()
         let completion = self.completion
@@ -256,7 +256,7 @@ final class ConfirmSheet: NSView {
     /// rather than eating keys for a sheet no one can see. Whoever took it away answers for it.
     override func viewWillMove(toSuperview newSuperview: NSView?) {
         if newSuperview == nil, let monitor {
-            NSEvent.removeMonitor(monitor)
+            EventMonitors.remove(monitor)
             self.monitor = nil
             giveBackKeyboard()
         }

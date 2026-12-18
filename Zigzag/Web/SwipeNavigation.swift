@@ -583,7 +583,7 @@ final class SwipeNavigator {
         guard webView?.window != nil else { abandonRest(); return }
         let gone: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDown, .rightMouseDown, .otherMouseDown, .keyDown,
                                            .magnify, .rotate, .swipe, .smartMagnify, .scrollWheel]
-        restMonitor = NSEvent.addLocalMonitorForEvents(matching: gone) { [weak self] event in
+        restMonitor = EventMonitors.add(matching: gone) { [weak self] event in
             // This gesture's own steps carry on; only a new gesture or a wheel's turn shows it ended.
             if event.type != .scrollWheel || SwipeNavigator.startsAnother(event) {
                 MainActor.assumeIsolated { self?.abandonRest() }
@@ -625,7 +625,7 @@ final class SwipeNavigator {
     }
 
     private func stopWatchingRest() {
-        if let restMonitor { NSEvent.removeMonitor(restMonitor) }
+        if let restMonitor { EventMonitors.remove(restMonitor) }
         restMonitor = nil
         restObservers.forEach(NotificationCenter.default.removeObserver)
         restObservers = []

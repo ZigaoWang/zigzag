@@ -392,7 +392,7 @@ final class EdgeSidebar {
     }
 
     private func stop() {
-        if let monitor { NSEvent.removeMonitor(monitor) }
+        if let monitor { EventMonitors.remove(monitor) }
         monitor = nil
         observers.forEach(NotificationCenter.default.removeObserver)
         observers = []

@@ -1337,7 +1337,7 @@ final class PermissionPrompt: FloatingPanelView {
                 }
                 return event
             }
-            prompt.monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak prompt, weak controller] event in
+            prompt.monitor = EventMonitors.add(matching: .keyDown) { [weak prompt, weak controller] event in
                 guard let prompt, !prompt.isHidden, event.window === prompt.window else { return event }
                 // Under notes or the command bar opened after it, Esc is theirs.
                 if WhatsNewSheet.isShowing(in: prompt.window) || controller?.promptIsCovered == true { return event }

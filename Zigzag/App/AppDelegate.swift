@@ -442,14 +442,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         func answer(_ quit: Bool) {
             guard !answered else { return }
             answered = true
-            if let monitor { NSEvent.removeMonitor(monitor) }
+            if let monitor { EventMonitors.remove(monitor) }
             guard quit else { NSApp.reply(toApplicationShouldTerminate: false); return }
             Self.quitConfirmed = true
             Self.finishBeforeQuitting(downloading: downloading)
         }
         Self.askToQuit(in: host, pausing: quitting.pausing, losing: quitting.losing) { answer($0) }
         // While it asks, the Quit key again means yes (macOS doesn't ask the app a second time on its own).
-        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+        monitor = EventMonitors.add(matching: .keyDown) { event in
             guard Self.isQuitKey(event) else { return event }
             host.subviews.compactMap { $0 as? ConfirmSheet }.forEach { $0.removeFromSuperview() }
             answer(true)
