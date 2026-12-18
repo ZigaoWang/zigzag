@@ -181,6 +181,14 @@ final class EdgeSidebar {
         return mini.window?.isKeyWindow == true
     }
 
+    /// Whether the panel or its preview page has the keyboard.
+    private var sidebarHasKeyboard: Bool {
+        #if DEBUG
+        if let has = Self.debugPageHasKeyboard { return has }
+        #endif
+        return preview.map(pageHasKeyboard) == true || panel?.isKeyWindow == true
+    }
+
     /// The pointer on screen: every read of it here comes through this.
     private var pointer: NSPoint {
         #if DEBUG
@@ -832,10 +840,11 @@ final class EdgeSidebar {
         followTimer = timer
     }
 
-    /// Puts the panel away; without the slide when Zigzag is coming forward.
+    /// Puts the panel away; without the slide when Zigzag is coming forward. `restoringFocus`: the person closed the
+    /// panel rather than picking something that should bring the browser forward.
     func hide(animated: Bool = true, restoringFocus: Bool = false) {
         // Before the page closes: closing it while Zigzag is active would bring the browser window forward.
-        if restoringFocus, preview.map(pageHasKeyboard) == true { restoreAppInFront() }
+        if restoringFocus, sidebarHasKeyboard { restoreAppInFront() }
         appInFrontBeforePanel = nil
         followTimer?.invalidate()
         followTimer = nil
@@ -1047,7 +1056,7 @@ final class EdgeSidebarPanel: NSPanel {
         // Esc puts the page away, then the panel, unless a field is being edited.
         if event.type == .keyDown, event.keyCode == 53, !(firstResponder is NSTextView), MenuPanel.current == nil {
             if EdgeSidebar.shared.dismissPreview() { return }
-            EdgeSidebar.shared.hide()
+            EdgeSidebar.shared.hide(restoringFocus: true)
             return
         }
         super.sendEvent(event)
@@ -1131,7 +1140,7 @@ final class EdgeSidebarHost: NSView {
     override func mouseDown(with event: NSEvent) {
         if container?.frame.contains(convert(event.locationInWindow, from: nil)) != true {
             if pageShowing { return }
-            EdgeSidebar.shared.hide()
+            EdgeSidebar.shared.hide(restoringFocus: true)
             return
         }
         super.mouseDown(with: event)
