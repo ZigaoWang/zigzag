@@ -428,6 +428,8 @@
   Test: FramePacingTests.aHoldForLateAnswersStaysOnlyWhenItHelps
   Test: FramePacingTests.aHoldForAnswersFromBeforeIsMeasuredAgain
   Test: FramePacingTests.aRealPageAnsweringLateIsHeldByItsAnswers
+- A site let go after scrolling slower held → still held near 60 when it answers clicks and keys late, and held again at its next page; held for scrolling, it stays let go.
+  Test: FramePacingTests.aSiteLetGoForScrollingIsHeldForLateAnswers
 - A window moved to a display at another rate → its pages are judged at the rate of the display they're on now, never with frames from the one before; a page held there takes the setting as any held page does.
   Test: FramePacingTests.aWindowMovedToAFasterDisplayIsJudgedThere
   Test: FramePacingTests.framesFromAnotherDisplayAreNotMixedIn

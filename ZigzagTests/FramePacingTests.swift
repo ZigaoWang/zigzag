@@ -195,6 +195,26 @@ struct FramePacingTests {
         #expect(page.judge.held)
     }
 
+    /// A site let go once for scrolling slower held is still held when it answers clicks late (#687), and held again
+    /// at its next page.
+    @Test func aSiteLetGoForScrollingIsHeldForLateAnswers() {
+        let page = Page("youtube.com")
+        page.judge.release()
+        #expect(page.judge.released)
+        #expect(!page.answered(1200))
+        #expect(page.answered(1100))
+        #expect(page.judge.held && page.judge.reason == .answers)
+        var held = FramePacing.HeldSites()
+        held.release("youtube.com")
+        #expect(held.isReleased("youtube.com"))
+        held.insert("youtube.com", reason: .answers)
+        #expect(held.contains("youtube.com") && !held.isReleased("youtube.com"))
+        // Held for scrolling, a let-go site stays let go.
+        held.release("example.com")
+        held.insert("example.com", reason: .scrolling)
+        #expect(held.isReleased("example.com"))
+    }
+
     @Test func clicksAnsweredInTimeHoldNothing() {
         let page = Page("example.com")
         for answer in [20.0, 99, 150, 40, 60, 30] { #expect(!page.answered(answer)) }
