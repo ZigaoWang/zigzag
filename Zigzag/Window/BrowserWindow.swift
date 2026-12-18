@@ -338,14 +338,6 @@ final class BrowserWindow: NSWindow {
         if event.type == .magnify || event.type == .smartMagnify, quickLookViewer(at: event.locationInWindow)?.pinch(event) == true { return }
         if routeTitlebarEvent(event) { return }
         if swallowsPanelPress(event) { return }
-        // Esc lets go of picked rows when the pointer is back over the sidebar, even while the page has the keys.
-        if event.type == .keyDown, event.keyCode == 53,
-           event.modifierFlags.intersection([.command, .shift, .option, .control]).isEmpty,
-           !(firstResponder is NSText), (firstResponder as? NSTextInputClient)?.hasMarkedText() != true,
-           let sidebar, !sidebar.isHiddenOrHasHiddenAncestor, sidebar.list.isPointerInside, !sidebar.list.marked.isEmpty {
-            sidebar.list.clearMarks()
-            return
-        }
         super.sendEvent(event)
     }
 
