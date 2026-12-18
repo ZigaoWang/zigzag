@@ -14,6 +14,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 
 ### 修复
 - 用 Esc 或点按卡片旁边来关闭从屏幕边缘拉出的侧边栏时，键盘会回到面板出现前在用的应用，而不是把浏览器窗口带到前面。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
+- 开启“双指捏合以显示所有标签页”时，在页面上不使用捏合的部分（比如地图上的搜索框）捏合，现在会显示所有标签页。会随捏合缩放的地图仍会自己保留捏合。感谢 [Lakeland97](https://github.com/Lakeland97)。([#986](https://github.com/ZigaoWang/zigzag/issues/986))
 
 ## [1.1.0] - 2026-12-18
 

@@ -6,6 +6,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ### Corrections
 - Fermer la barre latérale du bord de l’écran avec Échap ou en cliquant à côté de sa carte rend le clavier à l’app qui était au premier plan avant l’ouverture du panneau, au lieu d’amener la fenêtre du navigateur au premier plan. Merci à [Lakeland97](https://github.com/Lakeland97). ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
+- Avec Pincer pour afficher tous les onglets activé, pincer sur une partie d’une page qui n’utilise pas le pincement, comme un champ de recherche sur une carte, affiche maintenant tous les onglets. Une carte qui zoome avec le pincement le garde toujours. Merci à [Lakeland97](https://github.com/Lakeland97). ([#986](https://github.com/ZigaoWang/zigzag/issues/986))
 
 ## [1.1.0] - 2026-12-18
 

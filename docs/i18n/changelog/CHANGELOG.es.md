@@ -6,6 +6,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ### Correcciones
 - Cerrar la barra lateral del borde de la pantalla con Esc o haciendo clic junto a su tarjeta devuelve el teclado a la app que estaba al frente antes de que saliera el panel, en lugar de traer al frente la ventana del navegador. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
+- Con Pellizcar para mostrar todas las pestañas activado, pellizcar sobre una parte de una página que no usa el pellizco, como un campo de búsqueda sobre un mapa, ahora muestra todas las pestañas. Un mapa que hace zoom con el pellizco sigue quedándoselo. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#986](https://github.com/ZigaoWang/zigzag/issues/986))
 
 ## [1.1.0] - 2026-12-18
 

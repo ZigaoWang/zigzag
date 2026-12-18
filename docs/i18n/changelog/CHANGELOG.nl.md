@@ -6,6 +6,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ### Opgelost
 - Sluit je de zijbalk aan de schermrand met Esc of door naast de kaart te klikken, dan gaat het toetsenbord terug naar de app die voor het openen van het paneel op de voorgrond stond, in plaats van dat het browservenster naar voren komt. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
+- Met Knijp om alle tabbladen te tonen aan toont knijpen boven een deel van een pagina dat knijpen niet gebruikt, zoals een zoekveld op een kaart, nu alle tabbladen. Een kaart die met knijpen zoomt, houdt het knijpen nog steeds zelf. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#986](https://github.com/ZigaoWang/zigzag/issues/986))
 
 ## [1.1.0] - 2026-12-18
 
