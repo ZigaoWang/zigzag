@@ -2628,24 +2628,21 @@ final class SidebarListView: NSView {
             let local = convert(window.convertPoint(fromScreen: screenPoint), from: nil)
             let tabCarried = if case .tab? = carrying { true } else { false }
             if let carrying, (tabCarried || allowsPinned), local.y >= 0, local.y < tabsBoundary {
-                // A tab, a pinned page, a favorite or a picked folder can land among the pinned rows in this window: a
-                // gap, or a folder's row to go inside it. A window mirroring the row already has it in its list, so it
-                // leaves its own row out exactly as a drag from this window does.
+                // A tab, a pinned page, a favorite or a folder can land among the pinned rows in this window: a gap,
+                // or a folder's row to go inside it. A folder this list also shows leaves its own rows out, as a drag
+                // from this window does, and never goes into a live folder.
                 var carried: Set<SidebarItem> = []
-                if items.contains(carrying) {
-                    carried.insert(carrying)
-                    switch carrying {
-                    case .folder(let id):
+                var refusesLive = false
+                if case .folder(let id) = carrying {
+                    if items.contains(carrying) {
+                        carried.insert(carrying)
                         carried.formUnion(Library.shared.allBookmarkIDs(inFolder: id).map { .bookmark(Self.rowID($0)) })
                         carried.formUnion(Library.shared.subfolderIDs(of: id).map { .folder($0) })
-                    case .bookmark(let id):
-                        carried.formUnion(Library.shared.pinnedSplit(containing: id)?.ids.map { .bookmark($0) } ?? [])
-                    default:
-                        break
                     }
+                    refusesLive = true
                 }
                 let pinned = dragSnapshot(carrying: carrying, carried: carried)
-                if let drop = pinned.drop(at: local), drop.folder.map({ Library.shared.folder($0)?.live == nil }) ?? true {
+                if let drop = pinned.drop(at: local), !refusesLive || drop.folder.map({ Library.shared.folder($0)?.live == nil }) ?? true {
                     resolved = drop
                     pinnedSnapshot = pinned
                     landing = (drop.section, drop.index, local.x)
