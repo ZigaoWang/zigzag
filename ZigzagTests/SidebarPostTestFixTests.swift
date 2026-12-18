@@ -350,9 +350,9 @@ struct SidebarPostTestFixTests {
         #expect(Library.shared.snapshot == starting)
     }
 
-    /// Right-click Move to Space asks once for an unloaded picked set on another profile. Nothing moves before the
-    /// answer, confirming moves the whole set, and one undo puts both back.
-    @Test func rightClickMoveToSpaceAcrossProfilesAsksForAnUnloadedPickedSet() throws {
+    /// Right-click Move to Space moves an unloaded picked set to another profile without asking: nothing loaded
+    /// carries over. One undo puts both back.
+    @Test func rightClickMoveToSpaceAcrossProfilesMovesAnUnloadedPickedSetAtOnce() throws {
         let before = Library.shared.snapshot
         defer { Library.shared.restore(before) }
         let saved = SidebarView.pinnedTabsAsTiles
@@ -381,44 +381,11 @@ struct SidebarPostTestFixTests {
         let move = try #require(menu.items.first { $0.title == "Move 2 to Space" })
         let target = try #require(move.submenu?.items.first { $0.title == "Right-click move space" })
         runMenu(target)
-        let sheet = try #require(controller.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }.last,
-                                 "an unloaded picked set moving to another profile asks first")
-        #expect(controller.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }.count == 1)
-        #expect(Library.shared.spaceID(ofFolder: folder.id) == personal, "nothing moves before the answer")
-        #expect(Library.shared.spaceID(ofBookmark: page.id) == personal, "nothing moves before the answer")
-        sheet.debugConfirm()
+        #expect(controller.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }.isEmpty, "only loaded pages ask")
         #expect(Library.shared.spaceID(ofFolder: folder.id) == other)
         #expect(Library.shared.spaceID(ofBookmark: page.id) == other)
         controller.sidebarUndo.undo()
         #expect(Library.shared.snapshot == starting)
-    }
-
-    /// The one pinned page's own right-click menu asks before moving an unloaded page to another profile. Cancel
-    /// leaves it in its source space.
-    @Test func rightClickMoveToSpaceAcrossProfilesAsksForOneUnloadedPinnedPage() throws {
-        let before = Library.shared.snapshot
-        defer { Library.shared.restore(before) }
-        let personal = Library.shared.spaces[0].id
-        clearPinned(in: personal)
-        let page = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/right-click-profile-single")!,
-                                                           title: "Right Click Single Page", to: personal))
-        let otherProfile = Library.shared.addProfile(name: "Single right-click move profile")
-        let other = Library.shared.addSpace(name: "Single right-click move space", profile: otherProfile.id).id
-        let manager = TabManager(spaceID: personal)
-        defer { manager.invalidate() }
-        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 700))
-        defer { controller.window?.close() }
-        controller.window?.orderFront(nil)
-        let menu = SidebarMenus.bookmarkMenu(for: page, controller: controller)
-        let move = try #require(menu.items.first { $0.title == "Move to Space" })
-        let target = try #require(move.submenu?.items.first { $0.title == "Single right-click move space" })
-        runMenu(target)
-        let sheet = try #require(controller.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }.last,
-                                 "an unloaded pinned page moving to another profile asks first")
-        #expect(Library.shared.spaceID(ofBookmark: page.id) == personal, "nothing moves before the answer")
-        sheet.debugCancel()
-        #expect(Library.shared.spaceID(ofBookmark: page.id) == personal)
-        #expect(other != personal)
     }
 
     /// A plain drag of one unmarked row carries the same one-count badge as a picked row.
@@ -545,40 +512,9 @@ struct SidebarPostTestFixTests {
     }
 
 
-    /// A folder dropped on another profile's space dot asks first, even when none of its pages is loaded. Cancel
-    /// leaves it in its source profile and returns to its source space; confirm moves it.
-    @Test func aFolderDroppedOnAnotherProfileSpaceDotAsksAndCancelReturnsToItsSpace() throws {
-        let before = Library.shared.snapshot
-        defer { Library.shared.restore(before) }
-        let personal = Library.shared.spaces[0].id
-        clearPinned(in: personal)
-        let work = try #require(Library.shared.addFolder(named: "Work", with: [], in: personal))
-        let otherProfile = Library.shared.addProfile(name: "Folder dot profile")
-        let other = Library.shared.addSpace(name: "Folder dot space", profile: otherProfile.id).id
-        let manager = TabManager(spaceID: personal)
-        defer { manager.invalidate() }
-        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 700))
-        defer { controller.window?.close() }
-        controller.window?.orderFront(nil)
-        manager.showSpaceKeepingPage(other)
-        controller.listMoveFolder(work.id, to: Int.max, in: other, parent: nil)
-        let sheet = try #require(controller.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }.last,
-                                 "moving a folder across profiles asks first")
-        #expect(Library.shared.spaceID(ofFolder: work.id) == personal, "nothing moves before the answer")
-        #expect(Library.shared.folders(in: other).isEmpty)
-        sheet.debugCancel()
-        #expect(Library.shared.spaceID(ofFolder: work.id) == personal)
-        #expect(manager.currentSpaceID == personal, "Cancel returns to the source space")
-
-        controller.listMoveFolder(work.id, to: Int.max, in: other, parent: nil)
-        let confirm = try #require(controller.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }.last)
-        confirm.debugConfirm()
-        #expect(Library.shared.spaceID(ofFolder: work.id) == other)
-    }
-
-    /// A single folder dragged into another profile's window asks there, then lands in that window's profile. Cancel
-    /// leaves it in its source window and profile.
-    @Test func aFolderDraggedToAnotherProfileWindowAsksAndMovesOnce() async throws {
+    /// A folder with no loaded page moves into another profile's window at once. With a loaded page inside, the
+    /// window asks first, and Cancel leaves it where it was.
+    @Test func aFolderIntoAnotherProfileWindowAsksOnlyForALoadedPage() async throws {
         let before = Library.shared.snapshot
         defer { Library.shared.restore(before) }
         let personal = Library.shared.spaces[0].id
@@ -598,27 +534,30 @@ struct SidebarPostTestFixTests {
         target.window?.orderFront(nil)
         let drop = SidebarDrop(section: .bookmarks, index: 0, folder: nil,
                                place: .gap(above: nil, below: nil, depth: 0))
+        func sheets() -> [ConfirmSheet] { target.root.overlay.subviews.compactMap { $0 as? ConfirmSheet } }
 
         _ = target.listMovePickedToWindow([.folder(folder.id)], around: .folder(folder.id), to: drop, from: source)
-        let sheet = try #require(target.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }.last,
-                                 "the cross-profile folder drop asks once")
+        #expect(sheets().isEmpty, "nothing loaded, nothing asked")
+        #expect(Library.shared.spaceID(ofFolder: folder.id) == other)
+        #expect(Library.shared.allBookmarkIDs(inFolder: folder.id) == [page.id])
+
+        target.sidebarUndo.undo()
+        #expect(Library.shared.spaceID(ofFolder: folder.id) == personal)
+        let tab = Tab(url: page.url, title: page.title, spaceID: personal)
+        sourceManager.adoptBookmarkTab(tab, bookmarkID: page.id)
+        tab.ensureWebView()
+        defer { tab.close() }
+        _ = target.listMovePickedToWindow([.folder(folder.id)], around: .folder(folder.id), to: drop, from: source)
+        let sheet = try #require(sheets().last, "a loaded page inside asks first")
         #expect(Library.shared.spaceID(ofFolder: folder.id) == personal, "nothing moves before the answer")
         sheet.debugCancel()
         #expect(Library.shared.spaceID(ofFolder: folder.id) == personal, "cancel leaves it in its profile")
-        #expect(Library.shared.folders(in: other).isEmpty)
-        try await until { target.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }.isEmpty }
-
-        _ = target.listMovePickedToWindow([.folder(folder.id)], around: .folder(folder.id), to: drop, from: source)
-        let confirm = try #require(target.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }.last)
-        confirm.debugConfirm()
-        #expect(Library.shared.spaceID(ofFolder: folder.id) == other, "confirm moves it to the target profile")
-        #expect(Library.shared.folders(in: other).map(\.id) == [folder.id])
-        #expect(Library.shared.allBookmarkIDs(inFolder: folder.id) == [page.id])
+        try await until { sheets().isEmpty }
     }
 
-    /// A folder row dragged with the pointer from one profile's window into another profile's pinned rows asks there
-    /// once, then lands in the target window's profile.
-    @Test func aFolderDraggedWithThePointerToAnotherProfileWindowAsksAndLands() throws {
+    /// A folder row dragged with the pointer from one profile's window into another profile's pinned rows lands in
+    /// the target window's profile; with nothing loaded, nothing asks.
+    @Test func aFolderDraggedWithThePointerToAnotherProfileWindowLands() throws {
         let before = Library.shared.snapshot
         defer { Library.shared.restore(before) }
         let saved = SidebarView.pinnedTabsAsTiles
@@ -666,59 +605,10 @@ struct SidebarPostTestFixTests {
         finger.move(to: sourcePoint)
         #expect(targetList.lineScreenRect != nil, "the pinned line shows in the target window")
         finger.release(at: sourcePoint)
-        let sheet = try #require(target.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }.last,
-                                 "the cross-profile folder drag asks in the target window")
-        sheet.debugConfirm()
+        #expect(target.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }.isEmpty, "nothing loaded, nothing asked")
         #expect(Library.shared.spaceID(ofFolder: folder.id) == other)
         #expect(Library.shared.allBookmarkIDs(inFolder: folder.id) == [p1.id])
         #expect(Library.shared.bookmarks(in: other).contains { $0.id == t1.id || $0.id == t2.id || $0.id == t0.id })
-    }
-
-    /// A pinned page whose page is loaded dragged into another profile's window asks the same profile question as a
-    /// drop on its space dot. Cancel leaves it in its source window and profile; confirm moves it.
-    @Test func aPinnedPageDraggedToAnotherProfileWindowAsksLikeTheSpaceDot() async throws {
-        let before = Library.shared.snapshot
-        defer { Library.shared.restore(before) }
-        let personal = Library.shared.spaces[0].id
-        clearPinned(in: personal)
-        let page = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/cross-window-pin")!,
-                                                           title: "Cross Window Pin", to: personal))
-        let otherProfile = Library.shared.addProfile(name: "Cross window profile")
-        let other = Library.shared.addSpace(name: "Cross window space", profile: otherProfile.id).id
-        let sourceManager = TabManager(spaceID: personal)
-        let targetManager = TabManager(spaceID: other)
-        defer { sourceManager.invalidate(); targetManager.invalidate() }
-        let tab = Tab(url: page.url, title: page.title, spaceID: personal)
-        sourceManager.adoptBookmarkTab(tab, bookmarkID: page.id)
-        tab.ensureWebView()
-        defer { tab.close() }
-        let source = BrowserWindowController(tabManager: sourceManager, frame: NSRect(x: 0, y: 0, width: 900, height: 700))
-        let target = BrowserWindowController(tabManager: targetManager, frame: NSRect(x: 900, y: 0, width: 900, height: 700))
-        defer { source.window?.close(); target.window?.close() }
-        source.window?.orderFront(nil)
-        target.window?.orderFront(nil)
-        let drop = SidebarDrop(section: .bookmarks, index: 0, folder: nil,
-                               place: .gap(above: nil, below: nil, depth: 0))
-
-        _ = target.takePinned(page.id, from: source, to: drop, at: .zero)
-        let sheet = try #require(target.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }.last,
-                                 "the cross-profile window drop asks like the space dot")
-        #expect(target.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }.count == 1)
-        #expect(Library.shared.spaceID(ofBookmark: page.id) == personal, "nothing moves before the answer")
-        #expect(sourceManager.bookmarkTab(for: page.id) === tab)
-        sheet.debugCancel()
-        #expect(Library.shared.spaceID(ofBookmark: page.id) == personal, "cancel leaves it in its profile")
-        #expect(sourceManager.bookmarkTab(for: page.id) === tab)
-        #expect(targetManager.bookmarkTab(for: page.id) == nil)
-        try await until { target.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }.isEmpty }
-        #expect(target.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }.isEmpty)
-
-        _ = target.takePinned(page.id, from: source, to: drop, at: .zero)
-        let confirm = try #require(target.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }.last)
-        confirm.debugConfirm()
-        #expect(Library.shared.spaceID(ofBookmark: page.id) == other, "confirm moves it to the target profile")
-        #expect(targetManager.bookmarkTab(for: page.id) != nil)
-        #expect(sourceManager.bookmarkTab(for: page.id) == nil)
     }
 
     /// Waits up to two seconds for a sheet's fade-out to take it away.

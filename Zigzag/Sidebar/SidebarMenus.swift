@@ -471,9 +471,7 @@ enum SidebarMenus {
                         return
                     }
                     // Its open page goes with it: to another profile's space, that's asked first.
-                    let from = Library.shared.spaceID(ofBookmark: bookmark.id) ?? manager.currentSpaceID
-                    controller.confirmProfileCrossing([live].compactMap { $0 }, count: pinned?.ids.count ?? 1,
-                                                      from: from, to: space.id) {
+                    controller.confirmProfileCrossing([live].compactMap { $0 }, to: space.id) {
                         controller.libraryChange(String(localized: "Move to Space", comment: "Undo action name, shown in Edit › Undo.")) { Library.shared.moveBookmark(bookmark.id, to: Int.max, in: space.id) }
                     }
                 }))
@@ -1054,10 +1052,7 @@ extension BrowserWindowController {
         let tabs = markedTabRows(items)
         let pins = markedPinRows(items)
         let open = tabs + pins.compactMap { tabManager.bookmarkTab(for: $0) }
-        let from = sourceSpace(of: items) ?? tabManager.currentSpaceID
-        confirmProfileCrossing(open, count: items.count, from: from, to: spaceID) { [weak self] in
-            self?.moveMarkedNow(items, tabs: tabs, pins: pins, to: spaceID, name: name)
-        }
+        confirmProfileCrossing(open, to: spaceID) { [weak self] in self?.moveMarkedNow(items, tabs: tabs, pins: pins, to: spaceID, name: name) }
     }
 
     private func moveMarkedNow(_ items: [SidebarItem], tabs: [Tab], pins: [UUID], to spaceID: UUID, name: String) {
