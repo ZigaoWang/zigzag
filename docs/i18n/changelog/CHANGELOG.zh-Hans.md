@@ -37,6 +37,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 在从屏幕边缘拉出的侧边栏里，点按休眠标签页的卡片，现在会在面板里原地唤醒它的页面，直接就能输入，和点按没在休眠的页面一样。以前面板会收起，浏览器窗口带着那个标签页跳到前面。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#797](https://github.com/ZigaoWang/zigzag/issues/797))
 
 ### 修复
+- 用 Esc 或点按卡片旁边来关闭从屏幕边缘拉出的侧边栏时，键盘会回到面板出现前在用的应用，而不是把浏览器窗口带到前面。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
 - 实时文件夹现在会保留只有 magnet: 链接的订阅条目，并用链接里的名称作标题。打开一条会交给你的链接规则或打开 magnet 链接的应用，不会留下标签页。 感谢 [Lakeland97](https://github.com/Lakeland97) 的反馈。 ([#976](https://github.com/ZigaoWang/zigzag/issues/976))
 - 开启“双指捏合以显示所有标签页”时，在地图或其他自行处理捏合的页面上捏合，触控板和触摸屏上的捏合都会留在页面里，不再显示所有标签页。感谢 [Lakeland97](https://github.com/Lakeland97)。([#974](https://github.com/ZigaoWang/zigzag/issues/974))
 - 地址栏设为“自动隐藏”时，加载时就打开了滚动上报的页面会继续跟随滚动，指针移到窗口顶部会让栏回来；在“显示所有标签页”中用触控板在卡片上向外捏合会打开该卡片。感谢 [Lakeland97](https://github.com/Lakeland97)。([#972](https://github.com/ZigaoWang/zigzag/issues/972))

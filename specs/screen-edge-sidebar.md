@@ -41,8 +41,11 @@ Settings › Appearance › Sidebar from the screen edge (#363).
   Test: EdgeSidebarTests.downloadsOpenOverThePanel
 - Clicked into, the menu bar's keys work in it: ⌘W closes the tab whose row is lit and ⌘R reloads it, with the panel still out; a key the window does, like ⌘L, brings the browser window forward to do it there.
   Test: EdgeSidebarTests.theMenuBarsKeysActOnThePanelsBrowser
-- The pointer moves off it, Esc, another app or another Space → it goes back, and the app in front keeps the keyboard unless the panel was clicked.
+- The pointer moves off it, Esc, another app or another Space → it goes back. Closing it by the pointer leaving, Esc or a click beside the card gives the keyboard back to the app that was in front when the panel came out, even after the panel or its page was clicked; another app or another Space already has it.
   Test: EdgeSidebarTests.thePanelRunsDownTheScreensEdgeAndStaysWhileThePointerIsOnIt
+  Test: EdgeSidebarTests.escClosingThePanelGivesTheKeyboardBack
+  Test: EdgeSidebarTests.escClosingTheFocusedPanelGivesTheKeyboardBack
+  Test: EdgeSidebarTests.clickingBesideTheCardGivesTheKeyboardBack
 
 ## The preview
 - Rest the pointer on a tab's row → its page comes out beside the sidebar, in the same Zigzag Mini that opens over a page, as tall as the sidebar and a third of the screen wide. The sidebar keeps its width and place, and the page is laid out once, at that size.
@@ -85,9 +88,10 @@ Settings › Appearance › Sidebar from the screen edge (#363).
   Test: InPageMiniHostTests.reopeningDuringTheFoldOutEndsTheOldBorrowFirst
 - Click into the page → Zigzag comes forward, and the sidebar and the page stay out until the pointer leaves them.
   No test yet.
-- The page clicked into, then Esc → the page folds back and the panel keeps the keyboard; the browser window stays where it was.
+- The page clicked into, then Esc → the page folds back and the panel keeps the keyboard; the browser window stays where it was. The next Esc closes the panel and gives the keyboard back to the app that was in front before the panel came out.
   Test: EdgeSidebarTests.aPageFoldingBackGivesTheKeyboardToThePanel
   Test: EdgeSidebarTests.aPageFoldingBackUnclickedLeavesTheKeyboard
+  Test: EdgeSidebarTests.escClosingThePanelGivesTheKeyboardBack
 - Keys pressed in the page clicked into → the page's own first: ⌘W puts it away, its tab still in the list, ⌘R reloads it and ⌘L edits its address. The browser's other keys do what they do in the panel.
   Test: EdgeSidebarTests.keysInThePreviewActOnThePanel
 - The menu bar with the page clicked into → its tab and space items, like Next Tab, act on the page's browser, as their keys do; items about a page, like Save As or Bookmark, stay off, never acting on another tab. Expanded into a Mini of its own, it hands nothing to a browser window.

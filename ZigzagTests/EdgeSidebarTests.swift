@@ -979,4 +979,79 @@ struct EdgeSidebarTests {
         EdgeSidebar.shared.hide(animated: false)
         #expect(EdgeSidebar.debugRestoredApp == nil)
     }
+
+    /// Esc after a focused preview folds back closes the panel and gives the keyboard back to the app that was in
+    /// front, rather than letting AppKit promote the browser window.
+    @Test func escClosingThePanelGivesTheKeyboardBack() async throws {
+        let front = NSRunningApplication.current
+        EdgeSidebar.debugAppBeforePanel = front
+        EdgeSidebar.debugRecordsRestore = true
+        EdgeSidebar.debugPageHasKeyboard = true
+        let (controller, _, tabs, done) = panelWithTabs(["https://example.test/esc-focus"])
+        defer {
+            done()
+            EdgeSidebar.debugAppBeforePanel = nil
+            EdgeSidebar.debugRestoredApp = nil
+            EdgeSidebar.debugRecordsRestore = false
+            EdgeSidebar.debugPageHasKeyboard = nil
+        }
+        let (panel, _) = try panelParts()
+        EdgeSidebar.shared.previewNow(tabs[0], in: controller)
+        // The first Esc folds the page back; the panel stays and keeps the keyboard.
+        panel.sendEvent(try keys("\u{1b}", code: 53, [], in: panel))
+        #expect(EdgeSidebar.shared.isShowing)
+        #expect(await until(3) { EdgeSidebar.shared.pagePreview == nil && tabs[0].host === controller })
+        #expect(EdgeSidebar.debugRestoredApp == nil)
+        // The next Esc closes the panel, giving the keyboard back where it was before the panel came out.
+        panel.sendEvent(try keys("\u{1b}", code: 53, [], in: panel))
+        #expect(!EdgeSidebar.shared.isShowing)
+        #expect(EdgeSidebar.debugRestoredApp === front)
+    }
+
+    /// Esc closes a focused sidebar with no page out and leaves the keyboard with the app that was in front before.
+    @Test func escClosingTheFocusedPanelGivesTheKeyboardBack() throws {
+        let front = NSRunningApplication.current
+        EdgeSidebar.debugAppBeforePanel = front
+        EdgeSidebar.debugRecordsRestore = true
+        EdgeSidebar.debugPageHasKeyboard = true
+        let (_, _, _, done) = panelWithTabs(["https://example.test/esc-panel-focus"])
+        defer {
+            done()
+            EdgeSidebar.debugAppBeforePanel = nil
+            EdgeSidebar.debugRestoredApp = nil
+            EdgeSidebar.debugRecordsRestore = false
+            EdgeSidebar.debugPageHasKeyboard = nil
+        }
+        let (panel, _) = try panelParts()
+        panel.sendEvent(try keys("\u{1b}", code: 53, [], in: panel))
+        #expect(!EdgeSidebar.shared.isShowing)
+        #expect(EdgeSidebar.debugRestoredApp === front)
+    }
+
+    /// Clicking the gutter beside the card closes the panel and also leaves the keyboard where it was before.
+    @Test func clickingBesideTheCardGivesTheKeyboardBack() throws {
+        let front = NSRunningApplication.current
+        EdgeSidebar.debugAppBeforePanel = front
+        EdgeSidebar.debugRecordsRestore = true
+        EdgeSidebar.debugPageHasKeyboard = true
+        let (_, _, _, done) = panelWithTabs(["https://example.test/gutter-focus"])
+        defer {
+            done()
+            EdgeSidebar.debugAppBeforePanel = nil
+            EdgeSidebar.debugRestoredApp = nil
+            EdgeSidebar.debugRecordsRestore = false
+            EdgeSidebar.debugPageHasKeyboard = nil
+        }
+        let (panel, host) = try panelParts()
+        host.layoutSubtreeIfNeeded()
+        let gutter = NSPoint(x: host.onRight ? host.cardFrame.minX - 1 : host.cardFrame.maxX + 1,
+                             y: host.cardFrame.midY)
+        let click = try #require(NSEvent.mouseEvent(with: .leftMouseDown, location: host.convert(gutter, to: nil),
+                                                    modifierFlags: [], timestamp: 0,
+                                                    windowNumber: panel.windowNumber, context: nil, eventNumber: 0,
+                                                    clickCount: 1, pressure: 1))
+        host.mouseDown(with: click)
+        #expect(!EdgeSidebar.shared.isShowing)
+        #expect(EdgeSidebar.debugRestoredApp === front)
+    }
 }
