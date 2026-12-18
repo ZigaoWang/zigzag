@@ -573,15 +573,6 @@ final class DownloadsPanelView: FloatingPanelView {
         return max(lane, min(fittingWidth, most))
     }
 
-    /// Lined up with the sidebar's rows: the same left and right edges, unless its labels need more.
-    private var sidebarLane: (x: CGFloat, width: CGFloat)? {
-        guard let controller else { return nil }
-        // The address bar's edges in the sidebar, the same as the site panel's, wherever the address is.
-        let sidebar = controller.sidebar.convert(controller.sidebar.bounds, to: controller.root.overlay)
-        let edge = Tokens.Sidebar.edge
-        return (sidebar.minX + edge, sidebar.width - edge * 2)
-    }
-
     init(controller: BrowserWindowController) {
         self.controller = controller
         super.init(frame: .zero)
@@ -911,48 +902,8 @@ final class DownloadsPanelView: FloatingPanelView {
         let heightFor = { (width: CGFloat) in
             self.header + (self.rows.isEmpty ? self.emptyHeight : self.shownRowsHeight(self.rowHeights(width: width))) + self.footer
         }
-        // In the edge panel: the mirror's lane, above the button that opened it.
-        if let host, let hostLane {
-            let button = anchor.convert(anchor.bounds, to: host)
-            // In the lane, its margins the rows' on both sides: there is no page beside it to run out over.
-            let width = width(lane: hostLane.width, room: hostLane.width)
-            let x = hostLane.minX
-            let height = heightFor(width)
-            return NSRect(x: x, y: button.minY - Tokens.Space.x2 - height, width: width, height: height)
-        }
-        // Folded (#737): beside the column, out over the page at the sidebar's usual width, its foot on the button's.
-        if controller.root.isFolded {
-            let button = anchor.convert(anchor.bounds, to: controller.root.overlay)
-            let column = controller.root.sidebarContainer.frame, gap = Tokens.Space.x2
-            let onRight = controller.root.sidebarOnRight
-            let overlay = controller.root.overlay.bounds, margin = Tokens.Metric.cardInset
-            let width = width(lane: controller.root.sidebarWidth - Tokens.Metric.sidebarPadding * 2,
-                              room: onRight ? column.minX - gap - margin : overlay.width - margin - column.maxX - gap)
-            let x = onRight ? column.minX - gap - width : column.maxX + gap
-            let height = heightFor(width)
-            return NSRect(x: x, y: max(margin, button.maxY - height), width: width, height: height)
-        }
-        // Sidebar hidden: above the stand-in Downloads button in the same corner, at the sidebar's usual width.
-        guard controller.root.chromeSidebarShown || controller.root.isSidebarFloatingVisible else {
-            let button = anchor.convert(anchor.bounds, to: controller.root.overlay)
-            let onRight = controller.root.sidebarOnRight
-            let overlay = controller.root.overlay.bounds.width, margin = Tokens.Metric.cardInset
-            let width = width(lane: controller.root.sidebarWidth - Tokens.Metric.sidebarPadding * 2,
-                              room: onRight ? button.maxX - margin : overlay - margin - button.minX)
-            // Its edge in line with the button's outer edge: the left one, or the right one for a sidebar on the right.
-            let x = onRight ? button.maxX - width : button.minX
-            let height = heightFor(width)
-            return NSRect(x: x, y: button.minY - Tokens.Space.x2 - height, width: width, height: height)
-        }
-        let anchorFrame = anchor.convert(anchor.bounds, to: controller.root.overlay)
-        let lane = sidebarLane ?? (max(Tokens.Metric.cardInset, anchorFrame.minX), 300)
-        // Wider than the lane: out over the page, from the sidebar's outer edge.
-        let onRight = controller.root.sidebarOnRight
-        let overlay = controller.root.overlay.bounds.width, margin = Tokens.Metric.cardInset
-        let width = width(lane: lane.width, room: onRight ? lane.x + lane.width - margin : overlay - margin - lane.x)
-        let x = onRight ? lane.x + lane.width - width : lane.x
-        let height = heightFor(width)
-        return NSRect(x: x, y: anchorFrame.minY - Tokens.Space.x2 - height, width: width, height: height)
+        return BottomBarPanelPlace.frame(from: anchor, in: controller, host: host, hostLane: hostLane,
+                                         width: { self.width(lane: $0, room: $1) }, height: heightFor)
     }
 
     private func layoutContent() {
@@ -987,5 +938,63 @@ final class DownloadsPanelView: FloatingPanelView {
         }
         y += shown
         folderButton.frame = NSRect(x: inset, y: y + Tokens.Space.x1, width: bounds.width - inset * 2, height: Tokens.Metric.rowHeight)
+    }
+}
+
+/// Where a panel opened from a button in the sidebar's bottom bar goes: above its button, its bottom edge fixed there.
+enum BottomBarPanelPlace {
+    /// `width` takes the lane's width and the most room there is; `height` the width chosen.
+    static func frame(from anchor: NSView, in controller: BrowserWindowController, host: NSView?, hostLane: NSRect?,
+                      width widthFor: (_ lane: CGFloat, _ room: CGFloat) -> CGFloat, height heightFor: (CGFloat) -> CGFloat) -> NSRect {
+        // In the edge panel: the mirror's lane, above the button that opened it.
+        if let host, let hostLane {
+            let button = anchor.convert(anchor.bounds, to: host)
+            // In the lane, its margins the rows' on both sides: there is no page beside it to run out over.
+            let width = widthFor(hostLane.width, hostLane.width)
+            let x = hostLane.minX
+            let height = heightFor(width)
+            return NSRect(x: x, y: button.minY - Tokens.Space.x2 - height, width: width, height: height)
+        }
+        // Folded (#737): beside the column, out over the page at the sidebar's usual width, its foot on the button's.
+        if controller.root.isFolded {
+            let button = anchor.convert(anchor.bounds, to: controller.root.overlay)
+            let column = controller.root.sidebarContainer.frame, gap = Tokens.Space.x2
+            let onRight = controller.root.sidebarOnRight
+            let overlay = controller.root.overlay.bounds, margin = Tokens.Metric.cardInset
+            let width = widthFor(controller.root.sidebarWidth - Tokens.Metric.sidebarPadding * 2,
+                                onRight ? column.minX - gap - margin : overlay.width - margin - column.maxX - gap)
+            let x = onRight ? column.minX - gap - width : column.maxX + gap
+            let height = heightFor(width)
+            return NSRect(x: x, y: max(margin, button.maxY - height), width: width, height: height)
+        }
+        // Sidebar hidden: above the stand-in Downloads button in the same corner, at the sidebar's usual width.
+        guard controller.root.chromeSidebarShown || controller.root.isSidebarFloatingVisible else {
+            let button = anchor.convert(anchor.bounds, to: controller.root.overlay)
+            let onRight = controller.root.sidebarOnRight
+            let overlay = controller.root.overlay.bounds.width, margin = Tokens.Metric.cardInset
+            let width = widthFor(controller.root.sidebarWidth - Tokens.Metric.sidebarPadding * 2,
+                                onRight ? button.maxX - margin : overlay - margin - button.minX)
+            // Its edge in line with the button's outer edge: the left one, or the right one for a sidebar on the right.
+            let x = onRight ? button.maxX - width : button.minX
+            let height = heightFor(width)
+            return NSRect(x: x, y: button.minY - Tokens.Space.x2 - height, width: width, height: height)
+        }
+        let anchorFrame = anchor.convert(anchor.bounds, to: controller.root.overlay)
+        let lane = sidebarLane(controller)
+        // Wider than the lane: out over the page, from the sidebar's outer edge.
+        let onRight = controller.root.sidebarOnRight
+        let overlay = controller.root.overlay.bounds.width, margin = Tokens.Metric.cardInset
+        let width = widthFor(lane.width, onRight ? lane.x + lane.width - margin : overlay - margin - lane.x)
+        let x = onRight ? lane.x + lane.width - width : lane.x
+        let height = heightFor(width)
+        return NSRect(x: x, y: anchorFrame.minY - Tokens.Space.x2 - height, width: width, height: height)
+    }
+
+    /// Lined up with the sidebar's rows: the same left and right edges, unless its labels need more.
+    private static func sidebarLane(_ controller: BrowserWindowController) -> (x: CGFloat, width: CGFloat) {
+        // The address bar's edges in the sidebar, the same as the site panel's, wherever the address is.
+        let sidebar = controller.sidebar.convert(controller.sidebar.bounds, to: controller.root.overlay)
+        let edge = Tokens.Sidebar.edge
+        return (sidebar.minX + edge, sidebar.width - edge * 2)
     }
 }
