@@ -1806,7 +1806,8 @@ final class SidebarListView: NSView {
         if picked.isEmpty, let anchor, anchor != item, places[anchor] != nil { picked.append(anchor) }
         if extending, let anchor, places[anchor] != nil,
            let a = pickable.firstIndex(of: anchor), let b = pickable.firstIndex(of: item) {
-            for row in pickable[min(a, b)...max(a, b)] where !seen.contains(row) && !picked.contains(row) {
+            var added = seen.union(picked)
+            for row in pickable[min(a, b)...max(a, b)] where added.insert(row).inserted {
                 picked.append(row)
             }
         } else if let i = picked.firstIndex(of: item) {
