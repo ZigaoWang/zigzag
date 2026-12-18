@@ -6,6 +6,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ### Opgelost
 - Op een scherm sneller dan 60 Hz wordt een pagina die te laat op klikken reageert terwijl ze nog op de volle snelheid van het scherm tekent, zoals een YouTube-videopagina op een scherm van 160 Hz, nu na een paar klikken of toetsaanslagen rond 60 fps gehouden, zodat afspelen, pauzeren en de tijdlijn meteen reageren. Eerder beoordeelde Zigzag een pagina alleen op hoe vaak ze tekent, en zo'n pagina leek nooit traag. Een pagina die begrensd niet sneller reageert, gaat terug naar de volle snelheid. Met dank aan [Dream-zhc](https://github.com/Dream-zhc) voor de melding. ([#687](https://github.com/ZigaoWang/zigzag/issues/687))
+- Importeren uit Arc zegt nu wanneer de geschiedenis niet gelezen kon worden, met Probeer opnieuw. Eerder kwam er geen geschiedenis mee, zonder melding.
 
 ## [1.1.0] - 2026-12-18
 
@@ -164,7 +165,6 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Bij opnieuw importeren uit Arc gaan twee spaces van Arc met dezelfde naam elk op in hun eigen space hier. Eerder gingen beide op in de eerste, die zo ook de vastgezette tabbladen van de tweede kreeg.
 - Het importeren van een grote Arc-bibliotheek laat Zigzag niet meer vastlopen terwijl de zijbalk van Arc wordt gelezen: het bestand wordt nu eerst op de achtergrond gelezen.
 - Importeren uit een Arc dat geïnstalleerd is maar waarin nooit is ingelogd, zegt nu dat Arc nog geen spaces op deze Mac heeft bewaard en dat je eerst Arc opent en inlogt, in plaats van alleen dat de spaces niet gelezen konden worden.
-- Importeren uit Arc zegt nu wanneer de geschiedenis niet gelezen kon worden, met Probeer opnieuw. Eerder kwam er geen geschiedenis mee, zonder melding.
 
 ## [1.0.0] - 2026-12-12
 

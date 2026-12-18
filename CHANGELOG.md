@@ -7,6 +7,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ### Fixed
 - On a display faster than 60 Hz, a page that answers clicks late while it still draws at the display's full rate, like a YouTube video page on a 160 Hz display, is now held near 60 fps after a couple of clicks or key presses, so play, pause and the time line answer at once. Before, Zigzag judged a page only by how often it drew, so such a page never looked slow. A page that answers no faster when held goes back to the full rate. Thanks to [Dream-zhc](https://github.com/Dream-zhc) for the report. ([#687](https://github.com/ZigaoWang/zigzag/issues/687))
+- Importing from Arc now says when its history couldn't be read, with Try Again. Before, it brought over no history and said nothing.
 
 ## [1.1.0] - 2026-12-18
 
@@ -165,7 +166,6 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Importing from Arc again keeps two Arc spaces with the same name apart, each merging into its own space. Before, the second one's pinned tabs were also added to the first.
 - Importing a large Arc library no longer freezes Zigzag while it reads Arc's sidebar: the file is now read in the background first.
 - Importing from an Arc that was installed but never signed in now says Arc hasn't saved any spaces on this Mac yet, and to open Arc and sign in first, instead of only saying its spaces couldn't be read.
-- Importing from Arc now says when its history couldn't be read, with Try Again. Before, it brought over no history and said nothing.
 
 ## [1.0.0] - 2026-12-12
 

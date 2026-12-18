@@ -6,6 +6,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ### Corrigido
 - Em uma tela acima de 60 Hz, uma página que responde aos cliques com atraso mesmo desenhando na taxa máxima da tela, como a página de um vídeo do YouTube em uma tela de 160 Hz, agora é limitada perto de 60 fps depois de alguns cliques ou teclas, então reproduzir, pausar e a linha do tempo respondem na hora. Antes, o Zigzag julgava uma página só pela frequência com que ela desenhava, e uma página assim nunca parecia lenta. Uma página que, limitada, não responde mais rápido volta à taxa máxima. Agradecimentos a [Dream-zhc](https://github.com/Dream-zhc) por relatar. ([#687](https://github.com/ZigaoWang/zigzag/issues/687))
+- Importar do Arc agora avisa quando não foi possível ler o histórico, com Tentar novamente. Antes, nenhum histórico vinha e nada era dito.
 
 ## [1.1.0] - 2026-12-18
 
@@ -164,7 +165,6 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Ao importar do Arc de novo, dois espaços do Arc com o mesmo nome se juntam cada um ao seu próprio espaço aqui. Antes, os dois iam para o primeiro, que recebia também as abas fixadas do segundo.
 - Importar uma biblioteca grande do Arc não trava mais o Zigzag enquanto ele lê a barra lateral do Arc: agora o arquivo é lido primeiro em segundo plano.
 - Importar de um Arc instalado em que você nunca fez login agora diz que o Arc ainda não salvou nenhum espaço neste Mac e que você precisa abrir o Arc e fazer login primeiro, em vez de só dizer que os espaços não puderam ser lidos.
-- Importar do Arc agora avisa quando não foi possível ler o histórico, com Tentar novamente. Antes, nenhum histórico vinha e nada era dito.
 
 ## [1.0.0] - 2026-12-12
 

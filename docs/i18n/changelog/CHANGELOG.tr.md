@@ -6,6 +6,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ### Düzeltmeler
 - 60 Hz'den hızlı bir ekranda, 160 Hz ekrandaki bir YouTube video sayfası gibi ekranın tam hızında çizdiği hâlde tıklamalara geç yanıt veren bir sayfa artık birkaç tıklama veya tuş basışından sonra 60 fps civarında tutulur; oynat, duraklat ve zaman çizelgesi hemen yanıt verir. Önceden Zigzag bir sayfayı yalnızca ne sıklıkla çizdiğine göre değerlendiriyordu ve böyle bir sayfa hiç yavaş görünmüyordu. Tutulduğunda daha hızlı yanıt vermeyen bir sayfa tam hıza döner. Bildirdiği için teşekkürler: [Dream-zhc](https://github.com/Dream-zhc). ([#687](https://github.com/ZigaoWang/zigzag/issues/687))
+- Arc’tan içe aktarma artık geçmişi okunamadığında bunu söylüyor ve Yeniden Dene’yi sunuyor. Önceden hiç geçmiş gelmiyor ve hiçbir şey söylenmiyordu.
 
 ## [1.1.0] - 2026-12-18
 
@@ -164,7 +165,6 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Arc’tan yeniden içe aktarırken, aynı adlı iki Arc Space’i artık her biri kendi Space’ine birleşiyor. Önceden ikisi de ilkine birleşiyor, ikincinin sabitlenmiş sekmeleri de oraya ekleniyordu.
 - Büyük bir Arc kitaplığını içe aktarmak, Arc’ın kenar çubuğu okunurken artık Zigzag’i dondurmuyor: dosya artık önce arka planda okunuyor.
 - Yüklü ama hiç giriş yapılmamış bir Arc’tan içe aktarmak artık Arc’ın bu Mac’te henüz hiç Space kaydetmediğini ve önce Arc’ı açıp giriş yapmanız gerektiğini söylüyor; önceden yalnızca Space’lerin okunamadığını söylüyordu.
-- Arc’tan içe aktarma artık geçmişi okunamadığında bunu söylüyor ve Yeniden Dene’yi sunuyor. Önceden hiç geçmiş gelmiyor ve hiçbir şey söylenmiyordu.
 
 ## [1.0.0] - 2026-12-12
 

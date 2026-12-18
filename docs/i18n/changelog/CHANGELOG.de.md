@@ -6,6 +6,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ### Behoben
 - Auf einem Bildschirm mit mehr als 60 Hz wird eine Seite, die verspätet auf Klicks reagiert, obwohl sie mit der vollen Rate des Bildschirms zeichnet, etwa eine YouTube-Videoseite auf einem 160-Hz-Bildschirm, jetzt nach ein paar Klicks oder Tastendrücken auf etwa 60 fps gehalten, sodass Abspielen, Pause und die Zeitleiste sofort reagieren. Bisher beurteilte Zigzag eine Seite nur danach, wie oft sie zeichnet, und so eine Seite wirkte nie langsam. Eine Seite, die gehalten nicht schneller reagiert, kehrt zur vollen Rate zurück. Danke an [Dream-zhc](https://github.com/Dream-zhc) für die Meldung. ([#687](https://github.com/ZigaoWang/zigzag/issues/687))
+- Der Import aus Arc sagt jetzt, wenn sich der Verlauf nicht lesen ließ, mit „Erneut versuchen“. Vorher kam kein Verlauf mit, ohne Hinweis.
 
 ## [1.1.0] - 2026-12-18
 
@@ -164,7 +165,6 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Beim erneuten Import aus Arc wird jeder von zwei gleichnamigen Spaces in seinen eigenen Space hier übernommen. Vorher landeten beide im ersten, sodass die fixierten Tabs des zweiten auch dort hinzukamen.
 - Der Import einer großen Arc-Sammlung lässt Zigzag nicht mehr hängen, während die Seitenleiste von Arc gelesen wird: Die Datei wird jetzt zuerst im Hintergrund gelesen.
 - Der Import aus einem Arc, das installiert, aber nie angemeldet wurde, sagt jetzt, dass Arc auf diesem Mac noch keine Spaces gespeichert hat und du Arc zuerst öffnen und dich anmelden sollst, statt nur, dass seine Spaces nicht gelesen werden konnten.
-- Der Import aus Arc sagt jetzt, wenn sich der Verlauf nicht lesen ließ, mit „Erneut versuchen“. Vorher kam kein Verlauf mit, ohne Hinweis.
 
 ## [1.0.0] - 2026-12-12
 
