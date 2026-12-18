@@ -145,8 +145,9 @@ enum FramePacing {
 
         /// Adds how late clicks and keys were answered at the full rate, in ms. True when two of the last three were
         /// late, which holds the page: one drawing at a fast display's rate can leave its own tasks waiting (#687).
+        /// A site let go for scrolling slower held still is: late answers are another sign, with their own let-go.
         mutating func addAnswers(_ late: [Double]) -> Bool {
-            guard !held, !released, !answersOff, !late.isEmpty else { return false }
+            guard !held, !answersOff, !late.isEmpty else { return false }
             answers = Array((answers + late).suffix(Self.recent))
             guard answers.filter({ $0 >= Self.lateAnswer }).count >= Self.slowNeeded else { return false }
             held = true
@@ -231,6 +232,8 @@ enum FramePacing {
             sites[site] = now
             fullRates[site] = fullRate
             reasons[site] = reason
+            // Held for late answers, it's held again at its next page, whatever its scrolling once showed.
+            if reason == .answers { released[site] = nil }
             prune(now: now)
         }
 
