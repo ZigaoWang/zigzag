@@ -164,6 +164,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Arc’tan yeniden içe aktarırken, aynı adlı iki Arc Space’i artık her biri kendi Space’ine birleşiyor. Önceden ikisi de ilkine birleşiyor, ikincinin sabitlenmiş sekmeleri de oraya ekleniyordu.
 - Büyük bir Arc kitaplığını içe aktarmak, Arc’ın kenar çubuğu okunurken artık Zigzag’i dondurmuyor: dosya artık önce arka planda okunuyor.
 - Yüklü ama hiç giriş yapılmamış bir Arc’tan içe aktarmak artık Arc’ın bu Mac’te henüz hiç Space kaydetmediğini ve önce Arc’ı açıp giriş yapmanız gerektiğini söylüyor; önceden yalnızca Space’lerin okunamadığını söylüyordu.
+- Arc’tan içe aktarma artık geçmişi okunamadığında bunu söylüyor ve Yeniden Dene’yi sunuyor. Önceden hiç geçmiş gelmiyor ve hiçbir şey söylenmiyordu.
 
 ## [1.0.0] - 2026-12-12
 
