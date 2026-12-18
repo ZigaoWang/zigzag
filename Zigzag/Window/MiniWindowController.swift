@@ -1616,6 +1616,11 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     /// ⌘T from the Mini: the new tab belongs to the browser, and a docked Mini steps aside first so the bar it opens
     /// isn't hidden under the page it was over.
     @objc func newTab(_ sender: Any?) {
+        // The edge preview is part of the panel: its New Tab bar opens over the screen, the window left behind (#991).
+        if EdgeSidebar.shared.pagePreview === self, EdgeSidebar.shared.isShowing {
+            EdgeSidebar.shared.newTab()
+            return
+        }
         let target = browserTarget
         if isDockedInPage { closeInPage(focusBack: false, animated: false) }
         target.newTab(sender)

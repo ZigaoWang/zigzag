@@ -101,6 +101,8 @@ Settings › Appearance › Sidebar from the screen edge (#363).
   Test: EdgeSidebarTests.escClosingThePanelGivesTheKeyboardBack
 - Keys pressed in the page clicked into → the page's own first: ⌘W puts it away, its tab still in the list, ⌘R reloads it and ⌘L edits its address. The browser's other keys do what they do in the panel.
   Test: EdgeSidebarTests.keysInThePreviewActOnThePanel
+- ⌘T in the page clicked into → the page folds back and the command bar opens over the screen the panel is on, as ⌘T in the panel does; the browser window stays where it was.
+  Test: EdgeSidebarTests.commandTInThePreviewOpensThePanelsBar
 - The menu bar with the page clicked into → its tab and space items, like Next Tab, act on the page's browser, as their keys do; items about a page, like Save As or Bookmark, stay off, never acting on another tab. Expanded into a Mini of its own, it hands nothing to a browser window.
   Test: EdgeSidebarTests.thePreviewHandsUnansweredCommandsToItsPagesWindow
   Test: EdgeSidebarTests.thePreviewKeepsPageCommandsFromTheBrowser

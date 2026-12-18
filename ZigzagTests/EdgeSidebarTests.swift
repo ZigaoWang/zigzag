@@ -843,6 +843,25 @@ struct EdgeSidebarTests {
         #expect(EdgeSidebar.shared.isShowing)
     }
 
+    /// ⌘T in the page beside the panel opens the panel's New Tab bar over the screen, as ⌘T in the panel does: the
+    /// page folds back and the browser window stays behind (#991).
+    @Test func commandTInThePreviewOpensThePanelsBar() async throws {
+        let (controller, _, tabs, done) = panelWithTabs(["https://example.test/a", "https://example.test/b"])
+        defer { done() }
+        let (panel, _) = try panelParts()
+        EdgeSidebar.shared.previewNow(tabs[1], in: controller)
+        let window = try #require(EdgeSidebar.shared.pagePreview?.window)
+        #expect(window.performKeyEquivalent(with: try keys("t", code: 17, in: window)))
+        let bar = try #require(EdgeSidebar.shared.newTabBar)
+        #expect(bar.isVisible && bar.mode == .newTab && bar.panelView.window === panel)
+        #expect(EdgeSidebar.shared.pagePreview == nil)
+        #expect(await until(3) { tabs[1].host === controller })
+        #expect(EdgeSidebar.shared.isShowing)
+        #expect(!controller.commandBar.isVisible)
+        #expect(controller.window?.isKeyWindow != true)
+        bar.dismiss()
+    }
+
     /// A tab or space command the preview does not do itself reaches the browser its page belongs to, rather than
     /// whichever window is behind the panel or nothing at all. The window cannot be made key in a test host, so the
     /// contract is checked where it lives: the preview's supplemental target is its page's window for actions it
