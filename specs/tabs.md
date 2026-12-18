@@ -209,16 +209,22 @@
   Test: MiniSectionTests.thePickerStartsOnTheRightClickedBlock
   Test: MiniSectionTests.thePickerOutlinesConfirmsAndCancelsOnThePage
   Test: MiniSectionTests.thePickerOutlinesTheBoxAndItFollowsWithoutLayingThePageOutAgain
-- The picked section opens in a Zigzag Mini window at the element's size with Keep on Top on, scaled so the block fills the window, never over the page; its toolbar follows Settings › Zigzag Mini › Hide the Mini’s toolbar when not in use, and Show the Whole Page returns to the whole page.
-  Test: MiniFromPageTests.aPickedSectionOpensAMiniWindowOnTop
+- The picked section opens in a Zigzag Mini window at the element's size with Keep on Top on, borrowing the tab's live page: the tab, its web view and its place in the browser's list stay, while the Mini clips to the element's exact box and scales it to fill the window. Its toolbar follows Settings › Zigzag Mini › Hide the Mini’s toolbar when not in use, Show the Whole Page returns to the whole page at the page's own zoom and magnification, closing the Mini gives the page back to its tab, and Open in selects that tab and returns the page to it.
+  Test: MiniFromPageTests.aPickedSectionOpensABorrowedMiniWindowOnTop
   Test: MiniFromPageTests.aStandaloneSectionOpensOnTopAndFollowsTheToolbarSetting
-  Test: MiniFromPageTests.aSectionMiniOpensAtItsElementsSizeAndKeepsItInView
-- The section is found again as the window resizes, even where a narrow window moves it on the page; a reload or an anchor on the same page keeps it, another page ends it, and scrolling by hand leaves the page where you put it. A section the loaded page doesn't have shows the whole page, with a toast in the Mini saying so.
-  Test: MiniFromPageTests.aSectionOnAResponsivePageIsFoundWhereItWent
-  Test: MiniFromPageTests.aSectionThatIsntFoundShowsTheWholePageWithAToast
-  Test: MiniFromPageTests.aSectionSurvivesAReloadAndEndsOnAnotherPage
+  Test: MiniFromPageTests.aSectionBorrowsTheLivePageAndCropsToTheElement
+  Test: MiniSectionTests.theElementBoxIsTheStrictCropAndThePageIsOffsetInsideIt
+  Test: MiniFromPageTests.showWholePageRestoresTheBorrowedPagesZoomAndWholeLayout
+  Test: MiniFromPageTests.closingASectionMiniGivesTheBorrowedPageBackToItsTab
+  Test: MiniFromPageTests.openInZigzagOnASectionMiniReturnsTheBorrowedPageSelected
+- The page keeps its own CSS layout viewport inside the crop: the crop scales through `pageZoom` with the page's frame sized for that viewport, so a narrow Mini never reflows a responsive page, and resizing the window only changes the crop's scale and centre.
+  Test: MiniSectionTests.thePickerOutlinesTheBoxAndItFollowsWithoutLayingThePageOutAgain
+  Test: MiniFromPageTests.aSectionKeepsThePagesLayoutViewportAndFindItsElementWithoutReflow
+- A reload or an anchor on the same page keeps the crop and its zoom, even when the site has a saved zoom; another page ends the crop and shows the whole page there. Scrolling by hand leaves the crop where you put it until Actual Size refits it. A section the loaded page doesn't have shows the whole page, with a toast in the Mini saying so.
+  Test: MiniFromPageTests.aSectionSurvivesAReloadKeepingItsCropAndEndsOnAnotherPage
   Test: MiniSectionTests.anAnchorKeepsTheSection
   Test: MiniFromPageTests.aUserScrollStopsAResizeFromPullingTheSectionBack
+  Test: MiniFromPageTests.aSectionThatIsntFoundShowsTheWholePageWithAToast
 
 ## Order and sidebar keys
 - ⌥⌘↓ / ⌥⌘↑ or ⇧⌘] / ⇧⌘[ → next or previous row as the sidebar shows it, wrapping, never another space.

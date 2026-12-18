@@ -13,7 +13,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 ## [Unreleased]
 
 ### 新功能
-- 在页面的右键菜单中选择“在 Zigzag Mini 中打开区块”，可以只让页面的一部分保持可见，比如菜谱的配料：点一下那部分，它就会在开启“保持置顶”的 Mini 中打开，并缩放到窗口大小。Mini 工具栏上的“显示整个页面”会带回其余部分。感谢 [Lakeland97](https://github.com/Lakeland97)。([#784](https://github.com/ZigaoWang/zigzag/issues/784))
+- 在页面的右键菜单中选择“在 Zigzag Mini 中打开区块”，可以只让页面的一部分保持可见，比如菜谱的配料：点一下那部分，同一个实时页面会在开启“保持置顶”的 Mini 中打开，只裁剪到那部分并缩放到窗口大小，而标签页仍留在浏览器的列表中。Mini 工具栏上的“显示整个页面”会按页面自己的缩放恢复其余部分。感谢 [Lakeland97](https://github.com/Lakeland97)。([#784](https://github.com/ZigaoWang/zigzag/issues/784))
 - “设置 › Zigzag Mini”新增“不使用时隐藏 Mini 的工具栏”，默认关闭：Mini 窗口显示整个页面，指针移到顶部附近时工具栏才会降下来。编辑地址或在页面中查找时它会一直显示。已打开的 Mini 会立即跟着变，页面上的 Mini 工具栏保持原样。感谢 [Lakeland97](https://github.com/Lakeland97)。([#979](https://github.com/ZigaoWang/zigzag/issues/979))
 - “设置 › 搜索 › 搜索范围”可以选择命令栏搜索哪些内容：打开的标签页、收藏、已固定标签页、书签、历史记录、已归档标签页和命令。默认和以前一样全部打开，输入的地址和网页搜索始终可用。感谢 [datarip](https://github.com/datarip)。 ([#964](https://github.com/ZigaoWang/zigzag/issues/964))
 - 代理扩展的 PAC 脚本现在可以用了，比如 SwitchyOmega 的自动切换：每个网站按脚本的选择直连，或走 HTTP、HTTPS、SOCKS 代理，某个代理连不上时会试列表里的下一个。脚本出错会报告给扩展，网页随后直连，除非扩展要求必须用它的脚本。 ([#701](https://github.com/ZigaoWang/zigzag/issues/701))

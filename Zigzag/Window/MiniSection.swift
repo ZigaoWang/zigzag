@@ -5,13 +5,10 @@ import WebKit
 
 /// A part of a page kept in Zigzag Mini, as Firefox's Mini Window does (#784).
 ///
-/// The Mini shows the same page it always shows, scaled by **magnification** rather than `pageZoom`: zooming with
-/// `pageZoom` lays a responsive page out again at a narrower width, so the columns stack and the place we meant to show
-/// moves. Magnification scales what is drawn and leaves the layout alone, as a pinch does.
-///
-/// The part itself is an element, followed by a selector: Mini asks where it is, scales it to fill the window, and asks
-/// again whenever the window changes size. Scroll positions are the page's own CSS pixels and are unaffected by
-/// magnification, so the two don't fight.
+/// The Mini borrows the page's live web view and keeps only the picked element's box in view, clipped to its exact
+/// rectangle. The CSS layout viewport stays the page's own: the page's `pageZoom` is set to the crop scale and its
+/// frame to the viewport times that scale, while `viewScale` and `magnification` stay at 1. The page's own zoom and
+/// magnification are kept on the borrow and restored when the crop ends or the page goes back to its tab.
 struct MiniSection: Equatable {
     /// How to find the element in the page.
     var selector: String
@@ -19,15 +16,15 @@ struct MiniSection: Equatable {
     /// scaled from it.
     var size: CGSize
 
-    /// The range ⌘+ and ⌘− step through, so a section and the zoom buttons agree on what's reasonable.
-    static let magnificationRange: ClosedRange<Double> = 0.5...3
+    /// The range ⌘+ and ⌘− scale a section through, the zoom buttons' own steps.
+    static let scaleRange: ClosedRange<Double> = 0.5...3
 
-    /// The magnification that fits an element in a window: the smaller of the two directions, so all of the element
-    /// shows and only the page around it is cut off.
-    static func magnification(for size: CGSize, in window: CGSize) -> Double {
-        guard size.width > 0, size.height > 0, window.width > 0, window.height > 0 else { return 1 }
-        let fit = min(Double(window.width / size.width), Double(window.height / size.height))
-        return min(max(fit, magnificationRange.lowerBound), magnificationRange.upperBound)
+    /// The scale that fits an element in a room: the smaller of the two directions, so all of the element shows,
+    /// clamped to the zoom buttons' range.
+    static func scale(for size: CGSize, in room: CGSize) -> Double {
+        guard size.width > 0, size.height > 0, room.width > 0, room.height > 0 else { return 1 }
+        let fit = min(Double(room.width / size.width), Double(room.height / size.height))
+        return min(max(fit, scaleRange.lowerBound), scaleRange.upperBound)
     }
 
     /// The window to open for an element this size: the page's room for it, plus the strip, within what can be read
@@ -47,9 +44,8 @@ struct MiniSection: Equatable {
         return CGSize(width: window.width.rounded(), height: window.height.rounded())
     }
 
-    /// Where the element is now, in CSS pixels from the page's top left, or null when the page no longer has it. The
-    /// answer is what the Mini scrolls to and scales from; asking again after a resize is how the section follows the
-    /// element as the page lays out again.
+    /// Where the element is in the page's viewport, in CSS pixels from its top left, and the CSS layout viewport's
+    /// size. The element's box is cropped and scaled from this while the page keeps its original layout width.
     static func layoutScript(for selector: String) -> String {
         """
         (function () {
@@ -57,19 +53,26 @@ struct MiniSection: Equatable {
           if (!el) { return null; }
           var r = el.getBoundingClientRect();
           if (r.width < 1 || r.height < 1) { return null; }
-          return JSON.stringify({ x: r.left + window.scrollX, y: r.top + window.scrollY,
-                                  width: Math.round(r.width), height: Math.round(r.height) });
+          var root = document.documentElement;
+          var width = root.clientWidth, height = root.clientHeight;
+          if (width < 1 || height < 1) { return null; }
+          return JSON.stringify({ left: r.left, top: r.top, width: r.width, height: r.height,
+                                  viewportWidth: width, viewportHeight: height });
         })()
         """
     }
 
-    /// An element's place from an answer, or nil when the page didn't have it.
-    static func place(_ answer: Any?) -> CGRect? {
-        guard let object = decode(answer), let x = object["x"] as? Double, let y = object["y"] as? Double,
+    /// An element's viewport box and the CSS viewport it was measured in, or nil when the page didn't have it.
+    static func place(_ answer: Any?) -> MiniSectionPlacement? {
+        guard let object = decode(answer),
+              let left = object["left"] as? Double, let top = object["top"] as? Double,
               let width = object["width"] as? Double, let height = object["height"] as? Double,
-              width >= 1, height >= 1
+              let viewportWidth = object["viewportWidth"] as? Double,
+              let viewportHeight = object["viewportHeight"] as? Double,
+              width >= 1, height >= 1, viewportWidth >= 1, viewportHeight >= 1
         else { return nil }
-        return CGRect(x: x, y: y, width: width, height: height)
+        return MiniSectionPlacement(rect: CGRect(x: left, y: top, width: width, height: height),
+                                    viewport: CGSize(width: viewportWidth, height: viewportHeight))
     }
 
     /// A picked element from the picker's message: the selector it reported and its size in CSS pixels.
@@ -86,6 +89,21 @@ struct MiniSection: Equatable {
         guard let text = answer as? String, let data = text.data(using: .utf8) else { return nil }
         return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
     }
+}
+
+/// An element's box in the page's viewport and the CSS layout viewport it was measured in, both in CSS pixels.
+struct MiniSectionPlacement: Equatable {
+    var rect: CGRect
+    var viewport: CGSize
+}
+
+/// The strict crop's geometry: the element's box in viewport CSS pixels (top-left origin), the CSS viewport, and the
+/// scale at which the element is shown. The card clips to the scaled element box and offsets the page inside it,
+/// keeping the page's CSS viewport intact through `pageZoom`.
+struct MiniSectionCrop: Equatable {
+    var element: CGRect
+    var viewport: CGSize
+    var scale: CGFloat
 }
 
 /// Picks the part of a page to keep in Zigzag Mini (#784): the same on-page overlay as Zap Element, with an inline
@@ -178,10 +196,10 @@ final class MiniSectionPicker: NSObject, WKScriptMessageHandler {
         Self.open(section, from: url, in: browser, opener: tab)
     }
 
-    /// Opens a picked section as a Mini window with Keep on Top.
+    /// Opens a picked section borrowed from the live page of `opener`.
     @discardableResult
     static func open(_ section: MiniSection, from url: URL?, in browser: BrowserWindowController,
-                     opener: Tab?) -> MiniWindowController {
+                     opener: Tab) -> MiniWindowController {
         MiniWindowController.open(section: section, from: url, in: browser, opener: opener)
     }
 }

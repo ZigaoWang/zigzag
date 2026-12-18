@@ -591,6 +591,26 @@ struct MiniFromPageTests {
     <aside id="ingredients"><h2>Ingredients</h2><p>Flour, butter, sugar.</p></aside></main></body></html>
     """
 
+    /// Loads `url` in the browser's source tab and waits until the page has laid out.
+    private func loadPage(_ url: URL, in controller: BrowserWindowController, source: Tab) async throws {
+        source.load(url)
+        try await Task.sleep(for: .milliseconds(40))
+        for _ in 0..<500 {
+            if let webView = source.webView, webView.url?.lastPathComponent == url.lastPathComponent,
+               !source.isLoading, !webView.isLoading { break }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        let webView = try #require(source.webView)
+        #expect(webView.url?.lastPathComponent == url.lastPathComponent)
+        #expect(!source.isLoading)
+        for _ in 0..<250 {
+            if let state = try? await webView.evaluateJavaScript("document.readyState"),
+               (state as? String) == "complete" { break }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        controller.window?.layoutIfNeeded()
+    }
+
     private func waitForSection(_ mini: MiniWindowController) async throws {
         for _ in 0..<300 where !mini.sectionHasLoaded || mini.tab.isLoading {
             try await Task.sleep(for: .milliseconds(20))
@@ -609,16 +629,53 @@ struct MiniFromPageTests {
         return CGRect(x: answer[0], y: answer[1], width: answer[2], height: answer[3])
     }
 
-    /// The Mini opens at the element's size, on top, with the element at its view's top left and at the page's own
-    /// layout: zooming it changes magnification, never the page's zoom or the site's saved zoom.
-    @Test func aSectionMiniOpensAtItsElementsSizeAndKeepsItInView() async throws {
+    private struct Columns {
+        let articleTop: Double, ingredientsTop: Double, articleWidth: Double, ingredientsWidth: Double
+    }
+
+    private func columns(of webView: WKWebView) async throws -> Columns {
+        let answer = try await webView.evaluateJavaScript("""
+        (() => {
+          const a = document.querySelector('article'), i = document.getElementById('ingredients');
+          return [a.offsetTop, i.offsetTop, a.offsetWidth, i.offsetWidth];
+        })()
+        """) as? [Double] ?? []
+        #expect(answer.count == 4)
+        return Columns(articleTop: answer[0], ingredientsTop: answer[1], articleWidth: answer[2], ingredientsWidth: answer[3])
+    }
+
+    private func viewportSize(of webView: WKWebView) async throws -> CGSize {
+        let answer = try await webView.evaluateJavaScript("[document.documentElement.clientWidth, document.documentElement.clientHeight]") as? [Double] ?? []
+        #expect(answer.count == 2)
+        return CGSize(width: answer[0], height: answer[1])
+    }
+
+    /// The Mini opens at the element's size, borrows the tab's live page into its strict crop, and scales the box
+    /// through `pageZoom` while keeping the CSS layout viewport the page's own.
+    @Test func aSectionBorrowsTheLivePageAndCropsToTheElement() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
         let file = folder.appendingPathComponent("recipe.html")
         try Self.sectionPage.write(to: file, atomically: true, encoding: .utf8)
         try await inWindow { controller, source in
-            let size = CGSize(width: 600, height: 400)
+            try await loadPage(file, in: controller, source: source)
+            let webView = try #require(source.webView)
+            let originalHolder = try #require(source.pageHolder)
+            let originalPageZoom: CGFloat = 1.25
+            let originalMagnification: CGFloat = 1.1
+            webView.pageZoom = originalPageZoom
+            webView.magnification = originalMagnification
+            try await Task.sleep(for: .milliseconds(80))
+            controller.window?.layoutIfNeeded()
+            let beforeRect = try await rect(of: "#ingredients", in: webView)
+            let beforeViewport = try await viewportSize(of: webView)
+            let manager = controller.tabManager
+            #expect(manager.tab(with: source.id) === source)
+            #expect(manager.tabs(in: manager.currentSpaceID).contains { $0 === source })
+            #expect(controller.root.card.webView === webView)
+
+            let size = CGSize(width: 800, height: 600)
             let section = MiniSection(selector: "#ingredients", size: size)
             let mini = MiniWindowController.open(section: section, from: file, in: controller, opener: source)
             defer {
@@ -631,57 +688,85 @@ struct MiniFromPageTests {
             #expect(abs(window.frame.width - expected.width) <= 1, "width \(window.frame.width), wanted \(expected.width)")
             #expect(abs(window.frame.height - expected.height) <= 1, "height \(window.frame.height), wanted \(expected.height)")
             #expect(window.level == .floating)
+            #expect(KeepOnTop.isOn(window))
+            #expect(mini.presentation == .standalone)
+            #expect(!mini.isDockedInPage)
+
+            // The tab, its live web view and its place in the browser's list stay put while the Mini borrows it.
+            #expect(mini.tab === source)
+            #expect(mini.isBorrowingPage)
+            #expect(mini.source === controller)
+            #expect(mini.fromPage)
+            #expect(source.host === mini)
+            #expect(!source.isClosed)
+            #expect(!source.isOutsideTabList)
+            #expect(manager.tab(with: source.id) === source)
+            #expect(manager.tabs(in: manager.currentSpaceID).contains { $0 === source })
+            #expect(source.webView === webView)
+            #expect(mini.root.card.webView === webView)
+            #expect(source.pageHolder === originalHolder)
+            #expect(webView.window === mini.window)
+
             #expect(mini.section == section)
+            #expect(mini.sectionHasLoaded)
+            #expect(mini.debugState["section"] as? Bool == true)
+            #expect(mini.debugState["sectionLoaded"] as? Bool == true)
             #expect(mini.debugState["sectionButton"] as? Bool == true)
-            let webView = try #require(mini.tab.webView)
-            #expect(abs(webView.pageZoom - 1) < 0.001)
-            let shown = try await rect(of: "#ingredients", in: webView)
-            #expect(abs(shown.minX) < 1, "the box's left is at the view's left, not \(shown.minX)")
-            #expect(abs(shown.minY) < 1, "the box's top is at the view's top, not \(shown.minY)")
-            #expect(abs(shown.width - 600) < 2 && abs(shown.height - 400) < 2)
-            // Magnifying the section didn't lay the page out again: both columns keep their top and width.
-            let columns = try await webView.evaluateJavaScript("""
-            (() => {
-              const a = document.querySelector('article'), i = document.getElementById('ingredients');
-              return [a.offsetTop, i.offsetTop, a.offsetWidth, i.offsetWidth];
-            })()
-            """) as? [Double] ?? []
-            #expect(columns.count == 4)
-            #expect(columns[0] == columns[1])
-            #expect(columns[2] == 560 && columns[3] == 600)
-            // ⌘+ and ⌘− change the section's magnification; no site zoom is written.
-            let saved = ZoomLevels.count
-            let pageZoom = webView.pageZoom
-            let fit = webView.magnification
-            mini.zoomIn(nil)
-            #expect(webView.magnification > fit)
-            #expect(abs(webView.pageZoom - pageZoom) < 0.001)
-            #expect(ZoomLevels.count == saved)
-            mini.zoomOut(nil)
-            #expect(abs(webView.magnification - fit) < 0.01)
-            mini.actualSize(nil)
-            for _ in 0..<100 where abs(webView.magnification - fit) > 0.01 { try await Task.sleep(for: .milliseconds(20)) }
-            #expect(abs(webView.magnification - fit) < 0.01)
-            #expect(ZoomLevels.count == saved)
-            // Show the Whole Page is the one way back: no framing, at the page's own size.
-            mini.showWholePage(nil)
-            for _ in 0..<100 where abs(webView.magnification - 1) > 0.01 { try await Task.sleep(for: .milliseconds(20)) }
-            #expect(mini.section == nil)
-            #expect(abs(webView.magnification - 1) < 0.01)
-            #expect(mini.debugState["sectionButton"] as? Bool == false)
+            #expect(mini.debugState["sectionCropped"] as? Bool == true)
+            let placement = try #require(mini.sectionGeometry)
+            let crop = try #require(mini.root.card.sectionCrop)
+            let expectedScale = CGFloat(MiniSection.scale(for: placement.rect.size, in: mini.root.card.frame.size))
+            #expect(abs(mini.sectionScale - expectedScale) < 0.001)
+            #expect(crop.scale == mini.sectionScale)
+            #expect((mini.debugState["sectionScale"] as? CGFloat) == mini.sectionScale)
+            #expect(abs(crop.element.minX - beforeRect.minX) < 1)
+            #expect(abs(crop.element.minY - beforeRect.minY) < 1)
+            #expect(abs(crop.element.width - beforeRect.width) < 1)
+            #expect(abs(crop.element.height - beforeRect.height) < 1)
+            #expect(abs(crop.viewport.width - beforeViewport.width) < 1)
+            #expect(abs(crop.viewport.height - beforeViewport.height) < 1)
+
+            // The crop scales through pageZoom with viewScale and magnification at 1, keeping the CSS viewport.
+            #expect(abs(webView.pageZoom - crop.scale) < 0.001)
+            #expect(abs(webView.magnification - 1) < 0.001)
+            if WebKitPrivateAPI.canScale(webView) {
+                #expect(abs((WebKitPrivateAPI.viewScale(of: webView) ?? 1) - 1) < 0.001)
+            }
+            try await Task.sleep(for: .milliseconds(100))
+            let afterViewport = try await viewportSize(of: webView)
+            #expect(abs(afterViewport.width - beforeViewport.width) < 2,
+                    "before \(beforeViewport), after \(afterViewport), crop \(crop.viewport)")
+            #expect(abs(afterViewport.height - beforeViewport.height) < 2,
+                    "before \(beforeViewport), after \(afterViewport), crop \(crop.viewport)")
+
+            // The card clips to the element's exact box; the page inside is offset so the element fills that box.
+            #expect(!mini.root.card.debugSectionClipHidden)
+            #expect(mini.root.card.debugSectionClipMasks)
+            #expect(mini.root.card.debugSectionHolderInClip)
+            let expectedLayout = PageCardView.sectionCropLayout(crop: crop, in: mini.root.card.bounds)
+            let clipFrame = mini.root.card.debugSectionCropFrame
+            let holderFrame = mini.root.card.debugSectionHolderFrame
+            #expect(abs(clipFrame.minX - expectedLayout.frame.minX) < 0.5)
+            #expect(abs(clipFrame.minY - expectedLayout.frame.minY) < 0.5)
+            #expect(abs(clipFrame.width - expectedLayout.frame.width) < 0.5)
+            #expect(abs(clipFrame.height - expectedLayout.frame.height) < 0.5)
+            #expect(abs(holderFrame.minX - expectedLayout.holder.minX) < 0.5)
+            #expect(abs(holderFrame.minY - expectedLayout.holder.minY) < 0.5)
+            #expect(abs(holderFrame.width - expectedLayout.holder.width) < 0.5)
+            #expect(abs(holderFrame.height - expectedLayout.holder.height) < 0.5)
         }
     }
 
-    /// A responsive page stacks its columns in the Mini's narrow window: the box is found where it went, scaled up and
-    /// at the view's top left, not left at the place it had in the wide page.
-    @Test func aSectionOnAResponsivePageIsFoundWhereItWent() async throws {
+    /// A responsive page keeps its browser layout viewport and columns inside the narrower Mini: the crop scales the
+    /// desktop layout instead of laying the page out again at the Mini's width.
+    @Test func aSectionKeepsThePagesLayoutViewportAndFindItsElementWithoutReflow() async throws {
         let page = """
         <!doctype html><html><head><meta charset="utf-8"><style>
         body { margin: 0; font: 16px sans-serif; }
-        main { display: flex; gap: 20px; margin-top: 200px; }
-        article { flex: 0 0 560px; height: 1600px; background: #fafafa; }
+        main { display: flex; align-items: flex-start; gap: 20px; margin-top: 200px; }
+        article { flex: 0 0 400px; height: 1600px; background: #fafafa; }
         #ingredients { flex: 0 0 300px; height: 200px; background: #eee; }
-        @media (max-width: 800px) { main { display: block; } article { width: auto; } }
+        @media (max-width: 400px) { main { display: block; } article { width: auto; } #ingredients { width: auto; } }
         </style></head><body><main><article><h1>Supper</h1></article><aside id="ingredients"><h2>Ingredients</h2></aside></main><footer style="height: 1000px"></footer></body></html>
         """
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -690,6 +775,14 @@ struct MiniFromPageTests {
         let file = folder.appendingPathComponent("responsive.html")
         try page.write(to: file, atomically: true, encoding: .utf8)
         try await inWindow { controller, source in
+            try await loadPage(file, in: controller, source: source)
+            let webView = try #require(source.webView)
+            let beforeColumns = try await columns(of: webView)
+            let beforeViewport = try await viewportSize(of: webView)
+            #expect(beforeViewport.width > 400)
+            #expect(beforeColumns.ingredientsTop == beforeColumns.articleTop)
+            #expect(beforeColumns.articleWidth == 400 && beforeColumns.ingredientsWidth == 300)
+
             let section = MiniSection(selector: "#ingredients", size: CGSize(width: 300, height: 200))
             let mini = MiniWindowController.open(section: section, from: file, in: controller, opener: source)
             defer {
@@ -697,16 +790,24 @@ struct MiniFromPageTests {
                 mini.window?.close()
             }
             try await waitForSection(mini)
-            let webView = try #require(mini.tab.webView)
-            #expect(webView.magnification > 1.01, "magnification \(webView.magnification)")
-            let shown = try await rect(of: "#ingredients", in: webView)
-            // Scrolling at a fractional scale lands within a pixel or two.
-            #expect(abs(shown.minX) < 2, "the box's left is at the view's left, not \(shown.minX)")
-            #expect(abs(shown.minY) < 2, "the box's top is at the view's top, not \(shown.minY), magnification \(webView.magnification)")
+            #expect(mini.root.card.frame.width <= 400, "Mini card is \(mini.root.card.frame.width) wide")
+            let crop = try #require(mini.root.card.sectionCrop)
+            #expect(abs(crop.viewport.width - beforeViewport.width) < 1)
+            #expect(abs(crop.viewport.height - beforeViewport.height) < 1)
+            #expect(abs(webView.pageZoom - crop.scale) < 0.001)
+
+            let afterViewport = try await viewportSize(of: webView)
+            let afterColumns = try await columns(of: webView)
+            #expect(abs(afterViewport.width - beforeViewport.width) < 2)
+            #expect(abs(afterViewport.height - beforeViewport.height) < 2)
+            #expect(abs(afterColumns.articleTop - beforeColumns.articleTop) < 0.5)
+            #expect(abs(afterColumns.ingredientsTop - beforeColumns.ingredientsTop) < 0.5)
+            #expect(abs(afterColumns.articleWidth - beforeColumns.articleWidth) < 0.5)
+            #expect(abs(afterColumns.ingredientsWidth - beforeColumns.ingredientsWidth) < 0.5)
         }
     }
 
-    /// A section the page doesn't have shows the whole page at its own size, with a toast in the Mini saying so.
+    /// A section the page doesn't have shows the whole page at the borrowed page's own zoom, with a toast in the Mini.
     @Test func aSectionThatIsntFoundShowsTheWholePageWithAToast() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -714,55 +815,231 @@ struct MiniFromPageTests {
         let file = folder.appendingPathComponent("recipe.html")
         try Self.sectionPage.write(to: file, atomically: true, encoding: .utf8)
         try await inWindow { controller, source in
+            try await loadPage(file, in: controller, source: source)
+            let webView = try #require(source.webView)
+            webView.pageZoom = 1.25
+            webView.magnification = 1.1
             let section = MiniSection(selector: "#gone", size: CGSize(width: 300, height: 200))
             let mini = MiniWindowController.open(section: section, from: file, in: controller, opener: source)
             defer {
                 if let window = mini.window { KeepOnTop.set(false, for: window) }
                 mini.window?.close()
             }
-            for _ in 0..<600 where mini.section != nil { try await Task.sleep(for: .milliseconds(20)) }
+            for _ in 0..<700 where mini.section != nil { try await Task.sleep(for: .milliseconds(20)) }
             #expect(mini.section == nil)
             #expect(mini.debugState["sectionButton"] as? Bool == false)
-            #expect(abs((mini.tab.webView?.magnification ?? 0) - 1) < 0.001)
+            #expect(mini.root.card.sectionCrop == nil)
+            #expect(mini.root.card.debugSectionClipHidden)
+            #expect(mini.root.card.webView === webView)
+            #expect(mini.isBorrowingPage)
+            #expect(abs(webView.pageZoom - 1.25) < 0.001)
+            #expect(abs(webView.magnification - 1.1) < 0.001)
             let toasts = mini.overlay.subviews.compactMap { $0 as? ToastView }
             #expect(toasts.contains { $0.label.stringValue == MiniWindowController.sectionNotFound })
         }
     }
 
-    /// A reload keeps the section; going to another page ends it and leaves the whole page at its own size.
-    @Test func aSectionSurvivesAReloadAndEndsOnAnotherPage() async throws {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let first = folder.appendingPathComponent("recipe.html"), second = folder.appendingPathComponent("elsewhere.html")
-        try Self.sectionPage.write(to: first, atomically: true, encoding: .utf8)
-        try "<p>Elsewhere</p>".write(to: second, atomically: true, encoding: .utf8)
+    /// A reload keeps the crop zoom even with a saved site zoom, and navigating elsewhere ends the crop and restores
+    /// the page's own zoom before the new page's site zoom applies.
+    @Test func aSectionSurvivesAReloadKeepingItsCropAndEndsOnAnotherPage() async throws {
+        let recipeHTML = Self.sectionPage
+        let server = try LocalPageServer { _, path in
+            switch path {
+            case "/recipe": return .html(recipeHTML)
+            case "/elsewhere": return .html("<!doctype html><p>Elsewhere</p>")
+            default: return nil
+            }
+        }
+        let base = try await server.start()
+        defer { server.stop() }
+        let first = base.appendingPathComponent("recipe")
+        let second = base.appendingPathComponent("elsewhere")
+        defer {
+            ZoomLevels.set(ZoomLevels.defaultZoom, for: first)
+            ZoomLevels.set(ZoomLevels.defaultZoom, for: second)
+        }
+        ZoomLevels.set(1.25, for: first)
         try await inWindow { controller, source in
-            let section = MiniSection(selector: "#ingredients", size: CGSize(width: 600, height: 400))
+            try await loadPage(first, in: controller, source: source)
+            let webView = try #require(source.webView)
+            #expect(abs(webView.pageZoom - 1.25) < 0.001)
+            webView.magnification = 1.1
+            let section = MiniSection(selector: "#ingredients", size: CGSize(width: 1200, height: 800))
             let mini = MiniWindowController.open(section: section, from: first, in: controller, opener: source)
             defer {
                 if let window = mini.window { KeepOnTop.set(false, for: window) }
                 mini.window?.close()
             }
             try await waitForSection(mini)
-            let webView = try #require(mini.tab.webView)
-            mini.tab.reload()
-            for _ in 0..<300 where mini.tab.isLoading { try await Task.sleep(for: .milliseconds(20)) }
-            try await Task.sleep(for: .milliseconds(100))
-            #expect(mini.section == section)
-            #expect(mini.debugState["sectionButton"] as? Bool == true)
-            #expect(webView.magnification > 0.9)
-            mini.tab.load(second)
-            for _ in 0..<300 where mini.section != nil || mini.tab.isLoading || mini.tab.url != second {
+            let cropScale = mini.sectionScale
+            #expect(abs(cropScale - 1) > 0.05)
+            #expect(abs(webView.pageZoom - cropScale) < 0.001)
+            #expect(abs(webView.pageZoom - 1.25) > 0.01)
+            #expect(abs(webView.magnification - 1) < 0.001)
+
+            source.reload()
+            try await Task.sleep(for: .milliseconds(40))
+            for _ in 0..<400 where source.isLoading || source.webView?.isLoading == true {
                 try await Task.sleep(for: .milliseconds(20))
             }
-            #expect(mini.section == nil)
-            #expect(mini.debugState["sectionButton"] as? Bool == false)
+            for _ in 0..<250 {
+                if let state = try? await webView.evaluateJavaScript("document.readyState"),
+                   (state as? String) == "complete" { break }
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            try await Task.sleep(for: .milliseconds(250))
+            #expect(mini.section == section)
+            #expect(mini.sectionHasLoaded)
+            #expect(!mini.root.card.debugSectionClipHidden)
+            #expect(mini.root.card.sectionCrop?.scale == cropScale)
+            #expect(abs(webView.pageZoom - cropScale) < 0.001)
+            #expect(abs(webView.pageZoom - 1.25) > 0.01)
             #expect(abs(webView.magnification - 1) < 0.001)
+
+            source.load(second)
+            for _ in 0..<500 where mini.section != nil || source.isLoading || source.webView?.isLoading == true
+                || webView.url?.lastPathComponent != "elsewhere" {
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            try await Task.sleep(for: .milliseconds(250))
+            #expect(mini.section == nil)
+            #expect(mini.root.card.sectionCrop == nil)
+            #expect(mini.root.card.debugSectionClipHidden)
+            #expect(mini.debugState["sectionButton"] as? Bool == false)
+            #expect(mini.isBorrowingPage)
+            #expect(source.host === mini)
+            #expect(mini.root.card.webView === webView)
+            #expect(webView.window === mini.window)
+            #expect(abs(webView.pageZoom - ZoomLevels.zoom(for: second)) < 0.001)
         }
     }
 
-    /// Scrolling inside the section is the user's: resizing the window then leaves the page where they put it.
+    /// Show the Whole Page ends the crop in the borrowed Mini and restores the page's own zoom and magnification.
+    @Test func showWholePageRestoresTheBorrowedPagesZoomAndWholeLayout() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("recipe.html")
+        try Self.sectionPage.write(to: file, atomically: true, encoding: .utf8)
+        try await inWindow { controller, source in
+            try await loadPage(file, in: controller, source: source)
+            let webView = try #require(source.webView)
+            webView.pageZoom = 1.25
+            webView.magnification = 1.1
+            let section = MiniSection(selector: "#ingredients", size: CGSize(width: 1200, height: 800))
+            let mini = MiniWindowController.open(section: section, from: file, in: controller, opener: source)
+            defer {
+                if let window = mini.window { KeepOnTop.set(false, for: window) }
+                mini.window?.close()
+            }
+            try await waitForSection(mini)
+            let cropScale = mini.sectionScale
+            #expect(abs(cropScale - 1) > 0.05)
+            #expect(abs(webView.pageZoom - cropScale) < 0.001)
+            #expect(abs(webView.magnification - 1) < 0.001)
+
+            mini.showWholePage(nil)
+            #expect(mini.section == nil)
+            #expect(!mini.sectionHasLoaded)
+            #expect(mini.sectionGeometry == nil)
+            #expect(mini.sectionScale == 1)
+            #expect(mini.debugState["sectionButton"] as? Bool == false)
+            #expect(mini.debugState["sectionCropped"] as? Bool == false)
+            #expect(mini.root.card.sectionCrop == nil)
+            #expect(mini.root.card.debugSectionClipHidden)
+            #expect(!mini.root.card.debugSectionHolderInClip)
+            #expect(mini.root.card.webView === webView)
+            #expect(webView.window === mini.window)
+            #expect(mini.isBorrowingPage)
+            #expect(source.host === mini)
+            #expect(abs(webView.pageZoom - 1.25) < 0.001)
+            #expect(abs(webView.magnification - 1.1) < 0.001)
+        }
+    }
+
+    /// Closing a section Mini gives the borrowed page back to its tab in the browser's card, restoring its zoom and
+    /// magnification while keeping the tab open and in the list.
+    @Test func closingASectionMiniGivesTheBorrowedPageBackToItsTab() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("recipe.html")
+        try Self.sectionPage.write(to: file, atomically: true, encoding: .utf8)
+        try await inWindow { controller, source in
+            try await loadPage(file, in: controller, source: source)
+            let webView = try #require(source.webView)
+            let holder = try #require(source.pageHolder)
+            webView.pageZoom = 1.25
+            webView.magnification = 1.1
+            let section = MiniSection(selector: "#ingredients", size: CGSize(width: 1200, height: 800))
+            let mini = MiniWindowController.open(section: section, from: file, in: controller, opener: source)
+            defer {
+                if let window = mini.window { KeepOnTop.set(false, for: window) }
+                mini.window?.close()
+            }
+            try await waitForSection(mini)
+            #expect(mini.isBorrowingPage)
+            let window = try #require(mini.window)
+            KeepOnTop.set(false, for: window)
+            window.close()
+
+            #expect(!source.isClosed)
+            #expect(source.host === controller)
+            #expect(!source.isOutsideTabList)
+            #expect(controller.tabManager.tab(with: source.id) === source)
+            #expect(controller.tabManager.tabs(in: controller.tabManager.currentSpaceID).contains { $0 === source })
+            #expect(controller.root.card.webView === webView)
+            #expect(holder.isDescendant(of: controller.root.card))
+            #expect(webView.window === controller.window)
+            #expect(mini.section == nil)
+            #expect(!mini.isBorrowingPage)
+            #expect(!MiniWindowController.all.contains { $0 === mini })
+            #expect(abs(webView.pageZoom - 1.25) < 0.001)
+            #expect(abs(webView.magnification - 1.1) < 0.001)
+        }
+    }
+
+    /// Open in on a borrowed section returns the page to the browser's tab, selects its row, and restores its zoom.
+    @Test func openInZigzagOnASectionMiniReturnsTheBorrowedPageSelected() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("recipe.html")
+        try Self.sectionPage.write(to: file, atomically: true, encoding: .utf8)
+        try await inWindow { controller, source in
+            try await loadPage(file, in: controller, source: source)
+            let webView = try #require(source.webView)
+            webView.pageZoom = 1.25
+            webView.magnification = 1.1
+            let section = MiniSection(selector: "#ingredients", size: CGSize(width: 1200, height: 800))
+            let mini = MiniWindowController.open(section: section, from: file, in: controller, opener: source)
+            defer {
+                if let window = mini.window { KeepOnTop.set(false, for: window) }
+                mini.window?.close()
+            }
+            try await waitForSection(mini)
+            let window = try #require(mini.window)
+            KeepOnTop.set(false, for: window)
+            window.alphaValue = 0
+            mini.openInZigzag(nil)
+
+            #expect(!source.isClosed)
+            #expect(source.host === controller)
+            #expect(!source.isOutsideTabList)
+            #expect(controller.tabManager.selectedTab === source)
+            #expect(controller.tabManager.tab(with: source.id) === source)
+            #expect(controller.root.card.webView === webView)
+            #expect(webView.window === controller.window)
+            #expect(mini.section == nil)
+            #expect(!mini.isBorrowingPage)
+            #expect(!MiniWindowController.all.contains { $0 === mini })
+            #expect(abs(webView.pageZoom - 1.25) < 0.001)
+            #expect(abs(webView.magnification - 1.1) < 0.001)
+        }
+    }
+
+    /// Scrolling inside the section is the user's: resizing the window then leaves the crop where they put it, until
+    /// Actual Size starts following the window again.
     @Test func aUserScrollStopsAResizeFromPullingTheSectionBack() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -770,8 +1047,9 @@ struct MiniFromPageTests {
         let file = folder.appendingPathComponent("recipe.html")
         try Self.sectionPage.write(to: file, atomically: true, encoding: .utf8)
         try await inWindow { controller, source in
-            let mini = MiniWindowController.open(section: MiniSection(selector: "#ingredients", size: CGSize(width: 600, height: 400)),
-                                                  from: file, in: controller, opener: source)
+            try await loadPage(file, in: controller, source: source)
+            let section = MiniSection(selector: "#ingredients", size: CGSize(width: 800, height: 600))
+            let mini = MiniWindowController.open(section: section, from: file, in: controller, opener: source)
             defer {
                 if let window = mini.window { KeepOnTop.set(false, for: window) }
                 mini.window?.close()
@@ -779,13 +1057,25 @@ struct MiniFromPageTests {
             try await waitForSection(mini)
             let window = try #require(mini.window)
             let webView = try #require(mini.tab.webView)
-            let fit = webView.magnification
+            let startScale = mini.sectionScale
+            let startCrop = try #require(mini.root.card.sectionCrop)
+            let startClip = mini.root.card.debugSectionCropFrame
+            #expect(abs(startScale - 1) > 0.05)
             webView.onUserScroll?()
-            window.setFrame(NSRect(x: window.frame.minX, y: window.frame.minY,
-                                   width: window.frame.width + 100, height: window.frame.height + 100), display: false)
+            let larger = NSRect(x: window.frame.minX, y: window.frame.minY,
+                                width: window.frame.width + 100, height: window.frame.height + 100)
+            window.setFrame(larger, display: false)
+            mini.root.layoutSubtreeIfNeeded()
             mini.windowDidResize(Notification(name: NSWindow.didResizeNotification, object: window))
-            try await Task.sleep(for: .milliseconds(400))
-            #expect(abs(webView.magnification - fit) < 0.001)
+            try await Task.sleep(for: .milliseconds(250))
+            #expect(mini.sectionScale == startScale)
+            #expect(mini.root.card.sectionCrop == startCrop)
+            #expect(abs(mini.root.card.debugSectionCropFrame.width - startClip.width) < 0.5)
+            #expect(abs(mini.root.card.debugSectionCropFrame.height - startClip.height) < 0.5)
+
+            mini.actualSize(nil)
+            #expect(mini.sectionScale > startScale)
+            #expect(mini.root.card.sectionCrop?.scale == mini.sectionScale)
         }
     }
 
@@ -801,7 +1091,8 @@ struct MiniFromPageTests {
         try await body(defaults)
     }
 
-    /// A standalone section Mini opens above other windows and takes the shared toolbar setting for standalone Minis.
+    /// A standalone section Mini opens above other windows, borrows its source page, and takes the shared toolbar
+    /// setting for standalone Minis.
     @Test func aStandaloneSectionOpensOnTopAndFollowsTheToolbarSetting() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -810,48 +1101,71 @@ struct MiniFromPageTests {
         try Self.sectionPage.write(to: file, atomically: true, encoding: .utf8)
         try await withMiniDefaults { autohideDefaults in
             try await inWindow { controller, source in
+                try await loadPage(file, in: controller, source: source)
                 for hidesToolbar in [false, true] {
                     MiniChromeAutohide.setOn(hidesToolbar, in: autohideDefaults)
                     let section = MiniSection(selector: "#ingredients", size: CGSize(width: 600, height: 400))
                     let mini = MiniWindowController.open(section: section, from: file, in: controller, opener: source)
-                    defer {
-                        if let window = mini.window { KeepOnTop.set(false, for: window) }
-                        mini.window?.close()
+                    do {
+                        defer {
+                            if let window = mini.window { KeepOnTop.set(false, for: window) }
+                            mini.window?.close()
+                        }
+                        try await waitForSection(mini)
+                        let window = try #require(mini.window)
+                        #expect(mini.presentation == .standalone)
+                        #expect(!mini.isDockedInPage)
+                        #expect(KeepOnTop.isOn(window))
+                        #expect(mini.tab === source)
+                        #expect(mini.isBorrowingPage)
+                        #expect(source.host === mini)
+                        #expect(mini.section == section)
+                        #expect(mini.debugState["sectionButton"] as? Bool == true)
+                        #expect(mini.debugState["sectionCropped"] as? Bool == true)
+                        #expect(mini.chromePresentation == (hidesToolbar ? .overlay : .inWindow))
+                        #expect(mini.root.chromeOverlay == hidesToolbar)
+                        #expect(mini.root.chromeRevealed == !hidesToolbar)
+                        if hidesToolbar {
+                            #expect(mini.root.card.frame == mini.root.bounds)
+                            mini.debugPointerMoved(NSPoint(x: 4, y: 1))
+                            #expect(mini.root.chromeRevealed)
+                        }
                     }
-                    let window = try #require(mini.window)
-                    #expect(mini.presentation == .standalone)
-                    #expect(!mini.isDockedInPage)
-                    #expect(KeepOnTop.isOn(window))
-                    #expect(mini.section == section)
-                    #expect(mini.debugState["sectionButton"] as? Bool == true)
-                    #expect(mini.chromePresentation == (hidesToolbar ? .overlay : .inWindow))
-                    #expect(mini.root.chromeOverlay == hidesToolbar)
-                    #expect(mini.root.chromeRevealed == !hidesToolbar)
-                    if hidesToolbar {
-                        #expect(mini.root.card.frame == mini.root.bounds)
-                        mini.debugPointerMoved(NSPoint(x: 4, y: 1))
-                        #expect(mini.root.chromeRevealed)
-                    }
+                    #expect(source.host === controller)
+                    controller.window?.layoutIfNeeded()
                 }
             }
         }
     }
 
-    /// A picked section opens as a Mini window with Keep on Top, never in the page.
-    @Test func aPickedSectionOpensAMiniWindowOnTop() async throws {
+    /// A picked section opens as a borrowed Mini window with Keep on Top, never in the page.
+    @Test func aPickedSectionOpensABorrowedMiniWindowOnTop() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("recipe.html")
+        try Self.sectionPage.write(to: file, atomically: true, encoding: .utf8)
         try await withMiniDefaults(autohide: false) { _ in
             try await inWindow { browser, source in
+                try await loadPage(file, in: browser, source: source)
                 let section = MiniSection(selector: "#ingredients", size: CGSize(width: 600, height: 400))
-                let mini = MiniSectionPicker.open(section, from: URL(string: "about:blank#section")!, in: browser, opener: source)
+                let mini = MiniSectionPicker.open(section, from: file, in: browser, opener: source)
                 defer {
                     if let window = mini.window { KeepOnTop.set(false, for: window) }
                     mini.window?.close()
                 }
+                try await waitForSection(mini)
                 let window = try #require(mini.window)
                 #expect(mini.presentation == .standalone)
                 #expect(!mini.isDockedInPage)
                 #expect(KeepOnTop.isOn(window))
                 #expect(mini.chromePresentation == .inWindow)
+                #expect(mini.tab === source)
+                #expect(mini.isBorrowingPage)
+                #expect(source.host === mini)
+                #expect(mini.root.card.webView === source.webView)
+                #expect(mini.section == section)
+                #expect(mini.root.card.sectionCrop != nil)
                 #expect(browser.inPageMini.record == nil)
                 #expect(!browser.root.hasInPageMini)
             }

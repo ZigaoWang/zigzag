@@ -3281,7 +3281,8 @@ extension Tab: WKNavigationDelegate {
             if !developer.isUnchanged { applyDeveloperStateToPage() }
             // A private window's zoom isn't saved for the site, so it lasts while you stay on that site in this tab.
             let host = HistoryStore.normalizedHost(url)
-            if !(isPrivate && host == zoomHost) {
+            let cropped = (self.host as? MiniWindowController)?.isCroppingSection == true
+            if !cropped, !(isPrivate && host == zoomHost) {
                 let zoom = ZoomLevels.zoom(for: url)
                 if webView.pageZoom != zoom { webView.pageZoom = zoom }
             }

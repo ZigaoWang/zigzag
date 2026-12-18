@@ -14,30 +14,48 @@ private final class PickerMessageRecorder: NSObject, WKScriptMessageHandler {
     }
 }
 
-/// Taking part of a page into Zigzag Mini (#784): the element is followed by a selector and scaled by magnification, so
-/// a responsive page isn't laid out again under it.
+/// Taking part of a page into Zigzag Mini (#784): the live page is borrowed and clipped to the picked element's box,
+/// scaled through `pageZoom` while its CSS layout viewport stays the same.
 @MainActor
 @Suite struct MiniSectionTests {
     /// The smaller direction wins, so all of the element shows and only the page around it is cut off.
     @Test func theElementFillsTheWindow() {
         let size = CGSize(width: 300, height: 200)
-        #expect(MiniSection.magnification(for: size, in: CGSize(width: 600, height: 400)) == 2)
+        #expect(MiniSection.scale(for: size, in: CGSize(width: 600, height: 400)) == 2)
         // A window of another shape leaves room rather than cropping the choice.
-        #expect(MiniSection.magnification(for: size, in: CGSize(width: 300, height: 600)) == 1)
+        #expect(MiniSection.scale(for: size, in: CGSize(width: 300, height: 600)) == 1)
         // Nothing to scale from, and nothing to scale into.
-        #expect(MiniSection.magnification(for: .zero, in: CGSize(width: 300, height: 300)) == 1)
-        #expect(MiniSection.magnification(for: size, in: .zero) == 1)
+        #expect(MiniSection.scale(for: .zero, in: CGSize(width: 300, height: 300)) == 1)
+        #expect(MiniSection.scale(for: size, in: .zero) == 1)
     }
 
     /// Beyond the range the zoom buttons step through, a section isn't scaled: a 40pt box can't make a 900pt window
     /// twenty times its size. The range is the zoom buttons' own.
     @Test func theScaleStaysWithTheZoomButtons() {
-        #expect(MiniSection.magnification(for: CGSize(width: 10, height: 10), in: CGSize(width: 900, height: 900))
-                == MiniSection.magnificationRange.upperBound)
-        #expect(MiniSection.magnification(for: CGSize(width: 4000, height: 4000), in: CGSize(width: 300, height: 200))
-                == MiniSection.magnificationRange.lowerBound)
-        #expect(CGFloat(MiniSection.magnificationRange.lowerBound) == ZoomLevels.steps.first)
-        #expect(CGFloat(MiniSection.magnificationRange.upperBound) == ZoomLevels.steps.last)
+        #expect(MiniSection.scale(for: CGSize(width: 10, height: 10), in: CGSize(width: 900, height: 900))
+                == MiniSection.scaleRange.upperBound)
+        #expect(MiniSection.scale(for: CGSize(width: 4000, height: 4000), in: CGSize(width: 300, height: 200))
+                == MiniSection.scaleRange.lowerBound)
+        #expect(CGFloat(MiniSection.scaleRange.lowerBound) == ZoomLevels.steps.first)
+        #expect(CGFloat(MiniSection.scaleRange.upperBound) == ZoomLevels.steps.last)
+    }
+
+    /// The strict crop's box is the element's box at its scale, centered in the card, and the page inside it is
+    /// offset so the element's top left meets the box's top left.
+    @Test func theElementBoxIsTheStrictCropAndThePageIsOffsetInsideIt() {
+        let crop = MiniSectionCrop(element: CGRect(x: 40, y: 120, width: 300, height: 200),
+                                   viewport: CGSize(width: 1000, height: 800), scale: 2)
+        let content = NSRect(x: 10, y: 20, width: 800, height: 600)
+        let layout = PageCardView.sectionCropLayout(crop: crop, in: content)
+        #expect(layout.frame == NSRect(x: 110, y: 120, width: 600, height: 400))
+        #expect(layout.holder == NSRect(x: -80, y: -960, width: 2000, height: 1600))
+        // In the clipped box's coordinates the page's element fills the box from its top left.
+        let elementLeft = layout.holder.minX + crop.element.minX * crop.scale
+        let elementTop = layout.holder.maxY - crop.element.minY * crop.scale
+        #expect(abs(elementLeft) < 0.001)
+        #expect(abs(elementTop - layout.frame.height) < 0.001)
+        #expect(abs(crop.element.width * crop.scale - layout.frame.width) < 0.001)
+        #expect(abs(crop.element.height * crop.scale - layout.frame.height) < 0.001)
     }
 
     /// The window opens at the element's size, plus the strip, but not so small it's unreadable nor so large it covers
@@ -62,13 +80,17 @@ private final class PickerMessageRecorder: NSObject, WKScriptMessageHandler {
         #expect(MiniSection.section(in: ["section": "#a", "width": 4, "height": 200]) == nil)
     }
 
-    /// Where the element is now is what the Mini scrolls to, in CSS pixels from the page's top left.
+    /// Where the element is in the page's viewport and the CSS layout viewport it was measured in.
     @Test func theElementIsFollowedByItsPlace() throws {
-        let place = try #require(MiniSection.place(#"{"x":120,"y":80,"width":300,"height":200}"#))
-        #expect(place == CGRect(x: 120, y: 80, width: 300, height: 200))
-        // Gone from the page: nothing to follow, and the Mini keeps the whole page.
+        let placement = try #require(MiniSection.place(
+            #"{"left":120,"top":80,"width":300,"height":200,"viewportWidth":1000,"viewportHeight":800}"#))
+        #expect(placement == MiniSectionPlacement(rect: CGRect(x: 120, y: 80, width: 300, height: 200),
+                                                  viewport: CGSize(width: 1000, height: 800)))
+        // Gone from the page, or a box without a viewport: nothing to follow, and the Mini keeps the whole page.
         #expect(MiniSection.place("null") == nil)
         #expect(MiniSection.place(nil) == nil)
+        #expect(MiniSection.place(#"{"left":120,"top":80,"width":300,"height":200}"#) == nil)
+        #expect(MiniSection.place(#"{"left":120,"top":80,"width":300,"height":200,"viewportWidth":0,"viewportHeight":800}"#) == nil)
     }
 
     /// An anchor on the same page keeps the section; another page doesn't.
@@ -92,9 +114,9 @@ private final class PickerMessageRecorder: NSObject, WKScriptMessageHandler {
         #expect(zap.contains("section = false"))
     }
 
-    /// On a real two-column recipe page, the picker outlines the ingredients box, the layout keeps the columns side by
-    /// side while the section is magnified, and scrolling by the answer puts the box at the view's top left. This is
-    /// the failure the review saw with pageZoom, which stacked the columns and left the box far below the view.
+    /// On a real two-column recipe page, the picker outlines the ingredients box, the layout script reports its
+    /// viewport-relative box and CSS viewport, and scaling it through `pageZoom` with the page's frame sized for that
+    /// viewport keeps both columns side by side instead of laying the page out again.
     @Test func thePickerOutlinesTheBoxAndItFollowsWithoutLayingThePageOutAgain() async throws {
         let page = try await loadedPage(Self.recipePage)
         _ = try await page.evaluateJavaScript(PageBoosts.pickerSource(accent: "#000000", hint: "Pick",
@@ -114,25 +136,28 @@ private final class PickerMessageRecorder: NSObject, WKScriptMessageHandler {
         #expect(picked.selector.contains("aside") || picked.selector.contains("ingredients"))
         // The page's columns are side by side, and the picked box is where the answer says it is.
         let before = try await layout(of: page)
-        let place = try #require(MiniSection.place(try await page.evaluateJavaScript(MiniSection.layoutScript(for: picked.selector))))
-        #expect(abs(place.width - 300) < 1 && abs(place.height - 400) < 1)
+        let placement = try #require(MiniSection.place(try await page.evaluateJavaScript(MiniSection.layoutScript(for: picked.selector))))
+        #expect(abs(placement.rect.width - 300) < 1 && abs(placement.rect.height - 400) < 1)
+        #expect(abs(placement.viewport.width - 360) < 1 && abs(placement.viewport.height - 500) < 1)
+        // The ingredient box sits below the fold in the page's viewport, not at the document's scrolled top left.
+        #expect(placement.rect.minY >= 400)
         #expect(before.articleTop == before.asideTop)
         #expect(before.articleWidth == 600 && before.asideWidth == 300)
         #expect(page.pageZoom == 1)
-        // Magnification scales what is drawn, not the page's layout.
-        page.magnification = 1.5
+        // Scaling the crop through pageZoom and sizing the page's frame for the CSS viewport keeps the layout width
+        // and both columns exactly where they were.
+        let scale: CGFloat = 1.5
+        page.pageZoom = scale
+        page.frame.size = CGSize(width: placement.viewport.width * scale, height: placement.viewport.height * scale)
+        try await Task.sleep(for: .milliseconds(150))
         let after = try await layout(of: page)
         #expect(after.articleTop == before.articleTop)
         #expect(after.asideTop == before.asideTop)
         #expect(after.articleWidth == before.articleWidth)
         #expect(after.asideWidth == before.asideWidth)
-        #expect(page.pageZoom == 1)
-        // The page's own scroll coordinates still put the box at the view's top left.
-        _ = try await page.evaluateJavaScript("window.scrollTo(\(place.minX), \(place.minY))")
-        let shown = try await viewportRect(of: page, selector: "#ingredients")
-        #expect(abs(shown.minX) < 1, "the box's left is at the view's left, not \(shown.minX)")
-        #expect(abs(shown.minY) < 1, "the box's top is at the view's top, not \(shown.minY)")
-        #expect(abs(shown.width - 300) < 1 && abs(shown.height - 400) < 1)
+        let cssWidth = try await page.evaluateJavaScript("document.documentElement.clientWidth") as? Double
+        #expect(abs((cssWidth ?? 0) - placement.viewport.width) < 1)
+        #expect(page.pageZoom == scale)
     }
 
     /// Pointing at inline text outlines the block around it with its tag and size; the page sees none of the

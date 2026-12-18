@@ -12,6 +12,10 @@ final class PageCardView: NSView {
     private let surface = FlippedView()
     /// The page's place on the surface: at its final size from the moment the card starts to move.
     private let clip = NSView()
+    /// The clipped box around a borrowed section's element inside `clip`; hidden for a whole-page card.
+    private let sectionClip = NSView()
+    /// The strict crop of a borrowed section, or nil when the whole page fills the card.
+    private(set) var sectionCrop: MiniSectionCrop?
     private let edge = CALayer()
     private(set) weak var webView: WKWebView?
     /// The shown page's holder (`Tab.pageHolder`), borrowed while the card shows it.
@@ -236,6 +240,66 @@ final class PageCardView: NSView {
         // The page's own area, as its styles see it: its size when shown smaller, else what the holder leaves it.
         let shown = NSSize(width: holder.frame.width - holder.dockedRoom.width, height: holder.frame.height - holder.dockedRoom.height)
         pageArea = fit.scale < 1 ? (pageSize ?? shown) : shown
+    }
+
+    /// The element's box as shown in the card, centered in `content`, and the page's place inside that box: the
+    /// page's CSS viewport sized by the crop scale and shifted so the element's rectangle meets the box's top left.
+    /// The box and the page are both in `clip` coordinates for the box, and the page's own local coordinates for the
+    /// holder inside the clipped box.
+    static func sectionCropLayout(crop: MiniSectionCrop, in content: NSRect) -> (frame: NSRect, holder: NSRect) {
+        let scale = max(crop.scale, 0.0001)
+        let width = crop.element.width * scale, height = crop.element.height * scale
+        let frame = NSRect(x: content.minX + (content.width - width) / 2,
+                           y: content.minY + (content.height - height) / 2,
+                           width: width, height: height)
+        let holder = NSRect(x: -crop.element.minX * scale,
+                            y: (crop.element.minY + crop.element.height - crop.viewport.height) * scale,
+                            width: crop.viewport.width * scale, height: crop.viewport.height * scale)
+        return (frame, holder)
+    }
+
+    /// Keeps only the picked element's box of the page in view, or nil for the whole page. `layout()` places the
+    /// crop; the controller sets the page's `pageZoom` to the crop scale and its frame to the CSS viewport.
+    func setSectionCrop(_ crop: MiniSectionCrop?) {
+        guard crop != sectionCrop else { return }
+        sectionCrop = crop
+        if crop == nil {
+            sectionClip.isHidden = true
+            if let holder, holder.superview === sectionClip {
+                holder.removeFromSuperview()
+                clip.addSubview(holder, positioned: .below, relativeTo: placeholder)
+            }
+        } else {
+            sectionClip.isHidden = false
+            if let holder, holder.superview === clip {
+                holder.removeFromSuperview()
+                sectionClip.addSubview(holder)
+            }
+        }
+        needsLayout = true
+    }
+
+    /// Places a borrowed page in the card's strict crop: the clipped box centered in the content, with the page inside
+    /// offset so the element's rectangle fills the box. The page keeps its CSS layout viewport through the controller's
+    /// `pageZoom`; here WebKit's view scale stays at 1.
+    private func placeSection(_ holder: PageHolder, crop: MiniSectionCrop, in content: NSRect) {
+        if sectionClip.superview !== clip {
+            clip.addSubview(sectionClip, positioned: .below, relativeTo: placeholder)
+        }
+        if holder.superview !== sectionClip {
+            holder.removeFromSuperview()
+            sectionClip.addSubview(holder)
+        }
+        holder.onDockedRoomChange = nil
+        holder.autoresizingMask = []
+        let layout = Self.sectionCropLayout(crop: crop, in: content)
+        sectionClip.frame = layout.frame
+        sectionClip.isHidden = false
+        holder.frame = layout.holder
+        if let page = holder.page, page.superview === holder { page.frame = holder.bounds }
+        Self.apply(scale: 1, to: webView)
+        pageScale = 1
+        pageArea = crop.viewport
     }
 
     /// The hairline goes round the page's holder while the page has a size of its own, under it, and is hidden
@@ -649,6 +713,10 @@ final class PageCardView: NSView {
         clip.wantsLayer = true
         clip.layer?.masksToBounds = true
         surface.addSubview(clip)
+        sectionClip.wantsLayer = true
+        sectionClip.layer?.masksToBounds = true
+        sectionClip.isHidden = true
+        clip.addSubview(sectionClip)
 
         placeholder.imageScaling = .scaleProportionallyUpOrDown
         placeholder.imageAlignment = .alignTop
@@ -856,9 +924,13 @@ final class PageCardView: NSView {
             }
             // The holder is sized, not the page (it fills the holder beside a docked Web Inspector, and in full screen
             // WebKit sizes it), and only while it's in this card: the mini player or another window may have borrowed it.
-            if let holder, holder.superview === clip {
-                // A page with a size of its own keeps it as the card changes; any other fills the card with it.
-                place(holder, in: underFileHeader(content))
+            if let holder, holder.superview === clip || holder.superview === sectionClip {
+                if let crop = sectionCrop {
+                    placeSection(holder, crop: crop, in: underFileHeader(content))
+                } else {
+                    // A page with a size of its own keeps it as the card changes; any other fills the card with it.
+                    place(holder, in: underFileHeader(content))
+                }
             }
             fileHeader?.frame = fileHeaderFrame(in: content)
             let stripHeight = aiStrip == nil ? 0 : AIUseStripView.height
@@ -1197,6 +1269,12 @@ final class PageCardView: NSView {
     #if DEBUG
     /// When the last swipe that went had finished sliding.
     private(set) var debugSnappedAt: TimeInterval?
+    /// The crop's clipped box in the card, whether it is showing and clips, and where the holder sits inside it.
+    var debugSectionCropFrame: NSRect { sectionClip.frame }
+    var debugSectionClipHidden: Bool { sectionClip.isHidden }
+    var debugSectionClipMasks: Bool { sectionClip.layer?.masksToBounds == true }
+    var debugSectionHolderFrame: NSRect { holder?.frame ?? .zero }
+    var debugSectionHolderInClip: Bool { holder?.superview === sectionClip }
     /// The swipe's stage while one shows.
     var debugSwipeStage: SwipeStageView? { swipeStage.superview === clip ? swipeStage : nil }
     /// The page's own layer offset, as the swipe moved it.
@@ -1224,9 +1302,17 @@ final class PageCardView: NSView {
         // A tab's page comes in the tab's own holder, with whatever is docked beside it.
         let newHolder = owner?.pageHolder
         if let newHolder {
-            // A page the edge preview has borrowed stays in the preview, at its size, until it is given back.
+            // A page a borrowing Mini has stays in that Mini, at its size, until it is given back.
             let lent = (newHolder.window?.windowController as? MiniWindowController)?.isBorrowingPage == true
-            if !lent {
+            if sectionCrop != nil {
+                // A cropped section places its own clipped box and holder in `layout()`.
+                if newHolder.superview !== sectionClip {
+                    newHolder.removeFromSuperview()
+                    sectionClip.addSubview(newHolder)
+                }
+                newHolder.onDockedRoomChange = nil
+                sectionClip.isHidden = false
+            } else if !lent {
                 let top = contentTop
                 let content = underFileHeader(NSRect(x: 0, y: 0, width: clip.bounds.width, height: clip.bounds.height - top))
                 let fit = Self.pageFit(content: content, size: pageSize, docked: newHolder.dockedRoom, scales: Self.canScale(newWebView))
@@ -1236,7 +1322,7 @@ final class PageCardView: NSView {
                 // The Web Inspector docking beside a page with a size of its own makes room for itself.
                 newHolder.onDockedRoomChange = { [weak self] in self?.needsLayout = true }
             }
-            if newHolder.superview !== clip, !lent {
+            if sectionCrop == nil, newHolder.superview !== clip, !lent {
                 // Its last picture, else its color, stands in until WebKit has drawn it, so the switch doesn't wait on the page.
                 let covered = newHolder.cover(for: owner, in: window) != nil
                 clip.addSubview(newHolder, positioned: .below, relativeTo: placeholder)
@@ -1255,7 +1341,7 @@ final class PageCardView: NSView {
             // At its own scale again wherever it's shown next (the mini player, another window).
             if old !== newWebView { Self.apply(scale: 1, to: old) }
         }
-        if let oldHolder, oldHolder !== newHolder, oldHolder.superview === clip {
+        if let oldHolder, oldHolder !== newHolder, oldHolder.superview === clip || oldHolder.superview === sectionClip {
             if let old, old.fullscreenState != .notInFullscreen {
                 fullScreenWatch = old.observe(\.fullscreenState) { [weak self] page, _ in
                     // WebKit puts the page back as its full screen finishes: looked at once it has.
@@ -1495,7 +1581,7 @@ final class PageCardView: NSView {
             elsewhere = nil
             return
         }
-        if let holder, holder.superview !== clip {
+        if let holder, holder.superview !== clip, holder.superview !== sectionClip {
             // Already in the other window's card: just release it; its size and background are the other card's now.
             webView = nil
             self.holder = nil
