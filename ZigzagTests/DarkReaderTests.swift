@@ -137,6 +137,26 @@ struct DarkReaderTests {
         #expect(DarkPages.config(for: nil, url: URL(string: "https://dash.cloudflare.com/"))["fix"] as? [String: Any] != nil)
     }
 
+    /// A page's fix from the blocks filed by host label is the one going through every block gives (#984).
+    @Test func filedBlocksGiveTheSameFixAsEveryBlock() throws {
+        DarkReaderFixes.loadNow()
+        let url = try #require(Bundle.main.url(forResource: "darkreader-fixes", withExtension: "config"))
+        let list = DarkReaderFixes.parse(try String(contentsOf: url, encoding: .utf8))
+        let common = list.filter { $0.url.first == "*" }
+        var addresses = [URL(string: "http://127.0.0.1:5555/first")!, URL(string: "https://dash.cloudflare.com/login")!]
+        for (n, pattern) in list.flatMap(\.url).enumerated() where n % 25 == 0 && pattern != "*" && !pattern.hasPrefix("/") {
+            var text = pattern.replacingOccurrences(of: "^", with: "").replacingOccurrences(of: "$", with: "").replacingOccurrences(of: "*", with: "x")
+            if !text.contains("://") { text = "https://" + text }
+            if let address = URL(string: text) { addresses.append(address) }
+        }
+        #expect(addresses.count > 50)
+        for address in addresses {
+            let site = list.filter { $0.url.first != "*" && $0.url.contains { DarkReaderFixes.matches(address, $0) } }
+            #expect(DarkReaderFixes.fix(for: address) == DarkReaderFixes.combined(common + site), "\(address)")
+        }
+        #expect(DarkReaderFixes.key(for: URL(string: "https://dash.cloudflare.com/")) != DarkReaderFixes.key(for: URL(string: "https://other.test/")))
+    }
+
     // MARK: Theme and ground
 
     private func gray(_ color: NSColor?) -> Int {
