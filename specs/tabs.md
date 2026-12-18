@@ -219,23 +219,25 @@
   Test: MiniSectionTests.thePickerStartsOnTheRightClickedBlock
   Test: MiniSectionTests.thePickerOutlinesConfirmsAndCancelsOnThePage
   Test: MiniSectionTests.thePickerOutlinesTheBoxAndItFollowsWithoutLayingThePageOutAgain
-- The picked section opens in a Zigzag Mini window at the element's size with Keep on Top on, on a copy of the page of its own: the source tab, its live page, zoom and place in the tab list stay untouched. The Mini scales the page with magnification, never page zoom, keeps the page's web view at the room's size, and clips strictly to the picked element's measured box (centred in the room when smaller than it, pinned to the element's top-left and cut by the room when larger). Its toolbar follows Settings › Zigzag Mini › Hide the Mini’s toolbar when not in use, ⌘+ and ⌘− scale the crop one step, a resize or Actual Size returns to the fit, and Show the Whole Page returns the whole page at its own size.
+- The picked section opens in a Zigzag Mini window at the element's size with Keep on Top on, scaled so the block fills the window, never over the page; its toolbar follows Settings › Zigzag Mini › Hide the Mini’s toolbar when not in use, and Show the Whole Page returns to the whole page.
   Test: MiniFromPageTests.aPickedSectionOpensAMiniWindowOnTop
   Test: MiniFromPageTests.aStandaloneSectionOpensOnTopAndFollowsTheToolbarSetting
   Test: MiniFromPageTests.aSectionMiniOpensAtItsElementsSizeAndKeepsItInView
+- The Mini shows only the picked section, cut to its box, never the page around it: one smaller than the window sits in its middle, and one larger shows from its top left. It's the Mini's own copy of the page, so the tab it came from keeps its page, zoom and place in the tab list. ⌘+ and ⌘− scale the section a step, and a resize or Actual Size brings back the fit.
   Test: MiniFromPageTests.aSectionMiniLeavesTheSourceTabAndItsPageUntouched
-  Test: MiniSectionTests.theMeasuredViewportBoxIsReadBack
+  Test: MiniFromPageTests.aTallSectionIsClippedToTheRoomWithARoomSizedWebView
   Test: MiniSectionTests.theElementBoxIsTheStrictCropAndThePageIsOffsetInsideIt
   Test: MiniSectionTests.aTallElementCapsTheClipToTheRoomAndKeepsItsTopLeft
-- The section is found again as the window resizes, even where a narrow window moves it on the page; an element off screen or at the page's bottom is scrolled into view, and its measured viewport box keeps the clip aligned when the page's scroll clamps; a section taller than the room is clipped from its top-left; a page that moves the element or scrolls itself is followed. A reload or an anchor on the same page keeps it, another page ends it, and scrolling by hand leaves the page where you put it. A section the loaded page doesn't have shows the whole page, with a toast in the Mini saying so.
+- The section is found again as the window resizes, even where a narrow window moves it on the page; a reload or an anchor on the same page keeps it, another page ends it, and scrolling by hand leaves the page where you put it. A section the loaded page doesn't have shows the whole page, with a toast in the Mini saying so.
   Test: MiniFromPageTests.aSectionOnAResponsivePageIsFoundWhereItWent
-  Test: MiniFromPageTests.aSectionAtThePageBottomUsesItsMeasuredBoxWhenScrollClamps
-  Test: MiniFromPageTests.aTallSectionIsClippedToTheRoomWithARoomSizedWebView
-  Test: MiniFromPageTests.aSectionFollowsThePageWhenItMovesOrScrollsItself
   Test: MiniFromPageTests.aSectionThatIsntFoundShowsTheWholePageWithAToast
   Test: MiniFromPageTests.aSectionSurvivesAReloadAndEndsOnAnotherPage
   Test: MiniSectionTests.anAnchorKeepsTheSection
   Test: MiniFromPageTests.aUserScrollStopsAResizeFromPullingTheSectionBack
+- A section near the page's bottom, where the page can't scroll it to the top, is cut where it really shows; a page that moves the section or scrolls itself is followed.
+  Test: MiniFromPageTests.aSectionAtThePageBottomUsesItsMeasuredBoxWhenScrollClamps
+  Test: MiniFromPageTests.aSectionFollowsThePageWhenItMovesOrScrollsItself
+  Test: MiniSectionTests.theMeasuredViewportBoxIsReadBack
 
 ## Order and sidebar keys
 - ⌥⌘↓ / ⌥⌘↑ or ⇧⌘] / ⇧⌘[ → next or previous row as the sidebar shows it, wrapping, never another space.
