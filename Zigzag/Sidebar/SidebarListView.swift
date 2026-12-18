@@ -103,6 +103,14 @@ protocol SidebarListDelegate: AnyObject {
 }
 
 extension SidebarListDelegate {
+    /// Without a window to pin tabs, the picked pinned rows move in one place transaction.
+    func listMovePicked(_ items: [SidebarItem], around dragged: SidebarItem, to drop: SidebarDrop, in spaceID: UUID,
+                        from originSpace: UUID?) {
+        guard !tabManager.isPrivate else { return }
+        listAsOne(String(localized: "Move Picked Rows", comment: "Undo action name, shown in the Edit menu as Undo Move Picked Rows.")) {
+            _ = Library.shared.movePicked(items, around: dragged, to: drop, in: spaceID)
+        }
+    }
     func listMovePickedToTabs(_ items: [SidebarItem], at index: Int, in spaceID: UUID, from originSpace: UUID?) {}
     /// One row at a time: each method asks its own profile question. A window with several picked rows overrides this
     /// with one question for the lot.
