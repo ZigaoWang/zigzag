@@ -128,6 +128,13 @@ struct FreezeReportTests {
         #expect(lines.last == "Held near 60 fps: 2 sites, since Zigzag opened youtube.com (after clicks and keys), github.com (scrolling)")
     }
 
+    @MainActor @Test func theReportSaysASiteHeldForLateAnswers() {
+        var held = FramePacing.HeldSites()
+        held.insert("youtube.com", reason: .answers)
+        let lines = ProblemReport.scrollSettings(dark: .off, bar: .off, swipes: false, held: held, since: Date().addingTimeInterval(-30))
+        #expect(lines.last == "Held near 60 fps: 1 site, since Zigzag opened youtube.com (answering clicks late)")
+    }
+
     /// A report says where each window's space swipe stands, so swipes that stopped can be told apart (#775).
     @MainActor @Test func theReportSaysWhereSpaceSwipesStand() {
         let fine = ProblemReport.SpaceSwipeStatus(state: "idle", lastScroll: 4.6, lastSwitch: 300, pageSwipe: "idle")

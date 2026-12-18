@@ -19,6 +19,8 @@ struct FramePacingTests {
             judge.add(gaps, interval: interval, reason: reason)
         }
         func visit(_ site: String) -> Bool { judge.visit(site) }
+        func answered(_ late: Double...) -> Bool { judge.addAnswers(late) }
+        func answeredHeld(_ late: Double...) -> FramePacing.Judge.Verdict? { judge.addHeldAnswers(late) }
     }
 
     /// A little over a second of frames, each `ms` apart.
@@ -172,6 +174,77 @@ struct FramePacingTests {
     // MARK: Pages
 
     private static let key = "PreferPageRenderingUpdatesNear60FPSEnabled"
+
+    // MARK: Late answers (#687)
+
+    private static let at160 = 1000.0 / 160
+
+    /// The page of #687 on a 160 Hz display: it draws on the display's beat, yet its clicks wait a second. Two late
+    /// answers of three hold it, whatever its frames say.
+    @Test func aPageAnsweringLateIsHeldThoughItsFramesKeepUp() {
+        let page = Page("youtube.com")
+        for _ in 0..<4 { #expect(!page.add(frames(Self.at160), interval: Self.at160, reason: .input)) }
+        #expect(!page.answered(1200))
+        #expect(!page.answered(30))
+        #expect(page.answered(1100))
+        #expect(page.judge.held && page.judge.reason == .answers && page.judge.answersDecide)
+        #expect(abs((page.judge.fullAnswer ?? 0) - 776.7) < 1)
+        // Held for answers, its frames don't judge it.
+        #expect(page.judge.addHeld(Self.clock(Self.overByAFew, near60: true)) == nil)
+        #expect(page.judge.addHeld(Self.clock(Self.overByAFew, near60: true)) == nil)
+        #expect(page.judge.held)
+    }
+
+    @Test func clicksAnsweredInTimeHoldNothing() {
+        let page = Page("example.com")
+        for answer in [20.0, 99, 150, 40, 60, 30] { #expect(!page.answered(answer)) }
+        #expect(!page.judge.held && page.judge.answers == [40, 60, 30])
+    }
+
+    /// Held for late answers, a page answering in time near 60 stays held; one answering no quicker is let go, to be
+    /// judged by its frames only, and its site isn't let go for good.
+    @Test func aHoldForLateAnswersStaysOnlyWhenItHelps() {
+        let helped = Page("youtube.com")
+        _ = helped.answered(900, 1000)
+        #expect(helped.answeredHeld(20) == nil)
+        #expect(helped.answeredHeld(35) == .helps)
+        #expect(helped.judge.held && !helped.judge.measuresHeld)
+
+        let busy = Page("busy.example")
+        _ = busy.answered(300, 320)
+        #expect(busy.answeredHeld(310) == nil)
+        #expect(busy.answeredHeld(290) == .slower)
+        #expect(!busy.judge.held && !busy.judge.released && busy.judge.answersOff)
+        #expect(!busy.answered(400, 400, 400))
+        // Its frames still hold it.
+        #expect(!busy.add(Self.heavy))
+        #expect(busy.add(Self.heavy))
+        #expect(busy.judge.reason == .scrolling)
+    }
+
+    /// Held for late answers in an earlier launch, with nothing to compare: still late near 60, it's measured at the
+    /// full rate again.
+    @Test func aHoldForAnswersFromBeforeIsMeasuredAgain() {
+        let page = Page("youtube.com")
+        page.judge.hold(fullRate: nil, reason: .answers)
+        #expect(page.judge.answersDecide)
+        _ = page.answeredHeld(500)
+        #expect(page.answeredHeld(600) == .slower)
+        #expect(!page.judge.held && !page.judge.answersOff)
+        _ = page.answered(500)
+        #expect(page.answered(700))
+    }
+
+    /// A window moved to a display at another rate: the gaps measured before it aren't judged at the new one's rate.
+    @Test func framesFromAnotherDisplayAreNotMixedIn() {
+        let page = Page("example.com")
+        let half = Array(repeating: Self.at120, count: 70)
+        #expect(!page.add(half, interval: Self.at120))
+        #expect(!page.add(Array(repeating: Self.at160, count: 90), interval: Self.at160))
+        #expect(page.judge.windows.isEmpty)
+        #expect(!page.add(Array(repeating: Self.at160, count: 80), interval: Self.at160))
+        #expect(page.judge.windows.count == 1 && page.judge.windows[0] < 0.01)
+    }
 
     /// Fresh choices, WebKit's real flags.
     private func with(_ body: () throws -> Void) rethrows {
@@ -397,6 +470,83 @@ struct FramePacingTests {
         }
     }
 
+    /// The same page, its clicks answered a second late and its frames on the beat, on displays of each rate: held on
+    /// 160 Hz and 120 Hz, never judged on 60 Hz, where pages already draw near 60. A page drawing 100 fps misses too
+    /// many of a 160 Hz display's frames, while one on its beat keeps up.
+    @Test func theRuleOnA160A120AndA60HzDisplay() throws {
+        guard WebKitFeatures().flags?.contains(where: { $0.key == Self.key }) == true else { return }
+        try with { () throws in
+            for (rate, holds) in [(160, true), (120, true), (60, false)] {
+                let webView = page()
+                let site = "rate\(rate).example"
+                let beat = frames(1000 / Double(rate))
+                #expect(FramePacing.received([:], site: site, from: webView) == .measure)
+                #expect(FramePacing.received(["gaps": beat, "answers": [1200], "why": "input"], site: site, from: webView, rate: rate) == .measure)
+                let reply = FramePacing.received(["gaps": beat, "answers": [1100], "why": "input"], site: site, from: webView, rate: rate)
+                #expect(reply == (holds ? .settle : .measure), "\(rate) Hz")
+                _ = FramePacing.received(["still": true], site: site, from: webView)
+                #expect(FramePacing.holds(webView) == holds, "\(rate) Hz")
+                #expect(try near60(webView.configuration.preferences) == holds, "\(rate) Hz")
+                #expect(FramePacing.held.contains(site) == holds && (!holds || FramePacing.held.reason(site) == .answers))
+            }
+            let steady = page()
+            _ = FramePacing.received([:], site: "steady.example", from: steady)
+            for _ in 0..<3 { #expect(FramePacing.received(["gaps": frames(Self.at160)], site: "steady.example", from: steady, rate: 160) == .measure) }
+            let slow = page()
+            _ = FramePacing.received([:], site: "slow.example", from: slow)
+            #expect(FramePacing.received(["gaps": frames(10)], site: "slow.example", from: slow, rate: 160) == .measure)
+            #expect(FramePacing.received(["gaps": frames(10)], site: "slow.example", from: slow, rate: 160) == .settle)
+        }
+    }
+
+    /// A window on a 60 Hz display moved to a 160 Hz one: judged once it's there, held, and its setting follows.
+    @Test func aWindowMovedToAFasterDisplayIsJudgedThere() throws {
+        guard WebKitFeatures().flags?.contains(where: { $0.key == Self.key }) == true else { return }
+        try with { () throws in
+            let webView = page()
+            #expect(FramePacing.received([:], site: "youtube.com", from: webView) == .measure)
+            for _ in 0..<3 {
+                #expect(FramePacing.received(["gaps": frames(Self.at60), "answers": [1200], "why": "input"], site: "youtube.com", from: webView, rate: 60) == .measure)
+            }
+            #expect(!FramePacing.holds(webView) && FramePacing.judge(of: webView)?.answers.isEmpty == true)
+            #expect(try !near60(webView.configuration.preferences))
+            // Moved to the 160 Hz display.
+            #expect(FramePacing.received(["gaps": frames(Self.at160), "answers": [1200], "why": "input"], site: "youtube.com", from: webView, rate: 160) == .measure)
+            #expect(FramePacing.received(["gaps": frames(Self.at160), "answers": [900], "why": "input"], site: "youtube.com", from: webView, rate: 160) == .settle)
+            #expect(FramePacing.received(["still": true], site: "youtube.com", from: webView) == .measure)
+            #expect(FramePacing.holds(webView))
+            #expect(try near60(webView.configuration.preferences))
+            // Near 60 it answers in time: kept, and measured no more.
+            #expect(FramePacing.received(["gaps": frames(Self.at60), "answers": [25]], site: "youtube.com", from: webView, rate: 160) == .measure)
+            #expect(FramePacing.received(["gaps": frames(Self.at60), "answers": [30]], site: "youtube.com", from: webView, rate: 160) == .stop)
+            #expect(FramePacing.holds(webView))
+            // After a relaunch it starts held, and is judged by its answers.
+            FramePacing.reloadHeld()
+            let again = page()
+            #expect(FramePacing.received([:], site: "youtube.com", from: again) == .measure)
+            #expect(FramePacing.holds(again) && FramePacing.judge(of: again)?.answersDecide == true)
+        }
+    }
+
+    /// Holding a page changes only that page's setting: other pages, new ones, and Zigzag's own drawing (sidebar,
+    /// swipes, animations), which never goes through it, keep the display's full rate.
+    @Test func holdingAPageLeavesZigzagAtTheFullRate() throws {
+        guard WebKitFeatures().flags?.contains(where: { $0.key == Self.key }) == true else { return }
+        try with { () throws in
+            let held = page(), other = page()
+            _ = FramePacing.received([:], site: "youtube.com", from: held)
+            _ = FramePacing.received([:], site: "example.com", from: other)
+            _ = FramePacing.received(["gaps": [Double](), "answers": [1200, 1100]], site: "youtube.com", from: held, rate: 160)
+            _ = FramePacing.received(["still": true], site: "youtube.com", from: held)
+            #expect(FramePacing.holds(held) && !FramePacing.holds(other))
+            #expect(held.configuration.preferences !== other.configuration.preferences)
+            #expect(try near60(held.configuration.preferences))
+            #expect(try !near60(other.configuration.preferences))
+            #expect(try !near60(WebKitSetup.makeConfiguration(for: Profiles.shared.profile(Profile.defaultID)).preferences))
+            #expect(!FeatureFlags.pagesStartNear60FPS)
+        }
+    }
+
     // MARK: A real page
 
     /// A page that works for `work` ms in each animation frame, with a button whose click it answers in a task of its
@@ -566,5 +716,45 @@ struct FramePacingTests {
         _ = try await heavy.callAsyncJavaScript("window.__field.blur()", contentWorld: .page)
         for _ in 0..<40 where !FramePacing.holds(heavy) { try await Task.sleep(for: .milliseconds(50)) }
         #expect(FramePacing.holds(heavy))
+    }
+
+    /// A real page whose frames keep up but whose own press handler works 160 ms, so a task queued at the press runs
+    /// that late: its frames never hold it (a gap that long is a pause), its answers do. Held, it answers no quicker,
+    /// so it goes back to the full rate, and its site isn't let go for good.
+    @Test func aRealPageAnsweringLateIsHeldByItsAnswers() async throws {
+        guard WebKitFeatures().flags?.contains(where: { $0.key == Self.key }) == true,
+              (NSScreen.main?.maximumFramesPerSecond ?? 60) > 60 else { return }
+        let name = "FramePacingTests-\(UUID().uuidString)"
+        let saved = (FeatureFlags.defaults, FeatureFlags.engine, DeveloperTools.defaults)
+        let defaults = UserDefaults(suiteName: name)!
+        FeatureFlags.defaults = defaults
+        DeveloperTools.defaults = defaults
+        FeatureFlags.engine = WebKitFeatures()
+        let (throttled, held) = (FramePacing.throttled, FramePacing.held)
+        FramePacing.throttled = { false }
+        FramePacing.held = FramePacing.HeldSites()
+        defer {
+            defaults.removeScratchSuite(name)
+            (FeatureFlags.defaults, FeatureFlags.engine, DeveloperTools.defaults) = saved
+            FramePacing.throttled = throttled
+            FramePacing.held = held
+        }
+
+        let html = Self.busyPage(work: 1, video: false).replacingOccurrences(of: "</script></body>", with: """
+        button.addEventListener('pointerdown', () => { const end = performance.now() + 160; while (performance.now() < end) {} });
+        </script></body>
+        """)
+        let (late, window) = try await shown(html, site: "late-687.test")
+        defer { window.orderOut(nil) }
+        _ = try await click(late, window, count: 3)
+        for _ in 0..<60 where !FramePacing.holds(late) { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(FramePacing.holds(late))
+        #expect(FramePacing.judge(of: late)?.reason == .answers)
+        #expect(FramePacing.held.reason("late-687.test") == .answers)
+        _ = try await click(late, window, count: 4)
+        for _ in 0..<60 where FramePacing.holds(late) { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(!FramePacing.holds(late))
+        #expect(FramePacing.judge(of: late)?.answersOff == true)
+        #expect(!FramePacing.held.contains("late-687.test") && !FramePacing.held.isReleased("late-687.test"))
     }
 }
