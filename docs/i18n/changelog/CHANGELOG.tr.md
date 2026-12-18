@@ -6,6 +6,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ### Düzeltmeler
 - iCloud saklama alanı dolduğunda Ayarlar artık bunu söylemeye devam ediyor. Önceden “iCloud’a ulaşılamıyor” demeye geçebiliyordu; bu da saklama alanı yerine bağlantıyı kontrol ettiriyordu.
+- Ekran kenarından açılan kenar çubuğunda, videosu Resim İçinde Resim’de oynayan bir sekmenin sayfası artık kenar çubuğunun yanına gelmiyor. Oraya taşınması hem sayfayı hem de yüzen videoyu, ikisi de kapatılıp yeniden açılana kadar bozuyordu. Bildirdiği için teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#985](https://github.com/ZigaoWang/zigzag/issues/985))
 
 ## [1.1.0] - 2026-12-18
 

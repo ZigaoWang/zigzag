@@ -6,6 +6,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ### Behoben
 - Ist der iCloud-Speicher voll, sagen die Einstellungen jetzt weiterhin „iCloud-Speicher ist voll“. Vorher konnten sie zu „iCloud ist nicht erreichbar“ wechseln, sodass man die Verbindung statt des Speichers prüfte.
+- In der Seitenleiste vom Bildschirmrand wird die Seite eines Tabs, dessen Video in Bild-in-Bild läuft, nicht mehr neben die Seitenleiste geholt. Dort ging die Seite samt schwebendem Video kaputt, bis beides geschlossen und neu geöffnet wurde. Danke an [Lakeland97](https://github.com/Lakeland97) für die Meldung. ([#985](https://github.com/ZigaoWang/zigzag/issues/985))
 
 ## [1.1.0] - 2026-12-18
 

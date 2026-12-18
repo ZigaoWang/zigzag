@@ -6,6 +6,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ### Opgelost
 - Is de iCloud-opslag vol, dan blijven de instellingen dat nu zeggen. Eerder konden ze overgaan op ‘Kan iCloud niet bereiken’, zodat je je verbinding controleerde in plaats van je opslag.
+- In de zijbalk vanaf de schermrand komt de pagina van een tabblad waarvan de video in beeld-in-beeld speelt niet meer naast de zijbalk. Daarheen verplaatsen maakte de pagina en de zwevende video allebei kapot, tot je beide sloot en opnieuw opende. Met dank aan [Lakeland97](https://github.com/Lakeland97) voor de melding. ([#985](https://github.com/ZigaoWang/zigzag/issues/985))
 
 ## [1.1.0] - 2026-12-18
 

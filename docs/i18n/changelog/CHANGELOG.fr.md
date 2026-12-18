@@ -6,6 +6,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ### Corrections
 - Quand le stockage iCloud est saturé, les Réglages l’indiquent désormais jusqu’au bout. Avant, ils pouvaient passer à « Impossible de joindre iCloud », ce qui faisait vérifier la connexion plutôt que le stockage.
+- Dans la barre latérale depuis le bord de l’écran, la page d’un onglet dont la vidéo est en Image dans l’image ne sort plus à côté de la barre latérale. L’y déplacer cassait la page et la vidéo flottante, jusqu’à ce qu’on ferme et rouvre l’une et l’autre. Merci à [Lakeland97](https://github.com/Lakeland97) de l’avoir signalé. ([#985](https://github.com/ZigaoWang/zigzag/issues/985))
 
 ## [1.1.0] - 2026-12-18
 

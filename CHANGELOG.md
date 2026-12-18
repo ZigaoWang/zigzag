@@ -7,6 +7,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ### Fixed
 - With iCloud storage full, Settings now keeps saying iCloud is full. Before, it could switch to saying it couldn't reach iCloud, which sent you looking at your connection instead of your storage.
+- In the sidebar from the screen edge, a tab whose video is in Picture in Picture no longer has its page pulled out beside the sidebar. Moving it there broke both the page and the floating video until each was closed and opened again. Thanks to [Lakeland97](https://github.com/Lakeland97) for the report. ([#985](https://github.com/ZigaoWang/zigzag/issues/985))
 
 ## [1.1.0] - 2026-12-18
 

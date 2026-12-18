@@ -6,6 +6,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ### Correcciones
 - Con el almacenamiento de iCloud lleno, Ajustes ahora sigue diciendo que el almacenamiento de iCloud está lleno. Antes podía pasar a decir que no se podía conectar con iCloud, y uno revisaba la conexión en vez del almacenamiento.
+- En la barra lateral desde el borde de la pantalla, la página de una pestaña cuyo vídeo está en imagen dentro de imagen ya no sale junto a la barra lateral. Llevarla ahí rompía la página y el vídeo flotante hasta cerrar y volver a abrir ambos. Gracias a [Lakeland97](https://github.com/Lakeland97) por avisarnos. ([#985](https://github.com/ZigaoWang/zigzag/issues/985))
 
 ## [1.1.0] - 2026-12-18
 

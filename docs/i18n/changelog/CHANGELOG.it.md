@@ -6,6 +6,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ### Correzioni
 - Con lo spazio iCloud esaurito, le Impostazioni ora continuano a dirlo. Prima potevano passare a «Impossibile raggiungere iCloud», facendo controllare la connessione invece dello spazio.
+- Nella barra laterale dal bordo dello schermo, la pagina di un pannello il cui video è in Picture in Picture non esce più accanto alla barra. Spostarla lì rompeva sia la pagina sia il video fluttuante, finché non si chiudevano e riaprivano entrambi. Grazie a [Lakeland97](https://github.com/Lakeland97) per la segnalazione. ([#985](https://github.com/ZigaoWang/zigzag/issues/985))
 
 ## [1.1.0] - 2026-12-18
 

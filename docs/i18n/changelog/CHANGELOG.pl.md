@@ -6,6 +6,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ### Naprawiono
 - Gdy pamięć iCloud jest pełna, Ustawienia teraz cały czas to mówią. Wcześniej mogły przejść na „Nie można połączyć się z iCloud”, przez co sprawdzało się połączenie zamiast pamięci.
+- Na pasku bocznym z krawędzi ekranu strona karty, której wideo jest w trybie obraz w obrazie, nie wysuwa się już obok paska. Przeniesienie jej tam psuło i stronę, i pływające wideo, aż do zamknięcia i ponownego otwarcia obu. Podziękowania dla [Lakeland97](https://github.com/Lakeland97) za zgłoszenie. ([#985](https://github.com/ZigaoWang/zigzag/issues/985))
 
 ## [1.1.0] - 2026-12-18
 

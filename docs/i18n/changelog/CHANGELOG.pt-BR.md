@@ -6,6 +6,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ### Corrigido
 - Com o armazenamento do iCloud cheio, os Ajustes agora continuam dizendo isso. Antes, podiam passar a dizer que não era possível acessar o iCloud, e você ia verificar a conexão em vez do armazenamento.
+- Na barra lateral pela borda da tela, a página de uma aba cujo vídeo está em Picture in Picture não sai mais ao lado da barra lateral. Levá-la para lá quebrava a página e o vídeo flutuante até fechar e abrir os dois de novo. Agradecimentos a [Lakeland97](https://github.com/Lakeland97) por relatar. ([#985](https://github.com/ZigaoWang/zigzag/issues/985))
 
 ## [1.1.0] - 2026-12-18
 
