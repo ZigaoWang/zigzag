@@ -4,6 +4,9 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ## [Unreleased]
 
+### Correzioni
+- Con Pizzica per mostrare tutti i pannelli attivo, pizzicare su una pagina che sta zoomando se stessa lascia il pizzico nella pagina, sul trackpad e su uno schermo touch, invece di mostrare tutti i pannelli; una pagina che dice solo di poter ricevere il pizzico, come l’interfaccia di una mappa, mostra ancora tutti i pannelli finché non cattura davvero il gesto. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#974](https://github.com/ZigaoWang/zigzag/issues/974))
+
 ## [1.1.0] - 2026-12-18
 
 ### Novità

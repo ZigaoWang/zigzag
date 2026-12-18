@@ -26,36 +26,32 @@ final class BrowserWebView: WKWebView {
 
     /// The trackpad pinch under way.
     private var pinch: TouchPinch.Trackpad?
-    /// The page's answer to whether it takes the pinch under way: true from a `touch-action` without `pinch-zoom`,
-    /// false when it leaves pinch to the browser, nil before the probe answers. Reset at each pinch's start.
-    private var pinchProbeAnswer: Bool?
-    /// The page cancelled a gesture event for the pinch under way (`PinchAnswers`).
+    /// The page captured the gesture for the pinch under way by cancelling Safari's gesture event (`PinchAnswers`).
     private var pinchCanceled = false
     /// When the last gesture cancellation was heard from the page, in wall-clock milliseconds.
     private var pageCanceledPinchAt: Double?
     /// The pinch under way, for matching a page's cancellation to it.
     private var pinchActive = false
     private var pinchBeganWallAt: Double = 0
-    private var pinchProbeRun = 0
     /// When the pinch under way went far enough in for Show All Tabs, and whether that has been settled.
     private var pinchReachedAt: TimeInterval?
     private var pinchOverviewSettled = false
     private var pinchChecks: [DispatchWorkItem] = []
 
-    /// Whether the page keeps the pinch under way: true if it claims pinch through `touch-action` or by cancelling
-    /// the gesture, false if it leaves pinch to the browser, nil while it hasn't said.
-    var pageTakesPinch: Bool? { pinchCanceled ? true : pinchProbeAnswer }
+    /// Whether the page captured the pinch under way: it cancelled Safari's gesture event and keeps the pinch itself.
+    /// A page that only declares `touch-action` without cancelling the gesture hasn't captured it.
+    var pageTakesPinch: Bool { pinchCanceled }
 
     /// Pinched in on the trackpad at the page's usual size: Show All Tabs, as a pinch on a touch screen does, when
-    /// Settings allows it and the page doesn't keep the pinch itself. The page zooms as before either way.
+    /// Settings allows it and the page doesn't capture the pinch itself. The page zooms as before either way.
     override func magnify(with event: NSEvent) {
         super.magnify(with: event)
-        magnified(by: event.magnification, phase: event.phase, at: convert(event.locationInWindow, from: nil))
+        magnified(by: event.magnification, phase: event.phase)
     }
 
-    /// A trackpad pinch step: `step` the event's magnification, `phase` its phase and `point` where the pointer is in
-    /// the page's view. Driven directly by tests, since AppKit's magnify events can't be made.
-    func magnified(by step: CGFloat, phase: NSEvent.Phase, at point: NSPoint,
+    /// A trackpad pinch step: `step` the event's magnification and `phase` its phase. Driven directly by tests,
+    /// since AppKit's magnify events can't be made.
+    func magnified(by step: CGFloat, phase: NSEvent.Phase,
                    time: TimeInterval = ProcessInfo.processInfo.systemUptime) {
         guard TouchPinch.showsAllTabs else {
             pinch = nil
@@ -64,7 +60,7 @@ final class BrowserWebView: WKWebView {
         }
         if phase.contains(.began) || pinch == nil {
             pinch = TouchPinch.Trackpad(startZoom: magnification)
-            pinchBegan(at: point, time: time)
+            pinchBegan(time: time)
         }
         if pinch?.add(step) == true { pinchReachedOverview(at: time) }
         if phase.contains(.ended) || phase.contains(.cancelled) {
@@ -73,9 +69,8 @@ final class BrowserWebView: WKWebView {
         }
     }
 
-    /// A pinch began at `point` (the web view's coordinates): the page is asked whether it takes pinch itself, and
-    /// the last pinch's answers are cleared.
-    func pinchBegan(at point: NSPoint, time: TimeInterval = ProcessInfo.processInfo.systemUptime) {
+    /// A pinch began: clear the last pinch's answers and remember when it began so its cancellation can be matched.
+    func pinchBegan(time: TimeInterval = ProcessInfo.processInfo.systemUptime) {
         pinchChecks.forEach { $0.cancel() }
         pinchChecks.removeAll()
         pinchActive = true
@@ -85,28 +80,16 @@ final class BrowserWebView: WKWebView {
         } else {
             pinchCanceled = false
         }
-        pinchProbeAnswer = nil
         pinchReachedAt = nil
         pinchOverviewSettled = false
-        pinchProbeRun += 1
-        let run = pinchProbeRun
-        guard window != nil else { return }
-        evaluateJavaScript(pinchProbeScript(at: point), in: nil, in: .defaultClient) { [weak self] result in
-            guard let self, self.pinchProbeRun == run, case .success(let value) = result,
-                  let answer = value as? [Bool], answer.count == 2 else { return }
-            self.pinchProbeAnswer = answer[0] || answer[1]
-            TouchLog.note("page answered pinch frame=\(answer[0]) takes=\(answer[1])")
-            self.checkPinchOverview(at: ProcessInfo.processInfo.systemUptime)
-        }
     }
 
-    /// The pinch under way went far enough in to show all tabs: wait for the page's answer and cancellation, then open
-    /// if it leaves pinch to the browser.
+    /// The pinch under way went far enough in to show all tabs: wait for a page that captures the gesture to cancel
+    /// it, then open if it leaves pinch to the browser.
     func pinchReachedOverview(at time: TimeInterval = ProcessInfo.processInfo.systemUptime) {
         guard TouchPinch.showsAllTabs, pinchReachedAt == nil else { return }
         pinchReachedAt = time
         schedulePinchCheck(after: TouchPinch.pageWait)
-        schedulePinchCheck(after: TouchPinch.probeWait)
         checkPinchOverview(at: time)
     }
 
@@ -116,8 +99,8 @@ final class BrowserWebView: WKWebView {
         pinchActive = false
     }
 
-    /// The page cancelled Safari's gesture event for a pinch at `wallClock` (milliseconds, `PinchAnswers`): it takes
-    /// the pinch itself.
+    /// The page captured the gesture for a pinch at `wallClock` (milliseconds, `PinchAnswers`): it cancelled Safari's
+    /// gesture event and keeps the pinch itself.
     func pageCanceledPinch(at wallClock: Double) {
         pageCanceledPinchAt = wallClock
         if (pinchActive || pinchReachedAt != nil), wallClock >= pinchBeganWallAt - TouchPinch.cancelSlop * 1000 {
@@ -127,10 +110,9 @@ final class BrowserWebView: WKWebView {
     }
 
     private func schedulePinchCheck(after delay: TimeInterval) {
-        let run = pinchProbeRun
         let check = DispatchWorkItem { [weak self] in
             MainActor.assumeIsolated {
-                guard let self, self.pinchProbeRun == run else { return }
+                guard let self else { return }
                 self.checkPinchOverview(at: ProcessInfo.processInfo.systemUptime)
             }
         }
@@ -142,8 +124,8 @@ final class BrowserWebView: WKWebView {
         guard let reached = pinchReachedAt, !pinchOverviewSettled, TouchPinch.showsAllTabs else { return }
         let takes = pageTakesPinch
         guard TouchPinch.pageLeaves(takes, waited: time - reached) else {
-            // The page claimed pinch: nothing more to wait for.
-            if takes == true {
+            // The page captured the gesture: nothing more to wait for.
+            if takes {
                 pinchOverviewSettled = true
                 pinchChecks.forEach { $0.cancel() }
                 pinchChecks.removeAll()
@@ -155,20 +137,6 @@ final class BrowserWebView: WKWebView {
         pinchChecks.removeAll()
         guard let controller = window?.windowController as? BrowserWindowController, !controller.desk.isVisible else { return }
         controller.desk.show()
-    }
-
-    /// What's under `point`: whether it's a frame (which only its own page can speak for) and whether the page around
-    /// it takes pinch itself (`touch-action` without `pinch-zoom`).
-    private func pinchProbeScript(at point: NSPoint) -> String {
-        // Pinched in, the page's points are bigger still.
-        let zoom = pageZoom * magnification
-        let x = point.x / zoom, y = (isFlipped ? point.y : bounds.height - point.y) / zoom
-        return """
-        (() => {
-          const v = window.visualViewport, el = document.elementFromPoint(\(x) + (v ? v.offsetLeft : 0), \(y) + (v ? v.offsetTop : 0));
-          return [!!el && /^(IFRAME|FRAME|EMBED|OBJECT)$/.test(el.tagName), (\(PinchAnswers.takesPinch))(el, getComputedStyle)];
-        })()
-        """
     }
 
     /// Back and forward by a finger in from the page's edge (`PageHolder`).

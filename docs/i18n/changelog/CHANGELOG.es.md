@@ -4,6 +4,9 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ## [Unreleased]
 
+### Correcciones
+- Con Pellizcar para mostrar todas las pestañas activado, pellizcar en una página que está ampliando ella misma mantiene el pellizco en la página, en el trackpad y en una pantalla táctil, en lugar de mostrar todas las pestañas; una página que solo dice que podría recibir el pellizco, como la interfaz de un mapa, sigue mostrando todas las pestañas hasta que captura el gesto de verdad. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#974](https://github.com/ZigaoWang/zigzag/issues/974))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nuevo

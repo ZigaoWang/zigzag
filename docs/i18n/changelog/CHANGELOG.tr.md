@@ -4,6 +4,9 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
+### Düzeltmeler
+- Tüm sekmeleri göstermek için kıstır açıkken, kendisini yakınlaştıran bir sayfada içe kıstırmak, tüm sekmeleri göstermek yerine kıstırmayı sayfada, izleme dörtgeninde de dokunmatik ekranda da bırakır; yalnızca kıstırmayı alabileceğini söyleyen bir sayfa, örneğin bir haritanın arayüzü, hareketi gerçekten yakalayana kadar hâlâ tüm sekmeleri açar. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#974](https://github.com/ZigaoWang/zigzag/issues/974))
+
 ## [1.1.0] - 2026-12-18
 
 ### Yeni Özellikler

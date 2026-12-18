@@ -335,7 +335,7 @@ final class PageHolder: NSView {
         case .began:
             pinchFired = false
             TouchReport.decided("pinch")
-            touchPinchBegan(at: pinch.location(in: self))
+            touchPinchBegan()
         case .changed:
             touchPinchChanged(magnification: pinch.magnification)
         case .ended, .cancelled, .failed:
@@ -344,17 +344,16 @@ final class PageHolder: NSView {
         }
     }
 
-    /// A pinch on the touch screen began at `point` (the holder's coordinates): the page is asked whether it takes
-    /// pinch itself.
-    func touchPinchBegan(at point: NSPoint) {
+    /// A pinch on the touch screen began: the page may capture it by cancelling its gesture events.
+    func touchPinchBegan() {
         pinchStartZoom = page?.magnification ?? 1
         pinchFired = false
         guard TouchPinch.showsAllTabs, let page = page as? BrowserWebView else { return }
-        page.pinchBegan(at: page.convert(point, from: self), time: ProcessInfo.processInfo.systemUptime)
+        page.pinchBegan(time: ProcessInfo.processInfo.systemUptime)
     }
 
     /// The pinch has magnified by `magnification` from where it began: Show All Tabs once it has gone far enough in
-    /// and the page leaves pinch to the browser.
+    /// and the page doesn't capture the gesture itself.
     func touchPinchChanged(magnification: CGFloat, time: TimeInterval = ProcessInfo.processInfo.systemUptime) {
         guard !pinchFired, TouchPinch.showsAllTabs,
               TouchPinch.opensOverview(magnification: magnification, startZoom: pinchStartZoom) else { return }

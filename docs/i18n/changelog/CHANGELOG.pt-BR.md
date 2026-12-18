@@ -4,6 +4,9 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
+### Corrigido
+- Com Pinçar para mostrar todas as abas ativado, pinçar em uma página que está ampliando a si mesma mantém a pinça na página, no trackpad e em uma tela sensível ao toque, em vez de mostrar todas as abas; uma página que só diz que poderia receber a pinça, como a interface de um mapa, ainda mostra todas as abas até de fato capturar o gesto. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#974](https://github.com/ZigaoWang/zigzag/issues/974))
+
 ## [1.1.0] - 2026-12-18
 
 ### Novo

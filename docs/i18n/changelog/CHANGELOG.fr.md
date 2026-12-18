@@ -4,6 +4,9 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
+### Corrections
+- Avec Pincer pour afficher tous les onglets activé, pincer sur une page qui zoome elle-même garde le pincement dans la page, sur le trackpad comme sur un écran tactile, au lieu d’afficher tous les onglets ; une page qui dit seulement pouvoir prendre le pincement, comme l’interface d’une carte, affiche encore tous les onglets jusqu’à ce qu’elle capture réellement le geste. Merci à [Lakeland97](https://github.com/Lakeland97). ([#974](https://github.com/ZigaoWang/zigzag/issues/974))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nouveautés

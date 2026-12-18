@@ -4,6 +4,9 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
+### Behoben
+- Mit „Zum Einblenden aller Tabs zusammenziehen“ an bleibt ein Zusammenziehen auf einer Seite, die sich selbst zoomt, auf dem Trackpad und auf einem Touchscreen in der Seite, statt alle Tabs einzublenden; eine Seite, die nur meldet, dass sie das Zusammenziehen annehmen könnte, wie die Oberfläche auf einer Karte, blendet weiterhin alle Tabs ein, bis sie die Geste tatsächlich abfängt. Danke an [Lakeland97](https://github.com/Lakeland97). ([#974](https://github.com/ZigaoWang/zigzag/issues/974))
+
 ## [1.1.0] - 2026-12-18
 
 ### Neu

@@ -4,6 +4,9 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
+### Naprawiono
+- Gdy opcja Zsuń palce, aby pokazać wszystkie karty jest włączona, zsunięcie palców na stronie, która sama się powiększa, zostawia gest na stronie, na gładziku i na ekranie dotykowym, zamiast pokazywać wszystkie karty; strona, która tylko twierdzi, że może przyjąć zsunięcie, jak interfejs mapy, nadal pokazuje wszystkie karty, dopóki nie przechwyci gestu. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#974](https://github.com/ZigaoWang/zigzag/issues/974))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nowe

@@ -5,6 +5,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
+### Fixed
+- With Pinch to Show All Tabs on, pinching in on a page that is zooming itself keeps the pinch in the page, on the trackpad and on a touch screen, instead of opening Show All Tabs; a page that only says it could take the pinch, like the UI on a map, still opens Show All Tabs until it actually captures the gesture. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#974](https://github.com/ZigaoWang/zigzag/issues/974))
+
 ## [1.1.0] - 2026-12-18
 
 ### New
