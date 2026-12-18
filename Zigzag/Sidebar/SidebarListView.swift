@@ -3502,7 +3502,7 @@ final class SidebarListView: NSView {
         // A picked set of pinned rows let go over another window whose space is empty: the whole set moves to that
         // space's Pinned. An empty space has no row for the line to resolve, so the hover can leave no target at all.
         // This reads the release point directly, before any row offer can take the drop.
-        let pickedForWindow = marked.count > 1 && marked.contains(drag.item) ? marked : drag.together
+        let pickedForWindow = drag.together
         let pinnedOnlyForWindow = pickedForWindow.allSatisfy { if case .tab = $0 { false } else { true } }
         if pinnedOnlyForWindow, pickedForWindow.count > 1,
            let (controller, list) = Self.list(at: mouse), list !== self,
@@ -3566,9 +3566,8 @@ final class SidebarListView: NSView {
 
         // Into another window's sidebar, where its line showed: the target that line came from, not a second reading
         // of the release point. A row that drifted a point at the end still lands where the line said. The drag's own
-        // order is the sidebar's; a row marked after the drag began still joins at the end.
-        var picked = drag.together
-        for item in marked where !picked.contains(item) { picked.append(item) }
+        // order is the sidebar's, and nested tabs ride with their parent.
+        let picked = drag.together
         let folderItem = if case .folder = drag.item { true } else { false }
         if let externalList = external, let target = drag.externalDrop,
            let controller = externalList.window?.windowController as? BrowserWindowController,
