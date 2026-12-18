@@ -8,7 +8,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 화면 가장자리에서 꺼낸 사이드바를 Esc로 닫거나 카드 옆을 클릭해 닫으면, 브라우저 창이 앞으로 오는 대신 패널이 나오기 전에 쓰던 앱으로 키보드가 돌아갑니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
 - ‘핀치하여 모든 탭 보기’가 켜져 있을 때 지도 위의 검색 필드처럼 핀치를 쓰지 않는 페이지 부분에서 핀치 인하면 이제 모든 탭이 열립니다. 핀치로 확대/축소하는 지도에서는 여전히 핀치가 지도에 남습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#986](https://github.com/ZigaoWang/zigzag/issues/986))
 - 화면 가장자리에서 꺼낸 사이드바 옆의 페이지를 클릭한 뒤 ⌘T를 누르면, 브라우저 윈도우가 자기 명령 막대와 함께 앞으로 오는 대신 사이드바에서 ⌘T를 누를 때처럼 화면 위에 명령 막대가 열립니다. 페이지는 다시 접힙니다. 제보해 주신 [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
-- ‘Zigzag Mini에서 섹션 열기’가 이제 페이지에서 고른 부분만 엄격하게 잘라 보여 줍니다. Mini는 페이지의 별도 사본을 유지해 원래 탭과 그 페이지를 건드리지 않고, 웹 보기를 윈도우 크기로 두며, 윈도우 크기가 바뀌거나 페이지가 스스로 움직이거나 스크롤해도 해당 요소를 따라갑니다. 세로로 긴 요소는 왼쪽 위 모서리에서 잘리고, 페이지 끝에서 스크롤이 멈춰도 요소에 맞게 정렬되며, ‘전체 페이지 보기’로 전체 페이지를 되돌립니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#784](https://github.com/ZigaoWang/zigzag/issues/784))
+- ‘Zigzag Mini에서 섹션 열기’가 이제 고른 부분만 보여 주고 주변의 페이지는 보여 주지 않으며, 페이지가 그 부분을 옮기거나 스스로 스크롤해도 계속 보이게 둡니다. 윈도우보다 긴 부분은 맨 위부터 보입니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#784](https://github.com/ZigaoWang/zigzag/issues/784))
 
 ## [1.1.0] - 2026-12-18
 

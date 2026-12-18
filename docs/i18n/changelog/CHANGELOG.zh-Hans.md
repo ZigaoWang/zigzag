@@ -16,7 +16,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 用 Esc 或点按卡片旁边来关闭从屏幕边缘拉出的侧边栏时，键盘会回到面板出现前在用的应用，而不是把浏览器窗口带到前面。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
 - 开启“双指捏合以显示所有标签页”时，在页面上不使用捏合的部分（比如地图上的搜索框）捏合，现在会显示所有标签页。会随捏合缩放的地图仍会自己保留捏合。感谢 [Lakeland97](https://github.com/Lakeland97)。([#986](https://github.com/ZigaoWang/zigzag/issues/986))
 - 点进从屏幕边缘拉出的侧边栏旁边的页面后，按 ⌘T 会像在侧边栏里按 ⌘T 一样，在屏幕上打开命令栏，而不是把浏览器窗口连同它自己的命令栏带到前面。页面会收回去。感谢 [Lakeland97](https://github.com/Lakeland97) 的反馈。 ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
-- “在 Zigzag Mini 中打开区块”现在只严格裁剪到页面上选中的部分：Mini 保留自己的页面副本，不改动原来的标签页及其页面，让网页视图保持窗口大小，并在窗口改变大小或页面自行移动、滚动时跟随该元素。较高的元素从其左上角开始裁剪，滚动到页面底部受限时仍与元素对齐，工具栏上的“显示整个页面”会恢复整个页面。感谢 [Lakeland97](https://github.com/Lakeland97)。([#784](https://github.com/ZigaoWang/zigzag/issues/784))
+- “在 Zigzag Mini 中打开区块”现在只显示选中的部分，不再露出周围的页面；页面移动这部分或自己滚动时，也会让它保持可见。比窗口高的部分从顶部开始显示。感谢 [Lakeland97](https://github.com/Lakeland97)。([#784](https://github.com/ZigaoWang/zigzag/issues/784))
 
 ## [1.1.0] - 2026-12-18
 
