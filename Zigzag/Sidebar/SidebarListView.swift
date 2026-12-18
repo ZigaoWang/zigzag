@@ -1769,8 +1769,8 @@ final class SidebarListView: NSView {
         }
         let places = itemPlaces
         let pickable = items.filter(\.isPickable)
-        // Starting a pick includes where you are, the way Finder keeps what's already selected.
-        if marked.isEmpty, let current = currentItem, current != item { marked = [current] }
+        // A command-click picks the clicked row, not the row you are on. Shift uses the anchor, or the row you are on
+        // when no pick has started, to extend its range.
         let anchor = markAnchor.flatMap { marked.contains($0) ? $0 : nil } ?? marked.last ?? currentItem
         if flags.contains(.shift), let anchor, let a = pickable.firstIndex(of: anchor), let b = pickable.firstIndex(of: item) {
             marked = Self.markedRows(marked, clicking: item, anchor: anchor, extending: true, all: items,
@@ -1786,7 +1786,6 @@ final class SidebarListView: NSView {
             marked.sort { (places[$0] ?? 0) < (places[$1] ?? 0) }
             marked = PickedRows.normalized(marked, folders: foldersOnShow)
         }
-        if marked.count < 2 { marked = [] }
         takeFocus()
         refreshRows()
         return true
@@ -1830,8 +1829,7 @@ final class SidebarListView: NSView {
         var seen: Set<SidebarItem> = []
         for item in rows where places[item] != nil && seen.insert(item).inserted { picked.append(item) }
         picked.sort { (places[$0] ?? 0) < (places[$1] ?? 0) }
-        let next = PickedRows.normalized(picked, folders: foldersOnShow)
-        marked = next.count < 2 ? [] : next
+        marked = PickedRows.normalized(picked, folders: foldersOnShow)
         if !marked.isEmpty { takeFocus() }
         refreshRows()
     }
@@ -1862,8 +1860,7 @@ final class SidebarListView: NSView {
             if let now, places[now] != nil, seen.insert(now).inserted { picked.append(now) }
         }
         picked.sort { (places[$0] ?? 0) < (places[$1] ?? 0) }
-        let normalized = PickedRows.normalized(picked, folders: foldersOnShow)
-        let next = normalized.count < 2 ? [] : normalized
+        let next = PickedRows.normalized(picked, folders: foldersOnShow)
         if next != marked { marked = next; refreshRows() }
     }
 
@@ -1871,15 +1868,15 @@ final class SidebarListView: NSView {
 
     /// Picking rows gives the list the keyboard, as selecting in Finder does: Esc lets go, ⌫ removes them, ⌘A picks
     /// the rest, ⌘W closes them all. Clicking into the page takes the keys back, and the picked rows wait.
-    override var acceptsFirstResponder: Bool { marked.count > 1 }
+    override var acceptsFirstResponder: Bool { !marked.isEmpty }
     /// Where the keys were before picking started, to hand them back when it ends.
     private weak var focusBeforeMarking: NSResponder?
 
     /// Whether the keys act on the picked rows: there are some, and nothing else has taken the keyboard since.
-    var marksHaveFocus: Bool { marked.count > 1 && window?.firstResponder === self }
+    var marksHaveFocus: Bool { !marked.isEmpty && window?.firstResponder === self }
 
     private func takeFocus() {
-        guard marked.count > 1, let window, window.firstResponder !== self else { return }
+        guard !marked.isEmpty, let window, window.firstResponder !== self else { return }
         focusBeforeMarking = window.firstResponder
         window.makeFirstResponder(self)
     }
