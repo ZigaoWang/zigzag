@@ -655,15 +655,18 @@
   Test: SplitDragTests.theWindowFollowsTheFingerOverThePage
 - One finger sideways across the sidebar → the previous or next space, as two fingers on the trackpad; up and down scrolls.
   Test: TouchMovesTests.aFingerAcrossTheSidebarSwitchesSpaces
-- Pinch in on a page at its usual size, with Pinch to show all tabs on in Settings › Tabs (off by default) → Show All Tabs, the same on the trackpad and a touch screen; off, zoomed in, pinching out, or a page that takes pinch itself (`touch-action` without `pinch-zoom`, or cancelling the gesture) keeps the pinch and the page zooms. Pinch out on a card → it opens.
+- Pinch in on a page at its usual size, with Pinch to show all tabs on in Settings › Tabs (off by default) → Show All Tabs, the same on the trackpad and a touch screen; off, zoomed in, pinching out, or a page that captures the pinch by cancelling Safari's gesture keeps the pinch and the page zooms. A page that only sets `touch-action` without capturing the gesture, such as a map's UI inside its canvas, opens Show All Tabs as any page does. Pinch out on a card → it opens.
   Test: TouchMovesTests.pinchingInAtTheUsualSizeOpensTheOverview
   Test: TouchMovesTests.pinchingForAllTabsIsOffUntilTurnedOn
   Test: TouchMovesTests.pinchingOutOnACardWithTheTrackpadOpensIt
-  Test: TouchMovesTests.touchActionTellsWhoTakesPinch
   Test: TouchMovesTests.pinchingInOnAMapWithTheTrackpadIsTheMaps
+  Test: TouchMovesTests.pinchingInOnAMapUIWithTheTrackpadOpensShowAllTabs
   Test: TouchMovesTests.pinchingInOnAnOrdinaryPageStillOpensShowAllTabs
   Test: TouchMovesTests.aPageCancellingTheGestureKeepsThePinch
+  Test: TouchMovesTests.pinchingInOverAFrameThatLeavesPinchToTheBrowserOpensShowAllTabs
+  Test: TouchMovesTests.pinchingInOverAFrameThatCapturesTheGestureKeepsThePinch
   Test: TouchMovesTests.pinchingInOnAMapWithFingersIsTheMaps
+  Test: TouchMovesTests.pinchingInOnAMapThatDoesntCaptureTheGestureOpensShowAllTabs
   Test: TouchMovesTests.pinchingInOnAnOrdinaryPageWithFingersOpensShowAllTabs
 - Two fingers sideways on a page → Back or Forward with the trackpad swipe's slide, when the Mac's touch setting and Zigzag's allow swiping.
   Test: TouchMovesTests.twoFingersOnAPageGoBackAndForward
