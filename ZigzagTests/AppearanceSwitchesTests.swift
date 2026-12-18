@@ -204,6 +204,47 @@ struct AppearanceSwitchesTests {
         }
     }
 
+    /// A regular tab and a pinned row inside a folder offer to split a favorite in either pinned-tab layout. The
+    /// pinned tile grid must not take a point in the favorites above it.
+    @Test func aTabAndAPinnedRowSplitAFavoriteWithPinnedTabsAsTilesOnOrOff() throws {
+        try fresh(SidebarView.pinnedTilesKey) {
+            let before = Library.shared.snapshot
+            defer { Library.shared.restore(before) }
+            let space = Library.shared.spaces[0].id
+            let profile = Library.shared.profileID(ofSpace: space)
+            let favorite = Library.shared.addFavorite(url: URL(string: "https://example.com/parity-favorite")!,
+                                                      title: "Parity Favorite", in: profile)
+            let page = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/parity-folder-page")!,
+                                                               title: "Parity Folder Page", to: space))
+            _ = try #require(Library.shared.addFolder(named: "Parity Folder", with: [page.id], in: space))
+            let manager = TabManager(spaceID: space)
+            let tab = manager.newTab(url: URL(string: "https://example.com/parity-tab")!, spaceID: space, select: false)
+            defer { tab.close(); manager.invalidate() }
+            let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 700))
+            defer { controller.window?.close() }
+            controller.window?.orderFront(nil)
+            let cases: [(String, TabManager.SplitSide)] = [
+                ("regular tab", .init(kind: .tab, inSplit: false)),
+                ("pinned row in a folder", .init(kind: .pinned, inSplit: false)),
+            ]
+            for tiles in [false, true] {
+                SidebarView.pinnedTabsAsTiles = tiles
+                controller.sidebar.reloadSpaces(current: space)
+                controller.sidebar.layoutSubtreeIfNeeded()
+                let grid = controller.sidebar.favorites
+                grid.layoutSubtreeIfNeeded()
+                let tile = try #require(grid.tile(for: favorite.id), "favorite tile with tiles \(tiles)")
+                let point = tile.convert(NSPoint(x: tile.bounds.midX, y: tile.bounds.midY), to: nil)
+                for (name, side) in cases {
+                    controller.listDragOverFavorites(at: nil, carrying: nil)
+                    let over = controller.listDragOverFavorites(at: point, carrying: side)
+                    #expect(over, "\(name) with tiles \(tiles) remains over Favorites")
+                    #expect(grid.splitTarget?.id == favorite.id, "\(name) with tiles \(tiles) offers the favorite split")
+                }
+            }
+        }
+    }
+
     @Test func onPagesOutsideFoldersAreTilesUnderTheFavorites() throws {
         try pinned { controller, marks, _ in
             SidebarView.pinnedTabsAsTiles = true

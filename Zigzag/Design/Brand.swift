@@ -118,6 +118,21 @@ enum Brand {
         var inkGrounds: [NSColor] = []
         /// The frame's colors as `inkGrounds`, but for white, grays and black too. Empty for see-through.
         var frameGrounds: [NSColor] = []
+        /// The space's sidebar background tint, including a see-through space's base color.
+        var frameTint: NSColor? = nil
+        /// A lifted sidebar row: the frame tint made lighter for the current appearance.
+        var liftedCard: NSColor {
+            guard let frameTint else { return Tokens.Chrome.card }
+            return NSColor(name: nil) { appearance in
+                var lifted = frameTint
+                appearance.performAsCurrentDrawingAppearance {
+                    let frame = frameTint.usingColorSpace(.sRGB) ?? frameTint
+                    let dark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+                    lifted = frame.blended(withFraction: dark ? 0.18 : 0.55, of: .white) ?? frame
+                }
+                return lifted
+            }
+        }
 
         /// A row's title on the frame: a deep ink of the space's hue by day, a pale one at night (on the curated
         /// colors at least 11.7:1 by day and 7.5:1 at night, under the hover and card washes too).
@@ -252,15 +267,18 @@ enum Brand {
 
         static func of(_ space: SpaceInfo?) -> Theme {
             let grounds = space.map { $0.isSeeThrough ? [] : [$0.background] + ($0.background2.map { [$0] } ?? []) } ?? []
+            let frameTint = space?.background
             // Drawn mostly toward the wheel's middle, a space reads as gray: its hue would be a color it doesn't show.
             guard let space, !space.isNeutral, space.tintAmount >= 0.3 else {
                 var theme = Theme.navy
                 theme.frameGrounds = grounds
+                theme.frameTint = frameTint
                 return theme
             }
             var theme = Theme.navy
-            theme.frameGrounds = grounds
             if let hue = space.hue { theme = Theme(hue: hue) } else if !(space.color.isNeutral || space.color == .sky) { theme = Theme(hue: space.color.hue) }
+            theme.frameGrounds = grounds
+            theme.frameTint = frameTint
             theme.surfaceHue = space.baseHue
             theme.inkGrounds = grounds
             return theme
