@@ -11,7 +11,10 @@ enum ProblemReport {
 
     /// The sheet: email the report, copy the address for any mail app, open an issue on GitHub, or show the report in
     /// Finder to drag in. Copy and Show Report keep it open; Email and GitHub go on from it.
-    static func show(in controller: BrowserWindowController) {
+    /// `input`: read before anything was brought forward for it; now, when nil.
+    static func show(in controller: BrowserWindowController, input: InputState? = nil) {
+        // Read before the sheet takes the keyboard.
+        let input = input ?? inputNow
         weak var sheet: FormSheet?
         let email = ReportChannelRow(symbol: "envelope", title: String(localized: "Email Report", comment: "Button of the Report a Problem sheet."),
                                      detail: String(localized: "Opens your mail app with the report attached.",
@@ -34,7 +37,7 @@ enum ProblemReport {
         let note = FormSheet.Row.note(String(localized: "A screenshot or a video (.mov or .mp4) can be dragged into the email or the GitHub page, and the report the same way.",
                                              comment: "Last line of the Report a Problem sheet."))
         email.onClick = { _ in
-            withReport(in: controller) { report in
+            withReport(in: controller, input: input) { report in
                 let inBrowser = mailOpensInBrowser
                 self.email(report, inBrowser: inBrowser, in: controller)
                 // Webmail in another browser: the sheet stays, with the address to copy into any mail app.
@@ -50,7 +53,7 @@ enum ProblemReport {
             WindowManager.shared.openFromZigzag(issueURL)
         }
         file.onClick = { _ in
-            withReport(in: controller) { NSWorkspace.shared.activateFileViewerSelecting([$0]) }
+            withReport(in: controller, input: input) { NSWorkspace.shared.activateFileViewerSelecting([$0]) }
         }
         let list = ReportChannelList([email, address, github, file])
         sheet = FormSheet.show(in: controller.root.overlay, title: String(localized: "Report a Problem", comment: "Title of the Report a Problem sheet."),
@@ -62,14 +65,15 @@ enum ProblemReport {
     }
 
     /// Writes the report, saying so if it takes more than a moment, then hands it on.
-    private static func withReport(in controller: BrowserWindowController, _ then: @escaping @MainActor (URL) -> Void) {
+    private static func withReport(in controller: BrowserWindowController, input: InputState,
+                                   _ then: @escaping @MainActor (URL) -> Void) {
         Task { @MainActor in
             // Written away from the window, so it never stops; anything slower than a moment says it's working.
             let notice = Task { @MainActor in
                 try? await Task.sleep(for: .milliseconds(250))
                 if !Task.isCancelled { Toast.working(String(localized: "Writing report…", comment: "Toast while the problem report is written."), in: controller) }
             }
-            let report = await write()
+            let report = await write(input: input)
             notice.cancel()
             Toast.hide(in: controller)
             guard let report else {
@@ -142,8 +146,8 @@ enum ProblemReport {
 
     /// Writes the report and returns where, or nil if it couldn't be saved. What's open is read here, the rest
     /// (the crash reports on disk, the file itself) away from the main thread.
-    static func write() async -> URL? {
-        let summary = openNow
+    static func write(input: InputState? = nil) async -> URL? {
+        let summary = openNow + inputLines(input ?? inputNow).joined(separator: "\n") + "\n"
         let sync = ICloudSync.shared.report
         let destination = file
         return await Task.detached(priority: .userInitiated) { () -> URL? in
@@ -276,6 +280,77 @@ enum ProblemReport {
         let count = "\(sites.count) site\(sites.count == 1 ? "" : "s")"
         return ["Dark pages \(dark.rawValue)", "Address bar \(place)", "Swipe between pages \(swipes ? "on" : "off")",
                 "Held near 60 fps: \(sites.isEmpty ? "none" : lately.isEmpty ? count : "\(count), since Zigzag opened \(named)")"]
+    }
+
+    /// Where clicks and keys go, as Report a Problem opened (#993): the windows that take them and what could hold
+    /// them. Kinds and class names only, never a title or an address.
+    nonisolated struct InputState: Equatable {
+        /// "browser", "Zigzag Mini", "app window", "panel" or the window's class.
+        struct Window: Equatable {
+            var kind: String
+            var visible: Bool
+            /// Shown but fully clear.
+            var clear = false
+        }
+        var appActive = true
+        var key: Window?
+        var main: Window?
+        var firstResponder: String?
+        var modal: Window?
+        /// Each attached sheet's class, on its window's kind.
+        var sheets: [String] = []
+        var ignoringMouse: [String] = []
+        var miniLinkHolding = false
+        var fingerDown = false
+        var touchHolding = false
+        var monitors: [String: Int] = [:]
+    }
+
+    static func inputLines(_ input: InputState) -> [String] {
+        func describe(_ window: InputState.Window?) -> String {
+            guard let window else { return "none" }
+            return "\(window.kind), " + (window.clear ? "shown but clear" : window.visible ? "visible" : "not visible")
+        }
+        func yesNo(_ on: Bool) -> String { on ? "yes" : "no" }
+        let total = input.monitors.values.reduce(0, +)
+        let owners = input.monitors.sorted { $0.key < $1.key }.map { "\($0.key) \($0.value)" }
+        return ["", "Input, as Report a Problem opened",
+                "Zigzag in front: \(yesNo(input.appActive))",
+                "Key window: \(describe(input.key))",
+                "Main window: \(describe(input.main))",
+                "First responder: \(input.firstResponder ?? "none")",
+                "Modal window: \(describe(input.modal))",
+                "Sheets: \(input.sheets.isEmpty ? "none" : input.sheets.joined(separator: ", "))",
+                "Shown windows ignoring the mouse: \(input.ignoringMouse.isEmpty ? "none" : input.ignoringMouse.joined(separator: ", "))",
+                "Zigzag Mini link wake holding windows: \(yesNo(input.miniLinkHolding))",
+                "Touch: finger down \(yesNo(input.fingerDown)), hold \(yesNo(input.touchHolding))",
+                "Event monitors: \(total)" + (owners.isEmpty ? "" : " (\(owners.joined(separator: ", ")))")]
+    }
+
+    static var inputNow: InputState {
+        func window(_ window: NSWindow?) -> InputState.Window? {
+            guard let window else { return nil }
+            return InputState.Window(kind: kind(of: window), visible: window.isVisible,
+                                     clear: window.isVisible && window.alphaValue < 0.01)
+        }
+        let windows = NSApp.windows
+        return InputState(appActive: NSApp.isActive, key: window(NSApp.keyWindow), main: window(NSApp.mainWindow),
+                          firstResponder: NSApp.keyWindow?.firstResponder.map { String(describing: type(of: $0)) },
+                          modal: window(NSApp.modalWindow),
+                          sheets: windows.compactMap { w in w.attachedSheet.map { "\(String(describing: type(of: $0))) on \(kind(of: w))" } },
+                          ignoringMouse: windows.filter { $0.isVisible && $0.ignoresMouseEvents && !(($0 as? BrowserWindow)?.isParked ?? false) }
+                              .map { kind(of: $0) },
+                          miniLinkHolding: MiniLinkWake.isHolding, fingerDown: TouchPress.fingerDown,
+                          touchHolding: TouchHold.current != nil, monitors: EventMonitors.counts)
+    }
+
+    static func kind(of window: NSWindow) -> String {
+        switch window.windowController {
+        case is BrowserWindowController: "browser"
+        case is MiniWindowController: "Zigzag Mini"
+        case is WebAppWindowController: "app window"
+        default: window is NSPanel ? "panel" : String(describing: type(of: window))
+        }
     }
 
     /// What went wrong lately, newest last: the heart of the report.

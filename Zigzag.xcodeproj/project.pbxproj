@@ -32,6 +32,7 @@
 		8630C0DE0000000000000005 /* TitlebarStripTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8630C0DE0000000000000006 /* TitlebarStripTests.swift */; };
 		B1A7C0DE0701000000000007 /* Loopback.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1A7C0DE0701000000000008 /* Loopback.swift */; };
 		9930C0DE0000000000000001 /* EventMonitors.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9930C0DE0000000000000002 /* EventMonitors.swift */; };
+		9930C0DE0000000000000003 /* InputReportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9930C0DE0000000000000004 /* InputReportTests.swift */; };
 		B1A7C0DE0701000000000009 /* LoopbackTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1A7C0DE070100000000000A /* LoopbackTests.swift */; };
 		07877547254A5BC579C3D397 /* SpaceSwitchLookTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB18D6F14CA9471B875C9E62 /* SpaceSwitchLookTests.swift */; };
 		0794CAA1235315E58A9B6690 /* MCPKeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = E364E5D4B168DE7A9908AAF2 /* MCPKeys.swift */; };
@@ -1688,6 +1689,7 @@
 		B1A7C0DE0701000000000002 /* ProxyScript.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProxyScript.swift; sourceTree = "<group>"; };
 		B1A7C0DE0701000000000008 /* Loopback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Loopback.swift; sourceTree = "<group>"; };
 		9930C0DE0000000000000002 /* EventMonitors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventMonitors.swift; sourceTree = "<group>"; };
+		9930C0DE0000000000000004 /* InputReportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InputReportTests.swift; sourceTree = "<group>"; };
 		B1A7C0DE070100000000000A /* LoopbackTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoopbackTests.swift; sourceTree = "<group>"; };
 		ECBBB2069512C8FAA5C9183D /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
 		ECFB222D7082B8C1D2724708 /* tab-capture.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "tab-capture.js"; sourceTree = "<group>"; };
@@ -2669,6 +2671,7 @@
 				2FF5BEF46DDB103034ED0B25 /* LocationBlockTests.swift */,
 				8C5C6CE933E3CA1EF1C0E883 /* LongVideoSessionTests.swift */,
 				B1A7C0DE070100000000000A /* LoopbackTests.swift */,
+				9930C0DE0000000000000004 /* InputReportTests.swift */,
 				F78546660DADDDF73A25FC72 /* MainThreadResponsivenessTests.swift */,
 				683CCE47B510EA40E8885D53 /* MainThreadStallTests.swift */,
 				2F84E74BDF729AC4106EFA44 /* MarkdownPageTests.swift */,
@@ -3861,6 +3864,7 @@
 				A196A6243B2A3369D0500C9B /* LocationBlockTests.swift in Sources */,
 				8F2512DDEA2D8E9A4D2B277A /* LongVideoSessionTests.swift in Sources */,
 				B1A7C0DE0701000000000009 /* LoopbackTests.swift in Sources */,
+				9930C0DE0000000000000003 /* InputReportTests.swift in Sources */,
 				591D0F32133D82363A1359F9 /* MCPHTTPTests.swift in Sources */,
 				8FFF17FE67210434B930B549 /* MCPServerTests.swift in Sources */,
 				F44995777C048CCAB085C8AA /* MCPSetupTests.swift in Sources */,

@@ -822,7 +822,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func showWhatsNew(_ sender: Any?) { frontBrowserWindow().map { WhatsNew.show(in: $0) } }
 
     @objc func sendFeedback(_ sender: Any?) { frontBrowserWindow().map(Feedback.show) }
-    @objc func reportProblem(_ sender: Any?) { frontBrowserWindow().map(ProblemReport.show) }
+    @objc func reportProblem(_ sender: Any?) {
+        // Read before a window is brought forward for the sheet.
+        let input = ProblemReport.inputNow
+        frontBrowserWindow().map { ProblemReport.show(in: $0, input: input) }
+    }
     /// Help › Zigzag on GitHub: the source, issues and releases, opened in a tab here.
     @objc func showSourceCode(_ sender: Any?) {
         WindowManager.shared.openFromZigzag(Feedback.repoURL)
