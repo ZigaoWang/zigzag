@@ -19,6 +19,21 @@ enum EdgeLensPolicy {
 
     /// A running page is lent to the preview; one asleep or not loaded yet shows a card, so a hover never wakes it.
     static func showsLivePage(isLoaded: Bool, isAsleep: Bool) -> Bool { isLoaded && !isAsleep }
+
+    /// A page in Picture in Picture or full screen stays put: moving its web view breaks WebKit's video layer (#985).
+    @MainActor
+    static func lends(_ tab: Tab) -> Bool {
+        #if DEBUG
+        if let debugPresentsItself { return !debugPresentsItself(tab) }
+        #endif
+        guard let webView = tab.webView else { return true }
+        return !PageVideos.shared.isPresentingItself(webView)
+    }
+
+    #if DEBUG
+    /// Tests stand in for a page floating its video, which the test host never shows.
+    @MainActor static var debugPresentsItself: ((Tab) -> Bool)?
+    #endif
 }
 
 /// The rest on a row before its page comes out beside the panel.
@@ -493,7 +508,7 @@ final class EdgeSidebar {
             return
         }
         guard tab !== previewTab || preview == nil else { return }
-        guard !tab.isPrivate, EdgeLensPolicy.previews(url: tab.url) else {
+        guard !tab.isPrivate, EdgeLensPolicy.previews(url: tab.url), EdgeLensPolicy.lends(tab) else {
             schedulePreviewClose(evenOnRows: true)
             return
         }

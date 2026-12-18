@@ -481,6 +481,22 @@ struct InPageMiniHostTests {
         }
     }
 
+    /// A page whose video floats in Picture in Picture is never lent: its web view stays in the browser window (#985).
+    @Test func aPageInPictureInPictureIsNeverBorrowed() throws {
+        try inWindow(pageAt: "https://example.test/pip") { browser, tab in
+            EdgeLensPolicy.debugPresentsItself = { $0 === tab }
+            defer { EdgeLensPolicy.debugPresentsItself = nil }
+            let holder = try #require(tab.pageHolder)
+            let origin = holder.superview
+            #expect(MiniWindowController.openPreview(of: tab, from: browser, dockedIn: browser) == nil)
+            #expect(tab.host === browser)
+            #expect(holder.superview === origin)
+            #expect(tab.webView?.window === browser.window)
+            #expect(browser.root.card.webView === tab.webView)
+            #expect(!MiniWindowController.all.contains { $0.tab === tab })
+        }
+    }
+
     @Test func aBorrowedPageComesBackToACardThatHadClearedIt() throws {
         try inWindow(pageAt: "https://example.test/cleared") { browser, tab in
             let mini = try #require(MiniWindowController.openPreview(of: tab, from: browser, dockedIn: browser))

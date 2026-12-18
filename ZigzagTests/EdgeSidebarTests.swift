@@ -659,6 +659,26 @@ struct EdgeSidebarTests {
         #expect(await until(3) { EdgeSidebar.shared.pagePreview == nil })
     }
 
+    /// A row whose video floats in Picture in Picture keeps its page in the browser window; a page out folds back (#985).
+    @Test func aPageInPictureInPictureStaysWhereItIs() async throws {
+        let (controller, _, tabs, done) = panelWithTabs(["https://example.test/pip", "https://example.test/b"])
+        defer { done() }
+        EdgeLensPolicy.debugPresentsItself = { $0 === tabs[0] }
+        defer { EdgeLensPolicy.debugPresentsItself = nil }
+        let webView = try #require(tabs[0].webView)
+        #expect(webView.window === controller.window)
+        EdgeSidebar.shared.previewNow(tabs[1], in: controller)
+        #expect(EdgeSidebar.shared.pagePreview?.tab === tabs[1])
+
+        EdgeSidebar.shared.hover(tabs[0], in: controller)
+        #expect(await until(3) { EdgeSidebar.shared.pagePreview == nil })
+        EdgeSidebar.shared.previewNow(tabs[0], in: controller)
+        #expect(EdgeSidebar.shared.pagePreview == nil)
+        #expect(tabs[0].host === controller)
+        #expect(webView.window === controller.window)
+        #expect(MiniWindowController.all.allSatisfy { $0.tab !== tabs[0] })
+    }
+
     // MARK: Switching spaces
 
     /// A space switch while a page is out: the page goes back to its tab at once and the sidebar stays out with the
