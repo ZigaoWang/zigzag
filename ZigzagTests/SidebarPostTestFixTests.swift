@@ -726,28 +726,4 @@ struct SidebarPostTestFixTests {
         let deadline = Date().addingTimeInterval(2)
         while !condition(), Date() < deadline { try await Task.sleep(for: .milliseconds(10)) }
     }
-
-    /// A floating drag panel in front of the target window does not hide its sidebar list.
-    @Test func aPanelInFrontOfTheTargetWindowDoesNotHideIt() throws {
-        let space = Library.shared.spaces[0].id
-        let manager = TabManager(spaceID: space)
-        defer { manager.invalidate() }
-        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 700))
-        defer { controller.window?.close() }
-        controller.window?.orderFront(nil)
-        controller.sidebar.layoutSubtreeIfNeeded()
-        let window = try #require(controller.window)
-        let screen = window.convertPoint(toScreen: controller.sidebar.list.convert(NSPoint(x: 60, y: 60), to: nil))
-        let panel = NSPanel(contentRect: NSRect(x: screen.x - 20, y: screen.y - 20, width: 40, height: 40),
-                            styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        panel.isOpaque = false
-        panel.backgroundColor = .red
-        panel.contentView = NSView()
-        panel.level = .floating
-        panel.ignoresMouseEvents = true
-        panel.orderFront(nil)
-        defer { panel.orderOut(nil) }
-        #expect(SidebarListView.list(at: screen, in: [panel, window])?.0 === controller)
-    }
-
 }

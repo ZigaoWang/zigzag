@@ -2597,15 +2597,8 @@ final class SidebarListView: NSView {
 
     /// The sidebar list under a screen point, in whichever window is in front there.
     static func list(at screenPoint: NSPoint) -> (BrowserWindowController, SidebarListView)? {
-        list(at: screenPoint, in: NSApp.orderedWindows)
-    }
-
-    /// The same, over a given window list, so a test can put a panel in front of the windows.
-    static func list(at screenPoint: NSPoint, in windows: [NSWindow]) -> (BrowserWindowController, SidebarListView)? {
-        for window in windows where window.isVisible && window.frame.contains(screenPoint) {
-            // A drag's carried copy, a menu or any other panel is in front of the window the pointer is over. It
-            // is not a browser window, so it has no list: look behind it.
-            guard let controller = window.windowController as? BrowserWindowController else { continue }
+        for window in NSApp.orderedWindows where window.isVisible && window.frame.contains(screenPoint) {
+            guard let controller = window.windowController as? BrowserWindowController else { return nil }
             let container = controller.root.sidebarContainer
             guard controller.root.chromeSidebarShown || controller.root.isSidebarFloatingVisible else { return nil }
             let local = container.convert(window.convertPoint(fromScreen: screenPoint), from: nil)
@@ -2614,13 +2607,9 @@ final class SidebarListView: NSView {
         return nil
     }
 
-    /// The browser window in front at a point on screen, if any. A panel in front of it, such as a drag's carried
-    /// copy, is not a browser window: look behind it.
+    /// The browser window in front at a point on screen, if any.
     static func window(at screenPoint: NSPoint) -> BrowserWindowController? {
-        for window in NSApp.orderedWindows where window.isVisible && window.frame.contains(screenPoint) {
-            if let controller = window.windowController as? BrowserWindowController { return controller }
-        }
-        return nil
+        NSApp.orderedWindows.first { $0.isVisible && $0.frame.contains(screenPoint) }?.windowController as? BrowserWindowController
     }
 
     /// Something from elsewhere hovering this list: the line shows where it would land (nil to hide it).
