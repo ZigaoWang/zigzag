@@ -12,13 +12,13 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 
 ### 새로운 기능
 - 창이나 메뉴 막대가 응답하지 않을 때를 위해, Dock 아이콘 메뉴의 ‘Finder에서 문제 보고서 보기’가 문제 보고서를 만들어 Finder에서 보여 줍니다. 보고서에는 이제 그 순간 클릭과 키 입력이 어디로 가고 있었는지도 담깁니다. ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
+- ⌘-클릭과 ⇧-클릭으로 탭 및 고정된 페이지와 함께 사이드바 폴더를 선택할 수 있습니다. 선택한 행을 함께 끌거나 우클릭 메뉴로 옮기고, ⌘Z 한 번으로 모두 되돌릴 수 있습니다. [datarip](https://github.com/datarip) 님께 감사드립니다. ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 
 ## [1.1.0] - 2026-12-18
 
 ### 새로운 기능
 - 페이지의 우클릭 메뉴에서 ‘Zigzag Mini에서 섹션 열기’를 선택하면 레시피의 재료처럼 페이지의 일부만 계속 볼 수 있습니다. 그 부분을 클릭하면 ‘항상 위에 유지’가 켜진 Mini에서 윈도우에 맞게 확대되어 열립니다. Mini 막대의 ‘전체 페이지 보기’로 나머지가 돌아옵니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#784](https://github.com/ZigaoWang/zigzag/issues/784))
 - 스페이스의 우클릭 메뉴에서 ‘가나다순 정렬’을 선택하면 고정된 폴더와 고정된 탭이 이름순으로 정렬되며, 폴더가 먼저 오고 각 폴더 안도 정렬됩니다. 고정된 Split View는 함께 유지되고, ⌘Z 한 번으로 모두 되돌릴 수 있습니다. [datarip](https://github.com/datarip) 님께 감사드립니다. ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
-- ⌘-클릭과 ⇧-클릭으로 탭 및 고정된 페이지와 함께 사이드바 폴더를 선택할 수 있습니다. 선택한 행을 함께 끌거나 우클릭 메뉴로 옮기고, ⌘Z 한 번으로 모두 되돌릴 수 있습니다. [datarip](https://github.com/datarip) 님께 감사드립니다. ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - 설정 › Zigzag Mini에 'Mini 도구 막대를 사용하지 않을 때 가리기'가 추가되었습니다. 켜기 전까지는 꺼져 있습니다. Mini 윈도우에 페이지 전체가 보이고, 위쪽 가장자리 근처를 가리키면 도구 막대가 내려옵니다. 주소를 편집하거나 페이지에서 찾는 동안에는 내려온 채로 있습니다. 이미 열린 Mini에도 바로 적용되며, 페이지 위에 열린 Mini는 도구 막대가 전과 같습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#979](https://github.com/ZigaoWang/zigzag/issues/979))
 - 설정 › 검색 › 검색 포함에서 명령 막대가 검색할 대상을 고를 수 있습니다: 열린 탭, 즐겨찾기, 고정된 탭, 책갈피, 방문 기록, 보관된 탭, 명령. 기본값은 이전처럼 모두 켜져 있으며, 입력한 주소와 웹 검색은 항상 작동합니다. [datarip](https://github.com/datarip) 님께 감사드립니다. ([#964](https://github.com/ZigaoWang/zigzag/issues/964))
 - SwitchyOmega의 자동 전환처럼 프록시 확장 프로그램의 PAC 스크립트가 이제 작동합니다. 사이트마다 스크립트가 고른 HTTP, HTTPS, SOCKS 프록시를 거치거나 직접 연결하며, 프록시가 응답하지 않으면 목록의 다음 프록시를 시도합니다. 스크립트 오류는 확장 프로그램에 알려지고, 확장 프로그램이 스크립트를 필수로 하지 않았다면 페이지는 직접 연결됩니다. ([#701](https://github.com/ZigaoWang/zigzag/issues/701))

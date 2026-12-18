@@ -17,13 +17,13 @@
 
 ### 新功能
 - Dock 圖示選單裡的「在 Finder 中顯示問題報告」會寫好問題報告並在 Finder 中顯示，視窗或選單列沒反應時也能用。報告也會寫明那一刻點按和按鍵送到了哪裡。 ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
+- ⌘-點擊和 ⇧-點擊可將側邊欄資料夾與分頁及固定頁面一起選取。可一起拖曳選取的列，或透過右鍵選單移動它們，按一次 ⌘Z 即可全部還原。感謝 [datarip](https://github.com/datarip)。([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 
 ## [1.1.0] - 2026-12-18
 
 ### 新功能
 - 在頁面的右鍵選單中選擇「在 Zigzag Mini 中開啟區塊」，可以只讓頁面的一部分保持可見，例如食譜的材料：點一下那部分，它就會在開啟「保持置頂」的 Mini 中開啟，並縮放至視窗大小。Mini 工具列上的「顯示整頁」會帶回其餘部分。感謝 [Lakeland97](https://github.com/Lakeland97)。([#784](https://github.com/ZigaoWang/zigzag/issues/784))
 - 在空間的右鍵選單中選擇「按名稱排序」，會把已固定的資料夾和已固定分頁按名稱排好，資料夾在前，每個資料夾裡面也一樣。已固定的分割顯示保持在一起，按一次 ⌘Z 就能全部還原。感謝 [datarip](https://github.com/datarip)。([#569](https://github.com/ZigaoWang/zigzag/issues/569))
-- ⌘-點擊和 ⇧-點擊可將側邊欄資料夾與分頁及固定頁面一起選取。可一起拖曳選取的列，或透過右鍵選單移動它們，按一次 ⌘Z 即可全部還原。感謝 [datarip](https://github.com/datarip)。([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 - 「設定 › Zigzag Mini」新增「不使用時隱藏 Mini 的工具列」，預設關閉：Mini 視窗顯示整個頁面，指標移到頂部附近時工具列才會降下來。編輯位址或在頁面中尋找時它會一直顯示。已開啟的 Mini 會立即跟著變，頁面上的 Mini 工具列保持原樣。感謝 [Lakeland97](https://github.com/Lakeland97)。([#979](https://github.com/ZigaoWang/zigzag/issues/979))
 - 「設定 › 搜尋 › 搜尋範圍」可以選擇指令列搜尋哪些內容：開啟的分頁、收藏、已釘選分頁、書籤、瀏覽記錄、已封存分頁和指令。預設和以前一樣全部開啟，輸入的網址和網頁搜尋始終可用。感謝 [datarip](https://github.com/datarip)。 ([#964](https://github.com/ZigaoWang/zigzag/issues/964))
 - 代理擴充功能的 PAC 指令碼現在可以使用了，例如 SwitchyOmega 的自動切換：每個網站依指令碼的選擇直接連線，或透過 HTTP、HTTPS、SOCKS 代理，某個代理無法連線時會嘗試清單中的下一個。指令碼出錯會回報給擴充功能，網頁隨後直接連線，除非擴充功能要求必須使用它的指令碼。 ([#701](https://github.com/ZigaoWang/zigzag/issues/701))
