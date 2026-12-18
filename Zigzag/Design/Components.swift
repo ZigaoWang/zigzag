@@ -473,7 +473,8 @@ final class SplitPillButton: NSView {
         pill.wantsLayer = true
         addSubview(pill)
         for segment in [main, more] {
-            segment.layer?.cornerCurve = .continuous
+            // Each part's outer end is half a circle: a continuous curve there leaves flat sides.
+            segment.layer?.cornerCurve = .circular
             segment.paint = { [weak self] in self?.paint() }
             segment.pressChanged = { [weak self] _ in self?.showPressed() }
             pill.addSubview(segment)

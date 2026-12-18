@@ -286,6 +286,17 @@ struct PermissionPromptTests {
         #expect(chosen == [0])
     }
 
+    /// Both parts end in half circles, as a pill button's ends do.
+    @Test func bothPartsEndInHalfCircles() throws {
+        let (window, button) = split { _ in }
+        for segment in [button.main, button.more] {
+            let layer = try #require(segment.layer)
+            #expect(layer.cornerCurve == .circular)
+            #expect(layer.cornerRadius == segment.bounds.height / 2)
+        }
+        _ = window
+    }
+
     /// A finger beside the pill, within its 36pt reach, still lands on the part it's nearest.
     @Test func eachPartTakesAFingerAtItsFullReach() {
         let (window, button) = split { _ in }
