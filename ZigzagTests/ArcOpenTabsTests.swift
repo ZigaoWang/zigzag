@@ -533,3 +533,28 @@ import Testing
         #expect(took < 2)
     }
 }
+
+/// Arc's History files: one that can't be read is a problem to show, never an import of nothing.
+struct ArcHistoryReadTests {
+    private func arcFolder(_ profiles: [String: Data]) throws -> URL {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("arc-history-\(UUID().uuidString)", isDirectory: true)
+        for (name, data) in profiles {
+            let folder = root.appendingPathComponent("User Data/\(name)", isDirectory: true)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try data.write(to: folder.appendingPathComponent("History"))
+        }
+        return root
+    }
+
+    @Test func aHistoryFileThatIsntADatabaseIsAProblem() throws {
+        let root = try arcFolder(["Default": Data("not a database at all, just bytes".utf8)])
+        defer { try? FileManager.default.removeItem(at: root) }
+        #expect(throws: (any Error).self) { try ArcImporter.readHistory(apart: [:], root: root) }
+    }
+
+    @Test func noHistoryFilesIsNothingToImportNotAProblem() throws {
+        let root = try arcFolder([:])
+        defer { try? FileManager.default.removeItem(at: root) }
+        #expect(try ArcImporter.readHistory(apart: [:], root: root).isEmpty)
+    }
+}

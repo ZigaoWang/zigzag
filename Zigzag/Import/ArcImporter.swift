@@ -751,34 +751,42 @@ enum ArcImporter {
 
     /// Arc history per target profile: profiles in `apart` (by folder) to their own, the rest to nil (the importing
     /// profile). Newest visit per page wins.
-    nonisolated static func readHistory(apart: [String: UUID]) throws -> [UUID?: [(URL, String, Int, Date)]] {
-        let userData = arcSupport.appendingPathComponent("User Data", isDirectory: true)
+    /// `root`: another Arc folder, for tests.
+    nonisolated static func readHistory(apart: [String: UUID], root: URL? = nil) throws -> [UUID?: [(URL, String, Int, Date)]] {
+        let userData = (root ?? arcSupport).appendingPathComponent("User Data", isDirectory: true)
         let profiles = ((try? FileManager.default.contentsOfDirectory(atPath: userData.path)) ?? [])
             .filter { $0 == "Default" || $0.hasPrefix("Profile ") }.sorted()
         var newest: [UUID?: [URL: (URL, String, Int, Date)]] = [:]
+        var found = 0, opened = 0
         for profile in profiles {
             let source = userData.appendingPathComponent(profile).appendingPathComponent("History")
             guard FileManager.default.fileExists(atPath: source.path) else { continue }
+            found += 1
+            guard let entries = readHistory(at: source) else { continue }
+            opened += 1
             let target: UUID? = apart[profile]
-            for entry in readHistory(at: source) where newest[target]?[entry.0].map({ $0.3 < entry.3 }) ?? true {
+            for entry in entries where newest[target]?[entry.0].map({ $0.3 < entry.3 }) ?? true {
                 newest[target, default: [:]][entry.0] = entry
             }
         }
+        // Every History file there failed to open: say so rather than import nothing.
+        if found > 0, opened == 0 { throw CocoaError(.fileReadUnknown) }
         return newest.mapValues { $0.values.sorted { $0.3 > $1.3 } }
     }
 
     /// One profile's history, through a private copy with its write-ahead log (Arc keeps the file locked while
     /// running, and the latest visits may be only in the log).
-    nonisolated private static func readHistory(at source: URL) -> [(URL, String, Int, Date)] {
-        guard let reader = SQLiteReader(source) else { return [] }
+    /// nil when the file can't be opened.
+    nonisolated private static func readHistory(at source: URL) -> [(URL, String, Int, Date)]? {
+        guard let reader = SQLiteReader(source) else { return nil }
         var entries: [(URL, String, Int, Date)] = []
         // Chromium time: microseconds since 1601-01-01.
         let epochOffset: Double = 11_644_473_600
-        reader.rows("SELECT url, title, visit_count, last_visit_time FROM urls WHERE hidden = 0 ORDER BY last_visit_time DESC LIMIT 50000") { row in
+        let ran = reader.rows("SELECT url, title, visit_count, last_visit_time FROM urls WHERE hidden = 0 ORDER BY last_visit_time DESC LIMIT 50000") { row in
             guard let url = URL(string: row.string(0)), HistoryStore.shouldRecord(url) else { return }
             let date = Date(timeIntervalSince1970: Double(row.int(3)) / 1_000_000 - epochOffset)
             entries.append((url, row.string(1), Int(row.int(2)), date))
         }
-        return entries
+        return ran ? entries : nil
     }
 }

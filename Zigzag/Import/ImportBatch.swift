@@ -155,11 +155,14 @@ nonisolated final class SQLiteReader {
     }
 
     /// Runs a query and hands each row to the closure.
-    func rows(_ sql: String, _ row: (Row) -> Void) {
+    /// False when the query can't run at all, as on a file that isn't the database it should be.
+    @discardableResult
+    func rows(_ sql: String, _ row: (Row) -> Void) -> Bool {
         var statement: OpaquePointer?
-        guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK else { return }
+        guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK else { return false }
         defer { sqlite3_finalize(statement) }
         while sqlite3_step(statement) == SQLITE_ROW { row(Row(statement: statement)) }
+        return true
     }
 
     struct Row {
