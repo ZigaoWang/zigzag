@@ -370,7 +370,7 @@ struct FolderRowClickTests {
         let two = try #require(Library.shared.folders(in: space).first { $0.name == "Two" }?.id)
         let oneWasOpen = Library.shared.folder(one)?.isOpen
         let twoWasOpen = Library.shared.folder(two)?.isOpen
-        // The page you're on is not picked by a command-click.
+        // The page you're on joins the first ⌘-click, as Finder keeps what's already selected.
         let manager = TabManager(spaceID: space)
         let tab = manager.newTab(url: nil, spaceID: space, select: true)
         defer { tab.close(); manager.invalidate() }
@@ -387,13 +387,13 @@ struct FolderRowClickTests {
         let first = try #require(list.folderRow(one) as? FolderRowView)
         first.onClick?(commandClick())
         #expect(list.marked.contains(.folder(one)))
-        #expect(!list.marked.contains(.tab(tab.id)), "the first ⌘-click picks only the clicked row")
+        #expect(list.marked.contains(.tab(tab.id)), "the first ⌘-click picks the current row too")
         #expect((list.folderRow(one) as? FolderRowView)?.isMarked == true)
         let second = try #require(list.folderRow(two) as? FolderRowView)
         second.onClick?(commandClick())
         #expect(list.marked.contains(.folder(one)))
         #expect(list.marked.contains(.folder(two)))
-        #expect(!list.marked.contains(.tab(tab.id)))
+        #expect(list.marked.count == 3)
         // The rows draw the mark, not only the selection holding them.
         #expect((list.folderRow(one) as? FolderRowView)?.isMarked == true)
         #expect((list.folderRow(two) as? FolderRowView)?.isMarked == true)
@@ -402,8 +402,8 @@ struct FolderRowClickTests {
         #expect(Library.shared.folder(two)?.isOpen == twoWasOpen)
     }
 
-    /// A ⌘-click on a tab row marks only the clicked row, not the current page, and toggles it again.
-    @Test func commandClickingATabRowMarksItOnTheFirstClick() throws {
+    /// A ⌘-click on a tab row picks it with the row of the page you're on; a second one lets both go.
+    @Test func commandClickingATabRowPicksItWithTheCurrentOne() throws {
         let before = Library.shared.snapshot
         defer { Library.shared.restore(before) }
         let space = Library.shared.addSpace(name: "Tab Row Click").id
@@ -423,16 +423,15 @@ struct FolderRowClickTests {
 
         let row = try #require(list.tabRow(other.id) as? TabRowView)
         row.onClick?(commandClick())
-        #expect(list.marked == [.tab(other.id)])
+        #expect(Set(list.marked) == [.tab(tab.id), .tab(other.id)])
         #expect(row.isMarked)
         row.onClick?(commandClick())
-        #expect(list.marked.isEmpty)
+        #expect(list.marked.isEmpty, "one row left picked lets go")
         #expect(!row.isMarked)
     }
 
-    /// Single-clicking the current tab, then ⌘-clicking two live tabs, picks only those two, and a single mark stays
-    /// marked and clears with Esc.
-    @Test func commandClickPicksOnlyClickedRowsAndEscClearsASinglePick() throws {
+    /// ⌘-click on the row you're on with none picked picks nothing; ⌘-clicks add rows, take one out, and Esc lets go.
+    @Test func commandClickTakesAPickedRowOutAndEscLetsGo() throws {
         let before = Library.shared.snapshot
         defer { Library.shared.restore(before) }
         let space = Library.shared.addSpace(name: "Live Row Pick").id
@@ -451,38 +450,24 @@ struct FolderRowClickTests {
         list.delegate = host
         list.reload(animated: false)
 
-        let plain = NSEvent.mouseEvent(with: .leftMouseDown, location: .zero, modifierFlags: [], timestamp: 0,
-                                       windowNumber: 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
         let activeRow = try #require(list.tabRow(active.id) as? TabRowView)
-        activeRow.onClick?(plain)
-        #expect(manager.selectedTab === active)
-        #expect(list.marked.isEmpty)
-        // A ⌘-click on the active tab marks that row itself, and a second ⌘-click takes the mark off.
-        activeRow.onClick?(commandClick())
-        #expect(list.marked == [.tab(active.id)])
-        #expect(activeRow.isMarked)
         activeRow.onClick?(commandClick())
         #expect(list.marked.isEmpty)
-        #expect(!activeRow.isMarked)
         let firstRow = try #require(list.tabRow(first.id) as? TabRowView)
-        firstRow.onClick?(commandClick())
-        #expect(list.marked == [.tab(first.id)])
-        #expect(firstRow.isMarked)
-        #expect(!activeRow.isMarked)
         let secondRow = try #require(list.tabRow(second.id) as? TabRowView)
+        firstRow.onClick?(commandClick())
         secondRow.onClick?(commandClick())
-        #expect(list.marked == [.tab(first.id), .tab(second.id)])
-        #expect(!list.marked.contains(.tab(active.id)))
+        #expect(Set(list.marked) == [.tab(active.id), .tab(first.id), .tab(second.id)])
+        activeRow.onClick?(commandClick())
+        #expect(Set(list.marked) == [.tab(first.id), .tab(second.id)])
+        #expect(!activeRow.isMarked)
         let esc = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0,
                                    context: nil, characters: "\u{1b}", charactersIgnoringModifiers: "\u{1b}",
                                    isARepeat: false, keyCode: 53)!
         list.keyDown(with: esc)
         #expect(list.marked.isEmpty)
-        firstRow.onClick?(commandClick())
-        #expect(list.marked == [.tab(first.id)])
-        list.keyDown(with: esc)
-        #expect(list.marked.isEmpty)
     }
+
     /// A pinned page and a folder from elsewhere resolve against this list's pinned rows, the line's value and the
     /// drop's value being the one `SidebarDrop`.
     @Test func aPinnedPageAndAFolderFromElsewhereResolveInThisList() throws {

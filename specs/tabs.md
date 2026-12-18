@@ -616,11 +616,11 @@
   Test: MiniPlayerDockTests.theDockedVideosRowAlwaysShows
 
 ## Picked rows
-- ⌘-click a row → it alone is picked. The row of the page you're on does not join the pick. A plain click selects and opens a row without picking it. ⌘-click toggles a picked row, and Shift-click extends from the anchor or clicked row.
+- ⌘-click a row, a folder's too → it joins the picked rows; with none picked yet, the row of the page you're on joins as well, as Finder keeps what's already selected. ⌘-click a picked row → it leaves them, and fewer than two let go. ⇧-click → every row from the last ⌘-clicked one, or the page you're on, to here.
   Test: FolderRowClickTests.commandClickingFolderRowsPicksThem
-  Test: FolderRowClickTests.commandClickingATabRowMarksItOnTheFirstClick
-  Test: FolderRowClickTests.commandClickPicksOnlyClickedRowsAndEscClearsASinglePick
-- ⌫, ⌦ or ⌘⌫ with rows picked → picked tabs close and picked pinned pages are removed, once per press.
+  Test: FolderRowClickTests.commandClickingATabRowPicksItWithTheCurrentOne
+  Test: FolderRowClickTests.commandClickTakesAPickedRowOutAndEscLetsGo
+- ⌫, ⌦ or ⌘⌫ with two or more rows picked → picked tabs close and picked pinned pages are removed, once per press.
   Test: SidebarDeleteKeyTests.deleteClosesPickedRowsOnceAndOnlyWhilePicked
 - A press on empty sidebar space, below the rows or anywhere blank under the address, also one that goes on to drag the window → the picked rows let go; nothing opens or scrolls. ⌘- and ⇧-presses there keep them, and a double-click there still does what Settings says.
   Test: EverydayFlowsTests.aPressOnEmptySidebarSpaceLetsGoOfPickedRows
