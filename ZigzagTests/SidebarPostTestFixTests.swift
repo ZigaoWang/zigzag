@@ -123,12 +123,7 @@ struct SidebarPostTestFixTests {
         let starting = Library.shared.snapshot
         manager.showSpaceKeepingPage(other)
         controller.listMovePickedToSpace([.folder(first.id), .folder(second.id)], spaceID: other)
-        let sheet = try #require(controller.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }.last,
-                                 "moving picked rows across profiles asks once")
-        #expect(controller.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }.count == 1)
-        #expect(Library.shared.spaceID(ofFolder: first.id) == space, "nothing moves before the answer")
-        #expect(Library.shared.spaceID(ofFolder: second.id) == space)
-        sheet.debugConfirm()
+        #expect(controller.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }.isEmpty, "nothing loaded, nothing asked")
         #expect(Library.shared.spaceID(ofFolder: first.id) == other)
         #expect(Library.shared.spaceID(ofFolder: second.id) == other)
         controller.sidebarUndo.undo()
@@ -154,10 +149,7 @@ struct SidebarPostTestFixTests {
         manager.showSpaceKeepingPage(other)
         let drop = SidebarDrop(section: .bookmarks, index: 0, folder: nil, place: .gap(above: nil, below: nil, depth: 0))
         controller.listMovePicked([.folder(first.id), .folder(second.id)], around: .folder(first.id), to: drop, in: other)
-        let sheet = try #require(controller.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }.last,
-                                 "picked rows across profiles ask first")
-        #expect(Library.shared.folders(in: other).isEmpty, "nothing moves before the answer")
-        sheet.debugConfirm()
+        #expect(controller.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }.isEmpty, "nothing loaded, nothing asked")
         #expect(Library.shared.folders(in: other).map(\.id) == [first.id, second.id])
         controller.sidebarUndo.undo()
         #expect(Library.shared.snapshot == starting)
@@ -182,10 +174,7 @@ struct SidebarPostTestFixTests {
         manager.showSpaceKeepingPage(other)
         let items: [SidebarItem] = [.bookmark(first.id), .bookmark(second.id)]
         controller.listMovePickedToTabs(items, at: 0, in: other, from: space)
-        let sheet = try #require(controller.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }.last,
-                                 "picked rows turned into tabs across profiles ask first")
-        #expect(Library.shared.bookmarks(in: space).count == 2, "nothing moves before the answer")
-        sheet.debugConfirm()
+        #expect(controller.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }.isEmpty, "nothing loaded, nothing asked")
         #expect(manager.tabs(in: other).map(\.title) == ["Tabs First", "Tabs Second"])
         #expect(Library.shared.bookmarks(in: space).isEmpty)
         controller.sidebarUndo.undo()
@@ -218,8 +207,8 @@ struct SidebarPostTestFixTests {
     }
 
 
-    /// A picked folder and page dropped on another profile's pinned rows land like the cross-window set, with the
-    /// same order and subtree, and one undo.
+    /// A picked folder and page dropped on another profile's pinned rows after the dot switch land like the
+    /// cross-window set, with the same order and subtree, and one undo; with nothing loaded, nothing asks.
     @Test func aPickedFolderAndPageAfterTheDotSwitchLandLikeACrossWindowSet() throws {
         let before = Library.shared.snapshot
         defer { Library.shared.restore(before) }
@@ -259,9 +248,7 @@ struct SidebarPostTestFixTests {
         let drop = try #require(list1.externalHover(at: window1.convertPoint(toScreen: seam1), allowsPinned: true,
                                                    carrying: .folder(sourceFolder.id)))
         _ = target1.listMovePickedToWindow(items, around: .folder(sourceFolder.id), to: drop, from: source1)
-        let sheet1 = try #require(target1.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }.last,
-                                  "a cross-window picked set across profiles asks once")
-        sheet1.debugConfirm()
+        #expect(target1.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }.isEmpty)
         let crossTree = pinnedTree(in: other)
         #expect(crossTree.contains("folder:Source"))
         #expect(crossTree.contains("page:S4"))
@@ -291,10 +278,7 @@ struct SidebarPostTestFixTests {
         let seam2 = try rowGapPoint(in: targetList, above: "pin:T2", below: "pin:T0", x: 2)
         finger.move(to: seam2)
         finger.release(at: seam2)
-        let sheet2 = try #require(source2.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }.last,
-                                  "a dot-switched picked set across profiles asks once")
-        #expect(source2.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }.count == 1)
-        sheet2.debugConfirm()
+        #expect(source2.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }.isEmpty)
         let dotTree = pinnedTree(in: other)
         #expect(dotTree == crossTree, "same landing, order and subtree as a cross-window picked set")
         source2.sidebarUndo.undo()
