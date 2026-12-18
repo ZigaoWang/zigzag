@@ -5,6 +5,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
+### Fixed
+- With iCloud storage full, Settings now keeps saying iCloud is full. Before, it could switch to saying it couldn't reach iCloud, which sent you looking at your connection instead of your storage.
+
 ## [1.1.0] - 2026-12-18
 
 ### New

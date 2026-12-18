@@ -4,6 +4,9 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
+### Naprawiono
+- Gdy pamięć iCloud jest pełna, Ustawienia teraz cały czas to mówią. Wcześniej mogły przejść na „Nie można połączyć się z iCloud”, przez co sprawdzało się połączenie zamiast pamięci.
+
 ## [1.1.0] - 2026-12-18
 
 ### Nowe

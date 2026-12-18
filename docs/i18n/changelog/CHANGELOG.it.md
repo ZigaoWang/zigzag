@@ -4,6 +4,9 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ## [Unreleased]
 
+### Correzioni
+- Con lo spazio iCloud esaurito, le Impostazioni ora continuano a dirlo. Prima potevano passare a «Impossibile raggiungere iCloud», facendo controllare la connessione invece dello spazio.
+
 ## [1.1.0] - 2026-12-18
 
 ### Novità

@@ -4,6 +4,9 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
+### Behoben
+- Ist der iCloud-Speicher voll, sagen die Einstellungen jetzt weiterhin „iCloud-Speicher ist voll“. Vorher konnten sie zu „iCloud ist nicht erreichbar“ wechseln, sodass man die Verbindung statt des Speichers prüfte.
+
 ## [1.1.0] - 2026-12-18
 
 ### Neu

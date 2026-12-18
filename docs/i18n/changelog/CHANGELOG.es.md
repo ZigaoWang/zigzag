@@ -4,6 +4,9 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ## [Unreleased]
 
+### Correcciones
+- Con el almacenamiento de iCloud lleno, Ajustes ahora sigue diciendo que el almacenamiento de iCloud está lleno. Antes podía pasar a decir que no se podía conectar con iCloud, y uno revisaba la conexión en vez del almacenamiento.
+
 ## [1.1.0] - 2026-12-18
 
 ### Nuevo

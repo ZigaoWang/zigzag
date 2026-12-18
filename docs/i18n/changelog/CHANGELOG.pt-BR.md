@@ -4,6 +4,9 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
+### Corrigido
+- Com o armazenamento do iCloud cheio, os Ajustes agora continuam dizendo isso. Antes, podiam passar a dizer que não era possível acessar o iCloud, e você ia verificar a conexão em vez do armazenamento.
+
 ## [1.1.0] - 2026-12-18
 
 ### Novo

@@ -4,6 +4,9 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
+### Opgelost
+- Is de iCloud-opslag vol, dan blijven de instellingen dat nu zeggen. Eerder konden ze overgaan op ‘Kan iCloud niet bereiken’, zodat je je verbinding controleerde in plaats van je opslag.
+
 ## [1.1.0] - 2026-12-18
 
 ### Nieuw

@@ -915,6 +915,12 @@ final class ICloudSync {
         case .networkFailure, .networkUnavailable, .serviceUnavailable, .requestRateLimited, .zoneBusy,
              .serverRejectedRequest, .internalError, .serverResponseLost: return .offline
         case .managedAccountRestricted: return .restricted
+        case .partialFailure:
+            // A save's partial failure: one record refused for a full iCloud means iCloud is full, not unreachable.
+            let inner = (error.partialErrorsByItemID ?? [:]).values.compactMap { $0 as? CKError }
+            if inner.contains(where: { $0.code == .quotaExceeded }) { return .full }
+            if inner.contains(where: { $0.code == .notAuthenticated }) { return .notSignedIn }
+            return nil
         default: return nil
         }
     }

@@ -2190,6 +2190,16 @@ extension SyncLibrary {
         #expect(ICloudSync.status(for: CKError(.quotaExceeded)) == .full)
     }
 
+    /// A save refused for a full iCloud arrives inside a partial failure: it says iCloud is full, not unreachable.
+    @Test func aFullICloudInsideAPartialFailureSaysFull() {
+        func partial(_ code: CKError.Code) -> CKError {
+            CKError(.partialFailure, userInfo: [CKPartialErrorsByItemIDKey: [CKRecord.ID(recordName: "claim"): CKError(code)]])
+        }
+        #expect(ICloudSync.status(for: partial(.quotaExceeded)) == .full)
+        #expect(ICloudSync.status(for: partial(.notAuthenticated)) == .notSignedIn)
+        #expect(ICloudSync.status(for: partial(.serverRecordChanged)) == nil)
+    }
+
     @Test func theNetworkComingBackTriesAtOnceButNotInALoop() {
         let waits = Waits()
         let retry = makeRetry(waits)

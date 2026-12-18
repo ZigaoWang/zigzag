@@ -4,6 +4,9 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
+### Düzeltmeler
+- iCloud saklama alanı dolduğunda Ayarlar artık bunu söylemeye devam ediyor. Önceden “iCloud’a ulaşılamıyor” demeye geçebiliyordu; bu da saklama alanı yerine bağlantıyı kontrol ettiriyordu.
+
 ## [1.1.0] - 2026-12-18
 
 ### Yeni Özellikler

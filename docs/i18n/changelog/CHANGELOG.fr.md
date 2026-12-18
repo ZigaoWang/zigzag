@@ -4,6 +4,9 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
+### Corrections
+- Quand le stockage iCloud est saturé, les Réglages l’indiquent désormais jusqu’au bout. Avant, ils pouvaient passer à « Impossible de joindre iCloud », ce qui faisait vérifier la connexion plutôt que le stockage.
+
 ## [1.1.0] - 2026-12-18
 
 ### Nouveautés
