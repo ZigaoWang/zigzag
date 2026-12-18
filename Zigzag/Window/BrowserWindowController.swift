@@ -6090,23 +6090,13 @@ extension BrowserWindowController {
             grid.isDropTarget = false
             return false
         }
-        // A little past its last row, as the favorites' grid; its top is the line's. The pinned grid lives inside the
-        // favorites' scroll view, where `visibleRect` reaches over the favorites above it, so clip to its own bounds.
-        let shown = visibleBounds(of: grid)
+        // A little past its last row, as the favorites' grid; its top is the line's.
+        let shown = grid.convert(grid.visibleRect, to: nil)
         let zone = NSRect(x: shown.minX, y: shown.minY - Tokens.Space.x2, width: shown.width, height: shown.height + Tokens.Space.x2)
         let over = !shown.isEmpty && zone.contains(windowPoint)
         grid.isDropTarget = over
         if over { grid.hoverDrop(at: windowPoint, carrying: carrying) }
         return over
-    }
-
-    /// The part of a grid on show, in window points, clipped to both the grid and its scroll view.
-    private func visibleBounds(of view: NSView) -> NSRect {
-        var rect = view.bounds
-        if let scroll = view.enclosingScrollView {
-            rect = rect.intersection(view.convert(scroll.contentView.bounds, from: scroll.contentView))
-        }
-        return view.convert(rect, to: nil)
     }
 
     /// Rows let go over the pinned tiles: pinned at the bar, out of folders, or split with a tile.
