@@ -12,6 +12,7 @@
 ### 修正
 - 用 Esc 或點按卡片旁邊來關閉從螢幕邊緣拉出的側邊欄時，鍵盤會回到面板出現前在用的 App，而不是把瀏覽器視窗帶到前面。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
 - 開啟「雙指捏合以顯示所有分頁」時，在頁面上不使用捏合的部分（例如地圖上的搜尋欄位）捏合，現在會顯示所有分頁。會隨捏合縮放的地圖仍會自己保留捏合。感謝 [Lakeland97](https://github.com/Lakeland97)。([#986](https://github.com/ZigaoWang/zigzag/issues/986))
+- 「在 Zigzag Mini 中開啟區塊」現在只嚴格裁剪到頁面上選取的部分：Mini 保留自己的頁面副本，不改動原來的分頁及其頁面，讓網頁檢視保持視窗大小，並在視窗改變大小或頁面自行移動、捲動時跟隨該元素。較高的元素從其左上角開始裁剪，捲動到頁面底部受限時仍與元素對齊，工具列上的「顯示整頁」會恢復整個頁面。感謝 [Lakeland97](https://github.com/Lakeland97)。([#784](https://github.com/ZigaoWang/zigzag/issues/784))
 
 ## [1.1.0] - 2026-12-18
 

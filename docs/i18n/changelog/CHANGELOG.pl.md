@@ -7,6 +7,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 ### Naprawiono
 - Zamknięcie paska bocznego z krawędzi ekranu klawiszem Esc lub kliknięciem obok jego karty oddaje klawiaturę aplikacji, która była na wierzchu przed wysunięciem panelu, zamiast wysuwać na wierzch okno przeglądarki. Dzięki [Lakeland97](https://github.com/Lakeland97). ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
 - Gdy opcja Zsuń palce, aby pokazać wszystkie karty jest włączona, zsunięcie palców nad częścią strony, która nie korzysta z tego gestu, np. nad polem wyszukiwania na mapie, pokazuje teraz wszystkie karty. Mapa, która przybliża się tym gestem, nadal zatrzymuje go dla siebie. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#986](https://github.com/ZigaoWang/zigzag/issues/986))
+- „Otwórz sekcję w Zigzag Mini” przycina teraz ściśle do wybranej części strony: Mini zachowuje własną kopię strony, pozostawiając nietkniętą kartę źródłową i jej stronę, utrzymuje widok sieciowy w rozmiarze okna i podąża za elementem, gdy okno zmienia rozmiar lub strona sama się przesuwa albo przewija. Wysokie elementy są przycinane od lewego górnego rogu, przewijanie zatrzymujące się na końcu strony nadal wyrównuje się do elementu, a „Pokaż całą stronę” przywraca całą stronę. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#784](https://github.com/ZigaoWang/zigzag/issues/784))
 
 ## [1.1.0] - 2026-12-18
 

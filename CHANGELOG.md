@@ -8,6 +8,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 ### Fixed
 - Closing the sidebar from the screen edge with Esc or by clicking beside its card gives the keyboard back to the app that was in front before the panel came out, instead of bringing the browser window forward. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
 - With Pinch to Show All Tabs on, pinching in over a part of a page that doesn't use the pinch, like a search field over a map, opens Show All Tabs. A map that zooms with the pinch still keeps it. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#986](https://github.com/ZigaoWang/zigzag/issues/986))
+- Open Section in Zigzag Mini now crops strictly to the picked part of the page: the Mini keeps its own copy of the page, leaving the source tab and its page untouched, keeps the page's web view at the window's size, and follows the element when the window resizes or the page moves or scrolls itself. Tall elements are clipped from their top-left edge, a page whose scroll clamps still lines up with the element, and Show the Whole Page brings back the whole page. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#784](https://github.com/ZigaoWang/zigzag/issues/784))
 
 ## [1.1.0] - 2026-12-18
 

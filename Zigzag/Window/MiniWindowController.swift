@@ -176,6 +176,18 @@ private final class OneShot {
     }
 }
 
+/// Hears the section page's observer script in Zigzag's own script world: DOM, layout and scroll changes that can
+/// move the section's element. Each Mini has its own handler name, so pages never share one.
+@MainActor
+final class MiniSectionPageObserver: NSObject, WKScriptMessageHandler {
+    weak var owner: MiniWindowController?
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.frameInfo.isMainFrame, let owner, message.webView === owner.tab.webView else { return }
+        owner.sectionPageChanged()
+    }
+}
+
 final class MiniWindowController: NSWindowController, NSWindowDelegate {
     /// The last to be asked about a key: one nothing took goes by quietly (`QuietKeys`).
     override func noResponder(for eventSelector: Selector) {
@@ -239,8 +251,24 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     private var sectionFollows = true
     /// Counts sections shown and ended, so an answer from an older page can't frame a newer one.
     private var sectionGeneration = 0
-    /// Where a follow is due, while the window is being resized.
+    /// Where a follow is due, while the window is being resized or the page is moving.
     private var followWork: DispatchWorkItem?
+    /// The last measured element box and magnification applied as the crop.
+    private var sectionBox: CGRect?
+    private var sectionScale: CGFloat?
+    /// One zoom press, applied on the next follow; Actual Size and a resize return to the fit.
+    private var requestedSectionScale: CGFloat?
+    /// Counts follows, so a newer follow or a user scroll discards an older answer.
+    private var followToken = 0
+    /// This Mini's handler for the section page's observer script, unique so handlers never collide.
+    private let sectionObserverName = "zigzagSectionChanged." + UUID().uuidString
+    private lazy var sectionPageObserver: MiniSectionPageObserver = {
+        let observer = MiniSectionPageObserver()
+        observer.owner = self
+        return observer
+    }()
+    /// The page whose document has the section observer running, and its message handler.
+    private weak var sectionObservedWebView: BrowserWebView?
     /// A preview of a tab whose page isn't running: it shows the tab's card and never takes its page.
     /// A preview that started without its page, showing the asleep card. It ends when the page is woken here.
     private(set) var startedWithoutPage: Bool
@@ -1535,7 +1563,8 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
                 endSection(resettingPage: true)
             } else if change == .document || change == .webView {
                 sectionFollows = true
-                if change == .webView { watchSectionScrolling() }
+                requestedSectionScale = nil
+                watchSectionScrolling()
                 followSection()
             } else if change == .loading || change == .navigation {
                 followSection()
@@ -1790,6 +1819,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
          "strip": strip.debugFrames, "webViewHere": tab.webView?.window === window, "movedOut": movedOut,
          "loading": tab.isLoading, "alpha": window?.alphaValue ?? 0,
          "section": section != nil, "sectionLoaded": sectionHasLoaded,
+         "sectionCropped": sectionCrop != nil, "sectionScale": sectionCrop?.scale ?? 0,
          "sectionButton": !strip.wholePageButton.isHidden,
          "magnification": tab.webView?.magnification ?? 0, "pageZoom": tab.webView?.pageZoom ?? 0,
          "fullScreenAuxiliary": window?.collectionBehavior.contains(.fullScreenAuxiliary) == true, "glass": root.debugGlass]
@@ -2046,15 +2076,22 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         }
     }
 
-    /// Keeps a part of the page in view: asks the page where the element is, scales it to fill the window with
-    /// magnification (which, unlike `pageZoom`, doesn't lay the page out again), and scrolls to it (#784).
+    /// Keeps a part of the page in view as a strict crop: asks the page where the element is, scales the room-sized
+    /// page with magnification anchored at its top left, scrolls it there, reads back the element's measured
+    /// viewport box (catching clamped scroll) and clips the card to that box (#784).
     func showSection(_ section: MiniSection, from url: URL? = nil) {
         self.section = section
         sectionURL = url ?? tab.url
         sectionHasLoaded = false
         sectionFollows = true
+        requestedSectionScale = nil
+        sectionBox = nil
+        sectionScale = nil
         sectionGeneration &+= 1
+        followToken &+= 1
         followWork?.cancel()
+        followWork = nil
+        root.card.setSectionCrop(nil)
         watchSectionScrolling()
         refreshStrip()
         root.layoutSubtreeIfNeeded()
@@ -2079,9 +2116,18 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         sectionURL = nil
         sectionHasLoaded = false
         sectionFollows = true
+        requestedSectionScale = nil
+        sectionBox = nil
+        sectionScale = nil
         sectionGeneration &+= 1
+        followToken &+= 1
         followWork?.cancel()
         followWork = nil
+        stopObservingSectionPage()
+        tab.webView?.onUserScroll = nil
+        root.card.setSectionCrop(nil)
+        root.card.needsLayout = true
+        root.layoutSubtreeIfNeeded()
         refreshStrip()
         if resettingPage { tab.webView?.magnification = 1 }
     }
@@ -2102,47 +2148,141 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         return CGSize(width: bounds.width, height: max(0, bounds.height - Tokens.Metric.miniStripHeight))
     }
 
-    /// A scroll of the page is the user's: resizing then leaves the page where they scrolled it.
+    private var sectionCrop: MiniSectionCrop? { root.card.sectionCrop }
+
+    private static func clampedSectionScale(_ scale: CGFloat) -> CGFloat {
+        let range = MiniSection.magnificationRange
+        return min(max(scale, CGFloat(range.lowerBound)), CGFloat(range.upperBound))
+    }
+
+    /// A scroll of the page is the user's: resizing then leaves the page where they scrolled it. Also puts the page
+    /// observer in place for this document.
     private func watchSectionScrolling() {
         tab.webView?.onUserScroll = { [weak self] in
             guard let self, self.section != nil, self.sectionFollows else { return }
             self.sectionFollows = false
+            self.requestedSectionScale = nil
             self.followWork?.cancel()
             self.followWork = nil
+            self.followToken &+= 1
         }
+        observeSectionPage()
+    }
+
+    /// Watches the page the section is in, so movement made by the page itself (lazy content, fonts, a reflow, or a
+    /// scroll it runs) is followed. Reinstalled for each document and web view.
+    private func observeSectionPage() {
+        let current = tab.webView
+        if let previous = sectionObservedWebView {
+            previous.configuration.userContentController.removeScriptMessageHandler(forName: sectionObserverName,
+                                                                                   contentWorld: .defaultClient)
+            if previous !== current { previous.runOwnScript(MiniSection.stopObservingScript) }
+        }
+        sectionObservedWebView = nil
+        guard section != nil, let webView = current else { return }
+        let content = webView.configuration.userContentController
+        content.add(sectionPageObserver, contentWorld: .defaultClient, name: sectionObserverName)
+        sectionObservedWebView = webView
+        webView.runOwnScript(MiniSection.observeScript(handler: sectionObserverName))
+    }
+
+    private func stopObservingSectionPage() {
+        if let webView = sectionObservedWebView {
+            webView.configuration.userContentController.removeScriptMessageHandler(forName: sectionObserverName,
+                                                                                   contentWorld: .defaultClient)
+            webView.runOwnScript(MiniSection.stopObservingScript)
+        }
+        sectionObservedWebView = nil
+    }
+
+    /// The page changed around the element (layout, lazy content, a scroll it made itself): follow it again after
+    /// the changes settle, unless the user took over scrolling.
+    func sectionPageChanged() {
+        guard section != nil, sectionFollows else { return }
+        scheduleFollow(after: 0.15)
+    }
+
+    /// Follows after the window or page settles, coalescing bursts of changes into one follow.
+    private func scheduleFollow(after delay: TimeInterval) {
+        guard section != nil, sectionFollows else { return }
+        followWork?.cancel()
+        let generation = sectionGeneration
+        let work = DispatchWorkItem { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, self.sectionGeneration == generation, self.section != nil, self.sectionFollows else { return }
+                self.followSection()
+            }
+        }
+        followWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
     }
 
     /// Asks the page where the element is now and frames it. A page that draws its content after loading answers
     /// nothing at first, so it's asked again; a section that's gone leaves the whole page showing.
     private func followSection(tries: Int = 0) {
         guard let section, sectionFollows, let webView = tab.webView else { return }
+        followWork?.cancel()
+        followWork = nil
         let generation = sectionGeneration
+        followToken &+= 1
+        let token = followToken
         guard sectionViewport.width > 1, sectionViewport.height > 1 else {
-            retryFollowingSection(tries: tries, generation: generation)
+            retryFollowingSection(tries: tries, generation: generation, token: token)
             return
         }
         // Zigzag's own world: page code can't answer for the element or see the selector.
         webView.runOwnScript(MiniSection.layoutScript(for: section.selector)) { [weak self] result in
             MainActor.assumeIsolated {
-                guard let self, self.sectionGeneration == generation, self.section != nil, self.sectionFollows,
-                      let webView = self.tab.webView else { return }
+                guard let self, self.sectionGeneration == generation, self.followToken == token,
+                      self.section != nil, self.sectionFollows, let webView = self.tab.webView else { return }
                 guard case .success(let answer) = result, let place = MiniSection.place(answer) else {
-                    self.retryFollowingSection(tries: tries, generation: generation)
+                    self.retryFollowingSection(tries: tries, generation: generation, token: token)
                     return
                 }
-                webView.magnification = CGFloat(MiniSection.magnification(for: place.size, in: self.sectionViewport))
+                let fit = CGFloat(MiniSection.magnification(for: place.size, in: self.sectionViewport))
+                let scale = Self.clampedSectionScale(self.requestedSectionScale ?? fit)
+                webView.setMagnification(scale, centeredAt: .zero)
                 // Scroll positions are the page's own CSS pixels, which magnification leaves alone.
-                webView.runOwnScript("window.scrollTo(\(Int(place.minX)), \(Int(place.minY)))")
-                self.sectionURL = self.tab.url
-                self.sectionHasLoaded = true
+                webView.runOwnScript(MiniSection.scrollScript(to: place)) { [weak self] _ in
+                    MainActor.assumeIsolated {
+                        guard let self, self.sectionGeneration == generation, self.followToken == token,
+                              self.section != nil, self.sectionFollows, let webView = self.tab.webView else { return }
+                        // Read the box back after scrolling: the page's scroll can clamp at its edges, or move the
+                        // element itself while scrolling. The measured viewport box is the crop.
+                        webView.runOwnScript(MiniSection.measureScript(for: section.selector)) { [weak self] result in
+                            MainActor.assumeIsolated {
+                                guard let self, self.sectionGeneration == generation, self.followToken == token,
+                                      self.section != nil, self.sectionFollows, let webView = self.tab.webView else { return }
+                                guard case .success(let answer) = result, let box = MiniSection.viewportPlace(answer) else {
+                                    self.retryFollowingSection(tries: tries, generation: generation, token: token)
+                                    return
+                                }
+                                self.applySection(box: box, scale: scale)
+                                self.requestedSectionScale = nil
+                                self.sectionURL = self.tab.url
+                                self.sectionHasLoaded = true
+                            }
+                        }
+                    }
+                }
             }
         }
     }
 
+    /// Applies the measured strict crop to the card and lays it out. The page's web view stays the room's size;
+    /// only its magnification and the holder's offset in the clipped box change.
+    private func applySection(box: CGRect, scale: CGFloat) {
+        sectionBox = box
+        sectionScale = scale
+        root.card.setSectionCrop(MiniSectionCrop(element: box, scale: scale))
+        root.card.needsLayout = true
+        root.layoutSubtreeIfNeeded()
+    }
+
     /// Keeps asking while the page draws itself. Once it has loaded and still has nothing that matches, the section
     /// is gone: the whole page shows instead.
-    private func retryFollowingSection(tries: Int, generation: Int) {
-        guard sectionGeneration == generation, section != nil, sectionFollows else { return }
+    private func retryFollowingSection(tries: Int, generation: Int, token: Int) {
+        guard sectionGeneration == generation, followToken == token, section != nil, sectionFollows else { return }
         let waiting = tab.isLoading || tab.webView?.url == nil
         // A page that never finishes loading is asked for at most 30 seconds.
         if (!waiting && tries >= 12) || tries >= 60 {
@@ -2152,14 +2292,15 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         }
         let next = tries + 1
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
-            guard let self, self.sectionGeneration == generation, self.section != nil, self.sectionFollows else { return }
+            guard let self, self.sectionGeneration == generation, self.followToken == token,
+                  self.section != nil, self.sectionFollows else { return }
             self.followSection(tries: next)
         }
     }
 
     @objc func zoomIn(_ sender: Any?) {
         if section != nil, let webView = tab.webView {
-            setSectionMagnification(ZoomLevels.step(webView.magnification, by: 1))
+            setSectionMagnification(ZoomLevels.step(requestedSectionScale ?? sectionScale ?? webView.magnification, by: 1))
             return
         }
         guard !tab.zoomPDF(1), let webView = tab.webView else { return }
@@ -2168,7 +2309,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
 
     @objc func zoomOut(_ sender: Any?) {
         if section != nil, let webView = tab.webView {
-            setSectionMagnification(ZoomLevels.step(webView.magnification, by: -1))
+            setSectionMagnification(ZoomLevels.step(requestedSectionScale ?? sectionScale ?? webView.magnification, by: -1))
             return
         }
         guard !tab.zoomPDF(-1), let webView = tab.webView else { return }
@@ -2177,6 +2318,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
 
     @objc func actualSize(_ sender: Any?) {
         if section != nil {
+            requestedSectionScale = nil
             sectionFollows = true
             followSection()
             return
@@ -2186,11 +2328,12 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         tab.webView?.magnification = 1
     }
 
-    /// The zoom buttons scale what a section shows, not the page's layout, and never save a site zoom for it.
+    /// The zoom buttons scale what a section shows, not the page's layout, and never save a site zoom for it. One
+    /// press applies on the next follow and is then forgotten; a resize or Actual Size returns to the fit.
     private func setSectionMagnification(_ zoom: CGFloat) {
-        guard let webView = tab.webView else { return }
-        let range = MiniSection.magnificationRange
-        webView.magnification = min(max(zoom, CGFloat(range.lowerBound)), CGFloat(range.upperBound))
+        sectionFollows = true
+        requestedSectionScale = Self.clampedSectionScale(zoom)
+        followSection()
     }
 
     /// The same zoom a tab keeps for the site, so the page looks the same once it moves into Zigzag.
@@ -2255,6 +2398,9 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     func windowWillClose(_ notification: Notification) {
         followWork?.cancel()
         followWork = nil
+        followToken &+= 1
+        stopObservingSectionPage()
+        tab.webView?.onUserScroll = nil
         // Closed from the keyboard, a menu or the app quitting while docked: the dim and the host's record go with it.
         if isDockedInPage {
             onInPageMiniClosed?()
@@ -2304,19 +2450,13 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     }
 
     /// A section follows its element as the window is resized: the page is scaled and scrolled again, rather than
-    /// showing more or less of it. Waits for the drag to settle, since every step would ask the page.
+    /// showing more or less of it, back at the fit rather than a zoom press. Waits for the drag to settle, since
+    /// every step would ask the page.
     func windowDidResize(_ notification: Notification) {
-        guard section != nil, sectionFollows else { return }
-        followWork?.cancel()
-        let generation = sectionGeneration
-        let work = DispatchWorkItem { [weak self] in
-            MainActor.assumeIsolated {
-                guard let self, self.sectionGeneration == generation else { return }
-                self.followSection()
-            }
-        }
-        followWork = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: work)
+        guard section != nil else { return }
+        requestedSectionScale = nil
+        guard sectionFollows else { return }
+        scheduleFollow(after: 0.15)
     }
 
     /// Remember the manual size for the next one.

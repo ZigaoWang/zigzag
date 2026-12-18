@@ -7,6 +7,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 ### Corrigido
 - Fechar a barra lateral pela borda da tela com Esc ou clicando ao lado do cartão devolve o teclado ao app que estava em primeiro plano antes de o painel aparecer, em vez de trazer a janela do navegador para a frente. Obrigado a [Lakeland97](https://github.com/Lakeland97). ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
 - Com Pinçar para mostrar todas as abas ativado, pinçar sobre uma parte da página que não usa a pinça, como um campo de busca sobre um mapa, agora mostra todas as abas. Um mapa que dá zoom com a pinça continua ficando com ela. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#986](https://github.com/ZigaoWang/zigzag/issues/986))
+- “Abrir seção no Zigzag Mini” agora recorta estritamente a parte escolhida da página: o Mini mantém sua própria cópia da página, deixando a aba de origem e sua página intactas, mantém a visualização da web no tamanho da janela e acompanha o elemento quando a janela muda de tamanho ou a página se move ou rola por conta própria. Elementos altos são recortados pelo canto superior esquerdo, a rolagem limitada no fim da página continua alinhada ao elemento e “Mostrar a página inteira” traz a página inteira de volta. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#784](https://github.com/ZigaoWang/zigzag/issues/784))
 
 ## [1.1.0] - 2026-12-18
 

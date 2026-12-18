@@ -71,6 +71,57 @@ private final class PickerMessageRecorder: NSObject, WKScriptMessageHandler {
         #expect(MiniSection.place(nil) == nil)
     }
 
+    /// After scrolling, the element's actual box in the viewport is what the page holder is offset by. This catches
+    /// scroll clamping at the page edges and keeps the clip exact.
+    @Test func theMeasuredViewportBoxIsReadBack() throws {
+        let box = try #require(MiniSection.viewportPlace(#"{"left":0,"top":50,"width":300,"height":200}"#))
+        #expect(box == CGRect(x: 0, y: 50, width: 300, height: 200))
+        #expect(MiniSection.viewportPlace("null") == nil)
+        #expect(MiniSection.viewportPlace(nil) == nil)
+        #expect(MiniSection.viewportPlace(#"{"left":0,"width":300,"height":200}"#) == nil)
+        #expect(MiniSection.viewportPlace(#"{"left":0,"top":0,"width":0,"height":200}"#) == nil)
+    }
+
+    /// The strict crop is the measured element box scaled and centered in the card. The page holder is offset so
+    /// the element's rendered box fills the clipped box from its top left, not some other part of the page.
+    @Test func theElementBoxIsTheStrictCropAndThePageIsOffsetInsideIt() {
+        let crop = MiniSectionCrop(element: CGRect(x: 40, y: 120, width: 300, height: 200), scale: 2)
+        let content = NSRect(x: 10, y: 20, width: 800, height: 600)
+        let layout = PageCardView.sectionCropLayout(crop: crop, in: content)
+        // 600 x 400 centered in the room: x 10 + 100, y 20 + 100.
+        #expect(layout.frame == NSRect(x: 110, y: 120, width: 600, height: 400))
+        // The holder stays the room's own size; its origin offsets the measured viewport box inside the clip.
+        #expect(layout.holder.size == content.size)
+        #expect(layout.holder.origin == NSPoint(x: -80, y: 40))
+        // In the clipped box's coordinates the measured element fills the box from its top left.
+        let elementLeft = layout.holder.minX + crop.element.minX * crop.scale
+        let elementBottom = layout.holder.minY + layout.holder.height - (crop.element.minY + crop.element.height) * crop.scale
+        let elementTop = layout.holder.minY + layout.holder.height - crop.element.minY * crop.scale
+        #expect(abs(elementLeft) < 0.001)
+        #expect(abs(elementBottom) < 0.001)
+        #expect(abs(elementTop - layout.frame.height) < 0.001)
+        #expect(abs(crop.element.width * crop.scale - layout.frame.width) < 0.001)
+        #expect(abs(crop.element.height * crop.scale - layout.frame.height) < 0.001)
+    }
+
+    /// An element larger than the room is capped to the room and pinned by its top left, so it is never scaled into
+    /// a huge web-view frame or centered on an arbitrary slice.
+    @Test func aTallElementCapsTheClipToTheRoomAndKeepsItsTopLeft() {
+        let crop = MiniSectionCrop(element: CGRect(x: 0, y: 0, width: 1200, height: 3000), scale: 0.5)
+        let content = NSRect(x: 0, y: 0, width: 400, height: 500)
+        let layout = PageCardView.sectionCropLayout(crop: crop, in: content)
+        #expect(layout.frame == content)
+        #expect(layout.holder.size == content.size)
+        #expect(layout.holder.origin == .zero)
+        // The element's top is at the clipped box's top, and its left is at the clipped box's left.
+        let elementLeft = layout.holder.minX
+        let elementTop = layout.holder.minY + layout.holder.height
+        #expect(elementLeft == layout.frame.minX)
+        #expect(elementTop == layout.frame.maxY)
+        #expect(crop.element.width * crop.scale > layout.frame.width)
+        #expect(crop.element.height * crop.scale > layout.frame.height)
+    }
+
     /// An anchor on the same page keeps the section; another page doesn't.
     @Test func anAnchorKeepsTheSection() throws {
         let page = try #require(URL(string: "https://recipe.test/supper"))
