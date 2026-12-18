@@ -184,16 +184,32 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     }
 
     /// Open ones, oldest first, for placing the next one and for extensions.
-    private(set) static var all: [MiniWindowController] = []
+    private(set) static var all: [MiniWindowController] = [] { didSet { noteSwitchable() } }
     /// The one you're in, if any.
     static var key: MiniWindowController? { all.first { $0.window?.isKeyWindow == true } }
     /// Whether a Mini, or the edge sidebar's preview, has the tab's page out: it's seen, so it doesn't sleep.
     static func shows(_ tab: Tab) -> Bool { all.contains { $0.tab === tab && !$0.startedWithoutPage } }
     /// The pages of open standalone Minis, for the command bar: never one over a page or the edge preview (#304).
     static var switchable: [Tab] { all.filter(\.isSwitchable).map(\.tab) }
+    /// The ones a window of this profile and private store lists, oldest first (#304).
+    static func switchable(profile: Profile, privateStore: WKWebsiteDataStore?) -> [Tab] {
+        switchable.filter { $0.homeProfile === profile && $0.privateStore === privateStore }
+    }
+    /// Sent once after standalone Minis open, close, dock, undock or move into a window (#304).
+    static let switchableChanged = Signal<Void>()
+    private static let switchableNote = Coalescer()
+    private static func noteSwitchable() { switchableNote.schedule { switchableChanged.send() } }
     private var isSwitchable: Bool {
         presentation == .standalone && !isBorrowingPage && !isEndingBorrow && !movedOut && !isClosing && !isLeaving
             && window != nil && !tab.isClosed
+    }
+
+    /// The × in the sidebar's Mini list: closes it as its window's close button does, asking first if its page asks.
+    @discardableResult
+    static func close(tabID: UUID) -> Bool {
+        guard let mini = all.first(where: { $0.tab.id == tabID && $0.isSwitchable }), let window = mini.window else { return false }
+        _ = mini.windowShouldClose(window)
+        return true
     }
 
     /// Switch to Mini: brings the standalone Mini showing that page forward, out of the Dock if minimized.
@@ -231,7 +247,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     let root = MiniRootView()
     private var strip: MiniStripView { root.strip }
     /// The Mini is presented in a page: dimmed page, click-out and Esc, the same root and page.
-    private(set) var presentation: MiniPresentation = .standalone
+    private(set) var presentation: MiniPresentation = .standalone { didSet { Self.noteSwitchable() } }
     /// Whether that presentation is in a page, kept as the name most of the code knows it by.
     var isDockedInPage: Bool { presentation == .inPage }
     /// How the chrome sits: above the page in a window of its own, or over it and out of the way until needed. Shared
@@ -276,12 +292,12 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     private var madeFindBar: FindBarController?
     private var tokens: [SignalToken] = []
     /// The page went into a browser window: closing this one must leave it alone.
-    private var movedOut = false
+    private var movedOut = false { didSet { Self.noteSwitchable() } }
     /// Sent once the page has left (into a browser window, or closed with the window), so questions over it go too.
     private let pageGone = Signal<Void>()
     /// Sent when the window becomes or stops being key, which shows or holds its page's queued question.
     private let promptFrontChanged = Signal<Void>()
-    private var isClosing = false
+    private var isClosing = false { didSet { Self.noteSwitchable() } }
 
     /// Questions waiting while the page can't show them (window not key or not visible); drives the edge glow.
     private var questionsWaitingForPage: Int {
@@ -290,9 +306,9 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         return PendingQuestions.count(tabID: tab.id)
     }
     /// Fading away before it closes or moves into Zigzag: nothing more to do in it.
-    private var isLeaving = false
+    private var isLeaving = false { didSet { Self.noteSwitchable() } }
     /// The borrowed page was given back early; this window is closing, not the tab.
-    private var isEndingBorrow = false
+    private var isEndingBorrow = false { didSet { Self.noteSwitchable() } }
     /// Opened for a link from another app.
     private var fromAnotherApp = false
     /// Opened from a link on a page (⇧-click, Open Link in Zigzag Mini): the window and tab it came from.
@@ -310,7 +326,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         weak var card: PageCardView?
         weak var browser: BrowserWindowController?
     }
-    private var borrowed: BorrowedPage?
+    private var borrowed: BorrowedPage? { didSet { Self.noteSwitchable() } }
     /// The tab's changes, kept apart so a borrowed page stops reaching this window once it is given back.
     private var tabToken: SignalToken?
     /// The preview is showing a row's live tab rather than a page of its own.
