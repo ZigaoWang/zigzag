@@ -150,8 +150,8 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Zigzag no longer crashes or freezes when pinned folders are nested thousands deep, as a restored backup or a sync could bring: at launch, when turning on sync, while syncing, while dragging in the sidebar or when exporting your data. Bookmarks folders nested that deep open and export too. ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
 - In a window in full screen (⌃⌘F), Esc that closes a site's own menu, like Reddit's, no longer also takes the window out of full screen, as in Safari and Chrome. Esc still ends a video or page that fills the screen. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#942](https://github.com/ZigaoWang/zigzag/issues/942))
 - The first iCloud sync no longer mixes up two folders when one is already in iCloud and the other has its name in the same place on this Mac: both are kept, the one iCloud has as iCloud has it, and the merge comes out the same every time. ([#962](https://github.com/ZigaoWang/zigzag/issues/962))
-- Importing from Arc gives a pinned tab whose name was left empty in Arc the page's own title. Before, it came over with no name.
-- Importing from Arc again, two of Arc's spaces with the same name each merge into their own space here. Before, both merged into the first, so the second one's pinned tabs were added there too.
+- A pinned tab with no name in Arc now comes over with its page's title. Before, it was imported with a blank name.
+- Importing from Arc again keeps two Arc spaces with the same name apart, each merging into its own space. Before, the second one's pinned tabs were also added to the first.
 - Importing a large Arc library no longer freezes Zigzag while it reads Arc's sidebar: the file is now read in the background first.
 - Importing from an Arc that was installed but never signed in now says Arc hasn't saved any spaces on this Mac yet, and to open Arc and sign in first, instead of only saying its spaces couldn't be read.
 
