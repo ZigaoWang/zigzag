@@ -187,12 +187,8 @@ enum SidebarMenus {
                 controller.groupWithUndo(rows)
             })
         }
-        if !isPrivate, picked.count > 1, picked.contains(where: { item in
-            switch item {
-            case .bookmark, .folder: true
-            default: false
-            }
-        }) {
+        // Picked pinned pages alone have Unpin; with a folder, Move to Tabs opens its pages as tabs too.
+        if !isPrivate, !folders.isEmpty {
             organize.append(Item(String(localized: "Move to Tabs", comment: "Menu item for picked pinned pages and cards: turns them into plain tabs of the space you're in."), symbol: Symbol.toTabs) {
                 controller.movePickedSidebarSetToTabs(picked)
             })
@@ -200,10 +196,11 @@ enum SidebarMenus {
         if Library.shared.yourSpaces.count > 1, !(isPrivate && !pins.isEmpty) {
             organize.append(Submenu(String(localized: "Move \(picked.count) to Space", comment: "Menu item for several picked sidebar rows"), symbol: Symbol.moveTo,
                                     spaceItems(excluding: manager.currentSpaceID) { space in
-                if picked.count > 1 {
-                    controller.movePickedSidebarSet(picked, to: space.id)
-                } else {
+                // Without a folder, the rows go as before: tabs and pinned pages at the top of that space.
+                if folders.isEmpty {
                     controller.moveMarked(items, to: space.id)
+                } else {
+                    controller.movePickedSidebarSet(picked, to: space.id)
                 }
             }))
         }

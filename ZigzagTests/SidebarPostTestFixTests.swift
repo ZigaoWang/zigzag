@@ -192,8 +192,8 @@ struct SidebarPostTestFixTests {
         #expect(Library.shared.snapshot == starting)
     }
 
-    /// The picked rows' menu turns every picked pinned row and folder into tabs in one undo.
-    @Test func rightClickMoveToTabsTakesThePickedPinnedRows() throws {
+    /// Picked pinned pages alone keep Unpin and have no second Move to Tabs; it turns them into tabs in one undo.
+    @Test func rightClickUnpinTakesThePickedPinnedRows() throws {
         let before = Library.shared.snapshot
         defer { Library.shared.restore(before) }
         let space = Library.shared.spaces[0].id
@@ -207,8 +207,9 @@ struct SidebarPostTestFixTests {
         defer { controller.window?.close() }
         let items = pins.map { SidebarItem.bookmark($0.id) }
         let menu = try #require(controller.listMenu(forMarked: items))
-        let toTabs = try #require(menu.items.first { $0.title == "Move to Tabs" }, "picked pinned rows offer Move to Tabs")
-        runMenu(toTabs)
+        #expect(!menu.items.contains { $0.title == "Move to Tabs" })
+        let unpin = try #require(menu.items.first { $0.title == "Unpin 3 Tabs" })
+        runMenu(unpin)
         #expect(manager.tabs(in: space).map(\.title) == pins.map(\.title))
         #expect(Library.shared.bookmarks(in: space).isEmpty)
         controller.sidebarUndo.undo()
