@@ -9,14 +9,6 @@
 
 ## [Unreleased]
 
-### 新功能
-- Dock 圖示選單裡的「在 Finder 中顯示問題報告」會寫好問題報告並在 Finder 中顯示，視窗或選單列沒反應時也能用。報告也會寫明那一刻點按和按鍵送到了哪裡。 ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
-
-### 修正
-- 用 Esc 或點按卡片旁邊來關閉從螢幕邊緣拉出的側邊欄時，鍵盤會回到面板出現前在用的 App，而不是把瀏覽器視窗帶到前面。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
-- 開啟「雙指捏合以顯示所有分頁」時，在頁面上不使用捏合的部分（例如地圖上的搜尋欄位）捏合，現在會顯示所有分頁。會隨捏合縮放的地圖仍會自己保留捏合。感謝 [Lakeland97](https://github.com/Lakeland97)。([#986](https://github.com/ZigaoWang/zigzag/issues/986))
-- 點進從螢幕邊緣拉出的側邊欄旁邊的頁面後，按 ⌘T 會像在側邊欄裡按 ⌘T 一樣，在螢幕上打開指令列，而不是把瀏覽器視窗連同它自己的指令列帶到前面。頁面會收回去。感謝 [Lakeland97](https://github.com/Lakeland97) 的回報。 ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
-
 ## [1.1.0] - 2026-12-18
 
 ### 新功能
@@ -37,6 +29,7 @@
 - 顯示 › 分割顯示新增「在窗格中顯示下一個分頁」和「在窗格中顯示上一個分頁」（⌃⌘] 和 ⌃⌘[）：你所在的窗格會顯示側邊欄中的下一個或上一個分頁，原本那個頁面回到它自己的那一列。其他頁面不變，所以可以一邊開著筆記，一邊在另一側逐一查看分頁。([#932](https://github.com/ZigaoWang/zigzag/issues/932))
 - 在分割顯示中把分頁拖到某個頁面的中間，現在會取代那個頁面，被取代的頁面會變回一個獨立的分頁：左邊是文章、右邊是 Notion 時，把另一篇文章拖到左邊頁面的中間，分割顯示仍是兩個頁面。整個頁面會醒目顯示，卡片顯示「在此處開啟」。拖到靠近頁面邊緣的地方，仍會像以前一樣分割頁面。([#933](https://github.com/ZigaoWang/zigzag/issues/933))
 - 用 ⌘T 搜尋時，開著的 Zigzag Mini 視窗也會出現：輸入 Mini 標題或網址的一部分，選擇「切換到 Mini」，那個視窗就會來到最前面，縮到 Dock 裡也一樣。私密視窗只列出自己的 Mini；在「設定 › 搜尋 › 搜尋範圍」裡關掉開啟的分頁，Mini 也不會出現。有 Mini 開著時，側邊欄「下載項目」旁會出現一個 Zigzag Mini 按鈕，顯示開著幾個：點它列出這些 Mini，選一個就把它帶到最前面，點 × 就關掉它。感謝 [bkonia](https://github.com/bkonia) 的建議。([#304](https://github.com/ZigaoWang/zigzag/issues/304))
+- Dock 圖示選單裡的「在 Finder 中顯示問題報告」會寫好問題報告並在 Finder 中顯示，視窗或選單列沒反應時也能用。報告也會寫明那一刻點按和按鍵送到了哪裡。 ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
 
 ### 變更
 - 在側邊欄拖動固定頁面和檔案夾時，會正好落在線條指示的位置。在開啟的檔案夾名稱正下方放開，會放進它的最上面；在它最後一行下方，往右移一格就留在檔案夾裡。拖著停在關著的檔案夾上它會打開，靠近列表上下邊緣時列表會捲動，空檔案夾保持原位，一次 ⌘Z 就能復原移動。感謝 [datarip](https://github.com/datarip)。([#729](https://github.com/ZigaoWang/zigzag/pull/729))
@@ -136,6 +129,9 @@
 - 從 Arc 匯入時，如果讀不了它的瀏覽記錄，現在會說出來，並提供「再試一次」。以前不會帶過來任何瀏覽記錄，也不提示。
 - iCloud 儲存空間滿了時，設定裡現在會一直顯示儲存空間已滿。以前可能會變成「無法連線 iCloud」，讓人去查網路而不是儲存空間。
 - 在從螢幕邊緣拉出的側邊欄裡，影片正在子母畫面播放的分頁，不會再把頁面拉到側邊欄旁邊。以前拉過去會讓頁面和浮動的影片一起壞掉，要把兩者都關掉重開才行。 感謝 [Lakeland97](https://github.com/Lakeland97) 的回報。 ([#985](https://github.com/ZigaoWang/zigzag/issues/985))
+- 用 Esc 或點按卡片旁邊來關閉從螢幕邊緣拉出的側邊欄時，鍵盤會回到面板出現前在用的 App，而不是把瀏覽器視窗帶到前面。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
+- 開啟「雙指捏合以顯示所有分頁」時，在頁面上不使用捏合的部分（例如地圖上的搜尋欄位）捏合，現在會顯示所有分頁。會隨捏合縮放的地圖仍會自己保留捏合。感謝 [Lakeland97](https://github.com/Lakeland97)。([#986](https://github.com/ZigaoWang/zigzag/issues/986))
+- 點進從螢幕邊緣拉出的側邊欄旁邊的頁面後，按 ⌘T 會像在側邊欄裡按 ⌘T 一樣，在螢幕上打開指令列，而不是把瀏覽器視窗連同它自己的指令列帶到前面。頁面會收回去。感謝 [Lakeland97](https://github.com/Lakeland97) 的回報。 ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
 
 ## [1.0.1] - 2026-12-12
 

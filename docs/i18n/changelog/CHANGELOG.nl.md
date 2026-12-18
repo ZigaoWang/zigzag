@@ -4,14 +4,6 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
-### Nieuw
-- ‘Toon probleemrapport in Finder’ in het menu van het Dock-symbool schrijft het probleemrapport en toont het in Finder, voor als het venster of de menubalk niet reageert. Het rapport zegt nu ook waar klikken en toetsen op dat moment heen gingen. ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
-
-### Opgelost
-- Sluit je de zijbalk aan de schermrand met Esc of door naast de kaart te klikken, dan gaat het toetsenbord terug naar de app die voor het openen van het paneel op de voorgrond stond, in plaats van dat het browservenster naar voren komt. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
-- Met Knijp om alle tabbladen te tonen aan toont knijpen boven een deel van een pagina dat knijpen niet gebruikt, zoals een zoekveld op een kaart, nu alle tabbladen. Een kaart die met knijpen zoomt, houdt het knijpen nog steeds zelf. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#986](https://github.com/ZigaoWang/zigzag/issues/986))
-- Met een aangeklikte pagina naast de zijbalk aan de schermrand opent ⌘T de opdrachtbalk op het scherm, zoals ⌘T in de zijbalk, in plaats van het browservenster met zijn eigen balk naar voren te halen. De pagina klapt terug. Met dank aan [Lakeland97](https://github.com/Lakeland97) voor de melding. ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
-
 ## [1.1.0] - 2026-12-18
 
 ### Nieuw
@@ -32,6 +24,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Weergave › Split View heeft Volgend tabblad in paneel en Vorig tabblad in paneel (⌃⌘] en ⌃⌘[): het paneel waarin je bent toont het volgende of vorige tabblad uit de navigatiekolom, en de pagina die er stond gaat terug naar haar eigen rij. De andere pagina’s blijven, zodat je notities aan één kant open kunnen blijven terwijl je aan de andere kant door je tabbladen gaat. ([#932](https://github.com/ZigaoWang/zigzag/issues/932))
 - Een tabblad dat je in Split View in het midden van een pagina neerzet, neemt nu de plaats van die pagina in, en de vervangen pagina wordt weer een eigen tabblad: met een artikel links en Notion rechts zet je een ander artikel in het midden van de linkerpagina neer, en Split View blijft bij twee pagina’s. De hele pagina wordt gemarkeerd en de kaart toont Open hier. Dichter bij de randen van een pagina splitst neerzetten die nog steeds zoals voorheen. ([#933](https://github.com/ZigaoWang/zigzag/issues/933))
 - Open Zigzag Mini-vensters verschijnen nu als je zoekt met ⌘T: typ een deel van de titel of het adres van een Mini en kies ‘Ga naar Mini’ om dat venster naar voren te halen, ook als het in het Dock staat. Een privévenster toont alleen zijn eigen Mini’s, en met Open tabbladen uit bij Instellingen › Zoek › Zoeken omvat blijven ook zij weg. Zolang er Mini’s open zijn, toont een Zigzag Mini-knop naast Downloads in de navigatiekolom hoeveel: klik erop voor de lijst, kies er dan een om hem naar voren te halen of klik op × om hem te sluiten. Met dank aan [bkonia](https://github.com/bkonia) voor het idee. ([#304](https://github.com/ZigaoWang/zigzag/issues/304))
+- ‘Toon probleemrapport in Finder’ in het menu van het Dock-symbool schrijft het probleemrapport en toont het in Finder, voor als het venster of de menubalk niet reageert. Het rapport zegt nu ook waar klikken en toetsen op dat moment heen gingen. ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
 
 ### Gewijzigd
 - Vastgezette pagina's en mappen die je in de zijbalk sleept, landen precies waar de lijn het aangeeft. Laat je los net onder de naam van een open map, dan komt de rij er bovenaan in; onder de laatste rij blijft hij er met een stap naar rechts in. Een gesloten map gaat open als je de sleep erop houdt, de lijst scrolt vlak bij de boven- of onderrand, een lege map houdt zijn plek, en één ⌘Z maakt een verplaatsing ongedaan. Met dank aan [datarip](https://github.com/datarip). ([#729](https://github.com/ZigaoWang/zigzag/pull/729))
@@ -131,6 +124,9 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Importeren uit Arc zegt nu wanneer de geschiedenis niet gelezen kon worden, met Probeer opnieuw. Eerder kwam er geen geschiedenis mee, zonder melding.
 - Is de iCloud-opslag vol, dan blijven de instellingen dat nu zeggen. Eerder konden ze overgaan op ‘Kan iCloud niet bereiken’, zodat je je verbinding controleerde in plaats van je opslag.
 - In de zijbalk vanaf de schermrand komt de pagina van een tabblad waarvan de video in beeld-in-beeld speelt niet meer naast de zijbalk. Daarheen verplaatsen maakte de pagina en de zwevende video allebei kapot, tot je beide sloot en opnieuw opende. Met dank aan [Lakeland97](https://github.com/Lakeland97) voor de melding. ([#985](https://github.com/ZigaoWang/zigzag/issues/985))
+- Sluit je de zijbalk aan de schermrand met Esc of door naast de kaart te klikken, dan gaat het toetsenbord terug naar de app die voor het openen van het paneel op de voorgrond stond, in plaats van dat het browservenster naar voren komt. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
+- Met Knijp om alle tabbladen te tonen aan toont knijpen boven een deel van een pagina dat knijpen niet gebruikt, zoals een zoekveld op een kaart, nu alle tabbladen. Een kaart die met knijpen zoomt, houdt het knijpen nog steeds zelf. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#986](https://github.com/ZigaoWang/zigzag/issues/986))
+- Met een aangeklikte pagina naast de zijbalk aan de schermrand opent ⌘T de opdrachtbalk op het scherm, zoals ⌘T in de zijbalk, in plaats van het browservenster met zijn eigen balk naar voren te halen. De pagina klapt terug. Met dank aan [Lakeland97](https://github.com/Lakeland97) voor de melding. ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
 
 ## [1.0.1] - 2026-12-12
 

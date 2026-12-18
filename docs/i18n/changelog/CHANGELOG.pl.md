@@ -4,14 +4,6 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
-### Nowe
-- „Pokaż raport o problemie w Finderze” w menu ikony w Docku zapisuje raport o problemie i pokazuje go w Finderze, na wypadek gdy okno lub pasek menu nie odpowiada. Raport mówi teraz też, dokąd trafiały kliknięcia i klawisze w tamtej chwili. ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
-
-### Naprawiono
-- Zamknięcie paska bocznego z krawędzi ekranu klawiszem Esc lub kliknięciem obok jego karty oddaje klawiaturę aplikacji, która była na wierzchu przed wysunięciem panelu, zamiast wysuwać na wierzch okno przeglądarki. Dzięki [Lakeland97](https://github.com/Lakeland97). ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
-- Gdy opcja Zsuń palce, aby pokazać wszystkie karty jest włączona, zsunięcie palców nad częścią strony, która nie korzysta z tego gestu, np. nad polem wyszukiwania na mapie, pokazuje teraz wszystkie karty. Mapa, która przybliża się tym gestem, nadal zatrzymuje go dla siebie. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#986](https://github.com/ZigaoWang/zigzag/issues/986))
-- Po kliknięciu w stronę obok paska bocznego z krawędzi ekranu ⌘T otwiera pasek poleceń na ekranie, tak jak ⌘T na pasku bocznym, zamiast przenosić na wierzch okno przeglądarki z jego własnym paskiem. Strona się chowa. Podziękowania dla [Lakeland97](https://github.com/Lakeland97) za zgłoszenie. ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
-
 ## [1.1.0] - 2026-12-18
 
 ### Nowe
@@ -32,6 +24,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Widok › Split View ma pozycje Następna karta w panelu i Poprzednia karta w panelu (⌃⌘] i ⌃⌘[): panel, w którym jesteś, pokazuje następną lub poprzednią kartę z paska bocznego, a strona, która tam była, wraca do swojego wiersza. Pozostałe strony zostają, więc notatki mogą być otwarte z jednej strony, gdy z drugiej przechodzisz przez karty. ([#932](https://github.com/ZigaoWang/zigzag/issues/932))
 - Karta upuszczona na środek strony w Split View zajmuje teraz jej miejsce, a zastąpiona strona znów staje się osobną kartą: gdy po lewej jest artykuł, a po prawej Notion, upuść inny artykuł na środek lewej strony, a Split View zostanie przy dwóch stronach. Cała strona jest podświetlona, a karta pokazuje Otwórz tutaj. Bliżej krawędzi strony upuszczenie nadal ją dzieli, jak dotąd. ([#933](https://github.com/ZigaoWang/zigzag/issues/933))
 - Otwarte okna Zigzag Mini pojawiają się teraz podczas wyszukiwania przez ⌘T: wpisz część tytułu lub adresu Mini i wybierz „Przełącz na Mini”, aby wysunąć to okno na wierzch, nawet gdy jest zminimalizowane. Okno prywatne pokazuje tylko swoje Mini, a wyłączenie Otwartych kart w Ustawieniach › Wyszukiwanie › Wyszukiwanie obejmuje ukrywa także je. Dopóki są otwarte okna Mini, przycisk Zigzag Mini obok przycisku Pobrane na pasku bocznym pokazuje, ile ich jest: kliknij go, aby je wypisać, potem wybierz jedno, aby wysunąć je na wierzch, albo kliknij ×, aby je zamknąć. Podziękowania dla [bkonia](https://github.com/bkonia) za pomysł. ([#304](https://github.com/ZigaoWang/zigzag/issues/304))
+- „Pokaż raport o problemie w Finderze” w menu ikony w Docku zapisuje raport o problemie i pokazuje go w Finderze, na wypadek gdy okno lub pasek menu nie odpowiada. Raport mówi teraz też, dokąd trafiały kliknięcia i klawisze w tamtej chwili. ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
 
 ### Zmieniono
 - Przypięte strony i foldery przeciągane na pasku bocznym trafiają dokładnie tam, gdzie pokazuje linia. Upuszczony tuż pod nazwą otwartego folderu wiersz trafia na jego początek; pod ostatnim wierszem krok w prawo zostawia go w środku. Zamknięty folder otwiera się, gdy przytrzymasz nad nim przeciąganie, lista przewija się przy górnej lub dolnej krawędzi, pusty folder zachowuje swoje miejsce, a jedno ⌘Z cofa przeniesienie. Podziękowania dla [datarip](https://github.com/datarip). ([#729](https://github.com/ZigaoWang/zigzag/pull/729))
@@ -131,6 +124,9 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Import z Arc mówi teraz, gdy nie udało się odczytać jego historii, z opcją Spróbuj ponownie. Wcześniej nie przenosił żadnej historii i nic nie mówił.
 - Gdy pamięć iCloud jest pełna, Ustawienia teraz cały czas to mówią. Wcześniej mogły przejść na „Nie można połączyć się z iCloud”, przez co sprawdzało się połączenie zamiast pamięci.
 - Na pasku bocznym z krawędzi ekranu strona karty, której wideo jest w trybie obraz w obrazie, nie wysuwa się już obok paska. Przeniesienie jej tam psuło i stronę, i pływające wideo, aż do zamknięcia i ponownego otwarcia obu. Podziękowania dla [Lakeland97](https://github.com/Lakeland97) za zgłoszenie. ([#985](https://github.com/ZigaoWang/zigzag/issues/985))
+- Zamknięcie paska bocznego z krawędzi ekranu klawiszem Esc lub kliknięciem obok jego karty oddaje klawiaturę aplikacji, która była na wierzchu przed wysunięciem panelu, zamiast wysuwać na wierzch okno przeglądarki. Dzięki [Lakeland97](https://github.com/Lakeland97). ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
+- Gdy opcja Zsuń palce, aby pokazać wszystkie karty jest włączona, zsunięcie palców nad częścią strony, która nie korzysta z tego gestu, np. nad polem wyszukiwania na mapie, pokazuje teraz wszystkie karty. Mapa, która przybliża się tym gestem, nadal zatrzymuje go dla siebie. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#986](https://github.com/ZigaoWang/zigzag/issues/986))
+- Po kliknięciu w stronę obok paska bocznego z krawędzi ekranu ⌘T otwiera pasek poleceń na ekranie, tak jak ⌘T na pasku bocznym, zamiast przenosić na wierzch okno przeglądarki z jego własnym paskiem. Strona się chowa. Podziękowania dla [Lakeland97](https://github.com/Lakeland97) za zgłoszenie. ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
 
 ## [1.0.1] - 2026-12-12
 

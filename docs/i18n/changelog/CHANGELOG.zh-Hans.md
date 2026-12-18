@@ -12,14 +12,6 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 
 ## [Unreleased]
 
-### 新功能
-- 程序坞图标菜单里的“在‘访达’中显示问题报告”会写好问题报告并在“访达”中显示，窗口或菜单栏没反应时也能用。报告还会写明那一刻点按和按键都送到了哪里。 ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
-
-### 修复
-- 用 Esc 或点按卡片旁边来关闭从屏幕边缘拉出的侧边栏时，键盘会回到面板出现前在用的应用，而不是把浏览器窗口带到前面。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
-- 开启“双指捏合以显示所有标签页”时，在页面上不使用捏合的部分（比如地图上的搜索框）捏合，现在会显示所有标签页。会随捏合缩放的地图仍会自己保留捏合。感谢 [Lakeland97](https://github.com/Lakeland97)。([#986](https://github.com/ZigaoWang/zigzag/issues/986))
-- 点进从屏幕边缘拉出的侧边栏旁边的页面后，按 ⌘T 会像在侧边栏里按 ⌘T 一样，在屏幕上打开命令栏，而不是把浏览器窗口连同它自己的命令栏带到前面。页面会收回去。感谢 [Lakeland97](https://github.com/Lakeland97) 的反馈。 ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
-
 ## [1.1.0] - 2026-12-18
 
 ### 新功能
@@ -40,6 +32,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 显示 › 分屏浏览新增“在窗格中显示下一个标签页”和“在窗格中显示上一个标签页”（⌃⌘] 和 ⌃⌘[）：你所在的窗格会显示边栏中的下一个或上一个标签页，原来那个页面回到它自己的那一行。其他页面不变，所以可以一边开着笔记，一边在另一侧逐个看标签页。([#932](https://github.com/ZigaoWang/zigzag/issues/932))
 - 在分屏浏览中把标签页拖到某个页面的中间，现在会替换那个页面，被替换的页面变回一个单独的标签页：左边是文章、右边是 Notion 时，把另一篇文章拖到左边页面的中间，分屏仍是两个页面。整个页面会高亮，卡片显示“在此处打开”。拖到靠近页面边缘的地方，仍会像以前一样拆分页面。([#933](https://github.com/ZigaoWang/zigzag/issues/933))
 - 用 ⌘T 搜索时，打开着的 Zigzag Mini 窗口也会出现：输入 Mini 标题或网址的一部分，选择“切换到 Mini”，那个窗口就会来到最前面，最小化了也一样。无痕窗口只列出自己的 Mini；在“设置 › 搜索 › 搜索范围”里关掉打开的标签页，Mini 也不会出现。有 Mini 开着时，边栏“下载”旁会出现一个 Zigzag Mini 按钮，显示开着几个：点它列出这些 Mini，选一个就把它带到最前面，点 × 就关掉它。感谢 [bkonia](https://github.com/bkonia) 的建议。([#304](https://github.com/ZigaoWang/zigzag/issues/304))
+- 程序坞图标菜单里的“在‘访达’中显示问题报告”会写好问题报告并在“访达”中显示，窗口或菜单栏没反应时也能用。报告还会写明那一刻点按和按键都送到了哪里。 ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
 
 ### 更改
 - 在侧边栏拖动固定页面和文件夹时，会正好落在线条指示的位置。在打开的文件夹名称正下方松开，会放进它的最上面；在它最后一行下方，往右移一格就留在文件夹里。拖着停在关着的文件夹上它会打开，靠近列表上下边缘时列表会滚动，空文件夹保持原位，一次 ⌘Z 就能撤销移动。感谢 [datarip](https://github.com/datarip)。([#729](https://github.com/ZigaoWang/zigzag/pull/729))
@@ -139,6 +132,9 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 从 Arc 导入时，如果读不了它的历史记录，现在会说出来，并提供“再试一次”。以前不会带过来任何历史记录，也不提示。
 - iCloud 储存空间满了时，设置里现在会一直显示储存空间已满。以前可能会变成“无法连接 iCloud”，让人去查网络而不是储存空间。
 - 在从屏幕边缘拉出的侧边栏里，视频正在画中画播放的标签页，不会再把页面拉到侧边栏旁边。以前拉过去会让页面和浮动的视频一起坏掉，要把两者都关掉重开才行。 感谢 [Lakeland97](https://github.com/Lakeland97) 的反馈。 ([#985](https://github.com/ZigaoWang/zigzag/issues/985))
+- 用 Esc 或点按卡片旁边来关闭从屏幕边缘拉出的侧边栏时，键盘会回到面板出现前在用的应用，而不是把浏览器窗口带到前面。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
+- 开启“双指捏合以显示所有标签页”时，在页面上不使用捏合的部分（比如地图上的搜索框）捏合，现在会显示所有标签页。会随捏合缩放的地图仍会自己保留捏合。感谢 [Lakeland97](https://github.com/Lakeland97)。([#986](https://github.com/ZigaoWang/zigzag/issues/986))
+- 点进从屏幕边缘拉出的侧边栏旁边的页面后，按 ⌘T 会像在侧边栏里按 ⌘T 一样，在屏幕上打开命令栏，而不是把浏览器窗口连同它自己的命令栏带到前面。页面会收回去。感谢 [Lakeland97](https://github.com/Lakeland97) 的反馈。 ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
 
 ## [1.0.1] - 2026-12-12
 

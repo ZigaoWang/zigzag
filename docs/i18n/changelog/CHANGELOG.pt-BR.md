@@ -4,14 +4,6 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
-### Novo
-- “Mostrar relatório do problema no Finder”, no menu do ícone no Dock, grava o relatório do problema e o mostra no Finder, para quando a janela ou a barra de menus não responde. O relatório agora também diz para onde iam os cliques e as teclas naquele momento. ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
-
-### Corrigido
-- Fechar a barra lateral pela borda da tela com Esc ou clicando ao lado do cartão devolve o teclado ao app que estava em primeiro plano antes de o painel aparecer, em vez de trazer a janela do navegador para a frente. Obrigado a [Lakeland97](https://github.com/Lakeland97). ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
-- Com Pinçar para mostrar todas as abas ativado, pinçar sobre uma parte da página que não usa a pinça, como um campo de busca sobre um mapa, agora mostra todas as abas. Um mapa que dá zoom com a pinça continua ficando com ela. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#986](https://github.com/ZigaoWang/zigzag/issues/986))
-- Com uma página clicada ao lado da barra lateral da borda da tela, ⌘T abre a barra de comandos sobre a tela, como ⌘T na barra lateral, em vez de trazer para a frente a janela do navegador com a dela. A página se recolhe. Agradecimentos a [Lakeland97](https://github.com/Lakeland97) por relatar. ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
-
 ## [1.1.0] - 2026-12-18
 
 ### Novo
@@ -32,6 +24,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Visualizar › Split View tem Próxima aba no painel e Aba anterior no painel (⌃⌘] e ⌃⌘[): o painel em que você está mostra a próxima aba ou a anterior da barra lateral, e a página que estava ali volta para a própria linha. As outras páginas ficam, então suas notas podem continuar abertas de um lado enquanto você passa pelas abas do outro. ([#932](https://github.com/ZigaoWang/zigzag/issues/932))
 - Uma aba solta no meio de uma página em Split View agora fica no lugar dessa página, e a página substituída volta a ser uma aba própria: com um artigo à esquerda e o Notion à direita, solte outro artigo no meio da página da esquerda e o Split View continua com duas páginas. A página inteira fica destacada e o cartão mostra Abrir aqui. Mais perto das bordas de uma página, soltar ainda a divide como antes. ([#933](https://github.com/ZigaoWang/zigzag/issues/933))
 - Janelas do Zigzag Mini abertas agora aparecem quando você busca com ⌘T: digite parte do título ou do endereço de um Mini e escolha “Ir para o Mini” para trazer essa janela para a frente, mesmo minimizada. Uma janela privada mostra só os próprios Minis, e desativar Abas abertas em Ajustes › Buscar › A pesquisa inclui também os tira. Enquanto houver Minis abertos, um botão do Zigzag Mini ao lado de Downloads na barra lateral mostra quantos são: clique nele para ver a lista e escolha um para trazê-lo para a frente ou clique em × para fechá-lo. Agradecimentos a [bkonia](https://github.com/bkonia) pela ideia. ([#304](https://github.com/ZigaoWang/zigzag/issues/304))
+- “Mostrar relatório do problema no Finder”, no menu do ícone no Dock, grava o relatório do problema e o mostra no Finder, para quando a janela ou a barra de menus não responde. O relatório agora também diz para onde iam os cliques e as teclas naquele momento. ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
 
 ### Alterado
 - Páginas fixadas e pastas arrastadas na barra lateral caem exatamente onde a linha mostra. Solte logo abaixo do nome de uma pasta aberta e a linha entra no topo dela; abaixo da última linha, um passo para a direita a mantém dentro. Uma pasta fechada abre quando você segura o arraste sobre ela, a lista rola perto da borda de cima ou de baixo, uma pasta vazia mantém seu lugar e um ⌘Z desfaz a mudança. Agradecimentos a [datarip](https://github.com/datarip). ([#729](https://github.com/ZigaoWang/zigzag/pull/729))
@@ -131,6 +124,9 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Importar do Arc agora avisa quando não foi possível ler o histórico, com Tentar novamente. Antes, nenhum histórico vinha e nada era dito.
 - Com o armazenamento do iCloud cheio, os Ajustes agora continuam dizendo isso. Antes, podiam passar a dizer que não era possível acessar o iCloud, e você ia verificar a conexão em vez do armazenamento.
 - Na barra lateral pela borda da tela, a página de uma aba cujo vídeo está em Picture in Picture não sai mais ao lado da barra lateral. Levá-la para lá quebrava a página e o vídeo flutuante até fechar e abrir os dois de novo. Agradecimentos a [Lakeland97](https://github.com/Lakeland97) por relatar. ([#985](https://github.com/ZigaoWang/zigzag/issues/985))
+- Fechar a barra lateral pela borda da tela com Esc ou clicando ao lado do cartão devolve o teclado ao app que estava em primeiro plano antes de o painel aparecer, em vez de trazer a janela do navegador para a frente. Obrigado a [Lakeland97](https://github.com/Lakeland97). ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
+- Com Pinçar para mostrar todas as abas ativado, pinçar sobre uma parte da página que não usa a pinça, como um campo de busca sobre um mapa, agora mostra todas as abas. Um mapa que dá zoom com a pinça continua ficando com ela. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#986](https://github.com/ZigaoWang/zigzag/issues/986))
+- Com uma página clicada ao lado da barra lateral da borda da tela, ⌘T abre a barra de comandos sobre a tela, como ⌘T na barra lateral, em vez de trazer para a frente a janela do navegador com a dela. A página se recolhe. Agradecimentos a [Lakeland97](https://github.com/Lakeland97) por relatar. ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
 
 ## [1.0.1] - 2026-12-12
 

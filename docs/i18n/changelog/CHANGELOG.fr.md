@@ -4,14 +4,6 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
-### Nouveautés
-- « Afficher le rapport de problème dans le Finder », dans le menu de l’icône du Dock, écrit le rapport de problème et l’affiche dans le Finder, pour quand la fenêtre ou la barre des menus ne répond pas. Le rapport indique aussi où allaient les clics et les touches à ce moment-là. ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
-
-### Corrections
-- Fermer la barre latérale du bord de l’écran avec Échap ou en cliquant à côté de sa carte rend le clavier à l’app qui était au premier plan avant l’ouverture du panneau, au lieu d’amener la fenêtre du navigateur au premier plan. Merci à [Lakeland97](https://github.com/Lakeland97). ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
-- Avec Pincer pour afficher tous les onglets activé, pincer sur une partie d’une page qui n’utilise pas le pincement, comme un champ de recherche sur une carte, affiche maintenant tous les onglets. Une carte qui zoome avec le pincement le garde toujours. Merci à [Lakeland97](https://github.com/Lakeland97). ([#986](https://github.com/ZigaoWang/zigzag/issues/986))
-- Après un clic dans une page à côté de la barre latérale depuis le bord de l’écran, ⌘T ouvre la barre de commandes sur l’écran, comme ⌘T dans la barre latérale, au lieu d’amener la fenêtre du navigateur au premier plan avec la sienne. La page se replie. Merci à [Lakeland97](https://github.com/Lakeland97) de l’avoir signalé. ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
-
 ## [1.1.0] - 2026-12-18
 
 ### Nouveautés
@@ -32,6 +24,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Présentation › Split View propose Onglet suivant dans le volet et Onglet précédent dans le volet (⌃⌘] et ⌃⌘[) : le volet où vous êtes affiche l’onglet suivant ou précédent de la barre latérale, et la page qui s’y trouvait retourne à sa propre ligne. Les autres pages restent, vos notes peuvent donc rester ouvertes d’un côté pendant que vous parcourez vos onglets de l’autre. ([#932](https://github.com/ZigaoWang/zigzag/issues/932))
 - Un onglet déposé au milieu d’une page en Split View prend désormais la place de cette page, et la page remplacée redevient un onglet à part : avec un article à gauche et Notion à droite, déposez un autre article au milieu de la page de gauche, et Split View garde deux pages. Toute la page est mise en évidence et la carte indique Ouvrir ici. Plus près des bords d’une page, un dépôt la divise toujours comme avant. ([#933](https://github.com/ZigaoWang/zigzag/issues/933))
 - Les fenêtres Zigzag Mini ouvertes apparaissent désormais quand vous cherchez avec ⌘T : tapez une partie du titre ou de l’adresse d’un Mini et choisissez « Passer au Mini » pour mettre cette fenêtre au premier plan, même si elle est dans le Dock. Une fenêtre privée ne montre que ses propres Minis, et désactiver Onglets ouverts dans Réglages › Recherche › La recherche inclut les retire aussi. Tant que des Minis sont ouverts, un bouton Zigzag Mini à côté des Téléchargements dans la barre latérale indique combien : cliquez dessus pour les lister, puis choisissez-en un pour le mettre au premier plan ou cliquez sur × pour le fermer. Merci à [bkonia](https://github.com/bkonia) pour l’idée. ([#304](https://github.com/ZigaoWang/zigzag/issues/304))
+- « Afficher le rapport de problème dans le Finder », dans le menu de l’icône du Dock, écrit le rapport de problème et l’affiche dans le Finder, pour quand la fenêtre ou la barre des menus ne répond pas. Le rapport indique aussi où allaient les clics et les touches à ce moment-là. ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
 
 ### Modifications
 - Les pages épinglées et les dossiers glissés dans la barre latérale arrivent exactement où la ligne l’indique. Lâchée juste sous le nom d’un dossier ouvert, la ligne y entre tout en haut ; sous sa dernière ligne, un pas vers la droite la garde dedans. Un dossier fermé s’ouvre si vous maintenez le glisser dessus, la liste défile près de son bord haut ou bas, un dossier vide garde sa place, et un seul ⌘Z annule le déplacement. Merci à [datarip](https://github.com/datarip). ([#729](https://github.com/ZigaoWang/zigzag/pull/729))
@@ -131,6 +124,9 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - L’importation depuis Arc indique maintenant quand son historique n’a pas pu être lu, avec Réessayer. Avant, aucun historique n’arrivait, sans rien dire.
 - Quand le stockage iCloud est saturé, les Réglages l’indiquent désormais jusqu’au bout. Avant, ils pouvaient passer à « Impossible de joindre iCloud », ce qui faisait vérifier la connexion plutôt que le stockage.
 - Dans la barre latérale depuis le bord de l’écran, la page d’un onglet dont la vidéo est en Image dans l’image ne sort plus à côté de la barre latérale. L’y déplacer cassait la page et la vidéo flottante, jusqu’à ce qu’on ferme et rouvre l’une et l’autre. Merci à [Lakeland97](https://github.com/Lakeland97) de l’avoir signalé. ([#985](https://github.com/ZigaoWang/zigzag/issues/985))
+- Fermer la barre latérale du bord de l’écran avec Échap ou en cliquant à côté de sa carte rend le clavier à l’app qui était au premier plan avant l’ouverture du panneau, au lieu d’amener la fenêtre du navigateur au premier plan. Merci à [Lakeland97](https://github.com/Lakeland97). ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
+- Avec Pincer pour afficher tous les onglets activé, pincer sur une partie d’une page qui n’utilise pas le pincement, comme un champ de recherche sur une carte, affiche maintenant tous les onglets. Une carte qui zoome avec le pincement le garde toujours. Merci à [Lakeland97](https://github.com/Lakeland97). ([#986](https://github.com/ZigaoWang/zigzag/issues/986))
+- Après un clic dans une page à côté de la barre latérale depuis le bord de l’écran, ⌘T ouvre la barre de commandes sur l’écran, comme ⌘T dans la barre latérale, au lieu d’amener la fenêtre du navigateur au premier plan avec la sienne. La page se replie. Merci à [Lakeland97](https://github.com/Lakeland97) de l’avoir signalé. ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
 
 ## [1.0.1] - 2026-12-12
 

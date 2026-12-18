@@ -4,14 +4,6 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
-### Neu
-- „Problembericht im Finder zeigen“ im Menü des Dock-Symbols schreibt den Problembericht und zeigt ihn im Finder, falls das Fenster oder die Menüleiste nicht reagiert. Der Bericht sagt jetzt auch, wohin Klicks und Tasten in dem Moment gingen. ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
-
-### Behoben
-- Schließt du die Seitenleiste am Bildschirmrand mit Esc oder einem Klick neben ihrer Karte, geht die Tastatur zurück an die App, die vor dem Öffnen des Bereichs vorne war, statt das Browserfenster nach vorne zu holen. Danke an [Lakeland97](https://github.com/Lakeland97). ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
-- Mit „Zum Einblenden aller Tabs zusammenziehen“ an blendet ein Zusammenziehen über einem Teil einer Seite, der das Zusammenziehen nicht nutzt, etwa einem Suchfeld über einer Karte, jetzt alle Tabs ein. Eine Karte, die mit dem Zusammenziehen zoomt, behält es weiterhin. Danke an [Lakeland97](https://github.com/Lakeland97). ([#986](https://github.com/ZigaoWang/zigzag/issues/986))
-- Ist eine Seite neben der Seitenleiste vom Bildschirmrand angeklickt, öffnet ⌘T die Befehlsleiste über dem Bildschirm, wie ⌘T in der Seitenleiste, statt das Browserfenster mit seiner eigenen nach vorn zu holen. Die Seite klappt zurück. Danke an [Lakeland97](https://github.com/Lakeland97) für die Meldung. ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
-
 ## [1.1.0] - 2026-12-18
 
 ### Neu
@@ -32,6 +24,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Darstellung › Split View hat Nächster Tab im Bereich und Vorheriger Tab im Bereich (⌃⌘] und ⌃⌘[): Der Bereich, in dem du bist, zeigt den nächsten oder vorherigen Tab der Seitenleiste, und die Seite, die dort war, kommt zurück in ihre eigene Zeile. Die anderen Seiten bleiben, so können Notizen auf einer Seite offen bleiben, während du auf der anderen durch deine Tabs gehst. ([#932](https://github.com/ZigaoWang/zigzag/issues/932))
 - Ein Tab, der in Split View in der Mitte einer Seite abgelegt wird, nimmt jetzt deren Platz ein, und die ersetzte Seite wird wieder ein eigener Tab: Mit einem Artikel links und Notion rechts legst du einen anderen Artikel in die Mitte der linken Seite, und der Split bleibt bei zwei Seiten. Die ganze Seite wird hervorgehoben, und die Karte zeigt Hier öffnen. Näher an den Rändern einer Seite teilt ein Ablegen sie wie bisher. ([#933](https://github.com/ZigaoWang/zigzag/issues/933))
 - Offene Zigzag-Mini-Fenster erscheinen jetzt, wenn du mit ⌘T suchst: Tippe einen Teil des Titels oder der Adresse eines Minis und wähle „Zu Mini wechseln“, um dieses Fenster nach vorne zu holen, auch wenn es im Dock liegt. Ein privates Fenster zeigt nur seine eigenen Minis, und wenn Offene Tabs unter Einstellungen › Suche › „Suche umfasst“ aus ist, fehlen auch sie. Solange Minis offen sind, zeigt eine Zigzag-Mini-Taste neben Downloads in der Seitenleiste, wie viele es sind: Klick darauf listet sie auf, dann holt ein Klick auf eines es nach vorne und × schließt es. Danke an [bkonia](https://github.com/bkonia) für die Idee. ([#304](https://github.com/ZigaoWang/zigzag/issues/304))
+- „Problembericht im Finder zeigen“ im Menü des Dock-Symbols schreibt den Problembericht und zeigt ihn im Finder, falls das Fenster oder die Menüleiste nicht reagiert. Der Bericht sagt jetzt auch, wohin Klicks und Tasten in dem Moment gingen. ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
 
 ### Geändert
 - Angeheftete Seiten und Ordner landen beim Ziehen in der Seitenleiste genau dort, wo die Linie es zeigt. Direkt unter dem Namen eines offenen Ordners losgelassen, kommt die Zeile ganz oben hinein; unter seiner letzten Zeile bleibt sie mit einem Schritt nach rechts darin. Ein geschlossener Ordner öffnet sich, wenn du eine Zeile darauf hältst, die Liste scrollt nahe ihrem oberen oder unteren Rand, ein leerer Ordner behält seinen Platz, und ein ⌘Z macht eine Verschiebung rückgängig. Danke an [datarip](https://github.com/datarip). ([#729](https://github.com/ZigaoWang/zigzag/pull/729))
@@ -131,6 +124,9 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Der Import aus Arc sagt jetzt, wenn sich der Verlauf nicht lesen ließ, mit „Erneut versuchen“. Vorher kam kein Verlauf mit, ohne Hinweis.
 - Ist der iCloud-Speicher voll, sagen die Einstellungen jetzt weiterhin „iCloud-Speicher ist voll“. Vorher konnten sie zu „iCloud ist nicht erreichbar“ wechseln, sodass man die Verbindung statt des Speichers prüfte.
 - In der Seitenleiste vom Bildschirmrand wird die Seite eines Tabs, dessen Video in Bild-in-Bild läuft, nicht mehr neben die Seitenleiste geholt. Dort ging die Seite samt schwebendem Video kaputt, bis beides geschlossen und neu geöffnet wurde. Danke an [Lakeland97](https://github.com/Lakeland97) für die Meldung. ([#985](https://github.com/ZigaoWang/zigzag/issues/985))
+- Schließt du die Seitenleiste am Bildschirmrand mit Esc oder einem Klick neben ihrer Karte, geht die Tastatur zurück an die App, die vor dem Öffnen des Bereichs vorne war, statt das Browserfenster nach vorne zu holen. Danke an [Lakeland97](https://github.com/Lakeland97). ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
+- Mit „Zum Einblenden aller Tabs zusammenziehen“ an blendet ein Zusammenziehen über einem Teil einer Seite, der das Zusammenziehen nicht nutzt, etwa einem Suchfeld über einer Karte, jetzt alle Tabs ein. Eine Karte, die mit dem Zusammenziehen zoomt, behält es weiterhin. Danke an [Lakeland97](https://github.com/Lakeland97). ([#986](https://github.com/ZigaoWang/zigzag/issues/986))
+- Ist eine Seite neben der Seitenleiste vom Bildschirmrand angeklickt, öffnet ⌘T die Befehlsleiste über dem Bildschirm, wie ⌘T in der Seitenleiste, statt das Browserfenster mit seiner eigenen nach vorn zu holen. Die Seite klappt zurück. Danke an [Lakeland97](https://github.com/Lakeland97) für die Meldung. ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
 
 ## [1.0.1] - 2026-12-12
 
