@@ -5,6 +5,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
+### Fixed
+- On a display faster than 60 Hz, a page that answers clicks late while it still draws at the display's full rate, like a YouTube video page on a 160 Hz display, is now held near 60 fps after a couple of clicks or key presses, so play, pause and the time line answer at once. Before, Zigzag judged a page only by how often it drew, so such a page never looked slow. A page that answers no sooner held goes back to the full rate. Thanks to [Dream-zhc](https://github.com/Dream-zhc) for the report. ([#687](https://github.com/ZigaoWang/zigzag/issues/687))
+
 ## [1.1.0] - 2026-12-18
 
 ### New

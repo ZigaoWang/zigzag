@@ -4,6 +4,9 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
+### Corrections
+- Sur un écran de plus de 60 Hz, une page qui répond en retard aux clics tout en dessinant à la fréquence complète de l'écran, comme une page de vidéo YouTube sur un écran à 160 Hz, est désormais limitée vers 60 fps après quelques clics ou touches, et lecture, pause et la barre de temps répondent tout de suite. Avant, Zigzag ne jugeait une page qu'à la fréquence à laquelle elle dessinait, et une telle page ne semblait jamais lente. Une page qui, limitée, ne répond pas plus vite revient à la fréquence complète. Merci à [Dream-zhc](https://github.com/Dream-zhc) de l’avoir signalé. ([#687](https://github.com/ZigaoWang/zigzag/issues/687))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nouveautés

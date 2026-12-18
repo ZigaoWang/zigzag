@@ -4,6 +4,9 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
+### Düzeltmeler
+- 60 Hz'den hızlı bir ekranda, 160 Hz ekrandaki bir YouTube video sayfası gibi ekranın tam hızında çizdiği hâlde tıklamalara geç yanıt veren bir sayfa artık birkaç tıklama veya tuş basışından sonra 60 fps civarında tutulur; oynat, duraklat ve zaman çizelgesi hemen yanıt verir. Önceden Zigzag bir sayfayı yalnızca ne sıklıkla çizdiğine göre değerlendiriyordu ve böyle bir sayfa hiç yavaş görünmüyordu. Tutulduğunda daha hızlı yanıt vermeyen bir sayfa tam hıza döner. Bildirdiği için teşekkürler: [Dream-zhc](https://github.com/Dream-zhc). ([#687](https://github.com/ZigaoWang/zigzag/issues/687))
+
 ## [1.1.0] - 2026-12-18
 
 ### Yeni Özellikler

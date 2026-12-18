@@ -4,6 +4,9 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
+### Opgelost
+- Op een scherm sneller dan 60 Hz wordt een pagina die te laat op klikken reageert terwijl ze nog op de volle snelheid van het scherm tekent, zoals een YouTube-videopagina op een scherm van 160 Hz, nu na een paar klikken of toetsaanslagen rond 60 fps gehouden, zodat afspelen, pauzeren en de tijdlijn meteen reageren. Eerder beoordeelde Zigzag een pagina alleen op hoe vaak ze tekent, en zo'n pagina leek nooit traag. Een pagina die begrensd niet sneller reageert, gaat terug naar de volle snelheid. Met dank aan [Dream-zhc](https://github.com/Dream-zhc) voor de melding. ([#687](https://github.com/ZigaoWang/zigzag/issues/687))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nieuw

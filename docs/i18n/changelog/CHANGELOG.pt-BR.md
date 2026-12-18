@@ -4,6 +4,9 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
+### Corrigido
+- Em uma tela acima de 60 Hz, uma página que responde aos cliques com atraso mesmo desenhando na taxa máxima da tela, como a página de um vídeo do YouTube em uma tela de 160 Hz, agora é limitada perto de 60 fps depois de alguns cliques ou teclas, então reproduzir, pausar e a linha do tempo respondem na hora. Antes, o Zigzag julgava uma página só pela frequência com que ela desenhava, e uma página assim nunca parecia lenta. Uma página que, limitada, não responde mais rápido volta à taxa máxima. Agradecimentos a [Dream-zhc](https://github.com/Dream-zhc) por relatar. ([#687](https://github.com/ZigaoWang/zigzag/issues/687))
+
 ## [1.1.0] - 2026-12-18
 
 ### Novo

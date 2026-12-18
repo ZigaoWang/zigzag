@@ -4,6 +4,9 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
+### Naprawiono
+- Na ekranie szybszym niż 60 Hz strona, która reaguje na kliknięcia z opóźnieniem, choć rysuje z pełną częstotliwością ekranu, jak strona filmu w YouTube na ekranie 160 Hz, jest teraz po kilku kliknięciach lub naciśnięciach klawiszy przytrzymywana w okolicach 60 fps, więc odtwarzanie, pauza i oś czasu reagują od razu. Wcześniej Zigzag oceniał stronę tylko po tym, jak często rysuje, więc taka strona nigdy nie wyglądała na wolną. Strona, która przytrzymana nie reaguje szybciej, wraca do pełnej częstotliwości. Podziękowania dla [Dream-zhc](https://github.com/Dream-zhc) za zgłoszenie. ([#687](https://github.com/ZigaoWang/zigzag/issues/687))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nowe
