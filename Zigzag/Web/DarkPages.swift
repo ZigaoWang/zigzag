@@ -402,10 +402,7 @@ enum DarkPages {
     private static var installed: [ObjectIdentifier: Installed] = [:]
 
     /// Which fixes a page at `url` gets, to tell when the page a web view goes to needs others.
-    static func fixKey(_ url: URL?) -> String {
-        let fix = DarkReaderFixes.fix(for: url)
-        return "\(fix.invert.count)|\(fix.css.count)|\(fix.css.hashValue)|\(fix.ignoreInlineStyle.count)|\(fix.ignoreImageAnalysis.count)|\(fix.ignoreCSSUrl.count)"
-    }
+    static func fixKey(_ url: URL?) -> String { DarkReaderFixes.key(for: url) }
 
     /// Whether a page going to `site` needs the script put in again for what was learned since: only when that site
     /// joined or left the list it was given. Any page teaching it a site moved every tab to new scripts, a few hundred

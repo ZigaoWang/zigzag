@@ -151,10 +151,55 @@ nonisolated enum DarkReaderFixes {
 
     // MARK: A page's fix
 
-    private struct Entry { var fix: Fix; var patterns: [Pattern] }
+    fileprivate struct Entry { var fix: Fix; var patterns: [Pattern] }
+
+    /// The blocks with their patterns, filed by host label so a page looks at the few that could match it: going
+    /// through all of them took 16 ms of the main thread for each new page in a debug build (#984).
+    fileprivate struct Index {
+        fileprivate var entries: [Entry] = []
+        /// The fix for every address, put together once.
+        fileprivate var common = Fix()
+        /// Blocks by the first host label of a pattern that isn't "*", counted from the end, alone and with the next.
+        fileprivate var byLabel: [String: [Int]] = [:]
+        /// Blocks with a pattern that has no such label, like a regular expression.
+        fileprivate var unfiled: [Int] = []
+
+        init(_ fixes: [Fix]) {
+            entries = fixes.map { Entry(fix: $0, patterns: $0.url.compactMap(DarkReaderFixes.pattern)) }
+            common = combined(entries.filter { $0.fix.url.first == "*" }.map(\.fix))
+            for (i, entry) in entries.enumerated() where entry.fix.url.first != "*" {
+                for pattern in entry.patterns {
+                    if let key = Self.key(pattern) { byLabel[key, default: []].append(i) } else { unfiled.append(i) }
+                }
+            }
+        }
+
+        private static func key(_ p: Pattern) -> String? {
+            guard p.regex == nil, let at = p.hostParts.firstIndex(where: { $0 != "*" }) else { return nil }
+            let next = at + 1 < p.hostParts.count && p.hostParts[at + 1] != "*" ? "." + p.hostParts[at + 1] : ""
+            return "\(at):\(p.hostParts[at])\(next)"
+        }
+
+        /// The blocks for an address, in the file's order.
+        fileprivate func matching(_ url: URL) -> [Int] {
+            guard let u = prepare(url) else { return [] }
+            var candidates = Set(unfiled)
+            for (at, label) in u.hostParts.enumerated() {
+                candidates.formUnion(byLabel["\(at):\(label)"] ?? [])
+                if at + 1 < u.hostParts.count { candidates.formUnion(byLabel["\(at):\(label).\(u.hostParts[at + 1])"] ?? []) }
+            }
+            let address = url.absoluteString
+            return candidates.sorted().filter { entries[$0].patterns.contains { matches(u, $0, address: address) } }
+        }
+
+        fileprivate func fix(for url: URL?) -> Fix {
+            guard let url else { return common }
+            return combined([common] + matching(url).map { entries[$0].fix })
+        }
+    }
 
     /// The file once read (`load`), off the main thread: its 800 KB held up the first tab after launch (#651).
-    private static let read = OSAllocatedUnfairLock<[Entry]?>(uncheckedState: nil)
+    private static let read = OSAllocatedUnfairLock<Index?>(uncheckedState: nil)
     private static let reading = DispatchQueue(label: "zigzag.darkreader-fixes", qos: .userInitiated)
 
     /// Reads the file in the background if it isn't yet, then calls `done` there.
@@ -162,8 +207,8 @@ nonisolated enum DarkReaderFixes {
         reading.async {
             if !isRead {
                 let text = Bundle.main.url(forResource: "darkreader-fixes", withExtension: "config").flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
-                let entries = parse(text).map { Entry(fix: $0, patterns: $0.url.compactMap(pattern)) }
-                read.withLockUnchecked { $0 = entries }
+                let index = Index(parse(text))
+                read.withLockUnchecked { $0 = index }
             }
             done()
         }
@@ -177,20 +222,15 @@ nonisolated enum DarkReaderFixes {
 
     static var isRead: Bool { read.withLockUnchecked { $0 != nil } }
 
-    /// None until the file is read.
-    private static var entries: [Entry] { read.withLockUnchecked { $0 } ?? [] }
+    /// Empty until the file is read.
+    private static var index: Index { read.withLockUnchecked { $0 } ?? Index([]) }
 
-    /// The fixes in `entries` for an address: the one for every address first, then every block matching it.
+    /// The fixes in `list` for an address: the one for every address first, then every block matching it.
     static func fixes(for url: URL?, in list: [Fix]) -> [Fix] {
-        select(url, list.map { Entry(fix: $0, patterns: $0.url.compactMap(pattern)) })
-    }
-
-    private static func select(_ url: URL?, _ list: [Entry]) -> [Fix] {
-        let common = list.filter { $0.fix.url.first == "*" }.map(\.fix)
-        guard let url, let u = prepare(url) else { return common }
-        let address = url.absoluteString
-        let site = list.filter { $0.fix.url.first != "*" && $0.patterns.contains { matches(u, $0, address: address) } }.map(\.fix)
-        return common + site
+        let index = Index(list)
+        let common = index.entries.filter { $0.fix.url.first == "*" }.map(\.fix)
+        guard let url else { return common }
+        return common + index.matching(url).map { index.entries[$0].fix }
     }
 
     /// Several fixes as one, as Dark Reader puts them together.
@@ -208,5 +248,11 @@ nonisolated enum DarkReaderFixes {
 
     /// What a page at `url` is given: the fix for every address, with the site's own if it has one. Nil `url` (a frame,
     /// whose address isn't known yet), the one for every address alone.
-    static func fix(for url: URL?) -> Fix { combined(select(url, entries)) }
+    static func fix(for url: URL?) -> Fix { index.fix(for: url) }
+
+    /// Which blocks a page at `url` gets, to tell when a page needs other fixes: empty until the file is read.
+    static func key(for url: URL?) -> String {
+        guard let index = read.withLockUnchecked({ $0 }) else { return "" }
+        return "read" + (url.map { index.matching($0).map { ",\($0)" }.joined() } ?? "")
+    }
 }
