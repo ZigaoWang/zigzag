@@ -4750,13 +4750,11 @@ extension BrowserWindowController: SidebarDelegate {
 
     /// The rows as the sidebar draws them, for ordering a picked set.
     func sidebarOrdered(_ items: [SidebarItem]) -> [SidebarItem] {
-        var remaining = items
-        var result: [SidebarItem] = []
-        for item in sidebar.list.itemOrder() {
-            guard let at = remaining.firstIndex(of: item) else { continue }
-            result.append(remaining.remove(at: at))
-        }
-        return result + remaining
+        let places = Dictionary(sidebar.list.itemOrder().enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
+        // Rows not on show keep their order after the rest.
+        return items.enumerated().sorted { a, b in
+            (places[a.element] ?? Int.max, a.offset) < (places[b.element] ?? Int.max, b.offset)
+        }.map(\.element)
     }
 
     /// The whole pick a right-click acts on, in sidebar order. The clicked row starts over unless it is already
