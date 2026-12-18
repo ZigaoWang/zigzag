@@ -4,10 +4,6 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
-### Naprawiono
-- Na ekranie szybszym niż 60 Hz strona, która reaguje na kliknięcia z opóźnieniem, choć rysuje z pełną częstotliwością ekranu, jak strona filmu w YouTube na ekranie 160 Hz, jest teraz po kilku kliknięciach lub naciśnięciach klawiszy przytrzymywana w okolicach 60 fps, więc odtwarzanie, pauza i oś czasu reagują od razu. Wcześniej Zigzag oceniał stronę tylko po tym, jak często rysuje, więc taka strona nigdy nie wyglądała na wolną. Strona, która przytrzymana nie reaguje szybciej, wraca do pełnej częstotliwości. Podziękowania dla [Dream-zhc](https://github.com/Dream-zhc) za zgłoszenie. ([#687](https://github.com/ZigaoWang/zigzag/issues/687))
-- Import z Arc mówi teraz, gdy nie udało się odczytać jego historii, z opcją Spróbuj ponownie. Wcześniej nie przenosił żadnej historii i nic nie mówił.
-
 ## [1.1.0] - 2026-12-18
 
 ### Nowe
@@ -123,6 +119,8 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Strona nie może już sama wrócić do pełnego ekranu po tym, jak go opuścisz, ani przełączać go raz za razem: każde kliknięcie lub klawisz pozwala jej wejść na pełny ekran tylko raz, jak w Chrome i Safari. ([#943](https://github.com/ZigaoWang/zigzag/issues/943))
 - Zigzag nie zamyka się już i nie zawiesza, gdy przypięte foldery są zagnieżdżone na tysiące poziomów, co może przynieść przywrócona kopia zapasowa lub synchronizacja: przy uruchomieniu, przy włączaniu synchronizacji, podczas synchronizacji, przy przeciąganiu na pasku bocznym ani przy eksporcie danych. Tak głęboko zagnieżdżone foldery zakładek też się otwierają i eksportują. ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
 - W oknie na pełnym ekranie (⌃⌘F) Esc, który zamyka własne menu strony, np. na Reddicie, nie wyprowadza już przy okazji okna z pełnego ekranu, tak jak w Safari i Chrome. Wideo lub strona wypełniająca ekran nadal kończy się po Esc. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#942](https://github.com/ZigaoWang/zigzag/issues/942))
+- Na ekranie szybszym niż 60 Hz strona, która reaguje na kliknięcia z opóźnieniem, choć rysuje z pełną częstotliwością ekranu, jak strona filmu w YouTube na ekranie 160 Hz, jest teraz po kilku kliknięciach lub naciśnięciach klawiszy przytrzymywana w okolicach 60 fps, więc odtwarzanie, pauza i oś czasu reagują od razu. Wcześniej Zigzag oceniał stronę tylko po tym, jak często rysuje, więc taka strona nigdy nie wyglądała na wolną. Strona, która przytrzymana nie reaguje szybciej, wraca do pełnej częstotliwości. Podziękowania dla [Dream-zhc](https://github.com/Dream-zhc) za zgłoszenie. ([#687](https://github.com/ZigaoWang/zigzag/issues/687))
+- Import z Arc mówi teraz, gdy nie udało się odczytać jego historii, z opcją Spróbuj ponownie. Wcześniej nie przenosił żadnej historii i nic nie mówił.
 
 ## [1.0.1] - 2026-12-12
 

@@ -4,10 +4,6 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
-### Behoben
-- Auf einem Bildschirm mit mehr als 60 Hz wird eine Seite, die verspätet auf Klicks reagiert, obwohl sie mit der vollen Rate des Bildschirms zeichnet, etwa eine YouTube-Videoseite auf einem 160-Hz-Bildschirm, jetzt nach ein paar Klicks oder Tastendrücken auf etwa 60 fps gehalten, sodass Abspielen, Pause und die Zeitleiste sofort reagieren. Bisher beurteilte Zigzag eine Seite nur danach, wie oft sie zeichnet, und so eine Seite wirkte nie langsam. Eine Seite, die gehalten nicht schneller reagiert, kehrt zur vollen Rate zurück. Danke an [Dream-zhc](https://github.com/Dream-zhc) für die Meldung. ([#687](https://github.com/ZigaoWang/zigzag/issues/687))
-- Der Import aus Arc sagt jetzt, wenn sich der Verlauf nicht lesen ließ, mit „Erneut versuchen“. Vorher kam kein Verlauf mit, ohne Hinweis.
-
 ## [1.1.0] - 2026-12-18
 
 ### Neu
@@ -123,6 +119,8 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Eine Seite kann sich nach dem Verlassen nicht mehr selbst zurück ins Vollbild holen oder immer wieder wechseln: Jeder Klick und jede Taste erlaubt ihr das Vollbild nur einmal, wie in Chrome und Safari. ([#943](https://github.com/ZigaoWang/zigzag/issues/943))
 - Zigzag stürzt nicht mehr ab und friert nicht mehr ein, wenn angeheftete Ordner tausendfach ineinander verschachtelt sind, wie es eine wiederhergestellte Sicherung oder ein Abgleich mitbringen kann: beim Start, beim Einschalten des Abgleichs, beim Abgleich, beim Ziehen in der Seitenleiste und beim Exportieren deiner Daten. So tief verschachtelte Lesezeichenordner lassen sich ebenfalls öffnen und exportieren. ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
 - In einem Fenster im Vollbildmodus (⌃⌘F) beendet Esc, das ein Menü der Website schließt, etwa bei Reddit, nicht mehr zugleich den Vollbildmodus des Fensters, wie in Safari und Chrome. Ein Video oder eine Seite, die den Bildschirm füllt, beendet Esc weiterhin. Danke an [Lakeland97](https://github.com/Lakeland97). ([#942](https://github.com/ZigaoWang/zigzag/issues/942))
+- Auf einem Bildschirm mit mehr als 60 Hz wird eine Seite, die verspätet auf Klicks reagiert, obwohl sie mit der vollen Rate des Bildschirms zeichnet, etwa eine YouTube-Videoseite auf einem 160-Hz-Bildschirm, jetzt nach ein paar Klicks oder Tastendrücken auf etwa 60 fps gehalten, sodass Abspielen, Pause und die Zeitleiste sofort reagieren. Bisher beurteilte Zigzag eine Seite nur danach, wie oft sie zeichnet, und so eine Seite wirkte nie langsam. Eine Seite, die gehalten nicht schneller reagiert, kehrt zur vollen Rate zurück. Danke an [Dream-zhc](https://github.com/Dream-zhc) für die Meldung. ([#687](https://github.com/ZigaoWang/zigzag/issues/687))
+- Der Import aus Arc sagt jetzt, wenn sich der Verlauf nicht lesen ließ, mit „Erneut versuchen“. Vorher kam kein Verlauf mit, ohne Hinweis.
 
 ## [1.0.1] - 2026-12-12
 

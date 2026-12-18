@@ -4,10 +4,6 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
-### Düzeltmeler
-- 60 Hz'den hızlı bir ekranda, 160 Hz ekrandaki bir YouTube video sayfası gibi ekranın tam hızında çizdiği hâlde tıklamalara geç yanıt veren bir sayfa artık birkaç tıklama veya tuş basışından sonra 60 fps civarında tutulur; oynat, duraklat ve zaman çizelgesi hemen yanıt verir. Önceden Zigzag bir sayfayı yalnızca ne sıklıkla çizdiğine göre değerlendiriyordu ve böyle bir sayfa hiç yavaş görünmüyordu. Tutulduğunda daha hızlı yanıt vermeyen bir sayfa tam hıza döner. Bildirdiği için teşekkürler: [Dream-zhc](https://github.com/Dream-zhc). ([#687](https://github.com/ZigaoWang/zigzag/issues/687))
-- Arc’tan içe aktarma artık geçmişi okunamadığında bunu söylüyor ve Yeniden Dene’yi sunuyor. Önceden hiç geçmiş gelmiyor ve hiçbir şey söylenmiyordu.
-
 ## [1.1.0] - 2026-12-18
 
 ### Yeni Özellikler
@@ -123,6 +119,8 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Bir sayfa, siz çıktıktan sonra kendini yeniden tam ekrana alamaz ya da tam ekranı tekrar tekrar değiştiremez: Chrome ve Safari’de olduğu gibi her tıklama ya da tuş, sayfanın tam ekrana yalnızca bir kez geçmesine izin verir. ([#943](https://github.com/ZigaoWang/zigzag/issues/943))
 - Sabitlenmiş klasörler, geri yüklenen bir yedeğin ya da eşzamanlamanın getirebileceği gibi binlerce düzey iç içe olduğunda Zigzag artık açılışta, eşzamanlamayı açarken, eşzamanlarken, kenar çubuğunda sürüklerken ya da verilerini dışa aktarırken çökmüyor veya donmuyor. Bu kadar derin iç içe yer imi klasörleri de açılıyor ve dışa aktarılıyor. ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
 - Tam ekrandaki (⌃⌘F) bir pencerede, Reddit’teki gibi sitenin kendi menüsünü kapatan Esc artık pencereyi de tam ekrandan çıkarmaz; Safari ve Chrome’da olduğu gibi. Ekranı dolduran bir video ya da sayfa yine Esc ile kapanır. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#942](https://github.com/ZigaoWang/zigzag/issues/942))
+- 60 Hz'den hızlı bir ekranda, 160 Hz ekrandaki bir YouTube video sayfası gibi ekranın tam hızında çizdiği hâlde tıklamalara geç yanıt veren bir sayfa artık birkaç tıklama veya tuş basışından sonra 60 fps civarında tutulur; oynat, duraklat ve zaman çizelgesi hemen yanıt verir. Önceden Zigzag bir sayfayı yalnızca ne sıklıkla çizdiğine göre değerlendiriyordu ve böyle bir sayfa hiç yavaş görünmüyordu. Tutulduğunda daha hızlı yanıt vermeyen bir sayfa tam hıza döner. Bildirdiği için teşekkürler: [Dream-zhc](https://github.com/Dream-zhc). ([#687](https://github.com/ZigaoWang/zigzag/issues/687))
+- Arc’tan içe aktarma artık geçmişi okunamadığında bunu söylüyor ve Yeniden Dene’yi sunuyor. Önceden hiç geçmiş gelmiyor ve hiçbir şey söylenmiyordu.
 
 ## [1.0.1] - 2026-12-12
 

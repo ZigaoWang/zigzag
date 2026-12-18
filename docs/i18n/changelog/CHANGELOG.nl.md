@@ -4,10 +4,6 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
-### Opgelost
-- Op een scherm sneller dan 60 Hz wordt een pagina die te laat op klikken reageert terwijl ze nog op de volle snelheid van het scherm tekent, zoals een YouTube-videopagina op een scherm van 160 Hz, nu na een paar klikken of toetsaanslagen rond 60 fps gehouden, zodat afspelen, pauzeren en de tijdlijn meteen reageren. Eerder beoordeelde Zigzag een pagina alleen op hoe vaak ze tekent, en zo'n pagina leek nooit traag. Een pagina die begrensd niet sneller reageert, gaat terug naar de volle snelheid. Met dank aan [Dream-zhc](https://github.com/Dream-zhc) voor de melding. ([#687](https://github.com/ZigaoWang/zigzag/issues/687))
-- Importeren uit Arc zegt nu wanneer de geschiedenis niet gelezen kon worden, met Probeer opnieuw. Eerder kwam er geen geschiedenis mee, zonder melding.
-
 ## [1.1.0] - 2026-12-18
 
 ### Nieuw
@@ -123,6 +119,8 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Een pagina kan zichzelf niet meer terug naar volledig scherm halen nadat je het verlaat, of steeds opnieuw wisselen: elke klik of toets geeft haar één keer volledig scherm, zoals in Chrome en Safari. ([#943](https://github.com/ZigaoWang/zigzag/issues/943))
 - Zigzag crasht en loopt niet meer vast als vastgezette mappen duizenden niveaus diep genest zijn, zoals een teruggezette back-up of een synchronisatie kan meebrengen: bij het opstarten, bij het aanzetten van synchronisatie, tijdens het synchroniseren, bij het slepen in de zijbalk of bij het exporteren van je gegevens. Bladwijzermappen die zo diep genest zijn, kun je ook openen en exporteren. ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
 - In een venster in schermvullende weergave (⌃⌘F) haalt Esc die een eigen menu van een site sluit, zoals bij Reddit, het venster niet meer ook uit schermvullende weergave, net als in Safari en Chrome. Een video of pagina die het scherm vult, beëindigt Esc nog steeds. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#942](https://github.com/ZigaoWang/zigzag/issues/942))
+- Op een scherm sneller dan 60 Hz wordt een pagina die te laat op klikken reageert terwijl ze nog op de volle snelheid van het scherm tekent, zoals een YouTube-videopagina op een scherm van 160 Hz, nu na een paar klikken of toetsaanslagen rond 60 fps gehouden, zodat afspelen, pauzeren en de tijdlijn meteen reageren. Eerder beoordeelde Zigzag een pagina alleen op hoe vaak ze tekent, en zo'n pagina leek nooit traag. Een pagina die begrensd niet sneller reageert, gaat terug naar de volle snelheid. Met dank aan [Dream-zhc](https://github.com/Dream-zhc) voor de melding. ([#687](https://github.com/ZigaoWang/zigzag/issues/687))
+- Importeren uit Arc zegt nu wanneer de geschiedenis niet gelezen kon worden, met Probeer opnieuw. Eerder kwam er geen geschiedenis mee, zonder melding.
 
 ## [1.0.1] - 2026-12-12
 

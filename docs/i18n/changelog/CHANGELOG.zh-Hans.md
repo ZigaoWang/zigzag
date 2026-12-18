@@ -12,10 +12,6 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 
 ## [Unreleased]
 
-### 修复
-- 在刷新率高于 60 Hz 的屏幕上，仍按屏幕完整刷新率绘制、却对点击反应很慢的网页（比如 160 Hz 屏幕上 YouTube 的视频页），现在点几下或按几下键后会被限制在 60 fps 左右，播放、暂停和进度条能立刻响应。之前 Zigzag 只看网页绘制得多频繁，这类网页从来不显得慢。限制后反应并没有变快的网页会回到完整刷新率。 感谢 [Dream-zhc](https://github.com/Dream-zhc) 的反馈。 ([#687](https://github.com/ZigaoWang/zigzag/issues/687))
-- 从 Arc 导入时，如果读不了它的历史记录，现在会说出来，并提供“再试一次”。以前不会带过来任何历史记录，也不提示。
-
 ## [1.1.0] - 2026-12-18
 
 ### 新功能
@@ -131,6 +127,8 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 退出全屏后，网页不能再自己回到全屏，也不能反复切换：和 Chrome、Safari 一样，每次点按或按键只让网页进入一次全屏。([#943](https://github.com/ZigaoWang/zigzag/issues/943))
 - 固定的文件夹层层嵌套几千层时（恢复的备份或同步可能带来这种情况），Zigzag 在启动、开启同步、同步、在侧边栏拖动和导出数据时不再崩溃或卡住。嵌套这么深的书签文件夹也能正常打开和导出。 ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
 - 在全屏（⌃⌘F）的窗口里，按 Esc 关闭网站自己的菜单（比如 Reddit 的）时，窗口不再同时退出全屏，与 Safari 和 Chrome 一致。铺满屏幕的视频或页面仍可按 Esc 退出。感谢 [Lakeland97](https://github.com/Lakeland97)。([#942](https://github.com/ZigaoWang/zigzag/issues/942))
+- 在刷新率高于 60 Hz 的屏幕上，仍按屏幕完整刷新率绘制、却对点击反应很慢的网页（比如 160 Hz 屏幕上 YouTube 的视频页），现在点几下或按几下键后会被限制在 60 fps 左右，播放、暂停和进度条能立刻响应。之前 Zigzag 只看网页绘制得多频繁，这类网页从来不显得慢。限制后反应并没有变快的网页会回到完整刷新率。 感谢 [Dream-zhc](https://github.com/Dream-zhc) 的反馈。 ([#687](https://github.com/ZigaoWang/zigzag/issues/687))
+- 从 Arc 导入时，如果读不了它的历史记录，现在会说出来，并提供“再试一次”。以前不会带过来任何历史记录，也不提示。
 
 ## [1.0.1] - 2026-12-12
 

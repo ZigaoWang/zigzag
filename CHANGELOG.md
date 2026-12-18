@@ -5,10 +5,6 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
-### Fixed
-- On a display faster than 60 Hz, a page that answers clicks late while it still draws at the display's full rate, like a YouTube video page on a 160 Hz display, is now held near 60 fps after a couple of clicks or key presses, so play, pause and the time line answer at once. Before, Zigzag judged a page only by how often it drew, so such a page never looked slow. A page that answers no faster when held goes back to the full rate. Thanks to [Dream-zhc](https://github.com/Dream-zhc) for the report. ([#687](https://github.com/ZigaoWang/zigzag/issues/687))
-- Importing from Arc now says when its history couldn't be read, with Try Again. Before, it brought over no history and said nothing.
-
 ## [1.1.0] - 2026-12-18
 
 ### New
@@ -124,6 +120,8 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - A page can no longer pull itself back into full screen after you leave it, or switch it again and again: each click or key lets it go full screen once, as in Chrome and Safari. ([#943](https://github.com/ZigaoWang/zigzag/issues/943))
 - Zigzag no longer crashes or freezes when pinned folders are nested thousands deep, as a restored backup or a sync could bring: at launch, when turning on sync, while syncing, while dragging in the sidebar or when exporting your data. Bookmarks folders nested that deep open and export too. ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
 - In a window in full screen (⌃⌘F), Esc that closes a site's own menu, like Reddit's, no longer also takes the window out of full screen, as in Safari and Chrome. Esc still ends a video or page that fills the screen. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#942](https://github.com/ZigaoWang/zigzag/issues/942))
+- On a display faster than 60 Hz, a page that answers clicks late while it still draws at the display's full rate, like a YouTube video page on a 160 Hz display, is now held near 60 fps after a couple of clicks or key presses, so play, pause and the time line answer at once. Before, Zigzag judged a page only by how often it drew, so such a page never looked slow. A page that answers no faster when held goes back to the full rate. Thanks to [Dream-zhc](https://github.com/Dream-zhc) for the report. ([#687](https://github.com/ZigaoWang/zigzag/issues/687))
+- Importing from Arc now says when its history couldn't be read, with Try Again. Before, it brought over no history and said nothing.
 
 ## [1.0.1] - 2026-12-12
 

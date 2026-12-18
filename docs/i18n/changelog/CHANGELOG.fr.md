@@ -4,10 +4,6 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
-### Corrections
-- Sur un écran de plus de 60 Hz, une page qui répond en retard aux clics tout en dessinant à la fréquence complète de l'écran, comme une page de vidéo YouTube sur un écran à 160 Hz, est désormais limitée vers 60 fps après quelques clics ou touches, et lecture, pause et la barre de temps répondent tout de suite. Avant, Zigzag ne jugeait une page qu'à la fréquence à laquelle elle dessinait, et une telle page ne semblait jamais lente. Une page qui, limitée, ne répond pas plus vite revient à la fréquence complète. Merci à [Dream-zhc](https://github.com/Dream-zhc) de l’avoir signalé. ([#687](https://github.com/ZigaoWang/zigzag/issues/687))
-- L’importation depuis Arc indique maintenant quand son historique n’a pas pu être lu, avec Réessayer. Avant, aucun historique n’arrivait, sans rien dire.
-
 ## [1.1.0] - 2026-12-18
 
 ### Nouveautés
@@ -123,6 +119,8 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Une page ne peut plus se remettre d’elle-même en plein écran après que vous en êtes sorti, ni le relancer sans cesse : chaque clic ou touche ne lui permet de passer en plein écran qu’une fois, comme dans Chrome et Safari. ([#943](https://github.com/ZigaoWang/zigzag/issues/943))
 - Zigzag ne plante plus et ne se fige plus quand des dossiers épinglés sont imbriqués sur des milliers de niveaux, comme peut en apporter une sauvegarde restaurée ou une synchronisation : au démarrage, à l’activation de la synchronisation, pendant la synchronisation, en faisant glisser dans la barre latérale ou à l’export de tes données. Les dossiers de signets aussi profonds s’ouvrent et s’exportent aussi. ([#941](https://github.com/ZigaoWang/zigzag/issues/941))
 - Dans une fenêtre en plein écran (⌃⌘F), Échap qui ferme un menu propre au site, comme ceux de Reddit, ne fait plus sortir aussi la fenêtre du plein écran, comme dans Safari et Chrome. Échap quitte toujours une vidéo ou une page qui remplit l’écran. Merci à [Lakeland97](https://github.com/Lakeland97). ([#942](https://github.com/ZigaoWang/zigzag/issues/942))
+- Sur un écran de plus de 60 Hz, une page qui répond en retard aux clics tout en dessinant à la fréquence complète de l'écran, comme une page de vidéo YouTube sur un écran à 160 Hz, est désormais limitée vers 60 fps après quelques clics ou touches, et lecture, pause et la barre de temps répondent tout de suite. Avant, Zigzag ne jugeait une page qu'à la fréquence à laquelle elle dessinait, et une telle page ne semblait jamais lente. Une page qui, limitée, ne répond pas plus vite revient à la fréquence complète. Merci à [Dream-zhc](https://github.com/Dream-zhc) de l’avoir signalé. ([#687](https://github.com/ZigaoWang/zigzag/issues/687))
+- L’importation depuis Arc indique maintenant quand son historique n’a pas pu être lu, avec Réessayer. Avant, aucun historique n’arrivait, sans rien dire.
 
 ## [1.0.1] - 2026-12-12
 
