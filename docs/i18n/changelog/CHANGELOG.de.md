@@ -4,10 +4,6 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
-### Behoben
-- Ist der iCloud-Speicher voll, sagen die Einstellungen jetzt weiterhin „iCloud-Speicher ist voll“. Vorher konnten sie zu „iCloud ist nicht erreichbar“ wechseln, sodass man die Verbindung statt des Speichers prüfte.
-- In der Seitenleiste vom Bildschirmrand wird die Seite eines Tabs, dessen Video in Bild-in-Bild läuft, nicht mehr neben die Seitenleiste geholt. Dort ging die Seite samt schwebendem Video kaputt, bis beides geschlossen und neu geöffnet wurde. Danke an [Lakeland97](https://github.com/Lakeland97) für die Meldung. ([#985](https://github.com/ZigaoWang/zigzag/issues/985))
-
 ## [1.1.0] - 2026-12-18
 
 ### Neu
@@ -125,6 +121,8 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - In einem Fenster im Vollbildmodus (⌃⌘F) beendet Esc, das ein Menü der Website schließt, etwa bei Reddit, nicht mehr zugleich den Vollbildmodus des Fensters, wie in Safari und Chrome. Ein Video oder eine Seite, die den Bildschirm füllt, beendet Esc weiterhin. Danke an [Lakeland97](https://github.com/Lakeland97). ([#942](https://github.com/ZigaoWang/zigzag/issues/942))
 - Auf einem Bildschirm mit mehr als 60 Hz wird eine Seite, die verspätet auf Klicks reagiert, obwohl sie mit der vollen Rate des Bildschirms zeichnet, etwa eine YouTube-Videoseite auf einem 160-Hz-Bildschirm, jetzt nach ein paar Klicks oder Tastendrücken auf etwa 60 fps gehalten, sodass Abspielen, Pause und die Zeitleiste sofort reagieren. Bisher beurteilte Zigzag eine Seite nur danach, wie oft sie zeichnet, und so eine Seite wirkte nie langsam. Eine Seite, die gehalten nicht schneller reagiert, kehrt zur vollen Rate zurück. Danke an [Dream-zhc](https://github.com/Dream-zhc) für die Meldung. ([#687](https://github.com/ZigaoWang/zigzag/issues/687))
 - Der Import aus Arc sagt jetzt, wenn sich der Verlauf nicht lesen ließ, mit „Erneut versuchen“. Vorher kam kein Verlauf mit, ohne Hinweis.
+- Ist der iCloud-Speicher voll, sagen die Einstellungen jetzt weiterhin „iCloud-Speicher ist voll“. Vorher konnten sie zu „iCloud ist nicht erreichbar“ wechseln, sodass man die Verbindung statt des Speichers prüfte.
+- In der Seitenleiste vom Bildschirmrand wird die Seite eines Tabs, dessen Video in Bild-in-Bild läuft, nicht mehr neben die Seitenleiste geholt. Dort ging die Seite samt schwebendem Video kaputt, bis beides geschlossen und neu geöffnet wurde. Danke an [Lakeland97](https://github.com/Lakeland97) für die Meldung. ([#985](https://github.com/ZigaoWang/zigzag/issues/985))
 
 ## [1.0.1] - 2026-12-12
 

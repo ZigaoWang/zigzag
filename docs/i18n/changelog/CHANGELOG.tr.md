@@ -4,10 +4,6 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
-### Düzeltmeler
-- iCloud saklama alanı dolduğunda Ayarlar artık bunu söylemeye devam ediyor. Önceden “iCloud’a ulaşılamıyor” demeye geçebiliyordu; bu da saklama alanı yerine bağlantıyı kontrol ettiriyordu.
-- Ekran kenarından açılan kenar çubuğunda, videosu Resim İçinde Resim’de oynayan bir sekmenin sayfası artık kenar çubuğunun yanına gelmiyor. Oraya taşınması hem sayfayı hem de yüzen videoyu, ikisi de kapatılıp yeniden açılana kadar bozuyordu. Bildirdiği için teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#985](https://github.com/ZigaoWang/zigzag/issues/985))
-
 ## [1.1.0] - 2026-12-18
 
 ### Yeni Özellikler
@@ -125,6 +121,8 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Tam ekrandaki (⌃⌘F) bir pencerede, Reddit’teki gibi sitenin kendi menüsünü kapatan Esc artık pencereyi de tam ekrandan çıkarmaz; Safari ve Chrome’da olduğu gibi. Ekranı dolduran bir video ya da sayfa yine Esc ile kapanır. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#942](https://github.com/ZigaoWang/zigzag/issues/942))
 - 60 Hz'den hızlı bir ekranda, 160 Hz ekrandaki bir YouTube video sayfası gibi ekranın tam hızında çizdiği hâlde tıklamalara geç yanıt veren bir sayfa artık birkaç tıklama veya tuş basışından sonra 60 fps civarında tutulur; oynat, duraklat ve zaman çizelgesi hemen yanıt verir. Önceden Zigzag bir sayfayı yalnızca ne sıklıkla çizdiğine göre değerlendiriyordu ve böyle bir sayfa hiç yavaş görünmüyordu. Tutulduğunda daha hızlı yanıt vermeyen bir sayfa tam hıza döner. Bildirdiği için teşekkürler: [Dream-zhc](https://github.com/Dream-zhc). ([#687](https://github.com/ZigaoWang/zigzag/issues/687))
 - Arc’tan içe aktarma artık geçmişi okunamadığında bunu söylüyor ve Yeniden Dene’yi sunuyor. Önceden hiç geçmiş gelmiyor ve hiçbir şey söylenmiyordu.
+- iCloud saklama alanı dolduğunda Ayarlar artık bunu söylemeye devam ediyor. Önceden “iCloud’a ulaşılamıyor” demeye geçebiliyordu; bu da saklama alanı yerine bağlantıyı kontrol ettiriyordu.
+- Ekran kenarından açılan kenar çubuğunda, videosu Resim İçinde Resim’de oynayan bir sekmenin sayfası artık kenar çubuğunun yanına gelmiyor. Oraya taşınması hem sayfayı hem de yüzen videoyu, ikisi de kapatılıp yeniden açılana kadar bozuyordu. Bildirdiği için teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#985](https://github.com/ZigaoWang/zigzag/issues/985))
 
 ## [1.0.1] - 2026-12-12
 

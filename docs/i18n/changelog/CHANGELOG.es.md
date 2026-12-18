@@ -4,10 +4,6 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ## [Unreleased]
 
-### Correcciones
-- Con el almacenamiento de iCloud lleno, Ajustes ahora sigue diciendo que el almacenamiento de iCloud está lleno. Antes podía pasar a decir que no se podía conectar con iCloud, y uno revisaba la conexión en vez del almacenamiento.
-- En la barra lateral desde el borde de la pantalla, la página de una pestaña cuyo vídeo está en imagen dentro de imagen ya no sale junto a la barra lateral. Llevarla ahí rompía la página y el vídeo flotante hasta cerrar y volver a abrir ambos. Gracias a [Lakeland97](https://github.com/Lakeland97) por avisarnos. ([#985](https://github.com/ZigaoWang/zigzag/issues/985))
-
 ## [1.1.0] - 2026-12-18
 
 ### Nuevo
@@ -125,6 +121,8 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - En una ventana a pantalla completa (⌃⌘F), Esc que cierra un menú propio del sitio, como los de Reddit, ya no saca también la ventana de la pantalla completa, como en Safari y Chrome. Esc sigue cerrando un video o una página que ocupa la pantalla. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#942](https://github.com/ZigaoWang/zigzag/issues/942))
 - En una pantalla de más de 60 Hz, una página que responde tarde a los clics aunque sigue dibujando a la frecuencia completa de la pantalla, como la página de un video de YouTube en una pantalla de 160 Hz, ahora se limita cerca de 60 fps tras un par de clics o pulsaciones de teclas, así que reproducir, pausar y la línea de tiempo responden al instante. Antes, Zigzag juzgaba una página solo por la frecuencia con la que dibujaba, y esa página nunca parecía lenta. Una página que limitada no responde antes vuelve a la frecuencia completa. Gracias a [Dream-zhc](https://github.com/Dream-zhc) por avisarnos. ([#687](https://github.com/ZigaoWang/zigzag/issues/687))
 - Importar desde Arc ahora avisa cuando no se pudo leer su historial, con Reintentar. Antes no traía ningún historial y no decía nada.
+- Con el almacenamiento de iCloud lleno, Ajustes ahora sigue diciendo que el almacenamiento de iCloud está lleno. Antes podía pasar a decir que no se podía conectar con iCloud, y uno revisaba la conexión en vez del almacenamiento.
+- En la barra lateral desde el borde de la pantalla, la página de una pestaña cuyo vídeo está en imagen dentro de imagen ya no sale junto a la barra lateral. Llevarla ahí rompía la página y el vídeo flotante hasta cerrar y volver a abrir ambos. Gracias a [Lakeland97](https://github.com/Lakeland97) por avisarnos. ([#985](https://github.com/ZigaoWang/zigzag/issues/985))
 
 ## [1.0.1] - 2026-12-12
 

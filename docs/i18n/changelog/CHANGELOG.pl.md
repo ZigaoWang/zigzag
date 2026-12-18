@@ -4,10 +4,6 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
-### Naprawiono
-- Gdy pamięć iCloud jest pełna, Ustawienia teraz cały czas to mówią. Wcześniej mogły przejść na „Nie można połączyć się z iCloud”, przez co sprawdzało się połączenie zamiast pamięci.
-- Na pasku bocznym z krawędzi ekranu strona karty, której wideo jest w trybie obraz w obrazie, nie wysuwa się już obok paska. Przeniesienie jej tam psuło i stronę, i pływające wideo, aż do zamknięcia i ponownego otwarcia obu. Podziękowania dla [Lakeland97](https://github.com/Lakeland97) za zgłoszenie. ([#985](https://github.com/ZigaoWang/zigzag/issues/985))
-
 ## [1.1.0] - 2026-12-18
 
 ### Nowe
@@ -125,6 +121,8 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - W oknie na pełnym ekranie (⌃⌘F) Esc, który zamyka własne menu strony, np. na Reddicie, nie wyprowadza już przy okazji okna z pełnego ekranu, tak jak w Safari i Chrome. Wideo lub strona wypełniająca ekran nadal kończy się po Esc. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#942](https://github.com/ZigaoWang/zigzag/issues/942))
 - Na ekranie szybszym niż 60 Hz strona, która reaguje na kliknięcia z opóźnieniem, choć rysuje z pełną częstotliwością ekranu, jak strona filmu w YouTube na ekranie 160 Hz, jest teraz po kilku kliknięciach lub naciśnięciach klawiszy przytrzymywana w okolicach 60 fps, więc odtwarzanie, pauza i oś czasu reagują od razu. Wcześniej Zigzag oceniał stronę tylko po tym, jak często rysuje, więc taka strona nigdy nie wyglądała na wolną. Strona, która przytrzymana nie reaguje szybciej, wraca do pełnej częstotliwości. Podziękowania dla [Dream-zhc](https://github.com/Dream-zhc) za zgłoszenie. ([#687](https://github.com/ZigaoWang/zigzag/issues/687))
 - Import z Arc mówi teraz, gdy nie udało się odczytać jego historii, z opcją Spróbuj ponownie. Wcześniej nie przenosił żadnej historii i nic nie mówił.
+- Gdy pamięć iCloud jest pełna, Ustawienia teraz cały czas to mówią. Wcześniej mogły przejść na „Nie można połączyć się z iCloud”, przez co sprawdzało się połączenie zamiast pamięci.
+- Na pasku bocznym z krawędzi ekranu strona karty, której wideo jest w trybie obraz w obrazie, nie wysuwa się już obok paska. Przeniesienie jej tam psuło i stronę, i pływające wideo, aż do zamknięcia i ponownego otwarcia obu. Podziękowania dla [Lakeland97](https://github.com/Lakeland97) za zgłoszenie. ([#985](https://github.com/ZigaoWang/zigzag/issues/985))
 
 ## [1.0.1] - 2026-12-12
 

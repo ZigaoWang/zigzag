@@ -4,10 +4,6 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
-### Corrigido
-- Com o armazenamento do iCloud cheio, os Ajustes agora continuam dizendo isso. Antes, podiam passar a dizer que não era possível acessar o iCloud, e você ia verificar a conexão em vez do armazenamento.
-- Na barra lateral pela borda da tela, a página de uma aba cujo vídeo está em Picture in Picture não sai mais ao lado da barra lateral. Levá-la para lá quebrava a página e o vídeo flutuante até fechar e abrir os dois de novo. Agradecimentos a [Lakeland97](https://github.com/Lakeland97) por relatar. ([#985](https://github.com/ZigaoWang/zigzag/issues/985))
-
 ## [1.1.0] - 2026-12-18
 
 ### Novo
@@ -125,6 +121,8 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Em uma janela em tela cheia (⌃⌘F), o Esc que fecha um menu do próprio site, como os do Reddit, não tira mais a janela da tela cheia junto, como no Safari e no Chrome. O Esc ainda encerra um vídeo ou uma página que ocupa a tela. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#942](https://github.com/ZigaoWang/zigzag/issues/942))
 - Em uma tela acima de 60 Hz, uma página que responde aos cliques com atraso mesmo desenhando na taxa máxima da tela, como a página de um vídeo do YouTube em uma tela de 160 Hz, agora é limitada perto de 60 fps depois de alguns cliques ou teclas, então reproduzir, pausar e a linha do tempo respondem na hora. Antes, o Zigzag julgava uma página só pela frequência com que ela desenhava, e uma página assim nunca parecia lenta. Uma página que, limitada, não responde mais rápido volta à taxa máxima. Agradecimentos a [Dream-zhc](https://github.com/Dream-zhc) por relatar. ([#687](https://github.com/ZigaoWang/zigzag/issues/687))
 - Importar do Arc agora avisa quando não foi possível ler o histórico, com Tentar novamente. Antes, nenhum histórico vinha e nada era dito.
+- Com o armazenamento do iCloud cheio, os Ajustes agora continuam dizendo isso. Antes, podiam passar a dizer que não era possível acessar o iCloud, e você ia verificar a conexão em vez do armazenamento.
+- Na barra lateral pela borda da tela, a página de uma aba cujo vídeo está em Picture in Picture não sai mais ao lado da barra lateral. Levá-la para lá quebrava a página e o vídeo flutuante até fechar e abrir os dois de novo. Agradecimentos a [Lakeland97](https://github.com/Lakeland97) por relatar. ([#985](https://github.com/ZigaoWang/zigzag/issues/985))
 
 ## [1.0.1] - 2026-12-12
 

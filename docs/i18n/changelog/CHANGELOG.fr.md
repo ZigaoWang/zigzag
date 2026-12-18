@@ -4,10 +4,6 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
-### Corrections
-- Quand le stockage iCloud est saturé, les Réglages l’indiquent désormais jusqu’au bout. Avant, ils pouvaient passer à « Impossible de joindre iCloud », ce qui faisait vérifier la connexion plutôt que le stockage.
-- Dans la barre latérale depuis le bord de l’écran, la page d’un onglet dont la vidéo est en Image dans l’image ne sort plus à côté de la barre latérale. L’y déplacer cassait la page et la vidéo flottante, jusqu’à ce qu’on ferme et rouvre l’une et l’autre. Merci à [Lakeland97](https://github.com/Lakeland97) de l’avoir signalé. ([#985](https://github.com/ZigaoWang/zigzag/issues/985))
-
 ## [1.1.0] - 2026-12-18
 
 ### Nouveautés
@@ -125,6 +121,8 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Dans une fenêtre en plein écran (⌃⌘F), Échap qui ferme un menu propre au site, comme ceux de Reddit, ne fait plus sortir aussi la fenêtre du plein écran, comme dans Safari et Chrome. Échap quitte toujours une vidéo ou une page qui remplit l’écran. Merci à [Lakeland97](https://github.com/Lakeland97). ([#942](https://github.com/ZigaoWang/zigzag/issues/942))
 - Sur un écran de plus de 60 Hz, une page qui répond en retard aux clics tout en dessinant à la fréquence complète de l'écran, comme une page de vidéo YouTube sur un écran à 160 Hz, est désormais limitée vers 60 fps après quelques clics ou touches, et lecture, pause et la barre de temps répondent tout de suite. Avant, Zigzag ne jugeait une page qu'à la fréquence à laquelle elle dessinait, et une telle page ne semblait jamais lente. Une page qui, limitée, ne répond pas plus vite revient à la fréquence complète. Merci à [Dream-zhc](https://github.com/Dream-zhc) de l’avoir signalé. ([#687](https://github.com/ZigaoWang/zigzag/issues/687))
 - L’importation depuis Arc indique maintenant quand son historique n’a pas pu être lu, avec Réessayer. Avant, aucun historique n’arrivait, sans rien dire.
+- Quand le stockage iCloud est saturé, les Réglages l’indiquent désormais jusqu’au bout. Avant, ils pouvaient passer à « Impossible de joindre iCloud », ce qui faisait vérifier la connexion plutôt que le stockage.
+- Dans la barre latérale depuis le bord de l’écran, la page d’un onglet dont la vidéo est en Image dans l’image ne sort plus à côté de la barre latérale. L’y déplacer cassait la page et la vidéo flottante, jusqu’à ce qu’on ferme et rouvre l’une et l’autre. Merci à [Lakeland97](https://github.com/Lakeland97) de l’avoir signalé. ([#985](https://github.com/ZigaoWang/zigzag/issues/985))
 
 ## [1.0.1] - 2026-12-12
 

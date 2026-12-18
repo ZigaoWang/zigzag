@@ -9,10 +9,6 @@
 
 ## [Unreleased]
 
-### 修正
-- iCloud 儲存空間滿了時，設定裡現在會一直顯示儲存空間已滿。以前可能會變成「無法連線 iCloud」，讓人去查網路而不是儲存空間。
-- 在從螢幕邊緣拉出的側邊欄裡，影片正在子母畫面播放的分頁，不會再把頁面拉到側邊欄旁邊。以前拉過去會讓頁面和浮動的影片一起壞掉，要把兩者都關掉重開才行。 感謝 [Lakeland97](https://github.com/Lakeland97) 的回報。 ([#985](https://github.com/ZigaoWang/zigzag/issues/985))
-
 ## [1.1.0] - 2026-12-18
 
 ### 新功能
@@ -130,6 +126,8 @@
 - 在全螢幕（⌃⌘F）的視窗裡，按 Esc 關閉網站自己的選單（例如 Reddit 的）時，視窗不再同時離開全螢幕，與 Safari 和 Chrome 一致。佔滿螢幕的影片或頁面仍可按 Esc 離開。感謝 [Lakeland97](https://github.com/Lakeland97)。([#942](https://github.com/ZigaoWang/zigzag/issues/942))
 - 在更新率高於 60 Hz 的螢幕上，仍以螢幕完整更新率繪製、卻對點按反應很慢的網頁（例如 160 Hz 螢幕上 YouTube 的影片頁），現在點幾下或按幾下鍵後會被限制在 60 fps 左右，播放、暫停和進度列能立刻回應。之前 Zigzag 只看網頁繪製得多頻繁，這類網頁從來不顯得慢。限制後反應並沒有變快的網頁會回到完整更新率。 感謝 [Dream-zhc](https://github.com/Dream-zhc) 的回報。 ([#687](https://github.com/ZigaoWang/zigzag/issues/687))
 - 從 Arc 匯入時，如果讀不了它的瀏覽記錄，現在會說出來，並提供「再試一次」。以前不會帶過來任何瀏覽記錄，也不提示。
+- iCloud 儲存空間滿了時，設定裡現在會一直顯示儲存空間已滿。以前可能會變成「無法連線 iCloud」，讓人去查網路而不是儲存空間。
+- 在從螢幕邊緣拉出的側邊欄裡，影片正在子母畫面播放的分頁，不會再把頁面拉到側邊欄旁邊。以前拉過去會讓頁面和浮動的影片一起壞掉，要把兩者都關掉重開才行。 感謝 [Lakeland97](https://github.com/Lakeland97) 的回報。 ([#985](https://github.com/ZigaoWang/zigzag/issues/985))
 
 ## [1.0.1] - 2026-12-12
 

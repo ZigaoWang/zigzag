@@ -5,10 +5,6 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
-### Fixed
-- With iCloud storage full, Settings now keeps saying iCloud is full. Before, it could switch to saying it couldn't reach iCloud, which sent you looking at your connection instead of your storage.
-- In the sidebar from the screen edge, a tab whose video is in Picture in Picture no longer has its page pulled out beside the sidebar. Moving it there broke both the page and the floating video until each was closed and opened again. Thanks to [Lakeland97](https://github.com/Lakeland97) for the report. ([#985](https://github.com/ZigaoWang/zigzag/issues/985))
-
 ## [1.1.0] - 2026-12-18
 
 ### New
@@ -126,6 +122,8 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - In a window in full screen (⌃⌘F), Esc that closes a site's own menu, like Reddit's, no longer also takes the window out of full screen, as in Safari and Chrome. Esc still ends a video or page that fills the screen. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#942](https://github.com/ZigaoWang/zigzag/issues/942))
 - On a display faster than 60 Hz, a page that answers clicks late while it still draws at the display's full rate, like a YouTube video page on a 160 Hz display, is now held near 60 fps after a couple of clicks or key presses, so play, pause and the time line answer at once. Before, Zigzag judged a page only by how often it drew, so such a page never looked slow. A page that answers no faster when held goes back to the full rate. Thanks to [Dream-zhc](https://github.com/Dream-zhc) for the report. ([#687](https://github.com/ZigaoWang/zigzag/issues/687))
 - Importing from Arc now says when its history couldn't be read, with Try Again. Before, it brought over no history and said nothing.
+- With iCloud storage full, Settings now keeps saying iCloud is full. Before, it could switch to saying it couldn't reach iCloud, which sent you looking at your connection instead of your storage.
+- In the sidebar from the screen edge, a tab whose video is in Picture in Picture no longer has its page pulled out beside the sidebar. Moving it there broke both the page and the floating video until each was closed and opened again. Thanks to [Lakeland97](https://github.com/Lakeland97) for the report. ([#985](https://github.com/ZigaoWang/zigzag/issues/985))
 
 ## [1.0.1] - 2026-12-12
 
