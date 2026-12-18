@@ -6,6 +6,10 @@ import Testing
 /// keys, so Delete in the page stays the page's (#375).
 @MainActor
 struct SidebarDeleteKeyTests {
+    private final class FocusStand: NSView {
+        override var acceptsFirstResponder: Bool { true }
+    }
+
     private final class Host: SidebarListDelegate {
         let tabManager: TabManager
         init(_ manager: TabManager) { tabManager = manager }
@@ -28,7 +32,7 @@ struct SidebarDeleteKeyTests {
         func listSetFolder(of bookmarkID: UUID, to folderID: UUID?) {}
         func listAsOne(_ name: String, _ body: @escaping () -> Void) { body() }
         func listMoveBookmark(_ id: UUID, to index: Int, in spaceID: UUID, folder: UUID?) {}
-        func listMovePinned(_ item: SidebarItem, to drop: SidebarDrop, in spaceID: UUID) {}
+        func listMovePicked(_ items: [SidebarItem], around dragged: SidebarItem, to drop: SidebarDrop, in spaceID: UUID, from originSpace: UUID?) {}
         func listMoveFolder(_ id: UUID, to index: Int, in spaceID: UUID, parent: UUID?) {}
         func listHover(_ tab: Tab?, row: NSView?, bookmark: Bookmark?) {}
         func listMenu(for item: SidebarItem) -> NSMenu? { nil }
@@ -141,6 +145,41 @@ struct SidebarDeleteKeyTests {
         #expect(list.marked.isEmpty)
         #expect(!list.marksHaveFocus)
         #expect(host.removed.isEmpty)
+    }
+
+    /// After clicking into the page the picked rows keep their marks. With the pointer back over the sidebar, Esc
+    /// clears them without giving the sidebar the keyboard first.
+    @Test func escOverTheSidebarClearsPicksWhilePageHasFocus() throws {
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        let tabs = (0..<2).map { _ in manager.newTab(url: nil, spaceID: space, select: false) }
+        defer { tabs.forEach { $0.close() }; manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 700))
+        defer { controller.window?.close() }
+        controller.window?.orderFront(nil)
+        controller.sidebar.reloadSpaces(current: space)
+        controller.sidebar.layoutSubtreeIfNeeded()
+        let list = controller.sidebar.list
+        list.layoutSubtreeIfNeeded()
+        list.mark(pages: tabs)
+        #expect(list.marksHaveFocus)
+        let window = try #require(controller.window)
+        let stand = FocusStand(frame: NSRect(x: 0, y: 0, width: 1, height: 1))
+        controller.root.addSubview(stand)
+        defer { stand.removeFromSuperview() }
+        #expect(window.makeFirstResponder(stand))
+        #expect(!list.marksHaveFocus)
+        let esc = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
+                                                windowNumber: window.windowNumber, context: nil, characters: "\u{1b}",
+                                                charactersIgnoringModifiers: "\u{1b}", isARepeat: false, keyCode: 53))
+
+        list.debugHover(false)
+        window.sendEvent(esc)
+        #expect(list.marked.count == 2, "Esc elsewhere belongs to the page")
+
+        list.debugHover(true)
+        window.sendEvent(esc)
+        #expect(list.marked.isEmpty, "Esc over the sidebar lets the picks go")
     }
 
     @Test func theRestOfTheDeletePressIsHeldBack() {

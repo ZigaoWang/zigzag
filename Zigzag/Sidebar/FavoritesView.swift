@@ -459,8 +459,11 @@ final class FavoritesView: NSView {
         let rowSize = NSSize(width: bounds.width, height: Tokens.Sidebar.rowHeight)
         // As a row it's held just past its icon, as if it had been picked up there.
         let rowGrab = NSPoint(x: Tokens.Sidebar.rowInset + Tokens.Sidebar.favicon + Tokens.Space.x1, y: rowSize.height / 2)
-        let copy = CarriedCopy(of: tile, picture: CarriedCopy.picture(of: tile), grabbedAt: start, ground: Tokens.Color.panelBackground,
-                               radius: Tokens.Sidebar.favoriteRadius, alternate: (row, rowSize, rowGrab, Tokens.Sidebar.rowRadius))
+        let theme = Brand.Theme.for(tile)
+        let copy = CarriedCopy(of: tile, picture: CarriedCopy.picture(of: tile), grabbedAt: start,
+                               ground: CarriedCopy.deckColors(for: theme, appearance: tile.effectiveAppearance).fill,
+                               radius: Tokens.Sidebar.favoriteRadius, stack: CarriedCopy.Stack(total: 1),
+                               alternate: (row, rowSize, rowGrab, Tokens.Sidebar.rowRadius))
         tile.alphaValue = CarriedCopy.faint
         copy.lift()
         let carried = TabManager.SplitSide(kind: kind, inSplit: !tile.partners.isEmpty)

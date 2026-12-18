@@ -20,6 +20,10 @@ final class CarriedCopy {
     private let radius: CGFloat, alternateRadius: CGFloat
     /// The panel fits either shape with room for the shadow; the pointer stays at this spot in it.
     private let anchor: NSPoint
+    /// The space theme the carried card follows.
+    private let spaceTheme: Brand.Theme
+    /// The count badge over the carried item, when the drag shows one.
+    private var stackBadge: NSTextField?
     /// Where the panel was last put: the next follow to the same place does nothing.
     private var origin: NSPoint?
     /// The pointer's last place on screen, so a lead change moves the copy at once.
@@ -34,22 +38,35 @@ final class CarriedCopy {
     #if DEBUG
     /// How far the card leads the pointer, read by a test against its own place.
     var debugLead: CGFloat { lead }
+    var debugStackBadgeText: String? { stackBadge?.stringValue }
+    var debugDeckFill: NSColor? { card.layer?.backgroundColor.flatMap { NSColor(cgColor: $0) } }
+    var debugDeckBorder: NSColor? { card.layer?.borderColor.flatMap { NSColor(cgColor: $0) } }
     #endif
     private static let margin: CGFloat = 20
 
     /// A copy of `view`, held where the pointer pressed it (a point on screen). `ground`: drawn under the picture, for
     /// rows that are see-through on the sidebar. `alternate`: the second shape, the pointer holding it at `grab`.
     convenience init(of view: NSView, picture image: NSImage?, grabbedAt screenPoint: NSPoint, ground: NSColor?, radius: CGFloat,
+                     stack: Stack? = nil,
                      alternate: (view: NSView, size: NSSize, grab: NSPoint, radius: CGFloat)? = nil) {
         let rect = view.window?.convertToScreen(view.convert(view.bounds, to: nil)) ?? .zero
         self.init(picture: image, size: rect.size, grab: NSPoint(x: screenPoint.x - rect.minX, y: screenPoint.y - rect.minY),
-                  at: screenPoint, appearance: view.effectiveAppearance, ground: ground, radius: radius, alternate: alternate)
+                  at: screenPoint, appearance: view.effectiveAppearance, ground: ground, radius: radius, stack: stack,
+                  theme: Brand.Theme.for(view),
+                  alternate: alternate)
+    }
+
+    /// How many items a picked set holds: every row and every tab carried with it.
+    struct Stack {
+        let total: Int
     }
 
     /// A copy of something not shown at this size (a pane's page, small): `image` at `size`, the pointer holding it at
     /// `grab` (from its bottom-left corner), now at `screenPoint`.
     init(picture image: NSImage?, size: NSSize, grab: NSPoint, at screenPoint: NSPoint, appearance: NSAppearance, ground: NSColor?,
-         radius: CGFloat, alternate: (view: NSView, size: NSSize, grab: NSPoint, radius: CGFloat)? = nil) {
+         radius: CGFloat, stack: Stack? = nil,
+         theme: Brand.Theme? = nil,
+         alternate: (view: NSView, size: NSSize, grab: NSPoint, radius: CGFloat)? = nil) {
         self.size = size
         self.grab = grab
         self.alternate = alternate?.view
@@ -57,6 +74,7 @@ final class CarriedCopy {
         alternateGrab = alternate?.grab ?? grab
         self.radius = radius
         alternateRadius = alternate?.radius ?? radius
+        spaceTheme = theme ?? Brand.Theme.current
         let m = Self.margin
         anchor = NSPoint(x: m + max(grab.x, alternateGrab.x), y: m + max(grab.y, alternateGrab.y))
         let width = anchor.x + max(size.width - grab.x, alternateSize.width - alternateGrab.x) + m
@@ -78,9 +96,12 @@ final class CarriedCopy {
         card.layer?.shadowOpacity = 0.18
         card.layer?.shadowRadius = 8
         card.layer?.shadowOffset = CGSize(width: 0, height: -3)
+        let deck = Self.deckColors(for: spaceTheme, appearance: appearance)
         var fill: CGColor?
         appearance.performAsCurrentDrawingAppearance { fill = ground?.cgColor }
         card.layer?.backgroundColor = fill
+        card.layer?.borderWidth = 1
+        card.layer?.borderColor = deck.edge.cgColor
         content.addSubview(card)
         picture.image = image
         picture.imageScaling = .scaleNone
@@ -94,8 +115,75 @@ final class CarriedCopy {
         card.frame = frame(alternate: false)
         picture.frame = card.bounds
         alternate?.view.frame = card.bounds
+        if let stack { showStack(stack, in: content, fill: fill, appearance: appearance) }
         updateShadow()
         follow(screenPoint)
+    }
+
+    /// Draws the count of every carried item, with up to two more cards behind the top one for a set.
+    private func showStack(_ stack: Stack, in content: NSView, fill: CGColor?, appearance: NSAppearance) {
+        if stack.total > 1 {
+            var backFill: CGColor?, edge: CGColor?
+            appearance.performAsCurrentDrawingAppearance {
+                backFill = fill?.copy(alpha: 0.65) ?? spaceTheme.panel.withAlphaComponent(0.65).cgColor
+                edge = spaceTheme.accent.withAlphaComponent(0.45).cgColor
+            }
+            for step in (1...min(2, stack.total - 1)).reversed() {
+                let back = NSView(frame: card.frame.insetBy(dx: CGFloat(step) * 3, dy: 0)
+                    .offsetBy(dx: -CGFloat(step) * 4, dy: CGFloat(step) * 4))
+                back.wantsLayer = true
+                back.layer?.cornerRadius = radius
+                back.layer?.cornerCurve = .continuous
+                back.layer?.backgroundColor = backFill
+                back.layer?.borderWidth = 1
+                back.layer?.borderColor = edge
+                content.addSubview(back, positioned: .below, relativeTo: card)
+            }
+        }
+        let colors = Self.badgeColors(for: spaceTheme, appearance: appearance)
+        let badge = NSTextField(labelWithString: Self.stackText(for: stack))
+        badge.font = .systemFont(ofSize: 11, weight: .semibold)
+        badge.textColor = colors.ink
+        badge.alignment = .center
+        badge.wantsLayer = true
+        badge.layer?.backgroundColor = colors.fill.cgColor
+        badge.layer?.borderWidth = Tokens.Metric.hairline
+        badge.layer?.borderColor = colors.border.cgColor
+        badge.layer?.cornerRadius = 7
+        badge.sizeToFit()
+        let width = max(40, badge.frame.width + 12)
+        badge.frame = NSRect(x: card.frame.maxX - width - 6, y: card.frame.midY - 8, width: width, height: 16)
+        content.addSubview(badge, positioned: .above, relativeTo: card)
+        stackBadge = badge
+    }
+
+    /// The count pill stays white with dark ink and a small theme-tinted border in both appearances.
+    static func badgeColors(for theme: Brand.Theme, appearance: NSAppearance) -> (fill: NSColor, ink: NSColor, border: NSColor) {
+        let white = NSColor.white, dark = Tokens.Color.hex(0x1D1D1F)
+        var fill = white, ink = dark, border = theme.accent.withAlphaComponent(0.35)
+        appearance.performAsCurrentDrawingAppearance {
+            fill = white.usingColorSpace(.sRGB) ?? white
+            ink = dark.usingColorSpace(.sRGB) ?? dark
+            border = theme.accent.withAlphaComponent(0.35).usingColorSpace(.sRGB) ?? border
+        }
+        return (fill, ink, border)
+    }
+
+    /// The dragged card and its deck take the space frame's tint and accent edge.
+    static func deckColors(for theme: Brand.Theme, appearance: NSAppearance) -> (fill: NSColor, edge: NSColor) {
+        let frame = theme.frameTint ?? theme.frameGrounds.first ?? theme.panel
+        var fill = frame, edge = theme.accent.withAlphaComponent(0.45)
+        appearance.performAsCurrentDrawingAppearance {
+            fill = frame.usingColorSpace(.sRGB) ?? frame
+            edge = theme.accent.withAlphaComponent(0.45).usingColorSpace(.sRGB) ?? theme.accent
+        }
+        return (fill, edge)
+    }
+
+    /// The count a carried set's badge shows: the total number of items, and nothing else. The digits need no
+    /// translation, so no language needs a noun or a plural for them.
+    static func stackText(for stack: Stack) -> String {
+        String(stack.total)
     }
 
     /// A newer picture of the same thing, clipped to the copy's corners (a page's, taken once the drag began).

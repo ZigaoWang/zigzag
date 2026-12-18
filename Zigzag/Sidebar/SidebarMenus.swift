@@ -141,7 +141,11 @@ enum SidebarMenus {
         let manager = controller.tabManager
         let rows = controller.markedTabRows(items)
         let pins = controller.markedPinRows(items)
+        let folders = controller.markedFolderRows(items)
+        let picked = controller.pickedSidebarItems(with: items)
         let count = items.count
+        // Folders have no tile in the favorites grid, so the item counts only the rows it can take.
+        let favoritesCount = items.filter(\.canBeFavorite).count
         // A private window's tabs never join the pins and favorites every window shares.
         let isPrivate = manager.isPrivate
         var page: [NSMenuItem] = []
@@ -163,15 +167,17 @@ enum SidebarMenus {
                 controller.unpinMarked(pins)
             })
         }
-        if !isPrivate {
-            organize.append(Item(String(localized: "Add \(count) to Favorites", comment: "Menu item for several picked sidebar rows"), symbol: Symbol.favorite) {
+        if !isPrivate, favoritesCount > 0 {
+            organize.append(Item(String(localized: "Add \(favoritesCount) to Favorites", comment: "Menu item for several picked sidebar rows"), symbol: Symbol.favorite) {
                 controller.favoriteMarked(items)
             })
         }
         if !isPrivate {
+            // A folder cannot go inside itself or a folder inside it, so neither is offered.
+            let blocked = Set(folders + folders.flatMap { Library.shared.subfolderIDs(of: $0) })
             organize += folderItems(new: String(localized: "Add \(count) to New Folder", comment: "Menu item for several picked sidebar rows"),
                                     add: String(localized: "Add \(count) to Folder", comment: "Menu item for several picked sidebar rows"),
-                                    folders: Library.shared.folders(in: manager.currentSpaceID),
+                                    folders: Library.shared.folders(in: manager.currentSpaceID).filter { !blocked.contains($0.id) },
                                     new: { controller.fileMarked(items, in: nil) }, into: { controller.fileMarked(items, in: $0.id) })
         }
         if !rows.isEmpty {
@@ -181,9 +187,25 @@ enum SidebarMenus {
                 controller.groupWithUndo(rows)
             })
         }
+        if !isPrivate, picked.count > 1, picked.contains(where: { item in
+            switch item {
+            case .bookmark, .folder: true
+            default: false
+            }
+        }) {
+            organize.append(Item(String(localized: "Move to Tabs", comment: "Menu item for picked pinned pages and cards: turns them into plain tabs of the space you're in."), symbol: Symbol.toTabs) {
+                controller.movePickedSidebarSetToTabs(picked)
+            })
+        }
         if Library.shared.yourSpaces.count > 1, !(isPrivate && !pins.isEmpty) {
-            organize.append(Submenu(String(localized: "Move \(count) to Space", comment: "Menu item for several picked sidebar rows"), symbol: Symbol.moveTo,
-                                    spaceItems(excluding: manager.currentSpaceID) { controller.moveMarked(items, to: $0.id) }))
+            organize.append(Submenu(String(localized: "Move \(picked.count) to Space", comment: "Menu item for several picked sidebar rows"), symbol: Symbol.moveTo,
+                                    spaceItems(excluding: manager.currentSpaceID) { space in
+                if picked.count > 1 {
+                    controller.movePickedSidebarSet(picked, to: space.id)
+                } else {
+                    controller.moveMarked(items, to: space.id)
+                }
+            }))
         }
         // What goes, last, as in a single row's menu.
         var close: [NSMenuItem] = []
@@ -298,6 +320,19 @@ enum SidebarMenus {
         }
         if tab.bookmarkID == nil { organize += groupItems(for: tab, controller: controller) }
 
+        // A picked set goes whole, as a drag of it does; one tab keeps its toast.
+        let picked = controller.pickedSidebarItems(including: .tab(tab.id))
+        if !isPrivate, picked.count > 1, picked.contains(where: { item in
+            switch item {
+            case .bookmark, .folder: true
+            default: false
+            }
+        }) {
+            organize.append(Item(String(localized: "Move to Tabs", comment: "Item in a tab's context menu in the sidebar. Turns the picked pinned pages and cards into tabs beside it."), symbol: Symbol.toTabs) {
+                controller.movePickedSidebarSetToTabs(picked)
+            })
+        }
+
         var view: [NSMenuItem] = []
         if manager.split(for: tab) == nil, let current = manager.selectedTab, manager.canSplit(current, with: tab) {
             view.append(Item(String(localized: "Open in Split View", comment: "Item in a tab's context menu in the sidebar. Shows this tab beside the current one."), symbol: Symbol.split) { controller.splitWithUndo(current, with: tab) })
@@ -310,7 +345,13 @@ enum SidebarMenus {
         if controller.canOpenInMini(tab) {
             places.append(Item(String(localized: "Zigzag Mini", comment: "The name of Zigzag's small window for one page, without the sidebar (Arc called it Little Arc). Kept in Latin letters, like the app's name."), symbol: Symbol.mini) { controller.openInMini(tab) })
         }
-        let spaces = Library.shared.yourSpaces.count > 1 ? spaceItems(excluding: tab.spaceID) { controller.moveToSpaceWithToast(tab, spaceID: $0.id) } : []
+        let spaces = Library.shared.yourSpaces.count > 1 ? spaceItems(excluding: tab.spaceID) { space in
+            if picked.count > 1 {
+                controller.movePickedSidebarSet(picked, to: space.id)
+            } else {
+                controller.moveToSpaceWithToast(tab, spaceID: space.id)
+            }
+        } : []
         if !places.isEmpty, !spaces.isEmpty { places.append(.separator()) }
         places += spaces
         if !places.isEmpty { view.append(Submenu(moveToTitle, symbol: Symbol.moveTo, places)) }
@@ -389,6 +430,7 @@ enum SidebarMenus {
         if !soundsNow, let mute { page.insert(mute, at: 0) }
 
         var organize: [NSMenuItem] = []
+        let picked = controller.pickedSidebarItems(including: .bookmark(bookmark.id))
         // Pins are shared by every window: a private one leaves them as they are.
         if !isPrivate {
             let unpin = Library.shared.pinnedGroup(containing: bookmark.id) != nil ? unpinGroupTitle
@@ -416,11 +458,22 @@ enum SidebarMenus {
             if folder != nil {
                 organize.append(Item(String(localized: "Remove from Folder", comment: "Item in a pinned tab's context menu in the sidebar."), symbol: Symbol.removeFromFolder) { controller.listSetFolder(of: bookmark.id, to: nil) })
             }
+            if picked.count > 1 {
+                organize.append(Item(String(localized: "Move to Tabs", comment: "Item in a pinned tab's context menu in the sidebar. Turns the picked cards into plain tabs of the space you're in."), symbol: Symbol.toTabs) {
+                    controller.movePickedSidebarSetToTabs(picked)
+                })
+            }
             if Library.shared.yourSpaces.count > 1 {
                 organize.append(Submenu(String(localized: "Move to Space", comment: "Item in a pinned tab's context menu in the sidebar. Opens a list of spaces."), symbol: Symbol.moveTo,
                                         spaceItems(excluding: Library.shared.spaceID(ofBookmark: bookmark.id)) { space in
+                    if picked.count > 1 {
+                        controller.movePickedSidebarSet(picked, to: space.id)
+                        return
+                    }
                     // Its open page goes with it: to another profile's space, that's asked first.
-                    controller.confirmProfileCrossing([live].compactMap { $0 }, to: space.id) {
+                    let from = Library.shared.spaceID(ofBookmark: bookmark.id) ?? manager.currentSpaceID
+                    controller.confirmProfileCrossing([live].compactMap { $0 }, count: pinned?.ids.count ?? 1,
+                                                      from: from, to: space.id) {
                         controller.libraryChange(String(localized: "Move to Space", comment: "Undo action name, shown in Edit › Undo.")) { Library.shared.moveBookmark(bookmark.id, to: Int.max, in: space.id) }
                     }
                 }))
@@ -479,8 +532,18 @@ enum SidebarMenus {
                 view.append(Item(String(localized: "Collapse All", comment: "Item in a folder's context menu in the sidebar: shuts the folder and every folder inside it."), symbol: Symbol.collapse) { controller.setFolderTreeOpen(folder.id, false) })
             }
         }
+        let picked = controller.pickedSidebarItems(including: .folder(folder.id))
         var organize = [Item(String(localized: "New Folder Inside", comment: "Item in a folder's context menu in the sidebar."), symbol: Symbol.newFolder) { controller.newFolder(inside: folder.id) },
                         Item(LiveFolderSheet.newTitle, symbol: LiveFolderSheet.symbol) { controller.newLiveFolder(inside: folder.id) }]
+        if picked.count > 1 {
+            organize.append(Item(String(localized: "Move to Tabs", comment: "Item in a folder's context menu in the sidebar: opens its pages as tabs in the space you're in."), symbol: Symbol.toTabs) {
+                controller.movePickedSidebarSetToTabs(picked)
+            })
+            if Library.shared.yourSpaces.count > 1, let space = Library.shared.spaceID(ofFolder: folder.id) {
+                organize.append(Submenu(String(localized: "Move to Space", comment: "Item in a folder's context menu in the sidebar. Opens a list of spaces."), symbol: Symbol.moveTo,
+                                        spaceItems(excluding: space) { controller.movePickedSidebarSet(picked, to: $0.id) }))
+            }
+        }
         // Out of the folder it's in, to the level above.
         if let parent = folder.parentID {
             organize.append(Item(String(localized: "Move Out of Folder", comment: "Item in a folder's context menu in the sidebar. Moves the folder up a level, out of the folder it's in."), symbol: Symbol.outOfFolder) {
@@ -898,6 +961,11 @@ extension BrowserWindowController {
         items.compactMap { item in if case .bookmark(let id) = item { id } else { nil } }
     }
 
+    /// The folder of each picked folder row.
+    func markedFolderRows(_ items: [SidebarItem]) -> [UUID] {
+        items.compactMap { item in if case .folder(let id) = item { id } else { nil } }
+    }
+
     /// Every pinned page in these rows, all of a pinned split or group.
     func markedPinPages(_ pins: [UUID]) -> [UUID] {
         pins.flatMap { id in Library.shared.pinnedSplit(containing: id).map(\.ids) ?? [id] }
@@ -928,23 +996,37 @@ extension BrowserWindowController {
         sidebar.list.mark(pages: tabs)
     }
 
-    /// Into a folder of this space (nil: a new one, named right away), the tabs among them pinned first.
+    /// Into a folder of this space (nil: a new one, named right away), the tabs among them pinned first and the picked
+    /// folders moved whole, each with what is inside it.
     func fileMarked(_ items: [SidebarItem], in folder: UUID?) {
         guard !tabManager.isPrivate else { return }
+        let space = tabManager.currentSpaceID
         var ids: [UUID] = []
+        var movedFolders: [UUID] = []
         var made: BookmarkFolder?
         pageChange(folder == nil ? String(localized: "New Folder", comment: "Undo action name, shown in Edit › Undo.") : String(localized: "Add to Folder", comment: "Undo action name, shown in Edit › Undo.")) { [self] in
             Library.shared.together {
                 ids = pinnedIDs(for: items)
+                let folders = markedFolderRows(items)
+                let target: UUID?
                 if let folder {
-                    for id in ids { Library.shared.setFolder(of: id, to: folder) }
+                    target = folder
                 } else {
-                    made = Library.shared.addFolder(named: String(localized: "New Folder", comment: "Name a new folder of pinned tabs gets, until it's renamed."), with: ids, in: tabManager.currentSpaceID)
+                    made = Library.shared.addFolder(named: String(localized: "New Folder", comment: "Name a new folder of pinned tabs gets, until it's renamed."), with: ids, in: space)
+                    target = made?.id
+                }
+                for id in ids {
+                    if let target { Library.shared.setFolder(of: id, to: target) }
+                }
+                guard let target else { return }
+                for id in folders where id != target && !Library.shared.subfolderIDs(of: id).contains(target) {
+                    Library.shared.moveFolder(id, to: Int.max, in: space, parent: .some(target))
+                    movedFolders.append(id)
                 }
             }
         }
         if let made { revealNewFolder(made.id) }
-        sidebar.list.mark(pins: ids)
+        sidebar.list.mark(pins: ids, folders: movedFolders)
     }
 
     /// Into the favorites, in order. They leave the list for the grid, so nothing stays picked.
@@ -972,7 +1054,10 @@ extension BrowserWindowController {
         let tabs = markedTabRows(items)
         let pins = markedPinRows(items)
         let open = tabs + pins.compactMap { tabManager.bookmarkTab(for: $0) }
-        confirmProfileCrossing(open, to: spaceID) { [weak self] in self?.moveMarkedNow(items, tabs: tabs, pins: pins, to: spaceID, name: name) }
+        let from = sourceSpace(of: items) ?? tabManager.currentSpaceID
+        confirmProfileCrossing(open, count: items.count, from: from, to: spaceID) { [weak self] in
+            self?.moveMarkedNow(items, tabs: tabs, pins: pins, to: spaceID, name: name)
+        }
     }
 
     private func moveMarkedNow(_ items: [SidebarItem], tabs: [Tab], pins: [UUID], to spaceID: UUID, name: String) {

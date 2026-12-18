@@ -585,7 +585,11 @@
   Test: MiniPlayerDockTests.theDockedVideosRowAlwaysShows
 
 ## Picked rows
-- ⌫, ⌦ or ⌘⌫ with two or more rows picked → picked tabs close and picked pinned pages are removed, once per press.
+- ⌘-click a row → it alone is picked. The row of the page you're on does not join the pick. A plain click selects and opens a row without picking it. ⌘-click toggles a picked row, and Shift-click extends from the anchor or clicked row.
+  Test: FolderRowClickTests.commandClickingFolderRowsPicksThem
+  Test: FolderRowClickTests.commandClickingATabRowMarksItOnTheFirstClick
+  Test: FolderRowClickTests.commandClickPicksOnlyClickedRowsAndEscClearsASinglePick
+- ⌫, ⌦ or ⌘⌫ with rows picked → picked tabs close and picked pinned pages are removed, once per press.
   Test: SidebarDeleteKeyTests.deleteClosesPickedRowsOnceAndOnlyWhilePicked
 - A press on empty sidebar space, below the rows or anywhere blank under the address, also one that goes on to drag the window → the picked rows let go; nothing opens or scrolls. ⌘- and ⇧-presses there keep them, and a double-click there still does what Settings says.
   Test: EverydayFlowsTests.aPressOnEmptySidebarSpaceLetsGoOfPickedRows
