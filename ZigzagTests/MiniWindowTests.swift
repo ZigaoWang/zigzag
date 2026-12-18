@@ -978,3 +978,169 @@ struct MiniSwitchTests {
         }
     }
 }
+
+/// The sidebar's Zigzag Mini button and its list of open Minis (#304). Counted in private windows, whose Minis no
+/// other test's window sees.
+@MainActor @Suite(.serialized)
+struct MiniListTests {
+    private func inWindow(isPrivate: Bool = true, _ body: (BrowserWindowController) async throws -> Void) async rethrows {
+        let space = Library.shared.spaces[0].id
+        let before = Library.shared.snapshot
+        let manager = TabManager(spaceID: space, isPrivate: isPrivate)
+        defer { manager.invalidate(); Library.shared.restore(before) }
+        manager.select(manager.newTab(url: URL(string: "about:blank"), spaceID: space))
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 100, y: 100, width: 1000, height: 700))
+        defer { MiniListPanel.closeCurrent(); controller.window?.close() }
+        controller.window?.orderBack(nil)
+        controller.window?.layoutIfNeeded()
+        try await body(controller)
+    }
+
+    private func mini(_ title: String, in controller: BrowserWindowController, docked: Bool = false) async throws -> MiniWindowController {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("zqlist-\(UUID().uuidString).html")
+        try "<title>\(title)</title><p>\(title)</p>".write(to: file, atomically: true, encoding: .utf8)
+        let mini = MiniWindowController.open(fromPage: file, configuration: nil, opener: nil, in: controller,
+                                             dockedIn: docked ? controller : nil)
+        for _ in 0..<250 where mini.tab.displayTitle != title { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(mini.tab.displayTitle == title)
+        return mini
+    }
+
+    /// Waits for the Minis' signal, sent on the next turn of the run loop.
+    private func settle(_ done: () -> Bool) async throws {
+        for _ in 0..<250 where !done() { try await Task.sleep(for: .milliseconds(20)) }
+    }
+
+    private func key(_ code: UInt16) -> NSEvent {
+        NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil,
+                         characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: code)!
+    }
+
+    @Test func theButtonShowsBesideDownloadsWithHowManyAreOpen() async throws {
+        try await inWindow { controller in
+            let sidebar = controller.sidebar
+            sidebar.layoutSubtreeIfNeeded()
+            let downloads = sidebar.downloadsButton.frame, strip = sidebar.debugDotStripFrame
+            // None open: not there, and the bar as it always was.
+            #expect(sidebar.miniButton.isHidden && sidebar.miniCount == 0)
+            #expect(strip.minX == downloads.maxX + Tokens.Space.x1)
+
+            let first = try await mini("zqlist one", in: controller)
+            defer { first.window?.close() }
+            let second = try await mini("zqlist two", in: controller)
+            defer { second.window?.close() }
+            try await settle { sidebar.miniCount == 2 }
+            #expect(sidebar.miniCount == 2 && !sidebar.miniButton.isHidden)
+            #expect(sidebar.debugMiniBadge.text == "2")
+            #expect(sidebar.miniButton.accessibilityLabel() == MiniWindowController.name)
+
+            sidebar.layoutSubtreeIfNeeded()
+            let button = sidebar.miniButton.frame, badge = sidebar.debugMiniBadge.frame
+            print("zqlist frames: downloads \(downloads) mini \(button) strip \(strip) -> \(sidebar.debugDotStripFrame) badge \(badge)")
+            // Downloads stays put; Mini follows it a button on, the same size on the same line, the keys after it.
+            #expect(sidebar.downloadsButton.frame == downloads)
+            #expect(button.minX == downloads.maxX && button.midY == downloads.midY && button.size == downloads.size)
+            #expect(sidebar.debugDotStripFrame.minX == button.maxX + Tokens.Space.x1)
+            #expect(sidebar.debugDotStripFrame.maxX == strip.maxX)
+            // The count in the button's bottom-right corner, inside it, as an extension's.
+            #expect(sidebar.miniButton.bounds.contains(badge))
+            #expect(badge.maxX == sidebar.miniButton.bounds.maxX - BadgeView.buttonInset)
+            #expect(badge.height == BadgeView.height)
+
+            // The edge's sidebar counts them too, and follows.
+            _ = controller.prepareEdgeSidebar()
+            #expect(controller.edgeSidebar?.miniCount == 2)
+            second.window?.close()
+            try await settle { sidebar.miniCount == 1 }
+            #expect(sidebar.debugMiniBadge.text == "1")
+            #expect(controller.edgeSidebar?.miniCount == 1)
+        }
+    }
+
+    @Test func onlyThisWindowsStandaloneMinisAreCounted() async throws {
+        try await inWindow(isPrivate: false) { normal in
+            try await inWindow { priv in
+                let everyday = try await mini("zqlist everyday", in: normal)
+                defer { everyday.window?.close() }
+                let secret = try await mini("zqlist private", in: priv)
+                defer { secret.window?.close() }
+                let docked = try await mini("zqlist docked", in: priv, docked: true)
+                defer { docked.window?.close() }
+                let tab = normal.tabManager.newTab(url: URL(string: "https://example.test/zqlist"), spaceID: normal.tabManager.currentSpaceID)
+                let preview = try #require(MiniWindowController.openPreview(of: tab, from: normal, dockedIn: normal))
+                defer { preview.closeInPage(focusBack: false, animated: false) }
+                try await settle { priv.sidebar.miniCount == 1 }
+                // Over a page or the edge preview: not counted. Private and normal stay apart.
+                #expect(priv.sidebar.miniCount == 1)
+                #expect(priv.openMinis.map(\.id) == [secret.tab.id])
+                #expect(normal.openMinis.contains { $0 === everyday.tab })
+                #expect(!normal.openMinis.contains { $0 === secret.tab })
+                #expect(!normal.openMinis.contains { $0 === tab })
+                // Another profile's window lists none of this profile's.
+                let other = MiniWindowController.switchable(profile: Profile(id: UUID()), privateStore: nil)
+                #expect(!other.contains { $0 === everyday.tab })
+                // Out into a window of its own, the docked one is counted.
+                docked.promoteFromPage()
+                try await settle { priv.sidebar.miniCount == 2 }
+                #expect(priv.sidebar.miniCount == 2)
+            }
+        }
+    }
+
+    @Test func aRowBringsItsMiniForwardAndClosesThePanel() async throws {
+        try await inWindow { controller in
+            let mini = try await mini("zqlist row", in: controller)
+            defer { mini.window?.close() }
+            try await settle { controller.sidebar.miniCount == 1 }
+            controller.sidebarShowMinis(from: controller.sidebar.miniButton)
+            let panel = try #require(MiniListPanel.debugCurrent)
+            #expect(panel.rows.map(\.tabID) == [mini.tab.id])
+            #expect(panel.rows.first?.title.stringValue == "zqlist row")
+            let window = try #require(mini.window)
+            window.orderOut(nil)
+            panel.rows[0].onOpen?()
+            #expect(window.isVisible)
+            #expect(panel.dismissing || panel.superview == nil)
+
+            // From the keys: ↓ picks the row, Return brings it forward.
+            window.orderOut(nil)
+            controller.sidebarShowMinis(from: controller.sidebar.miniButton)
+            let again = try #require(MiniListPanel.debugCurrent)
+            #expect(again !== panel)
+            #expect(again.key(key(125)))
+            #expect(again.rows[0].isHighlighted)
+            #expect(again.key(key(36)))
+            #expect(window.isVisible)
+            #expect(again.dismissing || again.superview == nil)
+        }
+    }
+
+    @Test func theCrossClosesItsMiniAndTheLastTakesThePanelAndButtonAway() async throws {
+        try await inWindow { controller in
+            let sidebar = controller.sidebar
+            let first = try await mini("zqlist close one", in: controller)
+            defer { first.window?.close() }
+            let second = try await mini("zqlist close two", in: controller)
+            defer { second.window?.close() }
+            try await settle { sidebar.miniCount == 2 }
+            controller.sidebarShowMinis(from: sidebar.miniButton)
+            let panel = try #require(MiniListPanel.debugCurrent)
+            #expect(panel.rows.map(\.tabID) == [first.tab.id, second.tab.id])
+
+            panel.rows[0].onClose?()
+            try await settle { sidebar.miniCount == 1 }
+            #expect(!MiniWindowController.switchable.contains { $0 === first.tab })
+            try await settle { first.tab.isClosed }
+            #expect(first.tab.isClosed)
+            // The panel stays for the rest.
+            #expect(!panel.dismissing && panel.superview != nil)
+            #expect(panel.rows.map(\.tabID) == [second.tab.id])
+            #expect(sidebar.debugMiniBadge.text == "1")
+
+            panel.rows[0].onClose?()
+            try await settle { sidebar.miniCount == 0 }
+            #expect(sidebar.miniButton.isHidden)
+            #expect(panel.dismissing || panel.superview == nil)
+        }
+    }
+}

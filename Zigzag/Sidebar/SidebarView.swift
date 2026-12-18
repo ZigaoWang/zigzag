@@ -10,6 +10,8 @@ protocol SidebarDelegate: SidebarListDelegate {
     /// A double-click on the empty space among the tabs (`SidebarView.doubleClickOpensNewTab`).
     func sidebarDoubleClickedBlank()
     func sidebarShowDownloads(from view: NSView)
+    /// The Zigzag Mini button beside Downloads: the open Minis (#304).
+    func sidebarShowMinis(from view: NSView)
     func sidebarSpaceMenu(for id: UUID) -> NSMenu?
 }
 
@@ -1162,6 +1164,30 @@ final class SidebarView: NSView {
         button.glyph = DownloadGlyph.image(.arrow)
         return button
     }()
+    /// Zigzag Mini, beside Downloads while standalone Minis are open, with how many (#304).
+    let miniButton: IconButton = {
+        let button = SidebarView.chromeButton(SidebarMenus.Symbol.mini, toolTip: MiniWindowController.name)
+        button.isHidden = true
+        return button
+    }()
+    /// The count on the Mini button, drawn as an extension's.
+    private let miniBadge = BadgeView(text: "", attention: false)
+    #if DEBUG
+    /// For tests: the count's pill, as placed on the button.
+    var debugMiniBadge: (text: String, frame: NSRect) { (miniBadge.text, miniBadge.frame) }
+    /// For tests: the space keys' strip, in the bottom bar.
+    var debugDotStripFrame: NSRect { dotStrip.frame }
+    #endif
+    /// How many standalone Minis this window's profile and private state have open; none hides the button.
+    var miniCount = 0 {
+        didSet {
+            guard miniCount != oldValue else { return }
+            miniButton.isHidden = miniCount == 0
+            miniBadge.update(text: "\(miniCount)", attention: false)
+            miniButton.setAccessibilityValue(miniCount > 0 ? "\(miniCount)" : nil)
+            needsLayout = true
+        }
+    }
     let newSpaceButton: IconButton = {
         let button = SidebarView.chromeButton("plus", toolTip: SidebarView.addTip)
         // VoiceOver: a button that opens a menu.
@@ -1390,6 +1416,8 @@ final class SidebarView: NSView {
 
         bottomBar.addSubview(dotStrip)
         bottomBar.addSubview(downloadsButton)
+        miniButton.addSubview(miniBadge)
+        bottomBar.addSubview(miniButton)
         bottomBar.addSubview(newSpaceButton)
         foldedSpaceButton.isHidden = true
         foldedSpaceButton.onClick = { [weak self] _ in self?.showFoldedSpaceMenu() }
@@ -1407,6 +1435,10 @@ final class SidebarView: NSView {
         downloadsButton.onClick = { [weak self] _ in
             guard let self else { return }
             self.delegate?.sidebarShowDownloads(from: self.downloadsButton)
+        }
+        miniButton.onClick = { [weak self] _ in
+            guard let self else { return }
+            self.delegate?.sidebarShowMinis(from: self.miniButton)
         }
         // A menu, as Arc's + is: a tab, a folder or a space, which a single space has no other button for.
         // Its menu opens as the press goes down, as a pop-up button's does.
@@ -1746,8 +1778,11 @@ final class SidebarView: NSView {
         downloadsButton.frame = NSRect(x: pad, y: (h - button) / 2, width: button, height: button)
         placeDownloadsRing()
         newSpaceButton.frame = NSRect(x: bottomBar.bounds.width - pad - button, y: (h - button) / 2, width: button, height: button)
-        let available = newSpaceButton.frame.minX - downloadsButton.frame.maxX - Tokens.Space.x2
-        dotStrip.frame = NSRect(x: downloadsButton.frame.maxX + Tokens.Space.x1, y: 0, width: max(0, available), height: h)
+        // Zigzag Mini right after Downloads, a button's width on, as the top row's buttons follow each other.
+        miniButton.frame = NSRect(x: downloadsButton.frame.maxX, y: (h - button) / 2, width: button, height: button)
+        let lead = miniButton.isHidden ? downloadsButton.frame.maxX : miniButton.frame.maxX
+        let available = newSpaceButton.frame.minX - lead - Tokens.Space.x2
+        dotStrip.frame = NSRect(x: lead + Tokens.Space.x1, y: 0, width: max(0, available), height: h)
         // Never smaller than a comfortable target; past that, the row scrolls.
         let keys = dots + [theirSpaceDot].compactMap { $0 }
         let dotSize = Tokens.Sidebar.spaceKeyWidth(available: available, count: keys.count, hasIcons: keys.contains { $0.icon != nil },
@@ -1788,11 +1823,14 @@ final class SidebarView: NSView {
 
         // The space you're in on a tile, then Downloads in the corner, at the foot.
         let spaceRoom = foldedSpaceButton.isHidden ? 0 : tile + rowGap
-        let footHeight = b + spaceRoom
+        // Zigzag Mini right above Downloads, as the top buttons stack, while Minis are open.
+        let miniRoom = miniButton.isHidden ? 0 : b
+        let footHeight = b + miniRoom + spaceRoom
         bottomBar.frame = NSRect(x: 0, y: bounds.height - pad - footHeight, width: width, height: footHeight)
         downloadsButton.frame = NSRect(x: round((width - b) / 2), y: 0, width: b, height: b)
         placeDownloadsRing()
-        foldedSpaceButton.frame = NSRect(x: pad, y: b + rowGap, width: tile, height: tile)
+        miniButton.frame = NSRect(x: round((width - b) / 2), y: b, width: b, height: b)
+        foldedSpaceButton.frame = NSRect(x: pad, y: b + miniRoom + rowGap, width: tile, height: tile)
         foldedSpaceGhost.frame = foldedSpaceButton.frame
 
         // The favorites and pinned tiles, at most half the column, then a hairline, then the list.
@@ -2414,12 +2452,12 @@ final class SidebarView: NSView {
     }
 
     #if DEBUG
-    /// chromestate <toggle|back|forward|reload|site|downloads|plus|dot<i>> <hover|press|off>: one of the sidebar's
+    /// chromestate <toggle|back|forward|reload|site|downloads|mini|plus|dot<i>> <hover|press|off>: one of the sidebar's
     /// buttons as if the pointer were on it or pressing it; every other one let go.
     func debugChromeState(_ arg: String) {
         let f = arg.split(separator: " ").map(String.init)
         var all: [String: InteractiveView] = ["toggle": sidebarButton, "back": backButton, "forward": forwardButton, "reload": reloadButton,
-                                              "site": address.siteControlsButton, "downloads": downloadsButton, "plus": newSpaceButton]
+                                              "site": address.siteControlsButton, "downloads": downloadsButton, "mini": miniButton, "plus": newSpaceButton]
         for (i, dot) in dots.enumerated() { all["dot\(i)"] = dot }
         for view in all.values { view.isPressed = false; view.isHovered = false }
         guard f.count == 2, let view = all[f[0]] else { return }
@@ -3195,7 +3233,7 @@ final class SidebarView: NSView {
 
     /// The buttons that stay put while the lists slide: the top row's and the bottom bar's.
     private var inkButtons: [IconButton] {
-        [sidebarButton, backButton, forwardButton, reloadButton, downloadsButton, newSpaceButton].filter { $0.isDescendant(of: self) }
+        [sidebarButton, backButton, forwardButton, reloadButton, downloadsButton, miniButton, newSpaceButton].filter { $0.isDescendant(of: self) }
     }
 
     private func blendChrome(toward space: UUID?, share: CGFloat) {
@@ -3242,7 +3280,7 @@ final class SidebarView: NSView {
         guard chromeBlend != nil else { return }
         chromeBlend = nil
         chromeShare = 0
-        for button in [sidebarButton, backButton, forwardButton, reloadButton, downloadsButton, newSpaceButton] { button.endInkBlend() }
+        for button in [sidebarButton, backButton, forwardButton, reloadButton, downloadsButton, miniButton, newSpaceButton] { button.endInkBlend() }
         Tokens.Motion.withoutAnimation { tintDownloadsRing() }
         for dot in dots + [theirSpaceDot].compactMap({ $0 }) { dot.inkOverride = nil }
         for grid in [favorites, pinnedTiles] { grid.endBlend() }

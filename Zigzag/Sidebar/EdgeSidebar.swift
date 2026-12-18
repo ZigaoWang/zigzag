@@ -842,6 +842,7 @@ final class EdgeSidebar {
         host?.overlay.subviews.forEach { ($0 as? FormSheet)?.close(); ($0 as? SpaceEditorPanel)?.close() }
         host?.overlay.subviews.forEach { $0.removeFromSuperview() }
         if DownloadsPanel.isOpen(in: panel) { DownloadsPanel.closeCurrent() }
+        if MiniListPanel.isOpen(in: panel) { MiniListPanel.closeCurrent() }
         guard animated, let host, let container = host.container else { panel.orderOut(nil); return }
         let card = host.cardFrame
         let out = card.offsetBy(dx: (shownOnRight ? 1 : -1) * (card.width + host.inset), dy: 0)
@@ -874,6 +875,13 @@ final class EdgeSidebar {
         // The rows' edges in the card, as in the window.
         DownloadsPanel.show(from: anchor, in: controller, host: host, lane: host.cardFrame.insetBy(dx: Tokens.Sidebar.edge, dy: 0),
                             receding: target.edgeSidebar.map { [$0.list] } ?? [])
+    }
+
+    /// The open Minis from the panel, as Downloads: over the mirror's lane in the panel's window.
+    func showMinis(from anchor: NSView, in controller: BrowserWindowController) {
+        guard isShowing, let host, let target else { return }
+        MiniListPanel.show(from: anchor, in: controller, host: host, lane: host.cardFrame.insetBy(dx: Tokens.Sidebar.edge, dy: 0),
+                           receding: target.edgeSidebar.map { [$0.list] } ?? [])
     }
 
     /// ⌘T in the panel: the same place the + menu's New Tab goes (#560); again, the bar goes, as in the window.
@@ -1347,6 +1355,7 @@ extension EdgeSidebar: CommandBarHost {
     func commandBarWillShow() {
         guard isShowing, let host, let panel else { return }
         if DownloadsPanel.isOpen(in: panel) { DownloadsPanel.closeCurrent() }
+        if MiniListPanel.isOpen(in: panel) { MiniListPanel.closeCurrent() }
         host.overlay.subviews.forEach { ($0 as? FormSheet)?.close(); ($0 as? SpaceEditorPanel)?.close() }
         // Typing is no time for a page beside the panel.
         closePreview(animated: false)

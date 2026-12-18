@@ -148,7 +148,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         // A panel opened from the slid-out sidebar keeps it out until the panel closes, so it's never left floating alone.
         // So does the guide while it points at something in it.
         root.keepsRevealed = { [weak self] in
-            SitePanel.isOpen(in: self?.window) || DownloadsPanel.isOpen(in: self?.window) || GuidedTour.holdsSidebar(in: self?.window)
+            SitePanel.isOpen(in: self?.window) || DownloadsPanel.isOpen(in: self?.window) || MiniListPanel.isOpen(in: self?.window)
+                || GuidedTour.holdsSidebar(in: self?.window)
                 || self?.popupHoldsSidebar == true || self?.folderPeek.isOpen == true
         }
         // The Whole Screen's bar stays down while a panel hangs from it or the keyboard is in it.
@@ -163,7 +164,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         // under them, and under a panel it would then be held there.
         root.blocksEdgeReveal = { [weak self] in
             self?.commandBar.isVisible == true || SitePanel.isOpen(in: self?.window) || DownloadsPanel.isOpen(in: self?.window)
-                || ReaderOptions.isOpen(in: self?.window)
+                || MiniListPanel.isOpen(in: self?.window) || ReaderOptions.isOpen(in: self?.window)
         }
         // A click beside a zoomed pane puts it back.
         root.zoomScrim.onClick = { [weak self] in self?.unzoomPane() }
@@ -349,6 +350,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         // The setting or a site's choice changed: a page in full screen follows between The Page and The Whole Screen.
         tokens.append(PageFullScreen.changed.observe { [weak self] in self?.updatePageFullScreenForLayout() })
         tokens.append(DownloadManager.shared.changed.observe { [weak self] _ in self?.downloadsChanged() })
+        tokens.append(MiniWindowController.switchableChanged.observe { [weak self] in self?.minisChanged() })
         tokens.append(DownloadManager.shared.started.observe { [weak self] item, window in
             guard let self, window == nil || window === self.window else { return }
             self.flyDownload(item)
@@ -492,6 +494,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         sidebar.list.reload(animated: false)
         showSelectedTab()
         downloadsChanged()
+        minisChanged()
         window.eventInterceptor = { [weak self] event in self?.intercept(event) ?? false }
         numberHints = NumberHints(controller: self)
     }
@@ -3293,6 +3296,15 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         window?.setAccessibilityDocument(tab?.url?.absoluteString)
     }
 
+    /// The standalone Minis this window lists beside Downloads: its profile's, and its own private store's (#304).
+    var openMinis: [Tab] { MiniWindowController.switchable(profile: tabManager.profile, privateStore: tabManager.privateStore) }
+
+    /// Minis opened, closed, docked or undocked: the sidebars' Mini button shows how many, or goes.
+    private func minisChanged() {
+        let count = openMinis.count
+        bothSidebars { $0.miniCount = count }
+    }
+
     private func downloadsChanged() {
         let manager = DownloadManager.shared
         let mine = manager.items(isPrivate: tabManager.isPrivate)
@@ -4002,6 +4014,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         if findBar.isVisible { findBar.hide() }
         if SitePanel.isOpen(in: window) { SitePanel.closeCurrent() }
         if DownloadsPanel.isOpen(in: window) { DownloadsPanel.closeCurrent() }
+        if MiniListPanel.isOpen(in: window) { MiniListPanel.closeCurrent() }
         if let editor = SpaceEditorPanel.current, editor.window === window { editor.close() }
         // Nor the zoomed pane's Esc, or Autohide's pointer reveal.
         if let monitor = zoomEscMonitor { NSEvent.removeMonitor(monitor) }
@@ -4288,6 +4301,7 @@ extension BrowserWindowController: TabHost {
     /// others when they open, and previews and the link bubble stay away while any of them is up.
     var hasFloatingPanel: Bool {
         switcher.isActive || commandBar.isVisible || SitePanel.isOpen(in: window) || DownloadsPanel.isOpen(in: window) || ReaderOptions.isOpen(in: window)
+            || MiniListPanel.isOpen(in: window)
             || SpaceEditorPanel.current?.controller === self || desk.isVisible || iconPicker != nil
     }
 
@@ -4300,6 +4314,7 @@ extension BrowserWindowController: TabHost {
         if commandBar.isVisible { commandBar.dismiss(restoringFocus: false) }
         SitePanel.closeCurrent()
         DownloadsPanel.closeCurrent()
+        MiniListPanel.closeCurrent()
         ReaderOptions.closeCurrent()
         SpaceEditorPanel.current?.close()
         iconPicker?.close()
@@ -5312,6 +5327,14 @@ extension BrowserWindowController: SidebarDelegate {
         }
         DownloadsPanel.show(from: view, in: self)
     }
+    func sidebarShowMinis(from view: NSView) {
+        // In the edge panel, over the panel in place, as Downloads.
+        if EdgeSidebar.shared.isShowing {
+            EdgeSidebar.shared.showMinis(from: view, in: self)
+            return
+        }
+        MiniListPanel.show(from: view, in: self)
+    }
     /// A space dot's menu: Edit Space… opens at the dot.
     func sidebarSpaceMenu(for id: UUID) -> NSMenu? { sidebarSpaceMenu(for: id, anchor: sidebar.dot(for: id)) }
 
@@ -5378,6 +5401,7 @@ extension BrowserWindowController {
         mirror.setUpdateCard(Updater.shared.cardState)
         reloadFavorites()
         downloadsChanged()
+        minisChanged()
         updateNowPlaying()
         copyEdgeLook()
         return container
@@ -5533,6 +5557,7 @@ extension BrowserWindowController: CommandBarHost {
         capture.cancel()
         SitePanel.closeCurrent()
         DownloadsPanel.closeCurrent()
+        MiniListPanel.closeCurrent()
         ReaderOptions.closeCurrent()
         SpaceEditorPanel.current?.close()
         previews.hide()

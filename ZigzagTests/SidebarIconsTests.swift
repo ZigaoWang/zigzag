@@ -1152,6 +1152,35 @@ struct SidebarIconsTests {
         }
     }
 
+    /// The Zigzag Mini button (#304): right above Downloads in the column while Minis are open, the space key above it.
+    @Test func theMiniButtonStacksOnDownloadsInTheColumn() throws {
+        try with(["addressBarPlace": "off"]) {
+            try window { controller, _ in
+                fold(controller)
+                let sidebar = controller.sidebar
+                sidebar.layoutSubtreeIfNeeded()
+                let downloads = sidebar.downloadsButton.frame, tile = sidebar.foldedSpaceButton.frame
+                let downloadsHere = sidebar.downloadsButton.convert(sidebar.downloadsButton.bounds, to: sidebar)
+                #expect(sidebar.miniButton.isHidden)
+                sidebar.miniCount = 3
+                sidebar.layoutSubtreeIfNeeded()
+                let mini = sidebar.miniButton.frame
+                print("zqlist column: downloads \(downloads) mini \(mini) tile \(tile) -> \(sidebar.foldedSpaceButton.frame)")
+                #expect(!sidebar.miniButton.isHidden)
+                // Downloads keeps its corner; Mini sits on it, centered on the same line; the space key above.
+                #expect(sidebar.downloadsButton.convert(sidebar.downloadsButton.bounds, to: sidebar) == downloadsHere)
+                #expect(mini.midX == downloads.midX && mini.size == downloads.size && mini.minY == downloads.maxY)
+                #expect(sidebar.foldedSpaceButton.frame.minY == mini.maxY + Tokens.Sidebar.rowGap)
+                let name = sidebar.foldedName(at: sidebar.miniButton.convert(NSPoint(x: sidebar.miniButton.bounds.midX, y: sidebar.miniButton.bounds.midY), to: nil))?.name
+                #expect(name == MiniWindowController.name)
+                sidebar.miniCount = 0
+                sidebar.layoutSubtreeIfNeeded()
+                #expect(sidebar.miniButton.isHidden)
+                #expect(sidebar.foldedSpaceButton.frame == tile && sidebar.downloadsButton.frame == downloads)
+            }
+        }
+    }
+
     @Test func aFoldersPanelKeepsItsPeekingRowAndOpensBesideIt() async throws {
         let before = Library.shared.snapshot
         defer { Library.shared.restore(before) }

@@ -206,6 +206,12 @@
   Test: MiniSwitchTests.aStandaloneMiniIsFoundByTitleAndAddressAndComesForward
   Test: MiniSwitchTests.dockedAndPreviewMinisAreLeftOut
   Test: MiniSwitchTests.privateAndNormalMinisStayApart
+- Standalone Zigzag Minis open → a Zigzag Mini button in the sidebar's bottom bar, right after Downloads and the same size, with how many in an extension's count; the space keys start after it. None open → no button, and the bar as without it. It counts the Minis the command bar lists for that window: not the ones over a page or the edge preview, a private window's only its own. It follows at once as Minis open, close, go into a page or come out of one, with no timer.
+  Test: MiniListTests.theButtonShowsBesideDownloadsWithHowManyAreOpen
+  Test: MiniListTests.onlyThisWindowsStandaloneMinisAreCounted
+- Click it → a panel above it, placed as the downloads panel is, listing the open Minis by their pages' icons and titles. A row, or ↓ or ↑ then Return → that Mini comes forward and the panel goes; Esc closes it. A row's × → that Mini closes as its window's close button would, asking first if its page asks; the panel stays for the rest, and with the last one closed the panel and the button go.
+  Test: MiniListTests.aRowBringsItsMiniForwardAndClosesThePanel
+  Test: MiniListTests.theCrossClosesItsMiniAndTheLastTakesThePanelAndButtonAway
 
 ## A part of a page in Zigzag Mini
 - Open Section in Zigzag Mini in a page's right-click menu → the page shows the picker with the right-clicked block already outlined with its tag and size; moving the pointer outlines the block under it instead, inline text counts as the block around it, and a click or Return confirms the outlined block for Zigzag Mini while Esc cancels; a toast gives the hint, the page sees none of the picker's clicks, and a click, Return or Esc the page makes up itself does nothing.

@@ -359,6 +359,7 @@
 		6D79E2C71B3C5FCB1D845B31 /* QuitDownloadsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D79E2C71B3C5FCB1D845B31 /* QuitDownloadsTests.swift */; };
 		6D90E40E3086238832638F7A /* ExtensionShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 676731E0F17AE9ACA32C7986 /* ExtensionShortcuts.swift */; };
 		6DA323A8CCC086574980EADF /* SidebarIconsShots.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00A3F268ECD9470A61397040 /* SidebarIconsShots.swift */; };
+		B7E1A0C2D3F4051627384951 /* MiniListPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7E1A0C2D3F4051627384950 /* MiniListPanel.swift */; };
 		6DB21398E0868F1B0DE29D05 /* MiniQuickOpen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67AF95E0EFA8B1BC26E4F70F /* MiniQuickOpen.swift */; };
 		A1B2C3D4E5F60718293A4B5D /* MiniSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B5C /* MiniSection.swift */; };
 		6E1BA2415EED1D37F83470FF /* SiteIconChoiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3856B5489198A7127B174015 /* SiteIconChoiceTests.swift */; };
@@ -1240,6 +1241,7 @@
 		672B7AF38828D9E9738B29FD /* LinkStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkStatus.swift; sourceTree = "<group>"; };
 		676731E0F17AE9ACA32C7986 /* ExtensionShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtensionShortcuts.swift; sourceTree = "<group>"; };
 		678508C7DDFDC96D0AEEB79A /* KeptCookiesSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeptCookiesSheet.swift; sourceTree = "<group>"; };
+		B7E1A0C2D3F4051627384950 /* MiniListPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniListPanel.swift; sourceTree = "<group>"; };
 		67AF95E0EFA8B1BC26E4F70F /* MiniQuickOpen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniQuickOpen.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F60718293A4B5C /* MiniSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniSection.swift; sourceTree = "<group>"; };
 		67B6B0BECF34D62E3B175E0A /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
@@ -2925,6 +2927,7 @@
 				2D8E0E7DB1C952078DABEE2B /* MiniLinkWake.swift */,
 				50674083F43B5C03C52E0107 /* MiniPlayer.swift */,
 				F1B83A1FED706DC751940773 /* MiniPlayerLayout.swift */,
+				B7E1A0C2D3F4051627384950 /* MiniListPanel.swift */,
 				67AF95E0EFA8B1BC26E4F70F /* MiniQuickOpen.swift */,
 				A1B2C3D4E5F60718293A4B5C /* MiniSection.swift */,
 				60AEE03EBEB4A7817E6E100A /* MiniWindowController.swift */,
@@ -3477,6 +3480,7 @@
 				16C15F6536C3BD03CF58DFB8 /* MiniPlayer.swift in Sources */,
 				860ED73F77E29040793274B5 /* MiniPlayerDock.swift in Sources */,
 				5FDB01E014959F64469D16F6 /* MiniPlayerLayout.swift in Sources */,
+				B7E1A0C2D3F4051627384951 /* MiniListPanel.swift in Sources */,
 				6DB21398E0868F1B0DE29D05 /* MiniQuickOpen.swift in Sources */,
 				A1B2C3D4E5F60718293A4B5D /* MiniSection.swift in Sources */,
 				683F5B85A025D428AE54D386 /* MiniWindowController.swift in Sources */,
