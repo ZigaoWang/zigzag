@@ -72,6 +72,118 @@ struct MiniSection: Equatable {
         return CGRect(x: x, y: y, width: width, height: height)
     }
 
+    /// The element's actual box in the viewport after a scroll, in CSS pixels. Scroll clamping at the page's edges
+    /// and a page moving its element while scrolling are both reflected here, so the crop still lines up exactly.
+    static func viewportPlace(_ answer: Any?) -> CGRect? {
+        guard let object = decode(answer), let left = object["left"] as? Double, let top = object["top"] as? Double,
+              let width = object["width"] as? Double, let height = object["height"] as? Double,
+              width >= 1, height >= 1
+        else { return nil }
+        return CGRect(x: left, y: top, width: width, height: height)
+    }
+
+    /// Scrolls the page to an element's document place. Magnification leaves `window.scrollTo`'s CSS coordinates
+    /// alone; asking where the element ended up afterwards catches clamped scrolling. The observer quiets the echo
+    /// of our own scroll so following the page doesn't chase itself.
+    static func scrollScript(to place: CGRect) -> String {
+        """
+        (function () {
+          var observer = globalThis.__zigzagSectionObserver;
+          if (observer && observer.beginSelfScroll) { observer.beginSelfScroll(); }
+          window.scrollTo(\(place.minX), \(place.minY));
+        })(); 0
+        """
+    }
+
+    /// The element's actual viewport box after scrolling, in CSS pixels from the viewport's top left.
+    static func measureScript(for selector: String) -> String {
+        """
+        (function () {
+          var el = document.querySelector(\(PageFilters.jsString(selector)));
+          if (!el) { return null; }
+          var r = el.getBoundingClientRect();
+          if (r.width < 1 || r.height < 1) { return null; }
+          return JSON.stringify({ left: r.left, top: r.top, width: r.width, height: r.height });
+        })()
+        """
+    }
+
+    /// Watches the page in Zigzag's own script world for layout/scroll changes that move the element: DOM changes like
+    /// lazy content, image/font loads, page resizes and the page scrolling itself. `name` is the handler to tell.
+    static func observeScript(handler name: String) -> String {
+        """
+        (function () {
+          var previous = globalThis.__zigzagSectionObserver;
+          if (previous && previous.stop) { previous.stop(); }
+          var mutation = null, resizeObserver = null, started = false, stopped = false;
+          var options = { passive: true };
+          var quietScroll = false, quietTimer = 0;
+          var notify = function () {
+            if (stopped) { return; }
+            try { window.webkit.messageHandlers[\(PageFilters.jsString(name))].postMessage("changed"); } catch (e) {}
+          };
+          var onScroll = function () {
+            if (quietScroll) {
+              quietScroll = false;
+              if (quietTimer) { clearTimeout(quietTimer); quietTimer = 0; }
+              return;
+            }
+            notify();
+          };
+          var handle = null;
+          var start = function () {
+            if (started || stopped) { return; }
+            if (!document.documentElement) { return; }
+            started = true;
+            document.removeEventListener("DOMContentLoaded", onReady);
+            window.removeEventListener("load", onReady, true);
+            mutation = new MutationObserver(notify);
+            mutation.observe(document.documentElement, { subtree: true, childList: true, attributes: true, characterData: true });
+            window.addEventListener("scroll", onScroll, options);
+            window.addEventListener("resize", notify, options);
+            window.addEventListener("load", notify, true);
+            if (window.ResizeObserver) {
+              resizeObserver = new ResizeObserver(notify);
+              resizeObserver.observe(document.documentElement);
+            }
+            if (document.fonts && document.fonts.ready) { document.fonts.ready.then(notify); }
+            notify();
+          };
+          var onReady = function () { start(); };
+          var stop = function () {
+            stopped = true;
+            document.removeEventListener("DOMContentLoaded", onReady);
+            window.removeEventListener("load", onReady, true);
+            if (mutation) { mutation.disconnect(); mutation = null; }
+            window.removeEventListener("scroll", onScroll, options);
+            window.removeEventListener("resize", notify, options);
+            window.removeEventListener("load", notify, true);
+            if (resizeObserver) { resizeObserver.disconnect(); resizeObserver = null; }
+            if (quietTimer) { clearTimeout(quietTimer); quietTimer = 0; }
+            quietScroll = false;
+            if (globalThis.__zigzagSectionObserver === handle) { globalThis.__zigzagSectionObserver = null; }
+          };
+          handle = {
+            stop: stop,
+            beginSelfScroll: function () {
+              quietScroll = true;
+              if (quietTimer) { clearTimeout(quietTimer); }
+              quietTimer = setTimeout(function () { quietScroll = false; quietTimer = 0; }, 100);
+            }
+          };
+          globalThis.__zigzagSectionObserver = handle;
+          if (document.documentElement && document.readyState !== "loading") {
+            start();
+          } else {
+            document.addEventListener("DOMContentLoaded", onReady);
+            window.addEventListener("load", onReady, true);
+          }
+        })(); 0
+        """
+    }
+
+    static let stopObservingScript = "if (globalThis.__zigzagSectionObserver) { globalThis.__zigzagSectionObserver.stop(); } 0"
+
     /// A picked element from the picker's message: the selector it reported and its size in CSS pixels.
     static func section(in body: [String: Any]) -> MiniSection? {
         guard let selector = body["section"] as? String, !selector.isEmpty,
@@ -86,6 +198,14 @@ struct MiniSection: Equatable {
         guard let text = answer as? String, let data = text.data(using: .utf8) else { return nil }
         return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
     }
+}
+
+/// A strict crop of an element: its measured box in the page's viewport after scrolling (CSS pixels, top-left
+/// origin) and the magnification it is shown at. `PageCardView` clips to this box and offsets the room-sized page
+/// holder so the measured element box fills the clip instead of the rest of the page showing around it.
+struct MiniSectionCrop: Equatable {
+    var element: CGRect
+    var scale: CGFloat
 }
 
 /// Picks the part of a page to keep in Zigzag Mini (#784): the same on-page overlay as Zap Element, with an inline
