@@ -1699,33 +1699,6 @@ struct TouchMovesTests {
         #expect(!check("[undefined, '']"))
     }
 
-    /// `touch-action` without `pinch-zoom` (a map's `none`, a carousel's `pan-y`) is a page that takes pinch itself.
-    @Test func touchActionTellsWhoTakesPinch() throws {
-        let context = try #require(JSContext())
-        context.evaluateScript("const takesPinch = \(PinchAnswers.takesPinch);")
-        let check: (String) -> Bool = { actions in
-            let script = """
-            (() => {
-              const list = \(actions);
-              let el = null;
-              for (let i = list.length - 1; i >= 0; i--) el = { nodeType: 1, touchAction: list[i], parentElement: el };
-              return takesPinch(el, (e) => ({ touchAction: e.touchAction }));
-            })()
-            """
-            return context.evaluateScript(script)?.toBool() ?? false
-        }
-        #expect(!check("['auto', 'auto']"))
-        #expect(!check("['manipulation', 'auto']"))
-        #expect(!check("['pinch-zoom', 'auto']"))
-        #expect(!check("['pan-x pan-y pinch-zoom', 'auto']"))
-        #expect(check("['none', 'auto']"))
-        #expect(check("['auto', 'pan-y']"))
-        #expect(check("['pan-x pan-y', 'auto']"))
-        #expect(check("['pan-left', 'auto']"))
-        // An engine without the property leaves pinch to the browser.
-        #expect(!check("[undefined, '']"))
-    }
-
     // MARK: The hidden sidebar from the edge
 
     @Test func theEdgeRules() {
@@ -2263,14 +2236,12 @@ struct TouchMovesTests {
         #expect(TouchPinch.opensCard(magnification: 0.25))
         #expect(!TouchPinch.opensCard(magnification: 0.1))
         #expect(!TouchPinch.opensCard(magnification: -0.3))
-        // The page is asked first: it keeps the pinch if it claims it, may still cancel it for a moment after the
-        // browser would open, and a page that hasn't answered in time is taken to leave it.
+        // The page keeps the pinch only by capturing the gesture itself; a page that doesn't cancel it has had its
+        // moment to do so, and Show All Tabs opens.
         #expect(!TouchPinch.pageLeaves(true, waited: 10))
         #expect(!TouchPinch.pageLeaves(false, waited: 0))
         #expect(!TouchPinch.pageLeaves(false, waited: TouchPinch.pageWait - 0.01))
         #expect(TouchPinch.pageLeaves(false, waited: TouchPinch.pageWait))
-        #expect(!TouchPinch.pageLeaves(nil, waited: TouchPinch.pageWait))
-        #expect(TouchPinch.pageLeaves(nil, waited: TouchPinch.probeWait))
     }
 
     @Test func pinchingForAllTabsIsOffUntilTurnedOn() {
@@ -2329,30 +2300,61 @@ struct TouchMovesTests {
         #expect(manager.selectedTab === second)
     }
 
-    /// Pinch to Show All Tabs asks the page first: a map that handles pinch itself keeps it.
+    /// Pinch to Show All Tabs asks the page first: a map that captures the pinch itself keeps it.
     @Test func pinchingInOnAMapWithTheTrackpadIsTheMaps() async throws {
         try await pinchPage("""
         <title>Map</title>
         <style>html,body{margin:0;height:100%}#map{width:100%;height:100%;touch-action:none}</style>
         <div id="map"></div>
+        <script>
+          document.getElementById('map').addEventListener('gesturestart', (event) => event.preventDefault());
+        </script>
         """) { page, controller, _ in
-            let at = NSPoint(x: page.bounds.midX, y: page.bounds.midY)
-            page.magnified(by: -0.25, phase: .began, at: at)
-            #expect(page.pageTakesPinch == nil, "the page is asked, not assumed")
-            #expect(await until { page.pageTakesPinch == true }, "the map answered it takes pinch")
+            page.magnified(by: -0.05, phase: .began)
+            _ = try await page.evaluateJavaScript("document.getElementById('map').dispatchEvent(new Event('gesturestart', { bubbles: true, cancelable: true }))")
+            #expect(await until { page.pageTakesPinch }, "the map's cancellation was heard")
+            page.magnified(by: -0.3, phase: .changed)
             try await Task.sleep(for: .milliseconds(300))
-            #expect(!controller.desk.isVisible, "Show All Tabs waited for the map's answer and stayed away")
-            page.magnified(by: 0, phase: .ended, at: at)
+            #expect(!controller.desk.isVisible, "Show All Tabs stayed away for the captured pinch")
+            page.magnified(by: 0, phase: .ended)
+        }
+    }
+
+    /// A map's UI inside its touch-action:none area is not zooming the map itself: only a gesture the page captures
+    /// keeps Show All Tabs away.
+    @Test func pinchingInOnAMapUIWithTheTrackpadOpensShowAllTabs() async throws {
+        try await pinchPage("""
+        <title>Map with a search field</title>
+        <style>
+          html,body{margin:0;height:100%}
+          #map{position:relative;width:100%;height:100%;touch-action:none}
+          #search{position:absolute;left:50%;top:50%;width:220px;height:60px;transform:translate(-50%,-50%)}
+        </style>
+        <div id="map"><input id="search" value="Search"></div>
+        <script>
+          const map = document.getElementById('map');
+          map.addEventListener('gesturestart', (event) => {
+            if (!event.target.closest('#search')) event.preventDefault();
+          });
+        </script>
+        """) { page, controller, _ in
+            _ = try await page.evaluateJavaScript("document.getElementById('search').focus()")
+            page.magnified(by: -0.05, phase: .began)
+            _ = try await page.evaluateJavaScript("document.getElementById('search').dispatchEvent(new Event('gesturestart', { bubbles: true, cancelable: true }))")
+            #expect(!page.pageTakesPinch, "the map's UI didn't capture the pinch")
+            page.magnified(by: -0.25, phase: .changed)
+            #expect(await until { controller.desk.isVisible }, "Show All Tabs opens on the map's UI")
+            page.magnified(by: 0, phase: .ended)
         }
     }
 
     /// A page that leaves pinch to the browser still opens Show All Tabs on a pinch-in.
     @Test func pinchingInOnAnOrdinaryPageStillOpensShowAllTabs() async throws {
         try await pinchPage("<title>Plain</title><p>Plain page") { page, controller, _ in
-            let at = NSPoint(x: page.bounds.midX, y: page.bounds.midY)
-            page.magnified(by: -0.25, phase: .began, at: at)
-            #expect(await until { page.pageTakesPinch == false }, "the page left pinch to the browser")
+            page.magnified(by: -0.25, phase: .began)
+            #expect(!page.pageTakesPinch, "the page didn't capture the pinch")
             #expect(await until { controller.desk.isVisible }, "Show All Tabs opens")
+            page.magnified(by: 0, phase: .ended)
         }
     }
 
@@ -2366,19 +2368,81 @@ struct TouchMovesTests {
           document.getElementById('surface').addEventListener('gesturestart', (event) => event.preventDefault());
         </script>
         """) { page, controller, _ in
-            let at = NSPoint(x: page.bounds.midX, y: page.bounds.midY)
-            page.magnified(by: -0.05, phase: .began, at: at)
+            page.magnified(by: -0.05, phase: .began)
             _ = try await page.evaluateJavaScript("document.getElementById('surface').dispatchEvent(new Event('gesturestart', { bubbles: true, cancelable: true }))")
-            #expect(await until { page.pageTakesPinch == true }, "the page's cancellation was heard")
-            page.magnified(by: -0.3, phase: .changed, at: at)
+            #expect(await until { page.pageTakesPinch }, "the page's cancellation was heard")
+            page.magnified(by: -0.3, phase: .changed)
             try await Task.sleep(for: .milliseconds(300))
             #expect(!controller.desk.isVisible, "the cancelled pinch did not open Show All Tabs")
-            page.magnified(by: 0, phase: .ended, at: at)
+            page.magnified(by: 0, phase: .ended)
         }
     }
 
-    /// A touch pinch asks the page too: on a map it stays the map's.
+    /// A frame that leaves pinch to the browser does not block Show All Tabs just for being a frame.
+    @Test func pinchingInOverAFrameThatLeavesPinchToTheBrowserOpensShowAllTabs() async throws {
+        try await pinchPage("""
+        <title>Frame</title>
+        <style>html,body{margin:0;height:100%}iframe{display:block;width:100%;height:100%;border:0}</style>
+        <iframe id="frame" srcdoc="<title>Inside</title><button id='inside'>Inside</button>"></iframe>
+        """) { page, controller, _ in
+            try await Task.sleep(for: .milliseconds(300))
+            let ready = try await page.evaluateJavaScript("document.getElementById('frame').contentDocument?.readyState === 'complete'") as? Bool
+            #expect(ready == true, "the frame loads")
+            page.magnified(by: -0.25, phase: .began)
+            #expect(await until { controller.desk.isVisible }, "Show All Tabs opens over a frame that leaves pinch to the browser")
+            page.magnified(by: 0, phase: .ended)
+        }
+    }
+
+    /// A frame that captures the pinch itself keeps it, reported from inside the frame.
+    @Test func pinchingInOverAFrameThatCapturesTheGestureKeepsThePinch() async throws {
+        try await pinchPage("""
+        <title>Frame</title>
+        <style>html,body{margin:0;height:100%}iframe{display:block;width:100%;height:100%;border:0}</style>
+        <iframe id="frame" srcdoc="<title>Inside</title><div id='surface'>Inside</div><script>document.getElementById('surface').addEventListener('gesturestart', (event) => event.preventDefault());</script>"></iframe>
+        """) { page, controller, _ in
+            try await Task.sleep(for: .milliseconds(300))
+            let ready = try await page.evaluateJavaScript("document.getElementById('frame').contentDocument?.readyState === 'complete'") as? Bool
+            #expect(ready == true, "the frame loads")
+            page.magnified(by: -0.05, phase: .began)
+            _ = try await page.evaluateJavaScript("""
+            (() => {
+              const f = document.getElementById('frame');
+              const el = f.contentDocument.getElementById('surface');
+              return el.dispatchEvent(new f.contentWindow.Event('gesturestart', { bubbles: true, cancelable: true }));
+            })()
+            """)
+            #expect(await until { page.pageTakesPinch }, "the frame's cancellation was heard")
+            page.magnified(by: -0.3, phase: .changed)
+            try await Task.sleep(for: .milliseconds(300))
+            #expect(!controller.desk.isVisible, "the frame's captured pinch did not open Show All Tabs")
+            page.magnified(by: 0, phase: .ended)
+        }
+    }
+
+    /// A touch pinch asks the page too: on a map that captures it, it stays the map's.
     @Test func pinchingInOnAMapWithFingersIsTheMaps() async throws {
+        try await pinchPage("""
+        <title>Map</title>
+        <style>html,body{margin:0;height:100%}#map{width:100%;height:100%;touch-action:none}</style>
+        <div id="map"></div>
+        <script>
+          document.getElementById('map').addEventListener('gesturestart', (event) => event.preventDefault());
+        </script>
+        """) { page, controller, tab in
+            let holder = try #require(tab.pageHolder)
+            holder.layoutSubtreeIfNeeded()
+            holder.touchPinchBegan()
+            _ = try await page.evaluateJavaScript("document.getElementById('map').dispatchEvent(new Event('gesturestart', { bubbles: true, cancelable: true }))")
+            #expect(await until { page.pageTakesPinch }, "the map's cancellation was heard")
+            holder.touchPinchChanged(magnification: -0.25)
+            try await Task.sleep(for: .milliseconds(300))
+            #expect(!controller.desk.isVisible, "Show All Tabs stayed away for the captured pinch")
+        }
+    }
+
+    /// A map that merely says it could pinch, without capturing the gesture, opens Show All Tabs like any page.
+    @Test func pinchingInOnAMapThatDoesntCaptureTheGestureOpensShowAllTabs() async throws {
         try await pinchPage("""
         <title>Map</title>
         <style>html,body{margin:0;height:100%}#map{width:100%;height:100%;touch-action:none}</style>
@@ -2386,11 +2450,9 @@ struct TouchMovesTests {
         """) { page, controller, tab in
             let holder = try #require(tab.pageHolder)
             holder.layoutSubtreeIfNeeded()
-            holder.touchPinchBegan(at: NSPoint(x: holder.bounds.midX, y: holder.bounds.midY))
+            holder.touchPinchBegan()
             holder.touchPinchChanged(magnification: -0.25)
-            #expect(await until { page.pageTakesPinch == true }, "the map answered it takes pinch")
-            try await Task.sleep(for: .milliseconds(300))
-            #expect(!controller.desk.isVisible, "Show All Tabs waited for the map's answer and stayed away")
+            #expect(await until { controller.desk.isVisible }, "Show All Tabs opens when the map doesn't capture the pinch")
         }
     }
 
@@ -2399,7 +2461,7 @@ struct TouchMovesTests {
         try await pinchPage("<title>Plain</title><p>Plain page") { page, controller, tab in
             let holder = try #require(tab.pageHolder)
             holder.layoutSubtreeIfNeeded()
-            holder.touchPinchBegan(at: NSPoint(x: holder.bounds.midX, y: holder.bounds.midY))
+            holder.touchPinchBegan()
             holder.touchPinchChanged(magnification: -0.25)
             #expect(await until { controller.desk.isVisible }, "Show All Tabs opens")
         }
