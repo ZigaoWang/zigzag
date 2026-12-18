@@ -4,6 +4,9 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
+### Opgelost
+- Met Knijp om alle tabbladen te tonen aan toont knijpen boven een deel van een pagina dat knijpen niet gebruikt, zoals een zoekveld op een kaart, nu alle tabbladen. Een kaart die met knijpen zoomt, houdt het knijpen nog steeds zelf. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#986](https://github.com/ZigaoWang/zigzag/issues/986))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nieuw

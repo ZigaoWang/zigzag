@@ -4,6 +4,9 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
+### Behoben
+- Mit „Zum Einblenden aller Tabs zusammenziehen“ an blendet ein Zusammenziehen über einem Teil einer Seite, der das Zusammenziehen nicht nutzt, etwa einem Suchfeld über einer Karte, jetzt alle Tabs ein. Eine Karte, die mit dem Zusammenziehen zoomt, behält es weiterhin. Danke an [Lakeland97](https://github.com/Lakeland97). ([#986](https://github.com/ZigaoWang/zigzag/issues/986))
+
 ## [1.1.0] - 2026-12-18
 
 ### Neu

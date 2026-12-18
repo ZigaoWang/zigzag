@@ -4,6 +4,9 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
+### Corrections
+- Avec Pincer pour afficher tous les onglets activé, pincer sur une partie d’une page qui n’utilise pas le pincement, comme un champ de recherche sur une carte, affiche maintenant tous les onglets. Une carte qui zoome avec le pincement le garde toujours. Merci à [Lakeland97](https://github.com/Lakeland97). ([#986](https://github.com/ZigaoWang/zigzag/issues/986))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nouveautés

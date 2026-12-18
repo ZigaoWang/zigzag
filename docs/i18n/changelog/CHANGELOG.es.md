@@ -4,6 +4,9 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ## [Unreleased]
 
+### Correcciones
+- Con Pellizcar para mostrar todas las pestañas activado, pellizcar sobre una parte de una página que no usa el pellizco, como un campo de búsqueda sobre un mapa, ahora muestra todas las pestañas. Un mapa que hace zoom con el pellizco sigue quedándoselo. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#986](https://github.com/ZigaoWang/zigzag/issues/986))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nuevo

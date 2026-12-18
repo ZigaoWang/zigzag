@@ -4,6 +4,9 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
+### Düzeltmeler
+- Tüm sekmeleri göstermek için kıstır açıkken, bir sayfanın kıstırmayı kullanmayan bir bölümünde, örneğin bir haritanın üstündeki arama alanında içe kıstırmak artık tüm sekmeleri gösterir. Kıstırmayla yakınlaşan bir harita kıstırmayı yine kendisi için tutar. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#986](https://github.com/ZigaoWang/zigzag/issues/986))
+
 ## [1.1.0] - 2026-12-18
 
 ### Yeni Özellikler

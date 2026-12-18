@@ -4,6 +4,9 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ## [Unreleased]
 
+### Correzioni
+- Con Pizzica per mostrare tutti i pannelli attivo, pizzicare su una parte di una pagina che non usa il pizzico, come un campo di ricerca sopra una mappa, ora mostra tutti i pannelli. Una mappa che fa lo zoom con il pizzico lo tiene ancora. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#986](https://github.com/ZigaoWang/zigzag/issues/986))
+
 ## [1.1.0] - 2026-12-18
 
 ### Novità

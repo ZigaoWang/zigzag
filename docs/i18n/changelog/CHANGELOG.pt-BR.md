@@ -4,6 +4,9 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
+### Corrigido
+- Com Pinçar para mostrar todas as abas ativado, pinçar sobre uma parte da página que não usa a pinça, como um campo de busca sobre um mapa, agora mostra todas as abas. Um mapa que dá zoom com a pinça continua ficando com ela. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#986](https://github.com/ZigaoWang/zigzag/issues/986))
+
 ## [1.1.0] - 2026-12-18
 
 ### Novo
