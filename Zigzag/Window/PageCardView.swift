@@ -270,6 +270,8 @@ final class PageCardView: NSView {
             if let holder, holder.superview === sectionClip {
                 holder.removeFromSuperview()
                 clip.addSubview(holder, positioned: .below, relativeTo: placeholder)
+                // As `show` sets it: a docked Web Inspector makes room for itself again.
+                holder.onDockedRoomChange = { [weak self] in self?.needsLayout = true }
             }
         } else {
             sectionClip.isHidden = false
