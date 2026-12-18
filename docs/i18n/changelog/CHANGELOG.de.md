@@ -10,6 +10,9 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Ist eine Seite neben der Seitenleiste vom Bildschirmrand angeklickt, öffnet ⌘T die Befehlsleiste über dem Bildschirm, wie ⌘T in der Seitenleiste, statt das Browserfenster mit seiner eigenen nach vorn zu holen. Die Seite klappt zurück. Danke an [Lakeland97](https://github.com/Lakeland97) für die Meldung. ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
 - „Abschnitt in Zigzag Mini öffnen“ zeigt jetzt nur den gewählten Teil, ohne den Rest der Seite drumherum, und behält ihn im Blick, wenn die Seite ihn verschiebt oder von selbst scrollt. Ein Teil, der höher als das Fenster ist, wird ab seinem oberen Rand gezeigt. Danke an [Lakeland97](https://github.com/Lakeland97). ([#784](https://github.com/ZigaoWang/zigzag/issues/784))
 
+### Neu
+- „Problembericht im Finder zeigen“ im Menü des Dock-Symbols schreibt den Problembericht und zeigt ihn im Finder, falls das Fenster oder die Menüleiste nicht reagiert. Der Bericht sagt jetzt auch, wohin Klicks und Tasten in dem Moment gingen. ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
+
 ## [1.1.0] - 2026-12-18
 
 ### Neu

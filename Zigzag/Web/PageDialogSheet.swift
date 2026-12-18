@@ -199,7 +199,7 @@ final class PageDialogSheet: NSView {
             sheet.layer?.backgroundColor = sheet.cgColor(Tokens.Color.scrim)
             // Return answers (the page asked, and is waiting); Escape cancels. Only while it's on screen, and only when
             // the keyboard is on its page: typing in the sidebar's address, or another pane, stays there.
-            sheet.monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak sheet] event in
+            sheet.monitor = EventMonitors.add(matching: .keyDown) { [weak sheet] event in
                 guard let sheet, let window = sheet.window, event.window === window, sheet.ownsKeyboard else { return event }
                 // Return that commits a word being composed (Chinese, Japanese) belongs to the field.
                 if (window.firstResponder as? NSTextView)?.hasMarkedText() == true { return event }
@@ -348,7 +348,7 @@ final class PageDialogSheet: NSView {
     }
 
     private func finish(_ result: Result) {
-        if let monitor { NSEvent.removeMonitor(monitor) }
+        if let monitor { EventMonitors.remove(monitor) }
         monitor = nil
         if let closeObserver { NotificationCenter.default.removeObserver(closeObserver) }
         closeObserver = nil

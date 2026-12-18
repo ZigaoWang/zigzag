@@ -15,6 +15,9 @@
 - 點進從螢幕邊緣拉出的側邊欄旁邊的頁面後，按 ⌘T 會像在側邊欄裡按 ⌘T 一樣，在螢幕上打開指令列，而不是把瀏覽器視窗連同它自己的指令列帶到前面。頁面會收回去。感謝 [Lakeland97](https://github.com/Lakeland97) 的回報。 ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
 - 「在 Zigzag Mini 中開啟區塊」現在只顯示選取的部分，不再露出周圍的頁面；頁面移動這部分或自行捲動時，也會讓它保持可見。比視窗高的部分從頂部開始顯示。感謝 [Lakeland97](https://github.com/Lakeland97)。([#784](https://github.com/ZigaoWang/zigzag/issues/784))
 
+### 新功能
+- Dock 圖示選單裡的「在 Finder 中顯示問題報告」會寫好問題報告並在 Finder 中顯示，視窗或選單列沒反應時也能用。報告也會寫明那一刻點按和按鍵送到了哪裡。 ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
+
 ## [1.1.0] - 2026-12-18
 
 ### 新功能

@@ -10,6 +10,9 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Met een aangeklikte pagina naast de zijbalk aan de schermrand opent ⌘T de opdrachtbalk op het scherm, zoals ⌘T in de zijbalk, in plaats van het browservenster met zijn eigen balk naar voren te halen. De pagina klapt terug. Met dank aan [Lakeland97](https://github.com/Lakeland97) voor de melding. ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
 - ‘Open sectie in Zigzag Mini’ toont nu alleen het gekozen deel, zonder de rest van de pagina eromheen, en houdt het in beeld als de pagina het verplaatst of zelf scrolt. Een deel dat hoger is dan het venster wordt vanaf de bovenkant getoond. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#784](https://github.com/ZigaoWang/zigzag/issues/784))
 
+### Nieuw
+- ‘Toon probleemrapport in Finder’ in het menu van het Dock-symbool schrijft het probleemrapport en toont het in Finder, voor als het venster of de menubalk niet reageert. Het rapport zegt nu ook waar klikken en toetsen op dat moment heen gingen. ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nieuw

@@ -10,6 +10,9 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Con una página junto a la barra lateral desde el borde de la pantalla en la que has hecho clic, ⌘T abre la barra de comandos sobre la pantalla, como ⌘T en la barra lateral, en lugar de traer al frente la ventana del navegador con la suya. La página se repliega. Gracias a [Lakeland97](https://github.com/Lakeland97) por avisarnos. ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
 - «Abrir sección en Zigzag Mini» ahora muestra solo la parte elegida, sin el resto de la página alrededor, y la mantiene a la vista cuando la página la mueve o se desplaza sola. Una parte más alta que la ventana se muestra desde arriba. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#784](https://github.com/ZigaoWang/zigzag/issues/784))
 
+### Nuevo
+- «Mostrar el informe del problema en el Finder», en el menú del icono del Dock, escribe el informe del problema y lo muestra en el Finder, por si la ventana o la barra de menús no responden. El informe ahora también dice adónde iban los clics y las teclas en ese momento. ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nuevo

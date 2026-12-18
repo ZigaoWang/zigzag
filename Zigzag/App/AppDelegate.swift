@@ -442,14 +442,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         func answer(_ quit: Bool) {
             guard !answered else { return }
             answered = true
-            if let monitor { NSEvent.removeMonitor(monitor) }
+            if let monitor { EventMonitors.remove(monitor) }
             guard quit else { NSApp.reply(toApplicationShouldTerminate: false); return }
             Self.quitConfirmed = true
             Self.finishBeforeQuitting(downloading: downloading)
         }
         Self.askToQuit(in: host, pausing: quitting.pausing, losing: quitting.losing) { answer($0) }
         // While it asks, the Quit key again means yes (macOS doesn't ask the app a second time on its own).
-        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+        monitor = EventMonitors.add(matching: .keyDown) { event in
             guard Self.isQuitKey(event) else { return event }
             host.subviews.compactMap { $0 as? ConfirmSheet }.forEach { $0.removeFromSuperview() }
             answer(true)
@@ -645,6 +645,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                      keyEquivalent: "").target = self
         menu.addItem(withTitle: String(localized: "New Private Window", comment: "Item in the Dock icon's menu."), action: #selector(newPrivateWindow(_:)),
                      keyEquivalent: "").target = self
+        // Here too, for when the menu bar doesn't answer (#993).
+        menu.addItem(.separator())
+        menu.addItem(withTitle: String(localized: "Show Problem Report in Finder", comment: "Item in the Dock icon's menu: writes the problem report and shows it in Finder."),
+                     action: #selector(showProblemReportInFinder(_:)), keyEquivalent: "").target = self
         return menu
     }
 
@@ -822,7 +826,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func showWhatsNew(_ sender: Any?) { frontBrowserWindow().map { WhatsNew.show(in: $0) } }
 
     @objc func sendFeedback(_ sender: Any?) { frontBrowserWindow().map(Feedback.show) }
-    @objc func reportProblem(_ sender: Any?) { frontBrowserWindow().map(ProblemReport.show) }
+    @objc func reportProblem(_ sender: Any?) {
+        // Read before a window is brought forward for the sheet.
+        let input = ProblemReport.inputNow
+        frontBrowserWindow().map { ProblemReport.show(in: $0, input: input) }
+    }
+
+    /// The Dock's: the report written as things are now and shown in Finder, with no sheet to click (#993).
+    @objc func showProblemReportInFinder(_ sender: Any?) {
+        let input = ProblemReport.inputNow
+        Task { await ProblemReport.saveAndReveal(input: input) }
+    }
     /// Help › Zigzag on GitHub: the source, issues and releases, opened in a tab here.
     @objc func showSourceCode(_ sender: Any?) {
         WindowManager.shared.openFromZigzag(Feedback.repoURL)

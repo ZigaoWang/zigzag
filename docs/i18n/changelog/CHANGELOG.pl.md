@@ -10,6 +10,9 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Po kliknięciu w stronę obok paska bocznego z krawędzi ekranu ⌘T otwiera pasek poleceń na ekranie, tak jak ⌘T na pasku bocznym, zamiast przenosić na wierzch okno przeglądarki z jego własnym paskiem. Strona się chowa. Podziękowania dla [Lakeland97](https://github.com/Lakeland97) za zgłoszenie. ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
 - „Otwórz sekcję w Zigzag Mini” pokazuje teraz tylko wybraną część, bez reszty strony wokół niej, i trzyma ją w widoku, gdy strona ją przesuwa albo sama się przewija. Część wyższa niż okno jest pokazywana od góry. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#784](https://github.com/ZigaoWang/zigzag/issues/784))
 
+### Nowe
+- „Pokaż raport o problemie w Finderze” w menu ikony w Docku zapisuje raport o problemie i pokazuje go w Finderze, na wypadek gdy okno lub pasek menu nie odpowiada. Raport mówi teraz też, dokąd trafiały kliknięcia i klawisze w tamtej chwili. ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nowe

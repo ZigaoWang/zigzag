@@ -18,6 +18,9 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 点进从屏幕边缘拉出的侧边栏旁边的页面后，按 ⌘T 会像在侧边栏里按 ⌘T 一样，在屏幕上打开命令栏，而不是把浏览器窗口连同它自己的命令栏带到前面。页面会收回去。感谢 [Lakeland97](https://github.com/Lakeland97) 的反馈。 ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
 - “在 Zigzag Mini 中打开区块”现在只显示选中的部分，不再露出周围的页面；页面移动这部分或自己滚动时，也会让它保持可见。比窗口高的部分从顶部开始显示。感谢 [Lakeland97](https://github.com/Lakeland97)。([#784](https://github.com/ZigaoWang/zigzag/issues/784))
 
+### 新功能
+- 程序坞图标菜单里的“在‘访达’中显示问题报告”会写好问题报告并在“访达”中显示，窗口或菜单栏没反应时也能用。报告还会写明那一刻点按和按键都送到了哪里。 ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
+
 ## [1.1.0] - 2026-12-18
 
 ### 新功能

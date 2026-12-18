@@ -374,7 +374,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
             host.commandBarOverlay.addSubview(scrim)
             host.commandBarOverlay.addSubview(panel)
             scrim.show()
-            typingMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            typingMonitor = EventMonitors.add(matching: .keyDown) { [weak self] event in
                 self?.letterWillReplaceCompletion(event)
                 return event
             }
@@ -429,7 +429,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         // Kept only for the new tab bar; opening something clears it (`activate`). In a keyword, with the keyword.
         unsent = mode == .newTab && !typed.isEmpty ? (keyword.map { "\($0.keyword) \(typed)" } ?? typed, Date()) : nil
         endKeyword()
-        if let typingMonitor { NSEvent.removeMonitor(typingMonitor) }
+        if let typingMonitor { EventMonitors.remove(typingMonitor) }
         typingMonitor = nil
         fetcher.cancel()
         scrim.hide()

@@ -174,7 +174,7 @@ final class ExtensionSheet: FloatingPanelView {
         sheet.needsLayout = true
         sheet.present()
         current = sheet
-        sheet.monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak sheet] event in
+        sheet.monitor = EventMonitors.add(matching: .keyDown) { [weak sheet] event in
             guard let sheet, let window = sheet.window, event.window === window else { return event }
             // Its menu of places, while open, has the keys.
             if MenuPanel.current != nil { return event }
@@ -200,7 +200,7 @@ final class ExtensionSheet: FloatingPanelView {
     #endif
 
     private func finish(confirmed: Bool) {
-        if let monitor { NSEvent.removeMonitor(monitor) }
+        if let monitor { EventMonitors.remove(monitor) }
         monitor = nil
         if Self.current === self { Self.current = nil }
         dismiss()

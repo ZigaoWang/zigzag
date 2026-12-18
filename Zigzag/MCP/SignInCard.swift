@@ -183,7 +183,7 @@ final class SignInCard: FloatingPanelView {
                 }
             })
         }
-        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+        monitor = EventMonitors.add(matching: .keyDown) { [weak self] event in
             guard let self, self.isUp, event.window === self.window else { return event }
             // Escape is Don't Allow; Return isn't an answer at all, so it goes where it would have.
             guard event.keyCode == 53, event.modifierFlags.intersection([.command, .option, .control]).isEmpty else { return event }
@@ -207,7 +207,7 @@ final class SignInCard: FloatingPanelView {
     }
 
     private func stopListening() {
-        if let monitor { NSEvent.removeMonitor(monitor) }
+        if let monitor { EventMonitors.remove(monitor) }
         monitor = nil
         frontObservers.forEach(NotificationCenter.default.removeObserver)
         frontObservers = []

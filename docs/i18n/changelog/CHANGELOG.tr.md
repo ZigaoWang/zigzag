@@ -10,6 +10,9 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Ekran kenarından açılan kenar çubuğunun yanındaki bir sayfaya tıklandığında ⌘T, tarayıcı penceresini kendi komut çubuğuyla öne getirmek yerine, kenar çubuğundaki ⌘T gibi komut çubuğunu ekranın üstünde açıyor. Sayfa geri katlanır. Bildirdiği için teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
 - «Bölümü Zigzag Mini’de Aç» artık yalnızca seçilen bölümü, çevresindeki sayfa olmadan gösterir ve sayfa onu kaydırsa ya da kendiliğinden kaydırılsa da görünür tutar. Pencereden uzun bir bölüm en üstünden gösterilir. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#784](https://github.com/ZigaoWang/zigzag/issues/784))
 
+### Yeni Özellikler
+- Pencere ya da menü çubuğu yanıt vermediğinde kullanmak için Dock simgesinin menüsündeki Sorun Raporunu Finder’da Göster, sorun raporunu yazıp Finder’da gösterir. Rapor artık o anda tıklamaların ve tuşların nereye gittiğini de söylüyor. ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
+
 ## [1.1.0] - 2026-12-18
 
 ### Yeni Özellikler

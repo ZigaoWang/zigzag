@@ -388,15 +388,16 @@ enum TouchPress {
 
     /// `NSEvent.addLocalMonitorForEvents`, and when it watches mouse-downs, finger landings too. Remove with
     /// `removeMonitor`.
-    static func addMonitor(matching mask: NSEvent.EventTypeMask, handler: @escaping (NSEvent) -> NSEvent?) -> Any? {
-        let token = NSEvent.addLocalMonitorForEvents(matching: mask, handler: handler)
+    static func addMonitor(matching mask: NSEvent.EventTypeMask, owner: String = #fileID,
+                           handler: @escaping (NSEvent) -> NSEvent?) -> Any? {
+        let token = EventMonitors.add(matching: mask, owner: owner, handler: handler)
         guard mask.contains(.leftMouseDown) else { return token }
         return Monitor(token: token, listener: listen { _ = handler($0) })
     }
 
     /// Removes a monitor from `addMonitor`, or a plain one from `NSEvent`.
     static func removeMonitor(_ monitor: Any) {
-        if let monitor = monitor as? Monitor { monitor.remove() } else { NSEvent.removeMonitor(monitor) }
+        if let monitor = monitor as? Monitor { monitor.remove() } else { EventMonitors.remove(monitor) }
     }
 
     @MainActor
@@ -410,7 +411,7 @@ enum TouchPress {
         }
 
         func remove() {
-            if let token { NSEvent.removeMonitor(token) }
+            if let token { EventMonitors.remove(token) }
             if let listener { TouchPress.stopListening(listener) }
             token = nil
             listener = nil
@@ -672,7 +673,7 @@ final class TouchCarry {
         self.moved = moved
         self.ended = ended
         // Esc calls it off, as it does the mouse's; the finger's further moves and its lift then change nothing.
-        escape = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+        escape = EventMonitors.add(matching: .keyDown) { [weak self] event in
             guard event.keyCode == 53, let self, self.isAttached else { return event }
             self.cancel()
             return nil
@@ -713,7 +714,7 @@ final class TouchCarry {
         self.ended = nil
         scroller?.stop()
         scroller = nil
-        if let escape { NSEvent.removeMonitor(escape) }
+        if let escape { EventMonitors.remove(escape) }
         escape = nil
         ended?(event)
     }

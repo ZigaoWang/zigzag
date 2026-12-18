@@ -40,7 +40,7 @@ final class TourDemo {
     }
 
     isolated deinit {
-        if let monitor { NSEvent.removeMonitor(monitor) }
+        if let monitor { EventMonitors.remove(monitor) }
     }
 
     /// Shows `gesture` in `view`'s coordinates, or nothing.
@@ -49,7 +49,7 @@ final class TourDemo {
         guard gesture.key != shown else { return }
         clear()
         shown = gesture.key
-        monitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .leftMouseUp]) { [weak self] event in
+        monitor = EventMonitors.add(matching: [.leftMouseDown, .leftMouseUp]) { [weak self] event in
             let held = event.type == .leftMouseDown
             Tokens.Motion.withoutAnimation {
                 self?.stage.isHidden = held
@@ -70,7 +70,7 @@ final class TourDemo {
 
     func clear() {
         shown = nil
-        if let monitor { NSEvent.removeMonitor(monitor) }
+        if let monitor { EventMonitors.remove(monitor) }
         monitor = nil
         stage.sublayers?.forEach { $0.removeFromSuperlayer() }
         target.removeAllAnimations()

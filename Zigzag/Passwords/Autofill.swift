@@ -274,8 +274,8 @@ final class Autofill: NSObject, WKScriptMessageHandler {
     }
 
     private func watchScrolls(in webView: BrowserWebView) {
-        if let scrollMonitor { NSEvent.removeMonitor(scrollMonitor) }
-        scrollMonitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self, weak webView] event in
+        if let scrollMonitor { EventMonitors.remove(scrollMonitor) }
+        scrollMonitor = EventMonitors.add(matching: .scrollWheel) { [weak self, weak webView] event in
             MainActor.assumeIsolated {
                 guard let self, let webView, let menu = self.menu, event.window === webView.window else { return }
                 let overPage = webView.bounds.contains(webView.convert(event.locationInWindow, from: nil))
@@ -389,7 +389,7 @@ final class Autofill: NSObject, WKScriptMessageHandler {
     #endif
 
     func hide() {
-        if let scrollMonitor { NSEvent.removeMonitor(scrollMonitor) }
+        if let scrollMonitor { EventMonitors.remove(scrollMonitor) }
         scrollMonitor = nil
         guard let menu else { target = nil; return }
         setSuggesting(false)
@@ -435,15 +435,15 @@ final class Autofill: NSObject, WKScriptMessageHandler {
     private var secondClickMonitor: Any?
 
     private func swallowSecondClick(in window: NSWindow?) {
-        if let secondClickMonitor { NSEvent.removeMonitor(secondClickMonitor) }
+        if let secondClickMonitor { EventMonitors.remove(secondClickMonitor) }
         let since = ProcessInfo.processInfo.systemUptime, interval = NSEvent.doubleClickInterval
-        let monitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .leftMouseUp]) { event in
+        let monitor = EventMonitors.add(matching: [.leftMouseDown, .leftMouseUp]) { event in
             Self.isSecondClick(clickCount: event.clickCount, sameWindow: event.window === window, after: event.timestamp - since, interval: interval) ? nil : event
         }
         secondClickMonitor = monitor
         DispatchQueue.main.asyncAfter(deadline: .now() + interval) { [weak self] in
             guard let self, let monitor, let current = self.secondClickMonitor, current as AnyObject === monitor as AnyObject else { return }
-            NSEvent.removeMonitor(current)
+            EventMonitors.remove(current)
             self.secondClickMonitor = nil
         }
     }

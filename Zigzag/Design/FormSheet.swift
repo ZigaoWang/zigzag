@@ -129,7 +129,7 @@ final class FormSheet: NSView, NSTextFieldDelegate {
             window.makeFirstResponder(first?.field ?? sheet)
             first?.field.currentEditor()?.selectAll(nil)
         }
-        sheet.monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak sheet] event in
+        sheet.monitor = EventMonitors.add(matching: .keyDown) { [weak sheet] event in
             guard let sheet, let window = sheet.window, event.window === window else { return event }
             return sheet.handle(event, in: window)
         }
@@ -271,7 +271,7 @@ final class FormSheet: NSView, NSTextFieldDelegate {
     #endif
 
     private func finish(_ confirmed: Bool) {
-        if let monitor { NSEvent.removeMonitor(monitor) }
+        if let monitor { EventMonitors.remove(monitor) }
         monitor = nil
         giveBackKeyboard()
         let completion = self.completion
@@ -297,7 +297,7 @@ final class FormSheet: NSView, NSTextFieldDelegate {
     /// Taken away without an answer (its host went): the key monitor goes with it.
     override func viewWillMove(toSuperview newSuperview: NSView?) {
         if newSuperview == nil, let monitor {
-            NSEvent.removeMonitor(monitor)
+            EventMonitors.remove(monitor)
             self.monitor = nil
             giveBackKeyboard()
         }

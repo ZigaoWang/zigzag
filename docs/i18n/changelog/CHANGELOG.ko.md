@@ -10,6 +10,9 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 화면 가장자리에서 꺼낸 사이드바 옆의 페이지를 클릭한 뒤 ⌘T를 누르면, 브라우저 윈도우가 자기 명령 막대와 함께 앞으로 오는 대신 사이드바에서 ⌘T를 누를 때처럼 화면 위에 명령 막대가 열립니다. 페이지는 다시 접힙니다. 제보해 주신 [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
 - ‘Zigzag Mini에서 섹션 열기’가 이제 고른 부분만 보여 주고 주변의 페이지는 보여 주지 않으며, 페이지가 그 부분을 옮기거나 스스로 스크롤해도 계속 보이게 둡니다. 윈도우보다 긴 부분은 맨 위부터 보입니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#784](https://github.com/ZigaoWang/zigzag/issues/784))
 
+### 새로운 기능
+- 창이나 메뉴 막대가 응답하지 않을 때를 위해, Dock 아이콘 메뉴의 ‘Finder에서 문제 보고서 보기’가 문제 보고서를 만들어 Finder에서 보여 줍니다. 보고서에는 이제 그 순간 클릭과 키 입력이 어디로 가고 있었는지도 담깁니다. ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
+
 ## [1.1.0] - 2026-12-18
 
 ### 새로운 기능

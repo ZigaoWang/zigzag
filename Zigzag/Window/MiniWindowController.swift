@@ -1156,7 +1156,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         guard chromePointerToken == nil else { return }
         // The child is the key window while you're in the Mini, so its tracking areas alone would not bring moves in.
         window?.acceptsMouseMovedEvents = true
-        chromePointerToken = NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved]) { [weak self] event in
+        chromePointerToken = EventMonitors.add(matching: [.mouseMoved]) { [weak self] event in
             guard let self, !self.isLeaving, let window = self.window else { return event }
             guard let point = self.pointInRoot(from: event) else { return event }
             self.updateChromeForPointer(at: point)
@@ -1218,7 +1218,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     }
 
     private func removeChromePointerMonitor() {
-        if let chromePointerToken { NSEvent.removeMonitor(chromePointerToken) }
+        if let chromePointerToken { EventMonitors.remove(chromePointerToken) }
         chromePointerToken = nil
     }
 

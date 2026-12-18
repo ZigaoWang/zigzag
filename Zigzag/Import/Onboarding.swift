@@ -42,10 +42,10 @@ final class OnboardingView: NSView {
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
+        if let keyMonitor { EventMonitors.remove(keyMonitor) }
         keyMonitor = nil
         guard window != nil else { return }
-        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+        keyMonitor = EventMonitors.add(matching: .keyDown) { [weak self] event in
             self?.handleKey(event) == true ? nil : event
         }
     }
