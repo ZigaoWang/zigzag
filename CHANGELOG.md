@@ -5,6 +5,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
+### Fixed
+- Closing the sidebar from the screen edge with Esc or by clicking beside its card gives the keyboard back to the app that was in front before the panel came out, instead of bringing the browser window forward. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
+
 ## [1.1.0] - 2026-12-18
 
 ### New

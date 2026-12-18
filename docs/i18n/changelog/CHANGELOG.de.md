@@ -4,6 +4,9 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
+### Behoben
+- Schließt du die Seitenleiste am Bildschirmrand mit Esc oder einem Klick neben ihrer Karte, geht die Tastatur zurück an die App, die vor dem Öffnen des Bereichs vorne war, statt das Browserfenster nach vorne zu holen. Danke an [Lakeland97](https://github.com/Lakeland97). ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
+
 ## [1.1.0] - 2026-12-18
 
 ### Neu

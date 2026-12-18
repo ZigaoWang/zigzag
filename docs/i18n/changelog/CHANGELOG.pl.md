@@ -4,6 +4,9 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
+### Naprawiono
+- Zamknięcie paska bocznego z krawędzi ekranu klawiszem Esc lub kliknięciem obok jego karty oddaje klawiaturę aplikacji, która była na wierzchu przed wysunięciem panelu, zamiast wysuwać na wierzch okno przeglądarki. Dzięki [Lakeland97](https://github.com/Lakeland97). ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nowe

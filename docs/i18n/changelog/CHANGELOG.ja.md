@@ -4,6 +4,9 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 
 ## [Unreleased]
 
+### 修正
+- 画面の端から出すサイドバーを Esc やカードの外側をクリックして閉じると、ブラウザウインドウが前面に出るのではなく、パネルが出る前に使っていたアプリにキーボードが戻ります。[Lakeland97](https://github.com/Lakeland97) さんに感謝します。 ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
+
 ## [1.1.0] - 2026-12-18
 
 ### 新機能

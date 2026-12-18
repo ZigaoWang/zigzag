@@ -4,6 +4,9 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
+### Opgelost
+- Sluit je de zijbalk aan de schermrand met Esc of door naast de kaart te klikken, dan gaat het toetsenbord terug naar de app die voor het openen van het paneel op de voorgrond stond, in plaats van dat het browservenster naar voren komt. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nieuw

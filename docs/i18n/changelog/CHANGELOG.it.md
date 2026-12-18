@@ -4,6 +4,9 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ## [Unreleased]
 
+### Correzioni
+- Chiudere la barra laterale dal bordo dello schermo con Esc o cliccando accanto alla sua scheda restituisce la tastiera all’app che era in primo piano prima che comparisse il pannello, invece di portare avanti la finestra del browser. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
+
 ## [1.1.0] - 2026-12-18
 
 ### Novità

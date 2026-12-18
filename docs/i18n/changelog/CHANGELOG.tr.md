@@ -4,6 +4,9 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
+### Düzeltmeler
+- Ekran kenarından açılan kenar çubuğunu Esc ile ya da kartının yanına tıklayarak kapatmak, tarayıcı penceresini öne getirmek yerine panel açılmadan önce önde olan uygulamaya klavyeyi geri verir. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
+
 ## [1.1.0] - 2026-12-18
 
 ### Yeni Özellikler

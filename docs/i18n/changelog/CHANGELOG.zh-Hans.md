@@ -12,6 +12,9 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 
 ## [Unreleased]
 
+### 修复
+- 用 Esc 或点按卡片旁边来关闭从屏幕边缘拉出的侧边栏时，键盘会回到面板出现前在用的应用，而不是把浏览器窗口带到前面。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
+
 ## [1.1.0] - 2026-12-18
 
 ### 新功能

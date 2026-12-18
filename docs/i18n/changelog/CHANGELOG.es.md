@@ -4,6 +4,9 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ## [Unreleased]
 
+### Correcciones
+- Cerrar la barra lateral del borde de la pantalla con Esc o haciendo clic junto a su tarjeta devuelve el teclado a la app que estaba al frente antes de que saliera el panel, en lugar de traer al frente la ventana del navegador. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nuevo
