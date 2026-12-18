@@ -11,6 +11,10 @@ import WebKit
 /// the setting when a page is made or shown, so a held page is hidden and shown again once scrolling stops, or at its
 /// next page. Held sites are kept across launches; in Low Power Mode or on a hot Mac, pages start near 60 (#519).
 /// Held, a page is measured again: one that draws fewer frames near 60 than at the full rate goes back to it (#602).
+///
+/// A page can draw at a fast display's full rate while its own tasks wait, so clicks are answered a second late with
+/// no frame missed (#687, a 160 Hz display). So the page also says how late a task queued at each click or key runs;
+/// two late answers of three hold it, and held, answers that are no quicker let it go, to be judged by its frames.
 @MainActor
 enum FramePacing {
     static let messageName = "zigzagFramePacing"
@@ -28,12 +32,16 @@ enum FramePacing {
         static let pause = 100.0
         /// Held, a window is slower when the page draws under this share of what it drew at the full rate, or of 60.
         static let slowerShare = 0.9
+        /// A click or key is answered late when a task queued as it came runs this many ms after it, or more.
+        static let lateAnswer = 100.0
+        /// Held, answers still take this share of what they took at the full rate, or more: holding didn't help.
+        static let stillLateShare = 0.75
 
         /// What measuring a held page showed.
         enum Verdict: Equatable { case helps, slower }
 
         /// What the page was doing when it was held.
-        enum Reason: String, Equatable, Codable { case scrolling, input }
+        enum Reason: String, Equatable, Codable { case scrolling, input, answers }
 
         private(set) var site: String?
         private(set) var held = false
@@ -53,7 +61,17 @@ enum FramePacing {
         private(set) var heldRates: [Double] = []
         /// Held and then let go, as it scrolled slower held: not held again on this site.
         private(set) var released = false
+        /// How late the last clicks and keys were answered at the full rate, in ms, oldest first.
+        private(set) var answers: [Double] = []
+        /// What the hold is measured against when it was held for late answers: how late they were, on average.
+        private(set) var fullAnswer: Double?
+        /// How late the last clicks and keys were answered held, in ms, oldest first.
+        private(set) var heldAnswers: [Double] = []
+        /// Held for late answers, it answered no quicker: answers hold it no more, its frames still may.
+        private(set) var answersOff = false
         private var pending: [Double] = []
+        /// The display interval `pending` was measured at: gaps from another display aren't mixed in.
+        private var pendingInterval = 0.0
 
         init(site: String? = nil) { self.site = site }
 
@@ -65,11 +83,15 @@ enum FramePacing {
         }
 
         /// Held before (a site held in an earlier launch), with what it drew at the full rate then, if known.
-        mutating func hold(fullRate: Double?) {
+        mutating func hold(fullRate: Double?, reason: Reason? = nil) {
             held = true
             self.fullRate = fullRate
+            self.reason = reason
             pending = []
         }
+
+        /// Held for late answers: judged held by its answers, not its frames.
+        var answersDecide: Bool { held && reason == .answers }
 
         /// Let go for good on this site: held, it scrolled slower than at the full rate.
         mutating func release() {
@@ -85,7 +107,7 @@ enum FramePacing {
         /// Slower with nothing to compare, it's let go to be measured at the full rate again; slower against what it
         /// drew there, it's let go for good.
         mutating func addHeld(_ gaps: [Double]) -> Verdict? {
-            guard measuresHeld else { return nil }
+            guard measuresHeld, !answersDecide else { return nil }
             pending += gaps.filter { $0 > 0 && $0 < Self.pause }
             let spent = pending.reduce(0, +)
             guard spent >= Self.window else { return nil }
@@ -105,6 +127,7 @@ enum FramePacing {
         /// `reason`. True when this holds the page.
         mutating func add(_ gaps: [Double], interval: Double, reason: Reason = .scrolling) -> Bool {
             guard !held, !released, interval > 0 else { return false }
+            if interval != pendingInterval { pending = []; pendingInterval = interval }
             pending += gaps.filter { $0 > 0 && $0 < Self.pause }
             let spent = pending.reduce(0, +)
             guard spent >= Self.window else { return false }
@@ -118,6 +141,37 @@ enum FramePacing {
                 fullRate = fullRates.reduce(0, +) / Double(fullRates.count)
             }
             return held
+        }
+
+        /// Adds how late clicks and keys were answered at the full rate, in ms. True when two of the last three were
+        /// late, which holds the page: one drawing at a fast display's rate can leave its own tasks waiting (#687).
+        mutating func addAnswers(_ late: [Double]) -> Bool {
+            guard !held, !released, !answersOff, !late.isEmpty else { return false }
+            answers = Array((answers + late).suffix(Self.recent))
+            guard answers.filter({ $0 >= Self.lateAnswer }).count >= Self.slowNeeded else { return false }
+            held = true
+            reason = .answers
+            fullAnswer = answers.reduce(0, +) / Double(answers.count)
+            pending = []
+            return true
+        }
+
+        /// Adds how late a page held for late answers answers now. The verdict once two of the last three agree:
+        /// still late, and no quicker than `stillLateShare` of before, is `slower`. Let go with nothing to compare,
+        /// it's measured at the full rate again; against what it answered there, answers hold it no more.
+        mutating func addHeldAnswers(_ late: [Double]) -> Verdict? {
+            guard measuresHeld, answersDecide, !late.isEmpty else { return nil }
+            heldAnswers = Array((heldAnswers + late).suffix(Self.recent))
+            let floor = max(Self.lateAnswer, Self.stillLateShare * (fullAnswer ?? 0))
+            let still = heldAnswers.filter { $0 >= floor }.count
+            if still >= Self.slowNeeded {
+                let compared = fullAnswer != nil
+                self = Judge(site: site)
+                answersOff = compared
+                return .slower
+            }
+            if heldAnswers.count - still >= Self.slowNeeded { verdict = .helps }
+            return verdict
         }
 
         /// The share of the display's frames that brought nothing new of the page.
@@ -276,12 +330,12 @@ enum FramePacing {
       post({}).then((measures) => {
         if (!measures) return;
         let gaps = [], spent = 0, last = 0, until = 0, running = false, done = false, settling = false, still = 0;
-        let why = 'scrolling', down = false;
+        let why = 'scrolling', down = false, answers = [];
         const send = () => {
-          if (!gaps.length || settling) return;
-          const sent = gaps;
-          gaps = []; spent = 0;
-          post({ gaps: sent, why }).then((more) => { if (more === 'settle') settle(); else if (!more) stop(); }, () => {});
+          if ((!gaps.length && !answers.length) || settling) return;
+          const sent = gaps, said = answers;
+          gaps = []; answers = []; spent = 0;
+          post({ gaps: sent, answers: said, why }).then((more) => { if (more === 'settle') settle(); else if (!more) stop(); }, () => {});
         };
         const frame = (t) => {
           if (settling) { running = false; last = 0; return; }
@@ -318,7 +372,7 @@ enum FramePacing {
             listen(true);
           }, () => {});
         };
-        const settle = () => { settling = true; gaps = []; clearTimeout(still); still = setTimeout(stilled, \(stillFor)); };
+        const settle = () => { settling = true; gaps = []; answers = []; clearTimeout(still); still = setTimeout(stilled, \(stillFor)); };
         const start = (ms, reason) => {
           if (done || document.readyState !== 'complete') return;
           if (settling) { clearTimeout(still); still = setTimeout(stilled, \(stillFor)); return; }
@@ -330,7 +384,18 @@ enum FramePacing {
         const pressed = (event) => {
           if (event.type === 'pointerdown') down = true;
           else if (typing()) return;
-          if (event.isTrusted) start(\(afterInput), 'input');
+          if (!event.isTrusted) return;
+          start(\(afterInput), 'input');
+          if (!done && !settling && document.readyState === 'complete') answer(event);
+        };
+        // How late a task queued now runs, from the press: the page's own click handlers wait as long.
+        const answer = (event) => {
+          const now = performance.now(), at = event.timeStamp > 0 && event.timeStamp <= now ? event.timeStamp : now;
+          setTimeout(() => {
+            if (done || settling) return;
+            answers.push(Math.round(performance.now() - at));
+            if (!running) send();
+          }, 0);
         };
         const lifted = () => { down = false; };
         const left = () => { if (settling) { clearTimeout(still); still = setTimeout(stilled, \(stillFor)); } };
@@ -418,7 +483,7 @@ enum FramePacing {
                 if held.isReleased(site) {
                     page.judge.release()
                 } else if held.contains(site) {
-                    page.judge.hold(fullRate: held.fullRate(site))
+                    page.judge.hold(fullRate: held.fullRate(site), reason: held.reason(site))
                     debugLog("framepacing \(site) held near 60 fps: held before")
                 }
             }
@@ -427,22 +492,34 @@ enum FramePacing {
         }
         guard measures(page) else { return .stop }
         let gaps = raw.compactMap { ($0 as? NSNumber)?.doubleValue }
+        let answers = (body["answers"] as? [Any] ?? []).compactMap { ($0 as? NSNumber)?.doubleValue }
+        // Read each time, so a window moved to another display is judged at that display's rate.
         guard let fps = rate ?? webView.window?.screen?.maximumFramesPerSecond, fps > 60 else { return .measure }
-        if page.judge.held { return judgeHeld(gaps, site: site, webView: webView, page: page) }
+        if page.judge.held { return judgeHeld(gaps, answers: answers, site: site, webView: webView, page: page) }
         // Slowed by WebKit, the page is judged at the 60 it's held to.
         let interval = 1000 / Double(throttled() ? 60 : fps)
-        let reason = Judge.Reason(rawValue: body["why"] as? String ?? "") ?? .scrolling
-        let before = page.judge.judged
-        let holds = page.judge.add(gaps, interval: interval, reason: reason)
-        if page.judge.judged != before, let last = page.judge.windows.last {
-            debugLog("framepacing \(site) missed \(Int((last * 100).rounded()))% of \(Int(1000 / interval)) Hz frames \(reason == .input ? "after a click or key" : "while scrolling")")
+        var reason = Judge.Reason(rawValue: body["why"] as? String ?? "") ?? .scrolling
+        // Already near 60 while WebKit slows pages: late answers there aren't the display's doing.
+        var holds = !throttled() && page.judge.addAnswers(answers)
+        if holds {
+            reason = .answers
+        } else {
+            let before = page.judge.judged
+            holds = page.judge.add(gaps, interval: interval, reason: reason)
+            if page.judge.judged != before, let last = page.judge.windows.last {
+                debugLog("framepacing \(site) missed \(Int((last * 100).rounded()))% of \(Int(1000 / interval)) Hz frames \(reason == .input ? "after a click or key" : "while scrolling")")
+            }
         }
         guard holds else { return .measure }
         #if DEBUG
         if keepsRate { page.judge = Judge(site: site); return .measure }
         #endif
         if webView.configuration.websiteDataStore.isPersistent { held.insert(site, fullRate: page.judge.fullRate, reason: reason) }
-        debugLog("framepacing \(site) held near 60 fps once it's still: missed \(page.judge.windows.map { "\(Int(($0 * 100).rounded()))%" }.joined(separator: " "))")
+        if reason == .answers {
+            debugLog("framepacing \(site) held near 60 fps once it's still: clicks answered \(page.judge.answers.map { "\(Int($0)) ms" }.joined(separator: " ")) late at \(fps) Hz")
+        } else {
+            debugLog("framepacing \(site) held near 60 fps once it's still: missed \(page.judge.windows.map { "\(Int(($0 * 100).rounded()))%" }.joined(separator: " "))")
+        }
         return .settle
     }
 
@@ -453,18 +530,24 @@ enum FramePacing {
         return page.judge.held ? page.judge.measuresHeld && !throttled() : true
     }
 
-    /// A held page's frames: slower than at the full rate, it goes back there once scrolling stops.
-    private static func judgeHeld(_ gaps: [Double], site: String, webView: WKWebView, page: Page) -> Reply {
-        switch page.judge.addHeld(gaps) {
+    /// A held page's frames, or its answers when held for late ones: slower than at the full rate, or no quicker,
+    /// it goes back there once scrolling stops.
+    private static func judgeHeld(_ gaps: [Double], answers: [Double], site: String, webView: WKWebView, page: Page) -> Reply {
+        let byAnswers = page.judge.answersDecide
+        switch byAnswers ? page.judge.addHeldAnswers(answers) : page.judge.addHeld(gaps) {
         case nil: return .measure
         case .helps:
-            debugLog("framepacing \(site) near 60 fps keeps up: \(page.judge.heldRates.map { "\(Int($0.rounded())) fps" }.joined(separator: " "))")
+            if byAnswers {
+                debugLog("framepacing \(site) near 60 fps answers sooner: \(page.judge.heldAnswers.map { "\(Int($0)) ms" }.joined(separator: " "))")
+            } else {
+                debugLog("framepacing \(site) near 60 fps keeps up: \(page.judge.heldRates.map { "\(Int($0.rounded())) fps" }.joined(separator: " "))")
+            }
             return .stop
         case .slower:
             if webView.configuration.websiteDataStore.isPersistent {
                 if page.judge.released { held.release(site) } else { held.remove(site) }
             }
-            debugLog("framepacing \(site) slower near 60 fps, back to the full rate once it's still")
+            debugLog("framepacing \(site) \(byAnswers ? "no quicker" : "slower") near 60 fps, back to the full rate once it's still")
             return .settle
         }
     }
