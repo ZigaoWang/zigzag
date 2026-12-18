@@ -268,6 +268,7 @@ enum ProblemReport {
             switch held.reason(site) {
             case .scrolling: "\(site) (scrolling)"
             case .input: "\(site) (after clicks and keys)"
+            case .answers: "\(site) (answering clicks late)"
             case nil: site
             }
         }
