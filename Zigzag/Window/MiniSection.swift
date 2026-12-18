@@ -103,6 +103,8 @@ struct MiniSection: Equatable {
           if (!el) { return null; }
           var r = el.getBoundingClientRect();
           if (r.width < 1 || r.height < 1) { return null; }
+          var observer = globalThis.__zigzagSectionObserver;
+          if (observer && observer.settle) { observer.settle(); }
           return JSON.stringify({ left: r.left, top: r.top, width: r.width, height: r.height });
         })()
         """
@@ -110,17 +112,32 @@ struct MiniSection: Equatable {
 
     /// Watches the page in Zigzag's own script world for layout/scroll changes that move the element: DOM changes like
     /// lazy content, image/font loads, page resizes and the page scrolling itself. `name` is the handler to tell.
-    static func observeScript(handler name: String) -> String {
+    /// Changes are checked at most every 150 ms, and only a moved or resized element is told.
+    static func observeScript(handler name: String, selector: String) -> String {
         """
         (function () {
           var previous = globalThis.__zigzagSectionObserver;
           if (previous && previous.stop) { previous.stop(); }
           var mutation = null, resizeObserver = null, started = false, stopped = false;
           var options = { passive: true };
-          var quietScroll = false, quietTimer = 0;
-          var notify = function () {
+          var quietScroll = false, quietTimer = 0, checkTimer = 0, last = null;
+          var box = function () {
+            var el = document.querySelector(\(PageFilters.jsString(selector)));
+            if (!el) { return "none"; }
+            var r = el.getBoundingClientRect();
+            return [r.left, r.top, r.width, r.height].map(Math.round).join(",");
+          };
+          var check = function () {
+            checkTimer = 0;
             if (stopped) { return; }
+            var now = box();
+            if (now === last) { return; }
+            last = now;
             try { window.webkit.messageHandlers[\(PageFilters.jsString(name))].postMessage("changed"); } catch (e) {}
+          };
+          var notify = function () {
+            if (stopped || checkTimer) { return; }
+            checkTimer = setTimeout(check, 150);
           };
           var onScroll = function () {
             if (quietScroll) {
@@ -160,11 +177,13 @@ struct MiniSection: Equatable {
             window.removeEventListener("load", notify, true);
             if (resizeObserver) { resizeObserver.disconnect(); resizeObserver = null; }
             if (quietTimer) { clearTimeout(quietTimer); quietTimer = 0; }
+            if (checkTimer) { clearTimeout(checkTimer); checkTimer = 0; }
             quietScroll = false;
             if (globalThis.__zigzagSectionObserver === handle) { globalThis.__zigzagSectionObserver = null; }
           };
           handle = {
             stop: stop,
+            settle: function () { last = box(); },
             beginSelfScroll: function () {
               quietScroll = true;
               if (quietTimer) { clearTimeout(quietTimer); }

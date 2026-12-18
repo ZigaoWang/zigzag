@@ -2184,11 +2184,11 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
             if previous !== current { previous.runOwnScript(MiniSection.stopObservingScript) }
         }
         sectionObservedWebView = nil
-        guard section != nil, let webView = current else { return }
+        guard let selector = section?.selector, let webView = current else { return }
         let content = webView.configuration.userContentController
         content.add(sectionPageObserver, contentWorld: .defaultClient, name: sectionObserverName)
         sectionObservedWebView = webView
-        webView.runOwnScript(MiniSection.observeScript(handler: sectionObserverName))
+        webView.runOwnScript(MiniSection.observeScript(handler: sectionObserverName, selector: selector))
     }
 
     private func stopObservingSectionPage() {
