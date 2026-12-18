@@ -256,7 +256,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     /// The last measured element box and magnification applied as the crop.
     private var sectionBox: CGRect?
     private var sectionScale: CGFloat?
-    /// One zoom press, applied on the next follow; Actual Size and a resize return to the fit.
+    /// The scale ⌘+ or ⌘− chose, kept as the page changes; Actual Size, a resize or a new document return to the fit.
     private var requestedSectionScale: CGFloat?
     /// Counts follows, so a newer follow or a user scroll discards an older answer.
     private var followToken = 0
@@ -2263,7 +2263,6 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
                                     return
                                 }
                                 self.applySection(box: box, scale: scale)
-                                self.requestedSectionScale = nil
                                 self.sectionURL = self.tab.url
                                 self.sectionHasLoaded = true
                             }
@@ -2333,8 +2332,8 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         tab.webView?.magnification = 1
     }
 
-    /// The zoom buttons scale what a section shows, not the page's layout, and never save a site zoom for it. One
-    /// press applies on the next follow and is then forgotten; a resize or Actual Size returns to the fit.
+    /// The zoom buttons scale what a section shows, not the page's layout, and never save a site zoom for it. The
+    /// scale holds while the page changes; a resize or Actual Size returns to the fit.
     private func setSectionMagnification(_ zoom: CGFloat) {
         sectionFollows = true
         requestedSectionScale = Self.clampedSectionScale(zoom)
