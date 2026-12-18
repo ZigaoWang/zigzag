@@ -147,8 +147,6 @@ final class CarriedCopy {
         badge.alignment = .center
         badge.wantsLayer = true
         badge.layer?.backgroundColor = colors.fill.cgColor
-        badge.layer?.borderWidth = Tokens.Metric.hairline
-        badge.layer?.borderColor = colors.border.cgColor
         badge.layer?.cornerRadius = 7
         badge.sizeToFit()
         let width = max(40, badge.frame.width + 12)
@@ -157,16 +155,14 @@ final class CarriedCopy {
         stackBadge = badge
     }
 
-    /// The count pill stays white with dark ink and a small theme-tinted border in both appearances.
-    static func badgeColors(for theme: Brand.Theme, appearance: NSAppearance) -> (fill: NSColor, ink: NSColor, border: NSColor) {
-        let white = NSColor.white, dark = Tokens.Color.hex(0x1D1D1F)
-        var fill = white, ink = dark, border = theme.accent.withAlphaComponent(0.35)
+    /// The count pill: the space's accent under its own ink, as a primary button is.
+    static func badgeColors(for theme: Brand.Theme, appearance: NSAppearance) -> (fill: NSColor, ink: NSColor) {
+        var fill = theme.accent, ink = theme.onAccent
         appearance.performAsCurrentDrawingAppearance {
-            fill = white.usingColorSpace(.sRGB) ?? white
-            ink = dark.usingColorSpace(.sRGB) ?? dark
-            border = theme.accent.withAlphaComponent(0.35).usingColorSpace(.sRGB) ?? border
+            fill = theme.accent.usingColorSpace(.sRGB) ?? theme.accent
+            ink = theme.onAccent.usingColorSpace(.sRGB) ?? theme.onAccent
         }
-        return (fill, ink, border)
+        return (fill, ink)
     }
 
     /// The dragged card and its deck take the space frame's tint and accent edge.

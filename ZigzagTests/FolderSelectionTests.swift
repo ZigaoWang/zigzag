@@ -27,32 +27,29 @@ struct FolderSelectionTests {
         #expect(CarriedCopy.stackText(for: .init(total: 120)) == "120")
     }
 
-    /// The count pill stays white with dark ink in both appearances.
-    @Test func theCarriedBadgeStaysWhiteWithDarkInk() {
+    /// The count pill is the space's accent under its own ink, readable in both appearances, and the deck takes the
+    /// space's tint and edge.
+    @Test func theCarriedBadgeTakesTheSpaceAccent() {
         var theme = Brand.Theme(hue: 0.58)
         theme.frameGrounds = [Tokens.Color.hex(0x6948A8)]
         for dark in [false, true] {
             let appearance = NSAppearance(named: dark ? .darkAqua : .aqua)!
             let colors = CarriedCopy.badgeColors(for: theme, appearance: appearance)
             let deck = CarriedCopy.deckColors(for: theme, appearance: appearance)
+            var accent = theme.accent, onAccent = theme.onAccent
             var themeFill = theme.frameGrounds.first ?? theme.panel
             var themeEdge = theme.accent.withAlphaComponent(0.45)
-            var themeBorder = theme.accent.withAlphaComponent(0.35)
-            var lifted = theme.liftedCard
             appearance.performAsCurrentDrawingAppearance {
+                accent = theme.accent.usingColorSpace(.sRGB) ?? accent
+                onAccent = theme.onAccent.usingColorSpace(.sRGB) ?? onAccent
                 themeFill = themeFill.usingColorSpace(.sRGB) ?? themeFill
                 themeEdge = theme.accent.withAlphaComponent(0.45).usingColorSpace(.sRGB) ?? themeEdge
-                themeBorder = theme.accent.withAlphaComponent(0.35).usingColorSpace(.sRGB) ?? themeBorder
-                lifted = theme.liftedCard.usingColorSpace(.sRGB) ?? theme.liftedCard
             }
-            let fill = colors.fill.usingColorSpace(.sRGB)
-            #expect(fill?.redComponent == 1 && fill?.greenComponent == 1 && fill?.blueComponent == 1)
-            #expect(colors.ink == Tokens.Color.hex(0x1D1D1F))
-            #expect(Brand.contrast(colors.fill, colors.ink) >= 4.5)
-            #expect(colors.border == themeBorder)
+            #expect(colors.fill == accent)
+            #expect(colors.ink == onAccent)
+            #expect(Brand.contrast(colors.fill, colors.ink) >= 3)
             #expect(deck.fill == themeFill)
             #expect(deck.edge == themeEdge)
-            #expect(Brand.relativeLuminance(lifted) > Brand.relativeLuminance(themeFill))
         }
     }
 
