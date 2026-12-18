@@ -4,16 +4,6 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
-### Düzeltmeler
-- Ekran kenarından açılan kenar çubuğunu Esc ile ya da kartının yanına tıklayarak kapatmak, tarayıcı penceresini öne getirmek yerine panel açılmadan önce önde olan uygulamaya klavyeyi geri verir. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
-- Tüm sekmeleri göstermek için kıstır açıkken, bir sayfanın kıstırmayı kullanmayan bir bölümünde, örneğin bir haritanın üstündeki arama alanında içe kıstırmak artık tüm sekmeleri gösterir. Kıstırmayla yakınlaşan bir harita kıstırmayı yine kendisi için tutar. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#986](https://github.com/ZigaoWang/zigzag/issues/986))
-- Ekran kenarından açılan kenar çubuğunun yanındaki bir sayfaya tıklandığında ⌘T, tarayıcı penceresini kendi komut çubuğuyla öne getirmek yerine, kenar çubuğundaki ⌘T gibi komut çubuğunu ekranın üstünde açıyor. Sayfa geri katlanır. Bildirdiği için teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
-- «Bölümü Zigzag Mini’de Aç» artık yalnızca seçilen bölümü, çevresindeki sayfa olmadan gösterir ve sayfa onu kaydırsa ya da kendiliğinden kaydırılsa da görünür tutar. Pencereden uzun bir bölüm en üstünden gösterilir. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#784](https://github.com/ZigaoWang/zigzag/issues/784))
-
-### Yeni Özellikler
-- Pencere ya da menü çubuğu yanıt vermediğinde kullanmak için Dock simgesinin menüsündeki Sorun Raporunu Finder’da Göster, sorun raporunu yazıp Finder’da gösterir. Rapor artık o anda tıklamaların ve tuşların nereye gittiğini de söylüyor. ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
-- ⌘-tık ve ⇧-tık, kenar çubuğundaki klasörleri sekmeler ve sabitlenmiş sayfalarla birlikte seçer. Seçilen satırları birlikte sürükleyin veya sağ tık menüsüyle taşıyın; tek bir ⌘Z her şeyi geri alır. [datarip](https://github.com/datarip)’ye teşekkürler. ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
-
 ## [1.1.0] - 2026-12-18
 
 ### Yeni Özellikler
@@ -34,6 +24,8 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Görünüm › Bölünmüş Görünüm'de Bölmede Sonraki Sekme ve Bölmede Önceki Sekme (⌃⌘] ve ⌃⌘[) var: bulunduğunuz bölme kenar çubuğundaki sonraki ya da önceki sekmeyi gösterir, orada olan sayfa kendi satırına döner. Diğer sayfalar yerinde kalır; böylece bir yanda notlarınız açık dururken öbür yanda sekmeleriniz arasında gezebilirsiniz. ([#932](https://github.com/ZigaoWang/zigzag/issues/932))
 - Bölünmüş Görünüm'de bir sayfanın ortasına bırakılan sekme artık o sayfanın yerini alıyor ve yerini verdiği sayfa yeniden ayrı bir sekme oluyor: solda bir makale, sağda Notion varken başka bir makaleyi soldaki sayfanın ortasına bırakın, görünüm iki sayfa olarak kalır. Sayfanın tamamı vurgulanır ve kartta Burada Aç yazar. Sayfanın kenarlarına daha yakın bırakmak sayfayı eskisi gibi böler. ([#933](https://github.com/ZigaoWang/zigzag/issues/933))
 - ⌘T ile aradığınızda açık Zigzag Mini pencereleri de çıkıyor: bir Mini’nin başlığının veya adresinin bir kısmını yazıp “Mini’ye Geç”i seçince o pencere öne gelir, Dock’a küçültülmüş olsa bile. Özel bir pencere yalnızca kendi Mini’lerini gösterir; Ayarlar › Ara › Arama şunları içerir bölümünde Açık sekmeler kapalıysa Mini’ler de çıkmaz. Açık Mini’ler varken kenar çubuğunda İndirilenler’in yanında bir Zigzag Mini düğmesi kaç tane olduğunu gösterir: tıklayınca liste açılır, birini seçince o öne gelir, × ile kapatabilirsiniz. Fikir için [bkonia](https://github.com/bkonia)’ya teşekkürler. ([#304](https://github.com/ZigaoWang/zigzag/issues/304))
+- Pencere ya da menü çubuğu yanıt vermediğinde kullanmak için Dock simgesinin menüsündeki Sorun Raporunu Finder’da Göster, sorun raporunu yazıp Finder’da gösterir. Rapor artık o anda tıklamaların ve tuşların nereye gittiğini de söylüyor. ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
+- ⌘-tık ve ⇧-tık, kenar çubuğundaki klasörleri sekmeler ve sabitlenmiş sayfalarla birlikte seçer. Seçilen satırları birlikte sürükleyin veya sağ tık menüsüyle taşıyın; tek bir ⌘Z her şeyi geri alır. [datarip](https://github.com/datarip)’ye teşekkürler. ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 
 ### Değişiklikler
 - Kenar çubuğunda sürüklenen sabitlenmiş sayfalar ve klasörler tam çizginin gösterdiği yere bırakılır. Açık bir klasörün adının hemen altına bırakılan satır en üstüne girer; son satırının altında bir adım sağa gitmek onu içeride tutar. Kapalı bir klasör, üzerinde sürüklemeyi beklettiğinizde açılır, liste üst ya da alt kenarına yaklaşınca kayar, boş bir klasör yerini korur ve tek bir ⌘Z taşımayı geri alır. Teşekkürler: [datarip](https://github.com/datarip). ([#729](https://github.com/ZigaoWang/zigzag/pull/729))
@@ -133,6 +125,10 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Arc’tan içe aktarma artık geçmişi okunamadığında bunu söylüyor ve Yeniden Dene’yi sunuyor. Önceden hiç geçmiş gelmiyor ve hiçbir şey söylenmiyordu.
 - iCloud saklama alanı dolduğunda Ayarlar artık bunu söylemeye devam ediyor. Önceden “iCloud’a ulaşılamıyor” demeye geçebiliyordu; bu da saklama alanı yerine bağlantıyı kontrol ettiriyordu.
 - Ekran kenarından açılan kenar çubuğunda, videosu Resim İçinde Resim’de oynayan bir sekmenin sayfası artık kenar çubuğunun yanına gelmiyor. Oraya taşınması hem sayfayı hem de yüzen videoyu, ikisi de kapatılıp yeniden açılana kadar bozuyordu. Bildirdiği için teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#985](https://github.com/ZigaoWang/zigzag/issues/985))
+- Ekran kenarından açılan kenar çubuğunu Esc ile ya da kartının yanına tıklayarak kapatmak, tarayıcı penceresini öne getirmek yerine panel açılmadan önce önde olan uygulamaya klavyeyi geri verir. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
+- Tüm sekmeleri göstermek için kıstır açıkken, bir sayfanın kıstırmayı kullanmayan bir bölümünde, örneğin bir haritanın üstündeki arama alanında içe kıstırmak artık tüm sekmeleri gösterir. Kıstırmayla yakınlaşan bir harita kıstırmayı yine kendisi için tutar. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#986](https://github.com/ZigaoWang/zigzag/issues/986))
+- Ekran kenarından açılan kenar çubuğunun yanındaki bir sayfaya tıklandığında ⌘T, tarayıcı penceresini kendi komut çubuğuyla öne getirmek yerine, kenar çubuğundaki ⌘T gibi komut çubuğunu ekranın üstünde açıyor. Sayfa geri katlanır. Bildirdiği için teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
+- «Bölümü Zigzag Mini’de Aç» artık yalnızca seçilen bölümü, çevresindeki sayfa olmadan gösterir ve sayfa onu kaydırsa ya da kendiliğinden kaydırılsa da görünür tutar. Pencereden uzun bir bölüm en üstünden gösterilir. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#784](https://github.com/ZigaoWang/zigzag/issues/784))
 
 ## [1.0.1] - 2026-12-12
 

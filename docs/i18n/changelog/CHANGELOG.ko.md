@@ -4,16 +4,6 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 
 ## [Unreleased]
 
-### 수정 사항
-- 화면 가장자리에서 꺼낸 사이드바를 Esc로 닫거나 카드 옆을 클릭해 닫으면, 브라우저 창이 앞으로 오는 대신 패널이 나오기 전에 쓰던 앱으로 키보드가 돌아갑니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
-- ‘핀치하여 모든 탭 보기’가 켜져 있을 때 지도 위의 검색 필드처럼 핀치를 쓰지 않는 페이지 부분에서 핀치 인하면 이제 모든 탭이 열립니다. 핀치로 확대/축소하는 지도에서는 여전히 핀치가 지도에 남습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#986](https://github.com/ZigaoWang/zigzag/issues/986))
-- 화면 가장자리에서 꺼낸 사이드바 옆의 페이지를 클릭한 뒤 ⌘T를 누르면, 브라우저 윈도우가 자기 명령 막대와 함께 앞으로 오는 대신 사이드바에서 ⌘T를 누를 때처럼 화면 위에 명령 막대가 열립니다. 페이지는 다시 접힙니다. 제보해 주신 [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
-- ‘Zigzag Mini에서 섹션 열기’가 이제 고른 부분만 보여 주고 주변의 페이지는 보여 주지 않으며, 페이지가 그 부분을 옮기거나 스스로 스크롤해도 계속 보이게 둡니다. 윈도우보다 긴 부분은 맨 위부터 보입니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#784](https://github.com/ZigaoWang/zigzag/issues/784))
-
-### 새로운 기능
-- 창이나 메뉴 막대가 응답하지 않을 때를 위해, Dock 아이콘 메뉴의 ‘Finder에서 문제 보고서 보기’가 문제 보고서를 만들어 Finder에서 보여 줍니다. 보고서에는 이제 그 순간 클릭과 키 입력이 어디로 가고 있었는지도 담깁니다. ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
-- ⌘-클릭과 ⇧-클릭으로 탭 및 고정된 페이지와 함께 사이드바 폴더를 선택할 수 있습니다. 선택한 행을 함께 끌거나 우클릭 메뉴로 옮기고, ⌘Z 한 번으로 모두 되돌릴 수 있습니다. [datarip](https://github.com/datarip) 님께 감사드립니다. ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
-
 ## [1.1.0] - 2026-12-18
 
 ### 새로운 기능
@@ -34,6 +24,8 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 보기 › Split View에 패널에 다음 탭 표시와 패널에 이전 탭 표시(⌃⌘] 및 ⌃⌘[)가 추가되었습니다. 지금 있는 패널에 사이드바의 다음 탭이나 이전 탭이 표시되고, 그 자리에 있던 페이지는 자기 행으로 돌아갑니다. 다른 페이지는 그대로라서 한쪽에 메모를 열어 둔 채 다른 쪽에서 탭을 차례로 볼 수 있습니다. ([#932](https://github.com/ZigaoWang/zigzag/issues/932))
 - Split View에서 페이지 가운데에 탭을 놓으면 이제 그 페이지 자리를 대신하고, 대신한 페이지는 다시 하나의 탭이 됩니다. 왼쪽에 기사, 오른쪽에 Notion이 있을 때 다른 기사를 왼쪽 페이지 가운데에 놓으면 Split View는 두 페이지로 유지됩니다. 페이지 전체가 강조되고 카드에 ‘여기에 열기’가 표시됩니다. 페이지 가장자리 가까이에 놓으면 전처럼 페이지가 나뉩니다. ([#933](https://github.com/ZigaoWang/zigzag/issues/933))
 - ⌘T로 검색하면 열려 있는 Zigzag Mini 윈도우도 나옵니다. Mini의 제목이나 주소 일부를 입력하고 ‘Mini로 전환’을 고르면 그 윈도우가 앞으로 나오며, Dock에 내려 둔 윈도우도 마찬가지입니다. 개인 정보 보호 윈도우에는 그 윈도우의 Mini만 나오고, 설정 › 검색 › 검색 포함에서 열린 탭을 끄면 Mini도 나오지 않습니다. Mini가 열려 있는 동안에는 사이드바의 다운로드 옆에 Zigzag Mini 버튼이 나와 몇 개가 열려 있는지 보여 줍니다. 클릭하면 목록이 나오고, 하나를 고르면 앞으로 나오며 ×로 닫을 수 있습니다. 아이디어를 주신 [bkonia](https://github.com/bkonia) 님께 감사드립니다. ([#304](https://github.com/ZigaoWang/zigzag/issues/304))
+- 창이나 메뉴 막대가 응답하지 않을 때를 위해, Dock 아이콘 메뉴의 ‘Finder에서 문제 보고서 보기’가 문제 보고서를 만들어 Finder에서 보여 줍니다. 보고서에는 이제 그 순간 클릭과 키 입력이 어디로 가고 있었는지도 담깁니다. ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
+- ⌘-클릭과 ⇧-클릭으로 탭 및 고정된 페이지와 함께 사이드바 폴더를 선택할 수 있습니다. 선택한 행을 함께 끌거나 우클릭 메뉴로 옮기고, ⌘Z 한 번으로 모두 되돌릴 수 있습니다. [datarip](https://github.com/datarip) 님께 감사드립니다. ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 
 ### 변경 사항
 - 사이드바에서 고정 페이지와 폴더를 드래그하면 선이 보여 주는 곳에 정확히 놓입니다. 열린 폴더 이름 바로 아래에 놓으면 맨 위로 들어가고, 마지막 행 아래에서는 오른쪽으로 한 칸 옮기면 폴더 안에 남습니다. 닫힌 폴더 위에서 드래그를 잠시 멈추면 폴더가 열리고, 목록 위나 아래 가장자리에 가까워지면 목록이 스크롤되며, 빈 폴더는 자리를 지키고, ⌘Z 한 번으로 이동을 되돌릴 수 있습니다. [datarip](https://github.com/datarip) 님께 감사드립니다. ([#729](https://github.com/ZigaoWang/zigzag/pull/729))
@@ -133,6 +125,10 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - Arc에서 가져올 때 방문 기록을 읽지 못하면 이제 그렇게 알려 주고 다시 시도할 수 있습니다. 전에는 방문 기록을 하나도 가져오지 않고 아무 말도 하지 않았습니다.
 - iCloud 저장 공간이 가득 차면 이제 설정에 계속 그렇게 표시됩니다. 전에는 ‘iCloud에 연결할 수 없습니다’로 바뀔 수 있어 저장 공간 대신 연결을 확인하게 되었습니다.
 - 화면 가장자리에서 꺼내는 사이드바에서, 비디오가 PIP 모드로 재생 중인 탭은 이제 그 페이지가 사이드바 옆으로 나오지 않습니다. 이전에는 그쪽으로 옮기면 페이지와 떠 있는 비디오가 모두 망가져, 둘 다 닫았다가 다시 열어야 했습니다. 제보해 주신 [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#985](https://github.com/ZigaoWang/zigzag/issues/985))
+- 화면 가장자리에서 꺼낸 사이드바를 Esc로 닫거나 카드 옆을 클릭해 닫으면, 브라우저 창이 앞으로 오는 대신 패널이 나오기 전에 쓰던 앱으로 키보드가 돌아갑니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
+- ‘핀치하여 모든 탭 보기’가 켜져 있을 때 지도 위의 검색 필드처럼 핀치를 쓰지 않는 페이지 부분에서 핀치 인하면 이제 모든 탭이 열립니다. 핀치로 확대/축소하는 지도에서는 여전히 핀치가 지도에 남습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#986](https://github.com/ZigaoWang/zigzag/issues/986))
+- 화면 가장자리에서 꺼낸 사이드바 옆의 페이지를 클릭한 뒤 ⌘T를 누르면, 브라우저 윈도우가 자기 명령 막대와 함께 앞으로 오는 대신 사이드바에서 ⌘T를 누를 때처럼 화면 위에 명령 막대가 열립니다. 페이지는 다시 접힙니다. 제보해 주신 [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
+- ‘Zigzag Mini에서 섹션 열기’가 이제 고른 부분만 보여 주고 주변의 페이지는 보여 주지 않으며, 페이지가 그 부분을 옮기거나 스스로 스크롤해도 계속 보이게 둡니다. 윈도우보다 긴 부분은 맨 위부터 보입니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#784](https://github.com/ZigaoWang/zigzag/issues/784))
 
 ## [1.0.1] - 2026-12-12
 

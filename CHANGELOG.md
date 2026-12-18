@@ -5,16 +5,6 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
-### Fixed
-- Closing the sidebar from the screen edge with Esc or by clicking beside its card gives the keyboard back to the app that was in front before the panel came out, instead of bringing the browser window forward. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
-- With Pinch to Show All Tabs on, pinching in over a part of a page that doesn't use the pinch, like a search field over a map, opens Show All Tabs. A map that zooms with the pinch still keeps it. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#986](https://github.com/ZigaoWang/zigzag/issues/986))
-- With a page clicked into beside the sidebar from the screen edge, ⌘T opens the command bar over the screen, as ⌘T in the sidebar does, instead of bringing the browser window forward with its own. The page folds back. Thanks to [Lakeland97](https://github.com/Lakeland97) for the report. ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
-- Open Section in Zigzag Mini now shows only the part you picked, without the rest of the page around it, and keeps it in view when the page moves it or scrolls by itself. A part taller than the window shows from its top. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#784](https://github.com/ZigaoWang/zigzag/issues/784))
-
-### New
-- Show Problem Report in Finder in the Dock icon's menu writes the problem report and shows it in Finder, for when the window or the menu bar doesn't answer. The report now also says where clicks and keys were going when it was asked for. ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
-- ⌘-click and ⇧-click pick sidebar folders along with tabs and pinned pages. Drag the picked rows together, or use the right-click menu to move them, and one ⌘Z puts them all back. Thanks to [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
-
 ## [1.1.0] - 2026-12-18
 
 ### New
@@ -35,6 +25,8 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - View › Split View has Next Tab in Pane and Previous Tab in Pane (⌃⌘] and ⌃⌘[): the pane you're in shows the next or previous tab in the sidebar, and the page that was there goes back to its own row. The other pages stay, so notes can stay open on one side while you go through your tabs on the other. ([#932](https://github.com/ZigaoWang/zigzag/issues/932))
 - Dropping a tab in the middle of a page in Split View now puts it in that page's place, and the page it replaces goes back to being a tab of its own: with an article on the left and Notion on the right, drop another article in the middle of the left page and the split stays at two. The whole page is shaded and the card reads Open Here. Nearer a page's edges, a drop still splits it as before. ([#933](https://github.com/ZigaoWang/zigzag/issues/933))
 - Open Zigzag Mini windows show up when you search with ⌘T: type part of a Mini's title or address and choose Switch to Mini to bring that window forward, even when it's minimized. A private window lists only its own Minis, and turning off Open tabs in Settings › Search › Search Includes leaves them out too. While Minis are open, a Zigzag Mini button beside Downloads in the sidebar shows how many: click it to list them, then pick one to bring it forward or click × to close it. Thanks to [bkonia](https://github.com/bkonia) for the idea. ([#304](https://github.com/ZigaoWang/zigzag/issues/304))
+- Show Problem Report in Finder in the Dock icon's menu writes the problem report and shows it in Finder, for when the window or the menu bar doesn't answer. The report now also says where clicks and keys were going when it was asked for. ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
+- ⌘-click and ⇧-click pick sidebar folders along with tabs and pinned pages. Drag the picked rows together, or use the right-click menu to move them, and one ⌘Z puts them all back. Thanks to [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 
 ### Changed
 - Dragging pinned pages and folders in the sidebar lands exactly where the line shows. Let go just under an open folder's name and the row goes in at its top; below its last row, move a step right to stay inside. A shut folder opens when you hold a drag on it, the list scrolls as you near its top or bottom, an empty folder keeps its place, and one ⌘Z undoes a move. Thanks to [datarip](https://github.com/datarip). ([#729](https://github.com/ZigaoWang/zigzag/pull/729))
@@ -134,6 +126,10 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Importing from Arc now says when its history couldn't be read, with Try Again. Before, it brought over no history and said nothing.
 - With iCloud storage full, Settings now keeps saying iCloud is full. Before, it could switch to saying it couldn't reach iCloud, which sent you looking at your connection instead of your storage.
 - In the sidebar from the screen edge, a tab whose video is in Picture in Picture no longer has its page pulled out beside the sidebar. Moving it there broke both the page and the floating video until each was closed and opened again. Thanks to [Lakeland97](https://github.com/Lakeland97) for the report. ([#985](https://github.com/ZigaoWang/zigzag/issues/985))
+- Closing the sidebar from the screen edge with Esc or by clicking beside its card gives the keyboard back to the app that was in front before the panel came out, instead of bringing the browser window forward. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#988](https://github.com/ZigaoWang/zigzag/issues/988))
+- With Pinch to Show All Tabs on, pinching in over a part of a page that doesn't use the pinch, like a search field over a map, opens Show All Tabs. A map that zooms with the pinch still keeps it. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#986](https://github.com/ZigaoWang/zigzag/issues/986))
+- With a page clicked into beside the sidebar from the screen edge, ⌘T opens the command bar over the screen, as ⌘T in the sidebar does, instead of bringing the browser window forward with its own. The page folds back. Thanks to [Lakeland97](https://github.com/Lakeland97) for the report. ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
+- Open Section in Zigzag Mini now shows only the part you picked, without the rest of the page around it, and keeps it in view when the page moves it or scrolls by itself. A part taller than the window shows from its top. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#784](https://github.com/ZigaoWang/zigzag/issues/784))
 
 ## [1.0.1] - 2026-12-12
 
