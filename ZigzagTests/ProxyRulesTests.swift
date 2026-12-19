@@ -876,6 +876,54 @@ struct ProfileProxyTests {
         #expect(SecureDNSResolver.cloudflare.addresses.contains("1.1.1.1"))
     }
 
+    /// Counts calls from any thread.
+    nonisolated final class Counter: @unchecked Sendable {
+        private let lock = NSLock()
+        private var value = 0
+        var count: Int { lock.withLock { value } }
+        func add() { lock.withLock { value += 1 } }
+    }
+
+    @Test func anUnreachableResolverFailsInSeconds() async throws {
+        // Nothing listens on the discard port.
+        let given = SecureDNSResolver(url: URL(string: "https://127.0.0.1:9/dns-query")!, addresses: ["127.0.0.1"])
+        let checks = Counter()
+        let tunnel = try ProxyTunnel(source: PacSource(data: "function FindProxyForURL() { return 'DIRECT'; }", url: nil, mandatory: false),
+                                     bypassingLoopback: false, ignoringSystemProxies: true, resolver: given,
+                                     resolverCheck: { checks.add(); return await ProxyTunnel.reaches($0) })
+        defer { tunnel.stop() }
+        let started = Date()
+        // A page's many connections at once: one check, and they all fail with it.
+        var statuses: [Int] = []
+        await withTaskGroup(of: Int.self) { group in
+            for name in (0..<6).map({ _ in unknownName() }) {
+                group.addTask { (try? await self.connect(through: tunnel, to: "\(name):443")) ?? -1 }
+            }
+            for await status in group { statuses.append(status) }
+        }
+        #expect(statuses == Array(repeating: 502, count: 6))
+        #expect(Date().timeIntervalSince(started) < 5)
+        #expect(checks.count == 1)
+        #expect(tunnel.resolverDown)
+        #expect(!(await ProxyTunnel.reaches(given)))
+    }
+
+    @Test func aResolverThatCanBeReachedKeepsTheNormalTimeout() async throws {
+        let resolver = try await LocalResolver()
+        defer { resolver.stop() }
+        let given = SecureDNSResolver(url: URL(string: "https://127.0.0.1:\(resolver.port)/dns-query")!, addresses: ["127.0.0.1"])
+        let tunnel = try ProxyTunnel(source: PacSource(data: "function FindProxyForURL() { return 'DIRECT'; }", url: nil, mandatory: false),
+                                     bypassingLoopback: false, ignoringSystemProxies: true, resolver: given, resolverCheck: { _ in true })
+        // A slow lookup with the resolver up is left to the 30 second timeout, as for any slow site.
+        let answered = ProxyBox<Int>()
+        let name = unknownName()
+        Task { _ = answered.set((try? await connect(through: tunnel, to: "\(name):443")) ?? -1) }
+        try await Task.sleep(for: .seconds(4))
+        #expect(answered.value == nil)
+        #expect(!tunnel.resolverDown)
+        tunnel.stop()
+    }
+
     @Test func theReportSaysTheSecureDNSModeNeverTheAddress() {
         let scratch = Scratch()
         let other = UUID()

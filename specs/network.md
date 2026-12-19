@@ -48,6 +48,9 @@
 - Cloudflare, Google, Quad9 or Custom, with Proxy on Direct, or on System with no proxy in the Mac's settings → pages go through Zigzag's direct tunnel, which looks each name up only through that DNS over HTTPS server, encrypted. A name it can't look up fails the page; it never falls back to plain DNS. This Mac's own names, .local names and addresses aren't sent to it.
   Test: ProfileProxyTests.secureDNSAsksOnlyItsResolverAndFailsClosed
   Test: ProfileProxyTests.secureDNSCarriesThePagesOnSystemAndDirect
+- The Secure DNS server can't be reached or won't answer → a name still being looked up after a moment fails within a few seconds, not at the 30 second timeout, and never by plain DNS. The server is checked once for all of a page's connections, so they fail together, and WebKit's tries again at the same site fail at once. A lookup the server is answering, and a site that's slow to connect once its name is known, keep the normal timeout.
+  Test: ProfileProxyTests.anUnreachableResolverFailsInSeconds
+  Test: ProfileProxyTests.aResolverThatCanBeReachedKeepsTheNormalTimeout
 - The Mac's own encrypted DNS (a DNS profile, or iCloud Private Relay) → used in place of the server chosen, as macOS gives it precedence.
 - Custom → takes an https address with a host; one Zigzag can't use is marked and not kept, and until there's one, Secure DNS is off.
   Test: ProfileProxyTests.customAddressesAreChecked

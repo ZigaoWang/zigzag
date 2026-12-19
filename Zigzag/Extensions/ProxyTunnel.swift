@@ -53,14 +53,25 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
     /// Secure DNS (#996): direct connections look names up only through this resolver.
     let resolver: SecureDNSResolver?
     private let privacy: NWParameters.PrivacyContext?
+    /// How long a lookup may take before the resolver itself is checked, and the check; tests give their own.
+    private let lookupGrace: TimeInterval
+    private let resolverCheck: @Sendable (SecureDNSResolver) async -> Bool
+    /// The last check, shared by every connection that asks within 5 seconds of it.
+    private var resolverChecking: (task: Task<Bool, Never>, at: Date)?
+    private var resolverReached = true
+    /// Names whose lookup just failed that way, and when.
+    private var lookupsFailed: [String: Date] = [:]
     /// A network change fetches a failed script again at once.
     private let path = NWPathMonitor()
 
     init(source: PacSource, onFailure: @escaping @Sendable (ProxyFailure) -> Void = { _ in }, onStopped: @escaping @Sendable () -> Void = {},
          onSignIn: @escaping @Sendable (ProxyServer) -> Void = { _ in }, retryDelay: TimeInterval = 5,
          headTimeLimit: TimeInterval = 10, maxConnections: Int = 512, bypassingLoopback: Bool = true, ignoringSystemProxies: Bool = false,
-         resolver: SecureDNSResolver? = nil) throws {
+         resolver: SecureDNSResolver? = nil, lookupGrace: TimeInterval = 1.5,
+         resolverCheck: @escaping @Sendable (SecureDNSResolver) async -> Bool = { await ProxyTunnel.reaches($0) }) throws {
         self.resolver = resolver
+        self.lookupGrace = lookupGrace
+        self.resolverCheck = resolverCheck
         privacy = resolver?.privacyContext()
         self.bypassingLoopback = bypassingLoopback
         self.ignoringSystemProxies = ignoringSystemProxies
@@ -363,6 +374,65 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
         return hops.filter { failing[$0] == nil } + hops.filter { failing[$0] != nil }
     }
 
+    // MARK: Secure DNS
+
+    /// Whether the resolver couldn't be reached when last checked, so pages failing now are its doing.
+    var resolverDown: Bool { lock.withLock { !resolverReached } }
+
+    /// Whether the resolver can be reached: checked once for all the connections asking within 5 seconds.
+    private func resolverReachable(_ resolver: SecureDNSResolver) async -> Bool {
+        let task = lock.withLock {
+            if let resolverChecking, Date().timeIntervalSince(resolverChecking.at) < 5 { return resolverChecking.task }
+            let made = Task { [resolverCheck] in await resolverCheck(resolver) }
+            resolverChecking = (made, Date())
+            return made
+        }
+        let reached = await task.value
+        lock.withLock { if resolverChecking?.task == task { resolverReached = reached } }
+        return reached
+    }
+
+    /// Whether `host`'s lookup failed for want of the resolver in the last 5 seconds, so another fails at once.
+    private func lookupJustFailed(_ host: String) -> Bool {
+        lock.withLock { !resolverReached && lookupsFailed[host].map { Date().timeIntervalSince($0) < 5 } == true }
+    }
+
+    private func noteLookupFailed(_ host: String) {
+        let now = Date()
+        lock.withLock {
+            lookupsFailed = lookupsFailed.filter { now.timeIntervalSince($0.value) < 5 }
+            lookupsFailed[host] = now
+        }
+    }
+
+    /// Whether a TLS connection to the resolver opens within `timeout`, at any of its addresses, else at its name.
+    static func reaches(_ resolver: SecureDNSResolver, timeout: TimeInterval = 3) async -> Bool {
+        guard let name = resolver.url.host(percentEncoded: false), let port = NWEndpoint.Port(rawValue: UInt16(resolver.url.port ?? 443)) else { return false }
+        let hosts = resolver.addresses.isEmpty ? [name] : resolver.addresses
+        return await withTaskGroup(of: Bool.self) { group in
+            for host in hosts {
+                group.addTask {
+                    let tls = NWProtocolTLS.Options()
+                    sec_protocol_options_set_tls_server_name(tls.securityProtocolOptions, name)
+                    let parameters = NWParameters(tls: tls)
+                    parameters.preferNoProxies = true
+                    let link = ProxyLink(NWConnection(host: NWEndpoint.Host(host), port: port, using: parameters), queue: .global())
+                    defer { link.cancel() }
+                    return await withTaskCancellationHandler {
+                        (try? await link.open(timeout: timeout)) != nil
+                    } onCancel: {
+                        link.abandon(CancellationError())
+                    }
+                }
+            }
+            for await reached in group where reached {
+                group.cancelAll()
+                return true
+            }
+            return false
+        }
+    }
+
     // MARK: Reaching the site
 
     /// A connection to host:port by `hop`, ready for the page's bytes, and any bytes the site already sent.
@@ -371,11 +441,25 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
         let server = hop.server ?? (host, port)
         let parameters: NWParameters = if case .https = hop { NWParameters(tls: NWProtocolTLS.Options()) } else { .tcp }
         if hop == .direct, ignoringSystemProxies { parameters.preferNoProxies = true }
-        if hop == .direct, let privacy, Self.usesSecureDNS(host) { parameters.setPrivacyContext(privacy) }
+        let secure = hop == .direct && privacy != nil && Self.usesSecureDNS(host) ? resolver : nil
+        if let privacy, secure != nil { parameters.setPrivacyContext(privacy) }
+        // WebKit tries a failed connection again several times: those fail with the first.
+        if secure != nil, lookupJustFailed(host) { throw SecureDNSUnreachable() }
         guard let endpointPort = NWEndpoint.Port(rawValue: UInt16(server.port)) else { throw POSIXError(.EINVAL) }
         let link = ProxyLink(NWConnection(host: NWEndpoint.Host(server.host), port: endpointPort, using: parameters), queue: queue)
+        // Network.framework waits out a resolver that can't be reached: a lookup still under way is checked on.
+        let watch = secure.map { resolver in
+            Task { [weak self, lookupGrace] in
+                try? await Task.sleep(for: .seconds(lookupGrace))
+                guard !Task.isCancelled, link.isLookingUp, let self, await !self.resolverReachable(resolver) else { return }
+                self.noteLookupFailed(host)
+                link.abandon(SecureDNSUnreachable())
+            }
+        }
+        defer { watch?.cancel() }
         do {
             try await link.open(timeout: hop == .direct ? 30 : 10)
+            if secure != nil { lock.withLock { resolverReached = true } }
             switch hop {
             case .direct:
                 return (link, Data())
@@ -450,6 +534,9 @@ nonisolated enum HopError: Error, CustomStringConvertible {
     }
 }
 
+/// Secure DNS's resolver couldn't be reached, so a name couldn't be looked up.
+nonisolated struct SecureDNSUnreachable: Error {}
+
 nonisolated struct TunnelError: Error, CustomStringConvertible {
     var description: String
     init(_ description: String) { self.description = description }
@@ -476,9 +563,17 @@ nonisolated final class ProxyLink: @unchecked Sendable {
         self.queue = queue
     }
 
+    /// Ends an open still under way with an error; called on `queue`.
+    private var giveUp: ((Error) -> Void)?
+
     func open(timeout: TimeInterval) async throws {
         let once = ProxyOnce()
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            giveUp = { [connection] error in
+                guard once.claim() else { return }
+                connection.cancel()
+                continuation.resume(throwing: error)
+            }
             connection.stateUpdateHandler = { [connection] state in
                 switch state {
                 case .ready: if once.claim() { continuation.resume() }
@@ -496,6 +591,18 @@ nonisolated final class ProxyLink: @unchecked Sendable {
                 continuation.resume(throwing: POSIXError(.ETIMEDOUT))
             }
         }
+    }
+
+    /// Whether the connection is still looking up its name: its remote end is a name, not yet an address.
+    var isLookingUp: Bool {
+        guard let remote = connection.currentPath?.remoteEndpoint else { return true }
+        if case .hostPort(.name, _) = remote { return true }
+        return false
+    }
+
+    /// Fails `open` with `error` if it hasn't finished yet.
+    func abandon(_ error: Error) {
+        queue.async { self.giveUp?(error) }
     }
 
     func send(_ data: Data) async throws {
