@@ -18,6 +18,8 @@
 - Bookmark undo takes back only the pages and folders the import added, where they still hold what it created: one edited, moved or deleted since, or a folder something was later put in, stays and the summary says so.
   Test: ImportStopTests.bookmarksUndoRemovesAddedPagesAndFolders
   Test: ImportStopTests.bookmarksUndoLeavesChangedMovedLaterAndDeletedAlone
+- Undo It after bookmarks came from another of your profiles → they are taken back the same way, and that profile keeps its own.
+  Test: ImportStopTests.anotherProfilesBookmarksComeBackOut
 - A page visited again since the import, or a password changed since → it stays as it is now, not as the import left it.
   Test: ImportStopTests.historyUndoLeavesAPageVisitedAgain
 - Undo It with nothing come over yet → says so, and the window can still be closed with Done.

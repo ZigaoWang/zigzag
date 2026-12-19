@@ -128,6 +128,11 @@ bookmarks and folders in your order.
   Test: BookmarkImportTests.anExportKeepsBookmarksWithoutAName
 - File › Import from Another Browser… with Bookmarks chosen → Chrome's and its kin's, Safari's, Firefox's, Zen's, Orion's and an HTML file's bookmarks come into Bookmarks, as every browser imports them: the bar into the Bookmarks Bar, the rest into Other Bookmarks, nothing twice. Changed in 1.0: they used to come in as a space of pinned tabs named after the browser. Arc's and Dia's spaces, pinned tabs and folders still come in as spaces and pins.
   Test: BookmarkImportTests.theImportWindowBringsBookmarksIntoBookmarks
+- File › Import from Another Browser… with more than one of your profiles → each is listed after the browsers, as Zigzag (Work), but not the one chosen under Into; picking one brings only its bookmarks, by the same rules: its Bookmarks Bar into the Bookmarks Bar, the rest into Other Bookmarks, its folders kept, nothing twice. The profile they come from is left as it is.
+  Test: BookmarkImportTests.anotherProfilesBookmarksComeOnceInTheirFolders
+  Test: BookmarkImportTests.theProfileItGoesIntoIsNotListed
+- With only one profile → no profile is listed, in the Import window or in Import Bookmarks…; AI Apps never is. With more, Import Bookmarks… lists the other profiles after the browsers, not the one the bookmarks go into.
+  Test: BookmarkImportTests.profilesAreListedOnlyWithMoreThanOne
 
 ## Extensions
 - An extension's `chrome.bookmarks` → this library, as Chrome has it: the Bookmarks Bar (id 1) and Other Bookmarks (id 2) under the root, with getTree, get, search, getRecent, create, update, move, remove and removeTree; a new bookmark without a parent goes in Other Bookmarks, and a folder with something in it goes only with removeTree. Changed in 1.0: it used to read and change pinned tabs and favorites.
