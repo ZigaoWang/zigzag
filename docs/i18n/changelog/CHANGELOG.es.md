@@ -6,7 +6,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ### Correcciones
 - Cuando no se puede conectar con el servidor de DNS seguro de un perfil, las páginas ahora fallan en unos segundos en vez de unos 30, y la página de error lo dice, nombra el servidor y remite a Ajustes › Red. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
-- Con un proxy puesto en Ajustes › Red o por una extensión, un PDF que Zigzag abre en su propio visor ahora se descarga por ese proxy, y el proxy manual de un perfil también lleva las sugerencias de búsqueda, las carpetas vivas, las imágenes de las notificaciones, las descripciones de búsqueda de sitios y las instalaciones de extensiones, en vez de salir por tu dirección real. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
+- Con un proxy puesto en Ajustes › Red o por una extensión, un PDF que Zigzag abre en su propio visor ahora se descarga por ese proxy, y el proxy manual de un perfil, o el de una extensión que lo controla, también lleva las sugerencias de búsqueda, las carpetas vivas, las imágenes de las notificaciones, las descripciones de búsqueda de sitios y las instalaciones de extensiones, en vez de salir por tu dirección real. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
 
 ## [1.1.0] - 2026-12-18
 

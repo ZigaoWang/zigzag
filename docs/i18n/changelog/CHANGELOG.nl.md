@@ -6,7 +6,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ### Opgelost
 - Als de beveiligde DNS-server van een profiel niet bereikbaar is, mislukken pagina’s nu binnen een paar seconden in plaats van na zo’n 30, en de foutpagina zegt dat, noemt de server en verwijst naar Instellingen › Netwerk. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
-- Met een proxy die in Instellingen › Netwerk of door een extensie is ingesteld, wordt een pdf die Zigzag in de eigen viewer opent nu via die proxy opgehaald, en de handmatige proxy van een profiel geldt nu ook voor zoeksuggesties, live mappen, meldingsafbeeldingen, sitezoekbeschrijvingen en extensie-installaties, in plaats van via je echte adres te gaan. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
+- Met een proxy die in Instellingen › Netwerk of door een extensie is ingesteld, wordt een pdf die Zigzag in de eigen viewer opent nu via die proxy opgehaald, en de handmatige proxy van een profiel, of die van een extensie die het beheert, geldt nu ook voor zoeksuggesties, live mappen, meldingsafbeeldingen, sitezoekbeschrijvingen en extensie-installaties, in plaats van via je echte adres te gaan. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
 
 ## [1.1.0] - 2026-12-18
 

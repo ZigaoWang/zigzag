@@ -6,7 +6,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ### Corrections
 - Quand le serveur DNS sécurisé d’un profil est injoignable, les pages échouent désormais en quelques secondes au lieu d’environ 30, et la page d’erreur le dit, nomme le serveur et renvoie à Réglages › Réseau. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
-- Avec un proxy défini dans Réglages › Réseau ou par une extension, un PDF que Zigzag ouvre dans sa propre visionneuse est désormais récupéré par ce proxy, et le proxy manuel d’un profil prend aussi en charge les suggestions de recherche, les dossiers dynamiques, les images des notifications, les descriptions de recherche de site et les installations d’extensions, au lieu de passer par votre vraie adresse. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
+- Avec un proxy défini dans Réglages › Réseau ou par une extension, un PDF que Zigzag ouvre dans sa propre visionneuse est désormais récupéré par ce proxy, et le proxy manuel d’un profil, ou celui d’une extension qui le contrôle, prend aussi en charge les suggestions de recherche, les dossiers dynamiques, les images des notifications, les descriptions de recherche de site et les installations d’extensions, au lieu de passer par votre vraie adresse. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
 
 ## [1.1.0] - 2026-12-18
 
