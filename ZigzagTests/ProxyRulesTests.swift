@@ -616,6 +616,67 @@ struct ProfileProxyTests {
         #expect(http.requests.contains("CONNECT icon.zigzag-test.invalid:443 HTTP/1.1"))
     }
 
+    @Test func aPDFRefetchGoesThroughTheProfilesProxy() async throws {
+        let http = try await LocalProxy()
+        defer { http.stop() }
+        let scratch = Scratch()
+        let profile = UUID()
+        defer { scratch.done(profile) }
+        let store = WKWebsiteDataStore.nonPersistent()
+        ProfileProxy.follow(store, profile: profile)
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = store
+        let page = WKWebView(frame: .zero, configuration: configuration)
+        let url = URL(string: "https://pdf.zigzag-test.invalid/a.pdf")!
+        // No proxy set: the fetch never reaches it.
+        _ = await PDFViewerView.fetch(url, from: page, userAgent: nil, limit: 1_000_000)
+        #expect(http.requests.isEmpty)
+        // Manual: the fetch arrives at the proxy.
+        ProxySettings.set(manual(.http, port: http.port), for: profile)
+        _ = await PDFViewerView.fetch(url, from: page, userAgent: nil, limit: 1_000_000)
+        #expect(http.requests.contains { $0.contains("pdf.zigzag-test.invalid") })
+    }
+
+    @Test func anExtensionsProxyCarriesAPDFRefetch() async throws {
+        let http = try await LocalProxy()
+        defer { http.stop() }
+        let scratch = Scratch()
+        let work = try await Workspace()
+        defer { work.cleanUp(); scratch.done(work.profile.id) }
+        try await work.set(port: http.port)
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = work.profile.store
+        let page = WKWebView(frame: .zero, configuration: configuration)
+        _ = await PDFViewerView.fetch(URL(string: "https://ext-pdf.zigzag-test.invalid/a.pdf")!, from: page, userAgent: nil, limit: 1_000_000)
+        #expect(http.requests.contains { $0.contains("ext-pdf.zigzag-test.invalid") })
+    }
+
+    @Test func aProfilesOwnFetchesTakeItsManualProxy() async throws {
+        let http = try await LocalProxy()
+        defer { http.stop() }
+        let scratch = Scratch()
+        let profile = UUID()
+        defer { scratch.done(profile) }
+        let store = WKWebsiteDataStore.nonPersistent()
+        ProfileProxy.follow(store, profile: profile)
+        let fetcher = SuggestionFetcher()
+        fetcher.profile = profile
+        let before = URLSessionConfiguration.ephemeral
+        before.followsSecureDNS(of: profile)
+        #expect(before.proxyConfigurations.isEmpty && fetcher.debugSessionProxies.isEmpty)
+        ProxySettings.set(manual(.http, port: http.port), for: profile)
+        let route = store.proxyConfigurations.map(\.debugDescription)
+        #expect(!route.isEmpty)
+        #expect(fetcher.debugSessionProxies.map(\.debugDescription) == route)
+        #expect(SecureDNSRoutes.fetchRoute(for: profile)?.proxies.map(\.debugDescription) == route)
+        // Site search descriptions, with no page, arrive at the proxy.
+        _ = await SiteSearchLearning.fetch(URL(string: "https://learn.zigzag-test.invalid/opensearch.xml")!, profile: profile)
+        #expect(http.requests.contains { $0.contains("learn.zigzag-test.invalid") })
+        // Back to System: nothing is kept.
+        ProxySettings.set(ProxySetting(), for: profile)
+        #expect(SecureDNSRoutes.fetchRoute(for: profile) == nil)
+    }
+
     @Test func privateWindowsUseTheirProfilesSetting() async throws {
         let scratch = Scratch()
         defer { scratch.done(Profile.defaultID) }
