@@ -6,6 +6,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ### Nouveautés
 - Dans Réglages › Profils, faites glisser un profil pour modifier son ordre ; le premier reste en tête. Cet ordre est utilisé partout où les profils sont listés, comme le menu Profil d’un espace et Déplacer vers un espace. Un profil peut aussi avoir une icône, un symbole ou un emoji : cliquez sur l’image en haut de sa fenêtre. Elle apparaît partout où se trouvait l’image du profil, et les deux se synchronisent avec iCloud. ([#994](https://github.com/ZigaoWang/zigzag/issues/994))
+- Fichier › Importer depuis un autre navigateur… liste vos autres profils Zigzag dès que vous en avez plusieurs, comme Zigzag (Travail) : choisissez-en un pour apporter ses signets dans le profil choisi sous Dans, sans exporter puis importer. Sa barre de signets arrive dans votre Barre de signets et le reste dans Autres signets, ses dossiers suivent, rien n’est ajouté deux fois, et Tout retirer après Arrêter les reprend. Le profil d’où ils viennent reste tel quel. Signets › Importer des signets… liste aussi vos autres profils. ([#995](https://github.com/ZigaoWang/zigzag/issues/995))
 
 ## [1.1.0] - 2026-12-18
 

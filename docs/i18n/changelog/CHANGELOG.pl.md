@@ -6,6 +6,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ### Nowe
 - W Ustawieniach › Profile przeciągnij profil, aby zmienić kolejność; pierwszy zostaje na początku. Twoja kolejność obowiązuje wszędzie, gdzie widać profile, na przykład w menu Profil przestrzeni i w Przenieś do przestrzeni. Profil może też mieć ikonę, symbol lub emoji: kliknij obrazek na górze jego okna. Pojawia się tam, gdzie był obrazek profilu, a jedno i drugie synchronizuje się przez iCloud. ([#994](https://github.com/ZigaoWang/zigzag/issues/994))
+- Plik › Importuj z innej przeglądarki… pokazuje Twoje inne profile Zigzag, gdy masz więcej niż jeden, np. Zigzag (Praca): wybierz jeden, by przenieść jego zakładki do profilu wybranego w Do, bez eksportu i importu po drodze. Jego pasek zakładek trafia do Twojego Paska zakładek, a reszta do Innych zakładek, jego foldery przychodzą razem z nimi, nic nie jest dodawane dwa razy, a Cofnij po Zatrzymaj je zabiera. Profil, z którego pochodzą, zostaje bez zmian. Zakładki › Importuj zakładki… też pokazuje Twoje inne profile. ([#995](https://github.com/ZigaoWang/zigzag/issues/995))
 
 ## [1.1.0] - 2026-12-18
 

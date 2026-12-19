@@ -6,6 +6,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ### Yeni Özellikler
 - Ayarlar › Profiller’de sırasını değiştirmek için bir profili sürükleyin; ilk profil başta kalır. Sıranız, bir Space’in Profil menüsü ve Space’e Taşı gibi profillerin listelendiği her yerde kullanılır. Bir profil artık simge veya emoji de alabilir: sayfasının üstündeki resme tıklayın. Simge, profilin resminin olduğu her yerde görünür; sıra ve simge iCloud ile eşzamanlanır. ([#994](https://github.com/ZigaoWang/zigzag/issues/994))
+- Dosya › Başka Bir Tarayıcıdan İçe Aktar…, birden fazla profiliniz olduğunda Zigzag (İş) gibi diğer Zigzag profillerinizi listeler: birini seçerek yer işaretlerini, arada dışa ve içe aktarma olmadan, Şuraya altında seçilen profile getirin. Onun yer işaretleri çubuğu sizin Yer İşaretleri Çubuğunuza, gerisi Diğer Yer İşaretleri’ne gelir, klasörleri de gelir, hiçbir şey iki kez eklenmez ve Durdur’dan sonra Geri Al onları geri alır. Geldikleri profil olduğu gibi kalır. Yer İşaretleri › Yer İşaretlerini İçe Aktar… da diğer profillerinizi listeler. ([#995](https://github.com/ZigaoWang/zigzag/issues/995))
 
 ## [1.1.0] - 2026-12-18
 

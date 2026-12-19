@@ -6,6 +6,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ### Novità
 - In Impostazioni › Profili, trascina un profilo per cambiarne l’ordine; il primo resta primo. Il tuo ordine vale ovunque siano elencati i profili, come nel menu Profilo di uno spazio e in Sposta nello spazio. Un profilo può anche avere un’icona, un simbolo o un’emoji: fai clic sull’immagine in cima alla sua finestra. Compare dove prima c’era l’immagine del profilo, e entrambi si sincronizzano con iCloud. ([#994](https://github.com/ZigaoWang/zigzag/issues/994))
+- File › Importa da un altro browser… elenca gli altri tuoi profili di Zigzag quando ne hai più di uno, come Zigzag (Lavoro): scegline uno per portarne i segnalibri nel profilo scelto in Nel profilo, senza esportare e importare. La sua barra dei segnalibri arriva nella tua Barra dei segnalibri e il resto in Altri segnalibri, le sue cartelle vengono con loro, niente viene aggiunto due volte, e Annulla importazione dopo Ferma li toglie di nuovo. Il profilo da cui arrivano resta com’è. Anche Segnalibri › Importa segnalibri… elenca gli altri tuoi profili. ([#995](https://github.com/ZigaoWang/zigzag/issues/995))
 
 ## [1.1.0] - 2026-12-18
 

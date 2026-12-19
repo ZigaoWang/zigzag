@@ -6,6 +6,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ### Nuevo
 - En Ajustes › Perfiles, arrastra un perfil para cambiar su orden; el primero sigue primero. Tu orden se usa en todos los sitios donde aparecen perfiles, como el menú Perfil de un espacio y Mover a espacio. Un perfil también puede tener un icono, un símbolo o un emoji: haz clic en la imagen de arriba de su hoja. Aparece donde antes estaba la imagen del perfil, y ambos se sincronizan con iCloud. ([#994](https://github.com/ZigaoWang/zigzag/issues/994))
+- Archivo › Importar desde otro navegador… muestra tus otros perfiles de Zigzag cuando tienes más de uno, como Zigzag (Trabajo): elige uno para traer sus marcadores al perfil elegido en En, sin exportar e importar entre medias. Su barra de marcadores llega a tu Barra de marcadores y el resto a Otros marcadores, sus carpetas vienen con ellos, nada se añade dos veces, y Deshacer tras Detener los quita de nuevo. El perfil del que vienen se queda como está. Marcadores › Importar marcadores… también muestra tus otros perfiles. ([#995](https://github.com/ZigaoWang/zigzag/issues/995))
 
 ## [1.1.0] - 2026-12-18
 

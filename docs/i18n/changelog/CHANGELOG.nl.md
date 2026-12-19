@@ -6,6 +6,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ### Nieuw
 - Sleep in Instellingen › Profielen een profiel om de volgorde te wijzigen; het eerste blijft bovenaan. Je volgorde geldt overal waar profielen staan, zoals het profielmenu van een space en Verplaats naar space. Een profiel kan nu ook een pictogram hebben, een symbool of een emoji: klik op de afbeelding bovenaan het venster. Het staat overal waar de afbeelding van het profiel stond, en beide synchroniseren met iCloud. ([#994](https://github.com/ZigaoWang/zigzag/issues/994))
+- Archief › Importeer vanuit andere browser… toont je andere Zigzag-profielen zodra je er meer dan één hebt, zoals Zigzag (Werk): kies er een om de bladwijzers ervan naar het profiel bij In te halen, zonder exporteren en importeren ertussen. De bladwijzerbalk ervan komt in je Bladwijzerbalk en de rest in Andere bladwijzers, de mappen komen mee, niets wordt twee keer toegevoegd, en Maak ongedaan na Stop haalt ze weer weg. Het profiel waar ze vandaan komen blijft zoals het is. Bladwijzers › Importeer bladwijzers… toont je andere profielen ook. ([#995](https://github.com/ZigaoWang/zigzag/issues/995))
 
 ## [1.1.0] - 2026-12-18
 

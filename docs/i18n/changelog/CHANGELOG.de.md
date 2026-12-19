@@ -6,6 +6,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ### Neu
 - Unter Einstellungen › Profile ziehst du ein Profil, um die Reihenfolge zu ändern; das erste bleibt vorne. Deine Reihenfolge gilt überall, wo Profile aufgelistet werden, etwa im Profilmenü eines Space und unter In Space bewegen. Ein Profil kann jetzt auch ein Symbol oder ein Emoji haben: Klicke auf das Bild oben in seinem Fenster. Es erscheint überall, wo das Bild des Profils war, und beides wird mit iCloud synchronisiert. ([#994](https://github.com/ZigaoWang/zigzag/issues/994))
+- Ablage › Aus anderem Browser importieren … zeigt Ihre anderen Zigzag-Profile, sobald Sie mehr als eines haben, etwa Zigzag (Arbeit): Wählen Sie eines, um seine Lesezeichen in das unter In gewählte Profil zu holen, ohne Export und Import dazwischen. Seine Lesezeichenleiste kommt in Ihre Lesezeichenleiste und der Rest in Weitere Lesezeichen, seine Ordner kommen mit, nichts wird doppelt hinzugefügt, und Zurücknehmen nach Stoppen nimmt sie wieder heraus. Das Profil, aus dem sie kommen, bleibt, wie es ist. Lesezeichen › Lesezeichen importieren … zeigt Ihre anderen Profile ebenfalls. ([#995](https://github.com/ZigaoWang/zigzag/issues/995))
 
 ## [1.1.0] - 2026-12-18
 

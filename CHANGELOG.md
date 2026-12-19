@@ -7,6 +7,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ### New
 - In Settings › Profiles, drag a profile to change its order; the first stays first. Your order is used wherever profiles are listed, like a space's Profile menu and Move to Space. A profile can also have an icon, a symbol or an emoji: click the picture at the top of its sheet. It shows wherever the profile's picture did, and both sync with iCloud. ([#994](https://github.com/ZigaoWang/zigzag/issues/994))
+- File › Import from Another Browser… lists your other Zigzag profiles once you have more than one, like Zigzag (Work): pick one to bring its bookmarks into the profile chosen under Into, with no export and import in between. Its Bookmarks Bar comes into your Bookmarks Bar and the rest into Other Bookmarks, its folders come along, nothing is added twice, and Stop's Undo It takes them back. The profile they come from stays as it is. Bookmarks › Import Bookmarks… lists your other profiles too. ([#995](https://github.com/ZigaoWang/zigzag/issues/995))
 
 ## [1.1.0] - 2026-12-18
 

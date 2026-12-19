@@ -6,6 +6,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ### Novo
 - Em Ajustes › Perfis, arraste um perfil para mudar a ordem; o primeiro continua em primeiro. Sua ordem vale em todos os lugares que listam perfis, como o menu Perfil de um espaço e Mover para espaço. Um perfil também pode ter um ícone, um símbolo ou um emoji: clique na imagem no topo da janela dele. Ele aparece onde ficava a imagem do perfil, e os dois são sincronizados com o iCloud. ([#994](https://github.com/ZigaoWang/zigzag/issues/994))
+- Arquivo › Importar de outro navegador… lista seus outros perfis do Zigzag quando você tem mais de um, como Zigzag (Trabalho): escolha um para trazer os marcadores dele para o perfil escolhido em Em, sem exportar e importar no meio. A barra de marcadores dele vem para a sua Barra de marcadores e o resto para Outros marcadores, as pastas vêm junto, nada é adicionado duas vezes, e Desfazer depois de Parar os tira de novo. O perfil de onde eles vêm fica como está. Marcadores › Importar marcadores… também lista seus outros perfis. ([#995](https://github.com/ZigaoWang/zigzag/issues/995))
 
 ## [1.1.0] - 2026-12-18
 
