@@ -6,6 +6,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ### Düzeltmeler
 - Bir profilin Güvenli DNS sunucusuna ulaşılamadığında sayfalar artık yaklaşık 30 saniye yerine birkaç saniyede başarısız oluyor; hata sayfası bunu söylüyor, sunucunun adını veriyor ve Ayarlar › Ağ’ı gösteriyor. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
+- Ayarlar › Ağ’da ya da bir uzantı tarafından bir proxy ayarlandığında, Zigzag’in kendi görüntüleyicisinde açtığı PDF artık bu proxy üzerinden alınıyor; bir profilin elle girilen proxy’si de arama önerileri, canlı klasörler, bildirim resimleri, site arama açıklamaları ve uzantı kurulumları için geçerli, gerçek adresinden çıkmıyor. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
 
 ## [1.1.0] - 2026-12-18
 

@@ -6,6 +6,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ### Behoben
 - Ist der Server für sicheres DNS eines Profils nicht erreichbar, schlagen Seiten jetzt nach wenigen Sekunden fehl statt nach etwa 30, und die Fehlerseite sagt das, nennt den Server und verweist auf „Einstellungen“ › „Netzwerk“. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
+- Bei einem in „Einstellungen“ › „Netzwerk“ oder von einer Erweiterung gesetzten Proxy wird ein PDF, das Zigzag im eigenen Viewer öffnet, jetzt über diesen Proxy geladen. Der manuelle Proxy eines Profils gilt jetzt auch für Suchvorschläge, Live-Ordner, Benachrichtigungsbilder, Websuche-Beschreibungen und Erweiterungsinstallationen, statt über deine echte Adresse zu gehen. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
 
 ## [1.1.0] - 2026-12-18
 

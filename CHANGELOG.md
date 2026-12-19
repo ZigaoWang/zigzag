@@ -7,6 +7,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ### Fixed
 - When a profile’s Secure DNS server can’t be reached, pages now fail within a few seconds instead of about 30, and the error page says so, names the server and points to Settings › Network. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
+- With a proxy set in Settings › Network or by an extension, a PDF Zigzag opens in its own viewer is now fetched through that proxy, and a profile’s Manual proxy now also carries search suggestions, live folders, notification pictures, site search descriptions and extension installs, instead of leaving by your real address. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
 
 ## [1.1.0] - 2026-12-18
 
