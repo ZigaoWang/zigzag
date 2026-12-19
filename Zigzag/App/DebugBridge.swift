@@ -2438,7 +2438,7 @@ enum DebugBridge {
                         case .firefox(let b): return FirefoxImporter.read(b, [.bookmarks, .history])
                         case .safari: return SafariImporter.read([.bookmarks, .history])
                         case .orion(let b): return OrionImporter.read(b, [.bookmarks, .history])
-                        case .file: return ImportBatch()
+                        case .file, .profile: return ImportBatch()
                         }
                     }.value
                     debugLog("importprobe \(source.name): \(batch.bookmarks.count) bookmarks, \(batch.history.count) history, problems=\(batch.problems.map(\.message))")

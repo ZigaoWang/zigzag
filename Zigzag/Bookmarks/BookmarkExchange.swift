@@ -98,6 +98,11 @@ enum BookmarkExchange {
         ImportCoordinator.detectedSources().filter { $0.offers.contains(.bookmarks) }.map { Source(name: $0.name, kind: $0.kind, bundleID: $0.bundleID) }
     }
 
+    /// Your other profiles, after the browsers in Import Bookmarks…; none with only one.
+    static func otherProfiles(than profile: UUID, in directory: ProfileDirectory = Library.shared.directory) -> [Source] {
+        ImportCoordinator.profileSources(in: directory).filter { $0.kind != .profile(profile) }.map { Source(name: $0.name, kind: $0.kind) }
+    }
+
     /// What a source holds, read off the main thread; Arc's sidebar is read as Arc keeps it.
     nonisolated static func read(_ kind: ImportCoordinator.Kind) -> (pages: [Incoming], problems: [ImportProblem]) {
         let batch: ImportBatch
@@ -108,8 +113,32 @@ enum BookmarkExchange {
         case .orion(let browser): batch = OrionImporter.read(browser, [.bookmarks])
         case .file(let url):
             batch = url.pathExtension.lowercased() == "zip" ? SafariImporter.readExport(url) : BookmarksHTML.read(url)
+        // Read from its store by `pages(ofProfile:)`.
+        case .profile: batch = ImportBatch()
         }
         return (batch.bookmarks.map(Incoming.init), batch.problems)
+    }
+
+    /// A profile's bookmarks as they come in: the Bookmarks Bar's onto the bar, the rest into Other Bookmarks, each
+    /// in its folders. Only read, never changed.
+    static func pages(ofProfile id: UUID) async -> [Incoming] {
+        let store = BookmarkStore.shared
+        await withCheckedContinuation { done in store.whenLoaded { done.resume() } }
+        let tree = store.tree(id)
+        return await Task.detached(priority: .userInitiated) { pages(of: tree) }.value
+    }
+
+    nonisolated static func pages(of tree: BookmarkTree) -> [Incoming] {
+        var pages: [Incoming] = []
+        for (root, onBar) in [(tree.bar, true), (tree.other, false)] {
+            var path: [String] = []
+            for (depth, item) in outline(tree.children(of: root), in: tree) {
+                path = Array(path.prefix(depth))
+                if let url = item.url { pages.append(Incoming(url: url, title: item.title, folders: path, onBar: onBar)) }
+                else { path.append(item.title) }
+            }
+        }
+        return pages
     }
 
     /// Arc's spaces as folders named after them, their pinned pages and folders inside as its sidebar has them, and
@@ -137,7 +166,7 @@ enum BookmarkExchange {
     /// Bookmarks › Import Bookmarks…: a sheet with the browsers to bring them from, and an HTML file.
     static func askToImport(in controller: BrowserWindowController) {
         guard !controller.tabManager.isPrivate else { return }
-        let found = sources()
+        let found = sources() + otherProfiles(than: controller.bookmarkProfile)
         let choice = DropdownButton()
         choice.options = found.map { DropdownButton.Option(title: $0.name, image: ImportCoordinator.Source(kind: $0.kind, name: $0.name, bundleID: $0.bundleID).icon) }
             + [DropdownButton.Option(title: String(localized: "Bookmarks File…", comment: "The last choice in the sheet that imports bookmarks: an HTML bookmarks file exported from another browser, chosen next."),
@@ -173,6 +202,8 @@ enum BookmarkExchange {
             let read: (pages: [Incoming], problems: [ImportProblem])
             if source.isArc {
                 read = await arcRead()
+            } else if case .profile(let id) = source.kind {
+                read = (await pages(ofProfile: id), [])
             } else {
                 let kind = source.kind
                 read = await Task.detached(priority: .userInitiated) { Self.read(kind) }.value

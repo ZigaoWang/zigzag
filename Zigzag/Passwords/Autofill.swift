@@ -29,7 +29,7 @@ final class Autofill: NSObject, WKScriptMessageHandler {
         case .firefox(let browser): return browser.name
         case .safari: return "Safari"
         case .orion: return OrionImporter.name
-        case .file: return nil
+        case .file, .profile: return nil
         }
     }
 

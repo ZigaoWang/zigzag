@@ -13,6 +13,8 @@ enum ImportCoordinator {
         case orion(OrionImporter.Browser)
         /// A CSV, bookmarks HTML or Safari export zip.
         case file(URL)
+        /// Another Zigzag profile: its bookmarks.
+        case profile(UUID)
     }
 
     struct Source: Identifiable, Hashable {
@@ -20,9 +22,11 @@ enum ImportCoordinator {
         let name: String
         let bundleID: String?
         var id: String { name }
+        var isProfile: Bool { if case .profile = kind { true } else { false } }
 
         /// The browser's real icon, from the app on this Mac.
         var icon: NSImage {
+            if case .profile(let id) = kind, let info = Library.shared.directory.profile(id) { return ProfileSheets.tile(for: info, side: Tokens.Space.x8) }
             if let bundleID, let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) {
                 return NSWorkspace.shared.icon(forFile: app.path)
             }
@@ -48,6 +52,7 @@ enum ImportCoordinator {
             // A Zigzag backup brings what it holds; its settings only when asked.
             case .file(let url) where ZigzagBackup.isBackup(url): [.bookmarks, .history, .tabs, .openTabs, .settings]
             case .file: [.passwords, .bookmarks, .history]
+            case .profile: [.bookmarks]
             }
         }
     }
@@ -136,11 +141,21 @@ enum ImportCoordinator {
         return sources
     }
 
+    /// Your Zigzag profiles, each a source of its bookmarks: none with only one, never AI Apps.
+    static func profileSources(in directory: ProfileDirectory = Library.shared.directory) -> [Source] {
+        let yours = directory.all.filter { !$0.isHeadless }
+        guard yours.count > 1 else { return [] }
+        return yours.map { Source(kind: .profile($0.id), name: "Zigzag (\($0.displayName))", bundleID: nil) }
+    }
+
+    /// What the Import window lists: the browsers on this Mac, then your other profiles.
+    static func importSources() -> [Source] { detectedSources() + profileSources() }
+
     /// The sources to start with checked: the browser this person really uses (their default browser, or else
     /// the one used most recently), and every profile of it used in the last three months. Never just whichever
     /// happens to be listed first, which brought over an empty "Default" profile while the real one stayed behind.
     static func suggested(_ sources: [Source]) -> Set<String> {
-        let browsers = sources.filter { if case .file = $0.kind { false } else { true } }
+        let browsers = sources.filter { switch $0.kind { case .file, .profile: false; default: true } }
         guard !browsers.isEmpty else { return [] }
         let used = Dictionary(browsers.map { ($0.id, lastUsed($0)) }, uniquingKeysWith: { a, _ in a })
         let defaultBrowser = NSWorkspace.shared.urlForApplication(toOpen: URL(string: "https://example.com")!)
@@ -184,7 +199,7 @@ enum ImportCoordinator {
             return modified(fm.homeDirectoryForCurrentUser.appendingPathComponent("Library/Safari/History.db"))
         case .orion(let browser):
             return OrionImporter.profiles(of: browser).compactMap { modified($0.appendingPathComponent("history")) }.max()
-        case .file:
+        case .file, .profile:
             return nil
         }
     }
@@ -226,6 +241,11 @@ enum ImportCoordinator {
     /// `extensions`: count the extensions it has that `profile` (left out, the first) doesn't, where they're offered.
     static func preview(_ source: Source, extensions: Bool = false, in profile: Profile? = nil) async -> String {
         let kind = source.kind
+        if case .profile(let id) = source.kind {
+            let count = await BookmarkExchange.pages(ofProfile: id).count
+            return count > 0 ? sentence([String(localized: "\(count) bookmarks", comment: "Item in a list of what a browser holds or what came over, in the Import window.")])
+                             : String(localized: "Nothing to bring over", comment: "Under a browser's name in the Import window's list.")
+        }
         let installed: Set<String>? = extensions ? Set((profile ?? Profiles.shared.default).installs.installedIDs) : nil
         return await Task.detached(priority: .utility) { () -> String in
             let spaces = String(localized: "spaces", comment: "Item in the short list of what a browser holds, in the Import window: Arc's spaces.")
@@ -267,6 +287,8 @@ enum ImportCoordinator {
                 return parts.isEmpty ? String(localized: "Nothing to bring over", comment: "Under a browser's name in the Import window's list.") : Self.sentence(parts)
             case .file(let url):
                 return url.lastPathComponent
+            case .profile:
+                return ""
             }
         }.value
     }
@@ -469,6 +491,10 @@ enum ImportCoordinator {
             }.value
         }
 
+        // Another profile's bookmarks, read from its store here.
+        let fromProfile: [BookmarkExchange.Incoming]
+        if case .profile(let id) = source.kind, choice.contains(.bookmarks) { fromProfile = await BookmarkExchange.pages(ofProfile: id) } else { fromProfile = [] }
+
         let kind = source.kind
         let batch: ImportBatch = await Task.detached(priority: .userInitiated) {
             switch kind {
@@ -476,6 +502,7 @@ enum ImportCoordinator {
             case .firefox(let browser): return FirefoxImporter.read(browser, reading, primaryPassword: primaryPassword)
             case .safari: return SafariImporter.read(reading)
             case .orion(let browser): return OrionImporter.read(browser, reading)
+            case .profile: return ImportBatch()
             case .file(let url):
                 if url.pathExtension.lowercased() == "zip" { return SafariImporter.readExport(url) }
                 if ["html", "htm"].contains(url.pathExtension.lowercased()) { return BookmarksHTML.read(url) }
@@ -494,8 +521,8 @@ enum ImportCoordinator {
         summary.problems += diaProblems.filter { !saidPrivate || $0.fix != .fullDiskAccess }
         if choice.contains(.passwords) { await savePasswords(batch.logins, into: &summary, undo: undo) }
         // Into Bookmarks, as every browser imports them: its bar into the Bookmarks Bar, the rest into Other Bookmarks (#630).
-        if choice.contains(.bookmarks), !batch.bookmarks.isEmpty {
-            let pages = batch.bookmarks.map(BookmarkExchange.Incoming.init)
+        if choice.contains(.bookmarks), !batch.bookmarks.isEmpty || !fromProfile.isEmpty {
+            let pages = batch.bookmarks.map(BookmarkExchange.Incoming.init) + fromProfile
             let added = await BookmarkExchange.importPages(pages, into: profile.id, in: WindowManager.shared.keyController)
             summary.bookmarks += added.count
             undo?.recordBookmarks(profile: profile.id, added: added)

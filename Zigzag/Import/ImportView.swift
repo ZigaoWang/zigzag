@@ -83,8 +83,10 @@ final class ImportView: NSView {
     private let emptyState = ImportEmptyState()
     /// Finds the browsers to list; a test hands in its own, so no run reads a real browser's folders.
     private let detect: @MainActor () -> [ImportCoordinator.Source]
+    /// The profiles listed as sources, so a profile made, renamed or removed lists them again.
+    private var listedProfiles = ImportCoordinator.profileSources().map(\.name)
 
-    init(presentation: Presentation, detect: @escaping @MainActor () -> [ImportCoordinator.Source] = ImportCoordinator.detectedSources) {
+    init(presentation: Presentation, detect: @escaping @MainActor () -> [ImportCoordinator.Source] = ImportCoordinator.importSources) {
         self.presentation = presentation
         self.detect = detect
         super.init(frame: .zero)
@@ -129,6 +131,7 @@ final class ImportView: NSView {
             self.intoProfile = self.intoIDs[index]
             // What each browser has that this profile doesn't.
             self.rows.forEach { $0.loadPreview(in: self.target) }
+            self.hideTargetsOwnRow()
         }
         // A profile made, renamed or removed while the window is open: the choice shows what there is now, and one
         // that's gone gives way to the first, where you can see it.
@@ -138,6 +141,11 @@ final class ImportView: NSView {
             if wasGone { self.intoProfile = Profile.defaultID }
             self.intoIDs = ProfileChoice.fill(self.intoPicker, selected: self.intoProfile, withAIApps: false)
             if wasGone { self.rows.forEach { $0.loadPreview(in: self.target) } }
+            let profiles = ImportCoordinator.profileSources().map(\.name)
+            if profiles != self.listedProfiles {
+                self.listedProfiles = profiles
+                self.reloadSources()
+            }
             self.needsLayout = true
         }
         // Sign-ins start on, as passwords do; the line under the choices says what they are.
@@ -181,8 +189,19 @@ final class ImportView: NSView {
             rowList.addSubview(row)
             return row
         }
-        choicesChanged()
+        hideTargetsOwnRow()
         fitWindow()
+    }
+
+    /// The profile it all goes into isn't listed as a source: its bookmarks are already there.
+    private func hideTargetsOwnRow() {
+        guard stage == .choose else { return }
+        for row in rows {
+            guard case .profile(let id) = row.source.kind else { continue }
+            row.isHidden = id == intoProfile
+            if row.isHidden, row.isChosen { row.isChosen = false }
+        }
+        choicesChanged()
     }
 
     /// Whether there are browsers to choose from and what to bring from them: not with none found, nor once importing.
@@ -201,6 +220,8 @@ final class ImportView: NSView {
             case .tabs, .openTabs: offered = anyChosen(offering: .tabs)
             // A browser whose Keychain item isn't known (Comet) brings no passwords; alone, it offers none.
             case .passwords: offered = !rows.contains(where: \.isChosen) || anyChosen(offering: .passwords)
+            // Another profile alone brings only its bookmarks.
+            case .history: offered = !rows.contains(where: \.isChosen) || anyChosen(offering: .history)
             case .signIns: offered = anySignIns
             // Only in their own window: the welcome has a step of its own for extensions.
             case .extensions: offered = presentation == .window && anyChosen(offering: .extensions)
@@ -212,7 +233,7 @@ final class ImportView: NSView {
         }
         choiceLabel.isHidden = !showsChoices
         let extensionsPill = choiceButtons.first { $0.0 == .extensions }?.1
-        let otherStores = extensionsPill.map { !$0.isHidden && $0.isOn } == true && rows.contains { $0.isChosen && !$0.source.offers.contains(.extensions) }
+        let otherStores = extensionsPill.map { !$0.isHidden && $0.isOn } == true && rows.contains { $0.isChosen && !$0.source.offers.contains(.extensions) && !$0.source.isProfile }
         signInsNote.stringValue = [anySignIns ? Self.signInsText : nil, otherStores ? Self.extensionsText : nil].compactMap { $0 }.reduce("") { Words.sentences($0, $1) }
         emptyState.isHidden = !choosesFileFirst
         if stage == .choose {
@@ -697,6 +718,12 @@ final class ImportView: NSView {
     var debugTitleText: String { title.stringValue }
     var debugSubtitleText: String { subtitle.stringValue }
     var debugPrimaryTitle: String { primary.title }
+    var debugListedSources: [String] { rows.filter { !$0.isHidden }.map(\.source.name) }
+    func debugInto(_ profile: UUID) {
+        guard let index = intoIDs.firstIndex(of: profile) else { return }
+        intoPicker.selectedIndex = index
+        intoPicker.onSelect?(index)
+    }
     #endif
 
     private func fix(_ fix: ImportProblem.Fix, for row: SourceRow, data: ImportCoordinator.Choice, primaryPassword: String) {
