@@ -4164,7 +4164,12 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             let point = root.convert(event.locationInWindow, from: nil)
             noteScrollGesture(event, inPane: root.paneIndex(at: point) ?? 0)
         }
-        if event.type == .scrollWheel, !desk.isVisible, sidebarContains(event), sidebar.handleSwipe(event) { return true }
+        if event.type == .scrollWheel, !desk.isVisible, sidebarContains(event) {
+            let handled = sidebar.handleSwipe(event)
+            // A scroll over a window that another window's drag is hovering moves its rows: read its line again.
+            sidebar.list.externalScrolled(event)
+            if handled { return true }
+        }
         if event.type == .keyDown, #available(macOS 15.4, *), !event.modifierFlags.intersection([.command, .control, .option]).isEmpty,
            ExtensionCenter.performCommand(for: event) {
             return true
@@ -6090,8 +6095,9 @@ extension BrowserWindowController {
             grid.isDropTarget = false
             return false
         }
-        // A little past its last row, as the favorites' grid; its top is the line's.
-        let shown = grid.convert(grid.visibleRect, to: nil)
+        // A little past its last row, as the favorites' grid; its top is the line's. The pinned grid lives inside
+        // the favorites' scroll view, where `visibleRect` reaches over the favorites above it, so clip to its own area.
+        let shown = grid.convert(grid.visibleRect.intersection(grid.ownArea), to: nil)
         let zone = NSRect(x: shown.minX, y: shown.minY - Tokens.Space.x2, width: shown.width, height: shown.height + Tokens.Space.x2)
         let over = !shown.isEmpty && zone.contains(windowPoint)
         grid.isDropTarget = over
