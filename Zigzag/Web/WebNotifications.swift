@@ -148,7 +148,7 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
         content.threadIdentifier = origin
         content.categoryIdentifier = Self.category
         content.sound = silent ? nil : .default
-        if let attachment = await attachment(icon: icon, fallback: tab.favicon) { content.attachments = [attachment] }
+        if let attachment = await attachment(icon: icon, fallback: tab.favicon, profile: tab.profile.id) { content.attachments = [attachment] }
         // The same tag in the same tab replaces the one before it.
         let key = "\(tab.id.uuidString)|" + (tag.isEmpty ? "id:\(id)" : "tag:\(tag)")
         entries[key] = Entry(tabID: tab.id, origin: origin, profile: tab.profile.id, id: id, webView: webView, frame: frame, posted: Date())
@@ -226,7 +226,7 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
     }
 
     /// The page's icon (or the site's own), as the picture beside the text.
-    private func attachment(icon: URL?, fallback: NSImage?) async -> UNNotificationAttachment? {
+    private func attachment(icon: URL?, fallback: NSImage?, profile: UUID) async -> UNNotificationAttachment? {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("WebNotifications", isDirectory: true)
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         var data: Data?, type = UTType.png
@@ -238,7 +238,9 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
             var request = URLRequest(url: icon, timeoutInterval: 4)
             request.setValue(WebKitSetup.applicationNameForUserAgent, forHTTPHeaderField: "User-Agent")
             // Read by the sandboxed picture helper and handed on as a PNG of its pixels, never as the site's bytes.
-            if let (bytes, response) = try? await Self.session.data(for: request, delegate: Self.redirects), bytes.count < 4_000_000,
+            // Through the profile's Secure DNS while it's in use there.
+            let session = SecureDNSRoutes.proxies(for: profile) == nil ? Self.session : SecureDNSRoutes.cookielessSession(for: profile)
+            if let (bytes, response) = try? await session.data(for: request, delegate: Self.redirects), bytes.count < 4_000_000,
                let mime = response.mimeType, let found = UTType(mimeType: mime), [UTType.png, .jpeg, .gif].contains(found),
                let picture = await SafePictures.shared.decode(bytes, maxSide: 256) {
                 data = SafePictures.png(picture.image)

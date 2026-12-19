@@ -375,6 +375,9 @@ final class FaviconStore {
     private var unread: Set<String> = []
     nonisolated static let unreadWait: TimeInterval = 15
 
+    /// A site's icon with no page to go by: through the first profile's Secure DNS while it's in use there (#996).
+    private static var siteProxies: [ProxyConfiguration] { SecureDNSRoutes.proxies(for: Profile.defaultID) ?? [] }
+
     /// Loads an icon for a URL we have never visited (bookmarks, imports, history): the site's usual addresses
     /// first, then the icons its page lists, then the ones its front page lists. One fetch per site at a time.
     func prefetch(for url: URL) {
@@ -409,7 +412,7 @@ final class FaviconStore {
         var pages = [url]
         if let home = URL(string: "/", relativeTo: url)?.absoluteURL, home.path() != url.path() { pages.append(home) }
         let (icons, touch) = Self.rank(links: [], pageURL: url)
-        fetchFirst(icons, touch: touch, page: url, key: key) { [weak self] image, _ in
+        fetchFirst(icons, touch: touch, page: url, key: key, proxies: Self.siteProxies) { [weak self] image, _ in
             guard image == nil else { done(true); return }
             // Nothing at the usual addresses (Brave Search keeps its icons on a CDN): the icons the pages list.
             self?.fetchListed(on: pages, key: key, done: done)
@@ -424,7 +427,7 @@ final class FaviconStore {
             guard let self else { return }
             guard !links.isEmpty else { self.fetchListed(on: rest, key: key, done: done); return }
             let (icons, touch) = Self.rank(links: links, pageURL: page)
-            self.fetchFirst(icons, touch: touch, page: page, key: key) { [weak self] image, _ in
+            self.fetchFirst(icons, touch: touch, page: page, key: key, proxies: Self.siteProxies) { [weak self] image, _ in
                 if image == nil { self?.fetchListed(on: rest, key: key, done: done) } else { done(true) }
             }
         }
@@ -436,6 +439,9 @@ final class FaviconStore {
     private func declaredIcons(of url: URL, completion: @escaping @MainActor ([[String: String]]) -> Void) {
         var request = URLRequest(url: url, timeoutInterval: 10)
         request.setValue("text/html", forHTTPHeaderField: "Accept")
+        let proxies = Self.siteProxies
+        let session = proxies.isEmpty ? session : URLSession(configuration: Self.makeConfiguration(proxies: proxies))
+        defer { if session !== self.session { session.finishTasksAndInvalidate() } }
         session.dataTask(with: request) { data, response, _ in
             let landed = response?.url ?? url
             let html = Self.isSignIn(landed, from: url) ? "" : data.flatMap { String(data: $0.prefix(200_000), encoding: .utf8) } ?? ""

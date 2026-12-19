@@ -91,8 +91,10 @@ final class SiteSearchLearning: NSObject, WKScriptMessageHandler {
     /// A search sent from `tab`'s page, or Enter in one of its text fields, on `host`; nothing from a private window,
     /// the AI Apps profile or a page that isn't https.
     @discardableResult
-    func receive(_ body: Any, from tab: Tab, scheme: String, host: String, fetch: @escaping (URL) async -> Data? = SiteSearchLearning.fetch) -> Task<Bool, Never>? {
+    func receive(_ body: Any, from tab: Tab, scheme: String, host: String, fetch: ((URL) async -> Data?)? = nil) -> Task<Bool, Never>? {
         guard !tab.isPrivate, tab.profile.getsYourData, scheme == "https", let submission = Submission(body) else { return nil }
+        let profile = tab.profile.id
+        let fetch = fetch ?? { await SiteSearchLearning.fetch($0, profile: profile) }
         if let previous = submission.previous, submission.typed != nil, submission.field != nil {
             let wait = Wait()
             wait.start(on: tab, after: previous)
@@ -146,7 +148,7 @@ final class SiteSearchLearning: NSObject, WKScriptMessageHandler {
     /// Learns the site `host` is part of from a search sent there, or Enter in a text field that lands on
     /// `destination`; false when nothing is kept.
     @discardableResult
-    func learn(_ submission: Submission, onHost host: String, destination: URL? = nil, fetch: (URL) async -> Data? = SiteSearchLearning.fetch) async -> Bool {
+    func learn(_ submission: Submission, onHost host: String, destination: URL? = nil, fetch: (URL) async -> Data? = { await SiteSearchLearning.fetch($0) }) async -> Bool {
         guard let domain = SiteSearches.domain(of: host), !SiteSearches.knows(domain) else { return false }
         if let known = SiteSearches.learned.first(where: { $0.domain == domain }) {
             return SiteSearches.learn(domain: domain, name: known.name, template: known.template)
@@ -336,8 +338,9 @@ final class SiteSearchLearning: NSObject, WKScriptMessageHandler {
 
     /// The description, from the site itself: no cookies, no cache, at most 100 KB, and only redirected within the
     /// site over https.
-    nonisolated static func fetch(_ url: URL) async -> Data? {
+    nonisolated static func fetch(_ url: URL, profile: UUID? = nil) async -> Data? {
         let configuration = URLSessionConfiguration.ephemeral
+        configuration.followsSecureDNS(of: profile)
         configuration.httpCookieAcceptPolicy = .never
         configuration.httpShouldSetCookies = false
         configuration.urlCache = nil

@@ -449,7 +449,9 @@ final class LiveFolders {
         guard let live = library.folder(folderID)?.live, live.source.isComplete, running.insert(folderID).inserted else { return }
         changed.send()
         let before = state(folderID)
-        let outcome = await LiveRefresh.run(live.source, validators: before.validators, limit: live.limit, fetcher: fetcher, now: now())
+        let space = library.spaces.first { $0.folders?.contains { $0.id == folderID } == true }?.id
+        let outcome = await LiveRefresh.run(live.source, validators: before.validators, limit: live.limit,
+                                            fetcher: fetcher(for: space.map(library.profileID(ofSpace:))), now: now())
         running.remove(folderID)
         // Edited or deleted while it was fetching: what came is for a source it no longer has.
         guard let current = library.folder(folderID)?.live, current.source == live.source else { changed.send(); return }
@@ -489,11 +491,25 @@ final class LiveFolders {
         changed.send()
     }
 
+    /// Fetches for a profile's folders go through its Secure DNS while it's in use there (#996).
+    private var secureDNSFetchers: [UUID: (key: String, fetcher: LiveFetcher)] = [:]
+
+    func fetcher(for profile: UUID?) -> LiveFetcher {
+        guard let profile, let route = SecureDNSRoutes.route(for: profile) else { return fetcher }
+        if let made = secureDNSFetchers[profile], made.key == route.key { return made.fetcher }
+        secureDNSFetchers[profile]?.fetcher.session.finishTasksAndInvalidate()
+        let configuration = fetcher.session.configuration
+        configuration.proxyConfigurations = route.proxies
+        let made = LiveFetcher(configuration: configuration)
+        secureDNSFetchers[profile] = (route.key, made)
+        return made
+    }
+
     /// What typing an address in the New Live Folder sheet finds: the feed and its name, or why there's none.
     enum Lookup: Equatable { case found(feed: URL, title: String?), problem(LiveProblem) }
 
-    func lookUp(_ address: URL) async -> Lookup {
-        switch await LiveRefresh.run(.feed(address), validators: .init(), limit: 1, fetcher: fetcher, now: now()) {
+    func lookUp(_ address: URL, profile: UUID? = nil) async -> Lookup {
+        switch await LiveRefresh.run(.feed(address), validators: .init(), limit: 1, fetcher: fetcher(for: profile), now: now()) {
         case .entries(_, let title, let feed, _): .found(feed: feed ?? address, title: title)
         case .failed(let problem, _): .problem(problem)
         case .offline, .unchanged: .problem(.unreachable)

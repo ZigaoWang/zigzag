@@ -74,6 +74,7 @@ enum LiveFolderSheet {
     static func show(in controller: BrowserWindowController, editing: UUID? = nil, parent: UUID? = nil, host: NSView? = nil) {
         guard !controller.tabManager.isPrivate, let host = host ?? controller.window?.contentView else { return }
         let form = Form(editing: editing.flatMap(Library.shared.folder))
+        form.profile = controller.tabManager.profile.id
         let sheet = FormSheet.show(in: host, title: form.existing == nil ? String(localized: "New Live Folder", comment: "Title of the sheet that makes a live folder.")
                                                                           : String(localized: "Edit Live Folder", comment: "Title of the sheet that changes a live folder."),
                                    symbol: symbol, rows: form.rows,
@@ -99,6 +100,8 @@ enum LiveFolderSheet {
     /// The sheet's controls and what typing in them found.
     private final class Form {
         let existing: BookmarkFolder?
+        /// The window's profile, whose Secure DNS looking a feed up takes.
+        var profile: UUID?
         let kind = SlidingSwitch([.text(String(localized: "Feed", comment: "Choice in the New Live Folder sheet: the folder follows a feed (RSS or Atom).")), .text("GitHub")])
         let address = FilledField(placeholder: String(localized: "Feed or site address", comment: "Placeholder of the address field in the New Live Folder sheet."))
         let list = DropdownButton()
@@ -254,7 +257,7 @@ enum LiveFolderSheet {
             lookup = (url, nil)
             lookupDelay.call { [weak self] in
                 Task { @MainActor [weak self] in
-                    let result = await LiveFolders.shared.lookUp(url)
+                    let result = await LiveFolders.shared.lookUp(url, profile: self?.profile)
                     guard let self, self.lookup?.url == url else { return }
                     self.lookup = (url, result)
                     self.sheet?.revalidate()

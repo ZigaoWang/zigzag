@@ -1,5 +1,6 @@
 import AppKit
 import CryptoKit
+import Network
 import SQLite3
 import WebKit
 
@@ -410,21 +411,28 @@ enum ExtensionStore {
         }
     }
 
-    private static let addonsAPISession: URLSession = {
+    nonisolated private static let addonsAPISession = makeAddonsAPISession(proxies: [])
+
+    nonisolated private static func makeAddonsAPISession(proxies: [ProxyConfiguration]) -> URLSession {
         let configuration = URLSessionConfiguration.cookieless
         // Never an answer kept from an earlier ask: it may name a version the page no longer offers.
         configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
         configuration.urlCache = nil
+        configuration.proxyConfigurations = proxies
         return URLSession(configuration: configuration, delegate: NoRedirects(), delegateQueue: nil)
-    }()
+    }
 
     /// The listing's current file, straight from AMO's API: no redirect, and only an https AMO answer counts. Asked
     /// again once when the first ask gets no usable answer.
     @concurrent nonisolated static func publishedAddonsFile(
-        slug: String, attempts: Int = 2,
-        fetch: @escaping @Sendable (URL) async -> (Data, URLResponse)? = { try? await addonsAPISession.data(from: $0) }
+        slug: String, attempts: Int = 2, profile: UUID? = nil,
+        fetch: (@Sendable (URL) async -> (Data, URLResponse)?)? = nil
     ) async -> PublishedAddonsFile? {
         guard let url = addonsAPIURL(slug: slug) else { return nil }
+        // Through the profile's Secure DNS while it's in use there.
+        let session = SecureDNSRoutes.proxies(for: profile).map(makeAddonsAPISession(proxies:)) ?? addonsAPISession
+        defer { if session !== addonsAPISession { session.finishTasksAndInvalidate() } }
+        let fetch = fetch ?? { try? await session.data(from: $0) }
         for attempt in 0..<max(1, attempts) {
             if attempt > 0 { try? await Task.sleep(for: .milliseconds(400)) }
             if let (data, response) = await fetch(url), let file = publishedAddonsFile(fromAPI: data, response: response) { return file }
@@ -637,10 +645,10 @@ enum ExtensionStore {
 
     /// Downloads and verifies a package and reads what it asks for, without installing it.
     @available(macOS 15.4, *)
-    static func prepareInstall(_ id: String) async -> Result<PreparedInstall, InstallError> {
+    static func prepareInstall(_ id: String, profile: UUID? = nil) async -> Result<PreparedInstall, InstallError> {
         guard !Task.isCancelled, isExtensionID(id) else { return .failure(.download) }
         let package: (folder: URL, version: String)
-        switch await download(id) {
+        switch await download(id, profile: profile) {
         case .success(let value): package = value
         case .failure(let error): return .failure(error)
         }
@@ -863,7 +871,7 @@ enum ExtensionStore {
     /// Downloads, verifies and loads an extension you picked (in onboarding).
     static func install(_ id: String, in profile: Profile) async -> Result<String, InstallError> {
         guard #available(macOS 15.4, *) else { return .failure(.download) }
-        switch await prepareInstall(id) {
+        switch await prepareInstall(id, profile: profile.id) {
         case .success(let prepared): return await finishInstall(prepared, in: profile)
         case .failure(let error): return .failure(error)
         }
@@ -946,8 +954,8 @@ enum ExtensionStore {
         }
     }
 
-    /// Fetches, verifies and unpacks a package into a fresh temporary folder.
-    private static func download(_ id: String) async -> Result<(folder: URL, version: String), InstallError> {
+    /// Fetches, verifies and unpacks a package into a fresh temporary folder, through `profile`'s Secure DNS if on.
+    private static func download(_ id: String, profile: UUID? = nil) async -> Result<(folder: URL, version: String), InstallError> {
         guard !Task.isCancelled else { return .failure(.download) }
         var components = URLComponents(string: "https://clients2.google.com/service/update2/crx")!
         components.queryItems = [
@@ -956,7 +964,7 @@ enum ExtensionStore {
             .init(name: "acceptformat", value: "crx3"),
             .init(name: "x", value: "id=\(id)&uc"),
         ]
-        guard let url = components.url, let (data, response) = try? await fetch(url) else { return .failure(.download) }
+        guard let url = components.url, let (data, response) = try? await fetch(url, session: SecureDNSRoutes.cookielessSession(for: profile)) else { return .failure(.download) }
         if Task.isCancelled { return .failure(.download) }
         let status = (response as? HTTPURLResponse)?.statusCode
         // The store answers an ID it doesn't have with nothing at all.
@@ -1214,10 +1222,12 @@ enum ExtensionStore {
         // asked, and nothing pretends a check happened.
         guard kind(of: id) == .chromium, !isFromFile(id) else { return .upToDate }
         guard #available(macOS 15.4, *), let current = package(id) else { return .failed }
-        guard let latest = await latestVersion(of: id, current: current.version) else { return .failed }
+        // A package is shared by the profiles that have it: the first one's Secure DNS checks it.
+        let profile = profiles(with: id).first?.id
+        guard let latest = await latestVersion(of: id, current: current.version, profile: profile) else { return .failed }
         guard isVersion(latest, newerThan: current.version) else { return .upToDate }
         guard latest != current.pendingVersion else { return .waitingForApproval }
-        guard case .success(let package) = await download(id) else { return .failed }
+        guard case .success(let package) = await download(id, profile: profile) else { return .failed }
         // Package must match the store's version; never accept an older one.
         guard package.version == latest else {
             try? FileManager.default.removeItem(at: package.folder)
@@ -1282,7 +1292,7 @@ enum ExtensionStore {
         return loadedEverywhere
     }
 
-    private static func latestVersion(of id: String, current: String) async -> String? {
+    private static func latestVersion(of id: String, current: String, profile: UUID?) async -> String? {
         var components = URLComponents(string: "https://clients2.google.com/service/update2/crx")!
         components.queryItems = [
             .init(name: "response", value: "updatecheck"),
@@ -1290,7 +1300,7 @@ enum ExtensionStore {
             .init(name: "acceptformat", value: "crx3"),
             .init(name: "x", value: "id=\(id)&v=\(current)&uc"),
         ]
-        guard let url = components.url, let (data, response) = try? await URLSession.cookieless.data(from: url),
+        guard let url = components.url, let (data, response) = try? await SecureDNSRoutes.cookielessSession(for: profile).data(from: url),
               (response as? HTTPURLResponse)?.statusCode == 200, let xml = String(data: data, encoding: .utf8) else { return nil }
         return latestVersion(inUpdateCheck: xml, current: current)
     }

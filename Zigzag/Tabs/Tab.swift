@@ -2965,7 +2965,7 @@ extension Tab: WKNavigationDelegate {
             if navigationResponse.isForMainFrame, let click = addonsClick, click.covers(target),
                DownloadPolicy.isExtensionPackage(mimeType: mime, filename: filename) {
                 addonsClick = nil
-                switch ExtensionStore.addonsInstall(file: target, published: await ExtensionStore.publishedAddonsFile(slug: click.slug)) {
+                switch ExtensionStore.addonsInstall(file: target, published: await ExtensionStore.publishedAddonsFile(slug: click.slug, profile: profile.id)) {
                 case .install(let published):
                     addonsInstall = (click, published)
                     // The install sheet is the one question, as on the Chrome Web Store; a kept Block for AMO still wins.

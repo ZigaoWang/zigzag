@@ -1,4 +1,5 @@
 import AppKit
+import Network
 
 /// One line in the command bar.
 struct CommandResult: Equatable {
@@ -788,7 +789,10 @@ final class SuggestionFetcher {
     /// In a private window: suggestions go through a session of their own, so the search engine can't tie them to
     /// your other browsing.
     var isPrivate = false
+    /// The window's profile: suggestions take its Secure DNS while it's in use (#996).
+    var profile: UUID?
     private lazy var privateSession = URLSession(configuration: .cookieless)
+    private var privateSecureDNS: (key: String, session: URLSession)?
     /// Everyday windows' suggestions: no cookies and no cache either, so what you type can't be tied to you by a
     /// cookie the engine set, only your text and the address it came from.
     private static let session = URLSession(configuration: .cookieless)
@@ -812,7 +816,7 @@ final class SuggestionFetcher {
         if let debugAnswer { debugAsked.append(query); completion(debugAnswer(query)); return }
         #endif
         guard let url = Self.url(for: query, engine: Library.shared.searchEngine, isOn: Self.isOn) else { completion([]); return }
-        let session = isPrivate ? privateSession : Self.session
+        let session = session()
         task = Task {
             try? await Task.sleep(for: .milliseconds(90))
             guard !Task.isCancelled else { return }
@@ -822,6 +826,24 @@ final class SuggestionFetcher {
     }
 
     func cancel() { task?.cancel() }
+
+    /// A private window's session of its own, through Secure DNS too while it's in use.
+    private func session() -> URLSession {
+        guard let route = SecureDNSRoutes.route(for: profile) else { return isPrivate ? privateSession : Self.session }
+        guard isPrivate else { return SecureDNSRoutes.cookielessSession(for: profile) }
+        if let made = privateSecureDNS, made.key == route.key { return made.session }
+        privateSecureDNS?.session.finishTasksAndInvalidate()
+        let configuration = URLSessionConfiguration.cookieless
+        configuration.proxyConfigurations = route.proxies
+        let made = URLSession(configuration: configuration)
+        privateSecureDNS = (route.key, made)
+        return made
+    }
+
+    #if DEBUG
+    /// Tests: the proxies a fetch now goes through.
+    var debugSessionProxies: [ProxyConfiguration] { session().configuration.proxyConfigurations }
+    #endif
 
     #if DEBUG
     /// Tests answer here instead of the engine, and see what was asked.

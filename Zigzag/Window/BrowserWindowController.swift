@@ -1446,7 +1446,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         }
         report(.downloading)
         Task { [weak self] in
-            let result = await ExtensionStore.prepareInstall(id)
+            let result = await ExtensionStore.prepareInstall(id, profile: profile.id)
             guard let self else { return }
             switch result {
             case .failure(.theme):

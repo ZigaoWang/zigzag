@@ -352,6 +352,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         if mode != .split { splitTab = nil } else if mode != self.mode || !isVisible { splitTab = host.commandBarTab }
         self.mode = mode
         fetcher.isPrivate = host.commandBarIsPrivate
+        fetcher.profile = host.commandBarProfile.id
         mouseAtOpen = NSEvent.mouseLocation
         let opening = !isVisible
         if !isVisible {
