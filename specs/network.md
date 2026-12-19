@@ -42,6 +42,27 @@
 - Help › Report a Problem → also says which mode is on: the first profile's, and any other profile's that isn't System, never its name, a server elsewhere or the sign-in.
   Test: ProfileProxyTests.theReportSaysWhichModeIsOn
 
+## Secure DNS
+- A profile's Secure DNS in Settings › Network → Off unless you change it, so everything above holds as it is: pages and Zigzag's own fetches look names up by the Mac's settings.
+  Test: ProfileProxyTests.offLeavesPagesAsTheyWere
+- Cloudflare, Google, Quad9 or Custom, with Proxy on Direct, or on System with no proxy in the Mac's settings → pages go through Zigzag's direct tunnel, which looks each name up only through that DNS over HTTPS server, encrypted. A name it can't look up fails the page; it never falls back to plain DNS. This Mac's own names, .local names and addresses aren't sent to it.
+  Test: ProfileProxyTests.secureDNSAsksOnlyItsResolverAndFailsClosed
+  Test: ProfileProxyTests.secureDNSCarriesThePagesOnSystemAndDirect
+- The Mac's own encrypted DNS (a DNS profile, or iCloud Private Relay) → used in place of the server chosen, as macOS gives it precedence.
+- Custom → takes an https address with a host; one Zigzag can't use is marked and not kept, and until there's one, Secure DNS is off.
+  Test: ProfileProxyTests.customAddressesAreChecked
+  Test: SettingsPageTests.theNetworkPaneShowsSecureDNS
+- A proxy that looks names up itself (the Mac's on System, Manual's server, or an extension's) → Secure DNS doesn't apply and nothing is tunneled for it, and Settings › Network says so. When the Mac's proxy settings change, System checks again.
+  Test: ProfileProxyTests.aProxyThatLooksNamesUpTakesOver
+- Zigzag's own fetches for the profile (search suggestions, a private window's too, site icons, dark pages, certificate details, PDFs, live folders, site search descriptions, notification pictures, extension installs, update checks and requests) → go through the same tunnel while Secure DNS is in use. Icons fetched with no page take the first profile's; an extension's update check takes that of the first profile that has it.
+  Test: ProfileProxyTests.zigzagsOwnFetchesTakeSecureDNS
+- Fetches that aren't any profile's (the update feed, ad-filter and scriptlet lists, the icons shown while setting up), download rules' services and devices on the local network → by the Mac's settings.
+- The setting → kept on this Mac and in use from launch, before any page loads.
+  Test: ProfileProxyTests.theSecureDNSSettingSurvivesARelaunch
+- Help › Report a Problem → says the Secure DNS mode of the first profile, and of any other profile where it isn't off, and when a proxy keeps it from applying; never a custom address or a profile's name.
+  Test: ProfileProxyTests.theReportSaysTheSecureDNSModeNeverTheAddress
+- Known gaps → WebRTC looks up its STUN and TURN servers outside any proxy, by the Mac's DNS. DNS prefetching for a page's links may still use the Mac's DNS on some macOS versions. There's no HTTP/3 while pages go through the tunnel, as with any proxy.
+
 ## Site icons
 - A page's site icon → fetched by Zigzag only over http or https to a public address, by what its name resolves to, so an icon link can't make Zigzag reach this Mac or a device on the page's network; a redirect is checked the same way, and behind a fake-IP proxy the icon still comes through the proxy.
   Test: FaviconSourceTests.aPageOnTheWebGetsNoIconFromThisMacOrItsNetwork

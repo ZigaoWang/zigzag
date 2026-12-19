@@ -43,6 +43,8 @@
   Test: SyncTests.permissionsPasswordFillingAndCookieClearingStayOnEachMac
 - A profile's proxy in Settings › Network → stays on each Mac and out of backups: a proxy is about this Mac's network. Its username and password are in this Mac's Keychain only.
   Test: SyncTests.aProfilesProxyStaysOnEachMac
+- A profile's Secure DNS in Settings › Network → stays on each Mac and out of backups, as its proxy does.
+  Test: SyncTests.aProfilesProxyStaysOnEachMac
 - History, cookies and website data, passwords, downloads, picture icons and space pictures → stay on this Mac. Passwords sync through iCloud Keychain as before. Open tabs and extensions stay too, until they're turned on under What syncs.
   Test: SyncTests.onlyPreferencesTravelNeverWhatIsAboutThisMac
   Test: SyncEverythingTests.openTabsAndExtensionsOffSendNothingOfThem
