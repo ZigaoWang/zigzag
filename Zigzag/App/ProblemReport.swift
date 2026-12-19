@@ -194,6 +194,7 @@ enum ProblemReport {
         lines.append("Smooth scrolling with a mouse wheel \(WheelGlide.isOn ? "on" : "off")")
         lines.append("Mac proxy settings: \(ProxyCheck.summary)")
         if let proxy = Profiles.shared.default.startedExtensions?.bridge.proxy.summary { lines.append("Extension proxy: \(proxy)") }
+        lines.append("Proxy setting: \(ProfileProxy.report(profiles: Profiles.shared.all.filter { !$0.isHeadless }.map(\.id)))")
 
         lines += ["", "Space swipes"]
         lines += swipeLines(controllers.map(\.spaceSwipeStatus))
