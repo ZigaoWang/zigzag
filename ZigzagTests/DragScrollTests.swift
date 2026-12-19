@@ -221,7 +221,6 @@ extension DragScrollTests {
         let (controller, manager, _, _) = try tallList()
         defer { manager.invalidate(); controller.window?.close() }
         let list = controller.sidebar.list
-        let window = try #require(controller.window)
         let finger = TouchCarry()
         TouchCarry.starting = finger
         defer { finger.cancel() }
@@ -233,7 +232,8 @@ extension DragScrollTests {
         let atDown = try #require(list.debugDragClipOffset())
         func point(_ fromTop: CGFloat) -> NSPoint {
             let local = NSPoint(x: list.bounds.midX, y: list.visibleRect.minY + fromTop)
-            return window.convertPoint(toScreen: list.convert(local, to: nil))
+            // A finger moves in window points, not screen points.
+            return list.convert(local, to: nil)
         }
 
         finger.move(to: point(10))
