@@ -423,6 +423,15 @@ enum ProfileProxy {
         return ProxySettings.setting(for: entry.profile)
     }
 
+    /// The Secure DNS server a page at `url` looks its name up with, by its name, when it couldn't be reached last time.
+    static func unreachableSecureDNS(for url: URL, in store: WKWebsiteDataStore) -> String? {
+        guard let entry = followed.object(forKey: store), entry.isPrivate || entry.fromExtension == nil,
+              let host = url.host(percentEncoded: false), ProxyTunnel.usesSecureDNS(host),
+              let resolver = secureDNSResolver(for: entry.profile, setting: ProxySettings.setting(for: entry.profile)),
+              tunnels[resolver.url.absoluteString]?.resolverDown == true else { return nil }
+        return ProxySettings.secureDNS(for: entry.profile).serverName
+    }
+
     /// The manual proxy a page at `url` goes through, for its error page; nil when it goes around it or there's none.
     static func route(for url: URL, in store: WKWebsiteDataStore) -> ProxyCheck.Route? {
         guard let setting = ownSetting(of: store), setting.mode == .manual, let server = setting.server,

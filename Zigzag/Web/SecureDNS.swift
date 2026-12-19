@@ -43,6 +43,17 @@ nonisolated struct SecureDNSSetting: Codable, Equatable, Sendable {
         }
     }
 
+    /// The server as pages name it: Custom's host only, never its whole address.
+    var serverName: String {
+        switch mode {
+        case .off: ""
+        case .cloudflare: "Cloudflare"
+        case .google: "Google"
+        case .quad9: "Quad9"
+        case .custom: Self.validURL(custom)?.host(percentEncoded: false) ?? ""
+        }
+    }
+
     /// An https address with a host Zigzag can use, and no sign-in or fragment.
     static func validURL(_ text: String) -> URL? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)

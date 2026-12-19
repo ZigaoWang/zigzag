@@ -256596,6 +256596,89 @@
           }
         }
       }
+    },
+    "This profile looks up sites with the Secure DNS server %@, and it can’t be reached right now. Check your connection, or choose another server in Settings › Network, then try again." : {
+      "comment" : "Message on the page Zigzag shows when a page can't load because the Secure DNS server chosen in Zigzag's Settings › Network can't be reached. The placeholder is the server's name, like Cloudflare, Quad9 or dns.example.com.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Profil sucht Websites über den Server für sicheres DNS %@, und er ist gerade nicht erreichbar. Prüfe deine Verbindung oder wähle in „Einstellungen“ › „Netzwerk“ einen anderen Server, und versuche es dann erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este perfil busca los sitios con el servidor de DNS seguro %@, y ahora mismo no se puede conectar con él. Comprueba tu conexión o elige otro servidor en Ajustes › Red, y vuelve a intentarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce profil recherche les sites avec le serveur DNS sécurisé %@, et il est injoignable pour le moment. Vérifiez votre connexion ou choisissez un autre serveur dans Réglages › Réseau, puis réessayez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo profilo cerca i siti con il server DNS sicuro %@, che al momento non è raggiungibile. Controlla la connessione o scegli un altro server in Impostazioni › Rete, poi riprova."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このプロファイルはセキュアDNSサーバ %@ でサイトを調べていますが、今はこのサーバに接続できません。接続を確認するか、設定 › ネットワークで別のサーバを選んでから、もう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 프로필은 보안 DNS 서버 %@에서 사이트를 찾는데, 지금 이 서버에 연결할 수 없습니다. 연결을 확인하거나 설정 › 네트워크에서 다른 서버를 선택한 다음 다시 시도하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit profiel zoekt websites op via de beveiligde DNS-server %@, en die is nu niet bereikbaar. Controleer je verbinding of kies een andere server in Instellingen › Netwerk, en probeer het opnieuw."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ten profil wyszukuje witryny przez serwer bezpiecznego DNS %@, z którym nie można się teraz połączyć. Sprawdź połączenie lub wybierz inny serwer w Ustawieniach › Sieć, a potem spróbuj ponownie."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este perfil busca os sites pelo servidor de DNS seguro %@, que não pode ser alcançado agora. Verifique sua conexão ou escolha outro servidor em Ajustes › Rede, depois tente novamente."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот профиль ищет сайты через сервер безопасного DNS %@, и сейчас он недоступен. Проверьте подключение или выберите другой сервер в «Настройки» › «Сеть», затем повторите попытку."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu profil siteleri Güvenli DNS sunucusu %@ ile arıyor ve bu sunucuya şu an ulaşılamıyor. Bağlantınızı kontrol edin ya da Ayarlar › Ağ’da başka bir sunucu seçin, sonra yeniden deneyin."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个个人资料通过安全 DNS 服务器 %@ 查找网站，但现在连不上它。请检查网络连接，或在“设置 › 网络”中选择其他服务器，然后重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這個個人資料透過安全 DNS 伺服器 %@ 查詢網站，但現在連不上它。請檢查網路連線，或在「設定 › 網路」中選擇其他伺服器，然後再試一次。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -726,7 +726,8 @@ struct ProfileProxyTests {
         let before = resolver.connections
         #expect(try await title(loading: URL(string: "http://\(unknownName())/")!, in: store) != "through")
         #expect(try await eventually { resolver.connections > before })
-        #expect(ProxyCheck.route(for: URL(string: "https://example.com/")!, in: store) == nil)
+        // No proxy to blame; this resolver can't answer, so the error page names it.
+        #expect(ProxyCheck.route(for: URL(string: "https://example.com/")!, in: store) == .secureDNS(server: "127.0.0.1"))
     }
 
     @Test func offLeavesPagesAsTheyWere() async throws {
@@ -1064,6 +1065,44 @@ struct ProxyFailureTests {
         page.loadHTMLString("<p>x</p>", baseURL: URL(string: "https://elsewhere.example/"))
         let answer = await AuthenticationPrompt.respond(to: challenge, window: nil, store: page.configuration.websiteDataStore, page: page)
         #expect(answer.0 == .performDefaultHandling)
+    }
+
+    /// A profile's Secure DNS server that can't be reached: the page fails in seconds and names the server, never its
+    /// whole address.
+    @Test func anUnreachableSecureDNSServerIsNamed() async throws {
+        let saved = (ProxySettings.defaults, ProfileProxy.systemProxySettings)
+        let suite = "ProxyFailureTests-\(UUID().uuidString)"
+        ProxySettings.defaults = try #require(UserDefaults(suiteName: suite))
+        ProfileProxy.systemProxySettings = { [:] }
+        let profile = UUID()
+        defer {
+            ProxySettings.setSecureDNS(SecureDNSSetting(), for: profile)
+            ProxySettings.defaults.removeScratchSuite(suite)
+            ProxySettings.defaults = saved.0
+            ProfileProxy.systemProxySettings = saved.1
+        }
+        let store = WKWebsiteDataStore.nonPersistent()
+        ProfileProxy.follow(store, profile: profile)
+        // Nothing listens on the discard port.
+        ProxySettings.setSecureDNS(SecureDNSSetting(mode: .custom, custom: "https://127.0.0.1:9/dns-query"), for: profile)
+        let url = URL(string: "https://zz-\(UUID().uuidString.lowercased()).example.com/")!
+        let started = Date()
+        let (_, load) = try await load(url, in: store)
+        let error = try #require(load.error)
+        #expect(Date().timeIntervalSince(started) < 5, "\(error)")
+        let route = ProxyCheck.route(for: url, in: store)
+        #expect(route == .secureDNS(server: "127.0.0.1"))
+        #expect(ErrorPage.blamesProxy(error, url: url), "\(error.code)")
+        #expect(ErrorPage.kind(of: error, url: url, proxy: route) == .proxy)
+        let (_, message) = ErrorPage.describe(error, url: url, proxy: route)
+        #expect(message.contains("Secure DNS server 127.0.0.1") && message.contains("Settings › Network"), "\(message)")
+        #expect(!message.contains("dns-query") && !message.contains(":9"))
+        #expect(route?.summary.contains("127.0.0.1") == false)
+        // The known servers by name, and Custom by its host alone.
+        #expect(SecureDNSSetting(mode: .quad9).serverName == "Quad9")
+        #expect(SecureDNSSetting(mode: .custom, custom: "https://dns.example:8443/dns-query").serverName == "dns.example")
+        // A site at an address looks no name up, so its failures aren't the server's.
+        #expect(ProxyCheck.route(for: URL(string: "https://192.0.2.1/")!, in: store) == nil)
     }
 
     /// Pages in a store with the Mac's kind of proxy settings (WebKit's own, as System Settings gives them) go as

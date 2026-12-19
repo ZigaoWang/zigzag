@@ -51,6 +51,8 @@
 - The Secure DNS server can't be reached or won't answer → a name still being looked up after a moment fails within a few seconds, not at the 30 second timeout, and never by plain DNS. The server is checked once for all of a page's connections, so they fail together, and WebKit's tries again at the same site fail at once. A lookup the server is answering, and a site that's slow to connect once its name is known, keep the normal timeout.
   Test: ProfileProxyTests.anUnreachableResolverFailsInSeconds
   Test: ProfileProxyTests.aResolverThatCanBeReachedKeepsTheNormalTimeout
+- A page that fails that way → its error page says the profile's Secure DNS server can't be reached and points to Settings › Network, naming it: Cloudflare, Google, Quad9, or a custom server's host alone, never its whole address. Help › Report a Problem doesn't name it.
+  Test: ProxyFailureTests.anUnreachableSecureDNSServerIsNamed
 - The Mac's own encrypted DNS (a DNS profile, or iCloud Private Relay) → used in place of the server chosen, as macOS gives it precedence.
 - Custom → takes an https address with a host; one Zigzag can't use is marked and not kept, and until there's one, Secure DNS is off.
   Test: ProfileProxyTests.customAddressesAreChecked

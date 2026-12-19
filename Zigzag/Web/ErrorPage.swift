@@ -225,6 +225,8 @@ enum ErrorPage {
                 return (title, String(localized: "\(name) set a kind of proxy Zigzag can’t use yet, so pages go by your Mac’s own network settings. In \(name), choose a single proxy server instead, or turn on your proxy app’s system proxy.", comment: "Message on the page Zigzag shows when a page can't load and an extension asked for a proxy Zigzag can't use, like a PAC script. Both placeholders are the extension's name, like SwitchyOmega."))
             case .manual(let server):
                 return (title, String(localized: "Pages go through the proxy set in Settings › Network (\(server)), and it couldn’t reach this site. Check the address, and that the proxy is running, then try again.", comment: "Message on the page Zigzag shows when a page can't load through the proxy chosen in Zigzag's Settings › Network. The placeholder is the proxy's address, like 127.0.0.1:1080."))
+            case .secureDNS(let server):
+                return (title, String(localized: "This profile looks up sites with the Secure DNS server \(server), and it can’t be reached right now. Check your connection, or choose another server in Settings › Network, then try again.", comment: "Message on the page Zigzag shows when a page can't load because the Secure DNS server chosen in Zigzag's Settings › Network can't be reached. The placeholder is the server's name, like Cloudflare, Quad9 or dns.example.com."))
             case nil:
                 return describe(error, url: url)
             }
