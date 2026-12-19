@@ -364,7 +364,7 @@ extension DragScrollTests {
     }
 
     /// A wheel step at the edge has the list for 0.3 seconds; then the edge's own scroll takes over again.
-    @Test func theWheelHasTheEdgeForAMoment() throws {
+    @Test func theWheelHasTheEdgeForAMoment() async throws {
         let before = Library.shared.snapshot
         defer { Library.shared.restore(before) }
         let (controller, manager, _, _) = try tallList()
@@ -379,9 +379,10 @@ extension DragScrollTests {
         list.debugDragScroll(by: -20)
         #expect(!list.debugEdgeScrolling)
         let wheeled = try #require(list.debugDragClipOffset())
-        hold(0.15)
+        // Awaited, so the main queue runs the handover as it does in the app.
+        try await Task.sleep(for: .milliseconds(150))
         #expect(try #require(list.debugDragClipOffset()) == wheeled, "the edge waits while the wheel is coming")
-        hold(0.4)
+        try await Task.sleep(for: .milliseconds(400))
         #expect(try #require(list.debugDragClipOffset()) > wheeled + 20, "then it scrolls on")
     }
 }
