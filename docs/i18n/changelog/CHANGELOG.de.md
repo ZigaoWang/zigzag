@@ -4,6 +4,9 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
+### Neu
+- Unter Einstellungen › Profile ziehst du ein Profil, um die Reihenfolge zu ändern; das erste bleibt vorne. Deine Reihenfolge gilt überall, wo Profile aufgelistet werden, etwa im Profilmenü eines Space und unter In Space bewegen. Ein Profil kann jetzt auch ein Symbol oder ein Emoji haben: Klicke auf das Bild oben in seinem Fenster. Es erscheint überall, wo das Bild des Profils war, und beides wird mit iCloud synchronisiert. ([#994](https://github.com/ZigaoWang/zigzag/issues/994))
+
 ## [1.1.0] - 2026-12-18
 
 ### Neu

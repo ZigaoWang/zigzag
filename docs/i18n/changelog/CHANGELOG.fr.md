@@ -4,6 +4,9 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
+### Nouveautés
+- Dans Réglages › Profils, faites glisser un profil pour modifier son ordre ; le premier reste en tête. Cet ordre est utilisé partout où les profils sont listés, comme le menu Profil d’un espace et Déplacer vers un espace. Un profil peut aussi avoir une icône, un symbole ou un emoji : cliquez sur l’image en haut de sa fenêtre. Elle apparaît partout où se trouvait l’image du profil, et les deux se synchronisent avec iCloud. ([#994](https://github.com/ZigaoWang/zigzag/issues/994))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nouveautés

@@ -4,6 +4,9 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ## [Unreleased]
 
+### Nuevo
+- En Ajustes › Perfiles, arrastra un perfil para cambiar su orden; el primero sigue primero. Tu orden se usa en todos los sitios donde aparecen perfiles, como el menú Perfil de un espacio y Mover a espacio. Un perfil también puede tener un icono, un símbolo o un emoji: haz clic en la imagen de arriba de su hoja. Aparece donde antes estaba la imagen del perfil, y ambos se sincronizan con iCloud. ([#994](https://github.com/ZigaoWang/zigzag/issues/994))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nuevo

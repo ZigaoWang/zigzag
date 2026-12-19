@@ -5,6 +5,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
+### New
+- In Settings › Profiles, drag a profile to change its order; the first stays first. Your order is used wherever profiles are listed, like a space's Profile menu and Move to Space. A profile can also have an icon, a symbol or an emoji: click the picture at the top of its sheet. It shows wherever the profile's picture did, and both sync with iCloud. ([#994](https://github.com/ZigaoWang/zigzag/issues/994))
+
 ## [1.1.0] - 2026-12-18
 
 ### New

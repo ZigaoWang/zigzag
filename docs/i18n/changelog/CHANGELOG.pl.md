@@ -4,6 +4,9 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
+### Nowe
+- W Ustawieniach › Profile przeciągnij profil, aby zmienić kolejność; pierwszy zostaje na początku. Twoja kolejność obowiązuje wszędzie, gdzie widać profile, na przykład w menu Profil przestrzeni i w Przenieś do przestrzeni. Profil może też mieć ikonę, symbol lub emoji: kliknij obrazek na górze jego okna. Pojawia się tam, gdzie był obrazek profilu, a jedno i drugie synchronizuje się przez iCloud. ([#994](https://github.com/ZigaoWang/zigzag/issues/994))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nowe

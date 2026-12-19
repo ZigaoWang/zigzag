@@ -4,6 +4,9 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
+### Nieuw
+- Sleep in Instellingen › Profielen een profiel om de volgorde te wijzigen; het eerste blijft bovenaan. Je volgorde geldt overal waar profielen staan, zoals het profielmenu van een space en Verplaats naar space. Een profiel kan nu ook een pictogram hebben, een symbool of een emoji: klik op de afbeelding bovenaan het venster. Het staat overal waar de afbeelding van het profiel stond, en beide synchroniseren met iCloud. ([#994](https://github.com/ZigaoWang/zigzag/issues/994))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nieuw

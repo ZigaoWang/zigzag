@@ -4,6 +4,9 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
+### Yeni Özellikler
+- Ayarlar › Profiller’de sırasını değiştirmek için bir profili sürükleyin; ilk profil başta kalır. Sıranız, bir Space’in Profil menüsü ve Space’e Taşı gibi profillerin listelendiği her yerde kullanılır. Bir profil artık simge veya emoji de alabilir: sayfasının üstündeki resme tıklayın. Simge, profilin resminin olduğu her yerde görünür; sıra ve simge iCloud ile eşzamanlanır. ([#994](https://github.com/ZigaoWang/zigzag/issues/994))
+
 ## [1.1.0] - 2026-12-18
 
 ### Yeni Özellikler
