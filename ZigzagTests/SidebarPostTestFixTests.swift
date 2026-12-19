@@ -599,3 +599,63 @@ struct SidebarPostTestFixTests {
         while !condition(), Date() < deadline { try await Task.sleep(for: .milliseconds(10)) }
     }
 }
+
+
+extension SidebarPostTestFixTests {
+    /// With Pinned tabs as tiles on, the pinned tiles grid lives inside the favorites scroll view, and its visible
+    /// rect reaches over the favorites above it. A picked set of pinned rows dropped on a favorite card must go the
+    /// favorite's way, not the pinned tiles'.
+    @MainActor @Test func aPickedPinnedSetDroppedOnAFavoriteIsNotTakenByAShownPinnedTile() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let saved = SidebarView.pinnedTabsAsTiles
+        defer { SidebarView.pinnedTabsAsTiles = saved }
+        SidebarView.pinnedTabsAsTiles = true
+        let space = Library.shared.spaces[0].id
+        clearPinned(in: space)
+        let profile = Library.shared.profileID(ofSpace: space)
+        let favorite = Library.shared.addFavorite(url: URL(string: "https://example.com/one-favorite")!,
+                                                  title: "One Favorite", in: profile)
+        let a = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/pin-a")!, title: "Pin A", to: space))
+        let b = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/pin-b")!, title: "Pin B", to: space))
+        let folder = try #require(Library.shared.addFolder(named: "Pinned Folder", with: [a.id, b.id], in: space))
+        Library.shared.setFolderOpen(folder.id, true)
+        _ = Library.shared.addBookmark(url: URL(string: "https://example.com/a-tile")!, title: "A Tile", to: space)
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 700))
+        defer { controller.window?.close() }
+        controller.window?.orderFront(nil)
+        controller.sidebar.reloadSpaces(current: space)
+        controller.sidebar.layoutSubtreeIfNeeded()
+        let list = controller.sidebar.list
+        list.layoutSubtreeIfNeeded()
+        let grid = controller.sidebar.favorites
+        grid.layoutSubtreeIfNeeded()
+        let tiles = controller.sidebar.pinnedTiles
+        tiles.layoutSubtreeIfNeeded()
+        let tile = try #require(grid.tile(for: favorite.id))
+        let point = tile.convert(NSPoint(x: tile.bounds.midX, y: tile.bounds.midY), to: nil)
+        list.mark(pins: [a.id, b.id])
+        #expect(list.marked.count == 2)
+        let row = try #require(list.bookmarkRow(a.id) as? InteractiveView)
+        let window = try #require(controller.window)
+        let start = row.convert(NSPoint(x: row.bounds.midX, y: row.bounds.midY), to: nil)
+        let down = try #require(NSEvent.mouseEvent(with: .leftMouseDown, location: start, modifierFlags: [],
+                                                   timestamp: ProcessInfo.processInfo.systemUptime,
+                                                   windowNumber: window.windowNumber, context: nil, eventNumber: 0,
+                                                   clickCount: 1, pressure: 1))
+        let finger = TouchCarry()
+        TouchCarry.starting = finger
+        defer { TouchCarry.starting = nil }
+        #expect(row.onDragStart?(down) == true)
+        finger.move(to: start)
+        finger.move(to: point)
+        #expect(!tiles.isHidden, "a top-level tile shows")
+        #expect(grid.isDropTarget, "the favorite grid takes the point, not the pinned tiles")
+        #expect(!tiles.isDropTarget, "the pinned tiles must not take the favorite card's point")
+        finger.release(at: point)
+        #expect(Library.shared.favorites(in: profile).count == 3)
+        #expect(Library.shared.isFavorite(a.id) && Library.shared.isFavorite(b.id))
+    }
+}

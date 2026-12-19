@@ -467,6 +467,24 @@ final class FavoritesView: NSView {
         var last = start
         var inside = true
         CarriedCopy.carry(in: window, moved: { event in
+            // A wheel or trackpad step moves the grid under the pointer, not the pointer. The bar is put in its
+            // place again once the tiles have moved.
+            if event.type == .scrollWheel {
+                let delta = DragScroll.step(for: event)
+                if inside, delta != 0, let scroll = self.enclosingScrollView {
+                    let clip = scroll.contentView
+                    let top = scroll.contentInsets.top
+                    let limit = max(-top, (scroll.documentView ?? self).bounds.height - clip.bounds.height)
+                    let y = min(max(clip.bounds.origin.y - delta, -top), limit)
+                    if abs(y - clip.bounds.origin.y) > 0.01 {
+                        clip.scroll(to: NSPoint(x: clip.bounds.origin.x, y: y))
+                        scroll.reflectScrolledClipView(clip)
+                        self.aim(at: self.convert(window.convertPoint(fromScreen: last), from: nil),
+                                 carried: carried, moving: tile)
+                    }
+                }
+                return
+            }
             last = window.convertPoint(toScreen: event.locationInWindow)
             copy.follow(last)
             let local = self.convert(window.convertPoint(fromScreen: last), from: nil)

@@ -365,6 +365,24 @@ class InteractiveView: NSView, NSViewToolTipOwner {
         if clicksOnMouseDown { MenuPanel.opening(from: event) { onClick?(event) } }
     }
 
+    /// A press followed by a wheel or trackpad scroll: the scroll starts the drag, and becomes its first step. A
+    /// vertical scroll on a row that has no drag still goes on to the scroll view as it always did.
+    override func scrollWheel(with event: NSEvent) {
+        if isPressed, !dragging, let start = mouseDownEvent, let onDragStart, DragScroll.step(for: event) != 0 {
+            isPressed = false
+            CarriedCopy.startingScroll = event
+            if onDragStart(start) {
+                dragging = true
+                mouseDownEvent = nil
+                // A drag that took the scroll has already cleared it. A drag that didn't must not leave it behind.
+                CarriedCopy.startingScroll = nil
+                return
+            }
+            CarriedCopy.startingScroll = nil
+        }
+        super.scrollWheel(with: event)
+    }
+
     private func startHoldTimer() {
         holdTimer?.invalidate()
         let timer = Timer(timeInterval: Self.holdMenuDelay, repeats: false) { [weak self] _ in
