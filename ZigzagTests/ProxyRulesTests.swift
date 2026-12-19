@@ -381,16 +381,89 @@ struct ProfileProxyTests {
     }
 
     /// Settings in a scratch suite, never the shared dev defaults; a profile's sign-in only in the memory test vault.
+    /// The Mac's proxy settings are none here, whatever this Mac's are.
     private final class Scratch {
         let suite = "ProfileProxyTests-\(UUID().uuidString)"
         let saved = ProxySettings.defaults
-        init() { ProxySettings.defaults = UserDefaults(suiteName: suite)! }
+        let savedMac = ProfileProxy.systemProxySettings
+        init() {
+            ProxySettings.defaults = UserDefaults(suiteName: suite)!
+            ProfileProxy.systemProxySettings = { [:] }
+        }
         func done(_ profiles: UUID...) {
-            for id in profiles { ProxySignIns.set(nil, for: id) }
+            for id in profiles {
+                ProxySignIns.set(nil, for: id)
+                ProxySettings.setSecureDNS(SecureDNSSetting(), for: id)
+            }
             ProxySettings.defaults.removeScratchSuite(suite)
             ProxySettings.defaults = saved
+            ProfileProxy.systemProxySettings = savedMac
         }
     }
+
+    /// A DNS over HTTPS server's address on loopback that notes each connection and its first bytes, then closes it:
+    /// a lookup sent to it fails.
+    nonisolated final class LocalResolver: @unchecked Sendable {
+        private let listener: NWListener
+        private let queue = DispatchQueue(label: "zigzag-test-resolver")
+        private let lock = NSLock()
+        private var first: [UInt8] = []
+        private var count = 0
+        private(set) var port = 0
+
+        init() async throws {
+            let parameters = NWParameters.tcp
+            parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
+            let listener = try NWListener(using: parameters)
+            self.listener = listener
+            listener.newConnectionHandler = { [weak self] connection in self?.serve(connection) }
+            let ready = AsyncStream<Int> { continuation in
+                listener.stateUpdateHandler = { [listener] state in
+                    if case .ready = state { continuation.yield(Int(listener.port?.rawValue ?? 0)); continuation.finish() }
+                    if case .failed = state { continuation.yield(0); continuation.finish() }
+                }
+            }
+            listener.start(queue: queue)
+            for await given in ready { port = given }
+            guard port > 0 else { throw URLError(.cannotConnectToHost) }
+        }
+
+        /// Connections made to it so far.
+        var connections: Int { lock.withLock { count } }
+        /// The first byte each sent: 0x16 opens TLS, as DNS over HTTPS does.
+        var firstBytes: [UInt8] { lock.withLock { first } }
+
+        func stop() { listener.cancel() }
+
+        private func serve(_ connection: NWConnection) {
+            lock.withLock { count += 1 }
+            connection.start(queue: queue)
+            connection.receive(minimumIncompleteLength: 1, maximumLength: 65_536) { [weak self] data, _, _, _ in
+                if let byte = data?.first { self?.lock.withLock { self?.first.append(byte) } }
+                connection.cancel()
+            }
+        }
+    }
+
+    /// Waits up to 5 seconds for `condition`.
+    private func eventually(_ condition: () -> Bool) async throws -> Bool {
+        for _ in 0..<100 where !condition() { try await Task.sleep(for: .milliseconds(50)) }
+        return condition()
+    }
+
+    /// A CONNECT through `tunnel` to host:port: the status it answered, 0 when it closed without one.
+    private func connect(through tunnel: ProxyTunnel, to target: String) async throws -> Int {
+        let link = ProxyLink(NWConnection(host: "127.0.0.1", port: NWEndpoint.Port(rawValue: UInt16(tunnel.port))!, using: .tcp), queue: .global())
+        defer { link.cancel() }
+        try await link.open(timeout: 5)
+        let auth = Data("\(tunnel.username):\(tunnel.password)".utf8).base64EncodedString()
+        try await link.send(Data("CONNECT \(target) HTTP/1.1\r\nHost: \(target)\r\nProxy-Authorization: Basic \(auth)\r\n\r\n".utf8))
+        guard let (head, _) = try? await link.readHead() else { return 0 }
+        return head.split(separator: " ").dropFirst().first.flatMap { Int($0) } ?? 0
+    }
+
+    /// A name no one has, which only the resolver asked could answer.
+    private func unknownName() -> String { "zz-\(UUID().uuidString.lowercased()).example.com" }
 
     private func manual(_ kind: ProxyServer.Kind, port: Int, bypass: [String] = []) -> ProxySetting {
         ProxySetting(mode: .manual, kind: kind, host: "127.0.0.1", port: port, bypass: bypass)
@@ -604,6 +677,217 @@ struct ProfileProxyTests {
         ProxySettings.set(ProxySetting(mode: .manual, kind: .http, host: "127.0.0.1", port: 7890), for: Profile.defaultID)
         #expect(ProfileProxy.report(profiles: [Profile.defaultID]) == "manual http 127.0.0.1:7890, 0 bypass rules")
         ProxySignIns.set(nil, for: Profile.defaultID)
+    }
+
+    // MARK: Secure DNS (#996)
+
+    @Test func secureDNSAsksOnlyItsResolverAndFailsClosed() async throws {
+        let resolver = try await LocalResolver()
+        defer { resolver.stop() }
+        // As the services are given: a name, and the addresses it's known at.
+        let given = SecureDNSResolver(url: URL(string: "https://doh.zigzag-test.example:\(resolver.port)/dns-query")!, addresses: ["127.0.0.1"])
+        let tunnel = try ProxyTunnel(source: PacSource(data: "function FindProxyForURL() { return 'DIRECT'; }", url: nil, mandatory: false),
+                                     bypassingLoopback: false, ignoringSystemProxies: true, resolver: given)
+        defer { tunnel.stop() }
+        // The name is asked of the resolver, over TLS; it gives no answer, so the page fails rather than look it up plainly.
+        #expect(try await connect(through: tunnel, to: "\(unknownName()):443") == 502)
+        #expect(resolver.connections > 0)
+        #expect(resolver.firstBytes.allSatisfy { $0 == 0x16 } && !resolver.firstBytes.isEmpty)
+
+        // With none, the same tunnel kind never asks it.
+        let before = resolver.connections
+        let plain = try ProxyTunnel(source: PacSource(data: "function FindProxyForURL() { return 'DIRECT'; }", url: nil, mandatory: false),
+                                    bypassingLoopback: false, ignoringSystemProxies: true)
+        defer { plain.stop() }
+        _ = try await connect(through: plain, to: "\(unknownName()):443")
+        #expect(resolver.connections == before)
+        // This Mac's names, .local ones and addresses are never asked of it.
+        for host in ["localhost", "printer.local", "Printer.Local.", "192.168.1.1", "::1"] { #expect(!ProxyTunnel.usesSecureDNS(host), "\(host)") }
+        #expect(ProxyTunnel.usesSecureDNS("example.com"))
+    }
+
+    @Test func secureDNSCarriesThePagesOnSystemAndDirect() async throws {
+        let resolver = try await LocalResolver()
+        defer { resolver.stop() }
+        let scratch = Scratch()
+        let profile = UUID()
+        defer { scratch.done(profile) }
+        let store = WKWebsiteDataStore.nonPersistent()
+        ProfileProxy.follow(store, profile: profile)
+        ProxySettings.setSecureDNS(SecureDNSSetting(mode: .custom, custom: "https://127.0.0.1:\(resolver.port)/dns-query"), for: profile)
+        // System, with no proxy in the Mac's settings: through the tunnel.
+        #expect(ProfileProxy.secureDNSState(of: profile) == .inUse)
+        #expect(store.proxyConfigurations.count == 1)
+        #expect(try await title(loading: URL(string: "http://\(unknownName())/")!, in: store) != "through")
+        #expect(try await eventually { resolver.connections > 0 })
+
+        ProxySettings.set(ProxySetting(mode: .direct), for: profile)
+        #expect(ProfileProxy.secureDNSState(of: profile) == .inUse)
+        let before = resolver.connections
+        #expect(try await title(loading: URL(string: "http://\(unknownName())/")!, in: store) != "through")
+        #expect(try await eventually { resolver.connections > before })
+        #expect(ProxyCheck.route(for: URL(string: "https://example.com/")!, in: store) == nil)
+    }
+
+    @Test func offLeavesPagesAsTheyWere() async throws {
+        let resolver = try await LocalResolver()
+        defer { resolver.stop() }
+        let scratch = Scratch()
+        let profile = UUID()
+        defer { scratch.done(profile) }
+        let store = WKWebsiteDataStore.nonPersistent()
+        ProfileProxy.follow(store, profile: profile)
+        #expect(ProxySettings.secureDNS(for: profile) == SecureDNSSetting())
+        #expect(ProfileProxy.secureDNSState(of: profile) == .off)
+        #expect(store.proxyConfigurations.isEmpty)
+        #expect(SecureDNSRoutes.proxies(for: profile) == nil)
+        // Custom with no address yet is off too.
+        ProxySettings.setSecureDNS(SecureDNSSetting(mode: .custom), for: profile)
+        #expect(ProfileProxy.secureDNSState(of: profile) == .noAddress)
+        #expect(store.proxyConfigurations.isEmpty)
+        // On, then off again: nothing of its own, and nothing kept.
+        ProxySettings.setSecureDNS(SecureDNSSetting(mode: .custom, custom: "https://127.0.0.1:\(resolver.port)/dns-query"), for: profile)
+        #expect(store.proxyConfigurations.count == 1)
+        ProxySettings.setSecureDNS(SecureDNSSetting(), for: profile)
+        #expect(store.proxyConfigurations.isEmpty)
+        #expect(SecureDNSRoutes.proxies(for: profile) == nil)
+        #expect(ProxySettings.defaults.object(forKey: ProfileKey.secureDNS.name(in: profile)) == nil)
+        // Direct is the plain direct tunnel, as before: the resolver is never asked.
+        ProxySettings.set(ProxySetting(mode: .direct), for: profile)
+        #expect(store.proxyConfigurations.count == 1)
+        let before = resolver.connections
+        _ = try await title(loading: URL(string: "http://\(unknownName())/")!, in: store)
+        #expect(resolver.connections == before)
+        #expect(ProfileProxy.configurations(for: ProxySetting(mode: .direct), signIn: nil).key.hasPrefix("direct "))
+        #expect(ProfileProxy.configurations(for: ProxySetting(), signIn: nil).key == "system")
+    }
+
+    @Test func aProxyThatLooksNamesUpTakesOver() async throws {
+        let http = try await LocalProxy()
+        defer { http.stop() }
+        let scratch = Scratch()
+        let work = try await Workspace()
+        defer { work.cleanUp(); scratch.done(work.profile.id) }
+        let id = work.profile.id
+        let store = work.profile.store
+        ProxySettings.setSecureDNS(SecureDNSSetting(mode: .quad9), for: id)
+        #expect(ProfileProxy.secureDNSState(of: id) == .inUse)
+        let rows = ProxySettingsRows()
+        rows.show(profile: id)
+        #expect(!rows.dnsRow.detailText.contains("doesn’t apply"))
+
+        // The Mac's own proxy, on System: it looks names up, and nothing is tunneled.
+        ProfileProxy.systemProxySettings = { ["HTTPSEnable": 1, "HTTPSProxy": "127.0.0.1", "HTTPSPort": 7890] }
+        ProfileProxy.macSettingsChanged()
+        #expect(ProfileProxy.secureDNSState(of: id) == .macProxy)
+        #expect(store.proxyConfigurations.isEmpty)
+        #expect(SecureDNSRoutes.proxies(for: id) == nil)
+        #expect(rows.dnsRow.detailText.contains("doesn’t apply"))
+        ProfileProxy.systemProxySettings = { [:] }
+        ProfileProxy.macSettingsChanged()
+        #expect(store.proxyConfigurations.count == 1)
+
+        // Manual: the server looks names up.
+        ProxySettings.set(manual(.http, port: http.port), for: id)
+        #expect(ProfileProxy.secureDNSState(of: id) == .manualProxy)
+        #expect(SecureDNSRoutes.proxies(for: id) == nil)
+        #expect(rows.dnsRow.detailText.contains("doesn’t apply"))
+        #expect(try await title(loading: URL(string: "http://manual-dns.zigzag-test.invalid/")!, in: store) == "through")
+
+        // An extension's proxy in control: the same.
+        ProxySettings.set(ProxySetting(mode: .direct), for: id)
+        try await work.set(port: http.port)
+        guard case .extensionProxy = ProfileProxy.secureDNSState(of: id) else { Issue.record("not the extension's"); return }
+        #expect(SecureDNSRoutes.proxies(for: id) == nil)
+        #expect(rows.dnsRow.detailText.contains("doesn’t apply"))
+        work.profile.installs.setEnabled(work.id, false)
+        #expect(ProfileProxy.secureDNSState(of: id) == .inUse)
+    }
+
+    @Test func zigzagsOwnFetchesTakeSecureDNS() async throws {
+        let resolver = try await LocalResolver()
+        defer { resolver.stop() }
+        let scratch = Scratch()
+        let profile = UUID()
+        defer { scratch.done(profile) }
+        let store = WKWebsiteDataStore.nonPersistent()
+        ProfileProxy.follow(store, profile: profile)
+        let fetcher = SuggestionFetcher()
+        fetcher.profile = profile
+        #expect(fetcher.debugSessionProxies.isEmpty)
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-dns-live-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let live = LiveFolders(file: folder, library: .shared)
+        #expect(live.fetcher(for: profile) === live.fetcher)
+        let unchanged = URLSessionConfiguration.ephemeral
+        unchanged.followsSecureDNS(of: profile)
+        #expect(unchanged.proxyConfigurations.isEmpty)
+        #expect(SecureDNSRoutes.cookielessSession(for: profile) === URLSession.cookieless)
+
+        ProxySettings.setSecureDNS(SecureDNSSetting(mode: .custom, custom: "https://127.0.0.1:\(resolver.port)/dns-query"), for: profile)
+        let route = try #require(SecureDNSRoutes.proxies(for: profile)).map(\.debugDescription)
+        #expect(route == store.proxyConfigurations.map(\.debugDescription))
+        // Suggestions, a private window's too, live folders, and every session that takes the profile's route.
+        #expect(fetcher.debugSessionProxies.map(\.debugDescription) == route)
+        fetcher.isPrivate = true
+        #expect(fetcher.debugSessionProxies.map(\.debugDescription) == route)
+        #expect(live.fetcher(for: profile).session.configuration.proxyConfigurations.map(\.debugDescription) == route)
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.followsSecureDNS(of: profile)
+        #expect(configuration.proxyConfigurations.map(\.debugDescription) == route)
+        // A fetch's name goes to the resolver, and fails with it.
+        _ = try? await SecureDNSRoutes.cookielessSession(for: profile).data(for: URLRequest(url: URL(string: "https://\(unknownName())/")!, timeoutInterval: 3))
+        #expect(try await eventually { resolver.connections > 0 })
+        // Icons, dark pages and the rest take the store's proxies: the same route.
+        let before = resolver.connections
+        let icons = URLSession(configuration: FaviconStore.makeConfiguration(proxies: store.proxyConfigurations))
+        defer { icons.invalidateAndCancel() }
+        _ = try? await icons.data(for: URLRequest(url: URL(string: "https://\(unknownName())/favicon.ico")!, timeoutInterval: 3))
+        #expect(try await eventually { resolver.connections > before })
+    }
+
+    @Test func theSecureDNSSettingSurvivesARelaunch() throws {
+        let scratch = Scratch()
+        let profile = UUID()
+        defer { scratch.done(profile) }
+        let setting = SecureDNSSetting(mode: .custom, custom: "https://dns.example/dns-query")
+        ProxySettings.setSecureDNS(setting, for: profile)
+        ProxySettings.defaults.synchronize()
+        let again = try #require(UserDefaults(suiteName: scratch.suite))
+        let data = try #require(again.data(forKey: ProfileKey.secureDNS.name(in: profile)))
+        #expect(try JSONDecoder().decode(SecureDNSSetting.self, from: data) == setting)
+        // A fresh store for the profile takes it before any page loads.
+        let store = WKWebsiteDataStore.nonPersistent()
+        ProfileProxy.follow(store, profile: profile)
+        #expect(store.proxyConfigurations.count == 1)
+        // One from a later Zigzag, with a mode this one doesn't know, reads as off.
+        let later = Data(#"{"mode":"odoh","custom":"","more":1}"#.utf8)
+        #expect(try JSONDecoder().decode(SecureDNSSetting.self, from: later) == SecureDNSSetting())
+    }
+
+    @Test func customAddressesAreChecked() {
+        #expect(SecureDNSSetting.validURL("https://dns.example/dns-query")?.absoluteString == "https://dns.example/dns-query")
+        #expect(SecureDNSSetting.validURL(" https://127.0.0.1:8443/dns-query ") != nil)
+        for bad in ["", "dns.example", "http://dns.example/dns-query", "https://", "https://me:pw@dns.example/", "https://dns example/", "https://dns.example:99999/"] {
+            #expect(SecureDNSSetting.validURL(bad) == nil, "\(bad)")
+        }
+        #expect(SecureDNSSetting(mode: .custom, custom: "http://dns.example").resolver == nil)
+        #expect(SecureDNSSetting(mode: .cloudflare).resolver == .cloudflare)
+        #expect(SecureDNSResolver.cloudflare.addresses.contains("1.1.1.1"))
+    }
+
+    @Test func theReportSaysTheSecureDNSModeNeverTheAddress() {
+        let scratch = Scratch()
+        let other = UUID()
+        defer { scratch.done(Profile.defaultID, other) }
+        #expect(ProfileProxy.secureDNSReport(profiles: [Profile.defaultID, other]) == "off")
+        ProxySettings.setSecureDNS(SecureDNSSetting(mode: .cloudflare), for: Profile.defaultID)
+        ProxySettings.setSecureDNS(SecureDNSSetting(mode: .custom, custom: "https://dns.corp.example/dns-query"), for: other)
+        ProxySettings.set(manual(.http, port: 7890), for: other)
+        let report = ProfileProxy.secureDNSReport(profiles: [Profile.defaultID, other])
+        #expect(report == "cloudflare; another profile custom, not in use: the manual proxy")
+        #expect(!report.contains("corp"))
+        ProxySettings.set(ProxySetting(), for: other)
     }
 }
 

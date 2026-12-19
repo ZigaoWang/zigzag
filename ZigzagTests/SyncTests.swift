@@ -1220,7 +1220,7 @@ extension SyncLibrary {
     /// A profile's proxy is about this Mac's network (#996): it stays here, and its sign-in never leaves the Keychain.
     @Test func aProfilesProxyStaysOnEachMac() throws {
         let work = UUID()
-        for key in [ProfileKey.proxy.rawValue, ProfileKey.proxy.name(in: work)] {
+        for key in [ProfileKey.proxy.rawValue, ProfileKey.proxy.name(in: work), ProfileKey.secureDNS.rawValue, ProfileKey.secureDNS.name(in: work)] {
             #expect(!SyncPreferences.owner(key).carried, "\(key)")
             #expect(!ZigzagBackup.settingOwner(key).carried, "\(key)")
         }
@@ -1229,6 +1229,7 @@ extension SyncLibrary {
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removeScratchSuite(suite) }
         defaults.set(Data(#"{"mode":"manual","kind":"http","host":"127.0.0.1","port":7890,"bypass":[]}"#.utf8), forKey: ProfileKey.proxy.name(in: work))
+        defaults.set(Data(#"{"mode":"custom","custom":"https://dns.example/dns-query"}"#.utf8), forKey: ProfileKey.secureDNS.name(in: work))
         defaults.set(true, forKey: "AskBeforeQuitting")
         #expect(SyncPreferences.read(from: defaults, profiles: [Profile.defaultID, work]).keys.sorted() == ["AskBeforeQuitting"])
         #expect(Set(ZigzagBackup.settings(from: defaults, profiles: [Profile.defaultID, work]).values.keys) == ["AskBeforeQuitting"])

@@ -125,9 +125,9 @@ struct SettingsPageTests {
         settings.layoutSubtreeIfNeeded()
         let rows = settings.debugProxyRows
         let id = rows.profile
-        // System: the mode alone, its switch at the row's end like every row's control.
+        // System: the mode alone, and Secure DNS; its switch at the row's end like every row's control.
         let shown = rows.group.rows.filter { !$0.isHidden }
-        #expect(shown.count == 1 && shown.first === rows.modeRow)
+        #expect(shown.count == 2 && shown.first === rows.modeRow && shown.last === rows.dnsRow)
         let edge = rows.modeRow.bounds.width - Tokens.Page.groupPad
         #expect(rows.modeRow.control.frame.maxX == edge)
         #expect(rows.modeRow.detailText == "Pages use your Mac’s network settings.")
@@ -136,7 +136,7 @@ struct SettingsPageTests {
         rows.debugMode.onChange?(2)
         settings.layoutSubtreeIfNeeded()
         #expect(ProxySettings.setting(for: id).mode == .manual)
-        #expect(rows.group.rows.filter { !$0.isHidden }.count == 6)
+        #expect(rows.group.rows.filter { !$0.isHidden }.count == 7)
         #expect(rows.serverRow.detailText == "Until a server is entered, pages use your Mac’s network settings.")
         // The host and port side by side at the row's end, the gap between them the stack's.
         let host = rows.debugHost.frame, port = rows.debugPort.frame
@@ -170,6 +170,66 @@ struct SettingsPageTests {
         // Find a setting reaches it.
         settings.debugFind("socks")
         #expect(settings.debugFound.contains("Proxy"))
+    }
+
+    @Test func theNetworkPaneShowsSecureDNS() throws {
+        let suite = "SettingsPageTests-\(UUID().uuidString)"
+        let saved = ProxySettings.defaults
+        let savedMac = ProfileProxy.systemProxySettings
+        ProxySettings.defaults = try #require(UserDefaults(suiteName: suite))
+        ProfileProxy.systemProxySettings = { [:] }
+        defer {
+            ProxySettings.setSecureDNS(SecureDNSSetting(), for: Profile.defaultID)
+            ProxySettings.set(ProxySetting(), for: Profile.defaultID)
+            ProxySettings.defaults.removeScratchSuite(suite)
+            ProxySettings.defaults = saved
+            ProfileProxy.systemProxySettings = savedMac
+        }
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1040, height: 776), styleMask: [.borderless], backing: .buffered, defer: false)
+        let settings = SettingsView(pane: .network)
+        settings.frame = NSRect(x: 0, y: 0, width: 1040, height: 776)
+        window.contentView?.addSubview(settings)
+        settings.layoutSubtreeIfNeeded()
+        let rows = settings.debugProxyRows
+        let id = rows.profile
+        let edge = rows.dnsRow.bounds.width - Tokens.Page.groupPad
+        #expect(rows.dnsRow.control.frame.maxX == edge)
+        #expect(rows.debugDNS.options.map(\.title) == ["Off", "Cloudflare", "Google", "Quad9", "Custom"])
+        #expect(rows.dnsRow.detailText == "Pages look up addresses with your Mac’s DNS settings.")
+        #expect(rows.dnsAddressRow.isHidden)
+
+        rows.debugChooseDNS(.cloudflare)
+        #expect(ProxySettings.secureDNS(for: id).mode == .cloudflare)
+        #expect(rows.dnsRow.detailText == "Pages and Zigzag’s own requests look up addresses with Cloudflare, encrypted. If it can’t be reached, pages don’t load.")
+
+        // Custom: its address row, an address it can't use marked and not kept.
+        rows.debugChooseDNS(.custom)
+        settings.layoutSubtreeIfNeeded()
+        #expect(!rows.dnsAddressRow.isHidden)
+        #expect(rows.dnsRow.detailText == "Until an address is entered, Secure DNS is off.")
+        rows.debugDNSAddress.stringValue = "http://dns.example/dns-query"
+        rows.debugCommitDNSAddress()
+        #expect(rows.debugDNSAddress.isInvalid)
+        #expect(ProxySettings.secureDNS(for: id).custom.isEmpty)
+        #expect(rows.dnsAddressRow.detailText == "Enter an https address, like https://dns.example/dns-query.")
+        rows.debugDNSAddress.stringValue = "https://dns.example/dns-query"
+        rows.debugCommitDNSAddress()
+        #expect(!rows.debugDNSAddress.isInvalid && rows.dnsAddressRow.detailText.isEmpty)
+        #expect(ProxySettings.secureDNS(for: id) == SecureDNSSetting(mode: .custom, custom: "https://dns.example/dns-query"))
+        #expect(rows.dnsRow.detailText.contains("dns.example"))
+        let field = rows.debugDNSAddress.frame
+        #expect(rows.dnsAddressRow.control.frame.maxX == edge && field.height == Tokens.Page.controlHeight)
+
+        // Manual: the server looks names up, and it says so.
+        rows.debugMode.selectedIndex = 2
+        rows.debugMode.onChange?(2)
+        rows.debugHost.stringValue = "127.0.0.1"
+        rows.debugPort.stringValue = "7890"
+        rows.debugCommitServer()
+        #expect(rows.dnsRow.detailText == "The proxy server looks up addresses, so Secure DNS doesn’t apply.")
+        // Find a setting reaches it.
+        settings.debugFind("doh")
+        #expect(settings.debugFound.contains("Secure DNS"))
     }
 
     @Test func onlyItsOwnAddressIsSettings() {
