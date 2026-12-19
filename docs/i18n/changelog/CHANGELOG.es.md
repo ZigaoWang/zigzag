@@ -10,6 +10,9 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Ajustes › Atajos ahora muestra Marcadores › Añadir página a marcadores…, así que puedes asignarle un atajo; no trae ninguno y antes no aparecía hasta tener uno. ([#1001](https://github.com/ZigaoWang/zigzag/issues/1001))
 
 
+### Nuevo
+- Al arrastrar una fila en la barra lateral, la rueda del ratón o el trackpad ahora desplazan la lista bajo el puntero, en su propia ventana o en otra sobre la que arrastres, y la línea sigue a las filas que quedan debajo. Sobre tus favoritos, los desplaza a ellos. Gracias a [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nuevo

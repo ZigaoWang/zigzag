@@ -10,6 +10,9 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Instellingen › Toetscombinaties toont nu Bladwijzers › Maak bladwijzer van pagina…, zodat je er een toetscombinatie aan kunt geven; standaard heeft het er geen, en tot nu toe stond het pas in de lijst als het er een had. ([#1001](https://github.com/ZigaoWang/zigzag/issues/1001))
 
 
+### Nieuw
+- Terwijl je een rij in de zijbalk sleept, scrollen het muiswiel en het trackpad nu de lijst onder de aanwijzer, in het eigen venster of in een ander venster waar je overheen sleept, en de lijn volgt de rijen die eronder komen. Boven je favorieten scrollen die in plaats daarvan. Met dank aan [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nieuw

@@ -10,6 +10,9 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Ajustes › Atalhos agora lista Marcadores › Adicionar página aos marcadores…, para você poder dar um atalho a ele; ele não vem com nenhum e antes só aparecia depois de ter um. ([#1001](https://github.com/ZigaoWang/zigzag/issues/1001))
 
 
+### Novo
+- Ao arrastar uma linha na barra lateral, a roda do mouse ou o trackpad agora rolam a lista sob o ponteiro, na própria janela ou em outra janela sobre a qual você arrasta, e a linha acompanha as linhas que ficam embaixo. Sobre os favoritos, são eles que rolam. Obrigado a [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
+
 ## [1.1.0] - 2026-12-18
 
 ### Novo

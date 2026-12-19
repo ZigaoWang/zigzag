@@ -10,6 +10,9 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Impostazioni › Scorciatoie ora elenca Segnalibri › Aggiungi pagina ai segnalibri…, così puoi assegnargli una scorciatoia; non ne ha nessuna di serie e prima non compariva finché non ne aveva una. ([#1001](https://github.com/ZigaoWang/zigzag/issues/1001))
 
 
+### Novità
+- Mentre trascini una riga nella barra laterale, la rotella del mouse o il trackpad ora fanno scorrere l’elenco sotto il puntatore, nella sua finestra o in un’altra su cui stai trascinando, e la linea segue le righe che arrivano sotto. Sopra i preferiti, scorrono quelli. Grazie a [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
+
 ## [1.1.0] - 2026-12-18
 
 ### Novità

@@ -10,6 +10,9 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Ustawienia › Skróty pokazują teraz Zakładki › Dodaj stronę do zakładek…, więc można przypisać temu skrót; domyślnie nie ma żadnego, a dotąd nie było go na liście, dopóki go nie miało. ([#1001](https://github.com/ZigaoWang/zigzag/issues/1001))
 
 
+### Nowe
+- Podczas przeciągania wiersza na pasku bocznym kółko myszy lub gładzik przewijają teraz listę pod wskaźnikiem, w jej oknie lub w innym oknie, nad którym przeciągasz, a linia podąża za wierszami, które się pod nim znajdą. Nad ulubionymi przewijają się one. Dzięki [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nowe

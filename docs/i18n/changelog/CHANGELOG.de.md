@@ -10,6 +10,9 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Einstellungen › Kurzbefehle listet jetzt Lesezeichen › Lesezeichen für Seite hinzufügen …, sodass du ihm einen Kurzbefehl geben kannst; ab Werk hat es keinen, und bisher stand es erst mit einem in der Liste. ([#1001](https://github.com/ZigaoWang/zigzag/issues/1001))
 
 
+### Neu
+- Während du eine Zeile in der Seitenleiste ziehst, scrollen Mausrad und Trackpad jetzt die Liste unter dem Zeiger, im eigenen Fenster oder in einem anderen, über das du ziehst, und die Linie folgt den Zeilen, die darunter kommen. Über den Favoriten scrollen sie stattdessen diese. Danke an [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
+
 ## [1.1.0] - 2026-12-18
 
 ### Neu

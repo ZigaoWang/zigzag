@@ -11,6 +11,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Settings › Shortcuts now lists Bookmarks › Bookmark Page…, so you can give it a shortcut; it ships with none, and it wasn't listed until it had one. ([#1001](https://github.com/ZigaoWang/zigzag/issues/1001))
 
 
+### New
+- While you drag a row in the sidebar, the mouse wheel or trackpad now scrolls the list under the pointer, in its own window or another window you're dragging over, and the line follows the rows that come under it. Over your favorites, it scrolls them instead. Thanks to [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
+
 ## [1.1.0] - 2026-12-18
 
 ### New

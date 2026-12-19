@@ -10,6 +10,9 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Ayarlar › Kısayollar artık Yer İşaretleri › Sayfayı Yer İşaretlerine Ekle… öğesini listeliyor, böylece ona bir kısayol verebilirsiniz; varsayılan kısayolu yok ve şimdiye kadar bir kısayolu olana dek listede görünmüyordu. ([#1001](https://github.com/ZigaoWang/zigzag/issues/1001))
 
 
+### Yeni Özellikler
+- Kenar çubuğunda bir satırı sürüklerken fare tekerleği veya trackpad artık işaretçinin altındaki listeyi kaydırır; kendi penceresinde de, üzerinden sürüklediğiniz başka bir pencerede de. Çizgi altına gelen satırları izler. Favorilerin üzerinde ise favoriler kayar. [datarip](https://github.com/datarip)’ye teşekkürler. ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
+
 ## [1.1.0] - 2026-12-18
 
 ### Yeni Özellikler

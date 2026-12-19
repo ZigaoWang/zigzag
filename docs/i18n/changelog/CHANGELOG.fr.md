@@ -10,6 +10,9 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Réglages › Raccourcis liste désormais Signets › Ajouter la page aux signets…, pour pouvoir lui donner un raccourci ; il n’en a aucun par défaut et n’apparaissait pas avant d’en avoir un. ([#1001](https://github.com/ZigaoWang/zigzag/issues/1001))
 
 
+### Nouveautés
+- Quand vous faites glisser une ligne dans la barre latérale, la molette de la souris ou le trackpad fait maintenant défiler la liste sous le pointeur, dans sa fenêtre ou dans une autre fenêtre survolée, et la ligne suit les lignes qui passent dessous. Au-dessus de vos favoris, ce sont eux qui défilent. Merci à [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nouveautés
