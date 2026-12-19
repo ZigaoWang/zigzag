@@ -421,6 +421,8 @@ final class SidebarListView: NSView {
     /// The same pointer in the window, which stays put when the list scrolls under it. A wheel or trackpad scroll
     /// moves the list and reads the drop again here.
     private var lastDragWindowPoint: NSPoint?
+    /// The last pointer event of the drag, replayed after a wheel step so the target is read as a move there reads it.
+    private var lastDragEvent: NSEvent?
     /// Wheel input has the tree: the edge's own scroll waits this long after the last step before taking over again.
     private var scrollQuietUntil: CFTimeInterval = 0
     private var scrollQuietWork: DispatchWorkItem?
@@ -2753,6 +2755,7 @@ final class SidebarListView: NSView {
         // Where it was picked up is the first place it resolves to, so letting go without moving changes nothing.
         let point = convert(event.locationInWindow, from: nil)
         lastDragWindowPoint = event.locationInWindow
+        lastDragEvent = event
         lastDragPoint = point
         drag?.grabX = point.x
         drag?.pointX = point.x
@@ -3197,6 +3200,7 @@ final class SidebarListView: NSView {
             return
         }
         lastDragWindowPoint = event.locationInWindow
+        lastDragEvent = event
         let wheelRecent = CACurrentMediaTime() < scrollQuietUntil
         moveTick &+= 1
         #if DEBUG
@@ -3435,22 +3439,6 @@ final class SidebarListView: NSView {
         }
     }
 
-    /// Reads the drag's target again after the list moved under the pointer, and draws its line there. Scrolling
-    /// changes no row or layout, so this does not rebuild the list or its snapshots: the snapshot already holds every
-    /// row's frame, and a large space scrolls without rebuilding its thousands of rows on every step.
-    private func refreshDrag(at point: NSPoint) {
-        guard var live = drag else { return }
-        let target = resolved(at: point, dragging: live)
-        live.targetSection = target.section
-        live.targetIndex = target.index
-        live.drop = target.drop
-        live.folderTarget = if case .onto(.folder(let id))? = target.drop?.place { id } else { nil }
-        live.groupTarget = if case .onto(.tabGroup(let id))? = target.drop?.place { id } else { nil }
-        self.drag = live
-        showFolderTarget(live.folderTarget ?? live.groupTarget)
-        placeLine()
-    }
-
     /// A wheel or trackpad step during a drag: the list moves under the pointer by that much, and the line and the
     /// drop are read again where the pointer now sits. The pointer and the carried copy stay put.
     private func dragScrolled(_ event: NSEvent) {
@@ -3488,9 +3476,8 @@ final class SidebarListView: NSView {
         clip.scroll(to: NSPoint(x: clip.bounds.origin.x, y: y))
         scroll.reflectScrolledClipView(clip)
         cancelEdgeAutoscroll()
-        let point = convert(windowPoint, from: nil)
-        lastDragPoint = point
-        refreshDrag(at: point)
+        // The same resolve as a move to where the pointer is, so splits, shut folders and the carried rows act alike.
+        if let last = lastDragEvent { dragMoved(to: last) }
     }
 
     /// The cards' grid under a window point, this window's favorites or the pinned tiles below them: the two are one
@@ -3530,12 +3517,8 @@ final class SidebarListView: NSView {
             MainActor.assumeIsolated {
                 guard let self else { return }
                 self.scrollQuietUntil = 0
-                guard self.drag != nil, let windowPoint = self.lastDragWindowPoint else { return }
-                let point = self.convert(windowPoint, from: nil)
-                if self.scrollDuringDrag(at: point) {
-                    self.lastDragPoint = point
-                    self.refreshDrag(at: point)
-                }
+                guard self.drag != nil, let last = self.lastDragEvent else { return }
+                self.dragMoved(to: last)
             }
         }
         scrollQuietWork = work
@@ -3607,6 +3590,7 @@ final class SidebarListView: NSView {
         springFolderID = nil
         lastDragPoint = nil
         lastDragWindowPoint = nil
+        lastDragEvent = nil
         scrollQuietWork?.cancel()
         scrollQuietWork = nil
         scrollQuietUntil = 0

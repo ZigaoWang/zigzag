@@ -245,3 +245,36 @@ extension DragScrollTests {
         #expect(afterBottom > afterTop, "the bottom edge scrolls down over a row: \(afterTop) -> \(afterBottom)")
     }
 }
+
+
+extension DragScrollTests {
+    /// A wheel step reads the target as a move to the same place does, and back over the carried row takes nothing.
+    @Test func aScrollResolvesAsAMoveToThePointerDoes() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let (controller, manager, space, _) = try tallList()
+        defer { manager.invalidate(); controller.window?.close() }
+        let list = controller.sidebar.list
+        let window = try #require(controller.window)
+        let order = Library.shared.bookmarks(in: space).map(\.id)
+        let row = try #require(list.debugRows().first { $0.0 == "pin:P3" })
+        let home = NSPoint(x: row.1.midX, y: window.frame.height - row.1.midY)
+
+        let finger = TouchCarry()
+        TouchCarry.starting = finger
+        defer { finger.cancel() }
+        #expect(list.debugBeginDrag("pin:P3"))
+        list.debugDragScroll(by: -80)
+        let scrolled = (list.debugDragDropIndex(), list.debugDragSection(), list.debugInsertionLine)
+        finger.move(to: home)
+        #expect(list.debugDragDropIndex() == scrolled.0)
+        #expect(list.debugDragSection() == scrolled.1)
+        #expect(list.debugInsertionLine == scrolled.2)
+
+        list.debugDragScroll(by: 80)
+        #expect(list.debugDragDropIndex() == nil, "over the carried row nothing takes the drop")
+        #expect(list.debugInsertionLine == nil)
+        finger.release(at: home)
+        #expect(Library.shared.bookmarks(in: space).map(\.id) == order, "nothing moved")
+    }
+}
