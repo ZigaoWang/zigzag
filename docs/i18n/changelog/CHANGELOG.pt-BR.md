@@ -4,6 +4,9 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
+### Corrigido
+- Quando o servidor de DNS seguro de um perfil não pode ser alcançado, as páginas agora falham em poucos segundos em vez de uns 30, e a página de erro diz isso, nomeia o servidor e aponta para Ajustes › Rede. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
+
 ## [1.1.0] - 2026-12-18
 
 ### Novo

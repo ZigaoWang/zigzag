@@ -4,6 +4,9 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
+### Behoben
+- Ist der Server für sicheres DNS eines Profils nicht erreichbar, schlagen Seiten jetzt nach wenigen Sekunden fehl statt nach etwa 30, und die Fehlerseite sagt das, nennt den Server und verweist auf „Einstellungen“ › „Netzwerk“. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
+
 ## [1.1.0] - 2026-12-18
 
 ### Neu

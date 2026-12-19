@@ -4,6 +4,9 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
+### Düzeltmeler
+- Bir profilin Güvenli DNS sunucusuna ulaşılamadığında sayfalar artık yaklaşık 30 saniye yerine birkaç saniyede başarısız oluyor; hata sayfası bunu söylüyor, sunucunun adını veriyor ve Ayarlar › Ağ’ı gösteriyor. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
+
 ## [1.1.0] - 2026-12-18
 
 ### Yeni Özellikler

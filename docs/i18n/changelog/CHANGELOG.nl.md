@@ -4,6 +4,9 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
+### Opgelost
+- Als de beveiligde DNS-server van een profiel niet bereikbaar is, mislukken pagina’s nu binnen een paar seconden in plaats van na zo’n 30, en de foutpagina zegt dat, noemt de server en verwijst naar Instellingen › Netwerk. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nieuw

@@ -4,6 +4,9 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ## [Unreleased]
 
+### Correzioni
+- Quando il server DNS sicuro di un profilo non è raggiungibile, le pagine ora non si caricano in pochi secondi invece che in circa 30, e la pagina di errore lo dice, nomina il server e rimanda a Impostazioni › Rete. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
+
 ## [1.1.0] - 2026-12-18
 
 ### Novità

@@ -4,6 +4,9 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
+### Corrections
+- Quand le serveur DNS sécurisé d’un profil est injoignable, les pages échouent désormais en quelques secondes au lieu d’environ 30, et la page d’erreur le dit, nomme le serveur et renvoie à Réglages › Réseau. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nouveautés

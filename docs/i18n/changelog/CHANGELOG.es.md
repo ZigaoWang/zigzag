@@ -4,6 +4,9 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ## [Unreleased]
 
+### Correcciones
+- Cuando no se puede conectar con el servidor de DNS seguro de un perfil, las páginas ahora fallan en unos segundos en vez de unos 30, y la página de error lo dice, nombra el servidor y remite a Ajustes › Red. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nuevo

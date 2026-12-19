@@ -5,6 +5,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
+### Fixed
+- When a profile’s Secure DNS server can’t be reached, pages now fail within a few seconds instead of about 30, and the error page says so, names the server and points to Settings › Network. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
+
 ## [1.1.0] - 2026-12-18
 
 ### New

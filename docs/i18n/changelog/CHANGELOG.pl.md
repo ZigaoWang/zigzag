@@ -4,6 +4,9 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
+### Naprawiono
+- Gdy nie można połączyć się z serwerem bezpiecznego DNS profilu, strony kończą się teraz błędem po kilku sekundach zamiast po około 30, a strona błędu mówi o tym, podaje nazwę serwera i wskazuje Ustawienia › Sieć. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nowe
