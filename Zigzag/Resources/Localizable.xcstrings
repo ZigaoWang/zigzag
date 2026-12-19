@@ -843,6 +843,89 @@
         }
       }
     },
+    "%@’s proxy looks up addresses, so Secure DNS doesn’t apply." : {
+      "comment" : "Under Secure DNS in Settings › Network while an extension sets the proxy. The placeholder is the extension's name, like FoxyProxy.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Proxy von %@ sucht die Adressen, daher gilt sicheres DNS nicht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El proxy de %@ busca las direcciones, así que el DNS seguro no se aplica."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le proxy de %@ recherche les adresses, donc le DNS sécurisé ne s’applique pas."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il proxy di %@ cerca gli indirizzi, quindi il DNS sicuro non si applica."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@のプロキシがアドレスを調べるため、セキュアDNSは適用されません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@의 프록시가 주소를 찾으므로 보안 DNS가 적용되지 않습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De proxy van %@ zoekt de adressen op, dus beveiligde DNS geldt niet."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresy wyszukuje proxy %@, więc bezpieczny DNS nie działa."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O proxy de %@ busca os endereços, então o DNS seguro não se aplica."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Адреса ищет прокси %@, поэтому безопасный DNS не действует."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresleri %@ proxy’si arar, bu yüzden Güvenli DNS geçerli olmaz."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由 %@ 的代理查找地址，所以安全 DNS 不适用。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由 %@ 的代理查詢位址，所以安全 DNS 不適用。"
+          }
+        }
+      }
+    },
     "%lld changed" : {
       "comment" : "Under “Restore Zigzag’s sites” in Settings › Search: how many of Zigzag's own sites you changed.",
       "localizations" : {
@@ -3648,6 +3731,172 @@
         }
       }
     },
+    "dns doh resolver encrypted privacy cloudflare google quad9" : {
+      "comment" : "Words that find the Secure DNS setting with Find a setting in Settings. Add your language's words for them. Not shown.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dns doh resolver encrypted privacy cloudflare google quad9 verschlüsselt namensauflösung datenschutz"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dns doh resolver encrypted privacy cloudflare google quad9 cifrado resolución privacidad"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dns doh resolver encrypted privacy cloudflare google quad9 chiffré résolution confidentialité"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dns doh resolver encrypted privacy cloudflare google quad9 cifrato risoluzione privacy"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dns doh resolver encrypted privacy cloudflare google quad9 暗号化 名前解決 プライバシー"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dns doh resolver encrypted privacy cloudflare google quad9 암호화 이름 확인 개인정보"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dns doh resolver encrypted privacy cloudflare google quad9 versleuteld privacy"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dns doh resolver encrypted privacy cloudflare google quad9 szyfrowany prywatność"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dns doh resolver encrypted privacy cloudflare google quad9 criptografado privacidade"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dns doh resolver encrypted privacy cloudflare google quad9 шифрование конфиденциальность"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dns doh resolver encrypted privacy cloudflare google quad9 şifreli gizlilik"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dns doh resolver encrypted privacy cloudflare google quad9 加密 解析 隐私 域名"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dns doh resolver encrypted privacy cloudflare google quad9 加密 解析 隱私 網域"
+          }
+        }
+      }
+    },
+    "DNS server" : {
+      "comment" : "A setting in Settings › Network, with Secure DNS set to Custom: the https address of the DNS server.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DNS-Server"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Servidor DNS"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serveur DNS"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server DNS"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DNSサーバ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DNS 서버"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DNS-server"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serwer DNS"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Servidor DNS"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DNS-сервер"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DNS sunucusu"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DNS 服务器"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DNS 伺服器"
+          }
+        }
+      }
+    },
     "Don’t use the proxy for" : {
       "comment" : "A setting in Settings › Network, with Manual chosen: addresses that connect directly instead of through the proxy.",
       "localizations" : {
@@ -3810,6 +4059,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "請輸入主機名稱或 IP 位址，以及 1 到 65535 之間的埠。"
+          }
+        }
+      }
+    },
+    "Enter an https address, like https://dns.example/dns-query." : {
+      "comment" : "Under DNS server in Settings › Network when the address can't be used.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gib eine https-Adresse ein, etwa https://dns.example/dns-query."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribe una dirección https, como https://dns.example/dns-query."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisissez une adresse https, comme https://dns.example/dns-query."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inserisci un indirizzo https, come https://dns.example/dns-query."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "https://dns.example/dns-queryのようなhttpsのアドレスを入力してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "https://dns.example/dns-query와 같은 https 주소를 입력하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voer een https-adres in, zoals https://dns.example/dns-query."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wpisz adres https, na przykład https://dns.example/dns-query."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Digite um endereço https, como https://dns.example/dns-query."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Введите адрес https, например https://dns.example/dns-query."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "https://dns.example/dns-query gibi bir https adresi girin."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请输入 https 地址，例如 https://dns.example/dns-query。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請輸入 https 位址，例如 https://dns.example/dns-query。"
           }
         }
       }
@@ -4229,6 +4561,89 @@
         }
       }
     },
+    "Network in %@" : {
+      "comment" : "A heading in Settings › Network, with more than one profile: the proxy and Secure DNS the profile's pages use. The placeholder is a profile's name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Netzwerk in „%@“"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Red en %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réseau dans %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rete del profilo %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」のネットワーク"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@의 네트워크"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Netwerk voor %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sieć w profilu %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rede em %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сеть в профиле «%@»"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Profilinde Ağ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”的网络"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」的網路"
+          }
+        }
+      }
+    },
     "Nothing was changed and Zigzag didn’t restart. Check that your Mac has free space, then try again." : {
       "comment" : "Message of the sheet when Restore… in Settings › General couldn't start.",
       "localizations" : {
@@ -4478,6 +4893,89 @@
         }
       }
     },
+    "Pages and Zigzag’s own requests look up addresses with %@, encrypted. If it can’t be reached, pages don’t load." : {
+      "comment" : "Explanation under Secure DNS in Settings › Network while it's in use. The placeholder is the DNS service, like Cloudflare, or a server's name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seiten und die eigenen Anfragen von Zigzag suchen Adressen verschlüsselt über %@. Ist der Dienst nicht erreichbar, laden Seiten nicht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las páginas y las solicitudes propias de Zigzag buscan las direcciones con %@, cifradas. Si no se puede acceder a él, las páginas no cargan."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les pages et les requêtes de Zigzag recherchent les adresses avec %@, de façon chiffrée. S’il est injoignable, les pages ne se chargent pas."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le pagine e le richieste di Zigzag cercano gli indirizzi con %@, in modo cifrato. Se non è raggiungibile, le pagine non si caricano."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ページとZigzag自身のリクエストは、%@で暗号化してアドレスを調べます。接続できないときはページが読み込まれません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "페이지와 Zigzag 자체 요청이 %@을(를) 통해 암호화된 방식으로 주소를 찾습니다. 연결할 수 없으면 페이지가 로드되지 않습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pagina’s en de eigen verzoeken van Zigzag zoeken adressen versleuteld op via %@. Als die niet bereikbaar is, laden pagina’s niet."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strony i własne żądania aplikacji Zigzag wyszukują adresy przez %@, w sposób szyfrowany. Gdy nie da się z nim połączyć, strony się nie wczytują."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As páginas e as solicitações do próprio Zigzag buscam os endereços com %@, de forma criptografada. Se ele não puder ser acessado, as páginas não carregam."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Страницы и собственные запросы Zigzag ищут адреса через %@ в зашифрованном виде. Если он недоступен, страницы не загружаются."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sayfalar ve Zigzag’in kendi istekleri adresleri şifreli olarak %@ ile arar. Ona ulaşılamazsa sayfalar yüklenmez."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "网页和 Zigzag 自己的请求通过 %@ 加密查找地址。无法连接到它时，网页不会载入。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "網頁和 Zigzag 自己的請求會透過 %@ 加密查詢位址。無法連線到它時，網頁不會載入。"
+          }
+        }
+      }
+    },
     "Pages connect directly, even when your Mac’s settings name a proxy." : {
       "comment" : "Explanation under Proxy in Settings › Network with Direct chosen.",
       "localizations" : {
@@ -4723,6 +5221,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "網頁經由下方的伺服器連線。"
+          }
+        }
+      }
+    },
+    "Pages look up addresses with your Mac’s DNS settings." : {
+      "comment" : "Explanation under Secure DNS in Settings › Network with Off chosen.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seiten suchen Adressen mit den DNS-Einstellungen deines Mac."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las páginas buscan las direcciones con los ajustes de DNS de tu Mac."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les pages recherchent les adresses avec les réglages DNS de votre Mac."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le pagine cercano gli indirizzi con le impostazioni DNS del Mac."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ページはMacのDNS設定でアドレスを調べます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "페이지가 Mac의 DNS 설정으로 주소를 찾습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pagina’s zoeken adressen op met de DNS-instellingen van je Mac."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strony wyszukują adresy według ustawień DNS Twojego Maca."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As páginas buscam os endereços com os ajustes de DNS do seu Mac."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Страницы ищут адреса через настройки DNS вашего Mac."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sayfalar adresleri Mac’inizin DNS ayarlarıyla arar."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "网页使用 Mac 的 DNS 设置查找地址。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "網頁使用 Mac 的 DNS 設定查詢位址。"
           }
         }
       }
@@ -5059,89 +5640,6 @@
         }
       }
     },
-    "Proxy in %@" : {
-      "comment" : "A heading in Settings › Network, with more than one profile: the proxy the profile's pages go through. The placeholder is a profile's name.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proxy in „%@“"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proxy en %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proxy dans %@"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proxy del profilo %@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「%@」のプロキシ"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@의 프록시"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proxy voor %@"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proxy w profilu %@"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proxy em %@"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Прокси в профиле «%@»"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Profilinde Proxy"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%@”的代理"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「%@」的代理"
-          }
-        }
-      }
-    },
     "proxy socks http https vpn bypass direct" : {
       "comment" : "Words that find Settings › Network with Find a setting, separated by spaces. Add your language's words for them. Not shown.",
       "localizations" : {
@@ -5221,6 +5719,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "proxy socks http https vpn bypass direct 代理 網路 略過 直接"
+          }
+        }
+      }
+    },
+    "Secure DNS" : {
+      "comment" : "A setting in Settings › Network: which encrypted DNS server looks up the addresses of this profile's pages, or Off.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sicheres DNS"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DNS seguro"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DNS sécurisé"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DNS sicuro"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "セキュアDNS"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "보안 DNS"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beveiligde DNS"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bezpieczny DNS"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DNS seguro"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Безопасный DNS"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Güvenli DNS"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "安全 DNS"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "安全 DNS"
           }
         }
       }
@@ -5640,6 +6221,89 @@
         }
       }
     },
+    "The proxy server looks up addresses, so Secure DNS doesn’t apply." : {
+      "comment" : "Under Secure DNS in Settings › Network when Proxy is Manual.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Proxyserver sucht die Adressen, daher gilt sicheres DNS nicht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El servidor proxy busca las direcciones, así que el DNS seguro no se aplica."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le serveur proxy recherche les adresses, donc le DNS sécurisé ne s’applique pas."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il server proxy cerca gli indirizzi, quindi il DNS sicuro non si applica."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プロキシサーバがアドレスを調べるため、セキュアDNSは適用されません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "프록시 서버가 주소를 찾으므로 보안 DNS가 적용되지 않습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De proxyserver zoekt de adressen op, dus beveiligde DNS geldt niet."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresy wyszukuje serwer proxy, więc bezpieczny DNS nie działa."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O servidor proxy busca os endereços, então o DNS seguro não se aplica."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Адреса ищет прокси-сервер, поэтому безопасный DNS не действует."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresleri proxy sunucusu arar, bu yüzden Güvenli DNS geçerli olmaz."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由代理服务器查找地址，所以安全 DNS 不适用。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由代理伺服器查詢位址，所以安全 DNS 不適用。"
+          }
+        }
+      }
+    },
     "The username and password are kept in your Keychain on this Mac only." : {
       "comment" : "Explanation under the proxy's Username in Settings › Network.",
       "localizations" : {
@@ -6055,6 +6719,89 @@
         }
       }
     },
+    "Until an address is entered, Secure DNS is off." : {
+      "comment" : "Under Secure DNS in Settings › Network with Custom chosen and no address entered yet.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bis eine Adresse eingegeben ist, ist sicheres DNS aus."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hasta que escribas una dirección, el DNS seguro está desactivado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tant qu’aucune adresse n’est saisie, le DNS sécurisé est désactivé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finché non inserisci un indirizzo, il DNS sicuro è disattivato."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アドレスを入力するまで、セキュアDNSはオフです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "주소를 입력하기 전까지는 보안 DNS가 꺼져 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tot er een adres is ingevoerd, staat beveiligde DNS uit."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dopóki nie wpiszesz adresu, bezpieczny DNS jest wyłączony."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Até que um endereço seja digitado, o DNS seguro fica desativado."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пока адрес не введен, безопасный DNS выключен."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir adres girilene kadar Güvenli DNS kapalıdır."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输入地址之前，安全 DNS 处于关闭状态。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "輸入位址之前，安全 DNS 為關閉狀態。"
+          }
+        }
+      }
+    },
     "When off, a private window’s sidebar shows only its own tabs." : {
       "comment" : "Explanation under “Show Favorites and pinned tabs in private windows” in Settings › Privacy.",
       "localizations" : {
@@ -6134,6 +6881,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "關閉後，私密瀏覽視窗的側邊欄只會顯示它自己的分頁。"
+          }
+        }
+      }
+    },
+    "Your Mac’s proxy looks up addresses, so Secure DNS doesn’t apply. Choose Direct to use it." : {
+      "comment" : "Under Secure DNS in Settings › Network when Proxy is System and the Mac's settings name a proxy.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Proxy deines Mac sucht die Adressen, daher gilt sicheres DNS nicht. Wähle „Direkt“, um es zu verwenden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El proxy de tu Mac busca las direcciones, así que el DNS seguro no se aplica. Elige Directo para usarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le proxy de votre Mac recherche les adresses, donc le DNS sécurisé ne s’applique pas. Choisissez Direct pour l’utiliser."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il proxy del Mac cerca gli indirizzi, quindi il DNS sicuro non si applica. Scegli Diretto per usarlo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Macのプロキシがアドレスを調べるため、セキュアDNSは適用されません。使うには「直接」を選んでください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac의 프록시가 주소를 찾으므로 보안 DNS가 적용되지 않습니다. 사용하려면 직접을 선택하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De proxy van je Mac zoekt de adressen op, dus beveiligde DNS geldt niet. Kies Direct om het te gebruiken."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresy wyszukuje proxy Twojego Maca, więc bezpieczny DNS nie działa. Wybierz Bezpośrednio, aby go używać."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O proxy do seu Mac busca os endereços, então o DNS seguro não se aplica. Escolha Direto para usá-lo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Адреса ищет прокси вашего Mac, поэтому безопасный DNS не действует. Выберите «Напрямую», чтобы использовать его."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresleri Mac’inizin proxy’si arar, bu yüzden Güvenli DNS geçerli olmaz. Kullanmak için Doğrudan’ı seçin."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由 Mac 的代理查找地址，所以安全 DNS 不适用。要使用它，请选择“直连”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由 Mac 的代理查詢位址，所以安全 DNS 不適用。若要使用，請選擇「直接連線」。"
           }
         }
       }
@@ -89791,7 +90621,7 @@
       }
     },
     "Custom" : {
-      "comment" : "A choice for “Sidebar size” in Settings › Appearance: a percentage of Medium that you set.\nA search engine choice in Settings: one you give an address for.\nTooltip and accessibility label of the last swatch in a space's editor: shows the color wheel for a color of your own.",
+      "comment" : "A choice for “Sidebar size” in Settings › Appearance: a percentage of Medium that you set.\nA search engine choice in Settings: one you give an address for.\nTooltip and accessibility label of the last swatch in a space's editor: shows the color wheel for a color of your own.\nA choice for Secure DNS in Settings › Network: a DNS server whose https address you enter.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -137326,7 +138156,7 @@
       }
     },
     "Off" : {
-      "comment" : "A choice for “Dark pages” in Settings › Appearance: websites are shown as they are.\nAddress bar above the page: the address stays in the sidebar.",
+      "comment" : "A choice for “Dark pages” in Settings › Appearance: websites are shown as they are.\nAddress bar above the page: the address stays in the sidebar.\nA choice for Secure DNS in Settings › Network: addresses are looked up by the Mac's DNS settings.",
       "localizations" : {
         "de" : {
           "stringUnit" : {

@@ -1,6 +1,6 @@
 import AppKit
 
-/// Settings › Network's proxy rows for one profile (#996): how pages connect, and the manual server's details.
+/// Settings › Network's rows for one profile (#996): how pages connect, the manual server's details, and Secure DNS.
 @MainActor
 final class ProxySettingsRows: NSObject {
     let group = FormGroup()
@@ -36,6 +36,13 @@ final class ProxySettingsRows: NSObject {
                                          control: bypass)
     private var manualRows: [FormRow] { [kindRow, serverRow, usernameRow, passwordRow, bypassRow] }
 
+    private let dns = DropdownButton()
+    private let dnsAddress = ProxySettingsRows.field("https://dns.example/dns-query", width: 280)
+    private(set) lazy var dnsRow = FormRow(title: String(localized: "Secure DNS", comment: "A setting in Settings › Network: which encrypted DNS server looks up the addresses of this profile's pages, or Off."),
+                                           control: dns)
+    private(set) lazy var dnsAddressRow = FormRow(title: String(localized: "DNS server", comment: "A setting in Settings › Network, with Secure DNS set to Custom: the https address of the DNS server."),
+                                                  control: dnsAddress)
+
     override init() {
         super.init()
         // Rows size a control by its fitting size: the switches fit their longest choice.
@@ -44,7 +51,12 @@ final class ProxySettingsRows: NSObject {
             control.widthAnchor.constraint(equalToConstant: control.fittingWidth).isActive = true
             control.heightAnchor.constraint(equalToConstant: Tokens.Page.controlHeight).isActive = true
         }
-        for row in [modeRow] + manualRows { group.add(row) }
+        for row in [modeRow] + manualRows + [dnsRow, dnsAddressRow] { group.add(row) }
+        dns.options = SecureDNSSetting.Mode.allCases.map { DropdownButton.Option(title: Self.title(of: $0)) }
+        dns.onSelect = { [weak self] index in self?.choseDNS(index) }
+        dnsRow.keywords = String(localized: "dns doh resolver encrypted privacy cloudflare google quad9",
+                                 comment: "Words that find the Secure DNS setting with Find a setting in Settings. Add your language's words for them. Not shown.")
+        watch(dnsAddress, action: #selector(dnsAddressChanged))
         mode.onChange = { [weak self] index in self?.choseMode(index) }
         kind.onChange = { [weak self] _ in self?.save() }
         for field in [host, port, bypass] { watch(field, action: #selector(serverChanged)) }
@@ -84,6 +96,45 @@ final class ProxySettingsRows: NSObject {
         password.stringValue = signIn?.password ?? ""
         host.isInvalid = false
         port.isInvalid = false
+        let secureDNS = ProxySettings.secureDNS(for: id)
+        dns.selectedIndex = SecureDNSSetting.Mode.allCases.firstIndex(of: secureDNS.mode) ?? 0
+        dnsAddress.stringValue = secureDNS.custom
+        dnsAddress.isInvalid = false
+        refreshDetails()
+    }
+
+    /// A Secure DNS choice as the menu names it; the services by their own names.
+    static func title(of mode: SecureDNSSetting.Mode) -> String {
+        switch mode {
+        case .off: String(localized: "Off", comment: "A choice for Secure DNS in Settings › Network: addresses are looked up by the Mac's DNS settings.")
+        case .cloudflare: "Cloudflare"
+        case .google: "Google"
+        case .quad9: "Quad9"
+        case .custom: String(localized: "Custom", comment: "A choice for Secure DNS in Settings › Network: a DNS server whose https address you enter.")
+        }
+    }
+
+    private func choseDNS(_ index: Int) {
+        var setting = ProxySettings.secureDNS(for: profile)
+        setting.mode = SecureDNSSetting.Mode.allCases[max(0, index)]
+        ProxySettings.setSecureDNS(setting, for: profile)
+        refreshDetails()
+        // Custom with no address yet: straight into the field to type one.
+        if setting.mode == .custom, setting.resolver == nil {
+            DispatchQueue.main.async { [weak self] in self?.dnsAddress.window?.makeFirstResponder(self?.dnsAddress.field) }
+        }
+    }
+
+    /// An address Zigzag can't use is marked and not kept: Custom stays on the last good one.
+    @objc private func dnsAddressChanged() {
+        let typed = dnsAddress.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        let valid = SecureDNSSetting.validURL(typed)
+        dnsAddress.isInvalid = !typed.isEmpty && valid == nil
+        if !dnsAddress.isInvalid {
+            var setting = ProxySettings.secureDNS(for: profile)
+            setting.custom = valid?.absoluteString ?? ""
+            ProxySettings.setSecureDNS(setting, for: profile)
+        }
         refreshDetails()
     }
 
@@ -152,14 +203,53 @@ final class ProxySettingsRows: NSObject {
         } else {
             serverDetail = ""
         }
-        if modeRow.detailText != modeDetail || serverRow.detailText != serverDetail { changed = true }
+        let custom = ProxySettings.secureDNS(for: profile).mode == .custom
+        if dnsAddressRow.isAvailable != custom {
+            dnsAddressRow.isAvailable = custom
+            changed = true
+        }
+        let dnsDetail = secureDNSDetail()
+        let dnsAddressDetail = dnsAddress.isInvalid
+            ? String(localized: "Enter an https address, like https://dns.example/dns-query.", comment: "Under DNS server in Settings › Network when the address can't be used.")
+            : ""
+        if modeRow.detailText != modeDetail || serverRow.detailText != serverDetail || dnsRow.detailText != dnsDetail
+            || dnsAddressRow.detailText != dnsAddressDetail { changed = true }
         modeRow.detailText = modeDetail
         serverRow.detailText = serverDetail
+        dnsRow.detailText = dnsDetail
+        dnsAddressRow.detailText = dnsAddressDetail
         if changed { onLayoutChange?() }
+    }
+
+    /// The line under Secure DNS: what looks addresses up, and why when it isn't the server chosen.
+    private func secureDNSDetail() -> String {
+        let setting = ProxySettings.secureDNS(for: profile)
+        switch ProfileProxy.secureDNSState(of: profile) {
+        case .off:
+            return String(localized: "Pages look up addresses with your Mac’s DNS settings.", comment: "Explanation under Secure DNS in Settings › Network with Off chosen.")
+        case .noAddress:
+            return String(localized: "Until an address is entered, Secure DNS is off.", comment: "Under Secure DNS in Settings › Network with Custom chosen and no address entered yet.")
+        case .inUse:
+            let name = setting.mode == .custom ? (setting.resolver?.url.host() ?? "") : Self.title(of: setting.mode)
+            return String(localized: "Pages and Zigzag’s own requests look up addresses with \(name), encrypted. If it can’t be reached, pages don’t load.",
+                          comment: "Explanation under Secure DNS in Settings › Network while it's in use. The placeholder is the DNS service, like Cloudflare, or a server's name.")
+        case .macProxy:
+            return String(localized: "Your Mac’s proxy looks up addresses, so Secure DNS doesn’t apply. Choose Direct to use it.",
+                          comment: "Under Secure DNS in Settings › Network when Proxy is System and the Mac's settings name a proxy.")
+        case .manualProxy:
+            return String(localized: "The proxy server looks up addresses, so Secure DNS doesn’t apply.", comment: "Under Secure DNS in Settings › Network when Proxy is Manual.")
+        case .extensionProxy(let name):
+            return String(localized: "\(name)’s proxy looks up addresses, so Secure DNS doesn’t apply.",
+                          comment: "Under Secure DNS in Settings › Network while an extension sets the proxy. The placeholder is the extension's name, like FoxyProxy.")
+        }
     }
 
     #if DEBUG
     var debugMode: SlidingSwitch { mode }
+    var debugDNS: DropdownButton { dns }
+    var debugDNSAddress: FilledField { dnsAddress }
+    func debugChooseDNS(_ mode: SecureDNSSetting.Mode) { choseDNS(SecureDNSSetting.Mode.allCases.firstIndex(of: mode) ?? 0) }
+    func debugCommitDNSAddress() { dnsAddressChanged() }
     var debugKind: SlidingSwitch { kind }
     var debugHost: FilledField { host }
     var debugPort: FilledField { port }

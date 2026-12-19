@@ -4923,7 +4923,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     }
     /// With one profile, the rows need no heading: they're the pane's only group.
     private var proxyHeading: String? {
-        hasManyProfiles ? String(localized: "Proxy in \(profileName)", comment: "A heading in Settings › Network, with more than one profile: the proxy the profile's pages go through. The placeholder is a profile's name.") : nil
+        hasManyProfiles ? String(localized: "Network in \(profileName)", comment: "A heading in Settings › Network, with more than one profile: the proxy and Secure DNS the profile's pages use. The placeholder is a profile's name.") : nil
     }
     private var installedHeading: String {
         hasManyProfiles ? String(localized: "Installed in \(profileName)", comment: "A heading in Settings › Extensions, with more than one profile: the extensions the profile has. The placeholder is a profile's name.")

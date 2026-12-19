@@ -33,3 +33,9 @@ ProxySettingsRows.swift: HTTPS
 ProxySettingsRows.swift: SOCKS5
 ProxySettingsRows.swift: proxy.example.com
 ProxySettingsRows.swift: localhost, *.example.com
+
+# Secure DNS services by their own names, and an example address, in Settings › Network.
+ProxySettingsRows.swift: Cloudflare
+ProxySettingsRows.swift: Google
+ProxySettingsRows.swift: Quad9
+ProxySettingsRows.swift: https://dns.example/dns-query
