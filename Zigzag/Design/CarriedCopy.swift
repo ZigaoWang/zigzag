@@ -210,11 +210,15 @@ final class CarriedCopy {
         return image
     }
 
-    /// Follows the pointer through a drag in `window` until it's let go, calling `moved` for every step and for the
-    /// release. Returns the release, or nil when Esc called the drag off.
+    /// A wheel or trackpad scroll that pressed the drag into being. It is applied once inside the drag's loop, so the
+    /// list moves on the scroll that started it instead of waiting for the next one.
+    static var startingScroll: NSEvent?
+
+    /// Follows the pointer through a drag in `window` until it's let go, calling `moved` for every step, every
+    /// scroll, and the release. Returns the release, or nil when Esc called the drag off.
     static func track(in window: NSWindow, _ moved: (NSEvent) -> Void) -> NSEvent? {
         var result: NSEvent?
-        window.trackEvents(matching: [.leftMouseDragged, .leftMouseUp, .keyDown], timeout: .infinity, mode: .eventTracking) { event, stop in
+        window.trackEvents(matching: [.leftMouseDragged, .leftMouseUp, .keyDown, .scrollWheel], timeout: .infinity, mode: .eventTracking) { event, stop in
             guard let event else { return }
             switch event.type {
             case .keyDown:
@@ -238,6 +242,11 @@ final class CarriedCopy {
     /// the mouse's loop in tests.
     static func carry(in window: NSWindow, tracking: @MainActor (NSWindow, (NSEvent) -> Void) -> NSEvent? = track(in:_:),
                       moved: @escaping (NSEvent) -> Void, ended: @escaping (NSEvent?) -> Void) {
+        // The scroll that started the drag is its first step: the list moves now, not one event later.
+        if let first = startingScroll {
+            startingScroll = nil
+            moved(first)
+        }
         if let touch = TouchCarry.starting {
             TouchCarry.starting = nil
             touch.attach(to: window, moved: moved, ended: ended)
