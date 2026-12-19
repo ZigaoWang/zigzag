@@ -26,7 +26,7 @@ final class TabManager {
         _modify { yield &store.bookmarkTabs; store.listsChanged() }
     }
     private var selectedBySpace: [UUID: UUID] = [:]
-    private(set) var currentSpaceID: UUID { didSet { extensionLists.removeAll() } }
+    private(set) var currentSpaceID: UUID { didSet { extensionLists.removeAll(); followProxy() } }
     /// MRU order in this window, for Control+Tab.
     private(set) var recentTabIDs: [UUID] = []
     /// Tabs opened from another since you last switched tabs: closing one goes back toward its opener, as in Chrome.
@@ -144,6 +144,7 @@ final class TabManager {
         let requested = spaceID.flatMap { Library.shared.space($0)?.id }.flatMap { Self.keeps($0, to: keepsToProfile) ? $0 : nil }
         currentSpaceID = requested ?? Self.firstSpace(keepingTo: keepsToProfile)
         self.store.attach(self)
+        followProxy()
         libraryToken = Library.shared.changed.observe { [weak self] in
             // Favorites and pinned pages count among the navigable tabs.
             self?.extensionLists.removeAll()
@@ -158,6 +159,11 @@ final class TabManager {
         }
         // Slack, so the system can fold it into other wake-ups instead of waking the Mac for it.
         suspendTimer?.tolerance = 10
+    }
+
+    /// A private window's pages use the proxy setting of the profile of the space it shows.
+    private func followProxy() {
+        if let privateStore { ProfileProxy.follow(privateStore, profile: profile.id, isPrivate: true) }
     }
 
     /// Set once the window is closed.

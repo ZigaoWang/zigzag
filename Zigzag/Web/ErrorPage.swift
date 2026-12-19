@@ -223,6 +223,8 @@ enum ErrorPage {
                 return (title, String(localized: "Pages go through a proxy set by \(name) (\(server)), and it couldn’t reach this site. Check the address, and that the proxy is running, or turn the proxy off in \(name).", comment: "Message on the page Zigzag shows when a page can't load through a proxy an extension set. The first and last placeholders are the extension's name, like SwitchyOmega; the second is the proxy's address, like 127.0.0.1:1080."))
             case .refusedFromExtension(let name):
                 return (title, String(localized: "\(name) set a kind of proxy Zigzag can’t use yet, so pages go by your Mac’s own network settings. In \(name), choose a single proxy server instead, or turn on your proxy app’s system proxy.", comment: "Message on the page Zigzag shows when a page can't load and an extension asked for a proxy Zigzag can't use, like a PAC script. Both placeholders are the extension's name, like SwitchyOmega."))
+            case .manual(let server):
+                return (title, String(localized: "Pages go through the proxy set in Settings › Network (\(server)), and it couldn’t reach this site. Check the address, and that the proxy is running, then try again.", comment: "Message on the page Zigzag shows when a page can't load through the proxy chosen in Zigzag's Settings › Network. The placeholder is the proxy's address, like 127.0.0.1:1080."))
             case nil:
                 return describe(error, url: url)
             }

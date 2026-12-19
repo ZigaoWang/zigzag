@@ -27,6 +27,8 @@ final class Profile {
         #endif
         WebKitSetup.allowCrossSiteCookies(in: store)
         madeStore = store
+        // Its proxy setting, before any page loads.
+        ProfileProxy.follow(store, profile: id)
         SessionCookies.watch(self)
         return store
     }
@@ -160,6 +162,7 @@ final class Profiles {
         for mini in MiniWindowController.all { mini.settleProfile() }
         if let host = profile.startedExtensions { await host.shutDown() }
         ProfileKey.forget(id)
+        ProxySignIns.set(nil, for: id)
         try? FileManager.default.removeItem(at: profile.folder)
         // A package no profile has any more goes too.
         for id in had where ExtensionStore.profiles(with: id).isEmpty && !ExtensionStore.isUnpacked(id) {
@@ -192,6 +195,7 @@ final class Profiles {
         guard id != Profile.defaultID, Library.shared.directory.profile(id) == nil else { return }
         try? FileManager.default.removeItem(at: folder(of: id))
         ProfileKey.forget(id)
+        ProxySignIns.set(nil, for: id)
         await eraseStore(id)
     }
 

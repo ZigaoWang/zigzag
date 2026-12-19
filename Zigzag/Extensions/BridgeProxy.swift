@@ -10,8 +10,8 @@ import WebKit
 /// Zigzag's own proxy on loopback (ProxyTunnel), which WebKit is given as the store's one proxy. Auto-detection has
 /// nothing in WebKit to run on, and says so; a page that then fails names the extension.
 ///
-/// Private windows stay on the Mac's settings: Chrome applies an extension's proxy to incognito only when the extension
-/// is allowed there, and Zigzag keeps private windows hidden from extensions altogether.
+/// Private windows never take an extension's proxy, only their profile's own setting: Chrome applies an extension's
+/// proxy to incognito only when the extension is allowed there, and Zigzag keeps private windows hidden from extensions.
 ///
 /// As in Chrome, the extension installed most recently among those that set one is the one in control. What each set
 /// is kept beside it (Extensions/<id>/proxy.json), applied again at launch, and gone when it's turned off or removed.
@@ -195,7 +195,8 @@ final class BridgeProxy: BridgeNamespace {
 
     private func apply() {
         var configurations: [ProxyConfiguration] = []
-        var key = "system"
+        // None in control hands back to the profile's own setting; one asking for "system" keeps the Mac's.
+        var key = holder == nil ? "none" : "system"
         if let holder, let value = settings[holder], case .fixed(let server, let excluded) = try? ProxyRules.parse(value) {
             var configuration = Self.configuration(for: server)
             configuration.excludedDomains = excluded
@@ -221,8 +222,9 @@ final class BridgeProxy: BridgeNamespace {
         // each time its background starts) changes nothing.
         guard key != applied else { return }
         applied = key
-        // Only its own profile's pages go through it.
-        store.proxyConfigurations = configurations
+        // Only its own profile's pages go through it; with none in control, the profile's own setting applies.
+        ProfileProxy.extensionSet(holder == nil ? nil : configurations, key: key, by: holder.map { host?.displayName(for: $0) ?? $0 },
+                                  in: store, profile: installs.profileID)
         Self.byStore.setObject(self, forKey: store)
     }
 
@@ -272,7 +274,7 @@ final class BridgeProxy: BridgeNamespace {
         host?.bridge.emit("proxy.onProxyError", [["fatal": failure.fatal, "error": failure.error, "details": failure.details]], to: holder)
     }
 
-    private static func configuration(for server: ProxyServer) -> ProxyConfiguration {
+    static func configuration(for server: ProxyServer) -> ProxyConfiguration {
         let endpoint = NWEndpoint.hostPort(host: NWEndpoint.Host(server.host), port: NWEndpoint.Port(rawValue: UInt16(server.port)) ?? .http)
         switch server.kind {
         case .http: return ProxyConfiguration(httpCONNECTProxy: endpoint)

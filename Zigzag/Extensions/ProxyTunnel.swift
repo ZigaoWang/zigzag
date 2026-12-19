@@ -48,13 +48,16 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
     private var connections = 0
     /// Loopback goes directly without asking the script, as in Chrome; tests turn it off to reach a local site.
     private let bypassingLoopback: Bool
+    /// Direct connections leave the Mac's own proxy settings aside: a profile's Direct setting (`ProfileProxy`).
+    private let ignoringSystemProxies: Bool
     /// A network change fetches a failed script again at once.
     private let path = NWPathMonitor()
 
     init(source: PacSource, onFailure: @escaping @Sendable (ProxyFailure) -> Void = { _ in }, onStopped: @escaping @Sendable () -> Void = {},
          onSignIn: @escaping @Sendable (ProxyServer) -> Void = { _ in }, retryDelay: TimeInterval = 5,
-         headTimeLimit: TimeInterval = 10, maxConnections: Int = 512, bypassingLoopback: Bool = true) throws {
+         headTimeLimit: TimeInterval = 10, maxConnections: Int = 512, bypassingLoopback: Bool = true, ignoringSystemProxies: Bool = false) throws {
         self.bypassingLoopback = bypassingLoopback
+        self.ignoringSystemProxies = ignoringSystemProxies
         self.headTimeLimit = headTimeLimit
         self.maxConnections = maxConnections
         firstRetry = retryDelay
@@ -355,6 +358,7 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
     private func open(_ hop: ProxyHop, host: String, port: Int, askIfNeeded: Bool = true) async throws -> (ProxyLink, Data) {
         let server = hop.server ?? (host, port)
         let parameters: NWParameters = if case .https = hop { NWParameters(tls: NWProtocolTLS.Options()) } else { .tcp }
+        if hop == .direct, ignoringSystemProxies { parameters.preferNoProxies = true }
         guard let endpointPort = NWEndpoint.Port(rawValue: UInt16(server.port)) else { throw POSIXError(.EINVAL) }
         let link = ProxyLink(NWConnection(host: NWEndpoint.Host(server.host), port: endpointPort, using: parameters), queue: queue)
         do {

@@ -14,6 +14,8 @@ enum ProxyCheck {
         case fromExtension(name: String, server: String)
         /// An extension asked for a proxy Zigzag can't use, so pages go by the Mac's own settings.
         case refusedFromExtension(name: String)
+        /// The profile's own proxy, set in Settings › Network (`ProfileProxy`): the server as host:port.
+        case manual(server: String)
 
         /// For Help › Report a Problem.
         var summary: String {
@@ -23,14 +25,24 @@ enum ProxyCheck {
             case .fromExtension(let name, let server):
                 "through \(name)'s proxy \(isOnThisMac(String(server[..<(server.lastIndex(of: ":") ?? server.endIndex)])) ? server : "elsewhere")"
             case .refusedFromExtension(let name): "\(name)'s proxy setting not in use"
+            case .manual(let server):
+                "through the proxy set in Settings \(isOnThisMac(String(server[..<(server.lastIndex(of: ":") ?? server.endIndex)])) ? server : "elsewhere")"
             }
         }
     }
 
     /// What a page at `url` in `store` goes through, when it's a proxy worth naming: an extension's first, as WebKit
-    /// then leaves the Mac's settings aside, else the Mac's.
+    /// then leaves the Mac's settings aside, then the profile's own, else the Mac's.
     @MainActor
     static func route(for url: URL, in store: WKWebsiteDataStore) -> Route? {
+        // The profile's own setting, while no extension is in control: Direct names none.
+        if let own = ProfileProxy.ownSetting(of: store) {
+            switch own.mode {
+            case .direct: return nil
+            case .manual where own.server != nil: return ProfileProxy.route(for: url, in: store)
+            default: break
+            }
+        }
         if let proxy = BridgeProxy.byStore.object(forKey: store) {
             switch proxy.route(for: url) {
             case .some(let route): return route
