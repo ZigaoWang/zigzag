@@ -272,6 +272,339 @@ struct ProfileProxyTests {
         ExtensionStore.uninstall(work.id, from: work.profile)
         #expect(work.profile.store.proxyConfigurations.isEmpty)
     }
+
+    // MARK: The profile's own setting (#996)
+
+    /// A SOCKS5 proxy on loopback: opens the way to any address and answers it with a page titled "through".
+    /// `signIn`: the username and password it wants, which it then takes in place of no sign-in.
+    nonisolated final class LocalSocks: @unchecked Sendable {
+        private let listener: NWListener
+        private let queue = DispatchQueue(label: "zigzag-test-socks")
+        private let lock = NSLock()
+        private let signIn: (String, String)?
+        private var seen: [String] = []
+        private(set) var port = 0
+
+        init(signIn: (String, String)? = nil) async throws {
+            self.signIn = signIn
+            let listener = try NWListener(using: .tcp, on: .any)
+            self.listener = listener
+            listener.newConnectionHandler = { [weak self] connection in self?.serve(connection) }
+            let ready = AsyncStream<Int> { continuation in
+                listener.stateUpdateHandler = { [listener] state in
+                    if case .ready = state { continuation.yield(Int(listener.port?.rawValue ?? 0)); continuation.finish() }
+                    if case .failed = state { continuation.yield(0); continuation.finish() }
+                }
+            }
+            listener.start(queue: queue)
+            for await given in ready { port = given }
+            guard port > 0 else { throw URLError(.cannotConnectToHost) }
+        }
+
+        /// The hosts it opened the way to.
+        var targets: [String] { lock.withLock { seen } }
+
+        func stop() { listener.cancel() }
+
+        private func read(_ connection: NWConnection, _ count: Int, _ then: @escaping (Data) -> Void) {
+            connection.receive(minimumIncompleteLength: count, maximumLength: count) { data, _, _, _ in
+                guard let data, data.count == count else { connection.cancel(); return }
+                then(data)
+            }
+        }
+
+        private func send(_ connection: NWConnection, _ bytes: [UInt8], _ then: @escaping () -> Void) {
+            connection.send(content: Data(bytes), completion: .contentProcessed { _ in then() })
+        }
+
+        private func serve(_ connection: NWConnection) {
+            connection.start(queue: queue)
+            read(connection, 2) { head in
+                self.read(connection, Int(head[1])) { methods in
+                    if let signIn = self.signIn {
+                        guard methods.contains(2) else { self.send(connection, [5, 0xFF]) { connection.cancel() }; return }
+                        self.send(connection, [5, 2]) { self.checkSignIn(connection, signIn) }
+                    } else {
+                        self.send(connection, [5, 0]) { self.request(connection) }
+                    }
+                }
+            }
+        }
+
+        private func checkSignIn(_ connection: NWConnection, _ expected: (String, String)) {
+            read(connection, 2) { head in
+                self.read(connection, Int(head[1])) { name in
+                    self.read(connection, 1) { length in
+                        self.read(connection, Int(length[0])) { password in
+                            let ok = String(decoding: name, as: UTF8.self) == expected.0 && String(decoding: password, as: UTF8.self) == expected.1
+                            self.send(connection, [1, ok ? 0 : 1]) { if ok { self.request(connection) } else { connection.cancel() } }
+                        }
+                    }
+                }
+            }
+        }
+
+        private func request(_ connection: NWConnection) {
+            read(connection, 4) { head in
+                let finish: (String) -> Void = { host in
+                    self.read(connection, 2) { _ in
+                        self.lock.withLock { self.seen.append(host) }
+                        self.send(connection, [5, 0, 0, 1, 0, 0, 0, 0, 0, 0]) { self.answer(connection) }
+                    }
+                }
+                switch head[3] {
+                case 3: self.read(connection, 1) { length in self.read(connection, Int(length[0])) { finish(String(decoding: $0, as: UTF8.self)) } }
+                case 4: self.read(connection, 16) { _ in finish("ipv6") }
+                default: self.read(connection, 4) { finish($0.map(String.init).joined(separator: ".")) }
+                }
+            }
+        }
+
+        private func answer(_ connection: NWConnection) {
+            connection.receive(minimumIncompleteLength: 1, maximumLength: 65_536) { _, _, _, _ in
+                let body = "<!doctype html><title>through</title>"
+                let reply = "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: \(body.utf8.count)\r\nConnection: close\r\n\r\n\(body)"
+                connection.send(content: Data(reply.utf8), completion: .contentProcessed { _ in connection.cancel() })
+            }
+        }
+    }
+
+    /// A store with the Mac's kind of proxy settings, as System Settings gives them, through `port`.
+    private func macStore(httpProxyPort port: Int) throws -> WKWebsiteDataStore {
+        let type = try #require(NSClassFromString("_WKWebsiteDataStoreConfiguration") as? NSObject.Type)
+        let made = try #require(type.perform(NSSelectorFromString("alloc"))?.takeUnretainedValue() as? NSObject)
+        let configuration = try #require(made.perform(NSSelectorFromString("initNonPersistentConfiguration"))?.takeUnretainedValue() as? NSObject)
+        configuration.setValue(["HTTPEnable": 1, "HTTPProxy": "127.0.0.1", "HTTPPort": port, "HTTPSEnable": 1, "HTTPSProxy": "127.0.0.1", "HTTPSPort": port] as [String: Any],
+                               forKey: "proxyConfiguration")
+        let blank = try #require(WKWebsiteDataStore.perform(NSSelectorFromString("alloc"))?.takeUnretainedValue() as? NSObject)
+        return try #require(blank.perform(NSSelectorFromString("_initWithConfiguration:"), with: configuration)?.takeUnretainedValue() as? WKWebsiteDataStore)
+    }
+
+    /// Settings in a scratch suite, never the shared dev defaults; a profile's sign-in only in the memory test vault.
+    private final class Scratch {
+        let suite = "ProfileProxyTests-\(UUID().uuidString)"
+        let saved = ProxySettings.defaults
+        init() { ProxySettings.defaults = UserDefaults(suiteName: suite)! }
+        func done(_ profiles: UUID...) {
+            for id in profiles { ProxySignIns.set(nil, for: id) }
+            ProxySettings.defaults.removeScratchSuite(suite)
+            ProxySettings.defaults = saved
+        }
+    }
+
+    private func manual(_ kind: ProxyServer.Kind, port: Int, bypass: [String] = []) -> ProxySetting {
+        ProxySetting(mode: .manual, kind: kind, host: "127.0.0.1", port: port, bypass: bypass)
+    }
+
+    @Test func systemLeavesTheStoresProxiesEmpty() async throws {
+        let scratch = Scratch()
+        let profile = UUID()
+        defer { scratch.done(profile) }
+        let store = WKWebsiteDataStore.nonPersistent()
+        ProfileProxy.follow(store, profile: profile)
+        #expect(ProxySettings.setting(for: profile) == ProxySetting())
+        #expect(store.proxyConfigurations.isEmpty)
+        // Manual with no server yet leaves pages on the Mac's settings too.
+        ProxySettings.set(ProxySetting(mode: .manual), for: profile)
+        #expect(store.proxyConfigurations.isEmpty)
+        ProxySettings.set(manual(.http, port: 9), for: profile)
+        #expect(store.proxyConfigurations.count == 1)
+        // Back to System: nothing of its own again.
+        ProxySettings.set(ProxySetting(mode: .system, kind: .http, host: "127.0.0.1", port: 9), for: profile)
+        #expect(store.proxyConfigurations.isEmpty)
+    }
+
+    @Test func directSetsNoProxyAndIgnoresTheMacs() async throws {
+        let mac = try await LocalProxy()
+        defer { mac.stop() }
+        let scratch = Scratch()
+        let profile = UUID()
+        defer { scratch.done(profile) }
+        // As the Mac's own settings would: the page goes through the Mac's proxy.
+        let control = try macStore(httpProxyPort: mac.port)
+        #expect(try await title(loading: URL(string: "http://control.zigzag-test.invalid/")!, in: control) == "through")
+        let before = mac.requests.count
+
+        let store = try macStore(httpProxyPort: mac.port)
+        ProxySettings.set(ProxySetting(mode: .direct), for: profile)
+        ProfileProxy.follow(store, profile: profile)
+        #expect(store.proxyConfigurations.count == 1)
+        let url = URL(string: "http://direct.zigzag-test.invalid/")!
+        // Connected directly: no such address, so no page, and the Mac's proxy never heard of it.
+        #expect(try await title(loading: url, in: store) != "through")
+        #expect(mac.requests.count == before)
+        #expect(ProxyCheck.route(for: url, in: store) == nil)
+    }
+
+    @Test func manualHTTPAndSOCKS5CarryPages() async throws {
+        let http = try await LocalProxy()
+        defer { http.stop() }
+        let socks = try await LocalSocks()
+        defer { socks.stop() }
+        let scratch = Scratch()
+        let profile = UUID()
+        defer { scratch.done(profile) }
+        let store = WKWebsiteDataStore.nonPersistent()
+        ProfileProxy.follow(store, profile: profile)
+
+        ProxySettings.set(manual(.http, port: http.port), for: profile)
+        #expect(try await title(loading: URL(string: "http://manual.zigzag-test.invalid/")!, in: store) == "through")
+        #expect(http.requests.contains { $0.contains("manual.zigzag-test.invalid") })
+        // Its error page names it.
+        #expect(ProxyCheck.route(for: URL(string: "https://manual.zigzag-test.invalid/")!, in: store) == .manual(server: "127.0.0.1:\(http.port)"))
+
+        ProxySettings.set(manual(.socks5, port: socks.port), for: profile)
+        #expect(try await title(loading: URL(string: "http://socks.zigzag-test.invalid/")!, in: store) == "through")
+        #expect(socks.targets.contains("socks.zigzag-test.invalid"))
+    }
+
+    @Test func bypassedAddressesGoAroundTheProxy() async throws {
+        let http = try await LocalProxy()
+        defer { http.stop() }
+        let scratch = Scratch()
+        let profile = UUID()
+        defer { scratch.done(profile) }
+        let store = WKWebsiteDataStore.nonPersistent()
+        ProfileProxy.follow(store, profile: profile)
+        ProxySettings.set(manual(.http, port: http.port, bypass: ProxySetting.bypassRules(from: "*.bypass.invalid, intranet.invalid")), for: profile)
+        let around = URL(string: "http://www.bypass.invalid/")!
+        _ = try await title(loading: around, in: store)
+        _ = try await title(loading: URL(string: "http://intranet.invalid/")!, in: store)
+        #expect(!http.requests.contains { $0.contains("bypass.invalid") || $0.contains("intranet.invalid") })
+        // And the error page doesn't blame it.
+        #expect(ProxyCheck.route(for: around, in: store) == nil)
+        #expect(try await title(loading: URL(string: "http://kept.zigzag-test.invalid/")!, in: store) == "through")
+    }
+
+    @Test func theSignInComesFromTheKeychainTestVault() async throws {
+        #expect(PasswordStore.testVaultLabel == "Zigzag Test memory")
+        let http = try await LocalProxy(failing: .wantsPassword)
+        defer { http.stop() }
+        let socks = try await LocalSocks(signIn: ("me", "secret"))
+        defer { socks.stop() }
+        let scratch = Scratch()
+        let profile = UUID()
+        defer { scratch.done(profile) }
+        #expect(ProxySignIns.set(ProxySignIns.SignIn(username: "me", password: "secret"), for: profile))
+        #expect(ProxySignIns.signIn(for: profile) == ProxySignIns.SignIn(username: "me", password: "secret"))
+        let store = WKWebsiteDataStore.nonPersistent()
+        ProfileProxy.follow(store, profile: profile)
+        ProxySettings.set(manual(.http, port: http.port), for: profile)
+        #expect(try await title(loading: URL(string: "http://signed.zigzag-test.invalid/")!, in: store) == "through")
+        ProxySettings.set(manual(.socks5, port: socks.port), for: profile)
+        #expect(try await title(loading: URL(string: "http://signed-socks.zigzag-test.invalid/")!, in: store) == "through")
+        // An empty username removes it.
+        ProxySignIns.set(ProxySignIns.SignIn(username: "", password: "x"), for: profile)
+        #expect(ProxySignIns.signIn(for: profile) == nil)
+    }
+
+    @Test func anExtensionsProxyWinsOverTheProfiles() async throws {
+        let fromExtension = try await LocalProxy()
+        defer { fromExtension.stop() }
+        let own = try await LocalProxy()
+        defer { own.stop() }
+        let scratch = Scratch()
+        let work = try await Workspace()
+        defer { work.cleanUp(); scratch.done(work.profile.id) }
+        ProxySettings.set(manual(.http, port: own.port), for: work.profile.id)
+        #expect(try await title(loading: URL(string: "http://own.zigzag-test.invalid/")!, in: work.profile.store) == "through")
+        #expect(ProfileProxy.controllingExtension(of: work.profile.id) == nil)
+
+        try await work.set(port: fromExtension.port)
+        #expect(ProfileProxy.controllingExtension(of: work.profile.id) != nil)
+        // A load that starts as WebKit swaps one proxy for another may fail once; the next goes through.
+        var loaded = try await title(loading: URL(string: "http://ext.zigzag-test.invalid/")!, in: work.profile.store)
+        if loaded != "through" { loaded = try await title(loading: URL(string: "http://ext.zigzag-test.invalid/")!, in: work.profile.store) }
+        #expect(loaded == "through")
+        #expect(fromExtension.requests.contains { $0.contains("ext.zigzag-test.invalid") })
+        #expect(!own.requests.contains { $0.contains("ext.zigzag-test.invalid") })
+
+        // Turned off, the profile's own setting is back.
+        work.profile.installs.setEnabled(work.id, false)
+        #expect(ProfileProxy.controllingExtension(of: work.profile.id) == nil)
+        #expect(try await title(loading: URL(string: "http://back.zigzag-test.invalid/")!, in: work.profile.store) == "through")
+        #expect(own.requests.contains { $0.contains("back.zigzag-test.invalid") })
+    }
+
+    @Test func zigzagsOwnFetchesFollowTheSetting() async throws {
+        let http = try await LocalProxy()
+        defer { http.stop() }
+        let scratch = Scratch()
+        let profile = UUID()
+        defer { scratch.done(profile) }
+        let store = WKWebsiteDataStore.nonPersistent()
+        ProfileProxy.follow(store, profile: profile)
+        ProxySettings.set(manual(.http, port: http.port), for: profile)
+        // Icons, dark pages, certificates, site apps and extensions' requests all take the store's proxies.
+        let session = URLSession(configuration: FaviconStore.makeConfiguration(proxies: store.proxyConfigurations))
+        defer { session.invalidateAndCancel() }
+        // The test proxy can't speak TLS: the fetch fails after the proxy is asked to open the way.
+        _ = try? await session.data(from: URL(string: "https://icon.zigzag-test.invalid/favicon.ico")!)
+        #expect(http.requests.contains("CONNECT icon.zigzag-test.invalid:443 HTTP/1.1"))
+    }
+
+    @Test func privateWindowsUseTheirProfilesSetting() async throws {
+        let scratch = Scratch()
+        defer { scratch.done(Profile.defaultID) }
+        let window = TabManager(isPrivate: true)
+        defer { window.invalidate() }
+        let store = try #require(window.privateStore)
+        #expect(store.proxyConfigurations.isEmpty)
+        ProxySettings.set(manual(.socks5, port: 9), for: window.profile.id)
+        #expect(store.proxyConfigurations.count == 1)
+        ProxySettings.set(ProxySetting(), for: window.profile.id)
+        #expect(store.proxyConfigurations.isEmpty)
+    }
+
+    @Test func theSettingSurvivesARelaunch() throws {
+        let scratch = Scratch()
+        let profile = UUID()
+        defer { scratch.done(profile) }
+        let setting = manual(.https, port: 8443, bypass: ["localhost", "*.corp.example"])
+        ProxySettings.set(setting, for: profile)
+        // Read back as a new launch reads it: from the file, by a defaults object of its own.
+        ProxySettings.defaults.synchronize()
+        let again = try #require(UserDefaults(suiteName: scratch.suite))
+        let data = try #require(again.data(forKey: ProfileKey.proxy.name(in: profile)))
+        #expect(try JSONDecoder().decode(ProxySetting.self, from: data) == setting)
+        // A fresh store for the profile takes it before any page loads.
+        let store = WKWebsiteDataStore.nonPersistent()
+        ProfileProxy.follow(store, profile: profile)
+        #expect(store.proxyConfigurations.count == 1)
+        // A file from a later Zigzag, with more in it, still reads.
+        let later = Data(#"{"mode":"manual","kind":"quic","host":"proxy.example","port":1080,"bypass":[],"more":1}"#.utf8)
+        #expect(try JSONDecoder().decode(ProxySetting.self, from: later) == ProxySetting(mode: .manual, kind: .http, host: "proxy.example", port: 1080))
+    }
+
+    @Test func hostsAndPortsAreChecked() {
+        #expect(ProxySetting.validHost("proxy.example.com") == "proxy.example.com")
+        #expect(ProxySetting.validHost(" 127.0.0.1 ") == "127.0.0.1")
+        #expect(ProxySetting.validHost("[::1]") == "::1")
+        for bad in ["", "http://proxy.example", "proxy example", "proxy.example:8080", "-bad.example", "a..b", "proxy/example"] {
+            #expect(ProxySetting.validHost(bad) == nil, "\(bad)")
+        }
+        #expect(ProxySetting.isValidPort(1) && ProxySetting.isValidPort(65_535))
+        #expect(!ProxySetting.isValidPort(0) && !ProxySetting.isValidPort(65_536))
+        #expect(ProxySetting(mode: .manual, host: "proxy.example", port: 70_000).server == nil)
+        #expect(ProxySetting.bypassRules(from: "localhost, *.example.com\n10.0.0.1") == ["localhost", "*.example.com", "10.0.0.1"])
+    }
+
+    @Test func theReportSaysWhichModeIsOn() {
+        let scratch = Scratch()
+        let other = UUID()
+        defer { scratch.done(other) }
+        #expect(ProfileProxy.report(profiles: [Profile.defaultID, other]) == "system")
+        ProxySettings.set(ProxySetting(mode: .direct), for: Profile.defaultID)
+        ProxySettings.set(ProxySetting(mode: .manual, kind: .socks5, host: "proxy.corp.example", port: 1080, bypass: ["a"]), for: other)
+        ProxySignIns.set(ProxySignIns.SignIn(username: "me", password: "secret"), for: other)
+        let report = ProfileProxy.report(profiles: [Profile.defaultID, other])
+        #expect(report == "direct; another profile manual socks5 elsewhere, 1 bypass rules, with sign-in")
+        // Never the server's name or the sign-in.
+        #expect(!report.contains("corp") && !report.contains("secret"))
+        ProxySettings.set(ProxySetting(mode: .manual, kind: .http, host: "127.0.0.1", port: 7890), for: Profile.defaultID)
+        #expect(ProfileProxy.report(profiles: [Profile.defaultID]) == "manual http 127.0.0.1:7890, 0 bypass rules")
+        ProxySignIns.set(nil, for: Profile.defaultID)
+    }
 }
 
 /// What a page's error page says when a proxy is in the way (#697), with real failures from local proxies.

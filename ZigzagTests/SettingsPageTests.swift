@@ -43,13 +43,13 @@ struct SettingsPageTests {
     @Test func theColumnKeepsItsOrder() {
         // The enum's order is the column's: a section added to it needs no second list, only its place.
         #expect(SettingsPane.allCases == [.general, .downloads, .appearance, .tabs, .spaces, .profiles, .search, .mini, .translation, .passwords,
-                                          .privacy, .websiteData, .extensions, .shortcuts, .automation, .developer])
+                                          .privacy, .websiteData, .extensions, .network, .shortcuts, .automation, .developer])
     }
 
     @Test func theColumnIsInGroups() {
         let groups = SettingsPane.columnGroups(manyProfiles: false)
         #expect(groups.shared == [[.general, .downloads, .appearance, .tabs, .spaces, .profiles], [.search, .mini, .translation],
-                                  [.passwords, .privacy], [.extensions, .shortcuts, .automation, .developer]])
+                                  [.passwords, .privacy], [.extensions, .network, .shortcuts, .automation, .developer]])
         #expect(groups.profile.isEmpty)
         // A gap before each group but the first.
         #expect(SettingsPane.groupStarts(manyProfiles: false) == [.search, .passwords, .extensions])
@@ -59,7 +59,7 @@ struct SettingsPageTests {
         let groups = SettingsPane.columnGroups(manyProfiles: true)
         #expect(groups.shared == [[.general, .downloads, .appearance, .tabs, .spaces, .profiles], [.search, .mini, .translation],
                                   [.passwords, .privacy], [.shortcuts, .automation, .developer]])
-        #expect(groups.profile == [.extensions, .websiteData])
+        #expect(groups.profile == [.extensions, .network, .websiteData])
         #expect(SettingsPane.groupStarts(manyProfiles: true) == [.search, .passwords, .shortcuts])
     }
 
@@ -79,7 +79,7 @@ struct SettingsPageTests {
     @Test func withOneProfileTheColumnIsAsItWasBeforeProfiles() {
         let column = SettingsPane.column(manyProfiles: false)
         #expect(column.shared == [.general, .downloads, .appearance, .tabs, .spaces, .profiles, .search, .mini, .translation, .passwords, .privacy,
-                                  .extensions, .shortcuts, .automation, .developer])
+                                  .extensions, .network, .shortcuts, .automation, .developer])
         #expect(column.profile.isEmpty)
         // What websites keep is in Privacy, and an address that names Website Data opens it there.
         #expect(SettingsPane.websiteData(manyProfiles: false) == .privacy)
@@ -89,7 +89,7 @@ struct SettingsPageTests {
 
     @Test func withMoreProfilesTheSectionsAboutOneStandApart() {
         let column = SettingsPane.column(manyProfiles: true)
-        #expect(column.profile == [.extensions, .websiteData])
+        #expect(column.profile == [.extensions, .network, .websiteData])
         #expect(column.shared == [.general, .downloads, .appearance, .tabs, .spaces, .profiles, .search, .mini, .translation, .passwords, .privacy,
                                   .shortcuts, .automation, .developer])
         #expect(SettingsPane.websiteData(manyProfiles: true) == .websiteData)
@@ -105,6 +105,71 @@ struct SettingsPageTests {
         let one = SettingsPane.column(manyProfiles: false)
         #expect(Set(one.shared) == Set(SettingsPane.allCases.filter { $0.place.placement != .profileOnly }))
         #expect(one.profile.isEmpty)
+    }
+
+    /// Settings › Network (#996): the mode, and with Manual the server's rows, lined up with the rows' controls.
+    @Test func theNetworkPaneShowsTheProxyRows() throws {
+        let suite = "SettingsPageTests-\(UUID().uuidString)"
+        let saved = ProxySettings.defaults
+        ProxySettings.defaults = try #require(UserDefaults(suiteName: suite))
+        defer {
+            ProxySignIns.set(nil, for: Profile.defaultID)
+            ProxySettings.defaults.removeScratchSuite(suite)
+            ProxySettings.defaults = saved
+        }
+        #expect(SettingsPage.url(for: .network).absoluteString == "zigzag://settings/network")
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1040, height: 776), styleMask: [.borderless], backing: .buffered, defer: false)
+        let settings = SettingsView(pane: .network)
+        settings.frame = NSRect(x: 0, y: 0, width: 1040, height: 776)
+        window.contentView?.addSubview(settings)
+        settings.layoutSubtreeIfNeeded()
+        let rows = settings.debugProxyRows
+        let id = rows.profile
+        // System: the mode alone, its switch at the row's end like every row's control.
+        let shown = rows.group.rows.filter { !$0.isHidden }
+        #expect(shown.count == 1 && shown.first === rows.modeRow)
+        let edge = rows.modeRow.bounds.width - Tokens.Page.groupPad
+        #expect(rows.modeRow.control.frame.maxX == edge)
+        #expect(rows.modeRow.detailText == "Pages use your Mac’s network settings.")
+
+        rows.debugMode.selectedIndex = 2
+        rows.debugMode.onChange?(2)
+        settings.layoutSubtreeIfNeeded()
+        #expect(ProxySettings.setting(for: id).mode == .manual)
+        #expect(rows.group.rows.filter { !$0.isHidden }.count == 6)
+        #expect(rows.serverRow.detailText == "Until a server is entered, pages use your Mac’s network settings.")
+        // The host and port side by side at the row's end, the gap between them the stack's.
+        let host = rows.debugHost.frame, port = rows.debugPort.frame
+        #expect(rows.serverRow.control.frame.maxX == edge)
+        #expect(port.minX - host.maxX == Tokens.Space.x2)
+        #expect(host.height == Tokens.Page.controlHeight && port.height == Tokens.Page.controlHeight)
+        #expect(rows.serverRow.control.frame.minY >= 0 && rows.serverRow.control.frame.maxY <= rows.serverRow.bounds.height)
+
+        // A host or port it can't use is marked and not kept.
+        rows.debugHost.stringValue = "http://proxy example"
+        rows.debugPort.stringValue = "99999"
+        rows.debugCommitServer()
+        #expect(rows.debugHost.isInvalid && rows.debugPort.isInvalid)
+        #expect(ProxySettings.setting(for: id).server == nil)
+        #expect(rows.serverRow.detailText == "Enter a host name or IP address, and a port from 1 to 65535.")
+        rows.debugHost.stringValue = "127.0.0.1"
+        rows.debugPort.stringValue = "7890"
+        rows.debugCommitServer()
+        #expect(!rows.debugHost.isInvalid && !rows.debugPort.isInvalid)
+        #expect(ProxySettings.setting(for: id).server == ProxyServer(kind: .http, host: "127.0.0.1", port: 7890))
+        #expect(rows.serverRow.detailText.isEmpty)
+
+        // The sign-in goes to the Keychain (here, the test vault), never into the settings.
+        rows.debugUsername.stringValue = "me"
+        rows.debugPassword.stringValue = "secret"
+        rows.debugCommitSignIn()
+        #expect(ProxySignIns.signIn(for: id) == ProxySignIns.SignIn(username: "me", password: "secret"))
+        let kept = ProxySettings.defaults.data(forKey: ProfileKey.proxy.name(in: id)).map { String(decoding: $0, as: UTF8.self) } ?? ""
+        #expect(kept.contains("7890") && !kept.contains("secret") && !kept.contains("\"me\""))
+
+        // Find a setting reaches it.
+        settings.debugFind("socks")
+        #expect(settings.debugFound.contains("Proxy"))
     }
 
     @Test func onlyItsOwnAddressIsSettings() {

@@ -1217,6 +1217,31 @@ extension SyncLibrary {
         #expect(SyncPreferences.owner("JavaScriptOffSites").carried)
     }
 
+    /// A profile's proxy is about this Mac's network (#996): it stays here, and its sign-in never leaves the Keychain.
+    @Test func aProfilesProxyStaysOnEachMac() throws {
+        let work = UUID()
+        for key in [ProfileKey.proxy.rawValue, ProfileKey.proxy.name(in: work)] {
+            #expect(!SyncPreferences.owner(key).carried, "\(key)")
+            #expect(!ZigzagBackup.settingOwner(key).carried, "\(key)")
+        }
+        // Not even in a backup made from settings that hold one.
+        let suite = "SyncTests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removeScratchSuite(suite) }
+        defaults.set(Data(#"{"mode":"manual","kind":"http","host":"127.0.0.1","port":7890,"bypass":[]}"#.utf8), forKey: ProfileKey.proxy.name(in: work))
+        defaults.set(true, forKey: "AskBeforeQuitting")
+        #expect(SyncPreferences.read(from: defaults, profiles: [Profile.defaultID, work]).keys.sorted() == ["AskBeforeQuitting"])
+        #expect(Set(ZigzagBackup.settings(from: defaults, profiles: [Profile.defaultID, work]).values.keys) == ["AskBeforeQuitting"])
+        // The sign-in is in the Keychain (the test vault here), never in the settings; a removed profile's goes.
+        ProxySignIns.set(ProxySignIns.SignIn(username: "me", password: "secret"), for: work)
+        #expect(!defaults.dictionaryRepresentation().values.contains { "\($0)".contains("secret") })
+        defaults.set(Data(), forKey: ProfileKey.proxy.name(in: work))
+        ProfileKey.forget(work, in: defaults)
+        #expect(defaults.object(forKey: ProfileKey.proxy.name(in: work)) == nil)
+        ProxySignIns.set(nil, for: work)
+        #expect(ProxySignIns.signIn(for: work) == nil)
+    }
+
     @Test func theNewestAppearanceChoicesTravel() {
         for key in [SidebarView.pinnedTilesKey, "ShortFloatingSidebar", "ShowLinkAddressOnHover"] { #expect(SyncPreferences.owner(key).carried, "\(key)") }
     }

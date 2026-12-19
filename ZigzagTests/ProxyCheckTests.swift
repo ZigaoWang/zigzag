@@ -101,6 +101,19 @@ struct ProxyCheckTests {
     }
 
     /// Help › Report a Problem: which proxies are on, at which port on this Mac, never a proxy elsewhere by name.
+    /// The proxy chosen in Settings › Network is named as the Mac's and an extension's are (#996).
+    @Test func theManualProxyIsNamed() throws {
+        let site = try #require(URL(string: "https://www.not-a-real-site-zz.com/"))
+        let manual = ProxyCheck.Route.manual(server: "127.0.0.1:1080")
+        let error = NSError(domain: NSURLErrorDomain, code: NSURLErrorCannotConnectToHost)
+        #expect(ErrorPage.kind(of: error, url: site, proxy: manual) == .proxy)
+        let (title, message) = ErrorPage.describe(error, url: site, proxy: manual)
+        #expect(title == "Can’t open this site")
+        #expect(message.contains("Settings › Network (127.0.0.1:1080)") && message.hasSuffix("."))
+        #expect(manual.summary == "through the proxy set in Settings 127.0.0.1:1080")
+        #expect(ProxyCheck.Route.manual(server: "proxy.corp.example:3128").summary == "through the proxy set in Settings elsewhere")
+    }
+
     @Test func theReportSaysWhichProxiesAreOn() {
         #expect(ProxyCheck.summary(of: [:]) == "none")
         #expect(ProxyCheck.summary(of: clash) == "HTTP 127.0.0.1:7890, HTTPS 127.0.0.1:7890")
