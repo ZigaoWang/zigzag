@@ -33,6 +33,11 @@
   Test: ProfileProxyTests.anExtensionsProxyWinsOverTheProfiles
 - Zigzag's own fetches for a page (site icons, dark pages, certificate details, installed sites' icons, extensions' requests and sockets) → go the way the profile's pages go.
   Test: ProfileProxyTests.zigzagsOwnFetchesFollowTheSetting
+- A PDF Zigzag fetches again for a page → goes the way the page's store goes: an extension's proxy, Manual, or Direct and Secure DNS; with no proxy set it's unchanged.
+  Test: ProfileProxyTests.aPDFRefetchGoesThroughTheProfilesProxy
+  Test: ProfileProxyTests.anExtensionsProxyCarriesAPDFRefetch
+- Zigzag's own fetches that only know the profile (suggestions, live folders, notification pictures, site search descriptions, extension installs, icons with no page) → take the profile's Manual proxy as they take its Secure DNS; never an extension's.
+  Test: ProfileProxyTests.aProfilesOwnFetchesTakeItsManualProxy
 - A private window → uses the setting of the profile of the space it shows; never an extension's proxy.
   Test: ProfileProxyTests.privateWindowsUseTheirProfilesSetting
 - The setting → kept on this Mac and in use from launch, before any page loads.
