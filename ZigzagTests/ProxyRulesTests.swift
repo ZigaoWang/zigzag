@@ -651,6 +651,67 @@ struct ProfileProxyTests {
         #expect(http.requests.contains { $0.contains("ext-pdf.zigzag-test.invalid") })
     }
 
+    @Test func anExtensionsProxyCarriesAProfilesOwnFetches() async throws {
+        let http = try await LocalProxy()
+        defer { http.stop() }
+        let scratch = Scratch()
+        let work = try await Workspace()
+        defer { work.cleanUp(); scratch.done(work.profile.id) }
+        let fetcher = SuggestionFetcher()
+        fetcher.profile = work.profile.id
+        #expect(fetcher.debugSessionProxies.isEmpty)
+        try await work.set(port: http.port)
+        let route = work.profile.store.proxyConfigurations.map(\.debugDescription)
+        #expect(!route.isEmpty)
+        #expect(fetcher.debugSessionProxies.map(\.debugDescription) == route)
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-ext-live-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let live = LiveFolders(file: folder, library: .shared)
+        let session = live.fetcher(for: work.profile.id).session
+        #expect(session.configuration.proxyConfigurations.map(\.debugDescription) == route)
+        _ = try? await session.data(for: URLRequest(url: URL(string: "https://ext-live.zigzag-test.invalid/feed")!, timeoutInterval: 3))
+        #expect(http.requests.contains { $0.contains("ext-live.zigzag-test.invalid") })
+        _ = await SiteSearchLearning.fetch(URL(string: "https://ext-learn.zigzag-test.invalid/opensearch.xml")!, profile: work.profile.id)
+        #expect(http.requests.contains { $0.contains("ext-learn.zigzag-test.invalid") })
+    }
+
+    @Test func aPrivateWindowsSuggestionsNeverTakeAnExtensionsProxy() async throws {
+        let http = try await LocalProxy()
+        defer { http.stop() }
+        let scratch = Scratch()
+        let work = try await Workspace()
+        defer { work.cleanUp(); scratch.done(work.profile.id) }
+        try await work.set(port: http.port)
+        let fetcher = SuggestionFetcher()
+        fetcher.profile = work.profile.id
+        fetcher.isPrivate = true
+        #expect(fetcher.debugSessionProxies.isEmpty)
+        #expect(SecureDNSRoutes.fetchRoute(for: work.profile.id, isPrivate: true) == nil)
+        // Its profile's own setting still applies.
+        ProxySettings.set(manual(.http, port: http.port), for: work.profile.id)
+        let own = try #require(SecureDNSRoutes.fetchRoute(for: work.profile.id, isPrivate: true)).proxies.map(\.debugDescription)
+        #expect(fetcher.debugSessionProxies.map(\.debugDescription) == own)
+        #expect(own != work.profile.store.proxyConfigurations.map(\.debugDescription))
+    }
+
+    @Test func fetchesGoBackToTheProfilesSettingWhenTheExtensionIsOff() async throws {
+        let http = try await LocalProxy()
+        defer { http.stop() }
+        let scratch = Scratch()
+        let work = try await Workspace()
+        defer { work.cleanUp(); scratch.done(work.profile.id) }
+        try await work.set(port: http.port)
+        #expect(SecureDNSRoutes.fetchRoute(for: work.profile.id) != nil)
+        work.profile.installs.setEnabled(work.id, false)
+        #expect(SecureDNSRoutes.fetchRoute(for: work.profile.id) == nil)
+        ProxySettings.set(manual(.socks5, port: 9), for: work.profile.id)
+        let own = try #require(SecureDNSRoutes.fetchRoute(for: work.profile.id)).proxies.map(\.debugDescription)
+        #expect(own == work.profile.store.proxyConfigurations.map(\.debugDescription))
+        let before = http.requests.count
+        _ = await SiteSearchLearning.fetch(URL(string: "https://ext-off.zigzag-test.invalid/opensearch.xml")!, profile: work.profile.id)
+        #expect(http.requests.count == before)
+    }
+
     @Test func aProfilesOwnFetchesTakeItsManualProxy() async throws {
         let http = try await LocalProxy()
         defer { http.stop() }

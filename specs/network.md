@@ -36,10 +36,15 @@
 - A PDF Zigzag fetches again for a page → goes the way the page's store goes: an extension's proxy, Manual, or Direct and Secure DNS; with no proxy set it's unchanged.
   Test: ProfileProxyTests.aPDFRefetchGoesThroughTheProfilesProxy
   Test: ProfileProxyTests.anExtensionsProxyCarriesAPDFRefetch
-- Zigzag's own fetches that only know the profile (suggestions, live folders, notification pictures, site search descriptions, extension installs, icons with no page) → take the profile's Manual proxy as they take its Secure DNS; never an extension's.
+- Zigzag's own fetches that only know the profile (suggestions, live folders, notification pictures, site search descriptions, extension installs, icons with no page) → take the profile's Manual proxy as they take its Secure DNS.
   Test: ProfileProxyTests.aProfilesOwnFetchesTakeItsManualProxy
+- Those fetches while an extension's proxy is in control of the profile → go through the extension's proxy, ahead of Secure DNS and Manual, so they don't leave by the Mac's own address while its pages go through the proxy. Once the extension is turned off, removed or clears its setting, they go back to the profile's setting.
+  Test: ProfileProxyTests.anExtensionsProxyCarriesAProfilesOwnFetches
+  Test: ProfileProxyTests.fetchesGoBackToTheProfilesSettingWhenTheExtensionIsOff
 - A private window → uses the setting of the profile of the space it shows; never an extension's proxy.
   Test: ProfileProxyTests.privateWindowsUseTheirProfilesSetting
+- A private window's search suggestions → never go through an extension's proxy, only the profile's own setting.
+  Test: ProfileProxyTests.aPrivateWindowsSuggestionsNeverTakeAnExtensionsProxy
 - The setting → kept on this Mac and in use from launch, before any page loads.
   Test: ProfileProxyTests.theSettingSurvivesARelaunch
 - A page that fails through the Manual proxy → its error page says the proxy set in Settings › Network and its address.
