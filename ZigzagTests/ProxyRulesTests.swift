@@ -688,7 +688,7 @@ struct ProfileProxyTests {
         #expect(fetcher.debugSessionProxies.isEmpty)
         #expect(SecureDNSRoutes.fetchRoute(for: work.profile.id, isPrivate: true) == nil)
         // Its profile's own setting still applies.
-        ProxySettings.set(manual(.http, port: http.port), for: work.profile.id)
+        ProxySettings.set(manual(.socks5, port: 9), for: work.profile.id)
         let own = try #require(SecureDNSRoutes.fetchRoute(for: work.profile.id, isPrivate: true)).proxies.map(\.debugDescription)
         #expect(fetcher.debugSessionProxies.map(\.debugDescription) == own)
         #expect(own != work.profile.store.proxyConfigurations.map(\.debugDescription))

@@ -248,21 +248,26 @@ enum ProfileProxy {
     private static func apply(_ store: WKWebsiteDataStore, _ entry: Followed) {
         let made: (configurations: [ProxyConfiguration], key: String)
         var resolver: SecureDNSResolver?
-        var manual = false
+        var manual: (key: String, configurations: [ProxyConfiguration])?
         if let fromExtension = entry.fromExtension, !entry.isPrivate {
             made = (fromExtension, "extension \(entry.extensionKey)")
+            // A private window's fetches keep the profile's own Manual proxy.
+            let setting = ProxySettings.setting(for: entry.profile)
+            if setting.mode == .manual, setting.server != nil {
+                manual = configurations(for: setting, signIn: ProxySignIns.signIn(for: entry.profile), secureDNS: nil)
+            }
         } else {
             // The Keychain is read only for a server that may want a sign-in.
             let setting = ProxySettings.setting(for: entry.profile)
             resolver = secureDNSResolver(for: entry.profile, setting: setting)
-            manual = setting.mode == .manual && setting.server != nil
             made = configurations(for: setting, signIn: setting.mode == .manual ? ProxySignIns.signIn(for: entry.profile) : nil, secureDNS: resolver)
+            if setting.mode == .manual, setting.server != nil { manual = made }
         }
         // Zigzag's own fetches for the profile take the same way: the extension's proxy, Secure DNS or Manual.
         if !entry.isPrivate {
             SecureDNSRoutes.setExtension(entry.fromExtension.map { ("extension \(entry.extensionKey)", $0) }, for: entry.profile)
             SecureDNSRoutes.set(resolver == nil ? nil : (made.key, made.configurations), for: entry.profile)
-            SecureDNSRoutes.setManual(manual ? (made.key, made.configurations) : nil, for: entry.profile)
+            SecureDNSRoutes.setManual(manual.map { ($0.key, $0.configurations) }, for: entry.profile)
         }
         // Changing WebKit's proxies can break loads under way: the same again changes nothing.
         guard made.key != entry.applied else { return }
