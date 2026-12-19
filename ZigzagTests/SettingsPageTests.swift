@@ -1136,3 +1136,152 @@ struct LanguageChoiceTests {
         #expect(picker.selectedIndex == other)
     }
 }
+
+/// Settings › Profiles in their order, the ones after the first dragged among themselves, each with its icon or the
+/// person it always had.
+@MainActor
+struct ProfileListSettingsTests {
+    private func settings() -> (SettingsView, NSWindow) {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1040, height: 776), styleMask: [.borderless], backing: .buffered, defer: false)
+        let settings = SettingsView(pane: .profiles)
+        settings.frame = NSRect(x: 0, y: 0, width: 1040, height: 776)
+        window.contentView?.addSubview(settings)
+        settings.layoutSubtreeIfNeeded()
+        settings.debugReadNow()
+        return (settings, window)
+    }
+
+    /// Two profiles made for the test, the second with an icon, removed after it.
+    private func withProfiles(_ body: (ProfileInfo, ProfileInfo) throws -> Void) rethrows {
+        let library = Library.shared
+        let plain = library.addProfile(name: "Order test plain")
+        let starred = library.addProfile(name: "Order test starred", icon: "star.fill")
+        defer {
+            for id in [plain.id, starred.id] {
+                library.removeProfile(id)
+                library.finishedRemovingProfile(id)
+            }
+        }
+        try body(plain, starred)
+    }
+
+    /// The image as drawn at 2x on light: its pixels, and the box its ink covers, in points.
+    private func drawn(_ image: NSImage) throws -> (bytes: [UInt8], ink: NSRect) {
+        let w = Int((image.size.width * 2).rounded(.up)), h = Int((image.size.height * 2).rounded(.up))
+        let rep = try #require(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: w, pixelsHigh: h, bitsPerSample: 8, samplesPerPixel: 4,
+                                                hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: w * 4, bitsPerPixel: 32))
+        rep.size = NSSize(width: CGFloat(w) / 2, height: CGFloat(h) / 2)
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+        NSAppearance(named: .aqua)?.performAsCurrentDrawingAppearance { image.draw(in: NSRect(origin: .zero, size: image.size)) }
+        NSGraphicsContext.restoreGraphicsState()
+        let data = try #require(rep.bitmapData)
+        let bytes = Array(UnsafeBufferPointer(start: data, count: w * h * 4))
+        var minX = w, minY = h, maxX = -1, maxY = -1
+        for y in 0..<h {
+            for x in 0..<w where bytes[(y * w + x) * 4 + 3] > 24 {
+                minX = min(minX, x); maxX = max(maxX, x); minY = min(minY, y); maxY = max(maxY, y)
+            }
+        }
+        let ink = maxX < 0 ? NSRect.zero : NSRect(x: CGFloat(minX) / 2, y: CGFloat(minY) / 2, width: CGFloat(maxX - minX + 1) / 2, height: CGFloat(maxY - minY + 1) / 2)
+        return (bytes, ink)
+    }
+
+    /// The person in the profile's color, drawn on light as the tile always was.
+    private func person(_ swatch: NSColor, side: CGFloat) -> NSImage {
+        NSImage(size: NSSize(width: side, height: side), flipped: false) { _ in
+            let glyph = Tokens.Symbol.image("person.crop.circle", size: side * 0.84)
+            let size = glyph.size
+            glyph.lockFocus()
+            let c = swatch.usingColorSpace(.sRGB) ?? swatch
+            let luminance = 0.2126 * c.redComponent + 0.7152 * c.greenComponent + 0.0722 * c.blueComponent
+            (luminance > 0.55 ? c.blended(withFraction: min(0.7, (luminance - 0.55) * 1.6), of: .black) ?? c : c).set()
+            NSRect(origin: .zero, size: size).fill(using: .sourceAtop)
+            glyph.unlockFocus()
+            glyph.draw(in: NSRect(x: (side - size.width) / 2, y: (side - size.height) / 2, width: size.width, height: size.height))
+            return true
+        }
+    }
+
+    @Test func theOthersDragAmongThemselvesAndTheFirstStaysFirst() throws {
+        try withProfiles { plain, starred in
+            let (settings, window) = settings()
+            var rows = settings.debugProfileRows
+            #expect(rows.map(\.profileID) == Library.shared.profiles.map(\.id))
+            #expect(rows.first?.profileID == Profile.defaultID && rows.first?.onDragStart == nil)
+            #expect(rows.dropFirst().allSatisfy { $0.onDragStart != nil })
+            // The first place a carried profile can take is under the first profile's row, never over it.
+            let others = rows.dropFirst().map(\.frame)
+            let line = SettingsView.carriedLine(target: 0, others: others, width: 300)
+            #expect(line.midY == round(rows[1].frame.minY) && line.midY >= rows[0].frame.maxY)
+            #expect(SettingsView.carriedTarget(at: rows[0].frame.minY, middles: others.map(\.midY)) == 0)
+            #expect(SettingsView.carriedTarget(at: rows[rows.count - 1].frame.maxY, middles: others.map(\.midY)) == others.count)
+            // Dropped before the plain one: listed there everywhere, the plain one keeping the color it showed.
+            let shown = Library.shared.color(of: plain)
+            let place = try #require(Library.shared.profiles.dropFirst().firstIndex { $0.id == plain.id }) - 1
+            Library.shared.moveProfile(starred.id, to: place)
+            let order = Library.shared.profiles.map(\.id)
+            let plainIndex = try #require(order.firstIndex(of: plain.id))
+            #expect(order.firstIndex(of: starred.id) == plainIndex - 1)
+            let moved = try #require(Library.shared.directory.profile(plain.id))
+            #expect(Library.shared.color(of: moved) == shown)
+            rows = settings.debugProfileRows
+            #expect(rows.map(\.profileID) == order)
+            #expect(ProfileChoice.options().map(\.title) == Library.shared.profiles.map(\.displayName))
+            _ = window
+        }
+    }
+
+    @Test func anIconShowsWhereThePersonWasAndNoneLooksAsBefore() throws {
+        try withProfiles { plain, starred in
+            let (settings, window) = settings()
+            let side = SettingsItemRow.tileSide
+            let rows = settings.debugProfileRows
+            let plainRow = try #require(rows.first { $0.profileID == plain.id })
+            let starredRow = try #require(rows.first { $0.profileID == starred.id })
+            // No icon: the person, pixel for pixel as it was drawn before.
+            let plainTile = try drawn(try #require(plainRow.tile.image))
+            let before = try drawn(person(Library.shared.color(of: plain).swatch, side: side))
+            #expect(plainTile.bytes == before.bytes)
+            // An icon: in the person's place, no bigger, its ink in the middle of the tile.
+            let starredTile = try drawn(try #require(starredRow.tile.image))
+            let personThere = try drawn(person(Library.shared.color(of: starred).swatch, side: side))
+            #expect(starredTile.bytes != personThere.bytes)
+            #expect(abs(starredTile.ink.midX - side / 2) <= 1 && abs(starredTile.ink.midY - side / 2) <= 1)
+            #expect(starredTile.ink.width <= side * 0.84 + 1 && starredTile.ink.height <= side * 0.84 + 1)
+            #expect(starredRow.tile.frame == plainRow.tile.frame)
+            // The menus that choose a profile show the same picture.
+            let index = try #require(Library.shared.profiles.firstIndex { $0.id == starred.id })
+            let option = try drawn(try #require(ProfileChoice.options()[index].image))
+            let tile = try drawn(ProfileSheets.tile(for: try #require(Library.shared.directory.profile(starred.id))))
+            #expect(option.bytes == tile.bytes)
+            // An emoji keeps its own colors, whatever the profile's.
+            let onBlue = try drawn(ProfileSheets.tile(swatch: .systemBlue, icon: "🐙", side: side))
+            let onRed = try drawn(ProfileSheets.tile(swatch: .systemRed, icon: "🐙", side: side))
+            #expect(onBlue.bytes == onRed.bytes)
+            _ = window
+        }
+    }
+
+    @Test func theSheetShowsTheIconInItsHeadingAndKeepsIt() throws {
+        try withProfiles { plain, starred in
+            let host = NSView(frame: NSRect(x: 0, y: 0, width: 800, height: 600))
+            let window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+            window.contentView = host
+            let starredSheet = try #require(ProfileSheets.edit(starred.id, in: host))
+            let button = try #require(starredSheet.header.pictureButton)
+            let star = try drawn(IconChoice.mark("star.fill", side: Tokens.TypeSize.heading))
+            let heading = try drawn(try #require(starredSheet.header.pictureImage))
+            #expect(!button.isHidden && heading.bytes == star.bytes)
+            starredSheet.debugAnswer(true)
+            #expect(Library.shared.directory.profile(starred.id)?.icon == "star.fill")
+            // No icon: the person, as the sheet always showed.
+            let plainSheet = try #require(ProfileSheets.edit(plain.id, in: host))
+            let personMark = try drawn(Tokens.Symbol.image("person", size: Tokens.TypeSize.heading))
+            let plainHeading = try drawn(try #require(plainSheet.header.pictureImage))
+            #expect(plainHeading.bytes == personMark.bytes)
+            plainSheet.debugAnswer(true)
+            #expect(Library.shared.directory.profile(plain.id)?.icon == nil)
+        }
+    }
+}

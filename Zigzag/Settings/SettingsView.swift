@@ -1308,31 +1308,18 @@ class SettingsItemRow: InteractiveView, FoldRow {
     }
 }
 
-/// A space in Settings: its color (click to change), its name, delete on hover, drag to reorder.
-final class SpaceSettingsRow: SettingsItemRow {
-    let spaceID: UUID
+/// A Settings row that drags to a new place (a space, a profile): drawn lifted while carried, and no row lights or
+/// shows its trash while any is.
+class CarriedSettingsRow: SettingsItemRow {
     /// True while the row is being dragged; it draws as lifted.
     var isLifted = false { didSet { stateDidChange(animated: false) } }
-    /// True while any space is carried: rows sliding under the pointer don't count as hovered.
+    /// True while any row is carried: rows sliding under the pointer don't count as hovered.
     static var isReordering = false
 
-    init(space: SpaceInfo) {
-        spaceID = space.id
-        let delete = IconButton(symbol: "trash", size: .compact,
-                                toolTip: String(localized: "Delete Space", comment: "Tooltip of the trash button on a space's row in Settings › Spaces."))
-        super.init(name: space.name, detail: Self.summary(of: space), picture: Self.tile(for: space), delete: delete) { row in
-            (row as? SpaceSettingsRow)?.openEditor()
-        }
+    override init(name: String, detail: String, picture: NSImage, delete: IconButton?, open: @escaping (SettingsItemRow) -> Void) {
+        super.init(name: name, detail: detail, picture: picture, delete: delete, open: open)
         layer?.cornerRadius = Tokens.Radius.row
         layer?.cornerCurve = .continuous
-        delete.isEnabled = Library.shared.yourSpaces.count > 1
-        // The row opens the same editor the sidebar uses.
-        onRightClick = { [weak self] _ in self?.actionsMenu() }
-        delete.onClick = { [weak self] _ in
-            guard let self, let host = self.host else { return }
-            SpaceSettingsRow.confirmDelete(self.spaceID, in: host)
-        }
-        stateDidChange(animated: false)
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -1347,6 +1334,43 @@ final class SpaceSettingsRow: SettingsItemRow {
         let radius = layer?.cornerRadius ?? 0
         layer?.shadowPath = CGPath(roundedRect: bounds, cornerWidth: radius, cornerHeight: radius, transform: nil)
     }
+}
+
+/// A profile in Settings: its tile, its name, delete on hover, drag to reorder.
+final class ProfileSettingsRow: CarriedSettingsRow {
+    let profileID: UUID
+
+    init(profile: ProfileInfo, detail: String, delete: IconButton?, open: @escaping (SettingsItemRow) -> Void) {
+        profileID = profile.id
+        super.init(name: profile.displayName, detail: detail, picture: ProfileSheets.tile(for: profile, side: SettingsItemRow.tileSide), delete: delete, open: open)
+        stateDidChange(animated: false)
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+}
+
+/// A space in Settings: its color (click to change), its name, delete on hover, drag to reorder.
+final class SpaceSettingsRow: CarriedSettingsRow {
+    let spaceID: UUID
+
+    init(space: SpaceInfo) {
+        spaceID = space.id
+        let delete = IconButton(symbol: "trash", size: .compact,
+                                toolTip: String(localized: "Delete Space", comment: "Tooltip of the trash button on a space's row in Settings › Spaces."))
+        super.init(name: space.name, detail: Self.summary(of: space), picture: Self.tile(for: space), delete: delete) { row in
+            (row as? SpaceSettingsRow)?.openEditor()
+        }
+        delete.isEnabled = Library.shared.yourSpaces.count > 1
+        // The row opens the same editor the sidebar uses.
+        onRightClick = { [weak self] _ in self?.actionsMenu() }
+        delete.onClick = { [weak self] _ in
+            guard let self, let host = self.host else { return }
+            SpaceSettingsRow.confirmDelete(self.spaceID, in: host)
+        }
+        stateDidChange(animated: false)
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
 
     private static func tile(for space: SpaceInfo) -> NSImage { tile(name: space.name, swatch: space.swatch, icon: space.icon, side: tileSide) }
 
@@ -2064,6 +2088,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private lazy var loadUnpackedButton = PillButton(title: String(localized: "Install from File…", comment: "Button in Settings › Extensions: installs an extension from a folder, a Firefox package file (.xpi) or a Chrome one (.crx) on this Mac."))
     private lazy var checkUpdatesButton = PillButton(title: String(localized: "Check for Updates", comment: "Button in Settings › Extensions: checks every extension from the Chrome Web Store for a new version now."))
     private var spaceRows: [SpaceSettingsRow] = []
+    /// The profiles' rows in order, the first profile's first.
+    private var profileRows: [ProfileSettingsRow] = []
     /// Download rule boxes in order with their rule ids, for drag reordering.
     private var downloadRuleRows: [(id: UUID, row: FoldBox)] = []
     private var token: SignalToken?
@@ -3837,6 +3863,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         let timing = SettingsTiming.begin("reloadProfiles"); defer { timing.end() }
         profilesGroup.removeAllRows()
         let library = Library.shared
+        var rows: [ProfileSettingsRow] = []
         for profile in library.profiles {
             var trash: IconButton?
             if !profile.isDefault {
@@ -3854,11 +3881,20 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                 ? Words.sentences(String(localized: "For AI apps in the background.", comment: "Under the name of the profile AI apps use in the background (AI Apps) in Settings › Profiles: what it's for."), counts)
                 : counts
             // The whole row opens the sheet that renames it and changes its color.
-            let row = SettingsItemRow(name: profile.displayName, detail: detail, picture: ProfileSheets.tile(for: profile, side: SettingsItemRow.tileSide),
-                                      delete: trash) { [weak self] _ in if let self { ProfileSheets.edit(profile.id, in: self) } }
+            let row = ProfileSettingsRow(profile: profile, detail: detail, delete: trash) { [weak self] _ in if let self { ProfileSheets.edit(profile.id, in: self) } }
+            // The first profile stays first; the others drag among themselves.
+            if !profile.isDefault {
+                row.onDragStart = { [weak self, weak row] event in
+                    guard let self, let row else { return false }
+                    return self.beginProfileDrag(row, event: event)
+                }
+            }
             profilesGroup.add(row)
+            rows.append(row)
         }
+        profileRows = rows
         layoutSubtreeIfNeeded()
+        syncRowHover()
         if pane == .profiles || isSearching { layoutDocument() }
         reloadUnlisted()
     }
@@ -3976,7 +4012,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             return row
         }
         layoutSubtreeIfNeeded()
-        syncSpaceHover()
+        syncRowHover()
         if pane == .spaces || isSearching { layoutDocument() }
     }
 
@@ -4761,6 +4797,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     /// Settings › Profiles listing this data from profiles in no list, as if just read from disk.
     func debugShowUnlisted(_ ids: [UUID]) { showUnlisted(ids) }
     var debugUnlistedRows: [NSView] { unlistedGroup.rows }
+    /// Settings › Profiles' rows, the first profile's first.
+    var debugProfileRows: [ProfileSettingsRow] { profileRows }
 
     /// flags find <text> | all | top: Settings › Developer › Feature Flags searched, Show All opened, or scrolled to.
     func debugFlags(_ arg: String) {
@@ -5082,6 +5120,10 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         case .profiles:
             section(Self.profilesHeading, profilesGroup, accessory: addProfileButton)
             note(String(localized: "Each profile has its own extensions, sign-ins, history and favorites. Spaces on the same profile share them.", comment: "Under the list in Settings › Profiles."))
+            // Only when there's an order to change: the first profile stays first.
+            if profileRows.count > 2 {
+                note(String(localized: "Drag a profile to change its order.", comment: "Hint under the list in Settings › Profiles, with more than two profiles. The first profile can't be moved."))
+            }
             if !unlistedGroup.rows.isEmpty { section(Self.unlistedHeading, unlistedGroup) }
         case .passwords, .websiteData:
             for (title, group) in groups(of: pane) { section(title, group) }
@@ -5793,10 +5835,37 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     /// Spaces drag the way tabs do in the sidebar: the space stays where it is, faint, a see-through copy follows
     /// the pointer, and a line shows where it will land. Nothing else moves until it's dropped.
     private func beginDrag(_ row: SpaceSettingsRow, event: NSEvent) -> Bool {
-        guard let window, let startIndex = spaceRows.firstIndex(where: { $0 === row }) else { return false }
         SpaceEditorPanel.current?.close()
-        SpaceSettingsRow.isReordering = true
-        spaceRows.forEach { $0.isHovered = false }
+        let spaceID = row.spaceID
+        return carry(row, among: spaceRows, in: spacesGroup, event: event, drop: { target in
+            BrowserWindowController.changeLibrary(String(localized: "Move Space", comment: "What Edit › Undo undoes after a space is dragged to a new place.")) {
+                Library.shared.moveSpace(spaceID, to: target)
+            }
+        }, reload: { [weak self] in
+            self?.reloadSpaces()
+            return self?.spaceRows.first { $0.spaceID == spaceID }
+        })
+    }
+
+    /// A profile drags as a space does, among the profiles after the first, which stays first.
+    private func beginProfileDrag(_ row: ProfileSettingsRow, event: NSEvent) -> Bool {
+        let profileID = row.profileID
+        return carry(row, among: Array(profileRows.dropFirst()), in: profilesGroup, event: event, drop: { target in
+            Library.shared.moveProfile(profileID, to: target)
+        }, reload: { [weak self] in
+            self?.reloadProfiles()
+            return self?.profileRows.first { $0.profileID == profileID }
+        })
+    }
+
+    /// Carries `row` among `rows` in `group`: it stays faint in place, a see-through copy follows the pointer, and a
+    /// line marks where it lands. `drop` hears its new index among `rows`; `reload` rebuilds the list and gives the
+    /// row the copy lands on.
+    private func carry(_ row: CarriedSettingsRow, among rows: [CarriedSettingsRow], in group: NSView, event: NSEvent,
+                       drop: (Int) -> Void, reload: () -> CarriedSettingsRow?) -> Bool {
+        guard let window, let startIndex = rows.firstIndex(where: { $0 === row }) else { return false }
+        CarriedSettingsRow.isReordering = true
+        rows.forEach { $0.isHovered = false }
         // Lifted for its picture: its own solid card, so the copy reads off the list.
         row.isLifted = true
         let copy = CarriedCopy(of: row, picture: CarriedCopy.picture(of: row), grabbedAt: window.convertPoint(toScreen: event.locationInWindow),
@@ -5806,39 +5875,42 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         copy.lift()
         let line = InsertionLineView()
         line.isHidden = true
-        spacesGroup.addSubview(line)
-        let others = spaceRows.filter { $0 !== row }
+        group.addSubview(line)
+        let others = rows.filter { $0 !== row }
         var target = startIndex
         let released = CarriedCopy.track(in: window) { event in
             copy.follow(window.convertPoint(toScreen: event.locationInWindow))
             self.documentView.autoscroll(with: event)
-            // Its new place: after every other space whose middle is above the pointer.
-            let y = self.spacesGroup.convert(event.locationInWindow, from: nil).y
-            target = others.filter { $0.frame.midY < y }.count
+            // Its new place: after every other row whose middle is above the pointer.
+            let y = group.convert(event.locationInWindow, from: nil).y
+            target = Self.carriedTarget(at: y, middles: others.map(\.frame.midY))
             line.isHidden = target == startIndex
-            let edge = target < others.count ? others[target].frame.minY : others.last?.frame.maxY ?? 0
-            Tokens.Motion.withoutAnimation { line.frame = NSRect(x: 0, y: round(edge) - 3, width: self.spacesGroup.bounds.width, height: 6) }
+            Tokens.Motion.withoutAnimation { line.frame = Self.carriedLine(target: target, others: others.map(\.frame), width: group.bounds.width) }
         }
         line.removeFromSuperview()
-        SpaceSettingsRow.isReordering = false
-        let spaceID = row.spaceID
-        if released != nil, target != startIndex {
-            BrowserWindowController.changeLibrary(String(localized: "Move Space", comment: "What Edit › Undo undoes after a space is dragged to a new place.")) {
-                Library.shared.moveSpace(spaceID, to: target)
-            }
-        }
-        reloadSpaces()
+        CarriedSettingsRow.isReordering = false
+        if released != nil, target != startIndex { drop(target) }
+        let landing = reload()
         layoutSubtreeIfNeeded()
         row.alphaValue = 1
-        copy.land(on: spaceRows.first { $0.spaceID == spaceID }) { [weak self] in self?.syncSpaceHover() }
+        copy.land(on: landing) { [weak self] in self?.syncRowHover() }
         return true
     }
 
+    /// Where a carried row lands: after every other row whose middle is above `y`.
+    static func carriedTarget(at y: CGFloat, middles: [CGFloat]) -> Int { middles.filter { $0 < y }.count }
+
+    /// The line that marks a carried row's landing: over the row it goes before, or under the last.
+    static func carriedLine(target: Int, others: [NSRect], width: CGFloat) -> NSRect {
+        let edge = target < others.count ? others[target].minY : others.last?.maxY ?? 0
+        return NSRect(x: 0, y: round(edge) - 3, width: width, height: 6)
+    }
+
     /// Hover follows where the pointer really is, once rows have moved or been rebuilt under it.
-    private func syncSpaceHover() {
+    private func syncRowHover() {
         guard let window else { return }
         let mouse = window.mouseLocationOutsideOfEventStream
-        for row in spaceRows {
+        for row in (spaceRows as [CarriedSettingsRow]) + profileRows {
             row.isHovered = row.window != nil && row.bounds.contains(row.convert(mouse, from: nil))
         }
     }

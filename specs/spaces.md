@@ -110,6 +110,15 @@
   Test: SidebarSideTests.theProfilesNameOpensProfiles
 - Delete a space with a profile of its own → nothing asks; the profile and its data stay in Settings › Profiles, where you can remove it, so ⌘Z brings the space back whole.
   No test yet.
+- Drag a profile in Settings › Profiles → it moves among the profiles after the first, which stays first; the order is saved and used wherever profiles are listed: a space's Profile menu, Move to Space, Settings and Import.
+  Test: ProfileListSettingsTests.theOthersDragAmongThemselvesAndTheFirstStaysFirst
+  Test: ProfileDirectoryTests.aProfileMovesAmongTheOthersAndTheFirstStaysFirst
+  Test: ProfileDirectoryTests.movingKeepsTheColorsAPlaceGave
+- The picture at the top of a profile's sheet → the icon choices; a symbol or an emoji shows in place of the person wherever the profile's picture shows, and a profile without one shows the person as before.
+  Test: ProfileListSettingsTests.anIconShowsWhereThePersonWasAndNoneLooksAsBefore
+  Test: ProfileListSettingsTests.theSheetShowsTheIconInItsHeadingAndKeepsIt
+- Profiles.json from before profiles had icons → reads with none, nothing else lost.
+  Test: ProfileDirectoryTests.anIconSurvivesTheFileAndAnOldFileReadsWithout
 
 ## Sidebar
 - Sidebar position in Settings › Appearance, or View › Move Sidebar to Right → Left or Right; Left until changed.
