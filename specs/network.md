@@ -18,6 +18,29 @@
   Test: ProxyCheckTests.aProxySignInIsSaidPlainly
 - Help › Report a Problem → says which of the Mac's proxies are on and at which port on this Mac, and any extension's proxy; a proxy elsewhere is only "elsewhere".
   Test: ProxyCheckTests.theReportSaysWhichProxiesAreOn
+- A profile's Proxy in Settings › Network → System unless you change it, so the lines above hold as they are. With Direct or Manual, where they say pages go by the Mac's settings, they go by the profile's setting.
+  Test: ProfileProxyTests.systemLeavesTheStoresProxiesEmpty
+- Direct → pages connect without a proxy, even one the Mac's settings name.
+  Test: ProfileProxyTests.directSetsNoProxyAndIgnoresTheMacs
+- Manual → pages go through the HTTP, HTTPS or SOCKS5 server entered, signing in with the username and password kept in this Mac's Keychain. A host or port Zigzag can't use is marked and not kept; until there's a server, pages go by the Mac's settings.
+  Test: ProfileProxyTests.manualHTTPAndSOCKS5CarryPages
+  Test: ProfileProxyTests.theSignInComesFromTheKeychainTestVault
+  Test: ProfileProxyTests.hostsAndPortsAreChecked
+  Test: SettingsPageTests.theNetworkPaneShowsTheProxyRows
+- An address on Manual's bypass list → goes around the proxy, by the Mac's settings, and its error page doesn't blame the proxy.
+  Test: ProfileProxyTests.bypassedAddressesGoAroundTheProxy
+- An extension that sets a proxy → in control over the profile's own setting, as in Chrome, and Settings › Network names the extension. Once it's turned off, removed or clears its setting, the profile's setting applies again.
+  Test: ProfileProxyTests.anExtensionsProxyWinsOverTheProfiles
+- Zigzag's own fetches for a page (site icons, dark pages, certificate details, installed sites' icons, extensions' requests and sockets) → go the way the profile's pages go.
+  Test: ProfileProxyTests.zigzagsOwnFetchesFollowTheSetting
+- A private window → uses the setting of the profile of the space it shows; never an extension's proxy.
+  Test: ProfileProxyTests.privateWindowsUseTheirProfilesSetting
+- The setting → kept on this Mac and in use from launch, before any page loads.
+  Test: ProfileProxyTests.theSettingSurvivesARelaunch
+- A page that fails through the Manual proxy → its error page says the proxy set in Settings › Network and its address.
+  Test: ProxyCheckTests.theManualProxyIsNamed
+- Help › Report a Problem → also says which mode is on: the first profile's, and any other profile's that isn't System, never its name, a server elsewhere or the sign-in.
+  Test: ProfileProxyTests.theReportSaysWhichModeIsOn
 
 ## Site icons
 - A page's site icon → fetched by Zigzag only over http or https to a public address, by what its name resolves to, so an icon link can't make Zigzag reach this Mac or a device on the page's network; a redirect is checked the same way, and behind a fake-IP proxy the icon still comes through the proxy.
