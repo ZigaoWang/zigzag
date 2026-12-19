@@ -4958,7 +4958,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         case .websiteData: SettingsPane.websiteData(manyProfiles: hasManyProfiles) == .websiteData ? websiteDataGroups : []
         case .translation: [(nil, translationGroup), (Self.alwaysTranslateHeading, alwaysGroup), (Self.neverTranslateHeading, neverGroup)]
         case .extensions: [(installedHeading, extensionsGroup), (Self.appExtensionsHeading, appExtensionsGroup), (Self.otherProfilesHeading, otherProfilesGroup)]
-        case .network: [(proxyHeading, proxyRows.group)]
+        // Its rows are made with it; none before the pane is shown or searched.
+        case .network: isBuilt(.network) ? [(proxyHeading, proxyRows.group)] : []
         case .shortcuts: [(nil, shortcutsGroup)] + (extensionShortcutsGroup.rows.isEmpty ? [] : [(Self.extensionShortcutsHeading, extensionShortcutsGroup)])
         case .automation: [(nil, aiGroup)] + (signInsGroup.rows.isEmpty ? [] : [(Self.signInsHeading, signInsGroup)])
             + [(Self.connectHeading, connectGroup), (Self.scriptsHeading, scriptsGroup)]
