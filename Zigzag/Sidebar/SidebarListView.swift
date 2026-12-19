@@ -426,6 +426,10 @@ final class SidebarListView: NSView {
     /// Wheel input has the tree: the edge's own scroll waits this long after the last step before taking over again.
     private var scrollQuietUntil: CFTimeInterval = 0
     private var scrollQuietWork: DispatchWorkItem?
+    /// Scrolls the list on each frame while the drag is held near its top or bottom, by mouse or finger alike.
+    private var edgeScroller: TouchAutoscroll?
+    /// Set while the edge's own frame step reads the drop again, which then takes no step of its own.
+    private var edgeTicking = false
     private var wasOverFavorites = false
     private var lastFolderTarget: UUID?
     private var lastSplitTarget: SplitDrop?
@@ -2781,8 +2785,8 @@ final class SidebarListView: NSView {
         for item in faint { rows[item]?.alphaValue = CarriedCopy.faint }
         copy.hangClearOfLine()
         copy.lift()
-        // A finger held near the list's top or bottom scrolls it on.
-        TouchCarry.starting?.autoscrolls = enclosingScrollView
+        // A pointer or finger held near the list's top or bottom scrolls it on.
+        edgeScroller = enclosingScrollView.map { TouchAutoscroll(scroll: $0) { [weak self] _ in self?.edgeScrolled() } }
         CarriedCopy.carry(in: window, scrolls: true, moved: { self.dragMoved(to: $0) }) { released in
             self.endDrag(released: released.map { window.convertPoint(toScreen: $0.locationInWindow) })
         }
@@ -3282,11 +3286,14 @@ final class SidebarListView: NSView {
         let oldCandidate = splitCandidate
         if hit?.1 !== self || overFavorites { drag.leftList = true }
         var drop: SidebarDrop?
+        if !edgeTicking {
+            if hit?.1 === self, !overFavorites, !wheelRecent { edgeScroller?.follow(windowPoint) } else { edgeScroller?.stop() }
+        }
         if let (_, list) = hit, list === self, !overFavorites {
-            if !wheelRecent { autoscroll(with: event) }
+            if !wheelRecent, !edgeTicking { autoscroll(with: event) }
             var point = convert(windowPoint, from: nil)
             if drag.leftList { drag.grabX = point.x; drag.leftList = false }
-            if !wheelRecent {
+            if !wheelRecent, !edgeTicking {
                 // The edge's step moves the tree under the pointer. Read the point and the rows again after it, or the
                 // move aims at the row that was there before the list moved.
                 if scrollDuringDrag(at: point) {
@@ -3511,6 +3518,7 @@ final class SidebarListView: NSView {
     /// Wheel input wins over the edge's own scroll while it is coming. After 0.3 seconds of quiet the edge takes over
     /// again if the pointer is still near it.
     private func cancelEdgeAutoscroll() {
+        edgeScroller?.stop()
         scrollQuietWork?.cancel()
         scrollQuietUntil = CACurrentMediaTime() + 0.3
         let work = DispatchWorkItem { [weak self] in
@@ -3523,6 +3531,14 @@ final class SidebarListView: NSView {
         }
         scrollQuietWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: work)
+    }
+
+    /// The edge's frame step has moved the list: the drop is read again where the pointer is, as a move there reads it.
+    private func edgeScrolled() {
+        guard drag != nil, let last = lastDragEvent else { edgeScroller?.stop(); return }
+        edgeTicking = true
+        defer { edgeTicking = false }
+        dragMoved(to: last)
     }
 
     /// After a cross-window scroll the target window's own scroll view has moved. Its line is read again at the
@@ -3594,6 +3610,8 @@ final class SidebarListView: NSView {
         scrollQuietWork?.cancel()
         scrollQuietWork = nil
         scrollQuietUntil = 0
+        edgeScroller?.stop()
+        edgeScroller = nil
         carryToEdge(at: nil)
         splitWork?.cancel()
         splitCandidate = nil
@@ -4061,6 +4079,9 @@ final class SidebarListView: NSView {
 
     /// Where the list's clip is scrolled to, for a test that the tree moved.
     func debugDragClipOffset() -> CGFloat? { enclosingScrollView?.contentView.bounds.origin.y }
+
+    /// Whether the edge's own scroll is running.
+    var debugEdgeScrolling: Bool { edgeScroller?.isRunning ?? false }
 
     func debugDragDropIndex() -> Int? { drag?.drop?.index }
     func debugDragSection() -> String? {

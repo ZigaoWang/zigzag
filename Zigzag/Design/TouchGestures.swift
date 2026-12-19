@@ -682,18 +682,7 @@ final class TouchCarry {
 
     private var escape: Any?
 
-    /// The list that scrolls while the finger holds the item near its top or bottom edge; set by the drag's owner.
-    weak var autoscrolls: NSScrollView? {
-        didSet { scroller = autoscrolls.map { TouchAutoscroll(scroll: $0) { [weak self] point in self?.step(at: point) } } }
-    }
-    private var scroller: TouchAutoscroll?
-
     func move(to windowPoint: NSPoint) {
-        step(at: windowPoint)
-        scroller?.follow(windowPoint)
-    }
-
-    private func step(at windowPoint: NSPoint) {
         guard let event = event(.leftMouseDragged, at: windowPoint) else { return }
         moved?(event)
     }
@@ -712,8 +701,6 @@ final class TouchCarry {
         let ended = self.ended
         moved = nil
         self.ended = nil
-        scroller?.stop()
-        scroller = nil
         if let escape { EventMonitors.remove(escape) }
         escape = nil
         ended?(event)
@@ -726,8 +713,8 @@ final class TouchCarry {
     }
 }
 
-/// A list scrolled while a finger holds what it carries near the list's top or bottom edge, as on an iPad: every
-/// frame, faster the nearer the edge, and the drag hears the finger again after each step.
+/// A list scrolled while a finger or the mouse holds what it carries near the list's top or bottom edge, as on an
+/// iPad: every frame, faster the nearer the edge, and the drag hears the pointer again after each step.
 @MainActor
 final class TouchAutoscroll: NSObject {
     /// How far in from the top or bottom edge it starts.
@@ -783,6 +770,8 @@ final class TouchAutoscroll: NSObject {
         self.link = link
         lastFrame = nil
     }
+
+    var isRunning: Bool { link != nil }
 
     func stop() {
         link?.invalidate()
