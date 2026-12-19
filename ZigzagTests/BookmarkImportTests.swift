@@ -262,6 +262,88 @@ struct BookmarkImportTests {
         #expect(again.bookmarks == 0)
     }
 
+    // MARK: Another profile (#995)
+
+    /// Work with a page on its bar, Docs › Inner › Guide on its bar and Later in Other Bookmarks; Home with Work's bar
+    /// page already on its own bar.
+    static func twoProfiles() -> (work: ProfileInfo, home: ProfileInfo, done: () -> Void) {
+        let library = Library.shared, store = BookmarkStore.shared
+        let before = store.snapshot
+        let work = library.addProfile(name: "Bookmarks from Work"), home = library.addProfile(name: "Bookmarks into Home")
+        let mail = URL(string: "https://mail.example.com/")!
+        var tree = BookmarkTree()
+        tree.add(.page(mail, title: "Mail"), to: tree.bar)
+        if let docs = tree.add(.folder("Docs"), to: tree.bar), let inner = tree.add(.folder("Inner"), to: docs) {
+            tree.add(.page(URL(string: "https://guide.example.com/")!, title: "Guide"), to: inner)
+        }
+        tree.add(.page(URL(string: "https://later.example.com/")!, title: "Later"), to: tree.other)
+        store.set(tree, for: work.id)
+        var own = BookmarkTree()
+        own.add(.page(mail, title: "Mail here"), to: own.bar)
+        store.set(own, for: home.id)
+        return (work, home, {
+            store.restore(before)
+            library.removeProfile(work.id); library.finishedRemovingProfile(work.id)
+            library.removeProfile(home.id); library.finishedRemovingProfile(home.id)
+        })
+    }
+
+    static func source(_ profile: ProfileInfo) throws -> ImportCoordinator.Source {
+        try #require(ImportCoordinator.profileSources().first { $0.kind == .profile(profile.id) })
+    }
+
+    /// Only the bookmarks come, into their folders, nothing twice; the profile they come from stays as it was.
+    @Test func anotherProfilesBookmarksComeOnceInTheirFolders() async throws {
+        await BookmarkStoreTests.loaded()
+        let (work, home, done) = Self.twoProfiles()
+        defer { done() }
+        let store = BookmarkStore.shared
+        let workBefore = store.tree(work.id)
+        let source = try Self.source(work)
+        #expect(source.offers == [.bookmarks])
+        let summary = await ImportCoordinator.run(source, [.passwords, .bookmarks, .history], into: Profiles.shared.profile(home.id))
+        #expect(summary.bookmarks == 2 && summary.passwords == 0 && summary.history == 0)
+        let tree = store.tree(home.id)
+        #expect(Self.titles(tree, in: tree.bar) == ["Mail here", "Docs"])
+        let docs = try #require(tree.children(of: tree.bar).first { $0.title == "Docs" })
+        let inner = try #require(tree.children(of: docs.id).first)
+        #expect(inner.title == "Inner" && Self.titles(tree, in: inner.id) == ["Guide"])
+        #expect(Self.titles(tree, in: tree.other) == ["Later"])
+        // Again: nothing twice.
+        let again = await ImportCoordinator.run(source, [.bookmarks], into: Profiles.shared.profile(home.id))
+        #expect(again.bookmarks == 0)
+        #expect(store.tree(home.id).allPages.count == 3)
+        #expect(store.tree(work.id) == workBefore)
+    }
+
+    /// Listed only with more than one of your profiles; AI Apps never is.
+    @Test func profilesAreListedOnlyWithMoreThanOne() {
+        var directory = ProfileDirectory()
+        #expect(ImportCoordinator.profileSources(in: directory).isEmpty)
+        directory.addHeadless(name: "AI Apps")
+        #expect(ImportCoordinator.profileSources(in: directory).isEmpty)
+        #expect(BookmarkExchange.otherProfiles(than: Profile.defaultID, in: directory).isEmpty)
+        let work = directory.add(name: "Work")
+        let listed = ImportCoordinator.profileSources(in: directory)
+        #expect(listed.map(\.kind) == [.profile(Profile.defaultID), .profile(work.id)])
+        #expect(listed.last?.name == "Zigzag (Work)")
+        // Import Bookmarks… lists the others, not the one they go into.
+        #expect(BookmarkExchange.otherProfiles(than: Profile.defaultID, in: directory).map(\.kind) == [.profile(work.id)])
+    }
+
+    /// The Import window lists every profile but the one chosen under Into.
+    @Test func theProfileItGoesIntoIsNotListed() throws {
+        let (work, home, done) = Self.twoProfiles()
+        defer { done() }
+        let view = ImportView(presentation: .window, detect: { ImportCoordinator.profileSources() })
+        view.debugInto(home.id)
+        #expect(view.debugListedSources.contains(try Self.source(work).name))
+        #expect(!view.debugListedSources.contains(try Self.source(home).name))
+        view.debugInto(work.id)
+        #expect(!view.debugListedSources.contains(try Self.source(work).name))
+        #expect(view.debugListedSources.contains(try Self.source(home).name))
+    }
+
     /// Arc's sidebar reads the same parsed off the main thread as from its file.
     @Test func arcsSidebarReadsTheSameParsedElsewhere() throws {
         let json = #"{"sidebar": {"containers": [{"global": {}}, {"spaces": [], "items": []}]}}"#

@@ -594,6 +594,23 @@ struct ImportStopTests {
         #expect(report.stayed.isEmpty)
     }
 
+    /// Undo It takes back what another profile brought; that profile keeps its own.
+    @Test func anotherProfilesBookmarksComeBackOut() async throws {
+        await BookmarkStoreTests.loaded()
+        let (work, home, done) = BookmarkImportTests.twoProfiles()
+        defer { done() }
+        let store = BookmarkStore.shared
+        let homeBefore = store.tree(home.id), workBefore = store.tree(work.id)
+        let undo = ImportUndo()
+        let summary = await ImportCoordinator.run(try BookmarkImportTests.source(work), [.bookmarks], into: Profiles.shared.profile(home.id), undo: undo)
+        #expect(summary.bookmarks == 2)
+        let report = await undo.undo()
+        #expect(report.takenBack.contains { $0.contains("2 bookmarks") })
+        #expect(store.tree(home.id).allPages.map(\.title) == homeBefore.allPages.map(\.title))
+        #expect(store.tree(home.id).folders.count == homeBefore.folders.count)
+        #expect(store.tree(work.id) == workBefore)
+    }
+
     /// A bookmark edited, moved or deleted later, or a folder with a later bookmark added in it, stays as it is now.
     @Test func bookmarksUndoLeavesChangedMovedLaterAndDeletedAlone() async throws {
         await BookmarkStoreTests.loaded()
