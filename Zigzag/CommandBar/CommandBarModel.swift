@@ -829,7 +829,7 @@ final class SuggestionFetcher {
 
     /// A private window's session of its own, through Secure DNS too while it's in use.
     private func session() -> URLSession {
-        guard let route = SecureDNSRoutes.fetchRoute(for: profile) else { return isPrivate ? privateSession : Self.session }
+        guard let route = SecureDNSRoutes.fetchRoute(for: profile, isPrivate: isPrivate) else { return isPrivate ? privateSession : Self.session }
         guard isPrivate else { return SecureDNSRoutes.cookielessSession(for: profile) }
         if let made = privateSecureDNS, made.key == route.key { return made.session }
         privateSecureDNS?.session.finishTasksAndInvalidate()

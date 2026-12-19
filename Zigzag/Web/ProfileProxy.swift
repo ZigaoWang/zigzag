@@ -258,8 +258,9 @@ enum ProfileProxy {
             manual = setting.mode == .manual && setting.server != nil
             made = configurations(for: setting, signIn: setting.mode == .manual ? ProxySignIns.signIn(for: entry.profile) : nil, secureDNS: resolver)
         }
-        // Zigzag's own fetches for the profile take the same way while Secure DNS is in use.
+        // Zigzag's own fetches for the profile take the same way: the extension's proxy, Secure DNS or Manual.
         if !entry.isPrivate {
+            SecureDNSRoutes.setExtension(entry.fromExtension.map { ("extension \(entry.extensionKey)", $0) }, for: entry.profile)
             SecureDNSRoutes.set(resolver == nil ? nil : (made.key, made.configurations), for: entry.profile)
             SecureDNSRoutes.setManual(manual ? (made.key, made.configurations) : nil, for: entry.profile)
         }
