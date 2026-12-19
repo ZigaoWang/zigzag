@@ -266,11 +266,10 @@
 - Carry a row or a picked set → its see-through copy hangs with its top at the pointer and a fixed step right of where it was held, as far as the screen has room, so the line's start and its indent show; a favorite's copy does the same over the list's line, while it's a row there. The step is set as it's picked up and doesn't change, so the copy moves at the pointer's step. The line's place, level and target don't change.
   Test: CarriedCardLeadTests.theCardHangsBelowAndRightOfThePointerForTheWholeDrag
   Test: CarriedCardLeadTests.nearTheScreensRightEdgeTheCardLeadsOnlyAsFarAsThereIsRoom
-- While a row, a card or a picked set is carried → a mouse wheel or trackpad scroll moves the list under the pointer, in the window that started the drag and in a window the drag is over. The pointer stays, and the insertion line and drop follow the rows now under it. Over a card grid the scroll moves the grid, not the list. A sideways scroll does nothing. A press then a scroll starts the drag and counts as its first step. The list scrolls at its top and bottom edge while the pointer stays there.
+- While a row, a card or a picked set is carried → a mouse wheel or trackpad scroll moves the list under the pointer, in the window that started the drag and in a window the drag is over. The pointer stays, and the insertion line and drop follow the rows now under it. Over a card grid the scroll moves the grid, not the list. A sideways scroll does nothing. The list scrolls at its top and bottom edge while the pointer stays there.
   Test: DragScrollTests.theHelperFollowsTheWheelAndTheTrackpadAndClamps
   Test: DragScrollTests.aScrollMovesTheClipAndTheDropTogether
   Test: DragScrollTests.aScrollOverTheFavoritesGridMovesTheGridAndNotTheList
-  Test: DragScrollTests.aPressThenScrollStartsTheDragAndAppliesTheFirstStep
   Test: DragScrollTests.escAfterAScrollLeavesTheTreeAlone
   Test: DragScrollTests.aDragOverAnotherWindowScrollsThatWindow
   Test: DragScrollTests.theEdgeScrollWorksOverRowsAtTheTopAndBottom

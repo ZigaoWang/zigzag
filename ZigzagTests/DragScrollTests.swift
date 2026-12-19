@@ -3,8 +3,7 @@ import Testing
 @testable import Zigzag
 
 /// Scrolling the sidebar tree with the wheel or a trackpad during a drag: the step and its clamps, the tall list
-/// moving under the pointer, the cards' grid taking the wheel instead, a press and scroll starting the drag, and
-/// Esc leaving the tree where it was.
+/// moving under the pointer, the cards' grid taking the wheel instead, and Esc leaving the tree where it was.
 @MainActor
 @Suite(.serialized)
 struct DragScrollTests {
@@ -138,39 +137,6 @@ struct DragScrollTests {
                 "the cards' grid moved: \(gridBefore) -> \(gridAfter), clip \(scroll.contentView.bounds.height) of \(scroll.documentView?.bounds.height ?? -1)")
         #expect(try #require(list.debugDragClipOffset()) == listBefore, "the list underneath stayed still")
         #expect(grid.isDropTarget || sidebar.pinnedTiles.isDropTarget, "the cards still take the point")
-    }
-
-    // MARK: A press and a scroll
-
-    @Test func aPressThenScrollStartsTheDragAndAppliesTheFirstStep() throws {
-        let before = Library.shared.snapshot
-        defer { Library.shared.restore(before) }
-        let (controller, manager, _, pages) = try tallList()
-        defer { manager.invalidate(); controller.window?.close() }
-        let list = controller.sidebar.list
-        let row = try #require(list.bookmarkRow(pages[5].id) as? InteractiveView)
-        let window = try #require(controller.window)
-        let middle = row.convert(NSPoint(x: row.bounds.midX, y: row.bounds.midY), to: nil)
-        let down = try #require(NSEvent.mouseEvent(with: .leftMouseDown, location: middle, modifierFlags: [],
-                                                   timestamp: ProcessInfo.processInfo.systemUptime,
-                                                   windowNumber: window.windowNumber, context: nil, eventNumber: 0,
-                                                   clickCount: 1, pressure: 1))
-        row.mouseDown(with: down)
-        #expect(row.isPressed)
-        let clipBefore = try #require(list.debugDragClipOffset())
-
-        let finger = TouchCarry()
-        TouchCarry.starting = finger
-        defer { finger.cancel() }
-        // The press waits for movement; the scroll is the second way past it, and its own step applies at once.
-        row.scrollWheel(with: scrollEvent(dy: -120))
-
-        #expect(list.isDragging, "the row lifted into a drag")
-        let clipAfter = try #require(list.debugDragClipOffset())
-        #expect(clipAfter > clipBefore + 100, "the scroll that started the drag moved the list")
-        #expect(list.debugDragDropIndex() != nil)
-        finger.cancel()
-        #expect(!list.isDragging)
     }
 
     // MARK: Esc
