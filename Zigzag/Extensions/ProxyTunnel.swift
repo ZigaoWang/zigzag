@@ -50,12 +50,18 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
     private let bypassingLoopback: Bool
     /// Direct connections leave the Mac's own proxy settings aside: a profile's Direct setting (`ProfileProxy`).
     private let ignoringSystemProxies: Bool
+    /// Secure DNS (#996): direct connections look names up only through this resolver.
+    let resolver: SecureDNSResolver?
+    private let privacy: NWParameters.PrivacyContext?
     /// A network change fetches a failed script again at once.
     private let path = NWPathMonitor()
 
     init(source: PacSource, onFailure: @escaping @Sendable (ProxyFailure) -> Void = { _ in }, onStopped: @escaping @Sendable () -> Void = {},
          onSignIn: @escaping @Sendable (ProxyServer) -> Void = { _ in }, retryDelay: TimeInterval = 5,
-         headTimeLimit: TimeInterval = 10, maxConnections: Int = 512, bypassingLoopback: Bool = true, ignoringSystemProxies: Bool = false) throws {
+         headTimeLimit: TimeInterval = 10, maxConnections: Int = 512, bypassingLoopback: Bool = true, ignoringSystemProxies: Bool = false,
+         resolver: SecureDNSResolver? = nil) throws {
+        self.resolver = resolver
+        privacy = resolver?.privacyContext()
         self.bypassingLoopback = bypassingLoopback
         self.ignoringSystemProxies = ignoringSystemProxies
         self.headTimeLimit = headTimeLimit
@@ -174,6 +180,12 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
     /// Whether Chrome sends `host` around every proxy: localhost and its subdomains, 127.0.0.0/8 and ::1.
     static func isLoopback(_ host: String) -> Bool {
         Loopback.isLoopback(host: host)
+    }
+
+    /// Names Secure DNS looks up: not this Mac's own, nor .local ones, which only the local network answers.
+    static func usesSecureDNS(_ host: String) -> Bool {
+        let name = host.lowercased().hasSuffix(".") ? String(host.lowercased().dropLast()) : host.lowercased()
+        return !isLoopback(name) && !name.hasSuffix(".local") && IPv4Address(name) == nil && IPv6Address(name) == nil
     }
 
     /// The URL a PAC script is asked about for a tunnel to host:port.
@@ -359,6 +371,7 @@ nonisolated final class ProxyTunnel: @unchecked Sendable {
         let server = hop.server ?? (host, port)
         let parameters: NWParameters = if case .https = hop { NWParameters(tls: NWProtocolTLS.Options()) } else { .tcp }
         if hop == .direct, ignoringSystemProxies { parameters.preferNoProxies = true }
+        if hop == .direct, let privacy, Self.usesSecureDNS(host) { parameters.setPrivacyContext(privacy) }
         guard let endpointPort = NWEndpoint.Port(rawValue: UInt16(server.port)) else { throw POSIXError(.EINVAL) }
         let link = ProxyLink(NWConnection(host: NWEndpoint.Host(server.host), port: endpointPort, using: parameters), queue: queue)
         do {

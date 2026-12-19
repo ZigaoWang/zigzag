@@ -278,6 +278,8 @@ nonisolated enum ProfileKey: String, CaseIterable {
     case clientCertificateChoices = "ClientCertificateChoices"
     /// The profile's proxy setting, Settings › Network (#996). Stays on this Mac.
     case proxy = "Proxy"
+    /// The profile's Secure DNS, Settings › Network (#996). Stays on this Mac.
+    case secureDNS = "SecureDNS"
 
     func name(in profile: UUID) -> String {
         profile == Profile.defaultID ? rawValue : "\(rawValue).\(profile.uuidString)"

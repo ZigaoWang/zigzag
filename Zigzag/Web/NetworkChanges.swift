@@ -19,7 +19,12 @@ enum NetworkChanges {
     static func start() {
         guard watch == nil else { return }
         Task { await forget() }
-        watch = NetworkWatch(settle: settle) { Task { @MainActor in await forget() } }
+        watch = NetworkWatch(settle: settle) {
+            Task { @MainActor in
+                ProfileProxy.macSettingsChanged()
+                await forget()
+            }
+        }
     }
 
     /// Clears the records from the store of every profile in use and from each private window's own.

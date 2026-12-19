@@ -1,3 +1,4 @@
+import CFNetwork
 import Foundation
 import Network
 import Security
@@ -99,6 +100,23 @@ enum ProxySettings {
 
     /// The sign-in changed: the stores using the setting take it.
     static func signInChanged(for profile: UUID) {
+        ProfileProxy.refresh(profile: profile)
+    }
+
+    static func secureDNS(for profile: UUID) -> SecureDNSSetting {
+        guard let data = defaults.data(forKey: ProfileKey.secureDNS.name(in: profile)),
+              let setting = try? JSONDecoder().decode(SecureDNSSetting.self, from: data) else { return SecureDNSSetting() }
+        return setting
+    }
+
+    /// Keeps it and puts it to use at once, as `set` does.
+    static func setSecureDNS(_ setting: SecureDNSSetting, for profile: UUID) {
+        guard setting != secureDNS(for: profile) else { return }
+        if setting == SecureDNSSetting() {
+            defaults.removeObject(forKey: ProfileKey.secureDNS.name(in: profile))
+        } else if let data = try? JSONEncoder().encode(setting) {
+            defaults.set(data, forKey: ProfileKey.secureDNS.name(in: profile))
+        }
         ProfileProxy.refresh(profile: profile)
     }
 }
@@ -229,13 +247,17 @@ enum ProfileProxy {
 
     private static func apply(_ store: WKWebsiteDataStore, _ entry: Followed) {
         let made: (configurations: [ProxyConfiguration], key: String)
+        var resolver: SecureDNSResolver?
         if let fromExtension = entry.fromExtension, !entry.isPrivate {
             made = (fromExtension, "extension \(entry.extensionKey)")
         } else {
             // The Keychain is read only for a server that may want a sign-in.
             let setting = ProxySettings.setting(for: entry.profile)
-            made = configurations(for: setting, signIn: setting.mode == .manual ? ProxySignIns.signIn(for: entry.profile) : nil)
+            resolver = secureDNSResolver(for: entry.profile, setting: setting)
+            made = configurations(for: setting, signIn: setting.mode == .manual ? ProxySignIns.signIn(for: entry.profile) : nil, secureDNS: resolver)
         }
+        // Zigzag's own fetches for the profile take the same way while Secure DNS is in use.
+        if !entry.isPrivate { SecureDNSRoutes.set(resolver == nil ? nil : (made.key, made.configurations), for: entry.profile) }
         // Changing WebKit's proxies can break loads under way: the same again changes nothing.
         guard made.key != entry.applied else { return }
         entry.applied = made.key
@@ -243,17 +265,16 @@ enum ProfileProxy {
     }
 
     /// WebKit's proxies for a setting, and a key that's the same when they are.
-    static func configurations(for setting: ProxySetting, signIn: ProxySignIns.SignIn?) -> (configurations: [ProxyConfiguration], key: String) {
+    /// `secureDNS`: the resolver pages look names up with, when Secure DNS is in use (`secureDNSResolver`).
+    static func configurations(for setting: ProxySetting, signIn: ProxySignIns.SignIn?,
+                               secureDNS: SecureDNSResolver? = nil) -> (configurations: [ProxyConfiguration], key: String) {
         switch setting.mode {
-        case .system:
+        case .system where secureDNS == nil:
             return ([], "system")
-        case .direct:
-            guard let tunnel = directTunnel() else { return ([], "system") }
-            var configuration = ProxyConfiguration(httpCONNECTProxy: .hostPort(host: "127.0.0.1", port: NWEndpoint.Port(rawValue: UInt16(tunnel.port)) ?? .any))
-            configuration.excludedDomains = ProxyRules.implicitlyExcluded
-            configuration.allowFailover = false
-            configuration.applyCredential(username: tunnel.username, password: tunnel.password)
-            return ([configuration], "direct \(tunnel.port)")
+        case .system, .direct:
+            return tunneled(secureDNS)
+        case .manual where setting.server == nil && secureDNS != nil:
+            return tunneled(secureDNS)
         case .manual:
             // A manual setting with no server it can use yet leaves pages on the Mac's settings.
             guard let server = setting.server else { return ([], "system") }
@@ -267,26 +288,44 @@ enum ProfileProxy {
         }
     }
 
+    /// Pages through Zigzag's direct tunnel, looking names up with `resolver` when there's one.
+    private static func tunneled(_ resolver: SecureDNSResolver?) -> (configurations: [ProxyConfiguration], key: String) {
+        guard let tunnel = directTunnel(resolver) else {
+            // Secure DNS never falls back to plain lookups: with no tunnel, pages fail.
+            guard resolver != nil else { return ([], "system") }
+            var closed = ProxyConfiguration(httpCONNECTProxy: .hostPort(host: "127.0.0.1", port: .any))
+            closed.allowFailover = false
+            return ([closed], "secure dns unavailable")
+        }
+        var configuration = ProxyConfiguration(httpCONNECTProxy: .hostPort(host: "127.0.0.1", port: NWEndpoint.Port(rawValue: UInt16(tunnel.port)) ?? .any))
+        configuration.excludedDomains = ProxyRules.implicitlyExcluded
+        configuration.allowFailover = false
+        configuration.applyCredential(username: tunnel.username, password: tunnel.password)
+        return ([configuration], resolver.map { "secure dns \($0.url) \(tunnel.port)" } ?? "direct \(tunnel.port)")
+    }
+
     /// No proxy, whatever the Mac's settings. WebKit sends an address its own proxy doesn't take by the Mac's
     /// settings, so Direct is Zigzag's proxy on loopback, shared by every store that's on Direct: it connects each
     /// address itself, with the Mac's proxies left aside. Nil when it can't start; pages then use the Mac's settings.
-    private static var tunnel: ProxyTunnel?
+    /// Secure DNS has one per resolver, keyed by its address; plain Direct's key is "".
+    private static var tunnels: [String: ProxyTunnel] = [:]
 
-    private static func directTunnel() -> ProxyTunnel? {
-        if let tunnel { return tunnel }
+    private static func directTunnel(_ resolver: SecureDNSResolver? = nil) -> ProxyTunnel? {
+        let key = resolver?.url.absoluteString ?? ""
+        if let tunnel = tunnels[key] { return tunnel }
         let stopped = ProxyBox<ObjectIdentifier>()
         let made = try? ProxyTunnel(source: PacSource(data: "function FindProxyForURL(url, host) { return 'DIRECT'; }", url: nil, mandatory: false),
                                     onStopped: { Task { @MainActor in if let id = stopped.value { restartDirect(id) } } },
-                                    ignoringSystemProxies: true)
+                                    ignoringSystemProxies: true, resolver: resolver)
         if let made { _ = stopped.set(ObjectIdentifier(made)) }
-        tunnel = made
+        tunnels[key] = made
         return made
     }
 
-    /// The direct tunnel stopped on its own: a new one takes its place in every store on Direct.
+    /// A direct tunnel stopped on its own: a new one takes its place in every store using it.
     private static func restartDirect(_ stopped: ObjectIdentifier) {
-        guard let tunnel, ObjectIdentifier(tunnel) == stopped else { return }
-        self.tunnel = nil
+        guard let key = tunnels.first(where: { ObjectIdentifier($0.value) == stopped })?.key else { return }
+        tunnels[key] = nil
         for store in followed.keyEnumerator().allObjects.compactMap({ $0 as? WKWebsiteDataStore }) {
             guard let entry = followed.object(forKey: store) else { continue }
             apply(store, entry)
@@ -295,8 +334,78 @@ enum ProfileProxy {
 
     #if DEBUG
     /// Tests: the direct tunnel's port, once it runs.
-    static var debugDirectPort: Int? { tunnel?.port }
+    static var debugDirectPort: Int? { tunnels[""]?.port }
+    /// Tests: the resolver of the tunnel on a port.
+    static func debugResolver(port: Int) -> SecureDNSResolver? { tunnels.values.first { $0.port == port }?.resolver }
     #endif
+
+    // MARK: Secure DNS
+
+    /// The Mac's proxy settings; tests set their own.
+    static var systemProxySettings: () -> [String: Any] = { CFNetworkCopySystemProxySettings()?.takeRetainedValue() as? [String: Any] ?? [:] }
+
+    /// Whether the Mac's settings send pages through a proxy, which then looks names up itself.
+    static var macHasProxy: Bool {
+        let settings = systemProxySettings()
+        return ProxyCheck.anyProxy(in: settings, scheme: "https") || ProxyCheck.anyProxy(in: settings, scheme: "http")
+    }
+
+    /// The resolver a profile's pages look names up with: nil when Secure DNS is off, or a proxy looks them up.
+    static func secureDNSResolver(for profile: UUID, setting: ProxySetting) -> SecureDNSResolver? {
+        guard let resolver = ProxySettings.secureDNS(for: profile).resolver else { return nil }
+        switch setting.mode {
+        case .direct: return resolver
+        case .manual where setting.server != nil: return nil
+        case .system, .manual: return macHasProxy ? nil : resolver
+        }
+    }
+
+    /// Where Secure DNS stands in a profile, for Settings and the report.
+    enum SecureDNSState: Equatable {
+        case off
+        /// Custom, with no address yet.
+        case noAddress
+        case inUse
+        case macProxy
+        case manualProxy
+        case extensionProxy(String)
+    }
+
+    static func secureDNSState(of profile: UUID) -> SecureDNSState {
+        let dns = ProxySettings.secureDNS(for: profile)
+        guard dns.mode != .off else { return .off }
+        guard dns.resolver != nil else { return .noAddress }
+        if let name = controllingExtension(of: profile) { return .extensionProxy(name) }
+        let setting = ProxySettings.setting(for: profile)
+        if setting.mode == .manual, setting.server != nil { return .manualProxy }
+        return secureDNSResolver(for: profile, setting: setting) == nil ? .macProxy : .inUse
+    }
+
+    /// The Mac's proxy settings changed: profiles on System with Secure DNS on check whether it still applies.
+    static func macSettingsChanged() {
+        let profiles = Set(followed.objectEnumerator()?.allObjects.compactMap { ($0 as? Followed)?.profile } ?? [])
+        for profile in profiles where ProxySettings.secureDNS(for: profile).mode != .off { refresh(profile: profile) }
+    }
+
+    /// Every profile's Secure DNS for Help › Report a Problem, never a custom address or a profile's name.
+    static func secureDNSReport(profiles: [UUID]) -> String {
+        func line(_ id: UUID) -> String {
+            let mode = ProxySettings.secureDNS(for: id).mode.rawValue
+            return switch secureDNSState(of: id) {
+            case .off: "off"
+            case .noAddress: "custom, no address yet (off)"
+            case .inUse: mode
+            case .macProxy: "\(mode), not in use: the Mac's proxy"
+            case .manualProxy: "\(mode), not in use: the manual proxy"
+            case .extensionProxy: "\(mode), not in use: an extension's proxy"
+            }
+        }
+        let others = profiles.filter { $0 != Profile.defaultID }.filter { ProxySettings.secureDNS(for: $0).mode != .off }
+        return ([line(Profile.defaultID)] + others.map { "another profile \(line($0))" }).joined(separator: "; ")
+    }
+
+    /// The profile a store follows, a private window's too.
+    static func profile(of store: WKWebsiteDataStore) -> UUID? { followed.object(forKey: store)?.profile }
 
     /// Whether an extension's proxy is in control of the profile's pages, and its name.
     static func controllingExtension(of profile: UUID) -> String? {
