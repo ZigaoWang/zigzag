@@ -266,13 +266,17 @@
 - Carry a row or a picked set → its see-through copy hangs with its top at the pointer and a fixed step right of where it was held, as far as the screen has room, so the line's start and its indent show; a favorite's copy does the same over the list's line, while it's a row there. The step is set as it's picked up and doesn't change, so the copy moves at the pointer's step. The line's place, level and target don't change.
   Test: CarriedCardLeadTests.theCardHangsBelowAndRightOfThePointerForTheWholeDrag
   Test: CarriedCardLeadTests.nearTheScreensRightEdgeTheCardLeadsOnlyAsFarAsThereIsRoom
-- While a row, a card or a picked set is carried → a mouse wheel or trackpad scroll moves the list under the pointer, in the window that started the drag and in a window the drag is over. The pointer stays, and the insertion line and drop follow the rows now under it. Over a card grid the scroll moves the grid, not the list. A sideways scroll does nothing. The list scrolls as the pointer moves near its top or bottom edge, over rows too.
+- While a row, a card or a picked set is carried → a mouse wheel or trackpad scroll moves the list under the pointer, in the window that started the drag and in a window the drag is over. The pointer stays, and the insertion line and drop follow the rows now under it. Over a card grid the scroll moves the grid, not the list. A sideways scroll does nothing. Held still or moving near the list's top or bottom edge, over rows too, by the mouse or a finger, the list keeps scrolling that way, faster nearer the edge, until the pointer leaves the edge, the list reaches its end, or the drag ends or is called off; while wheel or trackpad scrolls come, and for 0.3 seconds after, the edge waits.
   Test: DragScrollTests.theHelperFollowsTheWheelAndTheTrackpadAndClamps
   Test: DragScrollTests.aScrollMovesTheClipAndTheDropTogether
   Test: DragScrollTests.aScrollOverTheFavoritesGridMovesTheGridAndNotTheList
   Test: DragScrollTests.escAfterAScrollLeavesTheTreeAlone
   Test: DragScrollTests.aDragOverAnotherWindowScrollsThatWindow
   Test: DragScrollTests.theEdgeScrollWorksOverRowsAtTheTopAndBottom
+  Test: DragScrollTests.aDragHeldAtTheEdgeKeepsScrollingUntilItLeaves
+  Test: DragScrollTests.theEdgeScrollStopsAtTheListsEnd
+  Test: DragScrollTests.theEdgeScrollEndsWithTheDrag
+  Test: DragScrollTests.theWheelHasTheEdgeForAMoment
 - The last tab under a tab leaves → that tab's chevron goes too.
   Test: NestedTabRowsTests.theChevronGoesWithTheLastTabUnderIt
 - ⌃⇧→ (View › Tabs › Nest Tab) → the tab you're on goes under the tab above it at its level, with the tabs under it; ⌃⇧← (Unnest Tab) → it goes a level out, just after the tab it was under and that tab's run.
