@@ -239,7 +239,7 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
             request.setValue(WebKitSetup.applicationNameForUserAgent, forHTTPHeaderField: "User-Agent")
             // Read by the sandboxed picture helper and handed on as a PNG of its pixels, never as the site's bytes.
             // Through the profile's Secure DNS while it's in use there.
-            let session = SecureDNSRoutes.proxies(for: profile) == nil ? Self.session : SecureDNSRoutes.cookielessSession(for: profile)
+            let session = SecureDNSRoutes.fetchRoute(for: profile) == nil ? Self.session : SecureDNSRoutes.cookielessSession(for: profile)
             if let (bytes, response) = try? await session.data(for: request, delegate: Self.redirects), bytes.count < 4_000_000,
                let mime = response.mimeType, let found = UTType(mimeType: mime), [UTType.png, .jpeg, .gif].contains(found),
                let picture = await SafePictures.shared.decode(bytes, maxSide: 256) {

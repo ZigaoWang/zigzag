@@ -376,7 +376,7 @@ final class FaviconStore {
     nonisolated static let unreadWait: TimeInterval = 15
 
     /// A site's icon with no page to go by: through the first profile's Secure DNS while it's in use there (#996).
-    private static var siteProxies: [ProxyConfiguration] { SecureDNSRoutes.proxies(for: Profile.defaultID) ?? [] }
+    private static var siteProxies: [ProxyConfiguration] { SecureDNSRoutes.fetchRoute(for: Profile.defaultID)?.proxies ?? [] }
 
     /// Loads an icon for a URL we have never visited (bookmarks, imports, history): the site's usual addresses
     /// first, then the icons its page lists, then the ones its front page lists. One fetch per site at a time.

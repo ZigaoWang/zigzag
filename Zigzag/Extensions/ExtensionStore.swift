@@ -430,7 +430,7 @@ enum ExtensionStore {
     ) async -> PublishedAddonsFile? {
         guard let url = addonsAPIURL(slug: slug) else { return nil }
         // Through the profile's Secure DNS while it's in use there.
-        let session = SecureDNSRoutes.proxies(for: profile).map(makeAddonsAPISession(proxies:)) ?? addonsAPISession
+        let session = SecureDNSRoutes.fetchRoute(for: profile).map { makeAddonsAPISession(proxies: $0.proxies) } ?? addonsAPISession
         defer { if session !== addonsAPISession { session.finishTasksAndInvalidate() } }
         let fetch = fetch ?? { try? await session.data(from: $0) }
         for attempt in 0..<max(1, attempts) {

@@ -248,16 +248,21 @@ enum ProfileProxy {
     private static func apply(_ store: WKWebsiteDataStore, _ entry: Followed) {
         let made: (configurations: [ProxyConfiguration], key: String)
         var resolver: SecureDNSResolver?
+        var manual = false
         if let fromExtension = entry.fromExtension, !entry.isPrivate {
             made = (fromExtension, "extension \(entry.extensionKey)")
         } else {
             // The Keychain is read only for a server that may want a sign-in.
             let setting = ProxySettings.setting(for: entry.profile)
             resolver = secureDNSResolver(for: entry.profile, setting: setting)
+            manual = setting.mode == .manual && setting.server != nil
             made = configurations(for: setting, signIn: setting.mode == .manual ? ProxySignIns.signIn(for: entry.profile) : nil, secureDNS: resolver)
         }
         // Zigzag's own fetches for the profile take the same way while Secure DNS is in use.
-        if !entry.isPrivate { SecureDNSRoutes.set(resolver == nil ? nil : (made.key, made.configurations), for: entry.profile) }
+        if !entry.isPrivate {
+            SecureDNSRoutes.set(resolver == nil ? nil : (made.key, made.configurations), for: entry.profile)
+            SecureDNSRoutes.setManual(manual ? (made.key, made.configurations) : nil, for: entry.profile)
+        }
         // Changing WebKit's proxies can break loads under way: the same again changes nothing.
         guard made.key != entry.applied else { return }
         entry.applied = made.key

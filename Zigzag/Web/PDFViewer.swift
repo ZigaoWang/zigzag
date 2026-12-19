@@ -615,7 +615,7 @@ final class PDFViewerView: NSView {
         let storage = HTTPCookieStorage()
         cookies.forEach { storage.setCookie($0) }
         configuration.httpCookieStorage = storage
-        configuration.followsSecureDNS(of: ProfileProxy.profile(of: webView.configuration.websiteDataStore))
+        configuration.followsProxies(of: webView.configuration.websiteDataStore)
         var request = URLRequest(url: url)
         request.setValue(Self.userAgent(userAgent, of: webView), forHTTPHeaderField: "User-Agent")
         let download = CappedDownload(limit: limit)
