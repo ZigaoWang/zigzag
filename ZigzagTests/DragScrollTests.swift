@@ -278,3 +278,110 @@ extension DragScrollTests {
         #expect(Library.shared.bookmarks(in: space).map(\.id) == order, "nothing moved")
     }
 }
+
+
+extension DragScrollTests {
+    /// Lets the run loop go on with no input, as a pointer or finger held still.
+    private func hold(_ seconds: TimeInterval) {
+        RunLoop.current.run(until: Date().addingTimeInterval(seconds))
+    }
+
+    private func edgePoint(_ list: SidebarListView, fromTop: CGFloat) -> NSPoint {
+        list.convert(NSPoint(x: list.bounds.midX, y: list.visibleRect.minY + fromTop), to: nil)
+    }
+
+    /// Held still at the bottom edge, the list goes on scrolling with no further moves, and stops once it leaves.
+    @Test func aDragHeldAtTheEdgeKeepsScrollingUntilItLeaves() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let (controller, manager, _, _) = try tallList()
+        defer { manager.invalidate(); controller.window?.close() }
+        let list = controller.sidebar.list
+        let finger = TouchCarry()
+        TouchCarry.starting = finger
+        defer { finger.cancel() }
+        #expect(list.debugBeginDrag("pin:P3"))
+
+        finger.move(to: edgePoint(list, fromTop: list.visibleRect.height - 6))
+        #expect(list.debugEdgeScrolling)
+        let moved = try #require(list.debugDragClipOffset())
+        hold(0.3)
+        let held = try #require(list.debugDragClipOffset())
+        #expect(held > moved + 20, "held still, it kept scrolling: \(moved) -> \(held)")
+        #expect(list.debugDragDropIndex() != nil, "the drop follows the rows")
+
+        // Back to the middle: the edge's scroll stops.
+        finger.move(to: edgePoint(list, fromTop: list.visibleRect.height / 2))
+        #expect(!list.debugEdgeScrolling)
+        let left = try #require(list.debugDragClipOffset())
+        hold(0.2)
+        #expect(try #require(list.debugDragClipOffset()) == left)
+    }
+
+    /// Held at the top with the list already there, nothing scrolls and the scroll stops.
+    @Test func theEdgeScrollStopsAtTheListsEnd() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let (controller, manager, _, _) = try tallList()
+        defer { manager.invalidate(); controller.window?.close() }
+        let list = controller.sidebar.list
+        let finger = TouchCarry()
+        TouchCarry.starting = finger
+        defer { finger.cancel() }
+        #expect(list.debugBeginDrag("pin:P3"))
+        #expect(try #require(list.debugDragClipOffset()) == 0)
+
+        finger.move(to: edgePoint(list, fromTop: 6))
+        hold(0.2)
+        #expect(try #require(list.debugDragClipOffset()) == 0)
+        #expect(!list.debugEdgeScrolling, "at the end it stops")
+    }
+
+    /// Let go or called off with Esc at the edge: the list stops where it is.
+    @Test func theEdgeScrollEndsWithTheDrag() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let (controller, manager, space, _) = try tallList()
+        defer { manager.invalidate(); controller.window?.close() }
+        let list = controller.sidebar.list
+        let order = Library.shared.bookmarks(in: space).map(\.id)
+
+        for esc in [true, false] {
+            let finger = TouchCarry()
+            TouchCarry.starting = finger
+            #expect(list.debugBeginDrag("pin:P3"))
+            let edge = edgePoint(list, fromTop: list.visibleRect.height - 6)
+            finger.move(to: edge)
+            hold(0.1)
+            if esc { finger.cancel() } else { finger.release(at: edge) }
+            #expect(!list.isDragging)
+            #expect(!list.debugEdgeScrolling)
+            let ended = try #require(list.debugDragClipOffset())
+            hold(0.2)
+            #expect(try #require(list.debugDragClipOffset()) == ended, "nothing scrolls after the drag")
+        }
+        #expect(Library.shared.bookmarks(in: space).count == order.count)
+    }
+
+    /// A wheel step at the edge has the list for 0.3 seconds; then the edge's own scroll takes over again.
+    @Test func theWheelHasTheEdgeForAMoment() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let (controller, manager, _, _) = try tallList()
+        defer { manager.invalidate(); controller.window?.close() }
+        let list = controller.sidebar.list
+        let finger = TouchCarry()
+        TouchCarry.starting = finger
+        defer { finger.cancel() }
+        #expect(list.debugBeginDrag("pin:P3"))
+
+        finger.move(to: edgePoint(list, fromTop: list.visibleRect.height - 6))
+        list.debugDragScroll(by: -20)
+        #expect(!list.debugEdgeScrolling)
+        let wheeled = try #require(list.debugDragClipOffset())
+        hold(0.15)
+        #expect(try #require(list.debugDragClipOffset()) == wheeled, "the edge waits while the wheel is coming")
+        hold(0.4)
+        #expect(try #require(list.debugDragClipOffset()) > wheeled + 20, "then it scrolls on")
+    }
+}
