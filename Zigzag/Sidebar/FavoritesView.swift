@@ -466,7 +466,7 @@ final class FavoritesView: NSView {
         let carried = TabManager.SplitSide(kind: kind, inSplit: !tile.partners.isEmpty)
         var last = start
         var inside = true
-        CarriedCopy.carry(in: window, moved: { event in
+        CarriedCopy.carry(in: window, scrolls: true, moved: { event in
             // A wheel or trackpad step moves the grid under the pointer, not the pointer. The bar is put in its
             // place again once the tiles have moved.
             if event.type == .scrollWheel {

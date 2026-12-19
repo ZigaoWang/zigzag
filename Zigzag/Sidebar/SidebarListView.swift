@@ -2783,7 +2783,7 @@ final class SidebarListView: NSView {
         copy.lift()
         // A finger held near the list's top or bottom scrolls it on.
         TouchCarry.starting?.autoscrolls = enclosingScrollView
-        CarriedCopy.carry(in: window, moved: { self.dragMoved(to: $0) }) { released in
+        CarriedCopy.carry(in: window, scrolls: true, moved: { self.dragMoved(to: $0) }) { released in
             self.endDrag(released: released.map { window.convertPoint(toScreen: $0.locationInWindow) })
         }
         return true
