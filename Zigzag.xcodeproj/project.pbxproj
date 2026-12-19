@@ -355,6 +355,7 @@
 		6C9901D77ADEF8D71D366EA2 /* TrafficLightTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05D6F7B260C273A2579439E6 /* TrafficLightTests.swift */; };
 		6C9AC35EBAD0FD18FB48FE1F /* CarriedCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE66F1100EDA4A2A65A5DA39 /* CarriedCopy.swift */; };
 		6CA8173B28E0BD8CD7796BFE /* SettingsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68FEA7FFF224DCD2FCBF7716 /* SettingsPage.swift */; };
+		455DC83E43DEB35261F39FCF /* ProxySettingsRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A6742F6843427F7D1618F99 /* ProxySettingsRows.swift */; };
 		6CBDE471A75CE7FE6C91DC03 /* FolderPeek.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E32F6E4FA02ECF6C51CB7FC /* FolderPeek.swift */; };
 		6D4DE91F6E418B8BDB401B42 /* LocalReceivers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15EA5560944494B70EC2C454 /* LocalReceivers.swift */; };
 		6D51336AA396F87C01103106 /* PseudoLocalizedLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A6D31513D9CF69B02913EB6 /* PseudoLocalizedLayoutTests.swift */; };
@@ -1258,6 +1259,7 @@
 		F836C0DE0000000000000002 /* ParserHostileInputTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParserHostileInputTests.swift; sourceTree = "<group>"; };
 		68AF129864ADAE155390D31C /* DevDefaultsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DevDefaultsTests.swift; sourceTree = "<group>"; };
 		68FEA7FFF224DCD2FCBF7716 /* SettingsPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsPage.swift; sourceTree = "<group>"; };
+		2A6742F6843427F7D1618F99 /* ProxySettingsRows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProxySettingsRows.swift; sourceTree = "<group>"; };
 		6926104C9B7B08BD85951D60 /* LoadTimings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoadTimings.swift; sourceTree = "<group>"; };
 		6A4BB2FC3366CCD252718EEE /* BridgePageCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BridgePageCapture.swift; sourceTree = "<group>"; };
 		6A5871D90896B884C694F24A /* BookmarksExport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookmarksExport.swift; sourceTree = "<group>"; };
@@ -2206,6 +2208,7 @@
 				CDE5F88B8769F540831A7940 /* DownloadRuleSheet.swift */,
 				678508C7DDFDC96D0AEEB79A /* KeptCookiesSheet.swift */,
 				68FEA7FFF224DCD2FCBF7716 /* SettingsPage.swift */,
+				2A6742F6843427F7D1618F99 /* ProxySettingsRows.swift */,
 				67B6B0BECF34D62E3B175E0A /* SettingsView.swift */,
 				FF4C5952AA98F3E6F967D1C5 /* Shortcuts.swift */,
 				DECEDC8885535F130965981A /* SiteData.swift */,
@@ -3584,6 +3587,7 @@
 				0E626C05ABE9E50F2CB2A884 /* SecretString.swift in Sources */,
 				BA6E093A52390160470ECF26 /* SessionCookies.swift in Sources */,
 				6CA8173B28E0BD8CD7796BFE /* SettingsPage.swift in Sources */,
+				455DC83E43DEB35261F39FCF /* ProxySettingsRows.swift in Sources */,
 				ED98E29840EB4D47CE0DB5DE /* SettingsView.swift in Sources */,
 				A1B187BBCB414BDCB56CB3D0 /* SharedSoundGate.swift in Sources */,
 				2519AB56C923531EC8C11096 /* Shortcuts.swift in Sources */,

@@ -26,3 +26,10 @@ CSVImporter.swift: *
 
 # A typed shortcut shown as an example in the site search sheet; it is what the user types, not a word.
 SiteSearchSheet.swift: yt
+
+# Proxy kinds and example addresses in Settings › Network: protocol names and what's typed, the same in every language.
+ProxySettingsRows.swift: HTTP
+ProxySettingsRows.swift: HTTPS
+ProxySettingsRows.swift: SOCKS5
+ProxySettingsRows.swift: proxy.example.com
+ProxySettingsRows.swift: localhost, *.example.com

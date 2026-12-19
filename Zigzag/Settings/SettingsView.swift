@@ -1513,7 +1513,7 @@ final class SpaceSettingsRow: CarriedSettingsRow {
 enum SettingsPane: String, CaseIterable {
     case general, downloads, appearance, tabs, spaces, profiles, search, mini, translation, passwords, privacy
     case websiteData = "website-data"
-    case extensions, shortcuts, automation, developer
+    case extensions, network, shortcuts, automation, developer
 
     var title: String {
         switch self {
@@ -1529,6 +1529,7 @@ enum SettingsPane: String, CaseIterable {
         case .privacy: String(localized: "Privacy", comment: "A section of Settings.")
         case .translation: String(localized: "Translation", comment: "A section of Settings: translating web pages.")
         case .extensions: String(localized: "Extensions", comment: "A section of Settings.")
+        case .network: String(localized: "Network", comment: "A section of Settings: the proxy a profile's pages go through.")
         case .websiteData: String(localized: "Website Data", comment: "A section of Settings, there with more than one profile: what websites keep on this Mac in the profile chosen, and clearing it.")
         case .shortcuts: String(localized: "Shortcuts", comment: "A section of Settings: keyboard shortcuts.")
         case .automation: String(localized: "Automation", comment: "A section of Settings: AI apps over MCP, and what scripts and Shortcuts may do in Zigzag.")
@@ -1542,6 +1543,7 @@ enum SettingsPane: String, CaseIterable {
         case .downloads: String(localized: "aria2 motrix torrent rtorrent yt-dlp mpv iina rule handoff script download", comment: "Words that find Settings › Downloads with Find a setting, separated by spaces. Add your language's words for them. Not shown.")
         case .automation: String(localized: "mcp ai agent automation api", comment: "Words that find Settings › Automation with Find a setting, separated by spaces. Add your language's words for them. Not shown.")
         case .developer: String(localized: "devtools web development localhost", comment: "Words that find Settings › Developer with Find a setting, separated by spaces. Add your language's words for them. Not shown.")
+        case .network: String(localized: "proxy socks http https vpn bypass direct", comment: "Words that find Settings › Network with Find a setting, separated by spaces. Add your language's words for them. Not shown.")
         default: ""
         }
     }
@@ -1560,6 +1562,7 @@ enum SettingsPane: String, CaseIterable {
         case .privacy: "hand.raised"
         case .translation: "translate"
         case .extensions: "puzzlepiece.extension"
+        case .network: "network"
         case .websiteData: "internaldrive"
         case .shortcuts: "command"
         case .automation: "point.3.connected.trianglepath.dotted"
@@ -1596,7 +1599,7 @@ enum SettingsPane: String, CaseIterable {
         case .general, .downloads, .appearance, .tabs, .spaces, .profiles: (.browser, .shared)
         case .search, .mini, .translation: (.tools, .shared)
         case .passwords, .privacy: (.privacy, .shared)
-        case .extensions: (.advanced, .profile)
+        case .extensions, .network: (.advanced, .profile)
         // What websites keep is part of Privacy until there's a second profile, a section of its own then.
         case .websiteData: (.privacy, .profileOnly)
         case .shortcuts, .automation, .developer: (.advanced, .shared)
@@ -1809,6 +1812,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                                     control: SiteRouteSheet.matchHelpButton())
     private var routeRows: [(id: UUID, row: SiteRouteRow)] = []
     private lazy var profilesGroup = FormGroup()
+    /// Settings › Network: the proxy of the profile shown (#996).
+    private lazy var proxyRows = ProxySettingsRows()
     /// Appearance in three parts: the window and pages' frame, the sidebar, and how websites look.
     private lazy var appearanceGroup = FormGroup()
     private lazy var sidebarLookGroup = FormGroup()
@@ -2245,6 +2250,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         case .passwords: buildPasswords()
         case .privacy, .websiteData: buildPrivacy()
         case .extensions: buildExtensions()
+        case .network: buildNetwork()
         case .shortcuts: buildShortcuts()
         case .automation: buildAutomation()
         case .developer: buildDeveloper()
@@ -2849,6 +2855,16 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                               control: inPageMiniToggle))
     }
 
+    /// Network: the profile's proxy.
+    private func buildNetwork() {
+        proxyRows.onLayoutChange = { [weak self] in
+            // A row came or went: the page lays out again, not just stretched.
+            self?.laidOutWidth = -1
+            self?.needsLayout = true
+        }
+        proxyRows.show(profile: profile.id)
+    }
+
     /// Privacy, with Website Data: blocking, what sites keep and the choices made for them.
     private func buildPrivacy() {
         buildSiteData()
@@ -3373,6 +3389,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             refreshProfilePicker()
             reloadExtensions()
             reloadBlocking()
+            if isBuilt(.network) { proxyRows.show(profile: profile.id) }
             if showsWebsiteData { reloadPrivacy(); reloadListedSiteData() }
             reloadPasswords()
             reloadTrustedCertificates()
@@ -3605,6 +3622,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     }
 
     #if DEBUG
+    var debugProxyRows: ProxySettingsRows { proxyRows }
     @available(macOS 15.4, *)
     func debugExtensionFold(id: String, ext: WKWebExtension, in count: Int) -> FoldBox { extensionFold(id: id, ext: ext, in: count) }
     #endif
@@ -4903,6 +4921,10 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         hasManyProfiles ? String(localized: "Stored by Websites in \(profileName)", comment: "A heading in Settings › Website Data, with more than one profile: what each site keeps on this Mac, with a Remove button each. The placeholder is a profile's name.")
             : String(localized: "Stored by Websites", comment: "A heading in Settings › Privacy: what each site keeps on this Mac, with a Remove button each.")
     }
+    /// With one profile, the rows need no heading: they're the pane's only group.
+    private var proxyHeading: String? {
+        hasManyProfiles ? String(localized: "Proxy in \(profileName)", comment: "A heading in Settings › Network, with more than one profile: the proxy the profile's pages go through. The placeholder is a profile's name.") : nil
+    }
     private var installedHeading: String {
         hasManyProfiles ? String(localized: "Installed in \(profileName)", comment: "A heading in Settings › Extensions, with more than one profile: the extensions the profile has. The placeholder is a profile's name.")
             : String(localized: "Installed", comment: "A heading in Settings › Extensions: the extensions you have.")
@@ -4936,6 +4958,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         case .websiteData: SettingsPane.websiteData(manyProfiles: hasManyProfiles) == .websiteData ? websiteDataGroups : []
         case .translation: [(nil, translationGroup), (Self.alwaysTranslateHeading, alwaysGroup), (Self.neverTranslateHeading, neverGroup)]
         case .extensions: [(installedHeading, extensionsGroup), (Self.appExtensionsHeading, appExtensionsGroup), (Self.otherProfilesHeading, otherProfilesGroup)]
+        case .network: [(proxyHeading, proxyRows.group)]
         case .shortcuts: [(nil, shortcutsGroup)] + (extensionShortcutsGroup.rows.isEmpty ? [] : [(Self.extensionShortcutsHeading, extensionShortcutsGroup)])
         case .automation: [(nil, aiGroup)] + (signInsGroup.rows.isEmpty ? [] : [(Self.signInsHeading, signInsGroup)])
             + [(Self.connectHeading, connectGroup), (Self.scriptsHeading, scriptsGroup)]
@@ -5107,7 +5130,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             // The sentence that explains the list, under it once it has sites; until then it's the list.
             if !SiteSearches.learned.isEmpty { note(Self.learnedExplanation) }
             section(Self.builtInSitesHeading, builtInSiteGroup)
-        case .general, .appearance, .tabs, .mini, .automation:
+        case .general, .appearance, .tabs, .mini, .automation, .network:
             for (title, group) in groups(of: pane) { section(title, group) }
         case .spaces:
             section(nil, newSpacesGroup)
