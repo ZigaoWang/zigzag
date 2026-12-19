@@ -1078,6 +1078,32 @@ extension SyncLibrary {
         #expect(cloud.records.keys.filter { $0.hasPrefix("profile.") }.sorted() == [SyncName.profile(Profile.defaultID), SyncName.profile(workA.id)].sorted())
     }
 
+    @Test func aProfilesOrderAndIconSync() throws {
+        var directory = ProfileDirectory()
+        let work = directory.add(name: "Work", icon: "briefcase.fill")
+        let play = directory.add(name: "Play")
+        directory.update(Profile.defaultID, name: nil, color: nil, icon: "🏠")
+        let (_, a, b) = twoMacs(Sample.library([Sample.space("Personal")], directory: directory))
+        var dir = b.library.contents.directory
+        #expect(dir.all.map(\.id) == [Profile.defaultID, work.id, play.id])
+        #expect(dir.all.map(\.icon) == ["🏠", "briefcase.fill", nil])
+        // Moved and given an icon on A; Work's taken away.
+        a.edit { lib in
+            var d = lib.contents.directory
+            d.move(play.id, to: 0)
+            d.update(play.id, name: "Play", color: nil, icon: "gamecontroller.fill")
+            d.update(work.id, name: "Work", color: nil, icon: nil)
+            lib.contents.directory = d
+        }
+        a.sync(); b.sync()
+        dir = b.library.contents.directory
+        #expect(dir.all.map(\.id) == [Profile.defaultID, play.id, work.id])
+        #expect(dir.all.map(\.icon) == ["🏠", "gamecontroller.fill", nil])
+        // A record from before profiles had icons reads with none.
+        let old = try JSONDecoder().decode(SyncProfile.self, from: Data(#"{"name":"Home","color":"sage","position":"a"}"#.utf8))
+        #expect(old.icon == nil && old.name == "Home" && old.color == .sage)
+    }
+
     // MARK: Preferences
 
     @Test func siteRulesAndSplitsEditedOnTwoMacsKeepBoth() throws {

@@ -110,19 +110,25 @@ extension ProfileDirectory {
 /// The sheets that make, change and remove a profile, wherever they're asked for: Settings, or a space's editor.
 enum ProfileSheets {
     /// A person's outline in the profile's color, the size of the picture on a row: a plain glyph where a space's
-    /// tile is a filled square, so the two never read as the same thing.
+    /// tile is a filled square, so the two never read as the same thing. With an icon, the icon in its place: a
+    /// symbol in the profile's color, an emoji in its own.
     static func tile(for profile: ProfileInfo, side: CGFloat = Tokens.Metric.favicon) -> NSImage {
-        tile(swatch: Library.shared.color(of: profile).swatch, side: side)
+        tile(swatch: Library.shared.color(of: profile).swatch, icon: profile.icon, side: side)
     }
 
-    static func tile(swatch: NSColor, side: CGFloat) -> NSImage {
-        NSImage(size: NSSize(width: side, height: side), flipped: false) { _ in
-            let glyph = Tokens.Symbol.image("person.crop.circle", size: side * 0.84)
+    static func tile(swatch: NSColor, icon: String? = nil, side: CGFloat) -> NSImage {
+        let mark = icon.map { IconChoice.mark($0, side: side * 0.84) }
+        let tints = icon.map(IconChoice.isEmoji) != true
+        return NSImage(size: NSSize(width: side, height: side), flipped: false) { _ in
+            // A copy each time, so tinting it changes no cached image.
+            let glyph = mark.flatMap { $0.copy() as? NSImage } ?? Tokens.Symbol.image("person.crop.circle", size: side * 0.84)
             let size = glyph.size
-            glyph.lockFocus()
-            readable(swatch).set()
-            NSRect(origin: .zero, size: size).fill(using: .sourceAtop)
-            glyph.unlockFocus()
+            if tints {
+                glyph.lockFocus()
+                readable(swatch).set()
+                NSRect(origin: .zero, size: size).fill(using: .sourceAtop)
+                glyph.unlockFocus()
+            }
             glyph.draw(in: NSRect(x: (side - size.width) / 2, y: (side - size.height) / 2, width: size.width, height: size.height))
             return true
         }
@@ -186,17 +192,20 @@ enum ProfileSheets {
             FormSheet.Row(label: String(localized: "Extensions", comment: "Label in the sheet that makes a profile: which extensions it starts with."), view: start),
             .note(String(localized: "Extensions are added fresh. Nothing they’ve stored in another profile comes along.", comment: "Note in the sheet that makes a profile, under the choice of which extensions it starts with.")),
         ]
-        return FormSheet.show(in: host, title: String(localized: "New Profile", comment: "Title of the sheet that makes a profile."), symbol: "person",
+        let pick = IconPick(nil)
+        let sheet = FormSheet.show(in: host, title: String(localized: "New Profile", comment: "Title of the sheet that makes a profile."), symbol: "person",
                        message: String(localized: "A profile has its own extensions, sign-ins, history and favorites. Spaces on the same profile share them.", comment: "Under the title of the sheet that makes a profile."),
                        rows: rows, confirmTitle: String(localized: "Create", comment: "Button that makes the profile, in the sheet that asks for its name."),
                        canConfirm: { [weak name] in !(name?.stringValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true) }) { confirmed in
             guard confirmed else { return }
-            let made = library.addProfile(name: name.stringValue.trimmingCharacters(in: .whitespacesAndNewlines), color: dots.selected)
+            let made = library.addProfile(name: name.stringValue.trimmingCharacters(in: .whitespacesAndNewlines), color: dots.selected, icon: pick.icon)
             if start.selectedIndex > 0, seeds.indices.contains(start.selectedIndex - 1) {
                 copyExtensions(from: seeds[start.selectedIndex - 1].id, to: made.id)
             }
             done?(made)
         }
+        pick.attach(to: sheet)
+        return sheet
     }
 
     /// A new profile gets the extensions another has: on or off as there, allowed what they are there and on the same
@@ -209,26 +218,64 @@ enum ProfileSheets {
         }
     }
 
-    static func edit(_ id: UUID, in host: NSView) {
+    @discardableResult
+    static func edit(_ id: UUID, in host: NSView) -> FormSheet? {
         let library = Library.shared
-        guard let profile = library.directory.profile(id) else { return }
+        guard let profile = library.directory.profile(id) else { return nil }
         let name = FilledField(placeholder: String(localized: "Name this profile", comment: "Placeholder of the name field in the sheet that makes or edits a profile."))
         name.stringValue = profile.displayName
         let dots = ColorDots(selected: library.color(of: profile))
         let colors = FormSheet.Row(label: String(localized: "Color", comment: "Label of the row of colors in the sheet that makes or edits a profile."), view: dots, height: ColorDots.side + Tokens.Space.x1)
-        // AI apps' profile's name is Zigzag's: only its color is yours to change.
+        // AI apps' profile's name is Zigzag's: only its color and icon are yours to change.
         let locked = profile.isHeadless
         let rows = locked
             ? [.note(String(localized: "AI apps use this profile when they run in the background. Its name can’t be changed.", comment: "In the sheet that edits the profile AI apps use in the background (AI Apps), in place of its name field.")), colors]
             : [FormSheet.Row(label: nil, view: name), colors]
-        FormSheet.show(in: host, title: locked ? profile.displayName : String(localized: "Edit Profile", comment: "Title of the sheet that renames a profile and changes its color."), symbol: "person",
+        let pick = IconPick(profile.icon)
+        let sheet = FormSheet.show(in: host, title: locked ? profile.displayName : String(localized: "Edit Profile", comment: "Title of the sheet that renames a profile and changes its color."), symbol: "person",
                        rows: rows, confirmTitle: String(localized: "Save", comment: "Button that saves a profile's new name and color."),
                        canConfirm: { [weak name] in locked || !(name?.stringValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true) }) { confirmed in
             guard confirmed else { return }
-            guard !locked else { library.updateProfile(id, name: profile.name, color: dots.selected); return }
+            guard !locked else { library.updateProfile(id, name: profile.name, color: dots.selected, icon: pick.icon); return }
             let typed = name.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
             // The first profile left with the name it's shown by keeps following your language.
-            library.updateProfile(id, name: profile.name == nil && typed == profile.displayName ? nil : typed, color: dots.selected)
+            library.updateProfile(id, name: profile.name == nil && typed == profile.displayName ? nil : typed, color: dots.selected, icon: pick.icon)
+        }
+        pick.attach(to: sheet)
+        return sheet
+    }
+
+    /// A profile's icon in its sheet: the heading's picture opens the icon grid, as a live folder's does. Kept until
+    /// the sheet is confirmed.
+    final class IconPick {
+        private(set) var icon: String?
+        private weak var sheet: FormSheet?
+
+        init(_ icon: String?) { self.icon = icon }
+
+        func attach(to sheet: FormSheet) {
+            self.sheet = sheet
+            sheet.header.makePictureClickable(toolTip: SidebarMenus.changeIconTitle) { [weak self] in self?.choose() }
+            show()
+        }
+
+        /// The person, as the sheet always showed, or the icon chosen in its place.
+        private func show() {
+            guard let header = sheet?.header else { return }
+            guard let icon else { header.setSymbol("person", tint: Tokens.Color.icon); return }
+            let image = IconChoice.mark(icon, side: Tokens.TypeSize.heading)
+            if IconChoice.isEmoji(icon) { header.setImage(image) } else { header.setTemplate(image, tint: Tokens.Color.icon) }
+        }
+
+        func choose() {
+            guard let sheet, let button = sheet.header.pictureButton else { return }
+            if let open = IconPickerPanel.current, open.isDescendant(of: sheet) { open.close(); return }
+            let panel = IconPickerPanel(noneSymbol: "person", selected: icon) { [weak self] picked in
+                self?.icon = picked
+                self?.show()
+            }
+            let corner = button.convert(NSPoint(x: button.bounds.minX, y: button.bounds.maxY + Tokens.Space.x1), to: sheet)
+            panel.show(at: corner, in: sheet, growsFrom: CGPoint(x: 0, y: 1))
         }
     }
 

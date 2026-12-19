@@ -359,6 +359,7 @@ struct ZigzagBackup {
                 if color is NSNull { dict.removeValue(forKey: "color") }
                 else if !(color is String) { dict.removeValue(forKey: "color") }
             }
+            if let icon = dict["icon"], !(icon is String) { dict.removeValue(forKey: "icon") }
             if let created = dict["created"] {
                 if created is NSNull { dict.removeValue(forKey: "created") }
                 else if Self.decode(Date.self, from: created, decoder: decoder) == nil { dict.removeValue(forKey: "created") }

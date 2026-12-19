@@ -267,7 +267,7 @@ enum SyncMapping {
             let earlierSplits: [PinnedSplit]? = if case .profile(let v)? = previous[SyncName.profile(aliases.server(profile.id))]?.body { v.favoriteSplits } else { nil }
             splits += pendingSplits(earlierSplits, here: Set(contents.favorites.map { aliases.server($0.id) }), name: SyncName.favorite)
             put(SyncName.profile(aliases.server(profile.id)),
-                .profile(SyncProfile(name: profile.name, color: profile.color, position: profileKeys[profile.id] ?? "", favoriteSplits: splits)))
+                .profile(SyncProfile(name: profile.name, color: profile.color, icon: profile.icon, position: profileKeys[profile.id] ?? "", favoriteSplits: splits)))
         }
 
         // Favorites, each profile's in its order
@@ -541,8 +541,8 @@ enum SyncMapping {
         let deleting = Set(directory.deleting.map(\.id))
         var listed: Set<UUID> = [Profile.defaultID]
         for (id, profile) in profiles where id != headless?.id && !deleting.contains(id) {
-            if directory.profile(id) == nil { directory.add(name: profile.name ?? "", color: profile.color, id: id) }
-            directory.update(id, name: profile.name, color: profile.color)
+            if directory.profile(id) == nil { directory.add(name: profile.name ?? "", color: profile.color, icon: profile.icon, id: id) }
+            directory.update(id, name: profile.name, color: profile.color, icon: profile.icon)
             listed.insert(id)
         }
         // A profile iCloud doesn't have stays, after the others.

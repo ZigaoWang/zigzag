@@ -7,6 +7,8 @@ nonisolated struct ProfileInfo: Codable, Identifiable, Equatable {
     var name: String?
     /// The color of its tile. Nil: the one its place in the list gives it.
     var color: SpaceColor?
+    /// Shown in place of the person in its tile: an SF Symbol's name, or an emoji. Nil: the person.
+    var icon: String?
     var created: Date?
     /// `headlessRole` for the AI Apps profile, nil for yours; text so a later role still reads.
     var role: String?
@@ -43,6 +45,7 @@ nonisolated struct ProfileDirectory: Codable, Equatable {
         if let saved = try values.decodeIfPresent(ProfileInfo.self, forKey: .first) {
             first.name = saved.name
             first.color = saved.color
+            first.icon = saved.icon
             first.created = saved.created
         }
         // The first profile is listed once, as the first.
@@ -108,21 +111,35 @@ nonisolated struct ProfileDirectory: Codable, Equatable {
     }
 
     @discardableResult
-    mutating func add(name: String, color: SpaceColor? = nil, id: UUID = UUID(), created: Date = Date()) -> ProfileInfo {
-        let info = ProfileInfo(id: id, name: name, color: color, created: created)
+    mutating func add(name: String, color: SpaceColor? = nil, icon: String? = nil, id: UUID = UUID(), created: Date = Date()) -> ProfileInfo {
+        let info = ProfileInfo(id: id, name: name, color: color, icon: icon, created: created)
         others.append(info)
         return info
     }
 
-    mutating func update(_ id: UUID, name: String?, color: SpaceColor?) {
+    mutating func update(_ id: UUID, name: String?, color: SpaceColor?, icon: String?) {
         if id == first.id {
             first.name = name
             first.color = color
+            first.icon = icon
         } else if let index = others.firstIndex(where: { $0.id == id }) {
             // The AI Apps profile's name is Zigzag's: AI apps and the person find it by it.
             if !others[index].isHeadless { others[index].name = name }
             others[index].color = color
+            others[index].icon = icon
         }
+    }
+
+    /// Moves a profile to `index` among the others; the first profile stays first.
+    mutating func move(_ id: UUID, to index: Int) {
+        guard let from = others.firstIndex(where: { $0.id == id }) else { return }
+        let info = others.remove(at: from)
+        others.insert(info, at: max(0, min(index, others.count)))
+    }
+
+    /// Gives every other profile without a color of its own the one its place gives it now, so a move changes none.
+    mutating func keepColors(_ shown: [UUID: SpaceColor]) {
+        for index in others.indices where others[index].color == nil { others[index].color = shown[others[index].id] }
     }
 
     /// Lists the profiles in `order` (iCloud's); ones it leaves out keep their places after them.

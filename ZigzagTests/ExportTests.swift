@@ -638,6 +638,24 @@ import Testing
         #expect(merge.contents.favorites.filter { directory.profileID(ofFavorite: $0.id) == work.id }.map(\.title) == ["Theirs"])
     }
 
+    @Test func aProfilesIconComesBackFromABackup() throws {
+        var source = ProfileDirectory()
+        let work = source.add(name: "Work", color: .rose, icon: "briefcase.fill")
+        let play = source.add(name: "Play", color: .sky)
+        var backup = ZigzagBackup()
+        backup.profiles = source.all
+        var object = try #require(try JSONSerialization.jsonObject(with: backup.encoded()) as? [String: Any])
+        // One that isn't text, from a damaged file, is read as none.
+        var profiles = try #require(object["profiles"] as? [[String: Any]])
+        profiles[2]["icon"] = 42
+        object["profiles"] = profiles
+        let read = try ZigzagBackup.decode(JSONSerialization.data(withJSONObject: object)).get()
+        #expect(read.profiles.map(\.icon) == [nil, "briefcase.fill", nil])
+        let merge = read.merged(into: contents([SpaceInfo(name: "Home", color: .rose)]))
+        #expect(merge.contents.directory.profile(work.id)?.icon == "briefcase.fill")
+        #expect(merge.contents.directory.profile(play.id).map { $0.icon == nil } == true)
+    }
+
     @Test func pagesWhoseIDsAreTakenGetNewOnes() {
         var backup = ZigzagBackup()
         let space = sampleSpace()

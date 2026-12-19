@@ -28,7 +28,7 @@ extension ZigzagBackup {
                 merge.profileIDs[profile.id] = Profile.defaultID
             } else {
                 let name = ProfileDirectory.freshName(profile.name ?? profile.displayName, taken: directory.all.map(\.displayName))
-                directory.add(name: name, color: profile.color, id: profile.id, created: profile.created ?? Date())
+                directory.add(name: name, color: profile.color, icon: profile.icon, id: profile.id, created: profile.created ?? Date())
                 merge.profileIDs[profile.id] = profile.id
             }
         }

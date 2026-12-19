@@ -2795,8 +2795,8 @@ final class Library {
     }
 
     @discardableResult
-    func addProfile(name: String, color: SpaceColor? = nil) -> ProfileInfo {
-        let info = directory.add(name: name, color: color)
+    func addProfile(name: String, color: SpaceColor? = nil, icon: String? = nil) -> ProfileInfo {
+        let info = directory.add(name: name, color: color, icon: icon)
         commit()
         return info
     }
@@ -2826,7 +2826,7 @@ final class Library {
         guard let profile = directory.profile(id), !profile.isDefault, !profile.isHeadless else { return }
         let name = ProfileDirectory.freshName(spaceName, taken: profiles.filter { $0.id != id }.map(\.displayName))
         guard !name.isEmpty, name != profile.name else { return }
-        directory.update(id, name: name, color: profile.color)
+        directory.update(id, name: name, color: profile.color, icon: profile.icon)
         commit()
     }
 
@@ -2851,8 +2851,18 @@ final class Library {
         return true
     }
 
-    func updateProfile(_ id: UUID, name: String?, color: SpaceColor?) {
-        directory.update(id, name: name, color: color)
+    func updateProfile(_ id: UUID, name: String?, color: SpaceColor?, icon: String?) {
+        directory.update(id, name: name, color: color, icon: icon)
+        commit()
+    }
+
+    /// Moves a profile to `index` among those after the first, which stays first. Colors that came from a profile's
+    /// place are kept as they are shown.
+    func moveProfile(_ id: UUID, to index: Int) {
+        guard let from = directory.all.dropFirst().firstIndex(where: { $0.id == id }), from - 1 != index else { return }
+        let shown = Dictionary(uniqueKeysWithValues: profiles.map { ($0.id, color(of: $0)) })
+        directory.keepColors(shown)
+        directory.move(id, to: index)
         commit()
     }
 

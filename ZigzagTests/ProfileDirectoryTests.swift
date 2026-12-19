@@ -52,7 +52,7 @@ struct ProfileDirectoryTests {
         var directory = ProfileDirectory()
         #expect(directory.remove(Profile.defaultID).isEmpty)
         #expect(directory.all.count == 1 && directory.deleting.isEmpty)
-        directory.update(Profile.defaultID, name: "Home", color: .sage)
+        directory.update(Profile.defaultID, name: "Home", color: .sage, icon: nil)
         #expect(directory.all[0].name == "Home" && directory.all[0].color == .sage && directory.all[0].isDefault)
     }
 
@@ -146,7 +146,7 @@ struct ProfileDirectoryTests {
     @Test func itSurvivesTheFile() throws {
         var directory = ProfileDirectory()
         let crypto = directory.add(name: "Crypto", color: .mint)
-        directory.update(Profile.defaultID, name: "Home", color: nil)
+        directory.update(Profile.defaultID, name: "Home", color: nil, icon: nil)
         directory.assign(space: work, to: crypto.id)
         directory.assign(favorite: play, to: crypto.id)
         directory.remove(directory.add(name: "Gone").id)
@@ -168,6 +168,40 @@ struct ProfileDirectoryTests {
         let id = UUID()
         let partial = try JSONDecoder().decode(ProfileDirectory.self, from: Data(#"{"others":[{"id":"\#(id.uuidString)","name":"Crypto"}]}"#.utf8))
         #expect(partial.all.map(\.id) == [Profile.defaultID, id] && partial.all[1].name == "Crypto")
+    }
+
+    @Test func anIconSurvivesTheFileAndAnOldFileReadsWithout() throws {
+        var directory = ProfileDirectory()
+        let crypto = directory.add(name: "Crypto", icon: "bitcoinsign.circle")
+        directory.update(Profile.defaultID, name: nil, color: nil, icon: "🏠")
+        let read = try JSONDecoder().decode(ProfileDirectory.self, from: JSONEncoder().encode(directory))
+        #expect(read.all.map(\.icon) == ["🏠", "bitcoinsign.circle"])
+        #expect(read.profile(crypto.id)?.icon == "bitcoinsign.circle")
+        // Written before profiles had icons: none, and nothing else lost.
+        let json = #"{"first":{"id":"\#(Profile.defaultID.uuidString)","name":"Home","color":"sage"},"others":[{"id":"\#(work.uuidString)","name":"Work","color":"rose"}]}"#
+        let old = try JSONDecoder().decode(ProfileDirectory.self, from: Data(json.utf8))
+        #expect(old.all.map(\.icon) == [nil, nil])
+        #expect(old.all.map(\.name) == ["Home", "Work"] && old.all.map(\.color) == [.sage, .rose])
+    }
+
+    @Test func aProfileMovesAmongTheOthersAndTheFirstStaysFirst() {
+        var directory = ProfileDirectory()
+        let a = directory.add(name: "A"), b = directory.add(name: "B"), c = directory.add(name: "C")
+        directory.move(c.id, to: 0)
+        #expect(directory.all.map(\.id) == [Profile.defaultID, c.id, a.id, b.id])
+        directory.move(c.id, to: 9)
+        #expect(directory.all.map(\.id) == [Profile.defaultID, a.id, b.id, c.id])
+        // The first profile isn't among the others: it never moves.
+        directory.move(Profile.defaultID, to: 2)
+        #expect(directory.all.map(\.id) == [Profile.defaultID, a.id, b.id, c.id])
+    }
+
+    @Test func movingKeepsTheColorsAPlaceGave() {
+        var directory = ProfileDirectory()
+        let a = directory.add(name: "A"), b = directory.add(name: "B", color: .rose)
+        directory.keepColors([a.id: .sky, b.id: .mint])
+        // Only one without a color of its own takes the one it was shown in.
+        #expect(directory.profile(a.id)?.color == .sky && directory.profile(b.id)?.color == .rose)
     }
 
     @Test func theFirstProfileIsNeverListedTwice() throws {
@@ -588,7 +622,7 @@ struct HeadlessProfileTests {
     @Test func itsNameStays() {
         var directory = ProfileDirectory()
         let made = directory.addHeadless(name: "AI Apps", color: .mint)
-        directory.update(made.id, name: "Mine now", color: .sky)
+        directory.update(made.id, name: "Mine now", color: .sky, icon: nil)
         #expect(directory.headless?.name == "AI Apps" && directory.headless?.color == .sky)
         // Shown in your language, whatever was stored.
         #expect(directory.headless?.displayName == String(localized: "AI Apps", comment: "The name of the profile AI apps use in the background. It can't be changed."))

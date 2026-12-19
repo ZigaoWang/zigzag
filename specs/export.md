@@ -47,6 +47,8 @@
   Test: ExportTests.aNewMacsFirstSpaceTakesTheBackupsLook
 - Profiles → come back with their spaces and favorites.
   Test: ExportTests.profilesComeBackWithTheirSpacesAndFavorites
+- A profile's icon → comes back with it; one that isn't text is left out.
+  Test: ExportTests.aProfilesIconComesBackFromABackup
 - A page whose ID is taken here → comes back under a new one.
   Test: ExportTests.pagesWhoseIDsAreTakenGetNewOnes
 - Pictures in a backup → read by the sandboxed picture helper, never by Zigzag itself; one it won't read is left out, the rest restore as they were, and the Import window says some entries were skipped.

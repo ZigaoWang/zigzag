@@ -246,15 +246,18 @@ struct SyncSpace: Codable {
 struct SyncProfile: Codable {
     var name: String?
     var color: SpaceColor?
+    /// An SF Symbol's name or an emoji; nil: none.
+    var icon: String?
     var position: String
     var favoriteSplits: [PinnedSplit] = []
 
-    private enum CodingKeys: String, CodingKey { case name, color, position, favoriteSplits }
-    static let knownKeys: Set<String> = ["name", "color", "position", "favoriteSplits"]
+    private enum CodingKeys: String, CodingKey { case name, color, icon, position, favoriteSplits }
+    static let knownKeys: Set<String> = ["name", "color", "icon", "position", "favoriteSplits"]
 
-    init(name: String?, color: SpaceColor?, position: String, favoriteSplits: [PinnedSplit] = []) {
+    init(name: String?, color: SpaceColor?, icon: String? = nil, position: String, favoriteSplits: [PinnedSplit] = []) {
         self.name = name
         self.color = color
+        self.icon = icon
         self.position = position
         self.favoriteSplits = favoriteSplits
     }
@@ -263,6 +266,7 @@ struct SyncProfile: Codable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         name = try c.decodeIfPresent(String.self, forKey: .name)
         color = ((try? c.decodeIfPresent(String.self, forKey: .color)) ?? nil).flatMap(SpaceColor.named)
+        icon = (try? c.decodeIfPresent(String.self, forKey: .icon)) ?? nil
         position = try c.decodeIfPresent(String.self, forKey: .position) ?? ""
         favoriteSplits = (try? c.decodeIfPresent([PinnedSplit].self, forKey: .favoriteSplits)) ?? []
     }
@@ -271,6 +275,7 @@ struct SyncProfile: Codable {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encodeIfPresent(name, forKey: .name)
         try c.encodeIfPresent(color?.rawValue, forKey: .color)
+        try c.encodeIfPresent(icon, forKey: .icon)
         try c.encode(position, forKey: .position)
         try c.encode(favoriteSplits, forKey: .favoriteSplits)
     }

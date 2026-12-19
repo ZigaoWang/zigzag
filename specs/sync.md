@@ -25,6 +25,8 @@
 - Profiles → their name, color and order, matched by name on a second Mac; never their sign-ins, history or other website data.
   Test: SyncTests.profilesAndTheirFavoritesSync
   Test: SyncTests.aSecondMacsProfileOfTheSameNameIsTheSameProfile
+- A profile's icon, and its place after a drag → arrive on the other Macs; a profile from a Zigzag before icons reads with none.
+  Test: SyncTests.aProfilesOrderAndIconSync
 - Pinned pages and folders → title, address, emoji or symbol, order, nesting, whether a folder is open and whether a page you set shows as a tile or a row; a pinned split stays a split.
   Test: SyncTests.foldersNestingIconsAndFoldStateSync
   Test: SyncTests.aPinnedSplitStaysASplit
