@@ -5083,7 +5083,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Proxy in %@"
+            "value" : "Proxy del profilo %@"
           }
         },
         "ja" : {
@@ -5101,7 +5101,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Proxy in %@"
+            "value" : "Proxy voor %@"
           }
         },
         "pl" : {
