@@ -45,6 +45,8 @@
   Test: ProfileProxyTests.privateWindowsUseTheirProfilesSetting
 - A private window's search suggestions → never go through an extension's proxy, only the profile's own setting.
   Test: ProfileProxyTests.aPrivateWindowsSuggestionsNeverTakeAnExtensionsProxy
+- A private window's search suggestions → take the profile's Secure DNS tunnel while it's in use, as its pages do, even while an extension's proxy is in control of the normal window; Manual first, then Secure DNS.
+  Test: ProfileProxyTests.aPrivateWindowsSuggestionsTakeSecureDNSNeverAnExtensionsProxy
 - The setting → kept on this Mac and in use from launch, before any page loads.
   Test: ProfileProxyTests.theSettingSurvivesARelaunch
 - A page that fails through the Manual proxy → its error page says the proxy set in Settings › Network and its address.

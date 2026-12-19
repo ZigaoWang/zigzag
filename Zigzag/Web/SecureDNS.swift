@@ -103,6 +103,7 @@ nonisolated enum SecureDNSRoutes {
     nonisolated(unsafe) private static var routes: [UUID: (key: String, proxies: [ProxyConfiguration])] = [:]
     nonisolated(unsafe) private static var manual: [UUID: (key: String, proxies: [ProxyConfiguration])] = [:]
     nonisolated(unsafe) private static var viaExtension: [UUID: (key: String, proxies: [ProxyConfiguration])] = [:]
+    nonisolated(unsafe) private static var forPrivate: [UUID: (key: String, proxies: [ProxyConfiguration])] = [:]
     nonisolated(unsafe) private static var sessions: [String: URLSession] = [:]
 
     /// The profile's route, or nil where Secure DNS isn't in use.
@@ -135,8 +136,18 @@ nonisolated enum SecureDNSRoutes {
         gone.forEach { $0.finishTasksAndInvalidate() }
     }
 
+    /// What a private window's own fetches take: the profile's Manual proxy, else its Secure DNS, or nil for neither.
+    static func setPrivate(_ route: (key: String, proxies: [ProxyConfiguration])?, for profile: UUID) {
+        let gone: [URLSession] = lock.withLock {
+            guard forPrivate[profile]?.key != route?.key else { return [] }
+            forPrivate[profile] = route
+            return dropStale()
+        }
+        gone.forEach { $0.finishTasksAndInvalidate() }
+    }
+
     private static func dropStale() -> [URLSession] {
-        let keys = Set(routes.values.map(\.key) + manual.values.map(\.key) + viaExtension.values.map(\.key))
+        let keys = Set(routes.values.map(\.key) + manual.values.map(\.key) + forPrivate.values.map(\.key) + viaExtension.values.map(\.key))
         let stale = sessions.filter { !keys.contains($0.key) }
         for key in stale.keys { sessions[key] = nil }
         return Array(stale.values)
@@ -155,14 +166,16 @@ nonisolated enum SecureDNSRoutes {
     /// A private window's fetches skip the extension's.
     static func fetchRoute(for profile: UUID?, isPrivate: Bool = false) -> (key: String, proxies: [ProxyConfiguration])? {
         guard let profile else { return nil }
-        return lock.withLock { (isPrivate ? nil : viaExtension[profile]) ?? routes[profile] ?? manual[profile] }
+        return lock.withLock {
+            isPrivate ? forPrivate[profile] : viaExtension[profile] ?? routes[profile] ?? manual[profile]
+        }
     }
 
     /// `URLSession.cookieless`, or one like it through the profile's extension, Secure DNS or Manual proxy while in use.
     static func cookielessSession(for profile: UUID?, isPrivate: Bool = false) -> URLSession {
         guard let profile else { return .cookieless }
         return lock.withLock {
-            guard let route = (isPrivate ? nil : viaExtension[profile]) ?? routes[profile] ?? manual[profile] else { return .cookieless }
+            guard let route = isPrivate ? forPrivate[profile] : viaExtension[profile] ?? routes[profile] ?? manual[profile] else { return .cookieless }
             if let made = sessions[route.key] { return made }
             let configuration = URLSessionConfiguration.cookieless
             configuration.proxyConfigurations = route.proxies

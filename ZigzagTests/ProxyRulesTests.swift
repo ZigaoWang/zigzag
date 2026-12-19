@@ -694,6 +694,31 @@ struct ProfileProxyTests {
         #expect(own != work.profile.store.proxyConfigurations.map(\.debugDescription))
     }
 
+    @Test func aPrivateWindowsSuggestionsTakeSecureDNSNeverAnExtensionsProxy() async throws {
+        let http = try await LocalProxy()
+        defer { http.stop() }
+        let resolver = try await LocalResolver()
+        defer { resolver.stop() }
+        let scratch = Scratch()
+        let work = try await Workspace()
+        defer { work.cleanUp(); scratch.done(work.profile.id) }
+        let id = work.profile.id
+        ProfileProxy.systemProxySettings = { [:] }
+        defer { ProfileProxy.systemProxySettings = { [:] } }
+        ProxySettings.setSecureDNS(SecureDNSSetting(mode: .custom, custom: "https://127.0.0.1:\(resolver.port)/dns-query"), for: id)
+        try await work.set(port: http.port)
+        let extensionRoute = work.profile.store.proxyConfigurations.map(\.debugDescription)
+        let fetcher = SuggestionFetcher()
+        fetcher.profile = id
+        fetcher.isPrivate = true
+        let tunnel = try #require(SecureDNSRoutes.fetchRoute(for: id, isPrivate: true)).proxies.map(\.debugDescription)
+        #expect(!tunnel.isEmpty)
+        #expect(tunnel != extensionRoute)
+        #expect(fetcher.debugSessionProxies.map(\.debugDescription) == tunnel)
+        // Pages in a normal window still take the extension's, and its fetches too.
+        #expect(SecureDNSRoutes.fetchRoute(for: id)?.proxies.map(\.debugDescription) == extensionRoute)
+    }
+
     @Test func fetchesGoBackToTheProfilesSettingWhenTheExtensionIsOff() async throws {
         let http = try await LocalProxy()
         defer { http.stop() }

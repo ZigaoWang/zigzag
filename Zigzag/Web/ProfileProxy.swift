@@ -249,12 +249,17 @@ enum ProfileProxy {
         let made: (configurations: [ProxyConfiguration], key: String)
         var resolver: SecureDNSResolver?
         var manual: (key: String, configurations: [ProxyConfiguration])?
+        // What a private window's fetches take: the profile's Manual proxy, else its Secure DNS, never an extension's.
+        var forPrivate: (key: String, configurations: [ProxyConfiguration])?
         if let fromExtension = entry.fromExtension, !entry.isPrivate {
             made = (fromExtension, "extension \(entry.extensionKey)")
-            // A private window's fetches keep the profile's own Manual proxy.
             let setting = ProxySettings.setting(for: entry.profile)
             if setting.mode == .manual, setting.server != nil {
                 manual = configurations(for: setting, signIn: ProxySignIns.signIn(for: entry.profile), secureDNS: nil)
+                forPrivate = manual
+            } else if let dns = secureDNSResolver(for: entry.profile, setting: setting) {
+                let own = configurations(for: setting, signIn: nil, secureDNS: dns)
+                forPrivate = (own.key, own.configurations)
             }
         } else {
             // The Keychain is read only for a server that may want a sign-in.
@@ -262,12 +267,14 @@ enum ProfileProxy {
             resolver = secureDNSResolver(for: entry.profile, setting: setting)
             made = configurations(for: setting, signIn: setting.mode == .manual ? ProxySignIns.signIn(for: entry.profile) : nil, secureDNS: resolver)
             if setting.mode == .manual, setting.server != nil { manual = made }
+            forPrivate = manual ?? (resolver == nil ? nil : made)
         }
         // Zigzag's own fetches for the profile take the same way: the extension's proxy, Secure DNS or Manual.
         if !entry.isPrivate {
             SecureDNSRoutes.setExtension(entry.fromExtension.map { ("extension \(entry.extensionKey)", $0) }, for: entry.profile)
             SecureDNSRoutes.set(resolver == nil ? nil : (made.key, made.configurations), for: entry.profile)
             SecureDNSRoutes.setManual(manual.map { ($0.key, $0.configurations) }, for: entry.profile)
+            SecureDNSRoutes.setPrivate(forPrivate.map { ($0.key, $0.configurations) }, for: entry.profile)
         }
         // Changing WebKit's proxies can break loads under way: the same again changes nothing.
         guard made.key != entry.applied else { return }
