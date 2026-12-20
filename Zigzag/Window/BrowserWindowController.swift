@@ -4562,7 +4562,7 @@ extension BrowserWindowController: SidebarDelegate {
             EdgeSidebar.shared.rowHovered(tab, bookmark: bookmark, in: self)
             return
         }
-        if tab == nil, bookmark == nil { EdgeSidebar.shared.rowHovered(nil, in: self) }
+        if tab == nil { EdgeSidebar.shared.rowHovered(nil, in: self) }
         guard row?.window === window || tab == nil else { return }
         previews.hover(tab, row: row, bookmark: bookmark)
     }
