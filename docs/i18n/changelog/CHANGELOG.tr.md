@@ -7,6 +7,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 ### Yeni Özellikler
 - Favorilerdeki veya sabitlenmiş bir kutucuktaki Bölünmüş Görünüm artık üçüncü ve dördüncü sayfayı alıyor: bir sekmeyi, sabitlenmiş bir sekmeyi veya bir favoriyi, Bölünmüş Görünüm satırında olduğu gibi ortasına bırakın. Nerede dururlarsa dursunlar, her sayfa bir başkasının ortasına bırakılabilir ve ikisi, üzerine bırakılan sayfanın olduğu yerde kalır. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Artık her sekme sabitlenebilir ve favorilere eklenebilir: Ayarlar, Geçmiş ve Zigzag’in diğer sayfaları, boş bir sayfa ve boş bir yeni sekme de. Zigzag yeniden başlatıldıktan sonra yine açılırlar; sabitlenmiş yeni sekme, yeni bir sekme gibi boş açılır. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Sayfası yüklü olan sabitlenmiş bir sekmenin veya favorinin sağ tıklama menüsünde artık bir sekmeninki gibi Sayfayı Yeniden Yükle ve Sekmeyi Çoğalt var. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ### Düzeltmeler
 - YouTube ve Instagram gibi video sayfalarında tıklamalar artık kaybolmuyor ve video tıklamadan sonra bir anlığına durmuyor. Zigzag yoğun bir sayfanın kare hızını düşürürken sayfayı kısa bir süre gizliyordu; bu da videoyu duraklatıyor ve tıklamaları kaybettiriyordu. Video oynatan bir sayfa artık kare hızını yalnızca video durduğunda, sekmeden ayrıldığınızda ya da sayfa yeniden yüklendiğinde değiştiriyor. Bu, sayfaya gömülü videolar için de geçerlidir. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
@@ -18,6 +19,9 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Kenar çubuğundaki favoriler ve liste ile birkaç panel ve sayfa artık standart kaydırma çubuğu yerine Zigzag’ın ince kaydırma çubuğunu kullanıyor. ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
 - Sabitlenenlerdeki veya favorilerdeki bir Bölünmüş Görünümün menüsünde her öğe artık tıkladığınız sayfaya uygulanıyor: Bölünmüş Görünümden Kaldır o sayfayı çıkarır (önceden ilkini çıkarıyordu); Yeniden Adlandır, Simgeyi Değiştir ve Sekmeyi Sessize Al her sayfa için var. Bir favorinin menüsünde artık Bölünmüş Görünümden Kaldır ve Sabitlenenlere Taşı de var, Sekmeleri Ayır ise her yerde kısayolunu gösteriyor. Bir kutucuktaki tek bir sayfaya orta tıklama yalnızca o sayfayı boşaltır. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Komut Çubuğu artık bir favorideyken, menü çubuğu gibi Sekmelere Taşı’yı sunuyor. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Space’e Taşı artık bir sekmenin menüsünde, sabitlenmiş bir sekmenin menüsündekiyle aynı adı taşıyor ve aynı yerde duruyor. Şuraya Taşı alt menüsü kalktı: Sekmeyi Yeni Pencereye Taşı ve Zigzag Mini’de Aç doğrudan sekmenin menüsünde. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Komut Çubuğu artık bir Bölünmüş Görünümdeyken, menü çubuğu gibi Bölünmüş Görünümü Sabitle ve Bölünmüş Görünümün Sabitlemesini Kaldır diyor. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- ⌘Z artık Dikey Yığ ve Yan Yana’yı, ayrıca Sabitlenmiş Sekmeden Ayır ve Favoriden Ayır’ı geri alıyor. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ## [1.1.0] - 2026-12-18
 

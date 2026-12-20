@@ -7,6 +7,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 ### Neu
 - Eine Split View in den Favoriten oder auf einer fixierten Kachel nimmt jetzt eine dritte und vierte Seite auf: Lege einen Tab, einen fixierten Tab oder einen Favoriten auf ihre Mitte, wie auf die Zeile einer Split View. Jede Seite lässt sich auf die Mitte jeder anderen legen, egal wo beide liegen, und die beiden bleiben dort, wo die Zielseite ist. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Jeder Tab lässt sich jetzt fixieren und zu den Favoriten hinzufügen: auch Einstellungen, Verlauf und die anderen Seiten von Zigzag, eine leere Seite und ein leerer neuer Tab. Sie öffnen sich nach einem Neustart von Zigzag wieder, und ein fixierter neuer Tab öffnet sich leer, wie ein neuer Tab. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Das Rechtsklick-Menü eines fixierten Tabs oder Favoriten, dessen Seite geladen ist, hat jetzt „Seite neu laden“ und „Tab duplizieren“, wie das eines Tabs. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ### Behoben
 - Auf Videoseiten wie YouTube und Instagram gehen Klicks nicht mehr verloren, und das Video hält nach einem Klick nicht mehr kurz an. Wenn Zigzag die Bildrate einer ausgelasteten Seite senkte, blendete es die Seite kurz aus, was ihr Video anhielt und Klicks verschluckte. Eine Seite mit laufendem Video ändert ihre Bildrate jetzt erst, wenn das Video stoppt, du den Tab verlässt oder die Seite neu lädt. Das gilt auch für in die Seite eingebettete Videos. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
@@ -18,6 +19,9 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Die Favoriten und die Liste der Seitenleiste sowie einige Bereiche und Dialoge verwenden jetzt die schlanke Bildlaufleiste von Zigzag statt der Standardleiste. ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
 - Im Menü einer Split View in „Fixiert“ oder in den Favoriten wirkt jetzt jeder Eintrag auf die angeklickte Seite: „Aus Split View entfernen“ nimmt diese Seite heraus (bisher die erste), und „Umbenennen“, „Symbol ändern“ und „Tab stummschalten“ gibt es für jede Seite. Das Menü eines Favoriten hat jetzt auch „Aus Split View entfernen“ und „Zu fixierten Tabs bewegen“, und „Tabs trennen“ zeigt überall seinen Kurzbefehl. Ein Mittelklick auf eine Seite einer Kachel entlädt nur diese Seite. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Die Befehlsleiste bietet jetzt „Zu Tabs bewegen“ an, wenn du auf einem Favoriten bist, wie die Menüleiste. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- „In Space bewegen“ heißt im Menü eines Tabs jetzt gleich und steht an derselben Stelle wie bei einem fixierten Tab. Das Untermenü „Bewegen nach“ gibt es nicht mehr: „Tab in neues Fenster bewegen“ und „In Zigzag Mini öffnen“ stehen direkt im Menü des Tabs. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Die Befehlsleiste sagt jetzt „Split View fixieren“ und „Split View lösen“, wenn du in einer Split View bist, wie die Menüleiste. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- ⌘Z macht jetzt „Untereinander“ und „Nebeneinander“ rückgängig, ebenso „Vom fixierten Tab trennen“ und „Vom Favoriten trennen“. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ## [1.1.0] - 2026-12-18
 

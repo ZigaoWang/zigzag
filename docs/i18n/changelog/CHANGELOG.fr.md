@@ -7,6 +7,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 ### Nouveautés
 - Une Split View dans les favoris ou sur une vignette épinglée accepte maintenant une troisième et une quatrième page : déposez un onglet, un onglet épinglé ou un favori sur son milieu, comme sur la ligne d’une Split View. Toute page peut être déposée sur le milieu d’une autre, où que chacune se trouve, et les deux restent là où se trouve la page visée. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Tout onglet peut maintenant être épinglé et ajouté aux favoris : Réglages, Historique et les autres pages de Zigzag, une page vierge et un nouvel onglet vide aussi. Ils se rouvrent après le redémarrage de Zigzag, et un nouvel onglet épinglé s’ouvre vide, comme un nouvel onglet. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Le menu du clic droit d’un onglet épinglé ou d’un favori dont la page est chargée a maintenant Recharger la page et Dupliquer l’onglet, comme celui d’un onglet. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ### Corrections
 - Sur les pages vidéo comme YouTube et Instagram, les clics ne se perdent plus et la vidéo ne s'interrompt plus un instant après un clic. Quand Zigzag baissait la fréquence d'images d'une page chargée, il la masquait brièvement, ce qui mettait sa vidéo en pause et perdait des clics. Une page qui lit une vidéo ne change désormais de fréquence qu'une fois la vidéo arrêtée, l'onglet quitté ou la page rechargée. Cela vaut aussi pour les vidéos intégrées à une page. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
@@ -18,6 +19,9 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Les favoris et la liste de la barre latérale, ainsi que quelques panneaux et feuilles, utilisent désormais la barre de défilement fine de Zigzag au lieu de la barre standard. ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
 - Dans le menu d’une Split View épinglée ou en favori, chaque élément agit maintenant sur la page cliquée : Retirer de la Split View retire cette page (c’était la première), et Renommer, Modifier l’icône et Couper le son de l’onglet sont là pour chaque page. Le menu d’un favori a aussi Retirer de la Split View et Déplacer vers les épinglés, et Séparer les onglets affiche son raccourci partout. Un clic du milieu sur une page d’une vignette décharge cette page seule. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - La barre de commandes propose maintenant Déplacer vers les onglets quand vous êtes sur un favori, comme la barre des menus. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Déplacer vers un espace a maintenant le même nom et la même place dans le menu d’un onglet que dans celui d’un onglet épinglé. Le sous-menu Déplacer vers n’existe plus : Déplacer l’onglet vers une nouvelle fenêtre et Ouvrir dans Zigzag Mini sont dans le menu de l’onglet lui-même. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- La barre de commandes dit maintenant Épingler la Split View et Désépingler la Split View quand vous êtes dans une Split View, comme la barre des menus. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- ⌘Z annule maintenant Empiler verticalement et Côte à côte, ainsi que Détacher de l’onglet épinglé et Détacher du favori. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ## [1.1.0] - 2026-12-18
 

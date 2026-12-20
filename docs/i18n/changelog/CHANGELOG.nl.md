@@ -7,6 +7,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 ### Nieuw
 - Een Split View in favorieten of op een vastgezette tegel krijgt nu een derde en een vierde pagina: zet een tabblad, een vastgezet tabblad of een favoriet op het midden, zoals op de rij van een Split View. Elke pagina kan op het midden van een andere worden gezet, waar ze ook staan, en de twee blijven waar de pagina staat waarop je losliet. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Elk tabblad kan nu worden vastgezet en aan favorieten worden toegevoegd: ook Instellingen, Geschiedenis en de andere pagina’s van Zigzag, een lege pagina en een leeg nieuw tabblad. Ze openen weer nadat Zigzag opnieuw is gestart, en een vastgezet nieuw tabblad opent leeg, zoals een nieuw tabblad. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Het rechtsklikmenu van een vastgezet tabblad of een favoriet waarvan de pagina geladen is, heeft nu Laad pagina opnieuw en Dupliceer tabblad, net als dat van een tabblad. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ### Opgelost
 - Op videopagina's zoals YouTube en Instagram gaan klikken niet meer verloren en pauzeert de video niet meer even na een klik. Als Zigzag de framesnelheid van een zware pagina verlaagde, verborg het de pagina even, waardoor de video pauzeerde en klikken verloren gingen. Een pagina die een video afspeelt, wisselt nu pas van framesnelheid als de video stopt, je het tabblad verlaat of de pagina opnieuw laadt. Dit geldt ook voor video's die in een pagina zijn ingesloten. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
@@ -18,6 +19,9 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - De favorieten en de lijst in de zijbalk, en een paar panelen en sheets, gebruiken nu de slanke schuifbalk van Zigzag in plaats van de standaardbalk. ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
 - In het menu van een Split View in Vastgezet of in favorieten werkt elk onderdeel nu op de pagina waarop je klikte: Verwijder uit Split View haalt die pagina eruit (eerst de eerste), en Wijzig naam, Wijzig pictogram en Demp tabblad zijn er voor elke pagina. Het menu van een favoriet heeft nu ook Verwijder uit Split View en Verplaats naar vastgezette tabbladen, en Scheid tabbladen toont overal zijn toetscombinatie. Een middelklik op één pagina van een tegel laadt alleen die pagina uit. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - De opdrachtbalk biedt nu Verplaats naar tabbladen aan als je op een favoriet bent, net als de menubalk. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Verplaats naar space heeft in het menu van een tabblad nu dezelfde naam en dezelfde plek als bij een vastgezet tabblad. Het submenu Verplaats naar is weg: Verplaats tabblad naar nieuw venster en Open in Zigzag Mini staan in het menu van het tabblad zelf. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- De opdrachtbalk zegt nu Zet Split View vast en Maak Split View los als je in een Split View bent, net als de menubalk. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- ⌘Z maakt nu Stapel verticaal en Naast elkaar ongedaan, en ook Maak los van vastgezet tabblad en Maak los van favoriet. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ## [1.1.0] - 2026-12-18
 

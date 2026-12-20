@@ -7,6 +7,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 ### Nuevo
 - Un Split View en favoritos o en un mosaico fijado admite ahora una tercera y una cuarta página: suelta una pestaña, una pestaña fijada o un favorito en su centro, como en la fila de un Split View. Cualquier página se puede soltar en el centro de otra, esté donde esté cada una, y las dos se quedan donde está la página de destino. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Ahora cualquier pestaña se puede fijar y añadir a favoritos: también Ajustes, Historial y las demás páginas de Zigzag, una página en blanco y una pestaña nueva vacía. Se abren de nuevo tras reiniciar Zigzag, y una pestaña nueva fijada se abre vacía, como una pestaña nueva. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- El menú del clic derecho de una pestaña fijada o un favorito con la página cargada tiene ahora Recargar página y Duplicar pestaña, como el de una pestaña. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ### Correcciones
 - En páginas de vídeo como YouTube e Instagram, los clics ya no se pierden y el vídeo ya no se detiene un momento después de hacer clic. Cuando Zigzag bajaba la frecuencia de fotogramas de una página cargada, la ocultaba un instante, lo que pausaba su vídeo y perdía clics. Una página con un vídeo en reproducción ahora cambia de frecuencia solo cuando el vídeo se detiene, sales de la pestaña o la página se recarga. Esto incluye los vídeos incrustados en una página. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
@@ -18,6 +19,9 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Los favoritos y la lista de la barra lateral, y algunos paneles y hojas, ahora usan la barra de desplazamiento delgada de Zigzag en lugar de la estándar. ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
 - En el menú de un Split View en Fijadas o en favoritos, cada opción actúa ahora sobre la página en la que hiciste clic: Quitar de Split View saca esa página (antes sacaba la primera), y Renombrar, Cambiar icono y Silenciar pestaña están para cada página. El menú de un favorito también tiene Quitar de Split View y Mover a fijadas, y Separar pestañas muestra su atajo en todas partes. Un clic central en una página de un mosaico descarga solo esa página. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - La barra de comandos ofrece ahora Mover a pestañas cuando estás en un favorito, como la barra de menús. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Mover a espacio tiene ahora el mismo nombre y el mismo lugar en el menú de una pestaña que en el de una pestaña fijada. El submenú Mover a ya no existe: Mover pestaña a una ventana nueva y Abrir en Zigzag Mini están en el propio menú de la pestaña. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- La barra de comandos dice ahora Fijar Split View y Dejar de fijar Split View cuando estás en un Split View, como la barra de menús. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- ⌘Z deshace ahora Apilar verticalmente y Lado a lado, y también Separar de la pestaña fijada y Separar del favorito. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ## [1.1.0] - 2026-12-18
 

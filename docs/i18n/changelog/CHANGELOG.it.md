@@ -7,6 +7,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 ### Novità
 - Una vista divisa nei preferiti o in un riquadro fissato accoglie ora una terza e una quarta pagina: rilascia un pannello, un pannello fissato o un preferito sul suo centro, come sulla riga di una vista divisa. Ogni pagina si può rilasciare sul centro di un’altra, ovunque si trovino, e le due restano dove si trova la pagina di destinazione. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Ora ogni pannello si può fissare e aggiungere ai preferiti: anche Impostazioni, Cronologia e le altre pagine di Zigzag, una pagina vuota e un nuovo pannello vuoto. Si riaprono dopo il riavvio di Zigzag, e un nuovo pannello fissato si apre vuoto, come un nuovo pannello. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Il menu del clic destro di un pannello fissato o di un preferito con la pagina caricata ha ora Ricarica pagina e Duplica pannello, come quello di un pannello. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ### Correzioni
 - Sulle pagine video come YouTube e Instagram, i clic non vanno più persi e il video non si ferma più per un attimo dopo un clic. Quando Zigzag abbassava la frequenza dei fotogrammi di una pagina pesante, la nascondeva per un istante, mettendo in pausa il video e perdendo i clic. Una pagina con un video in riproduzione ora cambia frequenza solo quando il video si ferma, lasci la scheda o la pagina si ricarica. Vale anche per i video incorporati in una pagina. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
@@ -18,6 +19,9 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - I preferiti e l’elenco della barra laterale, e alcuni pannelli e finestre, ora usano la barra di scorrimento sottile di Zigzag invece di quella standard. ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
 - Nel menu di una vista divisa in Fissati o nei preferiti, ogni voce agisce ora sulla pagina su cui hai fatto clic: Rimuovi dalla vista divisa toglie quella pagina (prima toglieva la prima), e Rinomina, Cambia icona e Silenzia pannello ci sono per ogni pagina. Il menu di un preferito ha anche Rimuovi dalla vista divisa e Sposta nei fissati, e Separa pannelli mostra ovunque la sua abbreviazione. Un clic centrale su una pagina di un riquadro scarica solo quella pagina. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - La barra dei comandi offre ora Sposta nei pannelli quando sei su un preferito, come la barra dei menu. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Sposta nello spazio ha ora lo stesso nome e lo stesso posto nel menu di un pannello e in quello di un pannello fissato. Il sottomenu Sposta in non c’è più: Sposta pannello in una nuova finestra e Apri in Zigzag Mini sono nel menu del pannello stesso. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- La barra dei comandi dice ora Fissa vista divisa e Non fissare vista divisa quando sei in una vista divisa, come la barra dei menu. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- ⌘Z annulla ora Disponi in verticale e Affianca, e anche Separa dal pannello fissato e Separa dal preferito. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ## [1.1.0] - 2026-12-18
 
