@@ -4,15 +4,6 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
-### Naprawiono
-- Gdy nie można połączyć się z serwerem bezpiecznego DNS profilu, strony kończą się teraz błędem po kilku sekundach zamiast po około 30, a strona błędu mówi o tym, podaje nazwę serwera i wskazuje Ustawienia › Sieć. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
-- Przy proxy ustawionym w Ustawienia › Sieć lub przez rozszerzenie plik PDF otwierany we własnej przeglądarce Zigzag jest teraz pobierany przez to proxy, a ręczne proxy profilu lub proxy rozszerzenia, które nim steruje, obsługuje też podpowiedzi wyszukiwania, foldery na żywo, obrazy powiadomień, opisy wyszukiwarek witryn i instalacje rozszerzeń, zamiast wychodzić z Twojego prawdziwego adresu. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
-- Ustawienia › Skróty pokazują teraz Zakładki › Dodaj stronę do zakładek…, więc można przypisać temu skrót; domyślnie nie ma żadnego, a dotąd nie było go na liście, dopóki go nie miało. ([#1001](https://github.com/ZigaoWang/zigzag/issues/1001))
-
-
-### Nowe
-- Podczas przeciągania wiersza na pasku bocznym kółko myszy lub gładzik przewijają teraz listę pod wskaźnikiem, w jej oknie lub w innym oknie, nad którym przeciągasz, a linia podąża za wierszami, które się pod nim znajdą. Nad ulubionymi przewijają się one. Dzięki [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
-
 ## [1.1.0] - 2026-12-18
 
 ### Nowe
@@ -39,6 +30,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Plik › Importuj z innej przeglądarki… pokazuje Twoje inne profile Zigzag, gdy masz więcej niż jeden, np. Zigzag (Praca): wybierz jeden, by przenieść jego zakładki do profilu wybranego w Do, bez eksportu i importu po drodze. Jego pasek zakładek trafia do Twojego Paska zakładek, a reszta do Innych zakładek, jego foldery przychodzą razem z nimi, nic nie jest dodawane dwa razy, a Cofnij po Zatrzymaj je zabiera. Profil, z którego pochodzą, zostaje bez zmian. Zakładki › Importuj zakładki… też pokazuje Twoje inne profile. ([#995](https://github.com/ZigaoWang/zigzag/issues/995))
 - Ustawienia › Sieć ustawiają proxy dla każdego profilu. Systemowe używa ustawień Twojego Maca, jak dotąd; Bezpośrednio łączy się bez proxy, nawet gdy Mac je wskazuje; Ręcznie przechodzi przez wpisany serwer HTTP, HTTPS lub SOCKS5, z opcjonalną nazwą użytkownika i hasłem przechowywanymi w pęku kluczy tylko na tym Macu oraz adresami, które go pomijają. Okna prywatne używają ustawienia swojego profilu, a ono zostaje na tym Macu. Rozszerzenie, które ustawia proxy, nadal przejmuje kontrolę, gdy jest włączone, a Ustawienia mówią które. Dziękujemy [Herb-jdk22](https://github.com/Herb-jdk22). ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
 - Ustawienia › Sieć mają teraz też bezpieczny DNS dla każdego profilu: Cloudflare, Google, Quad9 lub wpisany serwer DNS over HTTPS wyszukuje adresy stron profilu i własnych żądań aplikacji Zigzag w sposób szyfrowany, a strona się nie wczytuje, zamiast wrócić do nieszyfrowanego wyszukiwania. Jest wyłączony, dopóki go nie włączysz, i działa z ustawieniami Systemowe i Bezpośrednio; gdy adresy wyszukuje proxy, Ustawienia to mówią. Zostaje na tym Macu. Dziękujemy [Herb-jdk22](https://github.com/Herb-jdk22). ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
+- Podczas przeciągania wiersza na pasku bocznym kółko myszy lub gładzik przewijają teraz listę pod wskaźnikiem, w jej oknie lub w innym oknie, nad którym przeciągasz, a linia podąża za wierszami, które się pod nim znajdą. Nad ulubionymi przewijają się one. Dzięki [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 
 ### Zmieniono
 - Przypięte strony i foldery przeciągane na pasku bocznym trafiają dokładnie tam, gdzie pokazuje linia. Upuszczony tuż pod nazwą otwartego folderu wiersz trafia na jego początek; pod ostatnim wierszem krok w prawo zostawia go w środku. Zamknięty folder otwiera się, gdy przytrzymasz nad nim przeciąganie, lista przewija się przy górnej lub dolnej krawędzi, pusty folder zachowuje swoje miejsce, a jedno ⌘Z cofa przeniesienie. Podziękowania dla [datarip](https://github.com/datarip). ([#729](https://github.com/ZigaoWang/zigzag/pull/729))
@@ -142,6 +134,9 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Gdy opcja Zsuń palce, aby pokazać wszystkie karty jest włączona, zsunięcie palców nad częścią strony, która nie korzysta z tego gestu, np. nad polem wyszukiwania na mapie, pokazuje teraz wszystkie karty. Mapa, która przybliża się tym gestem, nadal zatrzymuje go dla siebie. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#986](https://github.com/ZigaoWang/zigzag/issues/986))
 - Po kliknięciu w stronę obok paska bocznego z krawędzi ekranu ⌘T otwiera pasek poleceń na ekranie, tak jak ⌘T na pasku bocznym, zamiast przenosić na wierzch okno przeglądarki z jego własnym paskiem. Strona się chowa. Podziękowania dla [Lakeland97](https://github.com/Lakeland97) za zgłoszenie. ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
 - „Otwórz sekcję w Zigzag Mini” pokazuje teraz tylko wybraną część, bez reszty strony wokół niej, i trzyma ją w widoku, gdy strona ją przesuwa albo sama się przewija. Część wyższa niż okno jest pokazywana od góry. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#784](https://github.com/ZigaoWang/zigzag/issues/784))
+- Gdy nie można połączyć się z serwerem bezpiecznego DNS profilu, strony kończą się teraz błędem po kilku sekundach zamiast po około 30, a strona błędu mówi o tym, podaje nazwę serwera i wskazuje Ustawienia › Sieć. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
+- Przy proxy ustawionym w Ustawienia › Sieć lub przez rozszerzenie plik PDF otwierany we własnej przeglądarce Zigzag jest teraz pobierany przez to proxy, a ręczne proxy profilu lub proxy rozszerzenia, które nim steruje, obsługuje też podpowiedzi wyszukiwania, foldery na żywo, obrazy powiadomień, opisy wyszukiwarek witryn i instalacje rozszerzeń, zamiast wychodzić z Twojego prawdziwego adresu. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
+- Ustawienia › Skróty pokazują teraz Zakładki › Dodaj stronę do zakładek…, więc można przypisać temu skrót; domyślnie nie ma żadnego, a dotąd nie było go na liście, dopóki go nie miało. ([#1001](https://github.com/ZigaoWang/zigzag/issues/1001))
 
 ## [1.0.1] - 2026-12-20
 

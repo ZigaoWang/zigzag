@@ -4,15 +4,6 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
-### Corrigido
-- Quando o servidor de DNS seguro de um perfil não pode ser alcançado, as páginas agora falham em poucos segundos em vez de uns 30, e a página de erro diz isso, nomeia o servidor e aponta para Ajustes › Rede. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
-- Com um proxy definido em Ajustes › Rede ou por uma extensão, um PDF que o Zigzag abre no próprio visualizador agora é baixado por esse proxy, e o proxy manual de um perfil, ou o de uma extensão que o controla, também vale para sugestões de busca, pastas dinâmicas, imagens de notificações, descrições de busca de sites e instalações de extensões, em vez de sair pelo seu endereço real. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
-- Ajustes › Atalhos agora lista Marcadores › Adicionar página aos marcadores…, para você poder dar um atalho a ele; ele não vem com nenhum e antes só aparecia depois de ter um. ([#1001](https://github.com/ZigaoWang/zigzag/issues/1001))
-
-
-### Novo
-- Ao arrastar uma linha na barra lateral, a roda do mouse ou o trackpad agora rolam a lista sob o ponteiro, na própria janela ou em outra janela sobre a qual você arrasta, e a linha acompanha as linhas que ficam embaixo. Sobre os favoritos, são eles que rolam. Obrigado a [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
-
 ## [1.1.0] - 2026-12-18
 
 ### Novo
@@ -39,6 +30,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Arquivo › Importar de outro navegador… lista seus outros perfis do Zigzag quando você tem mais de um, como Zigzag (Trabalho): escolha um para trazer os marcadores dele para o perfil escolhido em Em, sem exportar e importar no meio. A barra de marcadores dele vem para a sua Barra de marcadores e o resto para Outros marcadores, as pastas vêm junto, nada é adicionado duas vezes, e Desfazer depois de Parar os tira de novo. O perfil de onde eles vêm fica como está. Marcadores › Importar marcadores… também lista seus outros perfis. ([#995](https://github.com/ZigaoWang/zigzag/issues/995))
 - Ajustes › Rede define um proxy para cada perfil. Sistema usa os ajustes do seu Mac, como antes; Direto se conecta sem proxy, mesmo quando o Mac indica um; Manual passa por um servidor HTTP, HTTPS ou SOCKS5 que você digita, com nome de usuário e senha opcionais guardados nas suas Chaves neste Mac, e endereços que o ignoram. As janelas privadas usam o ajuste do perfil delas, e ele fica neste Mac. Uma extensão que define um proxy continua no controle enquanto está ativada, e Ajustes diz qual. Agradecimentos a [Herb-jdk22](https://github.com/Herb-jdk22). ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
 - Ajustes › Rede agora também tem DNS seguro para cada perfil: Cloudflare, Google, Quad9 ou um servidor DNS sobre HTTPS que você digita busca os endereços das páginas do perfil e das solicitações do próprio Zigzag, de forma criptografada, e a página falha em vez de recorrer a uma busca sem criptografia. Fica desativado até você ativar e funciona com Sistema e Direto; quando um proxy busca os endereços no lugar dele, Ajustes avisa. Ele fica neste Mac. Agradecimentos a [Herb-jdk22](https://github.com/Herb-jdk22). ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
+- Ao arrastar uma linha na barra lateral, a roda do mouse ou o trackpad agora rolam a lista sob o ponteiro, na própria janela ou em outra janela sobre a qual você arrasta, e a linha acompanha as linhas que ficam embaixo. Sobre os favoritos, são eles que rolam. Obrigado a [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 
 ### Alterado
 - Páginas fixadas e pastas arrastadas na barra lateral caem exatamente onde a linha mostra. Solte logo abaixo do nome de uma pasta aberta e a linha entra no topo dela; abaixo da última linha, um passo para a direita a mantém dentro. Uma pasta fechada abre quando você segura o arraste sobre ela, a lista rola perto da borda de cima ou de baixo, uma pasta vazia mantém seu lugar e um ⌘Z desfaz a mudança. Agradecimentos a [datarip](https://github.com/datarip). ([#729](https://github.com/ZigaoWang/zigzag/pull/729))
@@ -142,6 +134,9 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Com Pinçar para mostrar todas as abas ativado, pinçar sobre uma parte da página que não usa a pinça, como um campo de busca sobre um mapa, agora mostra todas as abas. Um mapa que dá zoom com a pinça continua ficando com ela. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#986](https://github.com/ZigaoWang/zigzag/issues/986))
 - Com uma página clicada ao lado da barra lateral da borda da tela, ⌘T abre a barra de comandos sobre a tela, como ⌘T na barra lateral, em vez de trazer para a frente a janela do navegador com a dela. A página se recolhe. Agradecimentos a [Lakeland97](https://github.com/Lakeland97) por relatar. ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
 - “Abrir seção no Zigzag Mini” agora mostra só a parte escolhida, sem o resto da página em volta, e a mantém à vista quando a página a move ou rola sozinha. Uma parte mais alta que a janela aparece a partir do topo. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#784](https://github.com/ZigaoWang/zigzag/issues/784))
+- Quando o servidor de DNS seguro de um perfil não pode ser alcançado, as páginas agora falham em poucos segundos em vez de uns 30, e a página de erro diz isso, nomeia o servidor e aponta para Ajustes › Rede. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
+- Com um proxy definido em Ajustes › Rede ou por uma extensão, um PDF que o Zigzag abre no próprio visualizador agora é baixado por esse proxy, e o proxy manual de um perfil, ou o de uma extensão que o controla, também vale para sugestões de busca, pastas dinâmicas, imagens de notificações, descrições de busca de sites e instalações de extensões, em vez de sair pelo seu endereço real. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
+- Ajustes › Atalhos agora lista Marcadores › Adicionar página aos marcadores…, para você poder dar um atalho a ele; ele não vem com nenhum e antes só aparecia depois de ter um. ([#1001](https://github.com/ZigaoWang/zigzag/issues/1001))
 
 ## [1.0.1] - 2026-12-20
 

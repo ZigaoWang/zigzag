@@ -4,15 +4,6 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
-### Opgelost
-- Als de beveiligde DNS-server van een profiel niet bereikbaar is, mislukken pagina’s nu binnen een paar seconden in plaats van na zo’n 30, en de foutpagina zegt dat, noemt de server en verwijst naar Instellingen › Netwerk. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
-- Met een proxy die in Instellingen › Netwerk of door een extensie is ingesteld, wordt een pdf die Zigzag in de eigen viewer opent nu via die proxy opgehaald, en de handmatige proxy van een profiel, of die van een extensie die het beheert, geldt nu ook voor zoeksuggesties, live mappen, meldingsafbeeldingen, sitezoekbeschrijvingen en extensie-installaties, in plaats van via je echte adres te gaan. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
-- Instellingen › Toetscombinaties toont nu Bladwijzers › Maak bladwijzer van pagina…, zodat je er een toetscombinatie aan kunt geven; standaard heeft het er geen, en tot nu toe stond het pas in de lijst als het er een had. ([#1001](https://github.com/ZigaoWang/zigzag/issues/1001))
-
-
-### Nieuw
-- Terwijl je een rij in de zijbalk sleept, scrollen het muiswiel en het trackpad nu de lijst onder de aanwijzer, in het eigen venster of in een ander venster waar je overheen sleept, en de lijn volgt de rijen die eronder komen. Boven je favorieten scrollen die in plaats daarvan. Met dank aan [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
-
 ## [1.1.0] - 2026-12-18
 
 ### Nieuw
@@ -39,6 +30,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Archief › Importeer vanuit andere browser… toont je andere Zigzag-profielen zodra je er meer dan één hebt, zoals Zigzag (Werk): kies er een om de bladwijzers ervan naar het profiel bij In te halen, zonder exporteren en importeren ertussen. De bladwijzerbalk ervan komt in je Bladwijzerbalk en de rest in Andere bladwijzers, de mappen komen mee, niets wordt twee keer toegevoegd, en Maak ongedaan na Stop haalt ze weer weg. Het profiel waar ze vandaan komen blijft zoals het is. Bladwijzers › Importeer bladwijzers… toont je andere profielen ook. ([#995](https://github.com/ZigaoWang/zigzag/issues/995))
 - Instellingen › Netwerk stelt per profiel een proxy in. Systeem gebruikt zoals voorheen de instellingen van je Mac; Direct maakt verbinding zonder proxy, ook als je Mac er een noemt; Handmatig gaat via een HTTP-, HTTPS- of SOCKS5-server die je invoert, met een optionele gebruikersnaam en wachtwoord die alleen op deze Mac in je sleutelhanger worden bewaard, en adressen die hem omzeilen. Privévensters gebruiken de instelling van hun profiel, en die blijft op deze Mac. Een extensie die een proxy instelt, neemt het nog steeds over zolang ze aan staat, en Instellingen zegt welke. Met dank aan [Herb-jdk22](https://github.com/Herb-jdk22). ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
 - Instellingen › Netwerk heeft nu ook beveiligde DNS per profiel: Cloudflare, Google, Quad9 of een DNS-over-HTTPS-server die je invoert zoekt de adressen van de pagina’s van het profiel en van de eigen verzoeken van Zigzag versleuteld op, en een pagina mislukt liever dan terug te vallen op een onversleutelde zoekopdracht. Het staat uit tot je het aanzet en werkt met Systeem en Direct; als een proxy de adressen opzoekt, zegt Instellingen dat. Het blijft op deze Mac. Met dank aan [Herb-jdk22](https://github.com/Herb-jdk22). ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
+- Terwijl je een rij in de zijbalk sleept, scrollen het muiswiel en het trackpad nu de lijst onder de aanwijzer, in het eigen venster of in een ander venster waar je overheen sleept, en de lijn volgt de rijen die eronder komen. Boven je favorieten scrollen die in plaats daarvan. Met dank aan [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 
 ### Gewijzigd
 - Vastgezette pagina's en mappen die je in de zijbalk sleept, landen precies waar de lijn het aangeeft. Laat je los net onder de naam van een open map, dan komt de rij er bovenaan in; onder de laatste rij blijft hij er met een stap naar rechts in. Een gesloten map gaat open als je de sleep erop houdt, de lijst scrolt vlak bij de boven- of onderrand, een lege map houdt zijn plek, en één ⌘Z maakt een verplaatsing ongedaan. Met dank aan [datarip](https://github.com/datarip). ([#729](https://github.com/ZigaoWang/zigzag/pull/729))
@@ -142,6 +134,9 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Met Knijp om alle tabbladen te tonen aan toont knijpen boven een deel van een pagina dat knijpen niet gebruikt, zoals een zoekveld op een kaart, nu alle tabbladen. Een kaart die met knijpen zoomt, houdt het knijpen nog steeds zelf. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#986](https://github.com/ZigaoWang/zigzag/issues/986))
 - Met een aangeklikte pagina naast de zijbalk aan de schermrand opent ⌘T de opdrachtbalk op het scherm, zoals ⌘T in de zijbalk, in plaats van het browservenster met zijn eigen balk naar voren te halen. De pagina klapt terug. Met dank aan [Lakeland97](https://github.com/Lakeland97) voor de melding. ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
 - ‘Open sectie in Zigzag Mini’ toont nu alleen het gekozen deel, zonder de rest van de pagina eromheen, en houdt het in beeld als de pagina het verplaatst of zelf scrolt. Een deel dat hoger is dan het venster wordt vanaf de bovenkant getoond. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#784](https://github.com/ZigaoWang/zigzag/issues/784))
+- Als de beveiligde DNS-server van een profiel niet bereikbaar is, mislukken pagina’s nu binnen een paar seconden in plaats van na zo’n 30, en de foutpagina zegt dat, noemt de server en verwijst naar Instellingen › Netwerk. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
+- Met een proxy die in Instellingen › Netwerk of door een extensie is ingesteld, wordt een pdf die Zigzag in de eigen viewer opent nu via die proxy opgehaald, en de handmatige proxy van een profiel, of die van een extensie die het beheert, geldt nu ook voor zoeksuggesties, live mappen, meldingsafbeeldingen, sitezoekbeschrijvingen en extensie-installaties, in plaats van via je echte adres te gaan. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
+- Instellingen › Toetscombinaties toont nu Bladwijzers › Maak bladwijzer van pagina…, zodat je er een toetscombinatie aan kunt geven; standaard heeft het er geen, en tot nu toe stond het pas in de lijst als het er een had. ([#1001](https://github.com/ZigaoWang/zigzag/issues/1001))
 
 ## [1.0.1] - 2026-12-20
 

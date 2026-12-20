@@ -9,15 +9,6 @@
 
 ## [Unreleased]
 
-### 修正
-- 個人資料的安全 DNS 伺服器連不上時，網頁現在幾秒內就會顯示失敗，不再等約 30 秒；錯誤頁會說明這一點，寫出伺服器名稱，並指向「設定 › 網路」。 ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
-- 在「設定 › 網路」或由擴充功能設定了代理伺服器時，Zigzag 在內建檢視器中開啟的 PDF 現在會透過該代理伺服器取得；個人資料的手動代理伺服器或控制它的擴充功能的代理伺服器現在也用於搜尋建議、即時資料夾、通知圖片、網站搜尋說明和擴充功能安裝，不再從你的真實位址送出。 ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
-- 設定 › 鍵盤快速鍵 現在會列出 書籤 › 將頁面加入書籤…，可以替它設定快速鍵了；它預設沒有快速鍵，之前沒設定就不會出現在列表中。 ([#1001](https://github.com/ZigaoWang/zigzag/issues/1001))
-
-
-### 新功能
-- 在側邊欄拖動一列時，現在可以用滑鼠滾輪或觸控板捲動指標下的列表，在本視窗和正拖過的另一個視窗都可以，線條會跟著捲到指標下的列走。在收藏上捲動時，捲動的是收藏。感謝 [datarip](https://github.com/datarip)。 ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
-
 ## [1.1.0] - 2026-12-18
 
 ### 新功能
@@ -44,6 +35,7 @@
 - 有不只一份個人資料時，檔案 › 從其他瀏覽器匯入… 會列出你的其他 Zigzag 個人資料，例如 Zigzag (工作)：選一份，就能把它的書籤直接帶到「匯入到」所選的個人資料，不用先匯出再匯入。它的書籤列進到你的書籤列，其餘進到其他書籤，資料夾一起過來，不會重複加入，停止後按「復原」就能收回。書籤來源的個人資料保持不變。書籤 › 匯入書籤… 也會列出你的其他個人資料。 ([#995](https://github.com/ZigaoWang/zigzag/issues/995))
 - 在「設定 › 網路」中可為每份個人資料設定代理。「系統」和以前一樣使用 Mac 的設定；「直接連線」即使 Mac 指定了代理也不經過代理；「手動」經由你輸入的 HTTP、HTTPS 或 SOCKS5 伺服器，選填的使用者名稱和密碼只會儲存在這台 Mac 的鑰匙圈中，也能設定不使用代理的位址。私密瀏覽視窗使用其個人資料的設定，設定只保留在這台 Mac 上。設定了代理的延伸功能在開啟期間仍然優先，設定中會顯示是哪一個。感謝 [Herb-jdk22](https://github.com/Herb-jdk22)。([#996](https://github.com/ZigaoWang/zigzag/issues/996))
 - 「設定 › 網路」現在也可以為每個個人資料設定安全 DNS：Cloudflare、Google、Quad9 或你輸入的 DNS over HTTPS 伺服器會加密查詢該個人資料的網頁和 Zigzag 自己請求的位址；無法連線時，網頁不會改用未加密的查詢，而是直接載入失敗。開啟之前它是關閉的，在「系統」和「直接連線」下生效；如果改由代理查詢位址，設定中會說明。這項設定只留在這台 Mac 上。感謝 [Herb-jdk22](https://github.com/Herb-jdk22)。([#996](https://github.com/ZigaoWang/zigzag/issues/996))
+- 在側邊欄拖動一列時，現在可以用滑鼠滾輪或觸控板捲動指標下的列表，在本視窗和正拖過的另一個視窗都可以，線條會跟著捲到指標下的列走。在收藏上捲動時，捲動的是收藏。感謝 [datarip](https://github.com/datarip)。 ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 
 ### 變更
 - 在側邊欄拖動固定頁面和檔案夾時，會正好落在線條指示的位置。在開啟的檔案夾名稱正下方放開，會放進它的最上面；在它最後一行下方，往右移一格就留在檔案夾裡。拖著停在關著的檔案夾上它會打開，靠近列表上下邊緣時列表會捲動，空檔案夾保持原位，一次 ⌘Z 就能復原移動。感謝 [datarip](https://github.com/datarip)。([#729](https://github.com/ZigaoWang/zigzag/pull/729))
@@ -147,6 +139,9 @@
 - 開啟「雙指捏合以顯示所有分頁」時，在頁面上不使用捏合的部分（例如地圖上的搜尋欄位）捏合，現在會顯示所有分頁。會隨捏合縮放的地圖仍會自己保留捏合。感謝 [Lakeland97](https://github.com/Lakeland97)。([#986](https://github.com/ZigaoWang/zigzag/issues/986))
 - 點進從螢幕邊緣拉出的側邊欄旁邊的頁面後，按 ⌘T 會像在側邊欄裡按 ⌘T 一樣，在螢幕上打開指令列，而不是把瀏覽器視窗連同它自己的指令列帶到前面。頁面會收回去。感謝 [Lakeland97](https://github.com/Lakeland97) 的回報。 ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
 - 「在 Zigzag Mini 中開啟區塊」現在只顯示選取的部分，不再露出周圍的頁面；頁面移動這部分或自行捲動時，也會讓它保持可見。比視窗高的部分從頂部開始顯示。感謝 [Lakeland97](https://github.com/Lakeland97)。([#784](https://github.com/ZigaoWang/zigzag/issues/784))
+- 個人資料的安全 DNS 伺服器連不上時，網頁現在幾秒內就會顯示失敗，不再等約 30 秒；錯誤頁會說明這一點，寫出伺服器名稱，並指向「設定 › 網路」。 ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
+- 在「設定 › 網路」或由擴充功能設定了代理伺服器時，Zigzag 在內建檢視器中開啟的 PDF 現在會透過該代理伺服器取得；個人資料的手動代理伺服器或控制它的擴充功能的代理伺服器現在也用於搜尋建議、即時資料夾、通知圖片、網站搜尋說明和擴充功能安裝，不再從你的真實位址送出。 ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
+- 設定 › 鍵盤快速鍵 現在會列出 書籤 › 將頁面加入書籤…，可以替它設定快速鍵了；它預設沒有快速鍵，之前沒設定就不會出現在列表中。 ([#1001](https://github.com/ZigaoWang/zigzag/issues/1001))
 
 ## [1.0.1] - 2026-12-20
 

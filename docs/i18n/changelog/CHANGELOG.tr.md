@@ -4,15 +4,6 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
-### Düzeltmeler
-- Bir profilin Güvenli DNS sunucusuna ulaşılamadığında sayfalar artık yaklaşık 30 saniye yerine birkaç saniyede başarısız oluyor; hata sayfası bunu söylüyor, sunucunun adını veriyor ve Ayarlar › Ağ’ı gösteriyor. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
-- Ayarlar › Ağ’da ya da bir uzantı tarafından bir proxy ayarlandığında, Zigzag’in kendi görüntüleyicisinde açtığı PDF artık bu proxy üzerinden alınıyor; bir profilin elle girilen proxy’si ya da onu yöneten bir uzantının proxy’si de arama önerileri, canlı klasörler, bildirim resimleri, site arama açıklamaları ve uzantı kurulumları için geçerli, gerçek adresinden çıkmıyor. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
-- Ayarlar › Kısayollar artık Yer İşaretleri › Sayfayı Yer İşaretlerine Ekle… öğesini listeliyor, böylece ona bir kısayol verebilirsiniz; varsayılan kısayolu yok ve şimdiye kadar bir kısayolu olana dek listede görünmüyordu. ([#1001](https://github.com/ZigaoWang/zigzag/issues/1001))
-
-
-### Yeni Özellikler
-- Kenar çubuğunda bir satırı sürüklerken fare tekerleği veya trackpad artık işaretçinin altındaki listeyi kaydırır; kendi penceresinde de, üzerinden sürüklediğiniz başka bir pencerede de. Çizgi altına gelen satırları izler. Favorilerin üzerinde ise favoriler kayar. [datarip](https://github.com/datarip)’ye teşekkürler. ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
-
 ## [1.1.0] - 2026-12-18
 
 ### Yeni Özellikler
@@ -39,6 +30,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Dosya › Başka Bir Tarayıcıdan İçe Aktar…, birden fazla profiliniz olduğunda Zigzag (İş) gibi diğer Zigzag profillerinizi listeler: birini seçerek yer işaretlerini, arada dışa ve içe aktarma olmadan, Şuraya altında seçilen profile getirin. Onun yer işaretleri çubuğu sizin Yer İşaretleri Çubuğunuza, gerisi Diğer Yer İşaretleri’ne gelir, klasörleri de gelir, hiçbir şey iki kez eklenmez ve Durdur’dan sonra Geri Al onları geri alır. Geldikleri profil olduğu gibi kalır. Yer İşaretleri › Yer İşaretlerini İçe Aktar… da diğer profillerinizi listeler. ([#995](https://github.com/ZigaoWang/zigzag/issues/995))
 - Ayarlar › Ağ her profil için bir proxy ayarlar. Sistem eskisi gibi Mac’inizin ayarlarını kullanır; Doğrudan, Mac’iniz bir proxy belirtse bile proxy’siz bağlanır; Elle, girdiğiniz HTTP, HTTPS veya SOCKS5 sunucusu üzerinden gider; isteğe bağlı kullanıcı adı ve parola yalnızca bu Mac’teki Anahtar Zinciri’nizde saklanır ve onu atlayan adresler belirlenebilir. Özel pencereler kendi profillerinin ayarını kullanır ve ayar bu Mac’te kalır. Proxy ayarlayan bir genişletme açık olduğu sürece yine öncelik alır ve Ayarlar hangisi olduğunu söyler. [Herb-jdk22](https://github.com/Herb-jdk22)’e teşekkürler. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
 - Ayarlar › Ağ artık her profil için Güvenli DNS de sunuyor: Cloudflare, Google, Quad9 veya girdiğiniz bir DNS over HTTPS sunucusu, profilin sayfalarının ve Zigzag’in kendi isteklerinin adreslerini şifreli olarak arar; ona ulaşılamazsa sayfa şifresiz aramaya dönmek yerine yüklenmez. Siz açana kadar kapalıdır ve Sistem ile Doğrudan ile çalışır; adresleri onun yerine bir proxy arıyorsa Ayarlar bunu söyler. Bu Mac’te kalır. [Herb-jdk22](https://github.com/Herb-jdk22)’e teşekkürler. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
+- Kenar çubuğunda bir satırı sürüklerken fare tekerleği veya trackpad artık işaretçinin altındaki listeyi kaydırır; kendi penceresinde de, üzerinden sürüklediğiniz başka bir pencerede de. Çizgi altına gelen satırları izler. Favorilerin üzerinde ise favoriler kayar. [datarip](https://github.com/datarip)’ye teşekkürler. ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 
 ### Değişiklikler
 - Kenar çubuğunda sürüklenen sabitlenmiş sayfalar ve klasörler tam çizginin gösterdiği yere bırakılır. Açık bir klasörün adının hemen altına bırakılan satır en üstüne girer; son satırının altında bir adım sağa gitmek onu içeride tutar. Kapalı bir klasör, üzerinde sürüklemeyi beklettiğinizde açılır, liste üst ya da alt kenarına yaklaşınca kayar, boş bir klasör yerini korur ve tek bir ⌘Z taşımayı geri alır. Teşekkürler: [datarip](https://github.com/datarip). ([#729](https://github.com/ZigaoWang/zigzag/pull/729))
@@ -142,6 +134,9 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Tüm sekmeleri göstermek için kıstır açıkken, bir sayfanın kıstırmayı kullanmayan bir bölümünde, örneğin bir haritanın üstündeki arama alanında içe kıstırmak artık tüm sekmeleri gösterir. Kıstırmayla yakınlaşan bir harita kıstırmayı yine kendisi için tutar. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#986](https://github.com/ZigaoWang/zigzag/issues/986))
 - Ekran kenarından açılan kenar çubuğunun yanındaki bir sayfaya tıklandığında ⌘T, tarayıcı penceresini kendi komut çubuğuyla öne getirmek yerine, kenar çubuğundaki ⌘T gibi komut çubuğunu ekranın üstünde açıyor. Sayfa geri katlanır. Bildirdiği için teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
 - «Bölümü Zigzag Mini’de Aç» artık yalnızca seçilen bölümü, çevresindeki sayfa olmadan gösterir ve sayfa onu kaydırsa ya da kendiliğinden kaydırılsa da görünür tutar. Pencereden uzun bir bölüm en üstünden gösterilir. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#784](https://github.com/ZigaoWang/zigzag/issues/784))
+- Bir profilin Güvenli DNS sunucusuna ulaşılamadığında sayfalar artık yaklaşık 30 saniye yerine birkaç saniyede başarısız oluyor; hata sayfası bunu söylüyor, sunucunun adını veriyor ve Ayarlar › Ağ’ı gösteriyor. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
+- Ayarlar › Ağ’da ya da bir uzantı tarafından bir proxy ayarlandığında, Zigzag’in kendi görüntüleyicisinde açtığı PDF artık bu proxy üzerinden alınıyor; bir profilin elle girilen proxy’si ya da onu yöneten bir uzantının proxy’si de arama önerileri, canlı klasörler, bildirim resimleri, site arama açıklamaları ve uzantı kurulumları için geçerli, gerçek adresinden çıkmıyor. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
+- Ayarlar › Kısayollar artık Yer İşaretleri › Sayfayı Yer İşaretlerine Ekle… öğesini listeliyor, böylece ona bir kısayol verebilirsiniz; varsayılan kısayolu yok ve şimdiye kadar bir kısayolu olana dek listede görünmüyordu. ([#1001](https://github.com/ZigaoWang/zigzag/issues/1001))
 
 ## [1.0.1] - 2026-12-20
 

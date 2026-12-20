@@ -4,15 +4,6 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ## [Unreleased]
 
-### Correzioni
-- Quando il server DNS sicuro di un profilo non è raggiungibile, le pagine ora non si caricano in pochi secondi invece che in circa 30, e la pagina di errore lo dice, nomina il server e rimanda a Impostazioni › Rete. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
-- Con un proxy impostato in Impostazioni › Rete o da un’estensione, un PDF che Zigzag apre nel suo visualizzatore ora viene scaricato tramite quel proxy, e il proxy manuale di un profilo, o quello di un’estensione che lo controlla, ora vale anche per i suggerimenti di ricerca, le cartelle live, le immagini delle notifiche, le descrizioni di ricerca dei siti e le installazioni di estensioni, invece di uscire con il tuo indirizzo reale. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
-- Impostazioni › Scorciatoie ora elenca Segnalibri › Aggiungi pagina ai segnalibri…, così puoi assegnargli una scorciatoia; non ne ha nessuna di serie e prima non compariva finché non ne aveva una. ([#1001](https://github.com/ZigaoWang/zigzag/issues/1001))
-
-
-### Novità
-- Mentre trascini una riga nella barra laterale, la rotella del mouse o il trackpad ora fanno scorrere l’elenco sotto il puntatore, nella sua finestra o in un’altra su cui stai trascinando, e la linea segue le righe che arrivano sotto. Sopra i preferiti, scorrono quelli. Grazie a [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
-
 ## [1.1.0] - 2026-12-18
 
 ### Novità
@@ -39,6 +30,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - File › Importa da un altro browser… elenca gli altri tuoi profili di Zigzag quando ne hai più di uno, come Zigzag (Lavoro): scegline uno per portarne i segnalibri nel profilo scelto in Nel profilo, senza esportare e importare. La sua barra dei segnalibri arriva nella tua Barra dei segnalibri e il resto in Altri segnalibri, le sue cartelle vengono con loro, niente viene aggiunto due volte, e Annulla importazione dopo Ferma li toglie di nuovo. Il profilo da cui arrivano resta com’è. Anche Segnalibri › Importa segnalibri… elenca gli altri tuoi profili. ([#995](https://github.com/ZigaoWang/zigzag/issues/995))
 - Impostazioni › Rete imposta un proxy per ogni profilo. Sistema usa le impostazioni del Mac, come prima; Diretto si collega senza proxy, anche se il Mac ne indica uno; Manuale passa da un server HTTP, HTTPS o SOCKS5 che inserisci, con nome utente e password facoltativi conservati nel Portachiavi di questo Mac, e indirizzi che lo escludono. Le finestre private usano l’impostazione del loro profilo, che resta su questo Mac. Un’estensione che imposta un proxy continua a prevalere finché è attiva, e Impostazioni dice quale. Grazie a [Herb-jdk22](https://github.com/Herb-jdk22). ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
 - Impostazioni › Rete ha anche il DNS sicuro per ogni profilo: Cloudflare, Google, Quad9 o un server DNS over HTTPS che inserisci cerca gli indirizzi delle pagine del profilo e delle richieste di Zigzag, in modo cifrato, e una pagina non si carica invece di ripiegare su una ricerca non cifrata. È disattivato finché non lo attivi e funziona con Sistema e Diretto; quando è un proxy a cercare gli indirizzi, Impostazioni lo dice. Resta su questo Mac. Grazie a [Herb-jdk22](https://github.com/Herb-jdk22). ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
+- Mentre trascini una riga nella barra laterale, la rotella del mouse o il trackpad ora fanno scorrere l’elenco sotto il puntatore, nella sua finestra o in un’altra su cui stai trascinando, e la linea segue le righe che arrivano sotto. Sopra i preferiti, scorrono quelli. Grazie a [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 
 ### Modifiche
 - Le pagine fissate e le cartelle trascinate nella barra laterale finiscono esattamente dove mostra la linea. Rilasciata appena sotto il nome di una cartella aperta, la riga entra in cima; sotto la sua ultima riga, un passo a destra la tiene dentro. Una cartella chiusa si apre se ci tieni sopra il trascinamento, l'elenco scorre vicino al bordo superiore o inferiore, una cartella vuota mantiene il suo posto e un solo ⌘Z annulla lo spostamento. Grazie a [datarip](https://github.com/datarip). ([#729](https://github.com/ZigaoWang/zigzag/pull/729))
@@ -142,6 +134,9 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Con Pizzica per mostrare tutti i pannelli attivo, pizzicare su una parte di una pagina che non usa il pizzico, come un campo di ricerca sopra una mappa, ora mostra tutti i pannelli. Una mappa che fa lo zoom con il pizzico lo tiene ancora. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#986](https://github.com/ZigaoWang/zigzag/issues/986))
 - Dopo un clic in una pagina accanto alla barra laterale dal bordo dello schermo, ⌘T apre la barra dei comandi sullo schermo, come ⌘T nella barra laterale, invece di portare in primo piano la finestra del browser con la sua. La pagina si richiude. Grazie a [Lakeland97](https://github.com/Lakeland97) per la segnalazione. ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
 - «Apri sezione in Zigzag Mini» ora mostra solo la parte scelta, senza il resto della pagina intorno, e la tiene in vista quando la pagina la sposta o scorre da sola. Una parte più alta della finestra si vede dal suo inizio. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#784](https://github.com/ZigaoWang/zigzag/issues/784))
+- Quando il server DNS sicuro di un profilo non è raggiungibile, le pagine ora non si caricano in pochi secondi invece che in circa 30, e la pagina di errore lo dice, nomina il server e rimanda a Impostazioni › Rete. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
+- Con un proxy impostato in Impostazioni › Rete o da un’estensione, un PDF che Zigzag apre nel suo visualizzatore ora viene scaricato tramite quel proxy, e il proxy manuale di un profilo, o quello di un’estensione che lo controlla, ora vale anche per i suggerimenti di ricerca, le cartelle live, le immagini delle notifiche, le descrizioni di ricerca dei siti e le installazioni di estensioni, invece di uscire con il tuo indirizzo reale. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
+- Impostazioni › Scorciatoie ora elenca Segnalibri › Aggiungi pagina ai segnalibri…, così puoi assegnargli una scorciatoia; non ne ha nessuna di serie e prima non compariva finché non ne aveva una. ([#1001](https://github.com/ZigaoWang/zigzag/issues/1001))
 
 ## [1.0.1] - 2026-12-20
 

@@ -5,15 +5,6 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
-### Fixed
-- When a profile’s Secure DNS server can’t be reached, pages now fail within a few seconds instead of about 30, and the error page says so, names the server and points to Settings › Network. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
-- With a proxy set in Settings › Network or by an extension, a PDF Zigzag opens in its own viewer is now fetched through that proxy, and a profile’s Manual proxy, or the proxy of an extension in control of it, now also carries search suggestions, live folders, notification pictures, site search descriptions and extension installs, instead of leaving by your real address. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
-- Settings › Shortcuts now lists Bookmarks › Bookmark Page…, so you can give it a shortcut; it ships with none, and it wasn't listed until it had one. ([#1001](https://github.com/ZigaoWang/zigzag/issues/1001))
-
-
-### New
-- While you drag a row in the sidebar, the mouse wheel or trackpad now scrolls the list under the pointer, in its own window or another window you're dragging over, and the line follows the rows that come under it. Over your favorites, it scrolls them instead. Thanks to [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
-
 ## [1.1.0] - 2026-12-18
 
 ### New
@@ -40,6 +31,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - File › Import from Another Browser… lists your other Zigzag profiles once you have more than one, like Zigzag (Work): pick one to bring its bookmarks into the profile chosen under Into, with no export and import in between. Its Bookmarks Bar comes into your Bookmarks Bar and the rest into Other Bookmarks, its folders come along, nothing is added twice, and Stop's Undo It takes them back. The profile they come from stays as it is. Bookmarks › Import Bookmarks… lists your other profiles too. ([#995](https://github.com/ZigaoWang/zigzag/issues/995))
 - Settings › Network sets a proxy for each profile. System uses your Mac’s settings, as before; Direct connects without a proxy, even when your Mac names one; Manual goes through an HTTP, HTTPS or SOCKS5 server you enter, with an optional username and password kept in your Keychain on this Mac, and addresses that skip it. Private windows use their profile’s setting, and it stays on this Mac. An extension that sets a proxy still takes over while it’s on, and Settings says which. Thanks to [Herb-jdk22](https://github.com/Herb-jdk22). ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
 - Settings › Network also has Secure DNS for each profile: Cloudflare, Google, Quad9 or a DNS over HTTPS server you enter looks up the addresses of the profile’s pages and of Zigzag’s own requests for them, encrypted, and a page fails rather than fall back to a plain lookup. It’s off unless you turn it on and works with System and Direct; when a proxy looks addresses up instead, Settings says so. It stays on this Mac. Thanks to [Herb-jdk22](https://github.com/Herb-jdk22). ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
+- While you drag a row in the sidebar, the mouse wheel or trackpad now scrolls the list under the pointer, in its own window or another window you're dragging over, and the line follows the rows that come under it. Over your favorites, it scrolls them instead. Thanks to [datarip](https://github.com/datarip). ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 
 ### Changed
 - Dragging pinned pages and folders in the sidebar lands exactly where the line shows. Let go just under an open folder's name and the row goes in at its top; below its last row, move a step right to stay inside. A shut folder opens when you hold a drag on it, the list scrolls as you near its top or bottom, an empty folder keeps its place, and one ⌘Z undoes a move. Thanks to [datarip](https://github.com/datarip). ([#729](https://github.com/ZigaoWang/zigzag/pull/729))
@@ -143,6 +135,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - With Pinch to Show All Tabs on, pinching in over a part of a page that doesn't use the pinch, like a search field over a map, opens Show All Tabs. A map that zooms with the pinch still keeps it. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#986](https://github.com/ZigaoWang/zigzag/issues/986))
 - With a page clicked into beside the sidebar from the screen edge, ⌘T opens the command bar over the screen, as ⌘T in the sidebar does, instead of bringing the browser window forward with its own. The page folds back. Thanks to [Lakeland97](https://github.com/Lakeland97) for the report. ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
 - Open Section in Zigzag Mini now shows only the part you picked, without the rest of the page around it, and keeps it in view when the page moves it or scrolls by itself. A part taller than the window shows from its top. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#784](https://github.com/ZigaoWang/zigzag/issues/784))
+- When a profile’s Secure DNS server can’t be reached, pages now fail within a few seconds instead of about 30, and the error page says so, names the server and points to Settings › Network. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
+- With a proxy set in Settings › Network or by an extension, a PDF Zigzag opens in its own viewer is now fetched through that proxy, and a profile’s Manual proxy, or the proxy of an extension in control of it, now also carries search suggestions, live folders, notification pictures, site search descriptions and extension installs, instead of leaving by your real address. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
+- Settings › Shortcuts now lists Bookmarks › Bookmark Page…, so you can give it a shortcut; it ships with none, and it wasn't listed until it had one. ([#1001](https://github.com/ZigaoWang/zigzag/issues/1001))
 
 ## [1.0.1] - 2026-12-20
 

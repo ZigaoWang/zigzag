@@ -12,15 +12,6 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 
 ## [Unreleased]
 
-### 修复
-- 个人资料的安全 DNS 服务器连不上时，网页现在几秒内就会显示失败，不再等约 30 秒；错误页会说明这一点，写出服务器名称，并指向“设置 › 网络”。 ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
-- 在“设置 › 网络”或由扩展设置了代理时，Zigzag 在自带查看器中打开的 PDF 现在会通过该代理获取；个人资料的手动代理或控制它的扩展的代理现在也用于搜索建议、实时文件夹、通知图片、站点搜索说明和扩展安装，不再从你的真实地址发出。 ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
-- 设置 › 快捷键 现在会列出 书签 › 将页面添加到书签…，可以给它设一个快捷键了；它默认没有快捷键，之前没设快捷键就不会出现在列表里。 ([#1001](https://github.com/ZigaoWang/zigzag/issues/1001))
-
-
-### 新功能
-- 在侧边栏拖动一行时，现在可以用鼠标滚轮或触控板滚动指针下的列表，在本窗口和正拖过的另一个窗口都可以，线条会跟着滚到指针下的行走。在收藏上滚动时，滚动的是收藏。感谢 [datarip](https://github.com/datarip)。 ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
-
 ## [1.1.0] - 2026-12-18
 
 ### 新功能
@@ -47,6 +38,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 有不止一份个人资料时，文件 › 从其他浏览器导入… 会列出你的其他 Zigzag 个人资料，比如 Zigzag (工作)：选一份，就能把它的书签直接带到“导入到”所选的个人资料里，不用先导出再导入。它的书签栏进到你的书签栏，其余进到其他书签，文件夹一起过来，不会重复添加，停止后点“撤销”就能拿回去。书签来源的个人资料保持不变。书签 › 导入书签… 也会列出你的其他个人资料。 ([#995](https://github.com/ZigaoWang/zigzag/issues/995))
 - 在“设置 › 网络”中可为每份个人资料设置代理。“系统”和以前一样使用 Mac 的设置；“直连”即使 Mac 指定了代理也不经过代理；“手动”经由你输入的 HTTP、HTTPS 或 SOCKS5 服务器，可选的用户名和密码仅存储在这台 Mac 的钥匙串中，还能设置不使用代理的地址。无痕浏览窗口使用其个人资料的设置，设置只保留在这台 Mac 上。设置了代理的扩展在开启期间仍然优先，设置中会显示是哪个扩展。感谢 [Herb-jdk22](https://github.com/Herb-jdk22)。([#996](https://github.com/ZigaoWang/zigzag/issues/996))
 - “设置 › 网络”现在也可以为每个个人资料设置安全 DNS：Cloudflare、Google、Quad9 或你输入的 DNS over HTTPS 服务器会加密查找该个人资料的网页和 Zigzag 自己请求的地址；无法连接时，网页不会改用未加密的查找，而是直接载入失败。打开之前它是关闭的，在“系统”和“直连”下生效；如果改由代理查找地址，设置里会说明。这项设置只留在这台 Mac 上。感谢 [Herb-jdk22](https://github.com/Herb-jdk22)。([#996](https://github.com/ZigaoWang/zigzag/issues/996))
+- 在侧边栏拖动一行时，现在可以用鼠标滚轮或触控板滚动指针下的列表，在本窗口和正拖过的另一个窗口都可以，线条会跟着滚到指针下的行走。在收藏上滚动时，滚动的是收藏。感谢 [datarip](https://github.com/datarip)。 ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 
 ### 更改
 - 在侧边栏拖动固定页面和文件夹时，会正好落在线条指示的位置。在打开的文件夹名称正下方松开，会放进它的最上面；在它最后一行下方，往右移一格就留在文件夹里。拖着停在关着的文件夹上它会打开，靠近列表上下边缘时列表会滚动，空文件夹保持原位，一次 ⌘Z 就能撤销移动。感谢 [datarip](https://github.com/datarip)。([#729](https://github.com/ZigaoWang/zigzag/pull/729))
@@ -150,6 +142,9 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 开启“双指捏合以显示所有标签页”时，在页面上不使用捏合的部分（比如地图上的搜索框）捏合，现在会显示所有标签页。会随捏合缩放的地图仍会自己保留捏合。感谢 [Lakeland97](https://github.com/Lakeland97)。([#986](https://github.com/ZigaoWang/zigzag/issues/986))
 - 点进从屏幕边缘拉出的侧边栏旁边的页面后，按 ⌘T 会像在侧边栏里按 ⌘T 一样，在屏幕上打开命令栏，而不是把浏览器窗口连同它自己的命令栏带到前面。页面会收回去。感谢 [Lakeland97](https://github.com/Lakeland97) 的反馈。 ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
 - “在 Zigzag Mini 中打开区块”现在只显示选中的部分，不再露出周围的页面；页面移动这部分或自己滚动时，也会让它保持可见。比窗口高的部分从顶部开始显示。感谢 [Lakeland97](https://github.com/Lakeland97)。([#784](https://github.com/ZigaoWang/zigzag/issues/784))
+- 个人资料的安全 DNS 服务器连不上时，网页现在几秒内就会显示失败，不再等约 30 秒；错误页会说明这一点，写出服务器名称，并指向“设置 › 网络”。 ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
+- 在“设置 › 网络”或由扩展设置了代理时，Zigzag 在自带查看器中打开的 PDF 现在会通过该代理获取；个人资料的手动代理或控制它的扩展的代理现在也用于搜索建议、实时文件夹、通知图片、站点搜索说明和扩展安装，不再从你的真实地址发出。 ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
+- 设置 › 快捷键 现在会列出 书签 › 将页面添加到书签…，可以给它设一个快捷键了；它默认没有快捷键，之前没设快捷键就不会出现在列表里。 ([#1001](https://github.com/ZigaoWang/zigzag/issues/1001))
 
 ## [1.0.1] - 2026-12-20
 
