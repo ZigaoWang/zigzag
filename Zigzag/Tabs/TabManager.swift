@@ -2292,6 +2292,12 @@ final class TabManager {
         return tabs(in: tab.spaceID).filter { page in !panes.contains { $0 === page } }
     }
 
+    /// Whether a tab's page can go into Zigzag Mini: Open in Zigzag Mini in its menu, and a tab ⌥-dragged out of the
+    /// windows.
+    func canOpenInMini(_ tab: Tab) -> Bool {
+        !tab.isClosed && MiniWindowController.canTake(tab.url, isPinned: tab.bookmarkID != nil, isPrivate: isPrivate)
+    }
+
     /// What the page can do where it is, the same wherever that is (`picked`: the rows picked with it). What differs
     /// by place is listed here and nowhere else: the places it can move to, by where it already sits; groups are the
     /// tabs' and folders and tiles Pinned's; a tab closes and leaves for another window, a kept page unloads and can
@@ -2332,7 +2338,7 @@ final class TabManager {
             if maySuspend(live) { can.insert(.suspend) }
             // Only tabs you give them (#607): given here, or taken back.
             if AgentControl.shared.isGiven(live.id) || (AIAppsSetting.isGivenOnly && AgentControl.canGive(live, isPrivate: isPrivate)) { can.insert(.giveToAIApps) }
-            if !live.isClosed, MiniWindowController.canTake(live.url, isPinned: place != .tabs, isPrivate: isPrivate) { can.insert(.openInMini) }
+            if canOpenInMini(live) { can.insert(.openInMini) }
         }
         if url != nil { can.insert(.copyLink) }
         if let url, !isPrivate, BookmarkAddress.canBookmark(url) { can.insert(.bookmark) }

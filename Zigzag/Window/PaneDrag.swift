@@ -121,7 +121,7 @@ final class PaneDrag {
             guard let (owner, list) = SidebarListView.list(at: screenPoint) else { return }
             controller.movePaneToList(tab, of: owner, at: list.dropTarget(at: screenPoint, allowsPinned: tab.bookmarkID != nil))
         case .outside:
-            if option, controller.canOpenInMini(tab) { controller.openInMini(tab, at: screenPoint) } else { controller.movePaneToNewWindow(tab, at: screenPoint) }
+            if option, controller.tabManager.canOpenInMini(tab) { controller.openInMini(tab, at: screenPoint) } else { controller.movePaneToNewWindow(tab, at: screenPoint) }
         }
     }
 

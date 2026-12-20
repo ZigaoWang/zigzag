@@ -5019,16 +5019,11 @@ extension BrowserWindowController: SidebarDelegate {
         move([tab], to: target, at: 0)
     }
 
-    /// Whether a tab's menu offers Open in Zigzag Mini (and a tab ⌥-dragged out of the windows goes there).
-    func canOpenInMini(_ tab: Tab) -> Bool {
-        !tab.isClosed && MiniWindowController.canTake(tab.url, isPinned: tab.bookmarkID != nil, isPrivate: tabManager.isPrivate)
-    }
-
     /// Open in Zigzag Mini: the tab's page, live, goes into a Zigzag Mini window over this one (or where the tab was
     /// let go, `point`), and the tab leaves the list, as if the page had been opened there. ⌘O there brings it back
     /// as a new tab; ⌘Z here puts it back in its place.
     func openInMini(_ tab: Tab, at point: NSPoint? = nil) {
-        guard canOpenInMini(tab), let place = tabManager.release(tab) else { return }
+        guard tabManager.canOpenInMini(tab), let place = tabManager.release(tab) else { return }
         let mini = MiniWindowController.open(moving: tab, from: window, at: point)
         sidebarUndo.registerUndo(withTarget: self) { [weak mini] controller in
             guard let tab = mini?.handBack() else { return }
@@ -5123,7 +5118,7 @@ extension BrowserWindowController: SidebarDelegate {
         guard !tabManager.isPrivate, let tab = tabs.first else { return false }
         let over = SidebarListView.window(at: screenPoint)
         // Let go with ⌥ held, one tab becomes a Zigzag Mini window there instead of a browser window.
-        if NSEvent.modifierFlags.contains(.option), tabs.count == 1, canOpenInMini(tab),
+        if NSEvent.modifierFlags.contains(.option), tabs.count == 1, tabManager.canOpenInMini(tab),
            !WindowManager.shared.controllers.contains(where: { $0.window?.frame.contains(screenPoint) == true }) {
             openInMini(tab, at: screenPoint)
             return true

@@ -2661,7 +2661,7 @@ enum DebugBridge {
             let list = controller.tabManager.tabs(in: controller.tabManager.currentSpaceID)
             let tab = parts.first.flatMap { n in list.indices.contains(Int(n) - 1) ? list[Int(n) - 1] : nil } ?? controller.tabManager.selectedTab
             guard let tab else { debugLog("tabtomini: no tab"); break }
-            debugLog("tabtomini offered=\(controller.canOpenInMini(tab)) title=\(tab.displayTitle)")
+            debugLog("tabtomini offered=\(controller.tabManager.canOpenInMini(tab)) title=\(tab.displayTitle)")
             controller.openInMini(tab, at: parts.count == 3 ? NSPoint(x: parts[1], y: parts[2]) : nil)
         // selecttitle <text>: the tab here whose title starts so, chosen as a click on its row chooses it.
         case "selecttitle":
