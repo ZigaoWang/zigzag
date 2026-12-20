@@ -23,9 +23,7 @@ struct PinnedSpaceNameResizeTests {
         func listPinGroup(_ id: UUID, at index: Int, in spaceID: UUID, folder: UUID?) {}
         func listAddToGroup(_ tabs: [Tab], group: UUID) {}
         func listRenameFolder(_ id: UUID, to name: String) {}
-        func listSetFolder(of bookmarkID: UUID, to folderID: UUID?) {}
         func listAsOne(_ name: String, _ body: @escaping () -> Void) { body() }
-        func listMoveBookmark(_ id: UUID, to index: Int, in spaceID: UUID, folder: UUID?) {}
         func listMovePinned(_ item: SidebarItem, to drop: SidebarDrop, in spaceID: UUID) {}
         func listMoveFolder(_ id: UUID, to index: Int, in spaceID: UUID, parent: UUID?) {}
         func listHover(_ tab: Tab?, row: NSView?, bookmark: Bookmark?) {}
@@ -34,15 +32,11 @@ struct PinnedSpaceNameResizeTests {
         func listDragHoverSpace(at windowPoint: NSPoint) -> UUID? { nil }
         func listDragEnded() {}
         func listDropFinished() {}
-        func listMove(_ tab: Tab, to index: Int, in spaceID: UUID, nesting: TabManager.Nesting, grouping: TabManager.Grouping) {}
-        func listBookmark(_ tab: Tab, at index: Int, in spaceID: UUID) {}
-        func listUnbookmark(_ bookmarkID: UUID, to index: Int, under parent: UUID?, group: UUID?) {}
         func listSetNestedTabsCollapsed(_ tab: Tab, _ collapsed: Bool) {}
         func listSwitchSpaceDuringDrag(_ spaceID: UUID) {}
         func listDropOutside(_ tabs: [Tab], at screenPoint: NSPoint) -> Bool { false }
         func listMoveToWindow(_ tabs: [Tab], controller: BrowserWindowController, index: Int) -> Bool { false }
         func listMovePinnedToWindow(_ bookmarkID: UUID, controller: BrowserWindowController, to drop: SidebarDrop?, at screenPoint: NSPoint) -> NSView? { nil }
-        func listMoveBookmark(_ id: UUID, to index: Int, in spaceID: UUID) {}
         func listDragOverFavorites(at windowPoint: NSPoint?, carrying: TabManager.RowPage?) -> Bool { false }
         func listDropOnMiddle(_ page: TabManager.RowPage, onto target: TabManager.RowPage, onRight: Bool) {}
         func listZoomPane(_ tab: Tab) {}

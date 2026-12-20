@@ -353,7 +353,7 @@ import Testing
     @Test func droppingOneTabOfAGroupStillPinsOnlyIt() throws {
         try inWindow(["0", "1"]) { controller, tabs, space in
             let groupID = try #require(controller.tabManager.makeGroup(with: tabs, name: "Two"))
-            controller.listBookmark(tabs[0], at: 0, in: space)
+            controller.move(.tab(tabs[0].id), to: .pinned, at: TabManager.ItemLanding(space: space, index: 0, alone: true))
             let page = try #require(tabs[0].bookmarkID)
             #expect(Library.shared.pinnedGroup(containing: page) == nil)
             #expect(controller.tabManager.tabs(inGroup: groupID).map(\.id) == [tabs[1].id])
@@ -658,7 +658,7 @@ import Testing
     @Test func droppingOneGroupTabOnFoldedPinsPinsOnlyIt() throws {
         try inFoldedWindow(["0", "1"]) { controller, tabs, space in
             let groupID = try #require(controller.tabManager.makeGroup(with: tabs, name: "Two"))
-            controller.listBookmark(tabs[0], at: 0, in: space)
+            controller.move(.tab(tabs[0].id), to: .pinned, at: TabManager.ItemLanding(space: space, index: 0, alone: true))
             let page = try #require(tabs[0].bookmarkID)
             #expect(Library.shared.pinnedGroup(containing: page) == nil)
             #expect(controller.tabManager.tabs(inGroup: groupID).map(\.id) == [tabs[1].id])
@@ -755,13 +755,13 @@ import Testing
             let undo = controller.sidebarUndo
             undo.groupsByEvent = false
             func step(_ body: () -> Void) { undo.beginUndoGrouping(); body(); undo.endUndoGrouping() }
-            step { controller.listBookmark(tabs[2], at: 0, in: space) }
+            step { controller.move(.tab(tabs[2].id), to: .pinned, at: TabManager.ItemLanding(space: space, index: 0, alone: true)) }
             let marks = tabs.compactMap(\.bookmarkID)
             #expect(marks.count == 4)
             let pinned = try #require(Library.shared.pinnedSplit(containing: marks[0]))
             #expect(pinned.ids == marks && pinned.shape == shape)
             #expect(manager.split(for: tabs[0])?.shape == shape)
-            step { controller.listUnbookmark(marks[0], to: 0) }
+            step { controller.move(.pinned(marks[0]), to: .tabs, at: TabManager.ItemLanding(space: controller.tabManager.currentSpaceID, index: 0)) }
             #expect(Library.shared.pinnedSplit(containing: marks[0]) == nil)
             #expect(manager.tabs(in: space).map(\.id) == tabs.map(\.id))
             #expect(manager.split(for: tabs[0])?.ids == tabs.map(\.id))

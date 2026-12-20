@@ -768,9 +768,9 @@ struct SidebarRowMenuTests {
             for title in ["New Folder Inside", "Rename", SidebarMenus.changeIconTitle, "Remove Folder"] { #expect(!shelf.contains(title), "\(title)") }
             #expect(shelf.contains("Open All in Tabs"))
 
-            controller.listMoveBookmark(second.id, to: 0, in: space, folder: nil)
-            controller.listMoveBookmark(second.id, to: Int.max, in: other)
-            controller.listSetFolder(of: second.id, to: folder.id)
+            controller.move(.pinned(second.id), to: .pinned, at: TabManager.ItemLanding(space: space, index: 0))
+            controller.move(.pinned(second.id), to: .pinned, at: TabManager.ItemLanding(space: other))
+            controller.move(.pinned(second.id), to: .folder, folder: folder.id)
             controller.listMoveFolder(folder.id, to: Int.max, in: other, parent: nil)
             controller.listRenameFolder(folder.id, to: "Renamed")
             controller.newFolder(with: [second.id])

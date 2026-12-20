@@ -1225,7 +1225,7 @@ import WebKit
             switch way {
             case "drag": try await drag(drive, to: topOf(try shownRow(other, in: controller)), in: controller)
             case "commandD": controller.toggleBookmark(nil)
-            default: controller.unbookmarkWithUndo(try #require(drive.bookmarkID), to: 0)
+            default: controller.move(.pinned(try #require(drive.bookmarkID)), to: .tabs)
             }
             #expect(drive.bookmarkID == nil, "\(way)")
             #expect(controller.tabManager.split(for: drive)?.left == drive.id, "\(way)")

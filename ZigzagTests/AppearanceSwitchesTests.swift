@@ -432,7 +432,7 @@ struct AppearanceSwitchesTests {
         try pinned { controller, marks, space in
             SidebarView.pinnedTabsAsTiles = true
             // The grid's drop among the rows, after C's folder.
-            controller.movePinned(marks[0].id, to: 3, in: space, folder: nil, asTile: false)
+            controller.move(.pinned(marks[0].id), to: .pinned, at: TabManager.ItemLanding(space: space, index: 3))
             #expect(Library.shared.bookmark(marks[0].id)?.tile == false)
             #expect(controller.sidebar.pinnedTiles.tileIDs == [marks[1].id])
             #expect(rows(controller) == [.bookmark(marks[2].id), .bookmark(marks[0].id)])
@@ -446,14 +446,14 @@ struct AppearanceSwitchesTests {
         try pinned { controller, marks, space in
             // Never set: out of its folder it's what the setting makes it, a tile here, as before.
             SidebarView.pinnedTabsAsTiles = true
-            controller.listMoveBookmark(marks[2].id, to: 0, in: space, folder: nil)
+            controller.move(.pinned(marks[2].id), to: .pinned, at: TabManager.ItemLanding(space: space, index: 0))
             #expect(Library.shared.bookmark(marks[2].id)?.tile == nil)
             #expect(controller.sidebar.pinnedTiles.tileIDs.first == marks[2].id)
             controller.sidebarUndo.undo()
             // Set to a tile once, dropped among the rows it's a row.
             SidebarView.pinnedTabsAsTiles = false
             Library.shared.showAsTile(true, [marks[2].id])
-            controller.listMoveBookmark(marks[2].id, to: 0, in: space, folder: nil)
+            controller.move(.pinned(marks[2].id), to: .pinned, at: TabManager.ItemLanding(space: space, index: 0))
             #expect(Library.shared.bookmark(marks[2].id)?.tile == false)
             #expect(rows(controller).first == .bookmark(marks[2].id))
         }

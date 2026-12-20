@@ -375,6 +375,27 @@ import Testing
                 #expect(back.pages == item.addresses && back.place == home.place, "\(item.label) → \(place) → back")
             }
         }
+        // Let go at a spot, as a drop is: the same move, and it lands there. Its own place too: that's a reorder.
+        for place in TabManager.ItemPlace.allCases {
+            _ = try item.base.make(1, at: place == .folder ? .pinned : PageItemTests.Place(rawValue: "\(place)")!, named: "o\(place)", in: item.controller, item.space)
+            try item.undoing("a drop in \(place)") {
+                item.controller.move(try item.page(item.addresses[0]), to: place, folder: place == .folder ? folder : nil,
+                                     at: TabManager.ItemLanding(space: item.space, index: 0))
+            } then: {
+                let there = try item.now()
+                #expect(there.pages == item.addresses && TabManager.ItemPlace(there.place) == place, "\(item.label) let go in \(place): whole, and there")
+                #expect(Set(first(item.count, in: place, item)) == Set(item.addresses), "\(item.label) let go in \(place): at the spot")
+            }
+        }
+    }
+
+    /// The first pages of a place, in its order.
+    private func first(_ count: Int, in place: TabManager.ItemPlace, _ item: Item) -> [URL] {
+        switch place {
+        case .tabs: Array(item.manager.tabs(in: item.space).filter { $0.bookmarkID == nil }.compactMap(\.url).prefix(count))
+        case .pinned, .folder: Array(Library.shared.bookmarks(in: item.space).map(\.url).prefix(count))
+        case .favorites: Array(Library.shared.favorites(in: Library.shared.profileID(ofSpace: item.space)).map(\.url).prefix(count))
+        }
     }
 
     /// One page out from its menu: of three or four it leaves and the rest close up; of two the split ends; either

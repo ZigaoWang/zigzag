@@ -337,7 +337,7 @@ import Testing
             controller.newSplitView(nil)
             #expect(!controller.commandBar.isVisible)
             controller.tabManager.select(tabs[0])
-            controller.favoriteWithUndo(tabs[0])
+            controller.move(.tab(tabs[0].id), to: .favorites)
             #expect(tabs[0].isFavorite)
             #expect(controller.validateMenuItem(item))
             _ = blank
