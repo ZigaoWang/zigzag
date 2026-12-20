@@ -151,7 +151,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 点进从屏幕边缘拉出的侧边栏旁边的页面后，按 ⌘T 会像在侧边栏里按 ⌘T 一样，在屏幕上打开命令栏，而不是把浏览器窗口连同它自己的命令栏带到前面。页面会收回去。感谢 [Lakeland97](https://github.com/Lakeland97) 的反馈。 ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
 - “在 Zigzag Mini 中打开区块”现在只显示选中的部分，不再露出周围的页面；页面移动这部分或自己滚动时，也会让它保持可见。比窗口高的部分从顶部开始显示。感谢 [Lakeland97](https://github.com/Lakeland97)。([#784](https://github.com/ZigaoWang/zigzag/issues/784))
 
-## [1.0.1] - 2026-12-12
+## [1.0.1] - 2026-12-20
 
 ### 新功能
 - 按 ⌘T 或 ⌘L 后，用 ↓ 或 ↑ 移到一条搜索建议上，它的文字会填进输入框，按 Return 前可以先改，和 Safari、Chrome、Firefox 一样。回到最上面一行，或按 Esc，就恢复成你输入的内容。感谢 [Lakeland97](https://github.com/Lakeland97)。([#749](https://github.com/ZigaoWang/zigzag/issues/749))

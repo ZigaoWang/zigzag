@@ -143,7 +143,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 - 画面の端から出すサイドバーの横のページをクリックしたあとに⌘Tを押すと、ブラウザウインドウが自分のコマンドバーと一緒に前面に出るのではなく、サイドバーで⌘Tを押したときと同じように画面の上にコマンドバーが開きます。ページは元に戻ります。報告してくれた[Lakeland97](https://github.com/Lakeland97)さん、ありがとうございます。 ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
 - 「セクションをZigzag Miniで開く」は、選んだ部分だけを表示し、まわりのページは表示しなくなりました。ページがその部分を動かしたり自分でスクロールしたりしても、表示したままにします。ウインドウより高い部分は上端から表示します。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#784](https://github.com/ZigaoWang/zigzag/issues/784))
 
-## [1.0.1] - 2026-12-12
+## [1.0.1] - 2026-12-20
 
 ### 新機能
 - ⌘T や ⌘L のあと、↓ や ↑ で検索候補に移ると、その語句がフィールドに入り、Return を押す前に書き換えられるようになりました。Safari、Chrome、Firefox と同じです。一番上の行に戻るか Esc を押すと、入力した内容に戻ります。[Lakeland97](https://github.com/Lakeland97) さんに感謝します。([#749](https://github.com/ZigaoWang/zigzag/issues/749))

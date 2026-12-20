@@ -143,7 +143,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Après un clic dans une page à côté de la barre latérale depuis le bord de l’écran, ⌘T ouvre la barre de commandes sur l’écran, comme ⌘T dans la barre latérale, au lieu d’amener la fenêtre du navigateur au premier plan avec la sienne. La page se replie. Merci à [Lakeland97](https://github.com/Lakeland97) de l’avoir signalé. ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
 - « Ouvrir la section dans Zigzag Mini » n’affiche plus que la partie choisie, sans le reste de la page autour, et la garde à l’écran quand la page la déplace ou défile d’elle-même. Une partie plus haute que la fenêtre s’affiche depuis son haut. Merci à [Lakeland97](https://github.com/Lakeland97). ([#784](https://github.com/ZigaoWang/zigzag/issues/784))
 
-## [1.0.1] - 2026-12-12
+## [1.0.1] - 2026-12-20
 
 ### Nouveautés
 - Après ⌘T ou ⌘L, aller sur une suggestion de recherche avec ↓ ou ↑ met ses mots dans le champ, prêts à être modifiés avant d’appuyer sur Retour, comme dans Safari, Chrome et Firefox. Revenir à la première ligne, ou appuyer sur Échap, rend ce que vous aviez tapé. Merci à [Lakeland97](https://github.com/Lakeland97). ([#749](https://github.com/ZigaoWang/zigzag/issues/749))

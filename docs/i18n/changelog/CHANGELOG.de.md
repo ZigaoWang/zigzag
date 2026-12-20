@@ -143,7 +143,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Ist eine Seite neben der Seitenleiste vom Bildschirmrand angeklickt, öffnet ⌘T die Befehlsleiste über dem Bildschirm, wie ⌘T in der Seitenleiste, statt das Browserfenster mit seiner eigenen nach vorn zu holen. Die Seite klappt zurück. Danke an [Lakeland97](https://github.com/Lakeland97) für die Meldung. ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
 - „Abschnitt in Zigzag Mini öffnen“ zeigt jetzt nur den gewählten Teil, ohne den Rest der Seite drumherum, und behält ihn im Blick, wenn die Seite ihn verschiebt oder von selbst scrollt. Ein Teil, der höher als das Fenster ist, wird ab seinem oberen Rand gezeigt. Danke an [Lakeland97](https://github.com/Lakeland97). ([#784](https://github.com/ZigaoWang/zigzag/issues/784))
 
-## [1.0.1] - 2026-12-12
+## [1.0.1] - 2026-12-20
 
 ### Neu
 - Nach ⌘T oder ⌘L setzt ↓ oder ↑ auf einen Suchvorschlag dessen Wörter ins Feld, sodass du sie vor dem Drücken des Zeilenschalters ändern kannst, wie in Safari, Chrome und Firefox. Zurück zur obersten Zeile oder Esc bringt deine Eingabe wieder. Danke an [Lakeland97](https://github.com/Lakeland97). ([#749](https://github.com/ZigaoWang/zigzag/issues/749))

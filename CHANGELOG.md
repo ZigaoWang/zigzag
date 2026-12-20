@@ -144,7 +144,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - With a page clicked into beside the sidebar from the screen edge, ⌘T opens the command bar over the screen, as ⌘T in the sidebar does, instead of bringing the browser window forward with its own. The page folds back. Thanks to [Lakeland97](https://github.com/Lakeland97) for the report. ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
 - Open Section in Zigzag Mini now shows only the part you picked, without the rest of the page around it, and keeps it in view when the page moves it or scrolls by itself. A part taller than the window shows from its top. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#784](https://github.com/ZigaoWang/zigzag/issues/784))
 
-## [1.0.1] - 2026-12-12
+## [1.0.1] - 2026-12-20
 
 ### New
 - After ⌘T or ⌘L, moving to a search suggestion with ↓ or ↑ puts its words in the field, ready to change before you press Return, as in Safari, Chrome and Firefox. Moving back to the top row, or pressing Esc, gives back what you typed. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#749](https://github.com/ZigaoWang/zigzag/issues/749))

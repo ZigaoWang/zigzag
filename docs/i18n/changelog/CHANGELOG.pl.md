@@ -143,7 +143,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Po kliknięciu w stronę obok paska bocznego z krawędzi ekranu ⌘T otwiera pasek poleceń na ekranie, tak jak ⌘T na pasku bocznym, zamiast przenosić na wierzch okno przeglądarki z jego własnym paskiem. Strona się chowa. Podziękowania dla [Lakeland97](https://github.com/Lakeland97) za zgłoszenie. ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
 - „Otwórz sekcję w Zigzag Mini” pokazuje teraz tylko wybraną część, bez reszty strony wokół niej, i trzyma ją w widoku, gdy strona ją przesuwa albo sama się przewija. Część wyższa niż okno jest pokazywana od góry. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#784](https://github.com/ZigaoWang/zigzag/issues/784))
 
-## [1.0.1] - 2026-12-12
+## [1.0.1] - 2026-12-20
 
 ### Nowe
 - Po ⌘T lub ⌘L przejście strzałką ↓ lub ↑ na podpowiedź wyszukiwania wstawia jej słowa do pola, gotowe do zmiany przed naciśnięciem Return, jak w Safari, Chrome i Firefoksie. Powrót do górnego wiersza albo Esc przywraca to, co wpisano. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#749](https://github.com/ZigaoWang/zigzag/issues/749))

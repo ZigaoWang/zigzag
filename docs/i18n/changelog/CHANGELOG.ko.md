@@ -143,7 +143,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 화면 가장자리에서 꺼낸 사이드바 옆의 페이지를 클릭한 뒤 ⌘T를 누르면, 브라우저 윈도우가 자기 명령 막대와 함께 앞으로 오는 대신 사이드바에서 ⌘T를 누를 때처럼 화면 위에 명령 막대가 열립니다. 페이지는 다시 접힙니다. 제보해 주신 [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
 - ‘Zigzag Mini에서 섹션 열기’가 이제 고른 부분만 보여 주고 주변의 페이지는 보여 주지 않으며, 페이지가 그 부분을 옮기거나 스스로 스크롤해도 계속 보이게 둡니다. 윈도우보다 긴 부분은 맨 위부터 보입니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#784](https://github.com/ZigaoWang/zigzag/issues/784))
 
-## [1.0.1] - 2026-12-12
+## [1.0.1] - 2026-12-20
 
 ### 새로운 기능
 - ⌘T나 ⌘L 다음에 ↓ 또는 ↑로 검색 제안으로 이동하면 그 단어가 필드에 들어가, Return을 누르기 전에 고칠 수 있습니다. Safari, Chrome, Firefox와 같습니다. 맨 위 행으로 돌아가거나 Esc를 누르면 입력한 내용으로 돌아갑니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#749](https://github.com/ZigaoWang/zigzag/issues/749))
