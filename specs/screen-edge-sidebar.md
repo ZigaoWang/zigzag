@@ -91,6 +91,11 @@ Settings › Appearance › Sidebar from the screen edge (#363).
 - The page's place stays out through the switch, with or without the keyboard: the new space's empty page stands in it, its color or picture and the wordmark, and a row's page comes out over it. Esc, a row with no page or the pointer off the panel puts it away as it would a page.
   Test: EdgeSidebarTests.aSpaceSwitchKeepsThePagesPlaceOnTheNewSpace
   Test: EdgeSidebarTests.theEmptyPageGoesAsAPageDoes
+- Close the tab whose page is out, by ⌘W in the panel, its row's ×, or from the window → the page folds back and goes. A rest begun on a row whose tab then closes brings nothing out, and a closed tab's page is never shown.
+  Test: EdgeSidebarTests.closingThePreviewedTabPutsThePreviewAway
+  Test: EdgeSidebarTests.closingASleepingPreviewedTabPutsItsCardAway
+  Test: EdgeSidebarTests.aRestBegunOnATabThatClosesShowsNothing
+  Test: EdgeSidebarTests.aClosedTabIsNeverPreviewed
 - Rest on the same row again while its page is folding away → the new preview has the page, and the tab is never left without one.
   Test: InPageMiniHostTests.reopeningDuringTheFoldOutEndsTheOldBorrowFirst
 - Click into the page → Zigzag comes forward, and the sidebar and the page stay out until the pointer leaves them.
