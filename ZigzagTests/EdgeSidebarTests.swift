@@ -640,12 +640,14 @@ struct EdgeSidebarTests {
     /// An open pinned page that is asleep keeps its existing tab: hovering its bookmark offers that tab's card and
     /// never falls back to the unloaded-pin preview or adds a tab to the browser.
     @Test func hoveringAnOpenSleepingPinnedPageKeepsItsTab() async throws {
-        let (controller, manager, _, done) = panelWithTabs(["https://example.test/open"])
+        let (controller, manager, tabs, done) = panelWithTabs(["https://example.test/open"])
         defer { done() }
         let mark = try #require(Library.shared.addBookmark(url: URL(string: "https://example.test/sleeping-pin")!,
                                                           title: "Sleeping Pin", to: manager.currentSpaceID))
         manager.openBookmark(mark)
         let pin = try #require(manager.bookmarkTab(for: mark.id))
+        // The selected tab never sleeps.
+        manager.select(tabs[0])
         pin.ensureWebView()
         pin.suspend(because: "test", chosen: true)
         #expect(await until { pin.isAsleep && !pin.isLoaded })
