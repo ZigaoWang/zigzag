@@ -26,6 +26,7 @@ import Testing
     /// Everything an item can be asked to do.
     enum Action: String, CaseIterable, Sendable {
         case menu, touchHold, middleDrop, move, pullOut, detach, turnSplit, close, keys, commandBar
+        case openInSplit, newSplit, paneStep, pageDrop
     }
 
     private let base = PageItemTests()
@@ -49,6 +50,10 @@ import Testing
                 case .close: try close(item)
                 case .keys: try keys(item)
                 case .commandBar: try commandBar(item)
+                case .openInSplit: try openInSplit(item)
+                case .newSplit: try newSplit(item)
+                case .paneStep: try paneStep(item)
+                case .pageDrop: try pageDrop(item)
                 }
             }
         }
@@ -116,8 +121,9 @@ import Testing
 
         func page(_ url: URL) throws -> TabManager.RowPage { try #require(base.find(url, in: controller, space)) }
 
-        /// Runs `change` as one ⌘Z, then checks ⌘Z puts the library and the tabs back.
-        func undoing(_ what: String, _ change: () throws -> Void, then check: () throws -> Void) rethrows {
+        /// Runs `change` as one ⌘Z, then checks ⌘Z puts the library and the tabs back (`tabs` false: a tab the change
+        /// was handed stays).
+        func undoing(_ what: String, tabs checksTabs: Bool = true, _ change: () throws -> Void, then check: () throws -> Void) rethrows {
             let library = Library.shared.snapshot, tabs = manager.tabs(in: space).map(\.id)
             let undo = controller.sidebarUndo
             undo.groupsByEvent = false
@@ -127,8 +133,25 @@ import Testing
             try check()
             undo.undo()
             #expect(Library.shared.snapshot == library, "\(label): ⌘Z after \(what) puts the library back")
-            #expect(manager.tabs(in: space).map(\.id) == tabs, "\(label): ⌘Z after \(what) puts the tabs back")
+            if checksTabs { #expect(manager.tabs(in: space).map(\.id) == tabs, "\(label): ⌘Z after \(what) puts the tabs back") }
         }
+
+        /// Runs `change` as one event's worth of undo, as a key or a click is.
+        func grouped(_ change: () throws -> Void) rethrows {
+            let undo = controller.sidebarUndo
+            undo.groupsByEvent = false
+            undo.beginUndoGrouping()
+            defer { undo.endUndoGrouping() }
+            try change()
+        }
+
+        /// A tab of its own beside the item's space's tabs, at an address.
+        func tab(_ name: String) throws -> Tab {
+            let page = try base.make(1, at: .tabs, named: name, in: controller, space)[0]
+            return try #require(manager.tab(with: page.id))
+        }
+
+        var isKept: Bool { sitting.place != .tabs }
 
         func menu(_ page: TabManager.RowPage) -> NSMenu { SidebarMenus.itemMenu(for: page, controller: controller) }
 
@@ -406,6 +429,167 @@ import Testing
             try item.run("Unload Page", in: item.menu(page))
             #expect(item.manager.bookmarkTab(for: mark.id) == nil, "\(item.label): unloaded")
             #expect(Library.shared.bookmark(mark.id) != nil, "\(item.label): still kept")
+        }
+    }
+
+    // MARK: Side by side
+
+    /// Open in Split View, both ways round. A page alone comes beside the one you're on: two tabs split; a tab and a
+    /// kept page are only shown together, and nothing kept changes; a tab brought to a kept split joins it, kept
+    /// there, and four take no more. A split is never brought.
+    private func openInSplit(_ item: Item) throws {
+        let other = try item.tab("c")
+        let name = "Open in Split View"
+        // The item beside the tab you're on.
+        item.manager.select(other)
+        #expect(titles(item.menu(item.pages[0])).contains(name) == (item.count == 1), "\(item.label): only a page alone comes beside the tab")
+        if item.count == 1 {
+            try item.undoing(name) {
+                try item.run(name, in: item.menu(item.pages[0]))
+            } then: {
+                let live = try #require(item.manager.liveTab(of: item.pages[0]), "\(item.label): open")
+                #expect(item.manager.split(for: other)?.ids == [other.id, live.id], "\(item.label): on the tab's right")
+                #expect(other.bookmarkID == nil && (live.bookmarkID != nil) == item.isKept, "\(item.label): each stays what it was")
+                let now = try item.now()
+                #expect(TabManager.ItemPlace(now.place) == item.sitting.place && Library.shared.pinnedSplit(containing: item.pages[0].id) == nil, "\(item.label): nothing kept changes")
+            }
+        }
+        // The tab beside the item you're on.
+        let page = try select(item)
+        let full = item.isKept && item.count == TileShape.maxPanes
+        #expect(titles(item.menu(.tab(other.id))).contains(name) == !full, "\(item.label): a tab comes beside it")
+        guard !full else { return }
+        let place = try item.now().place
+        try item.undoing(name) {
+            try item.run(name, in: item.menu(.tab(other.id)))
+        } then: {
+            let now = try item.now()
+            #expect(now.place == place, "\(item.label): it stays where it's kept")
+            if item.isKept, item.count > 1 {
+                #expect(Set(now.pages) == Set(item.addresses + [other.url].compactMap { $0 }) && other.bookmarkID != nil, "\(item.label): the tab joins the kept split")
+                #expect(item.manager.split(for: page)?.count == item.count + 1, "\(item.label): and shows with it")
+            } else {
+                #expect(item.manager.split(for: page)?.ids == [page.id, other.id], "\(item.label): the two side by side")
+                #expect(other.bookmarkID == nil && Library.shared.pinnedSplit(containing: item.pages[0].id) == nil, "\(item.label): nothing kept changes")
+            }
+        }
+    }
+
+    /// New Split View (⌃⇧=) on the item: beside a page alone the new page is shown, a tab; in a split it joins, kept
+    /// where the split is; a kept split of four takes no more, a split of tabs at four ends for the new pair.
+    private func newSplit(_ item: Item) throws {
+        let page = try select(item)
+        let key = NSMenuItem(title: "", action: #selector(BrowserWindowController.newSplitView(_:)), keyEquivalent: "")
+        let full = item.isKept && item.count == TileShape.maxPanes
+        #expect(item.controller.validateMenuItem(key) == !full, "\(item.label): New Split View")
+        guard !full else { return }
+        let address = item.base.address("new", 0)
+        try item.undoing("New Split View", tabs: false) {
+            item.controller.newSplitView(nil)
+            #expect(item.controller.commandBar.isVisible && item.controller.commandBar.mode == .split, "\(item.label): the bar opens")
+            item.controller.commandBar.debugType(address.absoluteString)
+            item.controller.commandBar.debugEnter()
+        } then: {
+            let shown = try #require(item.manager.split(for: page), "\(item.label): side by side")
+            let added = try #require(item.manager.selectedTab)
+            #expect(added.url == address && shown.contains(added.id), "\(item.label): the new page is in it")
+            let now = try item.now()
+            switch item.count {
+            case 1:
+                #expect(shown.ids == [page.id, added.id] && added.bookmarkID == nil, "\(item.label): shown on the right, a tab")
+                #expect(Library.shared.pinnedSplit(containing: item.pages[0].id) == nil, "\(item.label): nothing kept changes")
+            case TileShape.maxPanes:
+                #expect(shown.ids == [page.id, added.id], "\(item.label): four end for the new pair")
+            default:
+                #expect(shown.count == item.count + 1 && (added.bookmarkID != nil) == item.isKept, "\(item.label): it joins")
+                #expect(Set(now.pages) == Set(item.addresses + [address]) && TabManager.ItemPlace(now.place) == item.sitting.place, "\(item.label): kept where the split is")
+            }
+        }
+    }
+
+    /// Next and Previous Tab in Pane: the pane steps through the pages kept where its own is; the page that leaves is
+    /// on its own there, and the rest of the split stays.
+    private func paneStep(_ item: Item) throws {
+        let next = NSMenuItem(title: "", action: #selector(BrowserWindowController.showNextTabInPane(_:)), keyEquivalent: "")
+        // Two more pages kept beside it, each alone.
+        let place = try item.now().place
+        let more = try ["n", "m"].map { try item.base.make(1, at: place == .folder ? .pinned : place, named: $0, in: item.controller, item.space)[0] }
+        if item.sitting.place == .folder {
+            let folder = try #require(Library.shared.folderID(containing: item.pages[0].id))
+            for page in more { Library.shared.setFolder(of: page.id, to: folder) }
+        }
+        if item.sitting == .pinnedTile { Library.shared.showAsTile(true, more.map(\.id)) }
+        item.show()
+        _ = try select(item)
+        guard item.count > 1 else {
+            #expect(!item.controller.validateMenuItem(next), "\(item.label): no pane to step")
+            return
+        }
+        item.manager.select(try #require(item.manager.liveTab(of: item.pages[item.count - 1])))
+        #expect(item.controller.validateMenuItem(next), "\(item.label): Next Tab in Pane")
+        let rest = Array(item.addresses.dropLast()), last = item.addresses[item.count - 1]
+        let coming = [item.base.address("n", 0), item.base.address("m", 0)]
+        func check(_ url: URL, _ what: String) throws {
+            let now = try item.now()
+            #expect(now.pages == rest + [url] && now.place == place, "\(item.label) \(what): \(now.pages.map(\.lastPathComponent)) at \(now.place)")
+            let front = try #require(item.manager.selectedTab)
+            #expect(front.url == url && item.manager.split(for: front)?.count == item.count, "\(item.label) \(what): shown in the pane")
+        }
+        try item.undoing("a step") {
+            item.controller.stepPane(by: 1)
+        } then: {
+            try check(coming[0], "next")
+            let out = try #require(item.base.item(of: try item.page(last), in: item.controller, item.space))
+            #expect(out.pages == [last] && out.place == place, "\(item.label): the page that left is on its own, where it was kept")
+        }
+        item.manager.select(try #require(item.manager.liveTab(of: item.pages[item.count - 1])))
+        // On down the list, then back up it to the page it began with.
+        for (step, url) in [(1, coming[0]), (1, coming[1]), (-1, coming[0]), (-1, last)] {
+            item.grouped { item.controller.stepPane(by: step) }
+            try check(url, "by \(step)")
+        }
+    }
+
+    /// A tab let go on the page area beside the item. Beside a page alone: two tabs split, a tab and a kept page are
+    /// only shown together. On a split: it joins, kept where the split is, or takes a page's place, which stays kept
+    /// there on its own.
+    private func pageDrop(_ item: Item) throws {
+        let other = try item.tab("c")
+        let page = try select(item)
+        let place = try item.now().place
+        guard item.count > 1 else {
+            let card = item.controller.root.card
+            item.controller.window?.contentView?.layoutSubtreeIfNeeded()
+            try item.undoing("a drop on the page") {
+                item.controller.listDragOverPage(at: card.convert(NSPoint(x: card.bounds.maxX - 40, y: card.bounds.midY), to: nil), item: .tab(other.id))
+                #expect(item.controller.listDropOnPage(.tab(other.id)), "\(item.label): the page takes it")
+            } then: {
+                #expect(item.manager.split(for: page)?.ids == [page.id, other.id], "\(item.label): on the right")
+                #expect(other.bookmarkID == nil && Library.shared.pinnedSplit(containing: item.pages[0].id) == nil, "\(item.label): nothing kept changes")
+            }
+            return
+        }
+        let shown = try #require(item.manager.split(for: page))
+        #expect(shown.count == item.count, "\(item.label): on screen whole")
+        if let kind = TileShape.joining(shown.shape.regions, onRight: true) {
+            try item.undoing("a drop beside its pages") {
+                item.controller.dropOnMiddle(.tab(other.id), onto: .tab(page.id), at: .area(kind))
+            } then: {
+                let now = try item.now()
+                #expect(Set(now.pages) == Set(item.addresses + [other.url].compactMap { $0 }) && now.place == place, "\(item.label): it joins, kept there")
+                #expect(item.manager.split(for: page)?.count == item.count + 1)
+            }
+        } else {
+            #expect(item.count == TileShape.maxPanes, "\(item.label): only four are full")
+        }
+        let last = item.addresses[item.count - 1]
+        try item.undoing("a drop on a page's middle") {
+            item.controller.dropOnMiddle(.tab(other.id), onto: .tab(page.id), at: .area(.replace(item.count - 1)))
+        } then: {
+            let now = try item.now()
+            #expect(now.pages == item.addresses.dropLast() + [other.url].compactMap { $0 } && now.place == place, "\(item.label): it takes the page's place")
+            let out = try #require(item.base.item(of: try item.page(last), in: item.controller, item.space))
+            #expect(out.pages == [last] && out.place == place, "\(item.label): that page is on its own, where it was")
         }
     }
 

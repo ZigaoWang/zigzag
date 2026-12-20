@@ -327,7 +327,7 @@ import Testing
         }
     }
 
-    /// Offered where Open in Split View would put a page beside this one: not on a new tab's empty page or a favorite.
+    /// Offered wherever a page can come beside this one, a favorite too: not on a new tab's empty page.
     @Test func newSplitViewIsOfferedWhereOpenInSplitViewIs() throws {
         try inWindow(["A"]) { controller, tabs in
             let item = NSMenuItem(title: "", action: #selector(BrowserWindowController.newSplitView(_:)), keyEquivalent: "")
@@ -339,7 +339,7 @@ import Testing
             controller.tabManager.select(tabs[0])
             controller.favoriteWithUndo(tabs[0])
             #expect(tabs[0].isFavorite)
-            #expect(!controller.validateMenuItem(item))
+            #expect(controller.validateMenuItem(item))
             _ = blank
         }
     }
@@ -528,7 +528,8 @@ import Testing
         }
     }
 
-    /// Tabs in another split, pinned pages and tabs with no page yet are passed over; a pinned page beside it stays.
+    /// A tab's pane steps through the tabs: those in another split, pinned pages and tabs with no page yet are passed
+    /// over; a pinned page beside it stays, and its own pane steps through pinned pages, of which there's no other.
     @Test func onlyPlainTabsComeIn() throws {
         try inWindow(["A", "Y", "Z", "B"]) { controller, tabs in
             let manager = controller.tabManager
@@ -540,12 +541,11 @@ import Testing
             let blank = Tab(url: nil, title: "New", spaceID: space)
             manager.adopt([blank], in: space)
             manager.select(tabs[0])
-            #expect(manager.paneStep(from: tabs[0], by: 1) === tabs[3])
+            #expect(manager.paneStep(from: tabs[0], by: 1) == .tab(tabs[3].id))
             controller.stepPane(by: 1)
             #expect(manager.split(for: pinned)?.ids.contains(tabs[3].id) == true)
             #expect(manager.split(for: tabs[1])?.ids == [tabs[1].id, tabs[2].id])
-            #expect(manager.paneStep(from: tabs[3], by: 1) === tabs[0])
-            // The pinned page's own pane has no tabs to step through.
+            #expect(manager.paneStep(from: tabs[3], by: 1) == .tab(tabs[0].id))
             #expect(manager.paneStep(from: pinned, by: 1) == nil)
         }
     }
