@@ -172,9 +172,9 @@ extension BrowserWindowController {
         return owner === self || (!tabManager.isPrivate && !owner.tabManager.isPrivate)
     }
 
-    /// Whether a pane can leave its group for a window of its own, out of every window: an ordinary tab, as one
-    /// dragged out of the sidebar, never a pinned page (pinned pages are every window's) or a private window's.
+    /// Whether a pane's page can open in a window of its own, out of every window: any page of a split, as one
+    /// dragged out of the sidebar, never a private window's.
     func canMovePaneOut(_ tab: Tab) -> Bool {
-        tab.bookmarkID == nil && !tabManager.isPrivate && tabManager.split(for: tab) != nil
+        !tabManager.isPrivate && tabManager.split(for: tab) != nil
     }
 }

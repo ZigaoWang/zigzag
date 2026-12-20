@@ -5042,8 +5042,9 @@ extension BrowserWindowController: SidebarDelegate {
 
     /// Tabs into another window's list at `index` (#167), pages and all, as they are: the window they land in shows
     /// the first and comes forward, and one ⌘Z there sends them back to where they were. A window the move leaves
-    /// with no tabs closes, as in Chrome (`closeIfEmptied`).
-    func move(_ tabs: [Tab], to target: BrowserWindowController, at index: Int) {
+    /// with no tabs closes, as in Chrome (`closeIfEmptied`). `alone`: the tab leaves its split or group for it, and
+    /// that ⌘Z puts it back in.
+    func move(_ tabs: [Tab], to target: BrowserWindowController, at index: Int, alone: Bool = false) {
         let moving = tabs.filter { !$0.isClosed && $0.bookmarkID == nil && tabManager.tab(with: $0.id) === $0 }
         guard target !== self, let first = moving.first else { return }
         // Sharing windows (#162) already have them; show the first.
@@ -5052,23 +5053,23 @@ extension BrowserWindowController: SidebarDelegate {
             return
         }
         let places = moving.map { tab in (tab, tabManager.tabs(in: tab.spaceID).firstIndex { $0 === tab } ?? 0) }
+        let left = alone ? tabManager.split(for: first) : nil
         let home = moveHome
         home.window = self
         home.frame = window?.frame
         home.space = tabManager.currentSpaceID
         // Each in at the same place, last first, so they keep their order.
-        for tab in moving.reversed() { transfer(tab, to: target, at: index) }
+        for tab in moving.reversed() { transfer(tab, to: target, at: index, alone: alone) }
         // The first is the one on screen there, whatever came in after it.
         if target.tabManager.selectedTab !== first { target.tabManager.select(first) }
         target.window?.makeKeyAndOrderFront(nil)
         target.sidebarUndo.registerUndo(withTarget: target) { target in
             let back = places.filter { tab, _ in target.tabManager.tab(with: tab.id) === tab }
             guard !back.isEmpty else { return }
-            // Its window closed when they left: they come back in a window where it was.
             // Its window closed when they left: they come back in a window where it was, and so do tabs a later ⌘Z
             // sends back to it.
             let source: BrowserWindowController
-            if let open = home.window, WindowManager.shared.controllers.contains(where: { $0 === open }) {
+            if let open = home.window, !open.windowClosed {
                 source = open
             } else {
                 source = WindowManager.shared.newWindow(spaceID: home.space, showCommandBar: false)
@@ -5078,7 +5079,7 @@ extension BrowserWindowController: SidebarDelegate {
             }
             // Lowest first, so each goes back in at the place it left.
             for (tab, index) in back.sorted(by: { $0.1 < $1.1 }) where target.tabManager.tab(with: tab.id) === tab {
-                target.transfer(tab, to: source, at: index)
+                target.transfer(tab, to: source, at: index, rejoining: left)
             }
             source.window?.makeKeyAndOrderFront(nil)
             target.closeIfEmptied()
@@ -5096,8 +5097,8 @@ extension BrowserWindowController: SidebarDelegate {
     }
 
     /// A tab into another window's list (`TabManager.take`); extensions hear it left this window for that one.
-    private func transfer(_ tab: Tab, to target: BrowserWindowController, at index: Int) {
-        let moved = target.tabManager.take(tab, from: tabManager, at: index)
+    private func transfer(_ tab: Tab, to target: BrowserWindowController, at index: Int, alone: Bool = false, rejoining left: TabManager.SplitPair? = nil) {
+        let moved = target.tabManager.take(tab, from: tabManager, at: index, alone: alone, rejoining: left)
         if #available(macOS 15.4, *) {
             for (page, place) in moved { ExtensionCenter.tabMoved(page, from: place, in: self) }
         }
@@ -5105,27 +5106,27 @@ extension BrowserWindowController: SidebarDelegate {
 
     /// Left with no tabs in any space by tabs moving out, the window closes, as in Chrome; pinned tabs and favorites
     /// are every window's, so they don't keep it. Not the only window: that one stays, as an empty window would.
-    private func closeIfEmptied() {
+    func closeIfEmptied() {
         guard !tabManager.isPrivate, !tabManager.hasTabs, WindowManager.shared.controllers.contains(where: { $0 !== self }) else { return }
         // After the drag or menu that moved them is done with this window.
         DispatchQueue.main.async { [weak self] in
-            guard let self, !self.tabManager.hasTabs else { return }
+            guard let self, !self.windowClosed, !self.tabManager.hasTabs else { return }
             self.window?.close()
         }
     }
 
-    func listDropOutside(_ tabs: [Tab], at screenPoint: NSPoint) -> Bool {
-        guard !tabManager.isPrivate, let tab = tabs.first else { return false }
+    func listDropOutside(_ page: TabManager.RowPage, tabs: [Tab], at screenPoint: NSPoint) -> Bool {
+        guard !tabManager.isPrivate else { return false }
         let over = SidebarListView.window(at: screenPoint)
+        let tab = tabManager.place(of: page) == .tabs ? tabs.first : nil
         // Let go with ⌥ held, one tab becomes a Zigzag Mini window there instead of a browser window.
-        if NSEvent.modifierFlags.contains(.option), tabs.count == 1, tabManager.canOpenInMini(tab),
-           !WindowManager.shared.controllers.contains(where: { $0.window?.frame.contains(screenPoint) == true }) {
+        if let tab, NSEvent.modifierFlags.contains(.option), tabs.count == 1, tabManager.canOpenInMini(tab), isOutsideEveryWindow(screenPoint) {
             openInMini(tab, at: screenPoint)
             return true
         }
         // Onto another window's page: the tabs go there, the first on screen.
         if let over, over !== self {
-            guard !over.tabManager.isPrivate else { return false }
+            guard tab != nil, !over.tabManager.isPrivate else { return false }
             over.window?.makeKeyAndOrderFront(nil)
             over.confirmProfileCrossing(tabs.flatMap(tabManager.panes(of:)), to: over.tabManager.currentSpaceID) { [weak self, weak over] in
                 guard let self, let over else { return }
@@ -5134,15 +5135,78 @@ extension BrowserWindowController: SidebarDelegate {
             return true
         }
         guard over == nil else { return false }
-        // Somewhere that isn't a Zigzag window: a new window, roughly where the tab was let go.
-        let target = WindowManager.shared.newWindow(spaceID: tab.spaceID, showCommandBar: false)
+        return openInNewWindow(page, along: tabs, at: screenPoint)
+    }
+
+    /// Whether a point on screen is outside every browser window.
+    func isOutsideEveryWindow(_ screenPoint: NSPoint) -> Bool {
+        window?.frame.contains(screenPoint) != true && !WindowManager.shared.controllers.contains { $0.window?.frame.contains(screenPoint) == true }
+    }
+
+    /// An item, or one page of its split or group (`alone`), let go outside every window: a new browser window,
+    /// roughly where it was let go, shows it. A tab moves there, with the tabs picked with it (`tabs`); a pinned page
+    /// or favorite opens there and stays kept where it is. One ⌘Z in the new window puts everything back.
+    @discardableResult
+    func openInNewWindow(_ page: TabManager.RowPage, alone: Bool = false, along tabs: [Tab] = [], at screenPoint: NSPoint) -> Bool {
+        let page = tabManager.resolved(page)
+        guard !tabManager.isPrivate, let place = tabManager.place(of: page), !alone || canPullOut(page) else { return false }
+        let tab = place == .tabs ? tabManager.liveTab(of: page) : nil
+        // A magnet link has no page to show.
+        guard tab != nil || (place != .tabs && Library.shared.bookmark(page.id)?.url.scheme?.lowercased() != "magnet") else { return false }
+        let target = WindowManager.shared.newWindow(spaceID: tabManager.space(of: page), showCommandBar: false)
         if let window = target.window {
             var frame = window.frame
             frame.origin = NSPoint(x: screenPoint.x - 120, y: screenPoint.y - frame.height + 40)
             window.setFrame(frame, display: true)
         }
-        move(tabs, to: target, at: 0)
+        if let tab {
+            move(alone || tabs.isEmpty ? [tab] : tabs, to: target, at: 0, alone: alone)
+        } else {
+            showKept(page.id, alone: alone, in: target)
+        }
         return true
+    }
+
+    /// A pinned page or favorite, or one page of its split (`alone`), shown in `target`, a window made for it: its
+    /// open pages go along, as into a window it's carried to, and it opens there as a click opens it. One ⌘Z there
+    /// gives those pages back, closes what it opened and closes the window if that leaves it with no tabs.
+    private func showKept(_ id: UUID, alone: Bool, in target: BrowserWindowController) {
+        guard let mark = Library.shared.bookmark(id) else { return }
+        let ids = alone ? [id] : Library.shared.pinnedSplit(containing: id)?.ids ?? [id]
+        var came: [(tab: Tab, space: UUID)] = []
+        var splits: [TabManager.SplitPair] = []
+        let front = tabManager.selectedTab
+        // Sharing windows have the same pages (#162): nothing to bring over.
+        if target.tabManager.store !== tabManager.store {
+            let open = ids.compactMap { tabManager.bookmarkTab(for: $0) }
+            for pair in open.compactMap(tabManager.split(for:)) where !splits.contains(pair) { splits.append(pair) }
+            for id in ids {
+                guard let live = tabManager.bookmarkTab(for: id) else { continue }
+                came.append((live, live.spaceID))
+                if let live = tabManager.detachBookmarkTab(id) { target.tabManager.insertBookmarkTab(live, bookmarkID: id) }
+            }
+        }
+        if alone { target.tabManager.openBookmark(mark, alone: true) } else { target.openKept(mark) }
+        target.window?.makeKeyAndOrderFront(nil)
+        target.sidebarUndo.registerUndo(withTarget: target) { [weak self] target in
+            let source = self.flatMap { $0.windowClosed ? nil : $0 }
+            for id in ids {
+                guard let live = target.tabManager.bookmarkTab(for: id) else { continue }
+                if let source, let home = came.first(where: { $0.tab === live }), source.tabManager.bookmarkTab(for: id) == nil,
+                   let live = target.tabManager.detachBookmarkTab(id) {
+                    source.tabManager.insertBookmarkTab(live, bookmarkID: id, space: home.space)
+                } else {
+                    target.tabManager.close(live)
+                }
+            }
+            if let source {
+                splits.forEach(source.tabManager.restoreSplit)
+                if let front, came.contains(where: { $0.tab === front }), source.tabManager.tab(with: front.id) === front { source.tabManager.select(front) }
+                source.window?.makeKeyAndOrderFront(nil)
+            }
+            target.closeIfEmptied()
+        }
+        target.sidebarUndo.setActionName(String(localized: "Open in New Window", comment: "Undo action name, shown in the Edit menu as Undo Open in New Window."))
     }
 
     func listDragOverFavorites(at windowPoint: NSPoint?, carrying: TabManager.RowPage?) -> Bool {
@@ -5925,8 +5989,8 @@ extension BrowserWindowController {
     }
 
     /// Let go where `carried` showed: into another window, on a row's or tile's middle, in a grid, on a space's dot or
-    /// in a gap of this window's list. A pulled page leaves its split and lands as one change; a tab's, let go outside
-    /// every window, goes into a new one.
+    /// in a gap of this window's list. A pulled page leaves its split and lands as one change. Outside every window,
+    /// what's carried opens in a new one (`openInNewWindow`).
     private func dropped(_ page: TabManager.RowPage, at point: NSPoint, pulled: Bool) -> (handled: Bool, landing: NSView?) {
         guard let window, pulled || !tabManager.isPrivate else { return (false, nil) }
         if !pulled, let other = otherWindowForFavorite(at: point) { return (true, other.take(page.id, from: self, at: point)) }
@@ -5952,12 +6016,7 @@ extension BrowserWindowController {
             }
             return (true, nil)
         }
-        // A tab's page pulled out of every window: a window of its own there, as its pane goes by its strip.
-        if pulled, case .tab(let id) = page, let tab = tabManager.tab(with: id), canMovePaneOut(tab), !window.frame.contains(point),
-           !WindowManager.shared.controllers.contains(where: { $0.window?.frame.contains(point) == true }) {
-            movePaneToNewWindow(tab, at: point)
-            return (true, nil)
-        }
+        if isOutsideEveryWindow(point) { return (openInNewWindow(page, alone: pulled, at: point), shownView(of: page)) }
         guard isOverList(point) else { return (false, nil) }
         guard pulled else { return (true, dropOnList(page, to: nil, at: point)) }
         pullOut(page, toListAt: sidebar.list.dropTarget(at: point, allowsPinned: !tabManager.isPrivate))

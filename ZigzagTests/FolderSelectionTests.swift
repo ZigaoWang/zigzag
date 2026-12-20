@@ -325,7 +325,7 @@ struct FolderRowClickTests {
         func listDropFinished() {}
         func listSetNestedTabsCollapsed(_ tab: Tab, _ collapsed: Bool) {}
         func listSwitchSpaceDuringDrag(_ spaceID: UUID) {}
-        func listDropOutside(_ tabs: [Tab], at screenPoint: NSPoint) -> Bool { false }
+        func listDropOutside(_ page: TabManager.RowPage, tabs: [Tab], at screenPoint: NSPoint) -> Bool { false }
         func listMoveToWindow(_ tabs: [Tab], controller: BrowserWindowController, index: Int) -> Bool { false }
         func listMovePinnedToWindow(_ bookmarkID: UUID, controller: BrowserWindowController, to drop: SidebarDrop?, at screenPoint: NSPoint) -> NSView? { nil }
         func listDragOverFavorites(at windowPoint: NSPoint?, carrying: TabManager.RowPage?) -> Bool { false }

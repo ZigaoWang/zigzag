@@ -61,9 +61,9 @@ protocol SidebarListDelegate: AnyObject {
     func listSetNestedTabsCollapsed(_ tab: Tab, _ collapsed: Bool)
     /// While dragging, hovering a space's dot opens that space so the tab can be dropped into place.
     func listSwitchSpaceDuringDrag(_ spaceID: UUID)
-    /// Tabs dropped outside the window: onto another window's page, or anywhere else for a new one, in order. Returns
-    /// true if handled.
-    func listDropOutside(_ tabs: [Tab], at screenPoint: NSPoint) -> Bool
+    /// A row's item let go outside the window, with the tabs picked with it: tabs onto another window's page; anything
+    /// outside every window opens in a new one (`BrowserWindowController.openInNewWindow`). Returns true if handled.
+    func listDropOutside(_ page: TabManager.RowPage, tabs: [Tab], at screenPoint: NSPoint) -> Bool
     /// Tabs dropped into another window's sidebar at an index, in order. Returns true if handled.
     func listMoveToWindow(_ tabs: [Tab], controller: BrowserWindowController, index: Int) -> Bool
     /// A pinned page dropped into another window's sidebar at a point on screen. Returns the row it landed as.
@@ -3849,9 +3849,12 @@ final class SidebarListView: NSView {
             return landed
         }
 
-        // Onto another window's page, they go into that window; somewhere that isn't any Zigzag window, the tabs
-        // become a new window there.
-        if tab != nil, Self.window(at: mouse) !== window?.windowController, delegate?.listDropOutside(tabs, at: mouse) == true { return nil }
+        // Onto another window's page, tabs go into that window; somewhere that isn't any Zigzag window, the item opens
+        // in a new window there: tabs move to it, and a pinned page, carried alone, stays on its row.
+        if let page = tab.map({ TabManager.RowPage.tab($0.id) }) ?? Self.rowPage(drag.item), tab != nil || picked.count == 1,
+           Self.window(at: mouse) !== window?.windowController, delegate?.listDropOutside(page, tabs: tabs, at: mouse) == true {
+            return tab == nil ? rows[drag.item] : nil
+        }
 
         // Onto a space's dot: into that space, whichever one is showing. Several picked rows are one change.
         if let space = drag.hoverSpace {

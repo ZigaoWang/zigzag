@@ -674,9 +674,9 @@ final class TabManager {
         return tab
     }
 
-    /// A pinned page's or favorite's open page from another window, in the space you're in.
-    func insertBookmarkTab(_ tab: Tab, bookmarkID: UUID) {
-        tab.setSpace(currentSpaceID)
+    /// A pinned page's or favorite's open page from another window, in the space you're in (or `space`).
+    func insertBookmarkTab(_ tab: Tab, bookmarkID: UUID, space: UUID? = nil) {
+        tab.setSpace(space ?? currentSpaceID)
         adoptBookmarkTab(tab, bookmarkID: bookmarkID)
         if #available(macOS 15.4, *) { ExtensionCenter.tabOpened(tab) }
     }
@@ -702,19 +702,26 @@ final class TabManager {
     /// A tab from another window's list into this one at `index`, its page as it is, and shown (#167). Half of a
     /// split of two tabs brings the other half, and a page of a tile group the rest of it: they arrive as one, still
     /// side by side, so a group is never in two windows. A split with a pinned page stays there, and the tab leaves
-    /// it. Returns the pages that came, each with its place among the other window's tabs as extensions count them.
+    /// it. `alone`: it leaves its split or group and comes by itself. `rejoining`: the split it left this window
+    /// for, which it's back in if the rest is still as it was. Returns the pages that came, each with its place among
+    /// the other window's tabs as extensions count them.
     @discardableResult
-    func take(_ tab: Tab, from other: TabManager, at index: Int) -> [(tab: Tab, from: Int)] {
+    func take(_ tab: Tab, from other: TabManager, at index: Int, alone: Bool = false, rejoining left: SplitPair? = nil) -> [(tab: Tab, from: Int)] {
         guard other !== self, other.store !== store, !tab.isClosed, tab.bookmarkID == nil, other.tab(with: tab.id) === tab else { return [] }
         let pair = other.split(for: tab)
         let panes = other.panes(of: tab)
-        let together = pair != nil && panes.count == pair?.count && panes.allSatisfy { $0.bookmarkID == nil }
+        let together = !alone && pair != nil && panes.count == pair?.count && panes.allSatisfy { $0.bookmarkID == nil }
         let pages = together ? panes : [tab]
         let places = pages.map { page in other.tabsForExtensions.firstIndex { $0 === page } ?? 0 }
         pages.forEach { other.release($0, toWindow: true) }
         // Each in at the same place, last first, so they keep their order.
         for page in pages.reversed() { insert(page, at: index) }
         if together, let pair { restoreSplit(pair) }
+        if let left {
+            rejoin(tab, was: tab.id, in: left, space: tab.spaceID)
+            structureChanged()
+            selectionChanged()
+        }
         return Array(zip(pages, places))
     }
 
@@ -1227,7 +1234,8 @@ final class TabManager {
 
     /// Opens the bookmark's live tab, creating it on first use. A page of a pinned split or group opens with the
     /// rest of it, side by side again as it was laid out. `closed`: it closed there, and comes back as it was (#549).
-    func openBookmark(_ bookmark: Bookmark, reopening closed: ClosedTab? = nil) {
+    /// `alone`: just this page, whatever it's kept beside.
+    func openBookmark(_ bookmark: Bookmark, reopening closed: ClosedTab? = nil, alone: Bool = false) {
         // A magnet link has no page: it goes where a clicked one does, and no tab is made.
         if bookmark.url.scheme?.lowercased() == "magnet" {
             if !isPrivate { LiveFolders.shared.markRead(bookmark: bookmark.id) }
@@ -1237,7 +1245,7 @@ final class TabManager {
         let tab = liveTab(for: bookmark, reopening: closed)
         // Its kept split opens whole, unless that's what is on screen already.
         let shown = Set((split(for: tab)?.ids ?? []).compactMap { self.tab(with: $0)?.bookmarkID })
-        if let pinned = Library.shared.pinnedSplit(containing: bookmark.id), shown != Set(pinned.ids) || split(for: tab)?.count != pinned.ids.count {
+        if !alone, let pinned = Library.shared.pinnedSplit(containing: bookmark.id), shown != Set(pinned.ids) || split(for: tab)?.count != pinned.ids.count {
             let marks = pinned.ids.compactMap { Library.shared.bookmark($0) }
             if marks.count == pinned.ids.count {
                 let pages = marks.map { liveTab(for: $0) }

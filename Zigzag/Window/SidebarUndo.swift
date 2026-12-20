@@ -292,18 +292,11 @@ extension BrowserWindowController {
         }
     }
 
-    /// A pane dragged by its strip out of every window: it leaves its group, which closes up here, into a new window
-    /// where it was let go.
+    /// A pane dragged by its strip out of every window: its page alone opens in a new window where it was let go, as
+    /// ⌥-dragged out by its part of the row or tile (`openInNewWindow`).
     func movePaneToNewWindow(_ tab: Tab, at screenPoint: NSPoint) {
         guard canMovePaneOut(tab) else { return }
-        let target = WindowManager.shared.newWindow(spaceID: tab.spaceID, showCommandBar: false)
-        if let window = target.window {
-            var frame = window.frame
-            frame.origin = NSPoint(x: screenPoint.x - 120, y: screenPoint.y - frame.height + 40)
-            window.setFrame(frame, display: true)
-        }
-        leaveSplit(.tab(tab.id))
-        move([tab], to: target, at: 0)
+        openInNewWindow(.tab(tab.id), alone: true, at: screenPoint)
     }
 
     // MARK: Icons
