@@ -76,19 +76,11 @@ protocol SidebarListDelegate: AnyObject {
     func listMoveBookmark(_ id: UUID, to index: Int, in spaceID: UUID)
     /// A tab or bookmark dragged over the favorites grid (nil: it's not over this window). Returns true while it's
     /// over the grid.
-    func listDragOverFavorites(at windowPoint: NSPoint?, carrying: TabManager.SplitSide?) -> Bool
-    /// A tab dropped on another tab's middle: the two open side by side.
-    func listSplit(_ tab: Tab, with other: Tab, otherOnRight: Bool)
-    /// A tab or pinned page dropped on a split's row joins it as a third or fourth page (`TabManager.joining`).
-    func listJoinSplit(_ page: TabManager.RowPage, onto target: TabManager.RowPage, onRight: Bool)
+    func listDragOverFavorites(at windowPoint: NSPoint?, carrying: TabManager.RowPage?) -> Bool
+    /// A page dropped on the middle of another's row: side by side, or into its split (`TabManager.middleDrop`).
+    func listDropOnMiddle(_ page: TabManager.RowPage, onto target: TabManager.RowPage, onRight: Bool)
     /// ⇧-clicked a part of the row of the pages on screen: that pane zooms over the rest, or goes back (#160).
     func listZoomPane(_ tab: Tab)
-    /// A tab dropped on a pinned page's middle: a pinned split.
-    func listPinSplit(_ tab: Tab, onto bookmarkID: UUID, tabOnRight: Bool)
-    /// A pinned page dropped on a tab's middle: a split of tabs.
-    func listUnpinSplit(_ bookmarkID: UUID, onto tab: Tab, pinnedOnRight: Bool)
-    /// A pinned page dropped on another pinned page's middle: a pinned split.
-    func listJoinPinned(_ bookmarkID: UUID, onto targetID: UUID, onRight: Bool)
     /// Tabs and pinned pages dropped on the favorites grid: each a favorite, open or not, in order where the grid
     /// showed; on a favorite's middle, the dragged one alone joins it. Returns true if the grid took them.
     func listDropOnFavorites(_ items: [SidebarItem], dragged: SidebarItem) -> Bool
@@ -2874,18 +2866,8 @@ final class SidebarListView: NSView {
         return target(at: y, allowsPinned: manager?.isPrivate == false, carried: drag.carried)
     }
 
-    /// The row as one side of a split drop (see TabManager.canSplit); nil for rows that aren't a page.
-    private func splitSide(of item: SidebarItem) -> TabManager.SplitSide? {
-        guard let manager else { return nil }
-        switch item {
-        case .tab(let id): return manager.tab(with: id).map(manager.splitSide(of:))
-        case .bookmark(let id): return manager.splitSide(ofBookmark: id)
-        default: return nil
-        }
-    }
-
-    /// The row as a page a split's row can take, or be: a tab's or a pinned page's.
-    private static func rowPage(_ item: SidebarItem) -> TabManager.RowPage? {
+    /// The row as a page a middle drop carries or lands on: a tab's or a pinned page's.
+    static func rowPage(_ item: SidebarItem) -> TabManager.RowPage? {
         switch item {
         case .tab(let id): .tab(id)
         case .bookmark(let id): .pinned(id)
@@ -2893,27 +2875,9 @@ final class SidebarListView: NSView {
         }
     }
 
-    /// Whether the row shows a split, of tabs or of pinned pages: a drop on it joins that split, never makes one.
-    private func isSplitRow(_ item: SidebarItem) -> Bool {
-        switch item {
-        case .tab(let id): manager?.tab(with: id).flatMap { manager?.split(for: $0) } != nil
-        case .bookmark(let id): Library.shared.pinnedSplit(containing: id) != nil
-        default: false
-        }
-    }
-
     private func canSplit(_ carried: SidebarItem, onto target: SidebarItem) -> Bool {
-        guard carried != target, let a = splitSide(of: carried), let b = splitSide(of: target) else { return false }
-        // Onto a split's row, a tab's or a pinned one's: joins it, up to four pages.
-        if isSplitRow(target), let manager, let page = Self.rowPage(carried), let onto = Self.rowPage(target) {
-            return manager.joining(page, onto: onto, onRight: true) != nil || manager.joining(page, onto: onto, onRight: false) != nil
-        }
-        // Pinned pages are shared by every window, so a private one makes no pinned splits and takes none apart.
-        if manager?.isPrivate == true {
-            if case .bookmark = carried { return false }
-            if case .bookmark = target { return false }
-        }
-        return TabManager.canSplit(a, onto: b)
+        guard let manager, let page = Self.rowPage(carried), let onto = Self.rowPage(target) else { return false }
+        return manager.middleDrop(page, onto: onto, onRight: true) != nil || manager.middleDrop(page, onto: onto, onRight: false) != nil
     }
 
     /// The row whose middle band the pointer is on: most of a row's height, so it's easy to hit and holds still. Its
@@ -3273,7 +3237,7 @@ final class SidebarListView: NSView {
         let hit = Self.list(at: mouse)
         let inWindow = Self.window(at: mouse) === window.windowController
         // One page alone can split a favorite. A picked page set only lands as favorite cards.
-        let favoriteSplit = drag.together.count == 1 ? splitSide(of: drag.item) : nil
+        let favoriteSplit = drag.together.count == 1 ? Self.rowPage(drag.item) : nil
 
         // Another window's list shows where the row would land there: a tab, a pinned page, a favorite or a picked
         // folder, among its pinned rows or its tabs. Over its favorites grid, a page or tab is taken as a favorite
@@ -3522,7 +3486,7 @@ final class SidebarListView: NSView {
         }
         // The cards are their own scroll view and their own drop target: over them the wheel scrolls that grid, and
         // the list underneath does not move.
-        let favoriteSplit = drag.together.count == 1 ? splitSide(of: drag.item) : nil
+        let favoriteSplit = drag.together.count == 1 ? Self.rowPage(drag.item) : nil
         let overCards = delegate?.listDragOverFavorites(at: windowPoint, carrying: favoriteSplit) ?? false
         if overCards || favoritesGrid(at: windowPoint) != nil {
             if let grid = favoritesGrid(at: windowPoint) { scrollGrid(grid, by: delta) }
@@ -3762,29 +3726,13 @@ final class SidebarListView: NSView {
             return controller.listMovePinnedSetToWindow(pickedForWindow, from: source)
         }
 
-        // Onto the middle of a tab's or pinned page's row: the two open side by side. The pair takes the kind of the
-        // row it was dropped on, so it shows once: on a pinned page, a pinned split; on a tab, a split among tabs.
-        if let split = drag.splitTarget {
-            let ontoTab = manager.tab(with: split.id)
-            // Onto a split's row: it joins that split, among tabs or among the pinned pages.
-            let onto: SidebarItem = ontoTab == nil ? .bookmark(split.id) : .tab(split.id)
-            if isSplitRow(onto), let page = Self.rowPage(drag.item), let target = Self.rowPage(onto) {
-                delegate?.listJoinSplit(page, onto: target, onRight: split.onRight)
-                if let tab { return landingView(for: tab) }
-                return rows[onto]
-            }
-            if let tab {
-                if let ontoTab { delegate?.listSplit(ontoTab, with: tab, otherOnRight: split.onRight) } else { delegate?.listPinSplit(tab, onto: split.id, tabOnRight: split.onRight) }
-                return landingView(for: tab)
-            }
-            if case .bookmark(let id) = drag.item, let ontoTab {
-                delegate?.listUnpinSplit(id, onto: ontoTab, pinnedOnRight: split.onRight)
-                return row(for: ontoTab)
-            }
-            if case .bookmark(let id) = drag.item {
-                delegate?.listJoinPinned(id, onto: split.id, onRight: split.onRight)
-                return rows[.bookmark(split.id)]
-            }
+        // Onto the middle of a tab's or pinned page's row: the two open side by side, or the page joins the split
+        // there. The result takes the kind of the row it was dropped on, so it shows once.
+        if let split = drag.splitTarget, let page = Self.rowPage(drag.item) {
+            let onto: SidebarItem = manager.tab(with: split.id) == nil ? .bookmark(split.id) : .tab(split.id)
+            if let target = Self.rowPage(onto) { delegate?.listDropOnMiddle(page, onto: target, onRight: split.onRight) }
+            if let tab { return landingView(for: tab) }
+            return rows[onto]
         }
 
         // Onto another window's favorites grid: that window makes it a favorite where its bar showed.

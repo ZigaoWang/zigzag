@@ -453,8 +453,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             self.favoriteDropWindow = other
             other?.sidebar.list.externalHover(at: point, allowsPinned: true, carrying: .bookmark(favorite.id))
             // Over the pinned tiles, it would be pinned there (#539).
-            let carrying = TabManager.SplitSide(kind: .favorite, inSplit: Library.shared.pinnedSplit(containing: favorite.id) != nil)
-            let overTiles = self.dragOverPinnedTiles(at: other == nil ? window.convertPoint(fromScreen: point) : nil, carrying: carrying)
+            let overTiles = self.dragOverPinnedTiles(at: other == nil ? window.convertPoint(fromScreen: point) : nil, carrying: .pinned(favorite.id))
             let over = other == nil && !overTiles && !self.tabManager.isPrivate && self.isOverList(point)
             self.sidebar.list.externalHover(at: over ? point : nil, allowsPinned: true)
             self.favoriteSpring(at: other == nil ? window.convertPoint(fromScreen: point) : nil)
@@ -489,13 +488,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             self.favoriteDragOrigin = nil
             self.listDropFinished()
         }
-        sidebar.favorites.onJoin = { [weak self] favorite, targetID, onRight in
-            guard let self, !self.tabManager.isPrivate else { return }
-            self.pageChange(String(localized: "Split View", comment: "Undo action name, shown in the Edit menu as Undo Split View.")) { [tabManager = self.tabManager] in
-                Library.shared.joinFavorite(favorite, onto: targetID, onRight: onRight)
-                tabManager.openBookmark(favorite)
-            }
-        }
+        wireMiddleDrops(sidebar.favorites)
         sidebar.favorites.onReorder = { [weak self] favorite, index in
             guard let self, !self.tabManager.isPrivate else { return }
             self.pageChange(String(localized: "Move Favorite", comment: "Undo action name, shown in the Edit menu as Undo Move Favorite.")) { Library.shared.moveFavorite(favorite.id, to: index) }
@@ -4507,30 +4500,6 @@ extension BrowserWindowController: SidebarDelegate {
         pageChange(SavePath.unsaveName, puttingBack: !Library.shared.isFavorite(bookmarkID)) { [tabManager] in tabManager.unbookmark(bookmarkID, toIndex: index) }
     }
 
-    /// A tab dropped on a pinned page: the two become one pinned split where the pinned page is, open side by side.
-    func listPinSplit(_ tab: Tab, onto bookmarkID: UUID, tabOnRight: Bool) {
-        guard !tabManager.isPrivate, tabManager.canPin(tab, keepingGroup: false) else { return }
-        pageChange(String(localized: "Split View", comment: "Undo action name, shown in the Edit menu as Undo Split View.")) { [tabManager] in tabManager.pinSplit(tab, with: bookmarkID, tabOnRight: tabOnRight) }
-    }
-
-    /// A pinned page dropped on another: the two become one pinned split, open side by side.
-    func listJoinPinned(_ bookmarkID: UUID, onto targetID: UUID, onRight: Bool) {
-        guard !tabManager.isPrivate else { return }
-        pageChange(String(localized: "Split View", comment: "Undo action name, shown in the Edit menu as Undo Split View.")) { [tabManager] in tabManager.joinPinned(bookmarkID, onto: targetID, onRight: onRight) }
-    }
-
-    /// A pinned page dropped on a tab: it comes down among the tabs, beside that one, and the two open side by side.
-    func listUnpinSplit(_ bookmarkID: UUID, onto tab: Tab, pinnedOnRight: Bool) {
-        guard !tabManager.isPrivate else { return }
-        pageChange(String(localized: "Split View", comment: "Undo action name, shown in the Edit menu as Undo Split View.")) { [tabManager] in
-            // From another space: into the tab's first, so the two end up side by side where the tab is.
-            if Library.shared.spaceID(ofBookmark: bookmarkID) != tab.spaceID { Library.shared.moveBookmark(bookmarkID, to: Int.max, in: tab.spaceID) }
-            let index = tabManager.tabs(in: tab.spaceID).firstIndex { $0 === tab }.map { $0 + 1 }
-            if let unpinned = tabManager.unbookmark(bookmarkID, toIndex: index) {
-                tabManager.makeSplit(tab, with: unpinned, otherOnRight: pinnedOnRight)
-            }
-        }
-    }
     /// New Tab from the + menu, and ⌘T in the panel: with the panel out its own bar opens over the screen, so the
     /// window behind never comes forward (#560). Otherwise it's the window's bar, as ever.
     func listNewTab() {
@@ -5330,14 +5299,14 @@ extension BrowserWindowController: SidebarDelegate {
         return true
     }
 
-    func listDragOverFavorites(at windowPoint: NSPoint?, carrying: TabManager.SplitSide?) -> Bool {
+    func listDragOverFavorites(at windowPoint: NSPoint?, carrying: TabManager.RowPage?) -> Bool {
         let overTiles = dragOverPinnedTiles(at: windowPoint, carrying: carrying)
         let over = dragOverFavoritesGrid(at: overTiles ? nil : windowPoint, carrying: carrying)
         return overTiles || over
     }
 
     /// Carried over the favorites' tiles, or the band where the first would go.
-    func dragOverFavoritesGrid(at windowPoint: NSPoint?, carrying: TabManager.SplitSide?) -> Bool {
+    func dragOverFavoritesGrid(at windowPoint: NSPoint?, carrying: TabManager.RowPage?) -> Bool {
         let favorites = sidebar.favorites
         // Favorites are shared by every window: a private one doesn't change them.
         guard let windowPoint, !tabManager.isPrivate else {
@@ -5367,16 +5336,7 @@ extension BrowserWindowController: SidebarDelegate {
         let split = items.count == 1 ? sidebar.favorites.splitTarget : nil
         sidebar.favorites.isDropTarget = false
         if let split {
-            // A pinned page not loaded yet opens as part of the change, so ⌘Z puts it back unloaded.
-            pageChange(String(localized: "Split View", comment: "Undo action name, shown in the Edit menu as Undo Split View.")) { [weak self] in
-                guard let self else { return }
-                let tab: Tab? = switch dragged {
-                case .tab(let id): tabManager.tab(with: id)
-                case .bookmark(let id): Library.shared.bookmark(id).map(tabManager.pageTab(for:))
-                default: nil
-                }
-                if let tab { joinFavoriteWithUndo(tab, onto: split.id, onRight: split.onRight) }
-            }
+            if let page = SidebarListView.rowPage(dragged) { dropOnMiddle(page, onto: .pinned(split.id), onRight: split.onRight) }
             return true
         }
         // Each a tile after the one before (a split's two pages make one), in list order.
@@ -5508,13 +5468,7 @@ extension BrowserWindowController: SidebarDelegate {
         }
     }
 
-    func listSplit(_ tab: Tab, with other: Tab, otherOnRight: Bool) { splitWithUndo(tab, with: other, otherOnRight: otherOnRight) }
-    func listJoinSplit(_ page: TabManager.RowPage, onto target: TabManager.RowPage, onRight: Bool) {
-        guard let kind = tabManager.joining(page, onto: target, onRight: onRight) else { return }
-        pageChange(String(localized: "Split View", comment: "Undo action name, shown in the Edit menu as Undo Split View.")) { [tabManager] in
-            tabManager.join(page, onto: target, kind)
-        }
-    }
+    func listDropOnMiddle(_ page: TabManager.RowPage, onto target: TabManager.RowPage, onRight: Bool) { dropOnMiddle(page, onto: target, onRight: onRight) }
     func listZoomPane(_ tab: Tab) { toggleZoom(tab) }
 
     func listDragOverPage(at windowPoint: NSPoint?, item: SidebarItem) {
@@ -6037,6 +5991,12 @@ extension BrowserWindowController {
         }
     }
 
+    /// A grid of tiles asks the one rule whether a middle takes the page carried, and hands the drop to it.
+    fileprivate func wireMiddleDrops(_ grid: FavoritesView) {
+        grid.canJoin = { [weak self] page, target, onRight in self?.tabManager.middleDrop(page, onto: .pinned(target), onRight: onRight) != nil }
+        grid.onJoin = { [weak self] page, target, onRight in self?.dropOnMiddle(.pinned(page.id), onto: .pinned(target), onRight: onRight) }
+    }
+
     /// A tile does what its row does: click, ×, right-click and drag.
     fileprivate func wirePinnedTiles() {
         let grid = sidebar.pinnedTiles
@@ -6044,7 +6004,7 @@ extension BrowserWindowController {
         grid.onClose = { [weak self] page in self?.unloadPinnedTile(page.id) }
         grid.onMenu = { [weak self] page in self?.listMenu(for: .bookmark(page.id)) }
         grid.onReorder = { [weak self] page, slot in self?.movePinnedTile(page.id, toSlot: slot) }
-        grid.onJoin = { [weak self] page, target, onRight in self?.listJoinPinned(page.id, onto: target, onRight: onRight) }
+        wireMiddleDrops(grid)
         grid.onDragMove = { [weak self] page, point in self?.pinnedTileMoved(page, to: point) ?? false }
         grid.onDrop = { [weak self] page, point in self?.pinnedTileDropped(page, at: point) ?? (false, nil) }
         grid.onDragEnd = { [weak self] cancelled in self?.pinnedTileDragEnded(cancelled: cancelled) }
@@ -6089,7 +6049,7 @@ extension BrowserWindowController {
     }
 
     /// Carried over the pinned tiles: a bar shows where it lands, a tile's middle offers a split.
-    func dragOverPinnedTiles(at windowPoint: NSPoint?, carrying: TabManager.SplitSide?) -> Bool {
+    func dragOverPinnedTiles(at windowPoint: NSPoint?, carrying: TabManager.RowPage?) -> Bool {
         let grid = sidebar.pinnedTiles
         guard let windowPoint, !tabManager.isPrivate, !grid.isHidden, grid.window != nil else {
             grid.isDropTarget = false
@@ -6113,11 +6073,7 @@ extension BrowserWindowController {
         guard !tabManager.isPrivate else { return false }
         let space = tabManager.currentSpaceID
         if let split {
-            switch dragged {
-            case .tab(let id): if let tab = tabManager.tab(with: id) { listPinSplit(tab, onto: split.id, tabOnRight: split.onRight) }
-            case .bookmark(let id): listJoinPinned(id, onto: split.id, onRight: split.onRight)
-            default: break
-            }
+            if let page = SidebarListView.rowPage(dragged) { dropOnMiddle(page, onto: .pinned(split.id), onRight: split.onRight) }
             return true
         }
         let moving = Set(items.flatMap { item -> [UUID] in
@@ -6146,8 +6102,12 @@ extension BrowserWindowController {
 
     /// A favorite let go over the pinned tiles: pinned where the bar is; it leaves Favorites.
     private func dropFavoriteOnPinnedTiles(_ favorite: Bookmark) -> NSView? {
-        let slot = sidebar.pinnedTiles.dropIndex
+        let slot = sidebar.pinnedTiles.dropIndex, split = sidebar.pinnedTiles.splitTarget
         sidebar.pinnedTiles.isDropTarget = false
+        if let split {
+            dropOnMiddle(.pinned(favorite.id), onto: .pinned(split.id), onRight: split.onRight)
+            return sidebar.pinnedTiles.tile(for: favorite.id)
+        }
         let space = tabManager.currentSpaceID
         let index = pinnedIndex(forTile: slot, moving: [])
         pageChange(SavePath.saveName) {
@@ -6166,8 +6126,7 @@ extension BrowserWindowController {
         favoriteDropWindow = other
         other?.sidebar.list.externalHover(at: point, allowsPinned: true)
         let local = window.convertPoint(fromScreen: point)
-        let carrying = TabManager.SplitSide(kind: .pinned, inSplit: Library.shared.pinnedSplit(containing: page.id) != nil)
-        let overFavorites = dragOverFavoritesGrid(at: other == nil ? local : nil, carrying: carrying)
+        let overFavorites = dragOverFavoritesGrid(at: other == nil ? local : nil, carrying: .pinned(page.id))
         let over = other == nil && !overFavorites && isOverList(point)
         sidebar.list.externalHover(at: over ? point : nil, allowsPinned: true)
         favoriteSpring(at: other == nil ? local : nil)

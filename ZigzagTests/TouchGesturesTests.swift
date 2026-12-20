@@ -2848,13 +2848,9 @@ final class TouchListHost: SidebarListDelegate {
     func listMoveToWindow(_ tabs: [Tab], controller: BrowserWindowController, index: Int) -> Bool { false }
     func listMovePinnedToWindow(_ bookmarkID: UUID, controller: BrowserWindowController, to drop: SidebarDrop?, at screenPoint: NSPoint) -> NSView? { nil }
     func listMoveBookmark(_ id: UUID, to index: Int, in spaceID: UUID) {}
-    func listDragOverFavorites(at windowPoint: NSPoint?, carrying: TabManager.SplitSide?) -> Bool { false }
-    func listSplit(_ tab: Tab, with other: Tab, otherOnRight: Bool) {}
-    func listJoinSplit(_ page: TabManager.RowPage, onto target: TabManager.RowPage, onRight: Bool) {}
+    func listDragOverFavorites(at windowPoint: NSPoint?, carrying: TabManager.RowPage?) -> Bool { false }
+    func listDropOnMiddle(_ page: TabManager.RowPage, onto target: TabManager.RowPage, onRight: Bool) {}
     func listZoomPane(_ tab: Tab) {}
-    func listPinSplit(_ tab: Tab, onto bookmarkID: UUID, tabOnRight: Bool) {}
-    func listUnpinSplit(_ bookmarkID: UUID, onto tab: Tab, pinnedOnRight: Bool) {}
-    func listJoinPinned(_ bookmarkID: UUID, onto targetID: UUID, onRight: Bool) {}
     func listDropOnFavorites(_ items: [SidebarItem], dragged: SidebarItem) -> Bool { false }
     func listFavoriteTile(for bookmarkID: UUID) -> NSView? { nil }
     func listDragOverPage(at windowPoint: NSPoint?, item: SidebarItem) {}

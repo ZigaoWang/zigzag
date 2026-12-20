@@ -1369,7 +1369,6 @@ final class SidebarView: NSView {
         NotificationCenter.default.addObserver(self, selector: #selector(favoritesScrolled), name: NSView.boundsDidChangeNotification, object: favoritesScroll.contentView)
         favorites.onHeightChange = { [weak self] in self?.needsLayout = true }
         // Inside the favorites' grid, so the two scroll as one.
-        pinnedTiles.kind = .pinned
         pinnedTiles.isHidden = true
         pinnedTiles.onHeightChange = { [weak self] in self?.needsLayout = true }
         pinnedLine.isHidden = true

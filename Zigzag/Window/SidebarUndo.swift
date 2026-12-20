@@ -129,12 +129,19 @@ extension BrowserWindowController {
     /// New Split View (#931): `page` into the split of tabs `current` is in as its next page, up to four; otherwise
     /// beside `current` as Open in Split View puts it.
     func splitBeside(_ current: Tab, with page: Tab) {
-        guard tabManager.split(for: current) != nil, let kind = tabManager.joining(page, onto: current, onRight: true) else {
+        guard tabManager.split(for: current) != nil, tabManager.middleDrop(.tab(page.id), onto: .tab(current.id), onRight: true) != nil else {
             splitWithUndo(current, with: page)
             return
         }
+        dropOnMiddle(.tab(page.id), onto: .tab(current.id), onRight: true)
+    }
+
+    /// A page dropped on the middle of another's row or tile, wherever each is kept (`TabManager.middleDrop`): the
+    /// two side by side, or the page joins the split there, kept where the target is. One ⌘Z.
+    func dropOnMiddle(_ page: TabManager.RowPage, onto target: TabManager.RowPage, onRight: Bool) {
+        guard tabManager.middleDrop(page, onto: target, onRight: onRight) != nil else { return }
         pageChange(String(localized: "Split View", comment: "Undo action name, shown in the Edit menu as Undo Split View.")) { [tabManager] in
-            tabManager.tile(page, beside: current, kind)
+            tabManager.dropOnMiddle(page, onto: target, onRight: onRight)
         }
     }
 
@@ -299,12 +306,6 @@ extension BrowserWindowController {
     func favoriteWithUndo(_ tab: Tab, at index: Int? = nil) {
         guard tabManager.canPin(tab, keepingGroup: false) else { return }
         pageChange(String(localized: "Add to Favorites", comment: "Undo action name, shown in the Edit menu as Undo Add to Favorites.")) { [tabManager] in tabManager.favoriteTab(tab, at: index) }
-    }
-
-    /// A tab or pinned page dropped on a favorite's middle: the two become one favorite, side by side.
-    func joinFavoriteWithUndo(_ tab: Tab, onto favoriteID: UUID, onRight: Bool) {
-        guard tabManager.canPin(tab, keepingGroup: false) else { return }
-        pageChange(String(localized: "Split View", comment: "Undo action name, shown in the Edit menu as Undo Split View.")) { [tabManager] in tabManager.joinFavorite(tab, onto: favoriteID, onRight: onRight) }
     }
 
     /// A favorite back to a regular tab in a space's list (nil: the space you're in).

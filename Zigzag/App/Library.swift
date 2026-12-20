@@ -1320,19 +1320,6 @@ final class Library {
         commit()
     }
 
-    /// A page (a favorite, or one becoming one) joins the favorite `targetID`: the two become one split favorite where
-    /// that favorite's tile is, the page on the right or the left. The page is then that favorite's profile's.
-    func joinFavorite(_ page: Bookmark, onto targetID: UUID, onRight: Bool) {
-        guard let target = favorites.first(where: { $0.id == targetID }), page.id != targetID else { return }
-        let (left, right) = onRight ? (target, page) : (page, target)
-        let profile = profileID(ofFavorite: targetID)
-        favoriteSplits.removeAll { $0.contains(left.id) || $0.contains(right.id) }
-        arrangeFavorites(Self.placing([left.id, right.id], at: targetID, in: favorites(in: profile).map(\.id)), adding: [page], in: profile)
-        favoriteSplits.append(PinnedSplit(left: left.id, right: right.id))
-        tidyFavorites()
-        commit()
-    }
-
     /// Moves a favorite (and its split's other page with it) to a tile's place.
     func moveFavorite(_ id: UUID, to slot: Int) {
         guard isFavorite(id) else { return }
@@ -2437,42 +2424,54 @@ final class Library {
         commit()
     }
 
-    /// Moves a pinned page beside another of the same space as a pinned split, in that one's place and folder.
-    func joinPinned(_ id: UUID, beside pinnedID: UUID, onRight: Bool) {
-        guard let s = spaces.firstIndex(where: { $0.bookmarks.contains { $0.id == pinnedID } }),
-              let page = spaces[s].bookmarks.first(where: { $0.id == id }) else { return }
-        removePages([id], at: s)
-        for f in (spaces[s].folders ?? []).indices { spaces[s].folders?[f].bookmarkIDs.removeAll { $0 == id } }
-        pinBeside(page, pinnedID, onRight: onRight)
-    }
-
-    /// Pins a new page beside a pinned one as a pinned split, in its place and its folder.
-    func pinBeside(_ page: Bookmark, _ pinnedID: UUID, onRight: Bool) {
-        guard let s = spaces.firstIndex(where: { $0.bookmarks.contains { $0.id == pinnedID } }),
-              let at = spaces[s].bookmarks.firstIndex(where: { $0.id == pinnedID }) else { return }
-        insertPages([page], at: s, at: onRight ? at + 1 : at)
-        spaces[s].pinnedSplits = (spaces[s].pinnedSplits ?? []) + [onRight ? PinnedSplit(left: pinnedID, right: page.id) : PinnedSplit(left: page.id, right: pinnedID)]
-        // The split's right page follows its left one into the folder.
-        if !onRight, let f = spaces[s].folders?.firstIndex(where: { $0.bookmarkIDs.contains(pinnedID) }),
-           let i = spaces[s].folders?[f].bookmarkIDs.firstIndex(of: pinnedID) {
-            spaces[s].folders?[f].bookmarkIDs[i] = page.id
+    /// A page beside the kept page `targetID` (a pinned page or a favorite), or into the split or group it's in, where
+    /// `drop` puts it. The page is new or kept anywhere; it ends up kept where the target is: after the target's pages
+    /// in its space and folder, or in its tile among its profile's favorites.
+    func joinKept(_ page: Bookmark, onto targetID: UUID, _ drop: TabManager.MiddleDrop) {
+        guard page.id != targetID, pinnedSplit(containing: page.id) == nil, !isLivePage(targetID) else { return }
+        let old = pinnedSplit(containing: targetID)
+        let layout: TabManager.SplitPair?
+        switch drop {
+        case .pair(let onRight):
+            layout = old != nil ? nil : onRight ? TabManager.SplitPair(left: targetID, right: page.id) : TabManager.SplitPair(left: page.id, right: targetID)
+        case .grow(let kind):
+            layout = old?.layout.adding(page.id, kind)
         }
-        tidyFolders(s)
-        commit()
-    }
-
-    /// A page into the pinned split `targetID` is in, where `drop` puts it (`SplitPair.adding`), after the split's
-    /// pages and in its folder: a new page, or one pinned on its own in that space.
-    func joinPinnedSplit(_ page: Bookmark, onto targetID: UUID, _ drop: TileDrop.Kind) {
-        guard let s = spaces.firstIndex(where: { $0.pinnedSplits?.contains { $0.contains(targetID) } == true }),
-              let i = spaces[s].pinnedSplits?.firstIndex(where: { $0.contains(targetID) }),
-              let grown = spaces[s].pinnedSplits?[i].layout.adding(page.id, drop) else { return }
-        removePages([page.id], at: s)
-        for f in (spaces[s].folders ?? []).indices { spaces[s].folders?[f].bookmarkIDs.removeAll { $0 == page.id } }
-        let after = spaces[s].bookmarks.lastIndex { grown.contains($0.id) }.map { $0 + 1 } ?? spaces[s].bookmarks.count
-        insertPages([page], at: s, at: after)
-        if let f = spaces[s].folders?.firstIndex(where: { $0.bookmarkIDs.contains(targetID) }) { spaces[s].folders?[f].bookmarkIDs.append(page.id) }
-        spaces[s].pinnedSplits?[i] = PinnedSplit(layout: grown)
+        guard let layout else { return }
+        let grown = PinnedSplit(layout: layout)
+        if isFavorite(targetID) {
+            let profile = profileID(ofFavorite: targetID)
+            for s in spaces.indices { removePages([page.id], at: s); tidyFolders(s) }
+            favoriteSplits.removeAll { $0.contains(targetID) }
+            arrangeFavorites(Self.placing(grown.ids, at: old?.left ?? targetID, in: favorites(in: profile).map(\.id)), adding: [page], in: profile)
+            favoriteSplits.append(grown)
+            tidyFavorites()
+            commit()
+            return
+        }
+        guard let s = spaces.firstIndex(where: { $0.bookmarks.contains { $0.id == targetID } }) else { return }
+        if isFavorite(page.id) {
+            favorites.removeAll { $0.id == page.id }
+            directory.assign(favorite: page.id, to: Profile.defaultID)
+        }
+        for other in spaces.indices {
+            removePages([page.id], at: other)
+            for f in (spaces[other].folders ?? []).indices { spaces[other].folders?[f].bookmarkIDs.removeAll { $0 == page.id } }
+            if other != s { tidyFolders(other) }
+        }
+        // In the list its pages sit in the split's order, where the target's first page is.
+        let first = spaces[s].bookmarks.firstIndex { layout.contains($0.id) } ?? spaces[s].bookmarks.count
+        let after = spaces[s].bookmarks.lastIndex { layout.contains($0.id) }.map { $0 + 1 } ?? first
+        insertPages([page], at: s, at: layout.left == page.id ? first : after)
+        if let f = spaces[s].folders?.firstIndex(where: { $0.bookmarkIDs.contains(targetID) }) {
+            // A folder names a split by its first page.
+            if layout.left == page.id, let i = spaces[s].folders?[f].bookmarkIDs.firstIndex(of: targetID) {
+                spaces[s].folders?[f].bookmarkIDs[i] = page.id
+            } else {
+                spaces[s].folders?[f].bookmarkIDs.append(page.id)
+            }
+        }
+        spaces[s].pinnedSplits = (spaces[s].pinnedSplits ?? []).filter { !$0.contains(targetID) } + [grown]
         tidyFolders(s)
         commit()
     }

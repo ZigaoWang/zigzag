@@ -9,8 +9,6 @@ final class FavoritesView: NSView {
     /// The page of the tile under the pointer, the part of a split or group one; nil when the pointer leaves a tile.
     var onHoverPage: ((Bookmark?, NSView) -> Void)?
     private var tiles: [FavoriteTile] = []
-    /// What its tiles are: favorites, or the space's pinned pages shown as tiles (#539).
-    var kind: TabManager.SplitSide.Kind = .favorite
     /// A grid laid out inside this one, below its tiles (#539): drops and drags here keep to the tiles' own area.
     weak var below: NSView?
     /// The tiles' own area: the whole view unless another grid sits below them.
@@ -68,9 +66,13 @@ final class FavoritesView: NSView {
     }
     private var region: DropRegion?
 
-    /// Carried over the grid at this point (in window coordinates). `carrying`: what's carried, as one side of a
-    /// split (nil: it can't open beside a favorite).
-    func hoverDrop(at windowPoint: NSPoint, carrying: TabManager.SplitSide?) {
+    /// Whether the page carried may be dropped on the middle of the tile led by this page, on that side
+    /// (`TabManager.middleDrop`): the grid only asks.
+    var canJoin: ((TabManager.RowPage, UUID, Bool) -> Bool)?
+
+    /// Carried over the grid at this point (in window coordinates). `carrying`: the page carried (nil: more than
+    /// one, which only lands between tiles).
+    func hoverDrop(at windowPoint: NSPoint, carrying: TabManager.RowPage?) {
         aim(at: convert(windowPoint, from: nil), carried: carrying, moving: nil)
         scrollNearEdge(at: windowPoint) { [weak self] in
             guard let self, self.isDropTarget else { return }
@@ -127,7 +129,7 @@ final class FavoritesView: NSView {
 
     /// Where something carried over the grid would go, from a point in this view: beside a favorite as a split, or
     /// between two. `moving`: a favorite of this grid being moved, which stays where it is meanwhile.
-    private func aim(at point: NSPoint, carried: TabManager.SplitSide?, moving: FavoriteTile?) {
+    private func aim(at point: NSPoint, carried: TabManager.RowPage?, moving: FavoriteTile?) {
         guard !tiles.isEmpty else {
             guard region != .gap(0) else { return }
             region = .gap(0)
@@ -136,8 +138,9 @@ final class FavoritesView: NSView {
         }
         // Most of a tile, away from its edges, is for a split.
         let middle = tiles.first { tile in
-            guard tile !== moving, let carried, tile.frame.insetBy(dx: tile.frame.width * 0.2, dy: tile.frame.height * 0.2).contains(point) else { return false }
-            return TabManager.canSplit(carried, onto: TabManager.SplitSide(kind: kind, inSplit: !tile.partners.isEmpty))
+            guard tile !== moving, let carried, let id = tile.bookmark?.id,
+                  tile.frame.insetBy(dx: tile.frame.width * 0.2, dy: tile.frame.height * 0.2).contains(point) else { return false }
+            return canJoin?(carried, id, point.x > tile.frame.midX) ?? false
         }
         let next: DropRegion
         if let middle, let id = middle.bookmark?.id {
@@ -463,7 +466,7 @@ final class FavoritesView: NSView {
                                radius: Tokens.Sidebar.favoriteRadius, alternate: (row, rowSize, rowGrab, Tokens.Sidebar.rowRadius))
         tile.alphaValue = CarriedCopy.faint
         copy.lift()
-        let carried = TabManager.SplitSide(kind: kind, inSplit: !tile.partners.isEmpty)
+        let carried = TabManager.RowPage.pinned(favorite.id)
         var last = start
         var inside = true
         CarriedCopy.carry(in: window, scrolls: true, moved: { event in

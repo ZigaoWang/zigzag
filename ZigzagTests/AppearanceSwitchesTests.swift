@@ -223,10 +223,7 @@ struct AppearanceSwitchesTests {
             let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 700))
             defer { controller.window?.close() }
             controller.window?.orderFront(nil)
-            let cases: [(String, TabManager.SplitSide)] = [
-                ("regular tab", .init(kind: .tab, inSplit: false)),
-                ("pinned row in a folder", .init(kind: .pinned, inSplit: false)),
-            ]
+            let cases: [(String, TabManager.RowPage)] = [("regular tab", .tab(tab.id)), ("pinned row in a folder", .pinned(page.id))]
             for tiles in [false, true] {
                 SidebarView.pinnedTabsAsTiles = tiles
                 controller.sidebar.reloadSpaces(current: space)
@@ -329,7 +326,7 @@ struct AppearanceSwitchesTests {
     @Test func aPinnedSplitIsOneTileAndAFoldedSectionKeepsOnlyOpenOnes() throws {
         try pinned { controller, marks, space in
             SidebarView.pinnedTabsAsTiles = true
-            Library.shared.joinPinned(marks[1].id, beside: marks[0].id, onRight: true)
+            Library.shared.joinKept(try #require(Library.shared.bookmark(marks[1].id)), onto: marks[0].id, .pair(onRight: true))
             controller.reloadPinnedTiles()
             #expect(controller.sidebar.pinnedTiles.tileIDs == [marks[0].id])
             #expect(controller.sidebar.tile(for: marks[1].id) === controller.sidebar.tile(for: marks[0].id))
@@ -464,7 +461,7 @@ struct AppearanceSwitchesTests {
 
     @Test func aPinnedSplitIsATileOrARowAsOne() throws {
         try pinned { controller, marks, _ in
-            Library.shared.joinPinned(marks[1].id, beside: marks[0].id, onRight: true)
+            Library.shared.joinKept(try #require(Library.shared.bookmark(marks[1].id)), onto: marks[0].id, .pair(onRight: true))
             try runItem("Show as Tile", for: marks[1], controller)
             #expect(Library.shared.bookmark(marks[0].id)?.tile == true && Library.shared.bookmark(marks[1].id)?.tile == true)
             controller.reloadPinnedTiles()

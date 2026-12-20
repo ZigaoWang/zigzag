@@ -614,7 +614,7 @@ struct SidebarRowMenuTests {
     @Test func removingHalfAPinnedSplitCountsBothPages() throws {
         try inWindow(["A"]) { controller, _, space in
             let pages = pins(["x", "y"], in: space)
-            Library.shared.joinPinned(pages[1].id, beside: pages[0].id, onRight: true)
+            Library.shared.joinKept(try #require(Library.shared.bookmark(pages[1].id)), onto: pages[0].id, .pair(onRight: true))
             try #require(Library.shared.pinnedSplit(containing: pages[1].id) != nil)
             let menu = SidebarMenus.bookmarkMenu(for: pages[1], controller: controller)
             #expect(!titles(menu).contains("Remove Pinned Page"))

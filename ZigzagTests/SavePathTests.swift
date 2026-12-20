@@ -636,7 +636,7 @@ import Testing
             #expect(!SidebarListView.pinnable([.tab(page.id), .tab(settings.id)], in: manager))
             #expect(SidebarListView.pinnable([.tab(page.id), .bookmark(pinned.id), .folder(folder.id)], in: manager))
             controller.listBookmark(settings, at: 0, in: space)
-            controller.listPinSplit(settings, onto: pinned.id, tabOnRight: true)
+            controller.dropOnMiddle(.tab(settings.id), onto: .pinned(pinned.id), onRight: true)
             controller.favoriteWithUndo(settings)
             controller.fileMarked([.tab(settings.id)], in: folder.id)
             #expect(settings.bookmarkID == nil && !settings.isFavorite)

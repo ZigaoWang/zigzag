@@ -349,15 +349,15 @@ import Testing
     @Test func aRowDroppedOnAnotherRowsMiddleOpensBesideIt() throws {
         try inWindow(["A", "B", "C"]) { controller, tabs in
             let manager = controller.tabManager
-            controller.listSplit(tabs[0], with: tabs[1], otherOnRight: true)
+            controller.dropOnMiddle(.tab(tabs[1].id), onto: .tab(tabs[0].id), onRight: true)
             #expect(manager.split(for: tabs[0])?.ids == [tabs[0].id, tabs[1].id])
             manager.unsplit(tabs[0])
-            controller.listSplit(tabs[0], with: tabs[2], otherOnRight: false)
+            controller.dropOnMiddle(.tab(tabs[2].id), onto: .tab(tabs[0].id), onRight: false)
             #expect(manager.split(for: tabs[0])?.ids == [tabs[2].id, tabs[0].id])
             manager.unsplit(tabs[0])
             let space = tabs[0].spaceID
             let pin = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/split/pin")!, title: "Pin", to: space))
-            controller.listPinSplit(tabs[1], onto: pin.id, tabOnRight: true)
+            controller.dropOnMiddle(.tab(tabs[1].id), onto: .pinned(pin.id), onRight: true)
             let pinned = try #require(Library.shared.pinnedSplit(containing: pin.id))
             #expect(pinned.ids.count == 2 && pinned.ids.first == pin.id)
             let page = try #require(manager.bookmarkTab(for: pin.id))

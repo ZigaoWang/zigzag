@@ -425,7 +425,7 @@ struct EdgeSidebarTests {
             #expect(await until(3) { EdgeSidebar.shared.pagePreview?.tab === pages[0] })
 
             // Made one split tile: its right part is B's page.
-            controller.listJoinPinned(marks[1].id, onto: marks[0].id, onRight: true)
+            controller.dropOnMiddle(.pinned(marks[1].id), onto: .pinned(marks[0].id), onRight: true)
             let split = try tileOnScreen(marks[0].id, in: controller.edgeSidebar?.pinnedTiles)
             EdgeSidebar.debugPointer = NSPoint(x: split.maxX - 4, y: split.midY)
             EdgeSidebar.shared.hover(nil, in: controller)

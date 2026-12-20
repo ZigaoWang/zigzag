@@ -994,16 +994,17 @@ import Testing
             let tabs = Array(all.prefix(count)), extra = all[count]
             let shape = Self.shapes[count == 2 ? 0 : 2]
             manager.makeGroup(tabs, shape: shape)
-            let kind = try #require(manager.joining(extra, onto: tabs[0], onRight: true))
+            let drop = try #require(manager.middleDrop(.tab(extra.id), onto: .tab(tabs[0].id), onRight: true))
+            guard case .grow(let kind) = drop else { Issue.record("a split's row takes a page in"); return }
             let asTabs = try #require(manager.split(for: tabs[0])?.adding(extra.id, kind))
             manager.bookmarkTab(tabs[0], in: space)
             let marks = tabs.compactMap(\.bookmarkID)
             let before = try #require(Library.shared.pinnedSplit(containing: marks[0]))
-            #expect(manager.joining(.tab(extra.id), onto: .pinned(marks[0]), onRight: true) == kind)
+            #expect(manager.middleDrop(.tab(extra.id), onto: .pinned(marks[0]), onRight: true) == drop)
             let undo = controller.sidebarUndo
             undo.groupsByEvent = false
             undo.beginUndoGrouping()
-            controller.listJoinSplit(.tab(extra.id), onto: .pinned(marks[0]), onRight: true)
+            controller.dropOnMiddle(.tab(extra.id), onto: .pinned(marks[0]), onRight: true)
             undo.endUndoGrouping()
             let mark = try #require(extra.bookmarkID)
             let grown = try #require(Library.shared.pinnedSplit(containing: marks[0]))
@@ -1034,9 +1035,12 @@ import Testing
             manager.bookmarkTab(all[3], in: space, keepingGroup: false)
             let marks = tabs.compactMap(\.bookmarkID), x = try #require(all[3].bookmarkID)
             Library.shared.moveBookmark(x, to: 0, in: space)
-            let kind = try #require(manager.joining(.pinned(x), onto: .pinned(marks[0]), onRight: false))
+            guard case .grow(let kind)? = manager.middleDrop(.pinned(x), onto: .pinned(marks[0]), onRight: false) else {
+                Issue.record("a pinned split of three takes a fourth page")
+                return
+            }
             let expected = try #require(Library.shared.pinnedSplit(containing: marks[0])?.layout.adding(x, kind))
-            controller.listJoinSplit(.pinned(x), onto: .pinned(marks[0]), onRight: false)
+            controller.dropOnMiddle(.pinned(x), onto: .pinned(marks[0]), onRight: false)
             let grown = try #require(Library.shared.pinnedSplit(containing: x))
             #expect(grown.ids == expected.ids && Set(grown.ids) == Set(marks + [x]))
             #expect(grown.shape == expected.shape && grown.shape.regions.count == 4)
@@ -1066,13 +1070,13 @@ import Testing
                 return side
             }
             let inTabs = try offer(onto: .tab(tabs[0].id)) { list.row(for: tabs[0]) }
-            #expect(manager.joining(extra, onto: tabs[0], onRight: false) == nil ? count == 4 : count < 4)
+            #expect(manager.middleDrop(.tab(extra.id), onto: .tab(tabs[0].id), onRight: false) == nil ? count == 4 : count < 4)
             manager.bookmarkTab(tabs[0], in: space)
             let mark = try #require(tabs[0].bookmarkID)
             let inPinned = try offer(onto: .bookmark(mark)) { list.row(forBookmark: mark) }
             #expect(inTabs == inPinned)
             #expect(inTabs == (count < 4 ? 1 : nil))
-            #expect(manager.joining(.tab(extra.id), onto: .pinned(mark), onRight: false) == nil ? count == 4 : count < 4)
+            #expect(manager.middleDrop(.tab(extra.id), onto: .pinned(mark), onRight: false) == nil ? count == 4 : count < 4)
         }
     }
 

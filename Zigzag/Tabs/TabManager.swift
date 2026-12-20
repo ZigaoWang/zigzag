@@ -941,27 +941,6 @@ final class TabManager {
     /// A bookmark's page, made (not yet shown) if it isn't open.
     func pageTab(for bookmark: Bookmark) -> Tab { liveTab(for: bookmark) }
 
-    /// A tab (or a pinned page's tab) joins a favorite: the two become one favorite, side by side where the favorite
-    /// was, and open together.
-    func joinFavorite(_ tab: Tab, onto favoriteID: UUID, onRight: Bool) {
-        // A pinned page that isn't loaded has no address of its own yet: its pinned one stands in.
-        guard let url = address(of: tab), Library.shared.isFavorite(favoriteID),
-              Self.canSplit(splitSide(of: tab), onto: splitSide(ofBookmark: favoriteID)) else { return }
-        let mark: Bookmark
-        if let id = tab.bookmarkID, let pinned = Library.shared.detachBookmark(id) {
-            mark = pinned
-        } else {
-            removeFromList(tab)
-            mark = Bookmark(url: url, title: Self.bookmarkTitle(tab.displayTitle, url: url), icon: tab.customIcon)
-            tab.bookmarkID = mark.id
-            tab.settleLandingIfLoading()
-            bookmarkTabs[mark.id] = tab
-        }
-        tab.isFavorite = true
-        Library.shared.joinFavorite(mark, onto: favoriteID, onRight: onRight)
-        openBookmark(mark)
-    }
-
     /// A split view or tile group as one favorite, laid out as it is. Pinned pages keep their ids (and so their
     /// pages); a tab becomes one. False when it can't (a page with no address yet).
     private func favoriteSplit(_ pair: SplitPair, at index: Int?) -> Bool {
@@ -1429,35 +1408,17 @@ final class TabManager {
         Library.shared.addBookmark(url: url, title: Self.bookmarkTitle(tab.displayTitle, url: url), icon: tab.customIcon, to: space, at: index, id: bookmarkID)
     }
 
-    /// A tab dropped on a pinned page: it's pinned beside it as a pinned split, where the page is and in its folder.
-    /// The page keeps its pin as it is, and the two open side by side.
-    func pinSplit(_ tab: Tab, with bookmarkID: UUID, tabOnRight: Bool) {
-        guard let space = Library.shared.spaceID(ofBookmark: bookmarkID),
-              Self.canSplit(splitSide(of: tab), onto: splitSide(ofBookmark: bookmarkID)),
-              let mark = pinInPlace(tab, in: space) else { return }
-        Library.shared.pinBeside(mark, bookmarkID, onRight: tabOnRight)
-        openBookmark(mark)
-    }
-
-    /// A tab out of the list as the live page of a new pinned page of `space`, which the caller puts in the library.
-    private func pinInPlace(_ tab: Tab, in space: UUID) -> Bookmark? {
+    /// A tab out of the list as the live page of a new kept page, which the caller puts in the library: a pinned page
+    /// of `space`, or a favorite (nil).
+    private func keepInPlace(_ tab: Tab, in space: UUID?) -> Bookmark? {
         guard let url = tab.url else { return nil }
         let mark = Bookmark(url: url, title: Self.bookmarkTitle(tab.displayTitle, url: url), icon: tab.customIcon)
         removeFromList(tab)
         tab.bookmarkID = mark.id
         tab.settleLandingIfLoading()
-        tab.setSpace(space)
+        if let space { tab.setSpace(space) } else { tab.isFavorite = true }
         bookmarkTabs[mark.id] = tab
         return mark
-    }
-
-    /// A pinned page dropped on another in the same space: the two become one pinned split where the other is, in its
-    /// folder, and open side by side.
-    func joinPinned(_ bookmarkID: UUID, onto targetID: UUID, onRight: Bool) {
-        guard let space = Library.shared.spaceID(ofBookmark: targetID), Library.shared.spaceID(ofBookmark: bookmarkID) == space,
-              Self.canSplit(splitSide(ofBookmark: bookmarkID), onto: splitSide(ofBookmark: targetID)) else { return }
-        Library.shared.joinPinned(bookmarkID, beside: targetID, onRight: onRight)
-        if let page = Library.shared.bookmark(bookmarkID) { openBookmark(page) }
     }
 
     /// Turns a bookmark's live tab back into a normal tab, removing the bookmark. Returns the tab now in the list:
@@ -2186,61 +2147,105 @@ final class TabManager {
         return tab.bookmarkID == nil && panes.count == pair.count && panes.allSatisfy { $0.bookmarkID == nil && $0.spaceID == current.spaceID }
     }
 
-    /// A sidebar row a page is dropped on, or the page dropped: a tab's, or a pinned page's.
+    /// A page wherever it sits in the sidebar, by what it is: a tab, or a kept page (pinned, in a folder or a favorite),
+    /// as a row or a tile. Its split or tile group goes by any of its pages.
     enum RowPage: Equatable {
         case tab(UUID)
         case pinned(UUID)
     }
 
-    /// How `tab` joins `target`'s split when dropped on its sidebar row (`onRight`: right half); nil if not a split,
-    /// full, or the page can't tile.
-    func joining(_ tab: Tab, onto target: Tab, onRight: Bool) -> TileDrop.Kind? {
-        joining(.tab(tab.id), onto: .tab(target.id), onRight: onRight)
+    /// What a page dropped on the middle of another's row or tile does: the two side by side, or it joins the split
+    /// or group already there.
+    enum MiddleDrop: Equatable {
+        case pair(onRight: Bool)
+        case grow(TileDrop.Kind)
     }
 
-    /// How a page joins the split a sidebar row shows when dropped on it (`onRight`: right half), up to four pages: a
-    /// tab into a split of tabs; a tab or a pinned page of that space on its own into a pinned split, pinned there.
-    /// Nil if the row isn't a split, it's full, or the page can't come in.
-    func joining(_ page: RowPage, onto target: RowPage, onRight: Bool) -> TileDrop.Kind? {
-        switch (page, target) {
-        case let (.tab(id), .tab(targetID)):
-            guard let tab = self.tab(with: id), let other = self.tab(with: targetID), let pair = split(for: other), canTile(tab, beside: other) else { return nil }
-            return TileShape.joining(pair.shape.regions, onRight: onRight)
-        case (_, .pinned(let targetID)):
-            guard !isPrivate, let pinned = Library.shared.pinnedSplit(containing: targetID), !Library.shared.isFavorite(targetID),
-                  let space = Library.shared.spaceID(ofBookmark: targetID) else { return nil }
-            switch page {
-            case .tab(let id):
-                guard let tab = self.tab(with: id), tab.bookmarkID == nil, tab.url != nil, split(for: tab) == nil, canPin(tab, keepingGroup: false) else { return nil }
-            case .pinned(let id):
-                guard !pinned.contains(id), Library.shared.spaceID(ofBookmark: id) == space, !Library.shared.isFavorite(id),
-                      !splitSide(ofBookmark: id).inSplit else { return nil }
+    /// A kept page's live tab is named by its kept page.
+    private func placed(_ page: RowPage) -> RowPage {
+        if case .tab(let id) = page, let kept = tab(with: id)?.bookmarkID { return .pinned(kept) }
+        return page
+    }
+
+    /// The one rule for a page dropped on the middle of another's row or tile, wherever each is kept (`onRight`: the
+    /// right half). The page comes alone: a tab with an address, or a kept page, in no split. Onto a page alone the two
+    /// make a split; onto a split or group it joins, up to four. The result is kept where the target is: among the
+    /// tabs, pinned in its space and folder, or in the favorites. Nil: nothing to offer.
+    func middleDrop(_ page: RowPage, onto target: RowPage, onRight: Bool) -> MiddleDrop? {
+        let page = placed(page), target = placed(target)
+        guard page != target else { return nil }
+        // Kept pages are shared by every window: a private one makes no kept splits and takes none apart.
+        if isPrivate { guard case .tab = page, case .tab = target else { return nil } }
+        let carried: Tab?
+        switch page {
+        case .tab(let id):
+            guard let tab = self.tab(with: id), tab.url != nil, split(for: tab) == nil else { return nil }
+            carried = tab
+        case .pinned(let id):
+            guard Library.shared.bookmark(id) != nil, !Library.shared.isLivePage(id), !splitSide(ofBookmark: id).inSplit else { return nil }
+            carried = nil
+        }
+        switch target {
+        case .tab(let id):
+            guard let other = self.tab(with: id) else { return nil }
+            guard let pair = split(for: other) else {
+                guard other.url != nil else { return nil }
+                if let carried { guard canSplit(carried, with: other) else { return nil } }
+                return .pair(onRight: onRight)
             }
-            return TileShape.joining(pinned.shape.regions, onRight: onRight)
-        case (.pinned, .tab):
-            return nil
+            let panes = pair.ids.compactMap { self.tab(with: $0) }
+            guard panes.count == pair.count, panes.allSatisfy({ $0.bookmarkID == nil && $0.spaceID == other.spaceID }) else { return nil }
+            return TileShape.joining(pair.shape.regions, onRight: onRight).map(MiddleDrop.grow)
+        case .pinned(let id):
+            guard Library.shared.bookmark(id) != nil, !Library.shared.isLivePage(id) else { return nil }
+            if let carried { guard canPin(carried, keepingGroup: false) else { return nil } }
+            guard let kept = Library.shared.pinnedSplit(containing: id) else {
+                // Open beside a tab, its row already carries that pair.
+                return splitSide(ofBookmark: id).inSplit ? nil : .pair(onRight: onRight)
+            }
+            return TileShape.joining(kept.shape.regions, onRight: onRight).map(MiddleDrop.grow)
         }
     }
 
-    /// A page dropped on a split's sidebar row joins it where `joining` said: a tab tiles in among tabs; into a pinned
-    /// split, a tab is pinned there and a pinned page moves there, and the whole split opens side by side.
-    func join(_ page: RowPage, onto target: RowPage, _ kind: TileDrop.Kind) {
-        switch (page, target) {
-        case let (.tab(id), .tab(targetID)):
-            guard let tab = self.tab(with: id), let other = self.tab(with: targetID) else { return }
-            tile(tab, beside: other, kind)
-        case (_, .pinned(let targetID)):
-            guard let space = Library.shared.spaceID(ofBookmark: targetID) else { return }
+    /// Does what `middleDrop` offers. A page that joins tabs becomes a tab beside the target; one that joins a kept
+    /// page is kept there with it, and the whole split opens side by side.
+    func dropOnMiddle(_ page: RowPage, onto target: RowPage, onRight: Bool) {
+        let page = placed(page), target = placed(target)
+        guard let drop = middleDrop(page, onto: target, onRight: onRight) else { return }
+        switch target {
+        case .tab(let targetID):
+            guard let other = self.tab(with: targetID) else { return }
+            let tab: Tab?
+            switch page {
+            case .tab(let id): tab = self.tab(with: id)
+            case .pinned(let id):
+                // Into the tab's space first, so the two end up side by side where the tab is.
+                if !Library.shared.isFavorite(id), Library.shared.spaceID(ofBookmark: id) != other.spaceID {
+                    Library.shared.moveBookmark(id, to: Int.max, in: other.spaceID)
+                }
+                let index = tabs(in: other.spaceID).firstIndex { $0 === other }.map { $0 + 1 }
+                tab = unbookmark(id, toIndex: index, in: other.spaceID)
+            }
+            guard let tab else { return }
+            switch drop {
+            case .pair(let onRight): makeSplit(other, with: tab, otherOnRight: onRight)
+            case .grow(let kind): tile(tab, beside: other, kind)
+            }
+        case .pinned(let targetID):
+            let space = Library.shared.isFavorite(targetID) ? nil : Library.shared.spaceID(ofBookmark: targetID)
             let mark: Bookmark?
             switch page {
-            case .tab(let id): mark = self.tab(with: id).flatMap { pinInPlace($0, in: space) }
-            case .pinned(let id): mark = Library.shared.bookmark(id)
+            case .tab(let id): mark = self.tab(with: id).flatMap { keepInPlace($0, in: space) }
+            case .pinned(let id):
+                mark = Library.shared.bookmark(id)
+                if let live = bookmarkTabs[id] {
+                    live.isFavorite = space == nil
+                    if let space { live.setSpace(space) }
+                }
             }
             guard let mark else { return }
-            Library.shared.joinPinnedSplit(mark, onto: targetID, kind)
+            Library.shared.joinKept(mark, onto: targetID, drop)
             if let page = Library.shared.bookmark(mark.id) { openBookmark(page) }
-        case (.pinned, .tab):
-            return
         }
     }
 

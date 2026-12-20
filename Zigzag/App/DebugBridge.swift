@@ -1584,11 +1584,8 @@ enum DebugBridge {
             }
             let carried = f.count == 3 ? item(f[0]) : nil, target = f.count == 3 ? item(f[1]) : nil
             if name == "rowjoin" {
-                if case .tab(let id)? = carried, let tab = controller.tabManager.tab(with: id), case .tab(let t)? = target, let other = controller.tabManager.tab(with: t), controller.tabManager.split(for: other) != nil {
-                    controller.listJoinSplit(.tab(tab.id), onto: .tab(other.id), onRight: f[2] == "right")
-                } else if let carried, case .bookmark(let t)? = target {
-                    let page: TabManager.RowPage? = switch carried { case .tab(let id): .tab(id); case .bookmark(let id): .pinned(id); default: nil }
-                    if let page { controller.listJoinSplit(page, onto: .pinned(t), onRight: f[2] == "right") }
+                if let page = carried.flatMap(SidebarListView.rowPage), let onto = target.flatMap(SidebarListView.rowPage) {
+                    controller.dropOnMiddle(page, onto: onto, onRight: f[2] == "right")
                 }
                 controller.sidebar.list.debugOfferSplit(nil, onto: nil, onRight: false)
                 debugLog("rowjoin \(arg) done")
