@@ -32,6 +32,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Une Split View dans les favoris ou sur une vignette épinglée a maintenant un × par page, comme sa ligne : pointez une page et son × décharge cette page seule. Il déchargeait toutes les pages. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Barre latérale repliée en icônes, une Split View des favoris ou d’une vignette épinglée empile ses pages l’une au-dessus de l’autre, comme les Split View d’onglets, et une page glissée sur une vignette en éclaire la partie haute ou basse, là où elle ira. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Plusieurs lignes déposées ensemble sur les favoris s’annulent d’un seul ⌘Z. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- ⌘Z après la suppression d’un onglet épinglé ou d’un favori rouvre maintenant ses pages, telles qu’elles étaient. L’onglet épinglé ou le favori revenait avec ses pages fermées. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ## [1.1.0] - 2026-12-18
 

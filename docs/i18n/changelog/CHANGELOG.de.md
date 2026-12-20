@@ -32,6 +32,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Eine Split View in den Favoriten oder auf einer fixierten Kachel hat jetzt ein × für jede Seite, wie ihre Zeile: Zeig auf eine Seite, und ihr × entlädt nur diese Seite. Bisher wurden alle Seiten entladen. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Ist die Seitenleiste zu Symbolen eingeklappt, stapelt eine Split View in den Favoriten oder auf einer fixierten Kachel ihre Seiten übereinander, wie Split Views aus Tabs dort, und eine Seite, die du auf eine Kachel ziehst, hebt den oberen oder unteren Teil der Kachel hervor, in dem sie landen wird. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Mehrere Zeilen, die zusammen auf die Favoriten gezogen wurden, macht ein einziges ⌘Z rückgängig. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- ⌘Z nach dem Entfernen eines fixierten Tabs oder Favoriten öffnet jetzt auch seine Seiten wieder, so wie sie waren. Bisher kam der fixierte Tab oder Favorit mit geschlossenen Seiten zurück. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ## [1.1.0] - 2026-12-18
 

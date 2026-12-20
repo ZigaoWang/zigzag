@@ -33,6 +33,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - A split in Favorites or on a pinned tile now has a × for each page, as its row has: point at a page and its × unloads that page alone. It used to unload every page. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - With the sidebar folded to icons, a split in Favorites or on a pinned tile stacks its pages one above the other, as split tabs do there, and a page dragged onto a tile lights the tile's upper or lower part, where it will go. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Several rows dropped on Favorites at once are undone with one ⌘Z. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- ⌘Z after removing a pinned tab or a favorite now opens its pages again, as they were. It put the pinned tab or favorite back with its pages closed. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ## [1.1.0] - 2026-12-18
 

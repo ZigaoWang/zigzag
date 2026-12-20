@@ -32,6 +32,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 즐겨찾기나 고정된 탭 타일에 있는 Split View에 이제 행에서처럼 페이지마다 ×가 있습니다. 페이지를 가리키면 그 페이지의 ×가 나타나고 그 페이지만 언로드합니다. 이전에는 모든 페이지를 언로드했습니다. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - 사이드바를 아이콘으로 접었을 때, 즐겨찾기나 고정된 탭 타일에 있는 Split View가 탭의 Split View처럼 페이지를 위아래로 쌓아 보여 줍니다. 페이지를 타일 위로 드래그하면 페이지가 들어갈 위쪽이나 아래쪽 부분이 강조됩니다. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - 여러 행을 한꺼번에 즐겨찾기에 놓은 것을 ⌘Z 한 번으로 실행 취소할 수 있습니다. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- 고정된 탭이나 즐겨찾기를 제거한 뒤 ⌘Z를 누르면 이제 열려 있던 페이지도 그대로 다시 열립니다. 이전에는 고정된 탭이나 즐겨찾기가 페이지가 닫힌 채로 돌아왔습니다. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ## [1.1.0] - 2026-12-18
 

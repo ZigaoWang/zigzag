@@ -32,6 +32,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Favorilerdeki veya sabitlenmiş bir kutucuktaki Bölünmüş Görünümde artık satırında olduğu gibi her sayfa için bir × var: bir sayfanın üzerine gelin, × yalnızca o sayfayı bellekten çıkarır. Önceden bütün sayfaları çıkarıyordu. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Kenar çubuğu simgelere katlanmışken, favorilerdeki veya sabitlenmiş bir kutucuktaki Bölünmüş Görünüm sayfalarını, oradaki sekme Bölünmüş Görünümleri gibi üst üste dizer; bir kutucuğun üzerine sürüklenen sayfa da kutucuğun gireceği üst veya alt bölümünü vurgular. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Favorilere birlikte bırakılan birkaç satır tek bir ⌘Z ile geri alınır. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Sabitlenmiş bir sekmeyi veya favoriyi kaldırdıktan sonra ⌘Z artık sayfalarını da olduğu gibi yeniden açıyor. Önceden sabitlenmiş sekme veya favori, sayfaları kapalı olarak geri geliyordu. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ## [1.1.0] - 2026-12-18
 

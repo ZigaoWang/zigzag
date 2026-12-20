@@ -9,6 +9,12 @@
   Test: ItemConsistencyTests.everyActionComesOutTheSame
 - Move to Space in a tab's menu and a pinned page's → the same item at the end of where it's kept. A favorite has none: it belongs to every space of its profile, the one difference between places.
   Test: ItemConsistencyTests.everyActionComesOutTheSame
+- Move to Space in a group of tabs' menu, and in a folder's when it's picked with other rows → that same item: one name, one symbol, the spaces but the one it's in.
+  Test: ItemConsistencyTests.moveToSpaceIsOneItemInEveryMenu
+- Touch and hold an item, a row or a tile, folded or not → the menu beside the finger is the menu of the page held; moving away puts it away and picks the item up, as a row's does.
+  Test: ItemConsistencyTests.everyActionComesOutTheSame
+- Remove from Favorites, or a pinned page removed, with its pages open → ⌘Z puts it back with those pages open again, at the page each was on; ⇧⌘Z takes it out again.
+  Test: ItemConsistencyTests.everyActionComesOutTheSame
 - Dragging an item to a place and its menu's item for that place → one move: a row let go among the tabs, the pinned pages, in a folder, on a space, on the favorites or the pinned tiles, and a tile let go in either grid or over the list, land with every page, in order, where they're let go, in one ⌘Z. Several rows let go on a grid are one ⌘Z too.
   Test: ItemConsistencyTests.everyActionComesOutTheSame
 - A pinned page's or favorite's menu while its page is loaded → Reload Page and Duplicate Tab lead the page's items, as in a tab's.

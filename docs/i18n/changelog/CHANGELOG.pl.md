@@ -32,6 +32,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Split View w ulubionych lub na przypiętym kafelku ma teraz × dla każdej strony, tak jak jego wiersz: wskaż stronę, a jej × zwolni tylko tę stronę. Wcześniej zwalniał wszystkie. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Gdy pasek boczny jest zwinięty do ikon, Split View w ulubionych lub na przypiętym kafelku układa strony jedna nad drugą, tak jak Split View kart, a strona przeciągnięta na kafelek podświetla jego górną lub dolną część, do której trafi. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Kilka wierszy upuszczonych naraz na ulubione cofa jedno ⌘Z. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- ⌘Z po usunięciu przypiętej karty lub ulubionej otwiera teraz ponownie jej strony, tak jak były. Wcześniej przypięta karta lub ulubiona wracała z zamkniętymi stronami. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ## [1.1.0] - 2026-12-18
 

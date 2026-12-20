@@ -32,6 +32,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Un Split View en favoritos o en un mosaico fijado tiene ahora una × por página, como su fila: señala una página y su × libera solo esa página. Antes liberaba todas. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Con la barra lateral plegada a iconos, un Split View en favoritos o en un mosaico fijado apila sus páginas una sobre otra, como allí los Split View de pestañas, y una página arrastrada sobre un mosaico resalta su parte superior o inferior, donde va a quedar. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Varias filas soltadas a la vez en favoritos se deshacen con un solo ⌘Z. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- ⌘Z después de eliminar una pestaña fijada o un favorito ahora vuelve a abrir sus páginas, tal como estaban. Antes la pestaña fijada o el favorito volvían con las páginas cerradas. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ## [1.1.0] - 2026-12-18
 

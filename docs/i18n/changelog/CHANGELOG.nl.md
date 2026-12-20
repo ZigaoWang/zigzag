@@ -32,6 +32,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Een Split View in favorieten of op een vastgezette tegel heeft nu een × per pagina, zoals zijn rij: wijs een pagina aan en de × haalt alleen die pagina uit het geheugen. Eerst gebeurde dat met alle pagina's. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Met de zijbalk ingeklapt tot symbolen stapelt een Split View in favorieten of op een vastgezette tegel zijn pagina's boven elkaar, zoals Split Views van tabbladen daar, en een pagina die je op een tegel sleept licht het bovenste of onderste deel van de tegel op, waar de pagina terechtkomt. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Meerdere rijen die je tegelijk op favorieten zet, maak je met één ⌘Z ongedaan. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- ⌘Z na het verwijderen van een vastgezet tabblad of een favoriet opent nu ook de pagina's weer, zoals ze waren. Eerst kwam het vastgezette tabblad of de favoriet terug met gesloten pagina's. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ## [1.1.0] - 2026-12-18
 

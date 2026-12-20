@@ -32,6 +32,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Uma Split View nos favoritos ou em um bloco fixado agora tem um × para cada página, como a linha dela: aponte para uma página e o × descarrega só essa página. Antes descarregava todas. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Com a barra lateral recolhida aos ícones, uma Split View nos favoritos ou em um bloco fixado empilha as páginas uma sobre a outra, como as Split Views de abas ali, e uma página arrastada sobre um bloco destaca a parte de cima ou de baixo dele, onde ela vai ficar. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Várias linhas soltas de uma vez nos favoritos são desfeitas com um só ⌘Z. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- ⌘Z depois de remover uma aba fixada ou um favorito agora reabre as páginas, como estavam. Antes a aba fixada ou o favorito voltava com as páginas fechadas. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ## [1.1.0] - 2026-12-18
 

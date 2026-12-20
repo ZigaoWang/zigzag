@@ -32,6 +32,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Una vista divisa nei preferiti o in un riquadro fissato ha ora una × per ogni pagina, come la sua riga: punta una pagina e la sua × libera solo quella pagina. Prima le liberava tutte. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Con la barra laterale ridotta alle icone, una vista divisa nei preferiti o in un riquadro fissato impila le sue pagine una sopra l’altra, come lì le viste divise di pannelli, e una pagina trascinata su un riquadro ne evidenzia la parte superiore o inferiore, dove finirà. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Più righe rilasciate insieme sui preferiti si annullano con un solo ⌘Z. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- ⌘Z dopo aver rimosso un pannello fissato o un preferito ora ne riapre anche le pagine, com’erano. Prima il pannello fissato o il preferito tornava con le pagine chiuse. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ## [1.1.0] - 2026-12-18
 
