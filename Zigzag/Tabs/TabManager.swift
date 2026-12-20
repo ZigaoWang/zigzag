@@ -2152,6 +2152,14 @@ final class TabManager {
             case .tab(let id), .pinned(let id): id
             }
         }
+
+        /// Its row in the sidebar's list.
+        var sidebarItem: SidebarItem {
+            switch self {
+            case .tab(let id): .tab(id)
+            case .pinned(let id): .bookmark(id)
+            }
+        }
     }
 
     /// Where an item is kept. Every place is listed here once: a new one has to be handled wherever this is switched.
@@ -2159,11 +2167,22 @@ final class TabManager {
         case tabs, pinned, folder, favorites
     }
 
-    /// What an item can be asked to do. Its menu lists exactly these.
+    /// What an item can be asked to do. Its menu lists exactly these, and `abilities(of:among:)` alone decides them.
     enum ItemAbility: Hashable {
-        case leaveSplit, separate, copyLink, rename, changeIcon
-        case move(ItemPlace)
+        /// A kept page that wandered off its address: back to it, keep where it is now, or let that page go as a tab.
+        case goBack, keepCurrent, detach
+        case leaveSplit, separate, mute, giveToAIApps
+        case reload, suspend, duplicate, copyLink
+        case move(ItemPlace), bookmark, group, pickedToTabs, moveToSpace
+        case openInSplit, moveToWindow, openInMini, showAsTile
+        case rename, changeIcon
+        /// Closing: this page, every page of its split, the tabs under it, every other tab, and taking it out of
+        /// where it's kept.
+        case close, closeAll, closeBelow, closeOthers, remove
     }
+
+    /// How much moves when an item does: its page, its split or tile group, or its group of tabs or pinned group.
+    enum ItemWhole { case page, split, group }
 
     /// Where the page is kept; nil if it's gone.
     func place(of page: RowPage) -> ItemPlace? {
@@ -2176,31 +2195,135 @@ final class TabManager {
         }
     }
 
-    /// What the page can do where it is, the same wherever that is: only the places it can move to differ, by where
-    /// it already sits. A private window changes nothing kept.
-    func abilities(of page: RowPage) -> Set<ItemAbility> {
+    /// The page's loaded tab: a tab is its own; a kept page has one once it's opened.
+    func liveTab(of page: RowPage) -> Tab? {
+        switch resolved(page) {
+        case .tab(let id): tab(with: id)
+        case .pinned(let id): bookmarkTabs[id]
+        }
+    }
+
+    /// The page's address and name: a tab's as it shows now, a kept page's as it's kept.
+    func address(of page: RowPage) -> (url: URL, title: String)? {
+        switch resolved(page) {
+        case .tab(let id): tab(with: id).flatMap { tab in tab.url.map { ($0, tab.displayTitle) } }
+        case .pinned(let id): Library.shared.bookmark(id).map { ($0.url, $0.title) }
+        }
+    }
+
+    /// What goes with the page when it's pinned or unpinned.
+    func whole(of page: RowPage) -> ItemWhole {
+        switch resolved(page) {
+        case .tab(let id):
+            guard let tab = tab(with: id) else { return .page }
+            return pinsGroup(tab) ? .group : pinsSplit(tab) ? .split : .page
+        case .pinned(let id):
+            return Library.shared.pinnedGroup(containing: id) != nil ? .group : Library.shared.pinnedSplit(containing: id) != nil ? .split : .page
+        }
+    }
+
+    /// The loaded pages of the item's split or tile group; none if it's a page alone.
+    func splitPages(of page: RowPage) -> [Tab] {
+        switch resolved(page) {
+        case .tab(let id):
+            let panes = tab(with: id).map(panes(of:)) ?? []
+            return panes.count > 1 ? panes : []
+        case .pinned(let id):
+            return Library.shared.pinnedSplit(containing: id)?.ids.compactMap { bookmarkTabs[$0] } ?? []
+        }
+    }
+
+    /// The tabs under a tab's row in its space; its split's other pages are part of the row.
+    func tabsBelow(_ tab: Tab) -> [Tab] {
+        let tabs = tabs(in: tab.spaceID), panes = panes(of: tab)
+        guard let last = tabs.lastIndex(where: { page in panes.contains { $0 === page } }) else { return [] }
+        return Array(tabs.dropFirst(last + 1))
+    }
+
+    /// Every tab of the space but this one and its split's other pages.
+    func otherTabs(than tab: Tab) -> [Tab] {
+        let panes = panes(of: tab)
+        guard tabs(in: tab.spaceID).contains(where: { $0 === tab }) else { return [] }
+        return tabs(in: tab.spaceID).filter { page in !panes.contains { $0 === page } }
+    }
+
+    /// What the page can do where it is, the same wherever that is (`picked`: the rows picked with it). What differs
+    /// by place is listed here and nowhere else: the places it can move to, by where it already sits; groups are the
+    /// tabs' and folders and tiles Pinned's; a tab closes and leaves for another window, a kept page unloads and can
+    /// be removed; and a favorite has no space to move to. A private window changes nothing kept.
+    func abilities(of page: RowPage, among picked: [SidebarItem] = []) -> Set<ItemAbility> {
         let page = resolved(page)
         guard let place = place(of: page) else { return [] }
         var can: Set<ItemAbility> = []
-        let pages: Int
-        switch page {
-        case .tab(let id):
-            pages = tab(with: id).flatMap { split(for: $0)?.count } ?? 1
-            if tab(with: id)?.url != nil { can.insert(.copyLink) }
-            can.formUnion([.rename, .changeIcon])
-        case .pinned(let id):
-            pages = Library.shared.pinnedSplit(containing: id)?.ids.count ?? bookmarkTabs[id].flatMap { split(for: $0)?.count } ?? 1
-            can.insert(.copyLink)
-            if !isPrivate { can.formUnion([.rename, .changeIcon]) }
+        let live = liveTab(of: page)
+        let url = address(of: page)?.url
+        let kept = Library.shared.pinnedSplit(containing: page.id)
+        let pages = kept?.ids.count ?? live.flatMap { split(for: $0)?.count } ?? 1
+        // A private window leaves what's kept as it is: its name, its icon, its address and its place.
+        let changes = place == .tabs || !isPrivate
+
+        if isAway(page.id) {
+            can.formUnion([.goBack, .detach])
+            if changes { can.insert(.keepCurrent) }
         }
         if pages > 1 { can.insert(.separate) }
-        if pages > 2, !isPrivate || place == .tabs { can.insert(.leaveSplit) }
+        if pages > 2, changes { can.insert(.leaveSplit) }
+
+        if let live {
+            can.formUnion([.mute, .duplicate, .close])
+            if live.url != nil { can.insert(.reload) }
+            // A kept page sleeps by Unload Page.
+            if maySuspend(live) { can.insert(.suspend) }
+            // Only tabs you give them (#607): given here, or taken back.
+            if AgentControl.shared.isGiven(live.id) || (AIAppsSetting.isGivenOnly && AgentControl.canGive(live, isPrivate: isPrivate)) { can.insert(.giveToAIApps) }
+            if !live.isClosed, MiniWindowController.canTake(live.url, isPinned: place != .tabs, isPrivate: isPrivate) { can.insert(.openInMini) }
+        }
+        if url != nil { can.insert(.copyLink) }
+        if let url, !isPrivate, BookmarkAddress.canBookmark(url) { can.insert(.bookmark) }
+        if changes { can.formUnion([.rename, .changeIcon]) }
+        if !splitPages(of: page).isEmpty { can.insert(.closeAll) }
+
+        // Beside the tab you're on: a page in no split, a tab beside any page it may pair with, a kept page beside a tab.
+        if pages == 1, let current = selectedTab, current !== live {
+            switch page {
+            case .tab: if let live, canSplit(current, with: live) { can.insert(.openInSplit) }
+            case .pinned: if current.bookmarkID == nil, place != .favorites { can.insert(.openInSplit) }
+            }
+        }
+
+        let manySpaces = Library.shared.yourSpaces.count > 1
+        switch place {
+        case .tabs:
+            can.insert(.group)
+            if let live {
+                if !tabsBelow(live).isEmpty { can.insert(.closeBelow) }
+                if !otherTabs(than: live).isEmpty { can.insert(.closeOthers) }
+            }
+            if manySpaces { can.insert(.moveToSpace) }
+            // Kept pages are shared by every window; a tab is one window's and can go to another.
+            if !isPrivate { can.insert(.moveToWindow) }
+        case .pinned, .folder:
+            if manySpaces, !isPrivate { can.insert(.moveToSpace) }
+        case .favorites:
+            // The one difference between places: a favorite belongs to every space of its profile, so it has no
+            // space to move to.
+            break
+        }
         guard !isPrivate else { return can }
+        if picked.count > 1, picked.contains(where: { item in
+            switch item {
+            case .bookmark, .folder: true
+            default: false
+            }
+        }) { can.insert(.pickedToTabs) }
         switch place {
         case .tabs: can.formUnion([.move(.pinned), .move(.favorites)])
-        case .pinned: can.formUnion([.move(.tabs), .move(.favorites), .move(.folder)])
-        case .folder: can.formUnion([.move(.tabs), .move(.favorites), .move(.folder), .move(.pinned)])
-        case .favorites: can.formUnion([.move(.tabs), .move(.pinned)])
+        case .pinned:
+            can.formUnion([.move(.tabs), .move(.favorites), .move(.folder), .remove])
+            // A page in a folder is always a row (#670).
+            if Library.shared.spaceID(ofBookmark: page.id) != nil { can.insert(.showAsTile) }
+        case .folder: can.formUnion([.move(.tabs), .move(.favorites), .move(.folder), .move(.pinned), .remove])
+        case .favorites: can.formUnion([.move(.tabs), .move(.pinned), .remove])
         }
         return can
     }

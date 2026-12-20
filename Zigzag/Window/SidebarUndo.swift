@@ -332,9 +332,10 @@ extension BrowserWindowController {
             break
         case (.tab(let id), .pinned), (.tab(let id), .folder):
             guard let tab = tabManager.tab(with: id) else { return }
+            guard place == .folder else { bookmarkWithUndo(tab, at: nil, in: tab.spaceID); return }
             pageChange(SavePath.saveName) { [self] in
                 bookmarkWithUndo(tab, at: nil, in: tab.spaceID)
-                if place == .folder, let mark = tab.bookmarkID { listSetFolder(of: mark, to: folder) }
+                if let mark = tab.bookmarkID { listSetFolder(of: mark, to: folder) }
             }
         case (.tab(let id), .favorites):
             if let tab = tabManager.tab(with: id) { favoriteWithUndo(tab) }
@@ -345,6 +346,84 @@ extension BrowserWindowController {
         case (.pinned(let id), .pinned), (.pinned(let id), .folder):
             let into = place == .folder ? folder : nil
             if from == .favorites { pinFavoriteWithUndo(id, folder: into) } else { listSetFolder(of: id, to: into) }
+        }
+    }
+
+    // MARK: One item, by its page
+
+    /// One page out of its split or group of three or four; the rest stay together where they are.
+    func leaveSplit(_ page: TabManager.RowPage) {
+        switch tabManager.resolved(page) {
+        case .tab(let id): if let tab = tabManager.tab(with: id) { leaveGroupWithUndo(tab) }
+        case .pinned(let id): leavePinnedGroupWithUndo(id)
+        }
+    }
+
+    /// Ends the item's split: every page stays where it's kept, each on its own.
+    func separate(_ page: TabManager.RowPage) {
+        let live = tabManager.liveTab(of: page)
+        guard case .pinned(let id) = tabManager.resolved(page) else {
+            if let live { unsplitWithUndo(live) }
+            return
+        }
+        // A kept split on screen ends there; beside a tab, its own page carries the pair.
+        if let open = tabManager.splitPages(of: page).first(where: { tabManager.split(for: $0) != nil }) ?? live, tabManager.split(for: open) != nil {
+            unsplitWithUndo(open)
+        } else {
+            // Not on screen as a split: only the kept pages part.
+            libraryChange(String(localized: "Separate Tabs", comment: "Undo action name, shown in Edit › Undo.")) { Library.shared.removePinnedSplit(containing: id) }
+        }
+    }
+
+    /// The page beside the tab you're on; a kept page not loaded yet opens at its address.
+    func openInSplit(_ page: TabManager.RowPage) {
+        guard let current = tabManager.selectedTab else { return }
+        switch tabManager.resolved(page) {
+        case .tab(let id): if let tab = tabManager.tab(with: id) { splitWithUndo(current, with: tab) }
+        case .pinned(let id): if let mark = Library.shared.bookmark(id) { splitWithUndo(current, withBookmark: mark) }
+        }
+    }
+
+    /// The item to another space, or the whole picked set it's part of. A kept page's open page goes with it: to
+    /// another profile's space, that's asked first.
+    func moveToSpace(_ page: TabManager.RowPage, with picked: [SidebarItem], to spaceID: UUID) {
+        if picked.count > 1 { movePickedSidebarSet(picked, to: spaceID); return }
+        switch tabManager.resolved(page) {
+        case .tab(let id): if let tab = tabManager.tab(with: id) { moveToSpaceWithToast(tab, spaceID: spaceID) }
+        case .pinned(let id):
+            confirmProfileCrossing([tabManager.bookmarkTab(for: id)].compactMap { $0 }, to: spaceID) { [weak self] in
+                self?.libraryChange(String(localized: "Move to Space", comment: "Undo action name, shown in Edit › Undo.")) { Library.shared.moveBookmark(id, to: Int.max, in: spaceID) }
+            }
+        }
+    }
+
+    func rename(_ page: TabManager.RowPage) {
+        switch tabManager.resolved(page) {
+        case .tab(let id): sidebar.list.beginRenaming(tab: id)
+        case .pinned(let id): BookmarkEditor.edit(id, in: self)
+        }
+    }
+
+    func chooseIcon(for page: TabManager.RowPage) {
+        switch tabManager.resolved(page) {
+        case .tab(let id): if let tab = tabManager.tab(with: id) { chooseIcon(for: tab) }
+        case .pinned(let id): chooseIcon(forBookmark: id)
+        }
+    }
+
+    /// Closes this page alone: a tab closes, a kept page unloads and stays kept.
+    func closePage(_ page: TabManager.RowPage) {
+        guard let live = tabManager.liveTab(of: page) else { return }
+        closeWithUndo(live, alone: live.bookmarkID != nil)
+    }
+
+    /// Takes a kept item out of where it's kept, its split whole.
+    func removeKept(_ page: TabManager.RowPage) {
+        guard case .pinned(let id) = tabManager.resolved(page), let place = tabManager.place(of: page) else { return }
+        switch place {
+        case .favorites: removeFavoriteWithUndo(id)
+        case .pinned, .folder: removePinnedWithUndo([id])
+        case .tabs: break
         }
     }
 

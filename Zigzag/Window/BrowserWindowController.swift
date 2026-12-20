@@ -5186,7 +5186,8 @@ extension BrowserWindowController: SidebarDelegate {
         sidebarUndo.setActionName(Self.openInMiniName)
     }
 
-    private static var openInMiniName: String {
+    /// The tab menu's item, and its name in Edit › Undo.
+    static var openInMiniName: String {
         String(localized: "Open in Zigzag Mini", comment: "Undo action name, shown in the Edit menu as Undo Open in Zigzag Mini.")
     }
 
