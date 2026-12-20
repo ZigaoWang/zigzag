@@ -2228,6 +2228,30 @@ final class TabManager {
         }
     }
 
+    /// The space the page is kept in. A favorite is every space's of its profile: the one you're in, or that
+    /// profile's first.
+    func space(of page: RowPage) -> UUID? {
+        switch resolved(page) {
+        case .tab(let id): return tab(with: id)?.spaceID
+        case .pinned(let id):
+            guard Library.shared.isFavorite(id) else { return Library.shared.spaceID(ofBookmark: id) }
+            let profile = Library.shared.profileID(ofFavorite: id)
+            return Library.shared.profileID(ofSpace: currentSpaceID) == profile ? currentSpaceID : Library.shared.spaces(in: profile).first?.id
+        }
+    }
+
+    /// The loaded pages that move with the item: its split's, and a tab's group of tabs unless it comes `alone`.
+    func loadedPages(of page: RowPage, alone: Bool = false) -> [Tab] {
+        switch resolved(page) {
+        case .tab(let id):
+            guard let tab = tab(with: id) else { return [] }
+            let tabs = !alone && pinsGroup(tab) ? tab.groupID.map(tabs(inGroup:)) ?? [tab] : [tab]
+            return tabs.flatMap(panes(of:))
+        case .pinned(let id):
+            return (Library.shared.pinnedSplit(containing: id)?.ids ?? [id]).compactMap { bookmarkTabs[$0] }
+        }
+    }
+
     /// The page's address and name: a tab's as it shows now, a kept page's as it's kept.
     func address(of page: RowPage) -> (url: URL, title: String)? {
         switch resolved(page) {

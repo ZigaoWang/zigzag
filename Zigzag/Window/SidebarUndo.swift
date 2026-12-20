@@ -151,9 +151,18 @@ extension BrowserWindowController {
     /// (`TabManager.middleDrop`): the two side by side, or the page joins the split there. One ⌘Z.
     func dropOnMiddle(_ page: TabManager.RowPage, onto target: TabManager.RowPage, at spot: TabManager.DropSpot, aside before: Bool = false) {
         guard tabManager.middleDrop(page, onto: target, at: spot) != nil else { return }
-        pageChange(String(localized: "Split View", comment: "Undo action name, shown in the Edit menu as Undo Split View.")) { [tabManager] in
-            tabManager.dropOnMiddle(page, onto: target, at: spot, aside: before)
+        askCrossing(tabManager.liveTab(of: page).map { [$0] } ?? [], to: tabManager.space(of: target)) { [weak self] in
+            self?.pageChange(String(localized: "Split View", comment: "Undo action name, shown in the Edit menu as Undo Split View.")) {
+                self?.tabManager.dropOnMiddle(page, onto: target, at: spot, aside: before)
+            }
         }
+    }
+
+    /// Asks before loaded pages go to a space on another profile (`confirmProfileCrossing`), then runs `change`. Every
+    /// move, join and pull-out of an item asks here, once: a step of a bigger change was asked for with it.
+    func askCrossing(_ pages: [Tab], to space: UUID?, then change: @escaping () -> Void) {
+        guard let space, !isInPageChange else { change(); return }
+        confirmProfileCrossing(pages, to: space, then: change)
     }
 
     /// A pinned page beside `tab`; not loaded yet, it opens as part of the change, so ⌘Z puts it back unloaded.
@@ -246,16 +255,19 @@ extension BrowserWindowController {
     }
 
     /// One page pulled out of its split or group: the rest close up as Remove from Split View leaves them, and
-    /// `land` puts the page, an item on its own now, where it was let go. One ⌘Z.
-    func pullOut(_ page: TabManager.RowPage, then land: @escaping (TabManager.RowPage) -> Void) {
+    /// `land` puts the page, an item on its own now, where it was let go, in `space`. One ⌘Z.
+    func pullOut(_ page: TabManager.RowPage, to space: UUID?, then land: @escaping (TabManager.RowPage) -> Void) {
         let page = tabManager.resolved(page)
         guard canPullOut(page) else { return }
-        pageChange(Self.moveTabName) { [tabManager] in
-            // Pulled off the screen, the rest of its group stays there.
-            let shown = tabManager.selectedTab.map(tabManager.panes(of:)) ?? []
-            let onScreen = tabManager.liveTab(of: page).map { live in shown.contains { $0 === live } } ?? false
-            if let rest = tabManager.leaveSplit(page), onScreen { tabManager.select(rest) }
-            land(page)
+        askCrossing(tabManager.liveTab(of: page).map { [$0] } ?? [], to: space) { [weak self] in
+            self?.pageChange(Self.moveTabName) {
+                guard let tabManager = self?.tabManager else { return }
+                // Pulled off the screen, the rest of its group stays there.
+                let shown = tabManager.selectedTab.map(tabManager.panes(of:)) ?? []
+                let onScreen = tabManager.liveTab(of: page).map { live in shown.contains { $0 === live } } ?? false
+                if let rest = tabManager.leaveSplit(page), onScreen { tabManager.select(rest) }
+                land(page)
+            }
         }
     }
 
@@ -265,7 +277,7 @@ extension BrowserWindowController {
         let space = tabManager.currentSpaceID
         // The list counted a pinned page where it sat in its split; once out, the place after it is one less.
         let was: Int? = if case .pinned(let id) = tabManager.resolved(page) { Library.shared.bookmarks(in: space).firstIndex { $0.id == id } } else { nil }
-        pullOut(page) { [self] page in
+        pullOut(page, to: space) { [self] page in
             switch place.section {
             case .bookmarks:
                 let index = was.map { place.index > $0 ? place.index - 1 : place.index } ?? place.index
@@ -329,10 +341,16 @@ extension BrowserWindowController {
         // Kept pages are every window's: a private one only moves its tabs among themselves.
         guard !tabManager.isPrivate || (from == .tabs && place == .tabs) else { return }
         let at = landing ?? TabManager.ItemLanding()
+        // Favorites are the profile's you're in; anything else stays in the item's own space unless it's let go in another.
+        let space = at.space ?? (place == .favorites || from == .favorites ? tabManager.currentSpaceID : tabManager.space(of: page))
+        askCrossing(tabManager.loadedPages(of: page, alone: at.alone), to: space) { [weak self] in self?.moveNow(page, from: from, to: place, folder: folder, at) }
+    }
+
+    private func moveNow(_ page: TabManager.RowPage, from: TabManager.ItemPlace, to place: TabManager.ItemPlace, folder: UUID?, _ at: TabManager.ItemLanding) {
         switch (tabManager.resolved(page), place) {
         case (.tab(let id), .tabs):
             guard let tab = tabManager.tab(with: id) else { return }
-            moveWithUndo(tab, to: at.index ?? 0, in: at.space ?? tab.spaceID, nesting: at.nesting, grouping: at.grouping)
+            moveNow(tab, to: at.index ?? 0, in: at.space ?? tab.spaceID, nesting: at.nesting, grouping: at.grouping)
         case (.tab(let id), .pinned), (.tab(let id), .folder):
             if let tab = tabManager.tab(with: id) { pin(tab, in: place == .folder ? folder : nil, at) }
         case (.tab(let id), .favorites):
@@ -361,21 +379,18 @@ extension BrowserWindowController {
         let space = at.space ?? tab.spaceID
         Tutorial.complete("pin")
         let name = !at.alone && tabManager.pinsGroup(tab) ? Self.pinGroupUndoName : SavePath.saveName
-        confirmProfileCrossing(tabManager.panes(of: tab), to: space) { [weak self] in
-            self?.pageChange(name) {
-                guard let self else { return }
-                if tab.spaceID != space { self.moveNow(tab, to: 0, in: space, nesting: .fit, grouping: .fit) }
-                let index = at.asTile ? self.pinnedIndex(forTile: at.index, moving: []) : at.index
-                self.tabManager.bookmarkTab(tab, at: index, in: space, keepingGroup: !at.alone)
-                guard let mark = tab.bookmarkID else { return }
-                if let gap = at.gap, gap.folder != nil {
-                    // The one place transaction puts it in the folder and the folders beside it in their order.
-                    _ = Library.shared.movePinned(.bookmark(mark), to: gap, in: space)
-                } else if let folder {
-                    if let index { Library.shared.moveBookmark(mark, to: index, in: space, folder: .some(folder)) } else { Library.shared.setFolder(of: mark, to: folder) }
-                }
-                if at.asTile { Library.shared.showAsTile(true, [mark]) }
+        pageChange(name) { [self] in
+            if tab.spaceID != space { moveNow(tab, to: 0, in: space, nesting: .fit, grouping: .fit) }
+            let index = at.asTile ? pinnedIndex(forTile: at.index, moving: []) : at.index
+            tabManager.bookmarkTab(tab, at: index, in: space, keepingGroup: !at.alone)
+            guard let mark = tab.bookmarkID else { return }
+            if let gap = at.gap, gap.folder != nil {
+                // The one place transaction puts it in the folder and the folders beside it in their order.
+                _ = Library.shared.movePinned(.bookmark(mark), to: gap, in: space)
+            } else if let folder {
+                if let index { Library.shared.moveBookmark(mark, to: index, in: space, folder: .some(folder)) } else { Library.shared.setFolder(of: mark, to: folder) }
             }
+            if at.asTile { Library.shared.showAsTile(true, [mark]) }
         }
     }
 
@@ -392,13 +407,11 @@ extension BrowserWindowController {
         }
         let home = Library.shared.spaceID(ofBookmark: id)
         let space = at.space ?? home ?? tabManager.currentSpaceID
-        confirmProfileCrossing(pinned: id, to: space) { [weak self, tabManager] in
-            // In its own space only pinned pages go, and ⌘Z puts back just those, whatever else changed since.
-            self?.pageChange(SavePath.unsaveName, puttingBack: home == space) {
-                // From another space: into this one first, so it comes down among the tabs you're looking at.
-                if home != space { Library.shared.moveBookmark(id, to: Int.max, in: space) }
-                tabManager.unbookmark(id, toIndex: at.index ?? 0, under: under, group: group)
-            }
+        // In its own space only pinned pages go, and ⌘Z puts back just those, whatever else changed since.
+        pageChange(SavePath.unsaveName, puttingBack: home == space) { [tabManager] in
+            // From another space: into this one first, so it comes down among the tabs you're looking at.
+            if home != space { Library.shared.moveBookmark(id, to: Int.max, in: space) }
+            tabManager.unbookmark(id, toIndex: at.index ?? 0, under: under, group: group)
         }
     }
 
@@ -422,24 +435,18 @@ extension BrowserWindowController {
         let moveName = String(localized: "Move Pinned Tab", comment: "Undo action name, shown in the Edit menu as Undo Move Pinned Tab.")
         if let gap = at.gap, space == home {
             // The place transaction moves the pages and every folder's place together.
-            confirmProfileCrossing(pinned: id, to: space) { [weak self] in
-                self?.pageChange(moveName) { _ = Library.shared.movePinned(.bookmark(id), to: gap, in: space) }
-            }
+            pageChange(moveName) { _ = Library.shared.movePinned(.bookmark(id), to: gap, in: space) }
         } else if at.index != nil || at.asTile {
             let moving = Set(Library.shared.pinnedSplit(containing: id)?.ids ?? [id])
             let index = at.asTile ? pinnedIndex(forTile: at.index, moving: moving) : at.index ?? Int.max
-            confirmProfileCrossing(pinned: id, to: space) { [weak self] in
-                self?.pageChange(moveName) {
-                    let wasTile = Library.shared.isPinnedTile(id)
-                    Library.shared.moveBookmark(id, to: index, in: space, folder: .some(folder))
-                    guard folder == nil else { return }
-                    if at.asTile { Library.shared.showAsTile(true, [id]) } else { Library.shared.landedAmongRows(id, wasTile: wasTile) }
-                }
+            pageChange(moveName) {
+                let wasTile = Library.shared.isPinnedTile(id)
+                Library.shared.moveBookmark(id, to: index, in: space, folder: .some(folder))
+                guard folder == nil else { return }
+                if at.asTile { Library.shared.showAsTile(true, [id]) } else { Library.shared.landedAmongRows(id, wasTile: wasTile) }
             }
         } else if space != home {
-            confirmProfileCrossing(pinned: id, to: space) { [weak self] in
-                self?.pageChange(String(localized: "Move to Space", comment: "Undo action name, shown in Edit › Undo.")) { Library.shared.moveBookmark(id, to: Int.max, in: space) }
-            }
+            pageChange(String(localized: "Move to Space", comment: "Undo action name, shown in Edit › Undo.")) { Library.shared.moveBookmark(id, to: Int.max, in: space) }
         } else {
             pageChange(folder == nil ? String(localized: "Remove from Folder", comment: "Undo action name, shown in the Edit menu as Undo Remove from Folder.") : String(localized: "Add to Folder", comment: "Undo action name, shown in the Edit menu as Undo Add to Folder.")) { Library.shared.setFolder(of: id, to: folder) }
         }

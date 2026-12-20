@@ -4359,12 +4359,6 @@ extension BrowserWindowController: SidebarDelegate {
         }, then: move)
     }
 
-    /// The same question for a pinned page, whose open page goes where it does.
-    func confirmProfileCrossing(pinned id: UUID, to spaceID: UUID, then move: @escaping () -> Void) {
-        let ids = Library.shared.pinnedSplit(containing: id).map(\.ids) ?? [id]
-        confirmProfileCrossing(ids.compactMap { tabManager.bookmarkTab(for: $0) }, to: spaceID, then: move)
-    }
-
     func moveNow(_ tab: Tab, to index: Int, in spaceID: UUID, nesting: TabManager.Nesting, grouping: TabManager.Grouping) {
         pageChange(spaceID == tab.spaceID ? String(localized: "Move Tab", comment: "Undo action name, shown in the Edit menu as Undo Move Tab.") : String(localized: "Move to Space", comment: "Undo action name, shown in the Edit menu as Undo Move to Space.")) { [weak self] in
             guard let self else { return }
@@ -5219,12 +5213,15 @@ extension BrowserWindowController: SidebarDelegate {
         }
         let tiles = target.tiles
         let count = { [self] in tiles ? shownPinnedTiles.count : Library.shared.favoriteTiles(in: tabManager.profile.id).count }
-        pageChange(tiles ? SavePath.saveName : String(localized: "Add to Favorites", comment: "Undo action name, shown in the Edit menu as Undo Add to Favorites.")) { [self] in
-            var at = target.slot
-            for page in pages {
-                let before = count()
-                move(page, to: tiles ? .pinned : .favorites, at: TabManager.ItemLanding(space: tabManager.currentSpaceID, index: at, asTile: tiles, alone: true))
-                at = at.map { $0 + count() - before }
+        let space = tabManager.currentSpaceID
+        askCrossing(pages.flatMap { tabManager.loadedPages(of: $0, alone: true) }, to: space) { [self] in
+            pageChange(tiles ? SavePath.saveName : String(localized: "Add to Favorites", comment: "Undo action name, shown in the Edit menu as Undo Add to Favorites.")) { [self] in
+                var at = target.slot
+                for page in pages {
+                    let before = count()
+                    move(page, to: tiles ? .pinned : .favorites, at: TabManager.ItemLanding(space: space, index: at, asTile: tiles, alone: true))
+                    at = at.map { $0 + count() - before }
+                }
             }
         }
     }
@@ -5938,19 +5935,19 @@ extension BrowserWindowController {
     private func dropped(_ page: TabManager.RowPage, at point: NSPoint, pulled: Bool) -> (handled: Bool, landing: NSView?) {
         guard let window, pulled || !tabManager.isPrivate else { return (false, nil) }
         if !pulled, let other = otherWindowForFavorite(at: point) { return (true, other.take(page.id, from: self, at: point)) }
-        let change: (@escaping () -> Void) -> Void = { [self] land in
-            if pulled { pullOut(page) { _ in land() } } else { land() }
+        let change: (UUID?, @escaping () -> Void) -> Void = { [self] space, land in
+            if pulled { pullOut(page, to: space) { _ in land() } } else { land() }
         }
         if let split = sidebar.list.externalSplitTarget {
-            change { [self] in dropOnMiddle(page, onto: split.page, onRight: split.onRight) }
+            change(tabManager.space(of: split.page)) { [self] in dropOnMiddle(page, onto: split.page, onRight: split.onRight) }
             return (true, shownView(of: split.page))
         }
         if let target = takeGridTarget(single: true) {
-            change { [self] in drop([page], dragged: page, on: target) }
+            change(tabManager.currentSpaceID) { [self] in drop([page], dragged: page, on: target) }
             return (true, shownView(of: page))
         }
         if let dot = sidebar.spaceDot(at: window.convertPoint(fromScreen: point)) {
-            change { [self] in
+            change(dot) { [self] in
                 switch tabManager.place(of: page) {
                 // A favorite has no space: on a dot it's a tab there, at the top, as a tab is.
                 case .tabs, .favorites: move(page, to: .tabs, at: TabManager.ItemLanding(space: dot, index: 0))
