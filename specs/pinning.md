@@ -15,7 +15,7 @@
   Test: PinnedGroupTests.commandDSavesTheWholeGroupAndUndoes
 - Pin Split View on a page of a split → both pages are pinned and stay a split.
   Test: SavePathTests.aSplitViewMovesAsOne
-- Pin Tab or Pin Tab to Folder… in the menu bar on Settings or History → off, as the star isn't there.
+- Pin Tab or Pin Tab to Folder… in the menu bar on Settings or History → on, as on any page, and the star is there.
   Test: SavePathTests.theMenuBarsPinFollowsTheStarsRule
 - Settings, History, a blank page or any other tab → pins and adds to Favorites like every tab: by the star, a menu, a drag, onto a pinned page's middle, into a folder or from the command bar.
   Test: SavePathTests.zigzagsOwnViewsPinByEveryRoute

@@ -90,6 +90,10 @@
   Test: PageItemTests.aRowDraggedOntoASplitFavoritesTileGrowsItToFour
 - A split or tile group dropped on another page's middle → no split; it only moves.
   Test: PageItemTests.aSplitIsNeverCarriedIntoAnother
+- Remove from Split View on a page of a pinned or favorite group of three or four → that page leaves and stays kept where it was; the rest close up; one ⌘Z.
+  Test: PageItemTests.removeFromSplitViewTakesOutThePageClicked
+- Right-click, or touch and hold, a part of a split's tile or row → that page's menu, open or not; a middle-click on a tile's part unloads that page.
+  Test: PageItemTests.aPartsMenuIsItsOwnOnATileAndOnARow
 - A favorite group of three or four → comes back after Zigzag reopens, syncs and restores from a backup, as a split of two does.
   Test: PageItemTests.aFavoriteGroupGrownToFourIsKeptSyncedAndBackedUp
 
