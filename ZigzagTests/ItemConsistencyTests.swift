@@ -362,6 +362,93 @@ import Testing
         }
     }
 
+    /// A loaded page of a space on another profile asks before it comes over, however it comes: joining a tab, a
+    /// pinned page or a favorite here, moved here, or pulled out of its split onto here. Declined, nothing has
+    /// changed; accepted, it happens.
+    @Test(arguments: [PageItemTests.Place.tabs, .pinned, .folder], PageItemTests.Place.allCases)
+    func aPageFromAnotherProfileAsksBeforeItComesOver(carried: PageItemTests.Place, target: PageItemTests.Place) throws {
+        try base.inWindow { controller, space in
+            let manager = controller.tabManager
+            controller.window?.orderFront(nil)
+            let profile = Library.shared.addProfile(name: "Crossing \(carried.rawValue) \(target.rawValue)")
+            let other = Library.shared.addSpace(name: "Crossing space", profile: profile.id).id
+            var asked: Set<ObjectIdentifier> = []
+            /// The sheet that came up since the last one, if any.
+            @MainActor func sheet() -> ConfirmSheet? {
+                let new = controller.root.overlay.subviews.compactMap { $0 as? ConfirmSheet }.filter { !asked.contains(ObjectIdentifier($0)) }
+                asked.formUnion(new.map(ObjectIdentifier.init))
+                return new.last
+            }
+            /// `count` loaded pages kept at `carried` in the other profile's space.
+            @MainActor func loaded(_ count: Int, _ name: String) throws -> [TabManager.RowPage] {
+                let pages = try base.make(count, at: carried, named: name, in: controller, other)
+                for page in pages {
+                    let tab = switch page {
+                    case .tab(let id): try #require(manager.tab(with: id))
+                    case .pinned(let id): manager.pageTab(for: try #require(Library.shared.bookmark(id)))
+                    }
+                    tab.ensureWebView()
+                }
+                return pages
+            }
+            let undo = controller.sidebarUndo
+            undo.groupsByEvent = false
+            /// One event's worth of undo, as a click is.
+            @MainActor func grouped(_ body: () throws -> Void) rethrows {
+                undo.beginUndoGrouping()
+                defer { undo.endUndoGrouping() }
+                try body()
+            }
+            /// Runs `change` twice: declined, then accepted.
+            @MainActor func asks(_ label: String, _ change: () -> Void) throws {
+                undo.removeAllActions()
+                let before = Library.shared.snapshot, tabs = manager.arrangement
+                grouped(change)
+                let first = try #require(sheet(), "\(label): asks first")
+                #expect(Library.shared.snapshot == before && manager.isUnchanged(since: tabs), "\(label): nothing moves before the answer")
+                grouped { first.debugCancel() }
+                #expect(Library.shared.snapshot == before && manager.isUnchanged(since: tabs), "\(label): declined, nothing changes")
+                grouped(change)
+                let second = try #require(sheet(), "\(label): asks again")
+                grouped { second.debugConfirm() }
+                #expect(Library.shared.snapshot != before || !manager.isUnchanged(since: tabs), "\(label): accepted, it happens")
+            }
+
+            // Joining what's here.
+            let onto = try base.make(1, at: target, named: "t", in: controller, space)[0]
+            let joiner = try loaded(1, "j")[0]
+            #expect(manager.middleDrop(joiner, onto: onto, onRight: true) != nil)
+            try asks("join") { controller.dropOnMiddle(joiner, onto: onto, onRight: true) }
+            let anchor = try #require(base.find(base.address("t", 0), in: controller, space))
+            let joined = try #require(base.item(of: anchor, in: controller, space))
+            #expect(joined.pages == [base.address("t", 0), base.address("j", 0)] && joined.place == target)
+            undo.undo()
+            #expect(sheet() == nil, "undoing doesn't ask")
+
+            // Moved here, to where the target is kept.
+            let mover = try loaded(1, "m")[0]
+            let place: TabManager.ItemPlace = switch target {
+            case .tabs: .tabs
+            case .pinned: .pinned
+            case .folder: .folder
+            case .favorites: .favorites
+            }
+            let folder: UUID? = if target == .folder { try #require(Library.shared.addFolder(named: "Into", with: [], in: space)).id } else { nil }
+            try asks("move") { controller.move(mover, to: place, folder: folder, at: TabManager.ItemLanding(space: target == .favorites ? nil : space, index: 0)) }
+            let moved = try #require(base.find(base.address("m", 0), in: controller, space))
+            #expect(base.item(of: moved, in: controller, space)?.place == target)
+
+            // Pulled out of its split onto here.
+            let split = try loaded(2, "s")
+            try asks("pull out") {
+                controller.pullOut(split[1], to: space) { page in controller.move(page, to: .tabs, at: TabManager.ItemLanding(space: space, index: 0)) }
+            }
+            #expect(manager.tabs(in: space).first?.url == base.address("s", 1))
+            #expect(sheet() == nil, "one question for the whole change")
+            #expect(undo.undoActionName == BrowserWindowController.moveTabName)
+        }
+    }
+
     /// A live folder's page has the item's menu, made from its abilities: what any pinned page in a folder can do,
     /// less what its feed decides (its name, its place, whether it's there), and read or unread.
     @Test func aFeedsPageHasTheItemsMenu() throws {
