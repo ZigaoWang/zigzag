@@ -661,7 +661,8 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     /// sidebar. Nothing loads or wakes; a click on the card or Open in brings the saved page up there.
     static func openPreview(of bookmark: Bookmark, from browser: BrowserWindowController,
                             dockedIn edge: any MiniDockHosting, reveal: Bool = true) -> MiniWindowController? {
-        guard let url = bookmark.url, !browser.tabManager.isPrivate, EdgeLensPolicy.previews(url: url) else { return nil }
+        let url = bookmark.url
+        guard !browser.tabManager.isPrivate, EdgeLensPolicy.previews(url: url) else { return nil }
         let space = Library.shared.spaceID(ofBookmark: bookmark.id) ?? browser.tabManager.currentSpaceID
         let tab = Tab(url: bookmark.url, title: bookmark.title, spaceID: space)
         tab.customIcon = bookmark.icon

@@ -860,13 +860,12 @@ final class EdgeSidebar {
             if blank == nil { narrowPanel() }
             return
         }
-        if change == .structure, preview != nil {
-            if previewTab?.isClosed == true { closePreview(animated: false); return }
-            if let mark = previewBookmark,
-               Library.shared.bookmark(mark.id) == nil
-                || Library.shared.spaceID(ofBookmark: mark.id) != controller.tabManager.currentSpaceID {
-                closePreview(animated: false)
-            }
+        guard change == .structure, preview != nil else { return }
+        if previewTab?.isClosed == true { closePreview(animated: false); return }
+        if let mark = previewBookmark,
+           Library.shared.bookmark(mark.id) == nil
+            || Library.shared.spaceID(ofBookmark: mark.id) != target?.tabManager.currentSpaceID {
+            closePreview(animated: false)
         }
     }
 
