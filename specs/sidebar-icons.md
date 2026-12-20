@@ -100,6 +100,9 @@ the update card, the tab numbers) treats the column as without it.
 - A split or tile group → one tall tile, a square per page stacked in the group's order with a hairline between, on
   one fill. Click a part → that page. The part you're on has the hover wash under it inside the selected card.
   Test: SidebarIconsTests.tilesAreSquareInOneColumnAndASplitStacksItsPages
+- A split favorite or a pinned tile's split → stacked the same way in the column: a square per page in the group's
+  order, each icon at a tab's size, a hairline between, and each page's × on its own square.
+  Test: FavoriteGroupTileTests.foldedASplitsTileStacksASquarePerPage
 - Click a tile → that page, as its row; middle-click → closes or unloads it, as its row.
   Test: SidebarIconsTests.aMiddleClickOnATabsTileClosesIt
 - No ×, ⌘ number or chevron shows on a tile: its peeking row has them.
@@ -191,6 +194,10 @@ the update card, the tab numbers) treats the column as without it.
   middle into that folder, onto another tile's middle into a split, out over the page, onto another window. The tile
   stays faint in its place and a line across the column marks the drop. No nesting from the column.
   No test yet.
+- A page carried onto a tile's middle → the tile lights its upper or lower part, where the page would stack, not a
+  side of it; above the tile's middle it comes first, below it last.
+  Test: SidebarIconsTests.theDropPartFollowsTheStack
+  Test: FavoriteGroupTileTests.foldedASplitsTileStacksASquarePerPage
 - A link, a tab from another window or a page from the bar dropped on the column → as on the sidebar's list.
   No test yet.
 

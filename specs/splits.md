@@ -112,6 +112,8 @@
   Test: PageItemTests.removeFromSplitViewTakesOutThePageClicked
 - Right-click, or touch and hold, a part of a split's tile or row → that page's menu, open or not; a middle-click on a tile's part unloads that page.
   Test: PageItemTests.aPartsMenuIsItsOwnOnATileAndOnARow
+- A split's tile, a favorite's or a pinned one → one × per page, as its row has, never one for the whole split: pointing at a page's part (or tapping it) shows that page's ×, the size of a single favorite's, on that part's own corner of the tile and clear of every icon; it unloads that page alone.
+  Test: FavoriteGroupTileTests.aSplitsCloseButtonHangsOnTheCornerClearOfTheIcons
 - A favorite group of three or four → comes back after Zigzag reopens, syncs and restores from a backup, as a split of two does.
   Test: PageItemTests.aFavoriteGroupGrownToFourIsKeptSyncedAndBackedUp
 - A favorite's tile or a pinned tile carried over the list onto a row's middle, in its window or another → the row lights the half it would take and the line hides, as for a row carried there; let go, the two are a split kept where the row is.
