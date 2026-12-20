@@ -52,6 +52,35 @@ import Testing
         #expect(BookmarksHTML.bookmarks(in: html).first { $0.title == "Inner" }?.url.absoluteString.contains("a=1&b=") == true)
     }
 
+    /// Only web pages go in the file: Zigzag's own pages and a kept new tab, pinned, a favorite or open, are left out,
+    /// and a Favorites or Open Tabs folder with nothing else in it isn't written.
+    @Test func theBookmarksFileLeavesOutWhatIsntAWebPage() {
+        func own(_ address: String, _ title: String) -> Bookmark { Bookmark(url: URL(string: address)!, title: title) }
+        var space = SpaceInfo(name: "Work", color: .sky)
+        let filed = own("zigzag://history", "History")
+        space.bookmarks = [page("top", "Top"), own("zigzag://settings", "Settings"), own(Bookmark.emptyTab.absoluteString, "New Tab"), filed,
+                           own("http://example.com/plain", "Plain")]
+        space.folders = [BookmarkFolder(name: "Zigzag pages", bookmarkIDs: [filed.id])]
+        var other = SpaceInfo(name: "Home", color: .rose)
+        other.bookmarks = [page("home", "Home Page")]
+        var backup = ZigzagBackup()
+        backup.profiles = [ProfileInfo(id: Profile.defaultID)]
+        backup.spaces = [space, other]
+        backup.favorites = [own("about:blank", "New Tab"), own("zigzag://settings", "Settings")]
+        backup.openTabs = [
+            ZigzagBackup.SpaceTabs(spaceID: space.id, rows: [[ZigzagBackup.Page(url: URL(string: "zigzag://history")!, title: "History")]]),
+            ZigzagBackup.SpaceTabs(spaceID: other.id, rows: [[ZigzagBackup.Page(url: URL(string: "about:blank")!, title: "Blank"),
+                                                               ZigzagBackup.Page(url: URL(string: "https://example.com/open")!, title: "Open")]]),
+        ]
+        let html = BookmarksExport.html(BookmarksExport.tree(backup))
+        let read = BookmarksHTML.bookmarks(in: html).map { ($0.folders + [$0.title]).joined(separator: " / ") }
+        #expect(read == ["Work / Top", "Work / Plain", "Home / Home Page", "Home / Open Tabs / Open"])
+        #expect(!html.contains("zigzag:") && !html.contains("about:"))
+        #expect(!html.contains(BookmarksExport.favoritesName))
+        // A folder keeps its place though nothing in it is written.
+        #expect(html.contains("Zigzag pages"))
+    }
+
     @Test func eachProfileIsAFolderWithItsOwnFavoritesAndSpaces() {
         var directory = ProfileDirectory()
         let work = directory.add(name: "Work")
