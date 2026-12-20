@@ -5925,7 +5925,8 @@ extension BrowserWindowController {
     }
 
     /// Let go where `carried` showed: into another window, on a row's or tile's middle, in a grid, on a space's dot or
-    /// in a gap of this window's list. A pulled page leaves its split and lands as one change.
+    /// in a gap of this window's list. A pulled page leaves its split and lands as one change; a tab's, let go outside
+    /// every window, goes into a new one.
     private func dropped(_ page: TabManager.RowPage, at point: NSPoint, pulled: Bool) -> (handled: Bool, landing: NSView?) {
         guard let window, pulled || !tabManager.isPrivate else { return (false, nil) }
         if !pulled, let other = otherWindowForFavorite(at: point) { return (true, other.take(page.id, from: self, at: point)) }
@@ -5949,6 +5950,12 @@ extension BrowserWindowController {
                 case nil: break
                 }
             }
+            return (true, nil)
+        }
+        // A tab's page pulled out of every window: a window of its own there, as its pane goes by its strip.
+        if pulled, case .tab(let id) = page, let tab = tabManager.tab(with: id), canMovePaneOut(tab), !window.frame.contains(point),
+           !WindowManager.shared.controllers.contains(where: { $0.window?.frame.contains(point) == true }) {
+            movePaneToNewWindow(tab, at: point)
             return (true, nil)
         }
         guard isOverList(point) else { return (false, nil) }
