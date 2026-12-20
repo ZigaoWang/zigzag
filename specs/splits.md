@@ -55,6 +55,8 @@
   Test: EverydayFlowsTests.aReopenedPageOfASplitClosesBackToTheSplit
 - Stack Vertically on a split of two → one above the other; the item then reads Side by Side.
   Test: SplitCloseTests.stackVerticallyThenReadsSideBySide
+- Stack Vertically or Side by Side, from the menu bar or a pane's strip → one ⌘Z turns the split back, with the layout a pinned split or a split favorite keeps; ⇧⌘Z turns it again.
+  Test: ItemConsistencyTests.everyActionComesOutTheSame
 
 ## Stepping one pane through the tabs
 - Next Tab in Pane or Previous Tab in Pane (⌃⌘] / ⌃⌘[) in View › Split View, in a pane of a split → the next or previous tab in the sidebar takes that pane's place at the same size; the page that was there is a plain tab again in its own row; the other pages stay; it wraps around.
