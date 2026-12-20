@@ -320,7 +320,8 @@ enum FramePacing {
     /// second after a click or key, sends the gaps between animation frames about once a second. Nothing runs between
     /// them. Told to settle, it says when scrolling, clicks and keys have been still for `stillFor` ms with no button
     /// held and no field in the page focused, and stops, or measures again if told to; told to stop, it stops. Keys
-    /// typed in a field don't measure: the hide and show that changes the rate would take the field's focus.
+    /// typed in a field don't measure: the hide and show that changes the rate would take the field's focus. Told to
+    /// wait, as its video or sound plays in sight, it says so again once that stops, it's hidden, or after more input.
     static let stillFor = 300
     /// How long frames are measured after a click or key, in ms.
     static let afterInput = 1000
@@ -354,7 +355,7 @@ enum FramePacing {
           change('scroll', scrolled, options);
           for (const type of ['pointerdown', 'keydown']) change(type, pressed, options);
           for (const type of ['pointerup', 'pointercancel']) change(type, lifted, options);
-          for (const type of ['blur', 'visibilitychange']) change(type, left, options);
+          for (const type of ['blur', 'visibilitychange', 'pause', 'ended']) change(type, left, options);
         };
         const editable = (el) => {
           while (el && el.shadowRoot && el.shadowRoot.activeElement) el = el.shadowRoot.activeElement;
@@ -364,14 +365,15 @@ enum FramePacing {
         };
         const typing = () => !document.hidden && editable(document.activeElement);
         const stop = () => { done = true; clearTimeout(still); listen(false); };
+        const playing = () => Array.from(document.querySelectorAll('video, audio')).some((m) => !m.paused && !m.ended);
         const stilled = () => {
           if (down) { still = setTimeout(stilled, \(stillFor)); return; }
           // Waits for the field to lose focus, the page to be hidden, or the next scroll or click.
           if (typing()) return;
           stop();
-          post({ still: true }).then((more) => {
-            if (more !== true) return;
-            done = false; settling = false;
+          post({ still: true, playing: playing() }).then((more) => {
+            if (more !== true && more !== 'wait') return;
+            done = false; settling = more === 'wait';
             listen(true);
           }, () => {});
         };
@@ -452,12 +454,15 @@ enum FramePacing {
         case measure, stop
         /// Held: say when scrolling has stopped, so the page's rate changes then.
         case settle
+        /// Still, but playing in sight: say again once it's hidden, its media stops, or after the next input.
+        case wait
 
         var body: Any {
             switch self {
             case .measure: true
             case .stop: false
             case .settle: "settle"
+            case .wait: "wait"
             }
         }
     }
@@ -476,6 +481,8 @@ enum FramePacing {
         guard !site.isEmpty, !FeatureFlags.pagesStartNear60FPS else { return .stop }
         let page = page(for: webView)
         if body["still"] != nil {
+            // Hiding a page in sight pauses its video and drops a click that lands meanwhile (#1019).
+            if body["playing"] as? Bool == true, inSight(webView), (page.judge.held || throttled()) != page.near60 { return .wait }
             apply(webView, page)
             return measures(page) ? .measure : .stop
         }
@@ -524,6 +531,12 @@ enum FramePacing {
             debugLog("framepacing \(site) held near 60 fps once it's still: missed \(page.judge.windows.map { "\(Int(($0 * 100).rounded()))%" }.joined(separator: " "))")
         }
         return .settle
+    }
+
+    /// Shown in a window that's on screen: changing its rate hides it for a moment.
+    private static func inSight(_ webView: WKWebView) -> Bool {
+        guard let window = webView.window, !webView.isHiddenOrHasHiddenAncestor else { return false }
+        return window.occlusionState.contains(.visible)
     }
 
     /// Whether the page script goes on measuring: at the full rate until a page is held, and held until it's known
