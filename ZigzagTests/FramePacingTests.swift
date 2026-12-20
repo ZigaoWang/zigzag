@@ -824,6 +824,61 @@ struct FramePacingTests {
         #expect(FramePacing.holds(heavy))
     }
 
+    /// The same for a video in an embed of another origin: the page's own script can't see it (#1019).
+    @Test func aPageWithAnEmbeddedVideoPlayingIsNeverHiddenForItsRate() async throws {
+        guard WebKitFeatures().flags?.contains(where: { $0.key == Self.key }) == true,
+              (NSScreen.main?.maximumFramesPerSecond ?? 60) > 60 else { return }
+        let name = "FramePacingTests-\(UUID().uuidString)"
+        let saved = (FeatureFlags.defaults, FeatureFlags.engine, DeveloperTools.defaults)
+        let defaults = UserDefaults(suiteName: name)!
+        FeatureFlags.defaults = defaults
+        DeveloperTools.defaults = defaults
+        FeatureFlags.engine = WebKitFeatures()
+        let (throttled, held) = (FramePacing.throttled, FramePacing.held)
+        FramePacing.throttled = { false }
+        FramePacing.held = FramePacing.HeldSites()
+        defer {
+            defaults.removeScratchSuite(name)
+            (FeatureFlags.defaults, FeatureFlags.engine, DeveloperTools.defaults) = saved
+            FramePacing.throttled = throttled
+            FramePacing.held = held
+        }
+
+        // A sandboxed srcdoc frame has its own opaque origin, so it's cross-origin to the page.
+        let embed = """
+        <body><script>
+        const canvas = document.createElement('canvas'); canvas.width = 160; canvas.height = 90;
+        const g = canvas.getContext('2d'); let n = 0;
+        setInterval(() => { g.fillStyle = 'hsl(' + (n++ * 7 % 360) + ',60%,50%)'; g.fillRect(0, 0, 160, 90); }, 33);
+        const v = document.createElement('video'); v.muted = true; v.srcObject = canvas.captureStream(30);
+        document.body.append(v); v.play();
+        addEventListener('message', () => v.pause());
+        </script></body>
+        """.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "\"", with: "&quot;")
+        let html = Self.busyPage(work: 12, video: false).replacingOccurrences(of: "</script></body>", with: """
+        const seen = []; document.addEventListener('visibilitychange', () => seen.push(document.visibilityState));
+        window.__seen = { take() { const out = seen.join(' '); seen.length = 0; return out; }, stop() { document.querySelector('iframe').contentWindow.postMessage('stop', '*'); } };
+        </script><iframe sandbox="allow-scripts" width="160" height="90" style="position:fixed;right:10px;top:10px" srcdoc="\(embed)"></iframe></body>
+        """)
+        let (heavy, window) = try await shown(html, site: "embed-1019.test")
+        defer { window.orderOut(nil) }
+        for _ in 0..<40 where FramePacing.playingFrames(of: heavy) == 0 { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(FramePacing.playingFrames(of: heavy) == 1)
+        _ = try await heavy.callAsyncJavaScript("return window.__seen.take()", contentWorld: .page)
+        _ = try await click(heavy, window, count: 12)
+        try await Task.sleep(for: .milliseconds(800))
+        #expect(FramePacing.judge(of: heavy)?.held == true)
+        #expect(!FramePacing.holds(heavy))
+        #expect(try await heavy.callAsyncJavaScript("return window.__seen.take()", contentWorld: .page) as? String == "")
+        #expect(try await click(heavy, window, count: 3).count == 3)
+        #expect(!FramePacing.holds(heavy))
+        // The embed stopped, the page takes the rate.
+        _ = try await heavy.callAsyncJavaScript("window.__seen.stop()", contentWorld: .page)
+        for _ in 0..<40 where !FramePacing.holds(heavy) { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(FramePacing.playingFrames(of: heavy) == 0)
+        #expect(FramePacing.holds(heavy))
+    }
+
     @Test func aStillPagePlayingInSightWaitsAndOneOutOfSightTakesItsRate() throws {
         guard WebKitFeatures().flags?.contains(where: { $0.key == Self.key }) == true else { return }
         try with { () throws in
