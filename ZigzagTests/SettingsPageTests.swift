@@ -371,6 +371,17 @@ struct SettingsSearchTests {
         }
     }
 
+    /// Bookmark Page… ships with no keys, but Settings › Shortcuts lists it so it can be given some.
+    @Test func bookmarkPageCanHaveAShortcut() throws {
+        let menu = MainMenu.build()
+        func items(_ menu: NSMenu) -> [NSMenuItem] { menu.items.flatMap { $0.submenu.map(items) ?? [$0] } }
+        let bookmark = try #require(items(menu).first { $0.action == #selector(BrowserWindowController.bookmarkPage(_:)) })
+        #expect(bookmark.keyEquivalent.isEmpty)
+        #expect(Shortcuts.isListed(bookmark))
+        let export = try #require(items(menu).first { $0.action == #selector(BrowserWindowController.exportBookmarks(_:)) })
+        #expect(!Shortcuts.isListed(export))
+    }
+
     /// Close Tabs Below has no line in the menu bar and no keys, but Settings › Shortcuts lists it and it can take
     /// keys of yours, which work and aren't fixed ones; the other hidden aliases stay unlisted.
     @Test func closeTabsBelowCanHaveAShortcut() throws {

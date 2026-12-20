@@ -33,12 +33,17 @@ enum Shortcuts {
         item.action == #selector(BrowserWindowController.closeTabsBelow(_:))
     }
 
+    /// Items shipped with no keys that are listed anyway, so keys can be given to them.
+    static func isListedWithoutKeys(_ item: NSMenuItem) -> Bool {
+        item.action == #selector(BrowserWindowController.bookmarkPage(_:))
+    }
+
     /// Whether Settings › Shortcuts lists this item: ones with keys, ones whose keys you took away (so you can give
-    /// them back), and Close Tabs Below.
+    /// them back), Bookmark Page…, and Close Tabs Below.
     static func isListed(_ item: NSMenuItem) -> Bool {
         guard !item.isAlternate, item.submenu == nil, !item.isSeparatorItem else { return false }
         if isListedWhenHidden(item) { return id(item) != nil }
-        return !item.isHidden && (!item.keyEquivalent.isEmpty || isCustom(item))
+        return !item.isHidden && (!item.keyEquivalent.isEmpty || isCustom(item) || isListedWithoutKeys(item))
     }
 
     private static var overrides: [String: Combo] {

@@ -7,6 +7,8 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 ### Naprawiono
 - Gdy nie można połączyć się z serwerem bezpiecznego DNS profilu, strony kończą się teraz błędem po kilku sekundach zamiast po około 30, a strona błędu mówi o tym, podaje nazwę serwera i wskazuje Ustawienia › Sieć. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
 - Przy proxy ustawionym w Ustawienia › Sieć lub przez rozszerzenie plik PDF otwierany we własnej przeglądarce Zigzag jest teraz pobierany przez to proxy, a ręczne proxy profilu lub proxy rozszerzenia, które nim steruje, obsługuje też podpowiedzi wyszukiwania, foldery na żywo, obrazy powiadomień, opisy wyszukiwarek witryn i instalacje rozszerzeń, zamiast wychodzić z Twojego prawdziwego adresu. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
+- Ustawienia › Skróty pokazują teraz Zakładki › Dodaj stronę do zakładek…, więc można przypisać temu skrót; domyślnie nie ma żadnego, a dotąd nie było go na liście, dopóki go nie miało. ([#1001](https://github.com/ZigaoWang/zigzag/issues/1001))
+
 
 ## [1.1.0] - 2026-12-18
 

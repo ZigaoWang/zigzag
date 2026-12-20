@@ -7,6 +7,8 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 ### Correzioni
 - Quando il server DNS sicuro di un profilo non è raggiungibile, le pagine ora non si caricano in pochi secondi invece che in circa 30, e la pagina di errore lo dice, nomina il server e rimanda a Impostazioni › Rete. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
 - Con un proxy impostato in Impostazioni › Rete o da un’estensione, un PDF che Zigzag apre nel suo visualizzatore ora viene scaricato tramite quel proxy, e il proxy manuale di un profilo, o quello di un’estensione che lo controlla, ora vale anche per i suggerimenti di ricerca, le cartelle live, le immagini delle notifiche, le descrizioni di ricerca dei siti e le installazioni di estensioni, invece di uscire con il tuo indirizzo reale. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
+- Impostazioni › Scorciatoie ora elenca Segnalibri › Aggiungi pagina ai segnalibri…, così puoi assegnargli una scorciatoia; non ne ha nessuna di serie e prima non compariva finché non ne aveva una. ([#1001](https://github.com/ZigaoWang/zigzag/issues/1001))
+
 
 ## [1.1.0] - 2026-12-18
 
