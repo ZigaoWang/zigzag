@@ -64,6 +64,14 @@ Settings › Appearance › Sidebar from the screen edge (#363).
   Test: EdgeSidebarTests.aCrossingBetweenRowsKeepsThePage
 - A row whose page is asleep or not loaded yet → a card with its name and why it isn't running, in the page's place. Resting on it never wakes the page.
   Test: EdgeSidebarTests.anAsleepRowShowsItsCardAndStaysAsleep
+- An open pinned tab that is asleep → its existing tab's card, never the unloaded-pin preview; the browser's list is unchanged.
+  Test: EdgeSidebarTests.hoveringAnOpenSleepingPinnedPageKeepsItsTab
+- A pinned tab with no live tab, as a row or tile → a not-loaded card with its saved page, in the page's place, without loading it or adding a tab to the browser. Clicking the card loads it in the panel, Open in Zigzag opens the real pinned tab in the browser, and closing the preview leaves the browser's list unchanged.
+  Test: EdgeSidebarTests.hoveringAnUnloadedPinnedPageShowsItsClickableCard
+  Test: EdgeSidebarTests.anUnloadedPinnedTileOffersItsNotLoadedCard
+  Test: EdgeSidebarTests.openInFromAnUnloadedPinnedPreviewOpensItsRealPin
+- A pinned split's part whose page isn't running → its saved card rather than the open half or a tab riding beside it.
+  Test: EdgeSidebarTests.aPinnedSplitRowReportsThePartUnderThePointer
 - Click that card → the page wakes in the card's place, in the panel, with the keyboard: the panel stays out and the browser window is left where it was. Resting on the card still never wakes it; only a click does.
   Test: EdgeSidebarTests.clickingAnAsleepCardWakesItInThePanel
 - A page out beside the sidebar, or in a Mini → it doesn't sleep, unseen for long, short of memory or busy; one that goes to sleep anyway shows that card, never an empty page.

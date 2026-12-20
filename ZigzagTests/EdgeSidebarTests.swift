@@ -317,6 +317,36 @@ struct EdgeSidebarTests {
         #expect(reported[1] === right)
     }
 
+    /// A pinned split row's hover subject is the part under the pointer: an open part's tab, or an unloaded part's
+    /// saved page. A tab riding beside the pin doesn't inherit the pin's bookmark.
+    @Test func aPinnedSplitRowReportsThePartUnderThePointer() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.spaces[0].id
+        let left = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/left")!, title: "Left", to: space))
+        let right = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/right")!, title: "Right", to: space))
+        let liveLeft = Tab(url: URL(string: "https://example.com/left")!, title: "Left", spaceID: space)
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 240, height: 200), styleMask: [.borderless],
+                              backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let row = TabRowView(frame: NSRect(x: 0, y: 0, width: 240, height: Tokens.Sidebar.rowHeight))
+        window.contentView?.addSubview(row)
+        row.pinnedBookmarkID = left.id
+        row.configure(tab: liveLeft)
+        row.configure(parts: [TabRowView.Part(page: nil, name: right.title, icon: right.displayIcon, bookmarkID: right.id)])
+        let y = row.bounds.midY
+        let own = row.hoverSubject(at: NSPoint(x: 60, y: y))
+        #expect(own.tab === liveLeft && own.bookmark == nil)
+        let other = row.hoverSubject(at: NSPoint(x: 180, y: y))
+        #expect(other.tab == nil && other.bookmark?.id == right.id)
+
+        let beside = Tab(url: URL(string: "https://example.com/beside")!, title: "Beside", spaceID: space)
+        row.configure(parts: [TabRowView.Part(page: beside)])
+        let tabPart = row.hoverSubject(at: NSPoint(x: 180, y: y))
+        #expect(tabPart.tab === beside && tabPart.bookmark == nil)
+    }
+
     /// A split or group tile's parts are pages of their own too: the tile reports the page under the pointer, and
     /// only when the pointer moves to another part.
     @Test func aMultiPageTileReportsThePartUnderThePointer() throws {
@@ -403,6 +433,28 @@ struct EdgeSidebarTests {
             EdgeSidebar.debugPointer = NSPoint(x: split.minX + 4, y: split.midY)
             EdgeSidebar.shared.hover(nil, in: controller)
             #expect(await until(3) { EdgeSidebar.shared.pagePreview?.tab === pages[0] })
+        }
+    }
+
+    /// An unloaded pinned tile offers its clickable not-loaded card, without loading its page or creating a tab.
+    @Test func anUnloadedPinnedTileOffersItsNotLoadedCard() async throws {
+        try await panelWithTiles { controller, manager, space in
+            let mark = try #require(Library.shared.addBookmark(url: URL(string: "https://example.test/tiles/unloaded")!,
+                                                               title: "Unloaded", to: space))
+            #expect(manager.bookmarkTab(for: mark.id) == nil)
+            EdgeSidebar.shared.show(on: visible, for: controller)
+            controller.reloadPinnedTiles()
+            let frame = try tileOnScreen(mark.id, in: controller.edgeSidebar?.pinnedTiles)
+            let listed = Set(manager.allTabs.map(\.id))
+            EdgeSidebar.debugPointer = NSPoint(x: frame.midX, y: frame.midY)
+            EdgeSidebar.shared.hover(nil, in: controller)
+            #expect(await until(3) { EdgeSidebar.shared.pagePreview?.previewBookmark?.id == mark.id })
+            let mini = try #require(EdgeSidebar.shared.pagePreview)
+            #expect(mini.asleepCardTitle == mark.title)
+            try? await Task.sleep(for: .milliseconds(250))
+            #expect(!mini.tab.isLoaded && mini.tab.webView == nil)
+            #expect(manager.bookmarkTab(for: mark.id) == nil)
+            #expect(Set(manager.allTabs.map(\.id)) == listed)
         }
     }
 
@@ -534,6 +586,82 @@ struct EdgeSidebarTests {
         #expect(MiniWindowController.shows(tabs[1]))
         // The browser's list is untouched: this was a preview, not a row pick.
         #expect(manager.selectedTab === selectedBefore)
+    }
+
+    /// A pinned page with no live tab shows a clickable not-loaded card in the panel, without opening or waking a
+    /// browser tab; a click wakes its page there, like a sleeping row's card.
+    @Test func hoveringAnUnloadedPinnedPageShowsItsClickableCard() async throws {
+        let (controller, manager, _, done) = panelWithTabs(["https://example.test/open"])
+        defer { done() }
+        let mark = try #require(Library.shared.addBookmark(url: URL(string: "https://example.test/unloaded-pin")!,
+                                                          title: "Unloaded Pin", to: manager.currentSpaceID))
+        #expect(manager.bookmarkTab(for: mark.id) == nil)
+        let listed = Set(manager.allTabs.map(\.id))
+        EdgeSidebar.shared.hover(nil, bookmark: mark, in: controller)
+        #expect(await until(3) { EdgeSidebar.shared.pagePreview?.previewBookmark?.id == mark.id })
+        let mini = try #require(EdgeSidebar.shared.pagePreview)
+        #expect(mini.asleepCardTitle == mark.title)
+        #expect(manager.bookmarkTab(for: mark.id) == nil)
+        #expect(Set(manager.allTabs.map(\.id)) == listed)
+        #expect(!mini.tab.isLoaded && mini.tab.webView == nil)
+
+        let selectedBefore = manager.selectedTab
+        let window = try #require(mini.window)
+        let content = try #require(window.contentView)
+        window.layoutIfNeeded()
+        let center = NSPoint(x: content.bounds.midX, y: content.bounds.midY)
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            window.sendEvent(try #require(NSEvent.mouseEvent(with: type, location: center, modifierFlags: [], timestamp: 0,
+                                                             windowNumber: window.windowNumber, context: nil, eventNumber: 0,
+                                                             clickCount: 1, pressure: 1)))
+        }
+        #expect(await until(3) { mini.asleepCardTitle == nil })
+        #expect(await until(3) { mini.tab.isLoaded })
+        #expect(EdgeSidebar.shared.pagePreview === mini)
+        #expect(manager.selectedTab === selectedBefore)
+        #expect(manager.bookmarkTab(for: mark.id) == nil)
+        #expect(!manager.allTabs.contains { $0 === mini.tab })
+    }
+
+    /// An open pinned page that is asleep keeps its existing tab: hovering its bookmark offers that tab's card and
+    /// never falls back to the unloaded-pin preview or adds a tab to the browser.
+    @Test func hoveringAnOpenSleepingPinnedPageKeepsItsTab() async throws {
+        let (controller, manager, _, done) = panelWithTabs(["https://example.test/open"])
+        defer { done() }
+        let mark = try #require(Library.shared.addBookmark(url: URL(string: "https://example.test/sleeping-pin")!,
+                                                          title: "Sleeping Pin", to: manager.currentSpaceID))
+        manager.openBookmark(mark)
+        let pin = try #require(manager.bookmarkTab(for: mark.id))
+        pin.ensureWebView()
+        pin.suspend(because: "test", chosen: true)
+        #expect(await until { pin.isAsleep && !pin.isLoaded })
+        let listed = Set(manager.allTabs.map(\.id))
+        EdgeSidebar.shared.hover(nil, bookmark: mark, in: controller)
+        #expect(await until(3) { EdgeSidebar.shared.pagePreview?.tab === pin })
+        let mini = try #require(EdgeSidebar.shared.pagePreview)
+        #expect(mini.previewBookmark == nil)
+        #expect(mini.asleepCardTitle == pin.displayTitle)
+        try? await Task.sleep(for: .milliseconds(250))
+        #expect(!pin.isLoaded)
+        #expect(manager.bookmarkTab(for: mark.id) === pin)
+        #expect(Set(manager.allTabs.map(\.id)) == listed)
+    }
+
+    /// Open in from an unloaded pinned preview opens the real pinned page in the browser, with no phantom preview tab.
+    @Test func openInFromAnUnloadedPinnedPreviewOpensItsRealPin() async throws {
+        let (controller, manager, _, done) = panelWithTabs(["https://example.test/open"])
+        defer { done() }
+        let mark = try #require(Library.shared.addBookmark(url: URL(string: "https://example.test/unloaded-open")!,
+                                                          title: "Unloaded Open", to: manager.currentSpaceID))
+        EdgeSidebar.shared.hover(nil, bookmark: mark, in: controller)
+        #expect(await until(3) { EdgeSidebar.shared.pagePreview?.previewBookmark?.id == mark.id })
+        let mini = try #require(EdgeSidebar.shared.pagePreview)
+        mini.window?.alphaValue = 0
+        mini.openInZigzag()
+        #expect(await until(3) { manager.bookmarkTab(for: mark.id) === manager.selectedTab })
+        #expect(await until(3) { EdgeSidebar.shared.pagePreview == nil })
+        #expect(manager.bookmarkTab(for: mark.id)?.bookmarkID == mark.id)
+        #expect(!MiniWindowController.all.contains { $0.tab === mini.tab })
     }
 
     /// Closing the panel while the preview is already folding finishes the fold: the page goes back to its tab rather

@@ -6,6 +6,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 ## [Unreleased]
 
 ### Fixed
+- In the sidebar from the screen edge, resting on a pinned tab with no live tab now brings out a not-loaded card for its saved page, as a sleeping tab does. Clicking the card loads the page in the panel, Open in Zigzag opens the real pinned tab, and closing the preview leaves the browser's tab list unchanged. ([#1014](https://github.com/ZigaoWang/zigzag/issues/1014))
 - Raindrop.io's popup no longer opens as an empty white panel when Raindrop was added before 1.0. Extensions added back then now reach their servers from the same address as in Chrome, so servers that answer only the Chrome copy answer them too. ([#1011](https://github.com/ZigaoWang/zigzag/issues/1011))
 - The sidebar's favorites and list, and a few panels and sheets, now use Zigzag's slim scroll bar instead of the standard one. ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
 

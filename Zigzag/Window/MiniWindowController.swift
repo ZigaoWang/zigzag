@@ -355,13 +355,16 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         weak var browser: BrowserWindowController?
     }
     private var borrowed: BorrowedPage? { didSet { Self.noteSwitchable() } }
+    /// The pinned page this preview stands for while its live tab isn't open. The Mini owns its unloaded card; Open in
+    /// brings the saved page up in the browser, as the pinned row does.
+    private(set) var previewBookmark: Bookmark?
     /// The tab's changes, kept apart so a borrowed page stops reaching this window once it is given back.
     private var tabToken: SignalToken?
     /// The preview is showing a row's live tab rather than a page of its own.
     var isBorrowingPage: Bool { borrowed != nil }
     func isDocked(in host: any MiniDockHosting) -> Bool { dockedHost === host }
     /// Extensions see it as a window: every Mini but the edge preview, whose page is a tab of the browser's.
-    var isExtensionWindow: Bool { !isBorrowingPage && !isEndingBorrow }
+    var isExtensionWindow: Bool { !isBorrowingPage && !isEndingBorrow && previewBookmark == nil }
     /// The docked page is sliding away already: a second close would only restart it.
     var isLeavingDock: Bool { isLeaving }
 
@@ -651,6 +654,32 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
             return nil
         }
         // A borrowed page is the browser's tab already: extensions hear nothing for a preview that only glances at it.
+        return controller
+    }
+
+    /// Opens the card for a pinned page that has no live tab yet, as a preview of its saved page beside the edge
+    /// sidebar. Nothing loads or wakes; a click on the card or Open in brings the saved page up there.
+    static func openPreview(of bookmark: Bookmark, from browser: BrowserWindowController,
+                            dockedIn edge: any MiniDockHosting, reveal: Bool = true) -> MiniWindowController? {
+        guard let url = bookmark.url, !browser.tabManager.isPrivate, EdgeLensPolicy.previews(url: url) else { return nil }
+        let space = Library.shared.spaceID(ofBookmark: bookmark.id) ?? browser.tabManager.currentSpaceID
+        let tab = Tab(url: bookmark.url, title: bookmark.title, spaceID: space)
+        tab.customIcon = bookmark.icon
+        let room = edge.dockCardFrame(in: edge.dockPageFrame).size
+        let size = room.width > 1 && room.height > 1 ? room : openingSize
+        let controller = make(tab: tab, frame: NSRect(origin: .zero, size: size), overFullScreen: false,
+                              presentation: .inPage, deferPage: true)
+        controller.fromPage = true
+        controller.source = browser
+        controller.previewBookmark = bookmark
+        Diagnostics.note("Zigzag Mini opened", site: url.host(), "from the edge sidebar")
+        present(controller, dockedIn: edge, quiet: true, reveal: reveal,
+                notifiesExtensions: false, appearsWhenNotDocked: false)
+        guard controller.isDockedInPage else {
+            all.removeAll { $0 === controller }
+            controller.window?.close()
+            return nil
+        }
         return controller
     }
 
@@ -964,7 +993,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     }
 
     func endBorrowingNow() {
-        guard isBorrowingPage else { return }
+        guard isBorrowingPage || previewBookmark != nil else { return }
         // The page is about to be borrowed again: finish this Mini now, not when its fold would have ended, or it
         // gives the page back under the new Mini and leaves the tab without a host.
         pageSlideGeneration += 1
@@ -972,7 +1001,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         isLeaving = true
         onInPageMiniClosed = nil
         onInPageMiniDetached = nil
-        giveBackBorrowedPage()
+        if isBorrowingPage { giveBackBorrowedPage() }
         releaseDock()
         window?.close()
     }
@@ -1895,11 +1924,31 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     /// Moves the page, live, into a browser window as its selected tab, in the space chosen on the strip: this window
     /// fades away first, then the page is there. A borrowed preview page is already a browser tab: it goes back to it.
     @objc func openInZigzag(_ sender: Any? = nil) {
+        if let bookmark = previewBookmark {
+            openBookmarkPreviewInBrowser(bookmark)
+            return
+        }
         if isBorrowingPage {
             returnBorrowedPageToBrowser()
             return
         }
         moveOut()
+    }
+
+    /// Open in from a pinned page's preview: close its card and bring the saved pinned page up in the browser, where
+    /// clicking the row would. The preview's own unloaded page closes with it; nothing stands in the tab list.
+    private func openBookmarkPreviewInBrowser(_ bookmark: Bookmark) {
+        guard !isLeaving, !movedOut else { return }
+        let browser = source ?? browserTarget
+        returnTo = nil
+        commandBar.dismiss(restoringFocus: false)
+        linkStatus.hide()
+        fadeAway { [weak self] in
+            guard let self else { return }
+            self.tokens.removeAll()
+            self.window?.close()
+            browser.listOpenBookmark(bookmark)
+        }
     }
 
     /// Open in Zigzag from the edge preview: the page is already the browser's tab, so it goes back to its card, its
@@ -2421,7 +2470,14 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         linkStatus.hide()
         Autofill.shared.forget(windowOf: window)
         let wasBorrowed = isBorrowingPage || isEndingBorrow
-        if isBorrowingPage {
+        let bookmarkPreview = previewBookmark != nil
+        if bookmarkPreview {
+            // A pinned page's card owns its one unloaded tab: closing the preview closes it, never the browser's list.
+            tokens.removeAll()
+            tabToken?.cancel()
+            tabToken = nil
+            tab.close()
+        } else if isBorrowingPage {
             // The row's page goes back to its tab; closing the preview is not closing the page.
             giveBackBorrowedPage()
         } else if !wasBorrowed, !movedOut {
@@ -2431,11 +2487,11 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
             if #available(macOS 15.4, *) { ExtensionCenter.tabClosed(tab, windowClosing: true) }
             tab.close()
         }
-        if wasBorrowed { tokens.removeAll() }
-        if #available(macOS 15.4, *), !wasBorrowed { ExtensionCenter.miniClosed(self) }
+        if wasBorrowed || bookmarkPreview { tokens.removeAll() }
+        if #available(macOS 15.4, *), !wasBorrowed, !bookmarkPreview { ExtensionCenter.miniClosed(self) }
         // Getting started's ⇧-click step is done once a Mini from a page closes or moves into a tab. The edge
         // preview borrows a tab that was never a ⇧-click Mini, so closing it is not that step.
-        if fromPage, !wasBorrowed { Tutorial.complete("peek") }
+        if fromPage, !wasBorrowed, !bookmarkPreview { Tutorial.complete("peek") }
         keepOnTopToken.map(NotificationCenter.default.removeObserver)
         keepOnTopToken = nil
         Self.all.removeAll { $0 === self }
@@ -2443,7 +2499,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
 
     func windowDidBecomeKey(_ notification: Notification) {
         // A borrowed page is the browser's tab, not a Mini the extensions know: only a Mini of its own tells them.
-        if #available(macOS 15.4, *), !isBorrowingPage { ExtensionCenter.miniFocused(self) }
+        if #available(macOS 15.4, *), !isBorrowingPage, previewBookmark == nil { ExtensionCenter.miniFocused(self) }
         // Became key: show a held question.
         promptFrontChanged.send()
     }
