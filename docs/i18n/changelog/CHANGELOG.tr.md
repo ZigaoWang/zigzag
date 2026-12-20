@@ -4,6 +4,9 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
+### Düzeltmeler
+- Bir PDF, kaydırdığınız bazı yerlerde artık sayfanın bir bölümünü bulanık ve titreyen bırakmıyor: kaydırmayı bıraktığınızda ekrandaki her şey net görünüyor. ([#1003](https://github.com/ZigaoWang/zigzag/issues/1003))
+
 ## [1.1.0] - 2026-12-18
 
 ### Yeni Özellikler

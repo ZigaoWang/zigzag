@@ -4,6 +4,9 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ## [Unreleased]
 
+### Correcciones
+- Un PDF ya no deja parte de una página borrosa y parpadeando en algunos puntos al desplazarte: en cuanto dejas de desplazarte, todo lo que hay en pantalla se ve nítido. ([#1003](https://github.com/ZigaoWang/zigzag/issues/1003))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nuevo

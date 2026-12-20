@@ -4,6 +4,9 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
+### Behoben
+- Ein PDF lässt an manchen Stellen beim Scrollen keinen Teil einer Seite mehr unscharf und flackernd: Sobald du aufhörst zu scrollen, ist alles auf dem Bildschirm scharf. ([#1003](https://github.com/ZigaoWang/zigzag/issues/1003))
+
 ## [1.1.0] - 2026-12-18
 
 ### Neu

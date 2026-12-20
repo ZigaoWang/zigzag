@@ -5,6 +5,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
+### Fixed
+- A PDF no longer leaves part of a page blurry and flickering at some places you scroll to: once you stop scrolling, all of what's on screen is sharp. ([#1003](https://github.com/ZigaoWang/zigzag/issues/1003))
+
 ## [1.1.0] - 2026-12-18
 
 ### New

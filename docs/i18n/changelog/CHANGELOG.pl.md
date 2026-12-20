@@ -4,6 +4,9 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
+### Naprawiono
+- PDF nie zostawia już w niektórych miejscach przewijania części strony rozmytej i migającej: gdy przestajesz przewijać, wszystko na ekranie jest ostre. ([#1003](https://github.com/ZigaoWang/zigzag/issues/1003))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nowe

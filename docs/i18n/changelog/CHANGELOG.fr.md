@@ -4,6 +4,9 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
+### Corrections
+- Un PDF ne laisse plus une partie d’une page floue et clignotante à certains endroits où vous faites défiler : dès que vous arrêtez de faire défiler, tout ce qui est à l’écran est net. ([#1003](https://github.com/ZigaoWang/zigzag/issues/1003))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nouveautés

@@ -4,6 +4,9 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
+### Opgelost
+- Een pdf laat op sommige plekken waar je naartoe scrolt geen deel van een pagina meer wazig en flikkerend: zodra je stopt met scrollen, is alles op het scherm scherp. ([#1003](https://github.com/ZigaoWang/zigzag/issues/1003))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nieuw

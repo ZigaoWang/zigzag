@@ -4,6 +4,9 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
+### Corrigido
+- Um PDF não deixa mais parte de uma página borrada e piscando em alguns pontos da rolagem: assim que você para de rolar, tudo o que está na tela fica nítido. ([#1003](https://github.com/ZigaoWang/zigzag/issues/1003))
+
 ## [1.1.0] - 2026-12-18
 
 ### Novo
