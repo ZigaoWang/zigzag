@@ -2677,7 +2677,7 @@ extension EverydayFlowsTests {
                 case .pinnedPair: controller.dropOnMiddle(.pinned(partner!.id), onto: .pinned(mark!.id), onRight: true)
                 case .favoritePair: controller.sidebar.favorites.onJoin?(partner!, mark!.id, true)
                 default:
-                    let menu = mark.map { SidebarMenus.bookmarkMenu(for: $0, controller: controller) } ?? SidebarMenus.tabMenu(for: tabs[1], controller: controller)
+                    let menu = mark.map { SidebarMenus.keptMenu(for: $0, controller: controller) } ?? SidebarMenus.tabMenu(for: tabs[1], controller: controller)
                     let open = try #require(menuItem("Open in Split View", in: menu), "\(kind) offers Open in Split View")
                     NSApp.sendAction(try #require(open.action), to: open.target, from: open)
                 }
@@ -2718,7 +2718,9 @@ extension EverydayFlowsTests {
                     }
                 case .separate:
                     switch kind {
-                    case .favorite, .favoritePair: controller.separateFavoriteSplitWithUndo(mark!.id)
+                    case .favorite, .favoritePair:
+                        let separate = try #require(menuItem("Separate Tabs", in: SidebarMenus.keptMenu(for: mark!, controller: controller)))
+                        NSApp.sendAction(try #require(separate.action), to: separate.target, from: separate)
                     default: controller.unsplitWithUndo(try #require(page()))
                     }
                 case .closePage:

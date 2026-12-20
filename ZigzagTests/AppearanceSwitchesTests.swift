@@ -267,7 +267,7 @@ struct AppearanceSwitchesTests {
             let page = try #require(controller.tabManager.bookmarkTab(for: marks[0].id))
             #expect(controller.tabManager.selectedTab === page)
             let menu = try #require(grid.onMenu?(marks[0]))
-            let pinnedMenu = SidebarMenus.bookmarkMenu(for: marks[0], controller: controller)
+            let pinnedMenu = SidebarMenus.keptMenu(for: marks[0], controller: controller)
             #expect(menu.items.map(\.title) == pinnedMenu.items.map(\.title))
             grid.onClose?(marks[0])
             #expect(controller.tabManager.bookmarkTab(for: marks[0].id) == nil)
@@ -353,13 +353,13 @@ struct AppearanceSwitchesTests {
     // MARK: One pinned tab as a tile (#670)
 
     private func runItem(_ title: String, for page: Bookmark, _ controller: BrowserWindowController) throws {
-        let menu = SidebarMenus.bookmarkMenu(for: try #require(Library.shared.bookmark(page.id)), controller: controller)
+        let menu = SidebarMenus.keptMenu(for: try #require(Library.shared.bookmark(page.id)), controller: controller)
         let item = try #require(menu.items.first { $0.title == title }, "\(menu.items.map(\.title))")
         (item.representedObject as? SidebarMenus.Handler)?.run()
     }
 
     private func titles(_ page: Bookmark, _ controller: BrowserWindowController) throws -> [String] {
-        SidebarMenus.bookmarkMenu(for: try #require(Library.shared.bookmark(page.id)), controller: controller).items.map(\.title)
+        SidebarMenus.keptMenu(for: try #require(Library.shared.bookmark(page.id)), controller: controller).items.map(\.title)
     }
 
     @Test func showAsTileMakesOnePinATileAndUndoes() throws {

@@ -411,9 +411,9 @@ struct SidebarRowMenuTests {
             // A pinned page that's open has it too.
             controller.tabManager.bookmarkTab(tabs[2], in: space)
             let pin = try #require(tabs[2].bookmarkID.flatMap(Library.shared.bookmark))
-            try run(SidebarMenus.bookmarkMenu(for: pin, controller: controller).items.first { $0.title == "Mute Tab" })
+            try run(SidebarMenus.keptMenu(for: pin, controller: controller).items.first { $0.title == "Mute Tab" })
             #expect(tabs[2].isMuted)
-            #expect(SidebarMenus.bookmarkMenu(for: pin, controller: controller).items.first?.title == "Unmute Tab")
+            #expect(SidebarMenus.keptMenu(for: pin, controller: controller).items.first?.title == "Unmute Tab")
         }
     }
 
@@ -529,7 +529,7 @@ struct SidebarRowMenuTests {
             controller.tabManager.bookmarkTab(tabs[0], in: space)
             let id = try #require(tabs[0].bookmarkID)
             controller.tabManager.select(tabs[1])
-            let menu = SidebarMenus.bookmarkMenu(for: try #require(Library.shared.bookmark(id)), controller: controller)
+            let menu = SidebarMenus.keptMenu(for: try #require(Library.shared.bookmark(id)), controller: controller)
             #expect(titles(menu) == ["Mute Tab", "Copy Link", "-",
                                      "Unpin Tab", "Bookmark Page…", "Add to Favorites", "Add to New Folder", "Move to Space", "-",
                                      "Open in Split View", "Show as Tile", "-",
@@ -543,12 +543,12 @@ struct SidebarRowMenuTests {
             controller.tabManager.bookmarkTab(tabs[0], in: space)
             let id = try #require(tabs[0].bookmarkID)
             Library.shared.updateBookmark(id, url: URL(string: "https://example.com/home")!)
-            let menu = SidebarMenus.bookmarkMenu(for: try #require(Library.shared.bookmark(id)), controller: controller)
+            let menu = SidebarMenus.keptMenu(for: try #require(Library.shared.bookmark(id)), controller: controller)
             #expect(Array(titles(menu).prefix(4)) == ["Back to Pinned Page", "Set Current Page as Pinned", "Separate from Pinned Tab", "-"])
             // Kept: the pinned address becomes the page it shows now, and there's nothing to go back to.
             try run(menu.items.first { $0.title == "Set Current Page as Pinned" })
             #expect(Library.shared.bookmark(id)?.url == tabs[0].url)
-            #expect(!titles(SidebarMenus.bookmarkMenu(for: try #require(Library.shared.bookmark(id)), controller: controller)).contains("Back to Pinned Page"))
+            #expect(!titles(SidebarMenus.keptMenu(for: try #require(Library.shared.bookmark(id)), controller: controller)).contains("Back to Pinned Page"))
         }
     }
 
@@ -602,7 +602,7 @@ struct SidebarRowMenuTests {
             #expect(tabs[0].bookmarkID == id)
             #expect(Library.shared.bookmark(synced.id) != nil)
             // One page's own Unpin Tab the same.
-            try run(SidebarMenus.bookmarkMenu(for: try #require(Library.shared.bookmark(id)), controller: controller).items.first { $0.title == "Unpin Tab" })
+            try run(SidebarMenus.keptMenu(for: try #require(Library.shared.bookmark(id)), controller: controller).items.first { $0.title == "Unpin Tab" })
             #expect(Library.shared.bookmark(id) == nil)
             Library.shared.removeBookmark(synced.id)
             controller.sidebarUndo.undo()
@@ -616,7 +616,7 @@ struct SidebarRowMenuTests {
             let pages = pins(["x", "y"], in: space)
             Library.shared.joinKept(try #require(Library.shared.bookmark(pages[1].id)), onto: pages[0].id, .pair(onRight: true))
             try #require(Library.shared.pinnedSplit(containing: pages[1].id) != nil)
-            let menu = SidebarMenus.bookmarkMenu(for: pages[1], controller: controller)
+            let menu = SidebarMenus.keptMenu(for: pages[1], controller: controller)
             #expect(!titles(menu).contains("Remove Pinned Page"))
             try run(menu.items.first { $0.title == "Remove 2 Pinned Pages" })
             #expect(pages.allSatisfy { Library.shared.bookmark($0.id) == nil })
@@ -710,9 +710,9 @@ struct SidebarRowMenuTests {
             let pin = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/menu/pin")!, title: "Pin", to: space))
             let favorite = Library.shared.addFavorite(url: URL(string: "https://example.com/menu/favorite")!, title: "Favorite", in: controller.tabManager.profile.id)
             let writes = ["Add to Favorites", "Rename", "Rename…", SidebarMenus.changeIconTitle]
-            let pinned = titles(SidebarMenus.bookmarkMenu(for: pin, controller: controller))
+            let pinned = titles(SidebarMenus.keptMenu(for: pin, controller: controller))
             #expect(!pinned.contains { writes.contains($0) }, "\(pinned)")
-            let favorites = titles(SidebarMenus.favoriteMenu(for: favorite, controller: controller))
+            let favorites = titles(SidebarMenus.keptMenu(for: favorite, controller: controller))
             #expect(!favorites.contains { writes.contains($0) }, "\(favorites)")
 
             // On the pinned page itself, File › Add to Favorites is off and does nothing.
@@ -740,7 +740,7 @@ struct SidebarRowMenuTests {
             let other = try #require(Library.shared.spaces.first { $0.id != space }?.id)
             let before = Library.shared.snapshot
 
-            let pinned = titles(SidebarMenus.bookmarkMenu(for: first, controller: controller))
+            let pinned = titles(SidebarMenus.keptMenu(for: first, controller: controller))
             for title in ["Add to New Folder", "Add to Folder", "Remove from Folder", "Move to Space"] { #expect(!pinned.contains(title), "\(title)") }
             let picked = titles(SidebarMenus.markedMenu(for: [.bookmark(first.id), .bookmark(second.id)], controller: controller))
             #expect(!picked.contains { $0.hasPrefix("Add 2 to") || $0.hasPrefix("Unpin") }, "\(picked)")
@@ -773,7 +773,7 @@ struct SidebarRowMenuTests {
             #expect(titles(SidebarMenus.folderMenu(for: shown, controller: controller))
                     == ["Updated Just Now", "-", "Open All in Tabs", "-", "Close Folder", "-", "Mark All as Read", "Refresh Now", "-", "Edit…", SidebarMenus.changeIconTitle, "-", "Delete Live Folder"])
             let page = try #require(shown.bookmarkIDs.first.flatMap(Library.shared.bookmark))
-            let pageMenu = titles(SidebarMenus.bookmarkMenu(for: page, controller: controller))
+            let pageMenu = titles(SidebarMenus.keptMenu(for: page, controller: controller))
             #expect(pageMenu.contains("Mark as Read"))
             for title in ["Rename", "Unpin Tab", "Add to Folder", "Add to New Folder", "Move to Space", SidebarMenus.removePinsTitle(1)] { #expect(!pageMenu.contains(title), "\(title)") }
             // Couldn't refresh: when it last could, why not, and Try Again in Refresh Now's place.
@@ -1029,9 +1029,9 @@ struct SidebarRowMenuTests {
             let menus: [NSMenu] = [
                 SidebarMenus.tabMenu(for: tabs[1], controller: controller),
                 SidebarMenus.tabMenu(for: tabs[0], controller: controller),
-                SidebarMenus.bookmarkMenu(for: pin, controller: controller),
+                SidebarMenus.keptMenu(for: pin, controller: controller),
                 SidebarMenus.folderMenu(for: folder, controller: controller),
-                SidebarMenus.favoriteMenu(for: favorite, controller: controller),
+                SidebarMenus.keptMenu(for: favorite, controller: controller),
                 SidebarMenus.spaceMenu(for: space, controller: controller),
                 SidebarMenus.markedMenu(for: [.tab(tabs[0].id), .tab(tabs[1].id)], controller: controller),
             ]
@@ -1076,11 +1076,11 @@ struct SidebarRowMenuTests {
             ]
             var menus: [[MenuPanel.Entry]] = [
                 SidebarMenus.tabMenu(for: tabs[0], controller: controller), SidebarMenus.tabMenu(for: tabs[1], controller: controller),
-                SidebarMenus.bookmarkMenu(for: pin, controller: controller), SidebarMenus.favoriteMenu(for: favorite, controller: controller),
+                SidebarMenus.keptMenu(for: pin, controller: controller), SidebarMenus.keptMenu(for: favorite, controller: controller),
                 SidebarMenus.spaceMenu(for: space, controller: controller),
                 SidebarMenus.markedMenu(for: [.tab(tabs[0].id), .tab(tabs[1].id)], controller: controller),
             ].map(MenuPanel.entries(from:))
-            if let resting { menus.append(MenuPanel.entries(from: SidebarMenus.bookmarkMenu(for: resting, controller: controller))) }
+            if let resting { menus.append(MenuPanel.entries(from: SidebarMenus.keptMenu(for: resting, controller: controller))) }
             menus += [SidebarMenus.addPanel(controller: controller), SidebarMenus.blankPanel(controller: controller)]
             @MainActor func items(_ entries: [MenuPanel.Entry]) -> [MenuPanel.Item] {
                 entries.flatMap { entry -> [MenuPanel.Item] in

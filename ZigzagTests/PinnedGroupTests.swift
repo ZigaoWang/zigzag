@@ -783,7 +783,7 @@ import Testing
             manager.bookmarkTab(tabs[0], in: space)
             let marks = tabs.compactMap(\.bookmarkID)
             manager.select(tabs[0])
-            let menu = SidebarMenus.bookmarkMenu(for: try #require(Library.shared.bookmark(marks[1])), controller: controller)
+            let menu = SidebarMenus.keptMenu(for: try #require(Library.shared.bookmark(marks[1])), controller: controller)
             #expect(menu.items.contains { $0.title == SidebarMenus.removeFromSplitTitle })
             controller.leavePinnedGroupWithUndo(marks[1])
             let rest = try #require(Library.shared.pinnedSplit(containing: marks[0]))

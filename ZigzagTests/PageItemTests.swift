@@ -250,4 +250,152 @@ import Testing
             #expect(Set(merged.favorites.map(\.url)) == Set(pages.map(\.url)))
         }
     }
+
+    // MARK: Menus
+
+    private func titles(_ menu: NSMenu) -> [String] { menu.items.map { $0.isSeparatorItem ? "-" : $0.title } }
+
+    private func run(_ title: String, in menu: NSMenu) throws {
+        let item = try #require(menu.items.first { $0.title == title }, "\(title)")
+        NSApp.sendAction(try #require(item.action), to: item.target, from: item)
+    }
+
+    /// A menu's items with the words that only name the place made one, and what only Pinned has (folders, spaces,
+    /// tiles, a tab beside it) left out: what's left is the same list in the same order wherever the page is kept.
+    private func shape(_ menu: NSMenu) -> [String] {
+        let pinnedOnly: Set<String> = ["Add to New Folder", "Add to Folder", "Remove from Folder", "Move to Space", "Open in Split View",
+                                       "Show as Tile", "Show as Row"]
+        var list: [String] = []
+        for title in titles(menu) where !pinnedOnly.contains(title) {
+            let word: String
+            switch title {
+            case "Unpin Tab", "Unpin Split View", "Move to Tabs": word = "to tabs"
+            case "Add to Favorites", "Move to Pinned": word = "to the other place"
+            case "Remove from Favorites": word = "remove"
+            case _ where title.hasPrefix("Remove") && title.contains("Pinned"): word = "remove"
+            default: word = title
+            }
+            if word == "-", list.last == "-" { continue }
+            list.append(word)
+        }
+        return list
+    }
+
+    /// A pinned page's menu and a favorite's are one list in one order, for a page alone and for a page of a split or
+    /// group: only the place's nouns differ.
+    @Test(arguments: [1, 2, 3, 4]) func aKeptPagesMenuIsTheSameInPinnedAndFavorites(count: Int) throws {
+        try inWindow { controller, space in
+            let pinned = try make(count, at: .pinned, named: "p", in: controller, space)
+            let favorites = try make(count, at: .favorites, named: "f", in: controller, space)
+            for part in 0..<count {
+                guard case .pinned(let a) = pinned[part], case .pinned(let b) = favorites[part] else { return }
+                let one = SidebarMenus.keptMenu(for: try #require(Library.shared.bookmark(a)), controller: controller)
+                let other = SidebarMenus.keptMenu(for: try #require(Library.shared.bookmark(b)), controller: controller)
+                #expect(shape(one) == shape(other), "page \(part + 1) of \(count)")
+                for menu in [one, other] {
+                    #expect(titles(menu).contains("Rename") && titles(menu).contains(SidebarMenus.changeIconTitle) && titles(menu).contains("Copy Link"))
+                    #expect(!titles(menu).contains("Rename…"))
+                    #expect(titles(menu).contains("Separate Tabs") == (count > 1))
+                    #expect(titles(menu).contains("Remove from Split View") == (count > 2))
+                }
+            }
+        }
+    }
+
+    /// Remove from Split View takes out the page whose menu it is, in Pinned and in Favorites, and ⌘Z puts it back.
+    @Test(arguments: [Place.pinned, .folder, .favorites], [0, 1, 2]) func removeFromSplitViewTakesOutThePageClicked(place: Place, part: Int) throws {
+        try inWindow { controller, space in
+            let pages = try make(3, at: place, named: "r", in: controller, space)
+            let ids = pages.compactMap { page -> UUID? in if case .pinned(let id) = page { id } else { nil } }
+            let before = Library.shared.snapshot
+            let undo = controller.sidebarUndo
+            undo.groupsByEvent = false
+            undo.beginUndoGrouping()
+            try run("Remove from Split View", in: SidebarMenus.keptMenu(for: try #require(Library.shared.bookmark(ids[part])), controller: controller))
+            undo.endUndoGrouping()
+            let rest = ids.filter { $0 != ids[part] }
+            #expect(Library.shared.pinnedSplit(containing: ids[part]) == nil)
+            #expect(Library.shared.pinnedSplit(containing: rest[0])?.ids == rest)
+            // It stays where it was kept.
+            #expect(item(of: .pinned(ids[part]), in: controller, space)?.place == place)
+            undo.undo()
+            #expect(Library.shared.snapshot == before)
+        }
+    }
+
+    /// Add to Favorites in a pinned page's menu and Move to Pinned in a favorite's are each other's way back, a split whole,
+    /// each one ⌘Z; Move to Tabs and Unpin Tab bring either down among the tabs.
+    @Test(arguments: [1, 3]) func aKeptPageGoesBetweenPinnedAndFavoritesAndBackFromItsMenu(count: Int) throws {
+        try inWindow { controller, space in
+            let pages = try make(count, at: .pinned, named: "m", in: controller, space)
+            guard case .pinned(let id) = pages[count - 1] else { return }
+            let addresses = (0..<count).map { address("m", $0) }
+            @MainActor func menu() throws -> NSMenu { SidebarMenus.keptMenu(for: try #require(Library.shared.bookmark(id)), controller: controller) }
+            // Each menu action is its own ⌘Z.
+            let undo = controller.sidebarUndo
+            undo.groupsByEvent = false
+            @MainActor func run(_ title: String, in menu: NSMenu) throws {
+                undo.beginUndoGrouping()
+                defer { undo.endUndoGrouping() }
+                try self.run(title, in: menu)
+            }
+            try run("Add to Favorites", in: try menu())
+            #expect(item(of: .pinned(id), in: controller, space)?.place == .favorites)
+            #expect(item(of: .pinned(id), in: controller, space)?.pages == addresses)
+            try run("Move to Pinned", in: try menu())
+            #expect(item(of: .pinned(id), in: controller, space)?.place == .pinned)
+            #expect(item(of: .pinned(id), in: controller, space)?.pages == addresses)
+            try run("Add to Favorites", in: try menu())
+            try run("Move to Tabs", in: try menu())
+            let tab = try #require(find(addresses[0], in: controller, space))
+            #expect(item(of: tab, in: controller, space)?.place == .tabs)
+            #expect(item(of: tab, in: controller, space)?.pages == addresses)
+            undo.undo()
+            #expect(item(of: .pinned(id), in: controller, space)?.place == .favorites)
+            undo.undo()
+            #expect(item(of: .pinned(id), in: controller, space)?.place == .pinned)
+        }
+    }
+
+    /// A right-click on a part of a favorite's tile, and on a part of a pinned split's row, opens that page's menu:
+    /// the page its Remove from Split View takes out is the one under the pointer.
+    @Test func aPartsMenuIsItsOwnOnATileAndOnARow() throws {
+        try inWindow { controller, space in
+            let window = try #require(controller.window)
+            let favorites = try make(4, at: .favorites, named: "t", in: controller, space)
+            let pinned = try make(3, at: .pinned, named: "w", in: controller, space)
+            window.orderFront(nil)
+            controller.sidebar.reloadSpaces(current: space)
+            controller.sidebar.layoutSubtreeIfNeeded()
+            controller.sidebar.list.reload(animated: false)
+            controller.sidebar.list.layoutSubtreeIfNeeded()
+            @MainActor func rightClick(at point: NSPoint) throws -> NSEvent {
+                try #require(NSEvent.mouseEvent(with: .rightMouseDown, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+            }
+            // The tile's bottom right quarter.
+            guard case .pinned(let lead) = favorites[0] else { return }
+            let grid = controller.sidebar.favorites
+            grid.layoutSubtreeIfNeeded()
+            let tile = try #require(grid.tile(for: lead) as? FavoriteTile)
+            let corner = NSPoint(x: tile.bounds.maxX - 4, y: tile.isFlipped ? tile.bounds.maxY - 4 : 4)
+            let under = try #require(tile.page(at: corner))
+            #expect(under.id != lead)
+            let tileMenu = try #require(tile.onRightClick?(try rightClick(at: tile.convert(corner, to: nil))))
+            try run("Remove from Split View", in: tileMenu)
+            #expect(Library.shared.pinnedSplit(containing: under.id) == nil)
+            #expect(Library.shared.pinnedSplit(containing: lead)?.ids.count == 3)
+            // The row's last part, not open.
+            guard !SidebarView.pinnedTabsAsTiles else { return }
+            let ids = pinned.compactMap { page -> UUID? in if case .pinned(let id) = page { id } else { nil } }
+            let row = try #require(controller.sidebar.list.bookmarkRow(ids[0]) as? TabRowView)
+            row.layoutSubtreeIfNeeded()
+            let last = NSPoint(x: row.bounds.maxX - 30, y: row.bounds.midY)
+            #expect(row.half(at: last) == 2)
+            let rowMenu = try #require(row.onRightClick?(try rightClick(at: row.convert(last, to: nil))))
+            try run("Remove from Split View", in: rowMenu)
+            #expect(Library.shared.pinnedSplit(containing: ids[2]) == nil)
+            #expect(Library.shared.pinnedSplit(containing: ids[0])?.ids == [ids[0], ids[1]])
+        }
+    }
 }
