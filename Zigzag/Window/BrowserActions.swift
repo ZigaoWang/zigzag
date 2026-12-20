@@ -448,7 +448,7 @@ extension BrowserWindowController: NSMenuItemValidation {
     @objc func toggleDeskView(_ sender: Any?) { desk.toggle() }
 
     @objc func toggleSplitOrientation(_ sender: Any?) {
-        if let tab = selectedTab { tabManager.toggleSplitOrientation(for: tab) }
+        if let tab = selectedTab { toggleSplitOrientationWithUndo(tab) }
     }
 
     /// Puts a parted grid's lines back in the middle: the standard even grid, and its plain drags move whole lines
@@ -1069,8 +1069,7 @@ extension BrowserWindowController: NSMenuItemValidation {
         case #selector(toggleSplitOrientation(_:)):
             // Named for what it does, as the pane's own button is.
             let split = tab.flatMap { tabManager.split(for: $0) }
-            item.title = split?.vertical == true ? String(localized: "Side by Side", comment: "Menu bar item: lays the split view's two pages side by side.")
-                                                 : String(localized: "Stack Vertically", comment: "Menu bar item: stacks the split view's two pages one above the other.")
+            item.title = Self.orientationTitle(vertical: split?.vertical == true)
             // A tile group's pages keep the places they were dropped in.
             return split != nil && split?.isGroup == false
         case #selector(closeTab(_:)):
@@ -1098,15 +1097,10 @@ extension BrowserWindowController: NSMenuItemValidation {
                 : String(localized: "Move Sidebar to Right", comment: "View menu item: puts the sidebar along the window's right edge.")
             return true
         case #selector(toggleBookmark(_:)):
-            // Same names as the sidebar menus.
-            let pinsPair = tab.map(tabManager.pinsSplit) ?? false
-            item.title = tab?.isFavorite == true ? String(localized: "Move to Tabs", comment: "Menu bar item: moves the favorite back to the tabs.")
-                : tab?.bookmarkID.flatMap(Library.shared.pinnedGroup(containing:)) != nil ? String(localized: "Unpin Group", comment: "Menu bar item: unpins the whole pinned group the tab is in.")
-                : tab?.bookmarkID.flatMap(Library.shared.pinnedSplit(containing:)) != nil ? String(localized: "Unpin Split View", comment: "Item in a pinned tab's context menu in the sidebar: takes both pages of a pinned split view out of Pinned.")
-                : tab?.bookmarkID != nil ? String(localized: "Unpin Tab", comment: "Menu bar item: unpins the tab.")
-                : tab.map(tabManager.pinsGroup) == true ? String(localized: "Pin Group", comment: "Menu bar item: pins the whole group of tabs the tab is in, as a folder.")
-                : pinsPair ? String(localized: "Pin Split View", comment: "Menu bar item: pins both pages of the split view.")
-                : String(localized: "Pin Tab", comment: "Menu bar item: pins the tab.")
+            // The sidebar menus' own names.
+            let page = tab.map { TabManager.RowPage.tab($0.id) }
+            let words = SidebarMenus.ItemWords(place: page.flatMap(tabManager.place(of:)) ?? .tabs, whole: page.map(tabManager.whole(of:)) ?? .page)
+            if let title = words.move(to: words.across)?.title { item.title = title }
             return canPinFromMenu(tab)
         case #selector(savePageToFolder(_:)):
             // ⇧⌘D: the same save, asking where in the space it goes. One word for the verb, everywhere.

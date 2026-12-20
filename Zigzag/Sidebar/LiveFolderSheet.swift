@@ -394,7 +394,7 @@ extension SidebarMenus {
         var context: [NSMenuItem] = []
         if open != nil, manager.isAway(bookmark.id) {
             context.append(Item(String(localized: "Back to Pinned Page", comment: "Item in a pinned tab's context menu in the sidebar. Goes back to the page the tab was pinned with."), symbol: Symbol.back) { manager.resetBookmarkTab(bookmark.id) })
-            context.append(Item(String(localized: "Separate from Pinned Tab", comment: "Item in a pinned tab's context menu in the sidebar. The page wandered off; this opens it as a tab of its own."), symbol: Symbol.separate) { manager.separateBookmarkTab(bookmark.id) })
+            context.append(Item(String(localized: "Separate from Pinned Tab", comment: "Item in a pinned tab's context menu in the sidebar. The page wandered off; this opens it as a tab of its own."), symbol: Symbol.separate) { controller.detachWithUndo(bookmark.id) })
         }
         let unread = LiveFolders.shared.isUnread(bookmark: bookmark.id)
         let reading = [Item(unread ? String(localized: "Mark as Read", comment: "Item in the menu of a live folder's page in the sidebar: takes its dot off.")

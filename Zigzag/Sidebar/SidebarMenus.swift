@@ -370,7 +370,7 @@ enum SidebarMenus {
                 guard let url = live?.url else { return [] }
                 return [Item(words.keepCurrent.title, symbol: Symbol.setCurrent) { controller.libraryChange(words.keepCurrent.undo) { Library.shared.updateBookmark(page.id, url: url) } }]
             case .detach:
-                return [Item(words.detach, symbol: Symbol.separate) { manager.separateBookmarkTab(page.id) }]
+                return [Item(words.detach, symbol: Symbol.separate) { controller.detachWithUndo(page.id) }]
             case .leaveSplit:
                 // One page of three or four can leave; the rest stay side by side where they are.
                 return [Item(removeFromSplitTitle, symbol: Symbol.leaveSplit) { controller.leaveSplit(page) }]

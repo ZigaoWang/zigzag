@@ -170,16 +170,38 @@ extension BrowserWindowController {
         registerRearrangeUndo(from: after, to: before)
     }
 
-    private func registerRearrangeUndo(from now: TabManager.SplitPair, to target: TabManager.SplitPair) {
+    /// Stack Vertically or Side by Side for the split of two `tab` is in; a kept split keeps the direction. One ⌘Z
+    /// puts the split, and the layout kept for it, back as they were.
+    func toggleSplitOrientationWithUndo(_ tab: Tab) {
+        guard let before = tabManager.split(for: tab) else { return }
+        tabManager.toggleSplitOrientation(for: tab)
+        guard let after = tabManager.split(for: tab), after != before else { return }
+        registerRearrangeUndo(from: after, to: before, name: Self.orientationTitle(vertical: before.vertical))
+    }
+
+    /// What turning a split of two does next: the menu bar's item, and the change's name in Edit › Undo.
+    static func orientationTitle(vertical: Bool) -> String {
+        vertical ? String(localized: "Side by Side", comment: "Menu bar item: lays the split view's two pages side by side.")
+            : String(localized: "Stack Vertically", comment: "Menu bar item: stacks the split view's two pages one above the other.")
+    }
+
+    /// The page a pinned page or favorite wandered to becomes a tab of its own; the kept page stays, unloaded. One ⌘Z
+    /// puts the page back in it, and in its split.
+    func detachWithUndo(_ bookmarkID: UUID) {
+        guard let place = tabManager.place(of: .pinned(bookmarkID)) else { return }
+        pageChange(SidebarMenus.ItemWords(place: place).detach) { [tabManager] in tabManager.separateBookmarkTab(bookmarkID) }
+    }
+
+    private func registerRearrangeUndo(from now: TabManager.SplitPair, to target: TabManager.SplitPair, name: String = moveTabName) {
         sidebarUndo.registerUndo(withTarget: self) { controller in
             // The group changed since (a pane closed, another came in): nothing to put back.
             guard controller.tabManager.rearrange(now, to: target) else {
                 Toast.show(String(localized: "Can’t undo: tabs have changed since then", comment: "Toast when ⌘Z can't take back a change because the tabs changed since."), symbol: "arrow.uturn.backward", duration: 2.5, in: controller)
                 return
             }
-            controller.registerRearrangeUndo(from: target, to: now)
+            controller.registerRearrangeUndo(from: target, to: now, name: name)
         }
-        sidebarUndo.setActionName(Self.moveTabName)
+        sidebarUndo.setActionName(name)
     }
 
     static var moveTabName: String { String(localized: "Move Tab", comment: "Undo action name, shown in the Edit menu as Undo Move Tab.") }
