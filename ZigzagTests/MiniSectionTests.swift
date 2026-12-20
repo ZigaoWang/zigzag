@@ -14,8 +14,8 @@ private final class PickerMessageRecorder: NSObject, WKScriptMessageHandler {
     }
 }
 
-/// Taking part of a page into Zigzag Mini (#784): the element is followed by a selector and scaled by magnification, so
-/// a responsive page isn't laid out again under it.
+/// Taking part of a page into Zigzag Mini (#784): the element is followed by a selector in a fixed CSS layout box,
+/// and the window stays locked to the element's aspect ratio with resizing as a linear zoom.
 @MainActor
 @Suite struct MiniSectionTests {
     /// The smaller direction wins, so all of the element shows and only the page around it is cut off.
@@ -39,9 +39,9 @@ private final class PickerMessageRecorder: NSObject, WKScriptMessageHandler {
         #expect(CGFloat(MiniSection.magnificationRange.upperBound) == ZoomLevels.steps.last)
     }
 
-    /// The window opens at the element's natural size (1:1), growing a narrow element only to the minimum readable
-    /// width. A larger element is not shrunk to fit: the room is capped to the fixed desktop/screen room and the Mini
-    /// is a scroller.
+    /// The window opens at the element's aspect ratio: small elements at natural size (grown only to the minimum
+    /// readable width when that still fits), and elements larger than the room scale down uniformly to fit it, even
+    /// when that fit is below 0.5. Nothing is fitted by cropping or by distorting the aspect ratio.
     @Test func theWindowOpensAtNaturalSizeAndCapsToTheRoom() {
         let strip = Tokens.Metric.miniStripHeight
         let small = MiniSection.windowSize(for: CGSize(width: 320, height: 240))
@@ -52,13 +52,29 @@ private final class PickerMessageRecorder: NSObject, WKScriptMessageHandler {
         #expect(abs(tiny.width - 360) < 0.01)
         #expect(abs(tiny.height - (360 + strip)) < 0.01)
         #expect(abs((tiny.height - strip) / tiny.width - 1) < 0.01)
+        // A big element scales down to fill the room while keeping its shape.
         let huge = MiniSection.windowSize(for: CGSize(width: 3000, height: 3000))
-        #expect(abs(huge.width - 900) < 0.01)
-        #expect(abs(huge.height - (720 + strip)) < 0.01)
+        #expect(abs(huge.width - 720) < 0.5)
+        #expect(abs(huge.height - (720 + strip)) < 0.5)
+        #expect(abs((huge.height - strip) / huge.width - 1) < 0.01)
+        // A 16:9 element fits the 900x720 room by width, at a scale below 0.5.
+        let hd = MiniSection.opening(for: CGSize(width: 1920, height: 1080))
+        #expect(hd.scale < 0.5)
+        #expect(abs(hd.scale - 900.0 / 1920.0) < 0.0001)
+        #expect(abs(hd.size.width - 900) < 0.5)
+        #expect(abs(hd.size.height - (1080 * hd.scale + strip)) < 0.5)
+        // A huge tall element scales down to fit by height and is still aspect-locked, never a scroller shape.
+        let tall = MiniSection.opening(for: CGSize(width: 1800, height: 10555))
+        #expect(tall.scale < 0.1)
+        #expect(abs(tall.size.height - (720 + strip)) < 0.5)
+        #expect(abs(tall.size.width - (1800 * tall.scale).rounded()) < 0.5)
+        #expect(abs((tall.size.width) / (tall.size.height - strip) - 1800.0 / 10555.0) < 0.01)
+        // A screen smaller than the element still gives an aspect-locked window that fits it.
         let screen = CGSize(width: 600, height: 500)
         let onScreen = MiniSection.windowSize(for: CGSize(width: 3000, height: 3000), on: screen)
-        #expect(abs(onScreen.width - 600) < 0.01)
-        #expect(abs(onScreen.height - 500) < 0.01)
+        #expect(onScreen.height <= 500 + 0.5)
+        #expect(onScreen.width <= 600 + 0.5)
+        #expect(abs(onScreen.width - onScreen.height + strip) < 1.5)
         // Zero is unusable: fall back to the ordinary smallest Mini rather than a zero-sized window.
         #expect(MiniSection.windowSize(for: .zero) == Tokens.Metric.miniWindowMinSize)
     }
@@ -93,9 +109,9 @@ private final class PickerMessageRecorder: NSObject, WKScriptMessageHandler {
         #expect(MiniSection.viewportPlace(#"{"left":0,"top":0,"width":0,"height":200}"#) == nil)
     }
 
-    /// The strict crop fills the room: there are no bars to center a smaller box in and no edge to pin an oversized
-    /// one to. The fixed-layout holder is the source viewport's size (not the room's), offset so the measured
-    /// element's box meets the clip's top-left and fills the room exactly.
+    /// The fixed crop fills the room exactly: the clip is the whole room, and the holder is the fixed layout
+    /// viewport scaled by the presentation scale, offset so the element's box meets the clip's top-left. No bars and
+    /// no scroll offsets are involved. Y is measured from the bottom in the holder's unflipped AppKit coordinates.
     @Test func theElementBoxFillsTheClipAndTheHolderKeepsTheSourceLayout() {
         let layoutSize = CGSize(width: 1000, height: 800)
         let crop = MiniSectionCrop(element: CGRect(x: 40, y: 120, width: 300, height: 200), scale: 2)
@@ -103,12 +119,11 @@ private final class PickerMessageRecorder: NSObject, WKScriptMessageHandler {
         let layout = PageCardView.sectionCropLayout(crop: crop, layoutSize: layoutSize, in: content)
         // The clip is the whole room, never centered or capped around the element.
         #expect(layout.frame == content)
-        #expect(layout.holder.size == layoutSize)
-        // The holder is offset in the clip's local coordinates so the measured element's top-left is at the clip's
-        // top-left. Y is measured from the bottom in the holder's unflipped AppKit coordinates.
-        #expect(layout.holder.origin == NSPoint(x: -80, y: content.height - layoutSize.height + 240))
+        #expect(layout.holder.size == CGSize(width: layoutSize.width * 2, height: layoutSize.height * 2))
+        // The holder is offset in the clip's local coordinates so the element's top-left is at the clip's top-left.
+        #expect(layout.holder.origin == NSPoint(x: -80, y: content.height - layoutSize.height * 2 + 240))
         let elementLeft = layout.holder.minX + crop.element.minX * crop.scale
-        let elementTop = layout.holder.minY + layoutSize.height - crop.element.minY * crop.scale
+        let elementTop = layout.holder.minY + layout.holder.height - crop.element.minY * crop.scale
         let elementBottom = elementTop - crop.element.height * crop.scale
         #expect(abs(elementLeft) < 0.001)
         #expect(abs(elementTop - layout.frame.height) < 0.001)
@@ -117,40 +132,76 @@ private final class PickerMessageRecorder: NSObject, WKScriptMessageHandler {
         #expect(abs(crop.element.height * crop.scale - layout.frame.height) < 0.001)
     }
 
-    /// Opening uses the element's natural 1:1 scale (growing only a narrow one to the minimum width), and its room is
-    /// capped to the fixed desktop/screen room. The captured layout viewport no longer caps or shrinks it: the web
-    /// view's painted frame grows via `pageZoom` while the CSS layout stays fixed, so a tall or wide target opens as
-    /// a scroller instead of losing part of itself or shrinking.
+    /// Opening a big element shrinks it uniformly to fit the room, keeping its aspect ratio and its layout at the
+    /// captured viewport (expanded only to cover the element). The frame stays `layout × scale`, never a giant frame
+    /// from a large `pageZoom`.
     @Test func theOpeningIsNotLimitedToTheCapturedLayoutViewport() {
         let strip = Tokens.Metric.miniStripHeight
         let layout = CGSize(width: 800, height: 600)
-        let tall = MiniSection.opening(for: CGSize(width: 300, height: 3000), layout: layout)
-        #expect(abs(tall.scale - 1.2) < 0.001)
-        #expect(abs(tall.size.width - 360) < 0.5)
+        let tall = MiniSection.opening(for: CGSize(width: 300, height: 3000))
+        #expect(abs(tall.scale - 0.24) < 0.001)
+        #expect(abs(tall.size.width - 72) < 0.5)
         #expect(abs(tall.size.height - (720 + strip)) < 0.5)
-        let wide = MiniSection.opening(for: CGSize(width: 3000, height: 300), layout: layout)
-        #expect(abs(wide.scale - 1) < 0.001)
+        let wide = MiniSection.opening(for: CGSize(width: 3000, height: 300))
+        #expect(abs(wide.scale - 0.3) < 0.001)
         #expect(abs(wide.size.width - 900) < 0.5)
-        #expect(abs(wide.size.height - (300 + strip)) < 0.5)
-        let fallback = MiniSection.opening(for: CGSize(width: 3000, height: 3000))
-        #expect(abs(fallback.scale - 1) < 0.001)
-        #expect(abs(fallback.size.width - 900) < 0.5)
-        #expect(abs(fallback.size.height - (720 + strip)) < 0.5)
-        // A smaller captured layout doesn't cap it either: the painted frame covers the whole layout.
-        #expect(tall == MiniSection.opening(for: CGSize(width: 300, height: 3000), layout: CGSize(width: 200, height: 100)))
-        #expect(MiniSection.frameScale(layout: layout, element: CGSize(width: 3000, height: 3000), scale: 1,
-                                       room: CGSize(width: 900, height: 720)) > 1)
+        #expect(abs(wide.size.height - (90 + strip)) < 0.5)
+        let square = MiniSection.opening(for: CGSize(width: 3000, height: 3000))
+        #expect(abs(square.scale - 0.24) < 0.001)
+        #expect(abs(square.size.width - 720) < 0.5)
+        #expect(abs(square.size.height - (720 + strip)) < 0.5)
+        // The same for a captured source viewport: a huge element doesn't open as a scroller or lose its shape.
+        let huge = CGSize(width: 1800, height: 10555)
+        let viewport = MiniSection.layoutViewport(for: huge, viewport: CGSize(width: 1920, height: 1080))
+        #expect(viewport == CGSize(width: 1920, height: 10555))
+        let opening = MiniSection.opening(for: huge)
+        let frame = CGSize(width: viewport.width * opening.scale, height: viewport.height * opening.scale)
+        #expect(abs(frame.height - 720) < 1)
+        #expect(frame.width < 200, "frame \(frame) should not balloon from a huge pageZoom")
+        #expect(abs(opening.size.width - (huge.width * opening.scale).rounded()) < 0.5)
+        // The captured layout width stays intact; only the height expands to paint the tall element.
+        let another = MiniSection(selector: "#a", size: huge, viewport: CGSize(width: 1920, height: 1080))
+        #expect(another.layoutViewport == CGSize(width: 1920, height: 10555))
     }
 
-    /// A wide, short element's minimum window never exceeds its opening frame, so the window never opens below its
-    /// own minimum and Zoom Out never grows it.
+    /// A wide, short element's minimum window never exceeds its opening frame, and every minimum keeps the element's
+    /// aspect ratio.
     @Test func theMinimumWindowNeverExceedsTheOpening() {
-        for size in [CGSize(width: 1200, height: 50), CGSize(width: 100, height: 3000), CGSize(width: 320, height: 240)] {
-            let opening = MiniSection.opening(for: size, layout: MiniSection.layoutViewport(for: size, viewport: nil))
-            let minimum = MiniSection.minimumWindowSize(for: size, layout: MiniSection.layoutViewport(for: size, viewport: nil))
+        let strip = Tokens.Metric.miniStripHeight
+        let screen = CGSize(width: 1440, height: 900)
+        for size in [CGSize(width: 1200, height: 50), CGSize(width: 100, height: 3000), CGSize(width: 320, height: 240),
+                     CGSize(width: 1920, height: 1080), CGSize(width: 3000, height: 3000)] {
+            let opening = MiniSection.opening(for: size, on: screen)
+            let minimum = MiniSection.minimumWindowSize(for: size, on: screen)
             #expect(minimum.width <= opening.size.width + 0.5, "\(size): min \(minimum) > opening \(opening.size)")
             #expect(minimum.height <= opening.size.height + 0.5, "\(size): min \(minimum) > opening \(opening.size)")
+            let minRoom = CGSize(width: minimum.width, height: max(1, minimum.height - strip))
+            #expect(abs(minRoom.width / max(1, minRoom.height) - size.width / size.height) < 0.02,
+                    "\(size): minimum \(minimum) is not aspect-locked")
         }
+    }
+
+    /// Zoom and resize bounds are coherent with the opening fit: big elements can zoom in up to the screen fit,
+    /// small ones down to the minimum readable width, and a tall element already below that width cannot zoom below
+    /// its opening fit.
+    @Test func theAspectLockedScaleBoundsAreCoherent() {
+        let screen = CGSize(width: 1440, height: 900)
+        let strip = Tokens.Metric.miniStripHeight
+        let regular = CGSize(width: 600, height: 400)
+        #expect(abs(MiniSection.opening(for: regular, on: screen).scale - 1) < 0.001)
+        #expect(abs(MiniSection.minimumScale(for: regular, on: screen) - 0.6) < 0.001)
+        let regularMax = MiniSection.maximumScale(for: regular, on: screen)
+        #expect(abs(regularMax - min(1440.0 / 600.0, (900 - strip) / 400.0)) < 0.001)
+        let hd = CGSize(width: 1920, height: 1080)
+        #expect(abs(MiniSection.openingScale(for: hd, on: screen) - 900.0 / 1920.0) < 0.0001)
+        #expect(abs(MiniSection.minimumScale(for: hd, on: screen) - 360.0 / 1920.0) < 0.0001)
+        let hdMax = MiniSection.maximumScale(for: hd, on: screen)
+        #expect(abs(hdMax - min(1440.0 / 1920.0, (900 - strip) / 1080.0)) < 0.0001)
+        #expect(hdMax > MiniSection.openingScale(for: hd, on: screen))
+        let tall = CGSize(width: 300, height: 3000)
+        #expect(abs(MiniSection.minimumScale(for: tall, on: screen) - MiniSection.openingScale(for: tall, on: screen)) < 0.0001)
+        let tallMax = MiniSection.maximumScale(for: tall, on: screen)
+        #expect(tallMax >= MiniSection.minimumScale(for: tall, on: screen))
     }
 
     /// The zoom buttons step outward from a fit beyond the buttons' own range instead of jumping inward to its nearest
@@ -168,61 +219,76 @@ private final class PickerMessageRecorder: NSObject, WKScriptMessageHandler {
         #expect(MiniSection.zoomStep(from: 1, by: -1) == ZoomLevels.step(1, by: -1))
     }
 
-    /// A tall element doesn't shrink the clip or center itself: the clip still fills the room, the holder is the fixed
-    /// layout viewport scaled by the painted-frame scale so the whole element at its scale is inside the web view,
-    /// and the element's top-left meets the clip's top-left; anything beyond the room is cropped by the clip rather
-    /// than resizing the web view to the element or reflowing the page.
-    @Test func aTallElementKeepsItsTopLeftAndTheHolderKeepsTheFixedLayout() {
-        let layoutSize = CGSize(width: 1200, height: 768)
-        let element = CGRect(x: 0, y: 0, width: 1200, height: 3000)
-        let crop = MiniSectionCrop(element: element, scale: 0.5)
-        let content = NSRect(x: 0, y: 0, width: 400, height: 500)
+    /// A tall element is scaled down uniformly to fit the window's aspect-locked room; the fixed layout viewport
+    /// expands just enough to cover it, and the holder is `layout × scale` — small enough not to balloon the frame
+    /// even when `pageZoom` is a tiny fit below 0.1.
+    @Test func aTallElementScalesDownWithASmallHolder() {
+        let element = CGSize(width: 1800, height: 10555)
+        let viewport = CGSize(width: 1920, height: 1080)
+        let layoutSize = MiniSection.layoutViewport(for: element, viewport: viewport)
+        #expect(layoutSize == CGSize(width: 1920, height: 10555))
+        let scale = MiniSection.openingScale(for: element)
+        #expect(scale < 0.1)
+        let frame = CGSize(width: layoutSize.width * scale, height: layoutSize.height * scale)
+        #expect(abs(frame.height - 720) < 0.5)
+        #expect(frame.width < 150)
+        let content = NSRect(x: 0, y: 0, width: element.width * scale, height: element.height * scale)
+        let crop = MiniSectionCrop(element: CGRect(origin: .zero, size: element), scale: scale)
         let layout = PageCardView.sectionCropLayout(crop: crop, layoutSize: layoutSize, in: content)
         #expect(layout.frame == content)
-        let frameScale = MiniSection.frameScale(layout: layoutSize, element: element, scale: 0.5, room: content.size)
-        #expect(frameScale > 1)
-        #expect(abs(layout.holder.width - layoutSize.width * frameScale) < 0.001)
-        #expect(abs(layout.holder.height - layoutSize.height * frameScale) < 0.001)
-        #expect(layout.holder.minX == 0)
-        let elementTop = layout.holder.minY + layout.holder.height - element.minY * crop.scale
-        let elementBottom = elementTop - element.height * crop.scale
-        #expect(abs(elementTop - layout.frame.height) < 0.001)
-        #expect(elementBottom < layout.frame.minY)
-        // The holder covers the whole clip so the visible part of the element is painted.
+        #expect(abs(layout.holder.width - frame.width) < 0.001)
+        #expect(abs(layout.holder.height - frame.height) < 0.001)
+        // The element fills the room exactly at its top-left, with no bars or cut-offs.
+        let elementLeft = layout.holder.minX
+        let elementTop = layout.holder.minY + layout.holder.height
+        let elementBottom = elementTop - element.height * scale
+        #expect(abs(elementLeft) < 0.001)
+        #expect(abs(elementTop - content.height) < 0.001)
+        #expect(abs(elementBottom) < 0.001)
+        #expect(abs(element.width * scale - content.width) < 0.001)
+        #expect(abs(element.height * scale - content.height) < 0.001)
+    }
+
+    /// An element near the page's bottom or side, still offset in the fixed viewport after clamped placement, fills
+    /// the clip from its own top-left while the fixed layout holder covers the whole clip.
+    @Test func anElementNearThePageEdgeFillsTheClipFromItsMeasuredBox() {
+        let layoutSize = CGSize(width: 800, height: 600)
+        let element = CGRect(x: 500, y: 500, width: 300, height: 100)
+        let scale: CGFloat = 1.2
+        let content = NSRect(x: 0, y: 0, width: element.width * scale, height: element.height * scale)
+        let crop = MiniSectionCrop(element: element, scale: scale)
+        let layout = PageCardView.sectionCropLayout(crop: crop, layoutSize: layoutSize, in: content)
+        #expect(layout.frame == content)
+        #expect(abs(layout.holder.width - layoutSize.width * scale) < 0.001)
+        #expect(abs(layout.holder.height - layoutSize.height * scale) < 0.001)
+        let elementLeft = layout.holder.minX + element.minX * scale
+        let elementTop = layout.holder.minY + layout.holder.height - element.minY * scale
+        let elementBottom = elementTop - element.height * scale
+        #expect(abs(elementLeft) < 0.001)
+        #expect(abs(elementTop - content.height) < 0.001)
+        #expect(abs(elementBottom) < 0.001)
+        // The holder covers the whole clip, so the visible part of the element is always painted.
+        #expect(layout.holder.minX <= 0.001 && layout.holder.maxX >= content.width - 0.001)
         #expect(layout.holder.minY <= 0.001 && layout.holder.maxY >= content.height - 0.001)
     }
 
-    /// Scrolling into a tall element moves the holder up in the clip so lower content shows, while the fixed layout
-    /// stays inside the web view: the painted-frame scale covers the element's measured origin and full extent.
-    @Test func theSectionCropScrollsWithoutLeavingThePaintedFrame() {
-        let layoutSize = CGSize(width: 800, height: 600)
-        let element = CGRect(x: 0, y: 0, width: 300, height: 3000)
-        let content = NSRect(x: 0, y: 0, width: 360, height: 720)
-        let top = MiniSectionCrop(element: element, scale: 1.2)
-        let down = MiniSectionCrop(element: element, scale: 1.2, scroll: CGPoint(x: 0, y: 2400))
-        let topLayout = PageCardView.sectionCropLayout(crop: top, layoutSize: layoutSize, in: content)
-        let downLayout = PageCardView.sectionCropLayout(crop: down, layoutSize: layoutSize, in: content)
-        let q = MiniSection.frameScale(layout: layoutSize, element: element, scale: 1.2, room: content.size)
-        #expect(abs(q - 6) < 0.001)
-        #expect(abs(topLayout.holder.height - layoutSize.height * q) < 0.001)
-        #expect(abs((downLayout.holder.minY - topLayout.holder.minY) - 2400 * 1.2) < 0.001)
-        // The holder contains the clip at the top and at the bottom of the element.
-        for layout in [topLayout, downLayout] {
-            #expect(layout.holder.minY <= 0.001 && layout.holder.maxY >= content.height - 0.001)
-        }
-        let elementTop = downLayout.holder.minY + downLayout.holder.height - element.minY * 1.2
-        let elementBottom = elementTop - element.height * 1.2
-        #expect(abs(elementTop - (content.height + 2400 * 1.2)) < 0.001)
-        #expect(abs(elementBottom) < 0.001)
-        // An element near the layout's bottom (clamped there by the page) still sizes the frame to cover its bottom.
-        let bottomElement = CGRect(x: 0, y: 500, width: 300, height: 100)
-        let bottomCrop = MiniSectionCrop(element: bottomElement, scale: 1.2)
-        let bottomContent = NSRect(x: 0, y: 0, width: 360, height: 120)
-        let bottomLayout = PageCardView.sectionCropLayout(crop: bottomCrop, layoutSize: layoutSize, in: bottomContent)
-        let bottomScale = MiniSection.frameScale(layout: layoutSize, element: bottomElement, scale: 1.2, room: bottomContent.size)
-        #expect(abs(bottomScale - 1.2) < 0.001)
-        #expect(abs(bottomLayout.holder.height - layoutSize.height * 1.2) < 0.001)
-        #expect(bottomLayout.holder.minY <= 0.001 && bottomLayout.holder.maxY >= 120 - 0.001)
+    /// Before the first crop is measured, the section card holds the fixed layout at the opening presentation scale,
+    /// so the holder already has its final aspect-locked size instead of jumping from scale 1 when the crop arrives.
+    @Test func theHolderUsesThePresentationScaleBeforeTheFirstCrop() async throws {
+        let content = NSRect(x: 0, y: 0, width: 72, height: 720)
+        let layout = PageCardView.sectionCropLayout(crop: nil, layoutSize: CGSize(width: 800, height: 3000),
+                                                    presentationScale: 0.24, in: content)
+        #expect(layout.frame == content)
+        #expect(abs(layout.holder.width - 192) < 0.001)
+        #expect(abs(layout.holder.height - 720) < 0.001)
+        #expect(layout.holder.origin == .zero)
+        let card = PageCardView(frame: NSRect(x: 0, y: 0, width: 72, height: 720))
+        card.setSectionLayout(CGSize(width: 800, height: 3000), scale: 0.24)
+        #expect(card.sectionLayoutSize == CGSize(width: 800, height: 3000))
+        #expect(abs(card.sectionLayoutScale - 0.24) < 0.001)
+        card.setSectionLayout(nil)
+        #expect(card.sectionLayoutSize == nil)
+        #expect(card.sectionLayoutScale == 1)
     }
 
     /// Showing the page in a section card keeps its holder in the section clip immediately, not briefly re-parented
@@ -247,9 +313,60 @@ private final class PickerMessageRecorder: NSObject, WKScriptMessageHandler {
         #expect(tall.layoutViewport == CGSize(width: 1024, height: 3000))
         let captured = MiniSection(selector: "#a", size: CGSize(width: 300, height: 200), viewport: CGSize(width: 700, height: 500))
         #expect(captured.layoutViewport == CGSize(width: 700, height: 500))
+        // The fixed layout viewport expands only as needed to cover an element larger than the captured one.
+        let larger = MiniSection(selector: "#a", size: CGSize(width: 600, height: 400), viewport: CGSize(width: 400, height: 300))
+        #expect(larger.layoutViewport == CGSize(width: 600, height: 400))
         let picked = try? #require(MiniSection.section(in: ["section": "#a", "width": 300, "height": 200,
-                                                            "viewportWidth": 700, "viewportHeight": 500]))
+                                                            "viewportWidth": 700, "viewportHeight": 500,
+                                                            "scrollbarWidth": 17, "scrollbarHeight": 0]))
         #expect(picked?.viewport == CGSize(width: 700, height: 500))
+        #expect(picked?.gutters == CGSize(width: 17, height: 0))
+    }
+
+    /// In-place isolation keeps the source page's width even with always-visible scrollbars: hiding the document
+    /// scrollbar reserves its gutter instead of giving the layout extra width and reflowing it.
+    @Test func theIsolationKeepsThePageWidthWithAlwaysVisibleScrollbars() async throws {
+        let page = try await loadedPage(Self.isolationPage)
+        // Simulate a legacy 17px scrollbar in both JS worlds: the guard reads the element's clientWidth, while the
+        // assertions below read it in the page world.
+        _ = try await page.evaluateJavaScript("""
+        (() => {
+          Object.defineProperty(document.documentElement, 'clientWidth', { configurable: true, get() { return 343; } });
+        })()
+        """)
+        _ = try await page.runOwnScript("""
+        Object.defineProperty(document.documentElement, 'clientWidth', { configurable: true, get() { return 343; } }); 0
+        """)
+        let before = try await page.evaluateJavaScript("""
+        (() => {
+          const r = document.querySelector('#picked').getBoundingClientRect();
+          const b = document.body.getBoundingClientRect();
+          return [innerWidth, document.documentElement.clientWidth, b.width, r.width, r.height];
+        })()
+        """) as? [Double] ?? []
+        #expect(before.count == 5)
+        #expect(before[0] == 360 && before[1] == 343, "always-visible scrollbar did not take room: \(before)")
+        _ = try await page.runOwnScript(MiniSection.isolateScript(for: "#picked"))
+        defer { _ = page.runOwnScript(MiniSection.stopGuardScript) }
+        let after = try await page.evaluateJavaScript("""
+        (() => {
+          const r = document.querySelector('#picked').getBoundingClientRect();
+          const b = document.body.getBoundingClientRect();
+          const root = getComputedStyle(document.documentElement);
+          const bar = getComputedStyle(document.documentElement, '::-webkit-scrollbar');
+          return [innerWidth, document.documentElement.clientWidth, b.width, r.width, r.height,
+                  root.overflowY, bar.width, bar.backgroundImage, root.getPropertyValue('background-color')];
+        })()
+        """) as? [Any] ?? []
+        #expect(after.count == 9)
+        #expect((after[0] as? NSNumber)?.doubleValue == before[0])
+        #expect((after[1] as? NSNumber)?.doubleValue == before[1])
+        #expect(abs(((after[2] as? NSNumber)?.doubleValue ?? 0) - before[2]) < 0.5)
+        #expect(abs(((after[3] as? NSNumber)?.doubleValue ?? 0) - before[3]) < 0.5)
+        #expect(abs(((after[4] as? NSNumber)?.doubleValue ?? 0) - before[4]) < 0.5)
+        // The scrollbar keeps its 17px width so the layout stays 343px wide, while the bar itself is transparent.
+        #expect(after[5] as? String == "scroll")
+        #expect(after[6] as? String == "17px")
     }
 
     /// In-place isolation hides everything except the picked element and its descendants while preserving layout,
@@ -390,37 +507,32 @@ private final class PickerMessageRecorder: NSObject, WKScriptMessageHandler {
         #expect(restored["guarded"] as? Bool == false)
     }
 
-    /// Keyboard scrolling is scoped to the section, while a focused video, button or editable control keeps its own
-    /// keys: the guard neither consumes them nor posts them as section scrolling.
+    /// Keyboard controls stay with focused controls while section scrolling is scoped to the section: arrows with no
+    /// inner scroller are prevented without moving the page or asking the Mini to scroll a crop; a scrollable target
+    /// or descendant scrolls natively; a focused video, button or editable field keeps its keys. Repeated keys reuse
+    /// the found inner scroller instead of restyling every descendant, and newly added scrollable descendants are seen.
     @Test func theIsolationKeepsKeyboardControlsAndScopesScrolling() async throws {
-        let recorder = PickerMessageRecorder()
-        let configuration = WKWebViewConfiguration()
-        configuration.userContentController.add(recorder, contentWorld: .defaultClient, name: "zigzagGuardTest")
-        defer { configuration.userContentController.removeScriptMessageHandler(forName: "zigzagGuardTest", contentWorld: .defaultClient) }
-        let page = try await loadedPage(Self.keyboardPage, configuration: configuration)
+        let page = try await loadedPage(Self.keyboardPage)
         let focusedOutsideBefore = try await page.evaluateJavaScript("""
         (() => { const field = document.getElementById('outside-field'); field.focus(); return document.activeElement === field; })()
         """) as? Bool
         #expect(focusedOutsideBefore == true)
-        _ = try await page.runOwnScript(MiniSection.isolateScript(for: "#section", handler: "zigzagGuardTest"))
+        _ = try await page.runOwnScript(MiniSection.isolateScript(for: "#section"))
         defer { _ = page.runOwnScript(MiniSection.stopGuardScript) }
         let outsideBlurred = try await page.evaluateJavaScript("document.activeElement !== document.getElementById('outside-field')") as? Bool
         #expect(outsideBlurred == true)
-        // No inner scroller: the arrow is prevented on the page and asked of the Mini to scroll the crop.
-        let crop = try await page.evaluateJavaScript("""
+        // No inner scroller: the arrow is prevented on the page and there is no crop scroller to move.
+        let locked = try await page.evaluateJavaScript("""
         (() => {
+          const before = window.scrollY;
           const event = new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true });
           window.dispatchEvent(event);
-          return event.defaultPrevented;
+          return [event.defaultPrevented, window.scrollY - before];
         })()
-        """) as? Bool
-        #expect(crop == true)
-        for _ in 0..<100 where recorder.messages.isEmpty { try await Task.sleep(for: .milliseconds(20)) }
-        let key = try #require(recorder.messages.first?["sectionKey"] as? [Any])
-        #expect(key.first as? String == "ArrowDown")
-        #expect((key.last as? NSNumber)?.boolValue == false)
-        let count = recorder.messages.count
-        // With a scrollable target, the arrow scrolls it directly and posts nothing to the Mini.
+        """) as? [Any] ?? []
+        #expect(locked.first as? Bool == true)
+        #expect((locked.last as? NSNumber)?.doubleValue ?? 1 == 0)
+        // With a scrollable target, the arrow scrolls it directly.
         let inner = try await page.evaluateJavaScript("""
         (() => {
           const section = document.getElementById('section');
@@ -464,7 +576,7 @@ private final class PickerMessageRecorder: NSObject, WKScriptMessageHandler {
           results.editableDown = press(editable, 'ArrowDown');
           results.editableTop = section.scrollTop;
           // A key event aimed at a control outside the section (hidden and non-interactive) still scrolls the
-          // section, never the page; the focused field above must have been released first.
+          // section's own scroller, never the page; the focused field above must have been released first.
           if (document.activeElement && document.activeElement.blur) { document.activeElement.blur(); }
           const outside = document.getElementById('outside-field');
           const outsideEvent = new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true });
@@ -487,39 +599,132 @@ private final class PickerMessageRecorder: NSObject, WKScriptMessageHandler {
         #expect((controlled["editableTop"] as? NSNumber)?.doubleValue == 0)
         #expect(outsideState["outsideDown"] as? Bool == true)
         #expect((outsideState["outsideTop"] as? NSNumber)?.doubleValue ?? 0 > 0)
-        try await Task.sleep(for: .milliseconds(120))
-        #expect(recorder.messages.count == count)
+        // Repeated keys reuse the same scroller without restyling every descendant, and a newly added scroller is
+        // still discovered after the DOM changes.
+        _ = try await page.evaluateJavaScript("""
+        (() => {
+          const section = document.getElementById('section');
+          section.style.overflow = '';
+          section.scrollTop = 0;
+          for (let i = 0; i < 12; i++) {
+            const filler = document.createElement('div');
+            filler.textContent = 'Filler';
+            section.appendChild(filler);
+          }
+        })()
+        """)
+        try await Task.sleep(for: .milliseconds(50))
+        _ = try await page.runOwnScript(MiniSection.isolateScript(for: "#section"))
+        _ = try await page.runOwnScript("""
+        (() => {
+          window.__zzStyles = 0;
+          window.__zzGetStyle = window.getComputedStyle;
+          window.getComputedStyle = function (element, pseudo) {
+            window.__zzStyles += 1;
+            return window.__zzGetStyle.call(window, element, pseudo);
+          };
+        })(); 0
+        """)
+        let press = """
+        (() => {
+          const event = new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true });
+          window.dispatchEvent(event);
+          return event.defaultPrevented;
+        })()
+        """
+        _ = try await page.evaluateJavaScript(press)
+        try await Task.sleep(for: .milliseconds(20))
+        let firstPress = try #require(try await page.runOwnScript("window.__zzStyles") as? NSNumber).intValue
+        #expect(firstPress > 0)
+        _ = try await page.evaluateJavaScript(press)
+        try await Task.sleep(for: .milliseconds(20))
+        let secondPress = try #require(try await page.runOwnScript("window.__zzStyles") as? NSNumber).intValue
+        #expect(secondPress - firstPress <= 1, "each key press restyled the whole section again: \(firstPress) → \(secondPress)")
+        _ = try await page.evaluateJavaScript("""
+        (() => {
+          const scroller = document.createElement('div');
+          scroller.id = 'newscroll';
+          scroller.style.cssText = 'height: 40px; overflow: auto';
+          const inside = document.createElement('div');
+          inside.style.height = '200px';
+          scroller.appendChild(inside);
+          document.getElementById('section').appendChild(scroller);
+        })()
+        """)
+        try await Task.sleep(for: .milliseconds(80))
+        let newScroller = try await page.evaluateJavaScript("""
+        (() => {
+          const event = new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true });
+          window.dispatchEvent(event);
+          return document.getElementById('newscroll').scrollTop;
+        })()
+        """) as? Double ?? 0
+        #expect(newScroller > 0)
     }
 
-    /// Crop scroll clamps in both directions and in the room's CSS pixels at any magnification: a zoomed room sees
-    /// less of the element, so its scrollable overflow grows.
-    @Test func theCropScrollClampsInBothDirectionsAtAnyScale() {
-        let size = CGSize(width: 800, height: 600)
-        let room = CGSize(width: 500, height: 400)
-        #expect(MiniSection.clampedScroll(CGPoint(x: -10, y: 50), for: size, in: room, scale: 1) == CGPoint(x: 0, y: 50))
-        #expect(MiniSection.scrollableSize(for: size, in: room, scale: 1) == CGSize(width: 300, height: 200))
-        #expect(MiniSection.clampedScroll(CGPoint(x: 500, y: 999), for: size, in: room, scale: 1) == CGPoint(x: 300, y: 200))
-        #expect(MiniSection.scrollableSize(for: size, in: room, scale: 2) == CGSize(width: 550, height: 400))
-        #expect(MiniSection.clampedScroll(CGPoint(x: 999, y: 999), for: size, in: room, scale: 2) == CGPoint(x: 550, y: 400))
+    /// Unrelated page mutations do not make the isolation script query the whole document; replacing the target
+    /// still finds and isolates the replacement.
+    @Test func theIsolationDoesNotQueryTheWholePageForUnrelatedChanges() async throws {
+        let page = try await loadedPage(Self.isolationPage)
+        _ = try await page.runOwnScript(MiniSection.isolateScript(for: "#picked"))
+        defer { _ = page.runOwnScript(MiniSection.stopGuardScript) }
+        _ = try await page.runOwnScript("""
+        (() => {
+          window.__zzQuerySelector = document.querySelector;
+          document.querySelector = function (selector) {
+            window.__zzQueries += 1;
+            return window.__zzQuerySelector.call(document, selector);
+          };
+          window.__zzQueries = 0;
+          document.querySelector('#picked');
+        })(); 0
+        """)
+        let sanity = try #require(try await page.runOwnScript("window.__zzQueries") as? NSNumber).intValue
+        #expect(sanity >= 1)
+        _ = try await page.runOwnScript("window.__zzQueries = 0; 0")
+        for _ in 0..<5 {
+            _ = try await page.evaluateJavaScript("document.body.appendChild(document.createElement('div')); 0")
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        let unrelated = try #require(try await page.runOwnScript("window.__zzQueries") as? NSNumber).intValue
+        #expect(unrelated == 0, "unrelated mutations ran \(unrelated) whole-page selector queries")
+        _ = try await page.evaluateJavaScript("""
+        (() => {
+          const old = document.getElementById('picked');
+          const next = old.cloneNode(true);
+          old.parentNode.replaceChild(next, old);
+        })()
+        """)
+        var replaced = false
+        for _ in 0..<100 {
+            let isolated = try await page.evaluateJavaScript("""
+            (() => {
+              const next = document.getElementById('picked');
+              const marked = Array.from(next.attributes).some((attribute) => attribute.name.startsWith('data-zzs-'));
+              return marked && getComputedStyle(next).visibility === 'visible'
+                  && getComputedStyle(document.getElementById('header')).visibility === 'hidden';
+            })()
+            """) as? Bool
+            if isolated == true { replaced = true; break }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        #expect(replaced)
     }
 
-    /// Touch moves obey the same ownership as wheel and keyboard: without an inner scroller they scroll the crop
-    /// and never the page; over one that can consume the move they are left to WebKit natively.
+    /// Touch moves obey the same ownership as wheel and keyboard: without an inner scroller they are prevented and
+    /// never move the page or post to the Mini (there is no crop scroller); over one that can consume the move they
+    /// are left to WebKit natively.
     @Test func touchMovesRouteBetweenTheSectionAndItsOwnScrollers() async throws {
-        let recorder = PickerMessageRecorder()
-        let configuration = WKWebViewConfiguration()
-        configuration.userContentController.add(recorder, contentWorld: .defaultClient, name: "zigzagTouchTest")
-        defer { configuration.userContentController.removeScriptMessageHandler(forName: "zigzagTouchTest", contentWorld: .defaultClient) }
         let page = try await loadedPage("""
         <!doctype html><html><head><meta charset="utf-8"><style>
         html, body { margin: 0; }
         #section { width: 300px; height: 200px; background: #eee; }
         #content { width: 600px; height: 600px; background: #cfe; }
         </style></head><body><div id="section"><div id="content"></div></div><footer style="height: 800px"></footer></body></html>
-        """, configuration: configuration)
-        _ = try await page.runOwnScript(MiniSection.isolateScript(for: "#section", handler: "zigzagTouchTest"))
+        """)
+        _ = try await page.runOwnScript(MiniSection.isolateScript(for: "#section"))
         defer { _ = page.runOwnScript(MiniSection.stopGuardScript) }
-        let crop = try await page.runOwnScript("""
+        let locked = try await page.runOwnScript("""
         (() => {
           const touch = (el, type, x, y) => {
             const event = new Event(type, { bubbles: true, cancelable: true });
@@ -530,18 +735,15 @@ private final class PickerMessageRecorder: NSObject, WKScriptMessageHandler {
             return event;
           };
           const section = document.getElementById('section');
+          const before = window.scrollY;
           touch(section, 'touchstart', 10, 30);
           const move = touch(section, 'touchmove', 10, 10);
-          return move.defaultPrevented;
+          return [move.defaultPrevented, window.scrollY - before];
         })()
-        """) as? Bool
-        #expect(crop == true)
-        for _ in 0..<100 where recorder.messages.isEmpty { try await Task.sleep(for: .milliseconds(20)) }
-        let scroll = try #require(recorder.messages.first?["scroll"] as? [NSNumber])
-        #expect(scroll.count == 2)
-        #expect(scroll[0].doubleValue == 0 && scroll[1].doubleValue == 20)
-        let count = recorder.messages.count
-        // The section can now scroll itself: WebKit keeps the native touch scroll, and the crop is not asked to move.
+        """) as? [Any] ?? []
+        #expect(locked.first as? Bool == true)
+        #expect((locked.last as? NSNumber)?.doubleValue ?? 1 == 0)
+        // The section can now scroll itself: WebKit keeps the native touch scroll.
         let inner = try await page.runOwnScript("""
         (() => {
           const touch = (el, type, x, y) => {
@@ -561,8 +763,6 @@ private final class PickerMessageRecorder: NSObject, WKScriptMessageHandler {
         })()
         """) as? Bool
         #expect(inner == false)
-        try await Task.sleep(for: .milliseconds(120))
-        #expect(recorder.messages.count == count)
     }
 
     /// Placement uses an instant scroll (a page's smooth scroll CSS cannot animate it), scrolls ancestors as well as
@@ -606,10 +806,17 @@ private final class PickerMessageRecorder: NSObject, WKScriptMessageHandler {
         configuration.userContentController.add(recorder, name: MiniSectionPicker.messageName)
         defer { configuration.userContentController.removeScriptMessageHandler(forName: MiniSectionPicker.messageName) }
         let page = try await loadedPage(Self.pickerPage, size: CGSize(width: 700, height: 500), configuration: configuration)
+        _ = try await page.evaluateJavaScript("""
+        (() => {
+          Object.defineProperty(document.documentElement, 'clientWidth', { configurable: true, get() { return 683; } });
+          Object.defineProperty(document.documentElement, 'clientHeight', { configurable: true, get() { return 483; } });
+        })()
+        """)
         let viewport = try await page.evaluateJavaScript("""
-        [document.documentElement.clientWidth, document.documentElement.clientHeight]
+        [innerWidth, innerHeight, document.documentElement.clientWidth, document.documentElement.clientHeight]
         """) as? [Double] ?? []
-        #expect(viewport.count == 2)
+        #expect(viewport.count == 4)
+        #expect(viewport[2] < viewport[0], "always-visible scrollbar did not take room: \(viewport)")
         _ = try await page.evaluateJavaScript(PageBoosts.pickerSource(accent: "#000000", hint: MiniSectionPicker.hint,
                                                                      message: MiniSectionPicker.messageName, section: true))
         defer { _ = page.evaluateJavaScript("window.__zigzagZap && window.__zigzagZap.stop()") }
@@ -620,6 +827,9 @@ private final class PickerMessageRecorder: NSObject, WKScriptMessageHandler {
         let height = (body["viewportHeight"] as? NSNumber)?.doubleValue
         #expect(width != nil && height != nil)
         #expect(abs((width ?? 0) - viewport[0]) < 0.5 && abs((height ?? 0) - viewport[1]) < 0.5)
+        let picked = try #require(MiniSection.section(in: body))
+        #expect(picked.viewport == CGSize(width: viewport[0], height: viewport[1]))
+        #expect(picked.gutters == CGSize(width: viewport[0] - viewport[2], height: viewport[1] - viewport[3]))
     }
 
     /// Open Section and Zap Element share one overlay, each with its own message and click meaning; the section picker
@@ -630,10 +840,14 @@ private final class PickerMessageRecorder: NSObject, WKScriptMessageHandler {
         #expect(section.contains(#"messageHandlers["zigzagSection"]"#))
         #expect(section.contains("section = true"))
         #expect(section.contains("getComputedStyle(element).display === 'inline'"))
-        #expect(section.contains("getBoundingClientRect"))
+        #expect(section.contains("getElementById") || section.contains("getBoundingClientRect"))
+        #expect(section.contains("window.ZigzagSectionSelector"))
+        #expect(!section.contains("window.ZigzagBoostSelector ="))
         let zap = PageBoosts.pickerSource(accent: "#000000", hint: "Zap")
         #expect(zap.contains(#"messageHandlers["zigzagZap"]"#))
         #expect(zap.contains("section = false"))
+        #expect(zap.contains("window.ZigzagBoostSelector ="))
+        #expect(!zap.contains("window.ZigzagSectionSelector ="))
     }
 
     /// A sidebar entry nested deep inside generated, unstyled wrappers still gets a selector that resolves to it,
@@ -939,7 +1153,7 @@ private final class PickerMessageRecorder: NSObject, WKScriptMessageHandler {
           const target = window.__zigzagZap.target();
           if (!target) return null;
           const r = target.getBoundingClientRect();
-          const found = window.ZigzagBoostSelector(target);
+          const found = (window.ZigzagSectionSelector || window.ZigzagBoostSelector)(target);
           return found ? JSON.stringify({ section: found, width: Math.round(r.width), height: Math.round(r.height) }) : null;
         })()
         """) as? String

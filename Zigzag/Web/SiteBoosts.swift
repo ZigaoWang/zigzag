@@ -470,11 +470,84 @@ enum PageBoosts {
     // MARK: Picking
 
     /// Builds a stable selector: a stable id, else the tag with up to two non-generated classes and its nth-of-type,
-    /// up to `maxDepth` laid-out parents (`display: contents` wrappers don't count, up to 64 visits). Elements in an
-    /// SVG resolve to the SVG. Never html or body. `ZigzagBoostName` reads what the element says about itself: its
-    /// aria-label, title or alt, else its heading's or its own first line.
+    /// up to `maxDepth` parents. Elements in an SVG resolve to the SVG. Never html or body. `ZigzagBoostName` reads
+    /// what the element says about itself: its aria-label, title or alt, else its heading's or its own first line.
     static let selectorSource = #"""
     window.ZigzagBoostSelector = (() => {
+      const maxDepth = 10;
+      const landmarks = ['header', 'nav', 'main', 'aside', 'footer'];
+      const generated = (name) => {
+        if (name.length > 40 || /\d{4,}/.test(name)) return true;
+        if (/^(css|sc|jsx|svelte|emotion|styled|tw)[-_]/i.test(name)) return true;
+        return name.split(/[-_:]+/).some((part) => {
+          const digits = (part.match(/\d/g) || []).length;
+          if (part.length >= 5 && digits >= 2 && /[a-z]/i.test(part)) return true;
+          return part.length >= 6 && /^[a-zA-Z]+$/.test(part) && /[a-z][A-Z][a-z]*[A-Z]|[A-Z]{3}[a-z]/.test(part);
+        });
+      };
+      const passing = (name) => /^(is-|has-)/.test(name) || /^(active|selected|hover|focus|focused|open|opened|show|shown|visible|hidden|current|loaded|loading)$/i.test(name);
+      const unique = (selector, element) => {
+        try { const found = document.querySelectorAll(selector); return found.length === 1 && found[0] === element; } catch (e) { return false; }
+      };
+      const stableId = (element) => element.id && !generated(element.id) && !/^\d/.test(element.id) && unique('#' + CSS.escape(element.id), element);
+      const classes = (element) => Array.from(element.classList).filter((name) => !generated(name) && !passing(name)).slice(0, 2);
+      const place = (element) => {
+        let index = 1, others = false;
+        for (let s = element.previousElementSibling; s; s = s.previousElementSibling) if (s.localName === element.localName) index++;
+        for (let s = element.nextElementSibling; s; s = s.nextElementSibling) if (s.localName === element.localName) { others = true; break; }
+        return index > 1 || others ? ':nth-of-type(' + index + ')' : '';
+      };
+      return (picked) => {
+        let element = picked;
+        if (!element || element.nodeType !== 1) return null;
+        const drawing = element.closest && element.closest('svg');
+        if (drawing && drawing !== element) element = drawing;
+        if (['html', 'body', 'head'].includes(element.localName)) return null;
+        const path = [];
+        for (let node = element, depth = 0; node && node.nodeType === 1 && depth < maxDepth; node = node.parentElement, depth++) {
+          if (node.localName === 'body') {
+            const full = ['body'].concat(path).join(' > ');
+            return unique(full, element) ? full : null;
+          }
+          if (stableId(node)) {
+            const anchored = ['#' + CSS.escape(node.id)].concat(path).join(' > ');
+            if (unique(anchored, element)) return anchored;
+          }
+          const tag = CSS.escape(node.localName);
+          const kept = classes(node);
+          const named = tag + kept.map((name) => '.' + CSS.escape(name)).join('');
+          const step = named + place(node);
+          // Start from a named element (a class or a landmark), not a bare tag and position.
+          if (kept.length || landmarks.includes(node.localName)) {
+            const plain = [named].concat(path).join(' > ');
+            if (unique(plain, element)) return plain;
+            const placed = [step].concat(path).join(' > ');
+            if (unique(placed, element)) return placed;
+          }
+          path.unshift(step);
+        }
+        return null;
+      };
+    })();
+    window.ZigzagBoostName = (picked) => {
+      if (!picked || picked.nodeType !== 1) return null;
+      const element = (picked.closest && picked.closest('svg')) || picked;
+      const clean = (text) => (text || '').replace(/\s+/g, ' ').trim();
+      const said = ['aria-label', 'title', 'alt'].map((name) => clean(element.getAttribute(name))).find(Boolean);
+      if (said) return said;
+      const line = (node) => (node.innerText || '').split('\n').map(clean).find(Boolean) || '';
+      const heading = element.matches('h1, h2, h3, h4, h5, h6') ? element : element.querySelector('h1, h2, h3, h4, h5, h6, [role="heading"]');
+      return (heading && line(heading)) || line(element) || null;
+    };
+    """#
+
+
+    /// Builds a stable selector for Open Section: like `ZigzagBoostSelector`, plus a stable `aria-label`/`name`/test
+    /// attribute when one names the element uniquely, up to 64 visited parents while skipping `display: contents`
+    /// wrappers. It does not filter layout class names like `content-*`, `container`, `row` or `col`. Kept separate
+    /// from Zap Element's selector so section-only improvements never change which elements Zap Element hides.
+    static let sectionSelectorSource = #"""
+    window.ZigzagSectionSelector = (() => {
       const maxDepth = 10;
       const maxVisits = 64;
       const landmarks = ['header', 'nav', 'main', 'aside', 'footer'];
@@ -488,12 +561,11 @@ enum PageBoosts {
         });
       };
       const passing = (name) => /^(is-|has-)/.test(name) || /^(active|selected|hover|focus|focused|open|opened|show|shown|visible|hidden|current|loaded|loading)$/i.test(name);
-      const utility = /^(flex|inline-flex|grid|inline-grid|block|inline-block|inline|hidden|contents|relative|absolute|fixed|sticky|static|container|row|col|items-|justify-|content-|self-|place-|gap-|space-|order-|w-|h-|size-|min-|max-|p[xytblr]?-|m[xytblr]?-|text-|font-|leading-|tracking-|bg-|border|rounded|shadow|opacity-|z-|top-|right-|bottom-|left-|inset-|overflow-|object-|align-|whitespace-|break-|truncate|cursor-|select-|pointer-|transition|duration-|ease-|animate-|transform|scale-|rotate-|translate-|origin-|fill-|stroke-|aspect-|columns-|divide-|ring-|outline-|backdrop-|blur|brightness-|contrast-|grayscale|invert|saturate-|sepia-|drop-shadow|filter|sr-only|not-sr-only)/;
       const unique = (selector, element) => {
         try { const found = document.querySelectorAll(selector); return found.length === 1 && found[0] === element; } catch (e) { return false; }
       };
       const stableId = (element) => element.id && !generated(element.id) && !/^\d/.test(element.id) && unique('#' + CSS.escape(element.id), element);
-      const classes = (element) => Array.from(element.classList).filter((name) => !generated(name) && !passing(name) && !utility.test(name)).slice(0, 2);
+      const classes = (element) => Array.from(element.classList).filter((name) => !generated(name) && !passing(name)).slice(0, 2);
       const attributes = ['data-testid', 'data-test', 'data-cy', 'data-qa', 'data-component', 'data-section', 'itemprop', 'name', 'aria-label'];
       const quoted = (value) => String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
       const attrSelectors = (element) => {
@@ -568,13 +640,14 @@ enum PageBoosts {
     };
     """#
 
+
     /// Outlines the hovered element in `accent` with its tag and size; a click confirms it and the page never sees the
     /// click. With `section`, an inline element under the pointer becomes the nearest block around it, and the click
     /// reports that block's selector and size for Zigzag Mini. `stop()` removes every trace.
     /// `start`: a point in the page's CSS pixels whose element is outlined before the pointer moves.
     static func pickerSource(accent: String, hint: String, message: String = "zigzagZap", section: Bool = false,
                              start: CGPoint? = nil) -> String {
-        selectorSource + "\n" + #"""
+        (section ? sectionSelectorSource : selectorSource) + "\n" + #"""
         (() => {
           if (window.__zigzagZap) return;
           const accent = ACCENT, hint = HINT, section = SECTION, start = START;
@@ -632,14 +705,17 @@ enum PageBoosts {
           const swallow = (event) => { event.preventDefault(); event.stopImmediatePropagation(); };
           const choose = (picked) => {
             if (!picked) { post({ failed: true }); show(null); return; }
-            const selector = window.ZigzagBoostSelector(picked);
+            const selector = (section ? window.ZigzagSectionSelector : window.ZigzagBoostSelector)(picked);
             if (section) {
               const r = picked.getBoundingClientRect();
-              const viewportWidth = document.documentElement.clientWidth;
-              const viewportHeight = document.documentElement.clientHeight;
+              const viewportWidth = window.innerWidth;
+              const viewportHeight = window.innerHeight;
+              const scrollbarWidth = Math.max(0, viewportWidth - document.documentElement.clientWidth);
+              const scrollbarHeight = Math.max(0, viewportHeight - document.documentElement.clientHeight);
               post(selector && r.width >= 8 && r.height >= 8
                    ? { section: selector, width: r.width, height: r.height,
-                       viewportWidth: viewportWidth, viewportHeight: viewportHeight } : { failed: true });
+                       viewportWidth: viewportWidth, viewportHeight: viewportHeight,
+                       scrollbarWidth: scrollbarWidth, scrollbarHeight: scrollbarHeight } : { failed: true });
             } else {
               post(selector ? { zap: selector, name: window.ZigzagBoostName(picked) } : { failed: true });
             }

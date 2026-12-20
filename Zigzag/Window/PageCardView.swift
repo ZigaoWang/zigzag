@@ -19,7 +19,8 @@ final class PageCardView: NSView {
     /// The fixed CSS layout box an Open Section Mini's page is laid out at, whatever the card's size. Non-nil while
     /// the card is showing a section (before the first crop has been measured too).
     private(set) var sectionLayoutSize: CGSize?
-    /// The physical scale (`pageZoom` / frame) the fixed layout box is painted at before the first crop is measured.
+    /// The uniform scale the fixed layout box is painted at before the first crop is measured, so the holder already
+    /// has its final aspect-locked size rather than jumping from scale 1 when the crop arrives.
     private(set) var sectionLayoutScale: CGFloat = 1
     /// Whether the card is showing a section rather than the whole page.
     private var isSection: Bool { sectionLayoutSize != nil || sectionCrop != nil }
@@ -251,26 +252,20 @@ final class PageCardView: NSView {
         pageArea = fit.scale < 1 ? (pageSize ?? shown) : shown
     }
 
-    /// The clipped box and the page holder's place inside it for a strict section crop: the clip always fills the
-    /// room, and the holder keeps the page's fixed CSS layout viewport scaled by `layoutScale`, offset so the visible
-    /// part of the element (its top left plus any scroll into it) fills the clip exactly. The holder and web view
-    /// frame are grown (via `pageZoom` + `layoutScale`) so the whole element at the current scale stays painted
-    /// inside the frame while the CSS layout viewport never changes. `crop` nil places the fixed layout box from the
-    /// room's top-left before the first measurement. Y is measured from the bottom in the holder's unflipped AppKit
-    /// coordinates.
-    static func sectionCropLayout(crop: MiniSectionCrop?, layoutSize: CGSize, in content: NSRect,
-                                  layoutScale minimumScale: CGFloat = 1) -> (frame: NSRect, holder: NSRect) {
+    /// The clip and the page holder's place inside it for a section crop: the clip fills the room exactly, and the
+    /// holder is the fixed CSS layout viewport scaled by the presentation scale, offset so the measured element's
+    /// box fills the clip from its top left. The holder and web view frame are `layoutSize × scale` and `pageZoom` is
+    /// the same scale, keeping the CSS layout viewport fixed while the element is shown at any linear zoom.
+    /// `crop` nil places the fixed layout box from the room's top-left before the first measurement. Y is measured
+    /// from the bottom in the holder's unflipped AppKit coordinates.
+    static func sectionCropLayout(crop: MiniSectionCrop?, layoutSize: CGSize, presentationScale: CGFloat = 1,
+                                  in content: NSRect) -> (frame: NSRect, holder: NSRect) {
         let layout = CGSize(width: max(layoutSize.width, 1), height: max(layoutSize.height, 1))
-        let scale = max(crop?.scale ?? 1, 0.0001)
+        let scale = max(crop?.scale ?? presentationScale, 0.0001)
         let element = crop?.element ?? CGRect(origin: .zero, size: .zero)
-        let scroll = crop?.scroll ?? .zero
-        let needed = MiniSection.frameScale(layout: layout, element: element, scale: scale, room: content.size)
-        let layoutScale = max(1, minimumScale, crop?.layoutScale ?? 1, needed)
-        let size = CGSize(width: layout.width * layoutScale, height: layout.height * layoutScale)
-        // In the unflipped holder coordinates the page's top is its top edge; scrolling into the element moves the
-        // element up in the clip, which is a larger y for the holder's origin.
-        let holder = NSRect(x: -(element.minX + scroll.x) * scale,
-                            y: content.height - size.height + (element.minY + scroll.y) * scale,
+        let size = CGSize(width: layout.width * scale, height: layout.height * scale)
+        let holder = NSRect(x: -element.minX * scale,
+                            y: content.height - size.height + element.minY * scale,
                             width: size.width, height: size.height)
         return (content, holder)
     }
@@ -278,16 +273,17 @@ final class PageCardView: NSView {
     /// Sets the fixed CSS layout box for a section, or nil when the whole page fills the card again. A non-nil size
     /// puts the holder in the section clip at once, before the first crop is measured, so the page is laid out only
     /// at the captured size.
-    func setSectionLayout(_ size: CGSize?, layoutScale: CGFloat? = nil) {
-        let newScale = size == nil ? 1 : max(1, layoutScale ?? sectionLayoutScale)
-        guard size != sectionLayoutSize || newScale != sectionLayoutScale else { return }
+    func setSectionLayout(_ size: CGSize?, scale: CGFloat = 1) {
+        let presentationScale = size == nil ? 1 : max(scale, 0.0001)
+        guard size != sectionLayoutSize || abs(presentationScale - sectionLayoutScale) > 0.0001 else { return }
         let wasSection = isSection
         sectionLayoutSize = size
-        sectionLayoutScale = newScale
+        sectionLayoutScale = presentationScale
         if size == nil && sectionCrop == nil && wasSection {
             sectionClip.isHidden = true
             if let holder, holder.superview === sectionClip {
                 holder.removeFromSuperview()
+                holder.page?.autoresizingMask = [.width, .height]
                 clip.addSubview(holder, positioned: .below, relativeTo: placeholder)
                 holder.onDockedRoomChange = { [weak self] in self?.needsLayout = true }
             }
@@ -304,8 +300,8 @@ final class PageCardView: NSView {
     }
 
     /// Shows only the picked element's box, or nil for the whole page. `layout()` places the clip and holder; the
-    /// controller sets the fixed layout box, the page's magnification and scrolls the element into view before
-    /// applying the measured crop.
+    /// controller sets the fixed layout box and presentation scale (`pageZoom` + frame) and measures the element
+    /// before applying the crop.
     func setSectionCrop(_ crop: MiniSectionCrop?) {
         guard crop != sectionCrop else { return }
         sectionCrop = crop
@@ -314,6 +310,7 @@ final class PageCardView: NSView {
                 sectionClip.isHidden = true
                 if let holder, holder.superview === sectionClip {
                     holder.removeFromSuperview()
+                    holder.page?.autoresizingMask = [.width, .height]
                     clip.addSubview(holder, positioned: .below, relativeTo: placeholder)
                     // As `show` sets it: a docked Web Inspector makes room for itself again.
                     holder.onDockedRoomChange = { [weak self] in self?.needsLayout = true }
@@ -332,8 +329,7 @@ final class PageCardView: NSView {
     }
 
     /// Places the page holder in the section clip: the clip fills the room, and the holder keeps the fixed layout
-    /// box offset inside it so the measured element box fills the clip exactly. The web view never grows with
-    /// magnification.
+    /// box at the crop's presentation scale, offset inside it so the measured element box fills the clip exactly.
     private func placeSection(_ holder: PageHolder, layoutSize: CGSize, crop: MiniSectionCrop?, in content: NSRect) {
         if sectionClip.superview !== clip {
             clip.addSubview(sectionClip, positioned: .below, relativeTo: placeholder)
@@ -345,8 +341,11 @@ final class PageCardView: NSView {
         sectionClip.isHidden = false
         holder.onDockedRoomChange = nil
         holder.autoresizingMask = []
-        let layout = Self.sectionCropLayout(crop: crop, layoutSize: layoutSize, in: content,
-                                            layoutScale: sectionLayoutScale)
+        // The fixed-layout holder's page is sized explicitly by the section scale, never by AppKit's autoresizing
+        // when the holder jumps from one zoom to another (which would leave conflicting trailing insets).
+        holder.page?.autoresizingMask = []
+        let layout = Self.sectionCropLayout(crop: crop, layoutSize: layoutSize,
+                                            presentationScale: sectionLayoutScale, in: content)
         sectionClip.frame = layout.frame
         holder.frame = layout.holder
         if let page = holder.page, page.superview === holder, page.frame != holder.bounds {

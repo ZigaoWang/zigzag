@@ -100,6 +100,18 @@ struct SiteBoostsTests {
         #expect(try await selector(for: "document.querySelectorAll('span')[1]", in: webView) == (nil, false))
     }
 
+    /// Zap Element keeps its original selector rules: content/layout class names like `content-*`, `container`,
+    /// `row` and `col` are still useful names and must not be dropped as framework utilities.
+    @Test func zapElementKeepsContentAndLayoutClassNames() async throws {
+        let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 600, height: 400))
+        await load("""
+        <html><body><section class="wrapper"><div class="content-body container row col">Text</div></section></body></html>
+        """, in: webView)
+        let result = try await selector(for: "document.querySelector('.content-body')", in: webView)
+        #expect(result.1)
+        #expect(result.0 == "div.content-body.container", "got \(result.0 ?? "nil")")
+    }
+
     @Test func zapsAreKeptForTheSite() async throws {
         try await withDefaults {
             let site = try #require(SiteBoosts.site(of: URL(string: "https://www.example.com/a")))
