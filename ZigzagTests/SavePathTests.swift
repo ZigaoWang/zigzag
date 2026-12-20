@@ -612,6 +612,60 @@ import Testing
         }
     }
 
+    /// A pinned new tab is an empty tab wherever it opens, never a page at about:blank: Back to Pinned Page from a
+    /// page it went to, Open All in Tabs on its folder, and beside the page you're on from New Split View.
+    @Test func aPinnedNewTabNeverLoadsABlankPage() throws {
+        try scratch { space, _, folder in
+            let manager = TabManager(spaceID: space)
+            defer { manager.invalidate() }
+            let here = Tab(url: URL(string: "https://example.com/here")!, title: "Here", spaceID: space)
+            manager.adopt([here], in: space)
+            manager.select(here)
+            let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 600))
+            defer { controller.window?.close() }
+            let kept = try #require(Library.shared.addBookmark(url: Bookmark.emptyTab, title: "New Tab", to: space))
+            var blank: [Tab] { manager.allTabs.filter { $0.url == Bookmark.emptyTab } }
+
+            // It went to a page: back is the empty tab it's kept as.
+            let wandered = Tab(url: URL(string: "https://example.com/wandered")!, title: "Wandered", spaceID: space)
+            manager.adoptBookmarkTab(wandered, bookmarkID: kept.id)
+            #expect(manager.isAway(kept.id))
+            manager.resetBookmarkTab(kept.id)
+            #expect(manager.bookmarkTab(for: kept.id) == nil && manager.isNewTab(kept) && !manager.isAway(kept.id))
+            #expect(blank.isEmpty)
+
+            // Open All in Tabs: an empty tab among the folder's pages.
+            let filed = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/filed")!, title: "Filed", to: space))
+            Library.shared.setFolder(of: kept.id, to: folder.id)
+            Library.shared.setFolder(of: filed.id, to: folder.id)
+            controller.openAllInTabs(folder.id)
+            let opened = manager.currentTabs.filter { $0 !== here && $0.bookmarkID == nil }
+            #expect(opened.map(\.url) == Library.shared.allBookmarkIDs(inFolder: folder.id).map { Library.shared.bookmark($0)?.pageURL })
+            #expect(opened.contains { $0.url == nil } && blank.isEmpty)
+            _ = manager.close(opened)
+
+            // In a pinned split, back is an empty pane again.
+            let pair = try #require(TabManager.SplitPair(ids: [kept.id, filed.id], shape: TileShape(regions: [.left, .right], column: 0.5)))
+            Library.shared.addPinnedSplits([PinnedSplit(layout: pair)], in: space)
+            let wanderedAgain = Tab(url: URL(string: "https://example.com/again")!, title: "Again", spaceID: space)
+            manager.adoptBookmarkTab(wanderedAgain, bookmarkID: kept.id)
+            manager.resetBookmarkTab(kept.id)
+            let pane = try #require(manager.bookmarkTab(for: kept.id))
+            #expect(pane.url == nil && manager.split(for: pane)?.count == 2 && blank.isEmpty)
+            _ = manager.close(manager.panes(of: pane))
+
+            // New Split View on it while it's in that split: its page opens here, an empty tab.
+            manager.select(here)
+            controller.newSplitView(nil)
+            #expect(controller.commandBar.mode == .split)
+            let before = Set(manager.allTabs.map(\.id))
+            controller.commandBar.debugActivate(CommandResult(kind: .bookmark(kept.id), title: kept.title, detail: ""))
+            let made = manager.allTabs.filter { !before.contains($0.id) }
+            #expect(made.count == 1 && made.first?.url == nil && made.first?.bookmarkID == nil)
+            #expect(blank.isEmpty)
+        }
+    }
+
     /// A pinned tab gone to a Zigzag view or about:blank still unpins with ⌘D and keeps its filled star.
     @Test func aPinnedTabShowingAZigzagViewStillUnpins() throws {
         try scratch { space, _, _ in
