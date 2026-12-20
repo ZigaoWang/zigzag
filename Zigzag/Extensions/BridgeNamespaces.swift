@@ -1575,6 +1575,11 @@ final class BridgeExtensionFetch: BridgeNamespace {
         guard Self.allows(url, context: context) else {
             // A site it declared and can't reach: said in the log, and its menu and Settings offer to allow it (#688).
             host.noteRefused(url, of: context)
+            // WebKit's own fetch would say WebKit's address as the origin, which a site allowing only Chrome's turns away.
+            if Self.sendsFromChromesAddress(url, extensionID: extensionID) {
+                return try await requests.crossOrigin(options, url: url, extensionID: extensionID, store: host.store, requestID: requestID,
+                                                      authorize: { _ in host.context(for: extensionID) === context })
+            }
             return ["fallback": true]
         }
         // Each hop of a redirect is checked against the extension's access as it is then.
@@ -1585,6 +1590,13 @@ final class BridgeExtensionFetch: BridgeNamespace {
     }
 
     private let sameSiteCookies = SameSiteCookieCheck()
+
+    /// A Chrome extension whose pages are at WebKit's address (added before #668): its requests to sites it has no
+    /// access to go out from Chrome's address, as they would at Chrome's, so a server's CORS answer for it applies (#1011).
+    static func sendsFromChromesAddress(_ url: URL, extensionID: String) -> Bool {
+        url.scheme == "https" && url.host() != nil && url.user == nil && url.password == nil
+            && ExtensionOrigin.scheme(for: extensionID) == ExtensionOrigin.webKit && ExtensionStore.kind(of: extensionID) == .chromium
+    }
 
     /// Whether the profile has a SameSite Lax or Strict cookie for the URL's host, the kind WebKit leaves out.
     static func keepsSameSiteCookies(_ url: URL, in store: WKWebsiteDataStore) async -> Bool {
@@ -1778,16 +1790,45 @@ final class ExtensionFetchRequests {
         return try await send(request, key: key, store: store, followsOtherOrigins: true, authorize: authorize)
     }
 
+    /// A request to a site the extension has no access to, as Chrome sends one: from chrome-extension://<id>, with a
+    /// preflight where the Fetch standard asks for one, cross-site cookies only for credentials: 'include', and read
+    /// only if the site's CORS answer allows that origin. What this can't carry goes to WebKit's fetch from the start.
+    func crossOrigin(_ options: [String: Any], url: URL, extensionID: String, store: WKWebsiteDataStore,
+                     requestID id: UUID = UUID(), authorize: @escaping @MainActor @Sendable (URL) -> Bool) async throws -> Any? {
+        let key = RequestKey(extensionID: extensionID, id: id)
+        if let when = cancelled.removeValue(forKey: key), when.timeIntervalSinceNow > -40 { throw BridgeError("Extension request cancelled.") }
+        guard pages[key] == nil, writes[key] == nil else { throw BridgeError("Extension request is already running.") }
+        let method = (options["method"] as? String ?? "GET").uppercased()
+        let fits = Self.bodySize(options) <= Self.responseLimit
+        let body = fits ? Self.body(options) : nil
+        let headers = options["headers"] as? [[String]] ?? []
+        let streams = headers.contains { $0.count == 2 && $0[0].lowercased() == "accept" && $0[1].lowercased().contains("event-stream") }
+        guard ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"].contains(method),
+              url.scheme == "https" || Self.isLoopback(url), !streams, fits,
+              options["body"] == nil || options["body"] is NSNull || body != nil, body == nil || !["GET", "HEAD"].contains(method)
+        else { return ["fallback": true] }
+        // Fetch's own default, where a write's is POST.
+        var options = options
+        options["method"] = method
+        var request = try Self.writeRequest(options, body: body, url: url, extensionID: extensionID, methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"])
+        request.sendsCookies = options["credentials"] as? String == "include"
+        request.cors = true
+        return try await send(request, key: key, store: store, followsOtherOrigins: true, authorize: authorize)
+    }
+
     /// Sends natively with the profile's cookies; only WebKit's cookie store stays on the main thread.
     private func send(_ request: ExtensionWrite.Request, key: RequestKey, store: WKWebsiteDataStore, followsOtherOrigins: Bool = false,
                       authorize: @escaping @MainActor @Sendable (URL) -> Bool) async throws -> Any? {
         // Every cookie, scoped to each hop's host off the main thread: one for another path of the site goes too.
         let sendsCookies = request.sendsCookies
-        let every: @MainActor @Sendable (URL) async -> [HTTPCookie] = { _ in sendsCookies ? await store.httpCookieStore.allCookies() : [] }
+        // Sent as to another site, only the cookies a cross-site request carries.
+        let cors = request.cors
+        let pick: @Sendable ([HTTPCookie]) -> [HTTPCookie] = { cors ? ExtensionCORS.crossSite($0) : $0 }
+        let every: @MainActor @Sendable (URL) async -> [HTTPCookie] = { _ in sendsCookies ? pick(await store.httpCookieStore.allCookies()) : [] }
         let cookies = followsOtherOrigins ? every : nil
         let task = Task {
             // The profile's proxy, set by an extension through chrome.proxy, carries these as it carries its pages.
-            try await ExtensionWrite.send(request, cookies: sendsCookies ? await store.httpCookieStore.allCookies() : [], proxies: store.proxyConfigurations,
+            try await ExtensionWrite.send(request, cookies: sendsCookies ? pick(await store.httpCookieStore.allCookies()) : [], proxies: store.proxyConfigurations,
                                           otherOrigins: cookies, authorize: authorize) { set, deleted in
                 for cookie in deleted { await store.httpCookieStore.deleteCookie(cookie) }
                 for cookie in set { await store.httpCookieStore.setCookie(cookie) }
@@ -1929,6 +1970,8 @@ nonisolated enum ExtensionWrite {
         let origin: String
         /// False for credentials: 'omit': no cookie goes out, and none an answer sets is kept.
         var sendsCookies = true
+        /// To a site the extension has no access to: every answer must allow `origin` by CORS, as in Chrome (#1011).
+        var cors = false
     }
 
     /// Whether a page's script could set this header, by the Fetch standard's forbidden request headers. An
@@ -2009,6 +2052,22 @@ nonisolated enum ExtensionWrite {
         // URLSession gives a body without one application/x-www-form-urlencoded; CFNetwork can't leave the line out, so it's empty.
         if input.body != nil, request.value(forHTTPHeaderField: "Content-Type") == nil { request.setValue("", forHTTPHeaderField: "Content-Type") }
         request.setValue(input.origin, forHTTPHeaderField: "Origin")
+        let credentialed = input.cors && input.sendsCookies
+        if input.cors, ExtensionCORS.needsPreflight(method: input.method, headers: input.headers) {
+            var ask = URLRequest(url: url)
+            ask.httpMethod = "OPTIONS"
+            ask.httpShouldHandleCookies = false
+            ask.setValue(input.origin, forHTTPHeaderField: "Origin")
+            ask.setValue(input.method, forHTTPHeaderField: "Access-Control-Request-Method")
+            let names = ExtensionCORS.unsafeHeaderNames(input.headers)
+            if !names.isEmpty { ask.setValue(names.joined(separator: ","), forHTTPHeaderField: "Access-Control-Request-Headers") }
+            if let agent = request.value(forHTTPHeaderField: "User-Agent") { ask.setValue(agent, forHTTPHeaderField: "User-Agent") }
+            let (_, raw) = try await transfer.run(ask, in: session)
+            try Task.checkCancellation()
+            guard let answer = raw as? HTTPURLResponse,
+                  ExtensionCORS.preflightAllows(answer, origin: input.origin, credentialed: credentialed, method: input.method, headers: input.headers)
+            else { throw BridgeError("Failed to fetch.") }
+        }
         var redirected = false
         // Whether this hop goes to a site the extension may reach; one it may not gets no cookies and needs CORS.
         var reached = true
@@ -2022,7 +2081,7 @@ nonisolated enum ExtensionWrite {
                 reached = await authorize(hop)
                 if reached, input.sendsCookies { jar.setCookies(scoped(await otherOrigins(hop), to: hop), for: hop, mainDocumentURL: hop) }
             }
-            request.httpShouldHandleCookies = reached && input.sendsCookies
+            request.httpShouldHandleCookies = (reached || input.cors) && input.sendsCookies
             request.mainDocumentURL = hop
             let before = jar.cookies ?? []
             let (data, raw) = try await transfer.run(request, in: session)
@@ -2039,6 +2098,10 @@ nonisolated enum ExtensionWrite {
             }
             if !set.isEmpty || !deleted.isEmpty { await apply(set, deleted) }
             let status = response.statusCode
+            // Without access, a redirect is followed only if it too allows the extension.
+            if input.cors, !ExtensionCORS.allows(response, origin: request.value(forHTTPHeaderField: "Origin") ?? "", credentialed: credentialed) {
+                throw BridgeError("Failed to fetch.")
+            }
             if [301, 302, 303, 307, 308].contains(status), let location = response.value(forHTTPHeaderField: "Location"),
                let next = URL(string: location, relativeTo: request.url)?.absoluteURL {
                 guard input.redirect != "error", otherOrigins != nil || SiteOrigin.of(next) == SiteOrigin.of(url),
@@ -2059,11 +2122,10 @@ nonisolated enum ExtensionWrite {
                 let name = String(describing: key).lowercased()
                 return ["set-cookie", "set-cookie2"].contains(name) ? nil : [name, String(describing: value)]
             }
-            if !reached {
-                let allowed = response.value(forHTTPHeaderField: "Access-Control-Allow-Origin")
-                guard allowed == "*" || allowed == request.value(forHTTPHeaderField: "Origin") else { throw BridgeError("Failed to fetch.") }
+            if !reached, !ExtensionCORS.allows(response, origin: request.value(forHTTPHeaderField: "Origin") ?? "", credentialed: false) {
+                throw BridgeError("Failed to fetch.")
             }
-            return ExtensionWriteResponse(status: status, headers: headers, body: data.base64EncodedString(),
+            return ExtensionWriteResponse(status: status, headers: input.cors ? ExtensionCORS.exposed(headers, response: response, credentialed: credentialed) : headers, body: data.base64EncodedString(),
                                           url: response.url?.absoluteString ?? url.absoluteString, redirected: redirected)
         }
         throw BridgeError("Too many extension request redirects.")
