@@ -374,9 +374,6 @@ enum CommandRanker {
         var isPrivate = false
         /// The page you're on has an address (a blank new tab doesn't).
         var hasPage = false
-        /// The page can go into Pinned, or the favorites.
-        var canPin = true
-        var canFavorite = true
         /// The page can be bookmarked (#630): a web page in a window that keeps things.
         var canBookmark = false
         /// The page is on the web, so Site Controls has choices for it.
@@ -423,7 +420,7 @@ enum CommandRanker {
                 if let across {
                     list.append(Action(id: "unpin", title: across.title, keywords: ["save", "unsave", "unpin", "pin", "tab", "group", "remove"], symbol: across.symbol))
                 }
-            } else if c.canPin {
+            } else {
                 if let across {
                     list.append(Action(id: "pin", title: across.title, keywords: ["save", "pin", "tab", "group", "keep", "bookmark"], symbol: across.symbol))
                 }
@@ -439,7 +436,7 @@ enum CommandRanker {
             list.append(Action(id: "site-controls", title: BrowserWindowController.siteControlsMenuTitle,
                                keywords: ["site", "controls", "website", "permissions", "panel"], symbol: "slider.horizontal.3"))
         }
-        if c.canFavorite, !c.isFavorite, !c.isPrivate {
+        if !c.isFavorite, !c.isPrivate {
             list.append(Action(id: "favorite", title: String(localized: "Add to Favorites", comment: "A command in the command bar, named as in the menu bar."),
                                keywords: ["add", "favorites", "favourites", "star", "bookmark"], symbol: SidebarMenus.Symbol.favorite))
         }
@@ -568,8 +565,6 @@ enum CommandRanker {
         c.hasPage = tab.url != nil
         c.canBookmark = !manager.isPrivate && BookmarkAddress.canBookmark(tab.url)
         c.isWebPage = BrowserWindowController.isWebPage(tab.url)
-        c.canPin = manager.canPin(tab)
-        c.canFavorite = manager.canPin(tab, keepingGroup: false)
         c.canCapture = WindowManager.shared.controllers.first { $0.tabManager === manager }?.capture.canBegin ?? false
         c.developerTools = DeveloperTool.allCases.filter { $0.isOffered(for: tab, isPrivate: manager.isPrivate, inSplit: manager.split(for: tab) != nil) }
         c.isDevelopmentSite = DevelopmentSites.covers(tab.url)

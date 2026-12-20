@@ -1320,10 +1320,6 @@ final class TabManager {
         return !members.isEmpty
     }
 
-    /// Whether this tab can be kept (pinned or made a favorite), with its group or split. Every tab can: one with no
-    /// address is kept as an empty tab.
-    func canPin(_ tab: Tab, keepingGroup: Bool = true) -> Bool { true }
-
     /// Whether pinning this tab pins its split view or tile group with it, every page side by side: all its pages
     /// are tabs with a page, two of them or four.
     func pinsSplit(_ tab: Tab) -> Bool {

@@ -939,7 +939,7 @@ extension BrowserWindowController {
             Library.shared.together {
                 for item in items {
                     switch item {
-                    case .tab(let id): if let tab = tabManager.tab(with: id), tabManager.canPin(tab, keepingGroup: false) { tabManager.favoriteTab(tab) }
+                    case .tab(let id): if let tab = tabManager.tab(with: id) { tabManager.favoriteTab(tab) }
                     case .bookmark(let id):
                         Library.shared.makeFavorite(id, in: tabManager.profile.id)
                         tabManager.bookmarkTab(for: id)?.isFavorite = true

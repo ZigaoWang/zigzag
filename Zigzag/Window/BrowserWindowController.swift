@@ -4388,8 +4388,8 @@ extension BrowserWindowController: SidebarDelegate {
     /// A tab group's row dropped among the pinned pages (#325): the whole group pins there as one folder, undoably.
     /// `folder`: the folder the gap is in, if any.
     func listPinGroup(_ id: UUID, at index: Int, in spaceID: UUID, folder parent: UUID?) {
-        guard !tabManager.isPrivate, let first = tabManager.tabs(inGroup: id).first, tabManager.canPin(first) else { return }
         let tabs = tabManager.tabs(inGroup: id)
+        guard !tabManager.isPrivate, !tabs.isEmpty else { return }
         confirmProfileCrossing(tabs.flatMap(tabManager.panes(of:)), to: spaceID) { [weak self] in
             guard let self else { return }
             Tutorial.complete("pin")
@@ -5437,8 +5437,7 @@ extension BrowserWindowController: SidebarDelegate {
     /// A tab from another window dropped among this window's pinned rows: it becomes a pinned page here, at the gap or
     /// in the folder the line showed. This window comes forward, and one undo takes the pin back.
     func listPinTabToWindow(_ tab: Tab, from source: BrowserWindowController, at drop: SidebarDrop) -> NSView? {
-        guard !tabManager.isPrivate, !source.tabManager.isPrivate,
-              tabManager.canPin(tab, keepingGroup: false) else { return nil }
+        guard !tabManager.isPrivate, !source.tabManager.isPrivate else { return nil }
         let space = tabManager.currentSpaceID
         window?.makeKeyAndOrderFront(nil)
         confirmProfileCrossing([tab], to: space) { [weak self, weak source] in

@@ -487,8 +487,6 @@ final class SidebarListView: NSView {
         var originGroup: UUID?
         /// Group row the dragged tab hovers; dropping adds it to that group.
         var groupTarget: UUID?
-        /// False for a carried tab with no page yet: Pinned, its folders and the favorites don't take it.
-        var pinnable = true
     }
 
     /// Something carried in from elsewhere (another window's tab, a favorite): where the line shows it would land.
@@ -2518,11 +2516,7 @@ final class SidebarListView: NSView {
     /// The one place a pointer over this list resolves to: a pinned drop, or a place among the tabs.
     private func resolved(at point: NSPoint, dragging drag: DragState)
         -> (section: Section?, index: Int, drop: SidebarDrop?) {
-        if let drop = pinnedDrop(at: point, dragging: drag) {
-            // Over Pinned with something that can't be pinned: no line, and letting go puts it back.
-            guard drag.pinnable else { return (nil, drag.targetIndex, nil) }
-            return (.bookmarks, drop.index, drop)
-        }
+        if let drop = pinnedDrop(at: point, dragging: drag) { return (.bookmarks, drop.index, drop) }
         if let drop = tabDrop(at: point, dragging: drag) { return (.tabs, drop.index, drop) }
         let (section, index) = reorderTarget(pointerY: point.y, dragging: drag)
         return (section, index, nil)
@@ -2846,7 +2840,6 @@ final class SidebarListView: NSView {
             drag?.originParent = manager.tab(with: id)?.parentID
             drag?.originGroup = manager.tab(with: id)?.groupID
         }
-        drag?.pinnable = Self.pinnable(together, in: manager)
         // Where it was picked up is the first place it resolves to, so letting go without moving changes nothing.
         let point = convert(event.locationInWindow, from: nil)
         lastDragWindowPoint = event.locationInWindow
@@ -2882,17 +2875,6 @@ final class SidebarListView: NSView {
             self.endDrag(released: released.map { window.convertPoint(toScreen: $0.locationInWindow) })
         }
         return true
-    }
-
-    /// Whether every tab carried can go into Pinned: a group as it pins, whole, and a tab on its own.
-    static func pinnable(_ items: [SidebarItem], in manager: TabManager) -> Bool {
-        items.allSatisfy { item in
-            switch item {
-            case .tab(let id): manager.tab(with: id).map { manager.canPin($0, keepingGroup: false) } ?? true
-            case .tabGroup(let id): manager.tabs(inGroup: id).first.map { manager.canPin($0) } ?? true
-            default: true
-            }
-        }
     }
 
     struct SplitDrop: Equatable {
@@ -2941,9 +2923,8 @@ final class SidebarListView: NSView {
         for (candidate, view) in rows {
             guard case .bookmark(let id) = candidate, view is TabRowView else { continue }
             guard drag?.carried.contains(candidate) != true, view !== drag?.view else { continue }
-            // A pinned split would pin what can't be pinned.
+            // A live folder's page is its feed's: nothing joins it.
             if Library.shared.isLivePage(id) { continue }
-            guard drag?.pinnable != false else { continue }
             guard view.frame.contains(pointer), RowBand.band(of: pointer, in: view.frame) == .onto else { continue }
             guard canSplit(item, onto: candidate) else { continue }
             return SplitDrop(id: id, onRight: isAfter(pointer, in: view.frame))
@@ -3354,7 +3335,7 @@ final class SidebarListView: NSView {
         // section's own strip, from the space's name down, is not the grid: a page dropped in the gap under the name
         // goes at the top of Pinned, where the line says, even when the grid is empty and its band reaches down here.
         let windowPoint = window.convertPoint(fromScreen: mouse)
-        let overFavorites = drag.item.canBeFavorite && drag.pinnable && inWindow && !isInPinnedSection(windowPoint)
+        let overFavorites = drag.item.canBeFavorite && inWindow && !isInPinnedSection(windowPoint)
             ? delegate?.listDragOverFavorites(at: windowPoint, carrying: favoriteSplit) ?? false
             : delegate?.listDragOverFavorites(at: nil, carrying: nil) ?? false
         if overFavorites, !wasOverFavorites { tapForTarget() }
@@ -3391,9 +3372,8 @@ final class SidebarListView: NSView {
             // the edges of a row are gaps. A page or tab goes in a folder it rests on, or into a folder at the gap it
             // aims at. A folder stays among the pinned rows, wherever the pointer is.
             // Above the space's name is the favorites grid, whose tile sits under the address: no pinned line there.
-            let pinned = drag.pinnable && isInPinnedSection(windowPoint) ? pinnedDrop(at: point, dragging: drag) : nil
-            let overCarried = drag.pinnable && isInPinnedSection(windowPoint)
-                && drag.snapshot.takesNothing(at: point)
+            let pinned = isInPinnedSection(windowPoint) ? pinnedDrop(at: point, dragging: drag) : nil
+            let overCarried = isInPinnedSection(windowPoint) && drag.snapshot.takesNothing(at: point)
             if let pinned {
                 // The drop is the row it aims at, taken whole or at a gap: the drop uses this exactly.
                 drop = pinned
@@ -3409,8 +3389,6 @@ final class SidebarListView: NSView {
                 index = tabs.index
             } else {
                 (section, index) = reorderTarget(pointerY: point.y, dragging: drag)
-                // Over Pinned with something that can't be pinned: no line, and letting go puts it back.
-                if section == .bookmarks, !drag.pinnable { section = nil }
             }
             let folderHit: UUID? = if case .onto(.folder(let id))? = drop?.place { id } else { nil }
             let groupHit: UUID? = if case .onto(.tabGroup(let id))? = drop?.place { id } else { nil }
@@ -3810,7 +3788,7 @@ final class SidebarListView: NSView {
 
         // Onto the favorites grid, picked rows and all. Above the space's name is the grid; the name and below are Pinned.
         let windowPoint = window?.convertPoint(fromScreen: mouse) ?? mouse
-        if drag.item.canBeFavorite, drag.pinnable, !isInPinnedSection(windowPoint),
+        if drag.item.canBeFavorite, !isInPinnedSection(windowPoint),
            delegate?.listDropOnFavorites(drag.together.filter(\.canBeFavorite), dragged: drag.item) == true {
             if let tab { return landingView(for: tab) }
             if case .bookmark(let id) = drag.item { return delegate?.listFavoriteTile(for: id) }
