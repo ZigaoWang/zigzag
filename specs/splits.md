@@ -124,7 +124,7 @@
   Test: ItemConsistencyTests.everyActionComesOutTheSame
 - That page let go in a gap of its window (among the tabs, the pinned pages, in a folder, in either grid) or on a space → it lands there on its own, and the rest close up as Remove from Split View leaves them (of two, the split ends); on another item's middle → it joins it, as any page dropped there does; one ⌘Z. Esc, or let go anywhere else in a window, changes nothing.
   Test: ItemConsistencyTests.everyActionComesOutTheSame
-- That page let go outside every window → a tab's page leaves the split for a new window there, as its pane dragged out by its strip does; a pinned page's or favorite's stays as it was, since kept pages are every window's.
+- That page let go outside every window → it opens alone in a new browser window there, and its pane dragged out by its strip does the same: a tab's page leaves the split and moves there; a pinned page's or favorite's opens there, its open page going along, and stays kept in its split where it was. One ⌘Z in the new window puts everything back, the page side by side again where it was.
   Test: ItemConsistencyTests.everyActionComesOutTheSame
 - Drag one page of a favorite split out by its strip → it lands on the list as a pinned pane does: pinned there on its own, or a tab; the rest stay a favorite split, or one favorite.
   Test: ItemConsistencyTests.everyActionComesOutTheSame

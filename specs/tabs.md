@@ -654,6 +654,10 @@
   Test: OwnWindowTabsTests.aMovedTabLeavesOneWindowForTheOtherAsItIs
 - Drag a split to another window → it moves whole and stays a split.
   Test: OwnWindowTabsTests.aSplitMovesWholeAndStaysASplit
+- Drag a tab's row out of every window → it moves into a new browser window there, a split or tile group whole; one ⌘Z in that window sends it back where it was.
+  Test: ItemConsistencyTests.everyActionComesOutTheSame
+- Drag a pinned page or a favorite, by its row or tile, out of every window → it opens in a new browser window there as a click opens it, a split or tile group side by side; its open pages go along, and it stays kept where it is. One ⌘Z in that window gives those pages back and closes what it opened.
+  Test: ItemConsistencyTests.everyActionComesOutTheSame
 
 ## Touch
 - Touch and hold a row → its menu opens where the finger is, the same one a right-click opens.
