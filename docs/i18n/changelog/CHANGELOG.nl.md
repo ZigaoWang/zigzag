@@ -4,11 +4,6 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
-### Opgelost
-- Een pdf laat op sommige plekken waar je naartoe scrolt geen deel van een pagina meer wazig en flikkerend: zodra je stopt met scrollen, is alles op het scherm scherp. ([#1003](https://github.com/ZigaoWang/zigzag/issues/1003))
-- Op een touchscreen opent een vastgehouden rij in de zijbalk zijn menu naast je vinger in plaats van eronder, en als je de vinger van het menu af beweegt, sluit het en wordt de rij gesleept, ook nadat je over het menu bent gegaan. Eerder kwam je, zodra het menu verscheen, bij omlaag bewegen om te herschikken op het menu terecht en kon de rij niet worden gesleept. ([#1004](https://github.com/ZigaoWang/zigzag/issues/1004))
-- Met de zijbalk ingeklapt tot iconen verschuiven de iconen onder je favorieten niet meer als je loslaat na een veeg naar een andere space: elke space komt binnen met de lijn en ruimte onder de favorieten waar hij landt. ([#1005](https://github.com/ZigaoWang/zigzag/issues/1005))
-
 ## [1.1.0] - 2026-12-18
 
 ### Nieuw
@@ -142,6 +137,9 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Als de beveiligde DNS-server van een profiel niet bereikbaar is, mislukken pagina’s nu binnen een paar seconden in plaats van na zo’n 30, en de foutpagina zegt dat, noemt de server en verwijst naar Instellingen › Netwerk. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
 - Met een proxy die in Instellingen › Netwerk of door een extensie is ingesteld, wordt een pdf die Zigzag in de eigen viewer opent nu via die proxy opgehaald, en de handmatige proxy van een profiel, of die van een extensie die het beheert, geldt nu ook voor zoeksuggesties, live mappen, meldingsafbeeldingen, sitezoekbeschrijvingen en extensie-installaties, in plaats van via je echte adres te gaan. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
 - Instellingen › Toetscombinaties toont nu Bladwijzers › Maak bladwijzer van pagina…, zodat je er een toetscombinatie aan kunt geven; standaard heeft het er geen, en tot nu toe stond het pas in de lijst als het er een had. ([#1001](https://github.com/ZigaoWang/zigzag/issues/1001))
+- Een pdf laat op sommige plekken waar je naartoe scrolt geen deel van een pagina meer wazig en flikkerend: zodra je stopt met scrollen, is alles op het scherm scherp. ([#1003](https://github.com/ZigaoWang/zigzag/issues/1003))
+- Op een touchscreen opent een vastgehouden rij in de zijbalk zijn menu naast je vinger in plaats van eronder, en als je de vinger van het menu af beweegt, sluit het en wordt de rij gesleept, ook nadat je over het menu bent gegaan. Eerder kwam je, zodra het menu verscheen, bij omlaag bewegen om te herschikken op het menu terecht en kon de rij niet worden gesleept. ([#1004](https://github.com/ZigaoWang/zigzag/issues/1004))
+- Met de zijbalk ingeklapt tot iconen verschuiven de iconen onder je favorieten niet meer als je loslaat na een veeg naar een andere space: elke space komt binnen met de lijn en ruimte onder de favorieten waar hij landt. ([#1005](https://github.com/ZigaoWang/zigzag/issues/1005))
 
 ## [1.0.1] - 2026-12-20
 

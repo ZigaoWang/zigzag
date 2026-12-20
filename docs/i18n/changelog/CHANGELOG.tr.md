@@ -4,11 +4,6 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
-### Düzeltmeler
-- Bir PDF, kaydırdığınız bazı yerlerde artık sayfanın bir bölümünü bulanık ve titreyen bırakmıyor: kaydırmayı bıraktığınızda ekrandaki her şey net görünüyor. ([#1003](https://github.com/ZigaoWang/zigzag/issues/1003))
-- Dokunmatik ekranda kenar çubuğunda basılı tutulan bir satır menüsünü parmağın altında değil yanında açar ve parmağı menüden uzaklaştırınca menü kapanır, satır sürüklenir; parmak menünün üzerinden geçtikten sonra da. Önceden menü göründüğünde, sırayı değiştirmek için aşağı kaydırılan parmak menüye denk geliyor ve satır sürüklenemiyordu. ([#1004](https://github.com/ZigaoWang/zigzag/issues/1004))
-- Kenar çubuğu simgelerine katlanmışken başka bir alana kaydırınca, bıraktığında sık kullanılanlarının altındaki simgeler artık kaymıyor: her alan, sık kullanılanların altındaki çizgi ve boşlukla duracağı yerde geliyor. ([#1005](https://github.com/ZigaoWang/zigzag/issues/1005))
-
 ## [1.1.0] - 2026-12-18
 
 ### Yeni Özellikler
@@ -142,6 +137,9 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Bir profilin Güvenli DNS sunucusuna ulaşılamadığında sayfalar artık yaklaşık 30 saniye yerine birkaç saniyede başarısız oluyor; hata sayfası bunu söylüyor, sunucunun adını veriyor ve Ayarlar › Ağ’ı gösteriyor. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
 - Ayarlar › Ağ’da ya da bir uzantı tarafından bir proxy ayarlandığında, Zigzag’in kendi görüntüleyicisinde açtığı PDF artık bu proxy üzerinden alınıyor; bir profilin elle girilen proxy’si ya da onu yöneten bir uzantının proxy’si de arama önerileri, canlı klasörler, bildirim resimleri, site arama açıklamaları ve uzantı kurulumları için geçerli, gerçek adresinden çıkmıyor. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
 - Ayarlar › Kısayollar artık Yer İşaretleri › Sayfayı Yer İşaretlerine Ekle… öğesini listeliyor, böylece ona bir kısayol verebilirsiniz; varsayılan kısayolu yok ve şimdiye kadar bir kısayolu olana dek listede görünmüyordu. ([#1001](https://github.com/ZigaoWang/zigzag/issues/1001))
+- Bir PDF, kaydırdığınız bazı yerlerde artık sayfanın bir bölümünü bulanık ve titreyen bırakmıyor: kaydırmayı bıraktığınızda ekrandaki her şey net görünüyor. ([#1003](https://github.com/ZigaoWang/zigzag/issues/1003))
+- Dokunmatik ekranda kenar çubuğunda basılı tutulan bir satır menüsünü parmağın altında değil yanında açar ve parmağı menüden uzaklaştırınca menü kapanır, satır sürüklenir; parmak menünün üzerinden geçtikten sonra da. Önceden menü göründüğünde, sırayı değiştirmek için aşağı kaydırılan parmak menüye denk geliyor ve satır sürüklenemiyordu. ([#1004](https://github.com/ZigaoWang/zigzag/issues/1004))
+- Kenar çubuğu simgelerine katlanmışken başka bir alana kaydırınca, bıraktığında sık kullanılanlarının altındaki simgeler artık kaymıyor: her alan, sık kullanılanların altındaki çizgi ve boşlukla duracağı yerde geliyor. ([#1005](https://github.com/ZigaoWang/zigzag/issues/1005))
 
 ## [1.0.1] - 2026-12-20
 

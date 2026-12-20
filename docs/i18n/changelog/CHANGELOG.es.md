@@ -4,11 +4,6 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ## [Unreleased]
 
-### Correcciones
-- Un PDF ya no deja parte de una página borrosa y parpadeando en algunos puntos al desplazarte: en cuanto dejas de desplazarte, todo lo que hay en pantalla se ve nítido. ([#1003](https://github.com/ZigaoWang/zigzag/issues/1003))
-- En una pantalla táctil, una fila mantenida pulsada en la barra lateral abre su menú junto al dedo en lugar de debajo, y al alejar el dedo del menú este se cierra y la fila se arrastra, incluso después de pasar por el menú. Antes, una vez abierto el menú, al bajar para reordenar el dedo caía en el menú y la fila no se podía arrastrar. ([#1004](https://github.com/ZigaoWang/zigzag/issues/1004))
-- Con la barra lateral plegada a sus iconos, al deslizar a otro espacio los iconos bajo tus favoritos ya no se mueven al soltar: cada espacio entra con la línea y el hueco bajo los favoritos donde se queda. ([#1005](https://github.com/ZigaoWang/zigzag/issues/1005))
-
 ## [1.1.0] - 2026-12-18
 
 ### Nuevo
@@ -142,6 +137,9 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Cuando no se puede conectar con el servidor de DNS seguro de un perfil, las páginas ahora fallan en unos segundos en vez de unos 30, y la página de error lo dice, nombra el servidor y remite a Ajustes › Red. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
 - Con un proxy puesto en Ajustes › Red o por una extensión, un PDF que Zigzag abre en su propio visor ahora se descarga por ese proxy, y el proxy manual de un perfil, o el de una extensión que lo controla, también lleva las sugerencias de búsqueda, las carpetas vivas, las imágenes de las notificaciones, las descripciones de búsqueda de sitios y las instalaciones de extensiones, en vez de salir por tu dirección real. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
 - Ajustes › Atajos ahora muestra Marcadores › Añadir página a marcadores…, así que puedes asignarle un atajo; no trae ninguno y antes no aparecía hasta tener uno. ([#1001](https://github.com/ZigaoWang/zigzag/issues/1001))
+- Un PDF ya no deja parte de una página borrosa y parpadeando en algunos puntos al desplazarte: en cuanto dejas de desplazarte, todo lo que hay en pantalla se ve nítido. ([#1003](https://github.com/ZigaoWang/zigzag/issues/1003))
+- En una pantalla táctil, una fila mantenida pulsada en la barra lateral abre su menú junto al dedo en lugar de debajo, y al alejar el dedo del menú este se cierra y la fila se arrastra, incluso después de pasar por el menú. Antes, una vez abierto el menú, al bajar para reordenar el dedo caía en el menú y la fila no se podía arrastrar. ([#1004](https://github.com/ZigaoWang/zigzag/issues/1004))
+- Con la barra lateral plegada a sus iconos, al deslizar a otro espacio los iconos bajo tus favoritos ya no se mueven al soltar: cada espacio entra con la línea y el hueco bajo los favoritos donde se queda. ([#1005](https://github.com/ZigaoWang/zigzag/issues/1005))
 
 ## [1.0.1] - 2026-12-20
 

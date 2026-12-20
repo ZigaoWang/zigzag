@@ -5,11 +5,6 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
-### Fixed
-- A PDF no longer leaves part of a page blurry and flickering at some places you scroll to: once you stop scrolling, all of what's on screen is sharp. ([#1003](https://github.com/ZigaoWang/zigzag/issues/1003))
-- On a touch screen, a row held in the sidebar opens its menu beside your finger instead of under it, and moving the finger away from the menu closes it and drags the row, even after sliding over the menu. Before, once the menu showed, moving down to reorder landed on the menu and the row couldn't be dragged. ([#1004](https://github.com/ZigaoWang/zigzag/issues/1004))
-- With the sidebar folded to its icons, swiping to another space no longer moves the icons under your favorites when you let go: each space comes in with the line and gap under the favorites where it lands. ([#1005](https://github.com/ZigaoWang/zigzag/issues/1005))
-
 ## [1.1.0] - 2026-12-18
 
 ### New
@@ -143,6 +138,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - When a profile’s Secure DNS server can’t be reached, pages now fail within a few seconds instead of about 30, and the error page says so, names the server and points to Settings › Network. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
 - With a proxy set in Settings › Network or by an extension, a PDF Zigzag opens in its own viewer is now fetched through that proxy, and a profile’s Manual proxy, or the proxy of an extension in control of it, now also carries search suggestions, live folders, notification pictures, site search descriptions and extension installs, instead of leaving by your real address. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
 - Settings › Shortcuts now lists Bookmarks › Bookmark Page…, so you can give it a shortcut; it ships with none, and it wasn't listed until it had one. ([#1001](https://github.com/ZigaoWang/zigzag/issues/1001))
+- A PDF no longer leaves part of a page blurry and flickering at some places you scroll to: once you stop scrolling, all of what's on screen is sharp. ([#1003](https://github.com/ZigaoWang/zigzag/issues/1003))
+- On a touch screen, a row held in the sidebar opens its menu beside your finger instead of under it, and moving the finger away from the menu closes it and drags the row, even after sliding over the menu. Before, once the menu showed, moving down to reorder landed on the menu and the row couldn't be dragged. ([#1004](https://github.com/ZigaoWang/zigzag/issues/1004))
+- With the sidebar folded to its icons, swiping to another space no longer moves the icons under your favorites when you let go: each space comes in with the line and gap under the favorites where it lands. ([#1005](https://github.com/ZigaoWang/zigzag/issues/1005))
 
 ## [1.0.1] - 2026-12-20
 

@@ -4,11 +4,6 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
-### Corrigido
-- Um PDF não deixa mais parte de uma página borrada e piscando em alguns pontos da rolagem: assim que você para de rolar, tudo o que está na tela fica nítido. ([#1003](https://github.com/ZigaoWang/zigzag/issues/1003))
-- Em uma tela sensível ao toque, uma linha mantida pressionada na barra lateral abre o menu ao lado do dedo em vez de embaixo dele, e afastar o dedo do menu o fecha e arrasta a linha, mesmo depois de passar pelo menu. Antes, assim que o menu aparecia, mover o dedo para baixo para reordenar caía no menu e a linha não podia ser arrastada. ([#1004](https://github.com/ZigaoWang/zigzag/issues/1004))
-- Com a barra lateral recolhida em ícones, deslizar para outro espaço não move mais os ícones abaixo dos favoritos quando você solta: cada espaço entra com a linha e o espaço abaixo dos favoritos onde ele para. ([#1005](https://github.com/ZigaoWang/zigzag/issues/1005))
-
 ## [1.1.0] - 2026-12-18
 
 ### Novo
@@ -142,6 +137,9 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Quando o servidor de DNS seguro de um perfil não pode ser alcançado, as páginas agora falham em poucos segundos em vez de uns 30, e a página de erro diz isso, nomeia o servidor e aponta para Ajustes › Rede. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
 - Com um proxy definido em Ajustes › Rede ou por uma extensão, um PDF que o Zigzag abre no próprio visualizador agora é baixado por esse proxy, e o proxy manual de um perfil, ou o de uma extensão que o controla, também vale para sugestões de busca, pastas dinâmicas, imagens de notificações, descrições de busca de sites e instalações de extensões, em vez de sair pelo seu endereço real. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
 - Ajustes › Atalhos agora lista Marcadores › Adicionar página aos marcadores…, para você poder dar um atalho a ele; ele não vem com nenhum e antes só aparecia depois de ter um. ([#1001](https://github.com/ZigaoWang/zigzag/issues/1001))
+- Um PDF não deixa mais parte de uma página borrada e piscando em alguns pontos da rolagem: assim que você para de rolar, tudo o que está na tela fica nítido. ([#1003](https://github.com/ZigaoWang/zigzag/issues/1003))
+- Em uma tela sensível ao toque, uma linha mantida pressionada na barra lateral abre o menu ao lado do dedo em vez de embaixo dele, e afastar o dedo do menu o fecha e arrasta a linha, mesmo depois de passar pelo menu. Antes, assim que o menu aparecia, mover o dedo para baixo para reordenar caía no menu e a linha não podia ser arrastada. ([#1004](https://github.com/ZigaoWang/zigzag/issues/1004))
+- Com a barra lateral recolhida em ícones, deslizar para outro espaço não move mais os ícones abaixo dos favoritos quando você solta: cada espaço entra com a linha e o espaço abaixo dos favoritos onde ele para. ([#1005](https://github.com/ZigaoWang/zigzag/issues/1005))
 
 ## [1.0.1] - 2026-12-20
 

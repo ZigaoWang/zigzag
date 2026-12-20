@@ -4,11 +4,6 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ## [Unreleased]
 
-### Correzioni
-- Un PDF non lascia più una parte della pagina sfocata e tremolante in alcuni punti dello scorrimento: appena smetti di scorrere, tutto ciò che è sullo schermo è nitido. ([#1003](https://github.com/ZigaoWang/zigzag/issues/1003))
-- Su uno schermo touch, una riga tenuta premuta nella barra laterale apre il suo menu accanto al dito invece che sotto, e allontanando il dito dal menu questo si chiude e la riga viene trascinata, anche dopo essere passati sul menu. Prima, una volta aperto il menu, scendendo per riordinare si finiva sul menu e la riga non si poteva trascinare. ([#1004](https://github.com/ZigaoWang/zigzag/issues/1004))
-- Con la barra laterale ridotta a icone, scorrendo verso un altro spazio le icone sotto i preferiti non si spostano più quando lasci: ogni spazio entra con la linea e lo spazio sotto i preferiti dove si ferma. ([#1005](https://github.com/ZigaoWang/zigzag/issues/1005))
-
 ## [1.1.0] - 2026-12-18
 
 ### Novità
@@ -142,6 +137,9 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Quando il server DNS sicuro di un profilo non è raggiungibile, le pagine ora non si caricano in pochi secondi invece che in circa 30, e la pagina di errore lo dice, nomina il server e rimanda a Impostazioni › Rete. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
 - Con un proxy impostato in Impostazioni › Rete o da un’estensione, un PDF che Zigzag apre nel suo visualizzatore ora viene scaricato tramite quel proxy, e il proxy manuale di un profilo, o quello di un’estensione che lo controlla, ora vale anche per i suggerimenti di ricerca, le cartelle live, le immagini delle notifiche, le descrizioni di ricerca dei siti e le installazioni di estensioni, invece di uscire con il tuo indirizzo reale. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
 - Impostazioni › Scorciatoie ora elenca Segnalibri › Aggiungi pagina ai segnalibri…, così puoi assegnargli una scorciatoia; non ne ha nessuna di serie e prima non compariva finché non ne aveva una. ([#1001](https://github.com/ZigaoWang/zigzag/issues/1001))
+- Un PDF non lascia più una parte della pagina sfocata e tremolante in alcuni punti dello scorrimento: appena smetti di scorrere, tutto ciò che è sullo schermo è nitido. ([#1003](https://github.com/ZigaoWang/zigzag/issues/1003))
+- Su uno schermo touch, una riga tenuta premuta nella barra laterale apre il suo menu accanto al dito invece che sotto, e allontanando il dito dal menu questo si chiude e la riga viene trascinata, anche dopo essere passati sul menu. Prima, una volta aperto il menu, scendendo per riordinare si finiva sul menu e la riga non si poteva trascinare. ([#1004](https://github.com/ZigaoWang/zigzag/issues/1004))
+- Con la barra laterale ridotta a icone, scorrendo verso un altro spazio le icone sotto i preferiti non si spostano più quando lasci: ogni spazio entra con la linea e lo spazio sotto i preferiti dove si ferma. ([#1005](https://github.com/ZigaoWang/zigzag/issues/1005))
 
 ## [1.0.1] - 2026-12-20
 

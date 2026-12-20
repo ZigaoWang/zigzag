@@ -4,11 +4,6 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
-### Naprawiono
-- PDF nie zostawia już w niektórych miejscach przewijania części strony rozmytej i migającej: gdy przestajesz przewijać, wszystko na ekranie jest ostre. ([#1003](https://github.com/ZigaoWang/zigzag/issues/1003))
-- Na ekranie dotykowym przytrzymany wiersz na pasku bocznym otwiera menu obok palca, a nie pod nim, a odsunięcie palca od menu zamyka je i przeciąga wiersz, także po przesunięciu palca po menu. Wcześniej, gdy menu się pojawiło, ruch w dół w celu zmiany kolejności trafiał na menu i wiersza nie dało się przeciągnąć. ([#1004](https://github.com/ZigaoWang/zigzag/issues/1004))
-- Gdy pasek boczny jest zwinięty do ikon, przesunięcie palcami do innej przestrzeni nie przesuwa już ikon pod ulubionymi po puszczeniu: każda przestrzeń wjeżdża z linią i odstępem pod ulubionymi tam, gdzie się zatrzyma. ([#1005](https://github.com/ZigaoWang/zigzag/issues/1005))
-
 ## [1.1.0] - 2026-12-18
 
 ### Nowe
@@ -142,6 +137,9 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Gdy nie można połączyć się z serwerem bezpiecznego DNS profilu, strony kończą się teraz błędem po kilku sekundach zamiast po około 30, a strona błędu mówi o tym, podaje nazwę serwera i wskazuje Ustawienia › Sieć. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
 - Przy proxy ustawionym w Ustawienia › Sieć lub przez rozszerzenie plik PDF otwierany we własnej przeglądarce Zigzag jest teraz pobierany przez to proxy, a ręczne proxy profilu lub proxy rozszerzenia, które nim steruje, obsługuje też podpowiedzi wyszukiwania, foldery na żywo, obrazy powiadomień, opisy wyszukiwarek witryn i instalacje rozszerzeń, zamiast wychodzić z Twojego prawdziwego adresu. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
 - Ustawienia › Skróty pokazują teraz Zakładki › Dodaj stronę do zakładek…, więc można przypisać temu skrót; domyślnie nie ma żadnego, a dotąd nie było go na liście, dopóki go nie miało. ([#1001](https://github.com/ZigaoWang/zigzag/issues/1001))
+- PDF nie zostawia już w niektórych miejscach przewijania części strony rozmytej i migającej: gdy przestajesz przewijać, wszystko na ekranie jest ostre. ([#1003](https://github.com/ZigaoWang/zigzag/issues/1003))
+- Na ekranie dotykowym przytrzymany wiersz na pasku bocznym otwiera menu obok palca, a nie pod nim, a odsunięcie palca od menu zamyka je i przeciąga wiersz, także po przesunięciu palca po menu. Wcześniej, gdy menu się pojawiło, ruch w dół w celu zmiany kolejności trafiał na menu i wiersza nie dało się przeciągnąć. ([#1004](https://github.com/ZigaoWang/zigzag/issues/1004))
+- Gdy pasek boczny jest zwinięty do ikon, przesunięcie palcami do innej przestrzeni nie przesuwa już ikon pod ulubionymi po puszczeniu: każda przestrzeń wjeżdża z linią i odstępem pod ulubionymi tam, gdzie się zatrzyma. ([#1005](https://github.com/ZigaoWang/zigzag/issues/1005))
 
 ## [1.0.1] - 2026-12-20
 

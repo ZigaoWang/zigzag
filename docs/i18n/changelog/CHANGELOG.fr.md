@@ -4,11 +4,6 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
-### Corrections
-- Un PDF ne laisse plus une partie d’une page floue et clignotante à certains endroits où vous faites défiler : dès que vous arrêtez de faire défiler, tout ce qui est à l’écran est net. ([#1003](https://github.com/ZigaoWang/zigzag/issues/1003))
-- Sur un écran tactile, une ligne maintenue dans la barre latérale ouvre son menu à côté du doigt plutôt que dessous, et éloigner le doigt du menu le ferme et fait glisser la ligne, même après être passé sur le menu. Avant, une fois le menu affiché, descendre pour réorganiser tombait sur le menu et la ligne ne pouvait plus être déplacée. ([#1004](https://github.com/ZigaoWang/zigzag/issues/1004))
-- Avec la barre latérale repliée en icônes, glisser vers un autre espace ne déplace plus les icônes sous tes favoris quand tu lâches : chaque espace arrive avec la ligne et l’espace sous les favoris là où il se pose. ([#1005](https://github.com/ZigaoWang/zigzag/issues/1005))
-
 ## [1.1.0] - 2026-12-18
 
 ### Nouveautés
@@ -142,6 +137,9 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Quand le serveur DNS sécurisé d’un profil est injoignable, les pages échouent désormais en quelques secondes au lieu d’environ 30, et la page d’erreur le dit, nomme le serveur et renvoie à Réglages › Réseau. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
 - Avec un proxy défini dans Réglages › Réseau ou par une extension, un PDF que Zigzag ouvre dans sa propre visionneuse est désormais récupéré par ce proxy, et le proxy manuel d’un profil, ou celui d’une extension qui le contrôle, prend aussi en charge les suggestions de recherche, les dossiers dynamiques, les images des notifications, les descriptions de recherche de site et les installations d’extensions, au lieu de passer par votre vraie adresse. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
 - Réglages › Raccourcis liste désormais Signets › Ajouter la page aux signets…, pour pouvoir lui donner un raccourci ; il n’en a aucun par défaut et n’apparaissait pas avant d’en avoir un. ([#1001](https://github.com/ZigaoWang/zigzag/issues/1001))
+- Un PDF ne laisse plus une partie d’une page floue et clignotante à certains endroits où vous faites défiler : dès que vous arrêtez de faire défiler, tout ce qui est à l’écran est net. ([#1003](https://github.com/ZigaoWang/zigzag/issues/1003))
+- Sur un écran tactile, une ligne maintenue dans la barre latérale ouvre son menu à côté du doigt plutôt que dessous, et éloigner le doigt du menu le ferme et fait glisser la ligne, même après être passé sur le menu. Avant, une fois le menu affiché, descendre pour réorganiser tombait sur le menu et la ligne ne pouvait plus être déplacée. ([#1004](https://github.com/ZigaoWang/zigzag/issues/1004))
+- Avec la barre latérale repliée en icônes, glisser vers un autre espace ne déplace plus les icônes sous tes favoris quand tu lâches : chaque espace arrive avec la ligne et l’espace sous les favoris là où il se pose. ([#1005](https://github.com/ZigaoWang/zigzag/issues/1005))
 
 ## [1.0.1] - 2026-12-20
 
