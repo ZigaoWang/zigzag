@@ -695,6 +695,15 @@
 - Touch and hold a row, then move away from its menu, or before it shows → the row is picked up and drags as with the mouse.
   Test: TouchMovesTests.movingAwayFromTheMenuPicksItUp
   Test: TouchMovesTests.aHeldRowsMenuStaysOutOfTheWayOfADrag
+- Touch and hold a folder, a split, a favorite, a pinned tile, a space's dot, a tile in the folded column, an extension's button in the address or a bookmark in the bookmarks bar → it works as a held row: it lifts at the same moment, its menu opens beside the finger, moving away from the menu drags it, sliding onto the menu chooses, and no second menu opens.
+  Test: TouchMovesTests.aHeldFolderRowHoldsLikeARow
+  Test: TouchMovesTests.aHeldSplitRowHoldsLikeARow
+  Test: TouchMovesTests.aHeldFavoriteHoldsLikeARow
+  Test: TouchMovesTests.aHeldPinnedTileHoldsLikeARow
+  Test: TouchMovesTests.aHeldSpaceDotHoldsLikeARow
+  Test: TouchMovesTests.aHeldTileInTheFoldedColumnHoldsLikeARow
+  Test: TouchMovesTests.aHeldExtensionButtonHoldsLikeARow
+  Test: BookmarksBarTests.aHeldChipHoldsLikeARow
 - Touch and hold a row, a favorite or a space's dot for about a third of a second → it lifts under the finger at once; move a few points → it's picked up and drags, and its menu doesn't open in the way.
   Test: TouchMovesTests.aHeldRowLiftsAndAMovingFingerKeepsTheMenuAway
 - Touch and hold a row and keep still a moment after it lifts → its menu opens; let go → the row settles back.
