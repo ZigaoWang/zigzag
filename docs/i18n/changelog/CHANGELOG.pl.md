@@ -5,6 +5,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 ## [Unreleased]
 
 ### Naprawiono
+- W trybie pełnego ekranu Esc nie kończy już pełnego ekranu, gdy używa go strona, na przykład przy zamykaniu panelu podglądu na Reddit. Odpowiedź strony mogła nadejść po puszczeniu klawisza, a przeglądarka brała ją za zwykły Esc. ([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))
 - Gdy włączony jest panel boczny z krawędzi ekranu, strona wyświetlona obok panelu nie może już sama wysuwać Zigzag i okna przeglądarki na wierzch, na przykład gdy jej wideo prosi o powrót albo strona prosi o potwierdzenie wyjścia. Robi to tylko kliknięcie lub wybrana akcja. ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
 - Gdy włączony jest panel boczny od krawędzi ekranu, zamknięcie karty, której strona jest wysunięta obok panelu, zwija teraz tę stronę, a zatrzymanie się na wierszu, którego karta się zamyka, nie wysuwa już strony. Wcześniej strona zostawała na wierzchu i pokazywała zamkniętą kartę jako uśpioną. ([#1012](https://github.com/ZigaoWang/zigzag/issues/1012))
 - Okienko Raindrop.io nie otwiera się już jako pusty biały panel, gdy Raindrop dodano przed wersją 1.0. Rozszerzenia dodane wtedy łączą się teraz ze swoimi serwerami z tego samego adresu co w Chrome, więc serwery odpowiadające tylko wersji z Chrome odpowiadają też im. ([#1011](https://github.com/ZigaoWang/zigzag/issues/1011))

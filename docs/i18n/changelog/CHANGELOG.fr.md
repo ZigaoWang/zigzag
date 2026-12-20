@@ -5,6 +5,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 ## [Unreleased]
 
 ### Corrections
+- En plein écran, Échap ne quitte plus le plein écran quand la page s'en sert, comme pour fermer un volet d'aperçu sur Reddit. La réponse de la page pouvait arriver après le relâchement de la touche, et le navigateur la prenait pour un Échap ordinaire. ([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))
 - Avec la barre latérale depuis le bord de l'écran activée, une page affichée à côté de la barre latérale ne peut plus amener Zigzag et la fenêtre du navigateur au premier plan toute seule, par exemple quand sa vidéo demande à revenir ou qu'elle demande de confirmer la sortie. Seul un clic ou une action choisie le fait. ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
 - Avec la barre latérale depuis le bord de l’écran activée, fermer un onglet dont la page est sortie à côté de la barre la replie désormais, et s’arrêter sur une ligne dont l’onglet se ferme ne fait plus sortir de page. Avant, la page restait sortie et montrait l’onglet fermé comme endormi. ([#1012](https://github.com/ZigaoWang/zigzag/issues/1012))
 - La fenêtre de Raindrop.io ne s’ouvre plus en panneau blanc vide quand Raindrop a été ajouté avant la 1.0. Les extensions ajoutées à l’époque joignent désormais leurs serveurs depuis la même adresse que dans Chrome, donc les serveurs qui ne répondent qu’à la version Chrome leur répondent aussi. ([#1011](https://github.com/ZigaoWang/zigzag/issues/1011))

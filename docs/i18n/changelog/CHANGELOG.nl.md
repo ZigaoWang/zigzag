@@ -5,6 +5,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 ## [Unreleased]
 
 ### Opgelost
+- In volledig scherm sluit Esc volledig scherm niet meer af wanneer de pagina de toets gebruikt, zoals bij het sluiten van een voorbeeldvenster op Reddit. Het antwoord van de pagina kon pas komen nadat de toets was losgelaten, en de browser zag dat als een gewone Esc. ([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))
 - Met de zijbalk vanaf de schermrand aan kan een pagina naast de zijbalk Zigzag en het browservenster niet meer uit zichzelf naar voren halen, bijvoorbeeld wanneer de video wil terugkeren of de pagina om bevestiging vraagt om weg te gaan. Alleen een klik of een gekozen actie doet dat nog. ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
 - Met de zijbalk vanaf de schermrand aan klapt de pagina naast de zijbalk nu weer in als je het bijbehorende tabblad sluit, en even rusten op een rij waarvan het tabblad sluit haalt geen pagina meer naar buiten. Eerder bleef de pagina staan en toonde het gesloten tabblad als slapend. ([#1012](https://github.com/ZigaoWang/zigzag/issues/1012))
 - De pop-up van Raindrop.io opent niet meer als een leeg wit paneel als Raindrop vóór 1.0 is toegevoegd. Extensies die toen zijn toegevoegd, bereiken hun servers nu vanaf hetzelfde adres als in Chrome, zodat servers die alleen de Chrome-versie antwoorden, ze ook antwoorden. ([#1011](https://github.com/ZigaoWang/zigzag/issues/1011))

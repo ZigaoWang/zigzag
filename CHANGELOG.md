@@ -6,6 +6,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 ## [Unreleased]
 
 ### Fixed
+- In full screen, Esc no longer leaves full screen when the page uses it, like closing a preview pane on Reddit. The page's answer could arrive after the key was released, and the browser took that as a plain Esc. ([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))
 - With Sidebar from the screen edge on, a page out beside the sidebar can no longer bring Zigzag and the browser window forward on its own, for example when its video asks to return or it asks to confirm leaving. Only a click or a chosen action does. ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
 - With Sidebar from the screen edge on, closing a tab whose page is out beside the sidebar now folds the page away, and a rest on a row whose tab closes no longer brings a page out. Before, the page stayed out showing the closed tab as asleep. ([#1012](https://github.com/ZigaoWang/zigzag/issues/1012))
 - Raindrop.io's popup no longer opens as an empty white panel when Raindrop was added before 1.0. Extensions added back then now reach their servers from the same address as in Chrome, so servers that answer only the Chrome copy answer them too. ([#1011](https://github.com/ZigaoWang/zigzag/issues/1011))

@@ -5,6 +5,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 ## [Unreleased]
 
 ### Düzeltmeler
+- Tam ekranda, sayfa Esc tuşunu kullandığında, örneğin Reddit'te bir önizleme panelini kapatırken, Esc artık tam ekrandan çıkarmıyor. Sayfanın yanıtı tuş bırakıldıktan sonra gelebiliyordu ve tarayıcı bunu sıradan bir Esc sayıyordu. ([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))
 - Ekran kenarından kenar çubuğu açıkken, kenar çubuğunun yanında duran bir sayfa artık kendi kendine Zigzag'ı ve tarayıcı penceresini öne getiremiyor; örneğin videosu geri dönmek istediğinde ya da sayfadan ayrılmak için onay istediğinde. Bunu yalnızca bir tıklama veya seçilen bir işlem yapar. ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
 - Ekran kenarından kenar çubuğu açıkken, sayfası kenar çubuğunun yanında duran bir sekmeyi kapatmak artık sayfayı geri katlıyor; sekmesi kapanan bir satırda durmak da artık sayfa çıkarmıyor. Önceden sayfa açık kalıp kapanan sekmeyi uykuda gösteriyordu. ([#1012](https://github.com/ZigaoWang/zigzag/issues/1012))
 - Raindrop 1.0’dan önce eklendiyse Raindrop.io açılır penceresi artık boş beyaz bir panel olarak açılmıyor. O zaman eklenen uzantılar artık sunucularına Chrome’dakiyle aynı adresten ulaşıyor, böylece yalnızca Chrome sürümüne yanıt veren sunucular onlara da yanıt veriyor. ([#1011](https://github.com/ZigaoWang/zigzag/issues/1011))

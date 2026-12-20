@@ -5,6 +5,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 ## [Unreleased]
 
 ### Corrigido
+- Em tela cheia, o Esc não sai mais da tela cheia quando a página o usa, como ao fechar um painel de pré-visualização no Reddit. A resposta da página podia chegar depois de soltar a tecla, e o navegador a tratava como um Esc comum. ([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))
 - Com a barra lateral pela borda da tela ativada, uma página ao lado da barra lateral não traz mais o Zigzag e a janela do navegador para a frente por conta própria, por exemplo quando o vídeo pede para voltar ou a página pede para confirmar a saída. Só um clique ou uma ação escolhida faz isso. ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
 - Com a barra lateral pela borda da tela ativada, fechar uma aba cuja página está ao lado da barra agora dobra a página de volta, e parar numa linha cuja aba fecha não faz mais nenhuma página sair. Antes a página ficava de fora mostrando a aba fechada como adormecida. ([#1012](https://github.com/ZigaoWang/zigzag/issues/1012))
 - O pop-up do Raindrop.io não abre mais como um painel branco vazio quando o Raindrop foi adicionado antes da 1.0. Extensões adicionadas nessa época agora acessam seus servidores pelo mesmo endereço do Chrome, então servidores que só respondem à cópia do Chrome também respondem a elas. ([#1011](https://github.com/ZigaoWang/zigzag/issues/1011))
