@@ -168,6 +168,8 @@
   Test: SidebarRowMenuTests.aTabInAGroupWithSettingsPinsAndAddsToFavorites
 - A pinned page's menu and a favorite's → the same items in the same order, for a page alone and for a page of a split or group, each acting on that page; only what names the place differs (Unpin Tab or Move to Tabs, Add to Favorites or Move to Pinned); folders and tiles are Pinned's, and a favorite has no space to move to.
   Test: PageItemTests.aKeptPagesMenuIsTheSameInPinnedAndFavorites
+- Rename on any page of a pinned split's or group's row, the first or a later one → the name is typed in that page's own part of the row and goes to that page alone.
+  Test: PageItemTests.renameIsTypedInThePagesOwnPartOfTheRow
 - Move to Pinned on a favorite → it goes to the end of this space's Pinned, a split whole; Add to Favorites takes it back; each one ⌘Z.
   Test: PageItemTests.aKeptPageGoesBetweenPinnedAndFavoritesAndBackFromItsMenu
 - Move to Tabs on a favorite → it becomes a tab of the space you're in; Remove from Favorites → it's gone and its page closes.
