@@ -13,6 +13,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 ## [Unreleased]
 
 ### 修复
+- 开启“从屏幕边缘拉出边栏”后，显示在边栏旁的页面不再自己把 Zigzag 和浏览器窗口带到最前，比如它的视频要求返回，或它要求确认离开时。只有点击或你选的操作才会这样做。 ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
 - 开启“从屏幕边缘拉出边栏”后，关闭页面正显示在边栏旁的标签页，页面现在会收回去；停在标签页正在关闭的那一行上，也不再弹出页面。以前页面会一直留着，把已关闭的标签页显示成休眠。 ([#1012](https://github.com/ZigaoWang/zigzag/issues/1012))
 - 1.0 之前添加的 Raindrop.io，弹出窗口不再是一片空白。当时添加的扩展现在用和 Chrome 相同的地址访问自己的服务器，只认 Chrome 版的服务器也会正常响应。 ([#1011](https://github.com/ZigaoWang/zigzag/issues/1011))
 - 侧边栏的收藏夹和列表，以及一些面板和弹出表单，现在使用 Zigzag 自己的细滚动条，而不是系统标准滚动条。 ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
