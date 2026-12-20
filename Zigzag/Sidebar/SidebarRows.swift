@@ -430,6 +430,14 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
     private var partViews: [[NSView]] {
         [[icon, title], [partnerIcon, partnerTitle]] + (extraViews ?? []).map { [$0.icon, $0.title] }
     }
+    /// The part (`half(at:)`'s numbering) a drag is carrying out of the row: faint in its place meanwhile.
+    var carriedPart: Int? {
+        didSet {
+            guard oldValue != carriedPart else { return }
+            if let oldValue, partViews.indices.contains(oldValue) { partViews[oldValue].forEach { $0.alphaValue = 1 } }
+            needsLayout = true
+        }
+    }
     /// A split or group fades as one; while one part is renamed, the others stay hidden.
     override var fadingViews: [NSView] { renameField == nil ? partViews.flatMap { $0 } : super.fadingViews }
 
@@ -1373,6 +1381,7 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
 
     override func layout() {
         super.layout()
+        defer { if let carriedPart, partViews.indices.contains(carriedPart) { partViews[carriedPart].forEach { $0.alphaValue = min($0.alphaValue, CarriedCopy.faint) } } }
         if iconOnly { layoutIconOnly(); return }
         layoutButtonsAndHalves()
         if isAway {

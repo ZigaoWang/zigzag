@@ -371,9 +371,9 @@ enum TouchPress {
         for listener in listeners.values { listener(event) }
     }
 
-    /// The mouse-down a finger landing stands for.
-    static func mouseDown(at point: NSPoint, in window: NSWindow) -> NSEvent? {
-        NSEvent.mouseEvent(with: .leftMouseDown, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+    /// The mouse-down a finger landing stands for. `modifiers`: the keys held with it that a drag reads (⌥).
+    static func mouseDown(at point: NSPoint, in window: NSWindow, modifiers: NSEvent.ModifierFlags = []) -> NSEvent? {
+        NSEvent.mouseEvent(with: .leftMouseDown, location: point, modifierFlags: modifiers, timestamp: ProcessInfo.processInfo.systemUptime,
                            windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)
     }
 

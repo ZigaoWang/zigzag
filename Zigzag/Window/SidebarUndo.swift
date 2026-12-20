@@ -217,51 +217,62 @@ extension BrowserWindowController {
     /// A pane dragged by its strip onto a sidebar's tab list: it leaves its group, which closes up, and is a tab of
     /// its own there, as a tab dragged into the list lands. Another window's list: it leaves the group here and moves
     /// to that window as a tab moved there does (#167), whose ⌘Z sends it back; ⌘Z here then puts it back in the group.
-    /// A pinned page leaves its pinned split and lands as its own row would: pinned there, or a tab among the tabs.
+    /// A pinned page or favorite leaves its kept split and lands as its own row would: pinned there, or a tab among
+    /// the tabs.
     func movePaneToList(_ tab: Tab, of target: BrowserWindowController, at place: (section: SidebarListView.Section, index: Int, folder: UUID?)) {
         guard canMovePane(tab, toListOf: target) else { return }
-        if let id = tab.bookmarkID {
-            movePinnedPaneToList(tab, id, at: place)
-            return
-        }
-        let index = place.index
         guard target !== self else {
-            let space = tabManager.currentSpaceID
-            pageChange(Self.moveTabName) { [tabManager] in
-                // The rest of the group stays on screen here.
-                if let rest = tabManager.leaveGroup(tab) { tabManager.select(rest) }
-                // A place counted with the tab still in the list, as the list draws it; a move counts without.
-                let at = tabManager.tabs(in: space).firstIndex { $0 === tab } ?? Int.max
-                if tab.spaceID == space { tabManager.move(tab, to: at < index ? index - 1 : index) } else { tabManager.move(tab, to: index, in: space) }
-            }
+            pullOut(.tab(tab.id), toListAt: place)
             return
         }
         guard !tabManager.isPrivate, !target.tabManager.isPrivate else { return }
         target.window?.makeKeyAndOrderFront(nil)
         target.confirmProfileCrossing([tab], to: target.tabManager.currentSpaceID) { [weak self, weak target] in
             guard let self, let target else { return }
-            self.leaveGroupWithUndo(tab)
-            self.move([tab], to: target, at: index)
+            self.leaveSplit(.tab(tab.id))
+            self.move([tab], to: target, at: place.index)
         }
     }
 
-    /// A pinned pane out of its pinned split, the rest closing up as Remove from Split View leaves them, then onto the
-    /// list as its row dropped there: moved among the pinned pages, or unpinned into the tabs. One step to undo.
-    private func movePinnedPaneToList(_ tab: Tab, _ id: UUID, at place: (section: SidebarListView.Section, index: Int, folder: UUID?)) {
+    /// Whether the page can be pulled out of its split or group: it's in one, and a private window leaves what's
+    /// kept as it is.
+    func canPullOut(_ page: TabManager.RowPage) -> Bool {
+        let page = tabManager.resolved(page)
+        guard let place = tabManager.place(of: page), place == .tabs || !tabManager.isPrivate else { return false }
+        return Library.shared.pinnedSplit(containing: page.id) != nil || tabManager.liveTab(of: page).map { tabManager.split(for: $0) != nil } ?? false
+    }
+
+    /// One page pulled out of its split or group: the rest close up as Remove from Split View leaves them, and
+    /// `land` puts the page, an item on its own now, where it was let go. One ⌘Z.
+    func pullOut(_ page: TabManager.RowPage, then land: @escaping (TabManager.RowPage) -> Void) {
+        let page = tabManager.resolved(page)
+        guard canPullOut(page) else { return }
+        pageChange(Self.moveTabName) { [tabManager] in
+            // Pulled off the screen, the rest of its group stays there.
+            let shown = tabManager.selectedTab.map(tabManager.panes(of:)) ?? []
+            let onScreen = tabManager.liveTab(of: page).map { live in shown.contains { $0 === live } } ?? false
+            if let rest = tabManager.leaveSplit(page), onScreen { tabManager.select(rest) }
+            land(page)
+        }
+    }
+
+    /// A page pulled out and let go on this window's list, at a place counted with the page still where it was: a
+    /// row of its own there, pinned among the pinned pages or a tab among the tabs.
+    func pullOut(_ page: TabManager.RowPage, toListAt place: (section: SidebarListView.Section, index: Int, folder: UUID?)) {
         let space = tabManager.currentSpaceID
-        pageChange(Self.moveTabName) { [weak self] in
-            guard let self else { return }
-            // The list counted this page where it sat in its split; once out, the place after it is one less.
-            let was = Library.shared.bookmarks(in: space).firstIndex { $0.id == id }
-            // A pinned page split with a plain tab has no saved pinned split: it leaves the one on screen.
-            let saved = Library.shared.pinnedSplit(containing: id) != nil
-            if let rest = saved ? tabManager.leavePinnedGroup(id) : tabManager.leaveGroup(tab) { tabManager.select(rest) }
+        // The list counted a pinned page where it sat in its split; once out, the place after it is one less.
+        let was: Int? = if case .pinned(let id) = tabManager.resolved(page) { Library.shared.bookmarks(in: space).firstIndex { $0.id == id } } else { nil }
+        pullOut(page) { [self] page in
             switch place.section {
             case .bookmarks:
                 let index = was.map { place.index > $0 ? place.index - 1 : place.index } ?? place.index
-                move(.pinned(id), to: place.folder == nil ? .pinned : .folder, folder: place.folder, at: TabManager.ItemLanding(space: space, index: index))
+                move(page, to: place.folder == nil ? .pinned : .folder, folder: place.folder, at: TabManager.ItemLanding(space: space, index: index, alone: true))
             case .tabs:
-                move(.pinned(id), to: .tabs, at: TabManager.ItemLanding(space: space, index: place.index))
+                var index = place.index
+                // A tab's place was counted with it still in the list; a move counts without.
+                if case .tab(let id) = page, let tab = tabManager.tab(with: id), tab.spaceID == space,
+                   let at = tabManager.tabs(in: space).firstIndex(where: { $0 === tab }), at < index { index -= 1 }
+                move(page, to: .tabs, at: TabManager.ItemLanding(space: space, index: index))
             }
         }
     }
@@ -276,24 +287,8 @@ extension BrowserWindowController {
             frame.origin = NSPoint(x: screenPoint.x - 120, y: screenPoint.y - frame.height + 40)
             window.setFrame(frame, display: true)
         }
-        leaveGroupWithUndo(tab)
+        leaveSplit(.tab(tab.id))
         move([tab], to: target, at: 0)
-    }
-
-    /// The pane out of its group, the rest of which stays on screen; ⌘Z here puts it back in its place once it's
-    /// back in this window.
-    func leaveGroupWithUndo(_ tab: Tab) {
-        pageChange(String(localized: "Separate Tabs", comment: "Undo action name, shown in the Edit menu as Undo Separate Tabs.")) { [tabManager] in
-            if let rest = tabManager.leaveGroup(tab) { tabManager.select(rest) }
-        }
-    }
-
-    /// A pinned page out of its pinned group of three or four, undoably; the rest stay one pinned group.
-    func leavePinnedGroupWithUndo(_ bookmarkID: UUID) {
-        guard !tabManager.isPrivate else { return }
-        pageChange(String(localized: "Separate Tabs", comment: "Undo action name, shown in Edit › Undo.")) { [tabManager] in
-            tabManager.leavePinnedGroup(bookmarkID)
-        }
     }
 
     // MARK: Icons
@@ -449,11 +444,12 @@ extension BrowserWindowController {
 
     // MARK: One item, by its page
 
-    /// One page out of its split or group of three or four; the rest stay together where they are.
+    /// One page out of its split or group; the rest stay together where they are, and a tab's stay on screen.
     func leaveSplit(_ page: TabManager.RowPage) {
-        switch tabManager.resolved(page) {
-        case .tab(let id): if let tab = tabManager.tab(with: id) { leaveGroupWithUndo(tab) }
-        case .pinned(let id): leavePinnedGroupWithUndo(id)
+        let page = tabManager.resolved(page)
+        guard page.isTab || !tabManager.isPrivate else { return }
+        pageChange(String(localized: "Separate Tabs", comment: "Undo action name, shown in the Edit menu as Undo Separate Tabs.")) { [tabManager] in
+            if let rest = tabManager.leaveSplit(page), page.isTab { tabManager.select(rest) }
         }
     }
 

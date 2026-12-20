@@ -237,6 +237,9 @@ final class FavoritesView: NSView {
     var onReorder: ((Bookmark, Int) -> Void)?
     /// A favorite dropped on another's middle: the two become one, side by side (`onRight`: the carried one right).
     var onJoin: ((Bookmark, UUID, Bool) -> Void)?
+    /// A page of a split's or group's tile pressed with ⌥ and dragged: it alone is carried out, its icon faint
+    /// meanwhile (the closure). Returns whether it was picked up.
+    var onDragPart: ((Bookmark, FavoriteTile, @escaping (Bool) -> Void, NSEvent) -> Bool)?
 
     static var tileHeight: CGFloat { Tokens.Sidebar.favoriteHeight }
 
@@ -377,6 +380,12 @@ final class FavoritesView: NSView {
                 }
                 tile.onDragStart = { [weak self, weak tile] event in
                     guard let self, let tile, let favorite = tile.bookmark else { return false }
+                    // ⌥ on a part of a split's tile carries that page alone; without it, the tile whole.
+                    if event.modifierFlags.contains(.option), !tile.partners.isEmpty,
+                       let page = tile.page(at: tile.convert(event.locationInWindow, from: nil)),
+                       self.onDragPart?(page, tile, { [weak tile] on in tile?.carriedPage = on ? page.id : nil }, event) == true {
+                        return true
+                    }
                     self.drag(tile, favorite: favorite, event: event)
                     return true
                 }
@@ -599,6 +608,13 @@ final class FavoriteTile: InteractiveView {
             guard oldValue != splitSide else { return }
             needsLayout = true
             dropHalf.isHidden = splitSide == nil
+        }
+    }
+    /// The page a drag is carrying out of the tile: its icon is faint meanwhile.
+    var carriedPage: UUID? {
+        didSet {
+            guard oldValue != carriedPage, let bookmark else { return }
+            for (page, view) in zip([bookmark] + partners, pageIcons) { view.alphaValue = page.id == carriedPage ? CarriedCopy.faint : 1 }
         }
     }
     /// Page loaded in the background: shown with a fine edge. Not for sleeping pages or ones not loaded since relaunch,
@@ -1204,13 +1220,19 @@ final class FavoriteTile: InteractiveView {
 /// tile group's pages in its parts.
 extension TabRowView {
     static func carried(_ favorite: Bookmark, icon: NSImage?, partners: [Bookmark], partnerIcons: [NSImage?]) -> TabRowView {
-        let row = TabRowView()
-        row.bookmarkIcon = icon
-        row.fixedTitle = favorite.title
-        row.configure(tab: nil)
+        let row = carried(named: favorite.title, icon: icon)
         row.configure(parts: partners.enumerated().map { i, page in
             Part(page: nil, name: page.title, icon: partnerIcons.indices.contains(i) ? partnerIcons[i] : nil)
         })
+        return row
+    }
+
+    /// The row one page alone is carried as.
+    static func carried(named name: String, icon: NSImage?) -> TabRowView {
+        let row = TabRowView()
+        row.bookmarkIcon = icon
+        row.fixedTitle = name
+        row.configure(tab: nil)
         return row
     }
 }

@@ -2413,6 +2413,34 @@ final class TabManager {
         middleDrop(page, onto: target, at: .half(onRight: onRight))
     }
 
+    /// The pages of the split or group `page` is in, where it's kept and on screen.
+    private func mates(of page: RowPage) -> [RowPage] {
+        var mates: [RowPage] = []
+        if case .pinned(let id) = page { mates += Library.shared.pinnedSplit(containing: id)?.ids.map { .pinned($0) } ?? [] }
+        if let live = liveTab(of: page) { mates += panes(of: live).map { resolved(.tab($0.id)) } }
+        return mates
+    }
+
+    /// Whether the page, pulled out of its split, comes alone to a drop on `target`: a page of another item.
+    private func leavesAlone(_ page: RowPage, for target: RowPage) -> Bool {
+        if case .tab(let id) = page, tab(with: id)?.url == nil { return false }
+        return place(of: page) != nil && !mates(of: page).contains(target)
+    }
+
+    /// One page out of its split or group, on screen and where it's kept, as Remove from Split View takes it: the
+    /// rest close up around its place, a split of two ends, and the page stays where it's kept, on its own. The page
+    /// that took its room on screen is returned.
+    @discardableResult
+    func leaveSplit(_ page: RowPage) -> Tab? {
+        switch resolved(page) {
+        case .tab(let id): return tab(with: id).flatMap { leaveGroup($0) }
+        case .pinned(let id):
+            if Library.shared.pinnedSplit(containing: id) != nil { return leavePinnedGroup(id) }
+            // Beside a tab on screen only: that pair ends.
+            return bookmarkTabs[id].flatMap { leaveGroup($0) }
+        }
+    }
+
     /// The one rule for a page let go on another, wherever each is kept. The page comes alone: a tab with an address,
     /// or a kept page, in no split.
     /// On the middle of a row or tile (`.half`): onto a page alone the two make a split; onto a split or group it
@@ -2421,10 +2449,11 @@ final class TabManager {
     /// On the page area (`.area`), beside what's on screen: the same, but for the one pair that isn't kept. A tab and
     /// a kept page, each alone, are only shown side by side: the kept page stays kept as it was and the tab a tab.
     /// That pair takes no third page; a page of its own kind takes one's place.
+    /// `leaving`: the page is being pulled out of its split, and comes as it will be once out.
     /// Nil: nothing to offer.
-    func middleDrop(_ page: RowPage, onto target: RowPage, at spot: DropSpot) -> MiddleDrop? {
+    func middleDrop(_ page: RowPage, onto target: RowPage, at spot: DropSpot, leaving: Bool = false) -> MiddleDrop? {
         let page = resolved(page), target = resolved(target)
-        guard page != target, comesAlone(page) else { return nil }
+        guard page != target, leaving ? leavesAlone(page, for: target) : comesAlone(page) else { return nil }
         let live = liveTab(of: target)
         let shown = live.flatMap { split(for: $0) }
         let panes = shown?.ids.compactMap { self.tab(with: $0) } ?? []

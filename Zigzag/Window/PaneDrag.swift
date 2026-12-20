@@ -165,10 +165,10 @@ extension BrowserWindowController {
 
     /// Whether a pane can leave its group for a place in `owner`'s sidebar list: an ordinary tab, into this window's
     /// list or another's, as a tab moves between windows (#167), never between a private window and another; a
-    /// pinned page, into this window's list, its tabs or its pinned pages, as its row can.
+    /// pinned page or favorite, into this window's list, its tabs or its pinned pages, as its row or tile can.
     func canMovePane(_ tab: Tab, toListOf owner: BrowserWindowController) -> Bool {
         guard tabManager.split(for: tab) != nil else { return false }
-        if tab.bookmarkID != nil { return owner === self && !tabManager.isPrivate && !tab.isFavorite }
+        if tab.bookmarkID != nil { return owner === self && !tabManager.isPrivate }
         return owner === self || (!tabManager.isPrivate && !owner.tabManager.isPrivate)
     }
 

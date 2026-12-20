@@ -614,6 +614,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
 
     /// The window showing where a favorite carried from here would land, when that's another window's list.
     private weak var favoriteDropWindow: BrowserWindowController?
+    /// The page a drag is pulling out of its split or group: a middle takes it as it will be once out.
+    private var pulledPage: TabManager.RowPage?
     /// Settings › Appearance › Pinned tabs as tiles turned on or off (#539).
     private var pinnedTilesToken: NSObjectProtocol?
     private var privatePinsToken: NSObjectProtocol?
@@ -5192,26 +5194,46 @@ extension BrowserWindowController: SidebarDelegate {
     }
 
     func listDropOnFavorites(_ items: [SidebarItem], dragged: SidebarItem) -> Bool {
+        guard let target = takeGridTarget(single: items.count == 1), let page = SidebarListView.rowPage(dragged) else { return false }
+        drop(items.compactMap(SidebarListView.rowPage), dragged: page, on: target)
+        return true
+    }
+
+    /// Where a grid's hover would put what's carried: among the favorites or the pinned tiles, at a slot or (one
+    /// page carried) on a tile's middle.
+    private struct GridTarget {
+        var tiles: Bool
+        var slot: Int?
+        var split: (id: UUID, onRight: Bool)?
+    }
+
+    /// The grid's offer, taken down as it's read; nil when neither grid is offering.
+    private func takeGridTarget(single: Bool) -> GridTarget? {
         let tiles = sidebar.pinnedTiles.isDropTarget
         let grid = tiles ? sidebar.pinnedTiles : sidebar.favorites
-        guard grid.isDropTarget, !tabManager.isPrivate else { return false }
-        let slot = grid.dropIndex, split = items.count == 1 ? grid.splitTarget : nil
+        guard grid.isDropTarget, !tabManager.isPrivate else { return nil }
+        let target = GridTarget(tiles: tiles, slot: grid.dropIndex, split: single ? grid.splitTarget : nil)
         grid.isDropTarget = false
-        if let split {
-            if let page = SidebarListView.rowPage(dragged) { dropOnMiddle(page, onto: .pinned(split.id), onRight: split.onRight) }
-            return true
+        return target
+    }
+
+    /// Items let go on a grid: the dragged one alone on a tile's middle, or each a tile where the bar showed, after
+    /// the one before (a split's pages make one), in list order. One ⌘Z.
+    private func drop(_ pages: [TabManager.RowPage], dragged: TabManager.RowPage, on target: GridTarget) {
+        if let split = target.split {
+            dropOnMiddle(dragged, onto: .pinned(split.id), onRight: split.onRight)
+            return
         }
+        let tiles = target.tiles
         let count = { [self] in tiles ? shownPinnedTiles.count : Library.shared.favoriteTiles(in: tabManager.profile.id).count }
-        // Each a tile after the one before (a split's pages make one), in list order.
         pageChange(tiles ? SavePath.saveName : String(localized: "Add to Favorites", comment: "Undo action name, shown in the Edit menu as Undo Add to Favorites.")) { [self] in
-            var at = slot
-            for page in items.compactMap(SidebarListView.rowPage) {
+            var at = target.slot
+            for page in pages {
                 let before = count()
                 move(page, to: tiles ? .pinned : .favorites, at: TabManager.ItemLanding(space: tabManager.currentSpaceID, index: at, asTile: tiles, alone: true))
                 at = at.map { $0 + count() - before }
             }
         }
-        return true
     }
 
     /// The icon grid beside the sidebar, level with the folder's row; each pick shows at once and can be undone.
@@ -5825,7 +5847,10 @@ extension BrowserWindowController {
             guard let self, let live = self.tabManager.bookmarkTab(for: page.id) else { return }
             self.closeWithUndo(live, alone: true)
         }
-        grid.canJoin = { [weak self] page, target, onRight in self?.tabManager.middleDrop(page, onto: .pinned(target), onRight: onRight) != nil }
+        grid.canJoin = { [weak self] page, target, onRight in
+            guard let self else { return false }
+            return self.tabManager.middleDrop(page, onto: .pinned(target), at: .half(onRight: onRight), leaving: page == self.pulledPage) != nil
+        }
         grid.onJoin = { [weak self] page, target, onRight in self?.dropOnMiddle(.pinned(page.id), onto: .pinned(target), onRight: onRight) }
     }
 
@@ -5891,50 +5916,73 @@ extension BrowserWindowController {
         return over
     }
 
-    /// A tile of either grid carried out of it; true while over a list, where the copy turns into a row.
-    private func tileCarried(_ page: Bookmark, to point: NSPoint) -> Bool {
-        guard let window, !tabManager.isPrivate else { return false }
+    /// A tile carried out of its grid, or one page pulled out of its row or tile (`pulled`), is at a point on screen:
+    /// the list's line or a row's half, a grid's bar or a tile's half, or a space's dot shows where it would land.
+    /// True while over a list, where a tile's copy turns into a row.
+    private func carried(_ page: TabManager.RowPage, to point: NSPoint, pulled: Bool) -> Bool {
+        guard let window, pulled || !tabManager.isPrivate else { return false }
         if favoriteDragOrigin == nil { favoriteDragOrigin = tabManager.currentSpaceID }
-        // Over another window's list, the line shows there instead.
-        let other = otherWindowForFavorite(at: point)
+        // Over another window's list, the line shows there instead. A pulled page stays in its window.
+        let other = pulled ? nil : otherWindowForFavorite(at: point)
         if favoriteDropWindow !== other { favoriteDropWindow?.sidebar.list.externalHover(at: nil) }
         favoriteDropWindow = other
-        let favorite = Library.shared.isFavorite(page.id)
-        let carried = TabManager.RowPage.pinned(page.id)
-        other?.sidebar.list.externalHover(at: point, allowsPinned: true, carrying: favorite ? .bookmark(page.id) : nil, joining: carried)
+        let favorite = tabManager.place(of: page) == .favorites
+        other?.sidebar.list.externalHover(at: point, allowsPinned: true, carrying: favorite ? page.sidebarItem : nil, joining: page)
         let local = other == nil ? window.convertPoint(fromScreen: point) : nil
-        // Over the other grid it would be kept there: a favorite pinned among the tiles (#539), a tile a favorite.
-        let overGrid = favorite ? dragOverPinnedTiles(at: local, carrying: carried) : dragOverFavoritesGrid(at: local, carrying: carried)
-        let over = other == nil && !overGrid && isOverList(point)
-        sidebar.list.externalHover(at: over ? point : nil, allowsPinned: true, joining: carried)
+        // A tile carried whole is its own grid's to place. In the other grid it would be kept there: a favorite
+        // pinned among the tiles (#539), a tile a favorite.
+        let own: FavoritesView? = pulled ? nil : favorite ? sidebar.favorites : sidebar.pinnedTiles
+        let overTiles = own !== sidebar.pinnedTiles && dragOverPinnedTiles(at: local, carrying: page)
+        let overFavorites = own !== sidebar.favorites && dragOverFavoritesGrid(at: overTiles ? nil : local, carrying: page)
+        let over = other == nil && !overTiles && !overFavorites && isOverList(point)
+        sidebar.list.externalHover(at: over ? point : nil, allowsPinned: !tabManager.isPrivate, joining: page, leaving: pulled)
         favoriteSpring(at: local)
         sidebar.list.carryToEdge(at: other == nil ? point : nil)
         return over || other != nil
     }
 
-    /// A tile let go outside its grid: into another window, the other grid, another space, or this window's list.
-    private func tileDropped(_ page: Bookmark, at point: NSPoint) -> (handled: Bool, landing: NSView?) {
-        guard let window, !tabManager.isPrivate else { return (false, nil) }
-        if let other = otherWindowForFavorite(at: point) { return (true, other.take(page.id, from: self, at: point)) }
-        let carried = TabManager.RowPage.pinned(page.id)
-        if sidebar.favorites.isDropTarget || sidebar.pinnedTiles.isDropTarget {
-            _ = listDropOnFavorites([carried.sidebarItem], dragged: carried.sidebarItem)
-            return (true, sidebar.tile(for: page.id))
+    /// The row or tile a page shows as.
+    private func shownView(of page: TabManager.RowPage) -> NSView? {
+        let live = tabManager.liveTab(of: page)
+        if let live, live.bookmarkID == nil { return sidebar.list.row(for: live) }
+        let id = live?.bookmarkID ?? page.id
+        return sidebar.tile(for: id) ?? sidebar.list.row(forBookmark: id)
+    }
+
+    /// Let go where `carried` showed: into another window, on a row's or tile's middle, in a grid, on a space's dot or
+    /// in a gap of this window's list. A pulled page leaves its split and lands as one change.
+    private func dropped(_ page: TabManager.RowPage, at point: NSPoint, pulled: Bool) -> (handled: Bool, landing: NSView?) {
+        guard let window, pulled || !tabManager.isPrivate else { return (false, nil) }
+        if !pulled, let other = otherWindowForFavorite(at: point) { return (true, other.take(page.id, from: self, at: point)) }
+        let change: (@escaping () -> Void) -> Void = { [self] land in
+            if pulled { pullOut(page) { _ in land() } } else { land() }
+        }
+        if let split = sidebar.list.externalSplitTarget {
+            change { [self] in dropOnMiddle(page, onto: split.page, onRight: split.onRight) }
+            return (true, shownView(of: split.page))
+        }
+        if let target = takeGridTarget(single: true) {
+            change { [self] in drop([page], dragged: page, on: target) }
+            return (true, shownView(of: page))
         }
         if let dot = sidebar.spaceDot(at: window.convertPoint(fromScreen: point)) {
-            // A favorite has no space: on a dot it's a tab there, at the top. A pinned page is pinned there.
-            if tabManager.place(of: carried) == .favorites {
-                move(carried, to: .tabs, at: TabManager.ItemLanding(space: dot, index: 0))
-            } else if Library.shared.spaceID(ofBookmark: page.id) != dot {
-                move(carried, to: .pinned, at: TabManager.ItemLanding(space: dot))
+            change { [self] in
+                switch tabManager.place(of: page) {
+                // A favorite has no space: on a dot it's a tab there, at the top, as a tab is.
+                case .tabs, .favorites: move(page, to: .tabs, at: TabManager.ItemLanding(space: dot, index: 0))
+                case .pinned, .folder: if Library.shared.spaceID(ofBookmark: page.id) != dot { move(page, to: .pinned, at: TabManager.ItemLanding(space: dot)) }
+                case nil: break
+                }
             }
             return (true, nil)
         }
         guard isOverList(point) else { return (false, nil) }
-        return (true, dropOnList(carried, to: nil, at: point))
+        guard pulled else { return (true, dropOnList(page, to: nil, at: point)) }
+        pullOut(page, toListAt: sidebar.list.dropTarget(at: point, allowsPinned: !tabManager.isPrivate))
+        return (true, shownView(of: page))
     }
 
-    private func tileDragEnded(cancelled: Bool) {
+    private func carryEnded(cancelled: Bool) {
         favoriteDropWindow?.sidebar.list.externalHover(at: nil)
         favoriteDropWindow = nil
         sidebar.list.externalHover(at: nil)
@@ -5949,11 +5997,55 @@ extension BrowserWindowController {
         listDropFinished()
     }
 
-    /// A tile carried out of its grid does what its row does carried out of the list.
+    /// A tile carried out of its grid does what its row does carried out of the list, and a part of it pressed with
+    /// ⌥ is pulled out alone.
     fileprivate func wireTileDrags(_ grid: FavoritesView) {
         wireMiddleDrops(grid)
-        grid.onDragMove = { [weak self] page, point in self?.tileCarried(page, to: point) ?? false }
-        grid.onDrop = { [weak self] page, point in self?.tileDropped(page, at: point) ?? (false, nil) }
-        grid.onDragEnd = { [weak self] cancelled in self?.tileDragEnded(cancelled: cancelled) }
+        grid.onDragMove = { [weak self] page, point in self?.carried(.pinned(page.id), to: point, pulled: false) ?? false }
+        grid.onDrop = { [weak self] page, point in self?.dropped(.pinned(page.id), at: point, pulled: false) ?? (false, nil) }
+        grid.onDragEnd = { [weak self] cancelled in self?.carryEnded(cancelled: cancelled) }
+        grid.onDragPart = { [weak self] page, tile, faint, event in self?.dragPart(.pinned(page.id), from: tile, faint: faint, event: event) ?? false }
+    }
+
+    func listDragPart(_ page: TabManager.RowPage, from view: NSView, faint: @escaping (Bool) -> Void, event: NSEvent) -> Bool {
+        dragPart(page, from: view, faint: faint, event: event)
+    }
+
+    /// One page of a split or group, pressed with ⌥ on its part of the row or tile and dragged: it alone is carried,
+    /// as the row it would be, its part faint meanwhile (`faint`). Let go in a gap it lands there on its own; on
+    /// another item's middle it joins it; the rest close up as Remove from Split View leaves them. Esc, or let go
+    /// nowhere, changes nothing. By the mouse or, picked up by a finger (`TouchCarry.starting`), by that finger.
+    /// Returns whether it was picked up.
+    @discardableResult
+    func dragPart(_ page: TabManager.RowPage, from view: NSView, faint: @escaping (Bool) -> Void, event: NSEvent) -> Bool {
+        let page = tabManager.resolved(page)
+        guard let window, view.window === window, canPullOut(page), let name = tabManager.address(of: page)?.title else { return false }
+        previews.hover(nil, row: nil, bookmark: nil)
+        let icon = tabManager.liveTab(of: page)?.displayIcon ?? Library.shared.bookmark(page.id)?.displayIcon
+        let row = TabRowView.carried(named: name, icon: icon)
+        let size = NSSize(width: sidebar.list.bounds.width, height: Tokens.Sidebar.rowHeight)
+        // Held just past its icon, as a tile's row is.
+        let grab = NSPoint(x: Tokens.Sidebar.rowInset + Tokens.Sidebar.favicon + Tokens.Space.x1, y: size.height / 2)
+        var last = window.convertPoint(toScreen: event.locationInWindow)
+        let copy = CarriedCopy(picture: nil, size: size, grab: grab, at: last, appearance: view.effectiveAppearance, ground: Tokens.Color.panelBackground,
+                               radius: Tokens.Sidebar.rowRadius, theme: Brand.Theme.for(view), alternate: (row, size, grab, Tokens.Sidebar.rowRadius))
+        copy.showsAlternate = true
+        faint(true)
+        copy.lift()
+        pulledPage = page
+        CarriedCopy.carry(in: window, moved: { [weak self] event in
+            last = window.convertPoint(toScreen: event.locationInWindow)
+            copy.follow(last)
+            _ = self?.carried(page, to: last, pulled: true)
+            // Over the tree's line, the card keeps its fixed lead, so the line's indent shows.
+            if let (_, list) = SidebarListView.list(at: last), list.lineScreenRect != nil { copy.hangClearOfLine() }
+        }) { [weak self] released in
+            let landing = released == nil ? nil : self?.dropped(page, at: last, pulled: true).landing
+            self?.carryEnded(cancelled: released == nil)
+            self?.pulledPage = nil
+            faint(false)
+            copy.land(on: landing)
+        }
+        return true
     }
 }

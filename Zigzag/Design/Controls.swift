@@ -546,7 +546,7 @@ class InteractiveView: NSView, NSViewToolTipOwner {
         } : nil
         let drag: ((NSPoint) -> Bool)? = dragsByTouch && onDragStart != nil ? { [weak self] start in
             guard let self, let window = self.window, let onDragStart = self.onDragStart,
-                  let event = TouchPress.mouseDown(at: start, in: window) else { return false }
+                  let event = TouchPress.mouseDown(at: start, in: window, modifiers: NSEvent.modifierFlags.intersection(.option)) else { return false }
             self.isPressed = false
             return onDragStart(event)
         } : nil
