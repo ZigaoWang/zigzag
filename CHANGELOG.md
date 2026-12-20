@@ -7,8 +7,12 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ### New
 - A split in Favorites or on a pinned tile takes a third and a fourth page now: drop a tab, a pinned tab or a favorite on its middle, as on a split's row. Any page can be dropped on the middle of any other, wherever each is kept, and the two stay where the one dropped on is. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
-- Every tab can be pinned and added to Favorites now: Settings, History and Zigzag's other pages, a blank page and an empty new tab too. They open again after Zigzag restarts, and a pinned new tab opens empty, as a new tab does. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Every tab can be pinned and added to Favorites now: Settings, History and Zigzag's other pages, a blank page and an empty new tab too. They open again after Zigzag restarts, and a pinned new tab opens as ⌘T does, with the new tab bar over the page you're on. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - The right-click menu of a pinned tab or favorite whose page is loaded now has Reload Page and Duplicate Tab, as a tab's does. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Open in Split View is in the menu of a pinned tab and a favorite now, and New Split View (⌃⇧=) works on them: the page opens beside the one you're on, and what you've pinned stays as it is. On a pinned split or a split favorite, the new page joins the split, up to four pages. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Next Tab in Pane and Previous Tab in Pane now work in a pinned split and a split favorite: the pane goes through the pinned tabs or favorites next to it, and the page that leaves stays pinned on its own. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- A tab dropped on the page beside a pinned split or a split favorite joins it, and one dropped in the middle of one of its pages takes that page's place, as in a split of tabs. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Suspend Page is there for a pinned tab or a favorite whose page is loaded, in its menu and in the menu bar. A live folder's page has Reload Page, Duplicate Tab, Mute Tab and Suspend Page in its menu too. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ### Fixed
 - With Sidebar from the screen edge on, resting on a pinned tab that isn't open now brings out its card beside the sidebar, as a sleeping tab's does, without loading the page. Click the card to load the page there; Open in Zigzag opens the pinned tab in the browser. Closing it leaves your tabs as they were. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#1014](https://github.com/ZigaoWang/zigzag/issues/1014))
@@ -23,6 +27,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Move to Space now has the same name and place in a tab's menu as in a pinned tab's. The Move To submenu is gone: Move Tab to New Window and Open in Zigzag Mini are in the tab's menu itself. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - The command bar now says Pin Split View and Unpin Split View when you're on a split, as the menu bar does. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - ⌘Z now undoes Stack Vertically and Side by Side, and Separate from Pinned Tab and Separate from Favorite. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- A tab opened beside a pinned tile keeps its row in the sidebar. It used to leave the list until the split ended. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ## [1.1.0] - 2026-12-18
 

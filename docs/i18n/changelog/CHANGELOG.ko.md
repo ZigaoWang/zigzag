@@ -6,8 +6,12 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 
 ### 새로운 기능
 - 즐겨찾기나 고정된 탭 타일에 있는 Split View에 이제 세 번째와 네 번째 페이지를 넣을 수 있습니다. Split View의 행에서처럼 탭, 고정된 탭 또는 즐겨찾기를 가운데에 놓으면 됩니다. 어디에 있는 페이지든 다른 페이지의 가운데에 놓을 수 있고, 두 페이지는 놓은 쪽 페이지가 있는 곳에 남습니다. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
-- 이제 모든 탭을 고정하고 즐겨찾기에 추가할 수 있습니다. 설정, 방문 기록 등 Zigzag의 페이지, 빈 페이지, 비어 있는 새 탭도 마찬가지입니다. Zigzag를 다시 시작한 뒤에도 열리며, 고정한 새 탭은 새 탭처럼 빈 채로 열립니다. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- 이제 모든 탭을 고정하고 즐겨찾기에 추가할 수 있습니다. 설정, 방문 기록 등 Zigzag의 페이지, 빈 페이지, 비어 있는 새 탭도 마찬가지입니다. Zigzag를 다시 시작한 뒤에도 열리며, 고정한 새 탭은 ⌘T처럼 열려, 보고 있는 페이지 위에 새 탭 막대가 나타납니다. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - 페이지가 로드된 고정된 탭이나 즐겨찾기의 오른쪽 클릭 메뉴에 이제 탭처럼 ‘페이지 다시 로드’와 ‘탭 복제’가 있습니다. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- 이제 고정된 탭과 즐겨찾기의 메뉴에도 ‘Split View로 열기’가 있고, ‘새로운 Split View’(⌃⇧=)도 쓸 수 있습니다. 페이지는 지금 보고 있는 페이지 옆에 열리고, 고정해 둔 것은 그대로 남습니다. 고정된 Split View나 즐겨찾기의 Split View에서는 새 페이지가 그 Split View에 들어갑니다(최대 네 페이지). ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- ‘패널에 다음 탭 표시’와 ‘패널에 이전 탭 표시’를 이제 고정된 Split View와 즐겨찾기의 Split View에서도 쓸 수 있습니다. 패널은 옆에 있는 고정된 탭이나 즐겨찾기를 차례로 보여 주고, 나간 페이지는 따로 고정된 채 남습니다. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- 고정된 Split View나 즐겨찾기의 Split View 옆 페이지에 탭을 놓으면 그 Split View에 들어가고, 페이지 가운데에 놓으면 그 페이지의 자리를 차지합니다. 탭으로 된 Split View와 같습니다. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- 페이지가 로드된 고정된 탭이나 즐겨찾기에서도 이제 메뉴와 메뉴 막대에서 ‘페이지 잠재우기’를 쓸 수 있습니다. 라이브 폴더의 페이지 메뉴에도 ‘페이지 다시 로드’, ‘탭 복제’, ‘탭 음소거’, ‘페이지 잠재우기’가 있습니다. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ### 수정 사항
 - YouTube나 Instagram 같은 동영상 페이지에서 클릭이 사라지거나 클릭 후 동영상이 잠깐 멈추지 않습니다. Zigzag가 무거운 페이지의 프레임 속도를 낮출 때 페이지를 잠깐 숨겼고, 그 때문에 동영상이 일시 정지되고 클릭이 사라졌습니다. 이제 동영상을 재생 중인 페이지는 동영상이 멈추거나, 탭을 떠나거나, 페이지를 새로 고칠 때만 프레임 속도가 바뀝니다. 페이지에 삽입된 동영상도 마찬가지입니다. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
@@ -22,6 +26,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - ‘스페이스로 이동’이 이제 탭의 메뉴에서도 고정된 탭의 메뉴와 같은 이름으로 같은 자리에 있습니다. ‘다음으로 이동’ 하위 메뉴는 없어졌고, ‘탭을 새로운 윈도우로 이동’과 ‘Zigzag Mini에서 열기’는 탭의 메뉴에 바로 있습니다. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Split View에 있을 때 이제 명령 막대도 메뉴 막대처럼 ‘Split View 고정’과 ‘Split View 고정 해제’라고 표시합니다. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - 이제 ⌘Z로 ‘위아래로 쌓기’와 ‘좌우로 나란히’, ‘고정된 탭에서 분리’와 ‘즐겨찾기에서 분리’를 실행 취소할 수 있습니다. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- 고정된 탭 타일 옆에 연 탭이 이제 사이드바에서 자기 행을 유지합니다. 이전에는 Split View가 끝날 때까지 목록에서 사라졌습니다. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ## [1.1.0] - 2026-12-18
 

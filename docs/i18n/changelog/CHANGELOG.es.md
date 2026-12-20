@@ -6,8 +6,12 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ### Nuevo
 - Un Split View en favoritos o en un mosaico fijado admite ahora una tercera y una cuarta página: suelta una pestaña, una pestaña fijada o un favorito en su centro, como en la fila de un Split View. Cualquier página se puede soltar en el centro de otra, esté donde esté cada una, y las dos se quedan donde está la página de destino. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
-- Ahora cualquier pestaña se puede fijar y añadir a favoritos: también Ajustes, Historial y las demás páginas de Zigzag, una página en blanco y una pestaña nueva vacía. Se abren de nuevo tras reiniciar Zigzag, y una pestaña nueva fijada se abre vacía, como una pestaña nueva. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Ahora cualquier pestaña se puede fijar y añadir a favoritos: también Ajustes, Historial y las demás páginas de Zigzag, una página en blanco y una pestaña nueva vacía. Se abren de nuevo tras reiniciar Zigzag, y una pestaña nueva fijada se abre como con ⌘T: la barra de pestaña nueva aparece sobre la página en la que estás. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - El menú del clic derecho de una pestaña fijada o un favorito con la página cargada tiene ahora Recargar página y Duplicar pestaña, como el de una pestaña. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Abrir en Split View está ahora en el menú de una pestaña fijada y de un favorito, y Nuevo Split View (⌃⇧=) funciona en ellos: la página se abre junto a la que estás viendo, y lo que tienes fijado se queda como está. En un Split View fijado o en favoritos, la página nueva se une al Split View, hasta cuatro páginas. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Pestaña siguiente en el panel y Pestaña anterior en el panel funcionan ahora en un Split View fijado y en uno de favoritos: el panel recorre las pestañas fijadas o los favoritos que tiene al lado, y la página que sale se queda fijada por separado. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Una pestaña soltada en la página junto a un Split View fijado o de favoritos se une a él, y una soltada en el centro de una de sus páginas ocupa su lugar, como en un Split View de pestañas. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Suspender página está ahora para una pestaña fijada o un favorito con la página cargada, en su menú y en la barra de menús. La página de una carpeta dinámica también tiene Recargar página, Duplicar pestaña, Silenciar pestaña y Suspender página en su menú. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ### Correcciones
 - En páginas de vídeo como YouTube e Instagram, los clics ya no se pierden y el vídeo ya no se detiene un momento después de hacer clic. Cuando Zigzag bajaba la frecuencia de fotogramas de una página cargada, la ocultaba un instante, lo que pausaba su vídeo y perdía clics. Una página con un vídeo en reproducción ahora cambia de frecuencia solo cuando el vídeo se detiene, sales de la pestaña o la página se recarga. Esto incluye los vídeos incrustados en una página. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
@@ -22,6 +26,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Mover a espacio tiene ahora el mismo nombre y el mismo lugar en el menú de una pestaña que en el de una pestaña fijada. El submenú Mover a ya no existe: Mover pestaña a una ventana nueva y Abrir en Zigzag Mini están en el propio menú de la pestaña. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - La barra de comandos dice ahora Fijar Split View y Dejar de fijar Split View cuando estás en un Split View, como la barra de menús. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - ⌘Z deshace ahora Apilar verticalmente y Lado a lado, y también Separar de la pestaña fijada y Separar del favorito. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Una pestaña abierta junto a un mosaico fijado conserva su fila en la barra lateral. Antes salía de la lista hasta que terminaba el Split View. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ## [1.1.0] - 2026-12-18
 

@@ -6,8 +6,12 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ### Yeni Özellikler
 - Favorilerdeki veya sabitlenmiş bir kutucuktaki Bölünmüş Görünüm artık üçüncü ve dördüncü sayfayı alıyor: bir sekmeyi, sabitlenmiş bir sekmeyi veya bir favoriyi, Bölünmüş Görünüm satırında olduğu gibi ortasına bırakın. Nerede dururlarsa dursunlar, her sayfa bir başkasının ortasına bırakılabilir ve ikisi, üzerine bırakılan sayfanın olduğu yerde kalır. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
-- Artık her sekme sabitlenebilir ve favorilere eklenebilir: Ayarlar, Geçmiş ve Zigzag’in diğer sayfaları, boş bir sayfa ve boş bir yeni sekme de. Zigzag yeniden başlatıldıktan sonra yine açılırlar; sabitlenmiş yeni sekme, yeni bir sekme gibi boş açılır. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Artık her sekme sabitlenebilir ve favorilere eklenebilir: Ayarlar, Geçmiş ve Zigzag’in diğer sayfaları, boş bir sayfa ve boş bir yeni sekme de. Zigzag yeniden başlatıldıktan sonra yine açılırlar; sabitlenmiş yeni sekme ⌘T gibi açılır: yeni sekme çubuğu, bulunduğunuz sayfanın üzerinde belirir. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Sayfası yüklü olan sabitlenmiş bir sekmenin veya favorinin sağ tıklama menüsünde artık bir sekmeninki gibi Sayfayı Yeniden Yükle ve Sekmeyi Çoğalt var. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Bölünmüş Görünümde Aç artık sabitlenmiş bir sekmenin ve bir favorinin menüsünde de var, Yeni Bölünmüş Görünüm (⌃⇧=) de onlarda çalışıyor: sayfa, bulunduğunuz sayfanın yanında açılır ve sabitledikleriniz olduğu gibi kalır. Sabitlenmiş veya favorilerdeki bir Bölünmüş Görünümde yeni sayfa ona katılır, en çok dört sayfa. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Bölmede Sonraki Sekme ve Bölmede Önceki Sekme artık sabitlenmiş ve favorilerdeki bir Bölünmüş Görünümde de çalışıyor: bölme, yanındaki sabitlenmiş sekmeler veya favoriler arasında gezinir, çıkan sayfa ise tek başına sabitlenmiş kalır. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Sabitlenmiş veya favorilerdeki bir Bölünmüş Görünümün yanında sayfaya bırakılan bir sekme ona katılır; sayfalarından birinin ortasına bırakılan sekme ise, sekmelerden oluşan bir Bölünmüş Görünümde olduğu gibi o sayfanın yerini alır. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Sayfayı Uykuya Al artık sayfası yüklü olan sabitlenmiş bir sekme veya favori için de menüsünde ve menü çubuğunda var. Canlı klasördeki bir sayfanın menüsünde de artık Sayfayı Yeniden Yükle, Sekmeyi Çoğalt, Sekmeyi Sessize Al ve Sayfayı Uykuya Al var. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ### Düzeltmeler
 - YouTube ve Instagram gibi video sayfalarında tıklamalar artık kaybolmuyor ve video tıklamadan sonra bir anlığına durmuyor. Zigzag yoğun bir sayfanın kare hızını düşürürken sayfayı kısa bir süre gizliyordu; bu da videoyu duraklatıyor ve tıklamaları kaybettiriyordu. Video oynatan bir sayfa artık kare hızını yalnızca video durduğunda, sekmeden ayrıldığınızda ya da sayfa yeniden yüklendiğinde değiştiriyor. Bu, sayfaya gömülü videolar için de geçerlidir. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
@@ -22,6 +26,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Space’e Taşı artık bir sekmenin menüsünde, sabitlenmiş bir sekmenin menüsündekiyle aynı adı taşıyor ve aynı yerde duruyor. Şuraya Taşı alt menüsü kalktı: Sekmeyi Yeni Pencereye Taşı ve Zigzag Mini’de Aç doğrudan sekmenin menüsünde. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Komut Çubuğu artık bir Bölünmüş Görünümdeyken, menü çubuğu gibi Bölünmüş Görünümü Sabitle ve Bölünmüş Görünümün Sabitlemesini Kaldır diyor. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - ⌘Z artık Dikey Yığ ve Yan Yana’yı, ayrıca Sabitlenmiş Sekmeden Ayır ve Favoriden Ayır’ı geri alıyor. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Sabitlenmiş bir kutucuğun yanında açılan sekme kenar çubuğundaki satırını koruyor. Önceden Bölünmüş Görünüm bitene kadar listeden çıkıyordu. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ## [1.1.0] - 2026-12-18
 

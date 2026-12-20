@@ -6,8 +6,12 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ### Novità
 - Una vista divisa nei preferiti o in un riquadro fissato accoglie ora una terza e una quarta pagina: rilascia un pannello, un pannello fissato o un preferito sul suo centro, come sulla riga di una vista divisa. Ogni pagina si può rilasciare sul centro di un’altra, ovunque si trovino, e le due restano dove si trova la pagina di destinazione. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
-- Ora ogni pannello si può fissare e aggiungere ai preferiti: anche Impostazioni, Cronologia e le altre pagine di Zigzag, una pagina vuota e un nuovo pannello vuoto. Si riaprono dopo il riavvio di Zigzag, e un nuovo pannello fissato si apre vuoto, come un nuovo pannello. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Ora ogni pannello si può fissare e aggiungere ai preferiti: anche Impostazioni, Cronologia e le altre pagine di Zigzag, una pagina vuota e un nuovo pannello vuoto. Si riaprono dopo il riavvio di Zigzag, e un nuovo pannello fissato si apre come con ⌘T: la barra del nuovo pannello compare sopra la pagina in cui ti trovi. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Il menu del clic destro di un pannello fissato o di un preferito con la pagina caricata ha ora Ricarica pagina e Duplica pannello, come quello di un pannello. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Apri in vista divisa è ora nel menu di un pannello fissato e di un preferito, e Nuova vista divisa (⌃⇧=) funziona su di essi: la pagina si apre accanto a quella in cui ti trovi, e ciò che hai fissato resta com’è. In una vista divisa fissata o nei preferiti, la nuova pagina si unisce alla vista divisa, fino a quattro pagine. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Pannello successivo nel riquadro e Pannello precedente nel riquadro funzionano ora in una vista divisa fissata e in una nei preferiti: il riquadro scorre i pannelli fissati o i preferiti vicini, e la pagina che esce resta fissata da sola. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Un pannello rilasciato sulla pagina accanto a una vista divisa fissata o nei preferiti si unisce a essa, e uno rilasciato al centro di una delle sue pagine ne prende il posto, come in una vista divisa di pannelli. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Sospendi pagina c’è ora per un pannello fissato o un preferito con la pagina caricata, nel suo menu e nella barra dei menu. Anche la pagina di una cartella live ha Ricarica pagina, Duplica pannello, Silenzia pannello e Sospendi pagina nel suo menu. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ### Correzioni
 - Sulle pagine video come YouTube e Instagram, i clic non vanno più persi e il video non si ferma più per un attimo dopo un clic. Quando Zigzag abbassava la frequenza dei fotogrammi di una pagina pesante, la nascondeva per un istante, mettendo in pausa il video e perdendo i clic. Una pagina con un video in riproduzione ora cambia frequenza solo quando il video si ferma, lasci la scheda o la pagina si ricarica. Vale anche per i video incorporati in una pagina. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
@@ -22,6 +26,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Sposta nello spazio ha ora lo stesso nome e lo stesso posto nel menu di un pannello e in quello di un pannello fissato. Il sottomenu Sposta in non c’è più: Sposta pannello in una nuova finestra e Apri in Zigzag Mini sono nel menu del pannello stesso. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - La barra dei comandi dice ora Fissa vista divisa e Non fissare vista divisa quando sei in una vista divisa, come la barra dei menu. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - ⌘Z annulla ora Disponi in verticale e Affianca, e anche Separa dal pannello fissato e Separa dal preferito. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Un pannello aperto accanto a un riquadro fissato mantiene la sua riga nella barra laterale. Prima usciva dall’elenco finché la vista divisa non terminava. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ## [1.1.0] - 2026-12-18
 

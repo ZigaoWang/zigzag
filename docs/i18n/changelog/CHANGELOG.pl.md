@@ -6,8 +6,12 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ### Nowe
 - Split View w ulubionych lub na przypiętym kafelku przyjmuje teraz trzecią i czwartą stronę: upuść kartę, przypiętą kartę lub ulubioną na jego środek, tak jak na wiersz Split View. Każdą stronę można upuścić na środek innej, gdziekolwiek są, a obie zostają tam, gdzie jest strona docelowa. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
-- Każdą kartę można teraz przypiąć i dodać do ulubionych: także Ustawienia, Historię i inne strony Zigzaga, pustą stronę i pustą nową kartę. Po ponownym uruchomieniu Zigzaga otwierają się znowu, a przypięta nowa karta otwiera się pusta, jak nowa karta. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Każdą kartę można teraz przypiąć i dodać do ulubionych: także Ustawienia, Historię i inne strony Zigzaga, pustą stronę i pustą nową kartę. Po ponownym uruchomieniu Zigzaga otwierają się znowu, a przypięta nowa karta otwiera się tak jak ⌘T: pasek nowej karty pojawia się nad stroną, na której jesteś. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Menu pod prawym przyciskiem przypiętej karty lub ulubionej, której strona jest wczytana, ma teraz Wczytaj stronę ponownie i Duplikuj kartę, tak jak menu karty. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Otwórz w Split View jest teraz także w menu przypiętej karty i ulubionej, a Nowy Split View (⌃⇧=) na nich działa: strona otwiera się obok tej, na której jesteś, a to, co przypięte, zostaje bez zmian. W przypiętym Split View lub w Split View w ulubionych nowa strona dołącza do niego, do czterech stron. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Następna karta w panelu i Poprzednia karta w panelu działają teraz w przypiętym Split View i w Split View w ulubionych: panel przechodzi przez sąsiednie przypięte karty lub ulubione, a strona, która wychodzi, zostaje przypięta osobno. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Karta upuszczona na stronę obok przypiętego Split View lub Split View w ulubionych dołącza do niego, a upuszczona na środek jednej z jego stron zajmuje jej miejsce, tak jak w Split View z kart. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Uśpij stronę jest teraz dostępne dla przypiętej karty lub ulubionej, której strona jest wczytana, w jej menu i na pasku menu. Strona folderu na żywo ma w menu także Wczytaj stronę ponownie, Duplikuj kartę, Wycisz kartę i Uśpij stronę. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ### Naprawiono
 - Na stronach z wideo, takich jak YouTube i Instagram, kliknięcia już nie przepadają, a wideo nie zatrzymuje się na chwilę po kliknięciu. Gdy Zigzag obniżał liczbę klatek obciążonej strony, na moment ją ukrywał, co wstrzymywało wideo i gubiło kliknięcia. Strona odtwarzająca wideo zmienia teraz liczbę klatek dopiero, gdy wideo się zatrzyma, opuścisz kartę lub strona się przeładuje. Dotyczy to także wideo osadzonych na stronie. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
@@ -22,6 +26,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Przenieś do przestrzeni ma teraz w menu karty tę samą nazwę i to samo miejsce co w menu przypiętej karty. Podmenu Przenieś do zniknęło: Przenieś kartę do nowego okna i Otwórz w Zigzag Mini są w samym menu karty. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Pasek poleceń mówi teraz Przypnij Split View i Odepnij Split View, gdy jesteś w Split View, tak jak pasek menu. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - ⌘Z cofa teraz Jedna nad drugą i Obok siebie, a także Oddziel od przypiętej karty i Oddziel od ulubionej. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Karta otwarta obok przypiętego kafelka zachowuje swój wiersz na pasku bocznym. Wcześniej znikała z listy do końca Split View. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ## [1.1.0] - 2026-12-18
 
