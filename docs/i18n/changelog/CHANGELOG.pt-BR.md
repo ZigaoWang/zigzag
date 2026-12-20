@@ -14,6 +14,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Suspender página agora existe para uma aba fixada ou um favorito com a página carregada, no menu dele e na barra de menus. A página de uma pasta dinâmica também tem Recarregar página, Duplicar aba, Silenciar aba e Suspender página no menu. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Mantenha ⌥ pressionada e arraste uma página de uma Split View para fora da linha ou do bloco dela na barra lateral: ela sai da Split View e fica onde você soltar, sozinha ou, solta no meio de outra aba, aba fixada ou favorito, como parte desse item. Sem ⌥, a Split View se move inteira, como antes. Uma página de uma Split View dos favoritos também pode ser arrastada para fora pela barra acima dela, como uma fixada. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Um favorito ou um bloco fixado arrastado sobre a lista da barra lateral pode ser solto no meio de uma aba ou de uma aba fixada para formar uma Split View, como uma linha. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Uma página de uma Split View de abas arrastada para fora com ⌥ e solta fora de todas as janelas abre ali em uma nova janela. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ### Corrigido
 - Em páginas de vídeo como YouTube e Instagram, os cliques não se perdem mais e o vídeo não pausa mais por um instante depois de um clique. Quando o Zigzag reduzia a taxa de quadros de uma página pesada, ele a ocultava por um momento, o que pausava o vídeo e perdia cliques. Uma página reproduzindo vídeo agora muda de taxa só quando o vídeo para, você sai da aba ou a página é recarregada. Isso vale também para vídeos incorporados em uma página. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
@@ -33,6 +34,8 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Com a barra lateral recolhida aos ícones, uma Split View nos favoritos ou em um bloco fixado empilha as páginas uma sobre a outra, como as Split Views de abas ali, e uma página arrastada sobre um bloco destaca a parte de cima ou de baixo dele, onde ela vai ficar. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Várias linhas soltas de uma vez nos favoritos são desfeitas com um só ⌘Z. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - ⌘Z depois de remover uma aba fixada ou um favorito agora reabre as páginas, como estavam. Antes a aba fixada ou o favorito voltava com as páginas fechadas. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Soltar uma página no meio de uma aba, aba fixada ou favorito de um espaço com outro perfil agora pergunta antes, como Mover para espaço, porque a página é recarregada lá. Antes ela era movida sem perguntar. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- O arquivo de marcadores de Arquivo › Exportar seus dados… agora deixa de fora as páginas que outros navegadores não conseguem abrir: Ajustes, Histórico e as outras páginas do Zigzag, e uma nova aba fixada. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ## [1.1.0] - 2026-12-18
 

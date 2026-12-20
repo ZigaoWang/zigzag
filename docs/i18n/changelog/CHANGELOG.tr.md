@@ -14,6 +14,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Sayfayı Uykuya Al artık sayfası yüklü olan sabitlenmiş bir sekme veya favori için de menüsünde ve menü çubuğunda var. Canlı klasördeki bir sayfanın menüsünde de artık Sayfayı Yeniden Yükle, Sekmeyi Çoğalt, Sekmeyi Sessize Al ve Sayfayı Uykuya Al var. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - ⌥ tuşunu basılı tutup kenar çubuğunda bir Bölünmüş Görünümün satırından veya kutucuğundan tek bir sayfayı sürükleyin: sayfa Bölünmüş Görünümden çıkar ve bıraktığınız yere tek başına ya da başka bir sekmenin, sabitlenmiş sekmenin veya favorinin ortasına bırakılırsa onun parçası olarak yerleşir. ⌥ olmadan Bölünmüş Görünüm eskisi gibi bütün olarak taşınır. Favorilerdeki bir Bölünmüş Görünümün sayfası da, sabitlenmiş bir sayfa gibi, üstündeki çubuktan sürüklenerek çıkarılabilir. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Kenar çubuğundaki listenin üzerine sürüklenen bir favori veya sabitlenmiş kutucuk, bir satır gibi, bir sekmenin veya sabitlenmiş sekmenin ortasına bırakılarak Bölünmüş Görünüm oluşturabilir. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Sekmelerden oluşan bir Bölünmüş Görünümden ⌥ ile çıkarılıp tüm pencerelerin dışında bırakılan sayfa, orada yeni bir pencerede açılır. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ### Düzeltmeler
 - YouTube ve Instagram gibi video sayfalarında tıklamalar artık kaybolmuyor ve video tıklamadan sonra bir anlığına durmuyor. Zigzag yoğun bir sayfanın kare hızını düşürürken sayfayı kısa bir süre gizliyordu; bu da videoyu duraklatıyor ve tıklamaları kaybettiriyordu. Video oynatan bir sayfa artık kare hızını yalnızca video durduğunda, sekmeden ayrıldığınızda ya da sayfa yeniden yüklendiğinde değiştiriyor. Bu, sayfaya gömülü videolar için de geçerlidir. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
@@ -33,6 +34,8 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Kenar çubuğu simgelere katlanmışken, favorilerdeki veya sabitlenmiş bir kutucuktaki Bölünmüş Görünüm sayfalarını, oradaki sekme Bölünmüş Görünümleri gibi üst üste dizer; bir kutucuğun üzerine sürüklenen sayfa da kutucuğun gireceği üst veya alt bölümünü vurgular. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Favorilere birlikte bırakılan birkaç satır tek bir ⌘Z ile geri alınır. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Sabitlenmiş bir sekmeyi veya favoriyi kaldırdıktan sonra ⌘Z artık sayfalarını da olduğu gibi yeniden açıyor. Önceden sabitlenmiş sekme veya favori, sayfaları kapalı olarak geri geliyordu. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Başka bir profildeki bir Space’te bulunan sekmenin, sabitlenmiş sekmenin veya favorinin ortasına bir sayfa bırakıldığında artık önce soruluyor, Space’e Taşı’da olduğu gibi; çünkü sayfa orada yeniden yüklenir. Önceden sorulmadan taşınıyordu. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Dosya › Verilerinizi Dışa Aktar… ile oluşturulan yer işaretleri dosyası artık diğer tarayıcıların açamadığı sayfaları içermiyor: Ayarlar, Geçmiş ve Zigzag’in diğer sayfaları ile sabitlenmiş yeni sekme. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ## [1.1.0] - 2026-12-18
 

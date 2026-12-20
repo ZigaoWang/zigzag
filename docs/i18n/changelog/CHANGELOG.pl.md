@@ -14,6 +14,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Uśpij stronę jest teraz dostępne dla przypiętej karty lub ulubionej, której strona jest wczytana, w jej menu i na pasku menu. Strona folderu na żywo ma w menu także Wczytaj stronę ponownie, Duplikuj kartę, Wycisz kartę i Uśpij stronę. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Przytrzymaj ⌥ i przeciągnij jedną stronę Split View z jej wiersza lub kafelka na pasku bocznym: strona opuszcza Split View i trafia tam, gdzie ją upuścisz, osobno albo, upuszczona na środek innej karty, przypiętej karty lub ulubionej, jako jej część. Bez ⌥ Split View przesuwa się w całości, jak dotąd. Stronę Split View z ulubionych można też wyciągnąć za pasek nad nią, tak jak przypiętą. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Ulubioną lub przypięty kafelek przeciągnięte nad listę na pasku bocznym można upuścić na środek karty lub przypiętej karty, aby utworzyć Split View, tak jak wiersz. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Strona Split View z kart, wyciągnięta z ⌥ i upuszczona poza wszystkimi oknami, otwiera się tam w nowym oknie. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ### Naprawiono
 - Na stronach z wideo, takich jak YouTube i Instagram, kliknięcia już nie przepadają, a wideo nie zatrzymuje się na chwilę po kliknięciu. Gdy Zigzag obniżał liczbę klatek obciążonej strony, na moment ją ukrywał, co wstrzymywało wideo i gubiło kliknięcia. Strona odtwarzająca wideo zmienia teraz liczbę klatek dopiero, gdy wideo się zatrzyma, opuścisz kartę lub strona się przeładuje. Dotyczy to także wideo osadzonych na stronie. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
@@ -33,6 +34,8 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Gdy pasek boczny jest zwinięty do ikon, Split View w ulubionych lub na przypiętym kafelku układa strony jedna nad drugą, tak jak Split View kart, a strona przeciągnięta na kafelek podświetla jego górną lub dolną część, do której trafi. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Kilka wierszy upuszczonych naraz na ulubione cofa jedno ⌘Z. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - ⌘Z po usunięciu przypiętej karty lub ulubionej otwiera teraz ponownie jej strony, tak jak były. Wcześniej przypięta karta lub ulubiona wracała z zamkniętymi stronami. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Upuszczenie strony na środek karty, przypiętej karty lub ulubionej w przestrzeni z innym profilem teraz najpierw o to pyta, tak jak Przenieś do przestrzeni, bo strona wczytuje się tam ponownie. Wcześniej była przenoszona bez pytania. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Plik zakładek z „Plik” › „Eksportuj dane…” pomija teraz strony, których inne przeglądarki nie otworzą: Ustawienia, Historię i pozostałe strony Zigzaga oraz przypiętą nową kartę. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ## [1.1.0] - 2026-12-18
 
