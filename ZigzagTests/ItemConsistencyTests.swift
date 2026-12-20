@@ -25,7 +25,7 @@ import Testing
 
     /// Everything an item can be asked to do.
     enum Action: String, CaseIterable, Sendable {
-        case menu, touchHold, middleDrop, move, pullOut, close, keys, commandBar
+        case menu, touchHold, middleDrop, move, pullOut, detach, turnSplit, close, keys, commandBar
     }
 
     private let base = PageItemTests()
@@ -44,6 +44,8 @@ import Testing
                 case .middleDrop: try middleDrop(item)
                 case .move: try move(item)
                 case .pullOut: try pullOut(item)
+                case .detach: try detach(item)
+                case .turnSplit: try turnSplit(item)
                 case .close: try close(item)
                 case .keys: try keys(item)
                 case .commandBar: try commandBar(item)
@@ -333,6 +335,61 @@ import Testing
         }
     }
 
+    /// A kept page that wandered off its address lets that page go as a tab of its own; one ⌘Z puts it back in the
+    /// kept page, and in its split. A tab has no address to wander from.
+    private func detach(_ item: Item) throws {
+        let page = item.pages[0]
+        let title: String
+        switch item.sitting.place {
+        case .tabs:
+            #expect(!item.manager.abilities(of: page).contains(.detach), "\(item.label): nothing to separate from")
+            return
+        case .pinned, .folder: title = "Separate from Pinned Tab"
+        case .favorites: title = "Separate from Favorite"
+        }
+        let tab = try select(item)
+        Library.shared.updateBookmark(page.id, url: item.base.address("kept", 0))
+        #expect(item.manager.abilities(of: page).contains(.detach), "\(item.label): it wandered off")
+        let split = item.manager.split(for: tab)
+        #expect((split?.count ?? 1) == item.count, "\(item.label): open as it's kept")
+        try item.undoing("separating its page") {
+            try item.run(title, in: item.menu(page))
+        } then: {
+            #expect(item.manager.bookmarkTab(for: page.id) == nil && tab.bookmarkID == nil, "\(item.label): the page is its own")
+            #expect(item.manager.tabs(in: item.space).contains { $0 === tab }, "\(item.label): among the tabs")
+            #expect(Library.shared.bookmark(page.id) != nil, "\(item.label): still kept")
+            #expect(item.controller.sidebarUndo.undoActionName == title)
+        }
+        #expect(item.manager.bookmarkTab(for: page.id) === tab && tab.bookmarkID == page.id, "\(item.label): ⌘Z puts the page back in it")
+        #expect(item.manager.split(for: tab) == split, "\(item.label): ⌘Z puts its split back")
+    }
+
+    /// Stack Vertically turns a split of two, and the layout kept for it; one ⌘Z turns both back, ⇧⌘Z turns them
+    /// again. A page alone has no split to turn, and a group's pages keep their places.
+    private func turnSplit(_ item: Item) throws {
+        let tab = try select(item)
+        let turn = NSMenuItem(title: "", action: #selector(BrowserWindowController.toggleSplitOrientation(_:)), keyEquivalent: "")
+        guard item.count == 2 else {
+            #expect(!item.controller.validateMenuItem(turn), "\(item.label): nothing to turn")
+            return
+        }
+        #expect(item.controller.validateMenuItem(turn) && turn.title == "Stack Vertically", "\(item.label): Stack Vertically")
+        let before = try #require(item.manager.split(for: tab))
+        func kept() -> Bool? { Library.shared.pinnedSplit(containing: item.pages[0].id)?.vertical }
+        #expect((kept() != nil) == (item.sitting.place != .tabs), "\(item.label): a kept split keeps its layout")
+        let undo = item.controller.sidebarUndo
+        undo.groupsByEvent = false
+        undo.beginUndoGrouping()
+        item.controller.toggleSplitOrientation(turn)
+        undo.endUndoGrouping()
+        #expect(item.manager.split(for: tab)?.vertical == true && kept() != false, "\(item.label): stacked")
+        #expect(undo.undoActionName == "Stack Vertically")
+        undo.undo()
+        #expect(item.manager.split(for: tab) == before && kept() != true, "\(item.label): ⌘Z puts it side by side again")
+        undo.redo()
+        #expect(item.manager.split(for: tab)?.vertical == true && kept() != false, "\(item.label): ⇧⌘Z stacks it again")
+    }
+
     /// Closing a page: a tab closes; a kept page unloads and stays kept. The one difference a place makes.
     private func close(_ item: Item) throws {
         let page = item.pages[0]
@@ -378,14 +435,23 @@ import Testing
         #expect(TabManager.ItemPlace(moved.place) == (item.sitting.place == .tabs ? .pinned : .tabs), "\(item.label): ⌘D")
     }
 
-    /// The command bar offers every item its way to the other side: Pin for a tab, the way back for a kept one.
+    /// The command bar offers every item its way to the other side, in the menu's words: Pin for a tab, the way back
+    /// for a kept one.
     private func commandBar(_ item: Item) throws {
         _ = try select(item)
-        let actions = CommandRanker.contextActions(CommandRanker.context(for: item.manager)).map(\.id)
+        let actions = CommandRanker.contextActions(CommandRanker.context(for: item.manager))
+        let across: String
         switch item.sitting.place {
-        case .tabs: #expect(actions.contains("pin") && actions.contains("favorite"), "\(item.label): pin and favorite")
-        case .pinned, .folder, .favorites: #expect(actions.contains("unpin"), "\(item.label): the way back to the tabs")
+        case .tabs:
+            #expect(actions.contains { $0.id == "favorite" }, "\(item.label): favorite")
+            across = "pin"
+        case .pinned, .folder, .favorites: across = "unpin"
         }
+        // Named as the item's menu names it: Pin Split View for a split, not Pin Tab.
+        let command = try #require(actions.first { $0.id == across }, "\(item.label): the way to the other side")
+        let named = try #require(item.menu(item.pages[0]).items.first { $0.title == command.title }, "\(item.label): \(command.title) is the menu's word")
+        #expect(named.action != nil)
+        #expect((command.title == "Pin Split View" || command.title == "Unpin Split View") == (item.count > 1 && item.sitting.place != .favorites), "\(item.label): \(command.title)")
     }
 }
 

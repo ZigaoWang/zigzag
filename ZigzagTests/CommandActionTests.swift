@@ -38,13 +38,20 @@ struct CommandActionTests {
         pinned.isPinned = true
         #expect(titles("save", pinned).contains("Unpin Tab"))
         #expect(!titles("save", pinned).contains("Pin Tab"))
+        var split = onATab
+        split.whole = .split
+        #expect(titles("save", split).contains("Pin Split View") && !titles("save", split).contains("Pin Tab"))
+        split.isPinned = true
+        #expect(titles("save", split).contains("Unpin Split View") && !titles("save", split).contains("Unpin Tab"))
         var favorite = onATab
         favorite.isFavorite = true
+        #expect(titles("save", favorite).contains("Move to Tabs"))
         #expect(!titles("save", favorite).contains("Pin Tab"))
         #expect(!titles("fav", favorite).contains("Add to Favorites"))
+        // An empty tab pins too, as an empty tab.
         var blank = onATab
         blank.hasPage = false
-        #expect(titles("save", blank).isEmpty)
+        #expect(titles("save", blank).contains("Pin Tab"))
     }
 
     /// A private window adds nothing to Favorites, a pinned page included.
