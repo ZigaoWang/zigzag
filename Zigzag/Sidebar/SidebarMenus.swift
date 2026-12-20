@@ -131,7 +131,12 @@ enum SidebarMenus {
     }
 
     static var moveToSpaceTitle: String {
-        String(localized: "Move to Space", comment: "Item in a pinned tab's context menu in the sidebar. Opens a list of spaces.")
+        String(localized: "Move to Space", comment: "Item in the context menu of a tab, a pinned tab, a folder or a group of tabs in the sidebar. Opens a list of spaces.")
+    }
+
+    /// Move to Space, the one item every menu that has it shows: the spaces but the one it's in.
+    static func moveToSpace(from current: UUID?, _ move: @escaping (SpaceInfo) -> Void) -> NSMenuItem {
+        Submenu(moveToSpaceTitle, symbol: Symbol.moveTo, spaceItems(excluding: current, move))
     }
 
     /// For several picked rows: what makes sense for all of them at once, each item saying how many it acts on.
@@ -423,7 +428,7 @@ enum SidebarMenus {
                 }]
             case .moveToSpace:
                 let home = Library.shared.spaceID(ofBookmark: page.id) ?? live?.spaceID
-                return [Submenu(moveToSpaceTitle, symbol: Symbol.moveTo, spaceItems(excluding: home) { controller.moveToSpace(page, with: picked, to: $0.id) })]
+                return [moveToSpace(from: home) { controller.moveToSpace(page, with: picked, to: $0.id) }]
             case .openInSplit:
                 // Beside the tab you're on; a kept page not loaded yet opens at its address.
                 return [Item(String(localized: "Open in Split View", comment: "Item in a tab's context menu in the sidebar. Shows this tab beside the current one."), symbol: Symbol.split) { controller.openInSplit(page) }]
@@ -498,8 +503,7 @@ enum SidebarMenus {
                 controller.movePickedSidebarSetToTabs(picked)
             })
             if Library.shared.yourSpaces.count > 1, let space = Library.shared.spaceID(ofFolder: folder.id) {
-                organize.append(Submenu(String(localized: "Move to Space", comment: "Item in a folder's context menu in the sidebar. Opens a list of spaces."), symbol: Symbol.moveTo,
-                                        spaceItems(excluding: space) { controller.movePickedSidebarSet(picked, to: $0.id) }))
+                organize.append(moveToSpace(from: space) { controller.movePickedSidebarSet(picked, to: $0.id) })
             }
         }
         // Out of the folder it's in, to the level above.
@@ -561,8 +565,7 @@ enum SidebarMenus {
         }]
         var organize = [Item(String(localized: "Ungroup", comment: "Item in a group of tabs' context menu in the sidebar. The group goes; its tabs stay where they are."), symbol: Symbol.ungroup) { controller.ungroupWithUndo(group.id) }]
         if Library.shared.yourSpaces.count > 1, let space = controller.tabManager.tabs(inGroup: group.id).first?.spaceID {
-            organize.append(Submenu(String(localized: "Move to Space", comment: "Item in a group of tabs' context menu in the sidebar. Opens a list of spaces."), symbol: Symbol.moveTo,
-                                    spaceItems(excluding: space) { controller.listMoveGroup(group.id, to: Int.max, in: $0.id) }))
+            organize.append(moveToSpace(from: space) { controller.listMoveGroup(group.id, to: Int.max, in: $0.id) })
         }
         let edit = [Item(String(localized: "Rename", comment: "Item in a group of tabs' context menu in the sidebar."), symbol: Symbol.edit) { controller.sidebar.list.renameGroup(group.id) }]
         let close = [Item(String(localized: "Close Group", comment: "Item in a group of tabs' context menu in the sidebar: closes all its tabs, with Undo."), symbol: Symbol.close) { controller.closeGroupWithUndo(group.id) }]
