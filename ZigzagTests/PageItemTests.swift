@@ -24,6 +24,16 @@ import Testing
         try body(controller, space)
     }
 
+    /// What a relaunch finds: Library.json as the library's own writer leaves it in the test data folder, read from
+    /// the file and tidied the way launch does it.
+    func relaunched() throws -> (spaces: [SpaceInfo], favorites: [Bookmark], favoriteSplits: [PinnedSplit]) {
+        Library.shared.flush()
+        let stored = try #require(Library.read(Paths.library).stored, "Library.json reads back")
+        let directory = JSONStore.load(ProfileDirectory.self, from: Paths.profiles) ?? ProfileDirectory()
+        let (favorites, splits) = Library.tidied(stored.favorites ?? [], splits: stored.favoriteSplits ?? [], directory: directory)
+        return (Library.keepingDefaultColors(stored.spaces.map(\.upgraded)), favorites, splits)
+    }
+
     func address(_ name: String, _ i: Int) -> URL { URL(string: "https://example.com/item/\(name)/\(i)")! }
 
     /// An item of `count` pages kept at `place`, not open unless it's tabs; its pages in order.
@@ -279,6 +289,8 @@ import Testing
     /// A favorite group grown to four by drops is written and read back, travels by sync and comes back from a backup
     /// with every page and line, in the records there already were.
     @Test func aFavoriteGroupGrownToFourIsKeptSyncedAndBackedUp() throws {
+        // The file goes back to what the library holds once this is over.
+        defer { Library.shared.flush() }
         try inWindow { controller, space in
             let split = try make(2, at: .favorites, named: "g", in: controller, space)
             for name in ["x", "y"] {
@@ -291,15 +303,11 @@ import Testing
             let contents = Library.shared.contents
             let pages = contents.favorites.filter { group.contains($0.id) }
 
-            // Written and read as a relaunch does.
-            let stored = Library.Stored(spaces: contents.spaces, favorites: contents.favorites, siteRoutes: nil, favoriteSplits: contents.favoriteSplits,
-                                        searchEngine: .google, importedFromArc: nil)
-            let bytes = try #require(JSONStore.encode(stored))
-            let read = try #require(JSONStore.decode(Library.Stored.self, from: bytes))
-            let (favorites, splits) = Library.tidied(read.favorites ?? [], splits: read.favoriteSplits ?? [], directory: contents.directory)
-            let kept = try #require(splits.first { $0.contains(lead) })
+            // Written to Library.json and read from it as a relaunch does.
+            let read = try relaunched()
+            let kept = try #require(read.favoriteSplits.first { $0.contains(lead) })
             #expect(kept.ids == group.ids && kept.shape == group.shape)
-            #expect(favorites.filter { group.contains($0.id) }.map(\.id) == group.ids)
+            #expect(read.favorites.filter { group.contains($0.id) }.map(\.id) == group.ids)
 
             // Sent and applied on a Mac with nothing.
             let library = SyncLibrary(contents: contents, searchEngine: .google, settings: [:])

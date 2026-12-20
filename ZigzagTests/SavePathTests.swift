@@ -786,9 +786,11 @@ import Testing
         }
     }
 
-    /// After a relaunch a pinned or favorite Zigzag page opens as itself: the saved address comes back out of the
-    /// store, and a fresh window's tab for it is Settings, History or a blank page again.
+    /// After a relaunch a pinned or favorite Zigzag page opens as itself: the saved address comes back out of
+    /// Library.json, and a fresh window's tab for it is Settings, History or a blank page again.
     @Test func pinnedZigzagPagesComeBackAfterARelaunch() throws {
+        // The file goes back to what the library holds once this is over.
+        defer { Library.shared.flush() }
         try scratch { space, _, _ in
             let addresses = ["zigzag://settings", "zigzag://history", "about:blank"]
             for address in addresses {
@@ -796,9 +798,15 @@ import Testing
                 _ = try #require(Library.shared.addBookmark(url: url, title: address, to: space))
             }
             _ = Library.shared.addFavorite(url: try #require(URL(string: "zigzag://history")), title: "History", in: Library.shared.profileID(ofSpace: space))
-            // The relaunch: what the store wrote is read back into a library with nothing else in it.
-            let written = Library.shared.snapshot
-            Library.shared.restore(written)
+            // The relaunch: the file the library's writer leaves, read as launch reads it.
+            let read = try PageItemTests().relaunched()
+            let kept = try #require(read.spaces.first { $0.id == space }).bookmarks
+            #expect(kept.map(\.url.absoluteString) == addresses)
+            #expect(read.favorites.contains { $0.url.absoluteString == "zigzag://history" && $0.title == "History" })
+            // The library holds only what the file gave back.
+            for mark in Library.shared.bookmarks(in: space) { Library.shared.removeBookmark(mark.id) }
+            #expect(Library.shared.bookmarks(in: space).isEmpty)
+            for mark in kept { _ = try #require(Library.shared.addBookmark(url: mark.url, title: mark.title, icon: mark.icon, to: space, id: mark.id)) }
             let manager = TabManager(spaceID: space)
             defer { manager.invalidate() }
             for mark in Library.shared.bookmarks(in: space) {
