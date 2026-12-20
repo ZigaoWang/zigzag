@@ -13,6 +13,8 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Next Tab in Pane and Previous Tab in Pane now work in a pinned split and a split favorite: the pane goes through the pinned tabs or favorites next to it, and the page that leaves stays pinned on its own. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - A tab dropped on the page beside a pinned split or a split favorite joins it, and one dropped in the middle of one of its pages takes that page's place, as in a split of tabs. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Suspend Page is there for a pinned tab or a favorite whose page is loaded, in its menu and in the menu bar. A live folder's page has Reload Page, Duplicate Tab, Mute Tab and Suspend Page in its menu too. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Hold ⌥ and drag one page of a split out of its row or tile in the sidebar: it leaves the split and lands where you let go, on its own or, dropped on the middle of another tab, pinned tab or favorite, as part of that one. Without ⌥ the split moves whole, as before. A page of a split favorite can also be dragged out by the strip above it, as a pinned one can. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- A favorite or a pinned tile dragged over the sidebar's list can be dropped on the middle of a tab or a pinned tab to make a split, as a row can. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ### Fixed
 - With Sidebar from the screen edge on, resting on a pinned tab that isn't open now brings out its card beside the sidebar, as a sleeping tab's does, without loading the page. Click the card to load the page there; Open in Zigzag opens the pinned tab in the browser. Closing it leaves your tabs as they were. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#1014](https://github.com/ZigaoWang/zigzag/issues/1014))
@@ -28,6 +30,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - The command bar now says Pin Split View and Unpin Split View when you're on a split, as the menu bar does. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - ⌘Z now undoes Stack Vertically and Side by Side, and Separate from Pinned Tab and Separate from Favorite. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - A tab opened beside a pinned tile keeps its row in the sidebar. It used to leave the list until the split ended. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- A split in Favorites or on a pinned tile now has a × for each page, as its row has: point at a page and its × unloads that page alone. It used to unload every page. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- With the sidebar folded to icons, a split in Favorites or on a pinned tile stacks its pages one above the other, as split tabs do there, and a page dragged onto a tile lights the tile's upper or lower part, where it will go. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Several rows dropped on Favorites at once are undone with one ⌘Z. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ## [1.1.0] - 2026-12-18
 

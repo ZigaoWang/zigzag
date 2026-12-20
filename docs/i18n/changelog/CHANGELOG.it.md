@@ -12,6 +12,8 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Pannello successivo nel riquadro e Pannello precedente nel riquadro funzionano ora in una vista divisa fissata e in una nei preferiti: il riquadro scorre i pannelli fissati o i preferiti vicini, e la pagina che esce resta fissata da sola. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Un pannello rilasciato sulla pagina accanto a una vista divisa fissata o nei preferiti si unisce a essa, e uno rilasciato al centro di una delle sue pagine ne prende il posto, come in una vista divisa di pannelli. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Sospendi pagina c’è ora per un pannello fissato o un preferito con la pagina caricata, nel suo menu e nella barra dei menu. Anche la pagina di una cartella live ha Ricarica pagina, Duplica pannello, Silenzia pannello e Sospendi pagina nel suo menu. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Tieni premuto ⌥ e trascina una pagina di una vista divisa fuori dalla sua riga o dal suo riquadro nella barra laterale: lascia la vista divisa e finisce dove la rilasci, da sola oppure, rilasciata sul centro di un altro pannello, pannello fissato o preferito, insieme a quello. Senza ⌥ la vista divisa si sposta intera, come prima. Anche una pagina di una vista divisa nei preferiti si può trascinare fuori dalla barra che ha sopra, come una fissata. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Un preferito o un riquadro fissato trascinato sull’elenco della barra laterale si può rilasciare sul centro di un pannello o di un pannello fissato per creare una vista divisa, come una riga. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ### Correzioni
 - Sulle pagine video come YouTube e Instagram, i clic non vanno più persi e il video non si ferma più per un attimo dopo un clic. Quando Zigzag abbassava la frequenza dei fotogrammi di una pagina pesante, la nascondeva per un istante, mettendo in pausa il video e perdendo i clic. Una pagina con un video in riproduzione ora cambia frequenza solo quando il video si ferma, lasci la scheda o la pagina si ricarica. Vale anche per i video incorporati in una pagina. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
@@ -27,6 +29,9 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - La barra dei comandi dice ora Fissa vista divisa e Non fissare vista divisa quando sei in una vista divisa, come la barra dei menu. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - ⌘Z annulla ora Disponi in verticale e Affianca, e anche Separa dal pannello fissato e Separa dal preferito. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Un pannello aperto accanto a un riquadro fissato mantiene la sua riga nella barra laterale. Prima usciva dall’elenco finché la vista divisa non terminava. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Una vista divisa nei preferiti o in un riquadro fissato ha ora una × per ogni pagina, come la sua riga: punta una pagina e la sua × libera solo quella pagina. Prima le liberava tutte. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Con la barra laterale ridotta alle icone, una vista divisa nei preferiti o in un riquadro fissato impila le sue pagine una sopra l’altra, come lì le viste divise di pannelli, e una pagina trascinata su un riquadro ne evidenzia la parte superiore o inferiore, dove finirà. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Più righe rilasciate insieme sui preferiti si annullano con un solo ⌘Z. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ## [1.1.0] - 2026-12-18
 

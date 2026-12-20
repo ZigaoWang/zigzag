@@ -12,6 +12,8 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Pestaña siguiente en el panel y Pestaña anterior en el panel funcionan ahora en un Split View fijado y en uno de favoritos: el panel recorre las pestañas fijadas o los favoritos que tiene al lado, y la página que sale se queda fijada por separado. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Una pestaña soltada en la página junto a un Split View fijado o de favoritos se une a él, y una soltada en el centro de una de sus páginas ocupa su lugar, como en un Split View de pestañas. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Suspender página está ahora para una pestaña fijada o un favorito con la página cargada, en su menú y en la barra de menús. La página de una carpeta dinámica también tiene Recargar página, Duplicar pestaña, Silenciar pestaña y Suspender página en su menú. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Mantén pulsada ⌥ y arrastra una página de un Split View fuera de su fila o mosaico en la barra lateral: sale del Split View y queda donde la sueltes, sola o, si la sueltas en el centro de otra pestaña, pestaña fijada o favorito, como parte de ese elemento. Sin ⌥, el Split View se mueve entero, como antes. Una página de un Split View de favoritos también se puede sacar arrastrando la barra que tiene encima, como una fijada. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Un favorito o un mosaico fijado arrastrado sobre la lista de la barra lateral se puede soltar en el centro de una pestaña o de una pestaña fijada para formar un Split View, como una fila. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ### Correcciones
 - En páginas de vídeo como YouTube e Instagram, los clics ya no se pierden y el vídeo ya no se detiene un momento después de hacer clic. Cuando Zigzag bajaba la frecuencia de fotogramas de una página cargada, la ocultaba un instante, lo que pausaba su vídeo y perdía clics. Una página con un vídeo en reproducción ahora cambia de frecuencia solo cuando el vídeo se detiene, sales de la pestaña o la página se recarga. Esto incluye los vídeos incrustados en una página. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
@@ -27,6 +29,9 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - La barra de comandos dice ahora Fijar Split View y Dejar de fijar Split View cuando estás en un Split View, como la barra de menús. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - ⌘Z deshace ahora Apilar verticalmente y Lado a lado, y también Separar de la pestaña fijada y Separar del favorito. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Una pestaña abierta junto a un mosaico fijado conserva su fila en la barra lateral. Antes salía de la lista hasta que terminaba el Split View. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Un Split View en favoritos o en un mosaico fijado tiene ahora una × por página, como su fila: señala una página y su × libera solo esa página. Antes liberaba todas. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Con la barra lateral plegada a iconos, un Split View en favoritos o en un mosaico fijado apila sus páginas una sobre otra, como allí los Split View de pestañas, y una página arrastrada sobre un mosaico resalta su parte superior o inferior, donde va a quedar. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Varias filas soltadas a la vez en favoritos se deshacen con un solo ⌘Z. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ## [1.1.0] - 2026-12-18
 

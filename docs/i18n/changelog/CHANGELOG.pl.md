@@ -12,6 +12,8 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Następna karta w panelu i Poprzednia karta w panelu działają teraz w przypiętym Split View i w Split View w ulubionych: panel przechodzi przez sąsiednie przypięte karty lub ulubione, a strona, która wychodzi, zostaje przypięta osobno. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Karta upuszczona na stronę obok przypiętego Split View lub Split View w ulubionych dołącza do niego, a upuszczona na środek jednej z jego stron zajmuje jej miejsce, tak jak w Split View z kart. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Uśpij stronę jest teraz dostępne dla przypiętej karty lub ulubionej, której strona jest wczytana, w jej menu i na pasku menu. Strona folderu na żywo ma w menu także Wczytaj stronę ponownie, Duplikuj kartę, Wycisz kartę i Uśpij stronę. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Przytrzymaj ⌥ i przeciągnij jedną stronę Split View z jej wiersza lub kafelka na pasku bocznym: strona opuszcza Split View i trafia tam, gdzie ją upuścisz, osobno albo, upuszczona na środek innej karty, przypiętej karty lub ulubionej, jako jej część. Bez ⌥ Split View przesuwa się w całości, jak dotąd. Stronę Split View z ulubionych można też wyciągnąć za pasek nad nią, tak jak przypiętą. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Ulubioną lub przypięty kafelek przeciągnięte nad listę na pasku bocznym można upuścić na środek karty lub przypiętej karty, aby utworzyć Split View, tak jak wiersz. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ### Naprawiono
 - Na stronach z wideo, takich jak YouTube i Instagram, kliknięcia już nie przepadają, a wideo nie zatrzymuje się na chwilę po kliknięciu. Gdy Zigzag obniżał liczbę klatek obciążonej strony, na moment ją ukrywał, co wstrzymywało wideo i gubiło kliknięcia. Strona odtwarzająca wideo zmienia teraz liczbę klatek dopiero, gdy wideo się zatrzyma, opuścisz kartę lub strona się przeładuje. Dotyczy to także wideo osadzonych na stronie. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
@@ -27,6 +29,9 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Pasek poleceń mówi teraz Przypnij Split View i Odepnij Split View, gdy jesteś w Split View, tak jak pasek menu. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - ⌘Z cofa teraz Jedna nad drugą i Obok siebie, a także Oddziel od przypiętej karty i Oddziel od ulubionej. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Karta otwarta obok przypiętego kafelka zachowuje swój wiersz na pasku bocznym. Wcześniej znikała z listy do końca Split View. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Split View w ulubionych lub na przypiętym kafelku ma teraz × dla każdej strony, tak jak jego wiersz: wskaż stronę, a jej × zwolni tylko tę stronę. Wcześniej zwalniał wszystkie. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Gdy pasek boczny jest zwinięty do ikon, Split View w ulubionych lub na przypiętym kafelku układa strony jedna nad drugą, tak jak Split View kart, a strona przeciągnięta na kafelek podświetla jego górną lub dolną część, do której trafi. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Kilka wierszy upuszczonych naraz na ulubione cofa jedno ⌘Z. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ## [1.1.0] - 2026-12-18
 

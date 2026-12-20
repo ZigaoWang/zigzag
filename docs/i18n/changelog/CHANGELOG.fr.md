@@ -12,6 +12,8 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Onglet suivant dans le volet et Onglet précédent dans le volet fonctionnent maintenant dans une Split View épinglée ou en favori : le volet parcourt les onglets épinglés ou les favoris voisins, et la page qui sort reste épinglée seule. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Un onglet déposé sur la page à côté d’une Split View épinglée ou en favori la rejoint, et un onglet déposé au milieu d’une de ses pages prend sa place, comme dans une Split View d’onglets. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Mettre la page en veille est maintenant disponible pour un onglet épinglé ou un favori dont la page est chargée, dans son menu et dans la barre des menus. La page d’un dossier dynamique a aussi Recharger la page, Dupliquer l’onglet, Couper le son de l’onglet et Mettre la page en veille dans son menu. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Maintenez ⌥ et faites glisser une page d’une Split View hors de sa ligne ou de sa vignette dans la barre latérale : elle quitte la Split View et se pose là où vous la lâchez, seule ou, déposée sur le milieu d’un autre onglet, onglet épinglé ou favori, avec lui. Sans ⌥, la Split View se déplace en entier, comme avant. Une page d’une Split View des favoris peut aussi en être sortie par la barre au-dessus d’elle, comme une page épinglée. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Un favori ou une vignette épinglée glissé sur la liste de la barre latérale peut être déposé sur le milieu d’un onglet ou d’un onglet épinglé pour former une Split View, comme une ligne. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ### Corrections
 - Sur les pages vidéo comme YouTube et Instagram, les clics ne se perdent plus et la vidéo ne s'interrompt plus un instant après un clic. Quand Zigzag baissait la fréquence d'images d'une page chargée, il la masquait brièvement, ce qui mettait sa vidéo en pause et perdait des clics. Une page qui lit une vidéo ne change désormais de fréquence qu'une fois la vidéo arrêtée, l'onglet quitté ou la page rechargée. Cela vaut aussi pour les vidéos intégrées à une page. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
@@ -27,6 +29,9 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - La barre de commandes dit maintenant Épingler la Split View et Désépingler la Split View quand vous êtes dans une Split View, comme la barre des menus. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - ⌘Z annule maintenant Empiler verticalement et Côte à côte, ainsi que Détacher de l’onglet épinglé et Détacher du favori. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Un onglet ouvert à côté d’une vignette épinglée garde sa ligne dans la barre latérale. Il quittait la liste jusqu’à la fin de la Split View. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Une Split View dans les favoris ou sur une vignette épinglée a maintenant un × par page, comme sa ligne : pointez une page et son × décharge cette page seule. Il déchargeait toutes les pages. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Barre latérale repliée en icônes, une Split View des favoris ou d’une vignette épinglée empile ses pages l’une au-dessus de l’autre, comme les Split View d’onglets, et une page glissée sur une vignette en éclaire la partie haute ou basse, là où elle ira. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Plusieurs lignes déposées ensemble sur les favoris s’annulent d’un seul ⌘Z. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ## [1.1.0] - 2026-12-18
 

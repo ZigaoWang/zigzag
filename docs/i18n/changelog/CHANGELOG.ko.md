@@ -12,6 +12,8 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - ‘패널에 다음 탭 표시’와 ‘패널에 이전 탭 표시’를 이제 고정된 Split View와 즐겨찾기의 Split View에서도 쓸 수 있습니다. 패널은 옆에 있는 고정된 탭이나 즐겨찾기를 차례로 보여 주고, 나간 페이지는 따로 고정된 채 남습니다. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - 고정된 Split View나 즐겨찾기의 Split View 옆 페이지에 탭을 놓으면 그 Split View에 들어가고, 페이지 가운데에 놓으면 그 페이지의 자리를 차지합니다. 탭으로 된 Split View와 같습니다. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - 페이지가 로드된 고정된 탭이나 즐겨찾기에서도 이제 메뉴와 메뉴 막대에서 ‘페이지 잠재우기’를 쓸 수 있습니다. 라이브 폴더의 페이지 메뉴에도 ‘페이지 다시 로드’, ‘탭 복제’, ‘탭 음소거’, ‘페이지 잠재우기’가 있습니다. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- ⌥를 누른 채 사이드바에서 Split View의 행이나 타일에 있는 페이지 하나를 드래그해 꺼낼 수 있습니다. 그 페이지는 Split View에서 나와 놓은 자리에 따로 놓이고, 다른 탭, 고정된 탭 또는 즐겨찾기의 가운데에 놓으면 그 항목에 합쳐집니다. ⌥ 없이 드래그하면 이전처럼 Split View 전체가 움직입니다. 즐겨찾기에 있는 Split View의 페이지도 고정된 탭처럼 페이지 위의 막대를 드래그해 꺼낼 수 있습니다. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- 즐겨찾기나 고정된 탭 타일을 사이드바 목록 위로 드래그해 행처럼 탭이나 고정된 탭의 가운데에 놓으면 Split View가 됩니다. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ### 수정 사항
 - YouTube나 Instagram 같은 동영상 페이지에서 클릭이 사라지거나 클릭 후 동영상이 잠깐 멈추지 않습니다. Zigzag가 무거운 페이지의 프레임 속도를 낮출 때 페이지를 잠깐 숨겼고, 그 때문에 동영상이 일시 정지되고 클릭이 사라졌습니다. 이제 동영상을 재생 중인 페이지는 동영상이 멈추거나, 탭을 떠나거나, 페이지를 새로 고칠 때만 프레임 속도가 바뀝니다. 페이지에 삽입된 동영상도 마찬가지입니다. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
@@ -27,6 +29,9 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - Split View에 있을 때 이제 명령 막대도 메뉴 막대처럼 ‘Split View 고정’과 ‘Split View 고정 해제’라고 표시합니다. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - 이제 ⌘Z로 ‘위아래로 쌓기’와 ‘좌우로 나란히’, ‘고정된 탭에서 분리’와 ‘즐겨찾기에서 분리’를 실행 취소할 수 있습니다. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - 고정된 탭 타일 옆에 연 탭이 이제 사이드바에서 자기 행을 유지합니다. 이전에는 Split View가 끝날 때까지 목록에서 사라졌습니다. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- 즐겨찾기나 고정된 탭 타일에 있는 Split View에 이제 행에서처럼 페이지마다 ×가 있습니다. 페이지를 가리키면 그 페이지의 ×가 나타나고 그 페이지만 언로드합니다. 이전에는 모든 페이지를 언로드했습니다. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- 사이드바를 아이콘으로 접었을 때, 즐겨찾기나 고정된 탭 타일에 있는 Split View가 탭의 Split View처럼 페이지를 위아래로 쌓아 보여 줍니다. 페이지를 타일 위로 드래그하면 페이지가 들어갈 위쪽이나 아래쪽 부분이 강조됩니다. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- 여러 행을 한꺼번에 즐겨찾기에 놓은 것을 ⌘Z 한 번으로 실행 취소할 수 있습니다. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ## [1.1.0] - 2026-12-18
 
