@@ -575,6 +575,45 @@ import Testing
         #expect(AddressView.canSave(for: empty))
     }
 
+    /// Pin Tab in a tab's menu, ⌘D and Pin Split View → the Edit menu says Undo Pin Tab, and after unpinning Undo
+    /// Unpin Tab, as before the menus were one.
+    @Test func pinningFromTheMenuIsNamedPinTabInTheEditMenu() throws {
+        try scratch { space, _, _ in
+            let manager = TabManager(spaceID: space)
+            defer { manager.invalidate() }
+            let tabs = (0..<3).map { Tab(url: URL(string: "https://example.com/undo-name/\($0)")!, title: "Page \($0)", spaceID: space) }
+            manager.adopt(tabs, in: space)
+            manager.select(tabs[0])
+            let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 600))
+            defer { controller.window?.close() }
+            let undo = controller.sidebarUndo
+            undo.groupsByEvent = false
+            @MainActor func run(_ title: String, on tab: Tab) throws {
+                let menu = SidebarMenus.itemMenu(for: .tab(tab.id), controller: controller)
+                let item = try #require(menu.items.first { $0.title == title }, "\(title)")
+                undo.beginUndoGrouping()
+                defer { undo.endUndoGrouping() }
+                NSApp.sendAction(try #require(item.action), to: item.target, from: item)
+            }
+            #expect(SavePath.saveName == "Pin Tab" && SavePath.unsaveName == "Unpin Tab")
+            try run("Pin Tab", on: tabs[0])
+            #expect(tabs[0].bookmarkID != nil)
+            #expect(undo.undoActionName == "Pin Tab" && undo.undoMenuItemTitle == "Undo Pin Tab")
+            try run("Unpin Tab", on: tabs[0])
+            #expect(tabs[0].bookmarkID == nil && undo.undoActionName == "Unpin Tab")
+            // ⌘D.
+            manager.select(tabs[0])
+            undo.beginUndoGrouping()
+            controller.toggleBookmark(nil)
+            undo.endUndoGrouping()
+            #expect(tabs[0].bookmarkID != nil && undo.undoActionName == "Pin Tab")
+            // A split from its menu.
+            manager.makeSplit(tabs[1], with: tabs[2])
+            try run("Pin Split View", on: tabs[1])
+            #expect(tabs[1].bookmarkID != nil && tabs[2].bookmarkID != nil && undo.undoActionName == "Pin Tab")
+        }
+    }
+
     /// A new tab's empty page pins and becomes a favorite like any tab. Kept, it has the empty tab's address; opened
     /// from its pin it's an empty tab with no address, not away from its pin; unpinned, an empty tab again.
     @Test func anEmptyTabPinsAndOpensAsAnEmptyTab() throws {
