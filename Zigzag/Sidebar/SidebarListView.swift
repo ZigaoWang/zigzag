@@ -668,6 +668,41 @@ final class SidebarListView: NSView {
         }
     }
 
+    /// Folded: what comes between the column's tiles or buttons above and the first row. It's the list's own, so each
+    /// space's list has it as it lands, mid-swipe too.
+    enum FoldedLead: Equatable {
+        case none
+        /// A section's break.
+        case gap
+        /// A section's break with a hairline in it, under the favorites.
+        case line
+    }
+    var foldedLead = FoldedLead.none {
+        didSet {
+            guard foldedLead != oldValue else { return }
+            reload(animated: false)
+        }
+    }
+    /// The hairline under the favorites, between them and the pinned pages or the tabs.
+    private let leadLine = ColorView(color: Tokens.Color.separator)
+
+    /// Room above the first row: none when the Tabs label's line comes first, which has its own.
+    private var leadHeight: CGFloat {
+        guard iconOnly, foldedLead != .none, firstRow != .separator else { return 0 }
+        return Tokens.Sidebar.foldedBreak - rowGap
+    }
+
+    private func placeLeadLine() {
+        let shows = leadHeight > 0 && foldedLead == .line && firstRow != .newTab && firstRow != nil
+        if leadLine.superview !== self { addSubview(leadLine) }
+        leadLine.isHidden = !shows
+        guard shows else { return }
+        // Half a section's gap under the tile above, as the Tabs label's line.
+        leadLine.frame = backingAlignedRect(NSRect(x: Tokens.Space.x1, y: Tokens.Sidebar.sectionGap / 2 - rowGap,
+                                                   width: max(0, bounds.width - Tokens.Space.x2), height: Tokens.Metric.hairline),
+                                            options: .alignAllEdgesNearest)
+    }
+
     private func dress(_ view: NSView, for item: SidebarItem) {
         (view as? SidebarRowView)?.iconOnly = iconOnly
         if let row = view as? SidebarRowView {
@@ -699,7 +734,7 @@ final class SidebarListView: NSView {
 
     /// Frames for a list of items stacked top to bottom.
     private func frames(for items: [SidebarItem]) -> [(SidebarItem, NSRect)] {
-        var y: CGFloat = 0
+        var y = leadHeight
         var result: [(SidebarItem, NSRect)] = []
         for item in items {
             let h = height(of: item)
@@ -740,6 +775,7 @@ final class SidebarListView: NSView {
     private func apply(items displayed: [SidebarItem], animated: Bool) {
         madeThisTurn = 0
         let layout = frames(for: displayed)
+        placeLeadLine()
         let visible = Set(displayed)
         shownLayout = layout
         shownFrames = Dictionary(layout, uniquingKeysWith: { a, _ in a })
@@ -1197,6 +1233,7 @@ final class SidebarListView: NSView {
         super.resizeSubviews(withOldSize: oldSize)
         guard oldSize.width != bounds.width else { return }
         let layout = frames(for: items)
+        placeLeadLine()
         // `pinHeader` places the space name; when scrolled it lives in the scroll view, not at the list's frame.
         for (item, frame) in layout where item != .header {
             if let view = rows[item], view !== drag?.view { view.frame = frame }
