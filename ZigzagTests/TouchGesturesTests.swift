@@ -250,13 +250,13 @@ struct TouchGesturesTests {
         #expect(!FavoriteTile.showsClose(open: true, hovered: true, numbered: true, placeholder: false))
         let tile = FavoriteTile(bookmark: Bookmark(url: URL(string: "https://example.com/")!, title: "E"))
         tile.frame = NSRect(x: 0, y: 0, width: 60, height: Tokens.Sidebar.favoriteHeight)
-        tile.touchTapped()
+        tile.touchTapped(at: NSPoint(x: 10, y: 10))
         #expect(tile.touchRevealed && TouchReveal.isRevealed(tile))
         // A finger landing elsewhere puts it away, as for a row.
         TouchReveal.touchLanded(mouse(.leftMouseDown, at: NSPoint(x: 400, y: 400)))
         #expect(!tile.touchRevealed)
         // The pointer coming over it: hover takes over.
-        tile.touchTapped()
+        tile.touchTapped(at: NSPoint(x: 10, y: 10))
         tile.mouseEntered(with: NSEvent.enterExitEvent(with: .mouseEntered, location: NSPoint(x: 10, y: 10), modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil, eventNumber: 0, trackingNumber: 0, userData: nil)!)
         #expect(!tile.touchRevealed)
         TouchReveal.finish()

@@ -265,6 +265,48 @@ struct SidebarIconsTests {
         }
     }
 
+    /// Folded, a row carried onto another's middle lights the upper or the lower part, where its pages would stack,
+    /// and the side it takes is read along the stack.
+    @Test func theDropPartFollowsTheStack() throws {
+        try with(["addressBarPlace": "off"]) {
+            try window { controller, tabs in
+                fold(controller)
+                let list = controller.sidebar.list
+                let side = Tokens.Sidebar.foldedTile
+                let extra = controller.tabManager.newTab(url: URL(string: "about:blank"), spaceID: tabs[2].spaceID, title: "More")
+                list.reload(animated: false)
+                list.layoutSubtreeIfNeeded()
+                let target = try #require(list.row(for: tabs[2]) as? TabRowView)
+                for after in [false, true] {
+                    #expect(list.debugOfferSplit(.tab(extra.id), onto: .tab(tabs[2].id), onRight: after))
+                    target.layoutSubtreeIfNeeded()
+                    let lit = target.debugDropFrame
+                    #expect(lit.width == side - Tokens.Metric.dropInset * 2 && lit.height < side * 0.6, "a part across the tile, not a side of it")
+                    #expect((lit.midY > target.bounds.midY) == after, "the \(after ? "lower" : "upper") part")
+                }
+                list.debugOfferSplit(nil, onto: nil, onRight: false)
+                // A real drag over the row's middle: above its middle line it would come first, below it after.
+                let window = try #require(controller.window)
+                window.orderFrontRegardless()
+                let row = try #require(list.row(for: extra) as? InteractiveView)
+                let start = row.convert(NSPoint(x: row.bounds.midX, y: row.bounds.midY), to: nil)
+                let down = try #require(NSEvent.mouseEvent(with: .leftMouseDown, location: start, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                           windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+                let finger = TouchCarry()
+                TouchCarry.starting = finger
+                defer { TouchCarry.starting = nil }
+                #expect(row.onDragStart?(down) == true)
+                finger.move(to: start)
+                for after in [true, false] {
+                    finger.move(to: target.convert(NSPoint(x: target.bounds.midX, y: target.bounds.midY + (after ? 3 : -3)), to: nil))
+                    #expect(list.debugSplitCandidate == SidebarListView.SplitDrop(id: tabs[2].id, onRight: after),
+                            "read along the stack: \(after ? "below" : "above") the middle")
+                }
+                finger.cancel()
+            }
+        }
+    }
+
     @Test func aMiddleClickOnATabsTileClosesIt() throws {
         try with(["addressBarPlace": "off"]) {
             try window { controller, tabs in

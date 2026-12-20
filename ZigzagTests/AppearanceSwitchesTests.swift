@@ -269,7 +269,7 @@ struct AppearanceSwitchesTests {
             let menu = try #require(grid.onMenu?(marks[0]))
             let pinnedMenu = SidebarMenus.itemMenu(for: .pinned((marks[0]).id), controller: controller)
             #expect(menu.items.map(\.title) == pinnedMenu.items.map(\.title))
-            grid.onClose?(marks[0])
+            grid.onClosePage?(marks[0])
             #expect(controller.tabManager.bookmarkTab(for: marks[0].id) == nil)
             #expect(Library.shared.bookmark(marks[0].id) != nil)
         }
