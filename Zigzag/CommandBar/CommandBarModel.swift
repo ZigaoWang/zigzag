@@ -382,8 +382,8 @@ enum CommandRanker {
         /// The page is on the web, so Site Controls has choices for it.
         var isWebPage = false
         var isPinned = false
-        /// Pin and unpin act on the whole group (#209).
-        var isGroup = false
+        /// What pin and unpin act on: the page, its split, or its whole group (#209).
+        var whole = TabManager.ItemWhole.page
         var isFavorite = false
         var inSplit = false
         /// Another tab, the last one you were on, can open beside this one.
@@ -415,17 +415,18 @@ enum CommandRanker {
     static func contextActions(_ c: Context) -> [Action] {
         var list: [Action] = []
         if !c.isPrivate {
-            // One verb: Save. A group of tabs saves as one pinned folder, so the command says so. A kept page gets
-            // its way back to the tabs, named as its menu names it.
+            // One verb: Save. Named as the page's menu names it: Pin Tab, Pin Split View or Pin Group, and a
+            // kept page's way back to the tabs.
+            let words = SidebarMenus.ItemWords(place: c.isFavorite ? .favorites : c.isPinned ? .pinned : .tabs, whole: c.whole)
+            let across = words.move(to: words.across)
             if c.isPinned || c.isFavorite {
-                list.append(Action(id: "unpin", title: c.isFavorite ? String(localized: "Move to Tabs", comment: "Menu bar item: moves the favorite back to the tabs.")
-                                   : c.isGroup ? String(localized: "Unpin Group", comment: "A command in the command bar, named as in the menu bar: takes the pinned group out of Pinned.")
-                                   : String(localized: "Unpin Tab", comment: "A command in the command bar, named as in the menu bar: takes a pinned page out of Pinned."),
-                                   keywords: ["save", "unsave", "unpin", "pin", "tab", "group", "remove"], symbol: "star.slash"))
+                if let across {
+                    list.append(Action(id: "unpin", title: across.title, keywords: ["save", "unsave", "unpin", "pin", "tab", "group", "remove"], symbol: across.symbol))
+                }
             } else if c.canPin {
-                list.append(Action(id: "pin", title: c.isGroup ? String(localized: "Pin Group", comment: "A command in the command bar, named as in the menu bar: pins the group of tabs as one folder.")
-                                   : String(localized: "Pin Tab", comment: "A command in the command bar, named as in the menu bar: pins the page into Pinned."),
-                                   keywords: ["save", "pin", "tab", "group", "keep", "bookmark"], symbol: "star"))
+                if let across {
+                    list.append(Action(id: "pin", title: across.title, keywords: ["save", "pin", "tab", "group", "keep", "bookmark"], symbol: across.symbol))
+                }
                 list.append(Action(id: "pin-to-folder", title: String(localized: "Pin Tab to Folder…", comment: "A command in the command bar, named as in the menu bar: pins the page, asking which folder of the space it goes in."),
                                    keywords: ["save", "folder", "pin", "tab", "file"], symbol: "folder.badge.plus"))
             }
@@ -575,7 +576,7 @@ enum CommandRanker {
         c.pageSizes = PageSizes.all
         c.isFavorite = tab.isFavorite
         c.isPinned = tab.bookmarkID != nil && !tab.isFavorite
-        c.isGroup = c.isPinned ? tab.bookmarkID.flatMap(Library.shared.pinnedGroup(containing:)) != nil : manager.pinsGroup(tab)
+        c.whole = manager.whole(of: .tab(tab.id))
         c.inSplit = manager.split(for: tab) != nil
         c.canSplitWithRecent = splitPartner(for: tab, in: manager) != nil
         c.canMove = tab.bookmarkID == nil && tab.url != nil
