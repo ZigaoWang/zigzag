@@ -23,12 +23,9 @@ protocol SidebarListDelegate: AnyObject {
     func listPinGroup(_ id: UUID, at index: Int, in spaceID: UUID, folder: UUID?)
     func listAddToGroup(_ tabs: [Tab], group: UUID)
     func listRenameFolder(_ id: UUID, to name: String)
-    /// Puts a pinned page at the end of a folder, or takes it out of any (nil).
-    func listSetFolder(of bookmarkID: UUID, to folderID: UUID?)
     /// Runs several of these as one change: one ⌘Z takes it all back, and redo does it all again.
     func listAsOne(_ name: String, _ body: @escaping () -> Void)
-    func listMoveBookmark(_ id: UUID, to index: Int, in spaceID: UUID, folder: UUID?)
-    /// A pinned page or folder dropped where the drag resolved. The drop carries the whole place: the parent, the page
+    /// A folder dropped where the drag resolved. The drop carries the whole place: the parent, the page
     /// index and the rows on either side of the gap the line showed. One change, one ⌘Z, and nothing at all when the
     /// drop leaves the rows as they were.
     func listMovePinned(_ item: SidebarItem, to drop: SidebarDrop, in spaceID: UUID)
@@ -57,11 +54,9 @@ protocol SidebarListDelegate: AnyObject {
     func listDragEnded()
     /// The drop has been handled, whatever it did.
     func listDropFinished()
-    /// Nested tabs move with it; `nesting` is the new parent tab, `grouping` the tab group.
-    func listMove(_ tab: Tab, to index: Int, in spaceID: UUID, nesting: TabManager.Nesting, grouping: TabManager.Grouping)
-    func listBookmark(_ tab: Tab, at index: Int, in spaceID: UUID)
-    /// `parent`: the new parent among nested tabs; `group`: the target tab group.
-    func listUnbookmark(_ bookmarkID: UUID, to index: Int, under parent: UUID?, group: UUID?)
+    /// A row's item, its split or group whole, let go in a place: among the tabs, the pinned pages or a folder's, or
+    /// on a space's dot (`BrowserWindowController.move`).
+    func listMove(_ page: TabManager.RowPage, to place: TabManager.ItemPlace, folder: UUID?, at landing: TabManager.ItemLanding)
     /// Folds away, or shows again, the tabs nested under a tab.
     func listSetNestedTabsCollapsed(_ tab: Tab, _ collapsed: Bool)
     /// While dragging, hovering a space's dot opens that space so the tab can be dropped into place.
@@ -73,7 +68,6 @@ protocol SidebarListDelegate: AnyObject {
     func listMoveToWindow(_ tabs: [Tab], controller: BrowserWindowController, index: Int) -> Bool
     /// A pinned page dropped into another window's sidebar at a point on screen. Returns the row it landed as.
     func listMovePinnedToWindow(_ bookmarkID: UUID, controller: BrowserWindowController, to drop: SidebarDrop?, at screenPoint: NSPoint) -> NSView?
-    func listMoveBookmark(_ id: UUID, to index: Int, in spaceID: UUID)
     /// A tab or bookmark dragged over the favorites grid (nil: it's not over this window). Returns true while it's
     /// over the grid.
     func listDragOverFavorites(at windowPoint: NSPoint?, carrying: TabManager.RowPage?) -> Bool
@@ -110,9 +104,9 @@ extension SidebarListDelegate {
         for item in items {
             switch item {
             case .tab(let id):
-                if let tab = tabManager.tab(with: id), tab.spaceID != spaceID { listMove(tab, to: Int.max, in: spaceID) }
+                if let tab = tabManager.tab(with: id), tab.spaceID != spaceID { listMove(.tab(id), to: .tabs, folder: nil, at: TabManager.ItemLanding(space: spaceID, index: Int.max)) }
             case .bookmark(let id):
-                if Library.shared.spaceID(ofBookmark: id) != spaceID { listMoveBookmark(id, to: Int.max, in: spaceID) }
+                if Library.shared.spaceID(ofBookmark: id) != spaceID { listMove(.pinned(id), to: .pinned, folder: nil, at: TabManager.ItemLanding(space: spaceID)) }
             case .folder(let id):
                 if !Library.shared.folders(in: spaceID).contains(where: { $0.id == id }) {
                     listMoveFolder(id, to: Int.max, in: spaceID, parent: nil)
@@ -121,8 +115,11 @@ extension SidebarListDelegate {
             }
         }
     }
-    func listMove(_ tab: Tab, to index: Int, in spaceID: UUID) { listMove(tab, to: index, in: spaceID, nesting: .fit, grouping: .fit) }
-    func listUnbookmark(_ bookmarkID: UUID, to index: Int) { listUnbookmark(bookmarkID, to: index, under: nil, group: nil) }
+    /// Without a window to move pages between places, a pinned row still moves among the pinned rows.
+    func listMove(_ page: TabManager.RowPage, to place: TabManager.ItemPlace, folder: UUID?, at landing: TabManager.ItemLanding) {
+        guard case .pinned(let id) = page, let gap = landing.gap, let space = landing.space else { return }
+        listMovePinned(.bookmark(id), to: gap, in: space)
+    }
     func listMenu(for item: SidebarItem, page: Tab?) -> NSMenu? { listMenu(for: item) }
     func listShowProfiles() {}
     func listHoverFolder(_ id: UUID?, row: NSView?) {}
@@ -3824,9 +3821,9 @@ final class SidebarListView: NSView {
                 for item in drag.together {
                     switch item {
                     case .tab(let id):
-                        if let tab = manager.tab(with: id), tab.spaceID != space { delegate?.listMove(tab, to: drag.together.count == 1 ? 0 : Int.max, in: space) }
+                        if let tab = manager.tab(with: id), tab.spaceID != space { delegate?.listMove(.tab(id), to: .tabs, folder: nil, at: TabManager.ItemLanding(space: space, index: 0)) }
                     case .bookmark(let id):
-                        if Library.shared.spaceID(ofBookmark: id) != space { delegate?.listMoveBookmark(id, to: Int.max, in: space) }
+                        if Library.shared.spaceID(ofBookmark: id) != space { delegate?.listMove(.pinned(id), to: .pinned, folder: nil, at: TabManager.ItemLanding(space: space)) }
                     case .folder(let id):
                         if !Library.shared.folders(in: space).contains(where: { $0.id == id }) { delegate?.listMoveFolder(id, to: Int.max, in: space, parent: nil) }
                     case .tabGroup(let id):
@@ -3902,27 +3899,21 @@ final class SidebarListView: NSView {
                 landing = groupTabs.first?.bookmarkID.flatMap(Library.shared.pinnedGroup(containing:)).flatMap { madeRow(.folder($0.id)) }
                 return
             case (.tab, .tabs):
-                if let tab { delegate?.listMove(tab, to: listIndex, in: space, nesting: .under(gapParent), grouping: .into(gapGroup)) }
+                if let tab {
+                    delegate?.listMove(.tab(tab.id), to: .tabs, folder: nil,
+                                       at: TabManager.ItemLanding(space: space, index: listIndex, nesting: .under(gapParent), grouping: .into(gapGroup)))
+                }
             case (.tab, .bookmarks):
+                // Among a folder's pages: into that folder.
                 if let tab, let pinned {
-                    let index = pinned.index
-                    delegate?.listAsOne(SavePath.saveName) { [weak self] in
-                        if tab.spaceID != space { self?.delegate?.listMove(tab, to: 0, in: space) }
-                        self?.delegate?.listBookmark(tab, at: index, in: space)
-                        // Among a folder's pages: into that folder.
-                        if let folder = pinned.folder, let bookmarkID = tab.bookmarkID {
-                            self?.delegate?.listMoveBookmark(bookmarkID, to: index, in: space, folder: folder)
-                        }
-                    }
+                    delegate?.listMove(.tab(tab.id), to: pinned.folder == nil ? .pinned : .folder, folder: pinned.folder,
+                                       at: TabManager.ItemLanding(space: space, index: pinned.index, alone: true))
                 }
             case (.bookmark(let id), .bookmarks):
                 guard let pinned else { break }
-                if drag.originSpace == space {
-                    // One place, one change: the place transaction moves the pages and every folder's place together.
-                    delegate?.listMovePinned(.bookmark(id), to: pinned, in: space)
-                } else {
-                    delegate?.listMoveBookmark(id, to: pinned.index, in: space, folder: pinned.folder)
-                }
+                // In its own space the gap is one place transaction: the pages and every folder's place together.
+                delegate?.listMove(.pinned(id), to: pinned.folder == nil ? .pinned : .folder, folder: pinned.folder,
+                                   at: TabManager.ItemLanding(space: space, index: pinned.index, gap: drag.originSpace == space ? pinned : nil))
                 landing = row(forBookmark: id)
             case (.folder(let id), .bookmarks):
                 guard let pinned else { break }
@@ -3933,7 +3924,8 @@ final class SidebarListView: NSView {
                 }
                 landing = rows[.folder(id)]
             case (.bookmark(let id), .tabs):
-                delegate?.listUnbookmark(id, to: listIndex, under: gapParent, group: gapGroup)
+                delegate?.listMove(.pinned(id), to: .tabs, folder: nil,
+                                   at: TabManager.ItemLanding(space: space, index: listIndex, nesting: .under(gapParent), grouping: .into(gapGroup)))
                 let tabs = manager.tabs(in: space)
                 landing = tabs.indices.contains(listIndex) ? row(for: tabs[listIndex]) : nil
             default:
@@ -3969,12 +3961,11 @@ final class SidebarListView: NSView {
         guard let manager else { return nil }
         switch item {
         case .bookmark(let id):
-            if Library.shared.spaceID(ofBookmark: id) != space { delegate?.listMoveBookmark(id, to: Int.max, in: space) }
+            if Library.shared.spaceID(ofBookmark: id) != space { delegate?.listMove(.pinned(id), to: .pinned, folder: nil, at: TabManager.ItemLanding(space: space)) }
             return id
         case .tab(let id):
             guard let tab = manager.tab(with: id) else { return nil }
-            if tab.spaceID != space { delegate?.listMove(tab, to: 0, in: space) }
-            if tab.bookmarkID == nil { delegate?.listBookmark(tab, at: Int.max, in: space) }
+            if tab.bookmarkID == nil { delegate?.listMove(.tab(id), to: .pinned, folder: nil, at: TabManager.ItemLanding(space: space, index: Int.max, alone: true)) }
             return tab.bookmarkID
         default:
             return nil
@@ -4003,7 +3994,7 @@ final class SidebarListView: NSView {
                     guard let id = pin(item, in: space) else { continue }
                     let rest = Library.shared.bookmarks(in: space).map(\.id).filter { $0 != id }
                     let at = rest.firstIndex(of: neighbor).map { after ? $0 + 1 : $0 } ?? rest.count
-                    delegate?.listMoveBookmark(id, to: at, in: space, folder: folder)
+                    delegate?.listMove(.pinned(id), to: folder == nil ? .pinned : .folder, folder: folder, at: TabManager.ItemLanding(space: space, index: at))
                     neighbor = id
                 }
             }
@@ -4025,12 +4016,13 @@ final class SidebarListView: NSView {
                         let nodes = manager.treeNodes(in: space).filter { $0.id != tab.id }
                         let at = neighbor.flatMap { n in rest.firstIndex { $0 === n } }
                             .map { after ? TabTree.subtreeEnd(at: $0, in: nodes) : $0 } ?? rest.count
-                        delegate?.listMove(tab, to: at, in: space, nesting: .under(neighbor?.parentID), grouping: .into(group))
+                        delegate?.listMove(.tab(id), to: .tabs, folder: nil,
+                                           at: TabManager.ItemLanding(space: space, index: at, nesting: .under(neighbor?.parentID), grouping: .into(group)))
                         neighbor = tab
                     case .bookmark(let id):
                         let at = neighbor.flatMap { n in tabs.firstIndex { $0 === n } }.map { after ? $0 + 1 : $0 } ?? tabs.count
                         rows.removeValue(forKey: .bookmark(id))?.removeFromSuperview()
-                        delegate?.listUnbookmark(id, to: at, under: nil, group: group)
+                        delegate?.listMove(.pinned(id), to: .tabs, folder: nil, at: TabManager.ItemLanding(space: space, index: at, grouping: .into(group)))
                         let now = manager.tabs(in: space)
                         neighbor = now.indices.contains(at) ? now[at] : neighbor
                     default:

@@ -587,11 +587,11 @@ extension BrowserWindowController: NSMenuItemValidation {
     func toggleSavedState(of tab: Tab) -> Bool {
         guard !tabManager.isPrivate else { return false }
         guard let bookmarkID = tab.bookmarkID else { return saveFromPageMenu(tab) }
-        if tab.isFavorite {
-            unfavoriteWithUndo(bookmarkID, to: 0)
+        let favorite = tab.isFavorite
+        move(.pinned(bookmarkID), to: .tabs)
+        if favorite {
             Toast.show(String(localized: "Moved to Tabs", comment: "Toast after a favorite moves back to the tabs."), symbol: "star.slash", in: self)
         } else {
-            unbookmarkWithUndo(bookmarkID, to: 0)
             Toast.show(String(localized: "Unpinned", comment: "Toast after a pinned page is taken out of Pinned, back among the tabs."), symbol: "star.slash", in: self)
         }
         refreshSavedState(of: tab)
@@ -616,7 +616,7 @@ extension BrowserWindowController: NSMenuItemValidation {
         guard request == .picker else {
             // A tab in a group saves as the group, as it has since #325: one folder, one undo.
             if tab.bookmarkID == nil, tabManager.pinsGroup(tab) {
-                bookmarkWithUndo(tab, at: index, in: tab.spaceID)
+                move(.tab(tab.id), to: .pinned, at: TabManager.ItemLanding(index: index))
                 showPinnedToast(for: tab)
                 refreshSavedState(of: tab)
                 done?()
@@ -787,7 +787,7 @@ extension BrowserWindowController: NSMenuItemValidation {
     @objc func addToFavorites(_ sender: Any?) {
         // Favorites are shared by every window: a private one adds none, pinned or not.
         guard let tab = selectedTab, !tab.isFavorite, !tabManager.isPrivate, tabManager.canPin(tab, keepingGroup: false) else { return }
-        favoriteWithUndo(tab)
+        move(.tab(tab.id), to: .favorites)
         Toast.show(String(localized: "Added to Favorites", comment: "Toast after the tab is added to Favorites."), symbol: "heart.fill", in: self)
     }
 

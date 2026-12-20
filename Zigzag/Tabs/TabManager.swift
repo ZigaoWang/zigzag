@@ -2172,6 +2172,24 @@ final class TabManager {
         case tabs, pinned, folder, favorites
     }
 
+    /// Where a moved item lands in the place it goes to. Nothing set: that place's end (the tabs' top), in the space
+    /// the item is in.
+    struct ItemLanding {
+        var space: UUID?
+        /// Its place among the tabs, the pinned pages or the favorites' tiles; with `asTile`, a slot among the pinned
+        /// tiles.
+        var index: Int?
+        /// Pinned in no folder: it lands as a tile.
+        var asTile = false
+        /// Among the tabs: the tab it goes under and the group it joins.
+        var nesting: Nesting = .fit
+        var grouping: Grouping = .fit
+        /// The pinned gap the list resolved, with the rows on either side of it.
+        var gap: SidebarDrop?
+        /// A tab comes alone, out of its group of tabs.
+        var alone = false
+    }
+
     /// What an item can be asked to do. Its menu lists exactly these, and `abilities(of:among:)` alone decides them.
     enum ItemAbility: Hashable {
         /// A kept page that wandered off its address: back to it, keep where it is now, or let that page go as a tab.

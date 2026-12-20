@@ -259,9 +259,9 @@ extension BrowserWindowController {
             switch place.section {
             case .bookmarks:
                 let index = was.map { place.index > $0 ? place.index - 1 : place.index } ?? place.index
-                listMoveBookmark(id, to: index, in: space, folder: place.folder)
+                move(.pinned(id), to: place.folder == nil ? .pinned : .folder, folder: place.folder, at: TabManager.ItemLanding(space: space, index: index))
             case .tabs:
-                listUnbookmark(id, to: place.index)
+                move(.pinned(id), to: .tabs, at: TabManager.ItemLanding(space: space, index: place.index))
             }
         }
     }
@@ -321,61 +321,129 @@ extension BrowserWindowController {
 
     static var changeIconName: String { String(localized: "Change Icon", comment: "Undo action name, shown in the Edit menu as Undo Change Icon.") }
 
-    // MARK: Favorites
+    // MARK: Moving an item
 
-    /// A tab (and a split's other half) into the favorites at a tile's place (nil: the end).
-    func favoriteWithUndo(_ tab: Tab, at index: Int? = nil) {
-        guard tabManager.canPin(tab, keepingGroup: false) else { return }
-        pageChange(String(localized: "Add to Favorites", comment: "Undo action name, shown in the Edit menu as Undo Add to Favorites.")) { [tabManager] in tabManager.favoriteTab(tab, at: index) }
-    }
-
-    /// A pinned page (its split whole, open or not) into the favorites at a tile's place (nil: the end).
-    func favoriteKeptWithUndo(_ id: UUID, at index: Int? = nil) {
-        guard !tabManager.isPrivate else { return }
-        pageChange(String(localized: "Add to Favorites", comment: "Undo action name, shown in the Edit menu as Undo Add to Favorites.")) { [tabManager] in tabManager.favoriteBookmark(id, at: index) }
-    }
-
-    /// A favorite (its split whole) down into a space's Pinned (nil: the space you're in), at a place in its list
-    /// (nil: the end) and in a folder.
-    func pinFavoriteWithUndo(_ id: UUID, in spaceID: UUID? = nil, at index: Int? = nil, folder: UUID? = nil) {
-        guard !tabManager.isPrivate else { return }
-        let space = spaceID ?? tabManager.currentSpaceID
-        pageChange(SavePath.saveName) {
-            let at = index ?? Library.shared.bookmarks(in: space).count
-            Library.shared.pinFavorite(id, in: space, at: at)
-            if let folder { Library.shared.moveBookmark(id, to: at, in: space, folder: .some(folder)) }
-            Library.shared.landedAmongRows(id, wasTile: false)
+    /// An item, its split or group whole, to a place (`folder`: which one, for `.folder`) or to another spot in the
+    /// place it's in. The one move behind the menus, the keys and every drop: `landing` is where a drop put it, nil
+    /// for a menu's item. One ⌘Z.
+    func move(_ page: TabManager.RowPage, to place: TabManager.ItemPlace, folder: UUID? = nil, at landing: TabManager.ItemLanding? = nil) {
+        guard let from = tabManager.place(of: page), from != place || place == .folder || landing != nil else { return }
+        // Kept pages are every window's: a private one only moves its tabs among themselves.
+        guard !tabManager.isPrivate || (from == .tabs && place == .tabs) else { return }
+        let at = landing ?? TabManager.ItemLanding()
+        switch (tabManager.resolved(page), place) {
+        case (.tab(let id), .tabs):
+            guard let tab = tabManager.tab(with: id) else { return }
+            moveWithUndo(tab, to: at.index ?? 0, in: at.space ?? tab.spaceID, nesting: at.nesting, grouping: at.grouping)
+        case (.tab(let id), .pinned), (.tab(let id), .folder):
+            if let tab = tabManager.tab(with: id) { pin(tab, in: place == .folder ? folder : nil, at) }
+        case (.tab(let id), .favorites):
+            guard let tab = tabManager.tab(with: id) else { return }
+            pageChange(Self.favoriteName) { [tabManager] in tabManager.favoriteTab(tab, at: at.index) }
+        case (.pinned(let id), .tabs):
+            unkeep(id, from: from, at)
+        case (.pinned(let id), .favorites):
+            guard from == .favorites else {
+                pageChange(Self.favoriteName) { [tabManager] in tabManager.favoriteBookmark(id, at: at.index) }
+                return
+            }
+            guard let index = at.index else { return }
+            pageChange(String(localized: "Move Favorite", comment: "Undo action name, shown in the Edit menu as Undo Move Favorite.")) { Library.shared.moveFavorite(id, to: index) }
+        case (.pinned(let id), .pinned), (.pinned(let id), .folder):
+            let into = place == .folder ? folder : nil
+            if from == .favorites { pinFavorite(id, in: into, at) } else { movePinned(id, in: into, at) }
         }
     }
 
-    /// A kept page (its split or group whole) back among the tabs, at the top.
-    func moveKeptToTabs(_ id: UUID) {
-        if Library.shared.isFavorite(id) { unfavoriteWithUndo(id, to: 0) } else { unbookmarkWithUndo(id, to: 0) }
+    private static var favoriteName: String { String(localized: "Add to Favorites", comment: "Undo action name, shown in the Edit menu as Undo Add to Favorites.") }
+
+    /// A tab (its split whole, and its group of tabs unless it comes alone) pinned: in its space or the one it's let go
+    /// in, at a place among the pinned pages or the tiles, in a folder.
+    private func pin(_ tab: Tab, in folder: UUID?, _ at: TabManager.ItemLanding) {
+        let space = at.space ?? tab.spaceID
+        Tutorial.complete("pin")
+        let name = !at.alone && tabManager.pinsGroup(tab) ? String(localized: "Pin Group", comment: "Undo action name, shown in the Edit menu as Undo Pin Group.") : SavePath.saveName
+        confirmProfileCrossing(tabManager.panes(of: tab), to: space) { [weak self] in
+            self?.pageChange(name) {
+                guard let self else { return }
+                if tab.spaceID != space { self.moveNow(tab, to: 0, in: space, nesting: .fit, grouping: .fit) }
+                let index = at.asTile ? self.pinnedIndex(forTile: at.index, moving: []) : at.index
+                self.tabManager.bookmarkTab(tab, at: index, in: space, keepingGroup: !at.alone)
+                guard let mark = tab.bookmarkID else { return }
+                if let gap = at.gap, gap.folder != nil {
+                    // The one place transaction puts it in the folder and the folders beside it in their order.
+                    _ = Library.shared.movePinned(.bookmark(mark), to: gap, in: space)
+                } else if let folder {
+                    if let index { Library.shared.moveBookmark(mark, to: index, in: space, folder: .some(folder)) } else { Library.shared.setFolder(of: mark, to: folder) }
+                }
+                if at.asTile { Library.shared.showAsTile(true, [mark]) }
+            }
+        }
     }
 
-    /// An item, its split or group whole, to another place (`folder`: which one, for `.folder`): the one move behind
-    /// the menus. One ⌘Z.
-    func move(_ page: TabManager.RowPage, to place: TabManager.ItemPlace, folder: UUID? = nil) {
-        guard !tabManager.isPrivate, let from = tabManager.place(of: page), from != place || place == .folder else { return }
-        switch (tabManager.resolved(page), place) {
-        case (.tab, .tabs):
-            break
-        case (.tab(let id), .pinned), (.tab(let id), .folder):
-            guard let tab = tabManager.tab(with: id) else { return }
-            guard place == .folder else { bookmarkWithUndo(tab, at: nil, in: tab.spaceID); return }
-            pageChange(SavePath.saveName) { [self] in
-                bookmarkWithUndo(tab, at: nil, in: tab.spaceID)
-                if let mark = tab.bookmarkID { listSetFolder(of: mark, to: folder) }
+    /// A kept item back among the tabs: a favorite's in the space you're in, a pinned one's in its own space or the
+    /// one it's let go in.
+    private func unkeep(_ id: UUID, from: TabManager.ItemPlace, _ at: TabManager.ItemLanding) {
+        let under: UUID? = if case .under(let parent) = at.nesting { parent } else { nil }
+        let group: UUID? = if case .into(let group) = at.grouping { group } else { nil }
+        guard from != .favorites else {
+            pageChange(String(localized: "Move to Tabs", comment: "Undo action name, shown in the Edit menu as Undo Move to Tabs.")) { [tabManager] in
+                tabManager.unbookmark(id, toIndex: at.index ?? 0, in: at.space, under: under, group: group)
             }
-        case (.tab(let id), .favorites):
-            if let tab = tabManager.tab(with: id) { favoriteWithUndo(tab) }
-        case (.pinned(let id), .tabs):
-            moveKeptToTabs(id)
-        case (.pinned(let id), .favorites):
-            favoriteKeptWithUndo(id)
-        case (.pinned(let id), .pinned), (.pinned(let id), .folder):
-            let into = place == .folder ? folder : nil
-            if from == .favorites { pinFavoriteWithUndo(id, folder: into) } else { listSetFolder(of: id, to: into) }
+            return
+        }
+        let home = Library.shared.spaceID(ofBookmark: id)
+        let space = at.space ?? home ?? tabManager.currentSpaceID
+        confirmProfileCrossing(pinned: id, to: space) { [weak self, tabManager] in
+            // In its own space only pinned pages go, and ⌘Z puts back just those, whatever else changed since.
+            self?.pageChange(SavePath.unsaveName, puttingBack: home == space) {
+                // From another space: into this one first, so it comes down among the tabs you're looking at.
+                if home != space { Library.shared.moveBookmark(id, to: Int.max, in: space) }
+                tabManager.unbookmark(id, toIndex: at.index ?? 0, under: under, group: group)
+            }
+        }
+    }
+
+    /// A favorite down into a space's Pinned (nil: the one you're in): at a place in its list or among its tiles,
+    /// in a folder.
+    private func pinFavorite(_ id: UUID, in folder: UUID?, _ at: TabManager.ItemLanding) {
+        let space = at.space ?? tabManager.currentSpaceID
+        pageChange(SavePath.saveName) { [self] in
+            let index = at.asTile ? pinnedIndex(forTile: at.index, moving: []) : at.index ?? Library.shared.bookmarks(in: space).count
+            Library.shared.pinFavorite(id, in: space, at: index)
+            if let folder { Library.shared.moveBookmark(id, to: index, in: space, folder: .some(folder)) }
+            if at.asTile { Library.shared.showAsTile(true, [id]) } else { Library.shared.landedAmongRows(id, wasTile: false) }
+        }
+    }
+
+    /// A pinned item to another spot in Pinned: a gap of the list, a slot among the tiles, another space, or into a
+    /// folder and out of one.
+    private func movePinned(_ id: UUID, in folder: UUID?, _ at: TabManager.ItemLanding) {
+        let home = Library.shared.spaceID(ofBookmark: id) ?? tabManager.currentSpaceID
+        let space = at.space ?? home
+        let moveName = String(localized: "Move Pinned Tab", comment: "Undo action name, shown in the Edit menu as Undo Move Pinned Tab.")
+        if let gap = at.gap, space == home {
+            // The place transaction moves the pages and every folder's place together.
+            confirmProfileCrossing(pinned: id, to: space) { [weak self] in
+                self?.pageChange(moveName) { _ = Library.shared.movePinned(.bookmark(id), to: gap, in: space) }
+            }
+        } else if at.index != nil || at.asTile {
+            let moving = Set(Library.shared.pinnedSplit(containing: id)?.ids ?? [id])
+            let index = at.asTile ? pinnedIndex(forTile: at.index, moving: moving) : at.index ?? Int.max
+            confirmProfileCrossing(pinned: id, to: space) { [weak self] in
+                self?.pageChange(moveName) {
+                    let wasTile = Library.shared.isPinnedTile(id)
+                    Library.shared.moveBookmark(id, to: index, in: space, folder: .some(folder))
+                    guard folder == nil else { return }
+                    if at.asTile { Library.shared.showAsTile(true, [id]) } else { Library.shared.landedAmongRows(id, wasTile: wasTile) }
+                }
+            }
+        } else if space != home {
+            confirmProfileCrossing(pinned: id, to: space) { [weak self] in
+                self?.pageChange(String(localized: "Move to Space", comment: "Undo action name, shown in Edit › Undo.")) { Library.shared.moveBookmark(id, to: Int.max, in: space) }
+            }
+        } else {
+            pageChange(folder == nil ? String(localized: "Remove from Folder", comment: "Undo action name, shown in the Edit menu as Undo Remove from Folder.") : String(localized: "Add to Folder", comment: "Undo action name, shown in the Edit menu as Undo Add to Folder.")) { Library.shared.setFolder(of: id, to: folder) }
         }
     }
 
@@ -416,10 +484,7 @@ extension BrowserWindowController {
         if picked.count > 1 { movePickedSidebarSet(picked, to: spaceID); return }
         switch tabManager.resolved(page) {
         case .tab(let id): if let tab = tabManager.tab(with: id) { moveToSpaceWithToast(tab, spaceID: spaceID) }
-        case .pinned(let id):
-            confirmProfileCrossing([tabManager.bookmarkTab(for: id)].compactMap { $0 }, to: spaceID) { [weak self] in
-                self?.libraryChange(String(localized: "Move to Space", comment: "Undo action name, shown in Edit › Undo.")) { Library.shared.moveBookmark(id, to: Int.max, in: spaceID) }
-            }
+        case .pinned: move(page, to: .pinned, at: TabManager.ItemLanding(space: spaceID))
         }
     }
 
@@ -451,11 +516,6 @@ extension BrowserWindowController {
         case .pinned, .folder: removePinnedWithUndo([id])
         case .tabs: break
         }
-    }
-
-    /// A favorite back to a regular tab in a space's list (nil: the space you're in).
-    func unfavoriteWithUndo(_ id: UUID, to index: Int, in spaceID: UUID? = nil) {
-        pageChange(String(localized: "Move to Tabs", comment: "Undo action name, shown in the Edit menu as Undo Move to Tabs.")) { [tabManager] in tabManager.unbookmark(id, toIndex: index, in: spaceID) }
     }
 
     func removeFavoriteWithUndo(_ id: UUID) {

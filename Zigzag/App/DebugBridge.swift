@@ -3589,14 +3589,14 @@ enum DebugBridge {
         case "pinsel":
             // pinsel [n]: the tab you're on dropped among the pinned tabs at place n (none: the end), as a drag there
             // does, undoably; a split's or tile group's row pins all its pages (#203).
-            if let tab = controller.tabManager.selectedTab { controller.listBookmark(tab, at: Int(arg) ?? Int.max, in: controller.tabManager.currentSpaceID) }
+            if let tab = controller.tabManager.selectedTab { controller.move(.tab(tab.id), to: .pinned, at: TabManager.ItemLanding(space: controller.tabManager.currentSpaceID, index: Int(arg) ?? Int.max, alone: true)) }
         case "favsel":
             // favsel [n]: the tab you're on dropped on the favorites at tile n (none: the end), undoably.
-            if let tab = controller.tabManager.selectedTab { controller.favoriteWithUndo(tab, at: Int(arg)) }
+            if let tab = controller.tabManager.selectedTab { controller.move(.tab(tab.id), to: .favorites, at: TabManager.ItemLanding(index: Int(arg))) }
         case "unpinnamed":
             // unpinnamed <title>: that pinned page (or favorite) dropped among the tabs at the top, undoably.
             if let id = (Library.shared.spaces.flatMap(\.bookmarks) + Library.shared.favorites).first(where: { $0.title.contains(arg) })?.id {
-                if Library.shared.isFavorite(id) { controller.unfavoriteWithUndo(id, to: 0) } else { controller.listUnbookmark(id, to: 0) }
+                controller.move(.pinned(id), to: .tabs, at: TabManager.ItemLanding(space: controller.tabManager.currentSpaceID, index: 0))
             }
         case "openpinnamed":
             // openpinnamed <title>: that pinned page or favorite opened, as a click on it does.
@@ -3607,7 +3607,7 @@ enum DebugBridge {
             // folderpinnamed <title>: that pinned page (with its split or group) into the space's first folder, undoably.
             if let id = Library.shared.bookmarks(in: controller.tabManager.currentSpaceID).first(where: { $0.title.contains(arg) })?.id,
                let folder = Library.shared.folders(in: controller.tabManager.currentSpaceID).first {
-                controller.listSetFolder(of: id, to: folder.id)
+                controller.move(.pinned(id), to: .folder, folder: folder.id)
             }
             let space = controller.tabManager.currentSpaceID
             debugLog("pinstate folders=\(Library.shared.folders(in: space).map { "\($0.name) \($0.bookmarkIDs.compactMap { Library.shared.bookmark($0)?.title })" }) list=\(Library.shared.bookmarks(in: space).map(\.title))")
