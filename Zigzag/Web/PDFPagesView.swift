@@ -565,13 +565,13 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
         chunks[key] = Chunk(image: image, rect: rect, used: tick())
         chunkLevels[key.page, default: []].insert(key.level)
         chunkBytes += image.bytesPerRow * image.height
-        trimChunks(to: window == nil ? Self.chunkLimitAway : Self.chunkLimit)
+        if window == nil { trimChunks(to: Self.chunkLimitAway) } else { trimChunks(to: Self.chunkLimit, keeping: piecesWanted()) }
     }
 
-    /// The pieces used longest ago go first, until what's kept fits `limit`.
-    private func trimChunks(to limit: Int) {
+    /// The pieces used longest ago go first, until what's kept fits `limit`. Never one in `keeping`.
+    private func trimChunks(to limit: Int, keeping: Set<ChunkKey> = []) {
         guard chunkBytes > limit else { return }
-        for (key, chunk) in chunks.sorted(by: { $0.value.used < $1.value.used }) {
+        for (key, chunk) in chunks.sorted(by: { $0.value.used < $1.value.used }) where !keeping.contains(key) {
             guard chunkBytes > limit else { break }
             chunks[key] = nil
             chunkBytes -= chunk.image.bytesPerRow * chunk.image.height
@@ -652,7 +652,7 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
         var seen: Set<Job> = []
         func add(_ job: Job) { if !running.contains(job), !emptyJobs.contains(job), seen.insert(job).inserted { jobs.append(job) } }
         let shown = visible
-        let near = shown.insetBy(dx: -shown.width / 2, dy: -shown.height * 0.75)
+        let near = Self.near(shown)
         let center = CGPoint(x: shown.midX, y: shown.midY)
         let onScreen = pageLayout.pages(in: shown).sorted {
             abs(pageLayout.frames[$0].midY - center.y) < abs(pageLayout.frames[$1].midY - center.y)
@@ -674,6 +674,24 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
         queue = jobs
         pump()
         checkReady()
+    }
+
+    /// Around the screen, where pieces are drawn ahead of scrolling.
+    private static func near(_ shown: CGRect) -> CGRect { shown.insetBy(dx: -shown.width / 2, dy: -shown.height * 0.75) }
+
+    /// The pieces `refresh` asks for, kept when making room so they don't push each other out over and over (#1003).
+    private func piecesWanted() -> Set<ChunkKey> {
+        guard !pageSizes.isEmpty else { return [] }
+        let level = self.level, shown = visible, near = Self.near(shown)
+        let onScreen = Set(pageLayout.pages(in: shown))
+        var keys: Set<ChunkKey> = []
+        for page in pageLayout.pages(in: near) {
+            guard let range = chunkRange(page: page, level: level, covering: pagePoints(onScreen.contains(page) ? shown : near, page: page)) else { continue }
+            for row in range.rows {
+                for column in range.columns { keys.insert(ChunkKey(page: page, level: level, column: column, row: row, dark: isDark)) }
+            }
+        }
+        return keys
     }
 
     /// The blocks of pieces of `page` within `rect` not yet kept.
