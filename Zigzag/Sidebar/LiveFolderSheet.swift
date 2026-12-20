@@ -384,35 +384,4 @@ extension SidebarMenus {
         }
         return result
     }
-
-    /// A live folder's page belongs to its feed: no renaming, filing or removing, but read or unread, and copies
-    /// of it can go to Favorites.
-    static func livePageMenu(for bookmark: Bookmark, controller: BrowserWindowController) -> NSMenu {
-        let manager = controller.tabManager
-        let open = manager.bookmarkTab(for: bookmark.id)
-        func keyed(_ item: NSMenuItem, _ action: Selector) -> NSMenuItem { withShortcut(item, of: action) }
-        var context: [NSMenuItem] = []
-        if open != nil, manager.isAway(bookmark.id) {
-            context.append(Item(String(localized: "Back to Pinned Page", comment: "Item in a pinned tab's context menu in the sidebar. Goes back to the page the tab was pinned with."), symbol: Symbol.back) { manager.resetBookmarkTab(bookmark.id) })
-            context.append(Item(String(localized: "Separate from Pinned Tab", comment: "Item in a pinned tab's context menu in the sidebar. The page wandered off; this opens it as a tab of its own."), symbol: Symbol.separate) { controller.detachWithUndo(bookmark.id) })
-        }
-        let unread = LiveFolders.shared.isUnread(bookmark: bookmark.id)
-        let reading = [Item(unread ? String(localized: "Mark as Read", comment: "Item in the menu of a live folder's page in the sidebar: takes its dot off.")
-                                   : String(localized: "Mark as Unread", comment: "Item in the menu of a live folder's page in the sidebar: gives it the dot of a new page again."),
-                            symbol: unread ? "checkmark.circle" : "circle.fill") { LiveFolders.shared.setRead(bookmark: bookmark.id, unread) }]
-        var page = [keyed(Item(String(localized: "Copy Link", comment: "Item in a pinned tab's context menu in the sidebar."), symbol: Symbol.copyLink) { controller.copyLink(bookmark.url, title: bookmark.title) }, #selector(BrowserWindowController.copyPageURL(_:)))]
-        if !manager.isPrivate { page.append(keyed(Item(String(localized: "Add to Favorites", comment: "Item in a pinned tab's context menu in the sidebar."), symbol: Symbol.favorite) {
-            controller.libraryChange(String(localized: "Add to Favorites", comment: "Undo action name, shown in Edit › Undo.")) { Library.shared.makeFavorite(bookmark.id, in: manager.profile.id) }
-            open?.isFavorite = true
-        }, #selector(BrowserWindowController.addToFavorites(_:)))) }
-        var view: [NSMenuItem] = []
-        if let current = manager.selectedTab, current.bookmarkID == nil, open.map({ manager.split(for: $0) == nil }) ?? true {
-            view.append(Item(String(localized: "Open in Split View", comment: "Item in a pinned tab's context menu in the sidebar. Shows this pinned tab beside the current one."), symbol: Symbol.split) { controller.splitWithUndo(current, withBookmark: bookmark) })
-        }
-        var close: [NSMenuItem] = []
-        if let open {
-            close.append(Item(String(localized: "Unload Page", comment: "Item in a pinned tab's context menu in the sidebar. Unloads the page; the pinned tab stays."), symbol: Symbol.close) { controller.closeWithUndo(open, alone: true) })
-        }
-        return menu([context, reading, page, view, close])
-    }
 }

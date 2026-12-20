@@ -2177,6 +2177,8 @@ final class TabManager {
         /// A kept page that wandered off its address: back to it, keep where it is now, or let that page go as a tab.
         case goBack, keepCurrent, detach
         case leaveSplit, separate, mute, giveToAIApps
+        /// A live folder's page: read or unread.
+        case markRead
         case reload, suspend, duplicate, copyLink
         case move(ItemPlace), bookmark, group, pickedToTabs, moveToSpace
         case openInSplit, moveToWindow, openInMini, showAsTile
@@ -2257,6 +2259,18 @@ final class TabManager {
     /// tabs' and folders and tiles Pinned's; a tab closes and leaves for another window, a kept page unloads and can
     /// be removed; and a favorite has no space to move to. A private window changes nothing kept.
     func abilities(of page: RowPage, among picked: [SidebarItem] = []) -> Set<ItemAbility> {
+        var can = placeAbilities(of: page, among: picked)
+        // A live folder's page belongs to its feed: it's read or unread and a copy can go to Favorites, but it isn't
+        // renamed, filed, moved or removed.
+        if isFeeds(resolved(page)), !can.isEmpty {
+            can.subtract([.keepCurrent, .rename, .changeIcon, .remove, .showAsTile, .moveToSpace, .pickedToTabs,
+                          .move(.tabs), .move(.pinned), .move(.folder)])
+            can.insert(.markRead)
+        }
+        return can
+    }
+
+    private func placeAbilities(of page: RowPage, among picked: [SidebarItem]) -> Set<ItemAbility> {
         let page = resolved(page)
         guard let place = place(of: page) else { return [] }
         var can: Set<ItemAbility> = []
@@ -2277,7 +2291,6 @@ final class TabManager {
         if let live {
             can.formUnion([.mute, .duplicate, .close])
             if live.url != nil { can.insert(.reload) }
-            // A kept page sleeps by Unload Page.
             if maySuspend(live) { can.insert(.suspend) }
             // Only tabs you give them (#607): given here, or taken back.
             if AgentControl.shared.isGiven(live.id) || (AIAppsSetting.isGivenOnly && AgentControl.canGive(live, isPrivate: isPrivate)) { can.insert(.giveToAIApps) }
@@ -3214,10 +3227,10 @@ final class TabManager {
         archiveStaleTabs(keeping: selectedIDs.union(windows.flatMap(\.selectedBySpace.values)))
     }
 
-    /// Whether Suspend Page is offered for a tab: an ordinary tab whose page is running (a pinned page or favorite
-    /// has Unload Page), and, while you're on it, with another tab to go to.
+    /// Whether Suspend Page is offered for a page, a tab's or a kept one's: its page is running, and, while you're on
+    /// it, there's another tab to go to.
     func maySuspend(_ tab: Tab) -> Bool {
-        guard tab.isLoaded, !tab.isClosed, tab.bookmarkID == nil, tab.url != nil else { return false }
+        guard tab.isLoaded, !tab.isClosed, tab.url != nil else { return false }
         guard let selected = selectedTab, panes(of: selected).contains(where: { $0 === tab }) else { return true }
         return panes(of: selected).count > 1 || awayTarget(from: selected, leaving: [tab]) != nil
     }

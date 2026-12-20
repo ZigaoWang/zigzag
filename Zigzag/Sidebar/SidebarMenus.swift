@@ -351,8 +351,6 @@ enum SidebarMenus {
         typealias C = BrowserWindowController
         let manager = controller.tabManager
         let page = manager.resolved(page)
-        // A live folder's page belongs to its feed and has the feed's menu.
-        if case .pinned(let id) = page, Library.shared.isLivePage(id), let mark = Library.shared.bookmark(id) { return livePageMenu(for: mark, controller: controller) }
         guard let place = manager.place(of: page) else { return NSMenu() }
         // A picked set goes whole, as a drag of it does.
         let picked = controller.pickedSidebarItems(including: page.sidebarItem)
@@ -376,6 +374,11 @@ enum SidebarMenus {
                 return [Item(removeFromSplitTitle, symbol: Symbol.leaveSplit) { controller.leaveSplit(page) }]
             case .separate:
                 return [keyed(Item(separateSplitTitle, symbol: Symbol.separateSplit) { controller.separate(page) }, #selector(C.closeSplitView(_:)))]
+            case .markRead:
+                let unread = LiveFolders.shared.isUnread(bookmark: page.id)
+                return [Item(unread ? String(localized: "Mark as Read", comment: "Item in the menu of a live folder's page in the sidebar: takes its dot off.")
+                                    : String(localized: "Mark as Unread", comment: "Item in the menu of a live folder's page in the sidebar: gives it the dot of a new page again."),
+                             symbol: unread ? "checkmark.circle" : "circle.fill") { LiveFolders.shared.setRead(bookmark: page.id, unread) }]
             case .mute:
                 guard let live else { return [] }
                 let title = live.isMuted ? String(localized: "Unmute Tab", comment: "Item in a tab's context menu in the sidebar.") : String(localized: "Mute Tab", comment: "Item in a tab's context menu in the sidebar.")
@@ -459,7 +462,7 @@ enum SidebarMenus {
         let sounds = live.map { $0.isPlayingAudio || $0.isMuted } ?? false
         let moves: [TabManager.ItemPlace] = [.favorites, .folder, .pinned, .tabs]
         let sections: [[TabManager.ItemAbility]] = [
-            [.goBack, .keepCurrent, .detach, .leaveSplit, .separate] + (sounds ? [.mute] : []) + [.giveToAIApps],
+            [.goBack, .keepCurrent, .detach, .leaveSplit, .separate] + (sounds ? [.mute] : []) + [.giveToAIApps, .markRead],
             [.reload, .suspend, .duplicate] + (sounds ? [] : [.mute]) + [.copyLink],
             [.move(words.across), .bookmark] + moves.filter { $0 != words.across }.map { .move($0) } + [.group, .pickedToTabs, .moveToSpace],
             [.openInSplit, .moveToWindow, .openInMini, .showAsTile],
