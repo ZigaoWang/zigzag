@@ -730,7 +730,7 @@ The rules behind them, from animations.dev, Emil Kowalski's writing and Apple's 
   Tab to New Window, Open in Zigzag Mini, Show as Tile), its name and icon, and what closes or removes it last, a
   separator between sections. The place only picks the words (`ItemWords`). An item shows only when it would do something, never dimmed, and says what it does (Pin Group,
   Unpin Split View, Close 3 Tabs). One submenu per kind of list (Move to Space, Add to Group, Add to Folder, the last two
-  with New first), and none for a list of one. The tab you're on shows the menu bar's shortcuts; another tab, none.
+  with New first), and none for a list of one. Every page's menu shows the menu bar's shortcuts.
   A split row's menu is the page right-clicked. What belongs to the page (Translate) is in its own menus, not here.
 - **Dropdown** (`DropdownButton`): a choice from a list. The secondary look with `Radius.row` corners, the current
   choice with its picture, and the up-down chevron. Its menu opens with the chosen item right over the button and
