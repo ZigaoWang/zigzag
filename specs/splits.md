@@ -83,6 +83,16 @@
 - A pinned split saved by an older Zigzag → reads and is written back as before.
   Test: PinnedGroupTests.olderPinnedSplitsReadAndWriteAsBefore
 
+## Wherever a page sits
+- A page alone (a tab, a pinned page, one in a folder, a favorite) dropped on the middle of a page anywhere in the sidebar, a row or a tile → the two are a split kept where the page dropped on is: among the tabs, pinned in its space and folder, or in Favorites; one ⌘Z puts both back.
+  Test: PageItemTests.aPageDroppedOnAMiddleJoinsWhateverIsThere
+- The same drop on a split or tile group anywhere, a favorite's or a pinned tile's too → it joins as the third or fourth page; four take no more.
+  Test: PageItemTests.aRowDraggedOntoASplitFavoritesTileGrowsItToFour
+- A split or tile group dropped on another page's middle → no split; it only moves.
+  Test: PageItemTests.aSplitIsNeverCarriedIntoAnother
+- A favorite group of three or four → comes back after Zigzag reopens, syncs and restores from a backup, as a split of two does.
+  Test: PageItemTests.aFavoriteGroupGrownToFourIsKeptSyncedAndBackedUp
+
 ## Resizing
 - Plain drag on a line → the whole line moves; in a grid of four, ⇧-drag on either line moves only the segment between two pages.
   Test: DragZoneTests.aPlainDragMovesTheWholeLineAndShiftMovesOneSegment
