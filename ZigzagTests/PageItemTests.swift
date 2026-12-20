@@ -373,6 +373,31 @@ import Testing
         }
     }
 
+    /// Rename in the menu of any page of a pinned split's row, the first or a later one, is typed in that page's own
+    /// part of the row, never in the panel a favorite has; the name goes to that page alone.
+    @Test(arguments: [Place.pinned, .folder], [0, 1, 2]) func renameIsTypedInThePagesOwnPartOfTheRow(place: Place, part: Int) throws {
+        try inWindow { controller, space in
+            let window = try #require(controller.window)
+            let pages = try make(3, at: place, named: "n", in: controller, space)
+            Library.shared.showAsTile(false, pages.map(\.id))
+            window.orderFront(nil)
+            controller.sidebar.reloadSpaces(current: space)
+            controller.sidebar.list.reload(animated: false)
+            controller.sidebar.layoutSubtreeIfNeeded()
+            controller.sidebar.list.layoutSubtreeIfNeeded()
+            try run("Rename", in: SidebarMenus.itemMenu(for: pages[part], controller: controller))
+            let row = try #require(controller.sidebar.list.bookmarkRow(pages[0].id) as? TabRowView)
+            #expect(row.isRenaming && row.renamingPart == part, "typed in part \(part) of the row")
+            #expect(!controller.root.overlay.subviews.contains { $0 is RenamePanel })
+            let field = try #require(row.subviews.compactMap { $0 as? PlainTextField }.first)
+            #expect(field.stringValue == "n\(part)")
+            field.stringValue = "Renamed"
+            row.controlTextDidEndEditing(Notification(name: NSControl.textDidEndEditingNotification, object: field))
+            #expect(!row.isRenaming)
+            #expect(pages.map { Library.shared.bookmark($0.id)?.title } == (0..<3).map { $0 == part ? "Renamed" : "n\($0)" })
+        }
+    }
+
     /// Remove from Split View takes out the page whose menu it is, in Pinned and in Favorites, and ⌘Z puts it back.
     @Test(arguments: [Place.pinned, .folder, .favorites], [0, 1, 2]) func removeFromSplitViewTakesOutThePageClicked(place: Place, part: Int) throws {
         try inWindow { controller, space in
