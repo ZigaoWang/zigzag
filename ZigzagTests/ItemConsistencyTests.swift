@@ -708,6 +708,28 @@ import Testing
             let out = try #require(item.base.item(of: try item.page(address), in: item.controller, item.space))
             #expect(out.pages == [address] && out.place == .tabs, "\(item.label): the pane's page is a tab on its own")
         }
+
+        // ⌥-dragged out of every window: a tab's page gets a window of its own there, as its pane does by its strip.
+        // A kept page is every window's: it stays as it was.
+        item.show()
+        let window = try #require(item.controller.window)
+        let screen = try #require(window.screen ?? NSScreen.main).visibleFrame
+        let taken = NSApp.orderedWindows.filter(\.isVisible).map(\.frame) + [window.frame]
+        let spots = stride(from: screen.maxX - 40, to: screen.minX, by: -80).flatMap { x in [screen.midY, screen.maxY - 40, screen.minY + 40].map { NSPoint(x: x, y: $0) } }
+        let away = try #require(spots.first { spot in !taken.contains { $0.contains(spot) } }, "a free place on screen, clear of \(taken)")
+        let windows = Set(WindowManager.shared.controllers.map(ObjectIdentifier.init))
+        finger = try item.carry(from: try item.point(on: last), option: true)
+        item.grouped { finger.release(at: window.convertPoint(fromScreen: away)) }
+        let made = WindowManager.shared.controllers.filter { !windows.contains(ObjectIdentifier($0)) }
+        defer { made.forEach { $0.window?.close() } }
+        guard item.sitting == .tab else {
+            let whole = try item.now()
+            #expect(made.isEmpty && whole.pages == item.addresses && whole.place == place, "\(item.label): a kept page stays where it's kept")
+            return
+        }
+        #expect(made.count == 1 && made.first?.tabManager.currentTabs.contains { $0.url == address } == true, "\(item.label): a window of its own")
+        #expect(!item.manager.allTabs.contains { $0.url == address }, "\(item.label): it left this window")
+        try restStays("out of every window")
     }
 
     /// A kept page that wandered off its address lets that page go as a tab of its own; one ⌘Z puts it back in the
