@@ -36,6 +36,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - ⌘Z po usunięciu przypiętej karty lub ulubionej otwiera teraz ponownie jej strony, tak jak były. Wcześniej przypięta karta lub ulubiona wracała z zamkniętymi stronami. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Upuszczenie strony na środek karty, przypiętej karty lub ulubionej w przestrzeni z innym profilem teraz najpierw o to pyta, tak jak Przenieś do przestrzeni, bo strona wczytuje się tam ponownie. Wcześniej była przenoszona bez pytania. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Plik zakładek z „Plik” › „Eksportuj dane…” pomija teraz strony, których inne przeglądarki nie otworzą: Ustawienia, Historię i pozostałe strony Zigzaga oraz przypiętą nową kartę. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Na ekranie dotykowym zakładki na pasku zakładek i przyciski rozszerzeń w adresie działają teraz jak przytrzymany wiersz na pasku bocznym: unoszą się, otwierają menu obok palca, przeciągają się, gdy odsuniesz palec od menu, a przesuwając palec na menu, możesz wybrać pozycję. Wcześniej zakładki nie dało się przeciągnąć palcem i otwierała inne menu pod palcem, a menu przycisku rozszerzenia się nie otwierało. ([#1006](https://github.com/ZigaoWang/zigzag/issues/1006))
 
 ## [1.1.0] - 2026-12-18
 

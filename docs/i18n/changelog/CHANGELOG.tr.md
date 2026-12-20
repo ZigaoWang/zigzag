@@ -36,6 +36,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Sabitlenmiş bir sekmeyi veya favoriyi kaldırdıktan sonra ⌘Z artık sayfalarını da olduğu gibi yeniden açıyor. Önceden sabitlenmiş sekme veya favori, sayfaları kapalı olarak geri geliyordu. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Başka bir profildeki bir Space’te bulunan sekmenin, sabitlenmiş sekmenin veya favorinin ortasına bir sayfa bırakıldığında artık önce soruluyor, Space’e Taşı’da olduğu gibi; çünkü sayfa orada yeniden yüklenir. Önceden sorulmadan taşınıyordu. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Dosya › Verilerinizi Dışa Aktar… ile oluşturulan yer işaretleri dosyası artık diğer tarayıcıların açamadığı sayfaları içermiyor: Ayarlar, Geçmiş ve Zigzag’in diğer sayfaları ile sabitlenmiş yeni sekme. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Dokunmatik ekranda yer imleri çubuğundaki yer imleri ve adresteki uzantı düğmeleri artık kenar çubuğunda basılı tutulan bir satır gibi çalışıyor: kalkıyor, menüsünü parmağın yanında açıyor, menüden uzaklaşınca sürükleniyor ve seçmek için parmağı menünün üzerine kaydırabiliyorsunuz. Önceden bir yer imi parmakla sürüklenemiyor ve parmağın altında başka bir menü açıyordu, bir uzantı düğmesinin menüsü ise açılmıyordu. ([#1006](https://github.com/ZigaoWang/zigzag/issues/1006))
 
 ## [1.1.0] - 2026-12-18
 

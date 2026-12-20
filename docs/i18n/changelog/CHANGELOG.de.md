@@ -36,6 +36,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - ⌘Z nach dem Entfernen eines fixierten Tabs oder Favoriten öffnet jetzt auch seine Seiten wieder, so wie sie waren. Bisher kam der fixierte Tab oder Favorit mit geschlossenen Seiten zurück. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Legst du eine Seite auf der Mitte eines Tabs, fixierten Tabs oder Favoriten in einem Space mit einem anderen Profil ab, fragt Zigzag jetzt vorher nach, wie bei „In Space bewegen“, denn die Seite wird dort neu geladen. Bisher wurde sie ohne Nachfrage bewegt. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Die Lesezeichendatei aus „Ablage“ › „Deine Daten exportieren …“ lässt jetzt Seiten aus, die andere Browser nicht öffnen können: „Einstellungen“, „Verlauf“ und die anderen Seiten von Zigzag sowie einen fixierten neuen Tab. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Auf einem Touchscreen funktionieren Lesezeichen in der Lesezeichenleiste und Erweiterungstasten in der Adresse jetzt wie eine gehaltene Zeile in der Seitenleiste: Sie heben sich an, öffnen ihr Menü neben deinem Finger, werden gezogen, wenn du dich vom Menü wegbewegst, und du kannst zum Auswählen auf das Menü gleiten. Vorher ließ sich ein Lesezeichen per Touch nicht ziehen und öffnete ein anderes Menü unter dem Finger, und das Menü einer Erweiterungstaste öffnete sich nicht. ([#1006](https://github.com/ZigaoWang/zigzag/issues/1006))
 
 ## [1.1.0] - 2026-12-18
 

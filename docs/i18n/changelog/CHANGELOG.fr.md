@@ -36,6 +36,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - ⌘Z après la suppression d’un onglet épinglé ou d’un favori rouvre maintenant ses pages, telles qu’elles étaient. L’onglet épinglé ou le favori revenait avec ses pages fermées. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Déposer une page sur le milieu d’un onglet, d’un onglet épinglé ou d’un favori d’un espace sur un autre profil demande maintenant confirmation, comme Déplacer vers un espace, car la page s’y recharge. Elle était déplacée sans rien demander. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Le fichier de signets de Fichier › Exporter vos données… laisse maintenant de côté les pages que les autres navigateurs ne peuvent pas ouvrir : Réglages, Historique et les autres pages de Zigzag, ainsi qu’un nouvel onglet épinglé. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Sur un écran tactile, les signets de la barre de signets et les boutons d’extension dans l’adresse fonctionnent désormais comme une ligne maintenue dans la barre latérale : ils se soulèvent, ouvrent leur menu à côté du doigt, se déplacent quand vous vous éloignez du menu, et vous pouvez glisser sur le menu pour choisir. Avant, un signet ne pouvait pas être déplacé au doigt et ouvrait un autre menu sous le doigt, et le menu d’un bouton d’extension ne s’ouvrait pas. ([#1006](https://github.com/ZigaoWang/zigzag/issues/1006))
 
 ## [1.1.0] - 2026-12-18
 

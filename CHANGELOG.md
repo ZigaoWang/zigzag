@@ -37,6 +37,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - ⌘Z after removing a pinned tab or a favorite now opens its pages again, as they were. It put the pinned tab or favorite back with its pages closed. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Dropping a page on the middle of a tab, a pinned tab or a favorite in a space on another profile now asks first, as Move to Space does, since the page reloads there. It used to move without asking. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - The bookmarks file from File › Export Your Data… now leaves out pages other browsers can't open: Settings, History and Zigzag's other pages, and a pinned new tab. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- On a touch screen, bookmarks in the bookmarks bar and extension buttons in the address now work like a held sidebar row: they lift, open their menu beside your finger, drag when you move away from it, and let you slide onto it to choose. Before, a bookmark couldn't be dragged by touch and opened a different menu under your finger, and an extension button's menu didn't open. ([#1006](https://github.com/ZigaoWang/zigzag/issues/1006))
 
 ## [1.1.0] - 2026-12-18
 

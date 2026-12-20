@@ -36,6 +36,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - ⌘Z después de eliminar una pestaña fijada o un favorito ahora vuelve a abrir sus páginas, tal como estaban. Antes la pestaña fijada o el favorito volvían con las páginas cerradas. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Al soltar una página en el centro de una pestaña, una pestaña fijada o un favorito de un espacio con otro perfil, ahora se pregunta antes, como hace Mover a espacio, porque la página se recarga allí. Antes se movía sin preguntar. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - El archivo de marcadores de Archivo › Exportar tus datos… ahora deja fuera las páginas que otros navegadores no pueden abrir: Ajustes, Historial y las demás páginas de Zigzag, y una pestaña nueva fijada. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- En una pantalla táctil, los marcadores de la barra de marcadores y los botones de extensiones de la dirección ahora funcionan como una fila mantenida pulsada en la barra lateral: se levantan, abren su menú junto al dedo, se arrastran al alejarte del menú y puedes deslizarte sobre él para elegir. Antes, un marcador no se podía arrastrar con el dedo y abría otro menú debajo del dedo, y el menú de un botón de extensión no se abría. ([#1006](https://github.com/ZigaoWang/zigzag/issues/1006))
 
 ## [1.1.0] - 2026-12-18
 

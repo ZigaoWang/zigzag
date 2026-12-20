@@ -36,6 +36,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - ⌘Z dopo aver rimosso un pannello fissato o un preferito ora ne riapre anche le pagine, com’erano. Prima il pannello fissato o il preferito tornava con le pagine chiuse. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Rilasciando una pagina sul centro di un pannello, di un pannello fissato o di un preferito in uno spazio con un altro profilo, ora viene chiesta conferma, come per Sposta nello spazio, perché lì la pagina si ricarica. Prima veniva spostata senza chiedere. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Il file dei segnalibri di File › Esporta i tuoi dati… ora lascia fuori le pagine che gli altri browser non possono aprire: Impostazioni, Cronologia e le altre pagine di Zigzag, e un nuovo pannello fissato. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Su uno schermo touch, i segnalibri nella barra dei segnalibri e i pulsanti delle estensioni nell’indirizzo ora funzionano come una riga tenuta premuta nella barra laterale: si sollevano, aprono il menu accanto al dito, si trascinano quando ti allontani dal menu e puoi scivolare sul menu per scegliere. Prima un segnalibro non si poteva trascinare col dito e apriva un altro menu sotto il dito, e il menu di un pulsante di estensione non si apriva. ([#1006](https://github.com/ZigaoWang/zigzag/issues/1006))
 
 ## [1.1.0] - 2026-12-18
 

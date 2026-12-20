@@ -36,6 +36,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - ⌘Z depois de remover uma aba fixada ou um favorito agora reabre as páginas, como estavam. Antes a aba fixada ou o favorito voltava com as páginas fechadas. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - Soltar uma página no meio de uma aba, aba fixada ou favorito de um espaço com outro perfil agora pergunta antes, como Mover para espaço, porque a página é recarregada lá. Antes ela era movida sem perguntar. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - O arquivo de marcadores de Arquivo › Exportar seus dados… agora deixa de fora as páginas que outros navegadores não conseguem abrir: Ajustes, Histórico e as outras páginas do Zigzag, e uma nova aba fixada. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Em uma tela sensível ao toque, os favoritos da barra de favoritos e os botões de extensões no endereço agora funcionam como uma linha mantida pressionada na barra lateral: eles se levantam, abrem o menu ao lado do dedo, são arrastados quando você se afasta do menu e você pode deslizar sobre o menu para escolher. Antes, um favorito não podia ser arrastado com o dedo e abria outro menu embaixo do dedo, e o menu de um botão de extensão não abria. ([#1006](https://github.com/ZigaoWang/zigzag/issues/1006))
 
 ## [1.1.0] - 2026-12-18
 
