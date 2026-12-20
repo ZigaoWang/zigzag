@@ -453,9 +453,10 @@
 - A window moved to a display at another rate → its pages are judged at the rate of the display they're on now, never with frames from the one before; a page held there takes the setting as any held page does.
   Test: FramePacingTests.aWindowMovedToAFasterDisplayIsJudgedThere
   Test: FramePacingTests.framesFromAnotherDisplayAreNotMixedIn
-- User input is never held: a page's rate never changes during a click, key or scroll, and a page in sight playing a video or sound is never hidden for a moment to change it, which would pause the video and drop a click; it takes its new rate once the video stops, its tab is out of sight, or at its next page.
+- User input is never held: a page's rate never changes during a click, key or scroll, and a page in sight playing a video or sound in any of its frames, an embed of another site included, is never hidden for a moment to change it, which would pause the video and drop a click; it takes its new rate once the video stops, its tab is out of sight, or at its next page.
   Test: FramePacingTests.aPagePlayingInSightIsNeverHiddenForItsRate
   Test: FramePacingTests.aStillPagePlayingInSightWaitsAndOneOutOfSightTakesItsRate
+  Test: FramePacingTests.aPageWithAnEmbeddedVideoPlayingIsNeverHiddenForItsRate
 - A page held near 60 → only that page's setting changes; other pages, new ones, and Zigzag's own sidebar, swipes and animations keep the display's full rate.
   Test: FramePacingTests.holdingAPageLeavesZigzagAtTheFullRate
 - The same report, for a site held for late answers → says so: answering clicks late.
