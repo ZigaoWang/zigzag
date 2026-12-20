@@ -4,6 +4,9 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ## [Unreleased]
 
+### Correzioni
+- I preferiti e l’elenco della barra laterale, e alcuni pannelli e finestre, ora usano la barra di scorrimento sottile di Zigzag invece di quella standard. ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
+
 ## [1.1.0] - 2026-12-18
 
 ### Novità

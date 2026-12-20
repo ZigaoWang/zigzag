@@ -4,6 +4,9 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
+### Naprawiono
+- Ulubione i lista na pasku bocznym oraz kilka paneli i arkuszy używają teraz smukłego paska przewijania Zigzag zamiast standardowego. ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nowe

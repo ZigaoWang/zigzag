@@ -4,6 +4,9 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
+### Corrections
+- Les favoris et la liste de la barre latérale, ainsi que quelques panneaux et feuilles, utilisent désormais la barre de défilement fine de Zigzag au lieu de la barre standard. ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nouveautés

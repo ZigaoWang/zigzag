@@ -4,6 +4,9 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 
 ## [Unreleased]
 
+### 수정 사항
+- 사이드바의 즐겨찾기와 목록, 그리고 일부 패널과 시트에서 표준 스크롤 막대 대신 Zigzag의 얇은 스크롤 막대를 사용합니다. ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
+
 ## [1.1.0] - 2026-12-18
 
 ### 새로운 기능

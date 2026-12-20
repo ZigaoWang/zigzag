@@ -4,6 +4,9 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
+### Corrigido
+- Os favoritos e a lista da barra lateral, e alguns painéis e folhas, agora usam a barra de rolagem fina do Zigzag em vez da padrão. ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
+
 ## [1.1.0] - 2026-12-18
 
 ### Novo

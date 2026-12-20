@@ -4,6 +4,9 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
+### Opgelost
+- De favorieten en de lijst in de zijbalk, en een paar panelen en sheets, gebruiken nu de slanke schuifbalk van Zigzag in plaats van de standaardbalk. ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nieuw

@@ -9,6 +9,9 @@
 
 ## [Unreleased]
 
+### 修正
+- 側邊欄的我的最愛和列表，以及一些面板和表單，現在使用 Zigzag 自己的細捲軸，而不是系統標準捲軸。 ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
+
 ## [1.1.0] - 2026-12-18
 
 ### 新功能
