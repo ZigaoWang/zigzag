@@ -117,5 +117,7 @@ Settings › Appearance › Sidebar from the screen edge (#363).
 - Open in Zigzag in the page's strip → the browser window comes forward on that tab. Expand → the page leaves the list for a Zigzag Mini of its own, and the panel goes.
   Test: InPageMiniHostTests.openInZigzagGivesTheBorrowedPageBackToItsTab
   Test: EdgeSidebarTests.expandingTheEdgePreviewLeavesAnIndependentMini
+- A page out beside the sidebar that asks to be shown by itself, like a video's Return or a close prompt, while nobody has clicked into it → nothing comes forward: the browser window and Zigzag stay as they were. Only a click or a chosen action brings the browser forward.
+  Test: EdgeSidebarTests.aPreviewedPageNeverBringsTheBrowserForwardByItself
 - Extensions hear nothing of the preview: it is a tab the browser already has.
   Test: EdgeSidebarTests.thePreviewIsNoWindowForExtensions

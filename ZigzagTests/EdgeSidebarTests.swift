@@ -536,6 +536,20 @@ struct EdgeSidebarTests {
         #expect(manager.selectedTab === selectedBefore)
     }
 
+    /// A previewed page that asks to be shown by itself (a video's Return, a close prompt) never brings Zigzag forward
+    /// while nobody has clicked into the preview (#1015).
+    @Test func aPreviewedPageNeverBringsTheBrowserForwardByItself() async throws {
+        let (controller, _, tabs, done) = panelWithTabs(["https://example.test/first", "https://example.test/second"])
+        defer { done() }
+        EdgeSidebar.shared.previewNow(tabs[1], in: controller)
+        let mini = try #require(EdgeSidebar.shared.pagePreview)
+        let window = try #require(mini.window)
+        #expect(!window.isKeyWindow)
+        mini.tabWantsToBeShown(tabs[1])
+        #expect(!window.isKeyWindow)
+        #expect(EdgeSidebar.shared.isShowing)
+    }
+
     /// Closing the panel while the preview is already folding finishes the fold: the page goes back to its tab rather
     /// than staying lent to a window that can no longer be reached.
     @Test func closingDuringTheFoldGivesThePageBack() async throws {

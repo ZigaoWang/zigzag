@@ -2706,6 +2706,8 @@ extension MiniWindowController: TabHost {
     }
     func tabWantsToReturnToOpener(_ tab: Tab) {}
     func tabWantsToBeShown(_ tab: Tab) {
+        // A page beside the screen-edge sidebar that hasn't been clicked into has no business bringing Zigzag forward.
+        if isBorrowingPage, isDockedInPage, window?.isKeyWindow != true { return }
         NSApp.activate()
         window?.makeKeyAndOrderFront(nil)
     }
