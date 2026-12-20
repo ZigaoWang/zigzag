@@ -266,15 +266,6 @@ extension BrowserWindowController {
         }
     }
 
-    /// A split favorite parted into two favorites, side by side in the grid; open, its pages part on screen too.
-    func separateFavoriteSplitWithUndo(_ favoriteID: UUID) {
-        guard let pair = Library.shared.pinnedSplit(containing: favoriteID) else { return }
-        pageChange(String(localized: "Separate Tabs", comment: "Undo action name, shown in the Edit menu as Undo Separate Tabs.")) { [tabManager] in
-            for id in pair.ids { if let live = tabManager.bookmarkTab(for: id) { tabManager.unsplit(live) } }
-            Library.shared.removePinnedSplit(containing: favoriteID)
-        }
-    }
-
     // MARK: Icons
 
     /// A tab's own icon (nil: its site's again). ⌘Z finds the tab by its id, so a tab closed since is left alone.
@@ -308,6 +299,30 @@ extension BrowserWindowController {
         pageChange(String(localized: "Add to Favorites", comment: "Undo action name, shown in the Edit menu as Undo Add to Favorites.")) { [tabManager] in tabManager.favoriteTab(tab, at: index) }
     }
 
+    /// A pinned page (its split whole, open or not) into the favorites at a tile's place (nil: the end).
+    func favoriteKeptWithUndo(_ id: UUID, at index: Int? = nil) {
+        guard !tabManager.isPrivate else { return }
+        pageChange(String(localized: "Add to Favorites", comment: "Undo action name, shown in the Edit menu as Undo Add to Favorites.")) { [tabManager] in tabManager.favoriteBookmark(id, at: index) }
+    }
+
+    /// A favorite (its split whole) down into a space's Pinned (nil: the space you're in), at a place in its list
+    /// (nil: the end) and in a folder.
+    func pinFavoriteWithUndo(_ id: UUID, in spaceID: UUID? = nil, at index: Int? = nil, folder: UUID? = nil) {
+        guard !tabManager.isPrivate else { return }
+        let space = spaceID ?? tabManager.currentSpaceID
+        pageChange(SavePath.saveName) {
+            let at = index ?? Library.shared.bookmarks(in: space).count
+            Library.shared.pinFavorite(id, in: space, at: at)
+            if let folder { Library.shared.moveBookmark(id, to: at, in: space, folder: .some(folder)) }
+            Library.shared.landedAmongRows(id, wasTile: false)
+        }
+    }
+
+    /// A kept page (its split or group whole) back among the tabs, at the top.
+    func moveKeptToTabs(_ id: UUID) {
+        if Library.shared.isFavorite(id) { unfavoriteWithUndo(id, to: 0) } else { unbookmarkWithUndo(id, to: 0) }
+    }
+
     /// A favorite back to a regular tab in a space's list (nil: the space you're in).
     func unfavoriteWithUndo(_ id: UUID, to index: Int, in spaceID: UUID? = nil) {
         pageChange(String(localized: "Move to Tabs", comment: "Undo action name, shown in the Edit menu as Undo Move to Tabs.")) { [tabManager] in tabManager.unbookmark(id, toIndex: index, in: spaceID) }
@@ -316,7 +331,7 @@ extension BrowserWindowController {
     func removeFavoriteWithUndo(_ id: UUID) {
         // A split favorite goes as one: both its pages.
         let ids = Library.shared.pinnedSplit(containing: id).map(\.ids) ?? [id]
-        libraryChange(String(localized: "Remove from Favorites", comment: "Undo action name, shown in the Edit menu as Undo Remove from Favorites.")) {
+        pageChange(String(localized: "Remove from Favorites", comment: "Undo action name, shown in the Edit menu as Undo Remove from Favorites.")) { [tabManager] in
             for id in ids { if let live = tabManager.bookmarkTab(for: id) { tabManager.close(live) } }
             Library.shared.removeBookmarks(ids)
         }

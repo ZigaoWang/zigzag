@@ -442,7 +442,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         }
         sidebar.favorites.onMenu = { [weak self] favorite in
             guard let self else { return nil }
-            return SidebarMenus.favoriteMenu(for: favorite, controller: self)
+            return SidebarMenus.keptMenu(for: favorite, controller: self)
         }
         sidebar.favorites.onDragMove = { [weak self] favorite, point in
             guard let self, let window = self.window else { return false }
@@ -679,11 +679,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             ?? sidebar.list.dropTarget(at: screenPoint, allowsPinned: true)
         let space = tabManager.currentSpaceID
         if landing.section == .bookmarks {
-            pageChange(SavePath.saveName) {
-                Library.shared.pinFavorite(favorite.id, in: space, at: landing.index)
-                if let folder = landing.folder { Library.shared.moveBookmark(favorite.id, to: landing.index, in: space, folder: .some(folder)) }
-                Library.shared.landedAmongRows(favorite.id, wasTile: false)
-            }
+            pinFavoriteWithUndo(favorite.id, in: space, at: landing.index, folder: landing.folder)
             return sidebar.list.row(forBookmark: favorite.id)
         }
         unfavoriteWithUndo(favorite.id, to: landing.index)
@@ -5345,7 +5341,7 @@ extension BrowserWindowController: SidebarDelegate {
             let tiles = Library.shared.favoriteTiles(in: tabManager.profile.id).count, at = slot
             switch item {
             case .tab(let id): if let tab = tabManager.tab(with: id) { favoriteWithUndo(tab, at: at) }
-            case .bookmark(let id): pageChange(String(localized: "Add to Favorites", comment: "Undo action name, shown in the Edit menu as Undo Add to Favorites.")) { [tabManager] in tabManager.favoriteBookmark(id, at: at) }
+            case .bookmark(let id): favoriteKeptWithUndo(id, at: at)
             default: break
             }
             slot = slot.map { $0 + Library.shared.favoriteTiles(in: tabManager.profile.id).count - tiles }
@@ -5634,9 +5630,10 @@ extension BrowserWindowController: SidebarDelegate {
         }
     }
 
-    /// A tab's part of a split row gets its own tab's menu; a pinned page's part, the row's.
+    /// A part of a split row gets its own page's menu: a tab's, or a pinned page's.
     func listMenu(for item: SidebarItem, page: Tab?) -> NSMenu? {
         if let page, page.bookmarkID == nil, tabManager.split(for: page) != nil { return SidebarMenus.tabMenu(for: page, controller: self) }
+        if let mark = page?.bookmarkID.flatMap(Library.shared.bookmark) { return SidebarMenus.keptMenu(for: mark, controller: self) }
         return listMenu(for: item)
     }
 
@@ -5646,7 +5643,7 @@ extension BrowserWindowController: SidebarDelegate {
         switch item {
         case .header: return sidebarSpaceMenu(for: tabManager.currentSpaceID, anchor: sidebar.list.headerView)
         case .tab(let id): return tabManager.tab(with: id).map { SidebarMenus.tabMenu(for: $0, controller: self) }
-        case .bookmark(let id): return Library.shared.bookmark(id).map { SidebarMenus.bookmarkMenu(for: $0, controller: self) }
+        case .bookmark(let id): return Library.shared.bookmark(id).map { SidebarMenus.keptMenu(for: $0, controller: self) }
         case .folder(let id): return Library.shared.folder(id).map { SidebarMenus.folderMenu(for: $0, controller: self) }
         case .tabGroup(let id): return tabManager.group(id).map { SidebarMenus.groupMenu(for: $0, controller: self) }
         default: return nil
@@ -5812,7 +5809,7 @@ extension BrowserWindowController {
         }
         mirror.favorites.onMenu = { [weak self] favorite in
             guard let self else { return nil }
-            return SidebarMenus.favoriteMenu(for: favorite, controller: self)
+            return SidebarMenus.keptMenu(for: favorite, controller: self)
         }
         mirror.pinnedTiles.onOpen = { [weak self] page in self?.listOpenBookmark(page) }
         mirror.pinnedTiles.onMenu = { [weak self] page in self?.listMenu(for: .bookmark(page.id)) }
@@ -5991,8 +5988,13 @@ extension BrowserWindowController {
         }
     }
 
-    /// A grid of tiles asks the one rule whether a middle takes the page carried, and hands the drop to it.
+    /// A grid of tiles asks the one rule whether a middle takes the page carried, and hands the drop to it. A
+    /// middle-click unloads the page under it, as on a row.
     fileprivate func wireMiddleDrops(_ grid: FavoritesView) {
+        grid.onClosePage = { [weak self] page in
+            guard let self, let live = self.tabManager.bookmarkTab(for: page.id) else { return }
+            self.closeWithUndo(live, alone: true)
+        }
         grid.canJoin = { [weak self] page, target, onRight in self?.tabManager.middleDrop(page, onto: .pinned(target), onRight: onRight) != nil }
         grid.onJoin = { [weak self] page, target, onRight in self?.dropOnMiddle(.pinned(page.id), onto: .pinned(target), onRight: onRight) }
     }

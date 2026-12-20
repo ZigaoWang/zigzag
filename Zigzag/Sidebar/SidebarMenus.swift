@@ -380,46 +380,55 @@ enum SidebarMenus {
         return menu([context, page, organize, view, edit, close])
     }
 
-    /// A pinned page's menu. Wandered off its pinned address, going back or keeping where it is now come first; split
-    /// beside a tab, ending the split does.
-    static func bookmarkMenu(for bookmark: Bookmark, controller: BrowserWindowController) -> NSMenu {
+    /// A kept page's menu: a pinned page's or a favorite's, the same items in the same order, each acting on this page
+    /// (the part clicked, in a split or group). Only the nouns and what has no meaning there differ: folders, spaces
+    /// and tiles are Pinned's. Wandered off its address, going back or keeping where it is now come first; in a
+    /// split, ending the split does.
+    static func keptMenu(for bookmark: Bookmark, controller: BrowserWindowController) -> NSMenu {
         let manager = controller.tabManager
         let isPrivate = manager.isPrivate
         let live = manager.bookmarkTab(for: bookmark.id)
         let pinned = Library.shared.pinnedSplit(containing: bookmark.id)
+        let favorite = Library.shared.isFavorite(bookmark.id)
         // Every page's menu shows the menu bar's keys, as a tab's does.
         func keyed(_ item: NSMenuItem, _ action: Selector) -> NSMenuItem { withShortcut(item, of: action) }
         if Library.shared.isLivePage(bookmark.id) { return livePageMenu(for: bookmark, controller: controller) }
 
         var context: [NSMenuItem] = []
         if let live, let url = live.url, manager.isAway(bookmark.id) {
-            context.append(Item(String(localized: "Back to Pinned Page", comment: "Item in a pinned tab's context menu in the sidebar. Goes back to the page the tab was pinned with."), symbol: Symbol.back) { manager.resetBookmarkTab(bookmark.id) })
+            let back = favorite ? String(localized: "Back to Favorite’s Page", comment: "Item in a favorite's context menu. Goes back to the page the favorite was saved with.")
+                : String(localized: "Back to Pinned Page", comment: "Item in a pinned tab's context menu in the sidebar. Goes back to the page the tab was pinned with.")
+            context.append(Item(back, symbol: Symbol.back) { manager.resetBookmarkTab(bookmark.id) })
             // A private window never writes where it's been into your pins.
             if !isPrivate {
-                context.append(Item(String(localized: "Set Current Page as Pinned", comment: "Item in a pinned tab's context menu in the sidebar. Makes the page it shows now the pinned one."), symbol: Symbol.setCurrent) {
-                    controller.libraryChange(String(localized: "Update Pinned Page", comment: "Undo action name, shown in Edit › Undo.")) { Library.shared.updateBookmark(bookmark.id, url: url) }
-                })
+                let set = favorite ? String(localized: "Set Current Page as Favorite", comment: "Item in a favorite's context menu. The page wandered off the favorite's address; this makes the page it shows now the favorite.")
+                    : String(localized: "Set Current Page as Pinned", comment: "Item in a pinned tab's context menu in the sidebar. Makes the page it shows now the pinned one.")
+                let update = favorite ? String(localized: "Update Favorite", comment: "Undo action name, shown in Edit › Undo.")
+                    : String(localized: "Update Pinned Page", comment: "Undo action name, shown in Edit › Undo.")
+                context.append(Item(set, symbol: Symbol.setCurrent) { controller.libraryChange(update) { Library.shared.updateBookmark(bookmark.id, url: url) } })
             }
-            context.append(Item(String(localized: "Separate from Pinned Tab", comment: "Item in a pinned tab's context menu in the sidebar. The page wandered off; this opens it as a tab of its own."), symbol: Symbol.separate) { manager.separateBookmarkTab(bookmark.id) })
+            let separate = favorite ? String(localized: "Separate from Favorite", comment: "Item in a favorite's context menu. The page wandered off; this opens it as a tab of its own.")
+                : String(localized: "Separate from Pinned Tab", comment: "Item in a pinned tab's context menu in the sidebar. The page wandered off; this opens it as a tab of its own.")
+            context.append(Item(separate, symbol: Symbol.separate) { manager.separateBookmarkTab(bookmark.id) })
         }
         if let pinned {
-            // One page of three or four can leave, as from a group of tabs; the rest stay one pinned group.
+            // This page of three or four can leave, as from a group of tabs; the rest stay one group where they are.
             if pinned.isGroup, !isPrivate { context.append(Item(removeFromSplitTitle, symbol: Symbol.leaveSplit) { controller.leavePinnedGroupWithUndo(bookmark.id) }) }
-            // Both stay pinned, each in a row of its own.
-            context.append(Item(separateSplitTitle, symbol: Symbol.separateSplit) {
+            // Every page stays kept, each on its own.
+            context.append(keyed(Item(separateSplitTitle, symbol: Symbol.separateSplit) {
                 let open = pinned.ids.compactMap(manager.bookmarkTab(for:)).first { manager.split(for: $0) != nil }
                 if let open {
                     controller.unsplitWithUndo(open)
                 } else {
                     controller.libraryChange(String(localized: "Separate Tabs", comment: "Undo action name, shown in Edit › Undo.")) { Library.shared.removePinnedSplit(containing: bookmark.id) }
                 }
-            })
+            }, #selector(BrowserWindowController.closeSplitView(_:))))
         } else if let live, manager.split(for: live) != nil {
             // Split beside a tab, its row carries the pair, so it ends the split here as a tab's row does.
             context.append(keyed(Item(separateSplitTitle, symbol: Symbol.separateSplit) { controller.unsplitWithUndo(live) }, #selector(BrowserWindowController.closeSplitView(_:))))
         }
         // At the top while it plays or is muted; with the page's actions otherwise.
-        let mute = pinned == nil ? live.map { live in keyed(Item(live.isMuted ? String(localized: "Unmute Tab", comment: "Item in a tab's context menu in the sidebar.") : String(localized: "Mute Tab", comment: "Item in a tab's context menu in the sidebar."), symbol: live.isMuted ? Symbol.unmute : Symbol.mute) { live.setMuted(!live.isMuted) }, #selector(BrowserWindowController.toggleMute(_:))) } : nil
+        let mute = live.map { live in keyed(Item(live.isMuted ? String(localized: "Unmute Tab", comment: "Item in a tab's context menu in the sidebar.") : String(localized: "Mute Tab", comment: "Item in a tab's context menu in the sidebar."), symbol: live.isMuted ? Symbol.unmute : Symbol.mute) { live.setMuted(!live.isMuted) }, #selector(BrowserWindowController.toggleMute(_:))) }
         let soundsNow = live.map { $0.isPlayingAudio || $0.isMuted } ?? false
         if soundsNow, let mute { context.append(mute) }
 
@@ -430,24 +439,31 @@ enum SidebarMenus {
         let picked = controller.pickedSidebarItems(including: .bookmark(bookmark.id))
         // Pins are shared by every window: a private one leaves them as they are.
         if !isPrivate {
-            let unpin = Library.shared.pinnedGroup(containing: bookmark.id) != nil ? unpinGroupTitle
+            // Back among the tabs: the one move, named for where the page is.
+            let unpin = favorite ? String(localized: "Move to Tabs", comment: "Item in a favorite's context menu. Turns the favorite into a plain tab of the space you're in.")
+                : Library.shared.pinnedGroup(containing: bookmark.id) != nil ? unpinGroupTitle
                 : pinned != nil ? String(localized: "Unpin Split View", comment: "Item in a pinned tab's context menu in the sidebar: takes both pages of a pinned split view out of Pinned.")
                 : String(localized: "Unpin Tab", comment: "Item in a pinned tab's context menu in the sidebar: takes it out of Pinned, back among the tabs.")
-            organize.append(keyed(Item(unpin, symbol: Symbol.unpin) { controller.unbookmarkWithUndo(bookmark.id, to: 0) }, #selector(BrowserWindowController.toggleBookmark(_:))))
+            organize.append(keyed(Item(unpin, symbol: favorite ? Symbol.toTabs : Symbol.unpin) { controller.moveKeptToTabs(bookmark.id) }, #selector(BrowserWindowController.toggleBookmark(_:))))
             // A pinned page can be bookmarked too: the library keeps its own copy (#630).
             if BookmarkAddress.canBookmark(bookmark.url) {
                 organize.append(keyed(Item(BrowserWindowController.bookmarkPageTitle, symbol: Symbol.bookmark) { controller.bookmark(bookmark.url, title: bookmark.title) },
                                       #selector(BrowserWindowController.bookmarkPage(_:))))
             }
-            organize.append(keyed(Item(String(localized: "Add to Favorites", comment: "Item in a pinned tab's context menu in the sidebar."), symbol: Symbol.favorite) {
-                controller.libraryChange(String(localized: "Add to Favorites", comment: "Undo action name, shown in Edit › Undo.")) { Library.shared.makeFavorite(bookmark.id, in: manager.profile.id) }
-                live?.isFavorite = true
-            }, #selector(BrowserWindowController.addToFavorites(_:))))
+            // To the other kept place: a pinned page up to Favorites, a favorite down into this space's Pinned.
+            if favorite {
+                let pin = String(localized: "Move to Pinned", comment: "Item in a favorite's context menu. Moves the favorite (a split whole) down into the Pinned section of the space you're in.")
+                organize.append(Item(pin, symbol: Symbol.pin) { controller.pinFavoriteWithUndo(bookmark.id) })
+            } else {
+                organize.append(keyed(Item(String(localized: "Add to Favorites", comment: "Item in a pinned tab's context menu in the sidebar."), symbol: Symbol.favorite) {
+                    controller.favoriteKeptWithUndo(bookmark.id)
+                }, #selector(BrowserWindowController.addToFavorites(_:))))
+            }
         }
         // Folders of this space's pinned pages.
         let folder = Library.shared.folderID(containing: bookmark.id)
         let spaceFolders = Library.shared.spaceID(ofBookmark: bookmark.id).map { Library.shared.folders(in: $0) } ?? []
-        if !isPrivate {
+        if !isPrivate, !favorite {
             organize += folderItems(new: String(localized: "Add to New Folder", comment: "Item in a pinned tab's context menu in the sidebar."),
                                     add: String(localized: "Add to Folder", comment: "Item in a pinned tab's context menu in the sidebar. Opens a list of folders."),
                                     folders: spaceFolders.filter { $0.id != folder },
@@ -477,7 +493,7 @@ enum SidebarMenus {
 
         var view: [NSMenuItem] = []
         // Beside the tab you're on, as a tab opens; not loaded yet, it opens at its pinned address.
-        if pinned == nil, let current = manager.selectedTab, current.bookmarkID == nil, live.map({ manager.split(for: $0) == nil }) ?? true {
+        if !favorite, pinned == nil, let current = manager.selectedTab, current.bookmarkID == nil, live.map({ manager.split(for: $0) == nil }) ?? true {
             view.append(Item(String(localized: "Open in Split View", comment: "Item in a pinned tab's context menu in the sidebar. Shows this pinned tab beside the current one."), symbol: Symbol.split) { controller.splitWithUndo(current, withBookmark: bookmark) })
         }
         // A page in a folder is always a row (#670).
@@ -488,26 +504,34 @@ enum SidebarMenus {
             })
         }
 
-        // A pinned split's row is named after both its pages, so renaming one of them from it would be a puzzle.
+        // This page's name and icon, in a split too: the menu is the part's.
         var edit: [NSMenuItem] = []
-        // A private window never writes a name or an icon into your pins.
-        if pinned == nil, !isPrivate {
+        // A private window never writes a name or an icon into your pins or favorites.
+        if !isPrivate {
             edit.append(Item(String(localized: "Rename", comment: "Item in a pinned tab's context menu in the sidebar."), symbol: Symbol.edit) { BookmarkEditor.edit(bookmark.id, in: controller) })
             edit.append(Item(changeIconTitle, symbol: Symbol.changeIcon) { controller.chooseIcon(forBookmark: bookmark.id) })
         }
 
         var close: [NSMenuItem] = []
+        if let live {
+            close.append(Item(String(localized: "Unload Page", comment: "Item in a pinned tab's context menu in the sidebar. Unloads the page; the pinned tab stays."), symbol: Symbol.close) { controller.closeWithUndo(live, alone: true) })
+        }
         if let pinned {
             let pages = pinned.ids.compactMap(manager.bookmarkTab(for:))
             if !pages.isEmpty {
                 close.append(Item(String(localized: "Unload Pages", comment: "Item in a pinned tab's context menu in the sidebar. Unloads both pages of a pinned split view."), symbol: Symbol.close) { controller.closeManyWithUndo(pages) })
             }
-        } else if let live {
-            close.append(Item(String(localized: "Unload Page", comment: "Item in a pinned tab's context menu in the sidebar. Unloads the page; the pinned tab stays."), symbol: Symbol.close) { controller.closeWithUndo(live, alone: true) })
         }
-        if !isPrivate { close.append(Item(removePinsTitle(pinned?.ids.count ?? 1), symbol: Symbol.remove) { controller.removePinnedWithUndo([bookmark.id]) }) }
+        if !isPrivate {
+            if favorite {
+                close.append(Item(String(localized: "Remove from Favorites", comment: "Item in a favorite's context menu."), symbol: Symbol.remove) { controller.removeFavoriteWithUndo(bookmark.id) })
+            } else {
+                close.append(Item(removePinsTitle(pinned?.ids.count ?? 1), symbol: Symbol.remove) { controller.removePinnedWithUndo([bookmark.id]) })
+            }
+        }
         return menu([context, page, organize, view, edit, close])
     }
+
 
     static func folderMenu(for folder: BookmarkFolder, controller: BrowserWindowController) -> NSMenu {
         if folder.live != nil { return liveFolderMenu(for: folder, controller: controller) }
@@ -604,64 +628,6 @@ enum SidebarMenus {
         let edit = [Item(String(localized: "Rename", comment: "Item in a group of tabs' context menu in the sidebar."), symbol: Symbol.edit) { controller.sidebar.list.renameGroup(group.id) }]
         let close = [Item(String(localized: "Close Group", comment: "Item in a group of tabs' context menu in the sidebar: closes all its tabs, with Undo."), symbol: Symbol.close) { controller.closeGroupWithUndo(group.id) }]
         return menu([view, organize, edit, close])
-    }
-
-    /// A favorite's menu, laid out as a pinned page's.
-    static func favoriteMenu(for favorite: Bookmark, controller: BrowserWindowController) -> NSMenu {
-        let manager = controller.tabManager
-        let isPrivate = manager.isPrivate
-        let live = manager.bookmarkTab(for: favorite.id)
-        let pair = Library.shared.pinnedSplit(containing: favorite.id)
-        // Every page's menu shows the menu bar's keys, as a tab's does.
-        func keyed(_ item: NSMenuItem, _ action: Selector) -> NSMenuItem { withShortcut(item, of: action) }
-
-        var context: [NSMenuItem] = []
-        if let pair {
-            // An away page goes back, like a single-page favorite.
-            let away = pair.ids.filter(manager.isAway)
-            if !away.isEmpty {
-                context.append(Item(String(localized: "Back to Favorite’s Page", comment: "Item in a favorite's context menu. Goes back to the page the favorite was saved with."), symbol: Symbol.back) { away.forEach(manager.resetBookmarkTab) })
-            }
-            // Its pages go and come as one, and part into two favorites.
-            context.append(Item(separateSplitTitle, symbol: Symbol.separateSplit) { controller.separateFavoriteSplitWithUndo(favorite.id) })
-        } else if let live, let url = live.url, manager.isAway(favorite.id) {
-            context.append(Item(String(localized: "Back to Favorite’s Page", comment: "Item in a favorite's context menu. Goes back to the page the favorite was saved with."), symbol: Symbol.back) { manager.resetBookmarkTab(favorite.id) })
-            // A private window never writes where it's been into your favorites.
-            if !isPrivate {
-                context.append(Item(String(localized: "Set Current Page as Favorite", comment: "Item in a favorite's context menu. The page wandered off the favorite's address; this makes the page it shows now the favorite."), symbol: Symbol.setCurrent) {
-                    controller.libraryChange(String(localized: "Update Favorite", comment: "Undo action name, shown in Edit › Undo.")) { Library.shared.updateBookmark(favorite.id, url: url) }
-                })
-            }
-            context.append(Item(String(localized: "Separate from Favorite", comment: "Item in a favorite's context menu. The page wandered off; this opens it as a tab of its own."), symbol: Symbol.separate) { manager.separateBookmarkTab(favorite.id) })
-        }
-        // At the top while it plays or is muted; with the page's actions otherwise.
-        let mute = pair == nil ? live.map { live in keyed(Item(live.isMuted ? String(localized: "Unmute Tab", comment: "Item in a favorite's context menu.") : String(localized: "Mute Tab", comment: "Item in a favorite's context menu."), symbol: live.isMuted ? Symbol.unmute : Symbol.mute) { live.setMuted(!live.isMuted) }, #selector(BrowserWindowController.toggleMute(_:))) } : nil
-        let soundsNow = live.map { $0.isPlayingAudio || $0.isMuted } ?? false
-        if soundsNow, let mute { context.append(mute) }
-
-        var page = [keyed(Item(String(localized: "Copy Link", comment: "Item in a favorite's context menu."), symbol: Symbol.copyLink) { controller.copyLink(favorite.url, title: favorite.title) }, #selector(BrowserWindowController.copyPageURL(_:)))]
-        if !soundsNow, let mute { page.insert(mute, at: 0) }
-        // Favorites are shared by every window: a private one doesn't take them away.
-        let organize = isPrivate ? [] : [keyed(Item(String(localized: "Move to Tabs", comment: "Item in a favorite's context menu. Turns the favorite into a plain tab of the space you're in."), symbol: Symbol.toTabs) { controller.unfavoriteWithUndo(favorite.id, to: 0) }, #selector(BrowserWindowController.toggleBookmark(_:)))]
-
-        // Not a split favorite: a new name or icon would only reach its left page.
-        var edit: [NSMenuItem] = []
-        // A private window never writes a name or an icon into your favorites.
-        if pair == nil, !isPrivate {
-            edit.append(Item(String(localized: "Rename…", comment: "Item in a favorite's context menu."), symbol: Symbol.edit) { BookmarkEditor.edit(favorite.id, in: controller) })
-            edit.append(Item(changeIconTitle, symbol: Symbol.changeIcon) { controller.chooseIcon(forBookmark: favorite.id) })
-        }
-
-        var close: [NSMenuItem] = []
-        if let pair {
-            let pages = pair.ids.compactMap { manager.bookmarkTab(for: $0) }
-            if !pages.isEmpty { close.append(Item(String(localized: "Unload Pages", comment: "Item in a favorite's context menu. Unloads both pages of a split favorite."), symbol: Symbol.close) { controller.closeManyWithUndo(pages) }) }
-        } else if let live {
-            close.append(Item(String(localized: "Unload Page", comment: "Item in a favorite's context menu. Unloads the page; the favorite stays."), symbol: Symbol.close) { controller.closeWithUndo(live, alone: true) })
-        }
-        if !isPrivate { close.append(Item(String(localized: "Remove from Favorites", comment: "Item in a favorite's context menu."), symbol: Symbol.remove) { controller.removeFavoriteWithUndo(favorite.id) }) }
-
-        return menu([context, page, organize, edit, close])
     }
 
     /// `anchor`: the row or dot the menu opened on, which Edit Space… opens beside.

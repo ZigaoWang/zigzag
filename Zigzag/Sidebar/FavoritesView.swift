@@ -6,6 +6,8 @@ final class FavoritesView: NSView {
     var onMenu: ((Bookmark) -> NSMenu?)?
     /// The × on an open favorite: unloads its page, the favorite stays.
     var onClose: ((Bookmark) -> Void)?
+    /// A middle-click on a page of a tile: unloads that page alone.
+    var onClosePage: ((Bookmark) -> Void)?
     /// The page of the tile under the pointer, the part of a split or group one; nil when the pointer leaves a tile.
     var onHoverPage: ((Bookmark?, NSView) -> Void)?
     private var tiles: [FavoriteTile] = []
@@ -363,9 +365,16 @@ final class FavoritesView: NSView {
                     guard let self, let tile, let favorite = tile.bookmark else { return }
                     self.onOpen?(tile.page(at: tile.convert(event.locationInWindow, from: nil)) ?? favorite)
                 }
-                tile.onRightClick = { [weak self, weak tile] _ in tile?.bookmark.flatMap { self?.onMenu?($0) } }
+                // The menu and a middle-click are the part's under the pointer, as on a split's row.
+                tile.onRightClick = { [weak self, weak tile] event in
+                    guard let tile, let favorite = tile.bookmark else { return nil }
+                    return self?.onMenu?(tile.page(at: tile.convert(event.locationInWindow, from: nil)) ?? favorite)
+                }
                 tile.onClose = { [weak self, weak tile] in if let favorite = tile?.bookmark { self?.onClose?(favorite) } }
-                tile.onMiddleClick = tile.onClose
+                tile.onMiddleClick = { [weak self, weak tile] in
+                    guard let tile, let favorite = tile.bookmark else { return }
+                    self?.onClosePage?(tile.pageUnderPointer ?? favorite)
+                }
                 tile.onDragStart = { [weak self, weak tile] event in
                     guard let self, let tile, let favorite = tile.bookmark else { return false }
                     self.drag(tile, favorite: favorite, event: event)

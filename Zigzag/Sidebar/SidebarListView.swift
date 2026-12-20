@@ -2001,9 +2001,13 @@ final class SidebarListView: NSView {
     private func menu(for item: SidebarItem, row: TabRowView? = nil, event: NSEvent? = nil) -> NSMenu? {
         if marked.count > 1, marked.contains(item) { return delegate?.listMenu(forMarked: marked) }
         clearMarks()
-        // In a row of several pages, the part right-clicked.
-        if let row, let event, row.pages.count > 1 {
-            return delegate?.listMenu(for: item, page: row.page(at: row.convert(event.locationInWindow, from: nil)))
+        // In a row of several pages, the part right-clicked: a pinned split's by its place, open or not.
+        if let row, let event {
+            let point = row.convert(event.locationInWindow, from: nil)
+            if case .bookmark(let id) = item, let ids = Library.shared.pinnedSplit(containing: id)?.ids, ids.indices.contains(row.half(at: point)) {
+                return delegate?.listMenu(for: .bookmark(ids[row.half(at: point)]))
+            }
+            if row.pages.count > 1 { return delegate?.listMenu(for: item, page: row.page(at: point)) }
         }
         return delegate?.listMenu(for: item)
     }
