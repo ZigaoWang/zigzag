@@ -670,7 +670,7 @@ struct MiniFromPageTests {
     /// Whether the section's clip fills the card's room and the fixed-layout holder/web view paint the measured
     /// element at the presentation scale: `webView.frame` is `layout × scale`, `pageZoom` is the same scale,
     /// magnification stays 1, the CSS layout viewport (`frame / pageZoom`) is untouched, and the element's box fills
-    /// the room with no bars.
+    /// the room with no bars (or, for a tall scroller, fills its width and spans the clip with the rest scrollable).
     @discardableResult
     private func expectSectionFillsRoom(_ mini: MiniWindowController) -> MiniSectionCrop? {
         let card = mini.root.card
@@ -697,26 +697,54 @@ struct MiniFromPageTests {
             #expect(abs(webView.pageZoom - scale) < 0.002, "page zoom \(webView.pageZoom), expected \(scale)")
             #expect(abs(webView.magnification - 1) < 0.002, "magnification \(webView.magnification), expected 1")
         }
-        // The element fills the clip's room exactly, with no bars or cut-off.
-        #expect(abs(crop.element.width * scale - clip.width) < 0.8,
-                "element width \(crop.element.width) x \(scale) != clip \(clip.width)")
-        #expect(abs(crop.element.height * scale - clip.height) < 0.8,
-                "element height \(crop.element.height) x \(scale) != clip \(clip.height)")
+        let opening = MiniSection.opening(for: crop.element.size, on: mini.window?.screen?.visibleFrame.size,
+                                          overlaysChrome: mini.chromePresentation == .overlay)
+        let verticalScroller = opening.scrollsVertically
+        if verticalScroller {
+            #expect(abs(crop.element.width * scale - clip.width) < 0.8,
+                    "scroller element width \(crop.element.width) x \(scale) != clip \(clip.width)")
+            #expect(crop.element.height * scale >= clip.height - 0.8,
+                    "scroller height \(crop.element.height) x \(scale) is shorter than clip \(clip.height)")
+            #expect(abs(crop.scroll.x) < 0.001, "vertical scroller scrolled sideways to \(crop.scroll.x)")
+        } else {
+            // The element fills the clip's room exactly, with no bars or cut-off.
+            #expect(abs(crop.element.width * scale - clip.width) < 0.8,
+                    "element width \(crop.element.width) x \(scale) != clip \(clip.width)")
+            #expect(abs(crop.element.height * scale - clip.height) < 0.8,
+                    "element height \(crop.element.height) x \(scale) != clip \(clip.height)")
+        }
         let elementLeft = holder.minX + crop.element.minX * scale
         let elementTop = holder.minY + holder.height - crop.element.minY * scale
         let elementRight = elementLeft + crop.element.width * scale
         let elementBottom = elementTop - crop.element.height * scale
         #expect(abs(elementLeft) < 0.8, "element left \(elementLeft) is not at the clip's left")
         #expect(elementRight >= clip.width - 0.8, "element right \(elementRight) leaves a bar before the clip's right \(clip.width)")
-        #expect(elementTop >= clip.height - 0.8, "element top \(elementTop) is below the clip's top \(clip.height)")
-        #expect(abs(elementBottom) < 0.8, "element bottom \(elementBottom) leaves a bar above the clip's bottom")
+        if verticalScroller {
+            #expect(elementTop >= clip.height - 0.8, "scroller top \(elementTop) is below the clip's top \(clip.height)")
+            #expect(elementBottom <= 0.8, "scroller bottom \(elementBottom) is above the clip's bottom")
+            // The fixed holder spans the whole clip vertically so scrolling reveals the element, never a bar.
+            #expect(holder.minY <= 0.8 && holder.maxY >= clip.height - 0.8,
+                    "scroller holder \(holder) does not cover clip \(clip)")
+        } else {
+            #expect(elementTop >= clip.height - 0.8, "element top \(elementTop) is below the clip's top \(clip.height)")
+            #expect(abs(elementBottom) < 0.8, "element bottom \(elementBottom) leaves a bar above the clip's bottom")
+        }
         return crop
     }
 
-    /// The card's room has the element's aspect ratio, never the window's arbitrary shape.
+    /// The card's room has the element's aspect ratio, never the window's arbitrary shape. A tall scroller's room
+    /// deliberately has the readable width and room height instead; its element still fills the width at its scale.
     private func expectCardKeepsAspect(_ mini: MiniWindowController, of size: CGSize) {
         let card = mini.root.card.frame.size
         #expect(card.width > 1 && card.height > 1)
+        let opening = MiniSection.opening(for: size, on: mini.window?.screen?.visibleFrame.size,
+                                          overlaysChrome: mini.chromePresentation == .overlay)
+        if opening.scrollsVertically {
+            let scale = mini.root.card.sectionCrop?.scale ?? opening.scale
+            #expect(abs(card.width - (size.width * scale).rounded()) < 1,
+                    "scroller card \(card) should fill element width \(size.width) x \(scale)")
+            return
+        }
         #expect(abs(card.width / card.height - size.width / size.height) < 0.01,
                 "card \(card) should have aspect \(size.width / size.height)")
     }
@@ -1098,12 +1126,13 @@ struct MiniFromPageTests {
         }
     }
 
-    /// A tall section opens aspect-fitted into the room, at the uniform fit scale even when that is below 0.1 or far
-    /// from natural size. Its fixed CSS layout viewport expands only as needed to cover the element; frame and
-    /// pageZoom share the scale (magnification stays 1), so the holder stays small rather than ballooning. Zoom
-    /// buttons and every edge drag are linear zooms bounded by the readable width and the screen's usable room, with
-    /// the window always locked to the element's aspect ratio and the element always filling the room.
-    @Test func aTallSectionOpensAspectFittedWithASmallFrameAndLinearZoom() async throws {
+    /// A tall section whose aspect fit would be narrower than the minimum readable width opens as a narrow vertical
+    /// scroller at that width and the room's height, with the element scaled to fill it and only its height scrollable.
+    /// Its fixed CSS layout viewport expands only as needed to cover the element; frame and pageZoom share the scale
+    /// (magnification stays 1), so the holder is layout × scale. Zoom buttons and edge/corner drags are linear zooms
+    /// relative to the displayed room bounded by the readable width and screen room, keeping the width filled and the
+    /// reveal height coherent; Actual Size returns to the opening frame.
+    @Test func aTallSectionOpensAsANarrowScrollerAndScalesWithLinearZoom() async throws {
         let page = """
         <!doctype html><html><head><meta charset="utf-8"><style>
         html, body { margin: 0; background: #00f; }
@@ -1134,28 +1163,29 @@ struct MiniFromPageTests {
                 let screenWidth = screen.map { max(1, $0.width) } ?? .greatestFiniteMagnitude
                 let screenHeight = screen.map { max(1, $0.height) } ?? .greatestFiniteMagnitude
                 let opening = MiniSection.opening(for: size, on: screen)
-                let fit = min(MiniSection.maximumRoom(for: size, on: screen).width / size.width,
-                              MiniSection.maximumRoom(for: size, on: screen).height / size.height)
-                let readable = max(1, min(MiniSection.minimumRoomWidth, MiniSection.maximumRoom(for: size, on: screen).width) / size.width)
-                #expect(abs(opening.scale - min(fit, readable)) < 0.001, "opening scale \(opening.scale)")
-                #expect(opening.scale < 0.5)
+                #expect(opening.scrollsVertically)
+                #expect(abs(opening.scale - MiniSection.minimumRoomWidth / size.width) < 0.001,
+                        "opening scale \(opening.scale)")
+                #expect(abs(opening.size.width - 360) <= 1)
                 #expect(abs(window.frame.width - opening.size.width) <= 1)
                 #expect(abs(window.frame.height - opening.size.height) <= 1)
-                #expect(window.frame.height <= screenHeight + 1, "tall window \(window.frame.height) is taller than the screen \(screenHeight)")
+                #expect(window.frame.height <= screenHeight + 1,
+                        "tall window \(window.frame.height) is taller than the screen \(screenHeight)")
                 let crop = try #require(expectSectionFillsRoom(mini))
                 let scale = crop.scale
                 #expect(abs(scale - opening.scale) < 0.02)
                 #expect(abs(crop.element.width - 300) < 1 && abs(crop.element.height - 3000) < 1)
                 #expect(abs(crop.element.width * scale - card.bounds.width) < 0.8)
-                #expect(abs(crop.element.height * scale - card.bounds.height) < 0.8)
+                #expect(crop.element.height * scale > card.bounds.height + 1)
+                let overflowBeforeZoom = MiniSection.scrollableSize(for: crop.element.size, in: card.bounds.size, scale: scale)
+                #expect(abs(overflowBeforeZoom.height - (crop.element.height - card.bounds.height / scale)) < 1)
                 expectCardKeepsAspect(mini, of: size)
-                // The fixed layout expands to cover the tall element, while frame and pageZoom share the small scale
-                // so the holder is the scaled layout (a few hundred points), not a giant pageZoom artifact.
+                // The fixed layout expands to cover the tall element; frame and pageZoom share the linear scale, so
+                // the holder/web view frame is layout × scale and the CSS layout viewport stays 800 wide.
                 #expect(abs(card.debugSectionLayoutSize.width - 800) < 0.5)
                 #expect(abs(card.debugSectionLayoutSize.height - 3000) < 0.5)
                 #expect(abs(webView.frame.width - 800 * scale) < 0.8)
                 #expect(abs(webView.frame.height - 3000 * scale) < 0.8)
-                #expect(webView.frame.width < 300 && webView.frame.height <= 720 + 1)
                 #expect(abs(webView.pageZoom - scale) < 0.002)
                 #expect(abs(webView.magnification - 1) < 0.002)
                 #expect(try await waitUntil {
@@ -1168,19 +1198,20 @@ struct MiniFromPageTests {
                 let minScale = MiniSection.minimumScale(for: size, on: screen)
                 let maxScale = MiniSection.maximumScale(for: size, on: screen)
                 #expect(abs(minScale - scale) < 0.02)
-                #expect(maxScale >= minScale)
-                // Zooming out at the minimum width does nothing (and does not resize the window).
+                #expect(abs(maxScale - screenWidth / size.width) < 0.01)
+                #expect(maxScale > minScale)
+                // Zooming out at the minimum readable width does nothing (and does not resize the window).
                 mini.zoomOut(nil)
                 #expect(abs((card.sectionCrop?.scale ?? 0) - scale) < 0.001)
                 #expect(abs(window.frame.width - opening.size.width) <= 1)
-                // Zooming in is bounded by the screen's usable room: it changes scale only when there is room to.
+                // Zooming in scales linearly until the width fills the screen's usable room; the reveal height stays
+                // clamped to the screen.
                 mini.zoomIn(nil)
                 let expectedZoomScale = min(max(MiniSection.zoomStep(from: scale, by: 1), minScale), maxScale)
                 #expect(try await waitUntil { abs((card.sectionCrop?.scale ?? 0) - expectedZoomScale) < 0.02 })
                 #expect(window.frame.width <= screenWidth + 1)
                 #expect(window.frame.height <= screenHeight + 1)
-                // WebKit floors a fractional point frame (e.g. 230.4pt at 0.288), so allow up to one point converted
-                // back to CSS pixels.
+                #expect(window.frame.height >= strip + MiniSection.minimumRoomHeight - 1)
                 #expect(try await waitUntil {
                     abs(((try await webView.evaluateJavaScript("document.documentElement.clientWidth") as? Double) ?? 0) - Double(viewport.width)) <= 1 / expectedZoomScale + 1
                 })
@@ -1194,39 +1225,38 @@ struct MiniFromPageTests {
                         && abs(window.frame.width - opening.size.width) <= 1
                         && abs(window.frame.height - opening.size.height) <= 1
                 })
-                // A corner drag scales uniformly through both dimensions, clamped to the screen room; the window
-                // keeps the element's aspect and still fills the room exactly with no blank bars.
-                if maxScale - minScale > 0.02 {
-                    let midScale = (minScale + maxScale) / 2
-                    let startFrame = window.frame
-                    let proposal = NSSize(width: (size.width * midScale).rounded(),
-                                          height: (size.height * midScale + strip).rounded() + 20)
-                    let resized = mini.windowWillResize(window, to: proposal)
-                    let expectedScale = min(max(min(proposal.width / size.width, (proposal.height - strip) / size.height), minScale), maxScale)
-                    #expect(abs(resized.width - (size.width * expectedScale).rounded()) <= 1,
-                            "corner width \(resized.width), wanted \(size.width * expectedScale)")
-                    #expect(abs(resized.height - (size.height * expectedScale + strip).rounded()) <= 1,
-                            "corner height \(resized.height), wanted \(size.height * expectedScale + strip)")
-                    #expect(abs((resized.height - strip) / resized.width - size.height / size.width) < 0.01)
-                    window.setFrame(NSRect(origin: startFrame.origin, size: resized), display: true)
-                    #expect(try await waitUntil { abs((card.sectionCrop?.scale ?? 0) - expectedScale) < 0.02 })
-                    let scaled = try #require(expectSectionFillsRoom(mini))
-                    expectCardKeepsAspect(mini, of: size)
-                    #expect(abs(scaled.element.width * scaled.scale - card.bounds.width) < 0.8)
-                    #expect(try await waitUntil {
-                        abs(((try await webView.evaluateJavaScript("document.documentElement.clientWidth") as? Double) ?? 0) - Double(viewport.width)) <= 1 / expectedScale + 1
-                    }, "layout width after tall corner resize, pageZoom \(webView.pageZoom)")
-                    let layoutAfter = try await webView.evaluateJavaScript("""
-                    (() => { const s = document.getElementById('section'); return [s.offsetWidth, s.offsetHeight]; })()
-                    """) as? [Double] ?? []
-                    #expect(layoutAfter == [300, 3000], "corner resize reflowed the page: \(layoutAfter)")
-                }
-                // A corner drag below the minimum clamps at the minimum scale and stays aspect-locked.
+                // A corner drag scales linearly from the displayed width, relative to the opening room; its height
+                // reveals more while clamped to the screen, and the width still fills the element exactly.
+                let startFrame = window.frame
+                let midScale = (minScale + maxScale) / 2
+                let proposal = NSSize(width: (size.width * midScale).rounded(), height: startFrame.height + 60)
+                let resized = mini.windowWillResize(window, to: proposal)
+                let expectedScale = min(max(scale * proposal.width / startFrame.width, minScale), maxScale)
+                let expectedWidth = min((size.width * expectedScale).rounded(), screenWidth)
+                #expect(abs(resized.width - expectedWidth) <= 1,
+                        "corner width \(resized.width), wanted \(expectedWidth)")
+                #expect(abs(resized.height - min(max(proposal.height, strip + MiniSection.minimumRoomHeight),
+                                                min(size.height * expectedScale + strip, screenHeight))) <= 2,
+                        "corner height \(resized.height) should reveal under the screen clamp")
+                window.setFrame(NSRect(origin: startFrame.origin, size: resized), display: true)
+                #expect(try await waitUntil { abs((card.sectionCrop?.scale ?? 0) - expectedScale) < 0.02 })
+                let scaled = try #require(expectSectionFillsRoom(mini))
+                expectCardKeepsAspect(mini, of: size)
+                #expect(abs(scaled.element.width * scaled.scale - card.bounds.width) < 0.8)
+                #expect(try await waitUntil {
+                    abs(((try await webView.evaluateJavaScript("document.documentElement.clientWidth") as? Double) ?? 0) - Double(viewport.width)) <= 1 / expectedScale + 1
+                }, "layout width after tall corner resize, pageZoom \(webView.pageZoom)")
+                let layoutAfter = try await webView.evaluateJavaScript("""
+                (() => { const s = document.getElementById('section'); return [s.offsetWidth, s.offsetHeight]; })()
+                """) as? [Double] ?? []
+                #expect(layoutAfter == [300, 3000], "corner resize reflowed the page: \(layoutAfter)")
+                // A corner drag below the minimum clamps at the minimum scale, keeps the readable width and never
+                // closes the reveal height below its floor.
                 let beforeClamp = window.frame
-                let clampedProposal = NSSize(width: 120, height: 40)
-                let clamped = mini.windowWillResize(window, to: clampedProposal)
+                let clamped = mini.windowWillResize(window, to: NSSize(width: 120, height: 40))
                 #expect(abs(clamped.width - (size.width * minScale).rounded()) <= 1)
-                #expect(abs(clamped.height - (size.height * minScale + strip).rounded()) <= 1)
+                #expect(clamped.height >= strip + MiniSection.minimumRoomHeight - 1)
+                #expect(clamped.height <= screenHeight + 1)
                 if abs(beforeClamp.width - clamped.width) > 0.5 || abs(beforeClamp.height - clamped.height) > 0.5 {
                     window.setFrame(NSRect(origin: beforeClamp.origin, size: clamped), display: true)
                     #expect(try await waitUntil { abs((card.sectionCrop?.scale ?? 0) - minScale) < 0.02 })
@@ -1605,10 +1635,11 @@ struct MiniFromPageTests {
         }
     }
 
-    /// A tall element is aspect-fitted into the room rather than becoming a crop scroller: the element always fills
-    /// the card, `pageZoom` keeps the CSS layout fixed, and wheel/key events with no inner scroller neither move the
-    /// document nor scroll any crop.
-    @Test func aTallSectionIsAspectFittedWithoutACropScroller() async throws {
+    /// When the element is taller than the room at the minimum readable width, the section is a narrow vertical
+    /// scroller: wheel scrolling moves the crop through the element (revealing lower content and moving the holder
+    /// up), clamps at both ends, leaves the page where it is, and keeps the fixed layout and painted frame covering
+    /// everything the clip can show.
+    @Test func aTallSectionScrollsItsCropToRevealMoreOfTheElement() async throws {
         let page = """
         <!doctype html><html><head><meta charset="utf-8"><style>
         html, body { margin: 0; background: #00f; }
@@ -1636,14 +1667,18 @@ struct MiniFromPageTests {
                 let webView = try #require(mini.tab.webView as? BrowserWebView)
                 let card = mini.root.card
                 let opening = MiniSection.opening(for: size, on: window.screen?.visibleFrame.size)
-                #expect(abs(opening.scale - 0.6) < 0.001, "opening scale \(opening.scale)")
+                #expect(opening.scrollsVertically)
+                #expect(abs(opening.scale - 1.2) < 0.001, "opening scale \(opening.scale)")
                 #expect(abs(window.frame.width - opening.size.width) <= 1)
                 #expect(abs(window.frame.height - opening.size.height) <= 1)
                 let initial = try #require(expectSectionFillsRoom(mini))
                 let scale = initial.scale
-                #expect(abs(scale - 0.6) < 0.001, "scale \(scale)")
+                #expect(abs(scale - 1.2) < 0.001, "scale \(scale)")
+                #expect(initial.scroll == .zero)
                 #expect(abs(initial.element.width * scale - card.bounds.width) < 0.8)
-                #expect(abs(initial.element.height * scale - card.bounds.height) < 0.8)
+                #expect(initial.element.height * scale > card.bounds.height + 100)
+                let overflow = MiniSection.scrollableSize(for: initial.element.size, in: card.bounds.size, scale: scale)
+                #expect(overflow.width < 1 && overflow.height > 100, "overflow \(overflow)")
                 expectCardKeepsAspect(mini, of: size)
                 #expect(abs(webView.pageZoom - scale) < 0.002)
                 #expect(abs(webView.magnification - 1) < 0.001)
@@ -1658,36 +1693,138 @@ struct MiniFromPageTests {
                     webView.scrollWheel(with: try wheelEvent(dx: dx, dy: dy, at: point, in: window))
                 }
                 let pageY = try await scrollY(of: webView)
-                // Wheel down has no inner scroller to consume it and no crop scroller: the document stays put and the
-                // fixed element does not move or scale.
+                // Wheel down scrolls the crop, not the page; the holder moves up so lower content is revealed.
                 for _ in 0..<4 { try send(-90) }
-                try await Task.sleep(for: .milliseconds(200))
+                #expect(try await waitUntil { (card.sectionCrop?.scroll.y ?? 0) > 50 })
+                let scrolled = try #require(card.sectionCrop)
+                #expect(abs(scrolled.scale - scale) < 0.001)
                 #expect(abs((try await scrollY(of: webView)) - pageY) < 2, "the page moved under the section")
-                #expect(abs(card.debugSectionHolderFrame.minY - initialHolder.minY) < 0.8)
-                #expect(abs((card.sectionCrop?.scale ?? 0) - scale) < 0.001)
-                #expect(abs((card.sectionCrop?.element.height ?? 0) - 1200) < 1)
-                // Arrow/End/Home keys are prevented too: no crop scroller, no document scroll.
-                let keys = try await webView.runOwnScript("""
-                (() => {
-                  const prevented = [];
-                  for (const key of ['ArrowDown', 'End', 'PageDown', 'ArrowUp', 'Home']) {
-                    const event = new KeyboardEvent('keydown', { key: key, bubbles: true, cancelable: true });
-                    window.dispatchEvent(event);
-                    prevented.push(event.defaultPrevented);
-                  }
-                  return JSON.stringify([prevented, window.scrollY]);
-                })()
-                """) as? String ?? ""
-                #expect(keys.contains("true"))
-                #expect(abs((try await scrollY(of: webView)) - pageY) < 2, "keys moved the page under the section")
-                #expect(abs((card.sectionCrop?.scale ?? 0) - scale) < 0.001)
+                let movedHolder = card.debugSectionHolderFrame
+                #expect(abs((movedHolder.minY - initialHolder.minY) - scrolled.scroll.y * scale) < 0.8,
+                        "holder moved by \(movedHolder.minY - initialHolder.minY), wanted \(scrolled.scroll.y * scale)")
                 expectSectionFillsRoom(mini)
-                #expect(abs(webView.pageZoom - scale) < 0.002)
+                // End reaches the bottom of the element and clamps there; Home returns to the top.
+                mini.sectionKey("End", shift: false)
+                let bottom = try #require(card.sectionCrop)
+                #expect(abs(bottom.scroll.y - overflow.height) < 1, "end scroll \(bottom.scroll.y), limit \(overflow.height)")
+                expectSectionFillsRoom(mini)
+                mini.sectionKey("Home", shift: false)
+                let top = try #require(card.sectionCrop)
+                #expect(abs(top.scroll.y) < 0.001)
+                expectSectionFillsRoom(mini)
+                #expect(abs((try await scrollY(of: webView)) - pageY) < 2, "scrolling the crop moved the page")
                 #expect(try await webView.evaluateJavaScript("document.documentElement.clientWidth") as? Double == Double(viewport.width))
                 let layoutAfter = try await webView.evaluateJavaScript("""
                 (() => { const s = document.getElementById('section'); return [s.offsetWidth, s.offsetHeight]; })()
                 """) as? [Double] ?? []
                 #expect(layoutAfter == [300, 1200])
+            }
+        }
+    }
+
+    /// Regression for a huge full-width tall element (1800×10555): it opens as a narrow vertical scroller at the
+    /// minimum readable width with its height capped to the room, then repeated corner drags up and down scale it
+    /// linearly relative to the displayed width in both directions, clamp at the readable width and screen room, keep
+    /// the element filling the clip's width, and never reflow the page.
+    @Test func aHugeTallSectionOpensAsANarrowScrollerAndDragsBothWays() async throws {
+        let page = """
+        <!doctype html><html><head><meta charset="utf-8"><style>
+        html, body { margin: 0; background: #00f; }
+        #section { width: 1800px; height: 10555px; background: #f00; }
+        </style></head><body><div id="section"></div></body></html>
+        """
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("hugetall.html")
+        try page.write(to: file, atomically: true, encoding: .utf8)
+        try await withMiniDefaults(autohide: false) { _ in
+            try await inWindow { controller, source in
+                let size = CGSize(width: 1800, height: 10555)
+                let viewport = CGSize(width: 1920, height: 1080)
+                let section = MiniSection(selector: "#section", size: size, viewport: viewport)
+                let mini = MiniWindowController.open(section: section, from: file, in: controller, opener: source)
+                defer {
+                    if let window = mini.window { KeepOnTop.set(false, for: window) }
+                    mini.window?.close()
+                }
+                try await waitForSection(mini)
+                let window = try #require(mini.window)
+                let webView = try #require(mini.tab.webView)
+                let card = mini.root.card
+                let strip = Tokens.Metric.miniStripHeight
+                let screen = window.screen?.visibleFrame.size
+                let screenWidth = screen.map { max(1, $0.width) } ?? MiniSection.maximumRoomSize.width
+                let screenHeight = screen.map { max(1, $0.height) }
+                    ?? (MiniSection.maximumRoomSize.height + strip)
+                let opening = MiniSection.opening(for: size, on: screen)
+                let minScale = MiniSection.minimumScale(for: size, on: screen)
+                let maxScale = MiniSection.maximumScale(for: size, on: screen)
+                let readableWidth = min(MiniSection.minimumRoomWidth, screenWidth)
+                #expect(opening.scrollsVertically)
+                #expect(abs(opening.scale - readableWidth / size.width) < 0.001,
+                        "opening scale \(opening.scale), readable width \(readableWidth)")
+                #expect(abs(opening.size.width - readableWidth.rounded()) <= 1)
+                #expect(abs(window.frame.width - opening.size.width) <= 1)
+                #expect(abs(window.frame.height - opening.size.height) <= 1)
+                #expect(window.frame.height <= screenHeight + 1)
+                let crop = try #require(expectSectionFillsRoom(mini))
+                #expect(crop.scroll == .zero)
+                #expect(abs(crop.scale - opening.scale) < 0.02)
+                #expect(abs(crop.element.width * crop.scale - card.bounds.width) < 0.8)
+                #expect(crop.element.height * crop.scale > card.bounds.height + 1)
+                expectCardKeepsAspect(mini, of: size)
+                #expect(try await webView.evaluateJavaScript("document.documentElement.clientWidth") as? Double == 1920)
+                // Repeated corner drags outward (scale up), inward past the minimum (scale down and clamp), then
+                // outward again, each computed relative to the room actually displayed.
+                var current = window.frame
+                var currentScale = crop.scale
+                let factors: [CGFloat] = [1.25, 1.25, 1.25, 1.25,
+                                          1 / 1.25, 1 / 1.25, 1 / 1.25, 1 / 1.25, 1 / 1.25,
+                                          1.25]
+                var reachedMinimum = false
+                for (index, factor) in factors.enumerated() {
+                    let proposal = NSSize(width: max(1, (current.width * factor).rounded()),
+                                          height: max(1, factor > 1 ? min(screenHeight, current.height + 40)
+                                                                    : (current.height * factor).rounded()))
+                    let resized = mini.windowWillResize(window, to: proposal)
+                    let proposedScale = currentScale * proposal.width / current.width
+                    let nextScale = min(max(proposedScale, minScale), maxScale)
+                    let expectedWidth = min((size.width * nextScale).rounded(), screenWidth)
+                    let aspectHeight = max(1, (size.height * nextScale + strip).rounded())
+                    let floorHeight = max(1, (strip + min(MiniSection.minimumRoomHeight,
+                                                          max(1, size.height * nextScale))).rounded())
+                    let upper = min(aspectHeight, max(1, screenHeight))
+                    let expectedHeight = max(1, (min(max(proposal.height, floorHeight), upper)).rounded())
+                    #expect(abs(resized.width - expectedWidth) <= 1,
+                            "drag \(index): width \(resized.width), wanted \(expectedWidth)")
+                    #expect(abs(resized.height - expectedHeight) <= 2,
+                            "drag \(index): height \(resized.height), wanted \(expectedHeight)")
+                    if factor < 1 && nextScale == minScale { reachedMinimum = true }
+                    window.setFrame(NSRect(origin: current.origin, size: resized), display: true)
+                    #expect(try await waitUntil {
+                        abs((card.sectionCrop?.scale ?? 0) - nextScale) < 0.02
+                            && abs(window.frame.width - resized.width) <= 1
+                            && abs(window.frame.height - resized.height) <= 1
+                    }, "drag \(index) did not settle at scale \(nextScale)")
+                    let state = try #require(expectSectionFillsRoom(mini))
+                    expectCardKeepsAspect(mini, of: size)
+                    #expect(abs(state.element.width * state.scale - card.bounds.width) < 0.8)
+                    #expect(state.element.height * state.scale > card.bounds.height + 1)
+                    #expect(abs(window.frame.width - (size.width * nextScale).rounded()) <= 1
+                            || abs(window.frame.width - screenWidth) <= 1)
+                    #expect(window.frame.height <= screenHeight + 1)
+                    current = window.frame
+                    currentScale = nextScale
+                }
+                #expect(reachedMinimum)
+                #expect(currentScale > minScale, "the final outward drag should scale back up")
+                expectSectionFillsRoom(mini)
+                #expect(try await webView.evaluateJavaScript("document.documentElement.clientWidth") as? Double == 1920)
+                let layout = try await webView.evaluateJavaScript("""
+                (() => { const s = document.getElementById('section'); return [s.offsetWidth, s.offsetHeight]; })()
+                """) as? [Double] ?? []
+                #expect(layout == [1800, 10555])
             }
         }
     }

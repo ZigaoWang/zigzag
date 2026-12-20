@@ -177,13 +177,24 @@ private final class OneShot {
 }
 
 /// Hears the section page's observer script in Zigzag's own script world: DOM, layout and scroll changes that can
-/// move the section's element. Each Mini has its own handler name, so pages never share one.
+/// move the section's element, and the guard's wheel, touch and key scrolls into the section's own crop. Each Mini
+/// has its own handler name, so pages never share one.
 @MainActor
 final class MiniSectionPageObserver: NSObject, WKScriptMessageHandler {
     weak var owner: MiniWindowController?
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
         guard message.frameInfo.isMainFrame, let owner, message.webView === owner.tab.webView else { return }
+        if let body = message.body as? [String: Any] {
+            if let scroll = body["scroll"] as? [NSNumber], scroll.count >= 2 {
+                owner.sectionScrolled(dx: CGFloat(scroll[0].doubleValue), dy: CGFloat(scroll[1].doubleValue))
+                return
+            }
+            if let key = body["sectionKey"] as? [Any], key.count >= 2, let name = key[0] as? String {
+                owner.sectionKey(name, shift: (key[1] as? NSNumber)?.boolValue ?? false)
+                return
+            }
+        }
         owner.sectionPageChanged()
     }
 }
@@ -256,6 +267,11 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     private var sectionScale: CGFloat?
     /// The scale the section opened at, what `MiniSection.opening` chose for the element, restored by Actual Size.
     private var sectionOpeningScale: CGFloat = 1
+    /// How far into the element its visible room is scrolled, in the element's CSS pixels. Only a tall scroller has
+    /// vertical room to scroll; other sections clamp it back to zero.
+    private var sectionScroll: CGPoint = .zero
+    /// The room size the last crop was applied for, so resizes can scale relative to what is actually displayed.
+    private var sectionRoomSize: CGSize = .zero
     /// A resize drag's scale, set by `windowWillResize` and applied by `windowDidResize`.
     private var sectionPendingResizeScale: CGFloat?
     /// Whether the next placement should put a scrollable target's own scroll at its top-left (the first placement
@@ -1340,6 +1356,8 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
             self.sectionNeedsInitialPlacement = true
             self.sectionOpeningScale = opening.scale
             self.sectionScale = opening.scale
+            self.sectionScroll = .zero
+            self.sectionRoomSize = .zero
             window.minSize = MiniSection.minimumWindowSize(for: section.size,
                                                            on: window.screen?.visibleFrame.size, overlaysChrome: overlays)
             root.card.setSectionLayout(section.layoutViewport, scale: opening.scale)
@@ -2191,6 +2209,8 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         sectionBox = nil
         sectionScale = nil
         sectionOpeningScale = 1
+        sectionScroll = .zero
+        sectionRoomSize = .zero
         sectionPendingResizeScale = nil
         sectionSettingFrame = false
         sectionGeneration &+= 1
@@ -2258,6 +2278,39 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
 
     private var sectionCurrentScale: CGFloat {
         sectionScale ?? sectionOpeningScale
+    }
+
+    /// Scrolls the section's visible crop by a CSS-pixel delta (wheel, touch), never the page itself. Sections that
+    /// fit the room clamp it back to zero; a tall scroller moves through its element.
+    func sectionScrolled(dx: CGFloat, dy: CGFloat) {
+        guard section != nil, sectionBox != nil, dx != 0 || dy != 0 else { return }
+        sectionScroll = CGPoint(x: sectionScroll.x + dx, y: sectionScroll.y + dy)
+        applySectionCrop()
+    }
+
+    /// Arrow, page, space and Home/End keys scroll the section's crop when no inner scroller in the element takes
+    /// them and the page didn't already handle them.
+    func sectionKey(_ key: String, shift: Bool) {
+        guard section != nil, let box = sectionBox else { return }
+        let scale = max(sectionCurrentScale, 0.0001)
+        root.layoutSubtreeIfNeeded()
+        let room = sectionViewport
+        let visibleH = max(1, room.height / scale)
+        var next = sectionScroll
+        switch key {
+        case "ArrowDown": next.y += 40
+        case "ArrowUp": next.y -= 40
+        case "PageDown": next.y += max(40, visibleH * 0.85)
+        case "PageUp": next.y -= max(40, visibleH * 0.85)
+        case "ArrowRight": next.x += 40
+        case "ArrowLeft": next.x -= 40
+        case "Home": next.y = 0
+        case "End": next.y = box.height
+        case " ", "Spacebar": next.y += shift ? -visibleH * 0.85 : visibleH * 0.85
+        default: return
+        }
+        sectionScroll = next
+        applySectionCrop()
     }
 
     /// Puts the page observer in place for this document. Scroll ownership itself is in the page's guard script
@@ -2347,7 +2400,8 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         // installed (or re-installed for a new document), then the element is scrolled into view and measured in
         // the same JavaScript step; one measured box drives the crop. The guard keeps the document and its ancestors
         // locked while routing wheel, touch and key scrolling to scrollable descendants inside the element.
-        let script = MiniSection.isolateScript(for: section.selector, gutters: section.gutters) + ";\n"
+        let script = MiniSection.isolateScript(for: section.selector, handler: sectionObserverName,
+                                               gutters: section.gutters) + ";\n"
             + MiniSection.placeScript(for: section.selector, resetScroll: sectionNeedsInitialPlacement)
         webView.runOwnScript(script) { [weak self] result in
             MainActor.assumeIsolated {
@@ -2359,6 +2413,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
                 }
                 let applied = self.reframeSectionIfSizeChanged(to: box.size)
                 if self.sectionNeedsInitialPlacement {
+                    self.sectionScroll = .zero
                     self.sectionNeedsInitialPlacement = false
                 }
                 self.applySectionCrop(box: box, scale: applied)
@@ -2404,13 +2459,13 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         let maxScale = MiniSection.maximumScale(for: target, on: screen, overlaysChrome: overlays)
         let scale = max(0.0001, min(max(sectionCurrentScale, minScale), maxScale))
         if let window {
-            let strip: CGFloat = overlays ? 0 : Tokens.Metric.miniStripHeight
             let frame = window.frame
-            let width = max(1, (target.width * scale).rounded())
-            let height = max(1, (target.height * scale + strip).rounded())
-            if abs(width - frame.width) > 0.5 || abs(height - frame.height) > 0.5 {
+            let size = sectionFrameSize(for: target, scale: scale, on: screen, overlaysChrome: overlays,
+                                        height: frame.height)
+            if abs(size.width - frame.width) > 0.5 || abs(size.height - frame.height) > 0.5 {
                 sectionSettingFrame = true
-                window.setFrame(NSRect(x: frame.midX - width / 2, y: frame.maxY - height, width: width, height: height),
+                window.setFrame(NSRect(x: frame.midX - size.width / 2, y: frame.maxY - size.height,
+                                       width: size.width, height: size.height),
                                 display: true)
                 sectionSettingFrame = false
             }
@@ -2419,9 +2474,32 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         return scale
     }
 
+    /// The window size for a section at a uniform scale: an aspect-locked fit for an ordinary section, or for a
+    /// vertical scroller its element-filled width capped to the room and a height kept inside the readable floor and
+    /// the screen (or the opening room when no screen is known). Passing `height` keeps a scroller's revealed height
+    /// through zoom and direct frame changes.
+    private func sectionFrameSize(for target: CGSize, scale: CGFloat, on screen: CGSize?, overlaysChrome: Bool,
+                                  height: CGFloat? = nil) -> CGSize {
+        let strip: CGFloat = overlaysChrome ? 0 : Tokens.Metric.miniStripHeight
+        let opening = MiniSection.opening(for: target, on: screen, overlaysChrome: overlaysChrome)
+        let width = max(1, (target.width * scale).rounded())
+        let aspectHeight = max(1, (target.height * scale + strip).rounded())
+        guard opening.scrollsVertically else { return CGSize(width: width, height: aspectHeight) }
+        let screenWidth = screen.map { max(1, $0.width) } ?? MiniSection.maximumRoomSize.width
+        let screenHeight = screen.map { max(1, $0.height) }
+            ?? (MiniSection.maximumRoomSize.height + strip)
+        let floorHeight = max(1, (strip + min(MiniSection.minimumRoomHeight, max(1, target.height * scale))).rounded())
+        let upper = min(aspectHeight, max(1, screenHeight))
+        let lower = min(floorHeight, upper)
+        let desired = height ?? opening.size.height
+        let clampedHeight = min(max(desired, lower), upper)
+        return CGSize(width: min(width, max(1, screenWidth)), height: clampedHeight.rounded())
+    }
+
     /// Applies the crop to the card and lays it out. The page's web view keeps the fixed CSS layout viewport
     /// (`frame / pageZoom`), while its frame and `pageZoom` share the uniform presentation scale; only the holder's
-    /// offset in the full-room clip changes for the measured element's place, so the page's layout is never touched.
+    /// offset in the full-room clip changes for the measured element's place and the crop's scroll into a tall
+    /// scroller, so the page's layout is never touched.
     private func applySectionCrop(box: CGRect? = nil, scale: CGFloat? = nil) {
         guard let currentSection = section, root.card.sectionLayoutSize != nil,
               let currentBox = box ?? sectionBox else { return }
@@ -2431,6 +2509,10 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         let layout = currentSection.layoutViewport
         sectionBox = currentBox
         sectionScale = applied
+        let room = sectionViewport
+        sectionRoomSize = room
+        let scroll = MiniSection.clampedScroll(sectionScroll, for: currentBox.size, in: room, scale: applied)
+        sectionScroll = scroll
         if let window {
             let minimum = MiniSection.minimumWindowSize(for: currentSection.size,
                                                         on: window.screen?.visibleFrame.size,
@@ -2438,7 +2520,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
             if window.minSize != minimum { window.minSize = minimum }
         }
         syncSectionRendering(scale: applied, layout: layout)
-        let crop = MiniSectionCrop(element: currentBox, scale: applied)
+        let crop = MiniSectionCrop(element: currentBox, scale: applied, scroll: scroll)
         if root.card.sectionCrop != crop {
             root.card.setSectionCrop(crop)
             root.card.needsLayout = true
@@ -2491,6 +2573,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
             let opening = MiniSection.opening(for: target, on: screen, overlaysChrome: overlays)
             sectionOpeningScale = opening.scale
             sectionPendingResizeScale = nil
+            sectionScroll = .zero
             if let window, target.width > 0, target.height > 0 {
                 let frame = window.frame
                 sectionSettingFrame = true
@@ -2508,29 +2591,28 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         tab.webView?.magnification = 1
     }
 
-    /// The zoom buttons change the section's linear zoom without reflowing the page. The window grows or shrinks
-    /// with the element's scale keeping its aspect ratio, bounded by the minimum readable width and the screen's
-    /// usable room. The scale never changes the page's layout or saves a site zoom. Actual Size returns to the
-    /// opening fit and window size.
+    /// The zoom buttons change the section's linear zoom without reflowing the page, relative to the scale its
+    /// displayed room is actually at, bounded by the minimum readable width and the screen's usable room. The window
+    /// grows or shrinks with the element, keeping the aspect lock for an ordinary section and the current revealed
+    /// height for a tall scroller. The scale never changes the page's layout or saves a site zoom. Actual Size
+    /// returns to the opening fit and window size.
     private func setSectionMagnification(_ zoom: CGFloat) {
         guard section != nil, let window else { return }
         let target = sectionBox?.size ?? section?.size ?? .zero
         guard target.width > 0, target.height > 0 else { return }
         let overlays = chromePresentation == .overlay
-        let strip: CGFloat = overlays ? 0 : Tokens.Metric.miniStripHeight
         let screen = window.screen?.visibleFrame.size
         let minScale = MiniSection.minimumScale(for: target, on: screen, overlaysChrome: overlays)
         let maxScale = MiniSection.maximumScale(for: target, on: screen, overlaysChrome: overlays)
         let scale = max(0.0001, min(max(zoom, minScale), maxScale))
         guard abs(scale - sectionCurrentScale) > 0.001 else { return }
-        let screenWidth = screen.map { max(1, $0.width) } ?? .greatestFiniteMagnitude
-        let screenHeight = screen.map { max(1, $0.height) } ?? .greatestFiniteMagnitude
-        let width = min(max(1, (target.width * scale).rounded()), screenWidth)
-        let height = min(max(1, (target.height * scale + strip).rounded()), screenHeight)
         let frame = window.frame
+        let size = sectionFrameSize(for: target, scale: scale, on: screen, overlaysChrome: overlays,
+                                    height: frame.height)
         sectionSettingFrame = true
         sectionPendingResizeScale = nil
-        window.setFrame(NSRect(x: frame.midX - width / 2, y: frame.maxY - height, width: width, height: height),
+        window.setFrame(NSRect(x: frame.midX - size.width / 2, y: frame.maxY - size.height,
+                               width: size.width, height: size.height),
                         display: true)
         sectionSettingFrame = false
         applySectionCrop(scale: scale)
@@ -2649,9 +2731,11 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         promptFrontChanged.send()
     }
 
-    /// Resizing a section Mini is always a uniform linear zoom of the fixed layout box: every edge and corner drag
-    /// keeps the element's aspect ratio, changing the scale linearly from the dimension(s) the drag changed and
-    /// clamping only to the minimum readable width and the screen's usable room. The page never reflows.
+    /// Resizing a section Mini is always a uniform linear zoom of the fixed layout box, relative to the scale its
+    /// displayed room is actually at: every edge and corner drag changes the scale linearly from the dimension(s)
+    /// the drag changed and clamps to the minimum readable width and the screen's usable room. For a tall scroller
+    /// width drives the scale while height reveals more of the element, so repeated corner drags can move both ways.
+    /// The page never reflows.
     func windowWillResize(_ sender: NSWindow, to proposed: NSSize) -> NSSize {
         guard let section else { return proposed }
         let target = sectionBox?.size ?? section.size
@@ -2659,6 +2743,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         let overlays = chromePresentation == .overlay
         let strip: CGFloat = overlays ? 0 : Tokens.Metric.miniStripHeight
         let current = sender.frame.size
+        let currentWidth = max(1, current.width)
         let currentRoomHeight = max(1, current.height - strip)
         let proposedWidth = max(1, proposed.width)
         let proposedRoomHeight = max(1, proposed.height - strip)
@@ -2668,31 +2753,38 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         let screen = sender.screen?.visibleFrame.size
         let minScale = MiniSection.minimumScale(for: target, on: screen, overlaysChrome: overlays)
         let maxScale = MiniSection.maximumScale(for: target, on: screen, overlaysChrome: overlays)
+        let opening = MiniSection.opening(for: target, on: screen, overlaysChrome: overlays)
+        let currentScale = max(sectionCurrentScale, 0.0001)
         let proposedScale: CGFloat
-        if widthChanged && heightChanged {
-            // Corner drag: scale uniformly to stay within the dragged rectangle.
-            proposedScale = min(proposedWidth / target.width, proposedRoomHeight / target.height)
+        if opening.scrollsVertically {
+            // Width is the element's complete horizontal extent; height only reveals more of a vertical scroller.
+            let factor = widthChanged ? proposedWidth / currentWidth : 1
+            proposedScale = currentScale * factor
+        } else if widthChanged && heightChanged {
+            // Corner drag: scale uniformly to stay within the dragged rectangle, relative to the room shown now.
+            proposedScale = currentScale * min(proposedWidth / currentWidth, proposedRoomHeight / currentRoomHeight)
         } else if widthChanged {
             // Left/right edge drag: linear zoom from the new width.
-            proposedScale = proposedWidth / target.width
+            proposedScale = currentScale * (proposedWidth / currentWidth)
         } else {
             // Top/bottom edge drag: linear zoom from the new height.
-            proposedScale = proposedRoomHeight / target.height
+            proposedScale = currentScale * (proposedRoomHeight / currentRoomHeight)
         }
         let scale = max(0.0001, min(max(proposedScale, minScale), maxScale))
-        let width = max(1, (target.width * scale).rounded())
-        let height = max(1, (target.height * scale + strip).rounded())
-        if abs(width - current.width) < 0.5 && abs(height - current.height) < 0.5 {
+        let size = sectionFrameSize(for: target, scale: scale, on: screen, overlaysChrome: overlays,
+                                    height: proposed.height)
+        if abs(size.width - current.width) < 0.5 && abs(size.height - current.height) < 0.5 {
             sectionPendingResizeScale = nil
             return current
         }
         sectionPendingResizeScale = scale
-        return NSSize(width: width, height: height)
+        return NSSize(width: size.width, height: size.height)
     }
 
-    /// Applies a resize as a linear zoom of the fixed layout box, keeping the window locked to the element's aspect
-    /// ratio. A frame change that bypassed `windowWillResize` (system tiling, a direct `setFrame` with another ratio)
-    /// is snapped back to an aspect-locked frame at the linear scale its changed dimension implies.
+    /// Applies a resize as a linear zoom of the fixed layout box, relative to the displayed room. A frame change that
+    /// bypassed `windowWillResize` (system tiling, a direct `setFrame` with another ratio) is snapped back to a
+    /// coherent frame at the linear scale its changed dimension implies: an aspect-locked fit for an ordinary section,
+    /// or the element-filled width and clamped reveal height for a tall scroller.
     func windowDidResize(_ notification: Notification) {
         guard section != nil, let window, !sectionSettingFrame else { return }
         root.needsLayout = true
@@ -2709,24 +2801,48 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         }
         let oldScale = max(sectionCurrentScale, 0.0001)
         let room = sectionViewport
+        let screen = window.screen?.visibleFrame.size
+        let minScale = MiniSection.minimumScale(for: target, on: screen, overlaysChrome: overlays)
+        let maxScale = MiniSection.maximumScale(for: target, on: screen, overlaysChrome: overlays)
+        let opening = MiniSection.opening(for: target, on: screen, overlaysChrome: overlays)
+        let recorded = sectionRoomSize
+        if opening.scrollsVertically {
+            let oldWidth = recorded.width > 1 ? recorded.width : max(1, target.width * oldScale)
+            let widthChanged = abs(room.width - oldWidth) > 0.5
+            let proposedScale = oldScale * (widthChanged ? room.width / oldWidth : 1)
+            let scale = max(0.0001, min(max(proposedScale, minScale), maxScale))
+            let frame = window.frame
+            let size = sectionFrameSize(for: target, scale: scale, on: screen, overlaysChrome: overlays,
+                                        height: frame.height)
+            if abs(size.width - frame.width) > 0.5 || abs(size.height - frame.height) > 0.5 {
+                sectionSettingFrame = true
+                window.setFrame(NSRect(x: frame.midX - size.width / 2, y: frame.maxY - size.height,
+                                       width: size.width, height: size.height),
+                                display: true)
+                sectionSettingFrame = false
+                root.needsLayout = true
+                root.layoutSubtreeIfNeeded()
+            }
+            applySectionCrop(scale: scale)
+            return
+        }
         let expectedWidth = target.width * oldScale
         let expectedHeight = target.height * oldScale
         if abs(room.width - expectedWidth) <= 0.5, abs(room.height - expectedHeight) <= 0.5 {
             applySectionCrop(scale: oldScale)
             return
         }
-        let widthDriven = abs(room.width - expectedWidth) >= abs(room.height - expectedHeight)
-        let proposedScale = widthDriven ? room.width / target.width : room.height / target.height
-        let screen = window.screen?.visibleFrame.size
-        let minScale = MiniSection.minimumScale(for: target, on: screen, overlaysChrome: overlays)
-        let maxScale = MiniSection.maximumScale(for: target, on: screen, overlaysChrome: overlays)
+        let oldWidth = recorded.width > 1 ? recorded.width : expectedWidth
+        let oldHeight = recorded.height > 1 ? recorded.height : expectedHeight
+        let widthDriven = abs(room.width - oldWidth) >= abs(room.height - oldHeight)
+        let proposedScale = oldScale * (widthDriven ? room.width / max(1, oldWidth) : room.height / max(1, oldHeight))
         let scale = max(0.0001, min(max(proposedScale, minScale), maxScale))
         let frame = window.frame
-        let width = max(1, (target.width * scale).rounded())
-        let height = max(1, (target.height * scale + strip).rounded())
-        if abs(width - frame.width) > 0.5 || abs(height - frame.height) > 0.5 {
+        let size = sectionFrameSize(for: target, scale: scale, on: screen, overlaysChrome: overlays)
+        if abs(size.width - frame.width) > 0.5 || abs(size.height - frame.height) > 0.5 {
             sectionSettingFrame = true
-            window.setFrame(NSRect(x: frame.midX - width / 2, y: frame.maxY - height, width: width, height: height),
+            window.setFrame(NSRect(x: frame.midX - size.width / 2, y: frame.maxY - size.height,
+                                   width: size.width, height: size.height),
                             display: true)
             sectionSettingFrame = false
             root.needsLayout = true

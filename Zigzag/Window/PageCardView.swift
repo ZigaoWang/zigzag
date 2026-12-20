@@ -254,18 +254,20 @@ final class PageCardView: NSView {
 
     /// The clip and the page holder's place inside it for a section crop: the clip fills the room exactly, and the
     /// holder is the fixed CSS layout viewport scaled by the presentation scale, offset so the measured element's
-    /// box fills the clip from its top left. The holder and web view frame are `layoutSize × scale` and `pageZoom` is
-    /// the same scale, keeping the CSS layout viewport fixed while the element is shown at any linear zoom.
-    /// `crop` nil places the fixed layout box from the room's top-left before the first measurement. Y is measured
-    /// from the bottom in the holder's unflipped AppKit coordinates.
+    /// box fills the clip from its top left, shifted by any crop scroll into it. The holder and web view frame are
+    /// `layoutSize × scale` and `pageZoom` is the same scale, keeping the CSS layout viewport fixed while the element
+    /// is shown at any linear zoom or scrolled vertically as a tall scroller. `crop` nil places the fixed layout box
+    /// from the room's top-left before the first measurement. Y is measured from the bottom in the holder's unflipped
+    /// AppKit coordinates.
     static func sectionCropLayout(crop: MiniSectionCrop?, layoutSize: CGSize, presentationScale: CGFloat = 1,
                                   in content: NSRect) -> (frame: NSRect, holder: NSRect) {
         let layout = CGSize(width: max(layoutSize.width, 1), height: max(layoutSize.height, 1))
         let scale = max(crop?.scale ?? presentationScale, 0.0001)
         let element = crop?.element ?? CGRect(origin: .zero, size: .zero)
+        let scroll = crop?.scroll ?? .zero
         let size = CGSize(width: layout.width * scale, height: layout.height * scale)
-        let holder = NSRect(x: -element.minX * scale,
-                            y: content.height - size.height + element.minY * scale,
+        let holder = NSRect(x: -(element.minX + scroll.x) * scale,
+                            y: content.height - size.height + (element.minY + scroll.y) * scale,
                             width: size.width, height: size.height)
         return (content, holder)
     }

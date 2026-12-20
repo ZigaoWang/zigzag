@@ -6,9 +6,11 @@ import WebKit
 /// A part of a page kept in Zigzag Mini, as Firefox's Mini Window does (#784).
 ///
 /// The Mini lays its own copy of the page out at a fixed CSS layout box captured from the source page (expanded when
-/// the picked element is larger than that viewport), isolates the element in place and clips the card to its box. The
-/// card keeps the element's aspect ratio and the element always fills it: resizing or zooming is a uniform linear zoom
-/// of the fixed page, done with `pageZoom` + the web view's frame, so responsive content is never laid out again.
+/// the picked element is larger than that viewport), isolates the element in place and clips the card to its box.
+/// An ordinary section keeps the element's aspect ratio and the element fills its room; a very tall element whose
+/// aspect fit would be narrower than the readable width opens as a narrow vertical scroller with its element filling
+/// the width. Resizing or zooming is a uniform linear zoom of the fixed page, done with `pageZoom` + the web view's
+/// frame, so responsive content is never laid out again.
 struct MiniSection: Equatable {
     /// How to find the element in the page.
     var selector: String
@@ -49,17 +51,23 @@ struct MiniSection: Equatable {
     /// The narrowest readable room a section window keeps. A section may zoom out below the element's natural size,
     /// but not so far its room is narrower than the ordinary Mini's minimum readable width.
     static let minimumRoomWidth = Tokens.Metric.miniWindowMinSize.width
+    /// The shortest room a tall scroller keeps before the strip, so a reveal drag never closes it completely.
+    static let minimumRoomHeight: CGFloat = 80
     static let maximumRoomSize = CGSize(width: 900, height: 720)
 
     /// How a section opens: the window's size (including the strip when it is in the window) and the uniform scale
-    /// its element starts at.
+    /// its element starts at. `scrollsVertically` marks a very tall element that opens at the minimum readable width
+    /// in the screen's usable height instead of shrinking to an unreadable sliver; its crop scrolls through the
+    /// element vertically.
     struct Opening: Equatable {
         var size: CGSize
         var scale: CGFloat
+        var scrollsVertically: Bool = false
     }
 
     /// The largest room an element may open in on a screen, with the strip counted when it is in the window: the
-    /// fixed desktop cap, narrowed to the screen, leaving a tiny screen room for the window.
+    /// fixed desktop cap, narrowed to the screen, leaving a tiny screen room for the window. This is the ceiling an
+    /// aspect-locked opening fits inside; it is not an independent per-axis cap on the element.
     static func maximumRoom(for size: CGSize, on screen: CGSize? = nil, overlaysChrome: Bool = false) -> CGSize {
         let strip: CGFloat = overlaysChrome ? 0 : Tokens.Metric.miniStripHeight
         let screenWidth = screen.map { max(1, $0.width) } ?? .greatestFiniteMagnitude
@@ -68,25 +76,35 @@ struct MiniSection: Equatable {
                       height: max(1, min(maximumRoomSize.height, screenHeight)))
     }
 
-    /// The uniform scale an element opens at. A big element shrinks to fit the room (even below the zoom buttons'
-    /// range); a small one opens at natural size, grown only to the minimum readable width when that still fits.
-    static func openingScale(for size: CGSize, on screen: CGSize? = nil, overlaysChrome: Bool = false) -> CGFloat {
-        guard size.width > 0, size.height > 0 else { return 1 }
-        let room = maximumRoom(for: size, on: screen, overlaysChrome: overlaysChrome)
-        let fit = min(room.width / size.width, room.height / size.height)
-        let readable = max(1, min(minimumRoomWidth, room.width) / size.width)
-        return max(0.0001, min(fit, readable))
-    }
-
+    /// The opening for an element this size: an element that fits opens aspect-locked, at natural 1:1 scale or grown
+    /// to the minimum readable width when that still fits. A larger one scales down uniformly to fit the room, even
+    /// far below the zoom buttons' range. A very tall element whose aspect-locked fit would be narrower than the
+    /// minimum readable width instead opens as a narrow vertical scroller: the minimum readable width across, the
+    /// room's full height down, and the element scaled to fill the width so only its height scrolls.
     static func opening(for size: CGSize, on screen: CGSize? = nil, overlaysChrome: Bool = false) -> Opening {
         guard size.width > 0, size.height > 0 else {
             return Opening(size: Tokens.Metric.miniWindowMinSize, scale: 1)
         }
         let strip: CGFloat = overlaysChrome ? 0 : Tokens.Metric.miniStripHeight
-        let scale = openingScale(for: size, on: screen, overlaysChrome: overlaysChrome)
-        let display = CGSize(width: max(1, size.width * scale), height: max(1, size.height * scale))
+        let room = maximumRoom(for: size, on: screen, overlaysChrome: overlaysChrome)
+        let readable = min(minimumRoomWidth, room.width)
+        let fit = min(room.width / size.width, room.height / size.height)
+        let naturalOrReadable = max(1, readable / size.width)
+        let aspectScale = max(0.0001, min(fit, naturalOrReadable))
+        if size.width * aspectScale < readable - 0.5, room.width >= readable - 0.5 {
+            let scale = max(0.0001, readable / size.width)
+            let roomHeight = min(room.height, max(1, size.height * scale))
+            return Opening(size: CGSize(width: readable.rounded(), height: (roomHeight + strip).rounded()),
+                           scale: scale, scrollsVertically: size.height * scale > roomHeight + 0.5)
+        }
+        let display = CGSize(width: max(1, size.width * aspectScale), height: max(1, size.height * aspectScale))
         return Opening(size: CGSize(width: display.width.rounded(), height: (display.height + strip).rounded()),
-                       scale: scale)
+                       scale: aspectScale)
+    }
+
+    /// The uniform scale an element opens at, from `opening(for:on:overlaysChrome:)`.
+    static func openingScale(for size: CGSize, on screen: CGSize? = nil, overlaysChrome: Bool = false) -> CGFloat {
+        opening(for: size, on: screen, overlaysChrome: overlaysChrome).scale
     }
 
     /// The window to open for an element this size.
@@ -95,8 +113,8 @@ struct MiniSection: Equatable {
     }
 
     /// The smallest uniform scale a section can zoom or be resized to: the minimum readable width, or the opening
-    /// scale when the element is already narrower than that at its fit (a tall element cannot grow wider than its
-    /// screen fit). Never above the opening scale.
+    /// scale when the element is already narrower than that at its fit (a tall scroller keeps its readable width).
+    /// Never above the opening scale.
     static func minimumScale(for size: CGSize, on screen: CGSize? = nil, overlaysChrome: Bool = false) -> CGFloat {
         guard size.width > 0, size.height > 0 else { return 1 }
         let room = maximumRoom(for: size, on: screen, overlaysChrome: overlaysChrome)
@@ -106,26 +124,52 @@ struct MiniSection: Equatable {
 
     /// The largest uniform scale a section can zoom or be resized to: the element filling the screen's usable room
     /// (the fixed desktop room when no screen is known), but not below the opening scale when it was already fitted
-    /// smaller than that.
+    /// smaller than that. A vertical scroller may zoom in until its width fills the screen while its height stays
+    /// capped to the room.
     static func maximumScale(for size: CGSize, on screen: CGSize? = nil, overlaysChrome: Bool = false) -> CGFloat {
         guard size.width > 0, size.height > 0 else { return 1 }
         let strip: CGFloat = overlaysChrome ? 0 : Tokens.Metric.miniStripHeight
         let room = screen.map { CGSize(width: max(1, $0.width), height: max(1, $0.height - strip)) }
             ?? CGSize(width: maximumRoomSize.width, height: maximumRoomSize.height)
+        let minScale = minimumScale(for: size, on: screen, overlaysChrome: overlaysChrome)
+        let opening = opening(for: size, on: screen, overlaysChrome: overlaysChrome)
+        if opening.scrollsVertically {
+            return max(minScale, room.width / size.width)
+        }
         let fit = min(room.width / size.width, room.height / size.height)
-        return max(minimumScale(for: size, on: screen, overlaysChrome: overlaysChrome), fit)
+        return max(minScale, fit)
     }
 
-    /// The smallest window a section may be resized or zoomed to, keeping the element's aspect ratio. It is never
-    /// larger than the opening frame.
+    /// The smallest window a section may be resized or zoomed to: aspect-locked at the minimum readable width for an
+    /// ordinary section, or the readable width and a free height for a tall scroller. It is never larger than the
+    /// opening frame.
     static func minimumWindowSize(for size: CGSize, on screen: CGSize? = nil, overlaysChrome: Bool = false) -> CGSize {
         guard size.width > 0, size.height > 0 else { return Tokens.Metric.miniWindowMinSize }
         let strip: CGFloat = overlaysChrome ? 0 : Tokens.Metric.miniStripHeight
         let opening = opening(for: size, on: screen, overlaysChrome: overlaysChrome)
         let scale = max(0.0001, minimumScale(for: size, on: screen, overlaysChrome: overlaysChrome))
         let width = min(opening.size.width, max(1, (size.width * scale).rounded()))
+        if opening.scrollsVertically {
+            // A tall scroller's height is free to vary to reveal more or less of the element; drags keep the usable
+            // room floor, while only a one-point room above the strip is the hard minSize floor.
+            return CGSize(width: max(1, width), height: max(1, (1 + strip).rounded()))
+        }
         let height = min(opening.size.height, max(1, (size.height * scale + strip).rounded()))
         return CGSize(width: width, height: height)
+    }
+
+    /// The area of an element shown in a room of a given size at a scale, and how far it can be scrolled inside
+    /// the element. Scroll offsets are in the element's own CSS pixels, relative to its top left.
+    static func scrollableSize(for size: CGSize, in room: CGSize, scale: CGFloat) -> CGSize {
+        guard scale > 0 else { return .zero }
+        return CGSize(width: max(0, size.width - room.width / scale),
+                      height: max(0, size.height - room.height / scale))
+    }
+
+    /// How far a point can scroll a section, clamped to the element's bounds at the current room.
+    static func clampedScroll(_ scroll: CGPoint, for size: CGSize, in room: CGSize, scale: CGFloat) -> CGPoint {
+        let limit = scrollableSize(for: size, in: room, scale: scale)
+        return CGPoint(x: min(max(scroll.x, 0), limit.width), y: min(max(scroll.y, 0), limit.height))
     }
 
     /// The zoom-button step for a section from any scale: standard steps inside the buttons' range, and a
@@ -255,8 +299,9 @@ struct MiniSection: Equatable {
     /// Isolates the picked element in its own page: everything else keeps its layout and scripts but is hidden and
     /// non-interactive, the page's own ground is neutralized, and the document cannot be scrolled by the user. The
     /// target and its descendants stay live. Installs `globalThis.__zigzagSectionGuard` with `stop`, `apply` and
-    /// `target`. Reapplied if the page replaces the element.
-    static func isolateScript(for selector: String, gutters: CGSize? = nil) -> String {
+    /// `target`. `handler` receives wheel, touch and key scrolls the crop should make when no inner scroller takes
+    /// them. Reapplied if the page replaces the element.
+    static func isolateScript(for selector: String, handler: String? = nil, gutters: CGSize? = nil) -> String {
         """
         (function () {
           var previous = globalThis.__zigzagSectionGuard;
@@ -264,6 +309,7 @@ struct MiniSection: Equatable {
           var selector = \(PageFilters.jsString(selector));
           var attr = 'data-zzs-' + Math.random().toString(36).slice(2, 10);
           var styleId = 'zigzag-section-isolation';
+          var handlerName = \(handler.map(PageFilters.jsString) ?? "null");
           var capturedGutters = \(gutters.map { "[\($0.width), \($0.height)]" } ?? "null");
           var target = null, style = null, mutation = null, started = false, stopped = false, applying = false;
           var gutterX = 0, gutterY = 0, gutterMeasured = false;
@@ -272,6 +318,12 @@ struct MiniSection: Equatable {
           var touchLast = null;
           var mediaMuted = typeof WeakMap === 'function' ? new WeakMap() : null;
           var watchedMedia = [];
+          var post = function (body) {
+            if (!handlerName) { return; }
+            try { window.webkit.messageHandlers[handlerName].postMessage(body); } catch (e) {}
+          };
+          var postScroll = function (dx, dy) { post({ scroll: [dx, dy] }); };
+          var postKey = function (key, shift) { post({ sectionKey: [key, !!shift] }); };
           var canScrollOverflow = function (value) {
             return value === 'auto' || value === 'scroll' || value === 'overlay';
           };
@@ -469,6 +521,7 @@ struct MiniSection: Equatable {
             var scroller = nearestScroller(event.target, dx, dy);
             if (scroller && canConsume(scroller, dx, dy)) { return; }
             event.preventDefault();
+            postScroll(dx, dy);
           };
           var onTouchStart = function (event) {
             if (stopped) { return; }
@@ -486,6 +539,7 @@ struct MiniSection: Equatable {
             var scroller = nearestScroller(touchLast.target, dx, dy);
             if (scroller && canConsume(scroller, dx, dy)) { return; }
             event.preventDefault();
+            postScroll(dx, dy);
           };
           var onTouchEnd = function () { touchLast = null; };
           var editable = function (el) {
@@ -560,8 +614,9 @@ struct MiniSection: Equatable {
             }
             if (!scroller) { scroller = keyScroller(axis); }
             if (!scroller) {
-              // No inner scroller: the section has no crop scroller and the document stays locked.
+              // No inner scroller: the section's own crop scrolls (when it overflows), never the page.
               event.preventDefault();
+              postKey(event.key, event.shiftKey);
               return;
             }
             event.preventDefault();
@@ -727,14 +782,17 @@ struct MiniSection: Equatable {
 }
 
 /// The box of the picked element, and the uniform scale it is shown at: `PageCardView` clips to the card's whole
-/// room and offsets the fixed-layout page holder so the element's measured box fills that room exactly.
+/// room and offsets the fixed-layout page holder so the element's measured box fills that room exactly, scrolled by
+/// `scroll` (CSS pixels into the element) when the element overflows the room vertically.
 struct MiniSectionCrop: Equatable {
     var element: CGRect
     var scale: CGFloat
+    var scroll: CGPoint
 
-    init(element: CGRect, scale: CGFloat) {
+    init(element: CGRect, scale: CGFloat, scroll: CGPoint = .zero) {
         self.element = element
         self.scale = scale
+        self.scroll = scroll
     }
 }
 
