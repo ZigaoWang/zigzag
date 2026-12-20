@@ -721,11 +721,11 @@ The rules behind them, from animations.dev, Emil Kowalski's writing and Apple's 
   quiet line over its pages, set in; twelve lines at most, then it scrolls. Over 8 pages a search field tops it,
   its corners running with the panel's, its glass over the icons and its text where the names start; the panel
   keeps its height while you type. It opens after `Motion.previewDelay` and stays through `leaveGrace` off both.
-- **A row's right-click menu** (`SidebarMenus.itemMenu`, #327, #1009): one builder for a tab, a pinned page and a
-  favorite, listing what `TabManager.abilities` grants. First what only this row has (Back to Pinned Page and Set
-  Current Page as Pinned while a pinned page or favorite is off its address; Separate Tabs, and Remove from
-  Split View for one page of three or four; Mute Tab while it plays), then the page (Reload Page, Suspend Page while a
-  tab's page runs, Duplicate Tab, Copy
+- **A row's right-click menu** (`SidebarMenus.itemMenu`, #327, #1009): one builder for a tab, a pinned page, a
+  favorite and a live folder's page, listing what `TabManager.abilities` grants. First what only this row has (Back
+  to Pinned Page and Set Current Page as Pinned while a pinned page or favorite is off its address; Separate Tabs,
+  and Remove from Split View for one page of three or four; Mute Tab while it plays; Mark as Read for a live
+  folder's page), then the page (Reload Page, Suspend Page while its page runs, Duplicate Tab, Copy
   Link), where it's kept (Pin, Favorites, Group, Folder, Move to Space), where it's shown (Open in Split View, Move
   Tab to New Window, Open in Zigzag Mini, Show as Tile), its name and icon, and what closes or removes it last, a
   separator between sections. The place only picks the words (`ItemWords`). An item shows only when it would do something, never dimmed, and says what it does (Pin Group,

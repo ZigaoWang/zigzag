@@ -41,10 +41,9 @@
   Test: SavePathTests.pinnedZigzagPagesComeBackAfterARelaunch
 - A pinned page or favorite moved to the tabs → pins or adds to Favorites again, whatever it shows.
   Test: SavePathTests.aPinnedOrFavoritePageGoesOutToTheTabsAndBackIn
-- A new tab's empty page pinned or added to Favorites → kept as New Tab; opening it gives an empty tab, as a new tab is, with no address shown; unpinned, it's an empty tab again.
+- A new tab's empty page pinned or added to Favorites → kept as New Tab; opening it, by its row or tile, ⌘1–⌘9 or the command bar, is New Tab exactly as ⌘T: the new tab bar opens over the page you're on, which stays in front, and nothing loads. Unpinned, it's an empty tab again.
   Test: SavePathTests.anEmptyTabPinsAndOpensAsAnEmptyTab
-
-## Asking where
+  Test: ItemConsistencyTests.everyActionComesOutTheSame
 - ⇧ on the star, on a menu's Pin, on Pin Link, or ⇧⌘D → a sheet asks for the folder and the name.
   Test: SavePathTests.shiftOnEveryPathAsksWhere
 - A key you gave Pin Tab in Settings that holds ⇧ → pins and unpins like ⌘D, never asks.
@@ -227,6 +226,9 @@
   Test: SidebarRowMenuTests.aLiveFoldersMenuReadsRefreshesEditsAndDeletes
 - A GitHub list → open pull requests, issues or review requests in public repositories for that username; when GitHub asks to wait, it waits.
   Test: LiveFoldersTests.gitHubListsComeFromItsSearchAndWaitWhenAsked
+- A live folder's page's menu → the one any pinned page in a folder has, made from what the page can do: Mark as Read or Mark as Unread, Copy Link, Bookmark Page…, Add to Favorites and Open in Split View, and once its page is loaded Reload Page, Suspend Page, Duplicate Tab, Mute Tab and Unload Page. Nothing renames, files, moves or removes it: its feed does.
+  Test: ItemConsistencyTests.aFeedsPageHasTheItemsMenu
+  Test: SidebarRowMenuTests.aLiveFoldersMenuReadsRefreshesEditsAndDeletes
 - A live folder's menu → first a line that can't be clicked saying when it last fetched, like Updated 5 Minutes Ago, or Updating… while it fetches; the last good time stays after a failure and is kept on disk.
   Test: LiveFoldersTests.itSaysWhenItWasLastUpdated
 - Refresh Now in a live folder's menu → it fetches at once, and its menu says Updating… until it's done.

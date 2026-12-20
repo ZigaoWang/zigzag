@@ -330,6 +330,9 @@
   Test: LeavePageTests.aSleepingTabNeverAsks
 - Suspend Page on a running tab → it sleeps now, and you move to its opener or a neighbor.
   Test: SidebarRowMenuTests.theTabYoureOnGoesOutOfSightAsItSleeps
+- Suspend Page on a pinned page or favorite whose page is loaded, in its menu or the menu bar → it sleeps as a tab does and stays kept, its row or tile there; Unload Page is beside it.
+  Test: SidebarRowMenuTests.aPinnedPageSleepsAndStaysPinned
+  Test: ItemConsistencyTests.everyActionComesOutTheSame
 - A tab goes to sleep → its page is let go, not paused, so WebKit can end its process.
   Test: PageReleaseTests.aSleepingTabLetsGoOfItsPage
 - A tab closes or sleeps and macOS's Screen Time fails as its page goes → Zigzag keeps running, the pages closing after it still go, and Help › Report a Problem notes it.
