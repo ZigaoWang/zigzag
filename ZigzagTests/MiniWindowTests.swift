@@ -580,15 +580,21 @@ struct MiniFromPageTests {
 
     // MARK: - Open Section in Zigzag Mini (#784)
 
-    /// A two-column recipe page: the ingredients box is below the fold, beside a long story.
+    /// A two-column recipe page: the ingredients box is below the fold, beside a long story, with a header, a fixed
+    /// overlay and a footer outside the picked element.
     private static let sectionPage = """
     <!doctype html><html><head><meta charset="utf-8"><style>
-    body { margin: 0; font: 16px sans-serif; }
+    html, body { margin: 0; background: #101820; font: 16px sans-serif; }
+    header { height: 80px; background: #b00020; }
+    #fixed { position: fixed; right: 0; top: 0; width: 200px; height: 80px; background: #00a000; z-index: 99; }
     main { display: flex; align-items: flex-start; gap: 20px; width: 1180px; margin-top: 200px; }
     article { width: 560px; height: 1600px; background: #fafafa; }
     #ingredients { width: 600px; height: 400px; padding: 20px; box-sizing: border-box; background: #eee; }
-    </style></head><body><main><article><h1>Supper</h1><p>Story text.</p></article>\
-    <aside id="ingredients"><h2>Ingredients</h2><p>Flour, butter, sugar.</p></aside></main></body></html>
+    footer { height: 1000px; background: #101820; }
+    </style></head><body><header>Shop</header><div id="fixed">Chat</div>\
+    <main><article><h1>Supper</h1><p>Story text.</p></article>\
+    <aside id="ingredients"><h2>Ingredients</h2><p>Flour, butter, sugar.</p></aside></main>\
+    <footer>Footer</footer></body></html>
     """
 
     private func waitForSection(_ mini: MiniWindowController) async throws {
@@ -639,114 +645,299 @@ struct MiniFromPageTests {
         (try await webView.evaluateJavaScript("window.scrollY") as? Double) ?? -1
     }
 
-    private func expect(_ mini: MiniWindowController, elementFillsClip crop: MiniSectionCrop) {
+    /// Whether the section's clip fills the card's room and the fixed-layout holder/web view paint every part of the
+    /// measured element the clip can show: the holder has the painted-frame scale (`pageZoom` fixed by `frameScale`),
+    /// contains the clip, and the element covers the clip with no bars. A scrolled or capped element (a scroller)
+    /// passes too: it must extend past the clip in the overflow direction.
+    @discardableResult
+    private func expectSectionFillsRoom(_ mini: MiniWindowController) -> MiniSectionCrop? {
         let card = mini.root.card
-        let layout = PageCardView.sectionCropLayout(crop: crop, in: card.bounds)
+        let clip = card.debugSectionCropFrame
+        let holder = card.debugSectionHolderFrame
         #expect(!card.debugSectionClipHidden)
         #expect(card.debugSectionClipMasks)
         #expect(card.debugSectionHolderInClip)
-        #expect(abs(card.debugSectionCropFrame.minX - layout.frame.minX) < 0.5)
-        #expect(abs(card.debugSectionCropFrame.minY - layout.frame.minY) < 0.5)
-        #expect(abs(card.debugSectionCropFrame.width - layout.frame.width) < 0.5)
-        #expect(abs(card.debugSectionCropFrame.height - layout.frame.height) < 0.5)
-        #expect(abs(card.debugSectionHolderFrame.minX - layout.holder.minX) < 0.5)
-        #expect(abs(card.debugSectionHolderFrame.minY - layout.holder.minY) < 0.5)
-        #expect(abs(card.debugSectionHolderFrame.width - layout.holder.width) < 0.5)
-        #expect(abs(card.debugSectionHolderFrame.height - layout.holder.height) < 0.5)
-        // No web-view frame grows with magnification: the holder and page stay the card's room.
-        #expect(abs(card.debugSectionHolderFrame.width - card.bounds.width) < 0.5)
-        #expect(abs(card.debugSectionHolderFrame.height - card.bounds.height) < 0.5)
-        if let webView = mini.tab.webView {
-            #expect(abs(webView.frame.width - card.bounds.width) < 0.5)
-            #expect(abs(webView.frame.height - card.bounds.height) < 0.5)
+        #expect(abs(clip.minX) < 0.5 && abs(clip.minY) < 0.5)
+        #expect(abs(clip.width - card.bounds.width) < 0.5, "clip width \(clip.width), card \(card.bounds.width)")
+        #expect(abs(clip.height - card.bounds.height) < 0.5, "clip height \(clip.height), card \(card.bounds.height)")
+        let layout = card.debugSectionLayoutSize
+        #expect(layout.width > 1 && layout.height > 1, "layout \(layout)")
+        guard let crop = card.sectionCrop else {
+            #expect(card.sectionCrop != nil)
+            return nil
         }
-        let clip = card.debugSectionCropFrame
-        let holder = card.debugSectionHolderFrame
-        let elementBottom = holder.minY + holder.height - (crop.element.minY + crop.element.height) * crop.scale
-        let elementTop = holder.minY + holder.height - crop.element.minY * crop.scale
+        let q = MiniSection.frameScale(layout: layout, element: crop.element, scale: crop.scale, room: card.bounds.size)
+        #expect(abs(crop.layoutScale - q) < 0.002, "crop layout scale \(crop.layoutScale), expected \(q)")
+        #expect(abs(holder.width - layout.width * q) < 0.8, "holder \(holder) is not layout \(layout) x \(q)")
+        #expect(abs(holder.height - layout.height * q) < 0.8, "holder \(holder) is not layout \(layout) x \(q)")
+        // The holder is larger than the layout viewport when the element is magnified past it; the clip's visible
+        // region must lie inside the web view's point frame or WebKit would paint nothing there.
+        #expect(holder.minX <= 0.8 && holder.maxX >= clip.width - 0.8,
+                "clip \(clip) is not inside holder x \(holder.minX)..\(holder.maxX)")
+        #expect(holder.minY <= 0.8 && holder.maxY >= clip.height - 0.8,
+                "clip \(clip) is not inside holder y \(holder.minY)..\(holder.maxY)")
+        if let webView = mini.tab.webView {
+            #expect(abs(webView.frame.width - holder.width) < 0.8, "web view frame \(webView.frame.size) holder \(holder.size)")
+            #expect(abs(webView.frame.height - holder.height) < 0.8, "web view frame \(webView.frame.size) holder \(holder.size)")
+            #expect(abs(webView.pageZoom - q) < 0.002, "page zoom \(webView.pageZoom), expected \(q)")
+            let expectedMagnification = crop.scale / q
+            #expect(abs(webView.magnification - expectedMagnification) < 0.002,
+                    "magnification \(webView.magnification), expected \(expectedMagnification) for crop scale \(crop.scale) / \(q)")
+        }
         let elementLeft = holder.minX + crop.element.minX * crop.scale
-        // The measured element box meets the clipped box's top-left; an oversized element continues below the clip.
-        #expect(abs(elementLeft) < 0.6)
-        #expect(elementBottom <= 0.6)
-        if crop.element.height * crop.scale <= clip.height + 0.5 { #expect(abs(elementBottom) < 0.6) }
-        #expect(abs(elementTop - clip.height) < 0.6)
-        #expect(abs(crop.element.width * crop.scale - clip.width) < 0.6 || clip.width <= card.bounds.width + 0.5)
-        #expect(abs(crop.element.height * crop.scale - clip.height) < 0.6 || clip.height <= card.bounds.height + 0.5)
+        let elementTop = holder.minY + holder.height - crop.element.minY * crop.scale
+        let elementRight = elementLeft + crop.element.width * crop.scale
+        let elementBottom = elementTop - crop.element.height * crop.scale
+        #expect(elementLeft <= 0.8, "element left \(elementLeft) is right of the clip's left")
+        #expect(elementRight >= clip.width - 0.8, "element right \(elementRight) leaves a bar before the clip's right \(clip.width)")
+        #expect(elementTop >= clip.height - 0.8, "element top \(elementTop) is below the clip's top \(clip.height)")
+        #expect(elementBottom <= 0.8, "element bottom \(elementBottom) leaves a bar above the clip's bottom")
+        return crop
     }
 
-    /// The Mini opens at the element's size, on top, perfectly cropped to the picked element, at the page's own
-    /// layout: zooming it changes magnification, never the page's zoom or the site's saved zoom.
+    /// The card's room has the element's aspect ratio, never the window's arbitrary shape.
+    private func expectCardKeepsAspect(_ mini: MiniWindowController, of size: CGSize) {
+        let card = mini.root.card.frame.size
+        #expect(card.width > 1 && card.height > 1)
+        #expect(abs(card.width / card.height - size.width / size.height) < 0.01,
+                "card \(card) should have aspect \(size.width / size.height)")
+    }
+
+    /// A synthetic scroll wheel event at `point` in the window, as a trackpad or wheel sends it.
+    private func wheelEvent(dx: Int32 = 0, dy: Int32, at point: NSPoint, in window: NSWindow, phase: Int64 = 0) throws -> NSEvent {
+        let cg = try #require(CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: dy, wheel2: dx, wheel3: 0))
+        cg.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
+        cg.setIntegerValueField(.scrollWheelEventScrollPhase, value: phase)
+        cg.setIntegerValueField(.scrollWheelEventPointDeltaAxis1, value: Int64(dy))
+        cg.setIntegerValueField(.scrollWheelEventPointDeltaAxis2, value: Int64(dx))
+        cg.setDoubleValueField(.scrollWheelEventFixedPtDeltaAxis1, value: Double(dy))
+        cg.setDoubleValueField(.scrollWheelEventFixedPtDeltaAxis2, value: Double(dx))
+        let screenHeight = NSScreen.screens.first?.frame.height ?? 0
+        cg.location = CGPoint(x: point.x, y: screenHeight - point.y)
+        cg.setIntegerValueField(.eventTargetUnixProcessID, value: Int64(ProcessInfo.processInfo.processIdentifier))
+        return try #require(NSEvent(cgEvent: cg))
+    }
+
+    /// The Mini opens at the element's natural size and aspect ratio, on top, showing only the picked element in a
+    /// fixed layout box captured from the source page: zoom, corner drags and the zoom buttons scale the element
+    /// uniformly without reflowing the page; left/right edge drags are refused outright, bottom-edge drags change
+    /// only the height to reveal more of the element, and Actual Size returns to the opening frame.
     @Test func aSectionMiniOpensAtItsElementsSizeAndKeepsItInView() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
         let file = folder.appendingPathComponent("recipe.html")
         try Self.sectionPage.write(to: file, atomically: true, encoding: .utf8)
-        try await inWindow { controller, source in
-            let size = CGSize(width: 600, height: 400)
-            let section = MiniSection(selector: "#ingredients", size: size)
-            let mini = MiniWindowController.open(section: section, from: file, in: controller, opener: source)
-            defer {
-                if let window = mini.window { KeepOnTop.set(false, for: window) }
-                mini.window?.close()
+        try await withMiniDefaults(autohide: false) { _ in
+            try await inWindow { controller, source in
+                let viewport = CGSize(width: 1280, height: 800)
+                let size = CGSize(width: 600, height: 400)
+                let section = MiniSection(selector: "#ingredients", size: size, viewport: viewport)
+                let mini = MiniWindowController.open(section: section, from: file, in: controller, opener: source)
+                defer {
+                    if let window = mini.window { KeepOnTop.set(false, for: window) }
+                    mini.window?.close()
+                }
+                try await waitForSection(mini)
+                let window = try #require(mini.window)
+                let strip = Tokens.Metric.miniStripHeight
+                let opening = MiniSection.opening(for: size, layout: viewport, on: window.screen?.visibleFrame.size)
+                #expect(abs(window.frame.width - opening.size.width) <= 1, "width \(window.frame.width), wanted \(opening.size.width)")
+                #expect(abs(window.frame.height - opening.size.height) <= 1, "height \(window.frame.height), wanted \(opening.size.height)")
+                #expect(window.level == .floating)
+                #expect(mini.tab !== source)
+                #expect(mini.section == section)
+                #expect(mini.debugState["sectionButton"] as? Bool == true)
+                let webView = try #require(mini.tab.webView)
+                if let sourcePage = source.webView { #expect(webView !== sourcePage) }
+                #expect(abs(webView.pageZoom - 1) < 0.001)
+                let card = mini.root.card
+                #expect(card.pageColor == nil)
+                #expect(card.debugGroundColor.isEqual(Tokens.Color.cardBackground))
+                #expect(abs(card.debugSectionLayoutSize.width - viewport.width) < 0.5)
+                #expect(abs(card.debugSectionLayoutSize.height - viewport.height) < 0.5)
+                #expect(abs(webView.frame.width - viewport.width) < 0.5)
+                #expect(abs(webView.frame.height - viewport.height) < 0.5)
+                #expect(mini.debugState["sectionCropped"] as? Bool == true)
+                expectCardKeepsAspect(mini, of: size)
+                let fit = opening.scale
+                #expect(abs(webView.magnification - fit) < 0.001)
+                #expect(abs((card.sectionCrop?.scale ?? 0) - fit) < 0.001)
+                let openingCrop = try #require(expectSectionFillsRoom(mini))
+                #expect(abs(openingCrop.element.width * openingCrop.scale - card.bounds.width) < 0.8)
+                #expect(abs(openingCrop.element.height * openingCrop.scale - card.bounds.height) < 0.8)
+                let shown = try await rect(of: "#ingredients", in: webView)
+                #expect(abs(shown.minX - openingCrop.element.minX) < 1, "the measured box \(openingCrop.element) is not where the element is, \(shown)")
+                #expect(abs(shown.minY - openingCrop.element.minY) < 1, "the measured box \(openingCrop.element) is not where the element is, \(shown)")
+                #expect(abs(shown.width - 600) < 1 && abs(shown.height - 400) < 1)
+                // Everything outside the element is hidden and does not intercept input; the page stays laid out.
+                let isolated = try await webView.evaluateJavaScript("""
+                (() => {
+                  const vis = (s) => { const e = document.querySelector(s); return !!(e && getComputedStyle(e).visibility === 'visible'); };
+                  const header = document.querySelector('header').getBoundingClientRect();
+                  const hit = document.elementFromPoint(header.left + 5, header.top + 5);
+                  const fixed = document.querySelector('#fixed').getBoundingClientRect();
+                  const fixedHit = document.elementFromPoint(fixed.left + 5, fixed.top + 5);
+                  return {
+                    target: vis('#ingredients'), heading: vis('#ingredients h2'),
+                    header: vis('header'), footer: vis('footer'), fixed: vis('#fixed'),
+                    article: vis('article'), bodyBackground: getComputedStyle(document.body).backgroundColor,
+                    clientWidth: document.documentElement.clientWidth,
+                    headerHit: hit && hit.localName, fixedHit: fixedHit && (fixedHit.id || fixedHit.localName)
+                  };
+                })()
+                """) as? [String: Any] ?? [:]
+                #expect(isolated["target"] as? Bool == true)
+                #expect(isolated["heading"] as? Bool == true)
+                #expect(isolated["header"] as? Bool == false)
+                #expect(isolated["footer"] as? Bool == false)
+                #expect(isolated["fixed"] as? Bool == false)
+                #expect(isolated["article"] as? Bool == false)
+                #expect((isolated["bodyBackground"] as? String == "transparent")
+                        || (isolated["bodyBackground"] as? String)?.contains("0, 0, 0, 0") == true)
+                #expect((isolated["clientWidth"] as? Double) == Double(viewport.width))
+                #expect(isolated["headerHit"] as? String != "header")
+                #expect(isolated["fixedHit"] as? String != "fixed")
+                // The fixed source layout keeps both columns where the source had them.
+                let columns = try await webView.evaluateJavaScript("""
+                (() => {
+                  const a = document.querySelector('article'), i = document.getElementById('ingredients');
+                  return [a.offsetTop, i.offsetTop, a.offsetWidth, i.offsetWidth];
+                })()
+                """) as? [Double] ?? []
+                #expect(columns == [280, 280, 560, 600])
+                // The zoom buttons scale the element and its window without changing the fixed CSS layout or saving
+                // a site zoom; the painted frame can grow past the layout viewport via pageZoom.
+                let saved = ZoomLevels.count
+                mini.zoomIn(nil)
+                #expect(try await waitUntil {
+                    (card.sectionCrop?.scale ?? 0) > fit + 0.01
+                        && abs(window.frame.width - (card.sectionCrop?.scale ?? 0) * size.width) <= 1
+                })
+                #expect(ZoomLevels.count == saved)
+                expectCardKeepsAspect(mini, of: size)
+                expectSectionFillsRoom(mini)
+                #expect(try await webView.evaluateJavaScript("document.documentElement.clientWidth") as? Double == Double(viewport.width))
+                let columnsZoomed = try await webView.evaluateJavaScript("""
+                (() => {
+                  const a = document.querySelector('article'), i = document.getElementById('ingredients');
+                  return [a.offsetTop, i.offsetTop, a.offsetWidth, i.offsetWidth];
+                })()
+                """) as? [Double] ?? []
+                #expect(columnsZoomed == columns, "zooming reflowed the page: \(columnsZoomed)")
+                mini.zoomOut(nil)
+                #expect(try await waitUntil {
+                    abs((card.sectionCrop?.scale ?? 0) - fit) < 0.02
+                        && abs(window.frame.width - opening.size.width) <= 1
+                })
+                expectCardKeepsAspect(mini, of: size)
+                expectSectionFillsRoom(mini)
+                // Actual Size returns from a zoomed window to the opening scale and frame, with its aspect kept.
+                mini.zoomIn(nil)
+                #expect(try await waitUntil { (card.sectionCrop?.scale ?? 0) > fit + 0.01 })
+                mini.actualSize(nil)
+                #expect(try await waitUntil {
+                    abs((card.sectionCrop?.scale ?? 0) - fit) < 0.02
+                        && abs(window.frame.width - opening.size.width) <= 1
+                        && abs(window.frame.height - opening.size.height) <= 1
+                })
+                #expect(ZoomLevels.count == saved)
+                expectCardKeepsAspect(mini, of: size)
+                expectSectionFillsRoom(mini)
+                // Left/right edge drags are refused outright; a direct width change without a corner's scale is put
+                // back as well.
+                let beforeEdge = window.frame
+                let side = mini.windowWillResize(window, to: NSSize(width: beforeEdge.width + 150, height: beforeEdge.height))
+                #expect(abs(side.width - beforeEdge.width) < 0.5 && abs(side.height - beforeEdge.height) < 0.5)
+                window.setFrame(NSRect(origin: beforeEdge.origin, size: NSSize(width: beforeEdge.width + 150, height: beforeEdge.height)),
+                                display: true)
+                #expect(abs(window.frame.width - beforeEdge.width) <= 1, "direct width change was not refused: \(window.frame.width)")
+                expectCardKeepsAspect(mini, of: size)
+                expectSectionFillsRoom(mini)
+                // Grabbing a corner scales the element uniformly, locking the window to the element's aspect ratio;
+                // the fixed CSS layout never reflows.
+                let startFrame = window.frame
+                let locked = mini.windowWillResize(window, to: NSSize(width: startFrame.width + 120, height: startFrame.height + 50))
+                let ratio = size.height / size.width
+                #expect(abs((locked.height - strip) / locked.width - ratio) < 0.01, "locked size \(locked)")
+                #expect(locked.width > startFrame.width + 1)
+                window.setFrame(NSRect(origin: startFrame.origin, size: locked), display: true)
+                let resizedScale = CGFloat(MiniSection.magnification(for: size, in: CGSize(width: locked.width, height: locked.height - strip)))
+                #expect(try await waitUntil { abs((card.sectionCrop?.scale ?? 0) - resizedScale) < 0.02 })
+                expectCardKeepsAspect(mini, of: size)
+                expectSectionFillsRoom(mini)
+                #expect(try await waitUntil {
+                    (try await webView.evaluateJavaScript("document.documentElement.clientWidth") as? Double) == Double(viewport.width)
+                }, "layout width after corner resize, pageZoom \(webView.pageZoom)")
+                let columnsAfter = try await webView.evaluateJavaScript("""
+                (() => {
+                  const a = document.querySelector('article'), i = document.getElementById('ingredients');
+                  return [a.offsetTop, i.offsetTop, a.offsetWidth, i.offsetWidth];
+                })()
+                """) as? [Double] ?? []
+                #expect(columnsAfter == columns, "resizing reflowed the page: \(columnsAfter)")
+                // Grabbing the corner smaller scales the element down too, never below the minimum readable width.
+                let midFrame = window.frame
+                let smaller = mini.windowWillResize(window, to: NSSize(width: 200, height: 160))
+                #expect(smaller.width >= 360 - 0.5, "smaller corner drag \(smaller) went below the minimum width")
+                #expect(smaller.width < midFrame.width - 1)
+                #expect(abs((smaller.height - strip) / smaller.width - ratio) < 0.01, "smaller size \(smaller)")
+                window.setFrame(NSRect(origin: midFrame.origin, size: smaller), display: true)
+                let smallScale = CGFloat(MiniSection.magnification(for: size, in: CGSize(width: smaller.width, height: smaller.height - strip)))
+                #expect(try await waitUntil { abs((card.sectionCrop?.scale ?? 0) - smallScale) < 0.02 })
+                expectCardKeepsAspect(mini, of: size)
+                expectSectionFillsRoom(mini)
+                let columnsSmaller = try await webView.evaluateJavaScript("""
+                (() => {
+                  const a = document.querySelector('article'), i = document.getElementById('ingredients');
+                  return [a.offsetTop, i.offsetTop, a.offsetWidth, i.offsetWidth];
+                })()
+                """) as? [Double] ?? []
+                #expect(columnsSmaller == columns, "shrinking reflowed the page: \(columnsSmaller)")
+                // The bottom edge changes only height: shrinking then dragging it down reveals more of the element
+                // up to its full displayed height, with the width and scale held, and never goes past the element.
+                let displayed = smaller
+                let shortened = mini.windowWillResize(window, to: NSSize(width: displayed.width, height: displayed.height - 80))
+                #expect(abs(shortened.width - displayed.width) < 0.5)
+                #expect(shortened.height < displayed.height - 70)
+                window.setFrame(NSRect(origin: window.frame.origin, size: shortened), display: true)
+                let shortenedScale = card.sectionCrop?.scale ?? 0
+                #expect(abs(shortenedScale - smallScale) < 0.02)
+                let partial = try #require(expectSectionFillsRoom(mini))
+                #expect(partial.element.height * partial.scale > card.bounds.height + 10,
+                        "a shorter window should show only part of the element")
+                let revealed = mini.windowWillResize(window, to: NSSize(width: shortened.width, height: shortened.height + 120))
+                #expect(abs(revealed.width - shortened.width) < 0.5)
+                #expect(abs(revealed.height - displayed.height) < 1, "bottom drag \(revealed) did not cap at the full element height \(displayed.height)")
+                window.setFrame(NSRect(origin: window.frame.origin, size: revealed), display: true)
+                let revealedScale = card.sectionCrop?.scale ?? 0
+                #expect(abs(revealedScale - smallScale) < 0.02)
+                let full = try #require(expectSectionFillsRoom(mini))
+                #expect(abs(full.element.height * full.scale - card.bounds.height) < 0.8)
+                expectCardKeepsAspect(mini, of: size)
+                #expect(try await webView.evaluateJavaScript("document.documentElement.clientWidth") as? Double == Double(viewport.width))
+                // Show the Whole Page is the one way back: isolation removed, no framing, at the page's own size.
+                mini.showWholePage(nil)
+                #expect(try await waitUntil { abs(webView.magnification - 1) < 0.01 && mini.section == nil && card.sectionCrop == nil })
+                #expect(mini.section == nil)
+                #expect(card.sectionLayoutSize == nil)
+                #expect(abs(webView.magnification - 1) < 0.01)
+                #expect(card.debugSectionClipHidden)
+                #expect(!card.debugSectionHolderInClip)
+                // The window is a normal whole-page Mini again, not the element's narrow or short shape.
+                let fullNormal = MiniWindowController.openingSize
+                let fullVisible = window.screen?.visibleFrame.size ?? fullNormal
+                #expect(abs(window.frame.width - min(fullNormal.width, fullVisible.width)) <= 1)
+                #expect(abs(window.frame.height - min(fullNormal.height, fullVisible.height)) <= 1)
+                let restored = try await webView.evaluateJavaScript("""
+                (() => ['header', 'footer', '#fixed', 'article'].every((s) => getComputedStyle(document.querySelector(s)).visibility === 'visible')
+                     && document.getElementById('zigzag-section-isolation') === null
+                     && document.querySelectorAll('[data-zzs]').length === 0)()
+                """) as? Bool
+                #expect(restored == true)
+                #expect(mini.debugState["sectionButton"] as? Bool == false)
+                #expect(mini.debugState["sectionCropped"] as? Bool == false)
             }
-            try await waitForSection(mini)
-            let window = try #require(mini.window)
-            let expected = MiniSection.windowSize(for: size, on: window.screen?.visibleFrame.size)
-            #expect(abs(window.frame.width - expected.width) <= 1, "width \(window.frame.width), wanted \(expected.width)")
-            #expect(abs(window.frame.height - expected.height) <= 1, "height \(window.frame.height), wanted \(expected.height)")
-            #expect(window.level == .floating)
-            #expect(mini.tab !== source)
-            #expect(mini.section == section)
-            #expect(mini.debugState["sectionButton"] as? Bool == true)
-            let webView = try #require(mini.tab.webView)
-            if let sourcePage = source.webView { #expect(webView !== sourcePage) }
-            #expect(abs(webView.pageZoom - 1) < 0.001)
-            let card = mini.root.card
-            let expectedScale = CGFloat(MiniSection.magnification(for: size, in: card.bounds.size))
-            #expect(abs(webView.magnification - expectedScale) < 0.001)
-            #expect(mini.debugState["sectionCropped"] as? Bool == true)
-            let crop = try #require(card.sectionCrop)
-            #expect(abs(crop.scale - expectedScale) < 0.001)
-            expect(mini, elementFillsClip: crop)
-            let shown = try await rect(of: "#ingredients", in: webView)
-            #expect(abs(shown.minX) < 1, "the box's left is at the view's left, not \(shown.minX)")
-            #expect(abs(shown.minY) < 1, "the box's top is at the view's top, not \(shown.minY)")
-            #expect(abs(shown.width - crop.element.width) < 1 && abs(shown.height - crop.element.height) < 1)
-            #expect(abs(crop.element.width - 600) < 1 && abs(crop.element.height - 400) < 1)
-            // Magnifying the section didn't lay the page out again: both columns keep their top and width.
-            let columns = try await webView.evaluateJavaScript("""
-            (() => {
-              const a = document.querySelector('article'), i = document.getElementById('ingredients');
-              return [a.offsetTop, i.offsetTop, a.offsetWidth, i.offsetWidth];
-            })()
-            """) as? [Double] ?? []
-            #expect(columns.count == 4)
-            #expect(columns[0] == columns[1])
-            #expect(columns[2] == 560 && columns[3] == 600)
-            // ⌘+ and ⌘− change the section's magnification and re-crop; no site zoom is written.
-            let saved = ZoomLevels.count
-            let pageZoom = webView.pageZoom
-            let fit = webView.magnification
-            mini.zoomIn(nil)
-            #expect(try await waitUntil { webView.magnification > fit + 0.01 && abs((card.sectionCrop?.scale ?? 0) - webView.magnification) < 0.01 })
-            #expect(abs(webView.pageZoom - pageZoom) < 0.001)
-            #expect(ZoomLevels.count == saved)
-            mini.zoomOut(nil)
-            #expect(try await waitUntil { abs(webView.magnification - fit) < 0.01 && abs((card.sectionCrop?.scale ?? 0) - fit) < 0.01 })
-            mini.actualSize(nil)
-            #expect(try await waitUntil { abs(webView.magnification - fit) < 0.01 && abs((card.sectionCrop?.scale ?? 0) - fit) < 0.01 })
-            #expect(ZoomLevels.count == saved)
-            // Show the Whole Page is the one way back: no framing, at the page's own size.
-            mini.showWholePage(nil)
-            #expect(try await waitUntil { abs(webView.magnification - 1) < 0.01 && mini.section == nil && card.sectionCrop == nil })
-            #expect(mini.section == nil)
-            #expect(abs(webView.magnification - 1) < 0.01)
-            #expect(card.sectionCrop == nil)
-            #expect(card.debugSectionClipHidden)
-            #expect(!card.debugSectionHolderInClip)
-            #expect(mini.debugState["sectionButton"] as? Bool == false)
-            #expect(mini.debugState["sectionCropped"] as? Bool == false)
         }
     }
 
@@ -770,7 +961,8 @@ struct MiniFromPageTests {
             let manager = controller.tabManager
             let tabsBefore = manager.tabs(in: manager.currentSpaceID).map(\.id)
             let sourceZoom = sourcePage.pageZoom, sourceMagnification = sourcePage.magnification
-            let section = MiniSection(selector: "#ingredients", size: CGSize(width: 600, height: 400))
+            let section = MiniSection(selector: "#ingredients", size: CGSize(width: 600, height: 400),
+                                      viewport: CGSize(width: 1280, height: 800))
             let mini = MiniWindowController.open(section: section, from: file, in: controller, opener: source)
             defer {
                 if let window = mini.window { KeepOnTop.set(false, for: window) }
@@ -792,13 +984,20 @@ struct MiniFromPageTests {
             #expect(abs(sourcePage.magnification - sourceMagnification) < 0.001)
             let marker = try await sourcePage.evaluateJavaScript("window.__zigzagSourceMarker") as? String
             #expect(marker == "kept")
+            // The source page is not isolated or scrolled to the element: only the Mini's own copy is.
+            let sourceState = try await sourcePage.evaluateJavaScript("""
+            (() => [getComputedStyle(document.querySelector('header')).visibility,
+                    document.getElementById('zigzag-section-isolation') === null])()
+            """) as? [Any] ?? []
+            #expect(sourceState.first as? String == "visible")
+            #expect(sourceState.last as? Bool == true)
             #expect(mini.debugState["sectionCropped"] as? Bool == true)
         }
     }
 
-    /// An element off screen or at the page's bottom is scrolled into view; when scrolling clamps, the measured
-    /// viewport rect still aligns the element with the clipped box instead of showing blank page around it.
-    @Test func aSectionAtThePageBottomUsesItsMeasuredBoxWhenScrollClamps() async throws {
+    /// An element near the page's bottom still fills the room exactly (no cap or bars) even when scrolling clamps
+    /// before it reaches the viewport's top; the measured box maps onto the full-room clip.
+    @Test func aSectionNearThePageBottomFillsTheRoomWhenScrollClamps() async throws {
         let page = """
         <!doctype html><html><head><meta charset="utf-8"><style>
         html, body { margin: 0; background: #00f; }
@@ -810,30 +1009,41 @@ struct MiniFromPageTests {
         defer { try? FileManager.default.removeItem(at: folder) }
         let file = folder.appendingPathComponent("bottom.html")
         try page.write(to: file, atomically: true, encoding: .utf8)
-        try await inWindow { controller, source in
-            let section = MiniSection(selector: "#section", size: CGSize(width: 300, height: 100))
-            let mini = MiniWindowController.open(section: section, from: file, in: controller, opener: source)
-            defer {
-                if let window = mini.window { KeepOnTop.set(false, for: window) }
-                mini.window?.close()
+        try await withMiniDefaults(autohide: false) { _ in
+            try await inWindow { controller, source in
+                let size = CGSize(width: 300, height: 100)
+                let section = MiniSection(selector: "#section", size: size, viewport: CGSize(width: 800, height: 600))
+                let mini = MiniWindowController.open(section: section, from: file, in: controller, opener: source)
+                defer {
+                    if let window = mini.window { KeepOnTop.set(false, for: window) }
+                    mini.window?.close()
+                }
+                try await waitForSection(mini)
+                let webView = try #require(mini.tab.webView)
+                let shown = try await rect(of: "#section", in: webView)
+                let crop = try #require(mini.root.card.sectionCrop)
+                #expect(abs(crop.element.minY - shown.minY) < 1)
+                #expect(abs(crop.element.width - shown.width) < 1 && abs(crop.element.height - shown.height) < 1)
+                #expect(abs(crop.element.width - 300) < 1 && abs(crop.element.height - 100) < 1)
+                // No bars: the clip is the room, and the element's rendered box fills it.
+                expectSectionFillsRoom(mini)
+                expectCardKeepsAspect(mini, of: size)
+                let card = mini.root.card
+                #expect(card.pageColor == nil)
+                #expect(card.debugGroundColor.isEqual(Tokens.Color.cardBackground))
+                // The page's blue background is hidden; only the red element shows.
+                let background = try await webView.evaluateJavaScript("getComputedStyle(document.body).backgroundColor") as? String
+                #expect(background == "transparent" || (background?.contains("0, 0, 0, 0") ?? false))
             }
-            try await waitForSection(mini)
-            let webView = try #require(mini.tab.webView)
-            let shown = try await rect(of: "#section", in: webView)
-            #expect(shown.minY > 1, "scroll should clamp before the element reaches the top, got \(shown.minY)")
-            #expect(abs(shown.minX) < 1)
-            let crop = try #require(mini.root.card.sectionCrop)
-            #expect(abs(crop.element.minY - shown.minY) < 1)
-            #expect(abs(crop.element.width - 300) < 1 && abs(crop.element.height - 100) < 1)
-            expect(mini, elementFillsClip: crop)
-            let clip = mini.root.card.debugSectionCropFrame
-            #expect(clip.height < mini.root.card.bounds.height - 1, "the element box is shorter than the room")
         }
     }
 
-    /// A section taller than the room is clipped by its top-left edge, and the web view stays the room's size
-    /// rather than growing by the magnification.
-    @Test func aTallSectionIsClippedToTheRoomWithARoomSizedWebView() async throws {
+    /// A tall section opens at its natural scale (grown only to the minimum readable width) in a window whose room is
+    /// capped by the screen, staying a vertical scroller. The painted frame grows past the captured layout via
+    /// `pageZoom` while the CSS layout stays fixed, the holder covers the clip with no blank bars, and corner drags
+    /// scale the element uniformly by width (clamped to minimum width/screen width) with height capped, remaining a
+    /// scroller.
+    @Test func aTallSectionOpensAsAScrollerAndScalesWithoutBlankBars() async throws {
         let page = """
         <!doctype html><html><head><meta charset="utf-8"><style>
         html, body { margin: 0; background: #00f; }
@@ -845,33 +1055,116 @@ struct MiniFromPageTests {
         defer { try? FileManager.default.removeItem(at: folder) }
         let file = folder.appendingPathComponent("tall.html")
         try page.write(to: file, atomically: true, encoding: .utf8)
-        try await inWindow { controller, source in
-            let section = MiniSection(selector: "#section", size: CGSize(width: 300, height: 3000))
-            let mini = MiniWindowController.open(section: section, from: file, in: controller, opener: source)
-            defer {
-                if let window = mini.window { KeepOnTop.set(false, for: window) }
-                mini.window?.close()
+        try await withMiniDefaults(autohide: false) { _ in
+            try await inWindow { controller, source in
+                let size = CGSize(width: 300, height: 3000)
+                let viewport = CGSize(width: 800, height: 600)
+                let section = MiniSection(selector: "#section", size: size, viewport: viewport)
+                let mini = MiniWindowController.open(section: section, from: file, in: controller, opener: source)
+                defer {
+                    if let window = mini.window { KeepOnTop.set(false, for: window) }
+                    mini.window?.close()
+                }
+                try await waitForSection(mini)
+                let window = try #require(mini.window)
+                let webView = try #require(mini.tab.webView)
+                let card = mini.root.card
+                let strip = Tokens.Metric.miniStripHeight
+                let screen = window.screen?.visibleFrame.size
+                let screenWidth = screen.map { max(1, $0.width) } ?? .greatestFiniteMagnitude
+                let screenHeight = screen.map { max(1, $0.height) } ?? .greatestFiniteMagnitude
+                let opening = MiniSection.opening(for: size, layout: viewport, on: screen)
+                #expect(abs(opening.scale - 1.2) < 0.001, "opening scale \(opening.scale)")
+                #expect(abs(window.frame.width - opening.size.width) <= 1)
+                #expect(abs(window.frame.height - opening.size.height) <= 1)
+                #expect(window.frame.height <= screenHeight + 1, "tall window \(window.frame.height) is taller than the screen \(screenHeight)")
+                let crop = try #require(expectSectionFillsRoom(mini))
+                let scale = crop.scale
+                #expect(abs(scale - opening.scale) < 0.001)
+                #expect(abs(crop.element.width - 300) < 1 && abs(crop.element.height - 3000) < 1)
+                #expect(abs(crop.element.width * scale - card.bounds.width) < 0.8)
+                #expect(crop.element.height * scale > card.bounds.height + 100)
+                let overflow = MiniSection.scrollableSize(for: crop.element.size, in: card.bounds.size, scale: scale)
+                #expect(overflow.width < 1 && overflow.height > 100, "overflow \(overflow)")
+                // The painted frame is larger than the fixed CSS layout: pageZoom keeps the layout at the source
+                // viewport without shrinking the tall element to fit the window.
+                #expect(crop.layoutScale > 1)
+                #expect(abs(webView.pageZoom - crop.layoutScale) < 0.002)
+                #expect(try await webView.evaluateJavaScript("document.documentElement.clientWidth") as? Double == Double(viewport.width))
+                let layoutBefore = try await webView.evaluateJavaScript("""
+                (() => { const s = document.getElementById('section'); return [s.offsetWidth, s.offsetHeight]; })()
+                """) as? [Double] ?? []
+                #expect(layoutBefore == [300, 3000])
+                // Zooming out at the minimum width does nothing (and does not resize the window); zooming in scales
+                // it up to the screen's width, with the height capped to the screen so it stays a scroller.
+                mini.zoomOut(nil)
+                #expect(abs((card.sectionCrop?.scale ?? 0) - scale) < 0.001)
+                #expect(abs(window.frame.width - opening.size.width) <= 1)
+                mini.zoomIn(nil)
+                let zoomedScale = card.sectionCrop?.scale ?? 0
+                #expect(zoomedScale > scale + 0.01)
+                #expect(window.frame.width <= screenWidth + 1)
+                #expect(window.frame.height <= screenHeight + 1)
+                #expect(try await waitUntil {
+                    (try await webView.evaluateJavaScript("document.documentElement.clientWidth") as? Double) == Double(viewport.width)
+                })
+                let zoomed = try #require(expectSectionFillsRoom(mini))
+                #expect(zoomed.element.height * zoomed.scale > card.bounds.height + 100)
+                // Actual Size returns to the opening scale and frame.
+                mini.actualSize(nil)
+                #expect(try await waitUntil {
+                    abs((card.sectionCrop?.scale ?? 0) - scale) < 0.02
+                        && abs(window.frame.width - opening.size.width) <= 1
+                        && abs(window.frame.height - opening.size.height) <= 1
+                })
+                // A corner drag uses the proposed horizontal width to scale uniformly; the window's height stays
+                // capped to the screen and the element remains a vertical scroller with no blank bars.
+                let startFrame = window.frame
+                let proposedHeight = startFrame.height + 60 <= screenHeight ? startFrame.height + 60 : startFrame.height - 40
+                let proposed = NSSize(width: 420, height: proposedHeight)
+                let resized = mini.windowWillResize(window, to: proposed)
+                let minScale = max(0.0001, min(MiniSection.minimumRoomWidth, screenWidth) / size.width)
+                let maxScaleWidth = max(minScale, screenWidth / size.width)
+                let expectedScale = min(max(proposed.width / size.width, minScale), maxScaleWidth)
+                let expectedWidth = min((size.width * expectedScale).rounded(), screenWidth)
+                let fullHeight = size.height * expectedScale + strip
+                let minimumHeight = strip + min(MiniSection.minimumRoomHeight, max(1, size.height * expectedScale))
+                let expectedHeight = min(max(proposed.height, minimumHeight), min(fullHeight, screenHeight))
+                #expect(abs(resized.width - expectedWidth) <= 1, "corner width \(resized.width), wanted \(expectedWidth)")
+                #expect(abs(resized.height - expectedHeight) <= 1.5, "corner height \(resized.height), wanted \(expectedHeight)")
+                #expect(resized.width > startFrame.width + 1)
+                window.setFrame(NSRect(origin: startFrame.origin, size: resized), display: true)
+                #expect(try await waitUntil { abs((card.sectionCrop?.scale ?? 0) - expectedScale) < 0.02 })
+                let scaled = try #require(expectSectionFillsRoom(mini))
+                #expect(abs(scaled.element.width * scaled.scale - card.bounds.width) < 0.8)
+                #expect(abs(scaled.element.width * scaled.scale - expectedWidth) <= 1)
+                #expect(scaled.element.height * scaled.scale > card.bounds.height + 100)
+                #expect(try await waitUntil {
+                    (try await webView.evaluateJavaScript("document.documentElement.clientWidth") as? Double) == Double(viewport.width)
+                }, "layout width after tall corner resize, pageZoom \(webView.pageZoom)")
+                let layoutAfter = try await webView.evaluateJavaScript("""
+                (() => { const s = document.getElementById('section'); return [s.offsetWidth, s.offsetHeight]; })()
+                """) as? [Double] ?? []
+                #expect(layoutAfter == [300, 3000], "corner resize reflowed the page: \(layoutAfter)")
+                // A corner drag below the minimum width clamps at the minimum readable width and stays a scroller.
+                let beforeClamp = window.frame
+                let clampedProposal = NSSize(width: 120, height: beforeClamp.height - 40)
+                let clamped = mini.windowWillResize(window, to: clampedProposal)
+                let expectedClampedScale = min(max(clampedProposal.width / size.width, minScale), maxScaleWidth)
+                #expect(abs(clamped.width - min((size.width * expectedClampedScale).rounded(), screenWidth)) <= 1)
+                #expect(abs(clamped.height - clampedProposal.height) <= 1.5)
+                window.setFrame(NSRect(origin: beforeClamp.origin, size: clamped), display: true)
+                #expect(try await waitUntil { abs((card.sectionCrop?.scale ?? 0) - minScale) < 0.02 })
+                let minimum = try #require(expectSectionFillsRoom(mini))
+                #expect(abs(minimum.scale - minScale) < 0.02)
+                #expect(abs(minimum.element.width * minimum.scale - card.bounds.width) < 0.8)
+                #expect(minimum.element.height * minimum.scale > card.bounds.height + 100)
             }
-            try await waitForSection(mini)
-            let webView = try #require(mini.tab.webView)
-            let card = mini.root.card
-            let crop = try #require(card.sectionCrop)
-            let clip = card.debugSectionCropFrame
-            #expect(abs(crop.scale - MiniSection.magnificationRange.lowerBound) < 0.01)
-            #expect(abs(crop.element.height * crop.scale - 1500) < 1)
-            #expect(abs(clip.height - card.bounds.height) < 0.5, "tall element clip height \(clip.height), room \(card.bounds.height)")
-            #expect(clip.width < card.bounds.width)
-            #expect(abs(clip.minY) < 0.5)
-            #expect(abs(webView.frame.height - card.bounds.height) < 0.5)
-            #expect(abs(webView.frame.width - card.bounds.width) < 0.5)
-            #expect(webView.frame.height < crop.element.height * crop.scale)
-            #expect(abs(webView.pageZoom - 1) < 0.001)
-            expect(mini, elementFillsClip: crop)
         }
     }
 
-    /// Following the section tracks a page that moves its element, and a page that scrolls itself away, without
-    /// touching the source tab.
+    /// Following the section tracks a page that moves its element, and re-pins it after the page scrolls itself away,
+    /// without touching the source tab. A ⌘+ scale holds through the move.
     @Test func aSectionFollowsThePageWhenItMovesOrScrollsItself() async throws {
         let page = """
         <!doctype html><html><head><meta charset="utf-8"><style>
@@ -886,63 +1179,181 @@ struct MiniFromPageTests {
         defer { try? FileManager.default.removeItem(at: folder) }
         let file = folder.appendingPathComponent("moving.html")
         try page.write(to: file, atomically: true, encoding: .utf8)
-        try await inWindow { controller, source in
-            let section = MiniSection(selector: "#section", size: CGSize(width: 300, height: 200))
-            let mini = MiniWindowController.open(section: section, from: file, in: controller, opener: source)
-            defer {
-                if let window = mini.window { KeepOnTop.set(false, for: window) }
-                mini.window?.close()
+        try await withMiniDefaults(autohide: false) { _ in
+            try await inWindow { controller, source in
+                let size = CGSize(width: 300, height: 200)
+                let section = MiniSection(selector: "#section", size: size, viewport: CGSize(width: 800, height: 600))
+                let mini = MiniWindowController.open(section: section, from: file, in: controller, opener: source)
+                defer {
+                    if let window = mini.window { KeepOnTop.set(false, for: window) }
+                    mini.window?.close()
+                }
+                try await waitForSection(mini)
+                let webView = try #require(mini.tab.webView)
+                let firstY = try await scrollY(of: webView)
+                #expect(abs(firstY - 300) < 5, "initial scroll \(firstY)")
+                // The page grows above the element: its own layout movement moves it to y = 800.
+                _ = try await webView.evaluateJavaScript("document.getElementById('spacer').style.height = '800px'")
+                let followedShift = try await waitUntil {
+                    let y = try await self.scrollY(of: webView)
+                    let shown = try await self.rect(of: "#section", in: webView)
+                    return abs(y - 800) < 5 && abs(shown.minY) < 2
+                }
+                #expect(followedShift)
+                expectSectionFillsRoom(mini)
+                // The page scrolls itself away; following brings the element back into the room.
+                _ = try await webView.evaluateJavaScript("window.scrollTo(0, 0)")
+                let followedScroll = try await waitUntil {
+                    let y = try await self.scrollY(of: webView)
+                    let shown = try await self.rect(of: "#section", in: webView)
+                    return abs(y - 800) < 5 && abs(shown.minY) < 2
+                }
+                #expect(followedScroll)
+                // A ⌘+ scale holds when the page moves the element again.
+                let fit = webView.magnification
+                mini.zoomIn(nil)
+                #expect(try await waitUntil { webView.magnification > fit + 0.01 })
+                let zoomed = webView.magnification
+                _ = try await webView.evaluateJavaScript("document.getElementById('spacer').style.height = '500px'")
+                let followedZoomed = try await waitUntil {
+                    let y = try await self.scrollY(of: webView)
+                    return abs(y - 500) < 5 && abs((mini.root.card.sectionCrop?.scale ?? 0) - zoomed) < 0.02
+                }
+                #expect(followedZoomed)
+                #expect(abs(webView.magnification - zoomed) < 0.02)
+                expectSectionFillsRoom(mini)
+                #expect(mini.tab !== source)
+                #expect(mini.section != nil)
+                #expect(mini.root.card.sectionCrop != nil)
             }
-            try await waitForSection(mini)
-            let webView = try #require(mini.tab.webView)
-            let firstY = try await scrollY(of: webView)
-            #expect(abs(firstY - 300) < 5, "initial scroll \(firstY)")
-            // The page grows above the element: its own layout movement moves it to y = 800.
-            _ = try await webView.evaluateJavaScript("document.getElementById('spacer').style.height = '800px'")
-            let followedShift = try await waitUntil {
-                let y = try await self.scrollY(of: webView)
-                let shown = try await self.rect(of: "#section", in: webView)
-                return abs(y - 800) < 5 && abs(shown.minY) < 2
-            }
-            #expect(followedShift)
-            let cropAfterShift = try #require(mini.root.card.sectionCrop)
-            expect(mini, elementFillsClip: cropAfterShift)
-            // The page scrolls itself away; following brings the element back into the crop.
-            _ = try await webView.evaluateJavaScript("window.scrollTo(0, 0)")
-            let followedScroll = try await waitUntil {
-                let y = try await self.scrollY(of: webView)
-                let shown = try await self.rect(of: "#section", in: webView)
-                return abs(y - 800) < 5 && abs(shown.minY) < 2
-            }
-            #expect(followedScroll)
-            // A ⌘+ scale holds when the page moves the element again.
-            let fit = webView.magnification
-            mini.zoomIn(nil)
-            #expect(try await waitUntil { webView.magnification > fit + 0.01 })
-            let zoomed = webView.magnification
-            _ = try await webView.evaluateJavaScript("document.getElementById('spacer').style.height = '500px'")
-            let followedZoomed = try await waitUntil {
-                let y = try await self.scrollY(of: webView)
-                return abs(y - 500) < 5 && abs((mini.root.card.sectionCrop?.scale ?? 0) - zoomed) < 0.01
-            }
-            #expect(followedZoomed)
-            #expect(abs(webView.magnification - zoomed) < 0.01)
-            #expect(mini.tab !== source)
-            #expect(mini.section != nil)
-            #expect(mini.root.card.sectionCrop != nil)
         }
     }
 
-    /// A responsive page stacks its columns in the Mini's narrow window: the box is found where it went, scaled up and
-    /// strictly clipped to its measured box, not left at the place it had in the wide page.
-    @Test func aSectionOnAResponsivePageIsFoundWhereItWent() async throws {
+    /// When the page itself resizes the picked element, the window and scale stay where they are and the crop
+    /// reframes to the new target: the larger element becomes a scroller rather than resizing the window or
+    /// reflowing the page, and a bottom-edge drag reveals more of it without changing width or scale.
+    @Test func aSectionReframesWhenThePageResizesTheTarget() async throws {
+        let page = """
+        <!doctype html><html><head><meta charset="utf-8"><style>
+        html, body { margin: 0; }
+        #section { width: 300px; height: 200px; background: #eee; }
+        </style></head><body><div id="section"></div><footer style="height: 1000px"></footer></body></html>
+        """
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("resizing.html")
+        try page.write(to: file, atomically: true, encoding: .utf8)
+        try await withMiniDefaults(autohide: false) { _ in
+            try await inWindow { controller, source in
+                let viewport = CGSize(width: 800, height: 600)
+                let section = MiniSection(selector: "#section", size: CGSize(width: 300, height: 200), viewport: viewport)
+                let mini = MiniWindowController.open(section: section, from: file, in: controller, opener: source)
+                defer {
+                    if let window = mini.window { KeepOnTop.set(false, for: window) }
+                    mini.window?.close()
+                }
+                try await waitForSection(mini)
+                let window = try #require(mini.window)
+                let strip = Tokens.Metric.miniStripHeight
+                let webView = try #require(mini.tab.webView)
+                let card = mini.root.card
+                let beforeFrame = window.frame
+                let beforeScale = try #require(card.sectionCrop).scale
+                _ = try await webView.evaluateJavaScript("document.getElementById('section').style.height = '400px'")
+                #expect(try await waitUntil {
+                    let crop = mini.root.card.sectionCrop
+                    return abs((crop?.element.height ?? 0) - 400) < 1
+                })
+                let reframed = try #require(card.sectionCrop)
+                #expect(abs(reframed.element.width - 300) < 1)
+                #expect(abs(reframed.scale - beforeScale) < 0.02, "scale \(reframed.scale) changed from \(beforeScale)")
+                #expect(abs(window.frame.width - beforeFrame.width) <= 1)
+                #expect(abs(window.frame.height - beforeFrame.height) <= 1)
+                let overflow = MiniSection.scrollableSize(for: reframed.element.size, in: card.bounds.size, scale: reframed.scale)
+                #expect(overflow.height > 100 && overflow.width < 1, "overflow \(overflow)")
+                #expect(try await webView.evaluateJavaScript("document.documentElement.clientWidth") as? Double == Double(viewport.width))
+                expectSectionFillsRoom(mini)
+                // Height-only drags reveal more of the element without touching the width or scale.
+                let taller = mini.windowWillResize(window, to: NSSize(width: beforeFrame.width, height: beforeFrame.height + 80))
+                #expect(abs(taller.width - beforeFrame.width) < 0.5)
+                #expect(taller.height > beforeFrame.height + 70)
+                window.setFrame(NSRect(origin: window.frame.origin, size: taller), display: true)
+                #expect(try await waitUntil {
+                    abs(card.bounds.height - (taller.height - strip)) < 1
+                        && abs((card.sectionCrop?.scale ?? 0) - beforeScale) < 0.02
+                })
+                expectSectionFillsRoom(mini)
+                let screenHeight = window.screen?.visibleFrame.height ?? .greatestFiniteMagnitude
+                let fullHeight = 400 * reframed.scale + strip
+                let expectedFull = min(fullHeight, max(strip + min(MiniSection.minimumRoomHeight, 400 * reframed.scale), screenHeight))
+                let full = mini.windowWillResize(window, to: NSSize(width: taller.width, height: taller.height + 1000))
+                #expect(abs(full.width - taller.width) < 0.5)
+                #expect(abs(full.height - expectedFull) < 1.5, "bottom drag \(full) wanted \(expectedFull)")
+                window.setFrame(NSRect(origin: window.frame.origin, size: full), display: true)
+                #expect(try await waitUntil {
+                    abs(card.bounds.height - (full.height - strip)) < 1
+                        && abs((card.sectionCrop?.scale ?? 0) - beforeScale) < 0.02
+                })
+                let fitted = try #require(expectSectionFillsRoom(mini))
+                #expect(abs(fitted.element.height * fitted.scale - card.bounds.height) < 0.8)
+                expectCardKeepsAspect(mini, of: CGSize(width: 300, height: 400))
+            }
+        }
+    }
+
+    /// A programmatic scroll of a scrollable ancestor is followed and re-pinned just like a page scroll, so the target
+    /// stays at the crop's top-left.
+    @Test func aSectionRepinsWhenAScrollableAncestorScrolls() async throws {
+        let page = """
+        <!doctype html><html><head><meta charset="utf-8"><style>
+        html, body { margin: 0; }
+        #outer { height: 300px; overflow: auto; }
+        #before { height: 800px; }
+        #section { width: 300px; height: 200px; background: #eee; }
+        #after { height: 800px; }
+        </style></head><body><div id="outer"><div id="before"></div><div id="section"></div><div id="after"></div></div></body></html>
+        """
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("nested.html")
+        try page.write(to: file, atomically: true, encoding: .utf8)
+        try await withMiniDefaults(autohide: false) { _ in
+            try await inWindow { controller, source in
+                let section = MiniSection(selector: "#section", size: CGSize(width: 300, height: 200),
+                                          viewport: CGSize(width: 800, height: 600))
+                let mini = MiniWindowController.open(section: section, from: file, in: controller, opener: source)
+                defer {
+                    if let window = mini.window { KeepOnTop.set(false, for: window) }
+                    mini.window?.close()
+                }
+                try await waitForSection(mini)
+                let webView = try #require(mini.tab.webView)
+                let start = try await webView.evaluateJavaScript("document.querySelector('#outer').scrollTop") as? Double ?? 0
+                #expect(abs(start - 800) < 5, "initial ancestor scroll \(start)")
+                _ = try await webView.evaluateJavaScript("document.querySelector('#outer').scrollTop = 0")
+                let repinned = try await waitUntil {
+                    let top = try await webView.evaluateJavaScript("document.querySelector('#outer').scrollTop") as? Double ?? 0
+                    let shown = try await self.rect(of: "#section", in: webView)
+                    return abs(top - 800) < 5 && abs(shown.minY) < 2
+                }
+                #expect(repinned)
+                expectSectionFillsRoom(mini)
+            }
+        }
+    }
+
+    /// A responsive page keeps the source page's captured layout in the Mini: its media queries still see the source
+    /// viewport, so columns stay side by side and the element keeps its shape while the Mini window resizes.
+    @Test func aSectionOnAResponsivePageKeepsTheSourceLayout() async throws {
         let page = """
         <!doctype html><html><head><meta charset="utf-8"><style>
         body { margin: 0; font: 16px sans-serif; }
         main { display: flex; gap: 20px; margin-top: 200px; }
         article { flex: 0 0 560px; height: 1600px; background: #fafafa; }
         #ingredients { flex: 0 0 300px; height: 200px; background: #eee; }
-        @media (max-width: 800px) { main { display: block; } article { width: auto; } }
+        @media (max-width: 800px) { main { display: block; } article { width: auto; } #ingredients { width: 180px; height: 120px; } }
         </style></head><body><main><article><h1>Supper</h1></article><aside id="ingredients"><h2>Ingredients</h2></aside></main><footer style="height: 1000px"></footer></body></html>
         """
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -950,28 +1361,61 @@ struct MiniFromPageTests {
         defer { try? FileManager.default.removeItem(at: folder) }
         let file = folder.appendingPathComponent("responsive.html")
         try page.write(to: file, atomically: true, encoding: .utf8)
-        try await inWindow { controller, source in
-            let section = MiniSection(selector: "#ingredients", size: CGSize(width: 300, height: 200))
-            let mini = MiniWindowController.open(section: section, from: file, in: controller, opener: source)
-            defer {
-                if let window = mini.window { KeepOnTop.set(false, for: window) }
-                mini.window?.close()
+        try await withMiniDefaults(autohide: false) { _ in
+            try await inWindow { controller, source in
+                let viewport = CGSize(width: 1200, height: 800)
+                let size = CGSize(width: 300, height: 200)
+                let section = MiniSection(selector: "#ingredients", size: size, viewport: viewport)
+                let mini = MiniWindowController.open(section: section, from: file, in: controller, opener: source)
+                defer {
+                    if let window = mini.window { KeepOnTop.set(false, for: window) }
+                    mini.window?.close()
+                }
+                try await waitForSection(mini)
+                let webView = try #require(mini.tab.webView)
+                #expect(mini.tab !== source)
+                let card = mini.root.card
+                let crop = try #require(card.sectionCrop)
+                let expectedScale = CGFloat(MiniSection.magnification(for: size, in: card.bounds.size))
+                #expect(abs(crop.scale - expectedScale) < 0.001)
+                #expect(abs(webView.magnification - expectedScale) < 0.001)
+                #expect(abs(webView.frame.width - viewport.width) < 0.5 && abs(webView.frame.height - viewport.height) < 0.5)
+                let layoutBefore = try await webView.evaluateJavaScript("""
+                (() => {
+                  const main = document.querySelector('main'), a = document.querySelector('article'), i = document.getElementById('ingredients');
+                  return [getComputedStyle(main).display, a.offsetTop, i.offsetTop, a.offsetWidth, i.offsetWidth, i.offsetHeight];
+                })()
+                """) as? [Any] ?? []
+                #expect(layoutBefore.first as? String == "flex")
+                #expect((layoutBefore[1] as? NSNumber)?.doubleValue == (layoutBefore[2] as? NSNumber)?.doubleValue)
+                #expect((layoutBefore[4] as? NSNumber)?.doubleValue == 300 && (layoutBefore[5] as? NSNumber)?.doubleValue == 200)
+                let shown = try await rect(of: "#ingredients", in: webView)
+                #expect(abs(shown.minY) < 2, "the box's top is at the view's top, not \(shown.minY), magnification \(webView.magnification)")
+                #expect(abs(crop.element.minX - shown.minX) < 1 && abs(crop.element.minY - shown.minY) < 1)
+                expectCardKeepsAspect(mini, of: size)
+                expectSectionFillsRoom(mini)
+                #expect(abs(webView.pageZoom - 1) < 0.001)
+                // Make the Mini window wider still: the layout box and media query stay at the source viewport,
+                // while the painted frame grows via pageZoom to cover the magnified element without clipping it.
+                let window = try #require(mini.window)
+                let frame = window.frame
+                let locked = mini.windowWillResize(window, to: NSSize(width: frame.width + 160, height: frame.height + 40))
+                window.setFrame(NSRect(origin: frame.origin, size: locked), display: true)
+                let resizedScale = CGFloat(MiniSection.magnification(for: size, in: CGSize(width: locked.width, height: locked.height - Tokens.Metric.miniStripHeight)))
+                #expect(try await waitUntil { abs((card.sectionCrop?.scale ?? 0) - resizedScale) < 0.02 })
+                try await Task.sleep(for: .milliseconds(250))
+                let layoutAfter = try await webView.evaluateJavaScript("""
+                (() => {
+                  const main = document.querySelector('main'), a = document.querySelector('article'), i = document.getElementById('ingredients');
+                  return [getComputedStyle(main).display, a.offsetTop, i.offsetTop, a.offsetWidth, i.offsetWidth, i.offsetHeight];
+                })()
+                """) as? [Any] ?? []
+                #expect(layoutAfter.first as? String == "flex")
+                #expect((layoutAfter[4] as? NSNumber)?.doubleValue == 300 && (layoutAfter[5] as? NSNumber)?.doubleValue == 200)
+                #expect(try await webView.evaluateJavaScript("document.documentElement.clientWidth") as? Double == Double(viewport.width))
+                expectCardKeepsAspect(mini, of: size)
+                expectSectionFillsRoom(mini)
             }
-            try await waitForSection(mini)
-            let webView = try #require(mini.tab.webView)
-            #expect(mini.tab !== source)
-            let card = mini.root.card
-            let crop = try #require(card.sectionCrop)
-            let expectedScale = CGFloat(MiniSection.magnification(for: crop.element.size, in: card.bounds.size))
-            #expect(abs(crop.scale - expectedScale) < 0.001)
-            #expect(abs(webView.magnification - expectedScale) < 0.001)
-            let shown = try await rect(of: "#ingredients", in: webView)
-            // Scrolling at a fractional scale lands within a pixel or two.
-            #expect(abs(shown.minX) < 2, "the box's left is at the view's left, not \(shown.minX)")
-            #expect(abs(shown.minY) < 2, "the box's top is at the view's top, not \(shown.minY), magnification \(webView.magnification)")
-            #expect(abs(crop.element.minX - shown.minX) < 1 && abs(crop.element.minY - shown.minY) < 1)
-            expect(mini, elementFillsClip: crop)
-            #expect(abs(webView.pageZoom - 1) < 0.001)
         }
     }
 
@@ -983,7 +1427,7 @@ struct MiniFromPageTests {
         let file = folder.appendingPathComponent("recipe.html")
         try Self.sectionPage.write(to: file, atomically: true, encoding: .utf8)
         try await inWindow { controller, source in
-            let section = MiniSection(selector: "#gone", size: CGSize(width: 300, height: 200))
+            let section = MiniSection(selector: "#gone", size: CGSize(width: 300, height: 200), viewport: CGSize(width: 1024, height: 768))
             let mini = MiniWindowController.open(section: section, from: file, in: controller, opener: source)
             defer {
                 if let window = mini.window { KeepOnTop.set(false, for: window) }
@@ -995,90 +1439,346 @@ struct MiniFromPageTests {
             #expect(mini.debugState["sectionCropped"] as? Bool == false)
             #expect(mini.root.card.sectionCrop == nil)
             #expect(mini.root.card.debugSectionClipHidden)
+            #expect(mini.root.card.sectionLayoutSize == nil)
             #expect(abs((mini.tab.webView?.magnification ?? 0) - 1) < 0.001)
+            let visible = try await mini.tab.webView?.evaluateJavaScript("getComputedStyle(document.querySelector('header')).visibility") as? String
+            #expect(visible == "visible")
             let toasts = mini.overlay.subviews.compactMap { $0 as? ToastView }
             #expect(toasts.contains { $0.label.stringValue == MiniWindowController.sectionNotFound })
         }
     }
 
-    /// A reload keeps the section and its crop; going to another page ends it and leaves the whole page at its own
-    /// size.
+    /// A reload keeps the section, its fixed layout and its isolation; going to another page ends it, removes the
+    /// isolation and leaves the whole page at its own size.
     @Test func aSectionSurvivesAReloadAndEndsOnAnotherPage() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
         let first = folder.appendingPathComponent("recipe.html"), second = folder.appendingPathComponent("elsewhere.html")
         try Self.sectionPage.write(to: first, atomically: true, encoding: .utf8)
-        try "<p>Elsewhere</p>".write(to: second, atomically: true, encoding: .utf8)
-        try await inWindow { controller, source in
-            let section = MiniSection(selector: "#ingredients", size: CGSize(width: 600, height: 400))
-            let mini = MiniWindowController.open(section: section, from: first, in: controller, opener: source)
-            defer {
-                if let window = mini.window { KeepOnTop.set(false, for: window) }
-                mini.window?.close()
+        try "<!doctype html><html><body><header id=\"header\">Elsewhere</header><p>Elsewhere</p></body></html>".write(to: second, atomically: true, encoding: .utf8)
+        try await withMiniDefaults(autohide: false) { _ in
+            try await inWindow { controller, source in
+                let viewport = CGSize(width: 1280, height: 800)
+                let section = MiniSection(selector: "#ingredients", size: CGSize(width: 600, height: 400), viewport: viewport)
+                let mini = MiniWindowController.open(section: section, from: first, in: controller, opener: source)
+                defer {
+                    if let window = mini.window { KeepOnTop.set(false, for: window) }
+                    mini.window?.close()
+                }
+                try await waitForSection(mini)
+                let webView = try #require(mini.tab.webView)
+                let card = mini.root.card
+                let firstCrop = try #require(card.sectionCrop)
+                mini.tab.reload()
+                let reloaded = try await waitUntil {
+                    let shown = try await self.rect(of: "#ingredients", in: webView)
+                    let crop = card.sectionCrop
+                    return !mini.tab.isLoading && mini.sectionHasLoaded && crop != nil
+                        && abs(shown.minX - (crop?.element.minX ?? .nan)) < 2 && abs(shown.minY) < 2
+                        && abs(webView.frame.width - viewport.width) < 0.5 && abs(webView.frame.height - viewport.height) < 0.5
+                }
+                try await Task.sleep(for: .milliseconds(100))
+                #expect(reloaded)
+                #expect(mini.section == section)
+                #expect(mini.debugState["sectionButton"] as? Bool == true)
+                #expect(mini.debugState["sectionCropped"] as? Bool == true)
+                #expect(webView.magnification > 0.9)
+                #expect(abs((card.sectionCrop?.scale ?? 0) - (firstCrop.scale)) < 0.02)
+                let reloadedIsolation = try await webView.evaluateJavaScript("""
+                (() => [getComputedStyle(document.querySelector('#ingredients')).visibility,
+                        getComputedStyle(document.querySelector('header')).visibility,
+                        document.getElementById('zigzag-section-isolation') !== null])()
+                """) as? [Any] ?? []
+                #expect(reloadedIsolation.first as? String == "visible")
+                #expect(reloadedIsolation[1] as? String == "hidden")
+                #expect(reloadedIsolation.last as? Bool == true)
+                mini.tab.load(second)
+                for _ in 0..<300 where mini.section != nil || mini.tab.isLoading || mini.tab.url != second {
+                    try await Task.sleep(for: .milliseconds(20))
+                }
+                #expect(mini.section == nil)
+                #expect(mini.debugState["sectionButton"] as? Bool == false)
+                #expect(mini.debugState["sectionCropped"] as? Bool == false)
+                #expect(card.sectionCrop == nil)
+                #expect(card.sectionLayoutSize == nil)
+                #expect(card.debugSectionClipHidden)
+                #expect(!card.debugSectionHolderInClip)
+                #expect(abs(webView.magnification - 1) < 0.001)
+                let restored = try await webView.evaluateJavaScript("""
+                (() => document.getElementById('zigzag-section-isolation') === null
+                     && document.querySelectorAll('[data-zzs]').length === 0)()
+                """) as? Bool
+                #expect(restored == true)
             }
-            try await waitForSection(mini)
-            let webView = try #require(mini.tab.webView)
-            let card = mini.root.card
-            let firstCrop = try #require(card.sectionCrop)
-            mini.tab.reload()
-            let reloaded = try await waitUntil {
-                let shown = try await self.rect(of: "#ingredients", in: webView)
-                return !mini.tab.isLoading && mini.sectionHasLoaded && card.sectionCrop != nil
-                    && abs(shown.minX) < 2 && abs(shown.minY) < 2
-            }
-            try await Task.sleep(for: .milliseconds(100))
-            #expect(reloaded)
-            #expect(mini.section == section)
-            #expect(mini.debugState["sectionButton"] as? Bool == true)
-            #expect(mini.debugState["sectionCropped"] as? Bool == true)
-            #expect(webView.magnification > 0.9)
-            #expect(abs((card.sectionCrop?.scale ?? 0) - (firstCrop.scale)) < 0.01)
-            mini.tab.load(second)
-            for _ in 0..<300 where mini.section != nil || mini.tab.isLoading || mini.tab.url != second {
-                try await Task.sleep(for: .milliseconds(20))
-            }
-            #expect(mini.section == nil)
-            #expect(mini.debugState["sectionButton"] as? Bool == false)
-            #expect(mini.debugState["sectionCropped"] as? Bool == false)
-            #expect(card.sectionCrop == nil)
-            #expect(card.debugSectionClipHidden)
-            #expect(!card.debugSectionHolderInClip)
-            #expect(abs(webView.magnification - 1) < 0.001)
         }
     }
 
-    /// Scrolling inside the section is the user's: resizing the window then leaves the page where they put it.
-    @Test func aUserScrollStopsAResizeFromPullingTheSectionBack() async throws {
+    /// When the element is taller than the room, the section is a vertical scroller: wheel scrolling moves the crop
+    /// through the element (revealing lower content and moving the holder up), clamps at both ends, leaves the page
+    /// where it is, and keeps the fixed layout and painted frame covering everything the clip can show.
+    @Test func aTallSectionScrollsItsCropToRevealMoreOfTheElement() async throws {
+        let page = """
+        <!doctype html><html><head><meta charset="utf-8"><style>
+        html, body { margin: 0; background: #00f; }
+        #section { width: 300px; height: 1200px; background: #f00; }
+        #section .mark { width: 300px; height: 100px; margin-top: 1100px; background: #0f0; }
+        </style></head><body><div id="section"><div class="mark"></div></div></body></html>
+        """
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("tallscroller.html")
+        try page.write(to: file, atomically: true, encoding: .utf8)
+        try await withMiniDefaults(autohide: false) { _ in
+            try await inWindow { controller, source in
+                let size = CGSize(width: 300, height: 1200)
+                let viewport = CGSize(width: 800, height: 600)
+                let section = MiniSection(selector: "#section", size: size, viewport: viewport)
+                let mini = MiniWindowController.open(section: section, from: file, in: controller, opener: source)
+                defer {
+                    if let window = mini.window { KeepOnTop.set(false, for: window) }
+                    mini.window?.close()
+                }
+                try await waitForSection(mini)
+                let window = try #require(mini.window)
+                let webView = try #require(mini.tab.webView as? BrowserWebView)
+                let card = mini.root.card
+                let initial = try #require(expectSectionFillsRoom(mini))
+                let scale = initial.scale
+                #expect(abs(scale - 1.2) < 0.001, "opening scale \(scale)")
+                #expect(initial.scroll == .zero)
+                let overflow = MiniSection.scrollableSize(for: initial.element.size, in: card.bounds.size, scale: scale)
+                #expect(overflow.width < 1 && overflow.height > 100, "overflow \(overflow)")
+                let initialHolder = card.debugSectionHolderFrame
+                let point = card.convert(NSPoint(x: card.bounds.midX, y: card.bounds.midY), to: nil)
+                @MainActor func send(_ dy: Int32, _ dx: Int32 = 0) throws {
+                    webView.scrollWheel(with: try wheelEvent(dx: dx, dy: dy, at: point, in: window))
+                }
+                let pageY = try await scrollY(of: webView)
+                // Wheel down scrolls the crop, not the page; the holder moves up so lower content is revealed.
+                for _ in 0..<4 { try send(-90) }
+                #expect(try await waitUntil { (card.sectionCrop?.scroll.y ?? 0) > 50 })
+                let scrolled = try #require(card.sectionCrop)
+                #expect(abs(scrolled.scale - scale) < 0.001)
+                #expect(abs((try await scrollY(of: webView)) - pageY) < 2, "the page moved under the section")
+                let movedHolder = card.debugSectionHolderFrame
+                #expect(abs((movedHolder.minY - initialHolder.minY) - scrolled.scroll.y * scale) < 0.8,
+                        "holder moved by \(movedHolder.minY - initialHolder.minY), wanted \(scrolled.scroll.y * scale)")
+                expectSectionFillsRoom(mini)
+                // End reaches the bottom of the element and clamps there; Home returns to the top.
+                mini.sectionKey("End", shift: false)
+                let bottom = try #require(card.sectionCrop)
+                #expect(abs(bottom.scroll.y - overflow.height) < 1, "end scroll \(bottom.scroll.y), limit \(overflow.height)")
+                expectSectionFillsRoom(mini)
+                mini.sectionKey("Home", shift: false)
+                let top = try #require(card.sectionCrop)
+                #expect(abs(top.scroll.y) < 0.001)
+                expectSectionFillsRoom(mini)
+                #expect(abs((try await scrollY(of: webView)) - pageY) < 2, "scrolling the crop moved the page")
+                #expect(try await webView.evaluateJavaScript("document.documentElement.clientWidth") as? Double == Double(viewport.width))
+                let layout = try await webView.evaluateJavaScript("""
+                (() => { const s = document.getElementById('section'); return [s.offsetWidth, s.offsetHeight]; })()
+                """) as? [Double] ?? []
+                #expect(layout == [300, 1200])
+            }
+        }
+    }
+
+    /// A section wider than the room opens at its natural scale as a horizontal scroller: scrolling its crop moves
+    /// sideways to reveal the far side and clamps there, without resizing the element or reflowing the page.
+    @Test func aWideSectionScrollsItsCropSideways() async throws {
+        let page = """
+        <!doctype html><html><head><meta charset="utf-8"><style>
+        html, body { margin: 0; background: #00f; }
+        #section { width: 1200px; height: 300px; background: #f00; }
+        #section .mark { width: 100px; height: 300px; margin-left: 1100px; background: #0f0; }
+        </style></head><body><div id="section"><div class="mark"></div></div></body></html>
+        """
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("widescroller.html")
+        try page.write(to: file, atomically: true, encoding: .utf8)
+        try await withMiniDefaults(autohide: false) { _ in
+            try await inWindow { controller, source in
+                let size = CGSize(width: 1200, height: 300)
+                let viewport = CGSize(width: 800, height: 600)
+                let section = MiniSection(selector: "#section", size: size, viewport: viewport)
+                let mini = MiniWindowController.open(section: section, from: file, in: controller, opener: source)
+                defer {
+                    if let window = mini.window { KeepOnTop.set(false, for: window) }
+                    mini.window?.close()
+                }
+                try await waitForSection(mini)
+                let window = try #require(mini.window)
+                let webView = try #require(mini.tab.webView)
+                let card = mini.root.card
+                let opening = MiniSection.opening(for: size, layout: viewport, on: window.screen?.visibleFrame.size)
+                #expect(abs(opening.scale - 1) < 0.001)
+                #expect(abs(window.frame.width - opening.size.width) <= 1)
+                #expect(abs(window.frame.height - opening.size.height) <= 1)
+                let initial = try #require(expectSectionFillsRoom(mini))
+                #expect(abs(initial.scale - 1) < 0.001)
+                #expect(initial.scroll == .zero)
+                let overflow = MiniSection.scrollableSize(for: initial.element.size, in: card.bounds.size, scale: initial.scale)
+                #expect(overflow.height < 1 && overflow.width > 100, "overflow \(overflow)")
+                let initialHolder = card.debugSectionHolderFrame
+                let pageX = try await webView.evaluateJavaScript("window.scrollX") as? Double ?? -1
+                // Arrow Right scrolls the crop sideways; the holder moves left so the far side is revealed.
+                for _ in 0..<4 { mini.sectionKey("ArrowRight", shift: false) }
+                let scrolled = try #require(card.sectionCrop)
+                #expect(abs(scrolled.scroll.x - 160) < 1, "scroll x \(scrolled.scroll.x)")
+                #expect(abs((card.debugSectionHolderFrame.minX - initialHolder.minX) + scrolled.scroll.x * initial.scale) < 0.8)
+                expectSectionFillsRoom(mini)
+                for _ in 0..<10 { mini.sectionKey("ArrowRight", shift: false) }
+                let right = try #require(card.sectionCrop)
+                #expect(abs(right.scroll.x - overflow.width) < 1, "end scroll x \(right.scroll.x), limit \(overflow.width)")
+                expectSectionFillsRoom(mini)
+                for _ in 0..<20 { mini.sectionKey("ArrowLeft", shift: false) }
+                let left = try #require(card.sectionCrop)
+                #expect(abs(left.scroll.x) < 0.001)
+                expectSectionFillsRoom(mini)
+                #expect(abs((try await webView.evaluateJavaScript("window.scrollX") as? Double ?? -1) - pageX) < 2)
+                #expect(try await webView.evaluateJavaScript("document.documentElement.clientWidth") as? Double == Double(viewport.width))
+                let layout = try await webView.evaluateJavaScript("""
+                (() => { const s = document.getElementById('section'); return [s.offsetWidth, s.offsetHeight]; })()
+                """) as? [Double] ?? []
+                #expect(layout == [1200, 300])
+            }
+        }
+    }
+
+    /// Wheel/gesture scrolling is owned by the section: an inner scroller scrolls inside the fixed element, the
+    /// document never moves out from under it, its edges stop instead of chaining to the page, and resizing after
+    /// the user scrolled still reframes without stopping following.
+    @Test func aSectionLocksTheDocumentWhileAnInnerScrollerStillScrolls() async throws {
+        let page = """
+        <!doctype html><html><head><meta charset="utf-8"><style>
+        html, body { margin: 0; }
+        #spacer { height: 500px; }
+        #panel { width: 360px; height: 260px; overflow: auto; background: #eee; box-sizing: border-box; }
+        #panel .inside { width: 800px; height: 1200px; background: #cfe; }
+        footer { height: 2000px; }
+        </style></head><body><div id="spacer"></div><div id="panel"><div class="inside">Inside</div></div><footer></footer></body></html>
+        """
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("scroller.html")
+        try page.write(to: file, atomically: true, encoding: .utf8)
+        try await withMiniDefaults(autohide: false) { _ in
+            try await inWindow { controller, source in
+                let size = CGSize(width: 360, height: 260)
+                let section = MiniSection(selector: "#panel", size: size, viewport: CGSize(width: 800, height: 600))
+                let mini = MiniWindowController.open(section: section, from: file, in: controller, opener: source)
+                defer {
+                    if let window = mini.window { KeepOnTop.set(false, for: window) }
+                    mini.window?.close()
+                }
+                try await waitForSection(mini)
+                let window = try #require(mini.window)
+                let webView = try #require(mini.tab.webView as? BrowserWebView)
+                let card = mini.root.card
+                let point = card.convert(NSPoint(x: card.bounds.midX, y: card.bounds.midY), to: nil)
+                @MainActor func send(_ dy: Int32, _ dx: Int32 = 0) throws {
+                    webView.scrollWheel(with: try wheelEvent(dx: dx, dy: dy, at: point, in: window))
+                }
+                let startY = try await scrollY(of: webView)
+                #expect(abs(startY - 500) < 5, "initial page scroll \(startY)")
+                #expect(try await webView.evaluateJavaScript("document.querySelector('#panel').scrollTop") as? Double == 0)
+                // Wheel down over the panel scrolls the panel, not the document.
+                for _ in 0..<8 { try send(-60) }
+                try await Task.sleep(for: .milliseconds(400))
+                let inner = try await webView.evaluateJavaScript("document.querySelector('#panel').scrollTop") as? Double ?? 0
+                #expect(inner > 100, "the inner scroller should have scrolled, got \(inner)")
+                #expect(abs((try await scrollY(of: webView)) - startY) < 2, "the document moved under the section")
+                expectSectionFillsRoom(mini)
+                // Scrolling further at the end stops at the edge; it never chains to the page.
+                for _ in 0..<40 { try send(-200) }
+                try await Task.sleep(for: .milliseconds(400))
+                let atEnd = try await webView.evaluateJavaScript("document.querySelector('#panel').scrollTop") as? Double ?? 0
+                #expect(atEnd > 800)
+                #expect(abs((try await scrollY(of: webView)) - startY) < 2, "scrolling past the inner end moved the page")
+                // Back to the top and scroll up past the start: the document stays put too.
+                _ = try await webView.evaluateJavaScript("document.querySelector('#panel').scrollTop = 0")
+                for _ in 0..<6 { try send(60) }
+                try await Task.sleep(for: .milliseconds(400))
+                let top = try await webView.evaluateJavaScript("document.querySelector('#panel').scrollTop") as? Double ?? -1
+                #expect(top == 0)
+                #expect(abs((try await scrollY(of: webView)) - startY) < 2, "scrolling past the inner start moved the page")
+                // Keyboard scrolling routes into the panel instead of moving the document.
+                let key = try await webView.runOwnScript("""
+                (() => {
+                  const panel = document.querySelector('#panel');
+                  const event = new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true });
+                  window.dispatchEvent(event);
+                  return [event.defaultPrevented, panel.scrollTop, window.scrollY];
+                })()
+                """) as? [Any] ?? []
+                #expect(key.first as? Bool == true)
+                #expect((key[1] as? NSNumber)?.doubleValue ?? 0 > 0)
+                #expect(abs(((key[2] as? NSNumber)?.doubleValue ?? 0) - startY) < 2)
+                // A user scroll is not "stop following": resizing still reframes the fixed box while the inner
+                // scroller keeps where the user put it.
+                let kept = try await webView.evaluateJavaScript("document.querySelector('#panel').scrollTop") as? Double ?? 0
+                let frame = window.frame
+                let locked = mini.windowWillResize(window, to: NSSize(width: frame.width + 100, height: frame.height + 80))
+                window.setFrame(NSRect(origin: frame.origin, size: locked), display: true)
+                let newFit = CGFloat(MiniSection.magnification(for: size, in: card.bounds.size))
+                #expect(try await waitUntil { abs(webView.magnification - newFit) < 0.02 && abs((card.sectionCrop?.scale ?? 0) - newFit) < 0.02 })
+                expectSectionFillsRoom(mini)
+                expectCardKeepsAspect(mini, of: size)
+                let afterResize = try await webView.evaluateJavaScript("document.querySelector('#panel').scrollTop") as? Double ?? 0
+                #expect(abs(afterResize - kept) < 2)
+                #expect(abs((try await scrollY(of: webView)) - startY) < 2)
+            }
+        }
+    }
+
+    /// The document's own scrollbars are hidden and programmatic page scrolling is re-pinned so the element stays
+    /// fixed in the section's room.
+    @Test func theDocumentScrollbarIsHiddenAndProgrammaticScrollIsRepinned() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
         let file = folder.appendingPathComponent("recipe.html")
         try Self.sectionPage.write(to: file, atomically: true, encoding: .utf8)
-        try await inWindow { controller, source in
-            let mini = MiniWindowController.open(section: MiniSection(selector: "#ingredients", size: CGSize(width: 600, height: 400)),
-                                                  from: file, in: controller, opener: source)
-            defer {
-                if let window = mini.window { KeepOnTop.set(false, for: window) }
-                mini.window?.close()
+        try await withMiniDefaults(autohide: false) { _ in
+            try await inWindow { controller, source in
+                let section = MiniSection(selector: "#ingredients", size: CGSize(width: 600, height: 400),
+                                          viewport: CGSize(width: 1280, height: 800))
+                let mini = MiniWindowController.open(section: section, from: file, in: controller, opener: source)
+                defer {
+                    if let window = mini.window { KeepOnTop.set(false, for: window) }
+                    mini.window?.close()
+                }
+                try await waitForSection(mini)
+                let webView = try #require(mini.tab.webView)
+                let card = mini.root.card
+                let scrollbar = try await webView.evaluateJavaScript("""
+                (() => {
+                  const style = document.getElementById('zigzag-section-isolation');
+                  const text = style ? style.textContent : '';
+                  return [getComputedStyle(document.documentElement).scrollbarWidth,
+                          text.includes('scrollbar-width: none'), text.includes('::-webkit-scrollbar')];
+                })()
+                """) as? [Any] ?? []
+                #expect(scrollbar.first as? String == "none" || (scrollbar[1] as? Bool == true))
+                #expect(scrollbar.last as? Bool == true)
+                let startY = try await scrollY(of: webView)
+                #expect(abs(startY - 280) < 5, "initial scroll \(startY)")
+                // The page scrolls itself away; the guard re-pins it so the picked element stays in the room.
+                _ = try await webView.evaluateJavaScript("window.scrollTo(0, 1000)")
+                let repinned = try await waitUntil {
+                    let y = try await self.scrollY(of: webView)
+                    let shown = try await self.rect(of: "#ingredients", in: webView)
+                    return abs(y - startY) < 5 && abs(shown.minY) < 2
+                }
+                #expect(repinned)
+                expectSectionFillsRoom(mini)
+                #expect(card.sectionCrop != nil)
             }
-            try await waitForSection(mini)
-            let window = try #require(mini.window)
-            let webView = try #require(mini.tab.webView)
-            let card = mini.root.card
-            let fit = webView.magnification
-            let startCrop = try #require(card.sectionCrop)
-            let startClip = card.debugSectionCropFrame
-            webView.onUserScroll?()
-            window.setFrame(NSRect(x: window.frame.minX, y: window.frame.minY,
-                                   width: window.frame.width + 100, height: window.frame.height + 100), display: false)
-            mini.windowDidResize(Notification(name: NSWindow.didResizeNotification, object: window))
-            try await Task.sleep(for: .milliseconds(400))
-            #expect(abs(webView.magnification - fit) < 0.001)
-            #expect(card.sectionCrop == startCrop)
-            #expect(card.sectionCrop?.scale == startCrop.scale)
-            #expect(abs(card.debugSectionCropFrame.width - startClip.width) < 0.5)
-            #expect(abs(card.debugSectionCropFrame.height - startClip.height) < 0.5)
         }
     }
 
@@ -1105,7 +1805,8 @@ struct MiniFromPageTests {
             try await inWindow { controller, source in
                 for hidesToolbar in [false, true] {
                     MiniChromeAutohide.setOn(hidesToolbar, in: autohideDefaults)
-                    let section = MiniSection(selector: "#ingredients", size: CGSize(width: 600, height: 400))
+                    let section = MiniSection(selector: "#ingredients", size: CGSize(width: 600, height: 400),
+                                              viewport: CGSize(width: 1280, height: 800))
                     let mini = MiniWindowController.open(section: section, from: file, in: controller, opener: source)
                     defer {
                         if let window = mini.window { KeepOnTop.set(false, for: window) }
@@ -1120,6 +1821,11 @@ struct MiniFromPageTests {
                     #expect(mini.chromePresentation == (hidesToolbar ? .overlay : .inWindow))
                     #expect(mini.root.chromeOverlay == hidesToolbar)
                     #expect(mini.root.chromeRevealed == !hidesToolbar)
+                    let expected = MiniSection.windowSize(for: section.size, on: window.screen?.visibleFrame.size,
+                                                          overlaysChrome: hidesToolbar)
+                    #expect(abs(window.frame.width - expected.width) <= 1, "width \(window.frame.width), wanted \(expected.width)")
+                    #expect(abs(window.frame.height - expected.height) <= 1, "height \(window.frame.height), wanted \(expected.height)")
+                    expectCardKeepsAspect(mini, of: section.size)
                     if hidesToolbar {
                         #expect(mini.root.card.frame == mini.root.bounds)
                         mini.debugPointerMoved(NSPoint(x: 4, y: 1))
@@ -1134,7 +1840,8 @@ struct MiniFromPageTests {
     @Test func aPickedSectionOpensAMiniWindowOnTop() async throws {
         try await withMiniDefaults(autohide: false) { _ in
             try await inWindow { browser, source in
-                let section = MiniSection(selector: "#ingredients", size: CGSize(width: 600, height: 400))
+                let section = MiniSection(selector: "#ingredients", size: CGSize(width: 600, height: 400),
+                                          viewport: CGSize(width: 1280, height: 800))
                 let mini = MiniSectionPicker.open(section, from: URL(string: "about:blank#section")!, in: browser, opener: source)
                 defer {
                     if let window = mini.window { KeepOnTop.set(false, for: window) }

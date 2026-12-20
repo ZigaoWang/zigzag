@@ -10,6 +10,9 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Ustawienia › Sieć ustawiają proxy dla każdego profilu. Systemowe używa ustawień Twojego Maca, jak dotąd; Bezpośrednio łączy się bez proxy, nawet gdy Mac je wskazuje; Ręcznie przechodzi przez wpisany serwer HTTP, HTTPS lub SOCKS5, z opcjonalną nazwą użytkownika i hasłem przechowywanymi w pęku kluczy tylko na tym Macu oraz adresami, które go pomijają. Okna prywatne używają ustawienia swojego profilu, a ono zostaje na tym Macu. Rozszerzenie, które ustawia proxy, nadal przejmuje kontrolę, gdy jest włączone, a Ustawienia mówią które. Dziękujemy [Herb-jdk22](https://github.com/Herb-jdk22). ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
 - Ustawienia › Sieć mają teraz też bezpieczny DNS dla każdego profilu: Cloudflare, Google, Quad9 lub wpisany serwer DNS over HTTPS wyszukuje adresy stron profilu i własnych żądań aplikacji Zigzag w sposób szyfrowany, a strona się nie wczytuje, zamiast wrócić do nieszyfrowanego wyszukiwania. Jest wyłączony, dopóki go nie włączysz, i działa z ustawieniami Systemowe i Bezpośrednio; gdy adresy wyszukuje proxy, Ustawienia to mówią. Zostaje na tym Macu. Dziękujemy [Herb-jdk22](https://github.com/Herb-jdk22). ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
 
+### Naprawiono
+- „Otwórz sekcję w Zigzag Mini” pokazuje teraz tylko wybraną część: reszta strony jest ukryta i nie przyjmuje danych wejściowych; multimedia na zewnątrz są wyciszone, a odtwarzanie, elementy sterujące i obsługa klawiatury wybranej części pozostają aktywne; wybrana część zachowuje układ i proporcje strony źródłowej; okno zmienia rozmiar jak zwykłe powiększenie, bez pasów i uciętej treści; przewijanie zostaje w środku, także w przewijalnej części sekcji; a elementy na paskach bocznych są wybierane niezawodnie. ([#998](https://github.com/ZigaoWang/zigzag/issues/998))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nowe

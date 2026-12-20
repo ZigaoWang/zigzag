@@ -10,6 +10,9 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Ayarlar › Ağ her profil için bir proxy ayarlar. Sistem eskisi gibi Mac’inizin ayarlarını kullanır; Doğrudan, Mac’iniz bir proxy belirtse bile proxy’siz bağlanır; Elle, girdiğiniz HTTP, HTTPS veya SOCKS5 sunucusu üzerinden gider; isteğe bağlı kullanıcı adı ve parola yalnızca bu Mac’teki Anahtar Zinciri’nizde saklanır ve onu atlayan adresler belirlenebilir. Özel pencereler kendi profillerinin ayarını kullanır ve ayar bu Mac’te kalır. Proxy ayarlayan bir genişletme açık olduğu sürece yine öncelik alır ve Ayarlar hangisi olduğunu söyler. [Herb-jdk22](https://github.com/Herb-jdk22)’e teşekkürler. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
 - Ayarlar › Ağ artık her profil için Güvenli DNS de sunuyor: Cloudflare, Google, Quad9 veya girdiğiniz bir DNS over HTTPS sunucusu, profilin sayfalarının ve Zigzag’in kendi isteklerinin adreslerini şifreli olarak arar; ona ulaşılamazsa sayfa şifresiz aramaya dönmek yerine yüklenmez. Siz açana kadar kapalıdır ve Sistem ile Doğrudan ile çalışır; adresleri onun yerine bir proxy arıyorsa Ayarlar bunu söyler. Bu Mac’te kalır. [Herb-jdk22](https://github.com/Herb-jdk22)’e teşekkürler. ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
 
+### Düzeltmeler
+- «Bölümü Zigzag Mini’de Aç» artık yalnızca seçilen bölümü gösteriyor: sayfanın geri kalanı gizlenir ve giriş kabul etmez; dışarıdaki medya sessize alınırken seçilen bölümün oynatması, kontrolleri ve klavye kullanımı çalışmaya devam eder; seçilen bölüm kaynak sayfanın yerleşimini ve en boy oranını korur; pencere, boş şerit veya kırpılmış içerik olmadan düz bir yakınlaştırma gibi yeniden boyutlanır; kaydırma, bölümün kaydırılabilir kısmı dahil içeride kalır; ve kenar çubuklarındaki öğeler güvenilir şekilde seçilir. ([#998](https://github.com/ZigaoWang/zigzag/issues/998))
+
 ## [1.1.0] - 2026-12-18
 
 ### Yeni Özellikler

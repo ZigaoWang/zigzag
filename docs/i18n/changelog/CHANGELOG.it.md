@@ -10,6 +10,9 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Impostazioni › Rete imposta un proxy per ogni profilo. Sistema usa le impostazioni del Mac, come prima; Diretto si collega senza proxy, anche se il Mac ne indica uno; Manuale passa da un server HTTP, HTTPS o SOCKS5 che inserisci, con nome utente e password facoltativi conservati nel Portachiavi di questo Mac, e indirizzi che lo escludono. Le finestre private usano l’impostazione del loro profilo, che resta su questo Mac. Un’estensione che imposta un proxy continua a prevalere finché è attiva, e Impostazioni dice quale. Grazie a [Herb-jdk22](https://github.com/Herb-jdk22). ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
 - Impostazioni › Rete ha anche il DNS sicuro per ogni profilo: Cloudflare, Google, Quad9 o un server DNS over HTTPS che inserisci cerca gli indirizzi delle pagine del profilo e delle richieste di Zigzag, in modo cifrato, e una pagina non si carica invece di ripiegare su una ricerca non cifrata. È disattivato finché non lo attivi e funziona con Sistema e Diretto; quando è un proxy a cercare gli indirizzi, Impostazioni lo dice. Resta su questo Mac. Grazie a [Herb-jdk22](https://github.com/Herb-jdk22). ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
 
+### Correzioni
+- «Apri sezione in Zigzag Mini» ora mostra solo la parte scelta: il resto della pagina è nascosto e non accetta input; i contenuti multimediali esterni sono silenziati, mentre riproduzione, controlli e gestione da tastiera della parte scelta restano attivi; la parte scelta mantiene il layout e le proporzioni della pagina di origine; la finestra si ridimensiona come un semplice zoom, senza barre né contenuto tagliato; lo scorrimento resta all’interno, anche in una parte scorrevole della sezione; e gli elementi nelle barre laterali vengono scelti in modo affidabile. ([#998](https://github.com/ZigaoWang/zigzag/issues/998))
+
 ## [1.1.0] - 2026-12-18
 
 ### Novità

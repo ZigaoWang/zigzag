@@ -732,9 +732,12 @@ final class Tab: NSObject {
     func debugTyped() { if let url { pageState = PageState(url: url, scroll: .zero, hasTypedText: true) } }
     #endif
 
-    /// Returns the live web view, creating or restoring it if needed.
+    /// Returns the live web view, creating or restoring it if needed. `initialSize`: the view's starting frame, so a
+    /// section page can be laid out at its source viewport from the first request; `initialPageZoom` and
+    /// `initialMagnification` give a section its fixed layout viewport and render scale before the first load.
     @discardableResult
-    func ensureWebView() -> BrowserWebView {
+    func ensureWebView(initialSize: CGSize? = nil, initialPageZoom: CGFloat = 1,
+                       initialMagnification: CGFloat = 1) -> BrowserWebView {
         if let webView { return webView }
         let fromWebKit = pendingConfiguration != nil
         let quiet = TabSleep.startsQuietly(restored: isRestored, asleep: sleepCause != nil, openedByPage: fromWebKit)
@@ -792,7 +795,8 @@ final class Tab: NSObject {
         }
         #endif
 
-        let webView = BrowserWebView(frame: NSRect(origin: .zero, size: Tokens.Metric.windowDefaultSize), configuration: configuration)
+        let webView = BrowserWebView(frame: NSRect(origin: .zero, size: initialSize ?? Tokens.Metric.windowDefaultSize),
+                                     configuration: configuration)
         webView.owner = self
         PageLocation.attach(toPoolOf: webView)
         webView.navigationDelegate = self
@@ -805,6 +809,8 @@ final class Tab: NSObject {
         if Self.blankGround == nil { Self.blankGround = webView.underPageBackgroundColor }
         webView.bouncesSidewaysOnlyWhenWide()
         webView.allowsMagnification = true
+        if initialPageZoom != 1 { webView.pageZoom = initialPageZoom }
+        if initialMagnification != 1 { webView.setMagnification(initialMagnification, centeredAt: .zero) }
         webView.isInspectable = true
         Self.stopsAutomaticInsets(webView)
         if !watchesCover { Self.setWatchesCover(false, of: webView) }
@@ -3279,13 +3285,18 @@ extension Tab: WKNavigationDelegate {
             committedURL = url
             // Apply developer tools styles to the new page now that it's known whether it's a development page.
             if !developer.isUnchanged { applyDeveloperStateToPage() }
-            // A private window's zoom isn't saved for the site, so it lasts while you stay on that site in this tab.
-            let host = HistoryStore.normalizedHost(url)
-            if !(isPrivate && host == zoomHost) {
-                let zoom = ZoomLevels.zoom(for: url)
-                if webView.pageZoom != zoom { webView.pageZoom = zoom }
+            // A section Mini owns its pageZoom for the fixed layout viewport: the site's own zoom never changes it.
+            if let mini = host as? MiniWindowController, mini.section != nil, mini.tab.webView === webView {
+                // Left as the section's rendering set it.
+            } else {
+                // A private window's zoom isn't saved for the site, so it lasts while you stay on that site in this tab.
+                let host = HistoryStore.normalizedHost(url)
+                if !(isPrivate && host == zoomHost) {
+                    let zoom = ZoomLevels.zoom(for: url)
+                    if webView.pageZoom != zoom { webView.pageZoom = zoom }
+                }
+                zoomHost = host
             }
-            zoomHost = host
             if isSearchTab, !SearchFolding.isSearchResultsPage(url) { isSearchTab = false }
             errorShownFor = ErrorPage.consume(webView) ? url : nil
             // Error page: show the warning icon.

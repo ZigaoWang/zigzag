@@ -11,6 +11,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Settings › Network sets a proxy for each profile. System uses your Mac’s settings, as before; Direct connects without a proxy, even when your Mac names one; Manual goes through an HTTP, HTTPS or SOCKS5 server you enter, with an optional username and password kept in your Keychain on this Mac, and addresses that skip it. Private windows use their profile’s setting, and it stays on this Mac. An extension that sets a proxy still takes over while it’s on, and Settings says which. Thanks to [Herb-jdk22](https://github.com/Herb-jdk22). ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
 - Settings › Network also has Secure DNS for each profile: Cloudflare, Google, Quad9 or a DNS over HTTPS server you enter looks up the addresses of the profile’s pages and of Zigzag’s own requests for them, encrypted, and a page fails rather than fall back to a plain lookup. It’s off unless you turn it on and works with System and Direct; when a proxy looks addresses up instead, Settings says so. It stays on this Mac. Thanks to [Herb-jdk22](https://github.com/Herb-jdk22). ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
 
+### Fixed
+- Open Section in Zigzag Mini now shows only the part picked: the rest of the page is hidden and can't take input, media outside is silenced while the chosen part's playback, controls and keyboard handling stay live, the chosen part keeps the source page's layout and aspect ratio, the window resizes as a plain zoom with no bars or cut-off content, scrolling stays inside it, including inside a scrollable part of the section, and elements inside sidebars are picked reliably. ([#998](https://github.com/ZigaoWang/zigzag/issues/998))
+
 ## [1.1.0] - 2026-12-18
 
 ### New

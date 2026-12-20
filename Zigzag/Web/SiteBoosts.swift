@@ -470,15 +470,17 @@ enum PageBoosts {
     // MARK: Picking
 
     /// Builds a stable selector: a stable id, else the tag with up to two non-generated classes and its nth-of-type,
-    /// up to `maxDepth` parents. Elements in an SVG resolve to the SVG. Never html or body. `ZigzagBoostName` reads
-    /// what the element says about itself: its aria-label, title or alt, else its heading's or its own first line.
+    /// up to `maxDepth` laid-out parents (`display: contents` wrappers don't count, up to 64 visits). Elements in an
+    /// SVG resolve to the SVG. Never html or body. `ZigzagBoostName` reads what the element says about itself: its
+    /// aria-label, title or alt, else its heading's or its own first line.
     static let selectorSource = #"""
     window.ZigzagBoostSelector = (() => {
       const maxDepth = 10;
+      const maxVisits = 64;
       const landmarks = ['header', 'nav', 'main', 'aside', 'footer'];
       const generated = (name) => {
         if (name.length > 40 || /\d{4,}/.test(name)) return true;
-        if (/^(css|sc|jsx|svelte|emotion|styled|tw)[-_]/i.test(name)) return true;
+        if (/^(css|sc|jsx|svelte|emotion|styled|tw|prc)[-_]/i.test(name)) return true;
         return name.split(/[-_:]+/).some((part) => {
           const digits = (part.match(/\d/g) || []).length;
           if (part.length >= 5 && digits >= 2 && /[a-z]/i.test(part)) return true;
@@ -486,11 +488,25 @@ enum PageBoosts {
         });
       };
       const passing = (name) => /^(is-|has-)/.test(name) || /^(active|selected|hover|focus|focused|open|opened|show|shown|visible|hidden|current|loaded|loading)$/i.test(name);
+      const utility = /^(flex|inline-flex|grid|inline-grid|block|inline-block|inline|hidden|contents|relative|absolute|fixed|sticky|static|container|row|col|items-|justify-|content-|self-|place-|gap-|space-|order-|w-|h-|size-|min-|max-|p[xytblr]?-|m[xytblr]?-|text-|font-|leading-|tracking-|bg-|border|rounded|shadow|opacity-|z-|top-|right-|bottom-|left-|inset-|overflow-|object-|align-|whitespace-|break-|truncate|cursor-|select-|pointer-|transition|duration-|ease-|animate-|transform|scale-|rotate-|translate-|origin-|fill-|stroke-|aspect-|columns-|divide-|ring-|outline-|backdrop-|blur|brightness-|contrast-|grayscale|invert|saturate-|sepia-|drop-shadow|filter|sr-only|not-sr-only)/;
       const unique = (selector, element) => {
         try { const found = document.querySelectorAll(selector); return found.length === 1 && found[0] === element; } catch (e) { return false; }
       };
       const stableId = (element) => element.id && !generated(element.id) && !/^\d/.test(element.id) && unique('#' + CSS.escape(element.id), element);
-      const classes = (element) => Array.from(element.classList).filter((name) => !generated(name) && !passing(name)).slice(0, 2);
+      const classes = (element) => Array.from(element.classList).filter((name) => !generated(name) && !passing(name) && !utility.test(name)).slice(0, 2);
+      const attributes = ['data-testid', 'data-test', 'data-cy', 'data-qa', 'data-component', 'data-section', 'itemprop', 'name', 'aria-label'];
+      const quoted = (value) => String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+      const attrSelectors = (element) => {
+        const found = [];
+        for (const name of attributes) {
+          const raw = element.getAttribute(name);
+          if (!raw) continue;
+          const value = raw.trim();
+          if (!value || value.length > 80 || generated(value) || /^\d+$/.test(value)) continue;
+          found.push('[' + name + '="' + quoted(value) + '"]');
+        }
+        return found;
+      };
       const place = (element) => {
         let index = 1, others = false;
         for (let s = element.previousElementSibling; s; s = s.previousElementSibling) if (s.localName === element.localName) index++;
@@ -504,7 +520,9 @@ enum PageBoosts {
         if (drawing && drawing !== element) element = drawing;
         if (['html', 'body', 'head'].includes(element.localName)) return null;
         const path = [];
-        for (let node = element, depth = 0; node && node.nodeType === 1 && depth < maxDepth; node = node.parentElement, depth++) {
+        let node = element, depth = 0, visits = 0;
+        while (node && node.nodeType === 1 && depth < maxDepth && visits < maxVisits) {
+          visits++;
           if (node.localName === 'body') {
             const full = ['body'].concat(path).join(' > ');
             return unique(full, element) ? full : null;
@@ -514,6 +532,12 @@ enum PageBoosts {
             if (unique(anchored, element)) return anchored;
           }
           const tag = CSS.escape(node.localName);
+          for (const attrSel of attrSelectors(node)) {
+            const anchored = [attrSel].concat(path).join(' > ');
+            if (unique(anchored, element)) return anchored;
+            const tagged = [tag + attrSel].concat(path).join(' > ');
+            if (unique(tagged, element)) return tagged;
+          }
           const kept = classes(node);
           const named = tag + kept.map((name) => '.' + CSS.escape(name)).join('');
           const step = named + place(node);
@@ -524,7 +548,10 @@ enum PageBoosts {
             const placed = [step].concat(path).join(' > ');
             if (unique(placed, element)) return placed;
           }
+          const transparent = node !== element && getComputedStyle(node).display === 'contents';
           path.unshift(step);
+          node = node.parentElement;
+          if (!transparent) depth++;
         }
         return null;
       };
@@ -561,12 +588,30 @@ enum PageBoosts {
             '</style><div class="box"></div><div class="tag"></div>';
           const box = root.querySelector('.box'), tag = root.querySelector('.tag');
           let target = null;
+          let moved = false;
           const block = (element) => {
             if (!element) return null;
             if (section) {
               if (element.localName === 'svg') return element;
               while (element !== document.body && element !== document.documentElement
                      && getComputedStyle(element).display === 'inline') element = element.parentElement;
+              if (element !== document.body && element !== document.documentElement) {
+                // A clickable overlay or media wrapper often has exactly the block's bounds: the block is what
+                // should be kept, not the transparent click target or the bare <video> inside its controls.
+                const start = element.getBoundingClientRect();
+                let outer = element;
+                for (let level = 0; level < 6; level++) {
+                  const parent = outer.parentElement;
+                  if (!parent || parent === document.body || parent === document.documentElement) break;
+                  const r = parent.getBoundingClientRect();
+                  if (r.width < 1 || r.height < 1) break;
+                  if (Math.abs(r.left - start.left) > 4 || Math.abs(r.top - start.top) > 4
+                      || Math.abs(r.width - start.width) > 4 || Math.abs(r.height - start.height) > 4) break;
+                  if (parent.localName === 'html' || parent.localName === 'body') break;
+                  outer = parent;
+                }
+                element = outer;
+              }
             }
             return !['html', 'body'].includes(element.localName) ? element : null;
           };
@@ -583,15 +628,18 @@ enum PageBoosts {
             tag.style.top = (above >= 4 ? above : Math.min(r.bottom + 4, innerHeight - 20)) + 'px';
           };
           const post = (body) => { try { webkit.messageHandlers[MESSAGE].postMessage(body); } catch (e) {} };
-          const move = (event) => show(document.elementFromPoint(event.clientX, event.clientY));
+          const move = (event) => { moved = true; show(document.elementFromPoint(event.clientX, event.clientY)); };
           const swallow = (event) => { event.preventDefault(); event.stopImmediatePropagation(); };
           const choose = (picked) => {
             if (!picked) { post({ failed: true }); show(null); return; }
             const selector = window.ZigzagBoostSelector(picked);
             if (section) {
               const r = picked.getBoundingClientRect();
+              const viewportWidth = document.documentElement.clientWidth;
+              const viewportHeight = document.documentElement.clientHeight;
               post(selector && r.width >= 8 && r.height >= 8
-                   ? { section: selector, width: Math.round(r.width), height: Math.round(r.height) } : { failed: true });
+                   ? { section: selector, width: r.width, height: r.height,
+                       viewportWidth: viewportWidth, viewportHeight: viewportHeight } : { failed: true });
             } else {
               post(selector ? { zap: selector, name: window.ZigzagBoostName(picked) } : { failed: true });
             }
@@ -628,6 +676,12 @@ enum PageBoosts {
             show: (element) => show(element),
             target: () => target,
             pick: (element) => choose(block(element)),
+            pickAt: (x, y) => {
+              const v = window.visualViewport;
+              const under = (typeof x === 'number' && typeof y === 'number' && isFinite(x) && isFinite(y))
+                ? block(document.elementFromPoint(x + (v ? v.offsetLeft : 0), y + (v ? v.offsetTop : 0))) : null;
+              choose(moved ? (under || target) : (target || under));
+            },
             stop: () => {
               removeEventListener('mousemove', move, true);
               removeEventListener('click', click, true);
