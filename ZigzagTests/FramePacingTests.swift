@@ -777,4 +777,74 @@ struct FramePacingTests {
         #expect(FramePacing.judge(of: late)?.answersOff == true)
         #expect(!FramePacing.held.contains("late-687.test") && !FramePacing.held.isReleased("late-687.test"))
     }
+
+    /// The hide and show that changes a page's rate pauses its video and drops a click that lands meanwhile, so a page
+    /// playing in sight waits: it takes the rate once its video stops (#1019).
+    @Test func aPagePlayingInSightIsNeverHiddenForItsRate() async throws {
+        guard WebKitFeatures().flags?.contains(where: { $0.key == Self.key }) == true,
+              (NSScreen.main?.maximumFramesPerSecond ?? 60) > 60 else { return }
+        let name = "FramePacingTests-\(UUID().uuidString)"
+        let saved = (FeatureFlags.defaults, FeatureFlags.engine, DeveloperTools.defaults)
+        let defaults = UserDefaults(suiteName: name)!
+        FeatureFlags.defaults = defaults
+        DeveloperTools.defaults = defaults
+        FeatureFlags.engine = WebKitFeatures()
+        let (throttled, held) = (FramePacing.throttled, FramePacing.held)
+        FramePacing.throttled = { false }
+        FramePacing.held = FramePacing.HeldSites()
+        defer {
+            defaults.removeScratchSuite(name)
+            (FeatureFlags.defaults, FeatureFlags.engine, DeveloperTools.defaults) = saved
+            FramePacing.throttled = throttled
+            FramePacing.held = held
+        }
+
+        let html = Self.busyPage(work: 12, video: true).replacingOccurrences(of: "</script></body>", with: """
+        const seen = []; document.addEventListener('visibilitychange', () => seen.push(document.visibilityState));
+        document.querySelector('video').addEventListener('pause', () => seen.push('pause'));
+        window.__seen = { take() { const out = seen.join(' '); seen.length = 0; return out; }, stop() { document.querySelector('video').pause(); } };
+        </script></body>
+        """)
+        let (heavy, window) = try await shown(html, site: "video-1019.test")
+        defer { window.orderOut(nil) }
+        #expect(try await heavy.callAsyncJavaScript("return window.__page.playing()", contentWorld: .page) as? Bool == true)
+        _ = try await heavy.callAsyncJavaScript("return window.__seen.take()", contentWorld: .page)
+        // Judged too heavy after clicks, it's held, but its rate waits while the video plays: never hidden, nothing paused.
+        _ = try await click(heavy, window, count: 12)
+        try await Task.sleep(for: .milliseconds(800))
+        #expect(FramePacing.judge(of: heavy)?.held == true)
+        #expect(!FramePacing.holds(heavy))
+        #expect(try await heavy.callAsyncJavaScript("return window.__seen.take()", contentWorld: .page) as? String == "")
+        // Clicks meanwhile are all answered.
+        #expect(try await click(heavy, window, count: 3).count == 3)
+        #expect(!FramePacing.holds(heavy))
+        // Its video stopped, it takes the rate.
+        _ = try await heavy.callAsyncJavaScript("window.__seen.stop()", contentWorld: .page)
+        for _ in 0..<40 where !FramePacing.holds(heavy) { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(FramePacing.holds(heavy))
+    }
+
+    @Test func aStillPagePlayingInSightWaitsAndOneOutOfSightTakesItsRate() throws {
+        guard WebKitFeatures().flags?.contains(where: { $0.key == Self.key }) == true else { return }
+        try with { () throws in
+            let webView = page()
+            let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 300), styleMask: [.titled], backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            window.contentView = webView
+            window.orderFrontRegardless()
+            defer { window.orderOut(nil) }
+            _ = FramePacing.received([:], site: "youtube.com", from: webView)
+            _ = FramePacing.received(["gaps": Self.heavy, "why": "input"], site: "youtube.com", from: webView, rate: 120)
+            #expect(FramePacing.received(["gaps": Self.heavy, "why": "input"], site: "youtube.com", from: webView, rate: 120) == .settle)
+            if window.occlusionState.contains(.visible) {
+                #expect(FramePacing.received(["still": true, "playing": true], site: "youtube.com", from: webView) == .wait)
+                #expect(!FramePacing.holds(webView) && !webView.isHidden)
+            }
+            // Out of sight, hiding it shows nothing: it takes the rate.
+            window.orderOut(nil)
+            webView.removeFromSuperview()
+            #expect(FramePacing.received(["still": true, "playing": true], site: "youtube.com", from: webView) == .measure)
+            #expect(FramePacing.holds(webView))
+        }
+    }
 }
