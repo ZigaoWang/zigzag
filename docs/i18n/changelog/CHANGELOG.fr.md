@@ -4,7 +4,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
-## [1.0.1] - 2026-12-12
+## [1.0.1] - 2026-12-20
 
 ### Nouveautés
 - Après ⌘T ou ⌘L, aller sur une suggestion de recherche avec ↓ ou ↑ met ses mots dans le champ, prêts à être modifiés avant d’appuyer sur Retour, comme dans Safari, Chrome et Firefox. Revenir à la première ligne, ou appuyer sur Échap, rend ce que vous aviez tapé. Merci à [Lakeland97](https://github.com/Lakeland97). ([#749](https://github.com/ZigaoWang/zigzag/issues/749))
