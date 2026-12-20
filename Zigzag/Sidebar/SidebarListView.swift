@@ -2219,10 +2219,10 @@ final class SidebarListView: NSView {
         return madeRow(item)
     }
 
-    /// Starts renaming a pinned page right in its row.
+    /// Starts renaming a pinned page right in its row: in a pinned split's or group's row, in its own part.
     func beginRenaming(bookmark id: UUID) -> Bool {
-        guard let row = renameRow(.bookmark(id)) as? TabRowView else { return false }
-        row.beginRename()
+        guard let row = renameRow(.bookmark(Self.rowID(id))) as? TabRowView else { return false }
+        row.beginRename(part: Library.shared.pinnedSplit(containing: id)?.ids.firstIndex(of: id))
         return true
     }
 

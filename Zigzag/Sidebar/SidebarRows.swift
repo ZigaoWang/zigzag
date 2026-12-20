@@ -384,11 +384,11 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
     private(set) var renamingPart = 0
 
     /// Double-click: the title becomes a field, the whole name selected. Return keeps it, Escape doesn't. In a row of
-    /// several pages, the part at `point` (or `page`'s part): the field takes that part's title, its icon staying; a
-    /// part too narrow for a title gives the field the whole row for the moment, beside its own icon.
-    func beginRename(at point: NSPoint? = nil, page: Tab? = nil) {
+    /// several pages, the part at `point` (or `part`, or `page`'s part): the field takes that part's title, its icon
+    /// staying; a part too narrow for a title gives the field the whole row for the moment, beside its own icon.
+    func beginRename(at point: NSPoint? = nil, part: Int? = nil, page: Tab? = nil) {
         guard renameField == nil, let window else { return }
-        let index = point.map(half(at:)) ?? page.flatMap { page in pages.firstIndex { $0 === page } } ?? 0
+        let index = point.map(half(at:)) ?? part ?? page.flatMap { page in pages.firstIndex { $0 === page } } ?? 0
         renamingPart = partTitles.indices.contains(index) && (index == 0 || isSplit) ? index : 0
         let label = partTitles[renamingPart]
         renamingPage = renamingPart == 0 ? tab : pages.indices.contains(renamingPart) ? pages[renamingPart] : nil
