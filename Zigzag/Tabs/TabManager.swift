@@ -1254,6 +1254,11 @@ final class TabManager {
         select(tab)
     }
 
+    /// Whether a kept page is a new tab's empty page with nothing loaded in it: opening it is New Tab.
+    func isNewTab(_ bookmark: Bookmark) -> Bool {
+        bookmark.pageURL == nil && Library.shared.pinnedSplit(containing: bookmark.id) == nil && bookmarkTabs[bookmark.id]?.url == nil
+    }
+
     /// A link rule takes the link as it would a click on a page; with none, the system's app for it opens it.
     func handOffLink(_ url: URL, space: UUID? = nil) async {
         let space = space ?? currentSpaceID

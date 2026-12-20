@@ -432,7 +432,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
                 Library.shared.moveSpace(id, to: index)
             }
         }
-        sidebar.favorites.onOpen = { [weak self] favorite in self?.tabManager.openBookmark(favorite) }
+        sidebar.favorites.onOpen = { [weak self] favorite in self?.openKept(favorite) }
         // A split favorite unloads both its pages, as its Unload Pages does.
         sidebar.favorites.onClose = { [weak self] favorite in
             guard let self else { return }
@@ -4342,8 +4342,14 @@ extension BrowserWindowController: SidebarDelegate {
     }
     func listOpenBookmark(_ bookmark: Bookmark) {
         if EdgeSidebar.shared.isShowing { bringForwardForEdge() }
-        tabManager.openBookmark(bookmark)
+        openKept(bookmark)
         root.endTouchHold()
+    }
+
+    /// A kept page opened by a click, a key or the command bar. A pinned new tab is New Tab, exactly as ⌘T; any
+    /// other page shows.
+    func openKept(_ bookmark: Bookmark) {
+        if tabManager.isNewTab(bookmark) { showNewTab() } else { tabManager.openBookmark(bookmark) }
     }
     func listClose(_ tab: Tab) { closeWithUndo(tab) }
     func listClose(_ tabs: [Tab]) { closeManyWithUndo(tabs) }
@@ -5777,7 +5783,7 @@ extension BrowserWindowController {
         mirror.selectedTab = { [weak self] space in self?.tabManager.selectedTab(in: space) }
         mirror.favorites.onOpen = { [weak self] favorite in
             self?.bringForwardForEdge()
-            self?.tabManager.openBookmark(favorite)
+            self?.openKept(favorite)
         }
         mirror.favorites.onMenu = { [weak self] favorite in
             guard let self else { return nil }

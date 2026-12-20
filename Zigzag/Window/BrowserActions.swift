@@ -12,6 +12,12 @@ extension BrowserWindowController: NSMenuItemValidation {
     /// Pressing the same shortcut again closes the command bar, like Raycast.
     @objc func newTab(_ sender: Any?) {
         if commandBar.isVisible && commandBar.mode == .newTab { commandBar.dismiss(); return }
+        showNewTab()
+    }
+
+    /// What ⌘T comes to: the new tab bar over the page you're on, which stays in front. Nothing opens until you pick
+    /// or type.
+    func showNewTab() {
         // An extension that replaces the new tab page (Momentum, say) gets a real tab, as in Chrome; ⌘L still searches.
         if #available(macOS 15.4, *), let page = tabManager.extensionHost?.newTabOverride() {
             tabManager.newTab(url: page)
@@ -868,7 +874,11 @@ extension BrowserWindowController: NSMenuItemValidation {
     /// Next or previous row in this space's sidebar, as shown, wrapping at the ends as Chrome does. A split is one
     /// stop; going to it shows the page of it you were on last.
     func selectAdjacentRow(by offset: Int) {
-        let stops = tabRowStops
+        // A pinned new tab is New Tab, not a page to step onto.
+        let stops = tabRowStops.filter { stop in
+            if case .bookmark(let id) = stop, let mark = Library.shared.bookmark(id) { return !tabManager.isNewTab(mark) }
+            return true
+        }
         guard !stops.isEmpty else { return }
         let current = tabManager.selectedTab
         let index = current.flatMap { tab in stops.firstIndex { pages(of: $0).contains { $0 === tab } } }
@@ -878,7 +888,7 @@ extension BrowserWindowController: NSMenuItemValidation {
         if let page = pages(of: stop).min(by: { (recent.firstIndex(of: $0.id) ?? .max) < (recent.firstIndex(of: $1.id) ?? .max) }) {
             tabManager.select(page)
         } else if case .bookmark(let id) = stop, let bookmark = Library.shared.bookmark(id) {
-            tabManager.openBookmark(bookmark)
+            openKept(bookmark)
         }
     }
     /// ⌘1–⌘9: numbered as the sidebar shows them, each favorite tile, then each pinned and tab row, open or not.
@@ -890,7 +900,7 @@ extension BrowserWindowController: NSMenuItemValidation {
         // Cmd+9 always means the last tab, like every browser. An index past the end means the last too.
         guard let index = TabNumbers.index(for: sender.tag, count: rows.count) else { return }
         switch rows[index] {
-        case .bookmark(let id): if let bookmark = Library.shared.bookmark(id) { tabManager.openBookmark(bookmark) }
+        case .bookmark(let id): if let bookmark = Library.shared.bookmark(id) { openKept(bookmark) }
         case .tab(let id): if let tab = tabManager.tab(with: id) { tabManager.select(tab) }
         default: break
         }

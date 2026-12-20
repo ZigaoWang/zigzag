@@ -1442,7 +1442,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
                 if Library.shared.spaceID(ofBookmark: id) != manager.currentSpaceID, let space = Library.shared.spaceID(ofBookmark: id) {
                     manager.switchToSpace(space)
                 }
-                manager.openBookmark(bookmark)
+                controller.openKept(bookmark)
             }
         case .action(let id):
             runAction(id)
