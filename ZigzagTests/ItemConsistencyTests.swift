@@ -140,46 +140,124 @@ import Testing
 
     // MARK: Menu
 
-    /// What each ability is called in a menu (a move is named for where the item is), and its section's rank: the
-    /// split first, then the page, the moves, the name and icon.
-    private static let words: [(ability: TabManager.ItemAbility, names: [String], rank: Int)] = [
-        (.leaveSplit, ["Remove from Split View"], 0),
-        (.separate, ["Separate Tabs"], 0),
-        (.copyLink, ["Copy Link"], 1),
-        (.move(.tabs), ["Unpin Tab", "Unpin Split View", "Move to Tabs"], 2),
-        (.move(.pinned), ["Pin Tab", "Pin Split View", "Move to Pinned", "Remove from Folder"], 2),
-        (.move(.favorites), ["Add to Favorites"], 2),
-        (.move(.folder), ["Add to New Folder"], 2),
-        (.rename, ["Rename"], 3),
-        (.changeIcon, [SidebarMenus.changeIconTitle], 3),
-    ]
+    /// What an ability is called in a menu, by the place the item is in: only moves, going back and closing are named
+    /// for the place.
+    private func names(of ability: TabManager.ItemAbility, in place: TabManager.ItemPlace) -> [String] {
+        let favorite = place == .favorites, tab = place == .tabs
+        switch ability {
+        case .goBack: return [favorite ? "Back to Favorite’s Page" : "Back to Pinned Page"]
+        case .keepCurrent: return [favorite ? "Set Current Page as Favorite" : "Set Current Page as Pinned"]
+        case .detach: return [favorite ? "Separate from Favorite" : "Separate from Pinned Tab"]
+        case .leaveSplit: return ["Remove from Split View"]
+        case .separate: return ["Separate Tabs"]
+        case .mute: return ["Mute Tab", "Unmute Tab"]
+        case .giveToAIApps: return [GivenTabsWords.give, GivenTabsWords.takeBack]
+        case .reload: return ["Reload Page"]
+        case .suspend: return ["Suspend Page"]
+        case .duplicate: return ["Duplicate Tab"]
+        case .copyLink: return ["Copy Link"]
+        case .move(let to):
+            switch (place, to) {
+            case (.tabs, .pinned): return ["Pin Tab", "Pin Split View", "Pin Group"]
+            case (.pinned, .tabs), (.folder, .tabs): return ["Unpin Tab", "Unpin Split View", "Unpin Group"]
+            case (.favorites, .tabs): return ["Move to Tabs"]
+            case (.tabs, .favorites), (.pinned, .favorites), (.folder, .favorites): return ["Add to Favorites"]
+            case (.favorites, .pinned): return ["Move to Pinned"]
+            case (.folder, .pinned): return ["Remove from Folder"]
+            case (.pinned, .folder), (.folder, .folder): return ["Add to New Folder", "Add to Folder"]
+            case (.tabs, .tabs), (.pinned, .pinned), (.favorites, .favorites), (.tabs, .folder), (.favorites, .folder): return []
+            }
+        case .bookmark: return ["Bookmark Page…"]
+        case .group: return ["New Group with Tab", "Add to Group", "Remove from Group"]
+        case .pickedToTabs: return ["Move to Tabs"]
+        case .moveToSpace: return ["Move to Space"]
+        case .openInSplit: return ["Open in Split View"]
+        case .moveToWindow: return ["Move Tab to New Window"]
+        case .openInMini: return ["Open in Zigzag Mini"]
+        case .showAsTile: return ["Show as Tile", "Show as Row"]
+        case .rename: return ["Rename"]
+        case .changeIcon: return [SidebarMenus.changeIconTitle]
+        case .close: return [tab ? "Close Tab" : "Unload Page"]
+        case .closeAll: return [tab ? "Close Split View" : "Unload Pages"]
+        case .closeBelow: return ["Close Tabs Below"]
+        case .closeOthers: return ["Close Other Tabs"]
+        case .remove: return favorite ? ["Remove from Favorites"] : (1...TileShape.maxPanes).map(SidebarMenus.removePinsTitle)
+        }
+    }
 
-    /// The abilities are the same in every sitting (but for moving to where it already is), and the menu of each
-    /// page lists exactly them, in one order.
+    /// The menu's section an ability is in: the split, the page, where it's kept, where it's shown, its name and
+    /// icon, closing.
+    private func section(of ability: TabManager.ItemAbility) -> Int {
+        switch ability {
+        case .goBack, .keepCurrent, .detach, .leaveSplit, .separate, .giveToAIApps: 0
+        case .reload, .suspend, .duplicate, .mute, .copyLink: 1
+        case .move, .bookmark, .group, .pickedToTabs, .moveToSpace: 2
+        case .openInSplit, .moveToWindow, .openInMini, .showAsTile: 3
+        case .rename, .changeIcon: 4
+        case .close, .closeAll, .closeBelow, .closeOthers, .remove: 5
+        }
+    }
+
+    /// What depends on the rest of the window (the tab you're on, the tabs around it, a setting), not on the item.
+    private static let situational: Set<TabManager.ItemAbility> = [.openInSplit, .suspend, .closeBelow, .closeOthers, .giveToAIApps, .pickedToTabs]
+
+    /// What a page of the item can do: the same in every sitting, but for what a place declares.
+    private func expected(_ item: Item, _ page: TabManager.RowPage) -> Set<TabManager.ItemAbility> {
+        var can: Set<TabManager.ItemAbility> = [.copyLink, .bookmark, .rename, .changeIcon]
+        if item.count > 1 { can.insert(.separate) }
+        if item.count > 2 { can.insert(.leaveSplit) }
+        if item.manager.liveTab(of: page) != nil { can.formUnion([.reload, .duplicate, .mute, .close]) }
+        if item.count > 1, item.pages.contains(where: { item.manager.liveTab(of: $0) != nil }) { can.insert(.closeAll) }
+        for place in TabManager.ItemPlace.allCases where place != item.sitting.place { can.insert(.move(place)) }
+        // Declared by the place: groups are the tabs', folders and tiles Pinned's; a tab can leave for a window of
+        // its own or Zigzag Mini, a kept page can be removed; a favorite has no space to move to.
+        switch item.sitting.place {
+        case .tabs:
+            can.remove(.move(.folder))
+            can.formUnion([.group, .moveToWindow, .openInMini, .moveToSpace])
+        case .pinned: can.formUnion([.remove, .showAsTile, .moveToSpace])
+        case .folder: can.formUnion([.remove, .move(.folder), .moveToSpace])
+        case .favorites:
+            can.remove(.move(.folder))
+            can.insert(.remove)
+        }
+        return can
+    }
+
+    /// The menu of each page lists exactly its abilities: every ability by its words for the place, nothing else,
+    /// in the one order of sections. Checked as the item is made, and again with its pages loaded.
     private func menu(_ item: Item) throws {
+        if Library.shared.yourSpaces.count < 2 { _ = Library.shared.addSpace(name: "Other") }
+        try checkMenus(item, "at rest")
         for page in item.pages {
+            if case .pinned(let id) = page { item.manager.openBookmark(try #require(Library.shared.bookmark(id))) }
+        }
+        #expect(item.manager.liveTab(of: item.pages[0]) != nil, "\(item.label): loaded")
+        try checkMenus(item, "loaded")
+    }
+
+    private func checkMenus(_ item: Item, _ state: String) throws {
+        let place = item.sitting.place
+        for page in item.pages {
+            let label = "\(item.label), \(state)"
             let abilities = item.manager.abilities(of: page)
-            var expected: Set<TabManager.ItemAbility> = [.copyLink, .rename, .changeIcon]
-            if item.count > 1 { expected.insert(.separate) }
-            if item.count > 2 { expected.insert(.leaveSplit) }
-            for place in TabManager.ItemPlace.allCases where place != item.sitting.place { expected.insert(.move(place)) }
-            // A folder is a place inside Pinned: its menu items are Pinned's, to a folder or to another one.
-            switch item.sitting.place {
-            case .tabs, .favorites: expected.remove(.move(.folder))
-            case .pinned: break
-            case .folder: expected.insert(.move(.folder))
-            }
-            #expect(abilities == expected, "\(item.label): abilities")
+            #expect(abilities.subtracting(Self.situational) == expected(item, page).subtracting(Self.situational), "\(label): abilities")
             let shown = titles(item.menu(page))
-            var ranks: [(at: Int, rank: Int)] = []
-            for word in Self.words {
-                let at = shown.firstIndex { word.names.contains($0) }
-                #expect((at != nil) == abilities.contains(word.ability), "\(item.label): \(word.names[0])")
-                if let at { ranks.append((at, word.rank)) }
+            var sections: [[Int]] = [[]]
+            for title in shown {
+                if title == "-" { sections.append([]); continue }
+                let owners = abilities.filter { names(of: $0, in: place).contains(title) }
+                #expect(owners.count == 1, "\(label): \(title) is there for one ability")
+                if let owner = owners.first { sections[sections.count - 1].append(section(of: owner)) }
             }
-            let inMenuOrder = ranks.sorted { $0.at < $1.at }.map(\.rank)
-            #expect(inMenuOrder == inMenuOrder.sorted(), "\(item.label): the split, the page, the moves, then the name and icon")
-            #expect(!shown.contains("Rename…"))
+            for ability in abilities {
+                #expect(shown.contains { names(of: ability, in: place).contains($0) }, "\(label): \(ability) is in the menu")
+            }
+            // Mute leads the menu only while the page sounds; nothing here does.
+            #expect(sections.allSatisfy { Set($0).count == 1 }, "\(label): one section each \(sections)")
+            let order = sections.compactMap(\.first)
+            #expect(order == order.sorted() && Set(order).count == order.count, "\(label): the split, the page, kept, shown, name and icon, closing")
+            #expect(shown.contains("Move to Space") == (place != .favorites), "\(label): only a favorite has no space to move to")
         }
     }
 

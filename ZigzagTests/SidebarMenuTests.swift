@@ -360,17 +360,16 @@ struct SidebarRowMenuTests {
         try inWindow(["A", "B", "C"]) { controller, tabs, _ in
             let menu = SidebarMenus.itemMenu(for: .tab((tabs[1]).id), controller: controller)
             #expect(titles(menu) == ["Reload Page", "Duplicate Tab", "Mute Tab", "Copy Link", "-",
-                                     "Pin Tab", "Bookmark Page…", "Add to Favorites", "New Group with Tab", "-",
-                                     "Open in Split View", "Move To", "-",
+                                     "Pin Tab", "Bookmark Page…", "Add to Favorites", "New Group with Tab", "Move to Space", "-",
+                                     "Open in Split View", "Move Tab to New Window", "Open in Zigzag Mini", "-",
                                      "Rename", "Change Icon…", "-",
                                      "Close Tab", "Close Tabs Below", "Close Other Tabs"])
             // Translate is the page's own now, and nothing shows dimmed.
             #expect(!titles(menu).contains(PageTranslator.menuTitle(translated: false)))
             #expect(menu.items.allSatisfy { $0.isSeparatorItem || $0.isEnabled })
-            // One list of where the tab can go.
-            let places = try #require(menu.items.first { $0.title == "Move To" }?.submenu)
-            #expect(Array(titles(places).prefix(3)) == ["New Window", "Zigzag Mini", "-"])
-            #expect(places.items.count > 3)
+            // The spaces it can move to, worded and placed as a pinned page's.
+            let spaces = try #require(menu.items.first { $0.title == "Move to Space" }?.submenu)
+            #expect(!spaces.items.isEmpty)
             // Every tab's menu shows the menu bar's keys, the one you're on or not.
             #expect(menu.items.first { $0.title == "Reload Page" }?.keyEquivalent == "r")
             #expect(menu.items.first { $0.title == "Close Tab" }?.keyEquivalent == "w")
@@ -530,7 +529,7 @@ struct SidebarRowMenuTests {
             let id = try #require(tabs[0].bookmarkID)
             controller.tabManager.select(tabs[1])
             let menu = SidebarMenus.itemMenu(for: .pinned((try #require(Library.shared.bookmark(id))).id), controller: controller)
-            #expect(titles(menu) == ["Mute Tab", "Copy Link", "-",
+            #expect(titles(menu) == ["Reload Page", "Duplicate Tab", "Mute Tab", "Copy Link", "-",
                                      "Unpin Tab", "Bookmark Page…", "Add to Favorites", "Add to New Folder", "Move to Space", "-",
                                      "Open in Split View", "Show as Tile", "-",
                                      "Rename", "Change Icon…", "-",
@@ -698,8 +697,8 @@ struct SidebarRowMenuTests {
         try inWindow(["A", "B"], isPrivate: true) { controller, tabs, _ in
             let menu = SidebarMenus.itemMenu(for: .tab((tabs[1]).id), controller: controller)
             #expect(!titles(menu).contains("Pin Tab") && !titles(menu).contains("Add to Favorites"))
-            let places = try #require(menu.items.first { $0.title == "Move To" }?.submenu)
-            #expect(!titles(places).contains("New Window") && !titles(places).contains("Zigzag Mini"))
+            #expect(!titles(menu).contains("Move Tab to New Window") && !titles(menu).contains("Open in Zigzag Mini"))
+            #expect(titles(menu).contains("Move to Space"))
         }
     }
 
