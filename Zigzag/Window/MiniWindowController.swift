@@ -735,6 +735,16 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         return true
     }
 
+    /// Expanded from a pinned page's card: an ordinary Mini of its own from now on, its page running.
+    private func adoptBookmarkPreview() {
+        previewBookmark = nil
+        if startedWithoutPage {
+            startedWithoutPage = false
+            showPage()
+        }
+        if #available(macOS 15.4, *) { ExtensionCenter.miniOpened(self) }
+    }
+
     // MARK: The docked page's slide
 
     /// The side the last docked fold was asked to come from: `true` the right. Read by tests and the debug bridge.
@@ -929,6 +939,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         guard isDockedInPage, !isLeaving, let window else { return }
         // A borrowed page's tab leaves the browser's list here: the standalone Mini owns it from now on.
         if isBorrowingPage, !commitBorrowedPage() { return }
+        if previewBookmark != nil { adoptBookmarkPreview() }
         let card = window.frame
         endDockPresentation()
         let size = NSSize(width: card.width, height: card.height + Tokens.Metric.miniStripHeight)

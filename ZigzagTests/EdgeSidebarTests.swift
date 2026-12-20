@@ -725,6 +725,27 @@ struct EdgeSidebarTests {
         mini.window?.close()
     }
 
+    /// Expanding an unloaded pin's card leaves an ordinary Mini with its page running, outside the browser's list.
+    @Test func expandingAnUnloadedPinPreviewLeavesARunningMini() async throws {
+        let (controller, manager, _, done) = panelWithTabs(["https://example.test/open"])
+        defer { done() }
+        let mark = try #require(Library.shared.addBookmark(url: URL(string: "https://example.test/unloaded-expand")!,
+                                                          title: "Unloaded Expand", to: manager.currentSpaceID))
+        let listed = Set(manager.allTabs.map(\.id))
+        EdgeSidebar.shared.hover(nil, bookmark: mark, in: controller)
+        #expect(await until(3) { EdgeSidebar.shared.pagePreview?.previewBookmark?.id == mark.id })
+        let mini = try #require(EdgeSidebar.shared.pagePreview)
+
+        mini.promoteFromPage()
+        #expect(await until { !mini.isDockedInPage })
+        #expect(mini.previewBookmark == nil)
+        #expect(mini.asleepCardTitle == nil)
+        #expect(mini.tab.isLoaded)
+        #expect(manager.bookmarkTab(for: mark.id) == nil)
+        #expect(Set(manager.allTabs.map(\.id)) == listed)
+        mini.window?.close()
+    }
+
     /// A tab's row in the panel, on screen.
     private func rowOnScreen(_ tab: Tab, in controller: BrowserWindowController) throws -> NSRect {
         let row = try #require(controller.edgeSidebar?.list.row(for: tab))
