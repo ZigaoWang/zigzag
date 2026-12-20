@@ -4,6 +4,10 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
+### Nouveautés
+- Une Split View dans les favoris ou sur une vignette épinglée accepte maintenant une troisième et une quatrième page : déposez un onglet, un onglet épinglé ou un favori sur son milieu, comme sur la ligne d’une Split View. Toute page peut être déposée sur le milieu d’une autre, où que chacune se trouve, et les deux restent là où se trouve la page visée. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Tout onglet peut maintenant être épinglé et ajouté aux favoris : Réglages, Historique et les autres pages de Zigzag, une page vierge et un nouvel onglet vide aussi. Ils se rouvrent après le redémarrage de Zigzag, et un nouvel onglet épinglé s’ouvre vide, comme un nouvel onglet. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+
 ### Corrections
 - Sur les pages vidéo comme YouTube et Instagram, les clics ne se perdent plus et la vidéo ne s'interrompt plus un instant après un clic. Quand Zigzag baissait la fréquence d'images d'une page chargée, il la masquait brièvement, ce qui mettait sa vidéo en pause et perdait des clics. Une page qui lit une vidéo ne change désormais de fréquence qu'une fois la vidéo arrêtée, l'onglet quitté ou la page rechargée. Cela vaut aussi pour les vidéos intégrées à une page. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - En plein écran, Échap ne quitte plus le plein écran quand la page s'en sert, comme pour fermer un volet d'aperçu sur Reddit. La réponse de la page pouvait arriver après le relâchement de la touche, et le navigateur la prenait pour un Échap ordinaire. ([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))
@@ -12,6 +16,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Avec la barre latérale depuis le bord de l’écran activée, s’arrêter sur un onglet épinglé qui n’est pas ouvert fait désormais sortir sa carte à côté de la barre, comme celle d’un onglet endormi, sans charger la page. Un clic sur la carte charge la page à cet endroit ; « Ouvrir dans Zigzag » ouvre l’onglet épinglé dans le navigateur. La fermer laisse vos onglets comme ils étaient. Merci à [Lakeland97](https://github.com/Lakeland97). ([#1014](https://github.com/ZigaoWang/zigzag/issues/1014))
 - La fenêtre de Raindrop.io ne s’ouvre plus en panneau blanc vide quand Raindrop a été ajouté avant la 1.0. Les extensions ajoutées à l’époque joignent désormais leurs serveurs depuis la même adresse que dans Chrome, donc les serveurs qui ne répondent qu’à la version Chrome leur répondent aussi. ([#1011](https://github.com/ZigaoWang/zigzag/issues/1011))
 - Les favoris et la liste de la barre latérale, ainsi que quelques panneaux et feuilles, utilisent désormais la barre de défilement fine de Zigzag au lieu de la barre standard. ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
+- Dans le menu d’une Split View épinglée ou en favori, chaque élément agit maintenant sur la page cliquée : Retirer de la Split View retire cette page (c’était la première), et Renommer, Modifier l’icône et Couper le son de l’onglet sont là pour chaque page. Le menu d’un favori a aussi Retirer de la Split View et Déplacer vers les épinglés, et Séparer les onglets affiche son raccourci partout. Un clic du milieu sur une page d’une vignette décharge cette page seule. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ## [1.1.0] - 2026-12-18
 

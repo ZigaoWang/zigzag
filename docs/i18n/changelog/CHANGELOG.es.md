@@ -4,6 +4,10 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ## [Unreleased]
 
+### Nuevo
+- Un Split View en favoritos o en un mosaico fijado admite ahora una tercera y una cuarta página: suelta una pestaña, una pestaña fijada o un favorito en su centro, como en la fila de un Split View. Cualquier página se puede soltar en el centro de otra, esté donde esté cada una, y las dos se quedan donde está la página de destino. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Ahora cualquier pestaña se puede fijar y añadir a favoritos: también Ajustes, Historial y las demás páginas de Zigzag, una página en blanco y una pestaña nueva vacía. Se abren de nuevo tras reiniciar Zigzag, y una pestaña nueva fijada se abre vacía, como una pestaña nueva. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+
 ### Correcciones
 - En páginas de vídeo como YouTube e Instagram, los clics ya no se pierden y el vídeo ya no se detiene un momento después de hacer clic. Cuando Zigzag bajaba la frecuencia de fotogramas de una página cargada, la ocultaba un instante, lo que pausaba su vídeo y perdía clics. Una página con un vídeo en reproducción ahora cambia de frecuencia solo cuando el vídeo se detiene, sales de la pestaña o la página se recarga. Esto incluye los vídeos incrustados en una página. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - En pantalla completa, Esc ya no sale de la pantalla completa cuando la página lo usa, como al cerrar un panel de vista previa en Reddit. La respuesta de la página podía llegar después de soltar la tecla, y el navegador la tomaba como un Esc normal. ([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))
@@ -12,6 +16,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Con la barra lateral desde el borde de la pantalla activada, detenerse en una pestaña fijada que no está abierta ahora saca su tarjeta junto a la barra, como la de una pestaña dormida, sin cargar la página. Al hacer clic en la tarjeta, la página se carga ahí; «Abrir en Zigzag» abre la pestaña fijada en el navegador. Al cerrarla, tus pestañas quedan como estaban. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#1014](https://github.com/ZigaoWang/zigzag/issues/1014))
 - La ventana emergente de Raindrop.io ya no se abre como un panel blanco vacío cuando Raindrop se añadió antes de la 1.0. Las extensiones añadidas entonces ahora llegan a sus servidores desde la misma dirección que en Chrome, así que los servidores que solo responden a la copia de Chrome también les responden. ([#1011](https://github.com/ZigaoWang/zigzag/issues/1011))
 - Los favoritos y la lista de la barra lateral, y algunos paneles y hojas, ahora usan la barra de desplazamiento delgada de Zigzag en lugar de la estándar. ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
+- En el menú de un Split View en Fijadas o en favoritos, cada opción actúa ahora sobre la página en la que hiciste clic: Quitar de Split View saca esa página (antes sacaba la primera), y Renombrar, Cambiar icono y Silenciar pestaña están para cada página. El menú de un favorito también tiene Quitar de Split View y Mover a fijadas, y Separar pestañas muestra su atajo en todas partes. Un clic central en una página de un mosaico descarga solo esa página. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ## [1.1.0] - 2026-12-18
 

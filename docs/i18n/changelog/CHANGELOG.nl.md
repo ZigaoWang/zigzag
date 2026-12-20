@@ -4,6 +4,10 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
+### Nieuw
+- Een Split View in favorieten of op een vastgezette tegel krijgt nu een derde en een vierde pagina: zet een tabblad, een vastgezet tabblad of een favoriet op het midden, zoals op de rij van een Split View. Elke pagina kan op het midden van een andere worden gezet, waar ze ook staan, en de twee blijven waar de pagina staat waarop je losliet. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Elk tabblad kan nu worden vastgezet en aan favorieten worden toegevoegd: ook Instellingen, Geschiedenis en de andere pagina’s van Zigzag, een lege pagina en een leeg nieuw tabblad. Ze openen weer nadat Zigzag opnieuw is gestart, en een vastgezet nieuw tabblad opent leeg, zoals een nieuw tabblad. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+
 ### Opgelost
 - Op videopagina's zoals YouTube en Instagram gaan klikken niet meer verloren en pauzeert de video niet meer even na een klik. Als Zigzag de framesnelheid van een zware pagina verlaagde, verborg het de pagina even, waardoor de video pauzeerde en klikken verloren gingen. Een pagina die een video afspeelt, wisselt nu pas van framesnelheid als de video stopt, je het tabblad verlaat of de pagina opnieuw laadt. Dit geldt ook voor video's die in een pagina zijn ingesloten. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - In volledig scherm sluit Esc volledig scherm niet meer af wanneer de pagina de toets gebruikt, zoals bij het sluiten van een voorbeeldvenster op Reddit. Het antwoord van de pagina kon pas komen nadat de toets was losgelaten, en de browser zag dat als een gewone Esc. ([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))
@@ -12,6 +16,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Met de zijbalk vanaf de schermrand aan haalt even rusten op een vastgezet tabblad dat niet open is nu zijn kaart naast de zijbalk naar buiten, zoals bij een slapend tabblad, zonder de pagina te laden. Klik op de kaart om de pagina daar te laden; ‘Open in Zigzag’ opent het vastgezette tabblad in de browser. Sluiten laat je tabbladen zoals ze waren. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#1014](https://github.com/ZigaoWang/zigzag/issues/1014))
 - De pop-up van Raindrop.io opent niet meer als een leeg wit paneel als Raindrop vóór 1.0 is toegevoegd. Extensies die toen zijn toegevoegd, bereiken hun servers nu vanaf hetzelfde adres als in Chrome, zodat servers die alleen de Chrome-versie antwoorden, ze ook antwoorden. ([#1011](https://github.com/ZigaoWang/zigzag/issues/1011))
 - De favorieten en de lijst in de zijbalk, en een paar panelen en sheets, gebruiken nu de slanke schuifbalk van Zigzag in plaats van de standaardbalk. ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
+- In het menu van een Split View in Vastgezet of in favorieten werkt elk onderdeel nu op de pagina waarop je klikte: Verwijder uit Split View haalt die pagina eruit (eerst de eerste), en Wijzig naam, Wijzig pictogram en Demp tabblad zijn er voor elke pagina. Het menu van een favoriet heeft nu ook Verwijder uit Split View en Verplaats naar vastgezette tabbladen, en Scheid tabbladen toont overal zijn toetscombinatie. Een middelklik op één pagina van een tegel laadt alleen die pagina uit. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ## [1.1.0] - 2026-12-18
 

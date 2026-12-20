@@ -4,6 +4,10 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
+### Nowe
+- Split View w ulubionych lub na przypiętym kafelku przyjmuje teraz trzecią i czwartą stronę: upuść kartę, przypiętą kartę lub ulubioną na jego środek, tak jak na wiersz Split View. Każdą stronę można upuścić na środek innej, gdziekolwiek są, a obie zostają tam, gdzie jest strona docelowa. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Każdą kartę można teraz przypiąć i dodać do ulubionych: także Ustawienia, Historię i inne strony Zigzaga, pustą stronę i pustą nową kartę. Po ponownym uruchomieniu Zigzaga otwierają się znowu, a przypięta nowa karta otwiera się pusta, jak nowa karta. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+
 ### Naprawiono
 - Na stronach z wideo, takich jak YouTube i Instagram, kliknięcia już nie przepadają, a wideo nie zatrzymuje się na chwilę po kliknięciu. Gdy Zigzag obniżał liczbę klatek obciążonej strony, na moment ją ukrywał, co wstrzymywało wideo i gubiło kliknięcia. Strona odtwarzająca wideo zmienia teraz liczbę klatek dopiero, gdy wideo się zatrzyma, opuścisz kartę lub strona się przeładuje. Dotyczy to także wideo osadzonych na stronie. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - W trybie pełnego ekranu Esc nie kończy już pełnego ekranu, gdy używa go strona, na przykład przy zamykaniu panelu podglądu na Reddit. Odpowiedź strony mogła nadejść po puszczeniu klawisza, a przeglądarka brała ją za zwykły Esc. ([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))
@@ -12,6 +16,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Gdy włączony jest panel boczny od krawędzi ekranu, zatrzymanie się na przypiętej karcie, która nie jest otwarta, wysuwa teraz jej kartę obok panelu, jak przy uśpionej karcie, bez wczytywania strony. Kliknięcie tej karty wczytuje tam stronę, a „Otwórz w Zigzag” otwiera przypiętą kartę w przeglądarce. Zamknięcie zostawia karty tak, jak były. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#1014](https://github.com/ZigaoWang/zigzag/issues/1014))
 - Okienko Raindrop.io nie otwiera się już jako pusty biały panel, gdy Raindrop dodano przed wersją 1.0. Rozszerzenia dodane wtedy łączą się teraz ze swoimi serwerami z tego samego adresu co w Chrome, więc serwery odpowiadające tylko wersji z Chrome odpowiadają też im. ([#1011](https://github.com/ZigaoWang/zigzag/issues/1011))
 - Ulubione i lista na pasku bocznym oraz kilka paneli i arkuszy używają teraz smukłego paska przewijania Zigzag zamiast standardowego. ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
+- W menu Split View w Przypiętych lub w ulubionych każda pozycja działa teraz na klikniętą stronę: Usuń z Split View wyjmuje tę stronę (wcześniej pierwszą), a Zmień nazwę, Zmień ikonę i Wycisz kartę są dla każdej strony. Menu ulubionej ma teraz też Usuń z Split View i Przenieś do przypiętych, a Rozdziel karty wszędzie pokazuje swój skrót. Kliknięcie środkowym przyciskiem jednej strony kafelka zwalnia tylko tę stronę. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ## [1.1.0] - 2026-12-18
 

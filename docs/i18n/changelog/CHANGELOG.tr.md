@@ -4,6 +4,10 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
+### Yeni Özellikler
+- Favorilerdeki veya sabitlenmiş bir kutucuktaki Bölünmüş Görünüm artık üçüncü ve dördüncü sayfayı alıyor: bir sekmeyi, sabitlenmiş bir sekmeyi veya bir favoriyi, Bölünmüş Görünüm satırında olduğu gibi ortasına bırakın. Nerede dururlarsa dursunlar, her sayfa bir başkasının ortasına bırakılabilir ve ikisi, üzerine bırakılan sayfanın olduğu yerde kalır. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Artık her sekme sabitlenebilir ve favorilere eklenebilir: Ayarlar, Geçmiş ve Zigzag’in diğer sayfaları, boş bir sayfa ve boş bir yeni sekme de. Zigzag yeniden başlatıldıktan sonra yine açılırlar; sabitlenmiş yeni sekme, yeni bir sekme gibi boş açılır. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+
 ### Düzeltmeler
 - YouTube ve Instagram gibi video sayfalarında tıklamalar artık kaybolmuyor ve video tıklamadan sonra bir anlığına durmuyor. Zigzag yoğun bir sayfanın kare hızını düşürürken sayfayı kısa bir süre gizliyordu; bu da videoyu duraklatıyor ve tıklamaları kaybettiriyordu. Video oynatan bir sayfa artık kare hızını yalnızca video durduğunda, sekmeden ayrıldığınızda ya da sayfa yeniden yüklendiğinde değiştiriyor. Bu, sayfaya gömülü videolar için de geçerlidir. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Tam ekranda, sayfa Esc tuşunu kullandığında, örneğin Reddit'te bir önizleme panelini kapatırken, Esc artık tam ekrandan çıkarmıyor. Sayfanın yanıtı tuş bırakıldıktan sonra gelebiliyordu ve tarayıcı bunu sıradan bir Esc sayıyordu. ([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))
@@ -12,6 +16,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Ekran kenarından kenar çubuğu açıkken, açık olmayan sabitlenmiş bir sekmede durmak artık uykudaki bir sekmede olduğu gibi sayfayı yüklemeden kartını kenar çubuğunun yanına çıkarıyor. Karta tıklamak sayfayı orada yükler; «Zigzag’de Aç» sabitlenmiş sekmeyi tarayıcıda açar. Kapatmak sekmelerinizi olduğu gibi bırakır. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#1014](https://github.com/ZigaoWang/zigzag/issues/1014))
 - Raindrop 1.0’dan önce eklendiyse Raindrop.io açılır penceresi artık boş beyaz bir panel olarak açılmıyor. O zaman eklenen uzantılar artık sunucularına Chrome’dakiyle aynı adresten ulaşıyor, böylece yalnızca Chrome sürümüne yanıt veren sunucular onlara da yanıt veriyor. ([#1011](https://github.com/ZigaoWang/zigzag/issues/1011))
 - Kenar çubuğundaki favoriler ve liste ile birkaç panel ve sayfa artık standart kaydırma çubuğu yerine Zigzag’ın ince kaydırma çubuğunu kullanıyor. ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
+- Sabitlenenlerdeki veya favorilerdeki bir Bölünmüş Görünümün menüsünde her öğe artık tıkladığınız sayfaya uygulanıyor: Bölünmüş Görünümden Kaldır o sayfayı çıkarır (önceden ilkini çıkarıyordu); Yeniden Adlandır, Simgeyi Değiştir ve Sekmeyi Sessize Al her sayfa için var. Bir favorinin menüsünde artık Bölünmüş Görünümden Kaldır ve Sabitlenenlere Taşı de var, Sekmeleri Ayır ise her yerde kısayolunu gösteriyor. Bir kutucuktaki tek bir sayfaya orta tıklama yalnızca o sayfayı boşaltır. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ## [1.1.0] - 2026-12-18
 

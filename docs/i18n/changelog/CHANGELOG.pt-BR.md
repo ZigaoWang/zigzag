@@ -4,6 +4,10 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
+### Novo
+- Uma Split View nos favoritos ou em um bloco fixado agora aceita uma terceira e uma quarta página: solte uma aba, uma aba fixada ou um favorito no meio dela, como na linha de uma Split View. Qualquer página pode ser solta no meio de outra, onde quer que cada uma esteja, e as duas ficam onde está a página de destino. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Agora qualquer aba pode ser fixada e adicionada aos favoritos: também Ajustes, Histórico e as outras páginas do Zigzag, uma página em branco e uma nova aba vazia. Elas abrem de novo depois que o Zigzag é reiniciado, e uma nova aba fixada abre vazia, como uma nova aba. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+
 ### Corrigido
 - Em páginas de vídeo como YouTube e Instagram, os cliques não se perdem mais e o vídeo não pausa mais por um instante depois de um clique. Quando o Zigzag reduzia a taxa de quadros de uma página pesada, ele a ocultava por um momento, o que pausava o vídeo e perdia cliques. Uma página reproduzindo vídeo agora muda de taxa só quando o vídeo para, você sai da aba ou a página é recarregada. Isso vale também para vídeos incorporados em uma página. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Em tela cheia, o Esc não sai mais da tela cheia quando a página o usa, como ao fechar um painel de pré-visualização no Reddit. A resposta da página podia chegar depois de soltar a tecla, e o navegador a tratava como um Esc comum. ([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))
@@ -12,6 +16,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Com a barra lateral pela borda da tela ativada, parar numa aba fixada que não está aberta agora mostra o cartão dela ao lado da barra, como o de uma aba adormecida, sem carregar a página. Clicar no cartão carrega a página ali; “Abrir no Zigzag” abre a aba fixada no navegador. Fechar deixa suas abas como estavam. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#1014](https://github.com/ZigaoWang/zigzag/issues/1014))
 - O pop-up do Raindrop.io não abre mais como um painel branco vazio quando o Raindrop foi adicionado antes da 1.0. Extensões adicionadas nessa época agora acessam seus servidores pelo mesmo endereço do Chrome, então servidores que só respondem à cópia do Chrome também respondem a elas. ([#1011](https://github.com/ZigaoWang/zigzag/issues/1011))
 - Os favoritos e a lista da barra lateral, e alguns painéis e folhas, agora usam a barra de rolagem fina do Zigzag em vez da padrão. ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
+- No menu de uma Split View em Fixadas ou nos favoritos, cada item agora age sobre a página em que você clicou: Remover da Split View tira essa página (antes tirava a primeira), e Renomear, Alterar ícone e Silenciar aba existem para cada página. O menu de um favorito também tem Remover da Split View e Mover para as fixadas, e Separar abas mostra seu atalho em todo lugar. Um clique do meio em uma página de um bloco descarrega só essa página. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ## [1.1.0] - 2026-12-18
 

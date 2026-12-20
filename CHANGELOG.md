@@ -5,6 +5,10 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
+### New
+- A split in Favorites or on a pinned tile takes a third and a fourth page now: drop a tab, a pinned tab or a favorite on its middle, as on a split's row. Any page can be dropped on the middle of any other, wherever each is kept, and the two stay where the one dropped on is. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Every tab can be pinned and added to Favorites now: Settings, History and Zigzag's other pages, a blank page and an empty new tab too. They open again after Zigzag restarts, and a pinned new tab opens empty, as a new tab does. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+
 ### Fixed
 - With Sidebar from the screen edge on, resting on a pinned tab that isn't open now brings out its card beside the sidebar, as a sleeping tab's does, without loading the page. Click the card to load the page there; Open in Zigzag opens the pinned tab in the browser. Closing it leaves your tabs as they were. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#1014](https://github.com/ZigaoWang/zigzag/issues/1014))
 - In full screen, Esc no longer leaves full screen when the page uses it, like closing a preview pane on Reddit. The page's answer could arrive after the key was released, and the browser took that as a plain Esc. ([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))
@@ -13,6 +17,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Raindrop.io's popup no longer opens as an empty white panel when Raindrop was added before 1.0. Extensions added back then now reach their servers from the same address as in Chrome, so servers that answer only the Chrome copy answer them too. ([#1011](https://github.com/ZigaoWang/zigzag/issues/1011))
 - The sidebar's favorites and list, and a few panels and sheets, now use Zigzag's slim scroll bar instead of the standard one. ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
 - On video pages like YouTube and Instagram, clicks no longer go missing and the video no longer pauses for a moment after you click. When Zigzag lowered a busy page's frame rate, it briefly hid the page, which paused its video and dropped clicks. A page playing video now changes rate only once the video stops, you leave the tab, or the page reloads. This includes videos embedded in a page. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
+- In the menu of a split in Pinned or Favorites, each item now acts on the page you clicked: Remove from Split View takes that page out (it took the first one), and Rename, Change Icon and Mute Tab are there for each page. A favorite's menu has Remove from Split View and Move to Pinned too, and Separate Tabs shows its shortcut everywhere. A middle-click on one page of a tile unloads that page alone. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ## [1.1.0] - 2026-12-18
 

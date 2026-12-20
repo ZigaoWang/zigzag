@@ -4,6 +4,10 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
+### Neu
+- Eine Split View in den Favoriten oder auf einer fixierten Kachel nimmt jetzt eine dritte und vierte Seite auf: Lege einen Tab, einen fixierten Tab oder einen Favoriten auf ihre Mitte, wie auf die Zeile einer Split View. Jede Seite lässt sich auf die Mitte jeder anderen legen, egal wo beide liegen, und die beiden bleiben dort, wo die Zielseite ist. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Jeder Tab lässt sich jetzt fixieren und zu den Favoriten hinzufügen: auch Einstellungen, Verlauf und die anderen Seiten von Zigzag, eine leere Seite und ein leerer neuer Tab. Sie öffnen sich nach einem Neustart von Zigzag wieder, und ein fixierter neuer Tab öffnet sich leer, wie ein neuer Tab. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+
 ### Behoben
 - Auf Videoseiten wie YouTube und Instagram gehen Klicks nicht mehr verloren, und das Video hält nach einem Klick nicht mehr kurz an. Wenn Zigzag die Bildrate einer ausgelasteten Seite senkte, blendete es die Seite kurz aus, was ihr Video anhielt und Klicks verschluckte. Eine Seite mit laufendem Video ändert ihre Bildrate jetzt erst, wenn das Video stoppt, du den Tab verlässt oder die Seite neu lädt. Das gilt auch für in die Seite eingebettete Videos. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Im Vollbild beendet Esc den Vollbildmodus nicht mehr, wenn die Seite die Taste benutzt, etwa beim Schließen eines Vorschaubereichs auf Reddit. Die Antwort der Seite konnte erst nach dem Loslassen der Taste eintreffen, und der Browser wertete sie als gewöhnliches Esc. ([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))
@@ -12,6 +16,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Bei eingeschalteter Seitenleiste vom Bildschirmrand holt ein Verweilen auf einem fixierten Tab, der nicht offen ist, jetzt seine Karte neben die Seitenleiste, wie bei einem schlafenden Tab, ohne die Seite zu laden. Ein Klick auf die Karte lädt die Seite dort; „In Zigzag öffnen“ öffnet den fixierten Tab im Browser. Beim Schließen bleiben deine Tabs, wie sie waren. Danke an [Lakeland97](https://github.com/Lakeland97). ([#1014](https://github.com/ZigaoWang/zigzag/issues/1014))
 - Das Pop-up von Raindrop.io öffnet sich nicht mehr als leeres weißes Feld, wenn Raindrop vor 1.0 hinzugefügt wurde. Damals hinzugefügte Erweiterungen erreichen ihre Server jetzt von derselben Adresse wie in Chrome, sodass Server, die nur der Chrome-Version antworten, auch ihnen antworten. ([#1011](https://github.com/ZigaoWang/zigzag/issues/1011))
 - Die Favoriten und die Liste der Seitenleiste sowie einige Bereiche und Dialoge verwenden jetzt die schlanke Bildlaufleiste von Zigzag statt der Standardleiste. ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
+- Im Menü einer Split View in „Fixiert“ oder in den Favoriten wirkt jetzt jeder Eintrag auf die angeklickte Seite: „Aus Split View entfernen“ nimmt diese Seite heraus (bisher die erste), und „Umbenennen“, „Symbol ändern“ und „Tab stummschalten“ gibt es für jede Seite. Das Menü eines Favoriten hat jetzt auch „Aus Split View entfernen“ und „Zu fixierten Tabs bewegen“, und „Tabs trennen“ zeigt überall seinen Kurzbefehl. Ein Mittelklick auf eine Seite einer Kachel entlädt nur diese Seite. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ## [1.1.0] - 2026-12-18
 
