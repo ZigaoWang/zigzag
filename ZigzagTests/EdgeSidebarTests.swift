@@ -796,6 +796,50 @@ struct EdgeSidebarTests {
         #expect(EdgeSidebar.shared.isShowing)
     }
 
+    /// Closing the previewed tab folds its page away, whichever way the tab closes (#1012).
+    @Test func closingThePreviewedTabPutsThePreviewAway() throws {
+        for selected in [false, true] {
+            let (controller, manager, tabs, done) = panelWithTabs(["https://example.test/a", "https://example.test/b"])
+            defer { done() }
+            let tab = tabs[selected ? 0 : 1]
+            EdgeSidebar.shared.previewNow(tab, in: controller)
+            #expect(EdgeSidebar.shared.pagePreview != nil)
+            manager.close(tab)
+            #expect(EdgeSidebar.shared.pagePreview == nil)
+            #expect(EdgeSidebar.shared.isShowing)
+        }
+    }
+
+    /// A page asleep shows its card; closing its tab takes the card away too.
+    @Test func closingASleepingPreviewedTabPutsItsCardAway() throws {
+        let (controller, manager, tabs, done) = panelWithTabs(["https://example.test/a", "https://example.test/b"])
+        defer { done() }
+        EdgeSidebar.shared.previewNow(tabs[1], in: controller)
+        let mini = try #require(EdgeSidebar.shared.pagePreview)
+        manager.close(tabs[1])
+        #expect(EdgeSidebar.shared.pagePreview == nil)
+        #expect(mini.window?.isVisible != true)
+    }
+
+    /// A rest begun on a row whose tab then closes never brings a preview out.
+    @Test func aRestBegunOnATabThatClosesShowsNothing() async throws {
+        let (controller, manager, tabs, done) = panelWithTabs(["https://example.test/a", "https://example.test/b"])
+        defer { done() }
+        EdgeSidebar.shared.hover(tabs[1], in: controller)
+        manager.close(tabs[1])
+        try? await Task.sleep(for: .milliseconds(600))
+        #expect(EdgeSidebar.shared.pagePreview == nil)
+    }
+
+    /// The show path refuses a closed tab.
+    @Test func aClosedTabIsNeverPreviewed() throws {
+        let (controller, manager, tabs, done) = panelWithTabs(["https://example.test/a", "https://example.test/b"])
+        defer { done() }
+        manager.close(tabs[1])
+        EdgeSidebar.shared.previewNow(tabs[1], in: controller)
+        #expect(EdgeSidebar.shared.pagePreview == nil)
+    }
+
     // MARK: Keys and menus in the panel
 
     /// A shortcut as the keyboard sends it to a window.

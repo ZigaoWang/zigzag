@@ -558,7 +558,7 @@ final class EdgeSidebar {
                                     since: TimeInterval, token: Int) {
         let work = DispatchWorkItem { [weak self, weak tab, weak controller] in
             MainActor.assumeIsolated {
-                guard let self, let tab, let controller, self.isShowing, self.target === controller,
+                guard let self, let tab, !tab.isClosed, let controller, self.isShowing, self.target === controller,
                       self.hoverCheck == token else { return }
                 let now = ProcessInfo.processInfo.systemUptime
                 let point = self.pointer
@@ -580,7 +580,7 @@ final class EdgeSidebar {
     /// The row's page in a docked Mini beside the sidebar, folding in over the page before it. A page that isn't
     /// running shows its card instead, and stays asleep.
     private func showPreview(_ tab: Tab, in controller: BrowserWindowController) {
-        guard isShowing, !menuCoversPage, !barRoom, let panel, let host, !tab.isPrivate, EdgeLensPolicy.previews(url: tab.url),
+        guard isShowing, !menuCoversPage, !barRoom, let panel, let host, !tab.isClosed, !tab.isPrivate, EdgeLensPolicy.previews(url: tab.url),
               Self.isInShownSpace(tab, of: controller), preview?.tab !== tab else { return }
         let live = EdgeLensPolicy.showsLivePage(isLoaded: tab.isLoaded, isAsleep: tab.isAsleep)
         let previous = preview
@@ -795,7 +795,8 @@ final class EdgeSidebar {
             if blank == nil { narrowPanel() }
             return
         }
-        if change == .structure, preview != nil, previewTab?.isClosed == true { closePreview(animated: false) }
+        guard change == .structure else { return }
+        if preview != nil, previewTab?.isClosed == true { closePreview(animated: false) }
     }
 
     // MARK: The panel
