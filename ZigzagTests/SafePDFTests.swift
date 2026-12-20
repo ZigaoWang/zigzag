@@ -1442,3 +1442,69 @@ nonisolated private final class PDFTestServer: @unchecked Sendable {
         }
     }
 }
+
+/// A PDF left still (#1003): what's on screen is drawn sharp, then nothing more is asked of the helper.
+@MainActor
+@Suite(.serialized)
+struct PDFPagesAtRestTests {
+    /// Six A4 pages full of text.
+    private static func paper() -> Data {
+        let data = NSMutableData()
+        var box = CGRect(x: 0, y: 0, width: 595.276, height: 841.89)
+        let context = CGContext(consumer: CGDataConsumer(data: data as CFMutableData)!, mediaBox: &box, nil)!
+        let font = NSFont.systemFont(ofSize: 12)
+        for page in 0..<6 {
+            context.beginPDFPage(nil)
+            var y: CGFloat = 790
+            var line = 0
+            while y > 40 {
+                let text = "Page \(page + 1), line \(line): read carefully the following passage and answer the questions."
+                let drawn = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: [.font: font]))
+                context.textPosition = CGPoint(x: 56, y: y)
+                CTLineDraw(drawn, context)
+                y -= 18
+                line += 1
+            }
+            context.endPDFPage()
+        }
+        context.closePDF()
+        return data as Data
+    }
+
+    private func settle(_ view: ZigzagPDFView, seconds: Double) async {
+        let end = Date().addingTimeInterval(seconds)
+        while Date() < end { try? await Task.sleep(for: .milliseconds(50)) }
+    }
+
+    @Test(arguments: [(1070.0, 720.0, 0), (1222.0, 815.0, 0), (1440.0, 900.0, 0), (1700.0, 1000.0, 0), (1440.0, 900.0, 1), (2560.0, 1400.0, 1), (3008.0, 1692.0, 1), (3008.0, 1692.0, 2)])
+    func aPDFAtRestAsksForNothingMore(width: Double, height: Double, zooms: Int) async throws {
+        let document = SafePDF(data: Self.paper())
+        let info = try #require(await document.open())
+        let window = NSWindow(contentRect: NSRect(x: -6000, y: 200, width: width, height: height), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let view = ZigzagPDFView()
+        view.debugBacking = 2
+        view.frame = window.contentView!.bounds
+        window.contentView!.addSubview(view)
+        view.show(document, info: info, startPage: 0)
+        for _ in 0..<zooms { view.zoomIn() }
+        await settle(view, seconds: 1)
+        let clip = view.scrollView.contentView
+        let range = view.scrollView.documentView!.frame.height - clip.bounds.height
+        let x = max(0, ((view.scrollView.documentView!.frame.width - clip.bounds.width) / 2).rounded())
+        var restless: [(y: CGFloat, jobs: Int, sharp: Bool)] = []
+        for step in 0...60 {
+            let y = (range * CGFloat(step) / 60).rounded()
+            clip.scroll(to: CGPoint(x: x, y: y))
+            view.scrollView.reflectScrolledClipView(clip)
+            // Up to 2 seconds to draw what's on screen and near it.
+            let before = view.debugChunkJobs
+            var waited = 0
+            while !view.debugIsIdle, waited < 40 { try? await Task.sleep(for: .milliseconds(50)); waited += 1 }
+            let jobs = view.debugChunkJobs - before
+            if !view.debugIsIdle || !view.debugIsSharp { restless.append((y, jobs, view.debugIsSharp)) }
+        }
+        #expect(restless.isEmpty, "\(restless)")
+    }
+}

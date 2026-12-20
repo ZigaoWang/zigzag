@@ -507,7 +507,10 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
     static let thumbnailWidth: CGFloat = 132
 
     private var level: Int {
-        let backing = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
+        var backing = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
+        #if DEBUG
+        if let debugBacking { backing = debugBacking }
+        #endif
         return max(1, Int((scale * backing * 64).rounded()))
     }
 
@@ -742,10 +745,27 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
         }
     }
 
+    #if DEBUG
+    /// Sharp pieces asked of the helper so far.
+    private(set) var debugChunkJobs = 0
+    /// Pixels per point in place of the window's.
+    var debugBacking: CGFloat?
+    /// Nothing asked of the helper or waiting to be.
+    var debugIsIdle: Bool { queue.isEmpty && running.isEmpty }
+    /// Whether the sharp pictures cover everything on screen.
+    var debugIsSharp: Bool {
+        let shown = visible, level = self.level
+        return pageLayout.pages(in: shown).allSatisfy { isCovered($0, in: shown, level: level) }
+    }
+    #endif
+
     private func perform(_ job: Job) async {
         guard let document else { return }
         switch job {
         case let .chunks(page, level, dark, columns, rows):
+            #if DEBUG
+            debugChunkJobs += 1
+            #endif
             let first = chunkRect(page: page, level: level, column: columns.lowerBound, row: rows.lowerBound)
             let last = chunkRect(page: page, level: level, column: columns.upperBound, row: rows.upperBound)
             let rect = first.union(last)
