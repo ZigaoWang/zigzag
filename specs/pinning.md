@@ -52,6 +52,8 @@
 - A new tab's empty page pinned or added to Favorites → kept as New Tab; opening it, by its row or tile, ⌘1–⌘9 or the command bar, is New Tab exactly as ⌘T: the new tab bar opens over the page you're on, which stays in front, and nothing loads. Unpinned, it's an empty tab again.
   Test: SavePathTests.anEmptyTabPinsAndOpensAsAnEmptyTab
   Test: ItemConsistencyTests.everyActionComesOutTheSame
+
+## Asking where
 - ⇧ on the star, on a menu's Pin, on Pin Link, or ⇧⌘D → a sheet asks for the folder and the name.
   Test: SavePathTests.shiftOnEveryPathAsksWhere
 - A key you gave Pin Tab in Settings that holds ⇧ → pins and unpins like ⌘D, never asks.
