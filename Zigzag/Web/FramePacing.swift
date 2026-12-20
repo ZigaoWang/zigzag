@@ -567,7 +567,8 @@ enum FramePacing {
     /// A frame of the page started or stopped playing media. When the last one stops, a page waiting on it hears so.
     static func frame(_ id: String, playing: Bool, in webView: WKWebView) {
         let page = page(for: webView)
-        if playing { page.playingFrames.insert(id); return }
+        // A page's frames can't grow the set without bound.
+        if playing { if page.playingFrames.count < 64 { page.playingFrames.insert(id) }; return }
         guard page.playingFrames.remove(id) != nil, page.playingFrames.isEmpty, page.waiting else { return }
         webView.evaluateJavaScript("window.__zigzagWake && window.__zigzagWake()", in: nil, in: .defaultClient) { _ in }
     }
