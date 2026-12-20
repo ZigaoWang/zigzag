@@ -358,7 +358,7 @@ struct GivenTabsTests {
         try await withWindow { controller, manager in
             let page = manager.newTab(url: URL(string: "https://page.example/"), select: false)
             let own = manager.newTab(url: URL(string: "zigzag:settings"), select: false)
-            @MainActor func titles(_ tab: Tab) -> [String] { SidebarMenus.tabMenu(for: tab, controller: controller).items.map(\.title) }
+            @MainActor func titles(_ tab: Tab) -> [String] { SidebarMenus.itemMenu(for: .tab((tab).id), controller: controller).items.map(\.title) }
             #expect(titles(page).contains(GivenTabsWords.give))
             #expect(!titles(own).contains(GivenTabsWords.give))
             AgentControl.shared.give(page, isPrivate: false)

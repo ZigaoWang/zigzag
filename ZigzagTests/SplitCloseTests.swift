@@ -171,7 +171,7 @@ import Testing
         try inWindow(["A", "C", "B"]) { controller, tabs in
             let manager = controller.tabManager
             manager.makeSplit(tabs[0], with: tabs[2])
-            let menu = SidebarMenus.tabMenu(for: tabs[2], controller: controller)
+            let menu = SidebarMenus.itemMenu(for: .tab((tabs[2]).id), controller: controller)
             let titles = menu.items.map(\.title)
             let close = try #require(titles.firstIndex(of: "Close Tab"))
             #expect(titles[close + 1] == "Close Split View")
@@ -236,7 +236,7 @@ import Testing
         try inWindow(["A", "B", "C"]) { controller, tabs in
             let manager = controller.tabManager
             manager.select(tabs[1])
-            let menu = SidebarMenus.tabMenu(for: tabs[2], controller: controller)
+            let menu = SidebarMenus.itemMenu(for: .tab((tabs[2]).id), controller: controller)
             let open = try #require(item("Open in Split View", in: menu))
             NSApp.sendAction(try #require(open.action), to: open.target, from: open)
             let pair = try #require(manager.split(for: tabs[1]))

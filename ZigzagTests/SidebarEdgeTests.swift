@@ -421,7 +421,7 @@ struct SidebarMenuHoldTests {
     private func rowMenu(_ controller: BrowserWindowController) throws -> MenuPanel {
         let tab = try #require(controller.tabManager.selectedTab)
         let row = try #require(controller.sidebar.list.tabRow(tab.id))
-        let menu = SidebarMenus.tabMenu(for: tab, controller: controller)
+        let menu = SidebarMenus.itemMenu(for: .tab((tab).id), controller: controller)
         return try #require(MenuPanel.show(menu: menu, from: row, placement: .at(row.convert(NSPoint(x: 60, y: row.bounds.midY), to: nil))))
     }
 

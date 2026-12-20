@@ -358,7 +358,7 @@ struct SidebarRowMenuTests {
 
     @Test func aTabsMenuIsGroupedWithCloseLast() throws {
         try inWindow(["A", "B", "C"]) { controller, tabs, _ in
-            let menu = SidebarMenus.tabMenu(for: tabs[1], controller: controller)
+            let menu = SidebarMenus.itemMenu(for: .tab((tabs[1]).id), controller: controller)
             #expect(titles(menu) == ["Reload Page", "Duplicate Tab", "Mute Tab", "Copy Link", "-",
                                      "Pin Tab", "Bookmark Page…", "Add to Favorites", "New Group with Tab", "-",
                                      "Open in Split View", "Move To", "-",
@@ -380,9 +380,9 @@ struct SidebarRowMenuTests {
     @Test func aRunningTabCanBePutToSleepFromItsMenu() throws {
         try inWindow(["A", "B", "C"], local: true) { controller, tabs, _ in
             // Not running: nothing to put to sleep.
-            #expect(!titles(SidebarMenus.tabMenu(for: tabs[1], controller: controller)).contains("Suspend Page"))
+            #expect(!titles(SidebarMenus.itemMenu(for: .tab((tabs[1]).id), controller: controller)).contains("Suspend Page"))
             tabs[1].ensureWebView()
-            let menu = SidebarMenus.tabMenu(for: tabs[1], controller: controller)
+            let menu = SidebarMenus.itemMenu(for: .tab((tabs[1]).id), controller: controller)
             #expect(Array(titles(menu).prefix(3)) == ["Reload Page", "Suspend Page", "Duplicate Tab"])
             try run(menu.items.first { $0.title == "Suspend Page" })
             #expect(tabs[1].isAsleep && !tabs[1].isLoaded)
@@ -394,12 +394,12 @@ struct SidebarRowMenuTests {
     @Test func aTabCanBeMutedBeforeItPlays() throws {
         try inWindow(["A", "B", "C"], local: true) { controller, tabs, space in
             // Not running and silent: Mute Tab is with the page's actions.
-            let menu = SidebarMenus.tabMenu(for: tabs[1], controller: controller)
+            let menu = SidebarMenus.itemMenu(for: .tab((tabs[1]).id), controller: controller)
             #expect(Array(titles(menu).prefix(3)) == ["Reload Page", "Duplicate Tab", "Mute Tab"])
             try run(menu.items.first { $0.title == "Mute Tab" })
             #expect(tabs[1].isMuted)
             // Muted, Unmute Tab leads the menu as it always has.
-            #expect(Array(titles(SidebarMenus.tabMenu(for: tabs[1], controller: controller)).prefix(2)) == ["Unmute Tab", "-"])
+            #expect(Array(titles(SidebarMenus.itemMenu(for: .tab((tabs[1]).id), controller: controller)).prefix(2)) == ["Unmute Tab", "-"])
             // Its page starts muted, and stays muted after a reload and after sleeping.
             let webView = tabs[1].ensureWebView()
             #expect(webView.pageMutedState.map(WKWebView.isAudioMuted) == true)
@@ -411,9 +411,9 @@ struct SidebarRowMenuTests {
             // A pinned page that's open has it too.
             controller.tabManager.bookmarkTab(tabs[2], in: space)
             let pin = try #require(tabs[2].bookmarkID.flatMap(Library.shared.bookmark))
-            try run(SidebarMenus.keptMenu(for: pin, controller: controller).items.first { $0.title == "Mute Tab" })
+            try run(SidebarMenus.itemMenu(for: .pinned((pin).id), controller: controller).items.first { $0.title == "Mute Tab" })
             #expect(tabs[2].isMuted)
-            #expect(SidebarMenus.keptMenu(for: pin, controller: controller).items.first?.title == "Unmute Tab")
+            #expect(SidebarMenus.itemMenu(for: .pinned((pin).id), controller: controller).items.first?.title == "Unmute Tab")
         }
     }
 
@@ -431,7 +431,7 @@ struct SidebarRowMenuTests {
         try inWindow(["A"], local: true) { controller, tabs, _ in
             tabs[0].ensureWebView()
             #expect(!controller.tabManager.maySuspend(tabs[0]))
-            #expect(!titles(SidebarMenus.tabMenu(for: tabs[0], controller: controller)).contains("Suspend Page"))
+            #expect(!titles(SidebarMenus.itemMenu(for: .tab((tabs[0]).id), controller: controller)).contains("Suspend Page"))
         }
     }
 
@@ -508,11 +508,11 @@ struct SidebarRowMenuTests {
 
     @Test func theTabYoureOnShowsTheMenuBarsKeys() throws {
         try inWindow(["A", "B"]) { controller, tabs, _ in
-            let menu = SidebarMenus.tabMenu(for: tabs[0], controller: controller)
+            let menu = SidebarMenus.itemMenu(for: .tab((tabs[0]).id), controller: controller)
             // Nothing to split it with but itself.
             #expect(!titles(menu).contains("Open in Split View"))
             // Nothing below the last tab to close.
-            #expect(!titles(SidebarMenus.tabMenu(for: tabs[1], controller: controller)).contains("Close Tabs Below"))
+            #expect(!titles(SidebarMenus.itemMenu(for: .tab((tabs[1]).id), controller: controller)).contains("Close Tabs Below"))
             let keyed: [(String, Selector)] = [("Reload Page", #selector(BrowserWindowController.reloadPage(_:))), ("Copy Link", #selector(BrowserWindowController.copyPageURL(_:))),
                                                ("Pin Tab", #selector(BrowserWindowController.toggleBookmark(_:))), ("Close Tab", #selector(BrowserWindowController.closeTab(_:)))]
             for (title, action) in keyed {
@@ -529,7 +529,7 @@ struct SidebarRowMenuTests {
             controller.tabManager.bookmarkTab(tabs[0], in: space)
             let id = try #require(tabs[0].bookmarkID)
             controller.tabManager.select(tabs[1])
-            let menu = SidebarMenus.keptMenu(for: try #require(Library.shared.bookmark(id)), controller: controller)
+            let menu = SidebarMenus.itemMenu(for: .pinned((try #require(Library.shared.bookmark(id))).id), controller: controller)
             #expect(titles(menu) == ["Mute Tab", "Copy Link", "-",
                                      "Unpin Tab", "Bookmark Page…", "Add to Favorites", "Add to New Folder", "Move to Space", "-",
                                      "Open in Split View", "Show as Tile", "-",
@@ -543,12 +543,12 @@ struct SidebarRowMenuTests {
             controller.tabManager.bookmarkTab(tabs[0], in: space)
             let id = try #require(tabs[0].bookmarkID)
             Library.shared.updateBookmark(id, url: URL(string: "https://example.com/home")!)
-            let menu = SidebarMenus.keptMenu(for: try #require(Library.shared.bookmark(id)), controller: controller)
+            let menu = SidebarMenus.itemMenu(for: .pinned((try #require(Library.shared.bookmark(id))).id), controller: controller)
             #expect(Array(titles(menu).prefix(4)) == ["Back to Pinned Page", "Set Current Page as Pinned", "Separate from Pinned Tab", "-"])
             // Kept: the pinned address becomes the page it shows now, and there's nothing to go back to.
             try run(menu.items.first { $0.title == "Set Current Page as Pinned" })
             #expect(Library.shared.bookmark(id)?.url == tabs[0].url)
-            #expect(!titles(SidebarMenus.keptMenu(for: try #require(Library.shared.bookmark(id)), controller: controller)).contains("Back to Pinned Page"))
+            #expect(!titles(SidebarMenus.itemMenu(for: .pinned((try #require(Library.shared.bookmark(id))).id), controller: controller)).contains("Back to Pinned Page"))
         }
     }
 
@@ -602,7 +602,7 @@ struct SidebarRowMenuTests {
             #expect(tabs[0].bookmarkID == id)
             #expect(Library.shared.bookmark(synced.id) != nil)
             // One page's own Unpin Tab the same.
-            try run(SidebarMenus.keptMenu(for: try #require(Library.shared.bookmark(id)), controller: controller).items.first { $0.title == "Unpin Tab" })
+            try run(SidebarMenus.itemMenu(for: .pinned((try #require(Library.shared.bookmark(id))).id), controller: controller).items.first { $0.title == "Unpin Tab" })
             #expect(Library.shared.bookmark(id) == nil)
             Library.shared.removeBookmark(synced.id)
             controller.sidebarUndo.undo()
@@ -616,7 +616,7 @@ struct SidebarRowMenuTests {
             let pages = pins(["x", "y"], in: space)
             Library.shared.joinKept(try #require(Library.shared.bookmark(pages[1].id)), onto: pages[0].id, .pair(onRight: true))
             try #require(Library.shared.pinnedSplit(containing: pages[1].id) != nil)
-            let menu = SidebarMenus.keptMenu(for: pages[1], controller: controller)
+            let menu = SidebarMenus.itemMenu(for: .pinned((pages[1]).id), controller: controller)
             #expect(!titles(menu).contains("Remove Pinned Page"))
             try run(menu.items.first { $0.title == "Remove 2 Pinned Pages" })
             #expect(pages.allSatisfy { Library.shared.bookmark($0.id) == nil })
@@ -646,7 +646,7 @@ struct SidebarRowMenuTests {
             let placed = try #require(TileShape.placing(.bottomRight, beside: manager.split(for: tabs[0])?.shape.regions ?? []))
             manager.tile(tabs[2], beside: tabs[0], .place(region: .bottomRight, regions: placed))
             #expect(manager.split(for: tabs[2])?.isGroup == true)
-            let menu = SidebarMenus.tabMenu(for: tabs[2], controller: controller)
+            let menu = SidebarMenus.itemMenu(for: .tab((tabs[2]).id), controller: controller)
             #expect(Array(titles(menu).prefix(3)) == ["Remove from Split View", "Separate Tabs", "-"])
             try run(menu.items.first)
             #expect(manager.split(for: tabs[2]) == nil)
@@ -659,11 +659,11 @@ struct SidebarRowMenuTests {
             let manager = controller.tabManager
             let group = try #require(manager.makeGroup(with: [tabs[0]], name: "Reading"))
             // With another group, joining one or starting one is one submenu, New Group first.
-            let outside = SidebarMenus.tabMenu(for: tabs[1], controller: controller)
+            let outside = SidebarMenus.itemMenu(for: .tab((tabs[1]).id), controller: controller)
             #expect(!titles(outside).contains("New Group with Tab"))
             let add = try #require(outside.items.first { $0.title == "Add to Group" }?.submenu)
             #expect(titles(add) == ["New Group", "-", "Reading"])
-            #expect(titles(SidebarMenus.tabMenu(for: tabs[0], controller: controller)).contains("Remove from Group"))
+            #expect(titles(SidebarMenus.itemMenu(for: .tab((tabs[0]).id), controller: controller)).contains("Remove from Group"))
             let header = SidebarMenus.groupMenu(for: try #require(manager.group(group)), controller: controller)
             #expect(titles(header) == ["Collapse Group", "-", "Ungroup", "Move to Space", "-", "Rename", "-", "Close Group"])
         }
@@ -677,7 +677,7 @@ struct SidebarRowMenuTests {
             manager.adopt([settings], in: space)
             _ = try #require(manager.makeGroup(with: [tabs[0], settings], name: "Mixed"))
             manager.select(tabs[0])
-            let menu = titles(SidebarMenus.tabMenu(for: tabs[0], controller: controller))
+            let menu = titles(SidebarMenus.itemMenu(for: .tab((tabs[0]).id), controller: controller))
             #expect(menu.contains("Pin Group"))
             #expect(menu.contains("Add to Favorites"))
             #expect(CommandRanker.context(for: manager).canPin && CommandRanker.context(for: manager).canFavorite)
@@ -696,7 +696,7 @@ struct SidebarRowMenuTests {
 
     @Test func aPrivateWindowsTabKeepsOutOfSavesAndWindows() throws {
         try inWindow(["A", "B"], isPrivate: true) { controller, tabs, _ in
-            let menu = SidebarMenus.tabMenu(for: tabs[1], controller: controller)
+            let menu = SidebarMenus.itemMenu(for: .tab((tabs[1]).id), controller: controller)
             #expect(!titles(menu).contains("Pin Tab") && !titles(menu).contains("Add to Favorites"))
             let places = try #require(menu.items.first { $0.title == "Move To" }?.submenu)
             #expect(!titles(places).contains("New Window") && !titles(places).contains("Zigzag Mini"))
@@ -710,9 +710,9 @@ struct SidebarRowMenuTests {
             let pin = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/menu/pin")!, title: "Pin", to: space))
             let favorite = Library.shared.addFavorite(url: URL(string: "https://example.com/menu/favorite")!, title: "Favorite", in: controller.tabManager.profile.id)
             let writes = ["Add to Favorites", "Rename", "Rename…", SidebarMenus.changeIconTitle]
-            let pinned = titles(SidebarMenus.keptMenu(for: pin, controller: controller))
+            let pinned = titles(SidebarMenus.itemMenu(for: .pinned((pin).id), controller: controller))
             #expect(!pinned.contains { writes.contains($0) }, "\(pinned)")
-            let favorites = titles(SidebarMenus.keptMenu(for: favorite, controller: controller))
+            let favorites = titles(SidebarMenus.itemMenu(for: .pinned((favorite).id), controller: controller))
             #expect(!favorites.contains { writes.contains($0) }, "\(favorites)")
 
             // On the pinned page itself, File › Add to Favorites is off and does nothing.
@@ -740,7 +740,7 @@ struct SidebarRowMenuTests {
             let other = try #require(Library.shared.spaces.first { $0.id != space }?.id)
             let before = Library.shared.snapshot
 
-            let pinned = titles(SidebarMenus.keptMenu(for: first, controller: controller))
+            let pinned = titles(SidebarMenus.itemMenu(for: .pinned((first).id), controller: controller))
             for title in ["Add to New Folder", "Add to Folder", "Remove from Folder", "Move to Space"] { #expect(!pinned.contains(title), "\(title)") }
             let picked = titles(SidebarMenus.markedMenu(for: [.bookmark(first.id), .bookmark(second.id)], controller: controller))
             #expect(!picked.contains { $0.hasPrefix("Add 2 to") || $0.hasPrefix("Unpin") }, "\(picked)")
@@ -773,7 +773,7 @@ struct SidebarRowMenuTests {
             #expect(titles(SidebarMenus.folderMenu(for: shown, controller: controller))
                     == ["Updated Just Now", "-", "Open All in Tabs", "-", "Close Folder", "-", "Mark All as Read", "Refresh Now", "-", "Edit…", SidebarMenus.changeIconTitle, "-", "Delete Live Folder"])
             let page = try #require(shown.bookmarkIDs.first.flatMap(Library.shared.bookmark))
-            let pageMenu = titles(SidebarMenus.keptMenu(for: page, controller: controller))
+            let pageMenu = titles(SidebarMenus.itemMenu(for: .pinned((page).id), controller: controller))
             #expect(pageMenu.contains("Mark as Read"))
             for title in ["Rename", "Unpin Tab", "Add to Folder", "Add to New Folder", "Move to Space", SidebarMenus.removePinsTitle(1)] { #expect(!pageMenu.contains(title), "\(title)") }
             // Couldn't refresh: when it last could, why not, and Try Again in Refresh Now's place.
@@ -1027,11 +1027,11 @@ struct SidebarRowMenuTests {
             let folder = try #require(Library.shared.addFolder(named: "Shelf", with: [pin.id], in: space))
             let favorite = Library.shared.addFavorite(url: URL(string: "https://example.com/menu/favorite")!, title: "Favorite", in: manager.profile.id)
             let menus: [NSMenu] = [
-                SidebarMenus.tabMenu(for: tabs[1], controller: controller),
-                SidebarMenus.tabMenu(for: tabs[0], controller: controller),
-                SidebarMenus.keptMenu(for: pin, controller: controller),
+                SidebarMenus.itemMenu(for: .tab((tabs[1]).id), controller: controller),
+                SidebarMenus.itemMenu(for: .tab((tabs[0]).id), controller: controller),
+                SidebarMenus.itemMenu(for: .pinned((pin).id), controller: controller),
                 SidebarMenus.folderMenu(for: folder, controller: controller),
-                SidebarMenus.keptMenu(for: favorite, controller: controller),
+                SidebarMenus.itemMenu(for: .pinned((favorite).id), controller: controller),
                 SidebarMenus.spaceMenu(for: space, controller: controller),
                 SidebarMenus.markedMenu(for: [.tab(tabs[0].id), .tab(tabs[1].id)], controller: controller),
             ]
@@ -1049,10 +1049,10 @@ struct SidebarRowMenuTests {
     /// Every tab's drawn menu shows the menu bar's keys, as they are now.
     @Test func theDrawnMenuShowsTheMenuBarsKeys() throws {
         try inWindow(["A", "B"]) { controller, tabs, _ in
-            let close = item("Close Tab", in: SidebarMenus.tabMenu(for: tabs[0], controller: controller))
+            let close = item("Close Tab", in: SidebarMenus.itemMenu(for: .tab((tabs[0]).id), controller: controller))
             #expect(close?.shortcut == Shortcuts.keys(for: #selector(BrowserWindowController.closeTab(_:))))
             #expect(close?.shortcut.isEmpty == false)
-            #expect(item("Close Tab", in: SidebarMenus.tabMenu(for: tabs[1], controller: controller))?.shortcut == close?.shortcut)
+            #expect(item("Close Tab", in: SidebarMenus.itemMenu(for: .tab((tabs[1]).id), controller: controller))?.shortcut == close?.shortcut)
         }
     }
 
@@ -1075,12 +1075,12 @@ struct SidebarRowMenuTests {
                 "New Tab": #selector(C.newTab(_:)),
             ]
             var menus: [[MenuPanel.Entry]] = [
-                SidebarMenus.tabMenu(for: tabs[0], controller: controller), SidebarMenus.tabMenu(for: tabs[1], controller: controller),
-                SidebarMenus.keptMenu(for: pin, controller: controller), SidebarMenus.keptMenu(for: favorite, controller: controller),
+                SidebarMenus.itemMenu(for: .tab((tabs[0]).id), controller: controller), SidebarMenus.itemMenu(for: .tab((tabs[1]).id), controller: controller),
+                SidebarMenus.itemMenu(for: .pinned((pin).id), controller: controller), SidebarMenus.itemMenu(for: .pinned((favorite).id), controller: controller),
                 SidebarMenus.spaceMenu(for: space, controller: controller),
                 SidebarMenus.markedMenu(for: [.tab(tabs[0].id), .tab(tabs[1].id)], controller: controller),
             ].map(MenuPanel.entries(from:))
-            if let resting { menus.append(MenuPanel.entries(from: SidebarMenus.keptMenu(for: resting, controller: controller))) }
+            if let resting { menus.append(MenuPanel.entries(from: SidebarMenus.itemMenu(for: .pinned((resting).id), controller: controller))) }
             menus += [SidebarMenus.addPanel(controller: controller), SidebarMenus.blankPanel(controller: controller)]
             @MainActor func items(_ entries: [MenuPanel.Entry]) -> [MenuPanel.Item] {
                 entries.flatMap { entry -> [MenuPanel.Item] in

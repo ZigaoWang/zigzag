@@ -820,7 +820,7 @@ import WebKit
         try await inWindow(["A", "B", "C"]) { controller, tabs in
             let manager = controller.tabManager
             controller.listSelect(tabs[0])
-            let open = try #require(menuItem("Open in Split View", in: SidebarMenus.tabMenu(for: tabs[2], controller: controller)))
+            let open = try #require(menuItem("Open in Split View", in: SidebarMenus.itemMenu(for: .tab((tabs[2]).id), controller: controller)))
             NSApp.sendAction(try #require(open.action), to: open.target, from: open)
             await expectRows(controller, ["*A|C", "B"])
             await expectPanes(controller, ["A", "C"])
@@ -1362,7 +1362,7 @@ import WebKit
             #expect(await until { root.isSidebarFloatingVisible }, "the edge brings it out")
             await expectRows(controller, ["*A", "B"])
             let row = try shownRow(tabs[0], in: controller)
-            let menu = try #require(MenuPanel.show(menu: SidebarMenus.tabMenu(for: tabs[0], controller: controller), from: row,
+            let menu = try #require(MenuPanel.show(menu: SidebarMenus.itemMenu(for: .tab((tabs[0]).id), controller: controller), from: row,
                                                    placement: .at(row.convert(NSPoint(x: 60, y: row.bounds.midY), to: nil))))
             root.debugEdgePointer(NSPoint(x: 700, y: 300))
             let later = ProcessInfo.processInfo.systemUptime + 5
@@ -2677,7 +2677,7 @@ extension EverydayFlowsTests {
                 case .pinnedPair: controller.dropOnMiddle(.pinned(partner!.id), onto: .pinned(mark!.id), onRight: true)
                 case .favoritePair: controller.sidebar.favorites.onJoin?(partner!, mark!.id, true)
                 default:
-                    let menu = mark.map { SidebarMenus.keptMenu(for: $0, controller: controller) } ?? SidebarMenus.tabMenu(for: tabs[1], controller: controller)
+                    let menu = mark.map { SidebarMenus.itemMenu(for: .pinned(($0).id), controller: controller) } ?? SidebarMenus.itemMenu(for: .tab((tabs[1]).id), controller: controller)
                     let open = try #require(menuItem("Open in Split View", in: menu), "\(kind) offers Open in Split View")
                     NSApp.sendAction(try #require(open.action), to: open.target, from: open)
                 }
@@ -2719,7 +2719,7 @@ extension EverydayFlowsTests {
                 case .separate:
                     switch kind {
                     case .favorite, .favoritePair:
-                        let separate = try #require(menuItem("Separate Tabs", in: SidebarMenus.keptMenu(for: mark!, controller: controller)))
+                        let separate = try #require(menuItem("Separate Tabs", in: SidebarMenus.itemMenu(for: .pinned((mark!).id), controller: controller)))
                         NSApp.sendAction(try #require(separate.action), to: separate.target, from: separate)
                     default: controller.unsplitWithUndo(try #require(page()))
                     }
@@ -2774,7 +2774,7 @@ extension EverydayFlowsTests {
             await settle()
             let before = splitState(controller, selection: false)
             #expect(before.contains("splits [\"0|P\"]"), "\(before)")
-            let close = try #require(menuItem("Close Split View", in: SidebarMenus.tabMenu(for: tabs[0], controller: controller)))
+            let close = try #require(menuItem("Close Split View", in: SidebarMenus.itemMenu(for: .tab((tabs[0]).id), controller: controller)))
             try step { NSApp.sendAction(try #require(close.action), to: close.target, from: close) }
             #expect(manager.bookmarkTab(for: mark.id) == nil && pinned.isClosed && tabs[0].isClosed)
             controller.sidebarUndo.undo()

@@ -14,7 +14,7 @@ import Testing
         4: TileShape(regions: [.topLeft, .topRight, .bottomLeft, .bottomRight], column: 0.3, row: 0.7),
     ]
 
-    private func inWindow(_ body: (BrowserWindowController, UUID) throws -> Void) rethrows {
+    func inWindow(_ body: (BrowserWindowController, UUID) throws -> Void) rethrows {
         let space = Library.shared.spaces[0].id
         let before = Library.shared.snapshot
         let manager = TabManager(spaceID: space)
@@ -24,10 +24,10 @@ import Testing
         try body(controller, space)
     }
 
-    private func address(_ name: String, _ i: Int) -> URL { URL(string: "https://example.com/item/\(name)/\(i)")! }
+    func address(_ name: String, _ i: Int) -> URL { URL(string: "https://example.com/item/\(name)/\(i)")! }
 
     /// An item of `count` pages kept at `place`, not open unless it's tabs; its pages in order.
-    private func make(_ count: Int, at place: Place, named name: String, in controller: BrowserWindowController, _ space: UUID) throws -> [TabManager.RowPage] {
+    func make(_ count: Int, at place: Place, named name: String, in controller: BrowserWindowController, _ space: UUID) throws -> [TabManager.RowPage] {
         let manager = controller.tabManager
         let shape = Self.shapes[count]
         switch place {
@@ -58,7 +58,7 @@ import Testing
     }
 
     /// The addresses of the item `page` is in, in its order, and where it's kept.
-    private func item(of page: TabManager.RowPage, in controller: BrowserWindowController, _ space: UUID) -> (pages: [URL], place: Place)? {
+    func item(of page: TabManager.RowPage, in controller: BrowserWindowController, _ space: UUID) -> (pages: [URL], place: Place)? {
         let manager = controller.tabManager
         switch page {
         case .tab(let id):
@@ -79,7 +79,7 @@ import Testing
     }
 
     /// The page as it's named once it has moved: by its address.
-    private func find(_ url: URL, in controller: BrowserWindowController, _ space: UUID) -> TabManager.RowPage? {
+    func find(_ url: URL, in controller: BrowserWindowController, _ space: UUID) -> TabManager.RowPage? {
         if let tab = controller.tabManager.tabs(in: space).first(where: { $0.url == url && $0.bookmarkID == nil }) { return .tab(tab.id) }
         let kept = Library.shared.bookmarks(in: space) + Library.shared.favorites(in: Library.shared.profileID(ofSpace: space))
         return kept.first { $0.url == url }.map { .pinned($0.id) }
@@ -289,8 +289,8 @@ import Testing
             let favorites = try make(count, at: .favorites, named: "f", in: controller, space)
             for part in 0..<count {
                 guard case .pinned(let a) = pinned[part], case .pinned(let b) = favorites[part] else { return }
-                let one = SidebarMenus.keptMenu(for: try #require(Library.shared.bookmark(a)), controller: controller)
-                let other = SidebarMenus.keptMenu(for: try #require(Library.shared.bookmark(b)), controller: controller)
+                let one = SidebarMenus.itemMenu(for: .pinned((try #require(Library.shared.bookmark(a))).id), controller: controller)
+                let other = SidebarMenus.itemMenu(for: .pinned((try #require(Library.shared.bookmark(b))).id), controller: controller)
                 #expect(shape(one) == shape(other), "page \(part + 1) of \(count)")
                 for menu in [one, other] {
                     #expect(titles(menu).contains("Rename") && titles(menu).contains(SidebarMenus.changeIconTitle) && titles(menu).contains("Copy Link"))
@@ -311,7 +311,7 @@ import Testing
             let undo = controller.sidebarUndo
             undo.groupsByEvent = false
             undo.beginUndoGrouping()
-            try run("Remove from Split View", in: SidebarMenus.keptMenu(for: try #require(Library.shared.bookmark(ids[part])), controller: controller))
+            try run("Remove from Split View", in: SidebarMenus.itemMenu(for: .pinned((try #require(Library.shared.bookmark(ids[part]))).id), controller: controller))
             undo.endUndoGrouping()
             let rest = ids.filter { $0 != ids[part] }
             #expect(Library.shared.pinnedSplit(containing: ids[part]) == nil)
@@ -330,7 +330,7 @@ import Testing
             let pages = try make(count, at: .pinned, named: "m", in: controller, space)
             guard case .pinned(let id) = pages[count - 1] else { return }
             let addresses = (0..<count).map { address("m", $0) }
-            @MainActor func menu() throws -> NSMenu { SidebarMenus.keptMenu(for: try #require(Library.shared.bookmark(id)), controller: controller) }
+            @MainActor func menu() throws -> NSMenu { SidebarMenus.itemMenu(for: .pinned((try #require(Library.shared.bookmark(id))).id), controller: controller) }
             // Each menu action is its own ⌘Z.
             let undo = controller.sidebarUndo
             undo.groupsByEvent = false
