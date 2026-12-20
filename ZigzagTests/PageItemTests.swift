@@ -129,6 +129,28 @@ import Testing
         }
     }
 
+    /// A pinned page of another space dropped on a pinned page's middle joins it, pinned in the space the page dropped
+    /// on is in; one ⌘Z sends it back to its own.
+    @Test func aPinnedPageOfAnotherSpaceJoinsAPinnedPage() throws {
+        try inWindow { controller, space in
+            let other = Library.shared.addSpace(name: "Other").id
+            let target = try make(1, at: .pinned, named: "t", in: controller, space)[0]
+            let carried = try #require(Library.shared.addBookmark(url: address("c", 0), title: "c0", to: other))
+            #expect(controller.tabManager.middleDrop(.pinned(carried.id), onto: target, onRight: true) == .pair(onRight: true))
+            let before = Library.shared.snapshot
+            let undo = controller.sidebarUndo
+            undo.groupsByEvent = false
+            undo.beginUndoGrouping()
+            controller.dropOnMiddle(.pinned(carried.id), onto: target, onRight: true)
+            undo.endUndoGrouping()
+            let joined = try #require(item(of: target, in: controller, space))
+            #expect(joined.pages == [address("t", 0), address("c", 0)] && joined.place == .pinned)
+            #expect(Library.shared.spaceID(ofBookmark: carried.id) == space && Library.shared.bookmarks(in: other).isEmpty)
+            undo.undo()
+            #expect(Library.shared.snapshot == before && Library.shared.spaceID(ofBookmark: carried.id) == other)
+        }
+    }
+
     /// A whole split never joins another, and a page never joins itself or its own split.
     @Test(arguments: Place.allCases) func aSplitIsNeverCarriedIntoAnother(place: Place) throws {
         try inWindow { controller, space in

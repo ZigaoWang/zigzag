@@ -98,6 +98,8 @@
   Test: PageItemTests.aPageDroppedOnAMiddleJoinsWhateverIsThere
 - The same drop on a split or tile group anywhere, a favorite's or a pinned tile's too → it joins as the third or fourth page; four take no more.
   Test: PageItemTests.aRowDraggedOntoASplitFavoritesTileGrowsItToFour
+- A pinned page of another space dropped on a pinned page's middle → it joins, pinned in the space of the page dropped on.
+  Test: PageItemTests.aPinnedPageOfAnotherSpaceJoinsAPinnedPage
 - A split or tile group dropped on another page's middle → no split; it only moves.
   Test: PageItemTests.aSplitIsNeverCarriedIntoAnother
 - A tab and a kept page (pinned, in a folder or a favorite), each in no split, brought side by side by Open in Split View, New Split View or a drop on the page → the two are shown together and nothing kept changes: the kept page stays kept as it was and the tab a tab. This is the one pair that isn't kept, the same for a pinned page and a favorite, whichever of the two you were on. It shows in the pinned page's row; beside a favorite or a pinned tile, the tab keeps its own row.
