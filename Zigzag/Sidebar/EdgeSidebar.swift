@@ -275,6 +275,15 @@ final class EdgeSidebar {
     /// The page beside the sidebar: a docked Mini borrowing the row's page, or showing its card.
     private var preview: MiniWindowController?
     private var previewTab: Tab?
+    private var previewBookmark: Bookmark?
+
+    /// What a row or tile asks the panel to preview: its live page, or a pinned page with no page running yet.
+    private enum PreviewSubject {
+        case tab(Tab)
+        case bookmark(Bookmark)
+        /// A tab that has closed is never previewed (#1012).
+        var isClosed: Bool { if case .tab(let tab) = self { tab.isClosed } else { false } }
+    }
     private var previewWork: DispatchWorkItem?
     private var closeWork: DispatchWorkItem?
     /// Counts hovers, so a rest check left from the row before can't preview it.
@@ -536,9 +545,10 @@ final class EdgeSidebar {
 
     // MARK: The preview
 
-    /// A row rested on in the panel: its page comes out beside the sidebar. Nil, off the rows: the page goes unless
-    /// the pointer is on it.
-    func hover(_ tab: Tab?, in controller: BrowserWindowController) {
+    /// A row or tile rested on in the panel: its page comes out beside the sidebar. `bookmark`: a pinned page whose
+    /// page isn't running; its saved page shows its card, never loads or wakes anything, and offers to open it. Nil,
+    /// off the rows: the page goes unless the pointer is on it.
+    func hover(_ tab: Tab?, bookmark: Bookmark? = nil, in controller: BrowserWindowController) {
         previewWork?.cancel()
         previewWork = nil
         guard isShowing, target === controller else {
@@ -551,34 +561,58 @@ final class EdgeSidebar {
         // Rows report leaving and arriving in either order: the row under the pointer counts. A row of the space just
         // left, still sliding out, is no row.
         let shown = { (tab: Tab?) in tab.flatMap { Self.isInShownSpace($0, of: controller) ? $0 : nil } }
-        guard let tab = shown(tab) ?? shown(pageOnRow(at: pointer)) else {
+        let shownBookmark = { (bookmark: Bookmark?) -> Bookmark? in
+            guard let bookmark, Library.shared.spaceID(ofBookmark: bookmark.id) == controller.tabManager.currentSpaceID else { return nil }
+            return bookmark
+        }
+        func subject(_ tab: Tab?, _ bookmark: Bookmark?) -> PreviewSubject? {
+            if let live = tab.flatMap(shown) { return .tab(live) }
+            guard let mark = shownBookmark(bookmark) else { return nil }
+            if let live = controller.tabManager.bookmarkTab(for: mark.id).flatMap(shown) { return .tab(live) }
+            return .bookmark(mark)
+        }
+        var found = subject(tab, bookmark)
+        if found == nil {
+            let on = subjectOnRow(at: pointer)
+            found = subject(on.tab, on.bookmark)
+        }
+        guard let chosen = found else {
             cancelPreviewEnding()
             hoverCheck += 1
             schedulePreviewClose()
             return
         }
         // This row's page is already on its way out: a second report of the same row doesn't start it again.
-        if previewEnding?.tab === tab {
+        if case .tab(let tab) = chosen, previewEnding?.tab === tab {
             hoverCheck += 1
             return
         }
         cancelPreviewEnding()
         hoverCheck += 1
-        guard tab !== previewTab || preview == nil else { return }
-        guard !tab.isPrivate, EdgeLensPolicy.previews(url: tab.url), EdgeLensPolicy.lends(tab) else {
-            schedulePreviewClose(evenOnRows: true)
-            return
+        switch chosen {
+        case .tab(let tab):
+            guard tab !== previewTab || preview == nil else { return }
+            guard !tab.isPrivate, EdgeLensPolicy.previews(url: tab.url), EdgeLensPolicy.lends(tab) else {
+                schedulePreviewClose(evenOnRows: true)
+                return
+            }
+        case .bookmark(let bookmark):
+            guard bookmark.id != previewBookmark?.id || preview == nil else { return }
+            guard !controller.tabManager.isPrivate, EdgeLensPolicy.previews(url: bookmark.url) else {
+                schedulePreviewClose(evenOnRows: true)
+                return
+            }
         }
-        scheduleHoverCheck(tab: tab, in: controller, pointer: pointer,
+        scheduleHoverCheck(subject: chosen, in: controller, pointer: pointer,
                            since: ProcessInfo.processInfo.systemUptime, token: hoverCheck)
     }
 
     /// A sidebar row's own hover report, from the real mouse's tracking areas.
-    func rowHovered(_ tab: Tab?, in controller: BrowserWindowController) {
+    func rowHovered(_ tab: Tab?, bookmark: Bookmark? = nil, in controller: BrowserWindowController) {
         #if DEBUG
         if Self.debugPointer != nil { return }
         #endif
-        hover(tab, in: controller)
+        hover(tab, bookmark: bookmark, in: controller)
     }
 
     /// Esc in the panel puts the page away first.
@@ -599,16 +633,16 @@ final class EdgeSidebar {
         closeWork = nil
         cancelPreviewEnding()
         hoverCheck += 1
-        showPreview(tab, in: controller)
+        showPreview(.tab(tab), in: controller)
     }
     #endif
 
     /// A pointer crossing rows previews nothing; one that stops on a row does after a short rest.
-    private func scheduleHoverCheck(tab: Tab, in controller: BrowserWindowController, pointer: NSPoint,
+    private func scheduleHoverCheck(subject: PreviewSubject, in controller: BrowserWindowController, pointer: NSPoint,
                                     since: TimeInterval, token: Int) {
-        let work = DispatchWorkItem { [weak self, weak tab, weak controller] in
+        let work = DispatchWorkItem { [weak self, weak controller] in
             MainActor.assumeIsolated {
-                guard let self, let tab, !tab.isClosed, let controller, self.isShowing, self.target === controller,
+                guard let self, let controller, self.isShowing, self.target === controller, !subject.isClosed,
                       self.hoverCheck == token else { return }
                 let now = ProcessInfo.processInfo.systemUptime
                 let point = self.pointer
@@ -616,9 +650,9 @@ final class EdgeSidebar {
                     || abs(point.y - pointer.y) > EdgePreviewHoverPolicy.movement
                 if EdgePreviewHoverPolicy.rests(now: now, since: since, moved: moved) {
                     self.previewWork = nil
-                    self.showPreview(tab, in: controller)
+                    self.showPreview(subject, in: controller)
                 } else {
-                    self.scheduleHoverCheck(tab: tab, in: controller, pointer: point, since: moved ? now : since,
+                    self.scheduleHoverCheck(subject: subject, in: controller, pointer: point, since: moved ? now : since,
                                             token: token)
                 }
             }
@@ -632,41 +666,67 @@ final class EdgeSidebar {
         previewEnding = nil
     }
 
-    /// The row's page can come out beside the panel now: the UI it needs is out, its page is in this space, and it
-    /// isn't being shown already.
-    private func previewCanShow(_ tab: Tab, in controller: BrowserWindowController) -> Bool {
-        guard isShowing, !menuCoversPage, !barRoom, panel != nil, host != nil, !tab.isClosed, !tab.isPrivate,
-              EdgeLensPolicy.previews(url: tab.url), EdgeLensPolicy.lends(tab),
-              Self.isInShownSpace(tab, of: controller) else { return false }
-        return preview?.tab !== tab
-    }
-
-    /// The row's page in a docked Mini beside the sidebar, folding in over the page before it. A page that isn't
-    /// running shows its card instead, and stays asleep. A page in Picture in Picture ends it before its web view
-    /// moves into the preview (#1017).
-    private func showPreview(_ tab: Tab, in controller: BrowserWindowController) {
-        guard previewCanShow(tab, in: controller), previewEnding?.tab !== tab else { return }
-        switch EdgeLensPolicy.presentation(of: tab) {
-        case .none:
-            presentPreview(tab, in: controller, pictureInPictureEnded: false)
-        case .pictureInPicture:
-            cancelPreviewEnding()
-            let token = previewTakeover
-            previewEnding = (token, tab)
-            EdgeLensPolicy.endPresentation(of: tab) { [weak self, weak tab, weak controller] in
-                guard let self, self.previewEnding?.token == token, self.previewEnding?.tab === tab else { return }
-                self.previewEnding = nil
-                guard let tab, let controller, self.previewCanShow(tab, in: controller) else { return }
-                self.presentPreview(tab, in: controller, pictureInPictureEnded: true)
-            }
-        case .fullScreen:
-            return
+    /// The row's page or pinned card can come out beside the panel now: the UI it needs is out, its page is in this
+    /// space, and it isn't being shown already.
+    private func previewCanShow(_ subject: PreviewSubject, in controller: BrowserWindowController) -> Bool {
+        guard isShowing, !menuCoversPage, !barRoom, panel != nil, host != nil else { return false }
+        switch subject {
+        case .tab(let tab):
+            guard !tab.isClosed, !tab.isPrivate, EdgeLensPolicy.previews(url: tab.url), EdgeLensPolicy.lends(tab),
+                  Self.isInShownSpace(tab, of: controller) else { return false }
+            return preview?.tab !== tab
+        case .bookmark(let bookmark):
+            guard !controller.tabManager.isPrivate, EdgeLensPolicy.previews(url: bookmark.url),
+                  Library.shared.spaceID(ofBookmark: bookmark.id) == controller.tabManager.currentSpaceID else { return false }
+            return previewBookmark?.id != bookmark.id || preview == nil
         }
     }
 
-    private func presentPreview(_ tab: Tab, in controller: BrowserWindowController, pictureInPictureEnded: Bool) {
-        guard let panel, let host else { return }
-        let live = EdgeLensPolicy.showsLivePage(isLoaded: tab.isLoaded, isAsleep: tab.isAsleep)
+    /// The row's page in a docked Mini beside the sidebar, folding in over the page before it. A page that isn't
+    /// running shows its card instead, and stays asleep. A pinned page with no page running shows its saved title and
+    /// address, and opens from its card or the preview's Open button. A page in Picture in Picture ends it before its
+    /// web view moves into the preview (#1017).
+    private func showPreview(_ subject: PreviewSubject, in controller: BrowserWindowController) {
+        guard previewCanShow(subject, in: controller) else { return }
+        switch subject {
+        case .tab(let tab):
+            guard previewEnding?.tab !== tab else { return }
+            switch EdgeLensPolicy.presentation(of: tab) {
+            case .none:
+                presentPreview(.tab(tab), in: controller, pictureInPictureEnded: false)
+            case .pictureInPicture:
+                cancelPreviewEnding()
+                let token = previewTakeover
+                previewEnding = (token, tab)
+                EdgeLensPolicy.endPresentation(of: tab) { [weak self, weak tab, weak controller] in
+                    guard let self, self.previewEnding?.token == token, self.previewEnding?.tab === tab else { return }
+                    self.previewEnding = nil
+                    guard let tab, let controller, self.previewCanShow(.tab(tab), in: controller) else { return }
+                    self.presentPreview(.tab(tab), in: controller, pictureInPictureEnded: true)
+                }
+            case .fullScreen:
+                return
+            }
+        case .bookmark:
+            presentPreview(subject, in: controller, pictureInPictureEnded: false)
+        }
+    }
+
+    private func presentPreview(_ subject: PreviewSubject, in controller: BrowserWindowController, pictureInPictureEnded: Bool) {
+        guard previewCanShow(subject, in: controller), let panel, let host else { return }
+        let tab: Tab?
+        let bookmark: Bookmark?
+        let live: Bool
+        switch subject {
+        case .tab(let page):
+            tab = page
+            bookmark = nil
+            live = EdgeLensPolicy.showsLivePage(isLoaded: page.isLoaded, isAsleep: page.isAsleep)
+        case .bookmark(let page):
+            tab = nil
+            bookmark = page
+            live = false
+        }
         let previous = preview
         // The panel takes its full width first, so the page is laid out once at its final size.
         let sidebar = controller.edgeSidebarWidth
@@ -676,9 +736,17 @@ final class EdgeSidebar {
         host.pageShowing = true
         panel.setFrame(previewPanelFrame, display: true)
         host.layoutSubtreeIfNeeded()
-        guard let mini = MiniWindowController.openPreview(of: tab, from: controller, dockedIn: self,
-                                                           reveal: false, deferPage: !live,
-                                                           pictureInPictureEnded: pictureInPictureEnded) else {
+        let opened: MiniWindowController?
+        if let tab {
+            opened = MiniWindowController.openPreview(of: tab, from: controller, dockedIn: self,
+                                                      reveal: false, deferPage: !live,
+                                                      pictureInPictureEnded: pictureInPictureEnded)
+        } else if let bookmark {
+            opened = MiniWindowController.openPreview(of: bookmark, from: controller, dockedIn: self, reveal: false)
+        } else {
+            opened = nil
+        }
+        guard let mini = opened else {
             if previous == nil, blank == nil { narrowPanel() }
             return
         }
@@ -690,7 +758,8 @@ final class EdgeSidebar {
         mini.onInPageMiniClosed = { [weak self, weak mini] in self?.previewClosed(mini) }
         mini.onInPageMiniDetached = { [weak self, weak mini] in self?.previewDetached(mini) }
         preview = mini
-        previewTab = tab
+        previewTab = mini.tab
+        previewBookmark = bookmark
         mini.layoutInDock(force: true)
         mini.revealDockedPage(fromRight: shownOnRight) { [weak self, weak previous, weak mini] in
             // The page before, or the empty page, stays under the fold until it is covered.
@@ -759,23 +828,24 @@ final class EdgeSidebar {
         return nil
     }
 
-    /// The page of the tab row or tile right under a point on screen: a split's or tile group's part, or its own.
-    private func pageOnRow(at point: NSPoint) -> Tab? {
-        guard let panel, let host, panel.frame.contains(point) else { return nil }
+    /// The page or pinned page of the tab rows or tiles right under a point on screen: a split's or tile group's
+    /// part, or its own; a pinned page without a live tab comes back as its bookmark.
+    private func subjectOnRow(at point: NSPoint) -> (tab: Tab?, bookmark: Bookmark?) {
+        guard let panel, let host, panel.frame.contains(point) else { return (nil, nil) }
         let inWindow = panel.convertPoint(fromScreen: point)
         var view = host.hitTest(host.superview?.convert(inWindow, from: nil) ?? inWindow)
         while let current = view, current !== host {
-            if let row = current as? TabRowView, row.tab != nil {
-                let inRow = row.convert(inWindow, from: nil)
-                return row.isSplit ? row.page(at: inRow) : row.tab
+            if let row = current as? TabRowView {
+                let subject = row.hoverSubject(at: row.convert(inWindow, from: nil))
+                if subject.tab != nil || subject.bookmark != nil { return subject }
             }
-            if let tile = current as? FavoriteTile, let page = tile.page(at: tile.convert(inWindow, from: nil)),
-               let tab = target?.tabManager.bookmarkTab(for: page.id) {
-                return tab
+            if let tile = current as? FavoriteTile, let page = tile.page(at: tile.convert(inWindow, from: nil)) {
+                if let tab = target?.tabManager.bookmarkTab(for: page.id) { return (tab, nil) }
+                return (nil, page)
             }
             view = current.superview
         }
-        return nil
+        return (nil, nil)
     }
 
     /// Puts the page away; the panel narrows to the sidebar and stays out. `animated`: the page folds back first.
@@ -794,6 +864,7 @@ final class EdgeSidebar {
         guard let mini = preview else { return }
         preview = nil
         previewTab = nil
+        previewBookmark = nil
         // A Mini already leaving may have lost its fade's completion. Finish it here, so the page goes back to its
         // tab rather than staying lent to a window that can no longer be closed.
         if mini.isLeavingDock {
@@ -820,6 +891,7 @@ final class EdgeSidebar {
         let movedOut = preview?.pageMovedOut == true
         preview = nil
         previewTab = nil
+        previewBookmark = nil
         narrowPanel()
         if movedOut { hide(animated: false) }
     }
@@ -829,6 +901,7 @@ final class EdgeSidebar {
         if let closing, let preview, preview !== closing { return }
         preview = nil
         previewTab = nil
+        previewBookmark = nil
         narrowPanel()
         hide(animated: false)
     }
@@ -871,6 +944,7 @@ final class EdgeSidebar {
             if let mini = preview {
                 preview = nil
                 previewTab = nil
+                previewBookmark = nil
                 if !mini.isLeavingDock {
                     mini.onInPageMiniClosed = nil
                     mini.onInPageMiniDetached = nil
@@ -884,7 +958,13 @@ final class EdgeSidebar {
         }
         guard change == .structure else { return }
         if let ending = previewEnding, ending.tab.isClosed { cancelPreviewEnding() }
-        if preview != nil, previewTab?.isClosed == true { closePreview(animated: false) }
+        guard preview != nil else { return }
+        if previewTab?.isClosed == true { closePreview(animated: false); return }
+        if let mark = previewBookmark,
+           Library.shared.bookmark(mark.id) == nil
+            || Library.shared.spaceID(ofBookmark: mark.id) != target?.tabManager.currentSpaceID {
+            closePreview(animated: false)
+        }
     }
 
     // MARK: The panel

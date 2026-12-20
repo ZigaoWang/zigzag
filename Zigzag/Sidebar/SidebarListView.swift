@@ -1726,6 +1726,7 @@ final class SidebarListView: NSView {
 
         case .tab(let id):
             guard let row = view as? TabRowView, let tab = manager.tab(with: id) else { return }
+            row.pinnedBookmarkID = nil
             row.configure(tab: tab)
             // Both halves of a split show as open, and every page of a tile group.
             let partners = manager.partners(of: tab)
@@ -1757,6 +1758,7 @@ final class SidebarListView: NSView {
         case .bookmark(let id):
             guard let row = view as? TabRowView, let bookmark = Library.shared.bookmark(id) else { return }
             let tab = manager.bookmarkTab(for: id)
+            row.pinnedBookmarkID = id
             row.bookmarkIcon = bookmark.displayIcon
             if row.bookmarkIcon == nil { FaviconStore.shared.prefetch(for: bookmark.url) }
             // Moved on from its pinned page: the row shows where it is now, and its button goes back.
@@ -1770,8 +1772,10 @@ final class SidebarListView: NSView {
             for mark in riders where mark.displayIcon == nil { FaviconStore.shared.prefetch(for: mark.url) }
             // Split beside a tab, it carries that tab too: the page shows once, in its own place.
             let beside = riders.isEmpty ? tab.flatMap(manager.partner(of:)) : nil
-            let parts = riders.map { TabRowView.Part(page: manager.bookmarkTab(for: $0.id), name: $0.title, icon: $0.displayIcon) }
-                + [beside].compactMap { $0.map { TabRowView.Part(page: $0) } }
+            let parts = riders.map {
+                TabRowView.Part(page: manager.bookmarkTab(for: $0.id), name: $0.title, icon: $0.displayIcon, bookmarkID: $0.id)
+            }
+                + [beside].compactMap { $0.map { TabRowView.Part(page: $0, bookmarkID: $0.bookmarkID) } }
             configureGroup(row, own: tab, parts: parts,
                            partnerLeads: beside != nil && tab.flatMap(manager.split(for:))?.left == beside?.id, selected: selected)
             row.setAccessibilityDisclosureLevel(rowDepth[item] ?? 0)
@@ -2358,18 +2362,32 @@ final class SidebarListView: NSView {
             // A tile in the folded column has no card of its own: its peeking row has (#737).
             if self.iconOnly, row.superview === self { return }
             if hovering {
-                var bookmark: Bookmark?
-                if case .bookmark(let id) = item { bookmark = Library.shared.bookmark(id) }
-                // The edge panel previews the part under the pointer; the window's hover card stays on the row's page.
-                let pointed = EdgeSidebar.shared.isPanel(row.window) ? row.pageUnderPointer : nil
-                self.delegate?.listHover(pointed ?? row.tab, row: row, bookmark: bookmark)
+                if EdgeSidebar.shared.isPanel(row.window) {
+                    // The edge panel previews the part under the pointer, including an unloaded pinned page.
+                    guard let window = row.window else { return }
+                    let point = row.convert(window.mouseLocationOutsideOfEventStream, from: nil)
+                    let subject = row.bounds.contains(point) ? row.hoverSubject(at: point) : (tab: row.tab, bookmark: nil)
+                    self.delegate?.listHover(subject.tab, row: row, bookmark: subject.bookmark)
+                } else {
+                    var bookmark: Bookmark?
+                    if case .bookmark(let id) = item { bookmark = Library.shared.bookmark(id) }
+                    self.delegate?.listHover(row.tab, row: row, bookmark: bookmark)
+                }
             } else {
                 self.delegate?.listHover(nil, row: nil, bookmark: nil)
             }
         }
         // Moving across a split's or tile group's parts in the edge panel previews each part.
         row.onHoverPart = { [weak self, weak row] page in
-            guard let self, let row, self.drag == nil, let page, EdgeSidebar.shared.isPanel(row.window) else { return }
+            guard let self, let row, self.drag == nil, EdgeSidebar.shared.isPanel(row.window) else { return }
+            if case .bookmark = item, let point = Self.pointer(in: row) {
+                // Off the row, no part is under the pointer: the row's own hover report has the last word.
+                guard row.bounds.contains(point) else { return }
+                let subject = row.hoverSubject(at: point)
+                self.delegate?.listHover(subject.tab, row: row, bookmark: subject.bookmark)
+                return
+            }
+            guard let page else { return }
             self.delegate?.listHover(page, row: row, bookmark: nil)
         }
     }
