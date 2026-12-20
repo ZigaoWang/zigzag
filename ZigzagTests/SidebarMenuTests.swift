@@ -669,9 +669,8 @@ struct SidebarRowMenuTests {
         }
     }
 
-    /// A tab whose group can't be pinned whole (Settings is in it) still adds to Favorites from its menu, as the menu
-    /// bar and the command bar offer.
-    @Test func aTabOfAnUnpinnableGroupStillAddsToFavorites() throws {
+    /// A tab whose group has Settings in it pins the group and adds to Favorites like any other: every tab pins.
+    @Test func aTabInAGroupWithSettingsPinsAndAddsToFavorites() throws {
         try inWindow(["A"]) { controller, tabs, space in
             let manager = controller.tabManager
             let settings = Tab(url: try #require(URL(string: "zigzag://settings")), title: "Settings", spaceID: space)
@@ -679,9 +678,9 @@ struct SidebarRowMenuTests {
             _ = try #require(manager.makeGroup(with: [tabs[0], settings], name: "Mixed"))
             manager.select(tabs[0])
             let menu = titles(SidebarMenus.tabMenu(for: tabs[0], controller: controller))
-            #expect(!menu.contains("Pin Group") && !menu.contains("Pin Tab"))
+            #expect(menu.contains("Pin Group"))
             #expect(menu.contains("Add to Favorites"))
-            #expect(CommandRanker.context(for: manager).canFavorite)
+            #expect(CommandRanker.context(for: manager).canPin && CommandRanker.context(for: manager).canFavorite)
             let item = NSMenuItem(title: "", action: #selector(BrowserWindowController.addToFavorites(_:)), keyEquivalent: "")
             #expect(controller.validateMenuItem(item))
         }
