@@ -191,6 +191,21 @@ struct BookmarksBarTests {
         #expect(bar.drop(at: box.frame.midX) == .into(folder))
     }
 
+    /// On a touch screen a chip holds as a sidebar row does (#1006); the mouse's menu is unchanged.
+    @Test func aHeldChipHoldsLikeARow() async throws {
+        await BookmarkStoreTests.loaded()
+        let restore = Self.showing(true)
+        defer { restore() }
+        let (controller, done) = BookmarkStoreTests.window()
+        defer { MenuPanel.current?.close(animated: false); done() }
+        Self.fill(controller, 3)
+        let bar = controller.root.bookmarksBar
+        bar.layoutSubtreeIfNeeded()
+        // The mouse's right-click still gets the system menu.
+        #expect(!bar.chips[1].drawsMenu)
+        try HeldLikeARow.check("bookmarks bar chip") { bar.chips[1] }
+    }
+
     @Test func aRowCarriedFromTheSidebarIsBookmarked() async throws {
         await BookmarkStoreTests.loaded()
         let restore = Self.showing(true)

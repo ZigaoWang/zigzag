@@ -683,6 +683,119 @@ struct TouchMovesTests {
         #expect(MenuPanel.current == nil && TouchHold.current == nil)
     }
 
+    // MARK: Everything held as a row (#1006)
+
+    /// A window over the first space, its sidebar laid out, and what puts everything back.
+    private func sidebarWindow(_ manager: TabManager, folded: Bool = false) -> (BrowserWindowController, () -> Void) {
+        let kept = BrowserRootView.defaults
+        let name = "TouchMovesTests.held.\(UUID().uuidString)"
+        BrowserRootView.defaults = UserDefaults(suiteName: name)!
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1000, height: 700),
+                                                 sidebarVisible: true, sidebarFolded: folded)
+        controller.root.frame = NSRect(x: 0, y: 0, width: 1000, height: 700)
+        controller.sidebar.reloadSpaces(current: manager.currentSpaceID)
+        controller.root.layoutSubtreeIfNeeded()
+        controller.sidebar.layoutSubtreeIfNeeded()
+        controller.sidebar.list.layoutSubtreeIfNeeded()
+        return (controller, {
+            MenuPanel.current?.close(animated: false)
+            controller.window?.close()
+            BrowserRootView.defaults.removePersistentDomain(forName: name)
+            BrowserRootView.defaults = kept
+        })
+    }
+
+    @Test func aHeldFolderRowHoldsLikeARow() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.spaces[0].id
+        let page = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/held/folder")!, title: "Page", to: space))
+        let folder = try #require(Library.shared.addFolder(named: "Held", with: [page.id], in: space))
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let (controller, done) = sidebarWindow(manager)
+        defer { done() }
+        try HeldLikeARow.check("folder row") { try #require(controller.sidebar.list.folderRow(folder.id) as? InteractiveView) }
+    }
+
+    @Test func aHeldSplitRowHoldsLikeARow() throws {
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        let tabs = (0..<3).map { _ in manager.newTab(url: nil, spaceID: space, select: false) }
+        defer { tabs.forEach { $0.close() }; manager.invalidate() }
+        manager.makeSplit(tabs[0], with: tabs[1])
+        let (controller, done) = sidebarWindow(manager)
+        defer { done() }
+        try HeldLikeARow.check("split row") {
+            let row = try #require(controller.sidebar.list.row(for: tabs[0]) as? TabRowView)
+            #expect(row.isSplit)
+            return row
+        }
+    }
+
+    @Test func aHeldFavoriteHoldsLikeARow() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.spaces[0].id
+        let profile = Library.shared.profileID(ofSpace: space)
+        let favorites = ["A", "B"].map { Library.shared.addFavorite(url: URL(string: "https://example.com/held/\($0)")!, title: $0, in: profile) }
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let (controller, done) = sidebarWindow(manager)
+        defer { done() }
+        controller.sidebar.favorites.layoutSubtreeIfNeeded()
+        try HeldLikeARow.check("favorite") { try #require(controller.sidebar.favorites.tile(for: favorites[0].id) as? InteractiveView) }
+    }
+
+    /// Pinned Tabs as Tiles shows pinned pages in a second grid of the same tiles; checked on that grid alone, so the
+    /// setting stays as it is.
+    @Test func aHeldPinnedTileHoldsLikeARow() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.spaces[0].id
+        let marks = try ["A", "B"].map { title in
+            try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/held/pinned/\(title)")!, title: title, to: space))
+        }
+        let window = window()
+        let grid = FavoritesView(frame: NSRect(x: 0, y: 500, width: 240, height: 120))
+        window.contentView?.addSubview(grid)
+        grid.reload(favorites: marks.map { ($0, partners: []) }, selectedID: nil)
+        grid.layoutSubtreeIfNeeded()
+        try HeldLikeARow.check("pinned tile") { try #require(grid.tile(for: marks[0].id) as? InteractiveView) }
+    }
+
+    @Test func aHeldSpaceDotHoldsLikeARow() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.spaces[0].id
+        let other = Library.shared.addSpace(name: "Held").id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let (controller, done) = sidebarWindow(manager)
+        defer { done() }
+        try HeldLikeARow.check("space dot") { try #require(controller.sidebar.dot(for: other) as? InteractiveView) }
+    }
+
+    @Test func aHeldTileInTheFoldedColumnHoldsLikeARow() throws {
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        let tabs = (0..<3).map { manager.newTab(url: URL(string: "about:blank"), spaceID: space, title: "T\($0)") }
+        defer { tabs.forEach { $0.close() }; manager.invalidate() }
+        let (controller, done) = sidebarWindow(manager, folded: true)
+        defer { done() }
+        #expect(controller.sidebar.list.iconOnly)
+        try HeldLikeARow.check("folded tile") { try #require(controller.sidebar.list.row(for: tabs[0]) as? InteractiveView) }
+    }
+
+    @Test func aHeldExtensionButtonHoldsLikeARow() throws {
+        let window = window(height: 200)
+        let address = AddressView(frame: NSRect(x: 0, y: 100, width: 224 + AddressView.buttonSide + 2, height: 30))
+        window.contentView?.addSubview(address)
+        address.setSaved(false, canSave: true)
+        address.setPins(["a", "b", "c"].map { AddressView.Pin(id: $0, image: nil, label: $0, badge: "", action: { _ in }, menu: { nil }) }, animated: false)
+        try HeldLikeARow.check("extension button") { try #require(address.pinButton(for: "b")) }
+    }
+
     @Test func aHoldThatMovesBeforeTheMenuDragsAndCanBeCalledOff() throws {
         let window = window()
         let view = control(in: window) { _ in }
@@ -2865,3 +2978,62 @@ final class WKMouseTrackingGestureSingle: NSGestureRecognizer {}
 final class WKSingleClickGesture: NSGestureRecognizer {}
 final class WKPointerDownDeferringGesture: NSGestureRecognizer {}
 final class WKDOMDoubleClickGesture: NSGestureRecognizer {}
+
+/// A held control checked against a held tab row (#1004): it lifts at the row's moment, AppKit's right-click from the
+/// still finger opens nothing of its own, its menu opens beside the finger, moving away from the menu closes it and
+/// carries the control, and sliding onto the menu chooses.
+@MainActor
+enum HeldLikeARow {
+    /// `make` gives the control as it is now, since a list may make its rows again after a drag. Its menu is swapped
+    /// for one that says what was chosen; its drag stays its own.
+    static func check(_ name: String, _ make: () throws -> InteractiveView) throws {
+        MenuPanel.current?.close(animated: false)
+        var chosen: [String] = []
+        func held() throws -> (InteractiveView, NSPoint, TouchHold) {
+            let view = try make()
+            view.onRightClick = { _ in
+                let menu = NSMenu()
+                for title in ["One", "Two", "Three"] { menu.addItem(SidebarMenus.Item(title) { chosen.append(title) }) }
+                return menu
+            }
+            let start = view.convert(NSPoint(x: view.bounds.midX, y: view.bounds.midY), to: nil)
+            let hold = try #require(view.beginTouchHold(at: start), "\(name): no hold")
+            return (view, start, hold)
+        }
+
+        var (view, start, hold) = try held()
+        let window = try #require(view.window, "\(name): no window")
+        // The row's timings: it lifts at once after the row's hold, and waits for a still finger before its menu.
+        #expect(view.touchMenuRecognizer?.minimumPressDuration == TouchHold.pressDuration, "\(name): hold time")
+        #expect(view.isTouchLifted, "\(name): not lifted")
+        // Held still: AppKit's right-click from the finger opens nothing of its own.
+        let click = try #require(TouchGestures.rightMouseDown(at: start, in: window))
+        window.sendEvent(click)
+        #expect(MenuPanel.current == nil && view.menu(for: click) == nil, "\(name): a second menu")
+        hold.menuWaitEnded()
+        var menu = try #require(MenuPanel.current, "\(name): no menu")
+        #expect(hold.menu === menu && menu.anchor === view, "\(name): not its menu")
+        // Beside the finger, not under it.
+        #expect(!menu.touchContains(start) && menu.touchDistance(to: start) >= TouchHold.menuGap - 0.5, "\(name): menu under the finger")
+        // Away from the menu: it goes and the control is carried.
+        let rect = menu.convert(menu.bounds, to: nil)
+        let dx = start.x - rect.midX, dy = start.y - rect.midY, length = max(hypot(dx, dy), 1)
+        hold.moved(to: NSPoint(x: start.x + dx / length * 40, y: start.y + dy / length * 40))
+        #expect(MenuPanel.current == nil && hold.carry != nil, "\(name): not carried away from the menu")
+        hold.cancelled()
+        #expect(TouchHold.current == nil, "\(name): still held")
+
+        // Again, sliding onto the menu: an item lights, and lifting on it chooses it.
+        (view, start, hold) = try held()
+        hold.menuWaitEnded()
+        menu = try #require(MenuPanel.current, "\(name): no menu the second time")
+        let item = menu.debugItemPoint(1)
+        hold.moved(to: NSPoint(x: (start.x + item.x) / 2, y: (start.y + item.y) / 2))
+        #expect(hold.carry == nil, "\(name): carried toward the menu")
+        hold.moved(to: item)
+        #expect(menu.highlightedIndex == 1, "\(name): item not lit")
+        hold.lifted(at: item)
+        #expect(chosen == ["Two"] && hold.carry == nil, "\(name): chose \(chosen)")
+        #expect(MenuPanel.current == nil && TouchHold.current == nil, "\(name): left open")
+    }
+}
