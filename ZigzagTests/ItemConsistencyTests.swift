@@ -315,6 +315,8 @@ import Testing
             let shown = titles(item.menu(page))
             checkMenu(shown, lists: abilities, in: item.sitting.place, label)
             #expect(shown.contains("Move to Space") == (item.sitting.place != .favorites), "\(label): only a favorite has no space to move to")
+            // The menu's Open in Zigzag Mini and a tab dragged out with ⌥ go by one check.
+            #expect(abilities.contains(.openInMini) == (item.manager.liveTab(of: page).map(item.manager.canOpenInMini) ?? false), "\(label): Zigzag Mini")
         }
     }
 
