@@ -615,19 +615,19 @@ final class EdgeSidebar {
     /// running shows its card instead, and stays asleep. A pinned page with no page running shows its saved title and
     /// address, and opens from its card or the preview's Open button.
     private func showPreview(_ subject: PreviewSubject, in controller: BrowserWindowController) {
+        guard isShowing, !menuCoversPage, !barRoom, let panel, let host else { return }
         let tab: Tab?
         let bookmark: Bookmark?
         let live: Bool
         switch subject {
         case .tab(let page):
-            guard isShowing, !menuCoversPage, !barRoom, let panel, let host, !page.isClosed, !page.isPrivate,
-                  EdgeLensPolicy.previews(url: page.url), Self.isInShownSpace(page, of: controller), preview?.tab !== page else { return }
+            guard !page.isClosed, !page.isPrivate, EdgeLensPolicy.previews(url: page.url),
+                  Self.isInShownSpace(page, of: controller), preview?.tab !== page else { return }
             tab = page
             bookmark = nil
             live = EdgeLensPolicy.showsLivePage(isLoaded: page.isLoaded, isAsleep: page.isAsleep)
         case .bookmark(let page):
-            guard isShowing, !menuCoversPage, !barRoom, let panel, let host, !controller.tabManager.isPrivate,
-                  EdgeLensPolicy.previews(url: page.url),
+            guard !controller.tabManager.isPrivate, EdgeLensPolicy.previews(url: page.url),
                   Library.shared.spaceID(ofBookmark: page.id) == controller.tabManager.currentSpaceID,
                   previewBookmark?.id != page.id || preview == nil else { return }
             tab = nil
