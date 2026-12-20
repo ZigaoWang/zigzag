@@ -7,6 +7,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 ### Düzeltmeler
 - Raindrop 1.0’dan önce eklendiyse Raindrop.io açılır penceresi artık boş beyaz bir panel olarak açılmıyor. O zaman eklenen uzantılar artık sunucularına Chrome’dakiyle aynı adresten ulaşıyor, böylece yalnızca Chrome sürümüne yanıt veren sunucular onlara da yanıt veriyor. ([#1011](https://github.com/ZigaoWang/zigzag/issues/1011))
 - Kenar çubuğundaki favoriler ve liste ile birkaç panel ve sayfa artık standart kaydırma çubuğu yerine Zigzag’ın ince kaydırma çubuğunu kullanıyor. ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
+- «Bölümü Zigzag Mini’de Aç» açılıp ölçeklenirken seçilen bölümü kaynak sayfanın yerleşimi ve en-boy oranında tutar; boşluk veya kesik içerik olmaz; kaydırma bölüm içinde kalır, içindeki kaydırılabilir bir bölümde de, ve kenar çubuklarındaki öğeler güvenilir biçimde seçilir. ([#998](https://github.com/ZigaoWang/zigzag/issues/998))
 
 ## [1.1.0] - 2026-12-18
 
@@ -144,7 +145,6 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Bir PDF, kaydırdığınız bazı yerlerde artık sayfanın bir bölümünü bulanık ve titreyen bırakmıyor: kaydırmayı bıraktığınızda ekrandaki her şey net görünüyor. ([#1003](https://github.com/ZigaoWang/zigzag/issues/1003))
 - Dokunmatik ekranda kenar çubuğunda basılı tutulan bir satır menüsünü parmağın altında değil yanında açar ve parmağı menüden uzaklaştırınca menü kapanır, satır sürüklenir; parmak menünün üzerinden geçtikten sonra da. Önceden menü göründüğünde, sırayı değiştirmek için aşağı kaydırılan parmak menüye denk geliyor ve satır sürüklenemiyordu. ([#1004](https://github.com/ZigaoWang/zigzag/issues/1004))
 - Kenar çubuğu simgelerine katlanmışken başka bir alana kaydırınca, bıraktığında sık kullanılanlarının altındaki simgeler artık kaymıyor: her alan, sık kullanılanların altındaki çizgi ve boşlukla duracağı yerde geliyor. ([#1005](https://github.com/ZigaoWang/zigzag/issues/1005))
-- «Bölümü Zigzag Mini’de Aç» açılıp ölçeklenirken seçilen bölümü kaynak sayfanın yerleşimi ve en-boy oranında tutar; boşluk veya kesik içerik olmaz; kaydırma bölüm içinde kalır, içindeki kaydırılabilir bir bölümde de, ve kenar çubuklarındaki öğeler güvenilir biçimde seçilir. ([#998](https://github.com/ZigaoWang/zigzag/issues/998))
 
 ## [1.0.1] - 2026-12-20
 

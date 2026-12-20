@@ -7,6 +7,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 ### Behoben
 - Das Pop-up von Raindrop.io öffnet sich nicht mehr als leeres weißes Feld, wenn Raindrop vor 1.0 hinzugefügt wurde. Damals hinzugefügte Erweiterungen erreichen ihre Server jetzt von derselben Adresse wie in Chrome, sodass Server, die nur der Chrome-Version antworten, auch ihnen antworten. ([#1011](https://github.com/ZigaoWang/zigzag/issues/1011))
 - Die Favoriten und die Liste der Seitenleiste sowie einige Bereiche und Dialoge verwenden jetzt die schlanke Bildlaufleiste von Zigzag statt der Standardleiste. ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
+- „Abschnitt in Zigzag Mini öffnen“ hält den gewählten Teil im Layout und Seitenverhältnis der Quellseite, wenn er sich öffnet und skaliert, ohne Balken oder abgeschnittenen Inhalt; Scrollen bleibt im Abschnitt, auch in einem scrollbaren Teil darin, und Elemente in Seitenleisten werden zuverlässig ausgewählt. ([#998](https://github.com/ZigaoWang/zigzag/issues/998))
 
 ## [1.1.0] - 2026-12-18
 
@@ -144,7 +145,6 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Ein PDF lässt an manchen Stellen beim Scrollen keinen Teil einer Seite mehr unscharf und flackernd: Sobald du aufhörst zu scrollen, ist alles auf dem Bildschirm scharf. ([#1003](https://github.com/ZigaoWang/zigzag/issues/1003))
 - Auf einem Touchscreen öffnet eine gehaltene Zeile in der Seitenleiste ihr Menü neben deinem Finger statt darunter, und wenn du den Finger vom Menü wegbewegst, schließt es sich und die Zeile wird gezogen, auch nachdem der Finger über das Menü geglitten ist. Vorher landete der Finger beim Verschieben nach unten auf dem Menü, sobald es zu sehen war, und die Zeile ließ sich nicht ziehen. ([#1004](https://github.com/ZigaoWang/zigzag/issues/1004))
 - Ist die Seitenleiste zu ihren Symbolen eingeklappt, verschieben sich die Symbole unter deinen Favoriten beim Wischen zu einem anderen Space nicht mehr, wenn du loslässt: Jeder Space kommt mit der Linie und dem Abstand unter den Favoriten so herein, wie er landet. ([#1005](https://github.com/ZigaoWang/zigzag/issues/1005))
-- „Abschnitt in Zigzag Mini öffnen“ hält den gewählten Teil im Layout und Seitenverhältnis der Quellseite, wenn er sich öffnet und skaliert, ohne Balken oder abgeschnittenen Inhalt; Scrollen bleibt im Abschnitt, auch in einem scrollbaren Teil darin, und Elemente in Seitenleisten werden zuverlässig ausgewählt. ([#998](https://github.com/ZigaoWang/zigzag/issues/998))
 
 ## [1.0.1] - 2026-12-20
 

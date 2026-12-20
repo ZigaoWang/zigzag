@@ -7,6 +7,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 ### Correcciones
 - La ventana emergente de Raindrop.io ya no se abre como un panel blanco vacío cuando Raindrop se añadió antes de la 1.0. Las extensiones añadidas entonces ahora llegan a sus servidores desde la misma dirección que en Chrome, así que los servidores que solo responden a la copia de Chrome también les responden. ([#1011](https://github.com/ZigaoWang/zigzag/issues/1011))
 - Los favoritos y la lista de la barra lateral, y algunos paneles y hojas, ahora usan la barra de desplazamiento delgada de Zigzag en lugar de la estándar. ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
+- «Abrir sección en Zigzag Mini» mantiene la parte elegida en el diseño y la proporción de la página de origen al abrirse y escalarse, sin barras ni contenido cortado; el desplazamiento queda dentro de la sección, incluso en una parte desplazable de ella, y los elementos dentro de las barras laterales se eligen de forma fiable. ([#998](https://github.com/ZigaoWang/zigzag/issues/998))
 
 ## [1.1.0] - 2026-12-18
 
@@ -144,7 +145,6 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Un PDF ya no deja parte de una página borrosa y parpadeando en algunos puntos al desplazarte: en cuanto dejas de desplazarte, todo lo que hay en pantalla se ve nítido. ([#1003](https://github.com/ZigaoWang/zigzag/issues/1003))
 - En una pantalla táctil, una fila mantenida pulsada en la barra lateral abre su menú junto al dedo en lugar de debajo, y al alejar el dedo del menú este se cierra y la fila se arrastra, incluso después de pasar por el menú. Antes, una vez abierto el menú, al bajar para reordenar el dedo caía en el menú y la fila no se podía arrastrar. ([#1004](https://github.com/ZigaoWang/zigzag/issues/1004))
 - Con la barra lateral plegada a sus iconos, al deslizar a otro espacio los iconos bajo tus favoritos ya no se mueven al soltar: cada espacio entra con la línea y el hueco bajo los favoritos donde se queda. ([#1005](https://github.com/ZigaoWang/zigzag/issues/1005))
-- «Abrir sección en Zigzag Mini» mantiene la parte elegida en el diseño y la proporción de la página de origen al abrirse y escalarse, sin barras ni contenido cortado; el desplazamiento queda dentro de la sección, incluso en una parte desplazable de ella, y los elementos dentro de las barras laterales se eligen de forma fiable. ([#998](https://github.com/ZigaoWang/zigzag/issues/998))
 
 ## [1.0.1] - 2026-12-20
 

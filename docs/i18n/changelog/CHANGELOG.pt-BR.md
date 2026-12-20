@@ -7,6 +7,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 ### Corrigido
 - O pop-up do Raindrop.io não abre mais como um painel branco vazio quando o Raindrop foi adicionado antes da 1.0. Extensões adicionadas nessa época agora acessam seus servidores pelo mesmo endereço do Chrome, então servidores que só respondem à cópia do Chrome também respondem a elas. ([#1011](https://github.com/ZigaoWang/zigzag/issues/1011))
 - Os favoritos e a lista da barra lateral, e alguns painéis e folhas, agora usam a barra de rolagem fina do Zigzag em vez da padrão. ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
+- “Abrir seção no Zigzag Mini” mantém a parte escolhida no layout e na proporção da página de origem ao abrir e redimensionar, sem barras nem conteúdo cortado; a rolagem fica dentro da seção, inclusive em uma parte rolável dentro dela, e os elementos nas barras laterais são escolhidos de forma confiável. ([#998](https://github.com/ZigaoWang/zigzag/issues/998))
 
 ## [1.1.0] - 2026-12-18
 
@@ -144,7 +145,6 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Um PDF não deixa mais parte de uma página borrada e piscando em alguns pontos da rolagem: assim que você para de rolar, tudo o que está na tela fica nítido. ([#1003](https://github.com/ZigaoWang/zigzag/issues/1003))
 - Em uma tela sensível ao toque, uma linha mantida pressionada na barra lateral abre o menu ao lado do dedo em vez de embaixo dele, e afastar o dedo do menu o fecha e arrasta a linha, mesmo depois de passar pelo menu. Antes, assim que o menu aparecia, mover o dedo para baixo para reordenar caía no menu e a linha não podia ser arrastada. ([#1004](https://github.com/ZigaoWang/zigzag/issues/1004))
 - Com a barra lateral recolhida em ícones, deslizar para outro espaço não move mais os ícones abaixo dos favoritos quando você solta: cada espaço entra com a linha e o espaço abaixo dos favoritos onde ele para. ([#1005](https://github.com/ZigaoWang/zigzag/issues/1005))
-- “Abrir seção no Zigzag Mini” mantém a parte escolhida no layout e na proporção da página de origem ao abrir e redimensionar, sem barras nem conteúdo cortado; a rolagem fica dentro da seção, inclusive em uma parte rolável dentro dela, e os elementos nas barras laterais são escolhidos de forma confiável. ([#998](https://github.com/ZigaoWang/zigzag/issues/998))
 
 ## [1.0.1] - 2026-12-20
 

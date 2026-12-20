@@ -7,6 +7,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 ### Correzioni
 - Il popup di Raindrop.io non si apre più come un pannello bianco vuoto quando Raindrop è stato aggiunto prima della 1.0. Le estensioni aggiunte allora ora raggiungono i loro server dallo stesso indirizzo di Chrome, quindi anche i server che rispondono solo alla copia di Chrome rispondono loro. ([#1011](https://github.com/ZigaoWang/zigzag/issues/1011))
 - I preferiti e l’elenco della barra laterale, e alcuni pannelli e finestre, ora usano la barra di scorrimento sottile di Zigzag invece di quella standard. ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
+- «Apri sezione in Zigzag Mini» mantiene la parte scelta nel layout e nelle proporzioni della pagina di origine quando si apre e viene ridimensionata, senza barre né contenuto tagliato; lo scorrimento resta nella sezione, anche in una parte scorrevole al suo interno, e gli elementi nelle barre laterali vengono scelti in modo affidabile. ([#998](https://github.com/ZigaoWang/zigzag/issues/998))
 
 ## [1.1.0] - 2026-12-18
 
@@ -144,7 +145,6 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Un PDF non lascia più una parte della pagina sfocata e tremolante in alcuni punti dello scorrimento: appena smetti di scorrere, tutto ciò che è sullo schermo è nitido. ([#1003](https://github.com/ZigaoWang/zigzag/issues/1003))
 - Su uno schermo touch, una riga tenuta premuta nella barra laterale apre il suo menu accanto al dito invece che sotto, e allontanando il dito dal menu questo si chiude e la riga viene trascinata, anche dopo essere passati sul menu. Prima, una volta aperto il menu, scendendo per riordinare si finiva sul menu e la riga non si poteva trascinare. ([#1004](https://github.com/ZigaoWang/zigzag/issues/1004))
 - Con la barra laterale ridotta a icone, scorrendo verso un altro spazio le icone sotto i preferiti non si spostano più quando lasci: ogni spazio entra con la linea e lo spazio sotto i preferiti dove si ferma. ([#1005](https://github.com/ZigaoWang/zigzag/issues/1005))
-- «Apri sezione in Zigzag Mini» mantiene la parte scelta nel layout e nelle proporzioni della pagina di origine quando si apre e viene ridimensionata, senza barre né contenuto tagliato; lo scorrimento resta nella sezione, anche in una parte scorrevole al suo interno, e gli elementi nelle barre laterali vengono scelti in modo affidabile. ([#998](https://github.com/ZigaoWang/zigzag/issues/998))
 
 ## [1.0.1] - 2026-12-20
 

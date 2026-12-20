@@ -7,6 +7,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 ### Opgelost
 - De pop-up van Raindrop.io opent niet meer als een leeg wit paneel als Raindrop vóór 1.0 is toegevoegd. Extensies die toen zijn toegevoegd, bereiken hun servers nu vanaf hetzelfde adres als in Chrome, zodat servers die alleen de Chrome-versie antwoorden, ze ook antwoorden. ([#1011](https://github.com/ZigaoWang/zigzag/issues/1011))
 - De favorieten en de lijst in de zijbalk, en een paar panelen en sheets, gebruiken nu de slanke schuifbalk van Zigzag in plaats van de standaardbalk. ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
+- ‘Open sectie in Zigzag Mini’ houdt het gekozen deel in de opmaak en beeldverhouding van de bronpagina wanneer het opent en schaalt, zonder balken of afgesneden inhoud; scrollen blijft binnen de sectie, ook in een scrollbaar deel erbinnen, en elementen in zijbalken worden betrouwbaar gekozen. ([#998](https://github.com/ZigaoWang/zigzag/issues/998))
 
 ## [1.1.0] - 2026-12-18
 
@@ -144,7 +145,6 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Een pdf laat op sommige plekken waar je naartoe scrolt geen deel van een pagina meer wazig en flikkerend: zodra je stopt met scrollen, is alles op het scherm scherp. ([#1003](https://github.com/ZigaoWang/zigzag/issues/1003))
 - Op een touchscreen opent een vastgehouden rij in de zijbalk zijn menu naast je vinger in plaats van eronder, en als je de vinger van het menu af beweegt, sluit het en wordt de rij gesleept, ook nadat je over het menu bent gegaan. Eerder kwam je, zodra het menu verscheen, bij omlaag bewegen om te herschikken op het menu terecht en kon de rij niet worden gesleept. ([#1004](https://github.com/ZigaoWang/zigzag/issues/1004))
 - Met de zijbalk ingeklapt tot iconen verschuiven de iconen onder je favorieten niet meer als je loslaat na een veeg naar een andere space: elke space komt binnen met de lijn en ruimte onder de favorieten waar hij landt. ([#1005](https://github.com/ZigaoWang/zigzag/issues/1005))
-- ‘Open sectie in Zigzag Mini’ houdt het gekozen deel in de opmaak en beeldverhouding van de bronpagina wanneer het opent en schaalt, zonder balken of afgesneden inhoud; scrollen blijft binnen de sectie, ook in een scrollbaar deel erbinnen, en elementen in zijbalken worden betrouwbaar gekozen. ([#998](https://github.com/ZigaoWang/zigzag/issues/998))
 
 ## [1.0.1] - 2026-12-20
 
