@@ -7,6 +7,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 ### Behoben
 - Ein PDF lässt an manchen Stellen beim Scrollen keinen Teil einer Seite mehr unscharf und flackernd: Sobald du aufhörst zu scrollen, ist alles auf dem Bildschirm scharf. ([#1003](https://github.com/ZigaoWang/zigzag/issues/1003))
 - Auf einem Touchscreen öffnet eine gehaltene Zeile in der Seitenleiste ihr Menü neben deinem Finger statt darunter, und wenn du den Finger vom Menü wegbewegst, schließt es sich und die Zeile wird gezogen, auch nachdem der Finger über das Menü geglitten ist. Vorher landete der Finger beim Verschieben nach unten auf dem Menü, sobald es zu sehen war, und die Zeile ließ sich nicht ziehen. ([#1004](https://github.com/ZigaoWang/zigzag/issues/1004))
+- Ist die Seitenleiste zu ihren Symbolen eingeklappt, verschieben sich die Symbole unter deinen Favoriten beim Wischen zu einem anderen Space nicht mehr, wenn du loslässt: Jeder Space kommt mit der Linie und dem Abstand unter den Favoriten so herein, wie er landet. ([#1005](https://github.com/ZigaoWang/zigzag/issues/1005))
 
 ## [1.1.0] - 2026-12-18
 

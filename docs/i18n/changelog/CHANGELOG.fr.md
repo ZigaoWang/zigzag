@@ -7,6 +7,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 ### Corrections
 - Un PDF ne laisse plus une partie d’une page floue et clignotante à certains endroits où vous faites défiler : dès que vous arrêtez de faire défiler, tout ce qui est à l’écran est net. ([#1003](https://github.com/ZigaoWang/zigzag/issues/1003))
 - Sur un écran tactile, une ligne maintenue dans la barre latérale ouvre son menu à côté du doigt plutôt que dessous, et éloigner le doigt du menu le ferme et fait glisser la ligne, même après être passé sur le menu. Avant, une fois le menu affiché, descendre pour réorganiser tombait sur le menu et la ligne ne pouvait plus être déplacée. ([#1004](https://github.com/ZigaoWang/zigzag/issues/1004))
+- Avec la barre latérale repliée en icônes, glisser vers un autre espace ne déplace plus les icônes sous tes favoris quand tu lâches : chaque espace arrive avec la ligne et l’espace sous les favoris là où il se pose. ([#1005](https://github.com/ZigaoWang/zigzag/issues/1005))
 
 ## [1.1.0] - 2026-12-18
 

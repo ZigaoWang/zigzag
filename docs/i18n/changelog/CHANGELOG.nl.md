@@ -7,6 +7,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 ### Opgelost
 - Een pdf laat op sommige plekken waar je naartoe scrolt geen deel van een pagina meer wazig en flikkerend: zodra je stopt met scrollen, is alles op het scherm scherp. ([#1003](https://github.com/ZigaoWang/zigzag/issues/1003))
 - Op een touchscreen opent een vastgehouden rij in de zijbalk zijn menu naast je vinger in plaats van eronder, en als je de vinger van het menu af beweegt, sluit het en wordt de rij gesleept, ook nadat je over het menu bent gegaan. Eerder kwam je, zodra het menu verscheen, bij omlaag bewegen om te herschikken op het menu terecht en kon de rij niet worden gesleept. ([#1004](https://github.com/ZigaoWang/zigzag/issues/1004))
+- Met de zijbalk ingeklapt tot iconen verschuiven de iconen onder je favorieten niet meer als je loslaat na een veeg naar een andere space: elke space komt binnen met de lijn en ruimte onder de favorieten waar hij landt. ([#1005](https://github.com/ZigaoWang/zigzag/issues/1005))
 
 ## [1.1.0] - 2026-12-18
 

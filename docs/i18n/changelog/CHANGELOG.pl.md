@@ -7,6 +7,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 ### Naprawiono
 - PDF nie zostawia już w niektórych miejscach przewijania części strony rozmytej i migającej: gdy przestajesz przewijać, wszystko na ekranie jest ostre. ([#1003](https://github.com/ZigaoWang/zigzag/issues/1003))
 - Na ekranie dotykowym przytrzymany wiersz na pasku bocznym otwiera menu obok palca, a nie pod nim, a odsunięcie palca od menu zamyka je i przeciąga wiersz, także po przesunięciu palca po menu. Wcześniej, gdy menu się pojawiło, ruch w dół w celu zmiany kolejności trafiał na menu i wiersza nie dało się przeciągnąć. ([#1004](https://github.com/ZigaoWang/zigzag/issues/1004))
+- Gdy pasek boczny jest zwinięty do ikon, przesunięcie palcami do innej przestrzeni nie przesuwa już ikon pod ulubionymi po puszczeniu: każda przestrzeń wjeżdża z linią i odstępem pod ulubionymi tam, gdzie się zatrzyma. ([#1005](https://github.com/ZigaoWang/zigzag/issues/1005))
 
 ## [1.1.0] - 2026-12-18
 

@@ -8,6 +8,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 ### Fixed
 - A PDF no longer leaves part of a page blurry and flickering at some places you scroll to: once you stop scrolling, all of what's on screen is sharp. ([#1003](https://github.com/ZigaoWang/zigzag/issues/1003))
 - On a touch screen, a row held in the sidebar opens its menu beside your finger instead of under it, and moving the finger away from the menu closes it and drags the row, even after sliding over the menu. Before, once the menu showed, moving down to reorder landed on the menu and the row couldn't be dragged. ([#1004](https://github.com/ZigaoWang/zigzag/issues/1004))
+- With the sidebar folded to its icons, swiping to another space no longer moves the icons under your favorites when you let go: each space comes in with the line and gap under the favorites where it lands. ([#1005](https://github.com/ZigaoWang/zigzag/issues/1005))
 
 ## [1.1.0] - 2026-12-18
 

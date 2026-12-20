@@ -7,6 +7,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 ### Düzeltmeler
 - Bir PDF, kaydırdığınız bazı yerlerde artık sayfanın bir bölümünü bulanık ve titreyen bırakmıyor: kaydırmayı bıraktığınızda ekrandaki her şey net görünüyor. ([#1003](https://github.com/ZigaoWang/zigzag/issues/1003))
 - Dokunmatik ekranda kenar çubuğunda basılı tutulan bir satır menüsünü parmağın altında değil yanında açar ve parmağı menüden uzaklaştırınca menü kapanır, satır sürüklenir; parmak menünün üzerinden geçtikten sonra da. Önceden menü göründüğünde, sırayı değiştirmek için aşağı kaydırılan parmak menüye denk geliyor ve satır sürüklenemiyordu. ([#1004](https://github.com/ZigaoWang/zigzag/issues/1004))
+- Kenar çubuğu simgelerine katlanmışken başka bir alana kaydırınca, bıraktığında sık kullanılanlarının altındaki simgeler artık kaymıyor: her alan, sık kullanılanların altındaki çizgi ve boşlukla duracağı yerde geliyor. ([#1005](https://github.com/ZigaoWang/zigzag/issues/1005))
 
 ## [1.1.0] - 2026-12-18
 
