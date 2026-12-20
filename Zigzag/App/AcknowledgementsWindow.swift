@@ -33,7 +33,7 @@ final class AcknowledgementsWindowController: NSWindowController, NSWindowDelega
     func windowWillClose(_ notification: Notification) { Self.shared = nil }
 }
 
-private final class AcknowledgementsView: NSView {
+final class AcknowledgementsView: NSView {
     private let scroll = OverlayScrollView()
     private let text = NSTextView()
 
