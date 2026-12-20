@@ -17,6 +17,14 @@
   Test: SavePathTests.aSplitViewMovesAsOne
 - Pin Tab or Pin Tab to Folder… in the menu bar on Settings or History → off, as the star isn't there.
   Test: SavePathTests.theMenuBarsPinFollowsTheStarsRule
+- Settings, History, a blank page or any other tab → pins and adds to Favorites like every tab: by the star, a menu, a drag, onto a pinned page's middle, into a folder or from the command bar.
+  Test: SavePathTests.zigzagsOwnViewsPinByEveryRoute
+- A pinned or favorite Settings, History or blank page → opens as itself after Zigzag reopens.
+  Test: SavePathTests.pinnedZigzagPagesComeBackAfterARelaunch
+- A pinned page or favorite moved to the tabs → pins or adds to Favorites again, whatever it shows.
+  Test: SavePathTests.aPinnedOrFavoritePageGoesOutToTheTabsAndBackIn
+- A new tab's empty page pinned or added to Favorites → kept as New Tab; opening it gives an empty tab, as a new tab is, with no address shown; unpinned, it's an empty tab again.
+  Test: SavePathTests.anEmptyTabPinsAndOpensAsAnEmptyTab
 
 ## Asking where
 - ⇧ on the star, on a menu's Pin, on Pin Link, or ⇧⌘D → a sheet asks for the folder and the name.
@@ -123,8 +131,12 @@
   Test: SavePathTests.inEverySpaceIsATickOnASavedPage
 - A favorite moved into a space's Pinned or a folder → it leaves Favorites; a page is never both.
   Test: SavePathTests.aFavoriteFiledInASpaceLeavesFavorites
-- A tab's menu in a group that can't be pinned whole (Settings is in it) → still offers Add to Favorites, as the menu bar and the command bar do.
-  Test: SidebarRowMenuTests.aTabOfAnUnpinnableGroupStillAddsToFavorites
+- A tab's menu in a group with Settings in it → offers Pin Group and Add to Favorites, as the menu bar and the command bar do.
+  Test: SidebarRowMenuTests.aTabInAGroupWithSettingsPinsAndAddsToFavorites
+- A pinned page's menu and a favorite's → the same items in the same order, for a page alone and for a page of a split or group, each acting on that page; only what names the place differs (Unpin Tab or Move to Tabs, Add to Favorites or Move to Pinned), and folders, spaces and tiles are Pinned's.
+  Test: PageItemTests.aKeptPagesMenuIsTheSameInPinnedAndFavorites
+- Move to Pinned on a favorite → it goes to the end of this space's Pinned, a split whole; Add to Favorites takes it back; each one ⌘Z.
+  Test: PageItemTests.aKeptPageGoesBetweenPinnedAndFavoritesAndBackFromItsMenu
 - Move to Tabs on a favorite → it becomes a tab of the space you're in; Remove from Favorites → it's gone and its page closes.
   No test yet.
 
