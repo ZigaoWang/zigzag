@@ -26,7 +26,7 @@ import Testing
     /// Everything an item can be asked to do.
     enum Action: String, CaseIterable, Sendable {
         case menu, touchHold, middleDrop, move, pullOut, detach, turnSplit, close, remove, keys, commandBar
-        case openInSplit, newSplit, paneStep, pageDrop, suspend, newTab
+        case openInSplit, newSplit, paneStep, pageDrop, suspend, newTab, dragOut
     }
 
     private let base = PageItemTests()
@@ -57,6 +57,7 @@ import Testing
                 case .pageDrop: try pageDrop(item)
                 case .suspend: try suspend(item)
                 case .newTab: try newTab(item)
+                case .dragOut: try dragOut(item)
                 }
             }
         }
@@ -708,28 +709,90 @@ import Testing
             let out = try #require(item.base.item(of: try item.page(address), in: item.controller, item.space))
             #expect(out.pages == [address] && out.place == .tabs, "\(item.label): the pane's page is a tab on its own")
         }
+    }
 
-        // ⌥-dragged out of every window: a tab's page gets a window of its own there, as its pane does by its strip.
-        // A kept page is every window's: it stays as it was.
-        item.show()
+    /// Let go outside every window, the item opens in a new window there: carried whole by its row or tile, one page
+    /// ⌥-dragged by its part, and one page dragged by its pane's strip. A tab moves there; a kept item stays kept
+    /// where it is, its open pages go along and the rest open there. One ⌘Z in the new window puts everything back.
+    private func dragOut(_ item: Item) throws {
+        // A tab that stays, so the window never empties.
+        _ = try item.tab("stays")
+        let place = try item.now().place
         let window = try #require(item.controller.window)
-        let screen = try #require(window.screen ?? NSScreen.main).visibleFrame
-        let taken = NSApp.orderedWindows.filter(\.isVisible).map(\.frame) + [window.frame]
-        let spots = stride(from: screen.maxX - 40, to: screen.minX, by: -80).flatMap { x in [screen.midY, screen.maxY - 40, screen.minY + 40].map { NSPoint(x: x, y: $0) } }
-        let away = try #require(spots.first { spot in !taken.contains { $0.contains(spot) } }, "a free place on screen, clear of \(taken)")
-        let windows = Set(WindowManager.shared.controllers.map(ObjectIdentifier.init))
-        finger = try item.carry(from: try item.point(on: last), option: true)
-        item.grouped { finger.release(at: window.convertPoint(fromScreen: away)) }
-        let made = WindowManager.shared.controllers.filter { !windows.contains(ObjectIdentifier($0)) }
-        defer { made.forEach { $0.window?.close() } }
-        guard item.sitting == .tab else {
-            let whole = try item.now()
-            #expect(made.isEmpty && whole.pages == item.addresses && whole.place == place, "\(item.label): a kept page stays where it's kept")
-            return
+        let last = item.pages[item.count - 1]
+
+        func out(_ how: String, alone: Bool, _ letGo: (NSPoint) throws -> Void) throws {
+            let label = "\(item.label), \(how)"
+            item.show()
+            let screen = try #require(window.screen ?? NSScreen.main).visibleFrame
+            let taken = NSApp.orderedWindows.filter(\.isVisible).map(\.frame) + [window.frame]
+            let spots = stride(from: screen.maxX - 40, to: screen.minX, by: -80).flatMap { x in [screen.midY, screen.maxY - 40, screen.minY + 40].map { NSPoint(x: x, y: $0) } }
+            let away = try #require(spots.first { spot in !taken.contains { $0.contains(spot) } }, "a free place on screen, clear of \(taken)")
+            let shown = alone ? [item.addresses[item.count - 1]] : item.addresses
+            let library = Library.shared.snapshot, tabs = item.manager.tabs(in: item.space).map(\.id)
+            let live = item.pages.map { item.manager.liveTab(of: $0) }
+            let splits = live.map { $0.flatMap(item.manager.split(for:)) }
+            let front = item.manager.selectedTab
+            let windows = Set(WindowManager.shared.controllers.map(ObjectIdentifier.init))
+            try letGo(away)
+            let made = WindowManager.shared.controllers.filter { !windows.contains(ObjectIdentifier($0)) }
+            defer { made.forEach { $0.window?.close() } }
+            let target = try #require(made.first, "\(label): a new window")
+            #expect(made.count == 1, "\(label): one new window")
+            let there = target.tabManager
+            let onScreen = there.selectedTab.map(there.panes(of:)) ?? []
+            #expect(Set(onScreen.compactMap(\.url)) == Set(shown) && onScreen.count == shown.count, "\(label): the new window shows \(shown.count), side by side")
+            #expect(!item.controller.sidebarUndo.canUndo, "\(label): nothing to undo in the window it left")
+            let gone = alone ? [last] : item.pages
+            if item.isKept {
+                let whole = try item.now()
+                #expect(whole.pages == item.addresses && whole.place == place && Library.shared.snapshot == library, "\(label): still kept, where it was")
+                #expect(onScreen.compactMap(\.bookmarkID).count == shown.count, "\(label): the kept pages themselves")
+                #expect(item.manager.tabs(in: item.space).map(\.id) == tabs, "\(label): no tab moved")
+                for (page, tab) in zip(item.pages, live) where gone.contains(page) {
+                    #expect(item.manager.liveTab(of: page) == nil, "\(label): open in one window")
+                    if let tab { #expect(there.liveTab(of: page) === tab, "\(label): its open page went along") }
+                }
+            } else {
+                #expect(!item.manager.allTabs.contains { tab in shown.contains { $0 == tab.url } }, "\(label): it left this window")
+                #expect(onScreen.allSatisfy { $0.bookmarkID == nil } && there.tabs(in: item.space).count == shown.count, "\(label): tabs there")
+                if alone {
+                    let rest = try item.now()
+                    #expect(rest.pages == Array(item.addresses.dropLast()) && rest.place == place, "\(label): the rest stay together where they were")
+                }
+            }
+
+            target.sidebarUndo.undo()
+            let back = try item.now()
+            #expect(back.pages == item.addresses && back.place == place, "\(label): ⌘Z puts the item back")
+            #expect(Library.shared.snapshot == library, "\(label): ⌘Z leaves the library as it was")
+            #expect(item.manager.tabs(in: item.space).map(\.id) == tabs, "\(label): ⌘Z puts the tabs back")
+            for (page, tab) in zip(item.pages, live) { #expect(item.manager.liveTab(of: page) === tab, "\(label): ⌘Z gives each open page back, and closes what opened") }
+            #expect(live.map { $0.flatMap(item.manager.split(for:)) } == splits, "\(label): ⌘Z puts them side by side again")
+            if item.isKept { #expect(item.manager.selectedTab === front, "\(label): ⌘Z shows what was on screen") }
+            #expect(there.allTabs.isEmpty && !target.sidebarUndo.canUndo, "\(label): one ⌘Z, and the new window has nothing left")
         }
-        #expect(made.count == 1 && made.first?.tabManager.currentTabs.contains { $0.url == address } == true, "\(item.label): a window of its own")
-        #expect(!item.manager.allTabs.contains { $0.url == address }, "\(item.label): it left this window")
-        try restStays("out of every window")
+
+        func ways() throws {
+            try out("carried whole", alone: false) { away in
+                let finger = try item.carry(from: try item.point(on: last))
+                finger.release(at: window.convertPoint(fromScreen: away))
+            }
+            guard item.count > 1 else { return }
+            try out("one page by its part", alone: true) { away in
+                let finger = try item.carry(from: try item.point(on: last), option: true)
+                finger.release(at: window.convertPoint(fromScreen: away))
+            }
+        }
+        // As made: a kept item isn't open yet.
+        try ways()
+        // On screen.
+        _ = try select(item)
+        try ways()
+        guard item.count > 1 else { return }
+        let pane = try #require(item.manager.liveTab(of: last), "\(item.label): on screen")
+        #expect(item.controller.canMovePaneOut(pane), "\(item.label): its pane can be dragged out")
+        try out("one page by its pane's strip", alone: true) { away in item.controller.movePaneToNewWindow(pane, at: away) }
     }
 
     /// A kept page that wandered off its address lets that page go as a tab of its own; one ⌘Z puts it back in the
