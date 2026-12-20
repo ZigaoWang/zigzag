@@ -579,6 +579,45 @@ struct WholeScreenLayoutTests {
         tab.isInPageFullScreen = false
         #expect(window.keepsFullScreen(on: esc))
     }
+
+    /// A real Esc through the window, to a page that uses it and to one that doesn't: neither leaves full screen (#1013).
+    @Test func escThroughTheWindowNeverLeavesFullScreen() async throws {
+        let server = try LocalPageServer { _, path in
+            let script = path.hasPrefix("/uses")
+                ? "addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); window.heard = (window.heard || 0) + 1 } })"
+                : "addEventListener('keydown', e => { if (e.key === 'Escape') window.heard = (window.heard || 0) + 1 })"
+            return .html("<title>Page</title><body><input id=f><script>\(script)</script>")
+        }
+        defer { server.stop() }
+        let address = try await server.start()
+        let controller = WindowManager.shared.newWindow(url: address.appendingPathComponent("uses"), showCommandBar: false, placement: .behind)
+        defer { controller.window?.close(); WindowManager.shared.forgetClosedForTesting() }
+        let tab = try #require(controller.tabManager.selectedTab)
+        for _ in 0..<750 where tab.webView == nil || tab.webView?.isLoading == true || tab.webView?.url == nil {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        let window = try #require(controller.window as? BrowserWindow)
+        let webView = try #require(tab.webView)
+        window.fullScreenPhase = .fullScreen
+        window.debugInFullScreen = true
+        window.makeKeyAndOrderFront(nil)
+        window.makeFirstResponder(webView)
+        for path in ["uses", "ignores"] {
+            webView.load(URLRequest(url: address.appendingPathComponent(path)))
+            for _ in 0..<750 where webView.isLoading || webView.url?.lastPathComponent != path {
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            window.makeFirstResponder(webView)
+            let esc = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                    windowNumber: window.windowNumber, context: nil, characters: "\u{1b}",
+                                                    charactersIgnoringModifiers: "\u{1b}", isARepeat: false, keyCode: 53))
+            window.sendEvent(esc)
+            try await Task.sleep(for: .milliseconds(500))
+            #expect(window.debugAppKitCancels == 0, "\(path)")
+            #expect(window.fullScreenPhase == .fullScreen, "\(path)")
+            #expect(try await webView.evaluateJavaScript("window.heard || 0") as? Int == 1, "\(path): the page heard it")
+        }
+    }
 }
 
 /// The bar that comes down over a page with The Whole Screen, and what else may sit over a page in full screen.

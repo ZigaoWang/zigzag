@@ -276,9 +276,13 @@ final class BrowserWindow: NSWindow {
     /// Tests: stands in for macOS full screen, which a test window never enters.
     var debugInFullScreen: Bool?
 
+    /// Tests: how many Esc presses reached AppKit's own handling, which leaves full screen.
+    private(set) var debugAppKitCancels = 0
+
     /// Plain Esc in macOS full screen with no page filling itself stays with the page, as in Safari and Chrome (#942).
     override func cancelOperation(_ sender: Any?) {
         if keepsFullScreen(on: NSApp.currentEvent) { return }
+        debugAppKitCancels += 1
         super.cancelOperation(sender)
     }
 
