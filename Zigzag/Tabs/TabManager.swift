@@ -2910,7 +2910,8 @@ final class TabManager {
     /// Whether the tabs `done` placed are still where it left them.
     func isUnchanged(since done: Arrangement) -> Bool { done.matches(arrangement) }
 
-    /// Puts the tabs back as `target` had them, undoing `done`: tabs `done` made are closed, ones opened since stay.
+    /// Puts the tabs back as `target` had them, undoing `done`: tabs `done` made are closed, kept pages it closed open
+    /// again at the page they were on, and tabs opened since stay.
     func restore(_ target: Arrangement, undoing done: Arrangement) {
         let now = arrangement
         for (id, tab) in now.tabs where target.tabs[id] == nil && done.tabs[id] != nil {
@@ -2945,6 +2946,11 @@ final class TabManager {
         selectedBySpace = selectedBySpace.filter { tab(with: $0.value) != nil }
         structureChanged()
         selectionChanged()
+        // A kept page the change closed (Remove from Favorites, Remove Pinned Pages), kept again now: open as it was.
+        let front = target.selected[currentSpaceID]
+        for (bookmark, id) in target.pinned where done.tabs[id] == nil && bookmarkTabs[bookmark] == nil && Library.shared.bookmark(bookmark) != nil {
+            reopenClosedTab(id, select: id == front)
+        }
     }
 
     // MARK: Nesting

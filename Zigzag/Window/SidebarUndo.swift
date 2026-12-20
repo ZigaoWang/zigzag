@@ -84,8 +84,10 @@ extension BrowserWindowController {
             guard controller.libraryUnchanged(since: after.library), controller.tabsUnchanged(since: after.tabs) else { return }
             Library.shared.restore(before.library)
             controller.tabManager.restore(before.tabs, undoing: after.tabs)
+            // As ⌘Z left things: a page it opened again is a new tab.
+            let restored = (library: Library.shared.snapshot, tabs: controller.tabManager.arrangement)
             controller.sidebarUndo.registerUndo(withTarget: controller) { controller in
-                guard controller.libraryUnchanged(since: before.library), controller.tabsUnchanged(since: before.tabs) else { return }
+                guard controller.libraryUnchanged(since: restored.library), controller.tabsUnchanged(since: restored.tabs) else { return }
                 controller.pageChange(name, change)
             }
             controller.sidebarUndo.setActionName(name)
@@ -101,8 +103,9 @@ extension BrowserWindowController {
             guard !movedTabs || controller.tabsUnchanged(since: after.tabs) else { return }
             Library.shared.putBack(before.library, removedBy: after.library)
             if movedTabs { controller.tabManager.restore(before.tabs, undoing: after.tabs) }
+            let restored = controller.tabManager.arrangement
             controller.sidebarUndo.registerUndo(withTarget: controller) { controller in
-                guard !movedTabs || controller.tabsUnchanged(since: before.tabs) else { return }
+                guard !movedTabs || controller.tabsUnchanged(since: restored) else { return }
                 controller.pageChange(name, puttingBack: true, change)
             }
             controller.sidebarUndo.setActionName(name)
