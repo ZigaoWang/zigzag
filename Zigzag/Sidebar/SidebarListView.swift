@@ -2366,7 +2366,7 @@ final class SidebarListView: NSView {
                     // The edge panel previews the part under the pointer, including an unloaded pinned page.
                     guard let window = row.window else { return }
                     let point = row.convert(window.mouseLocationOutsideOfEventStream, from: nil)
-                    let subject = row.bounds.contains(point) ? row.hoverSubject(at: point) : (row.tab, nil)
+                    let subject = row.bounds.contains(point) ? row.hoverSubject(at: point) : (tab: row.tab, bookmark: nil)
                     self.delegate?.listHover(subject.tab, row: row, bookmark: subject.bookmark)
                 } else {
                     var bookmark: Bookmark?
