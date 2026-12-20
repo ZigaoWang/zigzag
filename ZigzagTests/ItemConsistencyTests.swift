@@ -155,6 +155,48 @@ import Testing
 
         var isKept: Bool { sitting.place != .tabs }
 
+        /// The page of the item under a point of its view (the view's own coordinates), by the part it's on.
+        func page(at point: NSPoint, in view: NSView) -> TabManager.RowPage? {
+            if let tile = view as? FavoriteTile { return tile.page(at: point).map { .pinned($0.id) } }
+            guard let row = view as? TabRowView else { return nil }
+            if case .pinned(let lead) = pages[0] {
+                let ids = Library.shared.pinnedSplit(containing: lead)?.ids ?? [lead]
+                let part = row.half(at: point)
+                return ids.indices.contains(part) ? .pinned(ids[part]) : nil
+            }
+            return row.page(at: point).map { .tab($0.id) }
+        }
+
+        /// The item's view and a point of it (in the window) on `page`'s part.
+        func point(on page: TabManager.RowPage) throws -> (view: InteractiveView, point: NSPoint) {
+            let view = try view()
+            view.layoutSubtreeIfNeeded()
+            for y in stride(from: 0.125, to: 1, by: 0.125) {
+                for x in stride(from: 0.125, to: 1, by: 0.125) {
+                    let point = NSPoint(x: view.bounds.width * x, y: view.bounds.height * y)
+                    if self.page(at: point, in: view) == page { return (view, view.convert(point, to: nil)) }
+                }
+            }
+            throw PartMissing(label: label)
+        }
+        struct PartMissing: Error { let label: String }
+
+        /// Presses the view at a point (⌥ held or not) and picks it up as a finger that moved does: the view's own
+        /// drag, carried by the finger returned.
+        func carry(from start: (view: InteractiveView, point: NSPoint), option: Bool = false) throws -> TouchCarry {
+            let window = try #require(controller.window)
+            let down = try #require(NSEvent.mouseEvent(with: .leftMouseDown, location: start.point, modifierFlags: option ? [.option] : [],
+                                                       timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
+                                                       eventNumber: 0, clickCount: 1, pressure: 1))
+            let finger = TouchCarry()
+            TouchCarry.starting = finger
+            defer { TouchCarry.starting = nil }
+            #expect(start.view.onDragStart?(down) == true, "\(label): it's picked up")
+            #expect(finger.isAttached, "\(label): the finger carries it")
+            finger.move(to: start.point)
+            return finger
+        }
+
         func menu(_ page: TabManager.RowPage) -> NSMenu { SidebarMenus.itemMenu(for: page, controller: controller) }
 
         func run(_ title: String, in menu: NSMenu) throws {
@@ -398,22 +440,81 @@ import Testing
         }
     }
 
-    /// One page out from its menu: of three or four it leaves and the rest close up; of two the split ends; either
-    /// way every page stays where it's kept.
+    /// One page out of its split or group, every way: from its menu it stays where it's kept, on its own; ⌥-dragged
+    /// by its part of the row or tile, or dragged by its pane's strip, it goes where it's let go, alone in a gap or
+    /// into the item whose middle it's dropped on. The rest close up and stay together where they are (of two, the
+    /// split ends), and each is one ⌘Z.
     private func pullOut(_ item: Item) throws {
-        let last = item.pages[item.count - 1]
+        let last = item.pages[item.count - 1], address = item.addresses[item.count - 1]
         guard item.count > 1 else {
             #expect(!item.manager.abilities(of: last).contains(.separate) && !item.manager.abilities(of: last).contains(.leaveSplit))
+            #expect(!item.controller.canPullOut(last), "\(item.label): nothing to pull it out of")
             return
         }
         let place = try item.now().place
+        func restStays(_ how: String) throws {
+            let rest = try item.now()
+            #expect(rest.pages == Array(item.addresses.dropLast()) && rest.place == place, "\(item.label), \(how): the rest stay together where they were")
+        }
         try item.undoing("pulling a page out") {
             try item.run(item.count > 2 ? "Remove from Split View" : "Separate Tabs", in: item.menu(last))
         } then: {
-            let rest = try item.now()
-            #expect(rest.pages == Array(item.addresses.dropLast()) && rest.place == place, "\(item.label): the rest stay together")
-            let out = try #require(item.base.item(of: try item.page(item.addresses[item.count - 1]), in: item.controller, item.space))
-            #expect(out.pages == [item.addresses[item.count - 1]] && out.place == place, "\(item.label): the page is on its own, where it was")
+            try restStays("from the menu")
+            let out = try #require(item.base.item(of: try item.page(address), in: item.controller, item.space))
+            #expect(out.pages == [address] && out.place == place, "\(item.label): the page is on its own, where it was")
+        }
+
+        // ⌥-dragged by its part into the gap under a tab: a tab of its own there.
+        let other = try item.tab("o")
+        let otherURL = try #require(other.url)
+        func otherRow() throws -> NSView { try #require(item.controller.sidebar.list.tabRow(other.id), "\(item.label): the other tab's row") }
+        item.show()
+        var finger = try item.carry(from: try item.point(on: last), option: true)
+        var row = try otherRow()
+        finger.move(to: row.convert(NSPoint(x: row.bounds.midX, y: row.isFlipped ? row.bounds.maxY - 1 : 1), to: nil))
+        #expect(item.controller.sidebar.list.lineScreenRect != nil, "\(item.label): the line shows the gap")
+        try item.undoing("pulling a page out by its part") {
+            finger.release(at: row.convert(NSPoint(x: row.bounds.midX, y: row.isFlipped ? row.bounds.maxY - 1 : 1), to: nil))
+        } then: {
+            try restStays("by its part")
+            let out = try #require(item.base.item(of: try item.page(address), in: item.controller, item.space))
+            #expect(out.pages == [address] && out.place == .tabs, "\(item.label): the page is a tab on its own")
+            let tabs = item.manager.tabs(in: item.space).filter { $0.bookmarkID == nil }.compactMap(\.url)
+            #expect(tabs.firstIndex(of: address) == tabs.firstIndex(of: otherURL).map { $0 + 1 }, "\(item.label): in the gap it was let go in")
+        }
+
+        // ⌥-dragged onto the tab's middle: it joins it.
+        item.show()
+        finger = try item.carry(from: try item.point(on: last), option: true)
+        row = try otherRow()
+        let middle = row.convert(NSPoint(x: row.bounds.midX, y: row.bounds.midY), to: nil)
+        finger.move(to: middle)
+        #expect((row as? TabRowView)?.splitDropSide != nil && item.controller.sidebar.list.lineScreenRect == nil, "\(item.label): the tab's row lights a half")
+        try item.undoing("pulling a page onto another") {
+            finger.release(at: middle)
+        } then: {
+            try restStays("onto another's middle")
+            let joined = try #require(item.base.item(of: .tab(other.id), in: item.controller, item.space))
+            #expect(Set(joined.pages) == [otherURL, address] && joined.place == .tabs, "\(item.label): the page joins the tab")
+        }
+
+        // Without ⌥ the same press carries the item whole, and Esc puts it down unchanged.
+        item.show()
+        finger = try item.carry(from: try item.point(on: last))
+        finger.cancel()
+        let whole = try item.now()
+        #expect(whole.pages == item.addresses && whole.place == place, "\(item.label): a plain drag carries it whole")
+
+        // By its pane's strip, on screen: a tab at the top of the list.
+        _ = try select(item)
+        let pane = try #require(item.manager.liveTab(of: last), "\(item.label): on screen")
+        #expect(item.controller.canMovePane(pane, toListOf: item.controller), "\(item.label): its pane can be dragged out")
+        try item.undoing("pulling a pane out", tabs: false) {
+            item.controller.movePaneToList(pane, of: item.controller, at: (.tabs, 0, nil))
+        } then: {
+            try restStays("by its pane")
+            let out = try #require(item.base.item(of: try item.page(address), in: item.controller, item.space))
+            #expect(out.pages == [address] && out.place == .tabs, "\(item.label): the pane's page is a tab on its own")
         }
     }
 

@@ -785,7 +785,7 @@ import Testing
             manager.select(tabs[0])
             let menu = SidebarMenus.itemMenu(for: .pinned((try #require(Library.shared.bookmark(marks[1]))).id), controller: controller)
             #expect(menu.items.contains { $0.title == SidebarMenus.removeFromSplitTitle })
-            controller.leavePinnedGroupWithUndo(marks[1])
+            controller.leaveSplit(.pinned(marks[1]))
             let rest = try #require(Library.shared.pinnedSplit(containing: marks[0]))
             #expect(rest.ids == [marks[0], marks[2]])
             #expect(Library.shared.pinnedSplit(containing: marks[1]) == nil)
