@@ -360,7 +360,7 @@ extension BrowserWindowController {
     private func pin(_ tab: Tab, in folder: UUID?, _ at: TabManager.ItemLanding) {
         let space = at.space ?? tab.spaceID
         Tutorial.complete("pin")
-        let name = !at.alone && tabManager.pinsGroup(tab) ? String(localized: "Pin Group", comment: "Undo action name, shown in the Edit menu as Undo Pin Group.") : SavePath.saveName
+        let name = !at.alone && tabManager.pinsGroup(tab) ? Self.pinGroupUndoName : SavePath.saveName
         confirmProfileCrossing(tabManager.panes(of: tab), to: space) { [weak self] in
             self?.pageChange(name) {
                 guard let self else { return }
