@@ -5,6 +5,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 ## [Unreleased]
 
 ### Corrigido
+- Com a barra lateral pela borda da tela ativada, fechar uma aba cuja página está ao lado da barra agora dobra a página de volta, e parar numa linha cuja aba fecha não faz mais nenhuma página sair. Antes a página ficava de fora mostrando a aba fechada como adormecida. ([#1012](https://github.com/ZigaoWang/zigzag/issues/1012))
 - O pop-up do Raindrop.io não abre mais como um painel branco vazio quando o Raindrop foi adicionado antes da 1.0. Extensões adicionadas nessa época agora acessam seus servidores pelo mesmo endereço do Chrome, então servidores que só respondem à cópia do Chrome também respondem a elas. ([#1011](https://github.com/ZigaoWang/zigzag/issues/1011))
 - Os favoritos e a lista da barra lateral, e alguns painéis e folhas, agora usam a barra de rolagem fina do Zigzag em vez da padrão. ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
 

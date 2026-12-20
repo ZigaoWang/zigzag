@@ -5,6 +5,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 ## [Unreleased]
 
 ### Correzioni
+- Con la barra laterale dal bordo dello schermo attiva, chiudere una scheda la cui pagina è fuori accanto alla barra ora ripiega la pagina, e fermarsi su una riga la cui scheda si chiude non fa più uscire alcuna pagina. Prima la pagina restava fuori mostrando la scheda chiusa come inattiva. ([#1012](https://github.com/ZigaoWang/zigzag/issues/1012))
 - Il popup di Raindrop.io non si apre più come un pannello bianco vuoto quando Raindrop è stato aggiunto prima della 1.0. Le estensioni aggiunte allora ora raggiungono i loro server dallo stesso indirizzo di Chrome, quindi anche i server che rispondono solo alla copia di Chrome rispondono loro. ([#1011](https://github.com/ZigaoWang/zigzag/issues/1011))
 - I preferiti e l’elenco della barra laterale, e alcuni pannelli e finestre, ora usano la barra di scorrimento sottile di Zigzag invece di quella standard. ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
 

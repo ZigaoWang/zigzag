@@ -5,6 +5,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 ## [Unreleased]
 
 ### Correcciones
+- Con la barra lateral desde el borde de la pantalla activada, al cerrar una pestaña cuya página está junto a la barra, la página se pliega de nuevo, y detenerse en una fila cuya pestaña se cierra ya no saca ninguna página. Antes la página se quedaba fuera mostrando la pestaña cerrada como dormida. ([#1012](https://github.com/ZigaoWang/zigzag/issues/1012))
 - La ventana emergente de Raindrop.io ya no se abre como un panel blanco vacío cuando Raindrop se añadió antes de la 1.0. Las extensiones añadidas entonces ahora llegan a sus servidores desde la misma dirección que en Chrome, así que los servidores que solo responden a la copia de Chrome también les responden. ([#1011](https://github.com/ZigaoWang/zigzag/issues/1011))
 - Los favoritos y la lista de la barra lateral, y algunos paneles y hojas, ahora usan la barra de desplazamiento delgada de Zigzag en lugar de la estándar. ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
 

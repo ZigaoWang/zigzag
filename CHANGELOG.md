@@ -6,6 +6,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 ## [Unreleased]
 
 ### Fixed
+- With Sidebar from the screen edge on, closing a tab whose page is out beside the sidebar now folds the page away, and a rest on a row whose tab closes no longer brings a page out. Before, the page stayed out showing the closed tab as asleep. ([#1012](https://github.com/ZigaoWang/zigzag/issues/1012))
 - Raindrop.io's popup no longer opens as an empty white panel when Raindrop was added before 1.0. Extensions added back then now reach their servers from the same address as in Chrome, so servers that answer only the Chrome copy answer them too. ([#1011](https://github.com/ZigaoWang/zigzag/issues/1011))
 - The sidebar's favorites and list, and a few panels and sheets, now use Zigzag's slim scroll bar instead of the standard one. ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
 

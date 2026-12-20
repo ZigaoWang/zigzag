@@ -5,6 +5,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 ## [Unreleased]
 
 ### 수정 사항
+- 화면 가장자리에서 나오는 사이드바를 켠 상태에서, 사이드바 옆에 나와 있는 페이지의 탭을 닫으면 이제 페이지가 접힙니다. 탭이 닫히는 행에 머물러도 더 이상 페이지가 나오지 않습니다. 이전에는 닫힌 탭이 잠자는 상태로 표시된 채 남아 있었습니다. ([#1012](https://github.com/ZigaoWang/zigzag/issues/1012))
 - 1.0 이전에 추가한 Raindrop.io의 팝업이 더 이상 빈 흰색 패널로 열리지 않습니다. 그때 추가한 확장 프로그램은 이제 Chrome과 같은 주소에서 서버에 접속하므로, Chrome 버전에만 응답하는 서버도 응답합니다. ([#1011](https://github.com/ZigaoWang/zigzag/issues/1011))
 - 사이드바의 즐겨찾기와 목록, 그리고 일부 패널과 시트에서 표준 스크롤 막대 대신 Zigzag의 얇은 스크롤 막대를 사용합니다. ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
 
