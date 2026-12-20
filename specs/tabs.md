@@ -683,6 +683,7 @@
   Test: TouchMovesTests.liftingOffTheMenuLeavesItOpen
 - Touch and hold a row, then move away from its menu, or before it shows → the row is picked up and drags as with the mouse.
   Test: TouchMovesTests.movingAwayFromTheMenuPicksItUp
+  Test: TouchMovesTests.aHeldRowsMenuStaysOutOfTheWayOfADrag
 - Touch and hold a row, a favorite or a space's dot for about a third of a second → it lifts under the finger at once; move a few points → it's picked up and drags, and its menu doesn't open in the way.
   Test: TouchMovesTests.aHeldRowLiftsAndAMovingFingerKeepsTheMenuAway
 - Touch and hold a row and keep still a moment after it lifts → its menu opens; let go → the row settles back.
