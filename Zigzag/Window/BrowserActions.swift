@@ -494,17 +494,17 @@ extension BrowserWindowController: NSMenuItemValidation {
         if let tab = selectedTab { toggleZoom(tab) }
     }
 
-    /// Next Tab in Pane (⌃⌘]): the next plain tab in the sidebar takes the place of the pane you're in (#932).
+    /// Next Tab in Pane (⌃⌘]): the next page in the sidebar, kept where the pane's is, takes the place of the pane
+    /// you're in (#932).
     @objc func showNextTabInPane(_ sender: Any?) { stepPane(by: 1) }
     @objc func showPreviousTabInPane(_ sender: Any?) { stepPane(by: -1) }
 
-    /// The page in the pane you're in goes back to its row as a tab, as when a drop takes its place; ⌘Z puts it back.
+    /// The page in the pane you're in goes back to its own row or tile, as when a drop takes its place: behind the
+    /// split, so the next step goes on down the list. ⌘Z puts it back.
     func stepPane(by offset: Int) {
         guard let pane = selectedTab, let next = tabManager.paneStep(from: pane, by: offset),
               let drop = tabManager.replacing(pane) else { return }
-        pageChange(String(localized: "Split View", comment: "Undo action name, shown in the Edit menu as Undo Split View.")) { [tabManager] in
-            tabManager.tile(next, beside: pane, drop)
-        }
+        dropOnMiddle(next, onto: .tab(pane.id), at: .area(drop), aside: offset > 0)
     }
 
     /// View › Developer: Settings › Developer › Tools above the page, the bar over a page in Developer Mode (#405).
@@ -518,16 +518,9 @@ extension BrowserWindowController: NSMenuItemValidation {
     /// New Split View (⌃⇧=, #931): the new tab bar, and what you open goes on the right of this page. Again closes it.
     @objc func newSplitView(_ sender: Any?) {
         if commandBar.isVisible && commandBar.mode == .split { commandBar.dismiss(); return }
-        guard let tab = selectedTab, canSplitBeside(tab) else { return }
+        guard let tab = selectedTab, tabManager.takesNewSplit(tab) else { return }
         root.bringTopBarDown()
         commandBar.show(mode: .split)
-    }
-
-    /// Where New Split View is offered: a page a new tab could open beside, as Open in Split View pairs them.
-    func canSplitBeside(_ tab: Tab) -> Bool {
-        guard tab.url != nil else { return false }
-        guard let id = tab.bookmarkID else { return true }
-        return !Library.shared.isFavorite(id) && Library.shared.pinnedSplit(containing: id) == nil
     }
 
     @objc func closeSplitView(_ sender: Any?) {
@@ -1059,7 +1052,7 @@ extension BrowserWindowController: NSMenuItemValidation {
             return tab != nil && findBar.hasQuery
         case #selector(stopLoading(_:)): return tab?.isLoading ?? false
         case #selector(suspendPage(_:)): return tab.map(tabManager.maySuspend) ?? false
-        case #selector(newSplitView(_:)): return (commandBar.isVisible && commandBar.mode == .split) || tab.map(canSplitBeside) == true
+        case #selector(newSplitView(_:)): return (commandBar.isVisible && commandBar.mode == .split) || tab.map(tabManager.takesNewSplit) == true
         case #selector(closeSplitView(_:)): return tab.map { tabManager.split(for: $0) != nil } ?? false
         case #selector(showNextTabInPane(_:)), #selector(showPreviousTabInPane(_:)):
             return tab.map { tabManager.paneStep(from: $0, by: 1) != nil } ?? false

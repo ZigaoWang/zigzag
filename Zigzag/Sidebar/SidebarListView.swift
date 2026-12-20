@@ -572,8 +572,11 @@ final class SidebarListView: NSView {
         let tabs = manager.tabs(in: spaceID)
         if hasPinnedRows || !tabs.isEmpty { result.append(.separator) }
         result.append(.newTab)
+        // A kept page shown as a tile has no row to carry the tab beside it: that tab keeps its own.
         let rightHalves = Self.ridingTabs(tabs: tabs.map(\.id), groups: manager.splits.map(\.ids),
-                                          pinned: Set(manager.splits.flatMap(\.ids).filter { manager.tab(with: $0)?.bookmarkID != nil }))
+                                          pinned: Set(manager.splits.flatMap(\.ids).filter { id in
+                                              manager.tab(with: id)?.bookmarkID.map { !Library.shared.isFavorite($0) && !tiled.contains($0) } ?? false
+                                          }))
         // Nested tabs are set in under the tab they're under, up to two levels. A folded tab hides the tabs under it but
         // the one you're on, as a shut folder does.
         let levels = TabTree.levels(manager.treeNodes(in: spaceID))
@@ -715,7 +718,7 @@ final class SidebarListView: NSView {
         case .header: return 0
         // A section's break less the gap the row above already leaves.
         case .separator: return Tokens.Sidebar.foldedBreak - rowGap
-        case .tab(let id): return TabRowView.iconOnlyHeight(side: side, pages: 1 + (manager?.tab(with: id).map { manager?.partners(of: $0).count ?? 0 } ?? 0))
+        case .tab(let id): return TabRowView.iconOnlyHeight(side: side, pages: 1 + (manager?.tab(with: id).map { manager?.rowMates(of: $0).count ?? 0 } ?? 0))
         case .bookmark(let id):
             let riders = Library.shared.pinnedSplit(containing: id).map { $0.left == id ? $0.riders.count : 0 } ?? 0
             let beside = riders == 0 && manager?.bookmarkTab(for: id).flatMap { manager?.partner(of: $0) } != nil ? 1 : 0
@@ -1721,7 +1724,7 @@ final class SidebarListView: NSView {
             row.pinnedBookmarkID = nil
             row.configure(tab: tab)
             // Both halves of a split show as open, and every page of a tile group.
-            let partners = manager.partners(of: tab)
+            let partners = manager.rowMates(of: tab)
             configureGroup(row, own: tab, parts: partners.map { TabRowView.Part(page: $0) },
                            partnerLeads: partners.count == 1 && manager.split(for: tab)?.left == partners.first?.id, selected: selected)
             // A split's age for Clear is its newest page's.
@@ -2103,7 +2106,7 @@ final class SidebarListView: NSView {
         switch item {
         case .tab(let id):
             let tab = manager?.tab(with: id)
-            urls = [tab?.url] + (tab.flatMap { manager?.partners(of: $0) } ?? []).map(\.url)
+            urls = [tab?.url] + (tab.flatMap { manager?.rowMates(of: $0) } ?? []).map(\.url)
         case .bookmark(let id):
             let tab = manager?.bookmarkTab(for: id)
             urls = [tab?.url, tab.flatMap { manager?.partner(of: $0) }?.url]
@@ -2468,7 +2471,7 @@ final class SidebarListView: NSView {
             switch item {
             case .tab(let id):
                 rows.append(DropRow(item: item, frame: frame, depth: rowDepth[item] ?? 0))
-                rowTabs.append([id] + (manager.tab(with: id).map { manager.partners(of: $0).map(\.id) } ?? []))
+                rowTabs.append([id] + (manager.tab(with: id).map { manager.rowMates(of: $0).map(\.id) } ?? []))
             case .tabGroup(let id):
                 rows.append(DropRow(item: item, frame: frame, depth: 0))
                 rowTabs.append(manager.tabs(inGroup: id).map(\.id))
@@ -2639,7 +2642,7 @@ final class SidebarListView: NSView {
         guard let manager else { return row }
         let rows: [[UUID]] = items.filter { !carried.contains($0) }.compactMap { item in
             switch item {
-            case .tab(let id): return [id] + (manager.tab(with: id).map { manager.partners(of: $0).map(\.id) } ?? [])
+            case .tab(let id): return [id] + (manager.tab(with: id).map { manager.rowMates(of: $0).map(\.id) } ?? [])
             // A group row stands for its tabs: just above it is before its first tab.
             case .tabGroup(let id): return manager.tabs(inGroup: id).map(\.id)
             default: return nil

@@ -589,11 +589,12 @@ enum CommandRanker {
         return c
     }
 
-    /// The tab Open in Split View puts beside this one: the last other page you were on, in this space.
+    /// The page Open in Split View puts beside this one: the last other page you were on, in this space, that comes
+    /// beside it with nothing kept changed.
     static func splitPartner(for tab: Tab, in manager: TabManager) -> Tab? {
         guard tab.url != nil, manager.split(for: tab) == nil else { return nil }
         return manager.recentTabs.first { other in
-            other !== tab && other.url != nil && other.spaceID == tab.spaceID && manager.split(for: other) == nil && manager.canSplit(tab, with: other)
+            other !== tab && other.url != nil && (other.spaceID == tab.spaceID || other.isFavorite) && manager.beside(.tab(other.id), tab, growing: false) == .pair
         }
     }
 

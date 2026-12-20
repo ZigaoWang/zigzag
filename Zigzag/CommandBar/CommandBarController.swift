@@ -1461,7 +1461,7 @@ extension CommandBarController {
         func page(_ url: URL, search: Bool = false, httpFallback: Bool = false) {
             let tab = manager.newTab(url: url, by: .you, httpFallback: httpFallback)
             tab.isSearchTab = search
-            controller.splitBeside(current, with: tab)
+            controller.openBeside(.tab(tab.id), current, growing: true)
         }
         switch kind {
         case .open(let url, let httpFallback):
@@ -1480,18 +1480,16 @@ extension CommandBarController {
         case .switchTo(let id):
             // A tab Open in Split View would offer comes over; one in another split stays there, its page opened here.
             guard let tab = manager.tab(with: id) else { return }
-            if manager.split(for: tab) == nil, manager.canSplit(current, with: tab) {
-                controller.splitBeside(current, with: tab)
+            if manager.beside(.tab(id), current, growing: true) != nil {
+                controller.openBeside(.tab(id), current, growing: true)
             } else if let url = tab.url {
                 page(url)
             }
         case .bookmark(let id):
             guard let bookmark = Library.shared.bookmark(id) else { return }
-            // As the pinned row's Open in Split View: beside a tab of its space that's on its own.
-            if current.bookmarkID == nil, manager.split(for: current) == nil, !Library.shared.isFavorite(id),
-               Library.shared.pinnedSplit(containing: id) == nil, Library.shared.spaceID(ofBookmark: id) == current.spaceID,
-               manager.bookmarkTabs[id].map({ manager.split(for: $0) == nil }) ?? true {
-                controller.splitWithUndo(current, withBookmark: bookmark)
+            // As its own Open in Split View; one in a split stays there, its page opened here.
+            if manager.beside(.pinned(id), current, growing: true) != nil {
+                controller.openBeside(.pinned(id), current, growing: true)
             } else {
                 page(bookmark.url)
             }
@@ -1528,7 +1526,7 @@ extension CommandBarController {
         case "separate": controller.closeSplitView(nil)
         case "split":
             if let tab = controller.tabManager.selectedTab, let other = CommandRanker.splitPartner(for: tab, in: controller.tabManager) {
-                controller.splitWithUndo(tab, with: other)
+                controller.openBeside(.tab(other.id), tab)
             }
         case "close-others": controller.closeOtherTabs(nil)
         case "capture": controller.capture.begin()

@@ -1364,6 +1364,14 @@ final class Library {
         return rest
     }
 
+    /// `ids` with `page` just before `block`'s pages (`before`) or just after them.
+    nonisolated static func setting(_ page: UUID, aside block: [UUID], before: Bool, in ids: [UUID]) -> [UUID] {
+        var rest = ids.filter { $0 != page }
+        guard let first = rest.firstIndex(where: block.contains), let last = rest.lastIndex(where: block.contains) else { return ids }
+        rest.insert(page, at: before ? first : last + 1)
+        return rest
+    }
+
     /// The favorites' ids with `moving` put where `anchor` is now, counted without the ones that move.
     nonisolated static func placing(_ moving: [UUID], at anchor: UUID, in ids: [UUID]) -> [UUID] {
         let at = ids.prefix { $0 != anchor }.filter { !moving.contains($0) }.count
@@ -2435,24 +2443,33 @@ final class Library {
 
     /// A page beside the kept page `targetID` (a pinned page or a favorite), or into the split or group it's in, where
     /// `drop` puts it. The page is new or kept anywhere; it ends up kept where the target is: after the target's pages
-    /// in its space and folder, or in its tile among its profile's favorites.
-    func joinKept(_ page: Bookmark, onto targetID: UUID, _ drop: TabManager.MiddleDrop) {
+    /// in its space and folder, or in its tile among its profile's favorites. A page it takes the place of stays kept
+    /// there on its own, just before the split's pages (`aside`) or just after.
+    func joinKept(_ page: Bookmark, onto targetID: UUID, _ drop: TabManager.MiddleDrop, aside before: Bool = false) {
         guard page.id != targetID, pinnedSplit(containing: page.id) == nil, !isLivePage(targetID) else { return }
         let old = pinnedSplit(containing: targetID)
         let layout: TabManager.SplitPair?
         switch drop {
-        case .pair(let onRight):
-            layout = old != nil ? nil : onRight ? TabManager.SplitPair(left: targetID, right: page.id) : TabManager.SplitPair(left: page.id, right: targetID)
+        case .pair(let onRight, let stacked):
+            var pair = onRight ? TabManager.SplitPair(left: targetID, right: page.id) : TabManager.SplitPair(left: page.id, right: targetID)
+            pair.vertical = stacked
+            layout = old != nil ? nil : pair
         case .grow(let kind):
             layout = old?.layout.adding(page.id, kind)
+        case .shown:
+            layout = nil
         }
         guard let layout else { return }
         let grown = PinnedSplit(layout: layout)
+        // The page whose place was taken.
+        let out = old?.ids.first { !layout.contains($0) }
         if isFavorite(targetID) {
             let profile = profileID(ofFavorite: targetID)
             for s in spaces.indices { removePages([page.id], at: s); tidyFolders(s) }
             favoriteSplits.removeAll { $0.contains(targetID) }
-            arrangeFavorites(Self.placing(grown.ids, at: old?.left ?? targetID, in: favorites(in: profile).map(\.id)), adding: [page], in: profile)
+            let ids = favorites(in: profile).map(\.id)
+            let order = Self.placing(grown.ids, at: old?.left ?? targetID, in: ids)
+            arrangeFavorites(out.map { Self.setting($0, aside: grown.ids, before: before, in: order) } ?? order, adding: [page], in: profile)
             favoriteSplits.append(grown)
             tidyFavorites()
             commit()
@@ -2479,9 +2496,14 @@ final class Library {
             } else {
                 spaces[s].folders?[f].bookmarkIDs.append(page.id)
             }
+            if let out, spaces[s].folders?[f].bookmarkIDs.contains(out) == false { spaces[s].folders?[f].bookmarkIDs.append(out) }
         }
-        spaces[s].pinnedSplits = (spaces[s].pinnedSplits ?? []).filter { !$0.contains(targetID) } + [grown]
+        spaces[s].pinnedSplits = (spaces[s].pinnedSplits ?? []).filter { !$0.contains(targetID) && !$0.contains(page.id) } + [grown]
         tidyFolders(s)
+        if let out {
+            let byID = Dictionary(spaces[s].bookmarks.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+            spaces[s].bookmarks = Self.setting(out, aside: grown.ids, before: before, in: spaces[s].bookmarks.map(\.id)).compactMap { byID[$0] }
+        }
         commit()
     }
 

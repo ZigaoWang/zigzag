@@ -126,22 +126,30 @@ extension BrowserWindowController {
         }
     }
 
-    /// New Split View (#931): `page` into the split of tabs `current` is in as its next page, up to four; otherwise
-    /// beside `current` as Open in Split View puts it.
-    func splitBeside(_ current: Tab, with page: Tab) {
-        guard tabManager.split(for: current) != nil, tabManager.middleDrop(.tab(page.id), onto: .tab(current.id), onRight: true) != nil else {
-            splitWithUndo(current, with: page)
-            return
+    /// `page` beside `current`, the page you're on, as `TabManager.beside` has it (Open in Split View; `growing`: New
+    /// Split View, #931). A kept page not loaded yet opens as part of the change. One ⌘Z.
+    func openBeside(_ page: TabManager.RowPage, _ current: Tab, growing: Bool = false) {
+        switch tabManager.beside(page, current, growing: growing) {
+        case .pair:
+            switch tabManager.resolved(page) {
+            case .tab(let id): if let tab = tabManager.tab(with: id) { splitWithUndo(current, with: tab) }
+            case .pinned(let id): if let mark = Library.shared.bookmark(id) { splitWithUndo(current, withBookmark: mark) }
+            }
+        case .join: dropOnMiddle(page, onto: .tab(current.id), onRight: true)
+        case nil: break
         }
-        dropOnMiddle(.tab(page.id), onto: .tab(current.id), onRight: true)
     }
 
-    /// A page dropped on the middle of another's row or tile, wherever each is kept (`TabManager.middleDrop`): the
-    /// two side by side, or the page joins the split there, kept where the target is. One ⌘Z.
     func dropOnMiddle(_ page: TabManager.RowPage, onto target: TabManager.RowPage, onRight: Bool) {
-        guard tabManager.middleDrop(page, onto: target, onRight: onRight) != nil else { return }
+        dropOnMiddle(page, onto: target, at: .half(onRight: onRight))
+    }
+
+    /// A page let go on another's row or tile, or beside it on the page area, wherever each is kept
+    /// (`TabManager.middleDrop`): the two side by side, or the page joins the split there. One ⌘Z.
+    func dropOnMiddle(_ page: TabManager.RowPage, onto target: TabManager.RowPage, at spot: TabManager.DropSpot, aside before: Bool = false) {
+        guard tabManager.middleDrop(page, onto: target, at: spot) != nil else { return }
         pageChange(String(localized: "Split View", comment: "Undo action name, shown in the Edit menu as Undo Split View.")) { [tabManager] in
-            tabManager.dropOnMiddle(page, onto: target, onRight: onRight)
+            tabManager.dropOnMiddle(page, onto: target, at: spot, aside: before)
         }
     }
 
@@ -397,13 +405,9 @@ extension BrowserWindowController {
         }
     }
 
-    /// The page beside the tab you're on; a kept page not loaded yet opens at its address.
+    /// The page beside the one you're on.
     func openInSplit(_ page: TabManager.RowPage) {
-        guard let current = tabManager.selectedTab else { return }
-        switch tabManager.resolved(page) {
-        case .tab(let id): if let tab = tabManager.tab(with: id) { splitWithUndo(current, with: tab) }
-        case .pinned(let id): if let mark = Library.shared.bookmark(id) { splitWithUndo(current, withBookmark: mark) }
-        }
+        if let current = tabManager.selectedTab { openBeside(page, current) }
     }
 
     /// The item to another space, or the whole picked set it's part of. A kept page's open page goes with it: to

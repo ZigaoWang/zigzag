@@ -5475,20 +5475,22 @@ extension BrowserWindowController: SidebarDelegate {
             root.splitDropHint.show(nil)
             return
         }
-        guard let windowPoint, canDropBeside(item), let current = shownTab ?? tabManager.selectedTab else {
+        let hint = root.splitDropHint
+        // Only where the one rule takes the page (`TabManager.middleDrop`).
+        guard let windowPoint, let page = SidebarListView.rowPage(item), let current = shownTab ?? tabManager.selectedTab,
+              let drop = hint.drop(at: windowPoint, shape: tabManager.split(for: current)?.shape, gap: root.paneGap),
+              tabManager.middleDrop(page, onto: .tab(current.id), at: .area(drop.kind)) != nil else {
             dragPageDrop = nil
-            root.splitDropHint.show(nil)
+            hint.show(nil)
             return
         }
-        root.splitDropHint.incoming = carried(item)
+        hint.incoming = carried(item)
         // The same place on the page is the same offer: the hint keeps its zone, and only the pill under the pointer
         // can move. A new place on it shows the new offer, and taps once.
-        let hint = root.splitDropHint
         hint.follow(windowPoint)
-        let drop = hint.drop(at: windowPoint, shape: tabManager.split(for: current)?.shape, gap: root.paneGap)
         guard drop != dragPageDrop else { return }
         dragPageDrop = drop
-        if let drop, drop.kind != hint.drop?.kind { Haptics.snap() }
+        if drop.kind != hint.drop?.kind { Haptics.snap() }
         hint.show(drop)
     }
 
@@ -5519,41 +5521,11 @@ extension BrowserWindowController: SidebarDelegate {
         let drop = root.splitDropHint.drop
         root.splitDropHint.show(nil)
         // The page showing, which after a space flip mid-drag isn't that space's selected tab.
-        guard let drop, canDropBeside(item), let current = shownTab ?? tabManager.selectedTab else { return false }
+        guard let drop, let page = SidebarListView.rowPage(item), let current = shownTab ?? tabManager.selectedTab,
+              tabManager.middleDrop(page, onto: .tab(current.id), at: .area(drop.kind)) != nil else { return false }
         // A pinned page not loaded yet opens as part of the change, so ⌘Z puts it back unloaded.
-        pageChange(String(localized: "Split View", comment: "Undo action name, shown in the Edit menu as Undo Split View.")) { [weak self] in
-            guard let self else { return }
-            let tab: Tab? = switch item {
-            case .tab(let id): tabManager.tab(with: id)
-            case .bookmark(let id): Library.shared.bookmark(id).map(tabManager.pageTab(for:))
-            default: nil
-            }
-            guard let tab else { return }
-            // Beside a page alone the two make a split, as they always did; into a split or a group, it's tiled in.
-            if tabManager.split(for: current) == nil, case .place(let region, _) = drop.kind {
-                splitWithUndo(current, with: tab, otherOnRight: region == .right || region == .bottom, vertical: !region.isColumn)
-            } else {
-                tabManager.tile(tab, beside: current, drop.kind)
-            }
-        }
+        dropOnMiddle(page, onto: .tab(current.id), at: .area(drop.kind))
         return true
-    }
-
-    /// Another tab, or a pinned page beside a tab, opens beside the page you're on; neither may already be half of a
-    /// split. Into a split of two tabs or a tile group of three, another tab of its own (`TabManager.canTile`).
-    private func canDropBeside(_ item: SidebarItem) -> Bool {
-        guard let current = shownTab ?? tabManager.selectedTab else { return false }
-        switch item {
-        case .tab(let id):
-            guard let tab = tabManager.tab(with: id) else { return false }
-            return tabManager.canTile(tab, beside: current)
-        case .bookmark(let id):
-            // Not loaded yet, it opens at its pinned address.
-            guard current.bookmarkID == nil else { return false }
-            return TabManager.canSplit(tabManager.splitSide(ofBookmark: id), onto: tabManager.splitSide(of: current))
-        default:
-            return false
-        }
     }
 
     func listMoveToWindow(_ tabs: [Tab], controller: BrowserWindowController, index: Int) -> Bool {
