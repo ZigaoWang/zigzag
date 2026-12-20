@@ -781,11 +781,17 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         }
     }
 
+    #if DEBUG
+    var debugDropFrame: NSRect { dropHalf.frame }
+    #endif
+
     private func layoutDropHalf() {
         let inset = Tokens.Metric.dropInset
-        let width = bounds.width / 2 - inset
-        let x = splitDropSide == 0 ? inset : bounds.midX
-        Tokens.Motion.withoutAnimation { dropHalf.frame = NSRect(x: x, y: inset, width: width, height: bounds.height - inset * 2) }
+        // With the icons alone the pages stack (#737), so the part a drop takes is the upper or the lower one.
+        let frame = iconOnly
+            ? NSRect(x: inset, y: splitDropSide == 0 ? inset : bounds.midY, width: bounds.width - inset * 2, height: bounds.height / 2 - inset)
+            : NSRect(x: splitDropSide == 0 ? inset : bounds.midX, y: inset, width: bounds.width / 2 - inset, height: bounds.height - inset * 2)
+        Tokens.Motion.withoutAnimation { dropHalf.frame = frame }
     }
 
     override init(frame: NSRect) {

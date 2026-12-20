@@ -2924,13 +2924,19 @@ final class SidebarListView: NSView {
         return [true, false].contains { manager.middleDrop(page, onto: onto, at: .half(onRight: $0), leaving: leaving) != nil }
     }
 
+    /// Which side of a row's middle a point is on: its right half, or with the icons alone (#737), where a row's
+    /// pages stack, its lower one.
+    private func isAfter(_ point: NSPoint, in frame: NSRect) -> Bool {
+        iconOnly ? point.y > frame.midY : point.x > frame.midX
+    }
+
     /// The row whose middle band the pointer is on: most of a row's height, so it's easy to hit and holds still. Its
     /// top and bottom bands are for reordering. A tab row's middle comes from the resolved drop; a pinned page's is read
     /// here, since the pinned resolver only takes folder rows whole.
     private func splitTarget(pointer: NSPoint, dragging item: SidebarItem, drop: SidebarDrop?) -> SplitDrop? {
         if case .onto(.tab(let id))? = drop?.place, let frame = shownFrames[.tab(id)],
            drag?.carried.contains(.tab(id)) != true, canSplit(item, onto: .tab(id)) {
-            return SplitDrop(id: id, onRight: pointer.x > frame.midX)
+            return SplitDrop(id: id, onRight: isAfter(pointer, in: frame))
         }
         for (candidate, view) in rows {
             guard case .bookmark(let id) = candidate, view is TabRowView else { continue }
@@ -2940,7 +2946,7 @@ final class SidebarListView: NSView {
             guard drag?.pinnable != false else { continue }
             guard view.frame.contains(pointer), RowBand.band(of: pointer, in: view.frame) == .onto else { continue }
             guard canSplit(item, onto: candidate) else { continue }
-            return SplitDrop(id: id, onRight: pointer.x > view.frame.midX)
+            return SplitDrop(id: id, onRight: isAfter(pointer, in: view.frame))
         }
         return nil
     }
@@ -2951,7 +2957,7 @@ final class SidebarListView: NSView {
         for (candidate, view) in rows where view is TabRowView && !view.isHidden {
             guard let target = Self.rowPage(candidate), let frame = shownFrames[candidate], frame.contains(point),
                   RowBand.band(of: point, in: frame) == .onto, canSplit(page.sidebarItem, onto: candidate, leaving: leaving) else { continue }
-            return SplitDrop(id: target.id, onRight: point.x > frame.midX)
+            return SplitDrop(id: target.id, onRight: isAfter(point, in: frame))
         }
         return nil
     }
@@ -4142,6 +4148,8 @@ final class SidebarListView: NSView {
     var debugEdgeScrolling: Bool { edgeScroller?.isRunning ?? false }
 
     func debugDragDropIndex() -> Int? { drag?.drop?.index }
+    /// The row's middle the drag rests on and the side it would take, before the offer lights.
+    var debugSplitCandidate: SplitDrop? { splitCandidate }
     func debugDragSection() -> String? {
         drag?.targetSection.map { $0 == .bookmarks ? "bookmarks" : "tabs" }
     }

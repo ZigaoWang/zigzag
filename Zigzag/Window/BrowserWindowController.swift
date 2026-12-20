@@ -433,13 +433,6 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             }
         }
         sidebar.favorites.onOpen = { [weak self] favorite in self?.openKept(favorite) }
-        // A split favorite unloads both its pages, as its Unload Pages does.
-        sidebar.favorites.onClose = { [weak self] favorite in
-            guard let self else { return }
-            let ids = Library.shared.pinnedSplit(containing: favorite.id).map(\.ids) ?? [favorite.id]
-            let pages = ids.compactMap(self.tabManager.bookmarkTab(for:))
-            if !pages.isEmpty { self.closeManyWithUndo(pages) }
-        }
         sidebar.favorites.onMenu = { [weak self] favorite in
             guard let self else { return nil }
             return SidebarMenus.itemMenu(for: .pinned(favorite.id), controller: self)
@@ -5841,7 +5834,7 @@ extension BrowserWindowController {
     }
 
     /// A grid of tiles asks the one rule whether a middle takes the page carried, and hands the drop to it. A
-    /// middle-click unloads the page under it, as on a row.
+    /// page's × or a middle-click on its part unloads that page alone, as on a row.
     fileprivate func wireMiddleDrops(_ grid: FavoritesView) {
         grid.onClosePage = { [weak self] page in
             guard let self, let live = self.tabManager.bookmarkTab(for: page.id) else { return }
@@ -5854,11 +5847,10 @@ extension BrowserWindowController {
         grid.onJoin = { [weak self] page, target, onRight in self?.dropOnMiddle(.pinned(page.id), onto: .pinned(target), onRight: onRight) }
     }
 
-    /// A tile does what its row does: click, ×, right-click and drag.
+    /// A tile does what its row does: click, right-click and drag.
     fileprivate func wirePinnedTiles() {
         let grid = sidebar.pinnedTiles
         grid.onOpen = { [weak self] page in self?.listOpenBookmark(page) }
-        grid.onClose = { [weak self] page in self?.unloadPinnedTile(page.id) }
         grid.onMenu = { [weak self] page in self?.listMenu(for: .bookmark(page.id)) }
         grid.onReorder = { [weak self] page, slot in
             self?.move(.pinned(page.id), to: .pinned, at: TabManager.ItemLanding(index: slot, asTile: true))
@@ -5882,14 +5874,6 @@ extension BrowserWindowController {
                 self.numberHints?.placesChanged()
             }
         }
-    }
-
-    /// Its pages unload, the one you're on last; it stays pinned.
-    private func unloadPinnedTile(_ id: UUID) {
-        let ids = Library.shared.pinnedSplit(containing: id)?.ids ?? [id]
-        let selected = tabManager.selectedTab
-        let pages = ids.compactMap(tabManager.bookmarkTab(for:)).sorted { $1 === selected && $0 !== selected }
-        for page in pages { listClose(page) }
     }
 
     /// Where a tile's slot among the tiles is in the space's pinned pages, without what's carried.

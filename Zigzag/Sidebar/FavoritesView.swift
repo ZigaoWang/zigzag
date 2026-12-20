@@ -4,9 +4,7 @@ import AppKit
 final class FavoritesView: NSView {
     var onOpen: ((Bookmark) -> Void)?
     var onMenu: ((Bookmark) -> NSMenu?)?
-    /// The × on an open favorite: unloads its page, the favorite stays.
-    var onClose: ((Bookmark) -> Void)?
-    /// A middle-click on a page of a tile: unloads that page alone.
+    /// A page's × on its part of a tile, or a middle-click there: unloads that page alone; it stays kept.
     var onClosePage: ((Bookmark) -> Void)?
     /// The page of the tile under the pointer, the part of a split or group one; nil when the pointer leaves a tile.
     var onHoverPage: ((Bookmark?, NSView) -> Void)?
@@ -142,11 +140,11 @@ final class FavoritesView: NSView {
         let middle = tiles.first { tile in
             guard tile !== moving, let carried, let id = tile.bookmark?.id,
                   tile.frame.insetBy(dx: tile.frame.width * 0.2, dy: tile.frame.height * 0.2).contains(point) else { return false }
-            return canJoin?(carried, id, point.x > tile.frame.midX) ?? false
+            return canJoin?(carried, id, isAfter(point, in: tile.frame)) ?? false
         }
         let next: DropRegion
         if let middle, let id = middle.bookmark?.id {
-            next = .tile(id, onRight: point.x > middle.frame.midX)
+            next = .tile(id, onRight: isAfter(point, in: middle.frame))
         } else {
             next = .gap(gap(at: point))
         }
@@ -171,6 +169,11 @@ final class FavoritesView: NSView {
             return
         }
         placeBar(at: index)
+    }
+
+    /// Which side of a tile's middle a point is on: its right half, or folded, where the pages stack, its lower one.
+    private func isAfter(_ point: NSPoint, in frame: NSRect) -> Bool {
+        foldedSide == nil ? point.x > frame.midX : point.y > frame.midY
     }
 
     /// The slot the pointer is over between tiles: the row at its height, and the tiles in it it's past.
@@ -247,6 +250,7 @@ final class FavoritesView: NSView {
     var foldedSide: CGFloat? {
         didSet {
             guard foldedSide != oldValue else { return }
+            for tile in tiles + [dropTile] { tile.stacks = foldedSide != nil }
             relayout(gliding: false)
             onHeightChange?()
         }
@@ -337,6 +341,11 @@ final class FavoritesView: NSView {
     /// How tall the grid is at a width: its rows of tiles and the gaps between them.
     func preferredHeight(for width: CGFloat) -> CGFloat {
         guard tileCount > 0 else { return 0 }
+        // Folded: a square for each page of each tile, one above the other.
+        if let side = foldedSide {
+            let squares = tiles.reduce(0) { $0 + $1.pageCount } + (tileCount - tiles.count)
+            return CGFloat(squares) * side + CGFloat(tileCount - 1) * rowGap
+        }
         let columns = columnCount(for: width, count: tileCount)
         let rows = (tileCount + columns - 1) / columns
         return CGFloat(rows) * rowHeight + CGFloat(rows - 1) * rowGap
@@ -363,6 +372,7 @@ final class FavoritesView: NSView {
             tiles = favorites.map { favorite, partners in
                 if let tile = kept[[favorite.id] + partners.map(\.id)] { return tile }
                 let tile = FavoriteTile(bookmark: favorite, partners: partners)
+                tile.stacks = foldedSide != nil
                 // Each reads the tile's favorite when it happens, never the one it was made with.
                 tile.onClick = { [weak self, weak tile] event in
                     guard let self, let tile, let favorite = tile.bookmark else { return }
@@ -373,7 +383,7 @@ final class FavoritesView: NSView {
                     guard let tile, let favorite = tile.bookmark else { return nil }
                     return self?.onMenu?(tile.page(at: tile.convert(event.locationInWindow, from: nil)) ?? favorite)
                 }
-                tile.onClose = { [weak self, weak tile] in if let favorite = tile?.bookmark { self?.onClose?(favorite) } }
+                tile.onClose = { [weak self, weak tile] in if let page = tile?.closingPage { self?.onClosePage?(page) } }
                 tile.onMiddleClick = { [weak self, weak tile] in
                     guard let tile, let favorite = tile.bookmark else { return }
                     self?.onClosePage?(tile.pageUnderPointer ?? favorite)
@@ -571,10 +581,14 @@ final class FavoritesView: NSView {
         // favorite is never wider than two would be: half the row, not a long bar around a small icon.
         let columns = foldedSide == nil ? max(2, min(Self.columns(for: bounds.width, count: all.count), all.count)) : 1
         let width = foldedSide ?? (bounds.width - gap * CGFloat(columns - 1)) / CGFloat(columns)
+        // Folded, a split's tile is as tall as its pages' squares; the next starts under it.
+        var top: CGFloat = 0
         for (i, tile) in all.enumerated() {
             let row = i / columns, column = i % columns
-            let frame = NSRect(x: (width + gap) * CGFloat(column), y: (rowHeight + rowGap) * CGFloat(row),
-                               width: width, height: rowHeight).integral
+            let height = foldedSide.map { $0 * CGFloat(tile.pageCount) } ?? rowHeight
+            let frame = NSRect(x: (width + gap) * CGFloat(column), y: foldedSide == nil ? (rowHeight + rowGap) * CGFloat(row) : top,
+                               width: width, height: height).integral
+            top += height + rowGap
             if glides, tile !== dropTile, tile.frame.width > 0 {
                 // A row gaining or losing a column: the tiles change width as they move, on the render server.
                 Tokens.Motion.glide(tile, to: frame, resizes: true)
@@ -651,22 +665,70 @@ final class FavoriteTile: InteractiveView {
     var iconImage: NSImage? { icon.image }
     var partnerIconImages: [NSImage?] { Array(pageIcons.dropFirst().prefix(partners.count).map(\.image)) }
 
+    /// In the sidebar folded to icons (#737): a square for each page, one above the other in the group's order, a
+    /// hairline between, as a folded row stacks them.
+    var stacks = false { didSet { if oldValue != stacks { needsLayout = true } } }
+    /// How many pages the tile shows.
+    var pageCount: Int { 1 + partners.count }
+    /// The hairlines between a stacked tile's squares.
+    private var stackLines: [ColorView] = []
+
     /// The page a click at `point` opens: the part of the tile it's in, as the pages share the page area; the first
     /// page for a favorite of one.
     func page(at point: NSPoint) -> Bookmark? {
-        guard let bookmark, !partners.isEmpty else { return bookmark }
-        let pages = [bookmark] + partners
-        if let regions, regions.count == pages.count {
-            let column = point.x > bounds.midX ? 1 : 0
+        guard let bookmark else { return nil }
+        let pages = [bookmark] + partners, part = self.part(at: point)
+        return pages.indices.contains(part) ? pages[part] : bookmark
+    }
+
+    /// Which page's part of the tile a point is in, in the pages' order.
+    private func part(at point: NSPoint) -> Int {
+        guard !partners.isEmpty else { return 0 }
+        if stacks {
+            let down = isFlipped ? point.y : bounds.height - point.y
+            return min(partners.count, max(0, Int(down / max(1, bounds.height / CGFloat(pageCount)))))
+        }
+        let column = point.x > bounds.midX ? 1 : 0
+        if let regions, regions.count == pageCount {
             let row = (point.y > bounds.midY) == isFlipped ? 1 : 0
             let cell: UInt8 = 1 << (row * 2 + column)
-            return regions.firstIndex { $0.cells & cell != 0 }.map { pages[$0] } ?? bookmark
+            return regions.firstIndex { $0.cells & cell != 0 } ?? 0
         }
-        return point.x > bounds.midX ? partners[0] : bookmark
+        return column
+    }
+
+    /// The quarters of the tile a page's part covers (`TileRegion.cells`): all four for a favorite of one, a half
+    /// each for a split.
+    private func cells(ofPart part: Int) -> UInt8 {
+        guard !partners.isEmpty else { return 0b1111 }
+        if let regions, regions.count == pageCount, regions.indices.contains(part) { return regions[part].cells }
+        return part == 0 ? 0b0101 : 0b1010
+    }
+
+    /// A stacked tile's square for a page.
+    private func square(ofPart part: Int) -> NSRect {
+        let side = bounds.height / CGFloat(pageCount)
+        return NSRect(x: 0, y: isFlipped ? side * CGFloat(part) : bounds.height - side * CGFloat(part + 1), width: bounds.width, height: side)
+    }
+
+    /// The page the × is for: the part under the pointer, or the one tapped.
+    private var closingPart = 0 {
+        didSet {
+            guard oldValue != closingPart else { return }
+            needsLayout = true
+            refreshClose()
+            updateTrackingAreas()
+        }
+    }
+    var closingPage: Bookmark? {
+        guard let bookmark else { return nil }
+        let pages = [bookmark] + partners
+        return pages.indices.contains(closingPart) ? pages[closingPart] : bookmark
     }
     var onClose: (() -> Void)?
-    /// Shown under the pointer on every favorite that's open, the one you're on too, as a tab's is: a small ×
-    /// hanging on the tile's top-right corner, clear of every icon even four to a row.
+    /// Shown under the pointer on every page that's open, the one you're on too, as a tab's is: a small × for the
+    /// page whose part the pointer is on, hanging on that part's own corner of the tile, clear of every icon even
+    /// four to a row. One × per page, as a split's row has.
     private static let closeSide = Tokens.Sidebar.favoriteClose
     /// From the tile's top and right edges to the number hint: inside the tile's rounded corner, not on it.
     private static let closeInset = Tokens.Sidebar.favoriteCloseInset
@@ -687,10 +749,23 @@ final class FavoriteTile: InteractiveView {
     /// How far the × hangs past its tile's corner: nearly half of it, as far as the sidebar's edge allows.
     static let badgeOverhang = min(Tokens.Sidebar.favoriteClose / 2, Tokens.Sidebar.edge)
 
-    /// Every favorite's ×, a split's too: one for the whole tile, on its top-right corner, clear of every icon.
-    static func badgeFrame(in bounds: NSRect, flipped: Bool) -> NSRect {
+    /// A × on a corner of `bounds`: hanging past the side and the top; at the bottom, where the grid has no room
+    /// past its last row, it keeps inside the edge.
+    static func badgeFrame(in bounds: NSRect, flipped: Bool, right: Bool = true, top: Bool = true) -> NSRect {
         let side = closeSide, out = badgeOverhang
-        return NSRect(x: bounds.maxX - side + out, y: flipped ? bounds.minY - out : bounds.maxY - side + out, width: side, height: side)
+        let x = right ? bounds.maxX - side + out : bounds.minX - out
+        let y = top ? (flipped ? bounds.minY - out : bounds.maxY - side + out) : (flipped ? bounds.maxY - side : bounds.minY)
+        return NSRect(x: x, y: y, width: side, height: side)
+    }
+
+    /// Where a page's × goes: on its part's own corner of the tile, the top right one first, as a single favorite's.
+    /// Stacked, on the top right of the page's square.
+    func closeFrame(forPart part: Int) -> NSRect {
+        if stacks { return Self.badgeFrame(in: square(ofPart: part), flipped: isFlipped) }
+        let cells = cells(ofPart: part)
+        // Bits as `TileRegion.cells`: top left, top right, bottom left, bottom right.
+        let corner = [0b0010, 0b0001, 0b1000, 0b0100].first { cells & $0 != 0 } ?? 0b0010
+        return Self.badgeFrame(in: bounds, flipped: isFlipped, right: corner & 0b1010 != 0, top: corner & 0b0011 != 0)
     }
 
     /// The × while it shows and `point` (in this tile) is on it, outside the tile too.
@@ -704,7 +779,10 @@ final class FavoriteTile: InteractiveView {
     }
 
     private func refreshClose() {
-        closeButton.isHidden = !Self.showsClose(open: isOpen, hovered: isHovered || touchRevealed, numbered: number != nil, placeholder: isPlaceholder)
+        // The page under the pointer, while it's loaded.
+        let live = livePages
+        let open = live.indices.contains(closingPart) && live[closingPart]?.isLoaded == true
+        closeButton.isHidden = !Self.showsClose(open: open, hovered: isHovered || touchRevealed, numbered: number != nil, placeholder: isPlaceholder)
         let backed = !closeButton.isHidden
         // Set on each state change, so the edge follows light and dark.
         if backed { closeButton.layer?.borderColor = cgColor(Tokens.Color.controlEdge) }
@@ -728,7 +806,7 @@ final class FavoriteTile: InteractiveView {
         super.updateTrackingAreas()
         if let badgeTracking { removeTrackingArea(badgeTracking) }
         badgeTracking = nil
-        let area = NSTrackingArea(rect: Self.badgeFrame(in: bounds, flipped: isFlipped), options: [.mouseEnteredAndExited, .activeInActiveApp], owner: self)
+        let area = NSTrackingArea(rect: closeFrame(forPart: closingPart), options: [.mouseEnteredAndExited, .activeInActiveApp], owner: self)
         addTrackingArea(area)
         badgeTracking = area
         if let moveTracking { removeTrackingArea(moveTracking) }
@@ -763,8 +841,11 @@ final class FavoriteTile: InteractiveView {
         return bounds.contains(point) ? page(at: point) : bookmark
     }
 
-    private func trackPart(_ event: NSEvent) {
-        let point = convert(event.locationInWindow, from: nil)
+    private func trackPart(_ event: NSEvent) { trackPart(at: convert(event.locationInWindow, from: nil)) }
+
+    /// The pointer is at `point` (own coordinates): the part it's on has the ×.
+    func trackPart(at point: NSPoint) {
+        if bounds.contains(point) { closingPart = part(at: point) }
         let part = !partners.isEmpty && bounds.contains(point) ? page(at: point) : nil
         guard part?.id != reportedPart else { return }
         reportedPart = part?.id
@@ -778,8 +859,11 @@ final class FavoriteTile: InteractiveView {
         didSet { if oldValue != touchRevealed { refreshClose() } }
     }
 
-    /// A tap on the tile, once AppKit's click from it has gone through: its × shows as if hovered.
-    func touchTapped() {
+    /// A tap on the tile (at a point in the window), once AppKit's click from it has gone through: the ×  of the page
+    /// tapped shows as if hovered.
+    func touchTapped(at windowPoint: NSPoint) {
+        let point = convert(windowPoint, from: nil)
+        if bounds.contains(point) { closingPart = part(at: point) }
         touchRevealed = true
         var area: NSView? = superview
         while let current = area, !(current is SidebarView) { area = current.superview }
@@ -788,7 +872,7 @@ final class FavoriteTile: InteractiveView {
 
     private func addTouchWatch() {
         let watch = TouchWatch()
-        watch.onTap = { [weak self] _ in self?.touchTapped() }
+        watch.onTap = { [weak self] point in self?.touchTapped(at: point) }
         addGestureRecognizer(watch)
     }
 
@@ -800,6 +884,7 @@ final class FavoriteTile: InteractiveView {
 
     #if DEBUG
     var debugCloseButton: IconButton { closeButton }
+    var debugDropFrame: NSRect { dropHalf.frame }
     #endif
 
     /// While its page plays sound, or is muted: a small speaker badge on the icon's bottom corner (`SpeakerBadge`), as
@@ -903,6 +988,7 @@ final class FavoriteTile: InteractiveView {
         if placed != self.regions { self.regions = placed; needsLayout = true }
         self.bookmark = bookmark
         self.partners = partners
+        if closingPart > partners.count { closingPart = 0 }
         makeExtraIcons()
         if changed { describe() }
     }
@@ -1047,10 +1133,24 @@ final class FavoriteTile: InteractiveView {
         // Big enough to read at a glance when the site gives a sharp icon; a small one stays at a tab's 16pt rather
         // than being stretched and blurred.
         let inset = Tokens.Metric.dropInset
-        dropHalf.frame = NSRect(x: splitSide == 1 ? bounds.midX : inset, y: inset, width: bounds.width / 2 - inset, height: bounds.height - inset * 2)
+        if stacks {
+            // The pages stack, so the part a drop takes is the upper or the lower one.
+            let lower = (splitSide == 1) == isFlipped
+            dropHalf.frame = NSRect(x: inset, y: lower ? bounds.midY : inset, width: bounds.width - inset * 2, height: bounds.height / 2 - inset)
+        } else {
+            dropHalf.frame = NSRect(x: splitSide == 1 ? bounds.midX : inset, y: inset, width: bounds.width / 2 - inset, height: bounds.height - inset * 2)
+        }
         dropHalf.color = Tokens.Color.accent.withAlphaComponent(Tokens.Color.dropAlpha)
         dropHalf.layer?.borderColor = cgColor(Tokens.Color.accent.withAlphaComponent(Tokens.Color.dropEdgeAlpha))
-        if let regions, regions.count == partners.count + 1, partners.count > 1 {
+        layoutStackLines()
+        if stacks, !partners.isEmpty {
+            // Each page's icon alone in its square, at a tab's size, as a folded row draws them.
+            let size = Tokens.Sidebar.favicon
+            for (part, view) in pageIcons.prefix(pageCount).enumerated() {
+                let square = square(ofPart: part)
+                view.frame = backingAlignedRect(NSRect(x: square.midX - size / 2, y: square.midY - size / 2, width: size, height: size), options: .alignAllEdgesNearest)
+            }
+        } else if let regions, regions.count == partners.count + 1, partners.count > 1 {
             // A tile group: a small icon for each page, placed as the pages share the page area, in a grid of two
             // columns and two rows; a half sits across the two cells it covers.
             let rowGap: CGFloat = 2, columnGap = Tokens.Space.x1
@@ -1080,10 +1180,28 @@ final class FavoriteTile: InteractiveView {
             let size = icon.image.map { IconChoice.isPageIcon($0) || FaviconStore.sharpSide(of: $0) >= Self.iconSide } == true ? Self.iconSide : Tokens.Sidebar.favicon
             icon.frame = backingAlignedRect(NSRect(x: (bounds.width - size) / 2, y: (bounds.height - size) / 2, width: size, height: size), options: .alignAllEdgesNearest)
         }
-        closeButton.frame = Self.badgeFrame(in: bounds, flipped: isFlipped)
+        closeButton.frame = closeFrame(forPart: closingPart)
         closeBacking?.frame = closeButton.frame
         if !audioButton.isHidden { layoutSpeaker() }
         layoutNumber()
+    }
+
+    /// A hairline between a stacked tile's squares, inset as a folded row's.
+    private func layoutStackLines() {
+        let count = stacks ? partners.count : 0
+        while stackLines.count < count {
+            let line = ColorView(color: Tokens.Color.separator)
+            addSubview(line, positioned: .below, relativeTo: icon)
+            stackLines.append(line)
+        }
+        let inset = Tokens.Space.x2
+        for (i, line) in stackLines.enumerated() {
+            line.isHidden = i >= count
+            guard i < count else { continue }
+            let edge = isFlipped ? square(ofPart: i).maxY : square(ofPart: i).minY
+            line.frame = backingAlignedRect(NSRect(x: inset, y: edge - Tokens.Metric.hairline / 2, width: bounds.width - inset * 2, height: Tokens.Metric.hairline),
+                                            options: .alignAllEdgesNearest)
+        }
     }
 
     /// The speaker badge on the icon's bottom corner, its button centered on it.
