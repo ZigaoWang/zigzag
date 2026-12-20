@@ -9,15 +9,6 @@
 
 ## [Unreleased]
 
-### 新功能
-- 在「設定 › 個人資料」中拖移個人資料即可變更順序，第一個始終在最前面。這個順序會用在所有列出個人資料的地方，例如空間的「個人資料」選單和「移到空間」。個人資料現在也可以有圖示，符號或表情符號都可以：點按它的面板頂端的圖片即可選擇。圖示會顯示在原本個人資料圖片的位置，順序和圖示都會透過 iCloud 同步。 ([#994](https://github.com/ZigaoWang/zigzag/issues/994))
-- 有不只一份個人資料時，檔案 › 從其他瀏覽器匯入… 會列出你的其他 Zigzag 個人資料，例如 Zigzag (工作)：選一份，就能把它的書籤直接帶到「匯入到」所選的個人資料，不用先匯出再匯入。它的書籤列進到你的書籤列，其餘進到其他書籤，資料夾一起過來，不會重複加入，停止後按「復原」就能收回。書籤來源的個人資料保持不變。書籤 › 匯入書籤… 也會列出你的其他個人資料。 ([#995](https://github.com/ZigaoWang/zigzag/issues/995))
-- 在「設定 › 網路」中可為每份個人資料設定代理。「系統」和以前一樣使用 Mac 的設定；「直接連線」即使 Mac 指定了代理也不經過代理；「手動」經由你輸入的 HTTP、HTTPS 或 SOCKS5 伺服器，選填的使用者名稱和密碼只會儲存在這台 Mac 的鑰匙圈中，也能設定不使用代理的位址。私密瀏覽視窗使用其個人資料的設定，設定只保留在這台 Mac 上。設定了代理的延伸功能在開啟期間仍然優先，設定中會顯示是哪一個。感謝 [Herb-jdk22](https://github.com/Herb-jdk22)。([#996](https://github.com/ZigaoWang/zigzag/issues/996))
-- 「設定 › 網路」現在也可以為每個個人資料設定安全 DNS：Cloudflare、Google、Quad9 或你輸入的 DNS over HTTPS 伺服器會加密查詢該個人資料的網頁和 Zigzag 自己請求的位址；無法連線時，網頁不會改用未加密的查詢，而是直接載入失敗。開啟之前它是關閉的，在「系統」和「直接連線」下生效；如果改由代理查詢位址，設定中會說明。這項設定只留在這台 Mac 上。感謝 [Herb-jdk22](https://github.com/Herb-jdk22)。([#996](https://github.com/ZigaoWang/zigzag/issues/996))
-
-### 修正
-- 「在 Zigzag Mini 中開啟區塊」現在只顯示選取的部分：頁面其餘部分會隱藏且無法接收輸入；外面的媒體會靜音，而選取的部分仍可播放、使用控制項和鍵盤操作；選取的部分保持來源頁面的版面配置和長寬比；視窗像一般縮放一樣調整大小，沒有黑邊或截斷的內容；捲動保持在其中，包括區塊內可捲動的部分；側邊欄裡的元素也能可靠地選取。([#998](https://github.com/ZigaoWang/zigzag/issues/998))
-
 ## [1.1.0] - 2026-12-18
 
 ### 新功能
@@ -40,6 +31,11 @@
 - 用 ⌘T 搜尋時，開著的 Zigzag Mini 視窗也會出現：輸入 Mini 標題或網址的一部分，選擇「切換到 Mini」，那個視窗就會來到最前面，縮到 Dock 裡也一樣。私密視窗只列出自己的 Mini；在「設定 › 搜尋 › 搜尋範圍」裡關掉開啟的分頁，Mini 也不會出現。有 Mini 開著時，側邊欄「下載項目」旁會出現一個 Zigzag Mini 按鈕，顯示開著幾個：點它列出這些 Mini，選一個就把它帶到最前面，點 × 就關掉它。感謝 [bkonia](https://github.com/bkonia) 的建議。([#304](https://github.com/ZigaoWang/zigzag/issues/304))
 - Dock 圖示選單裡的「在 Finder 中顯示問題報告」會寫好問題報告並在 Finder 中顯示，視窗或選單列沒反應時也能用。報告也會寫明那一刻點按和按鍵送到了哪裡。 ([#993](https://github.com/ZigaoWang/zigzag/issues/993))
 - ⌘-點擊和 ⇧-點擊可將側邊欄資料夾與分頁及固定頁面一起選取。可一起拖曳選取的列，或透過右鍵選單移動它們，按一次 ⌘Z 即可全部還原。感謝 [datarip](https://github.com/datarip)。([#569](https://github.com/ZigaoWang/zigzag/issues/569))
+- 在「設定 › 個人資料」中拖移個人資料即可變更順序，第一個始終在最前面。這個順序會用在所有列出個人資料的地方，例如空間的「個人資料」選單和「移到空間」。個人資料現在也可以有圖示，符號或表情符號都可以：點按它的面板頂端的圖片即可選擇。圖示會顯示在原本個人資料圖片的位置，順序和圖示都會透過 iCloud 同步。 ([#994](https://github.com/ZigaoWang/zigzag/issues/994))
+- 有不只一份個人資料時，檔案 › 從其他瀏覽器匯入… 會列出你的其他 Zigzag 個人資料，例如 Zigzag (工作)：選一份，就能把它的書籤直接帶到「匯入到」所選的個人資料，不用先匯出再匯入。它的書籤列進到你的書籤列，其餘進到其他書籤，資料夾一起過來，不會重複加入，停止後按「復原」就能收回。書籤來源的個人資料保持不變。書籤 › 匯入書籤… 也會列出你的其他個人資料。 ([#995](https://github.com/ZigaoWang/zigzag/issues/995))
+- 在「設定 › 網路」中可為每份個人資料設定代理。「系統」和以前一樣使用 Mac 的設定；「直接連線」即使 Mac 指定了代理也不經過代理；「手動」經由你輸入的 HTTP、HTTPS 或 SOCKS5 伺服器，選填的使用者名稱和密碼只會儲存在這台 Mac 的鑰匙圈中，也能設定不使用代理的位址。私密瀏覽視窗使用其個人資料的設定，設定只保留在這台 Mac 上。設定了代理的延伸功能在開啟期間仍然優先，設定中會顯示是哪一個。感謝 [Herb-jdk22](https://github.com/Herb-jdk22)。([#996](https://github.com/ZigaoWang/zigzag/issues/996))
+- 「設定 › 網路」現在也可以為每個個人資料設定安全 DNS：Cloudflare、Google、Quad9 或你輸入的 DNS over HTTPS 伺服器會加密查詢該個人資料的網頁和 Zigzag 自己請求的位址；無法連線時，網頁不會改用未加密的查詢，而是直接載入失敗。開啟之前它是關閉的，在「系統」和「直接連線」下生效；如果改由代理查詢位址，設定中會說明。這項設定只留在這台 Mac 上。感謝 [Herb-jdk22](https://github.com/Herb-jdk22)。([#996](https://github.com/ZigaoWang/zigzag/issues/996))
+- 在側邊欄拖動一列時，現在可以用滑鼠滾輪或觸控板捲動指標下的列表，在本視窗和正拖過的另一個視窗都可以，線條會跟著捲到指標下的列走。在收藏上捲動時，捲動的是收藏。感謝 [datarip](https://github.com/datarip)。 ([#569](https://github.com/ZigaoWang/zigzag/issues/569))
 
 ### 變更
 - 在側邊欄拖動固定頁面和檔案夾時，會正好落在線條指示的位置。在開啟的檔案夾名稱正下方放開，會放進它的最上面；在它最後一行下方，往右移一格就留在檔案夾裡。拖著停在關著的檔案夾上它會打開，靠近列表上下邊緣時列表會捲動，空檔案夾保持原位，一次 ⌘Z 就能復原移動。感謝 [datarip](https://github.com/datarip)。([#729](https://github.com/ZigaoWang/zigzag/pull/729))
@@ -143,8 +139,15 @@
 - 開啟「雙指捏合以顯示所有分頁」時，在頁面上不使用捏合的部分（例如地圖上的搜尋欄位）捏合，現在會顯示所有分頁。會隨捏合縮放的地圖仍會自己保留捏合。感謝 [Lakeland97](https://github.com/Lakeland97)。([#986](https://github.com/ZigaoWang/zigzag/issues/986))
 - 點進從螢幕邊緣拉出的側邊欄旁邊的頁面後，按 ⌘T 會像在側邊欄裡按 ⌘T 一樣，在螢幕上打開指令列，而不是把瀏覽器視窗連同它自己的指令列帶到前面。頁面會收回去。感謝 [Lakeland97](https://github.com/Lakeland97) 的回報。 ([#991](https://github.com/ZigaoWang/zigzag/issues/991))
 - 「在 Zigzag Mini 中開啟區塊」現在只顯示選取的部分，不再露出周圍的頁面；頁面移動這部分或自行捲動時，也會讓它保持可見。比視窗高的部分從頂部開始顯示。感謝 [Lakeland97](https://github.com/Lakeland97)。([#784](https://github.com/ZigaoWang/zigzag/issues/784))
+- 個人資料的安全 DNS 伺服器連不上時，網頁現在幾秒內就會顯示失敗，不再等約 30 秒；錯誤頁會說明這一點，寫出伺服器名稱，並指向「設定 › 網路」。 ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
+- 在「設定 › 網路」或由擴充功能設定了代理伺服器時，Zigzag 在內建檢視器中開啟的 PDF 現在會透過該代理伺服器取得；個人資料的手動代理伺服器或控制它的擴充功能的代理伺服器現在也用於搜尋建議、即時資料夾、通知圖片、網站搜尋說明和擴充功能安裝，不再從你的真實位址送出。 ([#996](https://github.com/ZigaoWang/zigzag/issues/996))
+- 設定 › 鍵盤快速鍵 現在會列出 書籤 › 將頁面加入書籤…，可以替它設定快速鍵了；它預設沒有快速鍵，之前沒設定就不會出現在列表中。 ([#1001](https://github.com/ZigaoWang/zigzag/issues/1001))
+- PDF 捲動到某些位置時，頁面上的一塊不會再一直模糊、閃爍；停止捲動後，畫面上的內容都會清晰顯示。 ([#1003](https://github.com/ZigaoWang/zigzag/issues/1003))
+- 在觸控螢幕上按住側邊欄裡的一列時，選單現在會開在手指旁邊而不是手指下面，手指往遠離選單的方向移動，選單就會關閉並拖起這一列，即使手指剛劃過選單也一樣。之前選單一出現，往下拖動排序時手指就會落到選單上，這一列再也拖不動。 ([#1004](https://github.com/ZigaoWang/zigzag/issues/1004))
+- 側邊欄折疊成圖示時，滑到另一個空間放手後，收藏下面的圖示不會再跳動：每個空間滑進來時，收藏下面的分隔線和間距就是停定後的位置。 ([#1005](https://github.com/ZigaoWang/zigzag/issues/1005))
+- 「在 Zigzag Mini 中開啟區塊」在開啟和調整大小時保持選取部分的來源頁面版面配置與長寬比，沒有黑邊或截斷的內容；捲動留在區塊內部，包括區塊內可捲動的部分，側邊欄裡的元素也能可靠地選取。 ([#998](https://github.com/ZigaoWang/zigzag/issues/998))
 
-## [1.0.1] - 2026-12-12
+## [1.0.1] - 2026-12-20
 
 ### 新功能
 - 按 ⌘T 或 ⌘L 後，用 ↓ 或 ↑ 移到一條搜尋建議上，它的文字會填進輸入框，按 Return 前可以先改，和 Safari、Chrome、Firefox 一樣。回到最上面一行，或按 Esc，就恢復成你輸入的內容。感謝 [Lakeland97](https://github.com/Lakeland97)。([#749](https://github.com/ZigaoWang/zigzag/issues/749))

@@ -110,6 +110,8 @@
   Test: FileViewerShots.codeMarkdownAndPDFsZoomAsAPageDoes
 - ⌘0 on a PDF → its pages fit the width again, as it opened; Actual Size in its right-click menu shows them at their printed size.
   Test: FileViewerShots.codeMarkdownAndPDFsZoomAsAPageDoes
+- A PDF scrolled anywhere and left still, at any window size or zoom → what's on screen is drawn sharp and stays so, with nothing redrawn while it rests.
+  Test: PDFPagesAtRestTests.aPDFAtRestAsksForNothingMore
 - A PDF on your Mac → the same bar at the top, with Open in its app and Show in Finder, and no Download in the PDF's own bar; a PDF from the web keeps Download there.
   Test: FileViewerShots.aPDFOnYourMacHasOpenAndShowInFinderNotDownload
 

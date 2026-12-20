@@ -12,14 +12,42 @@ Writes, for the version being released (a beta uses the section of the version i
   of its own there, so it gets the Simplified Chinese notes, as macOS matches zh-Hant to zh.
 - OUT/notes.md: the English notes as Markdown, for `gh release create --notes-file`.
 
+A beta after the first also gets "New in beta N" on top of each of these: the bullets in the planned version's section
+that weren't in it at the previous beta's tag, under the same headings, then the whole section as before and a link
+to the full changelog. Bullets are compared by their text with whitespace collapsed, so a reworded bullet counts as
+new, and a removed one isn't listed. Stable notes are unchanged.
+
 Run by scripts/release.sh; it reads nothing else and touches nothing outside OUT, so it can be run on its own.
 """
-import html, pathlib, sys
+import html, pathlib, re, subprocess, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 STYLE = ("<style>:root{color-scheme:light dark}body{font:13px -apple-system,sans-serif;margin:0 4px}"
          "h3{font-size:13px;margin:14px 0 6px}ul{margin:0;padding-left:18px}li{margin:4px 0;line-height:1.4}"
          "p{margin:10px 0 0;line-height:1.4}</style>")
+
+
+# The since section's heading and the changelog link, in each language the update window has.
+WORDS = {
+    "en": ("New in beta {n}", "Full changelog"),
+    "de": ("Neu in Beta {n}", "Vollständiges Änderungsprotokoll"),
+    "es": ("Novedades de la beta {n}", "Registro de cambios completo"),
+    "fr": ("Nouveautés de la bêta {n}", "Journal complet des modifications"),
+    "it": ("Novità della beta {n}", "Changelog completo"),
+    "ja": ("ベータ{n}の新機能", "変更履歴の全文"),
+    "ko": ("베타 {n}의 새로운 기능", "전체 변경 내역"),
+    "nl": ("Nieuw in beta {n}", "Volledige changelog"),
+    "pl": ("Nowości w becie {n}", "Pełna lista zmian"),
+    "pt-BR": ("Novidades da beta {n}", "Registro de alterações completo"),
+    "ru": ("Новое в бета-версии {n}", "Полный список изменений"),
+    "tr": ("Beta {n} sürümündeki yenilikler", "Tam değişiklik günlüğü"),
+    "zh-Hans": ("测试版 {n} 的新内容", "完整更新日志"),
+}
+SITE = "https://zigzagbrowser.com"
+
+
+def notes_url(language):
+    return f"{SITE}/{language.lower()}/release-notes/" if language != "en" else f"{SITE}/release-notes"
 
 
 def section(text, version):
@@ -37,16 +65,43 @@ def section(text, version):
     return summary, sections
 
 
-def body(summary, sections):
+def previous_text(root, path, tag):
+    """A file as it was at a tag, or None when the tag or the file isn't there."""
+    run = subprocess.run(["git", "-C", str(root), "show", f"{tag}:{path}"], capture_output=True, text=True, encoding="utf-8")
+    return run.stdout if run.returncode == 0 else None
+
+
+def new_since(sections, old_sections):
+    """The points of sections that old_sections doesn't have, by their text, under the same headings."""
+    seen = {" ".join(i.split()) for _, items in old_sections for i in items}
+    fresh = [(t, [i for i in items if " ".join(i.split()) not in seen]) for t, items in sections]
+    return [(t, items) for t, items in fresh if items]
+
+
+def since_beta(root, path, planned, beta, sections):
+    """The new points since the previous beta of planned, or [] for a first beta, a missing tag or nothing new."""
+    if not beta or beta < 2: return []
+    old = previous_text(root, path, f"v{planned}-beta.{beta - 1}")
+    if old is None: return []
+    old_summary, old_sections = section(old, planned)
+    return new_since(sections, old_sections) if old_sections else []
+
+
+def body(summary, sections, since=None, language="en", beta=None, planned=""):
+    if since:
+        heading, link = WORDS.get(language, WORDS["en"])
+        h2 = '<h2 style="font-size:15px;margin:16px 0 6px">'
+        return (f"{h2}{html.escape(heading.format(n=beta))}</h2>" + body([], since) + f"{h2}{html.escape(planned)}</h2>"
+                + body(summary, sections) + f'<p><a href="{notes_url(language)}">{html.escape(link)}</a></p>')
     return "".join(f"<p>{html.escape(s)}</p>" for s in summary) + "".join(
         f"<h3>{html.escape(t)}</h3><ul>" + "".join(f"<li>{html.escape(i)}</li>" for i in items) + "</ul>"
         for t, items in sections)
 
 
-def page(lang, summary, sections):
+def page(lang, summary, sections, since=None, beta=None, planned=""):
     """A whole page, for a linked file: served on its own, it says it's UTF-8 rather than leave it to the server."""
     return (f'<!doctype html><html lang="{lang}"><head><meta charset="utf-8">{STYLE}</head>'
-            f"<body>{body(summary, sections)}</body></html>")
+            f"<body>{body(summary, sections, since, lang, beta, planned)}</body></html>")
 
 
 def write(version, planned, out, root=ROOT):
@@ -54,8 +109,11 @@ def write(version, planned, out, root=ROOT):
     (out / "updates").mkdir(parents=True, exist_ok=True)
     summary, sections = section((root / "CHANGELOG.md").read_text(encoding="utf-8"), planned)
     if not sections: sys.exit(f"CHANGELOG.md has no notes for {planned}")
+    m = re.fullmatch(re.escape(planned) + r"-beta\.(\d+)", version)
+    beta = int(m.group(1)) if m else None
+    since = since_beta(root, "CHANGELOG.md", planned, beta, sections)
     # A fragment, without <body>: generate_appcast embeds it as the update's description.
-    (out / "updates" / f"Zigzag-{version}.html").write_text(STYLE + body(summary, sections), encoding="utf-8")
+    (out / "updates" / f"Zigzag-{version}.html").write_text(STYLE + body(summary, sections, since, "en", beta, planned), encoding="utf-8")
     translated = []
     for file in sorted((root / "docs" / "i18n" / "changelog").glob("CHANGELOG.*.md")):
         language = file.name[len("CHANGELOG."):-len(".md")]
@@ -68,14 +126,22 @@ def write(version, planned, out, root=ROOT):
             print(f"Warning: {file.relative_to(root)} has no notes for {planned}; the update window shows English in {language}.",
                   file=sys.stderr)
             continue
-        (out / "updates" / f"Zigzag-{version}.{code}.html").write_text(page(language, t_summary, t_sections), encoding="utf-8")
+        t_since = since_beta(root, f"docs/i18n/changelog/{file.name}", planned, beta, t_sections)
+        (out / "updates" / f"Zigzag-{version}.{code}.html").write_text(
+            page(language, t_summary, t_sections, t_since, beta, planned), encoding="utf-8")
         translated.append((code, language))
     if translated:
         # English gets a link of its own too, or Sparkle would show a translation to everyone else.
-        (out / "updates" / f"Zigzag-{version}.en.html").write_text(page("en", summary, sections), encoding="utf-8")
-    md = "".join(f"{s}\n\n" for s in summary) + "\n\n".join(f"## {t}\n" + "\n".join(f"- {i}" for i in items) for t, items in sections)
+        (out / "updates" / f"Zigzag-{version}.en.html").write_text(page("en", summary, sections, since, beta, planned), encoding="utf-8")
+    def points(groups, mark):
+        return "\n\n".join(f"{mark} {t}\n" + "\n".join(f"- {i}" for i in items) for t, items in groups)
+    md = "".join(f"{s}\n\n" for s in summary) + points(sections, "##")
+    link = f"Every version's notes: {SITE}/release-notes\n"
+    if since:
+        md = (f"## {WORDS['en'][0].format(n=beta)}\n\n" + points(since, "###") + f"\n\n## {planned}\n\n" + md)
+        link = f"{WORDS['en'][1]}: {SITE}/release-notes\n"
     md += ("\n\nDownload the DMG, open it, and drag Zigzag to Applications. Requires macOS 15.4 or later. Updates install automatically."
-           "\n\nEvery version's notes: https://zigzagbrowser.com/release-notes\n")
+           "\n\n" + link)
     (out / "notes.md").write_text(md, encoding="utf-8")
     return [language for _, language in translated]
 

@@ -14,6 +14,7 @@ bookmarks and folders in your order.
   No test yet.
 - Bookmark Page… → no keys of its own; Settings › Shortcuts can give it some. ⌘B stays the page's (Bold in Google Docs or Gmail); ⇧⌘B and ⌥⌘B go to a page that uses them first, and to the menu only when it lets them pass.
   Test: BookmarkEditorTests.theBookmarkKeysGoToThePageFirst
+  Test: SettingsSearchTests.bookmarkPageCanHaveAShortcut
 - Bookmark Page… on a page that's already bookmarked → the same panel for that bookmark, never a second copy.
   Test: BookmarkEditorTests.bookmarkingAgainEditsTheSameBookmark
 - A pinned page bookmarked, or a bookmarked page pinned → both work and stay apart: bookmarking never pins, pinning never bookmarks, removing one leaves the other, and the star shows only whether it's pinned.

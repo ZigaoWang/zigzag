@@ -499,8 +499,16 @@ struct TouchMovesTests {
         #expect(TouchHold.step(from: start, to: NSPoint(x: 100 - TouchHold.dragDistance, y: 100), onMenu: false, wasOnMenu: false, canDrag: true) == .drag)
         // Not that far yet, nothing.
         #expect(TouchHold.step(from: start, to: NSPoint(x: 92, y: 106), onMenu: false, wasOnMenu: false, canDrag: true) == .wait)
-        // Off the menu again after being on it: never a drag, as on an iPhone.
-        #expect(TouchHold.step(from: start, to: NSPoint(x: 40, y: 160), onMenu: false, wasOnMenu: true, canDrag: true) == .wait)
+        // Off the menu again after being on it: a drag once well clear of it, as on an iPad.
+        #expect(TouchHold.step(from: start, to: NSPoint(x: 40, y: 160), onMenu: false, wasOnMenu: true, canDrag: true,
+                               fromMenu: TouchHold.dragDistance - 1) == .wait)
+        #expect(TouchHold.step(from: start, to: NSPoint(x: 40, y: 160), onMenu: false, wasOnMenu: true, canDrag: true,
+                               fromMenu: TouchHold.dragDistance) == .drag)
+        // Opened beside the finger: heading toward the menu waits for it, heading away drags.
+        #expect(TouchHold.step(from: start, to: NSPoint(x: 111, y: 89), onMenu: false, wasOnMenu: false, canDrag: true,
+                               fromMenu: 5, startedFromMenu: TouchHold.menuGap) == .wait)
+        #expect(TouchHold.step(from: start, to: NSPoint(x: 103, y: 80), onMenu: false, wasOnMenu: false, canDrag: true,
+                               fromMenu: 13, startedFromMenu: TouchHold.menuGap) == .drag)
         // Something that can't be dragged only has its menu.
         #expect(TouchHold.step(from: start, to: NSPoint(x: 40, y: 160), onMenu: false, wasOnMenu: false, canDrag: false) == .wait)
         // Lifting.
@@ -588,7 +596,7 @@ struct TouchMovesTests {
         let hold = try #require(view.beginTouchHold(at: start))
         hold.showMenu()
         #expect(MenuPanel.current != nil)
-        // The menu opens below and to the right of the finger: up and to the left is away from it.
+        // The menu opens beside the finger, on its right: up and to the left is away from it.
         hold.moved(to: NSPoint(x: start.x - 8, y: start.y + 8))
         #expect(starts.isEmpty && MenuPanel.current != nil)
         let away = NSPoint(x: start.x - 14, y: start.y + 14)
@@ -605,6 +613,74 @@ struct TouchMovesTests {
         #expect(steps.last?.1 == NSPoint(x: 210, y: 280))
         #expect(ends.count == 1 && ends.first == NSPoint(x: 210, y: 280))
         #expect(TouchHold.current == nil)
+    }
+
+    /// A sidebar's tab row held until its menu shows, with the click AppKit makes from a still finger sent through
+    /// the window as it arrives: moving down the list picks the row up; sliding right onto the menu chooses.
+    @Test func aHeldRowsMenuStaysOutOfTheWayOfADrag() throws {
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        let tabs = (0..<4).map { _ in manager.newTab(url: nil, spaceID: space, select: false) }
+        defer { tabs.forEach { $0.close() }; manager.invalidate() }
+        var chosen: [String] = []
+        let host = TouchListHost(manager)
+        host.rowMenu = {
+            let menu = NSMenu()
+            for title in ["One", "Two", "Three"] { menu.addItem(SidebarMenus.Item(title) { chosen.append(title) }) }
+            return menu
+        }
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 900, height: 500), styleMask: [.borderless], backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let list = SidebarListView(frame: NSRect(x: 0, y: 0, width: 240, height: 500))
+        window.contentView?.addSubview(list)
+        list.delegate = host
+        list.reload(animated: false)
+        // The list may make its rows again after a drag: the first tab's, as it is now.
+        func row() throws -> InteractiveView { try #require(list.tabRow(tabs[0].id) as? InteractiveView) }
+        let first = try row()
+        let start = first.convert(NSPoint(x: first.bounds.midX, y: first.bounds.midY), to: nil)
+
+        // Held still: AppKit's right-click from the finger reaches the row first and opens nothing of its own.
+        var hold = try #require(first.beginTouchHold(at: start))
+        let click = try #require(TouchGestures.rightMouseDown(at: start, in: window))
+        window.sendEvent(click)
+        #expect(MenuPanel.current == nil)
+        hold.menuWaitEnded()
+        var menu = try #require(MenuPanel.current)
+        #expect(hold.menu === menu && menu.isHeldByTouch)
+        // Beside the finger, not under it.
+        #expect(!menu.touchContains(start) && menu.touchDistance(to: start) >= TouchHold.menuGap - 0.5)
+        // Down the list with a finger's sway toward the menu: the menu goes and the row is carried.
+        hold.moved(to: NSPoint(x: start.x + 3, y: start.y - 8))
+        #expect(MenuPanel.current === menu && hold.carry == nil)
+        hold.moved(to: NSPoint(x: start.x + 5, y: start.y - 40))
+        #expect(MenuPanel.current == nil && hold.carry != nil && list.isDragging)
+        hold.cancelled()
+        #expect(TouchHold.current == nil && !list.isDragging)
+
+        // Again, onto the menu and back off it, away from it: picked up all the same.
+        hold = try #require(row().beginTouchHold(at: start))
+        hold.menuWaitEnded()
+        menu = try #require(MenuPanel.current)
+        hold.moved(to: menu.debugItemPoint(0))
+        #expect(menu.highlightedIndex == 0 && hold.carry == nil)
+        hold.moved(to: NSPoint(x: start.x - 4, y: start.y - 50))
+        #expect(MenuPanel.current == nil && hold.carry != nil)
+        hold.cancelled()
+
+        // Again, sliding right onto the menu: an item lights, and lifting on it chooses it.
+        hold = try #require(row().beginTouchHold(at: start))
+        hold.menuWaitEnded()
+        menu = try #require(MenuPanel.current)
+        let item = menu.debugItemPoint(1)
+        hold.moved(to: NSPoint(x: (start.x + item.x) / 2, y: (start.y + item.y) / 2))
+        #expect(hold.carry == nil)
+        hold.moved(to: item)
+        #expect(menu.highlightedIndex == 1)
+        hold.lifted(at: item)
+        #expect(chosen == ["Two"] && hold.carry == nil && !list.isDragging)
+        #expect(MenuPanel.current == nil && TouchHold.current == nil)
     }
 
     @Test func aHoldThatMovesBeforeTheMenuDragsAndCanBeCalledOff() throws {
@@ -2735,6 +2811,8 @@ struct TouchMovesTests {
 @MainActor
 final class TouchListHost: SidebarListDelegate {
     let tabManager: TabManager
+    /// A row's menu, none when unset.
+    var rowMenu: (() -> NSMenu?)?
     init(_ manager: TabManager) { tabManager = manager }
     func listSelect(_ tab: Tab) {}
     func listOpenBookmark(_ bookmark: Bookmark) {}
@@ -2756,7 +2834,7 @@ final class TouchListHost: SidebarListDelegate {
     func listMoveBookmark(_ id: UUID, to index: Int, in spaceID: UUID, folder: UUID?) {}
     func listMoveFolder(_ id: UUID, to index: Int, in spaceID: UUID, parent: UUID?) {}
     func listHover(_ tab: Tab?, row: NSView?, bookmark: Bookmark?) {}
-    func listMenu(for item: SidebarItem) -> NSMenu? { nil }
+    func listMenu(for item: SidebarItem) -> NSMenu? { rowMenu?() }
     func listMenu(forMarked items: [SidebarItem]) -> NSMenu? { nil }
     func listDragHoverSpace(at windowPoint: NSPoint) -> UUID? { nil }
     func listDragEnded() {}

@@ -1297,7 +1297,6 @@ final class SidebarView: NSView {
             dotStrip.isHidden = isFolded
             newSpaceButton.isHidden = isFolded
             foldedSpaceButton.isHidden = !isFolded || isPrivate
-            foldedLine.isHidden = true
             if isFolded { topSeparator.alphaValue = 0 } else { hideFoldedLabel(); sidebarButton.isHidden = !showsAddressRow }
             for pane in [main, panes.left, panes.right] { pane.scroll.verticalScrollElasticity = .allowed }
             updateCard.alphaValue = isFolded ? 0 : 1
@@ -1310,8 +1309,6 @@ final class SidebarView: NSView {
     let foldedSpaceButton = SpaceDotView(spaceID: UUID())
     /// Over the key while the lists slide between spaces: the other space's key, the two cross-fading with the lists.
     private let foldedSpaceGhost = SpaceDotView(spaceID: UUID())
-    /// Between the favorites and the pinned pages.
-    private let foldedLine = ColorView(color: Tokens.Color.separator)
     /// The traffic lights' side, for the toggle's place under them (set by the window).
     var trafficLightSide: CGFloat = 14 { didSet { if trafficLightSide != oldValue { needsLayout = true } } }
     /// Where the column's name labels go, and whether something bigger is showing there (a hover card, a menu).
@@ -1429,8 +1426,6 @@ final class SidebarView: NSView {
         foldedSpaceGhost.isHidden = true
         foldedSpaceGhost.setAccessibilityElement(false)
         bottomBar.addSubview(foldedSpaceGhost)
-        foldedLine.isHidden = true
-        addSubview(foldedLine)
         addSubview(bottomBar)
         downloadsButton.onClick = { [weak self] _ in
             guard let self else { return }
@@ -1850,23 +1845,12 @@ final class SidebarView: NSView {
         pinnedLine.isHidden = lineRoom == 0
         pinnedLine.frame = NSRect(x: Tokens.Space.x1, y: ownHeight + lineGap, width: tile - Tokens.Space.x2, height: Tokens.Metric.hairline)
         updateFavoritesFade()
-        // Between the favorites and the pinned pages a hairline; the Tabs label's own hairline when the tabs come next
-        // (a row's gap under what's above, as under a tile); none before New Tab alone or under the buttons.
-        var listTop = topEdge
-        foldedLine.isHidden = true
+        // A row's gap under what's above, as under a tile; each list keeps the break after it (a hairline under the
+        // favorites), so every space's list starts in the same place.
         let above = gridHeight > 0 ? topEdge + gridShown : holdsAddress ? bottom : nil
-        if let above {
-            switch list.firstRow {
-            case .separator?: listTop = above + rowGap
-            case _ where gridHeight == 0: break
-            case .newTab?, nil: listTop = above + Tokens.Sidebar.foldedBreak
-            default:
-                foldedLine.isHidden = false
-                foldedLine.frame = backingAlignedRect(NSRect(x: pad + Tokens.Space.x1, y: above + lineGap, width: tile - Tokens.Space.x2, height: Tokens.Metric.hairline),
-                                                      options: .alignAllEdgesNearest)
-                listTop = above + Tokens.Sidebar.foldedBreak
-            }
-        }
+        let listTop = above.map { $0 + rowGap } ?? topEdge
+        let lead: SidebarListView.FoldedLead = above == nil ? .none : gridHeight > 0 ? .line : .gap
+        for pane in [main, panes.left, panes.right] { pane.list.foldedLead = lead }
 
         // What the docked sidebar shows below its tabs waits for it: the video floats, the update card floats.
         if dockFits {
@@ -2983,6 +2967,20 @@ final class SidebarView: NSView {
     /// The other space's key over the folded column's while the lists slide (#737).
     var debugFoldedSpaceGhost: SpaceDotView { foldedSpaceGhost }
     var debugShownPane: SidebarListView? { [panes.left, panes.right].first { !$0.scroll.isHidden }?.list }
+    /// Folded: the tops of the tiles and hairlines the column shows with `shown` as its list, in the sidebar's terms.
+    func debugColumn(with shown: SidebarListView) -> (tiles: [CGFloat], lines: [CGFloat]) {
+        func top(_ view: NSView) -> CGFloat { (view.convert(view.bounds, to: self).minY * 2).rounded() / 2 }
+        func lines(in view: NSView) -> [NSView] {
+            view.subviews.filter { !$0.isHidden }.flatMap { sub in
+                sub is ColorView && sub.frame.height == Tokens.Metric.hairline ? [sub] : lines(in: sub)
+            }
+        }
+        let grids = [favorites, pinnedTiles].filter { !$0.isHidden }.flatMap { $0.subviews.compactMap { $0 as? FavoriteTile }.filter { !$0.isHidden && $0.frame.width > 0 } }
+        let rows = shown.subviews.filter { !$0.isHidden && $0.frame.height > 0 && !($0 is SeparatorRowView) && $0 is SidebarRowView }
+        var drawn = lines(in: shown)
+        if !pinnedLine.isHidden { drawn.append(pinnedLine) }
+        return ((grids + rows).map(top).sorted(), drawn.map(top).sorted())
+    }
     /// Where a list is drawn, in the sidebar's terms, and the column it's clipped to there.
     func debugListClip(of shown: SidebarListView) -> (drawn: NSRect, column: NSRect)? {
         guard let scroll = shown.enclosingScrollView, !scroll.isHidden, let layer = scroll.layer else { return nil }

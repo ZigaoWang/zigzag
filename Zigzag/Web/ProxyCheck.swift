@@ -16,6 +16,8 @@ enum ProxyCheck {
         case refusedFromExtension(name: String)
         /// The profile's own proxy, set in Settings › Network (`ProfileProxy`): the server as host:port.
         case manual(server: String)
+        /// The profile's Secure DNS server couldn't be reached (`ProxyTunnel.resolverDown`): its name.
+        case secureDNS(server: String)
 
         /// For Help › Report a Problem.
         var summary: String {
@@ -27,6 +29,8 @@ enum ProxyCheck {
             case .refusedFromExtension(let name): "\(name)'s proxy setting not in use"
             case .manual(let server):
                 "through the proxy set in Settings \(isOnThisMac(String(server[..<(server.lastIndex(of: ":") ?? server.endIndex)])) ? server : "elsewhere")"
+            // A custom server's name can say who you are: not named.
+            case .secureDNS: "Secure DNS server not reached"
             }
         }
     }
@@ -35,6 +39,7 @@ enum ProxyCheck {
     /// then leaves the Mac's settings aside, then the profile's own, else the Mac's.
     @MainActor
     static func route(for url: URL, in store: WKWebsiteDataStore) -> Route? {
+        if let server = ProfileProxy.unreachableSecureDNS(for: url, in: store) { return .secureDNS(server: server) }
         // The profile's own setting, while no extension is in control: Direct names none.
         if let own = ProfileProxy.ownSetting(of: store) {
             switch own.mode {

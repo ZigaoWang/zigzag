@@ -210,11 +210,14 @@ final class CarriedCopy {
         return image
     }
 
-    /// Follows the pointer through a drag in `window` until it's let go, calling `moved` for every step and for the
-    /// release. Returns the release, or nil when Esc called the drag off.
-    static func track(in window: NSWindow, _ moved: (NSEvent) -> Void) -> NSEvent? {
+    /// Follows the pointer through a drag in `window` until it's let go, calling `moved` for every step, every
+    /// scroll when `scrolls`, and the release. Returns the release, or nil when Esc called the drag off.
+    static func track(in window: NSWindow, scrolls: Bool = false, _ moved: (NSEvent) -> Void) -> NSEvent? {
         var result: NSEvent?
-        window.trackEvents(matching: [.leftMouseDragged, .leftMouseUp, .keyDown], timeout: .infinity, mode: .eventTracking) { event, stop in
+        var mask: NSEvent.EventTypeMask = [.leftMouseDragged, .leftMouseUp, .keyDown]
+        // Only a drag that moves its list under the pointer takes the wheel.
+        if scrolls { mask.insert(.scrollWheel) }
+        window.trackEvents(matching: mask, timeout: .infinity, mode: .eventTracking) { event, stop in
             guard let event else { return }
             switch event.type {
             case .keyDown:
@@ -236,14 +239,15 @@ final class CarriedCopy {
     /// it was called off. By the mouse it's `track`'s loop, over before this returns; picked up by a finger
     /// (`TouchCarry.starting`), the finger drives the same steps and this returns at once. `tracking` stands in for
     /// the mouse's loop in tests.
-    static func carry(in window: NSWindow, tracking: @MainActor (NSWindow, (NSEvent) -> Void) -> NSEvent? = track(in:_:),
+    static func carry(in window: NSWindow, scrolls: Bool = false,
+                      tracking: (@MainActor (NSWindow, (NSEvent) -> Void) -> NSEvent?)? = nil,
                       moved: @escaping (NSEvent) -> Void, ended: @escaping (NSEvent?) -> Void) {
         if let touch = TouchCarry.starting {
             TouchCarry.starting = nil
             touch.attach(to: window, moved: moved, ended: ended)
             return
         }
-        ended(tracking(window, moved))
+        if let tracking { ended(tracking(window, moved)) } else { ended(track(in: window, scrolls: scrolls, moved)) }
     }
 
     private func frame(alternate: Bool) -> NSRect {

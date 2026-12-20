@@ -1419,6 +1419,79 @@ struct SidebarIconsTests {
         #expect(sidebar.list.subviews.contains { ($0 as? TabRowView)?.tab === away })
     }
 
+    /// Mid-swipe each space's tiles sit where they land: the favorites, a hairline, the pinned pages, a hairline, the +
+    /// and the tabs, the same gaps either way between a space with pinned pages and one without.
+    @Test func aSwipeLandsTheColumnsGapsAsTheyWere() async throws {
+        guard !Tokens.Motion.reduceMotion else { return }
+        let before = Library.shared.snapshot
+        let home = Library.shared.spaces[0].id
+        let work = Library.shared.addSpace(name: "work", color: .ink)
+        defer { Library.shared.removeSpace(work.id); Library.shared.restore(before); HoverHold.release() }
+        let profile = Library.shared.profileID(ofSpace: home)
+        for name in ["Mail", "Calendar"] {
+            _ = Library.shared.addFavorite(url: URL(string: "http://127.0.0.1:9/icons/\(name)")!, title: name, in: profile)
+        }
+        for name in ["Docs", "Notes"] {
+            _ = try #require(Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/icons/\(name)")!, title: name, to: work.id))
+        }
+        let manager = TabManager(spaceID: home)
+        defer { manager.invalidate() }
+        let there = Tab(url: nil, title: "Plan", spaceID: work.id)
+        manager.adopt([there], in: work.id)
+        manager.select(there)
+        let here = manager.newTab(url: URL(string: "about:blank"), spaceID: home, title: "Mail")
+        manager.switchToSpace(home)
+        manager.select(here)
+        let kept = BrowserRootView.defaults
+        BrowserRootView.defaults = UserDefaults(suiteName: "SidebarIconsTests.gaps")!
+        defer { BrowserRootView.defaults.removePersistentDomain(forName: "SidebarIconsTests.gaps"); BrowserRootView.defaults = kept }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1100, height: 700), sidebarVisible: true, sidebarFolded: true)
+        defer { controller.window?.close() }
+        controller.window?.contentView?.layoutSubtreeIfNeeded()
+        let sidebar = controller.sidebar
+        try #require(controller.root.isFolded)
+        try await Task.sleep(for: .seconds(1))
+
+        // Half way across to `space` and the column as it shows then, then let go and the column once it's still.
+        func swipe(_ dx: CGFloat, to space: UUID) async throws -> (mid: (tiles: [CGFloat], lines: [CGFloat]), landed: (tiles: [CGFloat], lines: [CGFloat])) {
+            _ = sidebar.handleSwipe(try #require(scroll(0, phase: 1)))
+            var travelled: CGFloat = 0
+            while travelled < 0.6 * sidebar.bounds.width {
+                _ = sidebar.handleSwipe(try #require(scroll(Double(dx), phase: 2)))
+                travelled += abs(dx)
+            }
+            sidebar.layoutSubtreeIfNeeded()
+            let pane = try #require(sidebar.debugShownPane, "no space coming in")
+            let mid = sidebar.debugColumn(with: pane)
+            _ = sidebar.handleSwipe(try #require(scroll(0, phase: 4)))
+            #expect(manager.currentSpaceID == space)
+            try await Task.sleep(for: .seconds(1.2))
+            #expect(sidebar.debugShownPane == nil)
+            return (mid, sidebar.debugColumn(with: sidebar.list))
+        }
+        let tile = Tokens.Sidebar.foldedTile, rowGap = Tokens.Sidebar.rowGap, gap = Tokens.Sidebar.foldedBreak
+        let rested = sidebar.debugColumn(with: sidebar.list)
+        // Into the space with pinned pages, and back out to the one without.
+        let into = try await swipe(-2, to: work.id)
+        let back = try await swipe(2, to: home)
+        #expect(back.landed.tiles == rested.tiles && back.landed.lines == rested.lines, "\(rested) \(back.landed)")
+        for (name, step) in [("into", into), ("back", back)] {
+            #expect(step.mid.tiles == step.landed.tiles, "\(name) tiles mid-swipe \(step.mid.tiles), landed \(step.landed.tiles)")
+            #expect(step.mid.lines == step.landed.lines, "\(name) lines mid-swipe \(step.mid.lines), landed \(step.landed.lines)")
+        }
+        // Landed with pinned pages: two favorites, a hairline, two pages, a hairline, the + and the tab.
+        let tops = into.landed.tiles
+        try #require(tops.count == 6, "\(tops)")
+        let steps = zip(tops, tops.dropFirst()).map { $1 - $0 }
+        #expect(steps == [tile + rowGap, tile + gap, tile + rowGap, tile + gap, tile + rowGap], "\(steps)")
+        #expect(into.landed.lines.count == 2, "\(into.landed.lines)")
+        // Without: two favorites, a hairline, the + and the tab.
+        let plain = back.landed.tiles
+        try #require(plain.count == 4, "\(plain)")
+        #expect(zip(plain, plain.dropFirst()).map { $1 - $0 } == [tile + rowGap, tile + gap, tile + rowGap], "\(plain)")
+        #expect(back.landed.lines.count == 1, "\(back.landed.lines)")
+    }
+
     @Test func theSpaceKeyListsTheSpacesWithTheOneYoureInChecked() throws {
         try with(["addressBarPlace": "off"]) {
             try window { controller, _ in

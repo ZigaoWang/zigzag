@@ -248,16 +248,34 @@ enum ProfileProxy {
     private static func apply(_ store: WKWebsiteDataStore, _ entry: Followed) {
         let made: (configurations: [ProxyConfiguration], key: String)
         var resolver: SecureDNSResolver?
+        var manual: (key: String, configurations: [ProxyConfiguration])?
+        // What a private window's fetches take: the profile's Manual proxy, else its Secure DNS, never an extension's.
+        var forPrivate: (key: String, configurations: [ProxyConfiguration])?
         if let fromExtension = entry.fromExtension, !entry.isPrivate {
             made = (fromExtension, "extension \(entry.extensionKey)")
+            let setting = ProxySettings.setting(for: entry.profile)
+            if setting.mode == .manual, setting.server != nil {
+                manual = configurations(for: setting, signIn: ProxySignIns.signIn(for: entry.profile), secureDNS: nil)
+                forPrivate = manual
+            } else if let dns = secureDNSResolver(for: entry.profile, setting: setting) {
+                let own = configurations(for: setting, signIn: nil, secureDNS: dns)
+                forPrivate = (own.key, own.configurations)
+            }
         } else {
             // The Keychain is read only for a server that may want a sign-in.
             let setting = ProxySettings.setting(for: entry.profile)
             resolver = secureDNSResolver(for: entry.profile, setting: setting)
             made = configurations(for: setting, signIn: setting.mode == .manual ? ProxySignIns.signIn(for: entry.profile) : nil, secureDNS: resolver)
+            if setting.mode == .manual, setting.server != nil { manual = made }
+            forPrivate = manual ?? (resolver == nil ? nil : made)
         }
-        // Zigzag's own fetches for the profile take the same way while Secure DNS is in use.
-        if !entry.isPrivate { SecureDNSRoutes.set(resolver == nil ? nil : (made.key, made.configurations), for: entry.profile) }
+        // Zigzag's own fetches for the profile take the same way: the extension's proxy, Secure DNS or Manual.
+        if !entry.isPrivate {
+            SecureDNSRoutes.setExtension(entry.fromExtension.map { ("extension \(entry.extensionKey)", $0) }, for: entry.profile)
+            SecureDNSRoutes.set(resolver == nil ? nil : (made.key, made.configurations), for: entry.profile)
+            SecureDNSRoutes.setManual(manual.map { ($0.key, $0.configurations) }, for: entry.profile)
+            SecureDNSRoutes.setPrivate(forPrivate.map { ($0.key, $0.configurations) }, for: entry.profile)
+        }
         // Changing WebKit's proxies can break loads under way: the same again changes nothing.
         guard made.key != entry.applied else { return }
         entry.applied = made.key
@@ -421,6 +439,15 @@ enum ProfileProxy {
     static func ownSetting(of store: WKWebsiteDataStore) -> ProxySetting? {
         guard let entry = followed.object(forKey: store), entry.isPrivate || entry.fromExtension == nil else { return nil }
         return ProxySettings.setting(for: entry.profile)
+    }
+
+    /// The Secure DNS server a page at `url` looks its name up with, by its name, when it couldn't be reached last time.
+    static func unreachableSecureDNS(for url: URL, in store: WKWebsiteDataStore) -> String? {
+        guard let entry = followed.object(forKey: store), entry.isPrivate || entry.fromExtension == nil,
+              let host = url.host(percentEncoded: false), ProxyTunnel.usesSecureDNS(host),
+              let resolver = secureDNSResolver(for: entry.profile, setting: ProxySettings.setting(for: entry.profile)),
+              tunnels[resolver.url.absoluteString]?.resolverDown == true else { return nil }
+        return ProxySettings.secureDNS(for: entry.profile).serverName
     }
 
     /// The manual proxy a page at `url` goes through, for its error page; nil when it goes around it or there's none.

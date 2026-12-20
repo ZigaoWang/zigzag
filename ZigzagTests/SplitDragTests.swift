@@ -154,10 +154,13 @@ import Testing
 
     @Test func theHoldRulesPastTheMenu() {
         let start = NSPoint(x: 100, y: 100), far = NSPoint(x: 400, y: 100)
-        // After the menu, off it inside the list: still never a drag.
-        #expect(TouchHold.step(from: start, to: far, onMenu: false, wasOnMenu: true, canDrag: true, leftHome: false) == .wait)
-        // Out of the list, onto the page: picked up.
-        #expect(TouchHold.step(from: start, to: far, onMenu: false, wasOnMenu: true, canDrag: true, leftHome: true) == .drag)
+        // After the menu, just off it inside the list: not yet a drag; well clear of it, picked up.
+        #expect(TouchHold.step(from: start, to: far, onMenu: false, wasOnMenu: true, canDrag: true, leftHome: false,
+                               fromMenu: TouchHold.dragDistance - 1) == .wait)
+        #expect(TouchHold.step(from: start, to: far, onMenu: false, wasOnMenu: true, canDrag: true, leftHome: false,
+                               fromMenu: TouchHold.dragDistance) == .drag)
+        // Out of the list, onto the page: picked up, however near the menu.
+        #expect(TouchHold.step(from: start, to: far, onMenu: false, wasOnMenu: true, canDrag: true, leftHome: true, fromMenu: 1) == .drag)
         // On the menu it's the menu's, wherever that is.
         #expect(TouchHold.step(from: start, to: far, onMenu: true, wasOnMenu: true, canDrag: true, leftHome: true) == .highlight)
     }

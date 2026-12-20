@@ -616,6 +616,153 @@ struct ProfileProxyTests {
         #expect(http.requests.contains("CONNECT icon.zigzag-test.invalid:443 HTTP/1.1"))
     }
 
+    @Test func aPDFRefetchGoesThroughTheProfilesProxy() async throws {
+        let http = try await LocalProxy()
+        defer { http.stop() }
+        let scratch = Scratch()
+        let profile = UUID()
+        defer { scratch.done(profile) }
+        let store = WKWebsiteDataStore.nonPersistent()
+        ProfileProxy.follow(store, profile: profile)
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = store
+        let page = WKWebView(frame: .zero, configuration: configuration)
+        let url = URL(string: "https://pdf.zigzag-test.invalid/a.pdf")!
+        // No proxy set: the fetch never reaches it.
+        _ = await PDFViewerView.fetch(url, from: page, userAgent: nil, limit: 1_000_000)
+        #expect(http.requests.isEmpty)
+        // Manual: the fetch arrives at the proxy.
+        ProxySettings.set(manual(.http, port: http.port), for: profile)
+        _ = await PDFViewerView.fetch(url, from: page, userAgent: nil, limit: 1_000_000)
+        #expect(http.requests.contains { $0.contains("pdf.zigzag-test.invalid") })
+    }
+
+    @Test func anExtensionsProxyCarriesAPDFRefetch() async throws {
+        let http = try await LocalProxy()
+        defer { http.stop() }
+        let scratch = Scratch()
+        let work = try await Workspace()
+        defer { work.cleanUp(); scratch.done(work.profile.id) }
+        try await work.set(port: http.port)
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = work.profile.store
+        let page = WKWebView(frame: .zero, configuration: configuration)
+        _ = await PDFViewerView.fetch(URL(string: "https://ext-pdf.zigzag-test.invalid/a.pdf")!, from: page, userAgent: nil, limit: 1_000_000)
+        #expect(http.requests.contains { $0.contains("ext-pdf.zigzag-test.invalid") })
+    }
+
+    @Test func anExtensionsProxyCarriesAProfilesOwnFetches() async throws {
+        let http = try await LocalProxy()
+        defer { http.stop() }
+        let scratch = Scratch()
+        let work = try await Workspace()
+        defer { work.cleanUp(); scratch.done(work.profile.id) }
+        let fetcher = SuggestionFetcher()
+        fetcher.profile = work.profile.id
+        #expect(fetcher.debugSessionProxies.isEmpty)
+        try await work.set(port: http.port)
+        let route = work.profile.store.proxyConfigurations.map(\.debugDescription)
+        #expect(!route.isEmpty)
+        #expect(fetcher.debugSessionProxies.map(\.debugDescription) == route)
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-ext-live-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let live = LiveFolders(file: folder, library: .shared)
+        let session = live.fetcher(for: work.profile.id).session
+        #expect(session.configuration.proxyConfigurations.map(\.debugDescription) == route)
+        _ = try? await session.data(for: URLRequest(url: URL(string: "https://ext-live.zigzag-test.invalid/feed")!, timeoutInterval: 3))
+        #expect(http.requests.contains { $0.contains("ext-live.zigzag-test.invalid") })
+        _ = await SiteSearchLearning.fetch(URL(string: "https://ext-learn.zigzag-test.invalid/opensearch.xml")!, profile: work.profile.id)
+        #expect(http.requests.contains { $0.contains("ext-learn.zigzag-test.invalid") })
+    }
+
+    @Test func aPrivateWindowsSuggestionsNeverTakeAnExtensionsProxy() async throws {
+        let http = try await LocalProxy()
+        defer { http.stop() }
+        let scratch = Scratch()
+        let work = try await Workspace()
+        defer { work.cleanUp(); scratch.done(work.profile.id) }
+        try await work.set(port: http.port)
+        let fetcher = SuggestionFetcher()
+        fetcher.profile = work.profile.id
+        fetcher.isPrivate = true
+        #expect(fetcher.debugSessionProxies.isEmpty)
+        #expect(SecureDNSRoutes.fetchRoute(for: work.profile.id, isPrivate: true) == nil)
+        // Its profile's own setting still applies.
+        ProxySettings.set(manual(.socks5, port: 9), for: work.profile.id)
+        let own = try #require(SecureDNSRoutes.fetchRoute(for: work.profile.id, isPrivate: true)).proxies.map(\.debugDescription)
+        #expect(fetcher.debugSessionProxies.map(\.debugDescription) == own)
+        #expect(own != work.profile.store.proxyConfigurations.map(\.debugDescription))
+    }
+
+    @Test func aPrivateWindowsSuggestionsTakeSecureDNSNeverAnExtensionsProxy() async throws {
+        let http = try await LocalProxy()
+        defer { http.stop() }
+        let resolver = try await LocalResolver()
+        defer { resolver.stop() }
+        let scratch = Scratch()
+        let work = try await Workspace()
+        defer { work.cleanUp(); scratch.done(work.profile.id) }
+        let id = work.profile.id
+        ProfileProxy.systemProxySettings = { [:] }
+        defer { ProfileProxy.systemProxySettings = { [:] } }
+        ProxySettings.setSecureDNS(SecureDNSSetting(mode: .custom, custom: "https://127.0.0.1:\(resolver.port)/dns-query"), for: id)
+        try await work.set(port: http.port)
+        let extensionRoute = work.profile.store.proxyConfigurations.map(\.debugDescription)
+        let fetcher = SuggestionFetcher()
+        fetcher.profile = id
+        fetcher.isPrivate = true
+        let tunnel = try #require(SecureDNSRoutes.fetchRoute(for: id, isPrivate: true)).proxies.map(\.debugDescription)
+        #expect(!tunnel.isEmpty)
+        #expect(tunnel != extensionRoute)
+        #expect(fetcher.debugSessionProxies.map(\.debugDescription) == tunnel)
+        // Pages in a normal window still take the extension's, and its fetches too.
+        #expect(SecureDNSRoutes.fetchRoute(for: id)?.proxies.map(\.debugDescription) == extensionRoute)
+    }
+
+    @Test func fetchesGoBackToTheProfilesSettingWhenTheExtensionIsOff() async throws {
+        let http = try await LocalProxy()
+        defer { http.stop() }
+        let scratch = Scratch()
+        let work = try await Workspace()
+        defer { work.cleanUp(); scratch.done(work.profile.id) }
+        try await work.set(port: http.port)
+        #expect(SecureDNSRoutes.fetchRoute(for: work.profile.id) != nil)
+        work.profile.installs.setEnabled(work.id, false)
+        #expect(SecureDNSRoutes.fetchRoute(for: work.profile.id) == nil)
+        ProxySettings.set(manual(.socks5, port: 9), for: work.profile.id)
+        let own = try #require(SecureDNSRoutes.fetchRoute(for: work.profile.id)).proxies.map(\.debugDescription)
+        #expect(own == work.profile.store.proxyConfigurations.map(\.debugDescription))
+        let before = http.requests.count
+        _ = await SiteSearchLearning.fetch(URL(string: "https://ext-off.zigzag-test.invalid/opensearch.xml")!, profile: work.profile.id)
+        #expect(http.requests.count == before)
+    }
+
+    @Test func aProfilesOwnFetchesTakeItsManualProxy() async throws {
+        let http = try await LocalProxy()
+        defer { http.stop() }
+        let scratch = Scratch()
+        let profile = UUID()
+        defer { scratch.done(profile) }
+        let store = WKWebsiteDataStore.nonPersistent()
+        ProfileProxy.follow(store, profile: profile)
+        let fetcher = SuggestionFetcher()
+        fetcher.profile = profile
+        let before = URLSessionConfiguration.ephemeral
+        before.followsSecureDNS(of: profile)
+        #expect(before.proxyConfigurations.isEmpty && fetcher.debugSessionProxies.isEmpty)
+        ProxySettings.set(manual(.http, port: http.port), for: profile)
+        let route = store.proxyConfigurations.map(\.debugDescription)
+        #expect(!route.isEmpty)
+        #expect(fetcher.debugSessionProxies.map(\.debugDescription) == route)
+        #expect(SecureDNSRoutes.fetchRoute(for: profile)?.proxies.map(\.debugDescription) == route)
+        // Site search descriptions, with no page, arrive at the proxy.
+        _ = await SiteSearchLearning.fetch(URL(string: "https://learn.zigzag-test.invalid/opensearch.xml")!, profile: profile)
+        #expect(http.requests.contains { $0.contains("learn.zigzag-test.invalid") })
+        // Back to System: nothing is kept.
+        ProxySettings.set(ProxySetting(), for: profile)
+        #expect(SecureDNSRoutes.fetchRoute(for: profile) == nil)
+    }
+
     @Test func privateWindowsUseTheirProfilesSetting() async throws {
         let scratch = Scratch()
         defer { scratch.done(Profile.defaultID) }
@@ -726,7 +873,8 @@ struct ProfileProxyTests {
         let before = resolver.connections
         #expect(try await title(loading: URL(string: "http://\(unknownName())/")!, in: store) != "through")
         #expect(try await eventually { resolver.connections > before })
-        #expect(ProxyCheck.route(for: URL(string: "https://example.com/")!, in: store) == nil)
+        // No proxy to blame; this resolver can't answer, so the error page names it.
+        #expect(ProxyCheck.route(for: URL(string: "https://example.com/")!, in: store) == .secureDNS(server: "127.0.0.1"))
     }
 
     @Test func offLeavesPagesAsTheyWere() async throws {
@@ -876,6 +1024,54 @@ struct ProfileProxyTests {
         #expect(SecureDNSResolver.cloudflare.addresses.contains("1.1.1.1"))
     }
 
+    /// Counts calls from any thread.
+    nonisolated final class Counter: @unchecked Sendable {
+        private let lock = NSLock()
+        private var value = 0
+        var count: Int { lock.withLock { value } }
+        func add() { lock.withLock { value += 1 } }
+    }
+
+    @Test func anUnreachableResolverFailsInSeconds() async throws {
+        // Nothing listens on the discard port.
+        let given = SecureDNSResolver(url: URL(string: "https://127.0.0.1:9/dns-query")!, addresses: ["127.0.0.1"])
+        let checks = Counter()
+        let tunnel = try ProxyTunnel(source: PacSource(data: "function FindProxyForURL() { return 'DIRECT'; }", url: nil, mandatory: false),
+                                     bypassingLoopback: false, ignoringSystemProxies: true, resolver: given,
+                                     resolverCheck: { checks.add(); return await ProxyTunnel.reaches($0) })
+        defer { tunnel.stop() }
+        let started = Date()
+        // A page's many connections at once: one check, and they all fail with it.
+        var statuses: [Int] = []
+        await withTaskGroup(of: Int.self) { group in
+            for name in (0..<6).map({ _ in unknownName() }) {
+                group.addTask { (try? await self.connect(through: tunnel, to: "\(name):443")) ?? -1 }
+            }
+            for await status in group { statuses.append(status) }
+        }
+        #expect(statuses == Array(repeating: 502, count: 6))
+        #expect(Date().timeIntervalSince(started) < 5)
+        #expect(checks.count == 1)
+        #expect(tunnel.resolverDown)
+        #expect(!(await ProxyTunnel.reaches(given)))
+    }
+
+    @Test func aResolverThatCanBeReachedKeepsTheNormalTimeout() async throws {
+        let resolver = try await LocalResolver()
+        defer { resolver.stop() }
+        let given = SecureDNSResolver(url: URL(string: "https://127.0.0.1:\(resolver.port)/dns-query")!, addresses: ["127.0.0.1"])
+        let tunnel = try ProxyTunnel(source: PacSource(data: "function FindProxyForURL() { return 'DIRECT'; }", url: nil, mandatory: false),
+                                     bypassingLoopback: false, ignoringSystemProxies: true, resolver: given, resolverCheck: { _ in true })
+        // A slow lookup with the resolver up is left to the 30 second timeout, as for any slow site.
+        let answered = ProxyBox<Int>()
+        let name = unknownName()
+        Task { _ = answered.set((try? await connect(through: tunnel, to: "\(name):443")) ?? -1) }
+        try await Task.sleep(for: .seconds(4))
+        #expect(answered.value == nil)
+        #expect(!tunnel.resolverDown)
+        tunnel.stop()
+    }
+
     @Test func theReportSaysTheSecureDNSModeNeverTheAddress() {
         let scratch = Scratch()
         let other = UUID()
@@ -1016,6 +1212,44 @@ struct ProxyFailureTests {
         page.loadHTMLString("<p>x</p>", baseURL: URL(string: "https://elsewhere.example/"))
         let answer = await AuthenticationPrompt.respond(to: challenge, window: nil, store: page.configuration.websiteDataStore, page: page)
         #expect(answer.0 == .performDefaultHandling)
+    }
+
+    /// A profile's Secure DNS server that can't be reached: the page fails in seconds and names the server, never its
+    /// whole address.
+    @Test func anUnreachableSecureDNSServerIsNamed() async throws {
+        let saved = (ProxySettings.defaults, ProfileProxy.systemProxySettings)
+        let suite = "ProxyFailureTests-\(UUID().uuidString)"
+        ProxySettings.defaults = try #require(UserDefaults(suiteName: suite))
+        ProfileProxy.systemProxySettings = { [:] }
+        let profile = UUID()
+        defer {
+            ProxySettings.setSecureDNS(SecureDNSSetting(), for: profile)
+            ProxySettings.defaults.removeScratchSuite(suite)
+            ProxySettings.defaults = saved.0
+            ProfileProxy.systemProxySettings = saved.1
+        }
+        let store = WKWebsiteDataStore.nonPersistent()
+        ProfileProxy.follow(store, profile: profile)
+        // Nothing listens on the discard port.
+        ProxySettings.setSecureDNS(SecureDNSSetting(mode: .custom, custom: "https://127.0.0.1:9/dns-query"), for: profile)
+        let url = URL(string: "https://zz-\(UUID().uuidString.lowercased()).example.com/")!
+        let started = Date()
+        let (_, load) = try await load(url, in: store)
+        let error = try #require(load.error)
+        #expect(Date().timeIntervalSince(started) < 5, "\(error)")
+        let route = ProxyCheck.route(for: url, in: store)
+        #expect(route == .secureDNS(server: "127.0.0.1"))
+        #expect(ErrorPage.blamesProxy(error, url: url), "\(error.code)")
+        #expect(ErrorPage.kind(of: error, url: url, proxy: route) == .proxy)
+        let (_, message) = ErrorPage.describe(error, url: url, proxy: route)
+        #expect(message.contains("Secure DNS server 127.0.0.1") && message.contains("Settings › Network"), "\(message)")
+        #expect(!message.contains("dns-query") && !message.contains(":9"))
+        #expect(route?.summary.contains("127.0.0.1") == false)
+        // The known servers by name, and Custom by its host alone.
+        #expect(SecureDNSSetting(mode: .quad9).serverName == "Quad9")
+        #expect(SecureDNSSetting(mode: .custom, custom: "https://dns.example:8443/dns-query").serverName == "dns.example")
+        // A site at an address looks no name up, so its failures aren't the server's.
+        #expect(ProxyCheck.route(for: URL(string: "https://192.0.2.1/")!, in: store) == nil)
     }
 
     /// Pages in a store with the Mac's kind of proxy settings (WebKit's own, as System Settings gives them) go as

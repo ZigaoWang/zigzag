@@ -32,6 +32,12 @@ A beta can go out when:
 
 Betas can take features. Ship them as often as there's something to try.
 
+From beta 2 on, a beta's notes (update window and GitHub pre-release) start with "New in beta N": the points in the
+version's section that weren't in it at the previous beta's tag (`v1.1.0-beta.N-1`), under the same headings, then the
+whole section and a link to the full changelog. Points are compared by their text, so a reworded point shows as new,
+and a removed one isn't listed. Without that tag, or for beta 1, the notes are the whole section only. Stable notes
+don't change. `python3 scripts/test_release_notes.py` tests it.
+
 ### Release candidate
 
 The release candidate is the last beta, and it takes only fixes. Cut it when:

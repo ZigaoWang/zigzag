@@ -495,7 +495,7 @@ final class LiveFolders {
     private var secureDNSFetchers: [UUID: (key: String, fetcher: LiveFetcher)] = [:]
 
     func fetcher(for profile: UUID?) -> LiveFetcher {
-        guard let profile, let route = SecureDNSRoutes.route(for: profile) else { return fetcher }
+        guard let profile, let route = SecureDNSRoutes.fetchRoute(for: profile) else { return fetcher }
         if let made = secureDNSFetchers[profile], made.key == route.key { return made.fetcher }
         secureDNSFetchers[profile]?.fetcher.session.finishTasksAndInvalidate()
         let configuration = fetcher.session.configuration

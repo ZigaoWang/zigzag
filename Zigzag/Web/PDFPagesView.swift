@@ -507,7 +507,10 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
     static let thumbnailWidth: CGFloat = 132
 
     private var level: Int {
-        let backing = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
+        var backing = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
+        #if DEBUG
+        if let debugBacking { backing = debugBacking }
+        #endif
         return max(1, Int((scale * backing * 64).rounded()))
     }
 
@@ -565,13 +568,13 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
         chunks[key] = Chunk(image: image, rect: rect, used: tick())
         chunkLevels[key.page, default: []].insert(key.level)
         chunkBytes += image.bytesPerRow * image.height
-        trimChunks(to: window == nil ? Self.chunkLimitAway : Self.chunkLimit)
+        if window == nil { trimChunks(to: Self.chunkLimitAway) } else { trimChunks(to: Self.chunkLimit, keeping: piecesWanted()) }
     }
 
-    /// The pieces used longest ago go first, until what's kept fits `limit`.
-    private func trimChunks(to limit: Int) {
+    /// The pieces used longest ago go first, until what's kept fits `limit`. Never one in `keeping`.
+    private func trimChunks(to limit: Int, keeping: Set<ChunkKey> = []) {
         guard chunkBytes > limit else { return }
-        for (key, chunk) in chunks.sorted(by: { $0.value.used < $1.value.used }) {
+        for (key, chunk) in chunks.sorted(by: { $0.value.used < $1.value.used }) where !keeping.contains(key) {
             guard chunkBytes > limit else { break }
             chunks[key] = nil
             chunkBytes -= chunk.image.bytesPerRow * chunk.image.height
@@ -652,7 +655,7 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
         var seen: Set<Job> = []
         func add(_ job: Job) { if !running.contains(job), !emptyJobs.contains(job), seen.insert(job).inserted { jobs.append(job) } }
         let shown = visible
-        let near = shown.insetBy(dx: -shown.width / 2, dy: -shown.height * 0.75)
+        let near = Self.near(shown)
         let center = CGPoint(x: shown.midX, y: shown.midY)
         let onScreen = pageLayout.pages(in: shown).sorted {
             abs(pageLayout.frames[$0].midY - center.y) < abs(pageLayout.frames[$1].midY - center.y)
@@ -674,6 +677,24 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
         queue = jobs
         pump()
         checkReady()
+    }
+
+    /// Around the screen, where pieces are drawn ahead of scrolling.
+    private static func near(_ shown: CGRect) -> CGRect { shown.insetBy(dx: -shown.width / 2, dy: -shown.height * 0.75) }
+
+    /// The pieces `refresh` asks for, kept when making room so they don't push each other out over and over (#1003).
+    private func piecesWanted() -> Set<ChunkKey> {
+        guard !pageSizes.isEmpty else { return [] }
+        let level = self.level, shown = visible, near = Self.near(shown)
+        let onScreen = Set(pageLayout.pages(in: shown))
+        var keys: Set<ChunkKey> = []
+        for page in pageLayout.pages(in: near) {
+            guard let range = chunkRange(page: page, level: level, covering: pagePoints(onScreen.contains(page) ? shown : near, page: page)) else { continue }
+            for row in range.rows {
+                for column in range.columns { keys.insert(ChunkKey(page: page, level: level, column: column, row: row, dark: isDark)) }
+            }
+        }
+        return keys
     }
 
     /// The blocks of pieces of `page` within `rect` not yet kept.
@@ -724,10 +745,27 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
         }
     }
 
+    #if DEBUG
+    /// Sharp pieces asked of the helper so far.
+    private(set) var debugChunkJobs = 0
+    /// Pixels per point in place of the window's.
+    var debugBacking: CGFloat?
+    /// Nothing asked of the helper or waiting to be.
+    var debugIsIdle: Bool { queue.isEmpty && running.isEmpty }
+    /// Whether the sharp pictures cover everything on screen.
+    var debugIsSharp: Bool {
+        let shown = visible, level = self.level
+        return pageLayout.pages(in: shown).allSatisfy { isCovered($0, in: shown, level: level) }
+    }
+    #endif
+
     private func perform(_ job: Job) async {
         guard let document else { return }
         switch job {
         case let .chunks(page, level, dark, columns, rows):
+            #if DEBUG
+            debugChunkJobs += 1
+            #endif
             let first = chunkRect(page: page, level: level, column: columns.lowerBound, row: rows.lowerBound)
             let last = chunkRect(page: page, level: level, column: columns.upperBound, row: rows.upperBound)
             let rect = first.union(last)
@@ -742,7 +780,7 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
                     let piece = chunkRect(page: page, level: level, column: column, row: row)
                     let x = (column - columns.lowerBound) * Self.chunkSide, y = (row - rows.lowerBound) * Self.chunkSide
                     let width = min(Self.chunkSide, image.width - x), height = min(Self.chunkSide, image.height - y)
-                    guard width > 0, height > 0, !piece.isNull, let cut = image.cropping(to: CGRect(x: x, y: y, width: width, height: height)) else { continue }
+                    guard width > 0, height > 0, !piece.isNull, let cut = image.cropping(to: CGRect(x: x, y: y, width: width, height: height)).flatMap(Self.ownPixels) else { continue }
                     store(cut, for: ChunkKey(page: page, level: level, column: column, row: row, dark: dark), rect: piece)
                 }
             }
@@ -774,6 +812,16 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
             refreshLayers(pages: [page])
             textArrived(page)
         }
+    }
+
+    /// A piece with only its own pixels: a cropped one keeps its whole block alive and counts at the block's width (#1003).
+    private static func ownPixels(_ image: CGImage) -> CGImage? {
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let context = CGContext(data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: image.width * 4,
+                                      space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        context.setBlendMode(.copy)
+        context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        return context.makeImage()
     }
 
     /// Calls `done` once what's on screen is drawn sharp (or after a moment, whatever came by then).

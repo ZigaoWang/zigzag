@@ -33,8 +33,20 @@
   Test: ProfileProxyTests.anExtensionsProxyWinsOverTheProfiles
 - Zigzag's own fetches for a page (site icons, dark pages, certificate details, installed sites' icons, extensions' requests and sockets) → go the way the profile's pages go.
   Test: ProfileProxyTests.zigzagsOwnFetchesFollowTheSetting
+- A PDF Zigzag fetches again for a page → goes the way the page's store goes: an extension's proxy, Manual, or Direct and Secure DNS; with no proxy set it's unchanged.
+  Test: ProfileProxyTests.aPDFRefetchGoesThroughTheProfilesProxy
+  Test: ProfileProxyTests.anExtensionsProxyCarriesAPDFRefetch
+- Zigzag's own fetches that only know the profile (suggestions, live folders, notification pictures, site search descriptions, extension installs, icons with no page) → take the profile's Manual proxy as they take its Secure DNS.
+  Test: ProfileProxyTests.aProfilesOwnFetchesTakeItsManualProxy
+- Those fetches while an extension's proxy is in control of the profile → go through the extension's proxy, ahead of Secure DNS and Manual, so they don't leave by the Mac's own address while its pages go through the proxy. Once the extension is turned off, removed or clears its setting, they go back to the profile's setting.
+  Test: ProfileProxyTests.anExtensionsProxyCarriesAProfilesOwnFetches
+  Test: ProfileProxyTests.fetchesGoBackToTheProfilesSettingWhenTheExtensionIsOff
 - A private window → uses the setting of the profile of the space it shows; never an extension's proxy.
   Test: ProfileProxyTests.privateWindowsUseTheirProfilesSetting
+- A private window's search suggestions → never go through an extension's proxy, only the profile's own setting.
+  Test: ProfileProxyTests.aPrivateWindowsSuggestionsNeverTakeAnExtensionsProxy
+- A private window's search suggestions → take the profile's Secure DNS tunnel while it's in use, as its pages do, even while an extension's proxy is in control of the normal window; Manual first, then Secure DNS.
+  Test: ProfileProxyTests.aPrivateWindowsSuggestionsTakeSecureDNSNeverAnExtensionsProxy
 - The setting → kept on this Mac and in use from launch, before any page loads.
   Test: ProfileProxyTests.theSettingSurvivesARelaunch
 - A page that fails through the Manual proxy → its error page says the proxy set in Settings › Network and its address.
@@ -48,6 +60,11 @@
 - Cloudflare, Google, Quad9 or Custom, with Proxy on Direct, or on System with no proxy in the Mac's settings → pages go through Zigzag's direct tunnel, which looks each name up only through that DNS over HTTPS server, encrypted. A name it can't look up fails the page; it never falls back to plain DNS. This Mac's own names, .local names and addresses aren't sent to it.
   Test: ProfileProxyTests.secureDNSAsksOnlyItsResolverAndFailsClosed
   Test: ProfileProxyTests.secureDNSCarriesThePagesOnSystemAndDirect
+- The Secure DNS server can't be reached or won't answer → a name still being looked up after a moment fails within a few seconds, not at the 30 second timeout, and never by plain DNS. The server is checked once for all of a page's connections, so they fail together, and WebKit's tries again at the same site fail at once. A lookup the server is answering, and a site that's slow to connect once its name is known, keep the normal timeout.
+  Test: ProfileProxyTests.anUnreachableResolverFailsInSeconds
+  Test: ProfileProxyTests.aResolverThatCanBeReachedKeepsTheNormalTimeout
+- A page that fails that way → its error page says the profile's Secure DNS server can't be reached and points to Settings › Network, naming it: Cloudflare, Google, Quad9, or a custom server's host alone, never its whole address. Help › Report a Problem doesn't name it.
+  Test: ProxyFailureTests.anUnreachableSecureDNSServerIsNamed
 - The Mac's own encrypted DNS (a DNS profile, or iCloud Private Relay) → used in place of the server chosen, as macOS gives it precedence.
 - Custom → takes an https address with a host; one Zigzag can't use is marked and not kept, and until there's one, Secure DNS is off.
   Test: ProfileProxyTests.customAddressesAreChecked
