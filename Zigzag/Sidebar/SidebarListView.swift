@@ -496,7 +496,9 @@ final class SidebarListView: NSView {
     /// The pinned rows' snapshot for a tab from another window over the pinned section: it can land there now.
     private var externalPinnedSnapshot: DragSnapshot?
     /// What the last outside hover asked for, so a wheel step over this list can read the same target again.
-    private var lastExternalHover: (point: NSPoint?, allowsPinned: Bool, allowsTabs: Bool, carrying: SidebarItem?)?
+    private var lastExternalHover: (point: NSPoint?, allowsPinned: Bool, allowsTabs: Bool, carrying: SidebarItem?, joining: TabManager.RowPage?)?
+    /// The row whose middle a page carried in from elsewhere rests on, lit as a row's own drag lights it.
+    private var externalSplit: SplitDrop?
 
     /// The two sections the list shows: the pinned rows and the tabs. Nonisolated so the drag resolver, which reads
     /// the section of a drop, can compare it off the main actor.
@@ -2678,11 +2680,28 @@ final class SidebarListView: NSView {
     /// `allowsPinned`: what's carried can land among the pinned tabs too. `allowsTabs`: it can land among the tabs.
     /// `carrying`: the row being carried, so a tab can resolve against the pinned rows as a page does, and one that
     /// is pinned itself leaves its row out.
+    /// `joining`: the page carried, when it may be let go on a row's middle (`TabManager.middleDrop`): the row lights
+    /// its half and the line hides, as for a row carried over it.
     /// Returns the target it resolved, for the window carrying it to use at the drop: the same value the line shows.
     @discardableResult
     func externalHover(at screenPoint: NSPoint?, allowsPinned: Bool = false, allowsTabs: Bool = true,
-                       carrying: SidebarItem? = nil) -> SidebarDrop? {
-        lastExternalHover = (screenPoint, allowsPinned, allowsTabs, carrying)
+                       carrying: SidebarItem? = nil, joining: TabManager.RowPage? = nil) -> SidebarDrop? {
+        lastExternalHover = (screenPoint, allowsPinned, allowsTabs, carrying, joining)
+        var split: SplitDrop?
+        if let joining, let screenPoint, let window {
+            split = middle(at: convert(window.convertPoint(fromScreen: screenPoint), from: nil), for: joining)
+        }
+        if split != externalSplit {
+            externalSplit = split
+            if split != nil {
+                external = nil
+                externalDrop = nil
+                externalSnapshot = nil
+                externalPinnedSnapshot = nil
+            }
+            showSplitTarget(split)
+        }
+        if split != nil { return nil }
         var landing: (section: Section, index: Int, pointX: CGFloat)?
         var resolved: SidebarDrop?
         var snapshot: TabDropSnapshot?
@@ -2903,6 +2922,22 @@ final class SidebarListView: NSView {
             return SplitDrop(id: id, onRight: pointer.x > view.frame.midX)
         }
         return nil
+    }
+
+    /// The row whose middle band a page carried in from elsewhere is over, and the side it would take: the rule a
+    /// row's own drag asks.
+    private func middle(at point: NSPoint, for page: TabManager.RowPage) -> SplitDrop? {
+        for (candidate, view) in rows where view is TabRowView && !view.isHidden {
+            guard let target = Self.rowPage(candidate), let frame = shownFrames[candidate], frame.contains(point),
+                  RowBand.band(of: point, in: frame) == .onto, canSplit(page.sidebarItem, onto: candidate) else { continue }
+            return SplitDrop(id: target.id, onRight: point.x > frame.midX)
+        }
+        return nil
+    }
+
+    /// The row's middle something carried in from elsewhere rests on, for the window carrying it to drop it there.
+    var externalSplitTarget: (page: TabManager.RowPage, onRight: Bool)? {
+        externalSplit.map { (manager?.tab(with: $0.id) == nil ? .pinned($0.id) : .tab($0.id), $0.onRight) }
     }
 
     private let insertionLine = InsertionLineView()
@@ -3573,7 +3608,7 @@ final class SidebarListView: NSView {
             MainActor.assumeIsolated {
                 guard let self, self.drag == nil else { return }
                 self.externalHover(at: point, allowsPinned: last.allowsPinned, allowsTabs: last.allowsTabs,
-                                   carrying: last.carrying)
+                                   carrying: last.carrying, joining: last.joining)
             }
         }
     }
@@ -3597,7 +3632,7 @@ final class SidebarListView: NSView {
             return nil
         }
         return externalHover(at: point, allowsPinned: last.allowsPinned, allowsTabs: last.allowsTabs,
-                             carrying: last.carrying)
+                             carrying: last.carrying, joining: last.joining)
     }
 
     /// A drag in another window near this window's top or bottom: this list takes a step, and its line follows the
@@ -3609,7 +3644,7 @@ final class SidebarListView: NSView {
         let point = convert(windowPoint, from: nil)
         guard scrollDuringDrag(at: point) else { return nil }
         return externalHover(at: screenPoint, allowsPinned: last.allowsPinned, allowsTabs: last.allowsTabs,
-                             carrying: last.carrying)
+                             carrying: last.carrying, joining: last.joining)
     }
 
     /// Ends a drag: let go at a point on screen, or called off with Esc (nil), changing nothing. The copy lands on

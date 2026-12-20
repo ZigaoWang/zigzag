@@ -626,9 +626,14 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         return controller
     }
 
-    /// A kept item let go over this window's list: pinned where the line showed (in the folder the gap is in), or a
-    /// tab among the tabs. `drop`: the target another window's line resolved. Returns the row it landed as.
+    /// A kept item let go over this window's list: on the row's middle that lit for it, the two side by side or it
+    /// joins the split there; else pinned where the line showed (in the folder the gap is in), or a tab among the
+    /// tabs. `drop`: the target another window's line resolved. Returns the row it landed as.
     private func dropOnList(_ page: TabManager.RowPage, to drop: SidebarDrop?, at screenPoint: NSPoint) -> NSView? {
+        if let split = sidebar.list.externalSplitTarget {
+            dropOnMiddle(page, onto: split.page, onRight: split.onRight)
+            return tabManager.liveTab(of: split.page).flatMap { sidebar.list.row(for: $0) } ?? sidebar.list.row(forBookmark: split.page.id)
+        }
         let landing = drop.map { (section: $0.section, index: $0.index, folder: $0.folder) }
             ?? sidebar.list.dropTarget(at: screenPoint, allowsPinned: true, carrying: [page.sidebarItem])
         let space = tabManager.currentSpaceID
@@ -5895,13 +5900,13 @@ extension BrowserWindowController {
         if favoriteDropWindow !== other { favoriteDropWindow?.sidebar.list.externalHover(at: nil) }
         favoriteDropWindow = other
         let favorite = Library.shared.isFavorite(page.id)
-        other?.sidebar.list.externalHover(at: point, allowsPinned: true, carrying: favorite ? .bookmark(page.id) : nil)
+        let carried = TabManager.RowPage.pinned(page.id)
+        other?.sidebar.list.externalHover(at: point, allowsPinned: true, carrying: favorite ? .bookmark(page.id) : nil, joining: carried)
         let local = other == nil ? window.convertPoint(fromScreen: point) : nil
         // Over the other grid it would be kept there: a favorite pinned among the tiles (#539), a tile a favorite.
-        let carried = TabManager.RowPage.pinned(page.id)
         let overGrid = favorite ? dragOverPinnedTiles(at: local, carrying: carried) : dragOverFavoritesGrid(at: local, carrying: carried)
         let over = other == nil && !overGrid && isOverList(point)
-        sidebar.list.externalHover(at: over ? point : nil, allowsPinned: true)
+        sidebar.list.externalHover(at: over ? point : nil, allowsPinned: true, joining: carried)
         favoriteSpring(at: local)
         sidebar.list.carryToEdge(at: other == nil ? point : nil)
         return over || other != nil
