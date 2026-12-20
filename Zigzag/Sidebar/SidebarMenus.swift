@@ -435,7 +435,8 @@ enum SidebarMenus {
             case .moveToWindow:
                 return [keyed(Item(String(localized: "Move Tab to New Window", comment: "View › Tabs menu item."), symbol: Symbol.newWindow) { if let live { controller.moveToNewWindow(live) } }, #selector(C.moveTabToNewWindow(_:)))]
             case .openInMini:
-                return [Item(C.openInMiniName, symbol: Symbol.mini) { if let live { controller.openInMini(live) } }]
+                return [Item(String(localized: "menu.open-in-mini", defaultValue: "Open in Zigzag Mini", comment: "Item in a tab's context menu in the sidebar: moves the tab's page into Zigzag Mini, the small window for one page without the sidebar. Zigzag Mini is a name, kept in Latin letters."),
+                             symbol: Symbol.mini) { if let live { controller.openInMini(live) } }]
             case .showAsTile:
                 let tile = Library.shared.isPinnedTile(page.id)
                 return [Item(tile ? showAsRowTitle : showAsTileTitle, symbol: tile ? Symbol.showAsRow : Symbol.showAsTile) {
