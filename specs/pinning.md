@@ -1,5 +1,11 @@
 # Pinning
 
+## One item, different places
+- Tabs, pinned pages, pins in folders, favorites, pinned tiles and folded tiles are one item in different places: every action, menu, drag and split works the same in each; only how they're drawn differs. Its menu is built once, from what the item can do.
+  Test: ItemConsistencyTests.everyActionComesOutTheSame
+- A new place an item can be kept → it's in that contract before it builds.
+  Test: ItemConsistencyTests.everyPlaceHasASitting
+
 ## Pinning a page
 - ⌘D, the star at the end of the address, or Pin Tab in a tab's menu → the page goes to the end of the space's Pinned pages, in no folder, with no question.
   Test: SavePathTests.aQuickSaveFromEachPathLandsAtTheEndOfPinned
