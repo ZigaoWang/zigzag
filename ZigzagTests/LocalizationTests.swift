@@ -317,6 +317,23 @@ struct LocalizationTests {
         #expect(bundle.localizedString(forKey: "not.in.catalog", value: "Space", table: nil) == "Space")
     }
 
+    /// Open in Zigzag Mini in a tab's menu has an entry of its own, described to translators as the menu's item, in
+    /// every language; the Edit menu's undo name keeps its entry and its own description.
+    @Test func theMenusOpenInZigzagMiniHasItsOwnEntry() throws {
+        let strings = try Self.catalog()
+        let item = try #require(strings["menu.open-in-mini"] as? [String: Any])
+        #expect((item["comment"] as? String)?.hasPrefix("Item in a tab's context menu") == true)
+        #expect(Self.forms(item, "en") == ["Open in Zigzag Mini"] && item["extractionState"] as? String == "extracted_with_value")
+        for language in Self.translated {
+            let forms = Self.forms(item, language)
+            #expect(forms.count == 1 && forms.allSatisfy { $0.contains("Zigzag Mini") }, "\(language)")
+        }
+        let undo = try #require(strings["Open in Zigzag Mini"] as? [String: Any])
+        #expect(undo["comment"] as? String == "Undo action name, shown in the Edit menu as Undo Open in Zigzag Mini.")
+        let menus = try String(contentsOf: Self.repo.appendingPathComponent("Zigzag/Sidebar/SidebarMenus.swift"), encoding: .utf8)
+        #expect(menus.contains("\"menu.open-in-mini\"") && !menus.contains("openInMiniName"))
+    }
+
     /// Traditional Chinese reads as Taiwan's macOS does, not as Simplified Chinese in Traditional characters.
     @Test func traditionalChineseAvoidsMainlandWords() throws {
         let avoided = ["您", "賬", "標籤頁", "設置", "默認", "菜單", "窗口", "屏幕", "軟件", "信息", "用戶", "打開", "保存", "刷新", "視頻",
