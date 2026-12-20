@@ -824,9 +824,10 @@ struct TouchMoveStats: Equatable {
     }
 }
 
-/// Touch and hold, as an iPhone's menus work, in one motion: the drawn menu opens at the finger; sliding onto it lights
-/// the item under the finger and lifting there chooses it; lifting anywhere else leaves it open, to be tapped. Moving
-/// away from the menu instead, or before it shows, picks the item up and drags it as the mouse does.
+/// Touch and hold, as an iPad's menus work, in one motion: the drawn menu opens at the finger (beside it for something
+/// that drags); sliding onto it lights the item under the finger and lifting there chooses it; lifting anywhere else
+/// leaves it open, to be tapped. Moving away from the menu instead, or before it shows, picks the item up and drags it
+/// as the mouse does.
 @MainActor
 final class TouchHold {
     /// How far from where it was held the finger moves, off the open menu, before the item is picked up.
@@ -841,19 +842,23 @@ final class TouchHold {
     nonisolated static let stillDelay: TimeInterval = 0.35
     /// Still means within this of where it lifted.
     nonisolated static let stillSlop: CGFloat = 5
+    /// How far beside the finger the menu of something that drags opens.
+    nonisolated static let menuGap: CGFloat = 16
 
     enum Step: Equatable { case wait, highlight, drag }
     enum Lift: Equatable { case choose, keepOpen, drop, nothing }
 
-    /// What a finger at `point`, held at `start` (window coordinates), does: on the menu it lights an item; once it has
-    /// been on the menu it doesn't drag, unless it has gone on out of the list it was held in (`leftHome`: onto the
-    /// page, past a menu that lay in the way); otherwise, far enough off, it picks the item up: `pickUpDistance`
-    /// with no menu up, `dragDistance` with one.
+    /// What a finger at `point`, held at `start` (window coordinates), does: on the menu it lights an item; otherwise,
+    /// far enough off, it picks the item up: `pickUpDistance` with no menu up, `dragDistance` with one. With the menu
+    /// up it must also be heading away from it: `fromMenu` points clear of it, at least half of `startedFromMenu`, or
+    /// `dragDistance` once it has been on it. Out of the list it was held in (`leftHome`), any way off it drags.
     nonisolated static func step(from start: NSPoint, to point: NSPoint, onMenu: Bool, wasOnMenu: Bool, canDrag: Bool,
-                                 leftHome: Bool = false, menuShown: Bool = true) -> Step {
+                                 leftHome: Bool = false, menuShown: Bool = true, fromMenu: CGFloat = .infinity,
+                                 startedFromMenu: CGFloat = 0) -> Step {
         if onMenu { return .highlight }
         let distance = menuShown ? dragDistance : pickUpDistance
-        guard canDrag, !wasOnMenu || leftHome, hypot(point.x - start.x, point.y - start.y) >= distance else { return .wait }
+        guard canDrag, hypot(point.x - start.x, point.y - start.y) >= distance else { return .wait }
+        if menuShown, !leftHome, fromMenu < (wasOnMenu ? dragDistance : startedFromMenu / 2) { return .wait }
         return .drag
     }
 
@@ -866,6 +871,9 @@ final class TouchHold {
 
     /// When the last hold was recognized.
     private(set) static var lastBegan: TimeInterval?
+
+    /// Whether this hold, still under way, is of `view`.
+    func holds(_ view: NSView) -> Bool { !isFinished && source === view }
 
     /// Whether a hold was recognized after a finger landed at `time`: that finger's lift is no tap.
     static func began(since time: TimeInterval) -> Bool { lastBegan.map { $0 >= time } ?? false }
@@ -889,6 +897,8 @@ final class TouchHold {
     private(set) weak var menu: MenuPanel?
     private var menuWork: DispatchWorkItem?
     private var wasOnMenu = false
+    /// How far the finger was from the menu when it opened.
+    private var startedFromMenu: CGFloat = 0
     private var dragFailed = false
     private(set) var carry: TouchCarry?
     private(set) var isFinished = false
@@ -976,12 +986,18 @@ final class TouchHold {
         menuWork?.cancel()
         menuWork = nil
         guard !isFinished, carry == nil, menu == nil, let openMenu else { return }
-        // Opened by this finger: touch-sized rows.
-        MenuPanel.openingForTouch = true
-        menu = openMenu()
-        MenuPanel.openingForTouch = false
+        if let open = MenuPanel.current, let source, open.anchor === source {
+            // Already opened from this finger by another way (AppKit's right-click from the hold): it's this one.
+            menu = open
+        } else {
+            // Opened by this finger: touch-sized rows.
+            MenuPanel.openingForTouch = true
+            menu = openMenu()
+            MenuPanel.openingForTouch = false
+        }
         menu?.isHeldByTouch = true
-        if menu != nil { TouchLog.note("menu opened \(elapsed) ms after the hold") }
+        startedFromMenu = menu?.touchDistance(to: point) ?? 0
+        if menu != nil { TouchLog.note("menu opened \(elapsed) ms after the hold, \(Int(startedFromMenu)) pt from the finger") }
         // Opened under the finger (slid up for room): the item there lights at once.
         if let menu, menu.touchContains(point) { moved(to: point) }
     }
@@ -1032,7 +1048,8 @@ final class TouchHold {
         strayed = max(strayed, hypot(windowPoint.x - start.x, windowPoint.y - start.y))
         let onMenu = menu?.touchContains(windowPoint) ?? false
         switch Self.step(from: start, to: windowPoint, onMenu: onMenu, wasOnMenu: wasOnMenu, canDrag: startDrag != nil && !dragFailed,
-                         leftHome: hasLeftHome(windowPoint), menuShown: menu != nil) {
+                         leftHome: hasLeftHome(windowPoint), menuShown: menu != nil,
+                         fromMenu: menu?.touchDistance(to: windowPoint) ?? .infinity, startedFromMenu: startedFromMenu) {
         case .highlight:
             menu?.touchTrack(windowPoint: windowPoint)
             // On an item, not just the menu's corner the finger opened it at.

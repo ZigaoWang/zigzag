@@ -504,14 +504,19 @@ class InteractiveView: NSView, NSViewToolTipOwner {
         isEnabled && !TouchGestures.controlHasMenu(at: point, in: self)
     }
 
-    /// A finger held at `point` (own coordinates): the menu a right-click there opens. Not while a menu is open
-    /// (AppKit's own right-click from the hold).
+    /// A finger held at `point` (own coordinates): the menu a right-click there opens, `gap` beside the finger when
+    /// given. Not while a menu is open (AppKit's own right-click from the hold).
     @discardableResult
-    func touchHeld(at point: NSPoint) -> Bool {
+    func touchHeld(at point: NSPoint, gap: CGFloat? = nil) -> Bool {
         guard isEnabled, drawsMenu, let onRightClick, let window, MenuPanel.current == nil else { return false }
         let windowPoint = convert(point, to: nil)
         guard let event = TouchGestures.rightMouseDown(at: windowPoint, in: window) else { return false }
-        if let menu = onRightClick(event) { showDrawnMenu(menu, at: windowPoint) }
+        guard let menu = onRightClick(event) else { return true }
+        if let gap {
+            MenuPanel.show(menu: menu, from: self, placement: .beside(windowPoint, gap: gap))
+        } else {
+            showDrawnMenu(menu, at: windowPoint)
+        }
         return true
     }
 
@@ -533,8 +538,10 @@ class InteractiveView: NSView, NSViewToolTipOwner {
     func beginTouchHold(at windowPoint: NSPoint) -> TouchHold? {
         guard isEnabled, window != nil else { return nil }
         let point = convert(windowPoint, from: nil)
+        // Something that drags has its menu beside the finger, out of the way of a drag up or down.
+        let gap: CGFloat? = dragsByTouch && onDragStart != nil ? TouchHold.menuGap : nil
         let menu: (() -> MenuPanel?)? = drawsMenu && onRightClick != nil ? { [weak self] in
-            guard let self, self.touchHeld(at: point) else { return nil }
+            guard let self, self.touchHeld(at: point, gap: gap) else { return nil }
             return MenuPanel.current?.anchor === self ? MenuPanel.current : nil
         } : nil
         let drag: ((NSPoint) -> Bool)? = dragsByTouch && onDragStart != nil ? { [weak self] start in
@@ -873,6 +880,8 @@ class InteractiveView: NSView, NSViewToolTipOwner {
     }
 
     override func rightMouseDown(with event: NSEvent) {
+        // AppKit's right-click from a finger held here: the hold opens its own menu, which follows the finger.
+        if TouchHold.current?.holds(self) == true { return }
         guard drawsMenu, let onRightClick else { return super.rightMouseDown(with: event) }
         MenuPanel.opening(from: event) {
             if let menu = onRightClick(event) { showDrawnMenu(menu, at: event.locationInWindow) }
@@ -2257,7 +2266,8 @@ final class MenuPanel: FloatingPanelView {
     /// trailing edge lined up with the control's when the control is in the window's right half); above
     /// it with their trailing edges lined up, for a button at the bottom of the window (the sidebar's +); or with its
     /// top left corner at a point in the window, as a right-click's menu opens under the pointer.
-    enum Placement { case over(Int, textInset: CGFloat), below, aboveTrailing, at(NSPoint) }
+    /// `beside`: level with the point and `gap` to its right, or to its left where there's no room.
+    enum Placement { case over(Int, textInset: CGFloat), below, aboveTrailing, at(NSPoint), beside(NSPoint, gap: CGFloat) }
 
     /// The menu that's open, if any. Panels that close on Esc or a click elsewhere leave those to it while it's open.
     static weak var current: MenuPanel?
@@ -2524,12 +2534,21 @@ final class MenuPanel: FloatingPanelView {
             x = point.x
             maxY = min(max(point.y, area.minY + height), area.maxY)
             growsY = min(max((maxY - point.y) / max(height, 1), 0), 1)
+        case .beside(let point, let gap):
+            // Clear of a held finger, so moving it up or down drags rather than lands on the menu.
+            x = point.x + gap
+            if x + width > area.maxX, point.x - gap - width >= area.minX { x = point.x - gap - width }
+            maxY = min(max(point.y, area.minY + height), area.maxY)
+            growsY = min(max((maxY - point.y) / max(height, 1), 0), 1)
         }
         x = min(max(x, area.minX), max(area.minX, area.maxX - width))
         let rect = NSRect(x: x, y: maxY - height, width: width, height: height)
         menu.frame = host.convert(rect, from: nil)
         let from: CGFloat
-        if case .at(let point) = placement { from = point.x } else { from = a.midX }
+        switch placement {
+        case .at(let point), .beside(let point, _): from = point.x
+        default: from = a.midX
+        }
         menu.growsFrom = CGPoint(x: min(max((from - x) / width, 0), 1), y: growsY)
         host.addSubview(menu)
         menu.layoutSubtreeIfNeeded()
@@ -2962,6 +2981,14 @@ final class MenuPanel: FloatingPanelView {
     }
 
     func touchContains(_ windowPoint: NSPoint) -> Bool { contains(windowPoint: windowPoint) }
+
+    /// How far `windowPoint` is outside the menu and its open submenu; 0 on either.
+    func touchDistance(to windowPoint: NSPoint) -> CGFloat {
+        let rect = convert(bounds, to: nil)
+        let dx = max(rect.minX - windowPoint.x, 0, windowPoint.x - rect.maxX)
+        let dy = max(rect.minY - windowPoint.y, 0, windowPoint.y - rect.maxY)
+        return min(hypot(dx, dy), child?.touchDistance(to: windowPoint) ?? .infinity)
+    }
 
     /// The held finger at `windowPoint`: the item under it lights, with a tap where the hardware gives one, and an
     /// item with a submenu opens it.
