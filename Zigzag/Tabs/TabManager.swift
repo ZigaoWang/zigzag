@@ -572,10 +572,10 @@ final class TabManager {
     /// Pages as new tabs side by side in this order, where one new tab would go (Open All in Tabs, #343). All start
     /// loading right away; the first shows.
     @discardableResult
-    func newTabs(_ pages: [(url: URL, title: String)]) -> [Tab] {
-        guard let firstURL = pages.first?.url else { return [] }
+    func newTabs(_ pages: [(url: URL?, title: String?)]) -> [Tab] {
+        guard let first = pages.first else { return [] }
         let space = currentSpaceID
-        let place = newTabPlacement(in: space, opener: nil, select: true, site: firstURL)
+        let place = newTabPlacement(in: space, opener: nil, select: true, site: first.url)
         let anchor = selectedTab?.spaceID == space ? selectedTab : nil
         let joins = anchor?.groupID.flatMap { group in place.index > 0 && tabs(in: space)[place.index - 1].groupID == group ? group : nil }
         let made = pages.map { page in
@@ -594,7 +594,7 @@ final class TabManager {
         structureChanged()
         for tab in made.dropFirst().reversed() {
             recentTabIDs.insert(tab.id, at: min(1, recentTabIDs.count))
-            tab.ensureWebView()
+            if tab.url != nil { tab.ensureWebView() }
         }
         select(made[0])
         return made
@@ -1575,8 +1575,14 @@ final class TabManager {
         guard let tab = bookmarkTabs[bookmarkID], let bookmark = Library.shared.bookmark(bookmarkID) else { return }
         // Already where it lands on its own: nothing to go back to.
         if let landing = tab.pinnedLanding, let url = tab.url, TabManager.normalize(url) == TabManager.normalize(landing) { return }
+        guard let url = bookmark.pageURL else {
+            // A kept new tab has no address to load: its page closes, and it's an empty tab again, in its split too.
+            close(tab)
+            if Library.shared.pinnedSplit(containing: bookmarkID) != nil { openBookmark(bookmark) }
+            return
+        }
         tab.landingUntil = Date().addingTimeInterval(8)
-        tab.load(bookmark.url)
+        tab.load(url)
     }
 
     /// A site's home page is named for the site ("Inbox (3) - Gmail" is kept as "Gmail"): the page title there says

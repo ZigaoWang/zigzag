@@ -1458,7 +1458,7 @@ extension CommandBarController {
     /// New Split View: what was picked or typed opens on the right of `current`, as Open in Split View puts a tab there.
     private func openBeside(_ current: Tab, _ kind: CommandResult.Kind, in controller: BrowserWindowController, searchedSite: SiteSearch?) {
         let manager = controller.tabManager
-        func page(_ url: URL, search: Bool = false, httpFallback: Bool = false) {
+        func page(_ url: URL?, search: Bool = false, httpFallback: Bool = false) {
             let tab = manager.newTab(url: url, by: .you, httpFallback: httpFallback)
             tab.isSearchTab = search
             controller.openBeside(.tab(tab.id), current, growing: true)
@@ -1491,7 +1491,7 @@ extension CommandBarController {
             if manager.beside(.pinned(id), current, growing: true) != nil {
                 controller.openBeside(.pinned(id), current, growing: true)
             } else {
-                page(bookmark.url)
+                page(bookmark.pageURL)
             }
         case .action, .note, .omnibox, .switchToMini:
             return
@@ -1550,6 +1550,9 @@ extension CommandBarController {
 #if DEBUG
 extension CommandBarController {
     func debugEnter(_ modifiers: NSEvent.ModifierFlags = []) { commit(modifiers: modifiers) }
+
+    /// Return on a result, as if it were the row chosen.
+    func debugActivate(_ result: CommandResult) { activate(result, modifiers: []) }
 
     var debugFetcher: SuggestionFetcher { fetcher }
 

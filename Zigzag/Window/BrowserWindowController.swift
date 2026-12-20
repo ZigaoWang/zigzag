@@ -4927,7 +4927,7 @@ extension BrowserWindowController: SidebarDelegate {
         let open = { [weak self] in
             guard let self else { return }
             self.pageChange(String(localized: "Open All in Tabs", comment: "Item in a folder's context menu in the sidebar: opens every page in the folder and the folders inside it as new tabs.")) { [tabManager] in
-                tabManager.newTabs(pages.map { ($0.url, $0.title) })
+                tabManager.newTabs(pages.map { ($0.pageURL, $0.pageTitle) })
             }
         }
         guard pages.count > Self.openAllAsksPast else { open(); return }
