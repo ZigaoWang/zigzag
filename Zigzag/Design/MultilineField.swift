@@ -3,7 +3,7 @@ import AppKit
 /// A multiline plain text field (script arguments, JSON bodies) with `FilledField`'s look and smart quotes and dashes
 /// off.
 final class MultilineField: NSView, NSTextViewDelegate {
-    private let scroll = NSScrollView()
+    private let scroll = OverlayScrollView()
     private let textView: NSTextView
     private var responderWatch: NSKeyValueObservation?
 
@@ -49,8 +49,7 @@ final class MultilineField: NSView, NSTextViewDelegate {
         textView.autoresizingMask = [.width]
         scroll.documentView = textView
         scroll.drawsBackground = false
-        scroll.hasVerticalScroller = true
-        scroll.autohidesScrollers = true
+        scroll.useSlimScroller()
         scroll.borderType = .noBorder
         addSubview(scroll)
         wantsLayer = true

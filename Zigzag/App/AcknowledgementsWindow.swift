@@ -34,14 +34,13 @@ final class AcknowledgementsWindowController: NSWindowController, NSWindowDelega
 }
 
 private final class AcknowledgementsView: NSView {
-    private let scroll = NSScrollView()
+    private let scroll = OverlayScrollView()
     private let text = NSTextView()
 
     override init(frame: NSRect) {
         super.init(frame: frame)
         scroll.drawsBackground = false
-        scroll.hasVerticalScroller = true
-        scroll.autohidesScrollers = true
+        scroll.useSlimScroller()
         scroll.autoresizingMask = [.width, .height]
         // Clear of the title bar, which the content runs under.
         scroll.frame = NSRect(x: 0, y: 0, width: frame.width, height: frame.height - Tokens.Space.x8)

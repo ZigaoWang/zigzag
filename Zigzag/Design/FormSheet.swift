@@ -28,7 +28,7 @@ final class FormSheet: NSView, NSTextFieldDelegate {
     }
 
     private let panel = FloatingPanelView()
-    private let scroll = NSScrollView()
+    private let scroll = OverlayScrollView()
     /// Scrolls rows between a fixed heading and buttons when the form is taller than the screen.
     private let content = FlippedView()
     let header: DialogHeader
@@ -66,8 +66,7 @@ final class FormSheet: NSView, NSTextFieldDelegate {
         addSubview(panel)
         panel.addSubview(header)
         scroll.drawsBackground = false
-        scroll.hasVerticalScroller = true
-        scroll.autohidesScrollers = true
+        scroll.useSlimScroller()
         scroll.borderType = .noBorder
         scroll.documentView = content
         panel.addSubview(scroll)
