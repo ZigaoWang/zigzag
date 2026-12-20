@@ -205,6 +205,55 @@ import Testing
         }
     }
 
+    /// A favorite's tile and a pinned tile carried over the list are offered a row's middle, as a row carried there
+    /// is: the row lights its half and the line hides; let go, the two are a split kept where the row is.
+    @Test(arguments: [Place.favorites, .pinned], [Place.tabs, .pinned]) func aTileCarriedOverTheListIsOfferedARowsMiddle(tile place: Place, row target: Place) throws {
+        try inWindow { controller, space in
+            let window = try #require(controller.window)
+            let carried = try make(1, at: place, named: "c", in: controller, space)[0]
+            if place == .pinned { Library.shared.showAsTile(true, [carried.id]) }
+            let onto = try make(1, at: target, named: "t", in: controller, space)[0]
+            if target == .pinned { Library.shared.showAsTile(false, [onto.id]) }
+            window.orderFront(nil)
+            controller.sidebar.reloadSpaces(current: space)
+            controller.sidebar.list.reload(animated: false)
+            controller.sidebar.layoutSubtreeIfNeeded()
+            controller.sidebar.list.layoutSubtreeIfNeeded()
+            let grid = place == .favorites ? controller.sidebar.favorites : controller.sidebar.pinnedTiles
+            grid.layoutSubtreeIfNeeded()
+            let tile = try #require(grid.tile(for: carried.id) as? FavoriteTile)
+            let list = controller.sidebar.list
+            let row = try #require((target == .tabs ? list.tabRow(onto.id) : list.bookmarkRow(onto.id)) as? TabRowView)
+            let start = tile.convert(NSPoint(x: tile.bounds.midX, y: tile.bounds.midY), to: nil)
+            let middle = row.convert(NSPoint(x: row.bounds.maxX - 30, y: row.bounds.midY), to: nil)
+            let edge = row.convert(NSPoint(x: row.bounds.maxX - 30, y: row.isFlipped ? row.bounds.maxY - 1 : 1), to: nil)
+            let down = try #require(NSEvent.mouseEvent(with: .leftMouseDown, location: start, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                       windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+            let finger = TouchCarry()
+            TouchCarry.starting = finger
+            defer { TouchCarry.starting = nil }
+            #expect(tile.onDragStart?(down) == true)
+            finger.move(to: start)
+            // In the gap under the row: the line, and no half lit.
+            finger.move(to: edge)
+            #expect(row.splitDropSide == nil && list.lineScreenRect != nil, "\(place) over a gap by \(target): the line")
+            finger.move(to: middle)
+            #expect(row.splitDropSide == 1 && list.lineScreenRect == nil, "\(place) on a \(target) row's middle: its half lit, no line")
+            let undo = controller.sidebarUndo
+            let before = Library.shared.snapshot
+            undo.groupsByEvent = false
+            undo.beginUndoGrouping()
+            finger.release(at: middle)
+            undo.endUndoGrouping()
+            #expect(row.splitDropSide == nil)
+            let anchor = try #require(find(address("t", 0), in: controller, space))
+            let joined = try #require(item(of: anchor, in: controller, space))
+            #expect(joined.pages == [address("t", 0), address("c", 0)] && joined.place == target, "\(place) onto a \(target) row: a split kept where the row is")
+            undo.undo()
+            #expect(Library.shared.snapshot == before)
+        }
+    }
+
     /// A favorite group grown to four by drops is written and read back, travels by sync and comes back from a backup
     /// with every page and line, in the records there already were.
     @Test func aFavoriteGroupGrownToFourIsKeptSyncedAndBackedUp() throws {
