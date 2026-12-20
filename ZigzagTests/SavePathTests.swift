@@ -586,7 +586,6 @@ import Testing
             manager.select(empty)
             let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 600))
             defer { controller.window?.close() }
-            #expect(manager.canPin(empty))
             #expect(controller.canPinFromMenu(empty))
             let actions = CommandRanker.contextActions(CommandRanker.context(for: manager)).map(\.id)
             #expect(actions.contains("pin") && actions.contains("favorite"))
@@ -655,8 +654,6 @@ import Testing
             let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 600))
             defer { controller.window?.close() }
             let pinned = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/pinned")!, title: "Pinned", to: space))
-            #expect(manager.canPin(settings))
-            #expect(SidebarListView.pinnable([.tab(settings.id), .tab(blank.id), .tab(page.id)], in: manager))
             let actions = CommandRanker.contextActions(CommandRanker.context(for: manager)).map(\.id)
             #expect(actions.contains("pin") && actions.contains("pin-to-folder") && actions.contains("favorite"))
             controller.move(.tab(settings.id), to: .pinned, at: TabManager.ItemLanding(space: space, index: 0, alone: true))

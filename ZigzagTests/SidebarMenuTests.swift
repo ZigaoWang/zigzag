@@ -700,7 +700,8 @@ struct SidebarRowMenuTests {
             let menu = titles(SidebarMenus.itemMenu(for: .tab((tabs[0]).id), controller: controller))
             #expect(menu.contains("Pin Group"))
             #expect(menu.contains("Add to Favorites"))
-            #expect(CommandRanker.context(for: manager).canPin && CommandRanker.context(for: manager).canFavorite)
+            let actions = CommandRanker.contextActions(CommandRanker.context(for: manager)).map(\.id)
+            #expect(actions.contains("pin") && actions.contains("favorite"))
             let item = NSMenuItem(title: "", action: #selector(BrowserWindowController.addToFavorites(_:)), keyEquivalent: "")
             #expect(controller.validateMenuItem(item))
         }
