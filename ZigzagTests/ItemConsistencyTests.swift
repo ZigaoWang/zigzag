@@ -25,7 +25,7 @@ import Testing
 
     /// Everything an item can be asked to do.
     enum Action: String, CaseIterable, Sendable {
-        case menu, touchHold, middleDrop, move, pullOut, detach, turnSplit, close, keys, commandBar
+        case menu, touchHold, middleDrop, move, pullOut, detach, turnSplit, close, remove, keys, commandBar
         case openInSplit, newSplit, paneStep, pageDrop, suspend, newTab
     }
 
@@ -48,6 +48,7 @@ import Testing
                 case .detach: try detach(item)
                 case .turnSplit: try turnSplit(item)
                 case .close: try close(item)
+                case .remove: try remove(item)
                 case .keys: try keys(item)
                 case .commandBar: try commandBar(item)
                 case .openInSplit: try openInSplit(item)
@@ -335,6 +336,32 @@ import Testing
         #expect(order == order.sorted() && Set(order).count == order.count, "\(label): the split, the page, kept, shown, name and icon, closing")
     }
 
+    /// Move to Space is one item wherever a menu has it: a tab's, a pinned page's, one in a folder's and a group of
+    /// tabs' show the same name and symbol over the same list, the spaces but the one it's in.
+    @Test func moveToSpaceIsOneItemInEveryMenu() throws {
+        try base.inWindow { controller, space in
+            let manager = controller.tabManager
+            if Library.shared.yourSpaces.count < 2 { _ = Library.shared.addSpace(name: "Other") }
+            let tab = try base.make(1, at: .tabs, named: "t", in: controller, space)[0]
+            let pinned = try base.make(1, at: .pinned, named: "p", in: controller, space)[0]
+            let filed = try base.make(1, at: .folder, named: "f", in: controller, space)[0]
+            let grouped = try #require(manager.tab(with: try base.make(1, at: .tabs, named: "g", in: controller, space)[0].id))
+            let groupID = try #require(manager.makeGroup(with: [grouped], name: "Reading"))
+            let group = try #require(manager.group(groupID))
+            let menus = [SidebarMenus.itemMenu(for: tab, controller: controller), SidebarMenus.itemMenu(for: pinned, controller: controller),
+                         SidebarMenus.itemMenu(for: filed, controller: controller), SidebarMenus.groupMenu(for: group, controller: controller)]
+            let items = try menus.map { try #require($0.items.first { $0.title == "Move to Space" }, "every one has Move to Space") }
+            let spaces = Library.shared.yourSpaces.filter { $0.id != space }.map(\.name)
+            for item in items {
+                #expect(item.title == SidebarMenus.moveToSpaceTitle && item.image?.tiffRepresentation == items[0].image?.tiffRepresentation)
+                #expect(titles(try #require(item.submenu)).filter { $0 != "-" } == spaces, "the spaces but its own")
+            }
+            // A favorite belongs to every space of its profile: it has none to move to.
+            let favorite = try base.make(1, at: .favorites, named: "v", in: controller, space)[0]
+            #expect(!titles(SidebarMenus.itemMenu(for: favorite, controller: controller)).contains("Move to Space"))
+        }
+    }
+
     /// A live folder's page has the item's menu, made from its abilities: what any pinned page in a folder can do,
     /// less what its feed decides (its name, its place, whether it's there), and read or unread.
     @Test func aFeedsPageHasTheItemsMenu() throws {
@@ -366,18 +393,33 @@ import Testing
         }
     }
 
-    /// A hold opens the menu a right-click opens, the one the item's builder makes, and moving away drags: the view
-    /// hands the one hold path (`InteractiveView.beginTouchHold`) its menu and its drag.
+    /// A finger held on the item, by the hold's own entry points: the menu that opens beside the finger is the menu
+    /// of the page held, the one the item's builder makes; moving away puts the menu away and picks the item up, and
+    /// it drags; called off, nothing has changed.
     private func touchHold(_ item: Item) throws {
-        let view = try item.view()
+        let start = try item.point(on: item.pages[0])
+        let view = start.view
         #expect(view.onRightClick != nil && view.onDragStart != nil && view.dragsByTouch, "\(item.label): a hold has a menu and a drag")
-        let window = try #require(item.controller.window)
-        let point = view.convert(NSPoint(x: 3, y: view.bounds.midY), to: nil)
-        let event = try #require(NSEvent.mouseEvent(with: .rightMouseDown, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-                                                    windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
-        let held = try #require(view.onRightClick?(event), "\(item.label): a menu")
-        let built = item.pages.map { titles(item.menu($0)) }
-        #expect(built.contains(titles(held)), "\(item.label): the view's menu is the item's own")
+        let list = item.controller.sidebar.list
+        let before = try item.now()
+        let hold = try #require(view.beginTouchHold(at: start.point), "\(item.label): a hold begins")
+        hold.menuWaitEnded()
+        let panel = try #require(MenuPanel.current, "\(item.label): the menu opens")
+        #expect(hold.menu === panel && panel.isHeldByTouch, "\(item.label): held by the finger")
+        #expect(!panel.touchContains(start.point) && panel.touchDistance(to: start.point) >= TouchHold.menuGap - 0.5, "\(item.label): beside the finger")
+        #expect(panel.debugItemFrames.map(\.title) == titles(item.menu(item.pages[0])).filter { $0 != "-" }, "\(item.label): the item's own menu for the page held")
+        // A finger's sway keeps the menu; moving away picks the item up.
+        hold.moved(to: NSPoint(x: start.point.x - 2, y: start.point.y - 6))
+        #expect(MenuPanel.current === panel && hold.carry == nil, "\(item.label): still held")
+        hold.moved(to: NSPoint(x: start.point.x - 4, y: start.point.y - 44))
+        #expect(MenuPanel.current == nil && hold.carry != nil, "\(item.label): moving away picks it up")
+        let carried = view is FavoriteTile ? view.alphaValue == CarriedCopy.faint : list.isDragging
+        #expect(carried, "\(item.label): it drags")
+        let finger = hold.carry
+        hold.cancelled()
+        #expect(TouchHold.current == nil && !list.isDragging && finger?.isAttached == false, "\(item.label): put down")
+        let after = try item.now()
+        #expect(after.pages == before.pages && after.place == before.place, "\(item.label): called off, nothing changed")
     }
 
     // MARK: Drops and moves
@@ -400,18 +442,79 @@ import Testing
         }
     }
 
-    /// To every other place and back: its pages whole and in order each way, each move one ⌘Z.
+    /// The item's move to `place` run from its own menu; false when its menu has no item that goes there.
+    private func moveByMenu(_ item: Item, _ page: TabManager.RowPage, to place: TabManager.ItemPlace, folder: UUID?) throws -> Bool {
+        guard let from = item.manager.place(of: page) else { return false }
+        let menu = item.menu(page)
+        var entry: NSMenuItem?
+        if place == .folder {
+            let name = folder.flatMap(Library.shared.folder)?.name
+            entry = menu.items.first { $0.title == "Add to Folder" }?.submenu?.items.first { $0.title == name }
+        } else {
+            let wanted = names(of: .move(place), in: from)
+            entry = menu.items.first { wanted.contains($0.title) && $0.action != nil }
+        }
+        guard let entry else { return false }
+        NSApp.sendAction(try #require(entry.action), to: entry.target, from: entry)
+        return true
+    }
+
+    /// Carries the item whole by a real drag, pressed on its last page's part, into the gap before a favorite's tile
+    /// or the gap under a tab's row, and lets go.
+    private func drag(_ item: Item, beforeFavorite favorite: UUID? = nil, under tab: UUID? = nil) throws {
+        item.show()
+        let finger = try item.carry(from: try item.point(on: try item.page(item.addresses[item.count - 1])))
+        if let favorite {
+            let grid = item.controller.sidebar.favorites
+            let tile = try #require(grid.tile(for: favorite), "\(item.label): the favorite's tile")
+            let gap = tile.convert(NSPoint(x: 1, y: tile.bounds.midY), to: nil)
+            finger.move(to: gap)
+            #expect(grid.isDropTarget && grid.splitTarget == nil && grid.dropIndex == 0, "\(item.label): the bar before the tile")
+            finger.release(at: gap)
+        } else if let tab {
+            let row = try #require(item.controller.sidebar.list.tabRow(tab), "\(item.label): the tab's row")
+            let gap = row.convert(NSPoint(x: row.bounds.midX, y: row.isFlipped ? row.bounds.maxY - 1 : 1), to: nil)
+            finger.move(to: gap)
+            #expect(item.controller.sidebar.list.lineScreenRect != nil, "\(item.label): the line under the tab")
+            finger.release(at: gap)
+        }
+    }
+
+    /// To every other place and back, its pages whole and in order each way, each move one ⌘Z: one place by a real
+    /// drag (a tab's into the favorites, a kept one's down among the tabs), the others by the item's own menu, and
+    /// where its menu has no item for a place, by the move the menu and the drops share.
     private func move(_ item: Item) throws {
         let folder = try #require(Library.shared.addFolder(named: "Shelf", with: [], in: item.space)).id
+        let anchorTab = try item.tab("anchor")
+        let anchorFavorite = Library.shared.addFavorite(url: item.base.address("anchor", 1), title: "anchor", in: Library.shared.profileID(ofSpace: item.space))
         let home = try item.now()
+        let homeFolder = item.sitting.place == .folder ? Library.shared.folderID(containing: item.pages[0].id) : nil
+        let dragged: TabManager.ItemPlace = item.sitting.place == .tabs ? .favorites : .tabs
         for place in TabManager.ItemPlace.allCases where place != item.sitting.place {
             try item.undoing("a move to \(place)") {
-                item.controller.move(try item.page(item.addresses[0]), to: place, folder: place == .folder ? folder : nil)
+                let page = try item.page(item.addresses[0])
+                if place == dragged {
+                    try drag(item, beforeFavorite: place == .favorites ? anchorFavorite.id : nil, under: place == .tabs ? anchorTab.id : nil)
+                } else if try !moveByMenu(item, page, to: place, folder: place == .folder ? folder : nil) {
+                    #expect(!item.manager.abilities(of: page).contains(.move(place)), "\(item.label) → \(place): its menu has an item for what it can do")
+                    item.controller.move(page, to: place, folder: place == .folder ? folder : nil)
+                }
                 let there = try item.now()
                 #expect(there.pages == item.addresses, "\(item.label) → \(place): every page, in order")
                 #expect(TabManager.ItemPlace(there.place) == place, "\(item.label) → \(place): it's there")
-                item.controller.move(try item.page(item.addresses[0]), to: item.sitting.place,
-                                     folder: item.sitting.place == .folder ? Library.shared.folders(in: item.space).first { $0.id != folder }?.id : nil)
+                if place == dragged {
+                    // Where it was let go: before the favorite, or right under the tab.
+                    let order = place == .favorites
+                        ? Library.shared.favorites(in: Library.shared.profileID(ofSpace: item.space)).map(\.url)
+                        : item.manager.tabs(in: item.space).filter { $0.bookmarkID == nil }.compactMap(\.url)
+                    let anchor = place == .favorites ? anchorFavorite.url : try #require(anchorTab.url)
+                    let at = try #require(order.firstIndex(of: anchor)), first = order.firstIndex(of: item.addresses[0])
+                    #expect(first == (place == .favorites ? at - item.count : at + 1), "\(item.label) → \(place): where it was let go")
+                }
+                let back = try item.page(item.addresses[0])
+                if try !moveByMenu(item, back, to: item.sitting.place, folder: homeFolder) {
+                    item.controller.move(back, to: item.sitting.place, folder: homeFolder)
+                }
             } then: {
                 let back = try item.now()
                 #expect(back.pages == item.addresses && back.place == home.place, "\(item.label) → \(place) → back")
@@ -590,6 +693,36 @@ import Testing
             #expect(item.manager.bookmarkTab(for: mark.id) == nil, "\(item.label): unloaded")
             #expect(Library.shared.bookmark(mark.id) != nil, "\(item.label): still kept")
         }
+    }
+
+    /// Taking a kept item out of where it's kept, from its menu: every page goes, the open ones closing, and one ⌘Z
+    /// puts it back as it was, kept and open. A tab isn't kept: closing is how it goes.
+    private func remove(_ item: Item) throws {
+        let page = item.pages[0]
+        guard item.isKept else {
+            #expect(!item.manager.abilities(of: page).contains(.remove), "\(item.label): a tab only closes")
+            return
+        }
+        _ = try select(item)
+        let open = item.pages.filter { item.manager.liveTab(of: $0) != nil }
+        #expect(!open.isEmpty, "\(item.label): open")
+        let menu = item.menu(page)
+        let title = try #require(names(of: .remove, in: item.sitting.place).first { title in menu.items.contains { $0.title == title } }, "\(item.label): Remove")
+        try item.undoing("removing it", tabs: false) {
+            try item.run(title, in: menu)
+        } then: {
+            #expect(item.addresses.allSatisfy { item.base.find($0, in: item.controller, item.space) == nil }, "\(item.label): every page is gone")
+            #expect(open.allSatisfy { item.manager.liveTab(of: $0) == nil }, "\(item.label): its open pages closed")
+        }
+        let back = try item.now()
+        #expect(back.pages == item.addresses && TabManager.ItemPlace(back.place) == item.sitting.place, "\(item.label): ⌘Z puts it back")
+        #expect(open.allSatisfy { item.manager.liveTab(of: $0) != nil }, "\(item.label): ⌘Z opens its pages again")
+        // ⇧⌘Z takes it out again, and ⌘Z brings it back once more.
+        let undo = item.controller.sidebarUndo
+        undo.redo()
+        #expect(item.addresses.allSatisfy { item.base.find($0, in: item.controller, item.space) == nil }, "\(item.label): ⇧⌘Z removes it again")
+        undo.undo()
+        #expect(try item.now().pages == item.addresses && open.allSatisfy { item.manager.liveTab(of: $0) != nil }, "\(item.label): and ⌘Z brings it back, open")
     }
 
     // MARK: Side by side
@@ -831,12 +964,57 @@ import Testing
         }
     }
 
-    /// ⌘D is on for every item and moves it whole: a tab's into Pinned, a kept one back to the tabs.
+    /// The menu bar's item for an action, as the app builds its menus.
+    private func barItem(_ action: Selector, in menu: NSMenu) -> NSMenuItem? {
+        for item in menu.items {
+            if item.action == action { return item }
+            if let found = item.submenu.flatMap({ barItem(action, in: $0) }) { return found }
+        }
+        return nil
+    }
+
+    /// The keys, through the menu bar's own items: ⌃⌘\ separates its pages where they're kept; Add to Favorites
+    /// takes it there whole; ⌘D is named as its menu names the move and moves it whole, a tab's into Pinned, a kept
+    /// one's back to the tabs.
     private func keys(_ item: Item) throws {
+        let bar = MainMenu.build()
+        let controller = item.controller
+        func press(_ entry: NSMenuItem) throws { _ = controller.perform(try #require(entry.action), with: entry) }
+        let place = try item.now().place
+
         _ = try select(item)
-        let pin = NSMenuItem(title: "", action: #selector(BrowserWindowController.toggleBookmark(_:)), keyEquivalent: "")
-        #expect(item.controller.validateMenuItem(pin), "\(item.label): ⌘D is on")
-        item.controller.toggleBookmark(nil)
+        let separate = try #require(barItem(#selector(BrowserWindowController.closeSplitView(_:)), in: bar))
+        #expect(separate.keyEquivalent == "\\" && separate.keyEquivalentModifierMask == [.control, .command])
+        #expect(controller.validateMenuItem(separate) == (item.count > 1), "\(item.label): ⌃⌘\\")
+        if item.count > 1 {
+            try item.undoing("Separate Tabs") {
+                try press(separate)
+            } then: {
+                for url in item.addresses {
+                    let own = try #require(item.base.item(of: try item.page(url), in: controller, item.space))
+                    #expect(own.pages == [url] && own.place == place, "\(item.label): ⌃⌘\\ leaves each page on its own, where it was")
+                }
+            }
+        }
+
+        _ = try select(item)
+        let favorite = try #require(barItem(#selector(BrowserWindowController.addToFavorites(_:)), in: bar))
+        #expect(controller.validateMenuItem(favorite) == (item.sitting.place != .favorites), "\(item.label): Add to Favorites")
+        if item.sitting.place != .favorites {
+            try item.undoing("Add to Favorites") {
+                try press(favorite)
+            } then: {
+                let moved = try item.now()
+                #expect(moved.pages == item.addresses && moved.place == .favorites, "\(item.label): Add to Favorites takes it whole")
+            }
+        }
+
+        _ = try select(item)
+        let pin = try #require(barItem(#selector(BrowserWindowController.toggleBookmark(_:)), in: bar))
+        #expect(pin.keyEquivalent == "d" && pin.keyEquivalentModifierMask == [.command])
+        #expect(controller.validateMenuItem(pin), "\(item.label): ⌘D is on")
+        #expect(titles(item.menu(try item.page(item.addresses[0]))).contains(pin.title), "\(item.label): ⌘D is named \(pin.title), as its menu names it")
+        try item.grouped { try press(pin) }
         let moved = try item.now()
         #expect(moved.pages == item.addresses, "\(item.label): ⌘D moves it whole")
         #expect(TabManager.ItemPlace(moved.place) == (item.sitting.place == .tabs ? .pinned : .tabs), "\(item.label): ⌘D")
