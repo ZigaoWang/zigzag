@@ -580,6 +580,37 @@ struct WholeScreenLayoutTests {
         #expect(window.keepsFullScreen(on: esc))
     }
 
+    /// A page that leaves Esc unused gets it back to AppKit after its answer: by then the Esc has been released, or
+    /// the pointer has moved, and the window still stays in full screen (#1013).
+    @Test func escAnsweredLateStillStaysInFullScreen() throws {
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        let tab = Tab(url: URL(string: "https://example.com/")!, title: "Page", spaceID: space)
+        manager.adopt([tab], in: space)
+        manager.select(tab)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 900, height: 600))
+        defer { controller.window?.close() }
+        let window = try #require(controller.window as? BrowserWindow)
+        window.debugInFullScreen = true
+        func key(_ type: NSEvent.EventType, _ code: UInt16, _ flags: NSEvent.ModifierFlags = []) -> NSEvent? {
+            NSEvent.keyEvent(with: type, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: window.windowNumber,
+                             context: nil, characters: "\u{1b}", charactersIgnoringModifiers: "\u{1b}", isARepeat: false, keyCode: code)
+        }
+        let moved = NSEvent.mouseEvent(with: .mouseMoved, location: .zero, modifierFlags: [], timestamp: 0,
+                                       windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 0, pressure: 0)
+        let now = ProcessInfo.processInfo.systemUptime
+        // The Esc itself is released first.
+        #expect(window.keepsFullScreen(on: key(.keyUp, 53), now: now))
+        // No Esc went down lately: another event is not an answer to one.
+        #expect(!window.keepsFullScreen(on: moved, now: now))
+        window.sendEvent(try #require(key(.keyDown, 53)))
+        #expect(window.keepsFullScreen(on: moved, now: ProcessInfo.processInfo.systemUptime))
+        #expect(window.keepsFullScreen(on: nil, now: ProcessInfo.processInfo.systemUptime))
+        // Too long after, or a ⌘. in between, is not.
+        #expect(!window.keepsFullScreen(on: moved, now: ProcessInfo.processInfo.systemUptime + 10))
+        #expect(!window.keepsFullScreen(on: key(.keyDown, 47, .command), now: ProcessInfo.processInfo.systemUptime))
+    }
+
     /// A real Esc through the window, to a page that uses it and to one that doesn't: neither leaves full screen (#1013).
     @Test func escThroughTheWindowNeverLeavesFullScreen() async throws {
         let server = try LocalPageServer { _, path in

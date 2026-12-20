@@ -82,4 +82,5 @@ page is the one hand-off to WebKit's own full screen.
 - The browser in full screen (⌃⌘F) with no page filling itself, Esc → the page has it alone: a site's menu closes and
   the browser stays in full screen, as in Safari and Chrome. ⌘. goes on as before.
   Test: WholeScreenLayoutTests.escInAFullScreenWindowStaysWithThePage
-  Test: PageFullScreenTests.escThroughTheWindowNeverLeavesFullScreen
+  Test: WholeScreenLayoutTests.escThroughTheWindowNeverLeavesFullScreen
+  Test: WholeScreenLayoutTests.escAnsweredLateStillStaysInFullScreen
