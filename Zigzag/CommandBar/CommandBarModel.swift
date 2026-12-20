@@ -374,7 +374,7 @@ enum CommandRanker {
         var isPrivate = false
         /// The page you're on has an address (a blank new tab doesn't).
         var hasPage = false
-        /// The page can go into Pinned, or the favorites; Zigzag's own views can't (#472).
+        /// The page can go into Pinned, or the favorites.
         var canPin = true
         var canFavorite = true
         /// The page can be bookmarked (#630): a web page in a window that keeps things.
@@ -414,7 +414,7 @@ enum CommandRanker {
     /// The commands about the page and window you're in, each named as in the menu bar, and only those that apply.
     static func contextActions(_ c: Context) -> [Action] {
         var list: [Action] = []
-        if c.hasPage, !c.isPrivate, !c.isFavorite {
+        if !c.isPrivate, !c.isFavorite {
             // One verb: Save. A group of tabs saves as one pinned folder, so the command says so.
             if c.isPinned {
                 list.append(Action(id: "unpin", title: c.isGroup ? String(localized: "Unpin Group", comment: "A command in the command bar, named as in the menu bar: takes the pinned group out of Pinned.")
@@ -436,7 +436,7 @@ enum CommandRanker {
             list.append(Action(id: "site-controls", title: BrowserWindowController.siteControlsMenuTitle,
                                keywords: ["site", "controls", "website", "permissions", "panel"], symbol: "slider.horizontal.3"))
         }
-        if c.hasPage, c.canFavorite, !c.isFavorite, !c.isPrivate {
+        if c.canFavorite, !c.isFavorite, !c.isPrivate {
             list.append(Action(id: "favorite", title: String(localized: "Add to Favorites", comment: "A command in the command bar, named as in the menu bar."),
                                keywords: ["add", "favorites", "favourites", "star", "bookmark"], symbol: SidebarMenus.Symbol.favorite))
         }

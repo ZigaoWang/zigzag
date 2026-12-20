@@ -2349,11 +2349,11 @@ enum DebugBridge {
                 debugLog("syncremove \(removed)")
             }
         case "seedfavorites":
-            // seedfavorites <n>: n blank favorites with symbol icons, into a test copy's own data only.
+            // seedfavorites <n>: n example.com favorites with symbol icons, into a test copy's own data only.
             guard !(ProcessInfo.processInfo.environment["ZIGZAG_DATA_DIR"] ?? "").isEmpty else { debugLog("seedfavorites refused: not a test copy"); break }
             let symbols = ["star", "heart", "bolt", "leaf", "flame", "moon", "sun.max", "cloud", "book", "music.note", "camera", "gift"]
             let marks = (0..<(Int(arg) ?? 45)).compactMap { i in
-                URL(string: "about:blank#fav\(i)").map { Bookmark(url: $0, title: "Favorite \(i + 1)", icon: symbols[i % symbols.count]) }
+                URL(string: "https://example.com/fav/\(i)").map { Bookmark(url: $0, title: "Favorite \(i + 1)", icon: symbols[i % symbols.count]) }
             }
             debugLog("seedfavorites => \(Library.shared.appendFavorites(marks, in: controller.tabManager.profile.id))")
         case "scrolllist":

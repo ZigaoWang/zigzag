@@ -5626,7 +5626,7 @@ extension BrowserWindowController: SidebarDelegate {
             switch item {
             case .bookmark(let id): return id
             case .tab(let id):
-                guard let tab = tabManager.tab(with: id), tab.url != nil else { return nil }
+                guard let tab = tabManager.tab(with: id) else { return nil }
                 if tab.bookmarkID == nil { bookmarkWithUndo(tab, at: nil, in: tab.spaceID, keepingGroup: false) }
                 return tab.bookmarkID
             default: return nil

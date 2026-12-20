@@ -486,7 +486,7 @@ final class SidebarListView: NSView {
         var originGroup: UUID?
         /// Group row the dragged tab hovers; dropping adds it to that group.
         var groupTarget: UUID?
-        /// False for Zigzag's own views (#472): Pinned, its folders and the favorites don't take them.
+        /// False for a carried tab with no page yet: Pinned, its folders and the favorites don't take it.
         var pinnable = true
     }
 

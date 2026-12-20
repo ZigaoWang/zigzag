@@ -297,7 +297,7 @@ enum SidebarMenus {
         var organize: [NSMenuItem] = []
         // Save at the end of Pinned, or with ⇧ held where the picker says (#326). A whole group or a split view saves
         // as one, so the item says which. Pinned pages are shared by every window: a private one's tabs stay out.
-        if !isPrivate, tab.bookmarkID == nil, tab.url != nil, manager.canPin(tab) {
+        if !isPrivate, tab.bookmarkID == nil, manager.canPin(tab) {
             let pinsPair = manager.pinsSplit(tab)
             let saveTitle = manager.pinsGroup(tab) ? String(localized: "Pin Group", comment: "Item in a tab's context menu in the sidebar. The tab is in a group of tabs; the whole group is pinned as a folder.")
                 : pinsPair ? String(localized: "Pin Split View", comment: "Item in a tab's context menu in the sidebar. The tab is half of a split view; both pages are pinned together.")
@@ -312,7 +312,7 @@ enum SidebarMenus {
             organize.append(keyed(Item(C.bookmarkPageTitle, symbol: Symbol.bookmark) { controller.bookmark(url, title: tab.displayTitle) }, #selector(C.bookmarkPage(_:))))
         }
         // By its own rule, as the menu bar and the command bar have it: a tab of a group favorites alone.
-        if !isPrivate, tab.bookmarkID == nil, tab.url != nil, manager.canPin(tab, keepingGroup: false) {
+        if !isPrivate, tab.bookmarkID == nil, manager.canPin(tab, keepingGroup: false) {
             organize.append(keyed(Item(String(localized: "Add to Favorites", comment: "Item in a tab's context menu in the sidebar."), symbol: Symbol.favorite) { controller.favoriteWithUndo(tab) }, #selector(C.addToFavorites(_:))))
         }
         if tab.bookmarkID == nil { organize += groupItems(for: tab, controller: controller) }

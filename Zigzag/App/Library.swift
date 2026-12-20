@@ -14,6 +14,15 @@ nonisolated struct Bookmark: Identifiable, Equatable {
     @MainActor var displayIcon: NSImage? { (icon ?? SiteIcons.icon(for: url)).map(IconChoice.pageIcon) ?? FaviconStore.shared.cachedIcon(for: url) }
 }
 
+nonisolated extension Bookmark {
+    /// What a new tab's empty page is kept as: it has no address of its own, and an older Zigzag opens this blank.
+    static let emptyTab = URL(string: "about:blank")!
+    /// The address its tab opens at; nil for an empty tab, which opens as a new tab does.
+    var pageURL: URL? { url == Self.emptyTab ? nil : url }
+    /// The title its tab starts with; an empty tab names itself.
+    var pageTitle: String? { pageURL == nil ? nil : title }
+}
+
 /// Written and read off the main actor with the backup it's in (#839, #830).
 nonisolated extension Bookmark: Encodable {}
 nonisolated extension Bookmark: Decodable {}
