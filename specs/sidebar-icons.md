@@ -181,6 +181,7 @@ the update card, the tab numbers) treats the column as without it.
   fingers have brought it, and on landing fades the rest of the way with the tiles. The landing hands over as the
   sidebar's does (#736): the column and its glass keep their frame and no shadow jumps.
   Test: SidebarIconsTests.aSwipeOnTheColumnSlidesItsTilesAndLandsWithNoStep
+  Test: SidebarIconsTests.aSwipeLandsTheColumnsGapsAsTheyWere
 - A sideways scroll anywhere on the column (a tile, a gap, the space key, the top buttons, its edge) or on its peeking
   row → the space swipe; over the page, not.
   Test: SidebarIconsTests.scrollsInTheColumnReachTheSpaceSwipe
