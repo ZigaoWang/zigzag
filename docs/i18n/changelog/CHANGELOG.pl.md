@@ -5,6 +5,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 ## [Unreleased]
 
 ### Naprawiono
+- Okienko Raindrop.io nie otwiera się już jako pusty biały panel, gdy Raindrop dodano przed wersją 1.0. Rozszerzenia dodane wtedy łączą się teraz ze swoimi serwerami z tego samego adresu co w Chrome, więc serwery odpowiadające tylko wersji z Chrome odpowiadają też im. ([#1011](https://github.com/ZigaoWang/zigzag/issues/1011))
 - Ulubione i lista na pasku bocznym oraz kilka paneli i arkuszy używają teraz smukłego paska przewijania Zigzag zamiast standardowego. ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
 
 ## [1.1.0] - 2026-12-18

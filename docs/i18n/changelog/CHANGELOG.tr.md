@@ -5,6 +5,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 ## [Unreleased]
 
 ### Düzeltmeler
+- Raindrop 1.0’dan önce eklendiyse Raindrop.io açılır penceresi artık boş beyaz bir panel olarak açılmıyor. O zaman eklenen uzantılar artık sunucularına Chrome’dakiyle aynı adresten ulaşıyor, böylece yalnızca Chrome sürümüne yanıt veren sunucular onlara da yanıt veriyor. ([#1011](https://github.com/ZigaoWang/zigzag/issues/1011))
 - Kenar çubuğundaki favoriler ve liste ile birkaç panel ve sayfa artık standart kaydırma çubuğu yerine Zigzag’ın ince kaydırma çubuğunu kullanıyor. ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
 
 ## [1.1.0] - 2026-12-18

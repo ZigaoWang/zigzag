@@ -13,6 +13,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 ## [Unreleased]
 
 ### 修复
+- 1.0 之前添加的 Raindrop.io，弹出窗口不再是一片空白。当时添加的扩展现在用和 Chrome 相同的地址访问自己的服务器，只认 Chrome 版的服务器也会正常响应。 ([#1011](https://github.com/ZigaoWang/zigzag/issues/1011))
 - 侧边栏的收藏夹和列表，以及一些面板和弹出表单，现在使用 Zigzag 自己的细滚动条，而不是系统标准滚动条。 ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
 
 ## [1.1.0] - 2026-12-18

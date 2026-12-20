@@ -5,6 +5,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 ## [Unreleased]
 
 ### Correzioni
+- Il popup di Raindrop.io non si apre più come un pannello bianco vuoto quando Raindrop è stato aggiunto prima della 1.0. Le estensioni aggiunte allora ora raggiungono i loro server dallo stesso indirizzo di Chrome, quindi anche i server che rispondono solo alla copia di Chrome rispondono loro. ([#1011](https://github.com/ZigaoWang/zigzag/issues/1011))
 - I preferiti e l’elenco della barra laterale, e alcuni pannelli e finestre, ora usano la barra di scorrimento sottile di Zigzag invece di quella standard. ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
 
 ## [1.1.0] - 2026-12-18

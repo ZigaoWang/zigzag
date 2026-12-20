@@ -5,6 +5,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 ## [Unreleased]
 
 ### Behoben
+- Das Pop-up von Raindrop.io öffnet sich nicht mehr als leeres weißes Feld, wenn Raindrop vor 1.0 hinzugefügt wurde. Damals hinzugefügte Erweiterungen erreichen ihre Server jetzt von derselben Adresse wie in Chrome, sodass Server, die nur der Chrome-Version antworten, auch ihnen antworten. ([#1011](https://github.com/ZigaoWang/zigzag/issues/1011))
 - Die Favoriten und die Liste der Seitenleiste sowie einige Bereiche und Dialoge verwenden jetzt die schlanke Bildlaufleiste von Zigzag statt der Standardleiste. ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
 
 ## [1.1.0] - 2026-12-18

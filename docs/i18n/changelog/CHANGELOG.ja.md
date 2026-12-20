@@ -5,6 +5,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 ## [Unreleased]
 
 ### 修正
+- 1.0 より前に追加した Raindrop.io のポップアップが、空の白いパネルで開かなくなりました。当時追加した拡張機能は Chrome と同じアドレスからサーバーにアクセスするようになり、Chrome 版にしか応答しないサーバーも応答します。 ([#1011](https://github.com/ZigaoWang/zigzag/issues/1011))
 - サイドバーのお気に入りとリスト、およびいくつかのパネルとシートで、標準のスクロールバーの代わりに Zigzag の細いスクロールバーが使われるようになりました。 ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
 
 ## [1.1.0] - 2026-12-18

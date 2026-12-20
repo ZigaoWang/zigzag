@@ -10,6 +10,7 @@
 ## [Unreleased]
 
 ### 修正
+- 1.0 之前加入的 Raindrop.io，彈出視窗不再是一片空白。當時加入的擴充功能現在用和 Chrome 相同的位址存取自己的伺服器，只認 Chrome 版的伺服器也會正常回應。 ([#1011](https://github.com/ZigaoWang/zigzag/issues/1011))
 - 側邊欄的我的最愛和列表，以及一些面板和表單，現在使用 Zigzag 自己的細捲軸，而不是系統標準捲軸。 ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
 
 ## [1.1.0] - 2026-12-18
