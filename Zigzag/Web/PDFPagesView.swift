@@ -742,7 +742,7 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
                     let piece = chunkRect(page: page, level: level, column: column, row: row)
                     let x = (column - columns.lowerBound) * Self.chunkSide, y = (row - rows.lowerBound) * Self.chunkSide
                     let width = min(Self.chunkSide, image.width - x), height = min(Self.chunkSide, image.height - y)
-                    guard width > 0, height > 0, !piece.isNull, let cut = image.cropping(to: CGRect(x: x, y: y, width: width, height: height)) else { continue }
+                    guard width > 0, height > 0, !piece.isNull, let cut = image.cropping(to: CGRect(x: x, y: y, width: width, height: height)).flatMap(Self.ownPixels) else { continue }
                     store(cut, for: ChunkKey(page: page, level: level, column: column, row: row, dark: dark), rect: piece)
                 }
             }
@@ -774,6 +774,16 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
             refreshLayers(pages: [page])
             textArrived(page)
         }
+    }
+
+    /// A piece with only its own pixels: a cropped one keeps its whole block alive and counts at the block's width (#1003).
+    private static func ownPixels(_ image: CGImage) -> CGImage? {
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let context = CGContext(data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: image.width * 4,
+                                      space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        context.setBlendMode(.copy)
+        context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        return context.makeImage()
     }
 
     /// Calls `done` once what's on screen is drawn sharp (or after a moment, whatever came by then).
