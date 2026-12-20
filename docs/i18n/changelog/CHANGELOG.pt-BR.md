@@ -6,6 +6,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ### Corrigido
 - Um PDF não deixa mais parte de uma página borrada e piscando em alguns pontos da rolagem: assim que você para de rolar, tudo o que está na tela fica nítido. ([#1003](https://github.com/ZigaoWang/zigzag/issues/1003))
+- Em uma tela sensível ao toque, uma linha mantida pressionada na barra lateral abre o menu ao lado do dedo em vez de embaixo dele, e afastar o dedo do menu o fecha e arrasta a linha, mesmo depois de passar pelo menu. Antes, assim que o menu aparecia, mover o dedo para baixo para reordenar caía no menu e a linha não podia ser arrastada. ([#1004](https://github.com/ZigaoWang/zigzag/issues/1004))
 
 ## [1.1.0] - 2026-12-18
 

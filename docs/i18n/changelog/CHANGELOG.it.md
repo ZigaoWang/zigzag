@@ -6,6 +6,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ### Correzioni
 - Un PDF non lascia più una parte della pagina sfocata e tremolante in alcuni punti dello scorrimento: appena smetti di scorrere, tutto ciò che è sullo schermo è nitido. ([#1003](https://github.com/ZigaoWang/zigzag/issues/1003))
+- Su uno schermo touch, una riga tenuta premuta nella barra laterale apre il suo menu accanto al dito invece che sotto, e allontanando il dito dal menu questo si chiude e la riga viene trascinata, anche dopo essere passati sul menu. Prima, una volta aperto il menu, scendendo per riordinare si finiva sul menu e la riga non si poteva trascinare. ([#1004](https://github.com/ZigaoWang/zigzag/issues/1004))
 
 ## [1.1.0] - 2026-12-18
 
