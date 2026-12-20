@@ -414,10 +414,12 @@ enum CommandRanker {
     /// The commands about the page and window you're in, each named as in the menu bar, and only those that apply.
     static func contextActions(_ c: Context) -> [Action] {
         var list: [Action] = []
-        if !c.isPrivate, !c.isFavorite {
-            // One verb: Save. A group of tabs saves as one pinned folder, so the command says so.
-            if c.isPinned {
-                list.append(Action(id: "unpin", title: c.isGroup ? String(localized: "Unpin Group", comment: "A command in the command bar, named as in the menu bar: takes the pinned group out of Pinned.")
+        if !c.isPrivate {
+            // One verb: Save. A group of tabs saves as one pinned folder, so the command says so. A kept page gets
+            // its way back to the tabs, named as its menu names it.
+            if c.isPinned || c.isFavorite {
+                list.append(Action(id: "unpin", title: c.isFavorite ? String(localized: "Move to Tabs", comment: "Menu bar item: moves the favorite back to the tabs.")
+                                   : c.isGroup ? String(localized: "Unpin Group", comment: "A command in the command bar, named as in the menu bar: takes the pinned group out of Pinned.")
                                    : String(localized: "Unpin Tab", comment: "A command in the command bar, named as in the menu bar: takes a pinned page out of Pinned."),
                                    keywords: ["save", "unsave", "unpin", "pin", "tab", "group", "remove"], symbol: "star.slash"))
             } else if c.canPin {

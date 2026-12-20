@@ -254,10 +254,19 @@ enum SidebarMenus {
             : String(localized: "Remove \(count) Pinned Pages", comment: "Menu item: takes several picked pinned pages out of the sidebar")
     }
 
+    /// The menu of an item's page, wherever it sits: the one way a row or a tile gets a menu.
+    static func itemMenu(for page: TabManager.RowPage, controller: BrowserWindowController) -> NSMenu {
+        switch controller.tabManager.resolved(page) {
+        case .tab(let id): controller.tabManager.tab(with: id).map { tabMenu(for: $0, controller: controller) } ?? NSMenu()
+        case .pinned(let id): Library.shared.bookmark(id).map { keptMenu(for: $0, controller: controller) } ?? NSMenu()
+        }
+    }
+
     /// A tab's menu, or one page's of a split row. What only this tab has comes first (its split, its sound), then the
     /// page, where it's kept, where it's shown, its name and icon, and closing last. Translate is the page's own, in
     /// View › Translate Page, Site Controls and the page's menu.
-    static func tabMenu(for tab: Tab, controller: BrowserWindowController) -> NSMenu {
+    private static func tabMenu(for tab: Tab, controller: BrowserWindowController) -> NSMenu {
+        let can = controller.tabManager.abilities(of: .tab(tab.id))
         typealias C = BrowserWindowController
         let manager = controller.tabManager
         let isPrivate = manager.isPrivate
@@ -267,7 +276,7 @@ enum SidebarMenus {
         var context: [NSMenuItem] = []
         if let split = manager.split(for: tab) {
             // One page of three or four can leave; the rest stay side by side.
-            if split.isGroup, tab.bookmarkID == nil { context.append(Item(removeFromSplitTitle, symbol: Symbol.leaveSplit) { controller.leaveGroupWithUndo(tab) }) }
+            if can.contains(.leaveSplit) { context.append(Item(removeFromSplitTitle, symbol: Symbol.leaveSplit) { controller.leaveGroupWithUndo(tab) }) }
             context.append(keyed(Item(separateSplitTitle, symbol: Symbol.separateSplit) { controller.unsplitWithUndo(tab) }, #selector(C.closeSplitView(_:))))
         }
         let mute = keyed(Item(tab.isMuted ? String(localized: "Unmute Tab", comment: "Item in a tab's context menu in the sidebar.") : String(localized: "Mute Tab", comment: "Item in a tab's context menu in the sidebar."), symbol: tab.isMuted ? Symbol.unmute : Symbol.mute) { tab.setMuted(!tab.isMuted) }, #selector(C.toggleMute(_:)))
@@ -313,7 +322,7 @@ enum SidebarMenus {
         }
         // By its own rule, as the menu bar and the command bar have it: a tab of a group favorites alone.
         if !isPrivate, tab.bookmarkID == nil, manager.canPin(tab, keepingGroup: false) {
-            organize.append(keyed(Item(String(localized: "Add to Favorites", comment: "Item in a tab's context menu in the sidebar."), symbol: Symbol.favorite) { controller.favoriteWithUndo(tab) }, #selector(C.addToFavorites(_:))))
+            organize.append(keyed(Item(String(localized: "Add to Favorites", comment: "Item in a tab's context menu in the sidebar."), symbol: Symbol.favorite) { controller.move(.tab(tab.id), to: .favorites) }, #selector(C.addToFavorites(_:))))
         }
         if tab.bookmarkID == nil { organize += groupItems(for: tab, controller: controller) }
 
@@ -384,12 +393,13 @@ enum SidebarMenus {
     /// (the part clicked, in a split or group). Only the nouns and what has no meaning there differ: folders, spaces
     /// and tiles are Pinned's. Wandered off its address, going back or keeping where it is now come first; in a
     /// split, ending the split does.
-    static func keptMenu(for bookmark: Bookmark, controller: BrowserWindowController) -> NSMenu {
+    private static func keptMenu(for bookmark: Bookmark, controller: BrowserWindowController) -> NSMenu {
+        let can = controller.tabManager.abilities(of: .pinned(bookmark.id))
         let manager = controller.tabManager
         let isPrivate = manager.isPrivate
         let live = manager.bookmarkTab(for: bookmark.id)
         let pinned = Library.shared.pinnedSplit(containing: bookmark.id)
-        let favorite = Library.shared.isFavorite(bookmark.id)
+        let favorite = manager.place(of: .pinned(bookmark.id)) == .favorites
         // Every page's menu shows the menu bar's keys, as a tab's does.
         func keyed(_ item: NSMenuItem, _ action: Selector) -> NSMenuItem { withShortcut(item, of: action) }
         if Library.shared.isLivePage(bookmark.id) { return livePageMenu(for: bookmark, controller: controller) }
@@ -413,7 +423,7 @@ enum SidebarMenus {
         }
         if let pinned {
             // This page of three or four can leave, as from a group of tabs; the rest stay one group where they are.
-            if pinned.isGroup, !isPrivate { context.append(Item(removeFromSplitTitle, symbol: Symbol.leaveSplit) { controller.leavePinnedGroupWithUndo(bookmark.id) }) }
+            if can.contains(.leaveSplit) { context.append(Item(removeFromSplitTitle, symbol: Symbol.leaveSplit) { controller.leavePinnedGroupWithUndo(bookmark.id) }) }
             // Every page stays kept, each on its own.
             context.append(keyed(Item(separateSplitTitle, symbol: Symbol.separateSplit) {
                 let open = pinned.ids.compactMap(manager.bookmarkTab(for:)).first { manager.split(for: $0) != nil }
@@ -444,7 +454,7 @@ enum SidebarMenus {
                 : Library.shared.pinnedGroup(containing: bookmark.id) != nil ? unpinGroupTitle
                 : pinned != nil ? String(localized: "Unpin Split View", comment: "Item in a pinned tab's context menu in the sidebar: takes both pages of a pinned split view out of Pinned.")
                 : String(localized: "Unpin Tab", comment: "Item in a pinned tab's context menu in the sidebar: takes it out of Pinned, back among the tabs.")
-            organize.append(keyed(Item(unpin, symbol: favorite ? Symbol.toTabs : Symbol.unpin) { controller.moveKeptToTabs(bookmark.id) }, #selector(BrowserWindowController.toggleBookmark(_:))))
+            organize.append(keyed(Item(unpin, symbol: favorite ? Symbol.toTabs : Symbol.unpin) { controller.move(.pinned(bookmark.id), to: .tabs) }, #selector(BrowserWindowController.toggleBookmark(_:))))
             // A pinned page can be bookmarked too: the library keeps its own copy (#630).
             if BookmarkAddress.canBookmark(bookmark.url) {
                 organize.append(keyed(Item(BrowserWindowController.bookmarkPageTitle, symbol: Symbol.bookmark) { controller.bookmark(bookmark.url, title: bookmark.title) },
@@ -453,10 +463,10 @@ enum SidebarMenus {
             // To the other kept place: a pinned page up to Favorites, a favorite down into this space's Pinned.
             if favorite {
                 let pin = String(localized: "Move to Pinned", comment: "Item in a favorite's context menu. Moves the favorite (a split whole) down into the Pinned section of the space you're in.")
-                organize.append(Item(pin, symbol: Symbol.pin) { controller.pinFavoriteWithUndo(bookmark.id) })
+                organize.append(Item(pin, symbol: Symbol.pin) { controller.move(.pinned(bookmark.id), to: .pinned) })
             } else {
                 organize.append(keyed(Item(String(localized: "Add to Favorites", comment: "Item in a pinned tab's context menu in the sidebar."), symbol: Symbol.favorite) {
-                    controller.favoriteKeptWithUndo(bookmark.id)
+                    controller.move(.pinned(bookmark.id), to: .favorites)
                 }, #selector(BrowserWindowController.addToFavorites(_:))))
             }
         }

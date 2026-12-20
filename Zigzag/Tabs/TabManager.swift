@@ -2146,6 +2146,63 @@ final class TabManager {
     enum RowPage: Equatable {
         case tab(UUID)
         case pinned(UUID)
+
+        var id: UUID {
+            switch self {
+            case .tab(let id), .pinned(let id): id
+            }
+        }
+    }
+
+    /// Where an item is kept. Every place is listed here once: a new one has to be handled wherever this is switched.
+    enum ItemPlace: Hashable, CaseIterable {
+        case tabs, pinned, folder, favorites
+    }
+
+    /// What an item can be asked to do. Its menu lists exactly these.
+    enum ItemAbility: Hashable {
+        case leaveSplit, separate, copyLink, rename, changeIcon
+        case move(ItemPlace)
+    }
+
+    /// Where the page is kept; nil if it's gone.
+    func place(of page: RowPage) -> ItemPlace? {
+        switch resolved(page) {
+        case .tab(let id): return tab(with: id) == nil ? nil : .tabs
+        case .pinned(let id):
+            guard Library.shared.bookmark(id) != nil else { return nil }
+            if Library.shared.isFavorite(id) { return .favorites }
+            return Library.shared.folderID(containing: id) == nil ? .pinned : .folder
+        }
+    }
+
+    /// What the page can do where it is, the same wherever that is: only the places it can move to differ, by where
+    /// it already sits. A private window changes nothing kept.
+    func abilities(of page: RowPage) -> Set<ItemAbility> {
+        let page = resolved(page)
+        guard let place = place(of: page) else { return [] }
+        var can: Set<ItemAbility> = []
+        let pages: Int
+        switch page {
+        case .tab(let id):
+            pages = tab(with: id).flatMap { split(for: $0)?.count } ?? 1
+            if tab(with: id)?.url != nil { can.insert(.copyLink) }
+            can.formUnion([.rename, .changeIcon])
+        case .pinned(let id):
+            pages = Library.shared.pinnedSplit(containing: id)?.ids.count ?? bookmarkTabs[id].flatMap { split(for: $0)?.count } ?? 1
+            can.insert(.copyLink)
+            if !isPrivate { can.formUnion([.rename, .changeIcon]) }
+        }
+        if pages > 1 { can.insert(.separate) }
+        if pages > 2, !isPrivate || place == .tabs { can.insert(.leaveSplit) }
+        guard !isPrivate else { return can }
+        switch place {
+        case .tabs: can.formUnion([.move(.pinned), .move(.favorites)])
+        case .pinned: can.formUnion([.move(.tabs), .move(.favorites), .move(.folder)])
+        case .folder: can.formUnion([.move(.tabs), .move(.favorites), .move(.folder), .move(.pinned)])
+        case .favorites: can.formUnion([.move(.tabs), .move(.pinned)])
+        }
+        return can
     }
 
     /// What a page dropped on the middle of another's row or tile does: the two side by side, or it joins the split
@@ -2156,7 +2213,7 @@ final class TabManager {
     }
 
     /// A kept page's live tab is named by its kept page.
-    private func placed(_ page: RowPage) -> RowPage {
+    func resolved(_ page: RowPage) -> RowPage {
         if case .tab(let id) = page, let kept = tab(with: id)?.bookmarkID { return .pinned(kept) }
         return page
     }
@@ -2166,7 +2223,7 @@ final class TabManager {
     /// make a split; onto a split or group it joins, up to four. The result is kept where the target is: among the
     /// tabs, pinned in its space and folder, or in the favorites. Nil: nothing to offer.
     func middleDrop(_ page: RowPage, onto target: RowPage, onRight: Bool) -> MiddleDrop? {
-        let page = placed(page), target = placed(target)
+        let page = resolved(page), target = resolved(target)
         guard page != target else { return nil }
         // Kept pages are shared by every window: a private one makes no kept splits and takes none apart.
         if isPrivate { guard case .tab = page, case .tab = target else { return nil } }
@@ -2204,7 +2261,7 @@ final class TabManager {
     /// Does what `middleDrop` offers. A page that joins tabs becomes a tab beside the target; one that joins a kept
     /// page is kept there with it, and the whole split opens side by side.
     func dropOnMiddle(_ page: RowPage, onto target: RowPage, onRight: Bool) {
-        let page = placed(page), target = placed(target)
+        let page = resolved(page), target = resolved(target)
         guard let drop = middleDrop(page, onto: target, onRight: onRight) else { return }
         switch target {
         case .tab(let targetID):

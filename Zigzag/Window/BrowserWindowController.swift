@@ -442,7 +442,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         }
         sidebar.favorites.onMenu = { [weak self] favorite in
             guard let self else { return nil }
-            return SidebarMenus.keptMenu(for: favorite, controller: self)
+            return SidebarMenus.itemMenu(for: .pinned(favorite.id), controller: self)
         }
         sidebar.favorites.onDragMove = { [weak self] favorite, point in
             guard let self, let window = self.window else { return false }
@@ -5632,8 +5632,7 @@ extension BrowserWindowController: SidebarDelegate {
 
     /// A part of a split row gets its own page's menu: a tab's, or a pinned page's.
     func listMenu(for item: SidebarItem, page: Tab?) -> NSMenu? {
-        if let page, page.bookmarkID == nil, tabManager.split(for: page) != nil { return SidebarMenus.tabMenu(for: page, controller: self) }
-        if let mark = page?.bookmarkID.flatMap(Library.shared.bookmark) { return SidebarMenus.keptMenu(for: mark, controller: self) }
+        if let page { return SidebarMenus.itemMenu(for: .tab(page.id), controller: self) }
         return listMenu(for: item)
     }
 
@@ -5642,8 +5641,8 @@ extension BrowserWindowController: SidebarDelegate {
     func listMenu(for item: SidebarItem) -> NSMenu? {
         switch item {
         case .header: return sidebarSpaceMenu(for: tabManager.currentSpaceID, anchor: sidebar.list.headerView)
-        case .tab(let id): return tabManager.tab(with: id).map { SidebarMenus.tabMenu(for: $0, controller: self) }
-        case .bookmark(let id): return Library.shared.bookmark(id).map { SidebarMenus.keptMenu(for: $0, controller: self) }
+        case .tab(let id): return tabManager.tab(with: id).map { _ in SidebarMenus.itemMenu(for: .tab(id), controller: self) }
+        case .bookmark(let id): return Library.shared.bookmark(id).map { _ in SidebarMenus.itemMenu(for: .pinned(id), controller: self) }
         case .folder(let id): return Library.shared.folder(id).map { SidebarMenus.folderMenu(for: $0, controller: self) }
         case .tabGroup(let id): return tabManager.group(id).map { SidebarMenus.groupMenu(for: $0, controller: self) }
         default: return nil
@@ -5809,7 +5808,7 @@ extension BrowserWindowController {
         }
         mirror.favorites.onMenu = { [weak self] favorite in
             guard let self else { return nil }
-            return SidebarMenus.keptMenu(for: favorite, controller: self)
+            return SidebarMenus.itemMenu(for: .pinned(favorite.id), controller: self)
         }
         mirror.pinnedTiles.onOpen = { [weak self] page in self?.listOpenBookmark(page) }
         mirror.pinnedTiles.onMenu = { [weak self] page in self?.listMenu(for: .bookmark(page.id)) }

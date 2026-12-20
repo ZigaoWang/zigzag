@@ -323,6 +323,31 @@ extension BrowserWindowController {
         if Library.shared.isFavorite(id) { unfavoriteWithUndo(id, to: 0) } else { unbookmarkWithUndo(id, to: 0) }
     }
 
+    /// An item, its split or group whole, to another place (`folder`: which one, for `.folder`): the one move behind
+    /// the menus. One ⌘Z.
+    func move(_ page: TabManager.RowPage, to place: TabManager.ItemPlace, folder: UUID? = nil) {
+        guard !tabManager.isPrivate, let from = tabManager.place(of: page), from != place || place == .folder else { return }
+        switch (tabManager.resolved(page), place) {
+        case (.tab, .tabs):
+            break
+        case (.tab(let id), .pinned), (.tab(let id), .folder):
+            guard let tab = tabManager.tab(with: id) else { return }
+            pageChange(SavePath.saveName) { [self] in
+                bookmarkWithUndo(tab, at: nil, in: tab.spaceID)
+                if place == .folder, let mark = tab.bookmarkID { listSetFolder(of: mark, to: folder) }
+            }
+        case (.tab(let id), .favorites):
+            if let tab = tabManager.tab(with: id) { favoriteWithUndo(tab) }
+        case (.pinned(let id), .tabs):
+            moveKeptToTabs(id)
+        case (.pinned(let id), .favorites):
+            favoriteKeptWithUndo(id)
+        case (.pinned(let id), .pinned), (.pinned(let id), .folder):
+            let into = place == .folder ? folder : nil
+            if from == .favorites { pinFavoriteWithUndo(id, folder: into) } else { listSetFolder(of: id, to: into) }
+        }
+    }
+
     /// A favorite back to a regular tab in a space's list (nil: the space you're in).
     func unfavoriteWithUndo(_ id: UUID, to index: Int, in spaceID: UUID? = nil) {
         pageChange(String(localized: "Move to Tabs", comment: "Undo action name, shown in the Edit menu as Undo Move to Tabs.")) { [tabManager] in tabManager.unbookmark(id, toIndex: index, in: spaceID) }

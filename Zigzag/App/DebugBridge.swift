@@ -2273,13 +2273,13 @@ enum DebugBridge {
                 menu = SidebarMenus.groupMenu(for: group, controller: controller)
                 anchor = list.groupRow(group.id)
             } else if arg.hasPrefix("fav "),let fav = Library.shared.favorites(in: m.profile.id).first(where: { $0.title == String(arg.dropFirst(4)) }) {
-                menu = SidebarMenus.keptMenu(for: fav, controller: controller)
+                menu = SidebarMenus.itemMenu(for: .pinned(fav.id), controller: controller)
                 anchor = controller.sidebar.favorites.tile(for: fav.id)
             } else if let tab = m.currentTabs.first(where: { $0.displayTitle == arg }) {
-                menu = controller.listMenu(for: .tab(tab.id), page: tab) ?? SidebarMenus.tabMenu(for: tab, controller: controller)
+                menu = controller.listMenu(for: .tab(tab.id), page: tab) ?? SidebarMenus.itemMenu(for: .tab(tab.id), controller: controller)
                 anchor = list.tabRow(tab.id)
             } else if let bookmark = Library.shared.bookmarks(in: m.currentSpaceID).first(where: { $0.title == arg }) {
-                menu = SidebarMenus.keptMenu(for: Library.shared.pinnedSplit(containing: bookmark.id).flatMap { Library.shared.bookmark($0.ids[0]) } ?? bookmark, controller: controller)
+                menu = SidebarMenus.itemMenu(for: .pinned(Library.shared.pinnedSplit(containing: bookmark.id)?.ids[0] ?? bookmark.id), controller: controller)
                 anchor = list.bookmarkRow(Library.shared.pinnedSplit(containing: bookmark.id)?.ids[0] ?? bookmark.id)
             }
             func titles(_ menu: NSMenu) -> [String] {
@@ -3489,7 +3489,7 @@ enum DebugBridge {
             if let space = Library.shared.spaces.first(where: { $0.name == arg }) { Library.shared.removeSpace(space.id) }
         case "menutest":
             if let bookmark = Library.shared.allBookmarks.first?.0 {
-                let menu = SidebarMenus.keptMenu(for: bookmark, controller: controller)
+                let menu = SidebarMenus.itemMenu(for: .pinned(bookmark.id), controller: controller)
                 let index = menu.indexOfItem(withTitle: arg)
                 debugLog("menutest \(arg) index=\(index) target=\(String(describing: menu.item(at: max(index,0))?.target))")
                 if index >= 0 { menu.performActionForItem(at: index) }
