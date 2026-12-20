@@ -13,6 +13,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 ## [Unreleased]
 
 ### 修复
+- 在从屏幕边缘拉出边栏时，停在视频正在画中画播放的标签页上，现在会先结束画中画再把页面显示在预览里，而不是跳过预览。视频还在浮动时移动页面，可能让页面和浮动视频一起坏掉。预览收起后，页面会回到它的标签页，画中画也可以再次开始；全屏视频仍会让页面留在浏览器窗口里。感谢 [Lakeland97](https://github.com/Lakeland97) 的反馈。 ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
 - 开启“从屏幕边缘拉出边栏”后，关闭页面正显示在边栏旁的标签页，页面现在会收回去；停在标签页正在关闭的那一行上，也不再弹出页面。以前页面会一直留着，把已关闭的标签页显示成休眠。 ([#1012](https://github.com/ZigaoWang/zigzag/issues/1012))
 - 1.0 之前添加的 Raindrop.io，弹出窗口不再是一片空白。当时添加的扩展现在用和 Chrome 相同的地址访问自己的服务器，只认 Chrome 版的服务器也会正常响应。 ([#1011](https://github.com/ZigaoWang/zigzag/issues/1011))
 - 侧边栏的收藏夹和列表，以及一些面板和弹出表单，现在使用 Zigzag 自己的细滚动条，而不是系统标准滚动条。 ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))

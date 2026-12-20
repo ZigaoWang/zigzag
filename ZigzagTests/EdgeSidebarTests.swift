@@ -659,23 +659,80 @@ struct EdgeSidebarTests {
         #expect(await until(3) { EdgeSidebar.shared.pagePreview == nil })
     }
 
-    /// A row whose video floats in Picture in Picture keeps its page in the browser window; a page out folds back (#985).
-    @Test func aPageInPictureInPictureStaysWhereItIs() async throws {
+    /// A row whose video floats in Picture in Picture still brings its page into the preview: taking it ends Picture
+    /// in Picture before the page leaves its tab. When the preview folds away the page is back in its tab and Picture
+    /// in Picture can start again (#1017).
+    @Test func aPageInPictureInPictureEndsItBeforeComingIntoThePreview() async throws {
         let (controller, _, tabs, done) = panelWithTabs(["https://example.test/pip", "https://example.test/b"])
         defer { done() }
-        EdgeLensPolicy.debugPresentsItself = { $0 === tabs[0] }
-        defer { EdgeLensPolicy.debugPresentsItself = nil }
+        var presentation = EdgeLensPolicy.Presentation.pictureInPicture
+        var ends = 0
+        var finish: (@MainActor () -> Void)?
+        EdgeLensPolicy.debugPresentation = { $0 === tabs[0] ? presentation : .none }
+        EdgeLensPolicy.debugEndPresentation = { tab, done in
+            #expect(tab === tabs[0])
+            #expect(finish == nil)
+            // The page is still the browser card's: Picture in Picture ends before its web view moves.
+            #expect(tab.host === controller)
+            #expect(tab.webView?.window === controller.window)
+            #expect(controller.root.card.webView === tab.webView)
+            #expect(EdgeSidebar.shared.pagePreview == nil)
+            ends += 1
+            finish = done
+        }
+        defer {
+            EdgeLensPolicy.debugPresentation = nil
+            EdgeLensPolicy.debugEndPresentation = nil
+        }
         let webView = try #require(tabs[0].webView)
+        EdgeSidebar.shared.hover(tabs[0], in: controller)
+        #expect(await until(3) { ends == 1 })
+        #expect(EdgeSidebar.shared.pagePreview == nil)
+        #expect(tabs[0].host === controller)
         #expect(webView.window === controller.window)
+
+        presentation = .none
+        finish?()
+        let mini = try #require(EdgeSidebar.shared.pagePreview)
+        #expect(mini.tab === tabs[0])
+        #expect(tabs[0].host === mini)
+        #expect(webView.window === mini.window)
+        #expect(MiniWindowController.all.contains { $0 === mini })
+
+        #expect(EdgeSidebar.shared.dismissPreview())
+        #expect(await until(3) { tabs[0].host === controller })
+        #expect(webView.window === controller.window)
+        #expect(controller.root.card.webView === webView)
+        #expect(MiniWindowController.all.allSatisfy { $0.tab !== tabs[0] })
+
+        // Picture in Picture can start again once the page is back in its tab: a second preview ends it again.
+        presentation = .pictureInPicture
+        finish = nil
+        EdgeSidebar.shared.hover(tabs[0], in: controller)
+        #expect(await until(3) { ends == 2 })
+        #expect(EdgeSidebar.shared.pagePreview == nil)
+        presentation = .none
+        finish?()
+        #expect(EdgeSidebar.shared.pagePreview?.tab === tabs[0])
+    }
+
+    /// A page showing its video in full screen still stays in the browser window, not in the edge preview; a page out
+    /// folds back (#985).
+    @Test func aPageInFullScreenStaysWhereItIs() async throws {
+        let (controller, _, tabs, done) = panelWithTabs(["https://example.test/fullscreen", "https://example.test/b"])
+        defer { done() }
+        EdgeLensPolicy.debugPresentation = { $0 === tabs[0] ? .fullScreen : .none }
+        defer { EdgeLensPolicy.debugPresentation = nil }
+        let webView = try #require(tabs[0].webView)
         EdgeSidebar.shared.previewNow(tabs[1], in: controller)
         #expect(EdgeSidebar.shared.pagePreview?.tab === tabs[1])
-
         EdgeSidebar.shared.hover(tabs[0], in: controller)
         #expect(await until(3) { EdgeSidebar.shared.pagePreview == nil })
         EdgeSidebar.shared.previewNow(tabs[0], in: controller)
         #expect(EdgeSidebar.shared.pagePreview == nil)
         #expect(tabs[0].host === controller)
         #expect(webView.window === controller.window)
+        #expect(controller.root.card.webView === webView)
         #expect(MiniWindowController.all.allSatisfy { $0.tab !== tabs[0] })
     }
 

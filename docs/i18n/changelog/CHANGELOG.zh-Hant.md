@@ -10,6 +10,7 @@
 ## [Unreleased]
 
 ### 修正
+- 在從螢幕邊緣拉出側邊欄時，停在影片正在子母畫面播放的分頁上，現在會先結束子母畫面再把頁面顯示在預覽裡，而不是跳過預覽。影片還在浮動時移動頁面，可能讓頁面和浮動影片一起壞掉。預覽收起後，頁面會回到它的分頁，子母畫面也可以再次開始；全螢幕影片仍會讓頁面留在瀏覽器視窗裡。感謝 [Lakeland97](https://github.com/Lakeland97) 的回報。 ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
 - 開啟「從螢幕邊緣拉出側邊欄」後，關閉頁面正顯示在側邊欄旁的標籤頁，頁面現在會收回去；停在標籤頁正在關閉的那一列上，也不會再彈出頁面。以前頁面會一直留著，把已關閉的標籤頁顯示成休眠。 ([#1012](https://github.com/ZigaoWang/zigzag/issues/1012))
 - 1.0 之前加入的 Raindrop.io，彈出視窗不再是一片空白。當時加入的擴充功能現在用和 Chrome 相同的位址存取自己的伺服器，只認 Chrome 版的伺服器也會正常回應。 ([#1011](https://github.com/ZigaoWang/zigzag/issues/1011))
 - 側邊欄的我的最愛和列表，以及一些面板和表單，現在使用 Zigzag 自己的細捲軸，而不是系統標準捲軸。 ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))

@@ -72,9 +72,13 @@ Settings › Appearance › Sidebar from the screen edge (#363).
   Test: EdgeSidebarTests.zigzagsOwnPagesPreviewLikeAnyPage
 - A row with no page, like a new tab's → nothing comes out beside the sidebar, and a page already out folds back.
   Test: EdgeSidebarTests.aRowWithNoPagePutsThePageAway
-- A row whose video is in Picture in Picture or full screen → nothing comes out beside the sidebar, and a page already out folds back; the page stays in the browser window and its video keeps playing.
-  Test: EdgeSidebarTests.aPageInPictureInPictureStaysWhereItIs
-  Test: InPageMiniHostTests.aPageInPictureInPictureIsNeverBorrowed
+- A row whose video is in Picture in Picture → its page comes out beside the sidebar like any other; taking it ends Picture in Picture first, while the page is still in the browser window, and when the preview folds away the page returns to its tab and Picture in Picture can be started again.
+  Test: EdgeSidebarTests.aPageInPictureInPictureEndsItBeforeComingIntoThePreview
+  Test: InPageMiniHostTests.aPageInPictureInPictureIsBorrowedAfterItsPictureInPictureEnds
+- A preview whose page starts Picture in Picture while it is out → closing the preview ends it before the page goes back to its tab.
+  Test: InPageMiniHostTests.aPictureInPictureStartedInThePreviewEndsBeforeThePageGoesBack
+- A row whose video is in full screen → nothing comes out beside the sidebar, and a page already out folds back; the page stays in the browser window and its video keeps playing.
+  Test: EdgeSidebarTests.aPageInFullScreenStaysWhereItIs
 - Click a row while its page is out → the panel and the page go, and the browser window comes forward with that tab, its page in the window.
   Test: EdgeSidebarTests.clickingAPreviewedRowShowsItsPageInTheWindow
   Test: InPageMiniHostTests.aBorrowedPageSelectedWhileOutComesBackToTheCard

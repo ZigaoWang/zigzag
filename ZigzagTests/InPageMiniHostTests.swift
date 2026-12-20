@@ -481,11 +481,20 @@ struct InPageMiniHostTests {
         }
     }
 
-    /// A page whose video floats in Picture in Picture is never lent: its web view stays in the browser window (#985).
-    @Test func aPageInPictureInPictureIsNeverBorrowed() throws {
+    /// A page whose video floats in Picture in Picture is not borrowed until that Picture in Picture has ended; once
+    /// it ends, the row's own page is lent to the preview and comes back on close (#1017).
+    @Test func aPageInPictureInPictureIsBorrowedAfterItsPictureInPictureEnds() throws {
         try inWindow(pageAt: "https://example.test/pip") { browser, tab in
-            EdgeLensPolicy.debugPresentsItself = { $0 === tab }
-            defer { EdgeLensPolicy.debugPresentsItself = nil }
+            var presentation = EdgeLensPolicy.Presentation.pictureInPicture
+            EdgeLensPolicy.debugPresentation = { $0 === tab ? presentation : .none }
+            EdgeLensPolicy.debugEndPresentation = { _, done in
+                presentation = .none
+                done()
+            }
+            defer {
+                EdgeLensPolicy.debugPresentation = nil
+                EdgeLensPolicy.debugEndPresentation = nil
+            }
             let holder = try #require(tab.pageHolder)
             let origin = holder.superview
             #expect(MiniWindowController.openPreview(of: tab, from: browser, dockedIn: browser) == nil)
@@ -494,6 +503,47 @@ struct InPageMiniHostTests {
             #expect(tab.webView?.window === browser.window)
             #expect(browser.root.card.webView === tab.webView)
             #expect(!MiniWindowController.all.contains { $0.tab === tab })
+
+            EdgeLensPolicy.endPresentation(of: tab) {}
+            #expect(presentation == .none)
+            let mini = try #require(MiniWindowController.openPreview(of: tab, from: browser, dockedIn: browser))
+            #expect(mini.tab === tab)
+            #expect(tab.host === mini)
+            #expect(mini.root.card.webView === tab.webView)
+            mini.closeInPage(focusBack: false, animated: false)
+            #expect(tab.host === browser)
+            #expect(holder.superview != nil)
+            #expect(browser.root.card.webView === tab.webView)
+        }
+    }
+
+    /// Picture in Picture started while the page is in the preview ends before the page returns to its tab, instead of
+    /// moving a presenting web view back into the browser card (#985, #1017).
+    @Test func aPictureInPictureStartedInThePreviewEndsBeforeThePageGoesBack() async throws {
+        try await inWindowAsync(pageAt: "https://example.test/pip-in-preview") { browser, tab in
+            var presentation = EdgeLensPolicy.Presentation.none
+            var finish: (@MainActor () -> Void)?
+            EdgeLensPolicy.debugPresentation = { $0 === tab ? presentation : .none }
+            EdgeLensPolicy.debugEndPresentation = { _, done in finish = done }
+            defer {
+                EdgeLensPolicy.debugPresentation = nil
+                EdgeLensPolicy.debugEndPresentation = nil
+            }
+            let mini = try #require(MiniWindowController.openPreview(of: tab, from: browser, dockedIn: browser))
+            presentation = .pictureInPicture
+            #expect(mini.closeInPage(focusBack: false, animated: false))
+            // The page stays in the preview while Picture in Picture ends; the holder is not moved under it.
+            #expect(tab.host === mini)
+            #expect(tab.webView?.window === mini.window)
+            #expect(MiniWindowController.all.contains { $0 === mini })
+
+            presentation = .none
+            let end = try #require(finish)
+            end()
+            #expect(await until { tab.host === browser })
+            #expect(tab.webView?.window === browser.window)
+            #expect(browser.root.card.webView === tab.webView)
+            #expect(!MiniWindowController.all.contains { $0 === mini })
         }
     }
 

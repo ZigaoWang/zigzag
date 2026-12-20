@@ -357,6 +357,10 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     private var borrowed: BorrowedPage? { didSet { Self.noteSwitchable() } }
     /// The tab's changes, kept apart so a borrowed page stops reaching this window once it is given back.
     private var tabToken: SignalToken?
+    /// Waiting for the borrowed page's out-of-window presentation to end before its holder moves back to its tab.
+    private var isEndingPresentationForMove = false
+    /// Set while that wait's completion re-enters the close that was waiting for it, so stale state can't wait again.
+    private var presentationEndedForMove = false
     /// The preview is showing a row's live tab rather than a page of its own.
     var isBorrowingPage: Bool { borrowed != nil }
     func isDocked(in host: any MiniDockHosting) -> Bool { dockedHost === host }
@@ -619,13 +623,20 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     /// loads the page.
     static func openPreview(of tab: Tab, from browser: BrowserWindowController,
                             dockedIn edge: any MiniDockHosting, reveal: Bool = true,
-                            deferPage: Bool = false) -> MiniWindowController? {
+                            deferPage: Bool = false, pictureInPictureEnded: Bool = false) -> MiniWindowController? {
         // Zigzag's own pages are pages too: the scheme handler serves them into a web view like any other, so a Mini
-        // can hold one. Which schemes preview is `EdgeLensPolicy`'s call, not this guard's.
-        guard let url = tab.url, !tab.isPrivate, EdgeLensPolicy.previews(url: url), EdgeLensPolicy.lends(tab) else { return nil }
+        // can hold one. Which schemes preview is `EdgeLensPolicy`'s call, not this guard's. A page still presenting
+        // its video can't move: the edge preview ends Picture in Picture first and passes `pictureInPictureEnded`.
+        let presenting = EdgeLensPolicy.presentation(of: tab)
+        guard let url = tab.url, !tab.isPrivate, EdgeLensPolicy.previews(url: url), presenting != .fullScreen,
+              pictureInPictureEnded || presenting != .pictureInPicture else { return nil }
         // In a browser's page card the page is the card's; a Mini has borrowed it. The preview's page must go home
-        // before it is borrowed again, even if this Mini is still folding away.
-        if let old = tab.host as? MiniWindowController { old.endBorrowingNow() }
+        // before it is borrowed again, even if this Mini is still folding away. If that old preview is still ending
+        // the page's Picture in Picture, its page can't be borrowed until the wait finishes (#1017).
+        if let old = tab.host as? MiniWindowController {
+            old.endBorrowingNow()
+            if old.isBorrowingPage, tab.host === old { return nil }
+        }
         let holder = tab.pageHolder
         let borrow = BorrowedPage(host: tab.host, wasOutsideTabList: tab.isOutsideTabList,
                                   origin: holder?.superview, originFrame: holder?.frame ?? .zero,
@@ -652,6 +663,28 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         }
         // A borrowed page is the browser's tab already: extensions hear nothing for a preview that only glances at it.
         return controller
+    }
+
+    /// Ends any Picture in Picture or full screen on the borrowed page before its holder is given back to its tab:
+    /// moving a presenting web view breaks WebKit's video layer (#985, #1017). Returns true when it started or
+    /// joined that wait, so the caller returns until `next` runs.
+    private func endPresentationBeforeMoving(then next: @escaping @MainActor () -> Void) -> Bool {
+        guard isBorrowingPage else { return false }
+        if presentationEndedForMove {
+            presentationEndedForMove = false
+            return false
+        }
+        if isEndingPresentationForMove { return true }
+        guard EdgeLensPolicy.presentation(of: tab) != .none else { return false }
+        isEndingPresentationForMove = true
+        EdgeLensPolicy.endPresentation(of: tab) { [weak self] in
+            guard let self else { return }
+            self.isEndingPresentationForMove = false
+            self.presentationEndedForMove = true
+            next()
+            self.presentationEndedForMove = false
+        }
+        return true
     }
 
     /// Gives the borrowed page back to its tab, in the card showing it now: the one it came from, or one that
@@ -929,6 +962,11 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
             }
             return true
         }
+        // A borrowed page still presenting its video ends it first, while the page is still in this window.
+        if endPresentationBeforeMoving(then: { [weak self] in
+            guard let self, self.isDockedInPage, !self.isClosing, !self.isLeaving else { return }
+            self.closeInPage(focusBack: focusBack, animated: animated)
+        }) { return true }
         isLeaving = true
         let finish = { [weak self, weak host, weak window] in
             guard let self else { return }
@@ -965,6 +1003,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
 
     func endBorrowingNow() {
         guard isBorrowingPage else { return }
+        if endPresentationBeforeMoving(then: { [weak self] in self?.endBorrowingNow() }) { return }
         // The page is about to be borrowed again: finish this Mini now, not when its fold would have ended, or it
         // gives the page back under the new Mini and leaves the tab without a host.
         pageSlideGeneration += 1
@@ -1906,6 +1945,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     /// row is selected, and the sidebar has finished its errand.
     private func returnBorrowedPageToBrowser() {
         guard isBorrowingPage, !movedOut else { return }
+        if endPresentationBeforeMoving(then: { [weak self] in self?.returnBorrowedPageToBrowser() }) { return }
         let browser = source ?? browserTarget
         // Already leaving: the fade that would have finished it may have lost its completion. Finish now, rather than
         // answering the click with nothing.
@@ -2378,6 +2418,11 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
             if isBorrowingPage { endBorrowingNow() }
             return false
         }
+        // A borrowed page still presenting its video ends it before its window closes and moves back to its tab.
+        if endPresentationBeforeMoving(then: { [weak self] in
+            guard let self, let window = self.window, !self.isClosing, !self.isLeaving else { return }
+            _ = self.windowShouldClose(window)
+        }) { return false }
         var answered: Bool?
         var waiting = false
         askToClosePage { [weak self] leaves in

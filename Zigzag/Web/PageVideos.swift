@@ -270,10 +270,33 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
         frames(in: webView).contains(where: \.playsSound)
     }
 
+    /// The page floats a video in Picture in Picture, by WebKit's own or the page's script.
+    func isFloating(_ webView: WKWebView) -> Bool {
+        webView.isPictureInPictureActive || frames(in: webView).contains { $0.pictureInPicture }
+    }
+
+    /// The page shows a video in full screen itself.
+    func isFullScreen(_ webView: WKWebView) -> Bool {
+        webView.fullscreenState != .notInFullscreen || frames(in: webView).contains { $0.fullScreen }
+    }
+
     /// The page floats a video in Picture in Picture, or shows one in full screen, itself.
     func isPresentingItself(_ webView: WKWebView) -> Bool {
-        webView.isPictureInPictureActive || webView.fullscreenState != .notInFullscreen
-            || frames(in: webView).contains { $0.pictureInPicture || $0.fullScreen }
+        isFloating(webView) || isFullScreen(webView)
+    }
+
+    /// WebKit finished ending the page's out-of-window presentation: its frames' earlier reports no longer count
+    /// as presenting until the page's next report catches up.
+    func presentationEnded(in webView: WKWebView) {
+        let key = ObjectIdentifier(webView)
+        guard var entry = entries[key], entry.webView === webView else { return }
+        entry.frames = entry.frames.mapValues { reported in
+            var frame = reported
+            frame.pictureInPicture = false
+            frame.fullScreen = false
+            return frame
+        }
+        entries[key] = entry
     }
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {

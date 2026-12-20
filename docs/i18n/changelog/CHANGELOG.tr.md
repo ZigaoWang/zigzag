@@ -5,6 +5,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 ## [Unreleased]
 
 ### Düzeltmeler
+- Ekran kenarından açılan kenar çubuğunda, videosu Resim İçinde Resim’de oynayan bir sekmede durmak artık önizlemeyi atlamak yerine önce Resim İçinde Resim’i sonlandırıp sayfasını önizlemede gösteriyor. Video yüzerken sayfayı taşımak hem sayfayı hem de yüzen videoyu bozabiliyordu. Önizleme geri katlandığında sayfa sekmesine döner ve Resim İçinde Resim yeniden başlatılabilir; tam ekran videolar sayfalarını hâlâ tarayıcı penceresinde tutar. Bildirdiği için teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#1017](https://github.com/ZigaoWang/zigzag/issues/1017))
 - Ekran kenarından kenar çubuğu açıkken, sayfası kenar çubuğunun yanında duran bir sekmeyi kapatmak artık sayfayı geri katlıyor; sekmesi kapanan bir satırda durmak da artık sayfa çıkarmıyor. Önceden sayfa açık kalıp kapanan sekmeyi uykuda gösteriyordu. ([#1012](https://github.com/ZigaoWang/zigzag/issues/1012))
 - Raindrop 1.0’dan önce eklendiyse Raindrop.io açılır penceresi artık boş beyaz bir panel olarak açılmıyor. O zaman eklenen uzantılar artık sunucularına Chrome’dakiyle aynı adresten ulaşıyor, böylece yalnızca Chrome sürümüne yanıt veren sunucular onlara da yanıt veriyor. ([#1011](https://github.com/ZigaoWang/zigzag/issues/1011))
 - Kenar çubuğundaki favoriler ve liste ile birkaç panel ve sayfa artık standart kaydırma çubuğu yerine Zigzag’ın ince kaydırma çubuğunu kullanıyor. ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
