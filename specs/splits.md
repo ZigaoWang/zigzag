@@ -122,7 +122,9 @@
   Test: PageItemTests.aTileCarriedOverTheListIsOfferedARowsMiddle
 - Drag a split's or tile group's row or tile → it's carried whole. Hold ⌥ as the drag starts → the page under the pointer is carried alone, as the row it would be, its part faint in its place: the same on a row, a tile and a folded tile, in every place, by the mouse or by a finger's hold.
   Test: ItemConsistencyTests.everyActionComesOutTheSame
-- That page let go in a gap of its window (among the tabs, the pinned pages, in a folder, in either grid) or on a space → it lands there on its own, and the rest close up as Remove from Split View leaves them (of two, the split ends); on another item's middle → it joins it, as any page dropped there does; one ⌘Z. Esc, or let go anywhere else, changes nothing.
+- That page let go in a gap of its window (among the tabs, the pinned pages, in a folder, in either grid) or on a space → it lands there on its own, and the rest close up as Remove from Split View leaves them (of two, the split ends); on another item's middle → it joins it, as any page dropped there does; one ⌘Z. Esc, or let go anywhere else in a window, changes nothing.
+  Test: ItemConsistencyTests.everyActionComesOutTheSame
+- That page let go outside every window → a tab's page leaves the split for a new window there, as its pane dragged out by its strip does; a pinned page's or favorite's stays as it was, since kept pages are every window's.
   Test: ItemConsistencyTests.everyActionComesOutTheSame
 - Drag one page of a favorite split out by its strip → it lands on the list as a pinned pane does: pinned there on its own, or a tab; the rest stay a favorite split, or one favorite.
   Test: ItemConsistencyTests.everyActionComesOutTheSame
