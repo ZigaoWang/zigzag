@@ -348,7 +348,7 @@ final class WhatsNewSheet: NSView, NSTextViewDelegate {
     private var width: CGFloat { min(Tokens.Welcome.cardWidth, bounds.width - Tokens.Space.x6 * 2) }
     private let pad = Tokens.Space.x6
     /// The notes scroll between the header and the buttons, so a long list never pushes Done out of reach.
-    private let scroll = NSScrollView()
+    private let scroll = OverlayScrollView()
     private let notes = FlippedView()
     /// Hairlines where the notes run under the header or the buttons, only while there's more that way.
     private let topEdge = ColorView(color: Tokens.Color.separator)
@@ -380,8 +380,7 @@ final class WhatsNewSheet: NSView, NSTextViewDelegate {
         done.tint = controller.promptAccent
         scroll.documentView = notes
         scroll.drawsBackground = false
-        scroll.hasVerticalScroller = true
-        scroll.autohidesScrollers = true
+        scroll.useSlimScroller()
         [topEdge, bottomEdge].forEach { $0.isHidden = true; panel.addSubview($0) }
         scroll.contentView.postsBoundsChangedNotifications = true
         NotificationCenter.default.addObserver(self, selector: #selector(notesScrolled), name: NSView.boundsDidChangeNotification, object: scroll.contentView)

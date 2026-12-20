@@ -1353,9 +1353,7 @@ final class SidebarView: NSView {
         addSubview(addressClip)
         favoritesScroll.drawsBackground = false
         favoritesScroll.hasHorizontalScroller = false
-        favoritesScroll.hasVerticalScroller = true
-        favoritesScroll.scrollerStyle = .overlay
-        favoritesScroll.autohidesScrollers = true
+        favoritesScroll.useSlimScroller()
         favoritesScroll.horizontalScrollElasticity = .none
         favoritesScroll.verticalScrollElasticity = .none
         favoritesScroll.automaticallyAdjustsContentInsets = false
@@ -4541,8 +4539,7 @@ private final class SpacePane {
     init() {
         scroll.drawsBackground = false
         scroll.hasHorizontalScroller = false
-        scroll.scrollerStyle = .overlay
-        scroll.autohidesScrollers = true
+        scroll.useSlimScroller()
         scroll.verticalScrollElasticity = .allowed
         scroll.horizontalScrollElasticity = .none
         scroll.automaticallyAdjustsContentInsets = false

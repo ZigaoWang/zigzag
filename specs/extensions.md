@@ -62,6 +62,14 @@
   Test: ExtensionOriginTests.everyCheckTakesEitherAddress
 - A site → frames only the resources an extension lists in web_accessible_resources for it, at either address, and can't take a tab to its pages.
   Test: ExtensionOriginTests.aSiteFramesOnlyWebAccessibleResourcesAtEitherAddress
+- A Chrome extension at webkit-extension://<id>/ fetching an https site it has no access to → the request says Origin chrome-extension://<id>, as in Chrome, so a server that allows only Chrome's copy (Raindrop.io's API) answers it and its popup isn't left blank; Firefox add-ons and Safari extensions keep WebKit's own fetch.
+  Test: ExtensionCORSTests.onlyAChromeExtensionAtWebKitsAddressIsSentFromChromes
+  Test: ExtensionCORSTests.aSiteAllowingOnlyChromesAddressAnswersTheExtension
+- That request → held to the site's CORS answer as in Chrome: a preflight first where the Fetch standard asks for one, and nothing sent if it's refused; cookies only with credentials: 'include', only secure ones not kept to their site by SameSite, and only if the answer allows that exact origin with credentials; the page reads only safelisted and exposed headers; anything else is a failed fetch.
+  Test: ExtensionCORSTests.onlyAnAnswerAllowingTheOriginIsRead
+  Test: ExtensionCORSTests.aPreflightGoesFirstOnlyWhereTheStandardAsks
+  Test: ExtensionCORSTests.aPageReadsOnlySafelistedAndExposedHeaders
+  Test: ExtensionCORSTests.onlyCrossSiteCookiesGoWithIt
 
 ## Settings › Extensions
 - Each extension → a box headed by its name, version and switch, with Apps on This Mac, Site access and Allow in private windows inside; folded when more than three are installed.

@@ -2180,9 +2180,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         columnScroll.drawsBackground = false
         // The column starts at the window's top, under the traffic lights, as it did before it scrolled.
         columnScroll.automaticallyAdjustsContentInsets = false
-        columnScroll.hasVerticalScroller = true
-        columnScroll.autohidesScrollers = true
-        columnScroll.scrollerStyle = .overlay
+        columnScroll.useSlimScroller()
         columnScroll.verticalScrollElasticity = .allowed
         columnScroll.documentView = column
         addSubview(columnScroll)

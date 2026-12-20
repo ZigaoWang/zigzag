@@ -4,6 +4,10 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
+### Corrections
+- La fenêtre de Raindrop.io ne s’ouvre plus en panneau blanc vide quand Raindrop a été ajouté avant la 1.0. Les extensions ajoutées à l’époque joignent désormais leurs serveurs depuis la même adresse que dans Chrome, donc les serveurs qui ne répondent qu’à la version Chrome leur répondent aussi. ([#1011](https://github.com/ZigaoWang/zigzag/issues/1011))
+- Les favoris et la liste de la barre latérale, ainsi que quelques panneaux et feuilles, utilisent désormais la barre de défilement fine de Zigzag au lieu de la barre standard. ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
+
 ## [1.1.0] - 2026-12-18
 
 ### Nouveautés

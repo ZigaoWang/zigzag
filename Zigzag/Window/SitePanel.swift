@@ -147,7 +147,7 @@ final class SitePanel: FloatingPanelView {
     private var boxes: [FlippedView] { [mainBox, permissionsBox, zapsBox, moreBox] }
 
     /// The panel's content, in a sheet that scrolls when the window is too short for it.
-    private let scroll = NSScrollView()
+    private let scroll = OverlayScrollView()
     private let content = FlippedView()
     private var contentReady = false
     private var scrollToken: NSObjectProtocol?
@@ -215,9 +215,7 @@ final class SitePanel: FloatingPanelView {
         super.init(frame: .zero)
         // Everything scrolls in one sheet when the window is too short for the whole panel.
         scroll.drawsBackground = false
-        scroll.hasVerticalScroller = true
-        scroll.autohidesScrollers = true
-        scroll.scrollerStyle = .overlay
+        scroll.useSlimScroller()
         scroll.contentView = FlippedClipView()
         scroll.contentView.drawsBackground = false
         scroll.documentView = content
