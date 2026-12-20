@@ -2380,8 +2380,9 @@ final class SidebarListView: NSView {
         // Moving across a split's or tile group's parts in the edge panel previews each part.
         row.onHoverPart = { [weak self, weak row] page in
             guard let self, let row, self.drag == nil, EdgeSidebar.shared.isPanel(row.window) else { return }
-            if case .bookmark = item {
-                guard let point = Self.pointer(in: row) else { return }
+            if case .bookmark = item, let point = Self.pointer(in: row) {
+                // Off the row, no part is under the pointer: the row's own hover report has the last word.
+                guard row.bounds.contains(point) else { return }
                 let subject = row.hoverSubject(at: point)
                 self.delegate?.listHover(subject.tab, row: row, bookmark: subject.bookmark)
                 return
