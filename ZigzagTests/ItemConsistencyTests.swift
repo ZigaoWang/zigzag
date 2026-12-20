@@ -26,7 +26,7 @@ import Testing
     /// Everything an item can be asked to do.
     enum Action: String, CaseIterable, Sendable {
         case menu, touchHold, middleDrop, move, pullOut, detach, turnSplit, close, keys, commandBar
-        case openInSplit, newSplit, paneStep, pageDrop
+        case openInSplit, newSplit, paneStep, pageDrop, suspend, newTab
     }
 
     private let base = PageItemTests()
@@ -54,6 +54,8 @@ import Testing
                 case .newSplit: try newSplit(item)
                 case .paneStep: try paneStep(item)
                 case .pageDrop: try pageDrop(item)
+                case .suspend: try suspend(item)
+                case .newTab: try newTab(item)
                 }
             }
         }
@@ -175,6 +177,7 @@ import Testing
         case .detach: return [favorite ? "Separate from Favorite" : "Separate from Pinned Tab"]
         case .leaveSplit: return ["Remove from Split View"]
         case .separate: return ["Separate Tabs"]
+        case .markRead: return ["Mark as Read", "Mark as Unread"]
         case .mute: return ["Mute Tab", "Unmute Tab"]
         case .giveToAIApps: return [GivenTabsWords.give, GivenTabsWords.takeBack]
         case .reload: return ["Reload Page"]
@@ -214,7 +217,7 @@ import Testing
     /// icon, closing.
     private func section(of ability: TabManager.ItemAbility) -> Int {
         switch ability {
-        case .goBack, .keepCurrent, .detach, .leaveSplit, .separate, .giveToAIApps: 0
+        case .goBack, .keepCurrent, .detach, .leaveSplit, .separate, .giveToAIApps, .markRead: 0
         case .reload, .suspend, .duplicate, .mute, .copyLink: 1
         case .move, .bookmark, .group, .pickedToTabs, .moveToSpace: 2
         case .openInSplit, .moveToWindow, .openInMini, .showAsTile: 3
@@ -262,27 +265,62 @@ import Testing
     }
 
     private func checkMenus(_ item: Item, _ state: String) throws {
-        let place = item.sitting.place
         for page in item.pages {
             let label = "\(item.label), \(state)"
             let abilities = item.manager.abilities(of: page)
             #expect(abilities.subtracting(Self.situational) == expected(item, page).subtracting(Self.situational), "\(label): abilities")
             let shown = titles(item.menu(page))
-            var sections: [[Int]] = [[]]
-            for title in shown {
-                if title == "-" { sections.append([]); continue }
-                let owners = abilities.filter { names(of: $0, in: place).contains(title) }
-                #expect(owners.count == 1, "\(label): \(title) is there for one ability")
-                if let owner = owners.first { sections[sections.count - 1].append(section(of: owner)) }
-            }
-            for ability in abilities {
-                #expect(shown.contains { names(of: ability, in: place).contains($0) }, "\(label): \(ability) is in the menu")
-            }
-            // Mute leads the menu only while the page sounds; nothing here does.
-            #expect(sections.allSatisfy { Set($0).count == 1 }, "\(label): one section each \(sections)")
-            let order = sections.compactMap(\.first)
-            #expect(order == order.sorted() && Set(order).count == order.count, "\(label): the split, the page, kept, shown, name and icon, closing")
-            #expect(shown.contains("Move to Space") == (place != .favorites), "\(label): only a favorite has no space to move to")
+            checkMenu(shown, lists: abilities, in: item.sitting.place, label)
+            #expect(shown.contains("Move to Space") == (item.sitting.place != .favorites), "\(label): only a favorite has no space to move to")
+        }
+    }
+
+    /// A menu lists exactly `abilities`: each by its words for the place, nothing else, in the one order of sections.
+    private func checkMenu(_ shown: [String], lists abilities: Set<TabManager.ItemAbility>, in place: TabManager.ItemPlace, _ label: String) {
+        var sections: [[Int]] = [[]]
+        for title in shown {
+            if title == "-" { sections.append([]); continue }
+            let owners = abilities.filter { names(of: $0, in: place).contains(title) }
+            #expect(owners.count == 1, "\(label): \(title) is there for one ability")
+            if let owner = owners.first { sections[sections.count - 1].append(section(of: owner)) }
+        }
+        for ability in abilities {
+            #expect(shown.contains { names(of: ability, in: place).contains($0) }, "\(label): \(ability) is in the menu")
+        }
+        // Mute leads the menu only while the page sounds; nothing here does.
+        #expect(sections.allSatisfy { Set($0).count == 1 }, "\(label): one section each \(sections)")
+        let order = sections.compactMap(\.first)
+        #expect(order == order.sorted() && Set(order).count == order.count, "\(label): the split, the page, kept, shown, name and icon, closing")
+    }
+
+    /// A live folder's page has the item's menu, made from its abilities: what any pinned page in a folder can do,
+    /// less what its feed decides (its name, its place, whether it's there), and read or unread.
+    @Test func aFeedsPageHasTheItemsMenu() throws {
+        try base.inWindow { controller, space in
+            let manager = controller.tabManager
+            let folder = try #require(Library.shared.addLiveFolder(named: "News", source: .feed(URL(string: "https://example.com/item/feed")!), limit: 25,
+                                                                   namedByFeed: false, in: space))
+            LiveFolders.shared.apply(.entries([LiveFeed.Entry(key: "n1", url: base.address("feed", 0), title: "N1")], title: nil, feed: nil,
+                                              validators: .init()), to: folder.id)
+            let mark = try #require(Library.shared.folder(folder.id)?.bookmarkIDs.first.flatMap(Library.shared.bookmark))
+            let page = TabManager.RowPage.pinned(mark.id)
+            #expect(manager.place(of: page) == .folder)
+            var expected: Set<TabManager.ItemAbility> = [.markRead, .copyLink, .bookmark, .move(.favorites)]
+            #expect(manager.abilities(of: page).subtracting(Self.situational) == expected, "at rest")
+            checkMenu(titles(SidebarMenus.itemMenu(for: page, controller: controller)), lists: manager.abilities(of: page), in: .folder, "a feed's page at rest")
+            manager.openBookmark(mark)
+            expected.formUnion([.reload, .duplicate, .mute, .close])
+            #expect(manager.abilities(of: page).subtracting(Self.situational) == expected, "loaded")
+            let shown = titles(SidebarMenus.itemMenu(for: page, controller: controller))
+            checkMenu(shown, lists: manager.abilities(of: page), in: .folder, "a feed's page loaded")
+            // Opened, it's read.
+            #expect(shown.contains("Unload Page") && shown.contains("Mark as Unread"))
+            // Read from its menu.
+            LiveFolders.shared.setRead(bookmark: mark.id, false)
+            #expect(LiveFolders.shared.isUnread(bookmark: mark.id))
+            let read = try #require(SidebarMenus.itemMenu(for: page, controller: controller).items.first { $0.title == "Mark as Read" })
+            NSApp.sendAction(try #require(read.action), to: read.target, from: read)
+            #expect(!LiveFolders.shared.isUnread(bookmark: mark.id))
         }
     }
 
@@ -590,6 +628,69 @@ import Testing
             #expect(now.pages == item.addresses.dropLast() + [other.url].compactMap { $0 } && now.place == place, "\(item.label): it takes the page's place")
             let out = try #require(item.base.item(of: try item.page(last), in: item.controller, item.space))
             #expect(out.pages == [last] && out.place == place, "\(item.label): that page is on its own, where it was")
+        }
+    }
+
+    /// Suspend Page is there wherever the page can sleep: loaded, with another tab to go to. A tab and a kept page
+    /// alike; a kept page also unloads.
+    private func suspend(_ item: Item) throws {
+        let other = try item.tab("c")
+        let page = try select(item)
+        page.ensureWebView()
+        let key = NSMenuItem(title: "", action: #selector(BrowserWindowController.suspendPage(_:)), keyEquivalent: "")
+        #expect(item.manager.abilities(of: item.pages[0]).contains(.suspend), "\(item.label): it can sleep")
+        #expect(titles(item.menu(item.pages[0])).contains("Suspend Page") && item.controller.validateMenuItem(key), "\(item.label): in its menu and the menu bar")
+        // Out of sight it still can; not loaded, there's nothing to put to sleep.
+        item.manager.select(other)
+        #expect(titles(item.menu(item.pages[0])).contains("Suspend Page"), "\(item.label): out of sight")
+        for page in item.pages.dropFirst() where item.manager.liveTab(of: page)?.isLoaded != true {
+            #expect(!titles(item.menu(page)).contains("Suspend Page"), "\(item.label): a page not loaded has none")
+        }
+    }
+
+    /// What ⌘T comes to, and what's left once its bar is closed.
+    private func barState(_ item: Item) -> [String] {
+        let bar = item.controller.commandBar
+        return ["front \(item.manager.selectedTab?.id.uuidString ?? "none")", "tabs \(item.manager.tabs(in: item.space).map(\.id))",
+                "bar \(bar.isVisible) \(bar.mode)", "typed \(bar.debugState["typed"] ?? "") field \(bar.debugState["field"] ?? "")",
+                "focus \(item.controller.window?.firstResponder.map { ObjectIdentifier($0).debugDescription } ?? "none")",
+                "loaded \(Library.shared.bookmarks(in: item.space).filter { item.manager.bookmarkTab(for: $0.id) != nil }.count)"]
+    }
+
+    /// A kept new tab (pinned, in a folder, a tile or a favorite) opened is New Tab, exactly as ⌘T: the same page in
+    /// front, the same bar with the same focus, and nothing loaded. A tab isn't kept: ⌘T is its own way.
+    private func newTab(_ item: Item) throws {
+        guard item.count == 1 else { return }
+        item.manager.select(try item.tab("front"))
+        let mark: Bookmark
+        switch item.sitting.place {
+        case .tabs: return
+        case .pinned, .folder:
+            mark = try #require(Library.shared.addBookmark(url: Bookmark.emptyTab, title: "New Tab", to: item.space))
+            if let folder = Library.shared.folderID(containing: item.pages[0].id) { Library.shared.setFolder(of: mark.id, to: folder) }
+            if item.sitting == .pinnedTile { Library.shared.showAsTile(true, [mark.id]) }
+        case .favorites:
+            mark = Library.shared.addFavorite(url: Bookmark.emptyTab, title: "New Tab", in: Library.shared.profileID(ofSpace: item.space))
+        }
+        item.show()
+        #expect(item.manager.isNewTab(mark), "\(item.label): a kept new tab")
+        item.controller.newTab(nil)
+        let wanted = barState(item)
+        #expect(item.controller.commandBar.isVisible && item.controller.commandBar.mode == .newTab, "\(item.label): ⌘T opens the new tab bar")
+        item.controller.commandBar.dismiss()
+        let closed = barState(item)
+        // By its row or tile, by ⌘1–⌘9's path, and from the command bar.
+        let ways: [(String, () -> Void)] = [
+            ("its row", { item.controller.listOpenBookmark(mark) }),
+            ("its tile", { item.controller.sidebar.favorites.onOpen?(mark) }),
+            ("a key or the command bar", { item.controller.openKept(mark) }),
+        ]
+        for (way, open) in ways {
+            open()
+            #expect(barState(item) == wanted, "\(item.label) by \(way): as ⌘T leaves it")
+            #expect(item.manager.bookmarkTab(for: mark.id) == nil, "\(item.label) by \(way): nothing loaded")
+            item.controller.commandBar.dismiss()
+            #expect(barState(item) == closed, "\(item.label) by \(way): closed, as ⌘T's bar closes")
         }
     }
 

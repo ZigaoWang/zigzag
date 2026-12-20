@@ -426,6 +426,27 @@ struct SidebarRowMenuTests {
         }
     }
 
+    /// A pinned page sleeps from its menu and from the menu bar as a tab does, and stays pinned with its page.
+    @Test func aPinnedPageSleepsAndStaysPinned() throws {
+        try inWindow(["A", "B", "C"], local: true) { controller, tabs, space in
+            let manager = controller.tabManager
+            manager.bookmarkTab(tabs[2], in: space)
+            let pin = try #require(tabs[2].bookmarkID)
+            tabs[2].ensureWebView()
+            #expect(manager.maySuspend(tabs[2]))
+            try run(SidebarMenus.itemMenu(for: .pinned(pin), controller: controller).items.first { $0.title == "Suspend Page" })
+            #expect(tabs[2].isAsleep)
+            #expect(manager.bookmarkTab(for: pin) === tabs[2] && Library.shared.bookmark(pin) != nil)
+            #expect(!titles(SidebarMenus.itemMenu(for: .pinned(pin), controller: controller)).contains("Suspend Page"))
+            // On it, you go to another tab as it sleeps.
+            manager.openBookmark(try #require(Library.shared.bookmark(pin)))
+            #expect(manager.selectedTab === tabs[2] && !tabs[2].isAsleep)
+            controller.suspendPage(nil)
+            #expect(tabs[2].isAsleep && manager.selectedTab !== tabs[2])
+            #expect(manager.bookmarkTab(for: pin) === tabs[2])
+        }
+    }
+
     @Test func theOnlyTabHasNowhereToGoAndStaysAwake() throws {
         try inWindow(["A"], local: true) { controller, tabs, _ in
             tabs[0].ensureWebView()
@@ -529,7 +550,7 @@ struct SidebarRowMenuTests {
             let id = try #require(tabs[0].bookmarkID)
             controller.tabManager.select(tabs[1])
             let menu = SidebarMenus.itemMenu(for: .pinned((try #require(Library.shared.bookmark(id))).id), controller: controller)
-            #expect(titles(menu) == ["Reload Page", "Duplicate Tab", "Mute Tab", "Copy Link", "-",
+            #expect(titles(menu) == ["Reload Page", "Suspend Page", "Duplicate Tab", "Mute Tab", "Copy Link", "-",
                                      "Unpin Tab", "Bookmark Page…", "Add to Favorites", "Add to New Folder", "Move to Space", "-",
                                      "Open in Split View", "Show as Tile", "-",
                                      "Rename", "Change Icon…", "-",
