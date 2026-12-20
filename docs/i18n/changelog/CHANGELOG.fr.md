@@ -17,6 +17,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - La fenêtre de Raindrop.io ne s’ouvre plus en panneau blanc vide quand Raindrop a été ajouté avant la 1.0. Les extensions ajoutées à l’époque joignent désormais leurs serveurs depuis la même adresse que dans Chrome, donc les serveurs qui ne répondent qu’à la version Chrome leur répondent aussi. ([#1011](https://github.com/ZigaoWang/zigzag/issues/1011))
 - Les favoris et la liste de la barre latérale, ainsi que quelques panneaux et feuilles, utilisent désormais la barre de défilement fine de Zigzag au lieu de la barre standard. ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
 - Dans le menu d’une Split View épinglée ou en favori, chaque élément agit maintenant sur la page cliquée : Retirer de la Split View retire cette page (c’était la première), et Renommer, Modifier l’icône et Couper le son de l’onglet sont là pour chaque page. Le menu d’un favori a aussi Retirer de la Split View et Déplacer vers les épinglés, et Séparer les onglets affiche son raccourci partout. Un clic du milieu sur une page d’une vignette décharge cette page seule. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- La barre de commandes propose maintenant Déplacer vers les onglets quand vous êtes sur un favori, comme la barre des menus. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ## [1.1.0] - 2026-12-18
 

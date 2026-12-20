@@ -17,6 +17,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Das Pop-up von Raindrop.io öffnet sich nicht mehr als leeres weißes Feld, wenn Raindrop vor 1.0 hinzugefügt wurde. Damals hinzugefügte Erweiterungen erreichen ihre Server jetzt von derselben Adresse wie in Chrome, sodass Server, die nur der Chrome-Version antworten, auch ihnen antworten. ([#1011](https://github.com/ZigaoWang/zigzag/issues/1011))
 - Die Favoriten und die Liste der Seitenleiste sowie einige Bereiche und Dialoge verwenden jetzt die schlanke Bildlaufleiste von Zigzag statt der Standardleiste. ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
 - Im Menü einer Split View in „Fixiert“ oder in den Favoriten wirkt jetzt jeder Eintrag auf die angeklickte Seite: „Aus Split View entfernen“ nimmt diese Seite heraus (bisher die erste), und „Umbenennen“, „Symbol ändern“ und „Tab stummschalten“ gibt es für jede Seite. Das Menü eines Favoriten hat jetzt auch „Aus Split View entfernen“ und „Zu fixierten Tabs bewegen“, und „Tabs trennen“ zeigt überall seinen Kurzbefehl. Ein Mittelklick auf eine Seite einer Kachel entlädt nur diese Seite. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Die Befehlsleiste bietet jetzt „Zu Tabs bewegen“ an, wenn du auf einem Favoriten bist, wie die Menüleiste. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ## [1.1.0] - 2026-12-18
 

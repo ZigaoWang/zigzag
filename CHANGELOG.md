@@ -18,6 +18,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - The sidebar's favorites and list, and a few panels and sheets, now use Zigzag's slim scroll bar instead of the standard one. ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
 - On video pages like YouTube and Instagram, clicks no longer go missing and the video no longer pauses for a moment after you click. When Zigzag lowered a busy page's frame rate, it briefly hid the page, which paused its video and dropped clicks. A page playing video now changes rate only once the video stops, you leave the tab, or the page reloads. This includes videos embedded in a page. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - In the menu of a split in Pinned or Favorites, each item now acts on the page you clicked: Remove from Split View takes that page out (it took the first one), and Rename, Change Icon and Mute Tab are there for each page. A favorite's menu has Remove from Split View and Move to Pinned too, and Separate Tabs shows its shortcut everywhere. A middle-click on one page of a tile unloads that page alone. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- The command bar now offers Move to Tabs when you're on a favorite, as the menu bar does. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ## [1.1.0] - 2026-12-18
 

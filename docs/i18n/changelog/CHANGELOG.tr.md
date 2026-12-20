@@ -17,6 +17,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Raindrop 1.0’dan önce eklendiyse Raindrop.io açılır penceresi artık boş beyaz bir panel olarak açılmıyor. O zaman eklenen uzantılar artık sunucularına Chrome’dakiyle aynı adresten ulaşıyor, böylece yalnızca Chrome sürümüne yanıt veren sunucular onlara da yanıt veriyor. ([#1011](https://github.com/ZigaoWang/zigzag/issues/1011))
 - Kenar çubuğundaki favoriler ve liste ile birkaç panel ve sayfa artık standart kaydırma çubuğu yerine Zigzag’ın ince kaydırma çubuğunu kullanıyor. ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
 - Sabitlenenlerdeki veya favorilerdeki bir Bölünmüş Görünümün menüsünde her öğe artık tıkladığınız sayfaya uygulanıyor: Bölünmüş Görünümden Kaldır o sayfayı çıkarır (önceden ilkini çıkarıyordu); Yeniden Adlandır, Simgeyi Değiştir ve Sekmeyi Sessize Al her sayfa için var. Bir favorinin menüsünde artık Bölünmüş Görünümden Kaldır ve Sabitlenenlere Taşı de var, Sekmeleri Ayır ise her yerde kısayolunu gösteriyor. Bir kutucuktaki tek bir sayfaya orta tıklama yalnızca o sayfayı boşaltır. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- Komut Çubuğu artık bir favorideyken, menü çubuğu gibi Sekmelere Taşı’yı sunuyor. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ## [1.1.0] - 2026-12-18
 

@@ -17,6 +17,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - De pop-up van Raindrop.io opent niet meer als een leeg wit paneel als Raindrop vóór 1.0 is toegevoegd. Extensies die toen zijn toegevoegd, bereiken hun servers nu vanaf hetzelfde adres als in Chrome, zodat servers die alleen de Chrome-versie antwoorden, ze ook antwoorden. ([#1011](https://github.com/ZigaoWang/zigzag/issues/1011))
 - De favorieten en de lijst in de zijbalk, en een paar panelen en sheets, gebruiken nu de slanke schuifbalk van Zigzag in plaats van de standaardbalk. ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
 - In het menu van een Split View in Vastgezet of in favorieten werkt elk onderdeel nu op de pagina waarop je klikte: Verwijder uit Split View haalt die pagina eruit (eerst de eerste), en Wijzig naam, Wijzig pictogram en Demp tabblad zijn er voor elke pagina. Het menu van een favoriet heeft nu ook Verwijder uit Split View en Verplaats naar vastgezette tabbladen, en Scheid tabbladen toont overal zijn toetscombinatie. Een middelklik op één pagina van een tegel laadt alleen die pagina uit. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- De opdrachtbalk biedt nu Verplaats naar tabbladen aan als je op een favoriet bent, net als de menubalk. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ## [1.1.0] - 2026-12-18
 

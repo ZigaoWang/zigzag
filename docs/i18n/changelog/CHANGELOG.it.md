@@ -17,6 +17,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Il popup di Raindrop.io non si apre più come un pannello bianco vuoto quando Raindrop è stato aggiunto prima della 1.0. Le estensioni aggiunte allora ora raggiungono i loro server dallo stesso indirizzo di Chrome, quindi anche i server che rispondono solo alla copia di Chrome rispondono loro. ([#1011](https://github.com/ZigaoWang/zigzag/issues/1011))
 - I preferiti e l’elenco della barra laterale, e alcuni pannelli e finestre, ora usano la barra di scorrimento sottile di Zigzag invece di quella standard. ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
 - Nel menu di una vista divisa in Fissati o nei preferiti, ogni voce agisce ora sulla pagina su cui hai fatto clic: Rimuovi dalla vista divisa toglie quella pagina (prima toglieva la prima), e Rinomina, Cambia icona e Silenzia pannello ci sono per ogni pagina. Il menu di un preferito ha anche Rimuovi dalla vista divisa e Sposta nei fissati, e Separa pannelli mostra ovunque la sua abbreviazione. Un clic centrale su una pagina di un riquadro scarica solo quella pagina. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- La barra dei comandi offre ora Sposta nei pannelli quando sei su un preferito, come la barra dei menu. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ## [1.1.0] - 2026-12-18
 

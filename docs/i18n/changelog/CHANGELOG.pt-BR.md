@@ -17,6 +17,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - O pop-up do Raindrop.io não abre mais como um painel branco vazio quando o Raindrop foi adicionado antes da 1.0. Extensões adicionadas nessa época agora acessam seus servidores pelo mesmo endereço do Chrome, então servidores que só respondem à cópia do Chrome também respondem a elas. ([#1011](https://github.com/ZigaoWang/zigzag/issues/1011))
 - Os favoritos e a lista da barra lateral, e alguns painéis e folhas, agora usam a barra de rolagem fina do Zigzag em vez da padrão. ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
 - No menu de uma Split View em Fixadas ou nos favoritos, cada item agora age sobre a página em que você clicou: Remover da Split View tira essa página (antes tirava a primeira), e Renomear, Alterar ícone e Silenciar aba existem para cada página. O menu de um favorito também tem Remover da Split View e Mover para as fixadas, e Separar abas mostra seu atalho em todo lugar. Um clique do meio em uma página de um bloco descarrega só essa página. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
+- A barra de comandos agora oferece Mover para as abas quando você está em um favorito, como a barra de menus. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
 ## [1.1.0] - 2026-12-18
 
