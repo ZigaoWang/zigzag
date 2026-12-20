@@ -9,6 +9,8 @@
   Test: ItemConsistencyTests.everyActionComesOutTheSame
 - Move to Space in a tab's menu and a pinned page's → the same item at the end of where it's kept. A favorite has none: it belongs to every space of its profile, the one difference between places.
   Test: ItemConsistencyTests.everyActionComesOutTheSame
+- Dragging an item to a place and its menu's item for that place → one move: a row let go among the tabs, the pinned pages, in a folder, on a space, on the favorites or the pinned tiles, and a tile let go in either grid or over the list, land with every page, in order, where they're let go, in one ⌘Z. Several rows let go on a grid are one ⌘Z too.
+  Test: ItemConsistencyTests.everyActionComesOutTheSame
 - A pinned page's or favorite's menu while its page is loaded → Reload Page and Duplicate Tab lead the page's items, as in a tab's.
   Test: SidebarRowMenuTests.aPinnedPageOnItsAddressOffersNoWayBack
 - A tab's menu → Move Tab to New Window and Open in Zigzag Mini under Open in Split View; a private window's has neither.

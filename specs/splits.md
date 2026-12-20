@@ -114,6 +114,14 @@
   Test: PageItemTests.aPartsMenuIsItsOwnOnATileAndOnARow
 - A favorite group of three or four → comes back after Zigzag reopens, syncs and restores from a backup, as a split of two does.
   Test: PageItemTests.aFavoriteGroupGrownToFourIsKeptSyncedAndBackedUp
+- A favorite's tile or a pinned tile carried over the list onto a row's middle, in its window or another → the row lights the half it would take and the line hides, as for a row carried there; let go, the two are a split kept where the row is.
+  Test: PageItemTests.aTileCarriedOverTheListIsOfferedARowsMiddle
+- Drag a split's or tile group's row or tile → it's carried whole. Hold ⌥ as the drag starts → the page under the pointer is carried alone, as the row it would be, its part faint in its place: the same on a row, a tile and a folded tile, in every place, by the mouse or by a finger's hold.
+  Test: ItemConsistencyTests.everyActionComesOutTheSame
+- That page let go in a gap of its window (among the tabs, the pinned pages, in a folder, in either grid) or on a space → it lands there on its own, and the rest close up as Remove from Split View leaves them (of two, the split ends); on another item's middle → it joins it, as any page dropped there does; one ⌘Z. Esc, or let go anywhere else, changes nothing.
+  Test: ItemConsistencyTests.everyActionComesOutTheSame
+- Drag one page of a favorite split out by its strip → it lands on the list as a pinned pane does: pinned there on its own, or a tab; the rest stay a favorite split, or one favorite.
+  Test: ItemConsistencyTests.everyActionComesOutTheSame
 
 ## Resizing
 - Plain drag on a line → the whole line moves; in a grid of four, ⇧-drag on either line moves only the segment between two pages.
