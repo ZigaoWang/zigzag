@@ -703,6 +703,9 @@ final class Tab: NSObject {
 
     static func displayIcon(chosen: String?, favicon: NSImage?) -> NSImage? { chosen.map(IconChoice.pageIcon) ?? favicon }
 
+    /// The address it's kept at when pinned or made a favorite: its own, or an empty tab's.
+    var keptURL: URL { url ?? Bookmark.emptyTab }
+
     var displayTitle: String {
         if let customTitle, !customTitle.isEmpty { return customTitle }
         // Zigzag's own pages go by their names wherever the chrome names them.

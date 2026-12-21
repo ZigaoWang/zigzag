@@ -459,7 +459,7 @@ import Testing
             defer { controller.window?.close() }
             #expect(!controller.sidebar.address.isSaved)
 
-            controller.bookmarkWithUndo(tab, at: nil, in: space)
+            controller.move(.tab(tab.id), to: .pinned)
             #expect(tab.bookmarkID != nil)
             #expect(controller.sidebar.address.isSaved)
 
@@ -467,16 +467,16 @@ import Testing
             #expect(tab.bookmarkID == nil)
             #expect(!controller.sidebar.address.isSaved)
 
-            controller.bookmarkWithUndo(tab, at: nil, in: space)
-            controller.unbookmarkWithUndo(try #require(tab.bookmarkID), to: 0)
+            controller.move(.tab(tab.id), to: .pinned)
+            controller.move(.pinned(try #require(tab.bookmarkID)), to: .tabs)
             let unpinned = try #require(manager.selectedTab)
             #expect(unpinned.bookmarkID == nil)
             #expect(!controller.sidebar.address.isSaved)
         }
     }
 
-    /// Pin Tab and Pin Tab to Folder… in the menu bar are offered by the rule the star and the tab's menu use: not on
-    /// Zigzag's own views.
+    /// Pin Tab and Pin Tab to Folder… in the menu bar are offered by the rule the star uses: on any page, Zigzag's own
+    /// pages included.
     @Test func theMenuBarsPinFollowsTheStarsRule() throws {
         try scratch { space, _, _ in
             let manager = TabManager(spaceID: space)
@@ -489,9 +489,9 @@ import Testing
             defer { controller.window?.close() }
             let pin = NSMenuItem(title: "", action: #selector(BrowserWindowController.toggleBookmark(_:)), keyEquivalent: "")
             let folder = NSMenuItem(title: "", action: #selector(BrowserWindowController.savePageToFolder(_:)), keyEquivalent: "")
-            #expect(!AddressView.canSave(for: settings))
-            #expect(!controller.validateMenuItem(pin))
-            #expect(!controller.validateMenuItem(folder))
+            #expect(AddressView.canSave(for: settings))
+            #expect(controller.validateMenuItem(pin))
+            #expect(controller.validateMenuItem(folder))
             manager.select(page)
             #expect(AddressView.canSave(for: page))
             #expect(controller.validateMenuItem(pin))
@@ -561,33 +561,151 @@ import Testing
     }
 
 
-    /// Zigzag's own views have an address but nothing to pin: the star isn't offered, and the save path refuses them
-    /// as ⌘D and the menus already did (#442).
-    @Test func zigzagsOwnViewsCannotBePinned() throws {
-        #expect(!SavePath.Page.isPinnable(try #require(URL(string: "zigzag://settings"))))
-        #expect(!SavePath.Page.isPinnable(try #require(URL(string: "zigzag://history"))))
-        #expect(!SavePath.Page.isPinnable(try #require(URL(string: "about:blank"))))
-        #expect(SavePath.Page.isPinnable(try #require(URL(string: "https://example.com/a"))))
-        #expect(SavePath.Page.isPinnable(try #require(URL(string: "file:///tmp/a.pdf"))))
+    /// Every page with an address can be pinned, Zigzag's own pages and a blank page included (owner decision: every
+    /// tab pins); only a new tab with no address has nothing to pin.
+    @Test func everyPageWithAnAddressCanBePinned() throws {
         let space = library.spaces[0].id
-        let settings = Tab(url: try #require(URL(string: "zigzag://settings")), title: "Settings", spaceID: space)
-        #expect(SavePath.Page(tab: settings) == nil)
-        // The star is offered by the same rule the save path uses, so a Zigzag view hides it in the app too.
-        #expect(!AddressView.canSave(for: settings))
-        #expect(!AddressView.canSave(for: nil))
-        let address = AddressView()
-        address.setSaved(false, canSave: AddressView.canSave(for: settings))
-        #expect(address.saveButton.isHidden)
-        let page = Tab(url: try #require(URL(string: "https://example.com/")), title: "Example", spaceID: space)
-        #expect(AddressView.canSave(for: page))
-        address.setSaved(false, canSave: AddressView.canSave(for: page))
-        #expect(!address.saveButton.isHidden)
-        address.setSaved(true, canSave: SavePath.Page(tab: settings) != nil)
-        #expect(address.saveButton.isHidden)
+        for address in ["zigzag://settings", "zigzag://history", "about:blank", "https://example.com/", "file:///tmp/a.pdf"] {
+            let tab = Tab(url: try #require(URL(string: address)), title: address, spaceID: space)
+            #expect(SavePath.Page(tab: tab) != nil, "\(address) pins")
+            #expect(AddressView.canSave(for: tab), "\(address) has the star")
+        }
+        let empty = Tab(url: nil, spaceID: space)
+        #expect(SavePath.Page(tab: empty)?.url == Bookmark.emptyTab)
+        #expect(AddressView.canSave(for: empty))
     }
 
-    /// A pinned tab gone to a Zigzag view or about:blank still unpins with ⌘D and keeps its filled star; a new pin of
-    /// one is still refused (#472).
+    /// Pin Tab in a tab's menu, ⌘D and Pin Split View → the Edit menu says Undo Pin Tab, and after unpinning Undo
+    /// Unpin Tab, as before the menus were one.
+    @Test func pinningFromTheMenuIsNamedPinTabInTheEditMenu() throws {
+        try scratch { space, _, _ in
+            let manager = TabManager(spaceID: space)
+            defer { manager.invalidate() }
+            let tabs = (0..<3).map { Tab(url: URL(string: "https://example.com/undo-name/\($0)")!, title: "Page \($0)", spaceID: space) }
+            manager.adopt(tabs, in: space)
+            manager.select(tabs[0])
+            let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 600))
+            defer { controller.window?.close() }
+            let undo = controller.sidebarUndo
+            undo.groupsByEvent = false
+            @MainActor func run(_ title: String, on tab: Tab) throws {
+                let menu = SidebarMenus.itemMenu(for: .tab(tab.id), controller: controller)
+                let item = try #require(menu.items.first { $0.title == title }, "\(title)")
+                undo.beginUndoGrouping()
+                defer { undo.endUndoGrouping() }
+                NSApp.sendAction(try #require(item.action), to: item.target, from: item)
+            }
+            #expect(SavePath.saveName == "Pin Tab" && SavePath.unsaveName == "Unpin Tab")
+            try run("Pin Tab", on: tabs[0])
+            #expect(tabs[0].bookmarkID != nil)
+            #expect(undo.undoActionName == "Pin Tab" && undo.undoMenuItemTitle == "Undo Pin Tab")
+            try run("Unpin Tab", on: tabs[0])
+            #expect(tabs[0].bookmarkID == nil && undo.undoActionName == "Unpin Tab")
+            // ⌘D.
+            manager.select(tabs[0])
+            undo.beginUndoGrouping()
+            controller.toggleBookmark(nil)
+            undo.endUndoGrouping()
+            #expect(tabs[0].bookmarkID != nil && undo.undoActionName == "Pin Tab")
+            // A split from its menu.
+            manager.makeSplit(tabs[1], with: tabs[2])
+            try run("Pin Split View", on: tabs[1])
+            #expect(tabs[1].bookmarkID != nil && tabs[2].bookmarkID != nil && undo.undoActionName == "Pin Tab")
+        }
+    }
+
+    /// A new tab's empty page pins and becomes a favorite like any tab. Kept, it has the empty tab's address; opened
+    /// from its pin it's an empty tab with no address, not away from its pin; unpinned, an empty tab again.
+    @Test func anEmptyTabPinsAndOpensAsAnEmptyTab() throws {
+        try scratch { space, _, _ in
+            let manager = TabManager(spaceID: space)
+            defer { manager.invalidate() }
+            let empty = Tab(url: nil, spaceID: space), other = Tab(url: nil, spaceID: space)
+            manager.adopt([empty, other], in: space)
+            manager.select(empty)
+            let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 600))
+            defer { controller.window?.close() }
+            #expect(controller.canPinFromMenu(empty))
+            let actions = CommandRanker.contextActions(CommandRanker.context(for: manager)).map(\.id)
+            #expect(actions.contains("pin") && actions.contains("favorite"))
+            controller.move(.tab(empty.id), to: .pinned)
+            controller.move(.tab(other.id), to: .favorites)
+            let pin = try #require(empty.bookmarkID), favorite = try #require(other.bookmarkID)
+            #expect(Library.shared.bookmark(pin)?.url == Bookmark.emptyTab)
+            #expect(Library.shared.isFavorite(favorite) && Library.shared.bookmark(favorite)?.url == Bookmark.emptyTab)
+            #expect(Library.shared.bookmark(pin)?.title == empty.displayTitle)
+            // Unloaded and opened again from its pin: an empty tab, as a new tab is.
+            manager.close(empty)
+            #expect(manager.bookmarkTab(for: pin) == nil)
+            manager.openBookmark(try #require(Library.shared.bookmark(pin)))
+            let opened = try #require(manager.bookmarkTab(for: pin))
+            #expect(opened.url == nil)
+            #expect(opened.displayTitle == Tab(url: nil, spaceID: space).displayTitle)
+            #expect(!manager.isAway(pin))
+            // Back among the tabs: an empty tab again, and it pins once more.
+            controller.move(.pinned(pin), to: .tabs)
+            #expect(opened.bookmarkID == nil && opened.url == nil)
+            #expect(manager.tabs(in: space).contains { $0 === opened })
+            controller.move(.tab(opened.id), to: .pinned)
+            #expect(opened.bookmarkID.flatMap(Library.shared.bookmark)?.url == Bookmark.emptyTab)
+        }
+    }
+
+    /// A pinned new tab is an empty tab wherever it opens, never a page at about:blank: Back to Pinned Page from a
+    /// page it went to, Open All in Tabs on its folder, and beside the page you're on from New Split View.
+    @Test func aPinnedNewTabNeverLoadsABlankPage() throws {
+        try scratch { space, _, folder in
+            let manager = TabManager(spaceID: space)
+            defer { manager.invalidate() }
+            let here = Tab(url: URL(string: "https://example.com/here")!, title: "Here", spaceID: space)
+            manager.adopt([here], in: space)
+            manager.select(here)
+            let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 600))
+            defer { controller.window?.close() }
+            let kept = try #require(Library.shared.addBookmark(url: Bookmark.emptyTab, title: "New Tab", to: space))
+            var blank: [Tab] { manager.allTabs.filter { $0.url == Bookmark.emptyTab } }
+
+            // It went to a page: back is the empty tab it's kept as.
+            let wandered = Tab(url: URL(string: "https://example.com/wandered")!, title: "Wandered", spaceID: space)
+            manager.adoptBookmarkTab(wandered, bookmarkID: kept.id)
+            #expect(manager.isAway(kept.id))
+            manager.resetBookmarkTab(kept.id)
+            #expect(manager.bookmarkTab(for: kept.id) == nil && manager.isNewTab(kept) && !manager.isAway(kept.id))
+            #expect(blank.isEmpty)
+
+            // Open All in Tabs: an empty tab among the folder's pages.
+            let filed = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/filed")!, title: "Filed", to: space))
+            Library.shared.setFolder(of: kept.id, to: folder.id)
+            Library.shared.setFolder(of: filed.id, to: folder.id)
+            controller.openAllInTabs(folder.id)
+            let opened = manager.currentTabs.filter { $0 !== here && $0.bookmarkID == nil }
+            #expect(opened.map(\.url) == Library.shared.allBookmarkIDs(inFolder: folder.id).map { Library.shared.bookmark($0)?.pageURL })
+            #expect(opened.contains { $0.url == nil } && blank.isEmpty)
+            _ = manager.close(opened)
+
+            // In a pinned split, back is an empty pane again.
+            let pair = try #require(TabManager.SplitPair(ids: [kept.id, filed.id], shape: TileShape(regions: [.left, .right], column: 0.5)))
+            Library.shared.addPinnedSplits([PinnedSplit(layout: pair)], in: space)
+            let wanderedAgain = Tab(url: URL(string: "https://example.com/again")!, title: "Again", spaceID: space)
+            manager.adoptBookmarkTab(wanderedAgain, bookmarkID: kept.id)
+            manager.resetBookmarkTab(kept.id)
+            let pane = try #require(manager.bookmarkTab(for: kept.id))
+            #expect(pane.url == nil && manager.split(for: pane)?.count == 2 && blank.isEmpty)
+            _ = manager.close(manager.panes(of: pane))
+
+            // New Split View on it while it's in that split: its page opens here, an empty tab.
+            manager.select(here)
+            controller.newSplitView(nil)
+            #expect(controller.commandBar.mode == .split)
+            let before = Set(manager.allTabs.map(\.id))
+            controller.commandBar.debugActivate(CommandResult(kind: .bookmark(kept.id), title: kept.title, detail: ""))
+            let made = manager.allTabs.filter { !before.contains($0.id) }
+            #expect(made.count == 1 && made.first?.url == nil && made.first?.bookmarkID == nil)
+            #expect(blank.isEmpty)
+        }
+    }
+
+    /// A pinned tab gone to a Zigzag view or about:blank still unpins with ⌘D and keeps its filled star.
     @Test func aPinnedTabShowingAZigzagViewStillUnpins() throws {
         try scratch { space, _, _ in
             let manager = TabManager(spaceID: space)
@@ -598,9 +716,7 @@ import Testing
             manager.select(blank)
             let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 600))
             defer { controller.window?.close() }
-            #expect(!controller.save(settings, request: .quick))
-            #expect(settings.bookmarkID == nil)
-            #expect(!AddressView.canSave(for: blank))
+            #expect(AddressView.canSave(for: blank))
 
             let pinned = SavePath.Page(url: try #require(URL(string: "https://example.com/pinned")), title: "Pinned", tab: blank)
             let saved = try #require(SavePath.save(pinned, to: SavePath.quickPlace(in: space), in: manager))
@@ -617,40 +733,91 @@ import Testing
         }
     }
 
-    /// Dragged into Pinned, onto a folder or a pinned page, into the favorites, or from the command bar, a Zigzag view
-    /// stays a tab (#472). A page split beside one doesn't take it along either.
-    @Test func zigzagsOwnViewsCannotBeDraggedIntoPinned() throws {
+    /// Every route pins a Zigzag page: drag, a split beside a pinned page, the favorites, a folder, the command bar.
+    @Test func zigzagsOwnViewsPinByEveryRoute() throws {
         try scratch { space, _, folder in
             let manager = TabManager(spaceID: space)
             defer { manager.invalidate() }
             let settings = Tab(url: try #require(URL(string: "zigzag://settings")), title: "Settings", spaceID: space)
+            let history = Tab(url: try #require(URL(string: "zigzag://history")), title: "History", spaceID: space)
+            let blank = Tab(url: try #require(URL(string: "about:blank")), title: "Blank", spaceID: space)
             let page = Tab(url: try #require(URL(string: "https://example.com/drag")), title: "Example", spaceID: space)
-            manager.adopt([settings, page], in: space)
+            manager.adopt([settings, history, blank, page], in: space)
             manager.select(settings)
             let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 600))
             defer { controller.window?.close() }
             let pinned = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/pinned")!, title: "Pinned", to: space))
-            let before = Library.shared.bookmarks(in: space).count
-            #expect(!manager.canPin(settings))
-            #expect(!SidebarListView.pinnable([.tab(settings.id)], in: manager))
-            #expect(!SidebarListView.pinnable([.tab(page.id), .tab(settings.id)], in: manager))
-            #expect(SidebarListView.pinnable([.tab(page.id), .bookmark(pinned.id), .folder(folder.id)], in: manager))
-            controller.listBookmark(settings, at: 0, in: space)
-            controller.listPinSplit(settings, onto: pinned.id, tabOnRight: true)
-            controller.favoriteWithUndo(settings)
-            controller.fileMarked([.tab(settings.id)], in: folder.id)
-            #expect(settings.bookmarkID == nil && !settings.isFavorite)
-            #expect(Library.shared.bookmarks(in: space).count == before)
             let actions = CommandRanker.contextActions(CommandRanker.context(for: manager)).map(\.id)
-            #expect(!actions.contains("pin") && !actions.contains("pin-to-folder") && !actions.contains("favorite"))
-            // Split beside Settings, the page would bring it into Pinned with it.
-            manager.select(page)
-            #expect(CommandRanker.contextActions(CommandRanker.context(for: manager)).map(\.id).contains("pin"))
-            try #require(manager.canSplit(page, with: settings))
-            manager.makeSplit(page, with: settings)
-            #expect(!manager.canPin(page))
-            controller.bookmarkWithUndo(page, at: nil, in: space)
-            #expect(page.bookmarkID == nil && settings.bookmarkID == nil)
+            #expect(actions.contains("pin") && actions.contains("pin-to-folder") && actions.contains("favorite"))
+            controller.move(.tab(settings.id), to: .pinned, at: TabManager.ItemLanding(space: space, index: 0, alone: true))
+            #expect(settings.bookmarkID != nil)
+            controller.move(.tab(blank.id), to: .favorites)
+            #expect(blank.isFavorite)
+            controller.fileMarked([.tab(history.id)], in: folder.id)
+            #expect(history.bookmarkID != nil)
+            controller.dropOnMiddle(.tab(page.id), onto: .pinned(pinned.id), onRight: true)
+            #expect(page.bookmarkID != nil)
+        }
+    }
+
+    /// Out of Pinned or Favorites to the tabs and back in, whatever the page shows: it pins again at its address.
+    @Test func aPinnedOrFavoritePageGoesOutToTheTabsAndBackIn() throws {
+        try scratch { space, _, _ in
+            let manager = TabManager(spaceID: space)
+            defer { manager.invalidate() }
+            let settings = Tab(url: try #require(URL(string: "zigzag://settings")), title: "Settings", spaceID: space)
+            let blank = Tab(url: try #require(URL(string: "about:blank")), title: "Blank", spaceID: space)
+            manager.adopt([settings, blank], in: space)
+            manager.select(settings)
+            let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 600))
+            defer { controller.window?.close() }
+            controller.move(.tab(settings.id), to: .pinned)
+            controller.move(.tab(blank.id), to: .favorites)
+            let pinID = try #require(settings.bookmarkID), favoriteID = try #require(blank.bookmarkID)
+            controller.move(.pinned(pinID), to: .tabs)
+            controller.move(.pinned(favoriteID), to: .tabs)
+            #expect(settings.bookmarkID == nil && blank.bookmarkID == nil && !blank.isFavorite)
+            #expect(manager.tabs(in: space).contains { $0 === settings } && manager.tabs(in: space).contains { $0 === blank })
+            controller.move(.tab(settings.id), to: .pinned)
+            controller.move(.tab(blank.id), to: .favorites)
+            #expect(Library.shared.bookmark(try #require(settings.bookmarkID))?.url.absoluteString == "zigzag://settings")
+            let again = try #require(blank.bookmarkID)
+            #expect(Library.shared.isFavorite(again) && Library.shared.bookmark(again)?.url.absoluteString == "about:blank")
+        }
+    }
+
+    /// After a relaunch a pinned or favorite Zigzag page opens as itself: the saved address comes back out of
+    /// Library.json, and a fresh window's tab for it is Settings, History or a blank page again.
+    @Test func pinnedZigzagPagesComeBackAfterARelaunch() throws {
+        // The file goes back to what the library holds once this is over.
+        defer { Library.shared.flush() }
+        try scratch { space, _, _ in
+            let addresses = ["zigzag://settings", "zigzag://history", "about:blank"]
+            for address in addresses {
+                let url = try #require(URL(string: address))
+                _ = try #require(Library.shared.addBookmark(url: url, title: address, to: space))
+            }
+            _ = Library.shared.addFavorite(url: try #require(URL(string: "zigzag://history")), title: "History", in: Library.shared.profileID(ofSpace: space))
+            // The relaunch: the file the library's writer leaves, read as launch reads it.
+            let read = try PageItemTests().relaunched()
+            let kept = try #require(read.spaces.first { $0.id == space }).bookmarks
+            #expect(kept.map(\.url.absoluteString) == addresses)
+            #expect(read.favorites.contains { $0.url.absoluteString == "zigzag://history" && $0.title == "History" })
+            // The library holds only what the file gave back.
+            for mark in Library.shared.bookmarks(in: space) { Library.shared.removeBookmark(mark.id) }
+            #expect(Library.shared.bookmarks(in: space).isEmpty)
+            for mark in kept { _ = try #require(Library.shared.addBookmark(url: mark.url, title: mark.title, icon: mark.icon, to: space, id: mark.id)) }
+            let manager = TabManager(spaceID: space)
+            defer { manager.invalidate() }
+            for mark in Library.shared.bookmarks(in: space) {
+                manager.openBookmark(mark)
+                let tab = try #require(manager.bookmarkTab(for: mark.id))
+                // A blank page is kept as an empty tab and opens as one.
+                #expect(tab.url == mark.pageURL)
+                #expect(tab.url.map { addresses.contains($0.absoluteString) } ?? (mark.url == Bookmark.emptyTab))
+                if SettingsPage.isSettings(tab.url) { #expect(tab.displayTitle == "Settings") }
+                if HistoryPage.isHistory(tab.url) { #expect(HistoryPage.isInternal(tab.url)) }
+            }
         }
     }
 }

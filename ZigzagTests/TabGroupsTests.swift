@@ -438,7 +438,7 @@ struct TabGroupRulesTests {
             #expect(sidebarShows(controller).contains("pin:Filed"))
             let left = try #require(Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/stays/left")!, title: "Left", to: space))
             let right = try #require(Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/stays/right")!, title: "Right", to: space))
-            controller.listJoinPinned(right.id, onto: left.id, onRight: true)
+            controller.dropOnMiddle(.pinned(right.id), onto: .pinned(left.id), onRight: true)
             #expect(Library.shared.pinnedSplit(containing: left.id) != nil)
             let page = try #require(manager.bookmarkTab(for: left.id))
             manager.select(page)
@@ -472,7 +472,7 @@ struct TabGroupRulesTests {
             // A pinned split: back to the half you were on.
             let left = try #require(Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/back/left")!, title: "Left", to: space))
             let right = try #require(Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/back/right")!, title: "Right", to: space))
-            controller.listJoinPinned(right.id, onto: left.id, onRight: true)
+            controller.dropOnMiddle(.pinned(right.id), onto: .pinned(left.id), onRight: true)
             let half = try #require(manager.bookmarkTab(for: right.id))
             manager.select(tabs[2])
             manager.select(half)

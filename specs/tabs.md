@@ -373,6 +373,9 @@
   Test: LeavePageTests.aSleepingTabNeverAsks
 - Suspend Page on a running tab → it sleeps now, and you move to its opener or a neighbor.
   Test: SidebarRowMenuTests.theTabYoureOnGoesOutOfSightAsItSleeps
+- Suspend Page on a pinned page or favorite whose page is loaded, in its menu or the menu bar → it sleeps as a tab does and stays kept, its row or tile there; Unload Page is beside it.
+  Test: SidebarRowMenuTests.aPinnedPageSleepsAndStaysPinned
+  Test: ItemConsistencyTests.everyActionComesOutTheSame
 - A tab goes to sleep → its page is let go, not paused, so WebKit can end its process.
   Test: PageReleaseTests.aSleepingTabLetsGoOfItsPage
 - A tab closes or sleeps and macOS's Screen Time fails as its page goes → Zigzag keeps running, the pages closing after it still go, and Help › Report a Problem notes it.
@@ -496,6 +499,10 @@
 - A window moved to a display at another rate → its pages are judged at the rate of the display they're on now, never with frames from the one before; a page held there takes the setting as any held page does.
   Test: FramePacingTests.aWindowMovedToAFasterDisplayIsJudgedThere
   Test: FramePacingTests.framesFromAnotherDisplayAreNotMixedIn
+- User input is never held: a page's rate never changes during a click, key or scroll, and a page in sight playing a video or sound in any of its frames, an embed of another site included, is never hidden for a moment to change it, which would pause the video and drop a click; it takes its new rate once the video stops, its tab is out of sight, or at its next page.
+  Test: FramePacingTests.aPagePlayingInSightIsNeverHiddenForItsRate
+  Test: FramePacingTests.aStillPagePlayingInSightWaitsAndOneOutOfSightTakesItsRate
+  Test: FramePacingTests.aPageWithAnEmbeddedVideoPlayingIsNeverHiddenForItsRate
 - A page held near 60 → only that page's setting changes; other pages, new ones, and Zigzag's own sidebar, swipes and animations keep the display's full rate.
   Test: FramePacingTests.holdingAPageLeavesZigzagAtTheFullRate
 - The same report, for a site held for late answers → says so: answering clicks late.
@@ -690,6 +697,10 @@
   Test: OwnWindowTabsTests.aMovedTabLeavesOneWindowForTheOtherAsItIs
 - Drag a split to another window → it moves whole and stays a split.
   Test: OwnWindowTabsTests.aSplitMovesWholeAndStaysASplit
+- Drag a tab's row out of every window → it moves into a new browser window there, a split or tile group whole; one ⌘Z in that window sends it back where it was.
+  Test: ItemConsistencyTests.everyActionComesOutTheSame
+- Drag a pinned page or a favorite, by its row or tile, out of every window → it opens in a new browser window there as a click opens it, a split or tile group side by side; its open pages go along, and it stays kept where it is. One ⌘Z in that window gives those pages back and closes what it opened.
+  Test: ItemConsistencyTests.everyActionComesOutTheSame
 
 ## Touch
 - Touch and hold a row → its menu opens where the finger is, the same one a right-click opens.
@@ -727,6 +738,15 @@
 - Touch and hold a row, then move away from its menu, or before it shows → the row is picked up and drags as with the mouse.
   Test: TouchMovesTests.movingAwayFromTheMenuPicksItUp
   Test: TouchMovesTests.aHeldRowsMenuStaysOutOfTheWayOfADrag
+- Touch and hold a folder, a split, a favorite, a pinned tile, a space's dot, a tile in the folded column, an extension's button in the address or a bookmark in the bookmarks bar → it works as a held row: it lifts at the same moment, its menu opens beside the finger, moving away from the menu drags it, sliding onto the menu chooses, and no second menu opens.
+  Test: TouchMovesTests.aHeldFolderRowHoldsLikeARow
+  Test: TouchMovesTests.aHeldSplitRowHoldsLikeARow
+  Test: TouchMovesTests.aHeldFavoriteHoldsLikeARow
+  Test: TouchMovesTests.aHeldPinnedTileHoldsLikeARow
+  Test: TouchMovesTests.aHeldSpaceDotHoldsLikeARow
+  Test: TouchMovesTests.aHeldTileInTheFoldedColumnHoldsLikeARow
+  Test: TouchMovesTests.aHeldExtensionButtonHoldsLikeARow
+  Test: BookmarksBarTests.aHeldChipHoldsLikeARow
 - Touch and hold a row, a favorite or a space's dot for about a third of a second → it lifts under the finger at once; move a few points → it's picked up and drags, and its menu doesn't open in the way.
   Test: TouchMovesTests.aHeldRowLiftsAndAMovingFingerKeepsTheMenuAway
 - Touch and hold a row and keep still a moment after it lifts → its menu opens; let go → the row settles back.

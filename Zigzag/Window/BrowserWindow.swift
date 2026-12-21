@@ -276,18 +276,41 @@ final class BrowserWindow: NSWindow {
     /// Tests: stands in for macOS full screen, which a test window never enters.
     var debugInFullScreen: Bool?
 
+    /// Tests: how many Esc presses reached AppKit's own handling, which leaves full screen.
+    private(set) var debugAppKitCancels = 0
+
     /// Plain Esc in macOS full screen with no page filling itself stays with the page, as in Safari and Chrome (#942).
     override func cancelOperation(_ sender: Any?) {
         if keepsFullScreen(on: NSApp.currentEvent) { return }
+        debugAppKitCancels += 1
         super.cancelOperation(sender)
     }
 
+    /// When the last plain Esc went down. WebKit hands a key the page left unused to AppKit only after the page has
+    /// answered, so by then the current event may be that Esc's key-up or any later event (#1013).
+    private var lastPlainEscDown: TimeInterval?
+    private static let escAnswerWindow: TimeInterval = 1.5
+
     /// Whether AppKit is kept from leaving full screen on this key.
-    func keepsFullScreen(on event: NSEvent?) -> Bool {
-        guard debugInFullScreen ?? styleMask.contains(.fullScreen), let event, event.type == .keyDown, event.keyCode == 53,
-              event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty else { return false }
+    func keepsFullScreen(on event: NSEvent?, now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> Bool {
+        guard debugInFullScreen ?? styleMask.contains(.fullScreen), Self.isPlainEsc(event) || answersRecentEsc(event, now: now) else { return false }
         guard let controller = windowController as? BrowserWindowController else { return true }
         return PageFullScreen.pageInFullScreen(in: controller) == nil
+    }
+
+    private static func isPlainEsc(_ event: NSEvent?) -> Bool {
+        guard let event, event.type == .keyDown || event.type == .keyUp, event.keyCode == 53 else { return false }
+        return event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty
+    }
+
+    /// An event that isn't a key (the page's answer arrives on whatever event is current) within a moment of an Esc.
+    private func answersRecentEsc(_ event: NSEvent?, now: TimeInterval) -> Bool {
+        guard let lastPlainEscDown, now - lastPlainEscDown < Self.escAnswerWindow else { return false }
+        guard let event else { return true }
+        switch event.type {
+        case .keyDown, .keyUp, .flagsChanged: return false
+        default: return true
+        }
     }
 
     /// Set when Delete closes picked sidebar rows: the rest of that press, held down, goes nowhere (#375).
@@ -304,6 +327,7 @@ final class BrowserWindow: NSWindow {
     }
 
     override func sendEvent(_ event: NSEvent) {
+        if event.type == .keyDown, Self.isPlainEsc(event), !event.isARepeat { lastPlainEscDown = ProcessInfo.processInfo.systemUptime }
         if holdsBackDeleteRepeats, event.type == .keyDown || event.type == .keyUp {
             let (drop, keep) = Self.holdsBack(event.type, keyCode: event.keyCode, isRepeat: event.isARepeat, holding: true)
             holdsBackDeleteRepeats = keep
@@ -539,7 +563,7 @@ final class BrowserWindow: NSWindow {
     /// When a press last went to one of them that way, so a tap there isn't clicked twice.
     private var lastTitlebarPress: TimeInterval = 0
     /// When the window last got a left mouse-down, so a finger's tap can tell whether AppKit's click came.
-    private var lastLeftMouseDown: TimeInterval = 0
+    private(set) var lastLeftMouseDown: TimeInterval = 0
     /// A finger's last tap on the strip's empty space, for a double tap.
     private var lastTitlebarTap: (time: TimeInterval, point: NSPoint)?
 
@@ -636,14 +660,14 @@ final class BrowserWindow: NSWindow {
     #endif
 
     private func control(at point: NSPoint) -> NSView? {
-        guard let container = standardWindowButton(.closeButton)?.superview?.superview,
-              container.frame.contains(point),
-              let content = contentView else { return nil }
+        guard let container = standardWindowButton(.closeButton)?.superview?.superview, let content = contentView else { return nil }
+        let hit = content.hitTest(content.superview?.convert(point, from: nil) ?? point)
+        // AppKit takes a press on the widened column's top rows as a window move before any view sees it, as in the bar: routed here (#1010).
+        guard container.frame.contains(point) || hit is FoldedControlRow else { return nil }
         // The system buttons keep their own behavior.
         for button in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
             if let b = standardWindowButton(button), !b.isHidden, b.convert(b.bounds, to: nil).contains(point) { return nil }
         }
-        let hit = content.hitTest(content.superview?.convert(point, from: nil) ?? point)
         var view = hit
         while let current = view, current !== content {
             // The sidebar's edge too, which reaches up under the title bar (#737).

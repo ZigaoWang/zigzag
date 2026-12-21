@@ -21,13 +21,18 @@
 - Open in Split View in a tab's sidebar menu or the command bar → it opens on the right of the current page.
   Test: SplitCloseTests.openInSplitViewFromTheMenuOpensOnTheRight
   Test: EverydayFlowsTests.splitViewOpensClosesOnePageAndSeparates
+- Open in Split View in the menu of a pinned page, one in a folder or a favorite that's in no split → there as in a tab's, and it opens on the right of the current page; on the page of a pinned or favorite split, a tab's Open in Split View brings the tab into that split as a drop on its row does, up to four.
+  Test: ItemConsistencyTests.everyActionComesOutTheSame
 - View › Split View › New Split View (⌃⇧=) → the command bar opens as for a new tab; what you pick or type opens on the right of the current page, an open tab coming over as Open in Split View brings it. A tab in another split stays there and its page opens instead. Esc, or ⌃⇧= again, closes the bar and nothing changes.
   Test: SplitCloseTests.newSplitViewOpensWhatYouPickOnTheRight
   Test: SplitCloseTests.newSplitViewEscChangesNothing
 - New Split View on a page of a split of tabs → the new page joins it as a tab dropped on the right half of the split's row does, up to four; at four, it opens beside the current page as Open in Split View puts it.
   Test: SplitCloseTests.newSplitViewGrowsASplitOfTabs
-- New Split View → offered where Open in Split View can put a page beside the current one: not on a new tab's empty page, a favorite or a page of a pinned split, nor in Zigzag Mini or an installed app's window.
+- New Split View on a page of a pinned or favorite split → the new page joins it as a tab dropped on the right half of its row or tile does, kept there, up to four; at four the item is off, and the split stays as it is.
+  Test: ItemConsistencyTests.everyActionComesOutTheSame
+- New Split View → offered on any page another can come beside, a pinned page and a favorite too: not on a new tab's empty page, nor in Zigzag Mini or an installed app's window.
   Test: SplitCloseTests.newSplitViewIsOfferedWhereOpenInSplitViewIs
+  Test: ItemConsistencyTests.everyActionComesOutTheSame
 - Drag a tab or pinned row over the page → the half or quarter it would take is shaded, with a card naming the page and where it opens, kept clear of the pointer; it fades away off the page.
   Test: SplitDragTests.theHintFadesAndNamesThePageComingIn
 - Touch and hold a tab, then drag it onto the page, across its menu or not → it opens there as with the mouse.
@@ -55,13 +60,18 @@
   Test: EverydayFlowsTests.aReopenedPageOfASplitClosesBackToTheSplit
 - Stack Vertically on a split of two → one above the other; the item then reads Side by Side.
   Test: SplitCloseTests.stackVerticallyThenReadsSideBySide
+- Stack Vertically or Side by Side, from the menu bar or a pane's strip → one ⌘Z turns the split back, with the layout a pinned split or a split favorite keeps; ⇧⌘Z turns it again.
+  Test: ItemConsistencyTests.everyActionComesOutTheSame
 
 ## Stepping one pane through the tabs
 - Next Tab in Pane or Previous Tab in Pane (⌃⌘] / ⌃⌘[) in View › Split View, in a pane of a split → the next or previous tab in the sidebar takes that pane's place at the same size; the page that was there is a plain tab again in its own row; the other pages stay; it wraps around.
   Test: SplitCloseTests.aPaneStepsThroughTheTabsAndWraps
   Test: SplitCloseTests.theOtherPanesStayAsTheyAre
-- Tabs in a split, pinned pages and favorites → passed over; only plain tabs come in, and a pinned page beside the pane stays.
+- A pane steps through the pages kept where its own is → a tab's through the tabs, a pinned page's through the pinned pages of its space and folder, a favorite's through the favorites; pages in a split are passed over, and a pinned page shown beside a tab's pane stays.
   Test: SplitCloseTests.onlyPlainTabsComeIn
+  Test: ItemConsistencyTests.everyActionComesOutTheSame
+- Next or Previous Tab in Pane in a pinned or favorite split → the page that comes in is part of the split, and the one that leaves stays kept on its own, behind the split in the list, so the next step goes on.
+  Test: ItemConsistencyTests.everyActionComesOutTheSame
 - No split in front, or no other tab to show → both items are off; ⌘Z puts the previous page back in the pane.
   Test: SplitCloseTests.offWithoutASplitAndUndoable
 
@@ -82,6 +92,42 @@
   Test: PinnedGroupTests.aPagePulledOutOfAPinnedSplitOfThree
 - A pinned split saved by an older Zigzag → reads and is written back as before.
   Test: PinnedGroupTests.olderPinnedSplitsReadAndWriteAsBefore
+
+## Wherever a page sits
+- A page alone (a tab, a pinned page, one in a folder, a favorite) dropped on the middle of a page anywhere in the sidebar, a row or a tile → the two are a split kept where the page dropped on is: among the tabs, pinned in its space and folder, or in Favorites; one ⌘Z puts both back.
+  Test: PageItemTests.aPageDroppedOnAMiddleJoinsWhateverIsThere
+- The same drop on a split or tile group anywhere, a favorite's or a pinned tile's too → it joins as the third or fourth page; four take no more.
+  Test: PageItemTests.aRowDraggedOntoASplitFavoritesTileGrowsItToFour
+- A pinned page of another space dropped on a pinned page's middle → it joins, pinned in the space of the page dropped on.
+  Test: PageItemTests.aPinnedPageOfAnotherSpaceJoinsAPinnedPage
+- A split or tile group dropped on another page's middle → no split; it only moves.
+  Test: PageItemTests.aSplitIsNeverCarriedIntoAnother
+- A tab and a kept page (pinned, in a folder or a favorite), each in no split, brought side by side by Open in Split View, New Split View or a drop on the page → the two are shown together and nothing kept changes: the kept page stays kept as it was and the tab a tab. This is the one pair that isn't kept, the same for a pinned page and a favorite, whichever of the two you were on. It shows in the pinned page's row; beside a favorite or a pinned tile, the tab keeps its own row.
+  Test: ItemConsistencyTests.everyActionComesOutTheSame
+  Test: SplitDropTests.whatOpensSideBySide
+- That pair takes no third page. A tab dropped in its tab's middle on the page, or a kept page in its kept page's, takes that page's place.
+  Test: SplitDropTests.thePairOnScreenOnlyTakesNoThird
+- A page dropped on the page beside a pinned or favorite split → it joins as on the split's row, kept there, up to four; in a page's middle it takes that page's place, and the page that was there stays kept on its own. A kept page dropped on the page beside another kept page → the two are a split kept where the one on screen is.
+  Test: ItemConsistencyTests.everyActionComesOutTheSame
+  Test: SplitDropTests.whatOpensSideBySide
+- Remove from Split View on a page of a pinned or favorite group of three or four → that page leaves and stays kept where it was; the rest close up; one ⌘Z.
+  Test: PageItemTests.removeFromSplitViewTakesOutThePageClicked
+- Right-click, or touch and hold, a part of a split's tile or row → that page's menu, open or not; a middle-click on a tile's part unloads that page.
+  Test: PageItemTests.aPartsMenuIsItsOwnOnATileAndOnARow
+- A split's tile, a favorite's or a pinned one → one × per page, as its row has, never one for the whole split: pointing at a page's part (or tapping it) shows that page's ×, the size of a single favorite's, on that part's own corner of the tile and clear of every icon; it unloads that page alone.
+  Test: FavoriteGroupTileTests.aSplitsCloseButtonHangsOnTheCornerClearOfTheIcons
+- A favorite group of three or four → comes back after Zigzag reopens, syncs and restores from a backup, as a split of two does.
+  Test: PageItemTests.aFavoriteGroupGrownToFourIsKeptSyncedAndBackedUp
+- A favorite's tile or a pinned tile carried over the list onto a row's middle, in its window or another → the row lights the half it would take and the line hides, as for a row carried there; let go, the two are a split kept where the row is.
+  Test: PageItemTests.aTileCarriedOverTheListIsOfferedARowsMiddle
+- Drag a split's or tile group's row or tile → it's carried whole. Hold ⌥ as the drag starts → the page under the pointer is carried alone, as the row it would be, its part faint in its place: the same on a row, a tile and a folded tile, in every place, by the mouse or by a finger's hold.
+  Test: ItemConsistencyTests.everyActionComesOutTheSame
+- That page let go in a gap of its window (among the tabs, the pinned pages, in a folder, in either grid) or on a space → it lands there on its own, and the rest close up as Remove from Split View leaves them (of two, the split ends); on another item's middle → it joins it, as any page dropped there does; one ⌘Z. Esc, or let go anywhere else in a window, changes nothing.
+  Test: ItemConsistencyTests.everyActionComesOutTheSame
+- That page let go outside every window → it opens alone in a new browser window there, and its pane dragged out by its strip does the same: a tab's page leaves the split and moves there; a pinned page's or favorite's opens there, its open page going along, and stays kept in its split where it was. One ⌘Z in the new window puts everything back, the page side by side again where it was.
+  Test: ItemConsistencyTests.everyActionComesOutTheSame
+- Drag one page of a favorite split out by its strip → it lands on the list as a pinned pane does: pinned there on its own, or a tab; the rest stay a favorite split, or one favorite.
+  Test: ItemConsistencyTests.everyActionComesOutTheSame
 
 ## Resizing
 - Plain drag on a line → the whole line moves; in a grid of four, ⇧-drag on either line moves only the segment between two pages.

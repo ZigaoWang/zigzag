@@ -7,6 +7,8 @@
   Test: ExportTests.theBookmarksFileNestsAsTheSidebarAndReadsBackThroughTheImporter
 - More than one profile → a folder per profile around its own favorites and spaces; with Open tabs on, each space's open tabs in an Open Tabs folder inside it.
   Test: ExportTests.eachProfileIsAFolderWithItsOwnFavoritesAndSpaces
+- Pages that aren't on the web (Zigzag's own, like Settings and History, a pinned new tab, a file) → left out of the bookmarks file, pinned, favorite or open: only http and https addresses are written, and a Favorites or Open Tabs folder left with nothing isn't either.
+  Test: ExportTests.theBookmarksFileLeavesOutWhatIsntAWebPage
 - Private windows' tabs → never exported.
   Test: ExportTests.privateWindowsTabsAreLeftOut
 - The save panel → offers "Zigzag Bookmarks <date>.html" or "Zigzag Backup <date>.zigzagbackup"; with both chosen, a folder, and a file already there gets a number after its name.

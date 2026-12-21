@@ -1,5 +1,33 @@
 # Pinning
 
+## One item, different places
+- Tabs, pinned pages, pins in folders, favorites, pinned tiles and folded tiles are one item in different places: every action, menu, drag and split works the same in each; only how they're drawn differs. Its menu is built once, from what the item can do.
+  Test: ItemConsistencyTests.everyActionComesOutTheSame
+- A new place an item can be kept → it's in that contract before it builds.
+  Test: ItemConsistencyTests.everyPlaceHasASitting
+- An item's menu, wherever it's kept → lists exactly what the item can do there and nothing else, each named for the place, in one order: its split and its sound, the page, where it's kept, where it's shown, its name and icon, closing.
+  Test: ItemConsistencyTests.everyActionComesOutTheSame
+- Move to Space in a tab's menu and a pinned page's → the same item at the end of where it's kept. A favorite has none: it belongs to every space of its profile, the one difference between places.
+  Test: ItemConsistencyTests.everyActionComesOutTheSame
+- Move to Space in a group of tabs' menu, and in a folder's when it's picked with other rows → that same item: one name, one symbol, the spaces but the one it's in.
+  Test: ItemConsistencyTests.moveToSpaceIsOneItemInEveryMenu
+- Touch and hold an item, a row or a tile, folded or not → the menu beside the finger is the menu of the page held; moving away puts it away and picks the item up, as a row's does.
+  Test: ItemConsistencyTests.everyActionComesOutTheSame
+- Remove from Favorites, or a pinned page removed, with its pages open → ⌘Z puts it back with those pages open again, at the page each was on; ⇧⌘Z takes it out again.
+  Test: ItemConsistencyTests.everyActionComesOutTheSame
+- Dragging an item to a place and its menu's item for that place → one move: a row let go among the tabs, the pinned pages, in a folder, on a space, on the favorites or the pinned tiles, and a tile let go in either grid or over the list, land with every page, in order, where they're let go, in one ⌘Z. Several rows let go on a grid are one ⌘Z too.
+  Test: ItemConsistencyTests.everyActionComesOutTheSame
+- A loaded page moved, dropped on a middle or pulled out of its split into a space on another profile, by a menu, a drag or a key → a sheet asks first, as Move to Space does, since the page reloads there; Cancel leaves everything as it was, and one answer covers the whole change.
+  Test: ItemConsistencyTests.aPageFromAnotherProfileAsksBeforeItComesOver
+- A pinned page's or favorite's menu while its page is loaded → Reload Page and Duplicate Tab lead the page's items, as in a tab's.
+  Test: SidebarRowMenuTests.aPinnedPageOnItsAddressOffersNoWayBack
+- A tab's menu → Move Tab to New Window and Open in Zigzag Mini under Open in Split View; a private window's has neither.
+  Test: SidebarRowMenuTests.aTabsMenuIsGroupedWithCloseLast
+  Test: SidebarRowMenuTests.aPrivateWindowsTabKeepsOutOfSavesAndWindows
+- The command bar on a split → Pin Split View, or Unpin Split View once it's pinned, as the menu bar and the menu say.
+  Test: CommandActionTests.savingFollowsWhatThePageIs
+  Test: ItemConsistencyTests.everyActionComesOutTheSame
+
 ## Pinning a page
 - ⌘D, the star at the end of the address, or Pin Tab in a tab's menu → the page goes to the end of the space's Pinned pages, in no folder, with no question.
   Test: SavePathTests.aQuickSaveFromEachPathLandsAtTheEndOfPinned
@@ -15,8 +43,21 @@
   Test: PinnedGroupTests.commandDSavesTheWholeGroupAndUndoes
 - Pin Split View on a page of a split → both pages are pinned and stay a split.
   Test: SavePathTests.aSplitViewMovesAsOne
-- Pin Tab or Pin Tab to Folder… in the menu bar on Settings or History → off, as the star isn't there.
+- Pin Tab or Pin Split View from a tab's menu, or ⌘D → the Edit menu says Undo Pin Tab; after Unpin Tab, Undo Unpin Tab.
+  Test: SavePathTests.pinningFromTheMenuIsNamedPinTabInTheEditMenu
+- Pin Tab or Pin Tab to Folder… in the menu bar on Settings or History → on, as on any page, and the star is there.
   Test: SavePathTests.theMenuBarsPinFollowsTheStarsRule
+- Settings, History, a blank page or any other tab → pins and adds to Favorites like every tab: by the star, a menu, a drag, onto a pinned page's middle, into a folder or from the command bar.
+  Test: SavePathTests.zigzagsOwnViewsPinByEveryRoute
+- A pinned or favorite Settings, History or blank page → opens as itself after Zigzag reopens.
+  Test: SavePathTests.pinnedZigzagPagesComeBackAfterARelaunch
+- A pinned page or favorite moved to the tabs → pins or adds to Favorites again, whatever it shows.
+  Test: SavePathTests.aPinnedOrFavoritePageGoesOutToTheTabsAndBackIn
+- A new tab's empty page pinned or added to Favorites → kept as New Tab; opening it, by its row or tile, ⌘1–⌘9 or the command bar, is New Tab exactly as ⌘T: the new tab bar opens over the page you're on, which stays in front, and nothing loads. Unpinned, it's an empty tab again.
+  Test: SavePathTests.anEmptyTabPinsAndOpensAsAnEmptyTab
+  Test: ItemConsistencyTests.everyActionComesOutTheSame
+- A pinned new tab that went to a page, on Back to Pinned Page → that page closes and it's an empty tab again, in its split too. Open All in Tabs on its folder, and New Split View on it, open an empty tab for it, never a blank page.
+  Test: SavePathTests.aPinnedNewTabNeverLoadsABlankPage
 
 ## Asking where
 - ⇧ on the star, on a menu's Pin, on Pin Link, or ⇧⌘D → a sheet asks for the folder and the name.
@@ -123,8 +164,14 @@
   Test: SavePathTests.inEverySpaceIsATickOnASavedPage
 - A favorite moved into a space's Pinned or a folder → it leaves Favorites; a page is never both.
   Test: SavePathTests.aFavoriteFiledInASpaceLeavesFavorites
-- A tab's menu in a group that can't be pinned whole (Settings is in it) → still offers Add to Favorites, as the menu bar and the command bar do.
-  Test: SidebarRowMenuTests.aTabOfAnUnpinnableGroupStillAddsToFavorites
+- A tab's menu in a group with Settings in it → offers Pin Group and Add to Favorites, as the menu bar and the command bar do.
+  Test: SidebarRowMenuTests.aTabInAGroupWithSettingsPinsAndAddsToFavorites
+- A pinned page's menu and a favorite's → the same items in the same order, for a page alone and for a page of a split or group, each acting on that page; only what names the place differs (Unpin Tab or Move to Tabs, Add to Favorites or Move to Pinned); folders and tiles are Pinned's, and a favorite has no space to move to.
+  Test: PageItemTests.aKeptPagesMenuIsTheSameInPinnedAndFavorites
+- Rename on any page of a pinned split's or group's row, the first or a later one → the name is typed in that page's own part of the row and goes to that page alone.
+  Test: PageItemTests.renameIsTypedInThePagesOwnPartOfTheRow
+- Move to Pinned on a favorite → it goes to the end of this space's Pinned, a split whole; Add to Favorites takes it back; each one ⌘Z.
+  Test: PageItemTests.aKeptPageGoesBetweenPinnedAndFavoritesAndBackFromItsMenu
 - Move to Tabs on a favorite → it becomes a tab of the space you're in; Remove from Favorites → it's gone and its page closes.
   No test yet.
 
@@ -136,6 +183,8 @@
   Test: FavoriteTileStateTests.aTileHasTheOpenCardOnlyWhileItsPageIsLoaded
 - A pinned tab that wandered off its address → its menu leads with Back to Pinned Page, Set Current Page as Pinned and Separate from Pinned Tab.
   Test: SidebarRowMenuTests.aPinnedPageThatWanderedOffLeadsWithGoingBackOrKeepingIt
+- Separate from Pinned Tab, or Separate from Favorite → the page it wandered to becomes a tab of its own and the pinned page or favorite stays, unloaded; one ⌘Z puts the page back in it, and in its split.
+  Test: ItemConsistencyTests.everyActionComesOutTheSame
 - The × on a pinned tab that wandered off → it says Back to Pinned Page and goes back; a middle-click still unloads.
   No test yet.
 - Unpin Tab → it goes back among the tabs, at the top; Remove Pinned Page → it's gone and its page closes, with Undo on the toast.
@@ -195,6 +244,9 @@
   Test: SidebarRowMenuTests.aLiveFoldersMenuReadsRefreshesEditsAndDeletes
 - A GitHub list → open pull requests, issues or review requests in public repositories for that username; when GitHub asks to wait, it waits.
   Test: LiveFoldersTests.gitHubListsComeFromItsSearchAndWaitWhenAsked
+- A live folder's page's menu → the one any pinned page in a folder has, made from what the page can do: Mark as Read or Mark as Unread, Copy Link, Bookmark Page…, Add to Favorites and Open in Split View, and once its page is loaded Reload Page, Suspend Page, Duplicate Tab, Mute Tab and Unload Page. Nothing renames, files, moves or removes it: its feed does.
+  Test: ItemConsistencyTests.aFeedsPageHasTheItemsMenu
+  Test: SidebarRowMenuTests.aLiveFoldersMenuReadsRefreshesEditsAndDeletes
 - A live folder's menu → first a line that can't be clicked saying when it last fetched, like Updated 5 Minutes Ago, or Updating… while it fetches; the last good time stays after a failure and is kept on disk.
   Test: LiveFoldersTests.itSaysWhenItWasLastUpdated
 - Refresh Now in a live folder's menu → it fetches at once, and its menu says Updating… until it's done.
@@ -215,7 +267,7 @@
   Test: AppearanceSwitchesTests.onPagesOutsideFoldersAreTilesUnderTheFavorites
 - The favorites look the same in every space, however many tiles the space has: each group fills the row by its own count, Favorites per row the most in a row.
   Test: AppearanceSwitchesTests.theFavoritesKeepTheirLookWhateverTheSpacesTiles
-- A tile → a click opens it, × or a middle-click unloads it, and right-click has the pinned tab's menu.
+- A tile → a click opens it, × or a middle-click unloads the page it's on, and right-click has the pinned tab's menu.
   Test: AppearanceSwitchesTests.aTileOpensUnloadsAndHasThePinnedTabsMenu
 - Drag a tile among the tiles → it moves among the pinned pages, in one ⌘Z; out of the grid it goes into a folder, among the tabs, into Favorites, onto a space or another window, as its row would.
   Test: AppearanceSwitchesTests.draggingATileReordersThePinnedPages

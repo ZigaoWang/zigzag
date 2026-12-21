@@ -248,7 +248,7 @@ import WebKit
                 let left = try pin("Left")
                 mark = try pin("Right")
                 halves = [left.id, mark.id]
-                controller.listJoinPinned(mark.id, onto: left.id, onRight: true)
+                controller.dropOnMiddle(.pinned(mark.id), onto: .pinned(left.id), onRight: true)
             }
             // The setup was an event of its own: ⌘Z below undoes the close, not the split too.
             let undo = controller.sidebarUndo
@@ -820,7 +820,7 @@ import WebKit
         try await inWindow(["A", "B", "C"]) { controller, tabs in
             let manager = controller.tabManager
             controller.listSelect(tabs[0])
-            let open = try #require(menuItem("Open in Split View", in: SidebarMenus.tabMenu(for: tabs[2], controller: controller)))
+            let open = try #require(menuItem("Open in Split View", in: SidebarMenus.itemMenu(for: .tab((tabs[2]).id), controller: controller)))
             NSApp.sendAction(try #require(open.action), to: open.target, from: open)
             await expectRows(controller, ["*A|C", "B"])
             await expectPanes(controller, ["A", "C"])
@@ -1225,7 +1225,7 @@ import WebKit
             switch way {
             case "drag": try await drag(drive, to: topOf(try shownRow(other, in: controller)), in: controller)
             case "commandD": controller.toggleBookmark(nil)
-            default: controller.unbookmarkWithUndo(try #require(drive.bookmarkID), to: 0)
+            default: controller.move(.pinned(try #require(drive.bookmarkID)), to: .tabs)
             }
             #expect(drive.bookmarkID == nil, "\(way)")
             #expect(controller.tabManager.split(for: drive)?.left == drive.id, "\(way)")
@@ -1362,7 +1362,7 @@ import WebKit
             #expect(await until { root.isSidebarFloatingVisible }, "the edge brings it out")
             await expectRows(controller, ["*A", "B"])
             let row = try shownRow(tabs[0], in: controller)
-            let menu = try #require(MenuPanel.show(menu: SidebarMenus.tabMenu(for: tabs[0], controller: controller), from: row,
+            let menu = try #require(MenuPanel.show(menu: SidebarMenus.itemMenu(for: .tab((tabs[0]).id), controller: controller), from: row,
                                                    placement: .at(row.convert(NSPoint(x: 60, y: row.bounds.midY), to: nil))))
             root.debugEdgePointer(NSPoint(x: 700, y: 300))
             let later = ProcessInfo.processInfo.systemUptime + 5
@@ -2673,11 +2673,11 @@ extension EverydayFlowsTests {
             let besidePage = { partner.flatMap { manager.bookmarkTab(for: $0.id) } ?? page().flatMap { manager.partners(of: $0).first } }
             @MainActor func split() throws {
                 switch kind {
-                case .favorite: controller.joinFavoriteWithUndo(tabs[0], onto: mark!.id, onRight: false)
-                case .pinnedPair: controller.listJoinPinned(partner!.id, onto: mark!.id, onRight: true)
+                case .favorite: controller.dropOnMiddle(.tab(tabs[0].id), onto: .pinned(mark!.id), onRight: false)
+                case .pinnedPair: controller.dropOnMiddle(.pinned(partner!.id), onto: .pinned(mark!.id), onRight: true)
                 case .favoritePair: controller.sidebar.favorites.onJoin?(partner!, mark!.id, true)
                 default:
-                    let menu = mark.map { SidebarMenus.bookmarkMenu(for: $0, controller: controller) } ?? SidebarMenus.tabMenu(for: tabs[1], controller: controller)
+                    let menu = mark.map { SidebarMenus.itemMenu(for: .pinned(($0).id), controller: controller) } ?? SidebarMenus.itemMenu(for: .tab((tabs[1]).id), controller: controller)
                     let open = try #require(menuItem("Open in Split View", in: menu), "\(kind) offers Open in Split View")
                     NSApp.sendAction(try #require(open.action), to: open.target, from: open)
                 }
@@ -2704,21 +2704,23 @@ extension EverydayFlowsTests {
                 case .rowDropOntoTab:
                     // Dropped on a tab's row, a pinned page comes down among the tabs; a favorite never does.
                     switch kind {
-                    case .tab: controller.listSplit(tabs[0], with: tabs[1], otherOnRight: true)
-                    case .pinned, .pinnedInFolder: controller.listUnpinSplit(mark!.id, onto: tabs[0], pinnedOnRight: true)
+                    case .tab: controller.dropOnMiddle(.tab(tabs[1].id), onto: .tab(tabs[0].id), onRight: true)
+                    case .pinned, .pinnedInFolder: controller.dropOnMiddle(.pinned(mark!.id), onto: .tab(tabs[0].id), onRight: true)
                     default: return
                     }
                 case .rowDropOntoPage:
                     // Onto the saved row, the tab joins it: pinned there, or a favorite with it.
                     switch kind {
-                    case .tab: controller.listSplit(tabs[1], with: tabs[0], otherOnRight: false)
-                    case .pinned, .pinnedInFolder: controller.listPinSplit(tabs[0], onto: mark!.id, tabOnRight: false)
-                    case .favorite: controller.joinFavoriteWithUndo(tabs[0], onto: mark!.id, onRight: false)
+                    case .tab: controller.dropOnMiddle(.tab(tabs[0].id), onto: .tab(tabs[1].id), onRight: false)
+                    case .pinned, .pinnedInFolder: controller.dropOnMiddle(.tab(tabs[0].id), onto: .pinned(mark!.id), onRight: false)
+                    case .favorite: controller.dropOnMiddle(.tab(tabs[0].id), onto: .pinned(mark!.id), onRight: false)
                     case .pinnedPair, .favoritePair: try split()
                     }
                 case .separate:
                     switch kind {
-                    case .favorite, .favoritePair: controller.separateFavoriteSplitWithUndo(mark!.id)
+                    case .favorite, .favoritePair:
+                        let separate = try #require(menuItem("Separate Tabs", in: SidebarMenus.itemMenu(for: .pinned((mark!).id), controller: controller)))
+                        NSApp.sendAction(try #require(separate.action), to: separate.target, from: separate)
                     default: controller.unsplitWithUndo(try #require(page()))
                     }
                 case .closePage:
@@ -2772,7 +2774,7 @@ extension EverydayFlowsTests {
             await settle()
             let before = splitState(controller, selection: false)
             #expect(before.contains("splits [\"0|P\"]"), "\(before)")
-            let close = try #require(menuItem("Close Split View", in: SidebarMenus.tabMenu(for: tabs[0], controller: controller)))
+            let close = try #require(menuItem("Close Split View", in: SidebarMenus.itemMenu(for: .tab((tabs[0]).id), controller: controller)))
             try step { NSApp.sendAction(try #require(close.action), to: close.target, from: close) }
             #expect(manager.bookmarkTab(for: mark.id) == nil && pinned.isClosed && tabs[0].isClosed)
             controller.sidebarUndo.undo()

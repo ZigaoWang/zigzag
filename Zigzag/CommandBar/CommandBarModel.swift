@@ -374,16 +374,13 @@ enum CommandRanker {
         var isPrivate = false
         /// The page you're on has an address (a blank new tab doesn't).
         var hasPage = false
-        /// The page can go into Pinned, or the favorites; Zigzag's own views can't (#472).
-        var canPin = true
-        var canFavorite = true
         /// The page can be bookmarked (#630): a web page in a window that keeps things.
         var canBookmark = false
         /// The page is on the web, so Site Controls has choices for it.
         var isWebPage = false
         var isPinned = false
-        /// Pin and unpin act on the whole group (#209).
-        var isGroup = false
+        /// What pin and unpin act on: the page, its split, or its whole group (#209).
+        var whole = TabManager.ItemWhole.page
         var isFavorite = false
         var inSplit = false
         /// Another tab, the last one you were on, can open beside this one.
@@ -414,16 +411,19 @@ enum CommandRanker {
     /// The commands about the page and window you're in, each named as in the menu bar, and only those that apply.
     static func contextActions(_ c: Context) -> [Action] {
         var list: [Action] = []
-        if c.hasPage, !c.isPrivate, !c.isFavorite {
-            // One verb: Save. A group of tabs saves as one pinned folder, so the command says so.
-            if c.isPinned {
-                list.append(Action(id: "unpin", title: c.isGroup ? String(localized: "Unpin Group", comment: "A command in the command bar, named as in the menu bar: takes the pinned group out of Pinned.")
-                                   : String(localized: "Unpin Tab", comment: "A command in the command bar, named as in the menu bar: takes a pinned page out of Pinned."),
-                                   keywords: ["save", "unsave", "unpin", "pin", "tab", "group", "remove"], symbol: "star.slash"))
-            } else if c.canPin {
-                list.append(Action(id: "pin", title: c.isGroup ? String(localized: "Pin Group", comment: "A command in the command bar, named as in the menu bar: pins the group of tabs as one folder.")
-                                   : String(localized: "Pin Tab", comment: "A command in the command bar, named as in the menu bar: pins the page into Pinned."),
-                                   keywords: ["save", "pin", "tab", "group", "keep", "bookmark"], symbol: "star"))
+        if !c.isPrivate {
+            // One verb: Save. Named as the page's menu names it: Pin Tab, Pin Split View or Pin Group, and a
+            // kept page's way back to the tabs.
+            let words = SidebarMenus.ItemWords(place: c.isFavorite ? .favorites : c.isPinned ? .pinned : .tabs, whole: c.whole)
+            let across = words.move(to: words.across)
+            if c.isPinned || c.isFavorite {
+                if let across {
+                    list.append(Action(id: "unpin", title: across.title, keywords: ["save", "unsave", "unpin", "pin", "tab", "group", "remove"], symbol: across.symbol))
+                }
+            } else {
+                if let across {
+                    list.append(Action(id: "pin", title: across.title, keywords: ["save", "pin", "tab", "group", "keep", "bookmark"], symbol: across.symbol))
+                }
                 list.append(Action(id: "pin-to-folder", title: String(localized: "Pin Tab to Folder…", comment: "A command in the command bar, named as in the menu bar: pins the page, asking which folder of the space it goes in."),
                                    keywords: ["save", "folder", "pin", "tab", "file"], symbol: "folder.badge.plus"))
             }
@@ -436,7 +436,7 @@ enum CommandRanker {
             list.append(Action(id: "site-controls", title: BrowserWindowController.siteControlsMenuTitle,
                                keywords: ["site", "controls", "website", "permissions", "panel"], symbol: "slider.horizontal.3"))
         }
-        if c.hasPage, c.canFavorite, !c.isFavorite, !c.isPrivate {
+        if !c.isFavorite, !c.isPrivate {
             list.append(Action(id: "favorite", title: String(localized: "Add to Favorites", comment: "A command in the command bar, named as in the menu bar."),
                                keywords: ["add", "favorites", "favourites", "star", "bookmark"], symbol: SidebarMenus.Symbol.favorite))
         }
@@ -565,15 +565,13 @@ enum CommandRanker {
         c.hasPage = tab.url != nil
         c.canBookmark = !manager.isPrivate && BookmarkAddress.canBookmark(tab.url)
         c.isWebPage = BrowserWindowController.isWebPage(tab.url)
-        c.canPin = manager.canPin(tab)
-        c.canFavorite = manager.canPin(tab, keepingGroup: false)
         c.canCapture = WindowManager.shared.controllers.first { $0.tabManager === manager }?.capture.canBegin ?? false
         c.developerTools = DeveloperTool.allCases.filter { $0.isOffered(for: tab, isPrivate: manager.isPrivate, inSplit: manager.split(for: tab) != nil) }
         c.isDevelopmentSite = DevelopmentSites.covers(tab.url)
         c.pageSizes = PageSizes.all
         c.isFavorite = tab.isFavorite
         c.isPinned = tab.bookmarkID != nil && !tab.isFavorite
-        c.isGroup = c.isPinned ? tab.bookmarkID.flatMap(Library.shared.pinnedGroup(containing:)) != nil : manager.pinsGroup(tab)
+        c.whole = manager.whole(of: .tab(tab.id))
         c.inSplit = manager.split(for: tab) != nil
         c.canSplitWithRecent = splitPartner(for: tab, in: manager) != nil
         c.canMove = tab.bookmarkID == nil && tab.url != nil
@@ -586,11 +584,12 @@ enum CommandRanker {
         return c
     }
 
-    /// The tab Open in Split View puts beside this one: the last other page you were on, in this space.
+    /// The page Open in Split View puts beside this one: the last other page you were on, in this space, that comes
+    /// beside it with nothing kept changed.
     static func splitPartner(for tab: Tab, in manager: TabManager) -> Tab? {
         guard tab.url != nil, manager.split(for: tab) == nil else { return nil }
         return manager.recentTabs.first { other in
-            other !== tab && other.url != nil && other.spaceID == tab.spaceID && manager.split(for: other) == nil && manager.canSplit(tab, with: other)
+            other !== tab && other.url != nil && (other.spaceID == tab.spaceID || other.isFavorite) && manager.beside(.tab(other.id), tab, growing: false) == .pair
         }
     }
 

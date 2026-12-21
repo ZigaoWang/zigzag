@@ -1584,11 +1584,8 @@ enum DebugBridge {
             }
             let carried = f.count == 3 ? item(f[0]) : nil, target = f.count == 3 ? item(f[1]) : nil
             if name == "rowjoin" {
-                if case .tab(let id)? = carried, let tab = controller.tabManager.tab(with: id), case .tab(let t)? = target, let other = controller.tabManager.tab(with: t), controller.tabManager.split(for: other) != nil {
-                    controller.listJoinSplit(.tab(tab.id), onto: .tab(other.id), onRight: f[2] == "right")
-                } else if let carried, case .bookmark(let t)? = target {
-                    let page: TabManager.RowPage? = switch carried { case .tab(let id): .tab(id); case .bookmark(let id): .pinned(id); default: nil }
-                    if let page { controller.listJoinSplit(page, onto: .pinned(t), onRight: f[2] == "right") }
+                if let page = carried.flatMap(SidebarListView.rowPage), let onto = target.flatMap(SidebarListView.rowPage) {
+                    controller.dropOnMiddle(page, onto: onto, onRight: f[2] == "right")
                 }
                 controller.sidebar.list.debugOfferSplit(nil, onto: nil, onRight: false)
                 debugLog("rowjoin \(arg) done")
@@ -2276,13 +2273,13 @@ enum DebugBridge {
                 menu = SidebarMenus.groupMenu(for: group, controller: controller)
                 anchor = list.groupRow(group.id)
             } else if arg.hasPrefix("fav "),let fav = Library.shared.favorites(in: m.profile.id).first(where: { $0.title == String(arg.dropFirst(4)) }) {
-                menu = SidebarMenus.favoriteMenu(for: fav, controller: controller)
+                menu = SidebarMenus.itemMenu(for: .pinned(fav.id), controller: controller)
                 anchor = controller.sidebar.favorites.tile(for: fav.id)
             } else if let tab = m.currentTabs.first(where: { $0.displayTitle == arg }) {
-                menu = controller.listMenu(for: .tab(tab.id), page: tab) ?? SidebarMenus.tabMenu(for: tab, controller: controller)
+                menu = controller.listMenu(for: .tab(tab.id), page: tab) ?? SidebarMenus.itemMenu(for: .tab(tab.id), controller: controller)
                 anchor = list.tabRow(tab.id)
             } else if let bookmark = Library.shared.bookmarks(in: m.currentSpaceID).first(where: { $0.title == arg }) {
-                menu = SidebarMenus.bookmarkMenu(for: Library.shared.pinnedSplit(containing: bookmark.id).flatMap { Library.shared.bookmark($0.ids[0]) } ?? bookmark, controller: controller)
+                menu = SidebarMenus.itemMenu(for: .pinned(Library.shared.pinnedSplit(containing: bookmark.id)?.ids[0] ?? bookmark.id), controller: controller)
                 anchor = list.bookmarkRow(Library.shared.pinnedSplit(containing: bookmark.id)?.ids[0] ?? bookmark.id)
             }
             func titles(_ menu: NSMenu) -> [String] {
@@ -2352,11 +2349,11 @@ enum DebugBridge {
                 debugLog("syncremove \(removed)")
             }
         case "seedfavorites":
-            // seedfavorites <n>: n blank favorites with symbol icons, into a test copy's own data only.
+            // seedfavorites <n>: n example.com favorites with symbol icons, into a test copy's own data only.
             guard !(ProcessInfo.processInfo.environment["ZIGZAG_DATA_DIR"] ?? "").isEmpty else { debugLog("seedfavorites refused: not a test copy"); break }
             let symbols = ["star", "heart", "bolt", "leaf", "flame", "moon", "sun.max", "cloud", "book", "music.note", "camera", "gift"]
             let marks = (0..<(Int(arg) ?? 45)).compactMap { i in
-                URL(string: "about:blank#fav\(i)").map { Bookmark(url: $0, title: "Favorite \(i + 1)", icon: symbols[i % symbols.count]) }
+                URL(string: "https://example.com/fav/\(i)").map { Bookmark(url: $0, title: "Favorite \(i + 1)", icon: symbols[i % symbols.count]) }
             }
             debugLog("seedfavorites => \(Library.shared.appendFavorites(marks, in: controller.tabManager.profile.id))")
         case "scrolllist":
@@ -2633,7 +2630,7 @@ enum DebugBridge {
             let f = arg.split(separator: " ").compactMap { Double($0) }
             let list = controller.tabManager.currentTabs
             guard f.count == 3, let tab = list.indices.contains(Int(f[0]) - 1) ? list[Int(f[0]) - 1] : controller.tabManager.selectedTab else { break }
-            debugLog("dragout \(tab.displayTitle) handled=\(controller.listDropOutside([tab], at: NSPoint(x: f[1], y: f[2])))")
+            debugLog("dragout \(tab.displayTitle) handled=\(controller.listDropOutside(.tab(tab.id), tabs: [tab], at: NSPoint(x: f[1], y: f[2])))")
             WindowManager.shared.debugTarget = WindowManager.shared.keyController
         // droplist <n> <window> <index>: the nth tab of this space (0: the tab you're on) dropped in another window's
         // sidebar, at that place among its tabs, as where its line showed (#167).
@@ -2649,7 +2646,7 @@ enum DebugBridge {
             let all = WindowManager.shared.controllers
             guard let n = Int(arg), all.indices.contains(n - 1), let tab = controller.tabManager.selectedTab, let target = all[n - 1].window else { break }
             let frame = target.frame
-            debugLog("droppage \(tab.displayTitle) handled=\(controller.listDropOutside([tab], at: NSPoint(x: frame.maxX - 200, y: frame.midY)))")
+            debugLog("droppage \(tab.displayTitle) handled=\(controller.listDropOutside(.tab(tab.id), tabs: [tab], at: NSPoint(x: frame.maxX - 200, y: frame.midY)))")
             WindowManager.shared.debugTarget = all[n - 1]
         // hoverline <window> <x> <y>: that window's sidebar shows its line for a tab from another window carried to
         // that point on screen (none: hidden), as during a drag.
@@ -2664,7 +2661,7 @@ enum DebugBridge {
             let list = controller.tabManager.tabs(in: controller.tabManager.currentSpaceID)
             let tab = parts.first.flatMap { n in list.indices.contains(Int(n) - 1) ? list[Int(n) - 1] : nil } ?? controller.tabManager.selectedTab
             guard let tab else { debugLog("tabtomini: no tab"); break }
-            debugLog("tabtomini offered=\(controller.canOpenInMini(tab)) title=\(tab.displayTitle)")
+            debugLog("tabtomini offered=\(controller.tabManager.canOpenInMini(tab)) title=\(tab.displayTitle)")
             controller.openInMini(tab, at: parts.count == 3 ? NSPoint(x: parts[1], y: parts[2]) : nil)
         // selecttitle <text>: the tab here whose title starts so, chosen as a click on its row chooses it.
         case "selecttitle":
@@ -3492,7 +3489,7 @@ enum DebugBridge {
             if let space = Library.shared.spaces.first(where: { $0.name == arg }) { Library.shared.removeSpace(space.id) }
         case "menutest":
             if let bookmark = Library.shared.allBookmarks.first?.0 {
-                let menu = SidebarMenus.bookmarkMenu(for: bookmark, controller: controller)
+                let menu = SidebarMenus.itemMenu(for: .pinned(bookmark.id), controller: controller)
                 let index = menu.indexOfItem(withTitle: arg)
                 debugLog("menutest \(arg) index=\(index) target=\(String(describing: menu.item(at: max(index,0))?.target))")
                 if index >= 0 { menu.performActionForItem(at: index) }
@@ -3592,14 +3589,14 @@ enum DebugBridge {
         case "pinsel":
             // pinsel [n]: the tab you're on dropped among the pinned tabs at place n (none: the end), as a drag there
             // does, undoably; a split's or tile group's row pins all its pages (#203).
-            if let tab = controller.tabManager.selectedTab { controller.listBookmark(tab, at: Int(arg) ?? Int.max, in: controller.tabManager.currentSpaceID) }
+            if let tab = controller.tabManager.selectedTab { controller.move(.tab(tab.id), to: .pinned, at: TabManager.ItemLanding(space: controller.tabManager.currentSpaceID, index: Int(arg) ?? Int.max, alone: true)) }
         case "favsel":
             // favsel [n]: the tab you're on dropped on the favorites at tile n (none: the end), undoably.
-            if let tab = controller.tabManager.selectedTab { controller.favoriteWithUndo(tab, at: Int(arg)) }
+            if let tab = controller.tabManager.selectedTab { controller.move(.tab(tab.id), to: .favorites, at: TabManager.ItemLanding(index: Int(arg))) }
         case "unpinnamed":
             // unpinnamed <title>: that pinned page (or favorite) dropped among the tabs at the top, undoably.
             if let id = (Library.shared.spaces.flatMap(\.bookmarks) + Library.shared.favorites).first(where: { $0.title.contains(arg) })?.id {
-                if Library.shared.isFavorite(id) { controller.unfavoriteWithUndo(id, to: 0) } else { controller.listUnbookmark(id, to: 0) }
+                controller.move(.pinned(id), to: .tabs, at: TabManager.ItemLanding(space: controller.tabManager.currentSpaceID, index: 0))
             }
         case "openpinnamed":
             // openpinnamed <title>: that pinned page or favorite opened, as a click on it does.
@@ -3610,7 +3607,7 @@ enum DebugBridge {
             // folderpinnamed <title>: that pinned page (with its split or group) into the space's first folder, undoably.
             if let id = Library.shared.bookmarks(in: controller.tabManager.currentSpaceID).first(where: { $0.title.contains(arg) })?.id,
                let folder = Library.shared.folders(in: controller.tabManager.currentSpaceID).first {
-                controller.listSetFolder(of: id, to: folder.id)
+                controller.move(.pinned(id), to: .folder, folder: folder.id)
             }
             let space = controller.tabManager.currentSpaceID
             debugLog("pinstate folders=\(Library.shared.folders(in: space).map { "\($0.name) \($0.bookmarkIDs.compactMap { Library.shared.bookmark($0)?.title })" }) list=\(Library.shared.bookmarks(in: space).map(\.title))")

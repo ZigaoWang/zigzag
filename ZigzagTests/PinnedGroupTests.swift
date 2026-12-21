@@ -353,7 +353,7 @@ import Testing
     @Test func droppingOneTabOfAGroupStillPinsOnlyIt() throws {
         try inWindow(["0", "1"]) { controller, tabs, space in
             let groupID = try #require(controller.tabManager.makeGroup(with: tabs, name: "Two"))
-            controller.listBookmark(tabs[0], at: 0, in: space)
+            controller.move(.tab(tabs[0].id), to: .pinned, at: TabManager.ItemLanding(space: space, index: 0, alone: true))
             let page = try #require(tabs[0].bookmarkID)
             #expect(Library.shared.pinnedGroup(containing: page) == nil)
             #expect(controller.tabManager.tabs(inGroup: groupID).map(\.id) == [tabs[1].id])
@@ -658,7 +658,7 @@ import Testing
     @Test func droppingOneGroupTabOnFoldedPinsPinsOnlyIt() throws {
         try inFoldedWindow(["0", "1"]) { controller, tabs, space in
             let groupID = try #require(controller.tabManager.makeGroup(with: tabs, name: "Two"))
-            controller.listBookmark(tabs[0], at: 0, in: space)
+            controller.move(.tab(tabs[0].id), to: .pinned, at: TabManager.ItemLanding(space: space, index: 0, alone: true))
             let page = try #require(tabs[0].bookmarkID)
             #expect(Library.shared.pinnedGroup(containing: page) == nil)
             #expect(controller.tabManager.tabs(inGroup: groupID).map(\.id) == [tabs[1].id])
@@ -755,13 +755,13 @@ import Testing
             let undo = controller.sidebarUndo
             undo.groupsByEvent = false
             func step(_ body: () -> Void) { undo.beginUndoGrouping(); body(); undo.endUndoGrouping() }
-            step { controller.listBookmark(tabs[2], at: 0, in: space) }
+            step { controller.move(.tab(tabs[2].id), to: .pinned, at: TabManager.ItemLanding(space: space, index: 0, alone: true)) }
             let marks = tabs.compactMap(\.bookmarkID)
             #expect(marks.count == 4)
             let pinned = try #require(Library.shared.pinnedSplit(containing: marks[0]))
             #expect(pinned.ids == marks && pinned.shape == shape)
             #expect(manager.split(for: tabs[0])?.shape == shape)
-            step { controller.listUnbookmark(marks[0], to: 0) }
+            step { controller.move(.pinned(marks[0]), to: .tabs, at: TabManager.ItemLanding(space: controller.tabManager.currentSpaceID, index: 0)) }
             #expect(Library.shared.pinnedSplit(containing: marks[0]) == nil)
             #expect(manager.tabs(in: space).map(\.id) == tabs.map(\.id))
             #expect(manager.split(for: tabs[0])?.ids == tabs.map(\.id))
@@ -783,9 +783,9 @@ import Testing
             manager.bookmarkTab(tabs[0], in: space)
             let marks = tabs.compactMap(\.bookmarkID)
             manager.select(tabs[0])
-            let menu = SidebarMenus.bookmarkMenu(for: try #require(Library.shared.bookmark(marks[1])), controller: controller)
+            let menu = SidebarMenus.itemMenu(for: .pinned((try #require(Library.shared.bookmark(marks[1]))).id), controller: controller)
             #expect(menu.items.contains { $0.title == SidebarMenus.removeFromSplitTitle })
-            controller.leavePinnedGroupWithUndo(marks[1])
+            controller.leaveSplit(.pinned(marks[1]))
             let rest = try #require(Library.shared.pinnedSplit(containing: marks[0]))
             #expect(rest.ids == [marks[0], marks[2]])
             #expect(Library.shared.pinnedSplit(containing: marks[1]) == nil)
@@ -938,7 +938,7 @@ import Testing
             manager.makeGroup(tabs, shape: Self.shapes[4])
             manager.select(tabs[1])
             let pin = String(localized: "Pin Split View", comment: "Item in a tab's context menu in the sidebar. The tab is half of a split view; both pages are pinned together.")
-            #expect(SidebarMenus.tabMenu(for: tabs[1], controller: controller).items.contains { $0.title == pin })
+            #expect(SidebarMenus.itemMenu(for: .tab((tabs[1]).id), controller: controller).items.contains { $0.title == pin })
             let item = NSMenuItem(title: "", action: #selector(BrowserWindowController.toggleBookmark(_:)), keyEquivalent: "d")
             #expect(controller.validateMenuItem(item))
             #expect(item.title == pin)
@@ -994,16 +994,17 @@ import Testing
             let tabs = Array(all.prefix(count)), extra = all[count]
             let shape = Self.shapes[count == 2 ? 0 : 2]
             manager.makeGroup(tabs, shape: shape)
-            let kind = try #require(manager.joining(extra, onto: tabs[0], onRight: true))
+            let drop = try #require(manager.middleDrop(.tab(extra.id), onto: .tab(tabs[0].id), onRight: true))
+            guard case .grow(let kind) = drop else { Issue.record("a split's row takes a page in"); return }
             let asTabs = try #require(manager.split(for: tabs[0])?.adding(extra.id, kind))
             manager.bookmarkTab(tabs[0], in: space)
             let marks = tabs.compactMap(\.bookmarkID)
             let before = try #require(Library.shared.pinnedSplit(containing: marks[0]))
-            #expect(manager.joining(.tab(extra.id), onto: .pinned(marks[0]), onRight: true) == kind)
+            #expect(manager.middleDrop(.tab(extra.id), onto: .pinned(marks[0]), onRight: true) == drop)
             let undo = controller.sidebarUndo
             undo.groupsByEvent = false
             undo.beginUndoGrouping()
-            controller.listJoinSplit(.tab(extra.id), onto: .pinned(marks[0]), onRight: true)
+            controller.dropOnMiddle(.tab(extra.id), onto: .pinned(marks[0]), onRight: true)
             undo.endUndoGrouping()
             let mark = try #require(extra.bookmarkID)
             let grown = try #require(Library.shared.pinnedSplit(containing: marks[0]))
@@ -1034,9 +1035,12 @@ import Testing
             manager.bookmarkTab(all[3], in: space, keepingGroup: false)
             let marks = tabs.compactMap(\.bookmarkID), x = try #require(all[3].bookmarkID)
             Library.shared.moveBookmark(x, to: 0, in: space)
-            let kind = try #require(manager.joining(.pinned(x), onto: .pinned(marks[0]), onRight: false))
+            guard case .grow(let kind)? = manager.middleDrop(.pinned(x), onto: .pinned(marks[0]), onRight: false) else {
+                Issue.record("a pinned split of three takes a fourth page")
+                return
+            }
             let expected = try #require(Library.shared.pinnedSplit(containing: marks[0])?.layout.adding(x, kind))
-            controller.listJoinSplit(.pinned(x), onto: .pinned(marks[0]), onRight: false)
+            controller.dropOnMiddle(.pinned(x), onto: .pinned(marks[0]), onRight: false)
             let grown = try #require(Library.shared.pinnedSplit(containing: x))
             #expect(grown.ids == expected.ids && Set(grown.ids) == Set(marks + [x]))
             #expect(grown.shape == expected.shape && grown.shape.regions.count == 4)
@@ -1066,13 +1070,13 @@ import Testing
                 return side
             }
             let inTabs = try offer(onto: .tab(tabs[0].id)) { list.row(for: tabs[0]) }
-            #expect(manager.joining(extra, onto: tabs[0], onRight: false) == nil ? count == 4 : count < 4)
+            #expect(manager.middleDrop(.tab(extra.id), onto: .tab(tabs[0].id), onRight: false) == nil ? count == 4 : count < 4)
             manager.bookmarkTab(tabs[0], in: space)
             let mark = try #require(tabs[0].bookmarkID)
             let inPinned = try offer(onto: .bookmark(mark)) { list.row(forBookmark: mark) }
             #expect(inTabs == inPinned)
             #expect(inTabs == (count < 4 ? 1 : nil))
-            #expect(manager.joining(.tab(extra.id), onto: .pinned(mark), onRight: false) == nil ? count == 4 : count < 4)
+            #expect(manager.middleDrop(.tab(extra.id), onto: .pinned(mark), onRight: false) == nil ? count == 4 : count < 4)
         }
     }
 
@@ -1188,23 +1192,53 @@ import Testing
         #expect(tile.page(at: NSPoint(x: 4, y: tile.bounds.height - 4))?.id == pages[0].id)
     }
 
-    /// A split favorite has one ×, the size of a single favorite's, hanging on the tile's top-right corner, clear of
-    /// every page's icon.
+    /// The part of the tile a region covers, and a point inside it.
+    private func part(_ region: TileRegion, of tile: FavoriteTile) -> NSRect {
+        let bounds = tile.bounds, cells = region.cells
+        let minX = cells & 0b0101 != 0 ? bounds.minX : bounds.midX, maxX = cells & 0b1010 != 0 ? bounds.maxX : bounds.midX
+        let top = cells & 0b0011 != 0, bottom = cells & 0b1100 != 0
+        let upper = tile.isFlipped ? bounds.minY : bounds.midY, lower = tile.isFlipped ? bounds.midY : bounds.minY
+        let minY = top && bottom ? bounds.minY : top ? upper : lower
+        return NSRect(x: minX, y: minY, width: maxX - minX, height: top && bottom ? bounds.height : bounds.height / 2)
+    }
+
+    /// A split's tile has one × per page, never one for the whole split: pointing at a page's part shows that page's
+    /// ×, the size of a single favorite's, on that part's own corner of the tile, clear of every page's icon.
     @Test(arguments: [[TileRegion.left, .right], [.left, .topRight, .bottomRight], [.topLeft, .topRight, .bottomLeft, .bottomRight]],
           [48, 60, 80] as [CGFloat])
     func aSplitsCloseButtonHangsOnTheCornerClearOfTheIcons(regions: [TileRegion], width: CGFloat) {
-        let (tile, _) = tile(regions)
+        let (tile, pages) = tile(regions)
         tile.frame.size.width = width
         tile.layoutSubtreeIfNeeded()
-        let close = tile.debugCloseButton.frame, side = Tokens.Sidebar.favoriteClose
-        #expect(close.size == NSSize(width: side, height: side))
-        #expect(abs(close.midX - width) <= 1 && abs(close.midY - 0) <= 1)
-        #expect(close.maxX > width && close.minY < 0)
-        let icons = Array(tile.pageIcons.prefix(regions.count))
-        #expect(icons.allSatisfy { !close.intersects($0.frame) })
+        let side = Tokens.Sidebar.favoriteClose, bounds = tile.bounds
+        let corners = [NSPoint(x: bounds.minX, y: bounds.minY), NSPoint(x: bounds.maxX, y: bounds.minY),
+                       NSPoint(x: bounds.minX, y: bounds.maxY), NSPoint(x: bounds.maxX, y: bounds.maxY)]
+        var frames: [NSRect] = []
+        for (index, region) in regions.enumerated() {
+            let own = part(region, of: tile)
+            tile.trackPart(at: NSPoint(x: own.midX, y: own.midY))
+            tile.layoutSubtreeIfNeeded()
+            #expect(tile.closingPage?.id == pages[index].id, "the × is the page's under the pointer")
+            let close = tile.debugCloseButton.frame
+            #expect(close.size == NSSize(width: side, height: side))
+            // On a corner of the tile, within the corner's radius of it, and that corner is the part's own.
+            let corner = corners.first { close.insetBy(dx: -0.5, dy: -0.5).contains($0) }
+            #expect(corner != nil, "page \(index + 1) of \(regions.count): on a corner of the tile")
+            if let corner {
+                #expect(own.insetBy(dx: -0.5, dy: -0.5).contains(corner), "page \(index + 1) of \(regions.count): its own corner")
+                #expect(hypot(close.midX - corner.x, close.midY - corner.y) <= Tokens.Sidebar.favoriteRadius)
+            }
+            // Never past the tile's bottom, where the grid has no room.
+            #expect(tile.isFlipped ? close.maxY <= bounds.maxY : close.minY >= bounds.minY)
+            let icons = Array(tile.pageIcons.prefix(regions.count))
+            #expect(icons.allSatisfy { !close.intersects($0.frame) }, "page \(index + 1) of \(regions.count): clear of the icons")
+            frames.append(close)
+        }
+        #expect(Set(frames.map { "\($0)" }).count == regions.count, "each page has its own")
     }
 
-    /// A favorite of one page has the same × in the same place as a split's, hanging on the corner clear of its icon.
+    /// A favorite of one page has its × on the top right corner, clear of its icon; a split's top right page has the
+    /// same × in the same place.
     @Test(arguments: [48, 60, 80] as [CGFloat]) func aSingleFavoritesCloseButtonHangsOnTheSameCorner(width: CGFloat) {
         let page = Bookmark(url: URL(string: "https://example.com/")!, title: "0")
         let single = FavoriteTile(bookmark: page)
@@ -1212,11 +1246,71 @@ import Testing
         single.layoutSubtreeIfNeeded()
         let (split, _) = tile([.left, .right])
         split.frame.size.width = width
+        split.trackPart(at: NSPoint(x: width - 4, y: 4))
         split.layoutSubtreeIfNeeded()
         let close = single.debugCloseButton.frame
         #expect(close == FavoriteTile.badgeFrame(in: single.bounds, flipped: single.isFlipped))
         #expect(close == split.debugCloseButton.frame)
         #expect(!close.intersects(single.pageIcons[0].frame))
+    }
+
+    /// Folded to icons, a split's tile stacks its pages as a folded row does: a square per page in the group's order,
+    /// a hairline between, each page's × on its own square, and the part a drop takes the upper or the lower one.
+    @Test(arguments: [2, 3, 4]) func foldedASplitsTileStacksASquarePerPage(count: Int) throws {
+        let side = Tokens.Sidebar.foldedTile
+        let pages = (0..<count).map { Bookmark(url: URL(string: "https://example.com/\($0)")!, title: "\($0)") }
+        let single = Bookmark(url: URL(string: "https://example.com/single")!, title: "single")
+        let grid = FavoritesView(frame: NSRect(x: 0, y: 0, width: side, height: 600))
+        grid.foldedSide = side
+        grid.reload(favorites: [(pages[0], partners: Array(pages.dropFirst())), (single, partners: [])], selectedID: nil)
+        grid.layoutSubtreeIfNeeded()
+        let tile = try #require(grid.tile(for: pages[0].id) as? FavoriteTile)
+        let other = try #require(grid.tile(for: single.id) as? FavoriteTile)
+        tile.layoutSubtreeIfNeeded()
+        #expect(tile.frame == NSRect(x: 0, y: 0, width: side, height: side * CGFloat(count)))
+        #expect(other.frame == NSRect(x: 0, y: tile.frame.maxY + Tokens.Sidebar.rowGap, width: side, height: side))
+        #expect(grid.preferredHeight(for: side) == other.frame.maxY)
+        let icons = Array(tile.pageIcons.prefix(count)).map(\.frame)
+        for (index, icon) in icons.enumerated() {
+            // The page's own square, from the top, its icon in the middle at a tab's size.
+            let top = tile.isFlipped ? side * CGFloat(index) : tile.bounds.height - side * CGFloat(index + 1)
+            let square = NSRect(x: 0, y: top, width: side, height: side)
+            #expect(icon.size == NSSize(width: Tokens.Sidebar.favicon, height: Tokens.Sidebar.favicon))
+            #expect(abs(icon.midX - square.midX) <= 0.5 && abs(icon.midY - square.midY) <= 0.5, "page \(index + 1) of \(count)")
+            #expect(tile.page(at: NSPoint(x: square.midX, y: square.midY))?.id == pages[index].id)
+            tile.trackPart(at: NSPoint(x: square.midX, y: square.midY))
+            tile.layoutSubtreeIfNeeded()
+            let close = tile.debugCloseButton.frame
+            #expect(tile.closingPage?.id == pages[index].id)
+            // On the square's top right, as a single favorite's is on its tile's in the column.
+            #expect(close == FavoriteTile.badgeFrame(in: square, flipped: tile.isFlipped), "page \(index + 1) of \(count)")
+        }
+        // A hairline at each edge between two squares.
+        let lines = tile.subviews.filter { $0 is ColorView && !$0.isHidden && $0.frame.height <= 1 && $0.frame.width == side - Tokens.Space.x2 * 2 }
+        #expect(lines.count == count - 1)
+        for index in 1..<count {
+            let edge = tile.isFlipped ? side * CGFloat(index) : tile.bounds.height - side * CGFloat(index)
+            #expect(lines.contains { abs($0.frame.midY - edge) <= 1 }, "a hairline under page \(index)")
+        }
+        // The part a drop takes: the upper half for the first place, the lower for the last.
+        for after in [false, true] {
+            tile.splitSide = after ? 1 : 0
+            tile.layoutSubtreeIfNeeded()
+            let lit = tile.debugDropFrame
+            #expect(lit.width == side - Tokens.Metric.dropInset * 2 && abs(lit.height - tile.bounds.height / 2) <= Tokens.Metric.dropInset + 0.5)
+            #expect((lit.midY > tile.bounds.midY) == (after == tile.isFlipped), "the \(after ? "lower" : "upper") part")
+        }
+        tile.splitSide = nil
+        other.layoutSubtreeIfNeeded()
+        #expect(other.debugCloseButton.frame == FavoriteTile.badgeFrame(in: other.bounds, flipped: other.isFlipped))
+        // The side is read along the stack: over the lower part of the single tile's middle, it would come after.
+        grid.canJoin = { _, _, _ in true }
+        grid.isDropTarget = true
+        let carried = TabManager.RowPage.tab(UUID())
+        grid.hoverDrop(at: grid.convert(NSPoint(x: other.frame.midX - 5, y: other.frame.midY + 4), to: nil), carrying: carried)
+        #expect(grid.splitTarget?.id == single.id && grid.splitTarget?.onRight == true)
+        grid.hoverDrop(at: grid.convert(NSPoint(x: other.frame.midX + 5, y: other.frame.midY - 4), to: nil), carrying: carried)
+        #expect(grid.splitTarget?.id == single.id && grid.splitTarget?.onRight == false)
     }
 
     @Test func aPairStillShowsTwoIconsSideBySide() {

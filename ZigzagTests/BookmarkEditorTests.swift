@@ -136,19 +136,19 @@ struct BookmarkEditorTests {
         await BookmarkStoreTests.loaded()
         let (controller, tab, done) = Self.window()
         defer { done() }
-        let titles = SidebarMenus.tabMenu(for: tab, controller: controller).items.map(\.title)
+        let titles = SidebarMenus.itemMenu(for: .tab((tab).id), controller: controller).items.map(\.title)
         let at = try #require(titles.firstIndex(of: BrowserWindowController.bookmarkPageTitle))
         #expect(titles[at - 1] == String(localized: "Pin Tab", comment: "Item in a tab's context menu in the sidebar: pins the page into Pinned, and with ⇧ held, asks which folder."))
         controller.save(tab, request: .quick)
         let pinned = try #require(tab.bookmarkID.flatMap(Library.shared.bookmark))
-        let pinnedTitles = SidebarMenus.bookmarkMenu(for: pinned, controller: controller).items.map(\.title)
+        let pinnedTitles = SidebarMenus.itemMenu(for: .pinned((pinned).id), controller: controller).items.map(\.title)
         let after = try #require(pinnedTitles.firstIndex(of: BrowserWindowController.bookmarkPageTitle))
         #expect(pinnedTitles[after - 1] == String(localized: "Unpin Tab", comment: "Item in a pinned tab's context menu in the sidebar: takes it out of Pinned, back among the tabs."))
         // A private window's menus have neither.
         let (privateWindow, donePrivate) = BookmarkStoreTests.window(isPrivate: true)
         defer { donePrivate() }
         let privateTab = privateWindow.tabManager.newTab(url: Self.site, select: true)
-        #expect(!SidebarMenus.tabMenu(for: privateTab, controller: privateWindow).items.contains { $0.title == BrowserWindowController.bookmarkPageTitle })
+        #expect(!SidebarMenus.itemMenu(for: .tab((privateTab).id), controller: privateWindow).items.contains { $0.title == BrowserWindowController.bookmarkPageTitle })
     }
 
     /// ⇧⌘B and ⌥⌘B on a page that uses them come to the page first; the menu takes them only when it lets them pass.

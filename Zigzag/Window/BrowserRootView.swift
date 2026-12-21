@@ -36,6 +36,15 @@ enum AddressBarAutohide {
 /// under it blurred, the space's color over the blur (`Frame.floatingCover`), so it stays that space's.
 final class SidebarContainer: NSView {
     let sidebar: SidebarView
+    /// On its way back to the column, how far its edge still shows it, in its superview's terms, and which way (set
+    /// by the window's root): past that a press is the page's (#1010).
+    var shownTo: (() -> (edge: CGFloat, onRight: Bool)?)?
+
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        if let shown = shownTo?(), shown.onRight ? point.x < shown.edge : point.x > shown.edge { return nil }
+        return super.hitTest(point)
+    }
+
     var isFloating = false { didSet { refresh(); if isFloating != oldValue { needsLayout = true } } }
     // Docked, none of these show: a swipe changes them every frame, and they're put on when the sidebar floats.
     var tint: NSColor = SpaceColor.sky.background { didSet { if isFloating { refresh() } } }
@@ -236,6 +245,8 @@ final class SidebarContainer: NSView {
     }
 
     #if DEBUG
+    /// The frosting it floats on, as it's set now.
+    var debugFrost: NSVisualEffectView { frost }
     /// The effect views it floats on, made or not yet.
     var debugEffectViews: [(String, NSView)] { [("frost", frost as NSView)] + (liquidGlass.map { [("liquid", $0)] } ?? []) }
     #endif
@@ -474,7 +485,11 @@ final class BrowserRootView: SpaceFrameView {
     var hasInPageMini: Bool { inPageMiniOwner != nil }
     /// Chrome this window draws over the page card has to win over the docked Mini, which is a separate window and is
     /// composited above everything here: the Mini is ordered out while one of these is over the card.
-    var coversInPageMini: Bool { (sidebarRevealed && !chromeSidebarShown) || topBarRevealed }
+    var coversInPageMini: Bool { (isSidebarFloatingVisible && (!isFolded || widenedCoversMini)) || topBarRevealed }
+    /// The docked Mini's frame in this view's terms, if one is docked (set by the window).
+    var inPageMiniFrame: (() -> NSRect?)?
+    /// The folded column widened would lie over the docked Mini; one clear of it stays as it is (#1010).
+    var widenedCoversMini: Bool { inPageMiniFrame?().map { floatingFrame.intersects($0) } ?? true }
     /// Called when the page area moves or resizes, so the docked Mini keeps its place.
     var onInPageMiniLayout: ((NSRect) -> Void)?
     /// Called as the edge sidebar starts to slide over the page or back (`show`, duration): the docked Mini has to be
@@ -1536,7 +1551,8 @@ final class BrowserRootView: SpaceFrameView {
     var isImmersive = false {
         didSet {
             guard oldValue != isImmersive else { return }
-            if isImmersive { sidebarRevealed = false }
+            // The widened column's cut goes with it: the page is whole under The Whole Screen and after (#1010).
+            if isImmersive { sidebarRevealed = false; settleSlide() }
             // The Whole Screen's reveal owns the bar: none of Autohide's offset comes along.
             if isImmersive { setBarOffset(0, animated: false) }
             topBarRevealed = false
@@ -1625,7 +1641,18 @@ final class BrowserRootView: SpaceFrameView {
     var showsFolded: Bool { foldsToIcons }
 
     /// The sidebar's three states (#737): its whole width, its column of icons, or hidden.
-    enum SidebarForm { case full, folded, hidden }
+    enum SidebarForm: Int, CaseIterable {
+        case full, folded, hidden
+
+        /// Its name in View › Sidebar and the sidebar button's menu, in this order (#1010).
+        var title: String {
+            switch self {
+            case .full: String(localized: "sidebar.form.open", defaultValue: "Open", comment: "Sidebar form in View › Sidebar and the sidebar button's menu: the whole sidebar docked beside the page.")
+            case .folded: String(localized: "sidebar.form.folded", defaultValue: "Folded", comment: "Sidebar form in View › Sidebar and the sidebar button's menu: the sidebar folded to a column of icons.")
+            case .hidden: String(localized: "sidebar.form.hidden", defaultValue: "Hidden", comment: "Sidebar form in View › Sidebar and the sidebar button's menu: no sidebar docked; the window's edge brings it out.")
+            }
+        }
+    }
     var sidebarForm: SidebarForm { !sidebarVisible ? .hidden : foldsToIcons ? .folded : .full }
     /// The shared style of this window's sidebar; hidden is its visibility state, not a style (#707).
     var sidebarStyle: SidebarStyle { foldsToIcons ? .compact : .full }
@@ -1701,11 +1728,20 @@ final class BrowserRootView: SpaceFrameView {
     var sidebarHoldsItself: Bool {
         if let anchor = MenuPanel.current?.anchor, anchor.isDescendant(of: sidebarContainer) { return true }
         if sidebarMenu != nil { return true }
+        // The address in the widened column being edited where it is (#1010).
+        if isFolded, let anchor = editingAnchor?(), anchor.isDescendant(of: sidebarContainer) { return true }
+        // A row or tile carried from it, out over the page too (#1010). A finger's carry presses no mouse button, so
+        // the button held down doesn't cover it.
+        if sidebarContainer.sidebar.isCarrying { return true }
+        // Brought out by the keyboard: while the focus is in it (#1010).
+        if revealedByKeyboard, let focus = window?.firstResponder as? NSView, focus.isDescendant(of: sidebarContainer) { return true }
         if let row = IconPickerPanel.current?.row, row.isDescendant(of: sidebarContainer) { return true }
         if let editor = window?.firstResponder as? NSTextView, editor.isFieldEditor,
            (editor.delegate as? NSView)?.isDescendant(of: sidebarContainer) == true { return true }
         return false
     }
+    /// The address the command bar is open over, if any (set by the window).
+    var editingAnchor: (() -> NSView?)?
     /// An AppKit menu opened from the floating sidebar, while it tracks.
     private weak var sidebarMenu: NSMenu?
     private var menuTrackingTokens: [NSObjectProtocol] = []
@@ -1717,6 +1753,10 @@ final class BrowserRootView: SpaceFrameView {
     init(sidebar: SidebarView) {
         sidebarContainer = SidebarContainer(sidebar: sidebar)
         super.init(color: SpaceColor.sky.background)
+        sidebarContainer.shownTo = { [weak self] in
+            guard let self, self.tucksWidened, self.sidebarContainer.layer?.mask?.name == Self.cutKey else { return nil }
+            return (self.shownEdge(else: self.columnEdge), self.sidebarOnRight)
+        }
         addSubview(card)
         sidePanel.isHidden = true
         addSubview(sidePanel)
@@ -1816,9 +1856,9 @@ final class BrowserRootView: SpaceFrameView {
             guard let self else { return }
             let x = Self.reach(of: point, in: self.bounds, onRight: self.sidebarOnRight)
             // Out over the page, the edge sets the width and nothing else: it stays out until the pointer leaves.
-            if self.sidebarRevealed, !self.chromeSidebarShown {
+            if self.isSidebarFloatingVisible {
                 // The card floats a frame's inset in from the window edge, so the width is the pointer's reach less it.
-                let reach = x - Tokens.Metric.cardInset
+                let reach = x - (self.isFolded ? 0 : Tokens.Metric.cardInset)
                 let width = Tokens.Space.snap(min(max(reach, Tokens.Metric.sidebarMinWidth), Self.widestSidebar(in: self.bounds.width)))
                 guard width != self.sidebarWidth else { return }
                 self.sidebarWidth = width
@@ -1931,7 +1971,7 @@ final class BrowserRootView: SpaceFrameView {
             let frame = convert(handle.bounds, from: handle)
             guard handle === resizeHandle else { return (TouchGestures.box(around: frame), NSPoint(x: frame.midX, y: frame.midY)) }
             // The popout's strip sits centered on its card's edge.
-            let line = sidebarRevealed && !chromeSidebarShown ? frame.midX : frame.minX + handle.line
+            let line = isSidebarFloatingVisible ? frame.midX : frame.minX + handle.line
             return (Self.sidebarEdgeTouchBox(line: line, frame: frame, in: bounds), NSPoint(x: line, y: frame.midY))
         }
         return Self.touchTarget(boxes, at: point).map { handles[$0] }
@@ -3079,12 +3119,23 @@ final class BrowserRootView: SpaceFrameView {
         if columnSlides, !isFolded {
             return Self.mirrored(NSRect(x: bounds.minX - Self.foldedWidth, y: bounds.minY, width: Self.foldedWidth, height: bounds.height), in: bounds, if: sidebarOnRight)
         }
+        if isFolded { return sidebarRevealed || tucksWidened ? floatingFrame : columnFrame }
         let frame = Self.sidebarFrame(in: bounds, width: dockedWidth, visible: chromeSidebarShown, revealed: sidebarRevealed, onRight: sidebarOnRight)
         guard let touchReach, !chromeSidebarShown else { return frame }
         // Under a finger: the card's far edge where the finger has it.
         let out = Self.sidebarFrame(in: bounds, width: sidebarWidth, visible: false, revealed: true, onRight: false)
         let pulled = NSRect(x: bounds.minX + touchReach - sidebarWidth, y: out.minY, width: sidebarWidth, height: out.height)
         return Self.mirrored(pulled, in: bounds, if: sidebarOnRight)
+    }
+
+    /// The folded column, docked along the window's edge.
+    var columnFrame: NSRect { Self.sidebarFrame(in: bounds, width: Self.foldedWidth, visible: true, revealed: false, onRight: sidebarOnRight) }
+
+    /// The sidebar out over the page. Hidden: the floating card, a frame's inset in. Folded: the column widened where
+    /// it stands, from the window's edge and its whole height, so nothing in it moves (#1010).
+    var floatingFrame: NSRect {
+        isFolded ? Self.sidebarFrame(in: bounds, width: sidebarWidth, visible: true, revealed: false, onRight: sidebarOnRight)
+            : Self.sidebarFrame(in: bounds, width: sidebarWidth, visible: false, revealed: true, onRight: sidebarOnRight)
     }
 
     /// The sidebar's frame: docked along the window's edge, floating a frame's inset in from it while slid out, or
@@ -3112,12 +3163,8 @@ final class BrowserRootView: SpaceFrameView {
 
     /// Where a panel `width` wide goes beside the sidebar, a little way out over the page: right of it, or left of it
     /// when it's on the right (tab previews, the space editor, the icon picker).
-    /// Beside what `row` stands in: the sidebar, or folded, the row peeking from the column (#737).
-    func beside(_ row: NSView, width: CGFloat) -> CGFloat {
-        guard isFolded else { return besideSidebar(width: width) }
-        let frame = row.convert(row.bounds, to: overlay)
-        return sidebarOnRight ? frame.minX - Tokens.Space.x2 - width : frame.maxX + Tokens.Space.x2
-    }
+    /// Beside what `row` stands in: the sidebar, whole, out over the page or folded to its column (#1010).
+    func beside(_ row: NSView, width: CGFloat) -> CGFloat { besideSidebar(width: width) }
 
     func besideSidebar(width: CGFloat) -> CGFloat {
         let sidebar = sidebarContainer.frame
@@ -3139,8 +3186,7 @@ final class BrowserRootView: SpaceFrameView {
 
     /// The band over the popout's inner edge: the same reach either side of the card's edge, the card being inset in
     /// the window rather than flush. The page faces the card's inner side, `maxX` on the left and `minX` on the right.
-    static func revealedResizeHandleFrame(in bounds: NSRect, sidebarWidth: CGFloat, onRight: Bool) -> NSRect {
-        let card = sidebarFrame(in: bounds, width: sidebarWidth, visible: false, revealed: true, onRight: onRight)
+    static func revealedResizeHandleFrame(card: NSRect, onRight: Bool) -> NSRect {
         let width = Tokens.Metric.resizeHandleWidth
         let edge = onRight ? card.minX : card.maxX
         return NSRect(x: edge - width / 2, y: card.minY, width: width, height: card.height)
@@ -3201,13 +3247,20 @@ final class BrowserRootView: SpaceFrameView {
             card.coveredTop = isImmersive && topBarRevealed ? max(0, bar.maxY - (card.frame.minY + card.pageTop)) : 0
         }
         sidebarContainer.frame = sidebarFrame
+        // Folded, the column widened over the page while the pointer rests on it, on the window's own ground (#1010).
         sidebarContainer.isFloating = !chromeSidebarShown && !leavesDocked && !columnSlides
         sidebarContainer.sidebar.isFolded = showsColumn
+        sidebarContainer.sidebar.isWidened = showsWidened
+        sidebarContainer.sidebar.tucksBack = tucksWidened
+        if widenedSettled, isFolded, isSidebarFloatingVisible {
+            cut(to: widenedEdge)
+            dropSidebarCut()
+        }
         // Docked beside the bar above the page, the sidebar's top row stays on the bar's middle line.
         sidebarContainer.sidebar.topRowDrop = sidebarTopRowDrop
         // The popout's inner edge takes the pointer too: its card is inset, so the band follows the card (#431).
-        resizeHandle.frame = sidebarRevealed && !chromeSidebarShown
-            ? Self.revealedResizeHandleFrame(in: bounds, sidebarWidth: sidebarWidth, onRight: sidebarOnRight)
+        resizeHandle.frame = isSidebarFloatingVisible
+            ? Self.revealedResizeHandleFrame(card: floatingFrame, onRight: sidebarOnRight)
             : Self.resizeHandleFrame(in: bounds, sidebarWidth: dockedWidth, onRight: sidebarOnRight)
         resizeHandle.line = Self.resizeHandleLine(onRight: sidebarOnRight)
         resizeHandle.isHidden = !chromeSidebarShown && !sidebarRevealed && !isDraggingSidebarEdge
@@ -3550,7 +3603,7 @@ final class BrowserRootView: SpaceFrameView {
     private func refold(_ folds: Bool, animated: Bool) {
         columnSlideEnds = nil
         foldsToIcons = folds
-        sidebarRevealed = false
+        leaveFloating()
         sidebarContainer.sidebar.isFolded = isFolded
         sidebarContainer.isFloating = false
         guard animated, !Tokens.Motion.reduceMotion, !isImmersive else {
@@ -3653,6 +3706,8 @@ final class BrowserRootView: SpaceFrameView {
 
     /// What showing or hiding resets: out over the page or under a finger, it's settled now.
     private func leaveFloating() {
+        settleSlide()
+        revealedByKeyboard = false
         sidebarRevealed = false
         isTouchHeld = false
         touchReach = nil
@@ -3780,8 +3835,7 @@ final class BrowserRootView: SpaceFrameView {
         // for them there leaves the sidebar be, so they don't move off into it under the pointer. (A sidebar on the
         // right comes out at the other edge, clear of them.)
         let lights = chromeBarShown && !chromeSidebarShown && !sidebarOnRight ? topBarFrame.maxY : 0
-        let out = Self.sidebarFrame(in: bounds, width: sidebarWidth, visible: false, revealed: true, onRight: sidebarOnRight)
-        return SidebarEdgeZone(bounds: bounds, sidebar: out, onRight: sidebarOnRight, reservedTop: lights)
+        return SidebarEdgeZone(bounds: bounds, sidebar: floatingFrame, onRight: sidebarOnRight, reservedTop: lights)
     }
 
     /// Where the pointer is now, in this view's terms, whatever event is being handled and wherever the pointer is
@@ -3935,7 +3989,7 @@ final class BrowserRootView: SpaceFrameView {
     private func pacePointer() {
         pointerTimer?.invalidate()
         pointerTimer = nil
-        guard let window, !chromeSidebarShown, sidebarRevealed, window.occlusionState.contains(.visible) else { return }
+        guard let window, isSidebarFloatingVisible, window.occlusionState.contains(.visible) else { return }
         // Every frame only once the pointer has left, to time the hide exactly; while it rests on the sidebar a tenth of
         // a second is quick enough to notice it leave, and doesn't wake the Mac sixty times a second meanwhile.
         let attentive = NSApp.isActive && window.isKeyWindow
@@ -3966,10 +4020,10 @@ final class BrowserRootView: SpaceFrameView {
     func followPointer(at now: TimeInterval = ProcessInfo.processInfo.systemUptime) {
         // A drag on the edge is not the pointer leaving: the band reaches past the card, and the width follows it.
         guard !isDraggingSidebarEdge else { return }
-        guard let point = pointer, !chromeSidebarShown, sidebarRevealed else { watchPointer(false); return }
+        guard let point = pointer, isSidebarFloatingVisible else { watchPointer(false); return }
         let wasLeaving = edgeReveal.isLeaving
         let held = isHeld || isTouchHeld || isMouseButtonDown
-        if edgeReveal.follow(at: point, time: now, in: edgeZone, held: held) {
+        if edgeReveal.follow(at: point, time: now, in: edgeZone, held: held, atOnce: isFolded) {
             let zone = edgeZone
             Self.edgeLog.notice("tuck at x=\(Int(point.x), privacy: .public) y=\(Int(point.y), privacy: .public) keeps=\(zone.keeps(at: point), privacy: .public) past=\(zone.isPast(point), privacy: .public) sidebar=\(Int(zone.sidebar.minX), privacy: .public)-\(Int(zone.sidebar.maxX), privacy: .public) active=\(NSApp.isActive, privacy: .public)")
             reveal(false)
@@ -3998,11 +4052,12 @@ final class BrowserRootView: SpaceFrameView {
     }
 
     func reveal(_ show: Bool) {
-        guard !chromeSidebarShown, show != sidebarRevealed else { return }
+        guard floats, show != sidebarRevealed else { return }
         // Out over the page it's the whole sidebar, even as the column it was still slides away.
         if show { columnSlideEnds = nil }
         if !show && isHeld { return }
         Self.edgeLog.notice("reveal \(show ? "out" : "in", privacy: .public)")
+        if !show { revealedByKeyboard = false }
         let old = sidebarContainer.frame
         #if DEBUG
         revealMeter.begin(show ? "out" : "in", in: self)
@@ -4012,17 +4067,23 @@ final class BrowserRootView: SpaceFrameView {
         refreshGrabber()
         // The edge handle follows the card, and only layout moves it.
         needsLayout = true
-        let curve = show ? Tokens.Motion.edgeSlide : Tokens.Motion.edgeTuck
+        let curve = isFolded ? (show ? Tokens.Motion.columnWiden : Tokens.Motion.columnTuck) : (show ? Tokens.Motion.edgeSlide : Tokens.Motion.edgeTuck)
         // Out, it slides all the way before the pointer can send it back: one slide, never cut short and begun again.
+        // The folded column turns round from where it is instead (#1010).
         let slide = Tokens.Motion.reduceMotion ? Tokens.Motion.crossfade * Tokens.Motion.debugSlowdown : curve.duration
-        onInPageMiniSlide?(show, slide)
-        edgeReveal.shown(show, at: ProcessInfo.processInfo.systemUptime, settling: slide)
+        // A docked Mini the widened column stays clear of is left as it is.
+        if !isFolded || widenedCoversMini { onInPageMiniSlide?(show, slide) }
+        edgeReveal.shown(show, at: ProcessInfo.processInfo.systemUptime, settling: isFolded ? 0 : slide)
         watchPointer(show)
         let target = sidebarFrame
         // Frames are final at once; only the drawing slides, the card whole (its glass, color, shadow and rows) as one
         // layer, with nothing laid out on the way. The real traffic lights can't follow, so a picture of them rides
         // inside the sidebar until the slide ends.
         let offset = old.minX - target.minX
+        if isFolded {
+            revealOverColumn(show, curve: curve)
+            return
+        }
         if Tokens.Motion.reduceMotion {
             Self.together {
                 Tokens.Motion.withoutAnimation { sidebarContainer.frame = target }
@@ -4037,6 +4098,209 @@ final class BrowserRootView: SpaceFrameView {
             return Tokens.Motion.slide(sidebarContainer, fromOffsetX: offset, curve: curve)
         }
         onSlide?(duration, curve.timing)
+    }
+
+    /// Folded, the keyboard brought the whole sidebar out over the column: it stays while the focus is in it (#1010).
+    var revealedByKeyboard = false
+
+    // MARK: The folded column widened (#1010)
+    //
+    // Widened, the sidebar stands on the window's own ground, the very surface the column stands on at rest: no glass is
+    // made, shown, faded or swapped for it. The page's cards and the bars over them are cut back to its edge instead,
+    // as they stand beside the whole sidebar, and only that edge travels. So the first frame is the last frame's
+    // surface, and nothing crossfades.
+
+    /// The folded column is tucking back: laid out wide until its edge is home.
+    private var tucksWidened = false
+    /// Widened, or on its way back.
+    var showsWidened: Bool { isFolded && (isSidebarFloatingVisible || tucksWidened) }
+    /// Counts the edge's travels, so an older one's end leaves a newer one be.
+    private var widenTurn = 0
+
+    /// What is cut back to the widened sidebar's edge: the page's cards and the bars over them.
+    private var cutViews: [NSView] {
+        ((paneCards as [NSView]) + [topBar, bookmarksBar]).filter { $0.superview === self && !$0.isHidden && $0.layer != nil }
+    }
+
+    /// The column's edge on the page's side, at rest and widened.
+    private var columnEdge: CGFloat { sidebarOnRight ? columnFrame.minX : columnFrame.maxX }
+    private var widenedEdge: CGFloat { sidebarOnRight ? floatingFrame.minX : floatingFrame.maxX }
+
+    /// What stays of `view` with the sidebar's edge at `edge`: everything past it, rounded there as the page's card
+    /// is beside the whole sidebar.
+    private func keptPath(of view: NSView, edge: CGFloat) -> CGPath {
+        let cut = cutViews.map(\.frame)
+        let top = cut.map(\.minY).min() ?? bounds.minY, bottom = cut.map(\.maxY).max() ?? bounds.maxY
+        let far = bounds.width * 2, radius = paneCards.map(\.currentCornerRadius).max() ?? Tokens.Radius.card
+        let kept = NSRect(x: sidebarOnRight ? edge - far : edge, y: top, width: far, height: max(bottom - top, radius * 2 + 1))
+        return CGPath(roundedRect: view.convert(kept, from: self), cornerWidth: radius, cornerHeight: radius, transform: nil)
+    }
+
+    /// What shows of the sidebar itself with its edge at `edge`: from the window's edge to there.
+    private func shownPath(edge: CGFloat) -> CGPath {
+        let far = bounds.width * 2, container = sidebarContainer
+        let shown = sidebarOnRight ? NSRect(x: edge, y: -far, width: far, height: far * 3) : NSRect(x: edge - far, y: -far, width: far, height: far * 3)
+        return CGPath(rect: container.convert(shown, from: self), transform: nil)
+    }
+
+    /// Where the travelling edge is on screen now; `else` with nothing cut back yet.
+    private func shownEdge(else resting: CGFloat) -> CGFloat {
+        guard let view = cutViews.first(where: { $0.layer?.mask?.name == Self.cutKey }), let mask = view.layer?.mask as? CAShapeLayer,
+              let path = (mask.presentation() ?? mask).path else { return resting }
+        let kept = convert(path.boundingBox, from: view)
+        return sidebarOnRight ? kept.maxX : kept.minX
+    }
+
+    /// Puts the edge at `edge`, travelling there from `from` on `curve`, or at once.
+    private func cut(to edge: CGFloat, from: CGFloat? = nil, curve: Tokens.Motion.Curve? = nil, delay: TimeInterval = 0) {
+        func place(_ layer: CALayer?, in frame: NSRect, _ path: CGPath, _ start: CGPath?) {
+            guard let layer else { return }
+            // A page sliding between spaces has its own mask (#649): that one stays, and the cut comes with the next
+            // layout once it's gone.
+            if let other = layer.mask, other.name != Self.cutKey { return }
+            let mask = layer.mask as? CAShapeLayer ?? CAShapeLayer()
+            mask.name = Self.cutKey
+            Tokens.Motion.withoutAnimation {
+                mask.frame = frame
+                mask.path = path
+                if layer.mask !== mask { layer.mask = mask }
+            }
+            mask.removeAnimation(forKey: "travel")
+            guard let start, let curve else { return }
+            let travel = CABasicAnimation(keyPath: "path")
+            travel.fromValue = start
+            travel.toValue = path
+            travel.duration = curve.duration * Tokens.Motion.debugSlowdown
+            travel.timingFunction = curve.timing
+            travel.beginTime = mask.convertTime(CACurrentMediaTime(), from: nil) + delay
+            travel.fillMode = .backwards
+            mask.add(travel, forKey: "travel")
+        }
+        for view in cutViews { place(view.layer, in: view.bounds, keptPath(of: view, edge: edge), from.map { keptPath(of: view, edge: $0) }) }
+        place(sidebarContainer.layer, in: sidebarContainer.bounds, shownPath(edge: edge), from.map(shownPath(edge:)))
+    }
+
+    /// Nothing is cut back: the column at rest, or another form.
+    private func uncut() {
+        for view in ((paneCards as [NSView]) + [topBar, bookmarksBar, sidebarContainer]) where view.layer?.mask?.name == Self.cutKey { view.layer?.mask = nil }
+    }
+
+    static let cutKey = "widenCut"
+
+    /// The sidebar whole again, its own cut gone.
+    private func dropSidebarCut() {
+        if sidebarContainer.layer?.mask?.name == Self.cutKey { sidebarContainer.layer?.mask = nil }
+    }
+
+    /// A press at `point` (this view's terms) past the edge on its way home is the page's: the column is there at
+    /// once, nothing of the sidebar left under the press (#1010).
+    func pressed(at point: NSPoint) {
+        guard tucksWidened else { return }
+        let edge = shownEdge(else: columnEdge)
+        guard sidebarOnRight ? point.x < edge : point.x > edge else { return }
+        settleSlide()
+        sidebarContainer.sidebar.endEdgeTravel()
+        needsLayout = true
+        layoutSubtreeIfNeeded()
+    }
+
+    /// A form change mid-way: the edge is home at once, and the column is itself again.
+    private func settleSlide() {
+        widenTurn += 1
+        tucksWidened = false
+        widenedSettled = false
+        layer?.removeAnimation(forKey: kCATransition)
+        sidebarContainer.sidebar.endEdgeTravel()
+        uncut()
+    }
+
+    /// Widened and at rest there: a new layout cuts the page back again where it now is.
+    private var widenedSettled = false
+
+    /// Folded (#1010): the column widens where it stands. Its edge slides out over the page on the hidden card's
+    /// slide and back on its tuck; the sidebar is laid out wide before it moves and until it's home, so nothing is
+    /// laid out on the way. With Reduce Motion it fades.
+    private func revealOverColumn(_ show: Bool, curve: Tokens.Motion.Curve) {
+        let from = shownEdge(else: show ? columnEdge : widenedEdge)
+        widenTurn += 1
+        let turn = widenTurn
+        widenedSettled = false
+        if Tokens.Motion.reduceMotion {
+            tucksWidened = false
+            Self.together {
+                let fade = CATransition()
+                fade.type = .fade
+                fade.duration = Tokens.Motion.crossfade * Tokens.Motion.debugSlowdown
+                // A transition is kept under Core Animation's own key, whatever it's added with.
+                layer?.add(fade, forKey: kCATransition)
+                Tokens.Motion.withoutAnimation {
+                    if !show { uncut() }
+                    needsLayout = true
+                    layoutSubtreeIfNeeded()
+                    sidebarContainer.layoutSubtreeIfNeeded()
+                    if show {
+                        cut(to: widenedEdge)
+                        dropSidebarCut()
+                    }
+                }
+            }
+            widenedSettled = show
+            return
+        }
+        // Wide for all of the way back; the column again only once the edge is home.
+        tucksWidened = !show
+        Self.together {
+            Tokens.Motion.withoutAnimation {
+                needsLayout = true
+                layoutSubtreeIfNeeded()
+                sidebarContainer.layoutSubtreeIfNeeded()
+            }
+            let to = show ? widenedEdge : columnEdge, sidebar = sidebarContainer.sidebar
+            cut(to: to, from: from, curve: curve)
+            // Going back each name fades as the edge sets off, gone before the edge reaches it.
+            sidebar.travelEdge(from: sidebar.convert(NSPoint(x: from, y: 0), from: self).x, to: sidebar.convert(NSPoint(x: to, y: 0), from: self).x,
+                               curve: curve, leaving: !show)
+        }
+        Self.after(curve.duration * Tokens.Motion.debugSlowdown + 0.03) { [weak self] in
+            guard let self, self.widenTurn == turn else { return }
+            if show {
+                // Out: the sidebar whole; the page stays cut back to its edge.
+                self.dropSidebarCut()
+                self.widenedSettled = true
+            } else {
+                self.tucksWidened = false
+                self.uncut()
+                self.needsLayout = true
+                self.layoutSubtreeIfNeeded()
+            }
+        }
+    }
+
+    #if DEBUG
+    /// The way back at rest `progress` of its time, for pictures: the names fading as the edge goes home. Nil puts
+    /// the widened sidebar back.
+    func debugTuck(progress: CGFloat?) {
+        let sidebar = sidebarContainer.sidebar
+        guard let progress else {
+            sidebar.debugTravelEnd()
+            cut(to: widenedEdge)
+            dropSidebarCut()
+            return
+        }
+        let curve = Tokens.Motion.columnTuck
+        func inSidebar(_ x: CGFloat) -> CGFloat { sidebar.convert(NSPoint(x: x, y: 0), from: self).x }
+        cut(to: widenedEdge + (columnEdge - widenedEdge) * curve.progress(at: progress))
+        sidebar.debugTravel(at: progress, from: inSidebar(widenedEdge), to: inSidebar(columnEdge), curve: curve)
+    }
+
+    /// The edge put `progress` of the way from the column's to the widened sidebar's, at rest there, for pictures.
+    func debugWiden(progress: CGFloat) { cut(to: columnEdge + (widenedEdge - columnEdge) * progress) }
+    #endif
+
+    /// Runs `work` on the main run loop after `delay`, in every mode, a slide's or a menu's tracking too.
+    static func after(_ delay: TimeInterval, _ work: @escaping @MainActor () -> Void) {
+        let timer = Timer(timeInterval: max(delay, 0.001), repeats: false) { _ in MainActor.assumeIsolated { work() } }
+        RunLoop.main.add(timer, forMode: .common)
     }
 
     /// Changes that must reach the screen in one go: a view moved to where it's headed and the slide that shows it
@@ -4081,7 +4345,9 @@ final class BrowserRootView: SpaceFrameView {
     }
 
     /// True while the sidebar is in its floating, slid-in state.
-    var isSidebarFloatingVisible: Bool { !chromeSidebarShown && sidebarRevealed }
+    var isSidebarFloatingVisible: Bool { sidebarRevealed && floats }
+    /// The whole sidebar can come out over the page: hidden, by the window's edge, or folded, from its column (#1010).
+    private var floats: Bool { !chromeSidebarShown || isFolded }
 
     #if DEBUG
     /// Testing builds: how evenly the frames come while the sidebar slides out or back (debug.log).
@@ -4251,12 +4517,14 @@ struct SidebarEdgeReveal: Equatable {
     /// menu from it, a button pressed). Off toward the page it goes back at once; out past the edge it waits as long
     /// as a quick move has to come back (`comeBack`), since the move that brought it out may still be running on out
     /// there when the slide ends, and the hand on its way back.
-    mutating func follow(at point: NSPoint, time: TimeInterval, in zone: SidebarEdgeZone, held: Bool) -> Bool {
+    /// `atOnce`: the folded column widened goes back the moment the pointer leaves it (#1010).
+    mutating func follow(at point: NSPoint, time: TimeInterval, in zone: SidebarEdgeZone, held: Bool, atOnce: Bool = false) -> Bool {
         guard case let .out(settles, leftAt) = phase else { return false }
         if time < settles || held || zone.keeps(at: point) {
             phase = .out(settles: settles, leftAt: nil)
             return false
         }
+        if atOnce { return true }
         guard let leftAt else {
             phase = .out(settles: settles, leftAt: time)
             return false

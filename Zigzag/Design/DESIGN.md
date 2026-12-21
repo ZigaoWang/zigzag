@@ -159,7 +159,7 @@ The browser window's compact scale (`Tokens.Sidebar`, `Tokens.Pane`):
 |---|---|
 | Toolbar | 14pt glyphs in 26pt buttons (`Sidebar.glyph`, `button`), no fill at rest, a radius-6 hover fill; every glyph's ink on the traffic lights' center line (midway down to the address, 20; `Sidebar.lightsCenter`, 22, with the address in the bar), reload's ink as far from the right edge as the lights from the left |
 | Address | 30pt soft field, radius 8, `Chrome.field` and no line, the host at 13pt 6pt in, on the rows' icon column (12pt in above the page), its buttons 22pt squares 4pt in from the rim, 2pt apart so pressed ones never merge, radius 4 (14pt glyphs, the star 12pt so its ink matches Site Controls'); up to 3 pinned extensions before Site Controls, dragged to reorder as the space icons are (the pin stays faint in its place, a see-through copy follows the pointer, a 2pt accent line marks the gap), hiding from the left before the host or the prompt is cut (and never below 72pt for it), each pin the same kind of button as Reader and Site Controls with the extension's icon at 16pt in the middle; a count is a 12pt dark pill with 9pt semibold white figures in the button's bottom-right corner, 1pt inside it (the same pill, 3pt in, on a Site Controls tile); in Site Controls a 7pt pin glyph in the tile's top-right corner square outside the icon, the top-left when the tile needs attention: always there and filled (pin.fill) while pinned, an outline pin on hover otherwise, and Pin to Address Bar in the tile’s menu (any number pinned; the bar shows three, a new pin takes its leftmost spot and the one moved out comes first in Site Controls); the accent ring from the keyboard |
-| Favorites | As many to a row as fit 56pt wide (3 at the usual width), or 2, 3 or 4 as chosen in Settings; 36pt soft tiles 6pt apart, 18pt icons, radius 8, `Chrome.tile` while closed, a calm step off the frame; `Chrome.openTile`, the full tile and about the same step as an open row's fill (no edge, never gray by day), while the page is loaded (not while it sleeps or waits since a relaunch), the card while it's the one you're on; the × chip 14pt on a solid `Color.surface` disc, one per tile, a split's too, hangs on the tile's top-right corner, 1pt in from centered so it stays inside the sidebar's edge, clear of every icon; a split's unloads all its pages |
+| Favorites | As many to a row as fit 56pt wide (3 at the usual width), or 2, 3 or 4 as chosen in Settings; 36pt soft tiles 6pt apart, 18pt icons, radius 8, `Chrome.tile` while closed, a calm step off the frame; `Chrome.openTile`, the full tile and about the same step as an open row's fill (no edge, never gray by day), while the page is loaded (not while it sleeps or waits since a relaunch), the card while it's the one you're on; the × chip 14pt on a solid `Color.surface` disc, one per page: the page under the pointer shows its own, hanging on that part's corner of the tile (a single favorite's the top-right, 1pt in from centered so it stays inside the sidebar's edge; a bottom part's keeps inside the tile's bottom edge), clear of every icon, and it unloads that page alone; folded to icons, a split's tile stacks a square per page with a hairline between, as a folded row |
 | Space name | As typed, its ink on the icon column: 13 semibold in a 30pt slot; large, 26 light (`Font.spaceName`), kern -0.6, 36pt slot |
 | Rows | 13pt text (`Font.sidebarRow`), 30pt tall, 2pt apart, 16pt favicons; icons at 12pt from the sidebar's edge, titles at 36; a pinned page that's open sits on the open wash, as a favorite's tile does, only while its page is loaded: `Chrome.openWash`, white (by day a shade only on a frame too near white), solved per frame to `Chrome.openContrast` (1.15:1 against the frame, 1.25:1 under the pointer; 1.3 and 1.45 with Increase Contrast), so it reads the same on white, gray, black and every color; a quiet second level about a hover's, the selected card always the strongest, and no edge (#351). A tab whose page isn't running looks like any other, however it got there (put to sleep, or not loaded yet since Zigzag reopened, #205): no ring or mark on its icon, as in Safari and Chrome; a pinned page or favorite that isn't running sits flat, without the open wash, as one never opened does. Never faded: icons and titles are at full strength, loaded or not. Its hover card, or a favorite's tooltip, says why: asleep, and what that freed, put to sleep by you (Suspend Page), or not loaded since Zigzag reopened |
 | Selected row | `Chrome.card` with a 1px `Chrome.cardEdge` and a shadow-sm, radius 6; hover is `Chrome.hover`, pressed `Chrome.pressed` |
@@ -400,9 +400,17 @@ The rules behind them, from animations.dev, Emil Kowalski's writing and Apple's 
   hairline stands for each section's line. Tiles sit `Sidebar.rowGap` apart; sections, and the buttons from the
   first tile, `Sidebar.foldedBreak` (a hairline between, every one the tile less `Space.x1` each side). The space you're
   in, on a tile of its own (its key opens a menu of the spaces and the +'s items), and Downloads, in the corner, sit at
-  the foot. A tile with a row peeks it (`FoldedPeek`): the list's own row (`SidebarListView.peekRow`) at the sidebar's
-  narrowest, over the page from the tile, on the panel material, there at once and moving from tile to tile like a
-  menu's highlight; its card comes after the usual rest, beside it (`BrowserRootView.beside`). What has no row is
+  the foot. The pointer on the column widens it over the page at once (#1010; `Motion.columnWiden`, `columnTuck`), as
+  collapsed vertical tabs do elsewhere, and nothing moves: the same `SidebarView` stays `isFolded` and becomes
+  `isWidened`, the container taking the sidebar's width from the window's edge on the window's own ground, as docked:
+  no glass is made for it (`BrowserRootView.floatingFrame`, `showsWidened`). The page's cards and the bars over them
+  are cut back to its edge with a mask each (`cut(to:)`, `keptPath`), and only that edge travels, with the hidden
+  card's slide and tuck. The column's controls keep to `Sidebar.foldedWidth`; only the tiles reach
+  across. The lists keep the column's layout and show titles (`SidebarListView.showsTitles`): a row of one page is the
+  docked sidebar's row at a tile's height, whose icon is where the tile's was; a split stays stacked with a title a
+  page (`TabRowView.stacksTitles`); a favorite is a row with its name (`FavoriteTile.titledSide`). Nothing is laid out mid-slide: the sidebar is wide before the edge moves and until it's home. Rows and tiles reach with the edge on layer animations (`SidebarView.travelEdge`); going back each name fades ahead of the edge (`SidebarView.fadeTime`). The column's buttons are rows there (`FoldedControlRow`): Back, Forward, Reload, Zigzag Mini and Downloads named in the quiet ink, the space by its name, the toggle unnamed. The address is edited in place (`BrowserWindowController.editsWidenedAddress`). Widened, rows have the docked sidebar's hover cards, the
+  lights and the stacked buttons stay where they are, and the docked sidebar's address stands beside them, level with
+  the first light. On the right the rows are mirrored, icon trailing (`SidebarRowView.iconTrailing`). The top buttons and the foot are
   named beside the column on a capsule (`FoldedLabel`), never a system tooltip. The edge's strip is the same whole or
   folded and wins over all of it; the title bar passes presses on it through. The column is in place at once and the page's card glides
   to its edge. With the bar above the page, the lights and the page's buttons stay in the bar as with the sidebar
@@ -721,15 +729,16 @@ The rules behind them, from animations.dev, Emil Kowalski's writing and Apple's 
   quiet line over its pages, set in; twelve lines at most, then it scrolls. Over 8 pages a search field tops it,
   its corners running with the panel's, its glass over the icons and its text where the names start; the panel
   keeps its height while you type. It opens after `Motion.previewDelay` and stays through `leaveGrace` off both.
-- **A row's right-click menu** (`SidebarMenus`, #327): first what only this row has (Back to Pinned Page and Set
-  Current Page as Pinned while a pinned page or favorite is off its address; Separate Tabs, and Remove from
-  Split View for one page of three or four; Mute Tab while it plays), then the page (Reload Page, Suspend Page while a
-  tab's page runs, Duplicate Tab, Copy
+- **A row's right-click menu** (`SidebarMenus.itemMenu`, #327, #1009): one builder for a tab, a pinned page, a
+  favorite and a live folder's page, listing what `TabManager.abilities` grants. First what only this row has (Back
+  to Pinned Page and Set Current Page as Pinned while a pinned page or favorite is off its address; Separate Tabs,
+  and Remove from Split View for one page of three or four; Mute Tab while it plays; Mark as Read for a live
+  folder's page), then the page (Reload Page, Suspend Page while its page runs, Duplicate Tab, Copy
   Link), where it's kept (Pin, Favorites, Group, Folder, Move to Space), where it's shown (Open in Split View, Move
-  To ▸ New Window, Zigzag Mini and the spaces), its name and icon, and what closes or removes it last, a separator
-  between sections. An item shows only when it would do something, never dimmed, and says what it does (Pin Group,
-  Unpin Split View, Close 3 Tabs). One submenu per kind of list (Move To, Add to Group, Add to Folder, the last two
-  with New first), and none for a list of one. The tab you're on shows the menu bar's shortcuts; another tab, none.
+  Tab to New Window, Open in Zigzag Mini, Show as Tile), its name and icon, and what closes or removes it last, a
+  separator between sections. The place only picks the words (`ItemWords`). An item shows only when it would do something, never dimmed, and says what it does (Pin Group,
+  Unpin Split View, Close 3 Tabs). One submenu per kind of list (Move to Space, Add to Group, Add to Folder, the last two
+  with New first), and none for a list of one. Every page's menu shows the menu bar's shortcuts.
   A split row's menu is the page right-clicked. What belongs to the page (Translate) is in its own menus, not here.
 - **Dropdown** (`DropdownButton`): a choice from a list. The secondary look with `Radius.row` corners, the current
   choice with its picture, and the up-down chevron. Its menu opens with the chosen item right over the button and

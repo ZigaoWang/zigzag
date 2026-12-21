@@ -282,6 +282,7 @@ final class BookmarksBarView: NSView {
             self.carry(chip, from: event)
             return true
         }
+        chip.dragsByTouch = true
     }
 
     private func item(_ id: UUID) -> BookmarkItem? { items.first { $0.id == id } }
