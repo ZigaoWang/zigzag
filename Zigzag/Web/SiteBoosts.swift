@@ -629,6 +629,7 @@ enum PageBoosts {
       };
     })();
     """#
+    /// Outlines the hovered element in `accent` with its tag and size; a click confirms it and the page never sees the
     /// click. With `section`, an inline element under the pointer becomes the nearest block around it, and the click
     /// reports that block's selector and size for Zigzag Mini. `stop()` removes every trace.
     /// `start`: a point in the page's CSS pixels whose element is outlined before the pointer moves.

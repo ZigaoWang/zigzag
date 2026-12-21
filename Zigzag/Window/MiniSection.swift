@@ -5,36 +5,38 @@ import WebKit
 
 /// A part of a page kept in Zigzag Mini, as Firefox's Mini Window does (#784).
 ///
-/// The Mini lays its own copy of the page out at a fixed CSS layout box captured from the source page (expanded when
-/// the picked element is larger than that viewport), isolates the element in place and clips the card to its box. The
-/// card keeps the element's aspect ratio and the element always fills its room: resizing or zooming is a uniform
-/// linear zoom of the fixed page, so responsive content is never laid out again. The page is drawn at a capped render
-/// scale with `pageZoom` and magnification compensating, so zooming never grows the web view's frame or backing store
-/// to the whole layout times the presentation scale.
+/// The Mini lays its own copy of the page out at a fixed CSS layout box captured from the source page (expanded in
+/// width when the picked element is wider than that viewport), isolates the element in place and clips the card to
+/// its box. The card keeps the element's aspect ratio and the element always fills its room: resizing or zooming is
+/// a uniform linear zoom of the fixed page, so responsive content is never laid out again. The page is drawn at a
+/// capped render scale with `pageZoom` and magnification compensating, so zooming never grows the web view's frame or
+/// backing store to the whole layout times the presentation scale.
 struct MiniSection: Equatable {
     /// How to find the element in the page.
     var selector: String
     /// Its size when it was picked (or last measured), in CSS pixels: the window opens to it, and a page that hasn't
     /// answered yet is scaled from it.
     var size: CGSize
-    /// The source page's layout viewport when the element was picked, in CSS pixels. The Mini lays its own copy of
-    /// the page out at this size so responsive content keeps the shape it had where it was picked.
+    /// The source page's layout viewport when the element was picked, including any scrollbar gutter, in CSS pixels.
+    /// The Mini lays its own copy of the page out at this size so responsive content keeps the shape it had where it
+    /// was picked.
     var viewport: CGSize?
-    /// The source page's scrollbar gutters when it was picked, in CSS pixels. Isolation reserves the same gutter
-    /// without showing the bar, so hiding it does not widen the layout and reflow the page.
+    /// The source page's scrollbar gutters when it was picked, in layout CSS pixels. When present, isolation reserves
+    /// the same gutter without showing the bar so hiding it does not widen the layout and reflow the page; when nil,
+    /// there is no gutter to reserve and the document scrollbars are hidden without taking space.
     var gutters: CGSize? = nil
 
     /// The fixed CSS layout box the Mini's copy of the page is always laid out at, whatever the window's size. It is
-    /// the captured source viewport, expanded only as far as needed to paint the whole picked element inside the web
-    /// view's frame. Expanding width is avoided for ordinary elements narrower than the source viewport, keeping the
-    /// responsive layout intact.
+    /// the captured source viewport, expanded only in width when the picked element is wider, so responsive content
+    /// keeps the source height even for a tall element or a `vh` block. Expanding width is avoided for ordinary
+    /// elements narrower than the source viewport, keeping the responsive layout intact.
     var layoutViewport: CGSize { Self.layoutViewport(for: size, viewport: viewport) }
 
     static func layoutViewport(for size: CGSize, viewport: CGSize?) -> CGSize {
         guard let viewport else {
-            return CGSize(width: max(size.width, 1024), height: max(size.height, 768))
+            return CGSize(width: max(size.width, 1024), height: 768)
         }
-        return CGSize(width: max(viewport.width, size.width), height: max(viewport.height, size.height))
+        return CGSize(width: max(viewport.width, size.width), height: viewport.height)
     }
 
     /// The range ⌘+ and ⌘− step through, so a section and the zoom buttons agree on what's reasonable.
@@ -287,7 +289,8 @@ struct MiniSection: Equatable {
           var styleId = 'zigzag-section-isolation';
           var capturedGutters = \(gutters.map { "[\($0.width), \($0.height)]" } ?? "null");
           var target = null, style = null, mutation = null, started = false, stopped = false, applying = false;
-          var gutterX = 0, gutterY = 0, gutterMeasured = false;
+          var gutterX = capturedGutters ? Math.max(0, Math.round(capturedGutters[0])) : 0;
+          var gutterY = capturedGutters ? Math.max(0, Math.round(capturedGutters[1])) : 0;
           var scrollerCache = { y: undefined, x: undefined };
           var clearScrollerCache = function () { scrollerCache.y = undefined; scrollerCache.x = undefined; };
           var touchLast = null;
@@ -399,37 +402,14 @@ struct MiniSection: Equatable {
             }
             return null;
           };
-          var measureGutter = function () {
-            if (gutterMeasured) { return; }
-            var root = document.documentElement;
-            if (!root) { return; }
-            if (capturedGutters) {
-              gutterX = Math.max(0, Math.round(capturedGutters[0]));
-              gutterY = Math.max(0, Math.round(capturedGutters[1]));
-            } else {
-              // `innerWidth` is the visual viewport once the Mini magnifies the page, so measure the layout viewport
-              // in CSS pixels with viewport units. Only a plausible scrollbar width counts, never a transient
-              // difference the size of the viewport.
-              var probe = document.createElement('div');
-              probe.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;visibility:hidden;pointer-events:none;';
-              root.appendChild(probe);
-              var box = probe.getBoundingClientRect();
-              var layoutWidth = box.width, layoutHeight = box.height;
-              if (probe.parentNode) { probe.parentNode.removeChild(probe); }
-              var measuredX = Math.round(layoutWidth - root.clientWidth);
-              var measuredY = Math.round(layoutHeight - root.clientHeight);
-              gutterX = measuredX > 0 && measuredX <= 64 ? measuredX : 0;
-              gutterY = measuredY > 0 && measuredY <= 64 ? measuredY : 0;
-            }
-            gutterMeasured = true;
-          };
           var css = function () {
             var lines = [
               'html, body { visibility: hidden !important; background: transparent !important; background-color: transparent !important; background-image: none !important; }'
             ];
             if (gutterX > 0 || gutterY > 0) {
-              // Keep the source page's scrollbar gutter without showing or using its bar, so hiding the scrollbar
-              // does not give the layout wider content and reflow it.
+              // Keep the picker-captured scrollbar gutter without showing or using its bar, so hiding the scrollbar
+              // does not give the layout wider content and reflow it. The widths are source layout CSS pixels, not
+              // re-measured here after a Mini render scale or magnification has been applied.
               var overflow = '';
               if (gutterX > 0) { overflow += ' overflow-y: scroll !important;'; }
               if (gutterY > 0) { overflow += ' overflow-x: scroll !important;'; }
@@ -438,6 +418,7 @@ struct MiniSection: Equatable {
               lines.push('html::-webkit-scrollbar { width: ' + gutterX + 'px !important; height: ' + gutterY + 'px !important; background: transparent !important; }');
               lines.push('html::-webkit-scrollbar-track, html::-webkit-scrollbar-thumb, html::-webkit-scrollbar-corner { background: transparent !important; }');
             } else {
+              // No captured gutter: hide the document scrollbars without reserving any space.
               lines.push('html, body { overscroll-behavior: none !important; scrollbar-width: none !important; }');
               lines.push('html::-webkit-scrollbar, body::-webkit-scrollbar { display: none !important; }');
             }
@@ -457,7 +438,6 @@ struct MiniSection: Equatable {
           };
           var apply = function () {
             if (stopped) { return; }
-            measureGutter();
             var found = document.querySelector(selector);
             target = found;
             silenceOutside();
