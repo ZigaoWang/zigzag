@@ -29,7 +29,8 @@ struct EdgeNewTabTests {
             manager.invalidate()
             Library.shared.restore(before)
         }
-        EdgeSidebar.shared.show(on: screen ?? visible, for: controller)
+        let shown = screen ?? visible
+        EdgeSidebar.shared.show(on: .init(frame: shown, visibleFrame: shown), for: controller)
         let panel = try #require(NSApp.windows.first { $0.contentView is EdgeSidebarHost })
         let host = try #require(panel.contentView as? EdgeSidebarHost)
         try body(controller, manager, tab, panel, host)

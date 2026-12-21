@@ -5,6 +5,40 @@ import Testing
 /// Settings' layout when its page changes size inside an animation, as it does when Borderless page is switched.
 @MainActor
 struct SettingsLayoutTests {
+    /// The Space-only setting sits under the edge-sidebar switch and is only available while that is on.
+    @Test func theEdgeSidebarScopeSettingFollowsTheEdgeSidebarSwitch() throws {
+        let savedOn = UserDefaults.standard.object(forKey: EdgeSidebar.defaultsKey)
+        let savedScope = UserDefaults.standard.object(forKey: EdgeSidebar.onlyOnItsSpaceKey)
+        defer {
+            EdgeSidebar.shared.setOn(savedOn as? Bool ?? false)
+            EdgeSidebar.shared.setOnlyOnItsSpace(savedScope as? Bool ?? false)
+        }
+        EdgeSidebar.shared.setOn(false)
+        EdgeSidebar.shared.setOnlyOnItsSpace(false)
+
+        let settings = SettingsView(pane: .appearance)
+        let edgeToggle = settings.debugEdgeSidebarToggle
+        let scopeToggle = settings.debugEdgeSidebarOnlyOnItsSpaceToggle
+        let row = try #require(settings.debugEdgeSidebarOnlyOnItsSpaceRow)
+        #expect(row.debugTitle == "Show the screen-edge sidebar only on its window’s Space")
+        #expect(row.isHidden)
+        #expect(!scopeToggle.isOn)
+
+        edgeToggle.isOn = true
+        edgeToggle.onChange?(true)
+        #expect(EdgeSidebar.isOn)
+        #expect(!row.isHidden)
+        scopeToggle.isOn = true
+        scopeToggle.onChange?(true)
+        #expect(EdgeSidebar.isOnlyOnItsSpace)
+        #expect(scopeToggle.isOn)
+
+        edgeToggle.isOn = false
+        edgeToggle.onChange?(false)
+        #expect(row.isHidden)
+        #expect(EdgeSidebar.isOnlyOnItsSpace)
+    }
+
     /// Inside an animation a view still answers with the frame it had, so a layout that reads its views back is laid
     /// out for the last size. The sections and the pane are laid out for the size the page was just given.
     @Test func fitsThePageItIsGivenInsideAnAnimation() async throws {
