@@ -170,7 +170,8 @@ private final class PickerMessageRecorder: NSObject, WKScriptMessageHandler {
         #expect(viewport == imported)
         let opening = MiniSection.opening(for: huge)
         let render = MiniSection.renderScale(for: huge, layout: viewport, presentationScale: opening.scale)
-        #expect(abs(render - opening.scale * (huge.height / viewport.height)) < 0.0001)
+        let rawRender = opening.scale * (huge.height / viewport.height)
+        #expect(render >= rawRender - 0.0001 && render - rawRender < 1 / viewport.width + 0.0001)
         let frame = MiniSection.renderedFrameSize(layout: viewport, renderScale: render)
         #expect(abs(frame.height - 720) < 1)
         #expect(abs(frame.width - frame.height * viewport.width / viewport.height) < 1)
@@ -247,7 +248,8 @@ private final class PickerMessageRecorder: NSObject, WKScriptMessageHandler {
         let scale = MiniSection.openingScale(for: element)
         #expect(scale < 0.1)
         let render = MiniSection.renderScale(for: element, layout: layoutSize, presentationScale: scale)
-        #expect(abs(render - scale * (element.height / layoutSize.height)) < 0.0001)
+        let rawRender = scale * (element.height / layoutSize.height)
+        #expect(render >= rawRender - 0.0001 && render - rawRender < 1 / layoutSize.width + 0.0001)
         let frame = MiniSection.renderedFrameSize(layout: layoutSize, renderScale: render)
         #expect(abs(frame.height - 720) < 0.5)
         #expect(abs(frame.width - frame.height * layoutSize.width / layoutSize.height) < 1)
@@ -335,6 +337,43 @@ private final class PickerMessageRecorder: NSObject, WKScriptMessageHandler {
         #expect(card.sectionLayoutSize == CGSize(width: 800, height: 600))
         #expect(card.debugSectionHolderInClip)
         #expect(!card.debugSectionClipHidden)
+    }
+
+    /// At every render scale the web view frame is whole points wide and `pageZoom` is frame ÷ layout width, so
+    /// WebKit lays the page out at exactly the captured width instead of flooring a fractional frame.
+    @Test func everyRenderScaleKeepsTheExactLayoutWidth() async throws {
+        let layout = CGSize(width: 1263, height: 711)
+        let element = CGSize(width: 600, height: 400)
+        let page = try await loadedPage("<!doctype html><html><body style=\"margin:0\"><div id=\"picked\" style=\"width:600px;height:400px\"></div></body></html>",
+                                        size: layout)
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1400, height: 900), styleMask: [.borderless],
+                              backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        window.contentView?.addSubview(page)
+        _ = try await page.runOwnScript(MiniSection.isolateScript(for: "#picked", gutters: nil))
+        defer { _ = page.runOwnScript(MiniSection.stopGuardScript) }
+        var misses: [String] = []
+        for step in 0...26 {
+            let scale = 0.2 + CGFloat(step) * 0.05
+            let render = MiniSection.renderScale(for: element, layout: layout, presentationScale: scale)
+            let frame = MiniSection.renderedFrameSize(layout: layout, renderScale: render)
+            #expect(frame.width == frame.width.rounded() && frame.height == frame.height.rounded())
+            #expect(abs(frame.width / render - layout.width) < 0.001)
+            page.frame = NSRect(origin: .zero, size: frame)
+            page.pageZoom = render
+            page.magnification = scale / render
+            var width: Double?
+            for _ in 0..<50 {
+                width = try await page.evaluateJavaScript("document.documentElement.clientWidth") as? Double
+                if width == Double(layout.width) { break }
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            if width != Double(layout.width) {
+                misses.append("scale \(scale): clientWidth \(String(describing: width)), frame \(frame), pageZoom \(render)")
+            }
+        }
+        #expect(misses.isEmpty, "\(misses)")
     }
 
     /// Without a captured source viewport, a section lays its page out at a fixed desktop box, expanding only its

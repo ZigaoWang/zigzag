@@ -1012,9 +1012,8 @@ struct MiniFromPageTests {
                 }, "direct width change \(window.frame.size) was not aspect locked at \(directScale)")
                 expectCardKeepsAspect(mini, of: size)
                 expectSectionFillsRoom(mini)
-                // WebKit floors a fractional point frame, so allow one CSS pixel of layout width.
                 #expect(try await waitUntil {
-                    abs(((try await webView.evaluateJavaScript("document.documentElement.clientWidth") as? Double) ?? 0) - Double(viewport.width)) <= 1
+                    (try await webView.evaluateJavaScript("document.documentElement.clientWidth") as? Double) == Double(viewport.width)
                 }, "layout width after direct resize, pageZoom \(webView.pageZoom), frame \(webView.frame)")
                 // Grabbing a corner scales the element uniformly, locking the window to the element's aspect ratio;
                 // the fixed CSS layout never reflows.
@@ -1029,7 +1028,7 @@ struct MiniFromPageTests {
                 expectCardKeepsAspect(mini, of: size)
                 expectSectionFillsRoom(mini)
                 #expect(try await waitUntil {
-                    abs(((try await webView.evaluateJavaScript("document.documentElement.clientWidth") as? Double) ?? 0) - Double(viewport.width)) <= 1
+                    (try await webView.evaluateJavaScript("document.documentElement.clientWidth") as? Double) == Double(viewport.width)
                 }, "layout width after corner resize, pageZoom \(webView.pageZoom), frame \(webView.frame)")
                 let columnsAfter = try await webView.evaluateJavaScript("""
                 (() => {
@@ -1271,7 +1270,7 @@ struct MiniFromPageTests {
                 #expect(abs(webView.pageZoom - crop.renderScale) < 0.002)
                 #expect(abs(webView.magnification - crop.scale / crop.renderScale) < 0.002)
                 #expect(try await waitUntil {
-                    abs(((try await webView.evaluateJavaScript("document.documentElement.clientWidth") as? Double) ?? 0) - Double(viewport.width)) <= 1
+                    (try await webView.evaluateJavaScript("document.documentElement.clientWidth") as? Double) == Double(viewport.width)
                 }, "initial tall layout width, frame \(webView.frame), pageZoom \(webView.pageZoom), magnification \(webView.magnification)")
                 let layoutBefore = try await webView.evaluateJavaScript("""
                 (() => { const s = document.getElementById('section'); return [s.offsetWidth, s.offsetHeight]; })()
@@ -1291,10 +1290,8 @@ struct MiniFromPageTests {
                 #expect(try await waitUntil { abs((card.sectionCrop?.scale ?? 0) - expectedZoomScale) < 0.02 })
                 #expect(window.frame.width <= screenWidth + 1)
                 #expect(window.frame.height <= screenHeight + 1)
-                // WebKit floors a fractional point frame (e.g. 230.4pt at 0.288), so allow up to one point converted
-                // back to CSS pixels.
                 #expect(try await waitUntil {
-                    abs(((try await webView.evaluateJavaScript("document.documentElement.clientWidth") as? Double) ?? 0) - Double(viewport.width)) <= 1 / expectedZoomScale + 1
+                    (try await webView.evaluateJavaScript("document.documentElement.clientWidth") as? Double) == Double(viewport.width)
                 })
                 let zoomed = try #require(expectSectionFillsRoom(mini))
                 expectCardKeepsAspect(mini, of: size)
@@ -1326,7 +1323,7 @@ struct MiniFromPageTests {
                     expectCardKeepsAspect(mini, of: size)
                     #expect(abs(scaled.element.width * scaled.scale - card.bounds.width) < 0.8)
                     #expect(try await waitUntil {
-                        abs(((try await webView.evaluateJavaScript("document.documentElement.clientWidth") as? Double) ?? 0) - Double(viewport.width)) <= 1 / expectedScale + 1
+                        (try await webView.evaluateJavaScript("document.documentElement.clientWidth") as? Double) == Double(viewport.width)
                     }, "layout width after tall corner resize, pageZoom \(webView.pageZoom)")
                     let layoutAfter = try await webView.evaluateJavaScript("""
                     (() => { const s = document.getElementById('section'); return [s.offsetWidth, s.offsetHeight]; })()
