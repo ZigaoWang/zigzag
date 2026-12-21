@@ -6,6 +6,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 ## [Unreleased]
 
 ### Fixed
+- With Sidebar from the screen edge on, its panel now stays on the macOS Space of the browser window it mirrors, including Spaces managed by a tiling manager. On another Space the screen edge brings out nothing, and switching Spaces closes the panel.
 - With Sidebar from the screen edge on, resting on a pinned tab that isn't open now brings out its card beside the sidebar, as a sleeping tab's does, without loading the page. Click the card to load the page there; Open in Zigzag opens the pinned tab in the browser. Closing it leaves your tabs as they were. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#1014](https://github.com/ZigaoWang/zigzag/issues/1014))
 - In full screen, Esc no longer leaves full screen when the page uses it, like closing a preview pane on Reddit. The page's answer could arrive after the key was released, and the browser took that as a plain Esc. ([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))
 - With Sidebar from the screen edge on, a page out beside the sidebar can no longer bring Zigzag and the browser window forward on its own, for example when its video asks to return or it asks to confirm leaving. Only a click or a chosen action does. ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))

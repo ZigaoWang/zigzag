@@ -170,14 +170,15 @@ struct EdgeNewTabTests {
     }
 
     /// The bar is in the panel's window: over full-screen apps and on the Space you're on, as the panel is.
-    @Test func theBarIsOverFullScreenAppsWithThePanel() throws {
+    @Test func theBarIsOverFullScreenAppsOnThePanelsSpace() throws {
         try panelWithTab { _, _, _, panel, _ in
             EdgeSidebar.shared.showNewTabBar()
             let bar = try #require(EdgeSidebar.shared.newTabBar)
             #expect(bar.panelView.window === panel)
             #expect(panel.level.rawValue >= NSWindow.Level.statusBar.rawValue)
             #expect(panel.collectionBehavior.contains(.fullScreenAuxiliary))
-            #expect(panel.collectionBehavior.contains(.canJoinAllSpaces))
+            #expect(panel.collectionBehavior.contains(.moveToActiveSpace))
+            #expect(!panel.collectionBehavior.contains(.canJoinAllSpaces))
         }
     }
 

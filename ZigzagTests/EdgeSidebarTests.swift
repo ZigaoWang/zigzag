@@ -76,16 +76,35 @@ struct EdgeSidebarTests {
     }
 
     @Test func itComesOutOnlyOverAnotherAppWithNoButtonDown() {
-        #expect(EdgeSidebarLayout.canShow(front: .anotherApp, buttonsPressed: false))
-        #expect(!EdgeSidebarLayout.canShow(front: .zigzag, buttonsPressed: false))
+        #expect(EdgeSidebarLayout.canShow(front: .anotherApp, buttonsPressed: false, targetIsOnActiveScreen: true))
+        #expect(!EdgeSidebarLayout.canShow(front: .zigzag, buttonsPressed: false, targetIsOnActiveScreen: true))
         // A drag or a window's edge being pulled.
-        #expect(!EdgeSidebarLayout.canShow(front: .anotherApp, buttonsPressed: true))
+        #expect(!EdgeSidebarLayout.canShow(front: .anotherApp, buttonsPressed: true, targetIsOnActiveScreen: true))
+    }
+
+    /// The edge sidebar belongs to its browser window's macOS Space and display. A browser on another Space, hidden,
+    /// or parked on a tiling manager's other workspace cannot open it here.
+    @Test func itDoesNotComeOutForABrowserOutsideTheActiveScreen() {
+        #expect(!EdgeSidebarLayout.canShow(front: .anotherApp, buttonsPressed: false, targetIsOnActiveScreen: false))
+        #expect(!EdgeSidebarLayout.canShow(front: .miniOrInstalledApp, buttonsPressed: false, targetIsOnActiveScreen: false))
+        #expect(EdgeSidebarLayout.canShow(front: .anotherApp, buttonsPressed: false, targetIsOnActiveScreen: true))
+        #expect(EdgeSidebarLayout.isOnActiveScreen(windowIsVisible: true, windowIsOnActiveSpace: true,
+                                                   windowScreen: screen, screen: screen))
+        #expect(!EdgeSidebarLayout.isOnActiveScreen(windowIsVisible: false, windowIsOnActiveSpace: true,
+                                                    windowScreen: screen, screen: screen))
+        #expect(!EdgeSidebarLayout.isOnActiveScreen(windowIsVisible: true, windowIsOnActiveSpace: false,
+                                                    windowScreen: screen, screen: screen))
+        #expect(!EdgeSidebarLayout.isOnActiveScreen(windowIsVisible: true, windowIsOnActiveSpace: true,
+                                                    windowScreen: nil, screen: screen))
+        #expect(!EdgeSidebarLayout.isOnActiveScreen(windowIsVisible: true, windowIsOnActiveSpace: true,
+                                                    windowScreen: NSRect(x: 1440, y: -900, width: 1440, height: 900),
+                                                    screen: screen))
     }
 
     /// A Mini or an installed app in front has no sidebar of its own, so the edge works over it as over another app (#613).
     @Test func itComesOutOverAMiniOrAnInstalledApp() {
-        #expect(EdgeSidebarLayout.canShow(front: .miniOrInstalledApp, buttonsPressed: false))
-        #expect(!EdgeSidebarLayout.canShow(front: .miniOrInstalledApp, buttonsPressed: true))
+        #expect(EdgeSidebarLayout.canShow(front: .miniOrInstalledApp, buttonsPressed: false, targetIsOnActiveScreen: true))
+        #expect(!EdgeSidebarLayout.canShow(front: .miniOrInstalledApp, buttonsPressed: true, targetIsOnActiveScreen: true))
         // Another app in front, whatever window of Zigzag's was last key.
         #expect(EdgeSidebar.front(appIsActive: false, window: nil) == .anotherApp)
         // Zigzag in front on a window that is neither, like a browser window, keeps the edge still.
@@ -102,6 +121,15 @@ struct EdgeSidebarTests {
         #expect(EdgeSidebarLayout.frame(in: visible, width: 4000, onRight: true) == visible)
         #expect(EdgeSidebarLayout.keeps(at: NSPoint(x: 250, y: 400), panel: left))
         #expect(!EdgeSidebarLayout.keeps(at: NSPoint(x: 300, y: 400), panel: left))
+    }
+
+    @Test func theEdgePanelIsOnlyOnTheBrowsersSpace() {
+        let behavior = EdgeSidebar.panelBehavior
+        #expect(behavior.contains(.moveToActiveSpace))
+        #expect(behavior.contains(.fullScreenAuxiliary))
+        #expect(behavior.contains(.ignoresCycle))
+        #expect(!behavior.contains(.canJoinAllSpaces))
+        #expect(!behavior.contains(.stationary))
     }
 
     @Test func theSwitchIsOffUntilTurnedOn() {

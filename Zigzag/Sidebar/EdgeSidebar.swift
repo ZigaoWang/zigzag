@@ -132,9 +132,18 @@ enum EdgeSidebarLayout {
         case zigzag
     }
 
-    /// Only over another app, a Mini or an installed app, with no mouse button down.
-    static func canShow(front: Front, buttonsPressed: Bool) -> Bool {
-        front != .zigzag && !buttonsPressed
+    /// Only over another app, a Mini or an installed app, with its browser window on the active macOS Space and the
+    /// display whose edge it is, and no mouse button down. A tiling window manager can park another workspace's windows
+    /// on an off-screen display that AppKit still reports as active, so the Space check alone is not enough.
+    static func canShow(front: Front, buttonsPressed: Bool, targetIsOnActiveScreen: Bool) -> Bool {
+        front != .zigzag && !buttonsPressed && targetIsOnActiveScreen
+    }
+
+    /// Whether a browser window can supply the sidebar on this display: visible, on the active macOS Space, and on
+    /// that display.
+    static func isOnActiveScreen(windowIsVisible: Bool, windowIsOnActiveSpace: Bool, windowScreen: NSRect?,
+                                 screen: NSRect) -> Bool {
+        windowIsVisible && windowIsOnActiveSpace && windowScreen == screen
     }
 
     /// How long an activation change settles before it may put the panel away.
@@ -147,6 +156,8 @@ final class EdgeSidebar {
     static let shared = EdgeSidebar()
 
     static let defaultsKey = "EdgeSidebar"
+    /// A panel on the Space where it opens, beside full-screen windows there, never on every Space or in ⌘`.
+    static let panelBehavior: NSWindow.CollectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary, .ignoresCycle]
 
     #if DEBUG
     /// The debug bridge keeps the panel out with the pointer elsewhere.
@@ -219,6 +230,8 @@ final class EdgeSidebar {
     private var shownOnRight = false
     /// The visible frame the panel is on, and the panel's frame without a menu's room.
     private var shownVisible: NSRect = .zero
+    /// The display the panel is on, to check that the target window stays there while the panel shows.
+    private var shownScreen: NSScreen?
     private var cardPanelFrame: NSRect = .zero
     private var monitor: Any?
     private var observers: [NSObjectProtocol] = []
@@ -330,6 +343,13 @@ final class EdgeSidebar {
 
     private var front: EdgeSidebarLayout.Front {
         Self.front(appIsActive: NSApp.isActive, window: NSApp.keyWindow ?? NSApp.mainWindow)
+    }
+
+    /// Whether the target browser window is still visible on this macOS Space and display.
+    private static func targetIsOnActiveScreen(_ target: BrowserWindowController, screen: NSScreen) -> Bool {
+        guard let window = target.window else { return false }
+        return EdgeSidebarLayout.isOnActiveScreen(windowIsVisible: window.isVisible, windowIsOnActiveSpace: window.isOnActiveSpace,
+                                                  windowScreen: window.screen?.frame, screen: screen.frame)
     }
 
     /// Reads the pointer while a Mini or an installed app is in front, whose moves the global monitor never sees.
@@ -468,14 +488,24 @@ final class EdgeSidebar {
     private func dwelled() {
         dwellTimer = nil
         guard !isShowing, let target, atEdge(target: target),
-              EdgeSidebarLayout.canShow(front: front, buttonsPressed: NSEvent.pressedMouseButtons != 0),
-              let screen = NSScreen.screens.first(where: { NSMouseInRect(pointer, $0.frame, false) })
+              let screen = NSScreen.screens.first(where: { NSMouseInRect(pointer, $0.frame, false) }),
+              EdgeSidebarLayout.canShow(front: front, buttonsPressed: NSEvent.pressedMouseButtons != 0,
+                                        targetIsOnActiveScreen: Self.targetIsOnActiveScreen(target, screen: screen))
         else { return }
         show(on: screen.visibleFrame, for: target)
     }
 
     private func follow() {
         guard isShowing, let panel else { return }
+        var debugHoldsOpen = false
+        #if DEBUG
+        debugHoldsOpen = Self.debugHoldsOpen
+        #endif
+        if let shownScreen, !debugHoldsOpen,
+           target.map({ Self.targetIsOnActiveScreen($0, screen: shownScreen) }) != true {
+            hide(animated: false)
+            return
+        }
         let now = ProcessInfo.processInfo.systemUptime
         // A pressed button, a menu from the panel or a sheet keeps it out.
         var held = NSEvent.pressedMouseButtons != 0 || MenuPanel.current != nil
@@ -888,6 +918,7 @@ final class EdgeSidebar {
         generation += 1
         cardPanelFrame = EdgeSidebarLayout.frame(in: visible, width: host.cardWidth + host.inset, onRight: onRight)
         shownVisible = visible
+        shownScreen = NSScreen.screens.first { $0.visibleFrame == visible }
         panel.setFrame(cardPanelFrame, display: true)
         host.placeCard()
         if !isShowing {
@@ -927,6 +958,7 @@ final class EdgeSidebar {
         closePreview(animated: false, panelStays: false)
         guard isShowing, let panel else { return }
         isShowing = false
+        shownScreen = nil
         // The bar is the panel's while it's out: it goes with it, never left open behind (#560).
         newTabBar?.dismiss(restoringFocus: false)
         barRoom = false
@@ -1082,9 +1114,9 @@ final class EdgeSidebar {
 
     private func makePanel() -> EdgeSidebarPanel {
         let panel = EdgeSidebarPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        // Over other apps and full-screen apps, on every Space, out of Stage Manager and ⌘`.
+        // Over other apps and full-screen apps on this Space, out of ⌘`.
         panel.level = .statusBar
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+        panel.collectionBehavior = Self.panelBehavior
         panel.setSeeThrough(shadow: false)
         panel.hidesOnDeactivate = false
         panel.isMovable = false
