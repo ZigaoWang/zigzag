@@ -1,5 +1,15 @@
 # Sidebar folded to icons
 
+The sidebar is in one of three forms, each window its own, and the window always shows which:
+- **Open:** the whole sidebar, docked along the window's edge.
+- **Folded:** its column of icons, docked: the traffic lights one above the other, the toggle, Back, Forward and
+  Reload, then the tiles, the space you're in and Downloads at the foot. The pointer on it widens it over
+  the page while it's there: the same column, every item where it was, with its name. That's not a form.
+- **Hidden:** nothing docked. The window's edge brings the same floating sidebar out over the page.
+From the hidden sidebar's edge the floating sidebar is the open sidebar's own view on its floating card: a frame's
+inset in from the window's edges, rounded, on glass, with its shadow. The folded column widened stands on the
+window's own ground, as the column does, from the window's edge and its whole height (owner decision, #1010).
+
 The sidebar's narrowest width (#737): dragged narrower than its narrowest, the sidebar folds to a column of icons; further
 in, it hides. No setting: it's the sidebar's width. Folded, the sidebar is shown, docked, only narrow: whatever asks
 whether the sidebar is there gets yes; what needs the whole sidebar (its address, the space's name, the video's dock,
@@ -19,19 +29,20 @@ the update card, the tab numbers) treats the column as without it.
   Test: SidebarIconsTests.aDragNarrowerFoldsThenHidesAndBackOutComesBack
   Test: SidebarIconsTests.aDragFollowsThePointerThroughEveryWidth
   Test: SidebarIconsTests.aDragStartedWhileTheColumnStillSlidesWorks
-- The edge is one strip the window's height, the same width and cursor whole or folded, left or right, with the bar
-  above the page or without: a press anywhere on it drags the edge, under the title bar too, beside the folded
-  column's stacked lights included, and never moves the window; no tile, card or name takes it there (a peeking row
-  out over it is the row's). The rest of the title bar still moves and zooms the window.
+- The edge is one strip the window's height, folded the column's under the bar, the same width and cursor whole or
+  folded, left or right, with the bar above the page or without: a press anywhere on it drags the edge, under the
+  title bar too, and never moves the window; no tile, card or name takes it there. The rest of the title bar still
+  moves and zooms the window.
   Test: SidebarIconsTests.theEdgeIsOneFullHeightStripWholeOrFolded
   Test: SidebarIconsTests.theEdgeUnderTheTitleBarDragsTheEdgeNotTheWindow
 - Double-click the column's edge → the whole sidebar again at its usual width, as a double-click on the whole sidebar's
   edge puts it back to that width. Under the title bar, a double-click zooms the window as there.
   Test: SidebarIconsTests.doubleClickingTheColumnsEdgeShowsTheWholeSidebar
-- View › Fold Sidebar to Icons → folds it, as the drag does; while folded it reads Show Full Sidebar and brings back
-  the whole sidebar at its width. Only while the sidebar shows; no key of its own.
-  Test: SidebarIconsTests.theViewMenuFoldsAndShowsTheWholeSidebar
-- ⌃S, View › Hide Sidebar and the toggle → hide the sidebar, whole or folded; again → it comes back as it was left: the
+- View › Sidebar › Open, Folded and Hidden → that form, as the drag gives it, the one the window is in checked (#1010).
+  The toggle's right-click or hold, in the sidebar, the bar above the page or a split pane's strip, lists the same three
+  under the same names, checked the same. No key of their own.
+  Test: SidebarIconsTests.theViewMenuAndTheTogglesMenuListTheThreeForms
+- ⌃S, View › Hide Sidebar and the docked toggle → hide the sidebar, whole or folded; again → it comes back as it was left: the
   column if it was folded, the whole sidebar at its width if not. The menu item reads Hide Sidebar while either shows.
   Test: SidebarIconsTests.controlSHidesAndBringsItBackAsItWas
 - Folded or not is each window's own, kept with it as its width and hidden are, and comes back with the window. A new
@@ -76,8 +87,11 @@ the update card, the tab numbers) treats the column as without it.
 - Full screen → nothing keeps room for the lights, which come down with the menu bar; the column starts with the
   toggle.
   No test yet.
-- No address shows in the column. ⌘L → the address opens in the command bar on the window, as with the sidebar hidden.
-  No test yet.
+- No address shows in the column at rest. ⌘L there → the address opens in the command bar on the window, as with
+  the sidebar hidden. Widened, the column has the address: a click on it or ⌘L edits it where it is, the command
+  bar opening over that address as it does over a split's, and the column stays widened while that bar is up
+  (owner decision, #1010).
+  Test: SidebarIconsTests.widenedTheAddressIsEditedInPlace
 
 ## Tiles
 - In the docked sidebar's order: the favorites (and Pinned tabs as tiles, under their line), a hairline, the pinned
@@ -95,7 +109,7 @@ the update card, the tab numbers) treats the column as without it.
 - A page playing sound → the speaker badge on its icon; Developer Mode → its chip, as on a row.
   No test yet.
 - A folder or a group of tabs → one tile with its icon. A click opens or shuts it, as its row; open, its pages follow
-  as tiles. Resting on a shut folder brings out its panel (#671) beside the column, as from its row.
+  as tiles. Resting on a shut folder brings the whole sidebar out over the column, then its row's rest its panel (#671).
   No test yet.
 - A split or tile group → one tall tile, a square per page stacked in the group's order with a hairline between, on
   one fill. Click a part → that page. The part you're on has the hover wash under it inside the selected card.
@@ -105,61 +119,123 @@ the update card, the tab numbers) treats the column as without it.
   Test: FavoriteGroupTileTests.foldedASplitsTileStacksASquarePerPage
 - Click a tile → that page, as its row; middle-click → closes or unloads it, as its row.
   Test: SidebarIconsTests.aMiddleClickOnATabsTileClosesIt
-- No ×, ⌘ number or chevron shows on a tile: its peeking row has them.
+- No ×, ⌘ number or chevron shows on a tile: its row in the whole sidebar out over the column has them.
   Test: SidebarIconsTests.tilesAreSquareInOneColumnAndASplitStacksItsPages
 
-## Peeking rows, labels and hover cards
-- The pointer onto a tile with a row (a tab, a pinned page, a split, a folder or group) → that row peeks out over the
-  page beside the column, where its labels go: the sidebar's own row as the full sidebar draws it, as wide as the
-  sidebar is when shown whole, the row's height, fill, title, × and marks (a split's or group's parts, each title cut
-  and faded as there, a × per page), on the panel material with its shadow, there at once with no motion; level
-  with the tile's first icon (a split's or group's tile stacks its pages, and its row leads with the first). The
-  column and the row are one place: on the row it stays, over the gap and the column's edge and the page too, and
-  its × is in reach; only the column says which tile peeks, so going up or down along the row
-  keeps it. It follows the pointer from tile to tile down the column as a menu's highlight does, and goes once the
-  pointer has been off the column and the row a moment (`SidebarView.peekGrace`, 0.18 s), staying if it comes back.
-  Off the row, the column's edge takes the pointer.
-  Test: SidebarIconsTests.pointingAtATileBringsItsRowOutFromIt
-  Test: SidebarIconsShots.peekShots
-  Test: SidebarIconsTests.thePointerGoesFromTheTileAlongItsRowToItsClose
-  Test: SidebarIconsTests.theEdgeTakesThePointerOffTheRow
-- Not over a panel out over the page (Downloads, Site Controls, the command bar and the like): no row peeks over it,
-  only what's really under the pointer, the column or the row, peeks. A tile with keyboard focus peeks its row too.
-  The row out over the page is not read again by VoiceOver: the tile is.
+## Widened (#1010)
+- The pointer on the column, anywhere but its edge → the column widens over the page to the sidebar's width at
+  once, with no wait and whatever the pointer's speed (owner decision, #1010). One step: no card or row comes
+  first. It takes 0.18 s out and 0.16 s back, on the drawer's curve (`Tokens.Motion.columnWiden`, `columnTuck`).
+  Test: SidebarIconsTests.thePointerOnTheColumnWidensItAtOnce
+  Test: SidebarIconsTests.theEdgeTakesThePointerAndBringsNothingOut
+- Nothing moves (owner decision, #1010). Widened, it is the column with names: the same items in the same order,
+  each icon exactly where its tile had it, its title beside it where a row's title starts. A row is as tall as a
+  tile and the hairlines stay where they are. A favorite is a row in the column's order, not the grid. No space
+  name or other row comes in among them. The lights, the toggle, Back, Forward and Reload, the space key and
+  Downloads stay where the column has them. The
+  pointer is on the same item as before, now with its name. The list is scrolled where it was.
+  Test: SidebarIconsTests.wideningMovesNothing
+  Test: SidebarIconsTests.theColumnComesBackScrolledWhereItWas
+  Test: SidebarIconsShots.stateShots
+  Test: SidebarIconsShots.settingShots
+- A split or tile group widened → one row on one fill with a line a page, in the group's order, a hairline between
+  from the row's inset to its end, growing and shrinking with the edge as the fills do: each page's icon where the column has it and its own title beside it, in the row's font and ink,
+  never one name for the lot. The pointer on a page's line → that page's own × at the row's end, where a row has
+  its ×; a click on a line goes to that page (owner decision, #1010).
+  Test: SidebarIconsTests.aWidenedSplitHasALineAPage
+- The lights, the toggle, Back, Forward and Reload stay exactly where the column has them, one above the other
+  (owner decision, #1010): widening moves nothing at all. The open sidebar's own address comes in beside the
+  lights, at its usual height, level with the first light, from the column's edge to the card's inset, showing the
+  page and working as there (a click edits it, Site Controls and the rest).
+  Test: SidebarIconsTests.wideningMovesNothing
+- The toggle, Back, Forward and Reload are each a row, as every other item is (owner decision, #1010): the button
+  where the column has it, the whole row pressing it, with a row's hover fill and shape. Back, Forward and Reload
+  have their names beside them where a tab's title starts, in the row's font and the quiet ink the New Tab row
+  has: commands are quieter than pages. Reload says Reload while the page loads too; only its icon changes, as in
+  the open sidebar. The toggle has no name. A row's menu is its button's own: Zigzag's drawn menu on a right-click, and held open on Back and Forward as on their icons. Back or Forward that can't be
+  pressed has its row dimmed as the button is, and no fill. The lights have no names. Mirrored on the right.
+- At the foot the space you're in, Zigzag Mini while Minis are open, and Downloads are rows the same way, each
+  where the column has it: the space by its name in a row's ink, Zigzag Mini and Downloads in the quiet ink.
+- The band between the address and the toggle's row, beside the lower lights, stays empty and moves the window on
+  a press, as the open sidebar's top band does.
+  Test: SidebarIconsTests.wideningMovesNothing
+- Without the lights (full screen) the address stands beside the toggle, on its line and over no row, and the
+  toggle has no row of its own.
+  Test: SidebarIconsTests.widenedWithoutTheLightsTheAddressIsBesideTheToggle
+  Test: SidebarIconsTests.widenedTheStacksButtonsAreNamedRows
+- It stands on the window's own ground, the very surface the column stands on at rest (owner decision, #1010): no
+  glass, tint, shadow or other layer is made, shown, faded or swapped for it, so its ground is the same on the
+  first frame as on the last. The page's cards and the bars over them are cut back to its edge instead, rounded
+  there as beside the open sidebar, and only that edge travels, out and home, from where it is if turned round mid-way, with
+  no restart or jump; the pointer back on the column turns it round. The sidebar is laid out wide before the edge moves and until it's
+  home. With Reduce Motion it fades. The page doesn't move, reflow or dim.
+  Test: SidebarIconsShots.widenStrips
+  Test: SidebarIconsTests.itSlidesOutAndBackSmoothly
+  Test: SidebarIconsTests.outAndBackInMidWayItTurnsRoundFromWhereItIs
+  Test: SidebarIconsTests.withReduceMotionItOnlyFades
+- Going back, the edge sets off at once, and each name, the address and the row buttons fade as it does: each gone
+  before the edge reaches it, in two fifths of the edge's time at most. No name is ever cut by the edge. Row and
+  tile fills wider than the column end round, the rows' inset short of the edge, all the way out and back, so they
+  are the tiles when the column is laid out and nothing vanishes on the last frame (owner decision, #1010).
+  Test: SidebarIconsTests.goingBackTheNamesAreGoneBeforeTheEdgeReachesThem
+  Test: SidebarIconsShots.tuckStrips
+- Off it, over the page → back to the column at once, with no wait (owner decision, #1010).
+  Test: SidebarIconsTests.leavingFoldsItBackAtOnceAndTheColumnIsThere
+- On its way back the sidebar takes a press only where its edge still shows it. A press past the edge is the
+  page's, and the column is there at once.
+  Test: SidebarIconsTests.aPressPastTheEdgeOnItsWayBackIsThePages
+- A row or a favorite carried from it holds it out, by the mouse or a finger.
+  Test: SidebarIconsTests.aCarriedFavoriteHoldsItOut
+- The Whole Screen while it's widened → the column tucked and the page whole, there and after.
+  Test: SidebarIconsTests.theWholeScreenLeavesThePageWhole
+- A page sliding between spaces keeps its own rounded clip (#649); the cut comes once the slide is over.
+  Test: SidebarIconsTests.thePagesOwnMaskStays
+- A docked Mini the widened column stays clear of is left showing; one it would lie over steps aside as for the
+  hidden sidebar.
+  Test: SidebarIconsTests.aDockedMiniClearOfTheColumnIsLeftAlone
+- Only rows in sight, whole or in part, travel with the edge.
+  Test: SidebarIconsTests.onlyRowsInSightTravel
+- A click on a tile → its page at once, as always, the column widening under the pointer as it does; clicks, the
+  keyboard, drags and menus work while the edge travels.
+  Test: SidebarIconsTests.aClickOnATileActsAtOnce
+- Widened, a row is the open sidebar's row: rest on it as long as there (`Motion.previewDelay`) → its page's hover
+  card beside the sidebar; click, ×, middle-click, menu, drag and drop as there. A menu from it, a drag from it, a
+  name typed in it and a panel from it (a folder's, Downloads, Site Controls) keep it widened until they're done, as
+  they keep the hidden sidebar out. Its edge is the edge: a drag there sets the sidebar's width.
+  Test: SidebarIconsTests.theCardComesBesideTheSlideOut
+  Test: SidebarIconsTests.aMenuOrADragFromTheSidebarKeepsItOut
+  Test: SidebarIconsTests.theSlideOutsRowIsTheRowCloseMiddleClickAndClick
+  Test: SidebarIconsTests.aPressOnTheSlideOutLandsThroughTheWindow
+  Test: SidebarIconsTests.aFoldersPanelOpensBesideTheSlideOutAndKeepsItOut
+- Its toggle → the toggle as ever: the sidebar hides, as ⌃S, and comes back as the column.
+  Test: SidebarIconsTests.theToggleOutOverTheColumnIsControlS
+- The command bar opening → it goes back to the column: the bar is on the window.
+  Test: SidebarIconsTests.theCommandBarSendsItBack
+- Keyboard focus onto a tile → it widens at once, the focus on the same item; the focus leaving the sidebar lets it
+  go back.
+  Test: SidebarIconsTests.keyboardFocusOnATileBringsItOut
+- Folding, unfolding or hiding while it's widened → it goes with nothing left over the page, and the new form shows.
+  Test: SidebarIconsTests.theSlideOutGoesAsTheFormChangesAndVoiceOverReadsTheTile
+- Rename (in a menu, or a new folder from the space key's menu) → it widens and the name is typed in the item's row,
+  which stays while you type.
+  Test: SidebarIconsTests.renamingFoldedTypesInTheWholeSidebarsRow
+- A finger → a tap on a tile acts on it and widens nothing; a hold opens its menu and moves it as on a row (#1004).
+  Test: SidebarIconsTests.aFingerNeverBringsItOut
+- Not while a panel is out over the page (Downloads, Site Controls, the command bar and the like), a menu is open, a
+  mouse button is down or the lists slide between spaces.
   Test: SidebarIconsTests.downloadsGoToTheColumnsButtonAndOpenBesideIt
-  Test: SidebarIconsTests.thePeekGoesAsTheFormChangesAndVoiceOverReadsTheTile
-- A scroll of the column, a wheel's too → the row peeks for its tile as it moves, and goes once the tile is out of
-  sight. Folding, unfolding or hiding → it goes.
-  Test: SidebarIconsTests.thePeekFollowsItsTileAsTheListScrolls
-- Rename (in a menu, or a new folder from the space key's menu) → the name is typed in the tile's peeking row, which
-  stays while you type.
-  Test: SidebarIconsTests.renamingFoldedTypesInThePeekingRow
-- A folder's panel comes out beside its peeking row; the row stays while the pointer goes over to the panel.
-  Test: SidebarIconsTests.aFoldersPanelKeepsItsPeekingRowAndOpensBesideIt
-- The peeking row is the row: a click goes to its page (a part of a split, its part's), its × closes or unloads as the
-  row's does with the row's undo, a middle-click closes, a right-click opens the row's menu, a drag carries the tile.
-  A folder's opens and shuts it, and rest brings its panel out beside the row.
-  Test: SidebarIconsTests.thePeekingRowIsTheRowClickCloseAndMiddleClick
-- A press on the peeking row → nothing about it moves until it's let go, so a click on its × or body and a choice
-  from its menu land there.
-  Test: SidebarIconsTests.aPressOnThePeekingRowLandsThroughTheWindow
-- A drag from the peeking row → its tile is carried as its row would be, up or down the column, onto the page for a
-  split, onto the favorites, among the pinned, into a folder (its tile lights; no panel opens while carrying, as with
-  a row) and out of one, into another window's column, or off every window for a new one; the row steps out of sight
-  while it's carried. A favorite's tile carried down among the tabs becomes a tab, as in the full sidebar.
-  Test: SidebarIconsTests.aTileDragsFromItsPeekingRow
-  Test: SidebarIconsTests.aTileCarriedOntoTheFavoritesBecomesOne
-  Test: SidebarIconsTests.aTileCarriedAmongThePinnedIsPinned
-  Test: SidebarIconsTests.aTileGoesIntoAFolderAndOutOfIt
-  Test: SidebarIconsTests.aTileGoesToAnotherWindow
-  Test: SidebarIconsTests.aTileLetGoOffTheWindowMakesANewOne
-  Test: SidebarIconsTests.aFavoriteCarriedIntoTheTabs
-- Rest on the peeking row as long as on a row → the hover card comes out beside it, never over it or the column.
-  Test: SidebarIconsTests.theCardComesBesideThePeekingRowAfterTheSidebarsRest
-- The pointer onto something with no row (a favorite, New Tab, the space key, Downloads, a top button) → a label beside the column with its name alone, Zigzag's own drawn capsule on the panel material, centered
-  on it, `Space.x2` from the column's edge on the page's side. It shows at once and moves at once; it goes when the
-  pointer leaves the column. Never the system's tooltip.
-  Test: SidebarIconsTests.thingsWithNoCardAreNamedByTheirNameAlone
+- Sidebar on the right → it widens leftward over the page as the left one's mirror image: each row with its icon
+  at its trailing end, exactly where the column has it, and its title before it; the lights, the toggle, the
+  buttons, the space key and Downloads where the column has them; the address from the card's inset to the
+  column's edge.
+  Test: SidebarIconsTests.wideningMovesNothing
+
+## Names
+- The pointer onto a top button or the foot (the toggle, Back, Forward, Reload, the space key, Downloads, Zigzag
+  Mini), until the column widens → a label beside the column with its name alone,
+  Zigzag's own drawn capsule on the panel material, centered on it, `Space.x2` from the column's edge on the page's
+  side. It shows at once and moves at once; it goes when the pointer leaves the column. Never the system's tooltip.
+  Test: SidebarIconsTests.theFootIsNamedByItsNameAlone
 - No label while a hover card, the folder panel, a menu or a panel is up, while a mouse button is down or while the
   lists slide between spaces.
   No test yet.
@@ -185,15 +261,23 @@ the update card, the tab numbers) treats the column as without it.
   sidebar's does (#736): the column and its glass keep their frame and no shadow jumps.
   Test: SidebarIconsTests.aSwipeOnTheColumnSlidesItsTilesAndLandsWithNoStep
   Test: SidebarIconsTests.aSwipeLandsTheColumnsGapsAsTheyWere
-- A sideways scroll anywhere on the column (a tile, a gap, the space key, the top buttons, its edge) or on its peeking
-  row → the space swipe; over the page, not.
+- A sideways scroll anywhere on the column (a tile, a gap, the space key, the top buttons, its edge) → the space
+  swipe; over the page, not.
   Test: SidebarIconsTests.scrollsInTheColumnReachTheSpaceSwipe
 
 ## Dragging
-- Drag a tile → it moves as its row would: among its section, across a hairline into another, onto a folder tile's
-  middle into that folder, onto another tile's middle into a split, out over the page, onto another window. The tile
-  stays faint in its place and a line across the column marks the drop. No nesting from the column.
-  No test yet.
+- Drag a tile, from the column at rest or from its row in the sidebar out over it → it moves as its row would: among
+  its section, across a hairline into another, onto the favorites, onto a folder tile's middle into that folder and
+  out of it again, onto another tile's middle into a split, out over the page, onto another window, or off every
+  window for a new one; a favorite carried among the tabs becomes a tab. The tile stays faint in its place and a line
+  across the column marks the drop. No nesting from the column.
+  Test: SidebarIconsTests.aTileDragsAsItsRow
+  Test: SidebarIconsTests.aTileCarriedOntoTheFavoritesBecomesOne
+  Test: SidebarIconsTests.aTileCarriedAmongThePinnedIsPinned
+  Test: SidebarIconsTests.aTileGoesIntoAFolderAndOutOfIt
+  Test: SidebarIconsTests.aTileGoesToAnotherWindow
+  Test: SidebarIconsTests.aTileLetGoOffTheWindowMakesANewOne
+  Test: SidebarIconsTests.aFavoriteCarriedIntoTheTabs
 - A page carried onto a tile's middle → the tile lights its upper or lower part, where the page would stack, not a
   side of it; above the tile's middle it comes first, below it last.
   Test: SidebarIconsTests.theDropPartFollowsTheStack
@@ -238,7 +322,7 @@ the update card, the tab numbers) treats the column as without it.
 - The column is the sidebar. Each tile says what its row says (name, selected, pinned, playing, Developer Mode,
   asleep); a folder tile says its name and that it's a folder; a split says its pages; the space key says the
   space's name and that it shows your spaces.
-  No test yet.
+  Test: SidebarIconsTests.theSlideOutGoesAsTheFormChangesAndVoiceOverReadsTheTile
 - The sidebar's keys (⌥⌘↓ / ⌥⌘↑, ⇧⌘] / ⇧⌘[) → the same rows in the same order, folded or not. ⌘ held shows no numbers
   on the tiles.
   No test yet.
