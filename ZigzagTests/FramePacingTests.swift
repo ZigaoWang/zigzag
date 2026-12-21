@@ -779,7 +779,7 @@ struct FramePacingTests {
     }
 
     /// The hide and show that changes a page's rate pauses its video and drops a click that lands meanwhile, so a page
-    /// playing in sight waits: it takes the rate once its video stops (#1019).
+    /// that played in sight waits, its video stopped too: it takes the rate once it's out of sight (#1019).
     @Test func aPagePlayingInSightIsNeverHiddenForItsRate() async throws {
         guard WebKitFeatures().flags?.contains(where: { $0.key == Self.key }) == true,
               (NSScreen.main?.maximumFramesPerSecond ?? 60) > 60 else { return }
@@ -818,10 +818,13 @@ struct FramePacingTests {
         // Clicks meanwhile are all answered.
         #expect(try await click(heavy, window, count: 3).count == 3)
         #expect(!FramePacing.holds(heavy))
-        // Its video stopped, it takes the rate.
+        // Its video stopped, it still waits: a click may play it again.
         _ = try await heavy.callAsyncJavaScript("window.__seen.stop()", contentWorld: .page)
-        for _ in 0..<40 where !FramePacing.holds(heavy) { try await Task.sleep(for: .milliseconds(50)) }
-        #expect(FramePacing.holds(heavy))
+        #expect(try await click(heavy, window, count: 3).count == 3)
+        try await Task.sleep(for: .milliseconds(800))
+        #expect(!FramePacing.holds(heavy))
+        #expect(try await heavy.callAsyncJavaScript("return window.__seen.take()", contentWorld: .page) as? String == "pause")
+        try await takesItsRateOutOfSight(heavy, window)
     }
 
     /// The same for a video in an embed of another origin: the page's own script can't see it (#1019).
@@ -862,8 +865,8 @@ struct FramePacingTests {
         """)
         let (heavy, window) = try await shown(html, site: "embed-1019.test")
         defer { window.orderOut(nil) }
-        for _ in 0..<40 where FramePacing.playingFrames(of: heavy) == 0 { try await Task.sleep(for: .milliseconds(50)) }
-        #expect(FramePacing.playingFrames(of: heavy) == 1)
+        for _ in 0..<40 where !FramePacing.played(heavy) { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(FramePacing.played(heavy))
         _ = try await heavy.callAsyncJavaScript("return window.__seen.take()", contentWorld: .page)
         _ = try await click(heavy, window, count: 12)
         try await Task.sleep(for: .milliseconds(800))
@@ -872,11 +875,176 @@ struct FramePacingTests {
         #expect(try await heavy.callAsyncJavaScript("return window.__seen.take()", contentWorld: .page) as? String == "")
         #expect(try await click(heavy, window, count: 3).count == 3)
         #expect(!FramePacing.holds(heavy))
-        // The embed stopped, the page takes the rate.
+        // The embed stopped, the page still waits.
         _ = try await heavy.callAsyncJavaScript("window.__seen.stop()", contentWorld: .page)
-        for _ in 0..<40 where !FramePacing.holds(heavy) { try await Task.sleep(for: .milliseconds(50)) }
-        #expect(FramePacing.playingFrames(of: heavy) == 0)
-        #expect(FramePacing.holds(heavy))
+        #expect(try await click(heavy, window, count: 3).count == 3)
+        try await Task.sleep(for: .milliseconds(800))
+        #expect(!FramePacing.holds(heavy))
+        #expect(try await heavy.callAsyncJavaScript("return window.__seen.take()", contentWorld: .page) as? String == "")
+        try await takesItsRateOutOfSight(heavy, window)
+    }
+
+    /// Hidden from sight, a waiting page takes its rate.
+    private func takesItsRateOutOfSight(_ webView: WKWebView, _ window: NSWindow) async throws {
+        window.orderOut(nil)
+        for _ in 0..<60 where !FramePacing.holds(webView) { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(FramePacing.holds(webView))
+    }
+
+    /// Fresh choices and WebKit's real flags around a real page's test.
+    private func live(_ body: () async throws -> Void) async rethrows {
+        let name = "FramePacingTests-\(UUID().uuidString)"
+        let saved = (FeatureFlags.defaults, FeatureFlags.engine, DeveloperTools.defaults)
+        let defaults = UserDefaults(suiteName: name)!
+        FeatureFlags.defaults = defaults
+        DeveloperTools.defaults = defaults
+        FeatureFlags.engine = WebKitFeatures()
+        let (throttled, held) = (FramePacing.throttled, FramePacing.held)
+        FramePacing.throttled = { false }
+        FramePacing.held = FramePacing.HeldSites()
+        defer {
+            defaults.removeScratchSuite(name)
+            (FeatureFlags.defaults, FeatureFlags.engine, DeveloperTools.defaults) = saved
+            FramePacing.throttled = throttled
+            FramePacing.held = held
+        }
+        try await body()
+    }
+
+    private var livePages: Bool {
+        WebKitFeatures().flags?.contains(where: { $0.key == Self.key }) == true && (NSScreen.main?.maximumFramesPerSecond ?? 60) > 60
+    }
+
+    /// The heavy page with a reel open over it, as Instagram shows one: a muted looping video recorded on the page, from
+    /// a blob or a media source (`stream`), in a dialog over the page, in a closed shadow root if `shadow`, under a
+    /// clear layer whose clicks pause and play it if `layer`, which the clicks then land on.
+    private static func reelPage(stream: Bool, shadow: Bool, layer: Bool) -> String {
+        busyPage(work: 12, video: false).replacingOccurrences(of: "</script></body>", with: """
+        const seen = []; document.addEventListener('visibilitychange', () => seen.push(document.visibilityState));
+        const dialog = document.createElement('div'); dialog.setAttribute('role', 'dialog');
+        dialog.style.cssText = 'position:fixed;left:0;right:0;top:60px;bottom:0;background:rgba(0,0,0,.6)';
+        const host = document.createElement('div'); host.style.cssText = 'position:absolute;left:300px;top:100px;width:320px;height:180px';
+        dialog.append(host); document.body.append(dialog);
+        const v = document.createElement('video'); v.muted = true; v.loop = true; v.width = 320; v.height = 180;
+        v.addEventListener('pause', () => seen.push('pause'));
+        (\(shadow) ? host.attachShadow({ mode: 'closed' }) : host).append(v);
+        if (\(layer)) {
+          const cover = document.createElement('div'); cover.style.cssText = 'position:absolute;left:300px;top:100px;width:320px;height:180px';
+          cover.addEventListener('click', (e) => { const at = e.timeStamp; if (v.paused) v.play(); else v.pause(); setTimeout(() => clicks.push(performance.now() - at), 0); });
+          dialog.append(cover);
+          window.__page.rect = () => { const r = cover.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; };
+        }
+        const drawn = document.createElement('canvas'); drawn.width = 160; drawn.height = 90;
+        const pen = drawn.getContext('2d'); let hue = 0;
+        setInterval(() => { pen.fillStyle = 'hsl(' + (hue++ * 7 % 360) + ',60%,50%)'; pen.fillRect(0, 0, 160, 90); }, 33);
+        const recorder = new MediaRecorder(drawn.captureStream(30), { mimeType: 'video/webm;codecs=vp8' }), parts = [];
+        recorder.ondataavailable = (e) => parts.push(e.data);
+        recorder.onstop = async () => {
+          const blob = new Blob(parts, { type: recorder.mimeType });
+          if (\(stream)) {
+            const source = new MediaSource(); v.src = URL.createObjectURL(source);
+            await new Promise((done) => source.addEventListener('sourceopen', done, { once: true }));
+            const buffer = source.addSourceBuffer('video/webm;codecs="vp8"');
+            buffer.appendBuffer(await blob.arrayBuffer());
+            await new Promise((done) => buffer.addEventListener('updateend', done, { once: true }));
+            source.endOfStream();
+          } else {
+            v.src = URL.createObjectURL(blob);
+          }
+          v.play();
+        };
+        recorder.start(); setTimeout(() => recorder.stop(), 1000);
+        window.__page.playing = () => !v.paused && v.readyState >= 2;
+        window.__seen = { take() { const out = seen.join(' '); seen.length = 0; return out; } };
+        window.__reel = {
+          paused() { return v.paused; },
+          close(path) { dialog.remove(); history.pushState({}, '', path); return location.pathname; },
+          open(path) { history.pushState({}, '', path); document.body.append(dialog); v.play(); return location.pathname; },
+        };
+        </script></body>
+        """)
+    }
+
+    private func reelPlaying(_ webView: WKWebView) async throws -> Bool {
+        for _ in 0..<80 {
+            if try await webView.callAsyncJavaScript("return window.__page.playing()", contentWorld: .page) as? Bool == true { return true }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        return false
+    }
+
+    /// A reel's video in a dialog over the page, from a media source, in a closed shadow root the page's script can't
+    /// see into: WebKit says it plays, so the page is never hidden for its rate (#1019).
+    @Test func aVideoInADialogFromAMediaSourceKeepsThePageInSight() async throws {
+        guard livePages else { return }
+        try await live {
+            let (heavy, window) = try await shown(Self.reelPage(stream: true, shadow: true, layer: false), site: "dialog-1019.test")
+            defer { window.orderOut(nil) }
+            #expect(try await reelPlaying(heavy))
+            _ = try await heavy.callAsyncJavaScript("return window.__seen.take()", contentWorld: .page)
+            _ = try await click(heavy, window, count: 12)
+            try await Task.sleep(for: .milliseconds(800))
+            #expect(FramePacing.judge(of: heavy)?.held == true)
+            #expect(FramePacing.played(heavy))
+            #expect(!FramePacing.holds(heavy))
+            #expect(try await click(heavy, window, count: 3).count == 3)
+            #expect(try await heavy.callAsyncJavaScript("return window.__seen.take()", contentWorld: .page) as? String == "")
+            try await takesItsRateOutOfSight(heavy, window)
+        }
+    }
+
+    /// Instagram's reel: clicks land on a clear layer over a blob video and pause and play it. A click that pauses it
+    /// never leads to a hide, so the click that plays it again is answered at once (#1019).
+    @Test func aClickThatPausesTheVideoNeverHidesThePage() async throws {
+        guard livePages else { return }
+        try await live {
+            let (heavy, window) = try await shown(Self.reelPage(stream: false, shadow: false, layer: true), site: "layer-1019.test")
+            defer { window.orderOut(nil) }
+            #expect(try await reelPlaying(heavy))
+            _ = try await heavy.callAsyncJavaScript("return window.__seen.take()", contentWorld: .page)
+            // Twelve clicks pause and play it six times; the page is held, its rate waiting.
+            #expect(try await click(heavy, window, count: 12).count == 12)
+            #expect(FramePacing.judge(of: heavy)?.held == true)
+            // One more pauses it, and the page stays as it is.
+            #expect(try await click(heavy, window, count: 1).count == 1)
+            #expect(try await heavy.callAsyncJavaScript("return window.__reel.paused()", contentWorld: .page) as? Bool == true)
+            try await Task.sleep(for: .milliseconds(800))
+            #expect(!FramePacing.holds(heavy))
+            #expect(try await heavy.callAsyncJavaScript("return window.__seen.take()", contentWorld: .page) as? String == Array(repeating: "pause", count: 7).joined(separator: " "))
+            // The next plays it.
+            #expect(try await click(heavy, window, count: 1).count == 1)
+            #expect(try await heavy.callAsyncJavaScript("return window.__reel.paused()", contentWorld: .page) as? Bool == false)
+            #expect(!FramePacing.holds(heavy))
+            try await takesItsRateOutOfSight(heavy, window)
+        }
+    }
+
+    /// A reel closed and opened by address changes within the page: the page is the same one, its judge goes on, and it
+    /// still waits with the reel closed (#1019).
+    @Test func aRouteChangeKeepsThePageWaiting() async throws {
+        guard livePages else { return }
+        try await live {
+            let (heavy, window) = try await shown(Self.reelPage(stream: true, shadow: false, layer: false), site: "route-1019.test")
+            defer { window.orderOut(nil) }
+            #expect(try await reelPlaying(heavy))
+            _ = try await click(heavy, window, count: 12)
+            try await Task.sleep(for: .milliseconds(800))
+            #expect(FramePacing.judge(of: heavy)?.held == true)
+            _ = try await heavy.callAsyncJavaScript("return window.__seen.take()", contentWorld: .page)
+            #expect(try await heavy.callAsyncJavaScript("return window.__reel.close('/')", contentWorld: .page) as? String == "/")
+            #expect(try await click(heavy, window, count: 3).count == 3)
+            try await Task.sleep(for: .milliseconds(800))
+            #expect(FramePacing.judge(of: heavy)?.held == true && FramePacing.judge(of: heavy)?.site == "route-1019.test")
+            #expect(FramePacing.played(heavy) && !FramePacing.holds(heavy))
+            #expect(try await heavy.callAsyncJavaScript("return window.__reel.open('/reel/2/')", contentWorld: .page) as? String == "/reel/2/")
+            #expect(try await reelPlaying(heavy))
+            #expect(try await click(heavy, window, count: 3).count == 3)
+            try await Task.sleep(for: .milliseconds(800))
+            #expect(!FramePacing.holds(heavy))
+            let seen = try await heavy.callAsyncJavaScript("return window.__seen.take()", contentWorld: .page) as? String
+            #expect(seen?.contains("hidden") == false, "\(seen ?? "")")
+            try await takesItsRateOutOfSight(heavy, window)
+        }
     }
 
     @Test func aStillPagePlayingInSightWaitsAndOneOutOfSightTakesItsRate() throws {
@@ -895,11 +1063,18 @@ struct FramePacingTests {
                 #expect(FramePacing.received(["still": true, "playing": true], site: "youtube.com", from: webView) == .wait)
                 #expect(!FramePacing.holds(webView) && !webView.isHidden)
             }
+            // Played once, it waits with nothing playing; a new page starts afresh.
+            if window.occlusionState.contains(.visible) {
+                #expect(FramePacing.received(["still": true, "playing": false], site: "youtube.com", from: webView) == .wait)
+                #expect(!FramePacing.holds(webView) && FramePacing.played(webView))
+            }
             // Out of sight, hiding it shows nothing: it takes the rate.
             window.orderOut(nil)
             webView.removeFromSuperview()
             #expect(FramePacing.received(["still": true, "playing": true], site: "youtube.com", from: webView) == .measure)
             #expect(FramePacing.holds(webView))
+            _ = FramePacing.received([:], site: "youtube.com", from: webView)
+            #expect(!FramePacing.played(webView))
         }
     }
 }
