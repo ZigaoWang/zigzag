@@ -1004,6 +1004,7 @@ struct FramePacingTests {
             _ = try await heavy.callAsyncJavaScript("return window.__seen.take()", contentWorld: .page)
             // Twelve clicks pause and play it six times; the page is held, its rate waiting.
             #expect(try await click(heavy, window, count: 12).count == 12)
+            for _ in 0..<40 where FramePacing.judge(of: heavy)?.held != true { try await Task.sleep(for: .milliseconds(50)) }
             #expect(FramePacing.judge(of: heavy)?.held == true)
             // One more pauses it, and the page stays as it is.
             #expect(try await click(heavy, window, count: 1).count == 1)
