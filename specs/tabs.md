@@ -214,8 +214,9 @@
   Test: MiniListTests.theCrossClosesItsMiniAndTheLastTakesThePanelAndButtonAway
 
 ## A part of a page in Zigzag Mini
-- Open Section in Zigzag Mini in a page's right-click menu → the page shows the picker with the right-clicked block already outlined with its tag and size; moving the pointer outlines the block under it instead, inline text counts as the block around it, and a click or Return confirms the outlined block for Zigzag Mini while Esc cancels; a toast gives the hint, the page sees none of the picker's clicks, and a click, Return or Esc the page makes up itself does nothing. Clicks on app UI floating over the page, like a revealed sidebar or the find bar, stay with that UI and cancel picking. Entries nested deep inside a sidebar's generated wrappers still get a selector that finds them.
+- Open Section in Zigzag Mini in a page's right-click menu → the page shows the picker with the right-clicked block already outlined with its tag and size; moving the pointer outlines the block under it instead, inline text counts as the block around it, and a click or Return confirms the outlined block for Zigzag Mini while Esc cancels; a toast gives the hint, the page sees none of the picker's clicks, and a click, Return or Esc the page makes up itself does nothing. Clicks on app UI floating over the page, like a revealed sidebar or the find bar, stay with that UI and cancel picking. Entries nested deep inside a sidebar's generated wrappers still get a selector that finds them. A block whose parents have the same box, like a click overlay or a video's wrapper, picks the outermost of them, up to six levels out.
   Test: MiniSectionTests.thePickerNamesItsHandlerAndWalksToTheBlock
+  Test: MiniSectionTests.thePickerGrowsToTheOutermostBlockWithTheSameBox
   Test: MiniSectionTests.thePickerStartsOnTheRightClickedBlock
   Test: MiniSectionTests.thePickerOutlinesConfirmsAndCancelsOnThePage
   Test: MiniSectionTests.thePickerOutlinesTheBoxAndItFollowsWithoutLayingThePageOutAgain
