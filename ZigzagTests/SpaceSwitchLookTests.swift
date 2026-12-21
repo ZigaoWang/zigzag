@@ -1003,11 +1003,18 @@ struct SpaceSwitchLookTests {
                         let label = "\(layout), \(dark ? "dark" : "light"), bars \(strips ? "on" : "off")"
                         let root = controller.root, sidebar = controller.sidebar, manager = controller.tabManager
                         let size = root.card.frame.size
+                        // Pictures only once the pages have failed: a page that changes out of sight drops its picture.
+                        let settling = Date()
+                        while ([alone] + panes).contains(where: { $0.webView?.isLoading != false || !($0.showsErrorPage || $0.hasLoadedOnce) }),
+                              Date().timeIntervalSince(settling) < 30 {
+                            try await Task.sleep(for: .milliseconds(50))
+                        }
                         for tab in [alone] + panes {
                             tab.debugUseSnapshot(markedPicture(size))
                             tab.prepareReadySnapshot()
                         }
                         try await Task.sleep(for: .milliseconds(600))
+                        try #require(([alone] + panes).allSatisfy { $0.readySnapshot != nil }, "\(label): every page's picture is ready")
                         let width = sidebar.bounds.width
 
                         // Into the split: its picture comes in.
