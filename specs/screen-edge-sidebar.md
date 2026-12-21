@@ -64,6 +64,14 @@ Settings › Appearance › Sidebar from the screen edge (#363).
   Test: EdgeSidebarTests.aCrossingBetweenRowsKeepsThePage
 - A row whose page is asleep or not loaded yet → a card with its name and why it isn't running, in the page's place. Resting on it never wakes the page.
   Test: EdgeSidebarTests.anAsleepRowShowsItsCardAndStaysAsleep
+- An open pinned tab that is asleep → its existing tab's card, never the unloaded-pin preview; the browser's list is unchanged.
+  Test: EdgeSidebarTests.hoveringAnOpenSleepingPinnedPageKeepsItsTab
+- A pinned tab with no live tab, as a row or tile → a not-loaded card with its saved page, in the page's place, without loading it or adding a tab to the browser. Clicking the card loads it in the panel, Open in Zigzag opens the real pinned tab in the browser, and closing the preview leaves the browser's list unchanged.
+  Test: EdgeSidebarTests.hoveringAnUnloadedPinnedPageShowsItsClickableCard
+  Test: EdgeSidebarTests.anUnloadedPinnedTileOffersItsNotLoadedCard
+  Test: EdgeSidebarTests.openInFromAnUnloadedPinnedPreviewOpensItsRealPin
+- A pinned split's part whose page isn't running → its saved card rather than the open half or a tab riding beside it.
+  Test: EdgeSidebarTests.aPinnedSplitRowReportsThePartUnderThePointer
 - Click that card → the page wakes in the card's place, in the panel, with the keyboard: the panel stays out and the browser window is left where it was. Resting on the card still never wakes it; only a click does.
   Test: EdgeSidebarTests.clickingAnAsleepCardWakesItInThePanel
 - A page out beside the sidebar, or in a Mini → it doesn't sleep, unseen for long, short of memory or busy; one that goes to sleep anyway shows that card, never an empty page.
@@ -91,6 +99,11 @@ Settings › Appearance › Sidebar from the screen edge (#363).
 - The page's place stays out through the switch, with or without the keyboard: the new space's empty page stands in it, its color or picture and the wordmark, and a row's page comes out over it. Esc, a row with no page or the pointer off the panel puts it away as it would a page.
   Test: EdgeSidebarTests.aSpaceSwitchKeepsThePagesPlaceOnTheNewSpace
   Test: EdgeSidebarTests.theEmptyPageGoesAsAPageDoes
+- Close the tab whose page is out, by ⌘W in the panel, its row's ×, or from the window → the page folds back and goes. A rest begun on a row whose tab then closes brings nothing out, and a closed tab's page is never shown.
+  Test: EdgeSidebarTests.closingThePreviewedTabPutsThePreviewAway
+  Test: EdgeSidebarTests.closingASleepingPreviewedTabPutsItsCardAway
+  Test: EdgeSidebarTests.aRestBegunOnATabThatClosesShowsNothing
+  Test: EdgeSidebarTests.aClosedTabIsNeverPreviewed
 - Rest on the same row again while its page is folding away → the new preview has the page, and the tab is never left without one.
   Test: InPageMiniHostTests.reopeningDuringTheFoldOutEndsTheOldBorrowFirst
 - Click into the page → Zigzag comes forward, and the sidebar and the page stay out until the pointer leaves them.
@@ -112,5 +125,7 @@ Settings › Appearance › Sidebar from the screen edge (#363).
 - Open in Zigzag in the page's strip → the browser window comes forward on that tab. Expand → the page leaves the list for a Zigzag Mini of its own, and the panel goes.
   Test: InPageMiniHostTests.openInZigzagGivesTheBorrowedPageBackToItsTab
   Test: EdgeSidebarTests.expandingTheEdgePreviewLeavesAnIndependentMini
+- A page out beside the sidebar that asks to be shown by itself, like a video's Return or a close prompt, while nobody has clicked into it → nothing comes forward: the browser window and Zigzag stay as they were. Only a click or a chosen action brings the browser forward.
+  Test: EdgeSidebarTests.aPreviewedPageNeverBringsTheBrowserForwardByItself
 - Extensions hear nothing of the preview: it is a tab the browser already has.
   Test: EdgeSidebarTests.thePreviewIsNoWindowForExtensions

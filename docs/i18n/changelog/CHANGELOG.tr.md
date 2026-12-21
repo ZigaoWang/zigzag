@@ -5,9 +5,14 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 ## [Unreleased]
 
 ### Düzeltmeler
+- Ekran kenarından kenar çubuğu açıkken, açık olmayan sabitlenmiş bir sekmede durmak artık uykudaki bir sekmede olduğu gibi sayfayı yüklemeden kartını kenar çubuğunun yanına çıkarıyor. Karta tıklamak sayfayı orada yükler; «Zigzag’de Aç» sabitlenmiş sekmeyi tarayıcıda açar. Kapatmak sekmelerinizi olduğu gibi bırakır. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#1014](https://github.com/ZigaoWang/zigzag/issues/1014))
+- Tam ekranda, sayfa Esc tuşunu kullandığında, örneğin Reddit'te bir önizleme panelini kapatırken, Esc artık tam ekrandan çıkarmıyor. Sayfanın yanıtı tuş bırakıldıktan sonra gelebiliyordu ve tarayıcı bunu sıradan bir Esc sayıyordu. ([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))
+- Ekran kenarından kenar çubuğu açıkken, kenar çubuğunun yanında duran bir sayfa artık kendi kendine Zigzag'ı ve tarayıcı penceresini öne getiremiyor; örneğin videosu geri dönmek istediğinde ya da sayfadan ayrılmak için onay istediğinde. Bunu yalnızca bir tıklama veya seçilen bir işlem yapar. ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
+- Ekran kenarından kenar çubuğu açıkken, sayfası kenar çubuğunun yanında duran bir sekmeyi kapatmak artık sayfayı geri katlıyor; sekmesi kapanan bir satırda durmak da artık sayfa çıkarmıyor. Önceden sayfa açık kalıp kapanan sekmeyi uykuda gösteriyordu. ([#1012](https://github.com/ZigaoWang/zigzag/issues/1012))
 - Raindrop 1.0’dan önce eklendiyse Raindrop.io açılır penceresi artık boş beyaz bir panel olarak açılmıyor. O zaman eklenen uzantılar artık sunucularına Chrome’dakiyle aynı adresten ulaşıyor, böylece yalnızca Chrome sürümüne yanıt veren sunucular onlara da yanıt veriyor. ([#1011](https://github.com/ZigaoWang/zigzag/issues/1011))
 - Kenar çubuğundaki favoriler ve liste ile birkaç panel ve sayfa artık standart kaydırma çubuğu yerine Zigzag’ın ince kaydırma çubuğunu kullanıyor. ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
 - «Bölümü Zigzag Mini’de Aç» açılıp ölçeklenirken seçilen bölümü kaynak sayfanın yerleşimi ve en-boy oranında tutar; boşluk veya kesik içerik olmaz; kaydırma bölüm içinde kalır, içindeki kaydırılabilir bir bölümde de, ve kenar çubuklarındaki öğeler güvenilir biçimde seçilir. ([#998](https://github.com/ZigaoWang/zigzag/issues/998))
+- YouTube ve Instagram gibi video sayfalarında tıklamalar artık kaybolmuyor ve video tıklamadan sonra bir anlığına durmuyor. Zigzag yoğun bir sayfanın kare hızını düşürürken sayfayı kısa bir süre gizliyordu; bu da videoyu duraklatıyor ve tıklamaları kaybettiriyordu. Video oynatan bir sayfa artık kare hızını yalnızca video durduğunda, sekmeden ayrıldığınızda ya da sayfa yeniden yüklendiğinde değiştiriyor. Bu, sayfaya gömülü videolar için de geçerlidir. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 
 ## [1.1.0] - 2026-12-18
 

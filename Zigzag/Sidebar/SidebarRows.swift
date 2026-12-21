@@ -485,7 +485,11 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         var page: Tab?
         var name: String? = nil
         var icon: NSImage? = nil
+        /// The pinned page this part stands for while its page isn't running; nil for a tab's part.
+        var bookmarkID: UUID? = nil
     }
+    /// The pinned page of this row, while it shows as a pinned row or split.
+    var pinnedBookmarkID: UUID?
     /// The row's other pages in the group's order: a split's other half, or a tile group's other two or three.
     private(set) var parts: [Part] = [] {
         didSet {
@@ -1032,6 +1036,24 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         let pages = [tab, partner] + extraPages
         let index = half(at: point)
         return pages.indices.contains(index) ? pages[index] ?? tab : tab
+    }
+
+    /// The pinned page the point is over, or nil for a tab's row or a tab part riding beside one.
+    func bookmark(at point: NSPoint) -> Bookmark? {
+        guard let pinnedBookmarkID else { return nil }
+        let index = half(at: point)
+        if index == 0 { return Library.shared.bookmark(pinnedBookmarkID) }
+        guard parts.indices.contains(index - 1), let id = parts[index - 1].bookmarkID else { return nil }
+        return Library.shared.bookmark(id)
+    }
+
+    /// What hovering a point previews: the live page under it, or the saved page of an unloaded pinned part.
+    func hoverSubject(at point: NSPoint) -> (tab: Tab?, bookmark: Bookmark?) {
+        if pinnedBookmarkID != nil {
+            if let page = partPage(at: point) { return (page, nil) }
+            return (nil, bookmark(at: point))
+        }
+        return (partPage(at: point) ?? tab, nil)
     }
 
     /// The open page of the part the point is over; nil for a pinned part that isn't open.

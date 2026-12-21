@@ -10,9 +10,14 @@
 ## [Unreleased]
 
 ### 修正
+- 開啟「從螢幕邊緣拉出側邊欄」後，停在沒有打開的已固定分頁上，現在會像休眠的分頁一樣，在側邊欄旁彈出它的卡片，不會載入頁面。點一下卡片就在那裡載入頁面；「在 Zigzag 中開啟」會在瀏覽器中開啟這個已固定分頁。關掉後分頁保持原樣。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1014](https://github.com/ZigaoWang/zigzag/issues/1014))
+- 全螢幕時，頁面自己用了 Esc（例如關閉 Reddit 的預覽面板），不再退出全螢幕。頁面的回應可能在放開按鍵之後才到，瀏覽器會把它當成一般的 Esc。 ([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))
+- 開啟「從螢幕邊緣拉出側邊欄」後，顯示在側邊欄旁的頁面不再自己把 Zigzag 和瀏覽器視窗帶到最前，例如它的影片要求返回，或它要求確認離開時。只有點擊或你選的操作才會這樣做。 ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
+- 開啟「從螢幕邊緣拉出側邊欄」後，關閉頁面正顯示在側邊欄旁的標籤頁，頁面現在會收回去；停在標籤頁正在關閉的那一列上，也不會再彈出頁面。以前頁面會一直留著，把已關閉的標籤頁顯示成休眠。 ([#1012](https://github.com/ZigaoWang/zigzag/issues/1012))
 - 1.0 之前加入的 Raindrop.io，彈出視窗不再是一片空白。當時加入的擴充功能現在用和 Chrome 相同的位址存取自己的伺服器，只認 Chrome 版的伺服器也會正常回應。 ([#1011](https://github.com/ZigaoWang/zigzag/issues/1011))
 - 側邊欄的我的最愛和列表，以及一些面板和表單，現在使用 Zigzag 自己的細捲軸，而不是系統標準捲軸。 ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
 - 「在 Zigzag Mini 中開啟區塊」在開啟和調整大小時保持選取部分的來源頁面版面配置與長寬比，沒有黑邊或截斷的內容；捲動留在區塊內部，包括區塊內可捲動的部分，側邊欄裡的元素也能可靠地選取。 ([#998](https://github.com/ZigaoWang/zigzag/issues/998))
+- 在 YouTube、Instagram 這類影片頁面上，點擊不會再遺失，點擊之後影片也不會再停頓一下。Zigzag 為忙碌頁面降低影格速率時會把頁面隱藏一瞬間，影片因此暫停，點擊也會遺失。現在正在播放影片的頁面只會在影片停下、離開這個分頁或頁面重新載入時才改變影格速率。頁面中嵌入的影片也一樣。 ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 
 ## [1.1.0] - 2026-12-18
 

@@ -5,9 +5,14 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 ## [Unreleased]
 
 ### Corrigido
+- Com a barra lateral pela borda da tela ativada, parar numa aba fixada que não está aberta agora mostra o cartão dela ao lado da barra, como o de uma aba adormecida, sem carregar a página. Clicar no cartão carrega a página ali; “Abrir no Zigzag” abre a aba fixada no navegador. Fechar deixa suas abas como estavam. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#1014](https://github.com/ZigaoWang/zigzag/issues/1014))
+- Em tela cheia, o Esc não sai mais da tela cheia quando a página o usa, como ao fechar um painel de pré-visualização no Reddit. A resposta da página podia chegar depois de soltar a tecla, e o navegador a tratava como um Esc comum. ([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))
+- Com a barra lateral pela borda da tela ativada, uma página ao lado da barra lateral não traz mais o Zigzag e a janela do navegador para a frente por conta própria, por exemplo quando o vídeo pede para voltar ou a página pede para confirmar a saída. Só um clique ou uma ação escolhida faz isso. ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
+- Com a barra lateral pela borda da tela ativada, fechar uma aba cuja página está ao lado da barra agora dobra a página de volta, e parar numa linha cuja aba fecha não faz mais nenhuma página sair. Antes a página ficava de fora mostrando a aba fechada como adormecida. ([#1012](https://github.com/ZigaoWang/zigzag/issues/1012))
 - O pop-up do Raindrop.io não abre mais como um painel branco vazio quando o Raindrop foi adicionado antes da 1.0. Extensões adicionadas nessa época agora acessam seus servidores pelo mesmo endereço do Chrome, então servidores que só respondem à cópia do Chrome também respondem a elas. ([#1011](https://github.com/ZigaoWang/zigzag/issues/1011))
 - Os favoritos e a lista da barra lateral, e alguns painéis e folhas, agora usam a barra de rolagem fina do Zigzag em vez da padrão. ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
 - “Abrir seção no Zigzag Mini” mantém a parte escolhida no layout e na proporção da página de origem ao abrir e redimensionar, sem barras nem conteúdo cortado; a rolagem fica dentro da seção, inclusive em uma parte rolável dentro dela, e os elementos nas barras laterais são escolhidos de forma confiável. ([#998](https://github.com/ZigaoWang/zigzag/issues/998))
+- Em páginas de vídeo como YouTube e Instagram, os cliques não se perdem mais e o vídeo não pausa mais por um instante depois de um clique. Quando o Zigzag reduzia a taxa de quadros de uma página pesada, ele a ocultava por um momento, o que pausava o vídeo e perdia cliques. Uma página reproduzindo vídeo agora muda de taxa só quando o vídeo para, você sai da aba ou a página é recarregada. Isso vale também para vídeos incorporados em uma página. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 
 ## [1.1.0] - 2026-12-18
 

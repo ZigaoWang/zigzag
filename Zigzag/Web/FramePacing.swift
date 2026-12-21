@@ -320,7 +320,8 @@ enum FramePacing {
     /// second after a click or key, sends the gaps between animation frames about once a second. Nothing runs between
     /// them. Told to settle, it says when scrolling, clicks and keys have been still for `stillFor` ms with no button
     /// held and no field in the page focused, and stops, or measures again if told to; told to stop, it stops. Keys
-    /// typed in a field don't measure: the hide and show that changes the rate would take the field's focus.
+    /// typed in a field don't measure: the hide and show that changes the rate would take the field's focus. Told to
+    /// wait, as its video or sound plays in sight in any frame, it says so again once that stops, it's hidden, or after more input.
     static let stillFor = 300
     /// How long frames are measured after a click or key, in ms.
     static let afterInput = 1000
@@ -354,7 +355,7 @@ enum FramePacing {
           change('scroll', scrolled, options);
           for (const type of ['pointerdown', 'keydown']) change(type, pressed, options);
           for (const type of ['pointerup', 'pointercancel']) change(type, lifted, options);
-          for (const type of ['blur', 'visibilitychange']) change(type, left, options);
+          for (const type of ['blur', 'visibilitychange', 'pause', 'ended']) change(type, left, options);
         };
         const editable = (el) => {
           while (el && el.shadowRoot && el.shadowRoot.activeElement) el = el.shadowRoot.activeElement;
@@ -364,14 +365,15 @@ enum FramePacing {
         };
         const typing = () => !document.hidden && editable(document.activeElement);
         const stop = () => { done = true; clearTimeout(still); listen(false); };
+        const playing = () => Array.from(document.querySelectorAll('video, audio')).some((m) => !m.paused && !m.ended);
         const stilled = () => {
           if (down) { still = setTimeout(stilled, \(stillFor)); return; }
           // Waits for the field to lose focus, the page to be hidden, or the next scroll or click.
           if (typing()) return;
           stop();
-          post({ still: true }).then((more) => {
-            if (more !== true) return;
-            done = false; settling = false;
+          post({ still: true, playing: playing() }).then((more) => {
+            if (more !== true && more !== 'wait') return;
+            done = false; settling = more === 'wait';
             listen(true);
           }, () => {});
         };
@@ -402,13 +404,34 @@ enum FramePacing {
         };
         const lifted = () => { down = false; };
         const left = () => { if (settling) { clearTimeout(still); still = setTimeout(stilled, \(stillFor)); } };
+        window.__zigzagWake = left;
         listen(true);
       }, () => {});
     })();
     """, injectionTime: .atDocumentStart, forMainFrameOnly: true, in: .defaultClient)
 
+    /// Every other frame, embeds included whatever their site: says when media starts or stops playing in it, from the
+    /// media events alone. The main frame's script asks again once the last one stops.
+    static let frameScript = WKUserScript(source: """
+    (() => {
+      if (window === window.top || window.__zigzagMedia) return;
+      window.__zigzagMedia = true;
+      const id = Math.random().toString(36).slice(2);
+      let said = false;
+      const check = (event) => {
+        const now = event && event.type === 'pagehide' ? false
+          : Array.from(document.querySelectorAll('video, audio')).some((m) => !m.paused && !m.ended);
+        if (now === said) return;
+        said = now;
+        window.webkit.messageHandlers.\(messageName).postMessage({ frame: id, media: now }).catch(() => {});
+      };
+      for (const type of ['playing', 'pause', 'ended', 'emptied', 'pagehide', 'pageshow']) addEventListener(type, check, true);
+    })();
+    """, injectionTime: .atDocumentStart, forMainFrameOnly: false, in: .defaultClient)
+
     static func attach(to controller: WKUserContentController) {
         controller.addUserScript(script)
+        controller.addUserScript(frameScript)
         controller.addScriptMessageHandler(Messages.shared, contentWorld: .defaultClient, name: messageName)
         watchPower()
     }
@@ -417,6 +440,9 @@ enum FramePacing {
         var judge = Judge()
         /// Whether the page's setting holds it near 60 now.
         var near60: Bool
+        /// Frames of the page with media playing, and whether its main frame waits to hear when they stop.
+        var playingFrames = Set<String>()
+        var waiting = false
         init(near60: Bool) { self.near60 = near60 }
     }
 
@@ -452,12 +478,15 @@ enum FramePacing {
         case measure, stop
         /// Held: say when scrolling has stopped, so the page's rate changes then.
         case settle
+        /// Still, but playing in sight: say again once it's hidden, its media stops, or after the next input.
+        case wait
 
         var body: Any {
             switch self {
             case .measure: true
             case .stop: false
             case .settle: "settle"
+            case .wait: "wait"
             }
         }
     }
@@ -476,10 +505,16 @@ enum FramePacing {
         guard !site.isEmpty, !FeatureFlags.pagesStartNear60FPS else { return .stop }
         let page = page(for: webView)
         if body["still"] != nil {
+            // Hiding a page in sight pauses its video and drops a click that lands meanwhile (#1019).
+            let playing = body["playing"] as? Bool == true || !page.playingFrames.isEmpty
+            if playing, inSight(webView), (page.judge.held || throttled()) != page.near60 { page.waiting = true; return .wait }
+            page.waiting = false
             apply(webView, page)
             return measures(page) ? .measure : .stop
         }
         guard let raw = body["gaps"] as? [Any] else {
+            page.playingFrames.removeAll()
+            page.waiting = false
             // A page starting: another site starts over, and one held before starts held, before any scroll; one let
             // go before isn't held again.
             if page.judge.visit(site) {
@@ -524,6 +559,24 @@ enum FramePacing {
             debugLog("framepacing \(site) held near 60 fps once it's still: missed \(page.judge.windows.map { "\(Int(($0 * 100).rounded()))%" }.joined(separator: " "))")
         }
         return .settle
+    }
+
+    /// How many frames of this web view's page are playing media (tests).
+    static func playingFrames(of webView: WKWebView) -> Int { pages.object(forKey: webView)?.playingFrames.count ?? 0 }
+
+    /// A frame of the page started or stopped playing media. When the last one stops, a page waiting on it hears so.
+    static func frame(_ id: String, playing: Bool, in webView: WKWebView) {
+        let page = page(for: webView)
+        // A page's frames can't grow the set without bound.
+        if playing { if page.playingFrames.count < 64 { page.playingFrames.insert(id) }; return }
+        guard page.playingFrames.remove(id) != nil, page.playingFrames.isEmpty, page.waiting else { return }
+        webView.evaluateJavaScript("window.__zigzagWake && window.__zigzagWake()", in: nil, in: .defaultClient) { _ in }
+    }
+
+    /// Shown in a window that's on screen: changing its rate hides it for a moment.
+    private static func inSight(_ webView: WKWebView) -> Bool {
+        guard let window = webView.window, !webView.isHiddenOrHasHiddenAncestor else { return false }
+        return window.occlusionState.contains(.visible)
     }
 
     /// Whether the page script goes on measuring: at the full rate until a page is held, and held until it's known
@@ -635,7 +688,12 @@ enum FramePacing {
 
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage,
                                    replyHandler: @escaping @MainActor @Sendable (Any?, String?) -> Void) {
-            guard message.frameInfo.isMainFrame, let webView = message.webView else { return replyHandler(false, nil) }
+            guard let webView = message.webView else { return replyHandler(false, nil) }
+            if let body = message.body as? [String: Any], let id = body["frame"] as? String, let playing = body["media"] as? Bool {
+                if !message.frameInfo.isMainFrame { FramePacing.frame(id, playing: playing, in: webView) }
+                return replyHandler(nil, nil)
+            }
+            guard message.frameInfo.isMainFrame else { return replyHandler(false, nil) }
             let host = message.frameInfo.securityOrigin.host
             let site = host.isEmpty ? "" : PublicSuffix.registrableDomain(host) ?? host
             replyHandler(FramePacing.received(message.body as? [String: Any] ?? [:], site: site, from: webView).body, nil)

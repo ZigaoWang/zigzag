@@ -13,9 +13,14 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 ## [Unreleased]
 
 ### 修复
+- 开启“从屏幕边缘拉出边栏”后，停在没有打开的已固定标签页上，现在会像休眠的标签页一样，在边栏旁弹出它的卡片，不会载入页面。点按卡片就在那里载入页面；“在 Zigzag 中打开”会在浏览器中打开这个已固定标签页。关掉后标签页保持原样。感谢 [Lakeland97](https://github.com/Lakeland97)。([#1014](https://github.com/ZigaoWang/zigzag/issues/1014))
+- 全屏时，页面自己用了 Esc（比如关闭 Reddit 的预览面板），不再退出全屏。页面的回应可能在松开按键之后才到，浏览器会把它当成普通的 Esc。 ([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))
+- 开启“从屏幕边缘拉出边栏”后，显示在边栏旁的页面不再自己把 Zigzag 和浏览器窗口带到最前，比如它的视频要求返回，或它要求确认离开时。只有点击或你选的操作才会这样做。 ([#1015](https://github.com/ZigaoWang/zigzag/issues/1015))
+- 开启“从屏幕边缘拉出边栏”后，关闭页面正显示在边栏旁的标签页，页面现在会收回去；停在标签页正在关闭的那一行上，也不再弹出页面。以前页面会一直留着，把已关闭的标签页显示成休眠。 ([#1012](https://github.com/ZigaoWang/zigzag/issues/1012))
 - 1.0 之前添加的 Raindrop.io，弹出窗口不再是一片空白。当时添加的扩展现在用和 Chrome 相同的地址访问自己的服务器，只认 Chrome 版的服务器也会正常响应。 ([#1011](https://github.com/ZigaoWang/zigzag/issues/1011))
 - 侧边栏的收藏夹和列表，以及一些面板和弹出表单，现在使用 Zigzag 自己的细滚动条，而不是系统标准滚动条。 ([#1007](https://github.com/ZigaoWang/zigzag/issues/1007))
 - “在 Zigzag Mini 中打开区块”在打开和调整大小时保持选中部分的来源页面布局与宽高比，没有黑边或截断的内容；滚动留在区块内部，包括区块内可滚动的部分，侧边栏里的元素也能可靠地选中。 ([#998](https://github.com/ZigaoWang/zigzag/issues/998))
+- 在 YouTube、Instagram 这类视频页面上，点击不会再丢失，点击之后视频也不会再停顿一下。Zigzag 给繁忙页面降帧率时会把页面隐藏一瞬间，视频因此暂停，点击也会丢失。现在正在播放视频的页面只会在视频停下、离开这个标签页或页面重新加载时才改变帧率。页面中嵌入的视频也一样。 ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 
 ## [1.1.0] - 2026-12-18
 
