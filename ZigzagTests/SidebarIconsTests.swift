@@ -617,6 +617,59 @@ struct SidebarIconsTests {
         }
     }
 
+    /// A split favorite widened: one row with a line a page, each page's own name beside its icon, the icons where the
+    /// column has them, and the page's × where a row has its, at the line's end; no × on the corner (#1010).
+    @Test(arguments: [(2, false), (3, false), (4, false), (2, true), (4, true)])
+    func aWidenedSplitFavoriteHasALineAPage(count: Int, onRight: Bool) throws {
+        let side = Tokens.Sidebar.foldedTile, across: CGFloat = 228
+        let pages = (0..<count).map { Bookmark(url: URL(string: "https://example.com/\($0)")!, title: "Page \($0)") }
+        let grid = FavoritesView(frame: NSRect(x: 0, y: 0, width: side, height: 600))
+        grid.foldedSide = side
+        grid.reload(favorites: [(pages[0], partners: Array(pages.dropFirst()))], selectedID: nil)
+        grid.layoutSubtreeIfNeeded()
+        let tile = try #require(grid.tile(for: pages[0].id) as? FavoriteTile)
+        tile.layoutSubtreeIfNeeded()
+        let rested = Array(tile.pageIcons.prefix(count)).map(\.frame)
+        // Widened: the grid across the sidebar; on the right the column is its trailing end.
+        grid.frame.size.width = across
+        grid.iconsTrailing = onRight
+        grid.showsTitles = true
+        grid.layoutSubtreeIfNeeded()
+        tile.layoutSubtreeIfNeeded()
+        #expect(tile.frame == NSRect(x: 0, y: 0, width: across, height: side * CGFloat(count)))
+        let icons = Array(tile.pageIcons.prefix(count)).map(\.frame)
+        let shift = onRight ? across - side : 0
+        #expect(icons == rested.map { $0.offsetBy(dx: shift, dy: 0) }, "\(icons) \(rested)")
+        // A name a page, its own, on its icon's line and beside it, in the row's font.
+        let labels = tile.debugPageLabels
+        #expect(labels.map(\.stringValue) == pages.map(\.title))
+        for (label, icon) in zip(labels, icons) {
+            #expect(abs(label.frame.midY - icon.midY) <= 2, "\(label.frame) \(icon)")
+            if onRight { #expect(label.frame.maxX <= icon.minX && icon.minX - label.frame.maxX < 12) } else { #expect(label.frame.minX >= icon.maxX && label.frame.minX - icon.maxX < 12) }
+            #expect(label.font == Tokens.Font.sidebarRow())
+        }
+        // Each page's × where a row has its: at its line's end, in its middle; none on the corner.
+        #expect(tile.debugCloseButton.isHidden)
+        for (index, icon) in icons.enumerated() {
+            tile.trackPart(at: NSPoint(x: icon.midX, y: icon.midY))
+            tile.layoutSubtreeIfNeeded()
+            #expect(tile.closingPage?.id == pages[index].id)
+            let close = tile.closeFrame(forPart: index), edge = TabRowView.buttonEdge
+            #expect(close.size == NSSize(width: Tokens.Sidebar.rowButton, height: Tokens.Sidebar.rowButton))
+            #expect(abs(close.midY - icon.midY) <= 0.5, "\(close) \(icon)")
+            if onRight { #expect(close.minX == edge) } else { #expect(close.maxX == across - edge) }
+            #expect(tile.debugCloseButton.isHidden)
+        }
+        // A hairline between two pages, as in a split's row.
+        let lines = tile.subviews.filter { $0 is ColorView && !$0.isHidden && $0.frame.height <= 1 && $0.frame.width > side }
+        #expect(lines.count == count - 1)
+        // From the inset by the icons to the row's end, under the names too.
+        for line in lines {
+            if onRight { #expect(line.frame.minX == 0 && line.frame.maxX == across - Tokens.Space.x2, "\(line.frame)") }
+            else { #expect(line.frame.minX == Tokens.Space.x2 && line.frame.maxX == across, "\(line.frame)") }
+        }
+    }
+
     @Test func aClickOnATileActsAtOnce() throws {
         let (controller, manager, tabs, close) = try foldedWindow(["Wikipedia", "GitHub", "Apple"])
         defer { close() }

@@ -782,6 +782,11 @@ final class FavoriteTile: InteractiveView {
     /// Where a page's × goes: on its part's own corner of the tile, the top right one first, as a single favorite's.
     /// Stacked, on the top right of the page's square.
     func closeFrame(forPart part: Int) -> NSRect {
+        if titledSide != nil {
+            // Titled, where a row has its ×: at the line's end, in its middle.
+            let line = stacks ? square(ofPart: part) : bounds, side = Tokens.Sidebar.rowButton, edge = TabRowView.buttonEdge
+            return NSRect(x: titledTrailing ? edge : bounds.width - edge - side, y: round(line.midY - side / 2), width: side, height: side)
+        }
         if stacks { return Self.badgeFrame(in: square(ofPart: part), flipped: isFlipped) }
         let cells = cells(ofPart: part)
         // Bits as `TileRegion.cells`: top left, top right, bottom left, bottom right.
@@ -791,7 +796,8 @@ final class FavoriteTile: InteractiveView {
 
     /// The × while it shows and `point` (in this tile) is on it, outside the tile too.
     func badgeHit(at point: NSPoint) -> NSView? {
-        !closeButton.isHidden && closeButton.frame.contains(point) ? closeButton : nil
+        if let rowClose, !rowClose.isHidden, rowClose.frame.contains(point) { return rowClose }
+        return !closeButton.isHidden && closeButton.frame.contains(point) ? closeButton : nil
     }
 
     /// Whether the × shows: on an open favorite under the pointer or tapped, not over a number hint or a placeholder.
@@ -803,7 +809,22 @@ final class FavoriteTile: InteractiveView {
         // The page under the pointer, while it's loaded.
         let live = livePages
         let open = live.indices.contains(closingPart) && live[closingPart]?.isLoaded == true
-        closeButton.isHidden = !Self.showsClose(open: open, hovered: isHovered || touchRevealed, numbered: number != nil, placeholder: isPlaceholder)
+        let shows = Self.showsClose(open: open, hovered: isHovered || touchRevealed, numbered: number != nil, placeholder: isPlaceholder)
+        if titledSide != nil {
+            // Titled, a row's own × on the page's line; no chip on the corner.
+            closeButton.isHidden = true
+            closeBacking?.isHidden = true
+            if shows, rowClose == nil {
+                let button = TabRowView.rowButton("xmark", toolTip: closeButton.toolTip ?? "")
+                button.onClick = { [weak self] _ in self?.onClose?() }
+                addSubview(button)
+                rowClose = button
+            }
+            if let rowClose, rowClose.isHidden == shows { rowClose.isHidden = !shows; needsLayout = true }
+            return
+        }
+        rowClose?.isHidden = true
+        closeButton.isHidden = !shows
         let backed = !closeButton.isHidden
         // Set on each state change, so the edge follows light and dark.
         if backed { closeButton.layer?.borderColor = cgColor(Tokens.Color.controlEdge) }
@@ -905,6 +926,8 @@ final class FavoriteTile: InteractiveView {
 
     #if DEBUG
     var debugCloseButton: IconButton { closeButton }
+    var debugRowClose: IconButton? { rowClose }
+    var debugPageLabels: [Label] { pageLabels.filter { !$0.isHidden } }
     var debugDropFrame: NSRect { dropHalf.frame }
     #endif
 
@@ -1026,13 +1049,16 @@ final class FavoriteTile: InteractiveView {
     }
 
     /// Page names in order; an away page with its current page.
-    private var name: String {
-        guard let bookmark else { return "" }
+    private var name: String { Words.list(pageNames) }
+
+    /// Each page's own name, in order.
+    private var pageNames: [String] {
+        guard let bookmark else { return [] }
         let live = livePages
-        return Words.list(([bookmark] + partners).enumerated().map { i, page in
+        return ([bookmark] + partners).enumerated().map { i, page in
             let away = awayParts.indices.contains(i) && awayParts[i]
             return Self.pageName(saved: page.title, away: away ? live[i]?.displayTitle : nil)
-        })
+        }
     }
 
     private func refreshAway() {
@@ -1203,6 +1229,7 @@ final class FavoriteTile: InteractiveView {
             icon.frame = backingAlignedRect(NSRect(x: area.minX + (area.width - size) / 2, y: (area.height - size) / 2, width: size, height: size), options: .alignAllEdgesNearest)
         }
         closeButton.frame = closeFrame(forPart: closingPart)
+        rowClose?.frame = closeButton.frame
         closeBacking?.frame = closeButton.frame
         if !audioButton.isHidden { layoutSpeaker() }
         layoutNumber()
@@ -1214,17 +1241,18 @@ final class FavoriteTile: InteractiveView {
     var titledSide: CGFloat? {
         didSet {
             guard titledSide != oldValue else { return }
-            if titledSide != nil, nameLabel == nil {
-                let label = Label("", font: Tokens.Font.sidebarRow(), color: Tokens.Color.textPrimary)
-                label.fadesTail = true
-                addSubview(label)
-                nameLabel = label
+            if titledSide == nil {
+                pageLabels.forEach { $0.isHidden = true }
+                rowClose?.isHidden = true
             }
-            nameLabel?.isHidden = titledSide == nil
+            refreshClose()
             needsLayout = true
         }
     }
-    private var nameLabel: Label?
+    /// Titled: a name a page, each beside its own icon, as a row's title.
+    private var pageLabels: [Label] = []
+    /// Titled: the page's × as a row has it, at its line's end, in place of the corner's.
+    private var rowClose: IconButton?
 
     /// Where the icons are laid out: the tile, or its leading square with the name beside it.
     private var iconArea: NSRect {
@@ -1235,16 +1263,32 @@ final class FavoriteTile: InteractiveView {
     var titledTrailing = false { didSet { if titledTrailing != oldValue { needsLayout = true } } }
 
     private func layoutName() {
-        guard let label = nameLabel, titledSide != nil else { return }
-        label.stringValue = accessibilityLabel() ?? ""
-        let x = SidebarRowView.textX - Label.inset
-        var frame = NSRect(x: x, y: label.centeredY(in: bounds.height), width: max(0, bounds.width - x - SidebarRowView.inset), height: label.lineHeight)
-        if titledTrailing {
-            frame.size.width = min(frame.width, ceil(label.attributedStringValue.size().width) + Label.inset * 2)
-            frame.origin.x = bounds.width - x - frame.width
+        guard titledSide != nil else { return }
+        // Stacked, a line a page; else the one name.
+        let names = stacks ? pageNames : [name]
+        while pageLabels.count < names.count {
+            let label = Label("", font: Tokens.Font.sidebarRow(), color: Tokens.Color.textPrimary)
+            label.fadesTail = true
+            addSubview(label)
+            pageLabels.append(label)
         }
-        label.frame = frame
-        label.fadeTail()
+        let lead = SidebarRowView.textX - Label.inset
+        let closes = rowClose.map { !$0.isHidden } ?? false
+        for (i, label) in pageLabels.enumerated() {
+            label.isHidden = i >= names.count
+            guard i < names.count else { continue }
+            label.stringValue = names[i]
+            let line = stacks ? square(ofPart: i) : bounds
+            // Up to the page's × while it shows on this line.
+            let room = closes && i == closingPart ? TabRowView.buttonEdge + Tokens.Sidebar.rowButton + Tokens.Space.x1 : SidebarRowView.inset
+            var frame = NSRect(x: lead, y: line.minY + label.centeredY(in: line.height), width: max(0, bounds.width - lead - room), height: label.lineHeight)
+            if titledTrailing {
+                frame.size.width = min(frame.width, ceil(label.attributedStringValue.size().width) + Label.inset * 2)
+                frame.origin.x = bounds.width - lead - frame.width
+            }
+            label.frame = frame
+            label.fadeTail()
+        }
     }
 
     /// A hairline between a stacked tile's squares, inset as a folded row's.
@@ -1260,7 +1304,10 @@ final class FavoriteTile: InteractiveView {
             line.isHidden = i >= count
             guard i < count else { continue }
             let edge = isFlipped ? square(ofPart: i).maxY : square(ofPart: i).minY
-            line.frame = backingAlignedRect(NSRect(x: inset, y: edge - Tokens.Metric.hairline / 2, width: bounds.width - inset * 2, height: Tokens.Metric.hairline),
+            // With names the line runs from the inset by the icons to the row's end, as a split's row has it (#1010).
+            let span = titledSide == nil ? NSRect(x: inset, y: 0, width: bounds.width - inset * 2, height: 0)
+                : NSRect(x: titledTrailing ? 0 : inset, y: 0, width: bounds.width - inset, height: 0)
+            line.frame = backingAlignedRect(NSRect(x: span.minX, y: edge - Tokens.Metric.hairline / 2, width: span.width, height: Tokens.Metric.hairline),
                                             options: .alignAllEdgesNearest)
         }
     }

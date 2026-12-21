@@ -201,6 +201,68 @@ struct SidebarIconsShots {
     }
 
 
+    /// Splits of two, three and four pages, among the favorites and the tabs, at rest and widened, light and dark,
+    /// left and right (#1010): icons-splits-<side>-<look>-<rest|widened>.
+    @Test func splitShots() throws {
+        let space = Library.shared.spaces[0].id
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let kept = BrowserRootView.defaults
+        BrowserRootView.defaults = UserDefaults(suiteName: "SidebarIconsShots.splits")!
+        defer { BrowserRootView.defaults.removePersistentDomain(forName: "SidebarIconsShots.splits"); BrowserRootView.defaults = kept }
+        let defaults = UserDefaults.standard
+        let saved = defaults.volatileDomain(forName: UserDefaults.argumentDomain)
+        defer { defaults.setVolatileDomain(saved, forName: UserDefaults.argumentDomain) }
+        for onRight in [false, true] {
+            var arguments = saved
+            arguments["addressBarPlace"] = "off"
+            arguments["sidebarOnRight"] = onRight
+            defaults.setVolatileDomain(arguments, forName: UserDefaults.argumentDomain)
+            for dark in [false, true] {
+                let look = NSApp.appearance
+                NSApp.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+                defer { NSApp.appearance = look }
+                let manager = TabManager(spaceID: space)
+                defer { manager.invalidate() }
+                let colors: [NSColor] = [.black, .systemOrange, .darkGray, .systemGreen, .systemPink, .systemBlue, .systemRed, .systemTeal, .systemIndigo, .systemBrown]
+                let titles = ["GitHub", "Hacker News", "Wikipedia", "Maps", "Music", "Mail", "Calendar", "Notes", "Docs", "Photos"]
+                let tabs = zip(titles, colors).map { title, color in
+                    let tab = manager.newTab(url: URL(string: "about:blank"), spaceID: space, title: title)
+                    tab.debugUseFavicon(siteIcon(String(title.prefix(1)), color))
+                    return tab
+                }
+                // Two, three and four pages; the last tab alone and selected.
+                manager.makeSplit(tabs[0], with: tabs[1])
+                for (lead, more) in [(2, [3, 4]), (5, [6, 7, 8])] { for other in more { manager.makeSplit(tabs[lead], with: tabs[other]) } }
+                manager.select(tabs[9])
+                let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1000, height: 760),
+                                                         sidebarVisible: true, sidebarFolded: true)
+                defer { controller.window?.close() }
+                controller.window?.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+                let root = controller.root
+                root.frame = NSRect(x: 0, y: 0, width: 1000, height: 760)
+                root.setSidebarOnRight(onRight, animated: false)
+                controller.placeAddress()
+                // Favorites that are splits of two, three and four, drawn as the grid draws them.
+                let marks = (0..<9).map { Bookmark(url: URL(string: "https://example.com/split/\($0)")!, title: "Favorite \($0 + 1)") }
+                controller.sidebar.favorites.reload(favorites: [(marks[0], partners: [marks[1]]), (marks[2], partners: [marks[3], marks[4]]),
+                                                                 (marks[5], partners: [marks[6], marks[7], marks[8]])], selectedID: nil)
+                let content = try #require(controller.window?.contentView?.superview)
+                let name = "splits-\(onRight ? "right" : "left")-\(dark ? "dark" : "light")"
+                for widened in [false, true] {
+                    if widened { root.reveal(true) }
+                    pump(0.6)
+                    root.layoutSubtreeIfNeeded()
+                    controller.sidebar.needsLayout = true
+                    controller.sidebar.layoutSubtreeIfNeeded()
+                    controller.layoutTrafficLights()
+                    try save(try render(content), "\(name)-\(widened ? "widened" : "rest")")
+                }
+                root.reveal(false)
+            }
+        }
+    }
+
     /// The space key's menu, light and dark, the space you're in checked, one space with an icon and one without:
     /// icons-menu-<look>.
     @Test func spaceMenuShots() throws {
