@@ -17,6 +17,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - A favorite or a pinned tile dragged over the sidebar's list can be dropped on the middle of a tab or a pinned tab to make a split, as a row can. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 - A pinned tab or a favorite dragged out and let go outside every window opens in a new window there, and stays where it's kept. One page of a split dragged out with ⌥ does the same; a tab's page moves to the new window. One ⌘Z in the new window puts everything back. ([#1009](https://github.com/ZigaoWang/zigzag/issues/1009))
 
+### Changed
+- Pointing at the sidebar folded to icons now widens it in place at once, and moving away folds it back: nothing moves, names appear beside the icons and buttons, the address bar sits beside the window buttons, and a Split View shows a line for each page. View › Sidebar and a right-click on the sidebar button choose Open, Folded or Hidden. ([#1010](https://github.com/ZigaoWang/zigzag/issues/1010))
+
 ### Fixed
 - With Sidebar from the screen edge on, resting on a pinned tab that isn't open now brings out its card beside the sidebar, as a sleeping tab's does, without loading the page. Click the card to load the page there; Open in Zigzag opens the pinned tab in the browser. Closing it leaves your tabs as they were. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#1014](https://github.com/ZigaoWang/zigzag/issues/1014))
 - In full screen, Esc no longer leaves full screen when the page uses it, like closing a preview pane on Reddit. The page's answer could arrive after the key was released, and the browser took that as a plain Esc. ([#1013](https://github.com/ZigaoWang/zigzag/issues/1013))
