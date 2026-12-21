@@ -221,24 +221,27 @@
   Test: MiniSectionTests.thePickerOutlinesTheBoxAndItFollowsWithoutLayingThePageOutAgain
   Test: MiniSectionTests.thePickerFindsAnEntryDeepInsideASidebar
   Test: MiniWindowTests.pickerIgnoresAppUIOverThePage
-- The picked section opens in a Zigzag Mini window on top, in a window of its own rather than docked in the page, locked to its element's aspect ratio: an element that fits opens at natural 1:1 scale (grown only to the minimum readable width when that still fits), while one larger than the screen's usable room scales down uniformly to fit, even far below the zoom-button range, rather than distorting. A very tall element whose aspect-locked fit would be narrower than the minimum readable width instead opens as a narrow vertical scroller at that width and the room's height, with the element filling the width and only its height scrolling. Its toolbar follows Settings › Zigzag Mini › Hide the Mini’s toolbar when not in use, and Show the Whole Page returns to the whole page.
+- The picked section opens in a Zigzag Mini window on top, in a window of its own rather than docked in the page, locked to its element's aspect ratio: an element that fits opens at natural 1:1 scale (grown only to the minimum readable width when that still fits), while an element larger than the screen's usable room scales down uniformly to fit, even far below the zoom-button range, rather than distorting or becoming a scroller. Its toolbar follows Settings › Zigzag Mini › Hide the Mini’s toolbar when not in use, and Show the Whole Page returns to the whole page.
   Test: MiniFromPageTests.aPickedSectionOpensAMiniWindowOnTop
   Test: MiniFromPageTests.aStandaloneSectionOpensOnTopAndFollowsTheToolbarSetting
   Test: MiniFromPageTests.aSectionMiniOpensAtItsElementsSizeAndKeepsItInView
-  Test: MiniFromPageTests.aTallSectionOpensAsANarrowScrollerAndScalesWithLinearZoom
-  Test: MiniFromPageTests.aHugeTallSectionOpensAsANarrowScrollerAndDragsBothWays
+  Test: MiniFromPageTests.aTallSectionOpensAspectFittedWithASmallFrameAndLinearZoom
   Test: MiniSectionTests.theWindowOpensAtNaturalSizeAndCapsToTheRoom
-  Test: MiniSectionTests.aHugeTallElementOpensAsANarrowScrollerAtTheReadableWidth
   Test: MiniSectionTests.theMinimumWindowNeverExceedsTheOpening
-- The Mini lays its own copy of the page out at the source page's captured viewport, expanded only as far as needed to cover a picked element larger than that viewport, so responsive content keeps the shape it had where it was picked; the fixed layout holder and web view frame are `layout × scale` while `pageZoom` is that same scale and magnification stays 1. The picker reports that viewport and its scrollbar gutters with the element, and isolation reserves the same gutter without showing the bar so hiding it doesn't widen the layout and reflow the page.
+- The Mini lays its own copy of the page out at the source page's captured viewport, expanded only as far as needed to cover a picked element larger than that viewport, and freezes that fixed CSS layout box when the section opens, so responsive content keeps the shape it had where it was picked and a page that resizes its element (even a `100vh` one) never reflows the layout or feeds its own height back into another growth. The web view is drawn at a capped render scale so its frame and the card's holder only cover the picked element's rendered box rather than the whole layout times the presentation scale: `pageZoom` is that render scale and magnification compensates so `pageZoom × magnification` equals the uniform presentation scale while the CSS layout stays fixed. The picker reports that viewport and its scrollbar gutters with the element, and isolation reserves the same gutter without showing the bar so hiding it doesn't widen the layout and reflow the page; gutters are measured in layout CSS pixels even when the Mini magnifies the page.
+  Test: MiniFromPageTests.aSectionMiniOpensAtItsElementsSizeAndKeepsItInView
   Test: MiniFromPageTests.aSectionOnAResponsivePageKeepsTheSourceLayout
-  Test: MiniFromPageTests.aTallSectionOpensAsANarrowScrollerAndScalesWithLinearZoom
+  Test: MiniFromPageTests.aSectionReframesWhenThePageResizesTheTarget
+  Test: MiniFromPageTests.aTallSectionOpensAspectFittedWithASmallFrameAndLinearZoom
   Test: MiniFromPageTests.aWideSectionIsAspectFittedWithoutACropScroller
   Test: MiniSectionTests.thePickerReportsTheSourceViewport
   Test: MiniSectionTests.aSectionWithoutACapturedViewportHasAFixedLayoutBox
   Test: MiniSectionTests.theOpeningIsNotLimitedToTheCapturedLayoutViewport
-  Test: MiniSectionTests.aTallElementOpensAsANarrowScrollerWithASmallHolder
-- The Mini isolates the picked element in its own copy of the page: everything outside its box, including headers, fixed overlays and page backgrounds, is hidden and can't take input, while the element and its descendants stay live: media inside keeps its controls and can play, media outside is silenced and paused (including media added later or unmuted by the page), and every media element's own mute state is restored when isolation ends. The source tab keeps its page, zoom and place in the tab list; the page's own background is never painted around the crop, and the clip fills the room with no bars or cut-offs. Unrelated page mutations don't re-query the whole document, and replacing the target still isolates the replacement.
+  Test: MiniSectionTests.aTallElementScalesDownWithASmallHolder
+  Test: MiniSectionTests.theElementBoxFillsTheClipAndTheHolderKeepsTheSourceLayout
+  Test: MiniSectionTests.theHolderUsesTheCappedRenderScaleBeforeTheFirstCrop
+  Test: MiniSectionTests.theIsolationKeepsThePageWidthWithAlwaysVisibleScrollbars
+- The Mini isolates the picked element in its own copy of the page: everything outside its box, including headers, fixed overlays and page backgrounds, is hidden and can't take input, while the element and its descendants stay live: media inside keeps its controls and can play, media outside is silenced and paused (including media added later or unmuted by the page), and every media element's own mute state is restored when isolation ends. The source tab keeps its page, zoom and place in the tab list; the page's own background is never painted around the crop, and the clip fills the room with no bars or cut-offs. Unrelated page mutations, including attribute changes outside the picked part and nodes added alongside it, don't re-query the whole document or discard the found inner scroller, and replacing the target still isolates the replacement.
   Test: MiniFromPageTests.aSectionMiniLeavesTheSourceTabAndItsPageUntouched
   Test: MiniFromPageTests.aSectionMiniOpensAtItsElementsSizeAndKeepsItInView
   Test: MiniFromPageTests.aSectionNearThePageBottomFillsTheRoomWhenScrollClamps
@@ -250,28 +253,25 @@
   Test: MiniSectionTests.anElementNearThePageEdgeFillsTheClipFromItsMeasuredBox
   Test: MiniSectionTests.theFitIsNotClampedToTheZoomButtons
   Test: MiniSectionTests.theAspectLockedScaleBoundsAreCoherent
-- ⌘+ and ⌘−, left/right and top/bottom edge drags, corner drags and any external frame change are all a uniform linear zoom of the fixed layout box relative to the scale its displayed room is actually at, bounded by the minimum readable width and the screen's usable room. The page underneath is never laid out again; an ordinary section keeps the element's aspect ratio and fills the room, while a tall scroller's width drives its scale, its height reveals more up to the screen room and stays above a small room floor, and every drag can move it both ways. Actual Size returns to the opening fit and window size; when the page resizes the picked element, the current zoom is kept (clamped to the new bounds) and the window and Actual Size fit reframe to the new aspect ratio or scroller room; resizing a section doesn't replace the remembered size for ordinary Minis; Show the Whole Page removes the isolation and returns the page to its own size and scroll.
+- ⌘+ and ⌘−, left/right and top/bottom edge drags, corner drags and any external frame change are all a uniform linear zoom of the fixed layout box relative to the room actually shown, keeping the element's aspect ratio and locking the window to it; the scale is bounded by the minimum readable width and the screen's usable room. The page underneath is never laid out again (its frozen CSS layout box stays fixed even when the page resizes the picked element, while the capped render scale and magnification follow the zoom), and a tall or wide element opens aspect-fitted and always fills the room instead of becoming a crop scroller. Actual Size returns to the opening fit and window size; when the page resizes the picked element, the current zoom is kept (clamped to the new bounds), the render frame is recomputed for the new element box, and the window and Actual Size fit reframe to the new aspect ratio; resizing a section doesn't replace the remembered size for ordinary Minis; Show the Whole Page removes the isolation and returns the page to its own size and scroll.
   Test: MiniFromPageTests.aSectionMiniOpensAtItsElementsSizeAndKeepsItInView
-  Test: MiniFromPageTests.aTallSectionOpensAsANarrowScrollerAndScalesWithLinearZoom
-  Test: MiniFromPageTests.aHugeTallSectionOpensAsANarrowScrollerAndDragsBothWays
+  Test: MiniFromPageTests.aTallSectionOpensAspectFittedWithASmallFrameAndLinearZoom
   Test: MiniFromPageTests.aWideSectionIsAspectFittedWithoutACropScroller
   Test: MiniFromPageTests.aSectionReframesWhenThePageResizesTheTarget
   Test: MiniFromPageTests.aSectionNearThePageBottomFillsTheRoomWhenScrollClamps
   Test: MiniFromPageTests.resizingASectionMiniDoesNotRememberItsShapeForTheNextMini
   Test: MiniSectionTests.theWindowOpensAtNaturalSizeAndCapsToTheRoom
-  Test: MiniSectionTests.aHugeTallElementOpensAsANarrowScrollerAtTheReadableWidth
   Test: MiniSectionTests.theMinimumWindowNeverExceedsTheOpening
   Test: MiniSectionTests.theAspectLockedScaleBoundsAreCoherent
-- Scrolling is owned by the section: wheel, touch and scroll keys scroll a scrollable element or descendant inside the picked box, stop at its edges instead of chaining to the page, and leave the document and its ancestors in place; the document scrollbar is hidden and stays in reserve, and programmatic page scrolls are re-pinned. With no inner scroller, a tall scroller scrolls its own crop vertically and clamps at its ends, while an aspect-fitted section with no overflow prevents the gesture and neither moves the page nor scrolls any crop: the element fills the room. A focused video, button or editable field keeps its own keys, including media playback controls. Repeated keys reuse the found inner scroller instead of restyling every descendant, and newly added scrollable descendants are still found. Resizing after an inner scroll still reframes without turning following off.
+- Scrolling is owned by the section: wheel, touch and scroll keys scroll a scrollable element or descendant inside the picked box, stop at its edges instead of chaining to the page, and leave the document and its ancestors in place; the document scrollbar is hidden and stays in reserve, and programmatic page scrolls are re-pinned. With no inner scroller, wheel, touch and scroll keys are prevented and neither move the page nor scroll any crop: the aspect-fitted element always fills the room. A focused video, button or editable field keeps its own keys, including media playback controls. Repeated keys reuse the found inner scroller instead of restyling every descendant, and newly added scrollable descendants are still found. Resizing after an inner scroll still reframes without turning following off.
   Test: MiniFromPageTests.aSectionLocksTheDocumentWhileAnInnerScrollerStillScrolls
-  Test: MiniFromPageTests.aTallSectionScrollsItsCropToRevealMoreOfTheElement
-  Test: MiniFromPageTests.aHugeTallSectionOpensAsANarrowScrollerAndDragsBothWays
+  Test: MiniFromPageTests.aTallSectionIsAspectFittedWithoutACropScroller
   Test: MiniFromPageTests.aWideSectionIsAspectFittedWithoutACropScroller
   Test: MiniFromPageTests.theDocumentScrollbarIsHiddenAndProgrammaticScrollIsRepinned
   Test: MiniFromPageTests.aSectionFollowsThePageWhenItMovesOrScrollsItself
   Test: MiniSectionTests.theIsolationKeepsKeyboardControlsAndScopesScrolling
   Test: MiniSectionTests.touchMovesRouteBetweenTheSectionAndItsOwnScrollers
-- Placement scrolls all scrollable ancestors instantly (a page's smooth-scroll CSS never animates it), puts a scrollable target's own scroll at its top-left initially, and measures its viewport box in one step; a section near the page's bottom or at the viewport's side fills the room from its measured box.
+- Placement scrolls all scrollable ancestors instantly (a page's smooth-scroll CSS never animates it), puts a scrollable target's own scroll at its top-left initially, and measures its viewport box in one step; a section near the page's bottom or at the viewport's side fills the room from its measured box even when placement clamps, since the capped holder covers the whole clip.
   Test: MiniSectionTests.placementScrollsInstantlyAndMeasuresInOneStep
   Test: MiniFromPageTests.aSectionNearThePageBottomFillsTheRoomWhenScrollClamps
 - A reload or an anchor on the same page keeps the section, its isolation and its fixed layout; another page ends it, removes the isolation and leaves the whole page at its own size, keeping the destination's own anchor scroll. A section the loaded page doesn't have shows the whole page, with a toast in the Mini saying so. When the page moves its element or scrolls itself, the Mini follows and re-pins it, keeping any ⌘+ scale.

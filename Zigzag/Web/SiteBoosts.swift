@@ -628,20 +628,7 @@ enum PageBoosts {
         return null;
       };
     })();
-    window.ZigzagBoostName = (picked) => {
-      if (!picked || picked.nodeType !== 1) return null;
-      const element = (picked.closest && picked.closest('svg')) || picked;
-      const clean = (text) => (text || '').replace(/\s+/g, ' ').trim();
-      const said = ['aria-label', 'title', 'alt'].map((name) => clean(element.getAttribute(name))).find(Boolean);
-      if (said) return said;
-      const line = (node) => (node.innerText || '').split('\n').map(clean).find(Boolean) || '';
-      const heading = element.matches('h1, h2, h3, h4, h5, h6') ? element : element.querySelector('h1, h2, h3, h4, h5, h6, [role="heading"]');
-      return (heading && line(heading)) || line(element) || null;
-    };
     """#
-
-
-    /// Outlines the hovered element in `accent` with its tag and size; a click confirms it and the page never sees the
     /// click. With `section`, an inline element under the pointer becomes the nearest block around it, and the click
     /// reports that block's selector and size for Zigzag Mini. `stop()` removes every trace.
     /// `start`: a point in the page's CSS pixels whose element is outlined before the pointer moves.
