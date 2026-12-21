@@ -132,9 +132,10 @@ enum EdgeSidebarLayout {
         case zigzag
     }
 
-    /// Only over another app, a Mini or an installed app, with no mouse button down.
-    static func canShow(front: Front, buttonsPressed: Bool) -> Bool {
-        front != .zigzag && !buttonsPressed
+    /// Only over another app, a Mini or an installed app, with its browser window on the active macOS Space, and no
+    /// mouse button down.
+    static func canShow(front: Front, buttonsPressed: Bool, targetIsOnActiveSpace: Bool) -> Bool {
+        front != .zigzag && !buttonsPressed && targetIsOnActiveSpace
     }
 
     /// How long an activation change settles before it may put the panel away.
@@ -147,6 +148,8 @@ final class EdgeSidebar {
     static let shared = EdgeSidebar()
 
     static let defaultsKey = "EdgeSidebar"
+    /// A panel on the Space where it opens, beside full-screen windows there, never on every Space or in ⌘`.
+    static let panelBehavior: NSWindow.CollectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary, .ignoresCycle]
 
     #if DEBUG
     /// The debug bridge keeps the panel out with the pointer elsewhere.
@@ -468,7 +471,8 @@ final class EdgeSidebar {
     private func dwelled() {
         dwellTimer = nil
         guard !isShowing, let target, atEdge(target: target),
-              EdgeSidebarLayout.canShow(front: front, buttonsPressed: NSEvent.pressedMouseButtons != 0),
+              EdgeSidebarLayout.canShow(front: front, buttonsPressed: NSEvent.pressedMouseButtons != 0,
+                                        targetIsOnActiveSpace: target.window?.isOnActiveSpace == true),
               let screen = NSScreen.screens.first(where: { NSMouseInRect(pointer, $0.frame, false) })
         else { return }
         show(on: screen.visibleFrame, for: target)
@@ -1082,9 +1086,9 @@ final class EdgeSidebar {
 
     private func makePanel() -> EdgeSidebarPanel {
         let panel = EdgeSidebarPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        // Over other apps and full-screen apps, on every Space, out of Stage Manager and ⌘`.
+        // Over other apps and full-screen apps on this Space, out of ⌘`.
         panel.level = .statusBar
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+        panel.collectionBehavior = Self.panelBehavior
         panel.setSeeThrough(shadow: false)
         panel.hidesOnDeactivate = false
         panel.isMovable = false

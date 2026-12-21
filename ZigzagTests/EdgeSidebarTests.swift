@@ -76,16 +76,23 @@ struct EdgeSidebarTests {
     }
 
     @Test func itComesOutOnlyOverAnotherAppWithNoButtonDown() {
-        #expect(EdgeSidebarLayout.canShow(front: .anotherApp, buttonsPressed: false))
-        #expect(!EdgeSidebarLayout.canShow(front: .zigzag, buttonsPressed: false))
+        #expect(EdgeSidebarLayout.canShow(front: .anotherApp, buttonsPressed: false, targetIsOnActiveSpace: true))
+        #expect(!EdgeSidebarLayout.canShow(front: .zigzag, buttonsPressed: false, targetIsOnActiveSpace: true))
         // A drag or a window's edge being pulled.
-        #expect(!EdgeSidebarLayout.canShow(front: .anotherApp, buttonsPressed: true))
+        #expect(!EdgeSidebarLayout.canShow(front: .anotherApp, buttonsPressed: true, targetIsOnActiveSpace: true))
+    }
+
+    /// The edge sidebar belongs to its browser window's macOS Space. A target on another Space cannot open it here.
+    @Test func itDoesNotComeOutForABrowserOnAnotherSpace() {
+        #expect(!EdgeSidebarLayout.canShow(front: .anotherApp, buttonsPressed: false, targetIsOnActiveSpace: false))
+        #expect(!EdgeSidebarLayout.canShow(front: .miniOrInstalledApp, buttonsPressed: false, targetIsOnActiveSpace: false))
+        #expect(EdgeSidebarLayout.canShow(front: .anotherApp, buttonsPressed: false, targetIsOnActiveSpace: true))
     }
 
     /// A Mini or an installed app in front has no sidebar of its own, so the edge works over it as over another app (#613).
     @Test func itComesOutOverAMiniOrAnInstalledApp() {
-        #expect(EdgeSidebarLayout.canShow(front: .miniOrInstalledApp, buttonsPressed: false))
-        #expect(!EdgeSidebarLayout.canShow(front: .miniOrInstalledApp, buttonsPressed: true))
+        #expect(EdgeSidebarLayout.canShow(front: .miniOrInstalledApp, buttonsPressed: false, targetIsOnActiveSpace: true))
+        #expect(!EdgeSidebarLayout.canShow(front: .miniOrInstalledApp, buttonsPressed: true, targetIsOnActiveSpace: true))
         // Another app in front, whatever window of Zigzag's was last key.
         #expect(EdgeSidebar.front(appIsActive: false, window: nil) == .anotherApp)
         // Zigzag in front on a window that is neither, like a browser window, keeps the edge still.
@@ -102,6 +109,15 @@ struct EdgeSidebarTests {
         #expect(EdgeSidebarLayout.frame(in: visible, width: 4000, onRight: true) == visible)
         #expect(EdgeSidebarLayout.keeps(at: NSPoint(x: 250, y: 400), panel: left))
         #expect(!EdgeSidebarLayout.keeps(at: NSPoint(x: 300, y: 400), panel: left))
+    }
+
+    @Test func theEdgePanelIsOnlyOnTheBrowsersSpace() {
+        let behavior = EdgeSidebar.panelBehavior
+        #expect(behavior.contains(.moveToActiveSpace))
+        #expect(behavior.contains(.fullScreenAuxiliary))
+        #expect(behavior.contains(.ignoresCycle))
+        #expect(!behavior.contains(.canJoinAllSpaces))
+        #expect(!behavior.contains(.stationary))
     }
 
     @Test func theSwitchIsOffUntilTurnedOn() {

@@ -21,6 +21,10 @@ Settings › Appearance › Sidebar from the screen edge (#363).
   Test: EdgeSidebarTests.anEdgeSharedWithAnotherDisplayIsAWayAcross
 - The Dock, or Stage Manager's strip, is on the sidebar's side → that edge never brings it out.
   Test: EdgeSidebarTests.theDockAndStageManagerKeepTheirSide
+- The browser window whose sidebar would come out is on another macOS Space → the edge brings out nothing there.
+  Test: EdgeSidebarTests.itDoesNotComeOutForABrowserOnAnotherSpace
+- The panel appears only on the macOS Space where it opens. It can sit beside a full-screen window there, and it leaves when you switch Spaces.
+  Test: EdgeSidebarTests.theEdgePanelIsOnlyOnTheBrowsersSpace
 - Settings › Appearance › Shorter floating sidebar on → the card is two thirds of the screen's visible height with a sixth free above and below, as the floating sidebar in a window; off, it runs the visible height, a frame's inset from its edges. A page out beside it is as tall as the card.
   Test: EdgeSidebarTests.theCardFollowsShorterFloatingSidebar
 
