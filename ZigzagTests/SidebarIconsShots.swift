@@ -107,11 +107,6 @@ struct SidebarIconsShots {
                 root.layoutSubtreeIfNeeded()
                 controller.layoutTrafficLights()
                 if layout == "fullscreen" { controller.sidebar.trafficLightsWidth = 0 }
-                // Under the pointer: its row peeks out, with its ×.
-                if let tile = controller.sidebar.list.row(for: tabs[1]) {
-                    controller.sidebar.foldedPointer(at: tile.convert(NSPoint(x: tile.bounds.midX, y: tile.bounds.midY), to: nil))
-                    controller.sidebar.shownPeek?.row.layoutSubtreeIfNeeded()
-                }
                 pump(0.3)
                 let name = "\(layout)-\(dark ? "dark" : "light")"
                 let content = try #require(controller.window?.contentView)
@@ -154,7 +149,7 @@ struct SidebarIconsShots {
         }
     }
 
-    /// The hover card out beside the column, left and right, light and dark: written as icons-card-<side>-<look>.
+    /// The hover card beside the whole sidebar out over the column, left and right, light and dark: written as icons-card-<side>-<look>.
     @Test func hoverCardShots() async throws {
         let space = Library.shared.spaces[0].id
         let before = Library.shared.snapshot
@@ -189,9 +184,10 @@ struct SidebarIconsShots {
                 root.setSidebarOnRight(onRight, animated: false)
                 root.layoutSubtreeIfNeeded()
                 controller.window?.orderFrontRegardless()
-                let tile = try #require(controller.sidebar.list.row(for: tabs[1]))
-                controller.sidebar.foldedPointer(at: tile.convert(NSPoint(x: tile.bounds.midX, y: tile.bounds.midY), to: nil))
-                let row = try #require(controller.sidebar.shownPeek?.row)
+                // Out over the column, its row's card beside the whole sidebar.
+                root.reveal(true)
+                root.layoutSubtreeIfNeeded()
+                let row = try #require(controller.sidebar.list.row(for: tabs[1]) as? TabRowView)
                 controller.previews.debugRow = row
                 row.hoverChanged?(true)
                 try await Task.sleep(for: .seconds(Tokens.Motion.previewDelay + 0.4))
@@ -203,6 +199,7 @@ struct SidebarIconsShots {
             }
         }
     }
+
 
     /// The space key's menu, light and dark, the space you're in checked, one space with an icon and one without:
     /// icons-menu-<look>.
@@ -310,9 +307,9 @@ struct SidebarIconsShots {
 
         let folders = make(onRight: false)
         defer { folders.folderPeek.hide(); folders.tabManager.invalidate(); folders.window?.close() }
-        let tile = try #require(folders.sidebar.list.row(forFolder: folder.id))
-        folders.sidebar.foldedPointer(at: tile.convert(NSPoint(x: tile.bounds.midX, y: tile.bounds.midY), to: nil))
-        let row = try #require(folders.sidebar.shownPeek?.row)
+        folders.root.reveal(true)
+        folders.root.layoutSubtreeIfNeeded()
+        let row = try #require(folders.sidebar.list.row(forFolder: folder.id))
         folders.folderPeek.debugPointer = .row
         folders.folderPeek.rested(on: folder.id, row: row)
         pump(0.5)
@@ -328,143 +325,206 @@ struct SidebarIconsShots {
         }
     }
 
-    /// Each kind of tile's peeking row under the full sidebar's own row for it, light and dark: icons-peeks-<look>.
-    /// The full row on top, the folded column with the row peeking below it.
-    @Test func peekShots() throws {
+    /// A window as the forms' pictures have it: three favorites, a pinned page, five tabs with a split, the second
+    /// selected, `width` wide, under `arguments` as launch arguments; `body` takes its pictures.
+    private func stateWindow(dark: Bool, width: CGFloat = 1000, arguments extra: [String: Any] = [:], color: SpaceColor? = nil,
+                             _ body: (BrowserWindowController, (String) throws -> NSBitmapImageRep) throws -> Void) throws {
         let before = Library.shared.snapshot
         defer { Library.shared.restore(before) }
         let space = Library.shared.spaces[0].id
         let kept = BrowserRootView.defaults
-        BrowserRootView.defaults = UserDefaults(suiteName: "SidebarIconsShots.peeks")!
-        defer { BrowserRootView.defaults.removePersistentDomain(forName: "SidebarIconsShots.peeks"); BrowserRootView.defaults = kept }
+        BrowserRootView.defaults = UserDefaults(suiteName: "SidebarIconsShots.states")!
+        defer { BrowserRootView.defaults.removePersistentDomain(forName: "SidebarIconsShots.states"); BrowserRootView.defaults = kept }
         let defaults = UserDefaults.standard
         let saved = defaults.volatileDomain(forName: UserDefaults.argumentDomain)
         var arguments = saved
         arguments["addressBarPlace"] = "off"
+        for (key, value) in extra { arguments[key] = value }
         defaults.setVolatileDomain(arguments, forName: UserDefaults.argumentDomain)
         defer { defaults.setVolatileDomain(saved, forName: UserDefaults.argumentDomain) }
         let profile = Library.shared.profileID(ofSpace: space)
-        FaviconStore.shared.remember(siteIcon("M", .systemBlue), for: URL(string: "http://mail.test/")!)
-        FaviconStore.shared.remember(siteIcon("D", .systemIndigo), for: URL(string: "http://docs.test/")!)
-        _ = Library.shared.addFavorite(url: URL(string: "http://mail.test/")!, title: "Mail", in: profile)
-        let pinned = try #require(Library.shared.addBookmark(url: URL(string: "http://docs.test/")!, title: "Docs", to: space))
-        let filed = try #require(Library.shared.addBookmark(url: URL(string: "http://read.test/")!, title: "Later", to: space))
-        let folder = try #require(Library.shared.addFolder(named: "Reading", with: [filed.id], in: space))
-        Library.shared.setFolderOpen(folder.id, false)
+        Library.shared.setIcon("🌿", forSpace: space)
+        if let color { Library.shared.setColor(color, for: space) }
+        let icons: [String: NSImage] = ["Mail": siteIcon("M", .systemBlue), "Calendar": siteIcon("C", .systemRed), "Notes": siteIcon("N", .systemYellow),
+                                        "Docs": siteIcon("D", .systemIndigo)]
+        for (name, image) in icons { FaviconStore.shared.remember(image, for: URL(string: "http://\(name.lowercased()).test/")!) }
+        for name in ["Mail", "Calendar", "Notes"] {
+            _ = Library.shared.addFavorite(url: URL(string: "http://\(name.lowercased()).test/")!, title: name, in: profile)
+        }
+        _ = Library.shared.addBookmark(url: URL(string: "http://docs.test/")!, title: "Docs", to: space)
+        let look = NSApp.appearance
+        NSApp.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+        defer { NSApp.appearance = look }
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let titles = ["GitHub", "Hacker News", "Wikipedia", "Maps", "Music"]
+        let colors: [NSColor] = [.black, .systemOrange, .darkGray, .systemGreen, .systemPink]
+        let tabs = zip(titles, colors).map { title, color in
+            let tab = manager.newTab(url: URL(string: "about:blank"), spaceID: space, title: title)
+            tab.debugUseFavicon(siteIcon(String(title.prefix(1)), color))
+            return tab
+        }
+        manager.makeSplit(tabs[3], with: tabs[4])
+        manager.select(tabs[1])
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: width, height: 640),
+                                                 sidebarVisible: true, sidebarFolded: false)
+        defer { controller.window?.close() }
+        controller.window?.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+        let root = controller.root
+        root.frame = NSRect(x: 0, y: 0, width: width, height: 640)
+        if extra["sidebarOnRight"] as? Bool == true { root.setSidebarOnRight(true, animated: false) }
+        controller.placeAddress()
+        // The window's frame view, so the traffic lights are in the picture too.
+        let content = try #require(controller.window?.contentView?.superview)
+        try body(controller) { name in
+            self.pump(0.6)
+            root.layoutSubtreeIfNeeded()
+            controller.layoutTrafficLights()
+            let rep = try self.render(content)
+            try self.save(rep, name)
+            return rep
+        }
+    }
+
+    /// The sidebar's three forms, a tile's hover card and the whole sidebar out over the column or from the window's
+    /// edge, light and dark (#1010): icons-state-<open|folded|folded-preview|folded-out|hidden|hidden-out>-<look>.
+    @Test func stateShots() throws {
         for dark in [false, true] {
-            let look = NSApp.appearance
-            NSApp.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
-            defer { NSApp.appearance = look }
-            let manager = TabManager(spaceID: space)
-            defer { manager.invalidate() }
-            func tab(_ title: String, _ icon: NSImage) -> Tab {
-                let tab = manager.newTab(url: URL(string: "about:blank"), spaceID: space, title: title)
-                tab.debugUseFavicon(icon)
-                return tab
+            try stateWindow(dark: dark) { controller, shot in
+                let root = controller.root, look = dark ? "dark" : "light"
+                _ = try shot("state-open-\(look)")
+                root.setSidebarForm(.folded, animated: false)
+                _ = try shot("state-folded-\(look)")
+                root.reveal(true)
+                _ = try shot("state-folded-out-\(look)")
+                #expect(root.isSidebarFloatingVisible && root.isFolded)
+                // Where the column stands, on the window's own ground: no glass of its own.
+                #expect(root.sidebarContainer.frame == NSRect(x: 0, y: 0, width: root.sidebarWidth, height: root.bounds.height))
+                #expect(!root.sidebarContainer.isFloating)
+                root.reveal(false)
+                pump(0.4)
+                root.setSidebarForm(.hidden, animated: false)
+                _ = try shot("state-hidden-\(look)")
+                root.reveal(true)
+                _ = try shot("state-hidden-out-\(look)")
+                root.reveal(false)
             }
-            let apple = tab("Apple", siteIcon("A", .darkGray)), github = tab("GitHub · Claude Code session in a long window title", siteIcon("G", .black))
-            manager.makeSplit(apple, with: github)
-            let group = [tab("Maps", siteIcon("P", .systemGreen)), tab("Music", siteIcon("M", .systemPink)), tab("Photos", siteIcon("F", .systemOrange))]
-            manager.makeGroup(group, shape: TileShape(regions: [.left, .topRight, .bottomRight]))
-            let long = tab("A page whose title runs on far longer than any sidebar row could ever show at once", siteIcon("L", .systemPurple))
-            let playing = tab("Radio", siteIcon("R", .systemRed))
-            playing.debugShowSound(playing: true, muted: false)
-            let muted = tab("Video", siteIcon("V", .systemBrown))
-            muted.debugShowSound(playing: true, muted: true)
-            let parent = tab("Project", siteIcon("R", .systemTeal))
-            let child = tab("Project notes", siteIcon("N", .systemYellow))
-            manager.nest(child, deeper: true)
-            manager.select(parent)
-            let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1000, height: 900),
-                                                     sidebarVisible: true, sidebarFolded: false)
-            defer { controller.window?.close() }
-            controller.window?.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
-            let root = controller.root, sidebar = controller.sidebar
-            root.frame = NSRect(x: 0, y: 0, width: 1000, height: 900)
-            controller.placeAddress()
-            root.layoutSubtreeIfNeeded()
-            pump(0.4)
-            let content = try #require(controller.window?.contentView)
-            let kinds: [(String, () -> NSView?)] = [
-                ("split", { sidebar.list.row(for: apple) }), ("group", { sidebar.list.row(for: group[0]) }),
-                ("folder", { sidebar.list.row(forFolder: folder.id) }), ("pinned", { sidebar.list.row(forBookmark: pinned.id) }),
-                ("favorite", { sidebar.favorites.subviews.compactMap { $0 as? FavoriteTile }.first { $0.frame.width > 0 } }),
-                ("nested", { sidebar.list.row(for: parent) }), ("long", { sidebar.list.row(for: long) }),
-                ("playing", { sidebar.list.row(for: playing) }), ("muted", { sidebar.list.row(for: muted) }),
-            ]
-            // Titles too long for their place, each with its fade (a layer render leaves masks out, so it's read here).
-            func cut(_ view: NSView) -> [String] {
-                var found: [String] = []
-                func walk(_ view: NSView) {
-                    for sub in view.subviews where !sub.isHidden {
-                        if let label = sub as? Label, label.bounds.width > 0, label.inkWidth > label.bounds.width - Label.inset * 2 + 0.5 {
-                            found.append(label.stringValue + (label.layer?.mask == nil ? " (hard)" : ""))
-                        }
-                        walk(sub)
+        }
+    }
+
+    /// Folded at rest and out over the column under the settings that change the frame (#1010):
+    /// icons-setting-<bar|right|tiles|coral-dark|narrow>-<folded|folded-out>.
+    @Test func settingShots() throws {
+        let cases: [(name: String, dark: Bool, width: CGFloat, arguments: [String: Any], color: SpaceColor?)] = [
+            ("bar", false, 1000, ["addressBarPlace": "always"], nil),
+            ("right", false, 1000, ["sidebarOnRight": true], nil),
+            ("tiles", false, 1000, [SidebarView.pinnedTilesKey: true], nil),
+            ("coral-dark", true, 1000, [:], .coral),
+            ("narrow", false, 640, [:], nil),
+        ]
+        for item in cases {
+            try stateWindow(dark: item.dark, width: item.width, arguments: item.arguments, color: item.color) { controller, shot in
+                let root = controller.root
+                root.setSidebarForm(.folded, animated: false)
+                _ = try shot("setting-\(item.name)-folded")
+                root.reveal(true)
+                _ = try shot("setting-\(item.name)-folded-out")
+                root.reveal(false)
+            }
+        }
+    }
+
+    /// The way back frame by frame, at rest part of its time, light and dark and on the right (#1010):
+    /// icons-tuck-<look>-<n>. Each name fades ahead of the edge, gone before it gets there, and the fills end round,
+    /// an inset short of it.
+    @Test func tuckStrips() throws {
+        let steps: [CGFloat] = [0, 0.05, 0.1, 0.2, 0.3, 0.45, 0.6, 0.8, 1]
+        for (look, dark, onRight) in [("light", false, false), ("dark", true, false), ("right", false, true)] {
+            try stateWindow(dark: dark, arguments: onRight ? ["sidebarOnRight": true] : [:]) { controller, shot in
+                let root = controller.root, sidebar = controller.sidebar
+                root.setSidebarForm(.folded, animated: false)
+                _ = try shot("tuck-\(look)-rest")
+                root.reveal(true)
+                pump(0.6)
+                let names = sidebar.debugWidenedParts.names, drawn = sidebar.debugNameExtents.map { root.convert($0.frame, from: sidebar) }
+                try #require(!names.isEmpty && drawn.count == names.count)
+                for (n, progress) in steps.enumerated() {
+                    root.debugTuck(progress: progress)
+                    _ = try shot("tuck-\(look)-\(n)")
+                    let wide = onRight ? root.floatingFrame.minX : root.floatingFrame.maxX, column = onRight ? root.columnFrame.minX : root.columnFrame.maxX
+                    let edge = wide + (column - wide) * Tokens.Motion.columnTuck.progress(at: progress)
+                    for (name, frame) in zip(names, drawn) {
+                        if onRight ? edge > frame.minX : edge < frame.maxX { #expect(name.alphaValue == 0, "\(look) \(progress): \(frame) cut at \(edge)") }
                     }
+                    if progress >= SidebarView.nameFade { #expect(names.allSatisfy { $0.alphaValue == 0 }, "\(look) \(progress)") }
                 }
-                walk(view)
-                return found.sorted()
+                root.debugTuck(progress: nil)
+                #expect(names.allSatisfy { $0.alphaValue > 0 } || names.contains { $0.alphaValue == 1 })
+                root.reveal(false)
+                pump(0.6)
             }
-            var fullCuts: [String: [String]] = [:]
-            let band: CGFloat = 44, wide = root.sidebarWidth + Tokens.Sidebar.foldedWidth + 24
-            func crop(_ rep: NSBitmapImageRep, around y: CGFloat) -> CGImage? {
-                let top = (content.bounds.height - y - band / 2) * 2
-                return rep.cgImage?.cropping(to: CGRect(x: 0, y: top, width: wide * 2, height: band * 2))
-            }
-            // The full sidebar's rows, each as the pointer on it draws it.
-            var full: [String: CGImage] = [:], fullWidths: [String: CGFloat] = [:]
-            for (name, find) in kinds {
-                guard let view = find() else { Issue.record("\(name): no row"); continue }
-                (view as? SidebarRowView)?.isHovered = true
-                view.layoutSubtreeIfNeeded()
-                let at = view.convert(view.bounds, to: nil)
-                fullWidths[name] = at.width
-                fullCuts[name] = cut(view)
-                #expect(!cut(view).contains { $0.hasSuffix("(hard)") }, "\(name): \(cut(view))")
-                full[name] = crop(try render(content), around: at.midY)
-                (view as? SidebarRowView)?.isHovered = false
-            }
-            root.setSidebarForm(.folded, animated: false)
-            pump(0.4)
-            root.layoutSubtreeIfNeeded()
-            var folded: [String: CGImage] = [:]
-            for (name, find) in kinds {
-                guard let tile = find() else { Issue.record("\(name): no tile"); continue }
-                let at = tile.convert(tile.bounds, to: nil)
-                sidebar.foldedPointer(at: NSPoint(x: at.midX, y: at.midY))
-                sidebar.shownPeek?.row.layoutSubtreeIfNeeded()
-                pump(0.1)
-                if let row = sidebar.shownPeek?.row {
-                    let shown = row.convert(row.bounds, to: nil)
-                    #expect(shown.width == fullWidths[name], "\(name): \(shown.width) against \(fullWidths[name] ?? 0)")
-                    #expect(shown.minX >= sidebar.convert(sidebar.bounds, to: nil).maxX, "\(name): over the column")
-                    #expect(cut(row) == fullCuts[name], "\(name): \(cut(row)) against \(fullCuts[name] ?? [])")
-                    folded[name] = crop(try render(content), around: at.maxY - tile.bounds.width / 2)
-                } else {
-                    folded[name] = crop(try render(content), around: at.midY)
+        }
+    }
+
+    /// The widening frame by frame, its edge at rest part of the way, light and dark, over a plain page and a busy one
+    /// (#1010): icons-strip-<page>-<look>-<n>. The surface never changes: the column's ground is the same pixel at
+    /// rest, on every frame and widened, the widened sidebar's ground past the column is that same pixel as soon as the
+    /// edge has passed, and no glass or other view is made, shown or hidden on the way.
+    @Test func widenStrips() throws {
+        let steps: [CGFloat] = [0, 0.1, 0.25, 0.4, 0.55, 0.7, 0.85, 1]
+        for dark in [false, true] {
+            for busy in [false, true] {
+                try stateWindow(dark: dark) { controller, shot in
+                    let root = controller.root, container = root.sidebarContainer
+                    if busy {
+                        // A page of hard stripes under the edge, so anything of it through the sidebar would show.
+                        let stripes = NSView(frame: root.paneCards[0].bounds)
+                        stripes.autoresizingMask = [.width, .height]
+                        stripes.wantsLayer = true
+                        stripes.layer?.backgroundColor = NSColor(patternImage: NSImage(size: NSSize(width: 24, height: 24), flipped: false) { rect in
+                            NSColor.systemRed.setFill(); rect.fill()
+                            NSColor.systemYellow.setFill(); NSRect(x: 0, y: 0, width: 12, height: 24).fill()
+                            return true
+                        }).cgColor
+                        root.paneCards[0].addSubview(stripes)
+                    }
+                    let name = "strip-\(busy ? "busy" : "plain")-\(dark ? "dark" : "light")"
+                    root.setSidebarForm(.folded, animated: false)
+                    let rested = try shot("\(name)-rest")
+                    let views = root.subviews.count
+                    @MainActor func effects() -> [Bool] { container.debugEffectViews.map { $0.1.isHidden } + [container.isFloating] }
+                    let glass = effects()
+                    root.reveal(true)
+                    pump(0.6)
+                    // A clear line across the column and the widened sidebar: below the tiles, above the foot.
+                    let y = Int((root.bounds.height - 150) * 2)
+                    @MainActor func color(_ rep: NSBitmapImageRep, _ x: CGFloat) -> [Int] {
+                        guard let c = rep.colorAt(x: Int(x * 2), y: y) else { return [] }
+                        return [c.redComponent, c.greenComponent, c.blueComponent, c.alphaComponent].map { Int(($0 * 255).rounded()) }
+                    }
+                    let column = Tokens.Sidebar.foldedWidth, wide = root.sidebarWidth
+                    let ground = color(rested, column / 2)
+                    try #require(!ground.isEmpty)
+                    /// The same ground: its grain apart, and as see-through.
+                    func same(_ a: [Int], _ b: [Int]) -> Bool { a.count == 4 && b.count == 4 && zip(a, b).allSatisfy { abs($0 - $1) <= 6 } }
+                    for (n, progress) in steps.enumerated() {
+                        root.debugWiden(progress: progress)
+                        let frame = try shot("\(name)-\(n)")
+                        let edge = column + (wide - column) * progress
+                        // The column's own ground: the very pixel it was at rest.
+                        for x in stride(from: CGFloat(4), to: column - 2, by: 6) { #expect(color(frame, x) == color(rested, x), "\(name) \(progress) at \(x): \(color(frame, x)) \(color(rested, x))") }
+                        // Past the column, up to the edge: the same ground, nothing of the page through it.
+                        for x in stride(from: column + 4, to: edge - 14, by: 10) { #expect(same(color(frame, x), ground), "\(name) \(progress) at \(x): \(color(frame, x)) \(ground)") }
+                        // Nothing made, shown or hidden for it.
+                        #expect(root.subviews.count == views && effects() == glass, "\(name) \(progress)")
+                    }
+                    root.reveal(false)
+                    pump(0.6)
+                    let back = try shot("\(name)-back")
+                    for x in stride(from: CGFloat(4), to: column - 2, by: 6) { #expect(color(back, x) == color(rested, x)) }
+                    #expect(root.subviews.count == views && effects() == glass && root.paneCards[0].layer?.mask == nil)
                 }
-                sidebar.hidePeek()
-                sidebar.hideFoldedLabel()
             }
-            // Pairs down the sheet: the full row, then its peek.
-            let pairs = kinds.compactMap { name, _ in full[name].flatMap { a in folded[name].map { (a, $0) } } }
-            let height = Int(band * 2) * pairs.count * 2 + 16 * pairs.count
-            let sheet = try #require(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(wide * 2), pixelsHigh: height, bitsPerSample: 8,
-                                                      samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
-                                                      bytesPerRow: 0, bitsPerPixel: 0))
-            let context = try #require(NSGraphicsContext(bitmapImageRep: sheet)).cgContext
-            context.setFillColor(NSColor.gray.cgColor)
-            context.fill(CGRect(x: 0, y: 0, width: Int(wide * 2), height: height))
-            var y = height
-            for (a, b) in pairs {
-                for image in [a, b] {
-                    y -= image.height
-                    context.draw(image, in: CGRect(x: 0, y: y, width: image.width, height: image.height))
-                }
-                y -= 16
-            }
-            try save(sheet, "peeks-\(dark ? "dark" : "light")")
         }
     }
 }
