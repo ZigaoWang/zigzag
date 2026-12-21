@@ -829,6 +829,39 @@ final class TabManager {
         where self.tab(with: tab.id) === tab && tab !== selectedTab { selectQuietly(tab) }
     }
 
+    /// A tab from another window's list into a given space, at `index`. The group hand-over and picked-run moves
+    /// need the space they are going to: it is not always the one this window shows.
+    @discardableResult
+    func take(_ tab: Tab, from other: TabManager, at index: Int, in spaceID: UUID,
+              alone: Bool = false, rejoining left: SplitPair? = nil,
+              group: UUID? = nil, parent: UUID? = nil) -> [(tab: Tab, from: Int)] {
+        guard other !== self, other.store !== store, !tab.isClosed, tab.bookmarkID == nil, other.tab(with: tab.id) === tab else { return [] }
+        let pair = other.split(for: tab)
+        let panes = other.panes(of: tab)
+        let together = !alone && pair != nil && panes.count == pair?.count && panes.allSatisfy { $0.bookmarkID == nil }
+        let pages = together ? panes : [tab]
+        let places = pages.map { page in other.tabsForExtensions.firstIndex { $0 === page } ?? 0 }
+        pages.forEach { other.release($0, toWindow: true) }
+        // Each in at the same place, last first, so they keep their order.
+        for page in pages.reversed() { insert(page, at: index, in: spaceID) }
+        if together, let pair { restoreSplit(pair) }
+        if let left {
+            rejoin(tab, was: tab.id, in: left, space: tab.spaceID)
+        }
+        // A tab dropped inside a group or under another tab lands there, not only at the list position.
+        if pages.count == 1 {
+            if let group { tab.groupID = group }
+            if let parent {
+                tab.parentID = parent
+                self.tab(with: parent)?.isCollapsed = false
+            }
+        }
+        structureChanged()
+        if spaceID == currentSpaceID, let first = pages.first { selectQuietly(first) }
+        if left != nil { selectionChanged() }
+        return Array(zip(pages, places))
+    }
+
     /// Whether any of the tabs that came is still a tab here.
     func has(anyOf left: Left) -> Bool { left.places.contains { tabNow($0.id).map { $0.bookmarkID == nil } ?? false } }
 
@@ -894,6 +927,70 @@ final class TabManager {
         // Each in at the same place, last first, so they keep their order.
         for page in lifted.pages.reversed() { insert(page.tab, at: index, showing: showing) }
         if let split = lifted.split { restoreSplit(split) }
+    }
+
+    /// A tab group from another window's manager: its tabs come over in order, with the group's name, fold state,
+    /// tab order and nesting, at `index` in `spaceID`. A shared store already has the tabs and the group, so placing
+    /// the group is the whole move and nothing is copied twice.
+    @discardableResult
+    func takeGroup(_ group: TabGroup, from other: TabManager, at index: Int, in spaceID: UUID,
+                   parents keptParents: [UUID: UUID]? = nil, collapsed: Set<UUID> = []) -> Bool {
+        guard other !== self else { return false }
+        let members = other.tabs(inGroup: group.id)
+        guard !members.isEmpty else { return false }
+        let parents = Dictionary(members.compactMap { tab in tab.parentID.map { (tab.id, $0) } },
+                                 uniquingKeysWith: { first, _ in first })
+        if store === other.store {
+            // One list for both windows: the group and its tabs are already here.
+            groups[group.id] = TabGroup(id: group.id, name: group.name, isOpen: group.isOpen)
+            moveGroup(group.id, to: index, in: spaceID)
+            if group.isOpen, let first = tabs(inGroup: group.id).first { select(first) }
+            return true
+        }
+        let memberIDs = Set(members.map(\.id))
+        var came: Set<UUID> = []
+        for tab in members.reversed() where other.tab(with: tab.id) === tab {
+            let pair = other.split(for: tab)
+            let panes = other.panes(of: tab)
+            // A split wholly inside the group comes over whole; one that spans its edge is unsplit, as a tab
+            // crossing windows already is.
+            let together = pair != nil && panes.count == pair?.count
+                && panes.allSatisfy { $0.bookmarkID == nil && memberIDs.contains($0.id) }
+            let pages = together ? panes : [tab]
+            pages.forEach { other.release($0, toWindow: true) }
+            for page in pages.reversed() { insert(page, at: index, in: spaceID) }
+            if together, let pair { restoreSplit(pair) }
+            came.formUnion(pages.map(\.id))
+        }
+        guard !came.isEmpty else { return false }
+        groups[group.id] = TabGroup(id: group.id, name: group.name, isOpen: group.isOpen)
+        let here = Set(tabs(in: spaceID).map(\.id))
+        // A group coming back from a pinned folder has no nesting of its own: the folder kept the pages and their
+        // order, not their parents. The group as it was before the move says where each tab sat.
+        let whereEach = keptParents ?? parents
+        for tab in members where came.contains(tab.id) {
+            tab.groupID = group.id
+            tab.parentID = whereEach[tab.id].flatMap { here.contains($0) ? $0 : nil }
+        }
+        for id in collapsed where came.contains(id) { tab(with: id)?.isCollapsed = true }
+        applyTree(treeNodes(in: spaceID), in: spaceID)
+        structureChanged()
+        if group.isOpen, let first = members.first(where: { came.contains($0.id) }) { select(first) }
+        return true
+    }
+
+    /// A tab from another window's list in a given space, at `index`: the group hand-over's own insert, so it does
+    /// not depend on which space this window shows.
+    private func insert(_ tab: Tab, at index: Int, in spaceID: UUID) {
+        tab.host = host
+        tab.setSpace(spaceID)
+        watch(tab)
+        var list = tabsBySpace[spaceID] ?? []
+        let at = min(max(index, 0), list.count)
+        tab.parentID = nil
+        list.insert(tab, at: at)
+        tabsBySpace[spaceID] = list
+        if #available(macOS 15.4, *) { ExtensionCenter.tabOpened(tab) }
     }
 
     /// A page that comes in from outside the list (Zigzag Mini's), placed where a new tab would go, and shown.
@@ -2322,6 +2419,68 @@ final class TabManager {
         }
     }
 
+    /// Moves a whole nested run into another space, in its source order. A tab keeps its parent when that parent is
+    /// moving too; otherwise it lands at the top level. `group` joins every tab in the run to that group.
+    func moveRun(_ run: [Tab], to spaceID: UUID, at index: Int = Int.max, group: UUID? = nil) {
+        guard keepsTo(spaceID) else { return }
+        let moving = run.filter {
+            !$0.isClosed && $0.bookmarkID == nil && tab(with: $0.id) === $0 && $0.spaceID != spaceID
+        }
+        guard let first = moving.first else { return }
+        let source = first.spaceID
+        let sourceTabs = tabs(in: source)
+        var ids = Set(moving.map(\.id))
+        // A split inside the run comes whole, as a single tab moved to another space does.
+        var grew = true
+        while grew {
+            grew = false
+            for sourceTab in sourceTabs where ids.contains(sourceTab.id) {
+                guard let pair = split(for: sourceTab), pair.ids.count == panes(of: sourceTab).count,
+                      pair.ids.allSatisfy({ id in tab(with: id)?.bookmarkID == nil }) else { continue }
+                for pane in pair.ids where ids.insert(pane).inserted { grew = true }
+            }
+        }
+        // The caller gives the order the picked roots should land in. Keep it: a picked set can list a later tab
+        // before an earlier one, and each subtree must still follow its own parent. A split partner added above keeps
+        // its source place among the run.
+        var movingTabs = run.filter { ids.contains($0.id) }
+        let given = Set(movingTabs.map(\.id))
+        movingTabs += sourceTabs.filter { ids.contains($0.id) && !given.contains($0.id) }
+        let sourceNodes = treeNodes(in: source)
+        let oldIndex = sourceTabs.firstIndex { $0 === first } ?? 0
+        let selectedIndex = sourceTabs.firstIndex { selectedTab === $0 } ?? oldIndex
+        let wasSelected = movingTabs.contains { panes(of: $0).contains { selectedTab === $0 } }
+        // A child left behind moves out from under the parent that is going, to the nearest tab above it that stays.
+        for node in sourceNodes where !ids.contains(node.id) {
+            var parent = node.parent
+            var seen: Set<UUID> = []
+            while let id = parent, ids.contains(id), seen.insert(id).inserted {
+                parent = sourceNodes.first { $0.id == id }?.parent
+            }
+            tab(with: node.id)?.parentID = parent
+        }
+        // A split with a page left behind ends; a split wholly in the run keeps its shape.
+        splits.removeAll { pair in
+            pair.ids.contains(where: ids.contains) && !pair.ids.allSatisfy(ids.contains)
+        }
+        tabsBySpace[source] = sourceTabs.filter { !ids.contains($0.id) }
+        for tab in movingTabs {
+            tab.setSpace(spaceID)
+            for (space, selected) in selectedBySpace where selected == tab.id && space != spaceID { selectedBySpace[space] = nil }
+            tab.parentID = TabTree.nearestMovingAncestor(of: tab.id, in: ids, nodes: sourceNodes)
+            tab.groupID = group
+        }
+        var target = tabsBySpace[spaceID] ?? []
+        target.insert(contentsOf: movingTabs, at: min(max(index, 0), target.count))
+        tabsBySpace[spaceID] = target
+        structureChanged()
+        if wasSelected {
+            chooseNext(at: selectedIndex, in: sourceTabs) { [self] index in
+                selectAfterClosing(Tab(url: nil, spaceID: currentSpaceID), index: index)
+            }
+        }
+    }
+
     // MARK: Duplicates
 
     static func normalize(_ url: URL) -> String {
@@ -3257,12 +3416,20 @@ final class TabManager {
         /// Group per grouped tab, and the groups (#209).
         fileprivate var groupOf: [UUID: UUID] = [:]
         fileprivate var groups: [UUID: TabGroup] = [:]
+        /// Each tab's nested-fold state when the arrangement was taken. `Tab` is a reference, so reading it later
+        /// would see a fold change made after the move.
+        fileprivate var collapsed: [UUID: Bool] = [:]
 
         /// Names of the groups in use: a rename counts as a change, folding doesn't.
         fileprivate var groupNames: [UUID: String] { Dictionary(Set(groupOf.values).map { ($0, groups[$0]?.name ?? "") }, uniquingKeysWith: { a, _ in a }) }
+        /// Each group's fold state. Only moves that carry a group check this: other undo keeps the current fold.
+        fileprivate var groupFold: [UUID: Bool] { groups.mapValues(\.isOpen) }
 
         /// The same tabs in the same places, whatever else opened since; selection and split sizes don't count.
-        fileprivate func matches(_ now: Arrangement) -> Bool {
+        /// `checkingGroupFold` makes a group's open state part of the guard for undo of a group move;
+        /// `checkingNestedFold` makes only those carried tabs' nested folds part of the guard.
+        fileprivate func matches(_ now: Arrangement, checkingGroupFold: Bool = false,
+                                 checkingNestedFold: Set<UUID> = []) -> Bool {
             let ids = Set(tabs.keys)
             return lists.filter { !$0.value.isEmpty } == now.lists.mapValues { $0.filter(ids.contains) }.filter { !$0.value.isEmpty }
                 && pinned == now.pinned.filter { ids.contains($0.value) }
@@ -3270,11 +3437,18 @@ final class TabManager {
                 && parents == now.parents.filter { ids.contains($0.key) }
                 && groupOf == now.groupOf.filter { ids.contains($0.key) }
                 && groupNames.allSatisfy { now.groups[$0.key]?.name == $0.value }
+                && (!checkingGroupFold || groupFold == now.groupFold)
+                && (checkingNestedFold.isEmpty
+                    || checkingNestedFold.allSatisfy { collapsed[$0] == now.collapsed[$0] })
                 && now.tabs.keys.filter(ids.contains).count == ids.count
         }
 
         /// The same tabs, in the same places.
-        func isSame(as other: Arrangement) -> Bool { matches(other) && other.matches(self) }
+        func isSame(as other: Arrangement, checkingGroupFold: Bool = false,
+                    checkingNestedFold: Set<UUID> = []) -> Bool {
+            matches(other, checkingGroupFold: checkingGroupFold, checkingNestedFold: checkingNestedFold)
+                && other.matches(self, checkingGroupFold: checkingGroupFold, checkingNestedFold: checkingNestedFold)
+        }
     }
 
     var arrangement: Arrangement {
@@ -3285,7 +3459,8 @@ final class TabManager {
                            spaces: Dictionary(tabs.map { ($0.id, $0.spaceID) }, uniquingKeysWith: { a, _ in a }), selected: selectedBySpace,
                            parents: Dictionary(tabs.compactMap { tab in tab.parentID.map { (tab.id, $0) } }, uniquingKeysWith: { a, _ in a }),
                            groupOf: Dictionary(tabs.compactMap { tab in tab.groupID.map { (tab.id, $0) } }, uniquingKeysWith: { a, _ in a }),
-                           groups: groups)
+                           groups: groups,
+                           collapsed: Dictionary(tabs.map { ($0.id, $0.isCollapsed) }, uniquingKeysWith: { a, _ in a }))
     }
 
     /// `old` with each tab that closed and came back since as the tab it is now, so ⌘Z still finds it.
@@ -3303,7 +3478,8 @@ final class TabManager {
         for id in ids.values { if let tab = tab(with: id) { tabs[id] = tab } }
         return Arrangement(lists: old.lists.mapValues { $0.map(now) }, pinned: old.pinned.mapValues(now), pairs: old.pairs.map { $0.map(now) },
                            splits: old.splits.map(reopened), tabs: tabs, spaces: byTab(old.spaces), selected: old.selected.mapValues(now),
-                           parents: byTab(old.parents.mapValues(now)), groupOf: byTab(old.groupOf), groups: old.groups)
+                           parents: byTab(old.parents.mapValues(now)), groupOf: byTab(old.groupOf), groups: old.groups,
+                           collapsed: byTab(old.collapsed))
     }
 
     /// The same for a split's or tile group's pages.
@@ -3312,7 +3488,10 @@ final class TabManager {
     }
 
     /// Whether the tabs `done` placed are still where it left them.
-    func isUnchanged(since done: Arrangement) -> Bool { reopened(done).matches(arrangement) }
+    func isUnchanged(since done: Arrangement, checkingGroupFold: Bool = false,
+                     checkingNestedFold: Set<UUID> = []) -> Bool {
+        reopened(done).matches(arrangement, checkingGroupFold: checkingGroupFold, checkingNestedFold: checkingNestedFold)
+    }
 
     /// Whether the change that led from `before` to `after`, undone since, can run again: the tabs it was made with are
     /// still open, none closed and brought back as another.

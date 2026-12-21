@@ -4829,7 +4829,9 @@ extension BrowserWindowController: SidebarDelegate {
 
     func moveNow(_ tab: Tab, to index: Int, in spaceID: UUID, nesting: TabManager.Nesting, grouping: TabManager.Grouping) {
         guard tabManager.tab(with: tab.id) === tab else { return }
-        pageChange(spaceID == tab.spaceID ? String(localized: "Move Tab", comment: "Undo action name, shown in the Edit menu as Undo Move Tab.") : String(localized: "Move to Space", comment: "Undo action name, shown in the Edit menu as Undo Move to Space.")) { [weak self] in
+        let moved = spaceID == tab.spaceID ? [tab] + tabManager.nestedTabs(under: tab) : [tab]
+        pageChange(spaceID == tab.spaceID ? String(localized: "Move Tab", comment: "Undo action name, shown in the Edit menu as Undo Move Tab.") : String(localized: "Move to Space", comment: "Undo action name, shown in the Edit menu as Undo Move to Space."),
+                   checkingNestedFold: Set(moved.map(\.id))) { [weak self] in
             guard let self else { return }
             let oldSpace = tab.spaceID
             if spaceID == oldSpace { tabManager.move(tab, to: index, nesting: nesting, grouping: grouping) } else { tabManager.moveTabToSpace(tab, spaceID: spaceID, at: index, grouping: grouping) }
@@ -4880,6 +4882,21 @@ extension BrowserWindowController: SidebarDelegate {
             pageChange(Self.pinGroupUndoName) { [tabManager] in
                 guard let folder = tabManager.pinGroup(id, at: index, in: spaceID), let parent else { return }
                 Library.shared.moveFolder(folder.id, to: index, in: spaceID, parent: .some(parent))
+            }
+        }
+    }
+
+    /// A group dropped at the line's own place. Its pages and its folder take the gap the line showed, so a folder row
+    /// below the gap cannot pull the new folder past its whole block.
+    func listPinGroup(_ id: UUID, to drop: SidebarDrop, in spaceID: UUID) {
+        let tabs = tabManager.tabs(inGroup: id)
+        guard !tabManager.isPrivate, !tabs.isEmpty else { return }
+        confirmProfileCrossing(tabs.flatMap(tabManager.panes(of:)), to: spaceID) { [weak self] in
+            guard let self else { return }
+            Tutorial.complete("pin")
+            pageChange(Self.pinGroupUndoName) { [tabManager] in
+                guard let folder = tabManager.pinGroup(id, at: drop.index, in: spaceID) else { return }
+                Library.shared.movePinned(.folder(folder.id), to: drop, in: spaceID)
             }
         }
     }
@@ -4986,11 +5003,12 @@ extension BrowserWindowController: SidebarDelegate {
 
     /// A picked selection dropped in the Tabs section after the dot switched the window: one profile question for the
     /// whole set, then every item becomes a tab there in the carried order, one change.
-    func listMovePickedToTabs(_ items: [SidebarItem], at index: Int, in spaceID: UUID, from originSpace: UUID?) {
+    func listMovePickedToTabs(_ items: [SidebarItem], at index: Int, in spaceID: UUID, from originSpace: UUID?,
+                              group: UUID? = nil, under parent: UUID? = nil) {
         guard !tabManager.isPrivate else { return }
         let open = pickedOpenPages(items, from: self)
         confirmProfileCrossing(open, to: spaceID, restoreSpace: originSpace) { [weak self] in
-            self?.movePickedToTabs(items, at: index, in: spaceID)
+            self?.movePickedToTabs(items, at: index, in: spaceID, group: group, under: parent)
         }
     }
 
@@ -4999,14 +5017,31 @@ extension BrowserWindowController: SidebarDelegate {
     func listMovePickedToSpace(_ items: [SidebarItem], spaceID: UUID, from originSpace: UUID? = nil) {
         guard !tabManager.isPrivate else { return }
         let open = pickedOpenPages(items, from: self)
+        let sourceSpace = originSpace ?? items.compactMap { item -> UUID? in
+            guard case .tab(let id) = item else { return nil }
+            return tabManager.tab(with: id)?.spaceID
+        }.first ?? tabManager.currentSpaceID
+        let run = nestedRun(items, in: sourceSpace)
+        let movesGroup = items.contains { if case .tabGroup = $0 { true } else { false } }
+        var nestedFoldIDs = Set(run.map(\.id))
+        for item in items {
+            if case .tabGroup(let id) = item { nestedFoldIDs.formUnion(tabManager.tabs(inGroup: id).map(\.id)) }
+        }
+        let landingIndex = items.count == 1 && !run.isEmpty ? 0 : Int.max
         confirmProfileCrossing(open, to: spaceID, restoreSpace: originSpace) { [weak self] in
             guard let self else { return }
             let change = {
+                var movedRun = false
                 for item in items {
                     switch item {
                     case .tab(let id):
-                        if let tab = self.tabManager.tab(with: id), tab.spaceID != spaceID {
-                            self.tabManager.moveTabToSpace(tab, spaceID: spaceID, at: Int.max)
+                        if !movedRun, !run.isEmpty {
+                            self.tabManager.moveRun(run, to: spaceID, at: landingIndex)
+                            movedRun = true
+                        } else if movedRun {
+                            continue
+                        } else if let tab = self.tabManager.tab(with: id), tab.spaceID != spaceID {
+                            self.tabManager.moveTabToSpace(tab, spaceID: spaceID, at: landingIndex)
                         }
                     case .bookmark(let id):
                         if Library.shared.spaceID(ofBookmark: id) != spaceID {
@@ -5016,18 +5051,34 @@ extension BrowserWindowController: SidebarDelegate {
                         if !Library.shared.folders(in: spaceID).contains(where: { $0.id == id }) {
                             Library.shared.moveFolder(id, to: Int.max, in: spaceID, parent: nil)
                         }
+                    case .tabGroup(let id):
+                        if self.tabManager.tabs(inGroup: id).first?.spaceID != spaceID {
+                            self.tabManager.moveGroup(id, to: Int.max, in: spaceID)
+                        }
                     default: break
                     }
                 }
+                if items.count == 1, spaceID == self.tabManager.currentSpaceID, let first = run.first,
+                   self.shownTab !== self.tabManager.selectedTab {
+                    self.tabManager.select(first)
+                }
             }
-            self.pageChange(String(localized: "Move Picked Rows", comment: "Undo action name, shown in the Edit menu as Undo Move Picked Rows.")) {
+            self.pageChange(String(localized: "Move Picked Rows", comment: "Undo action name, shown in the Edit menu as Undo Move Picked Rows."),
+                            checkingGroupFold: movesGroup, checkingNestedFold: nestedFoldIDs) {
                 self.tabManager.leaveTogether { Library.shared.together(change) }
             }
         }
     }
 
     private func movePickedNow(_ items: [SidebarItem], around dragged: SidebarItem, to drop: SidebarDrop, in spaceID: UUID) {
-        pageChange(String(localized: "Move Picked Rows", comment: "Undo action name, shown in the Edit menu as Undo Move Picked Rows.")) { [self] in
+        var nestedFoldIDs: Set<UUID> = []
+        for item in items {
+            guard case .tab(let id) = item, let tab = tabManager.tab(with: id) else { continue }
+            nestedFoldIDs.insert(id)
+            nestedFoldIDs.formUnion(tabManager.nestedTabs(under: tab).map(\.id))
+        }
+        pageChange(String(localized: "Move Picked Rows", comment: "Undo action name, shown in the Edit menu as Undo Move Picked Rows."),
+                   checkingNestedFold: nestedFoldIDs) { [self] in
             tabManager.together { performPickedMove(items, around: dragged, to: drop, in: spaceID) }
         }
     }
@@ -5051,6 +5102,14 @@ extension BrowserWindowController: SidebarDelegate {
                     let row = SidebarItem.bookmark(bookmarkID)
                     pinned.append(row)
                     if item == dragged { primary = row }
+                case .tabGroup(let id):
+                    // A picked group pins as one folder, and the place transaction moves it with the rest.
+                    guard tabManager.group(id) != nil,
+                          let folder = tabManager.pinGroup(id, at: Library.shared.bookmarks(in: spaceID).count,
+                                                           in: spaceID) else { continue }
+                    let row = SidebarItem.folder(folder.id)
+                    pinned.append(row)
+                    if item == dragged { primary = row }
                 default:
                     continue
                 }
@@ -5070,6 +5129,10 @@ extension BrowserWindowController: SidebarDelegate {
         case .folder(let id):
             if !Library.shared.folders(in: spaceID).contains(where: { $0.id == id }) {
                 Library.shared.moveFolder(id, to: Int.max, in: spaceID, parent: nil)
+            }
+        case .tabGroup(let id):
+            if tabManager.tabs(inGroup: id).first?.spaceID != spaceID {
+                tabManager.moveGroup(id, to: Int.max, in: spaceID)
             }
         default:
             break
@@ -5122,6 +5185,7 @@ extension BrowserWindowController: SidebarDelegate {
 
     private func movePickedSidebarSetNow(_ items: [SidebarItem], to spaceID: UUID, name: String) {
         let undoName = String(localized: "Move to Space", comment: "Undo action name, shown in Edit › Undo.")
+        let movesGroup = items.contains { if case .tabGroup = $0 { true } else { false } }
         let change = { [self] in
             for item in items {
                 switch item {
@@ -5146,7 +5210,9 @@ extension BrowserWindowController: SidebarDelegate {
                 }
             }
         }
-        pageChange(undoName) { [tabManager] in tabManager.leaveTogether { Library.shared.together(change) } }
+        pageChange(undoName, checkingGroupFold: movesGroup) { [tabManager] in
+            tabManager.leaveTogether { Library.shared.together(change) }
+        }
         toastMoved(items, to: spaceID, name: name)
     }
 
@@ -5159,8 +5225,22 @@ extension BrowserWindowController: SidebarDelegate {
     }
 
     /// `place`: where the next one goes, asked again as the list shifts under them; without it, from `index` on.
-    private func movePickedToTabs(_ items: [SidebarItem], at index: Int, in space: UUID, place: (() -> Int)? = nil) {
-        pageChange(String(localized: "Move Picked Rows", comment: "Undo action name, shown in the Edit menu as Undo Move Picked Rows.")) { [self] in
+    /// `group` and `under parent` come from the line the drop showed, so a set over another window's group joins it
+    /// as the row it was dropped on would. A picked parent carries its whole nested run.
+    private func movePickedToTabs(_ items: [SidebarItem], at index: Int, in space: UUID,
+                                  place: (() -> Int)? = nil, group: UUID? = nil, under parent: UUID? = nil) {
+        let movesGroup = items.contains { if case .tabGroup = $0 { true } else { false } }
+        let sourceSpace = items.compactMap { item -> UUID? in
+            guard case .tab(let id) = item else { return nil }
+            return tabManager.tab(with: id)?.spaceID
+        }.first
+        let run = sourceSpace.map { nestedRun(items, in: $0) } ?? []
+        var nestedFoldIDs = Set(run.map(\.id))
+        for item in items {
+            if case .tabGroup(let id) = item { nestedFoldIDs.formUnion(tabManager.tabs(inGroup: id).map(\.id)) }
+        }
+        pageChange(String(localized: "Move Picked Rows", comment: "Undo action name, shown in the Edit menu as Undo Move Picked Rows."),
+                   checkingGroupFold: movesGroup, checkingNestedFold: nestedFoldIDs) { [self] in
             // A folder dropped among the tabs opens its pages there, in its own order, and leaves Pinned.
             let rows = items.map { item -> (item: SidebarItem, pins: [UUID]) in
                 switch item {
@@ -5180,21 +5260,34 @@ extension BrowserWindowController: SidebarDelegate {
                 Library.shared.together {
                     var next = index
                     var at: Int { place?() ?? next }
+                    var first = true
                     for (item, pins) in rows {
                         if case .tab(let id) = item, let tab = tabManager.tab(with: id) {
                             if tab.spaceID == space {
                                 // `place` counts the tab still in the list; a move within the list counts without it.
                                 let to = at, isAbove = place != nil && tabManager.tabs(in: space).prefix(to).contains { $0 === tab }
-                                tabManager.move(tab, to: isAbove ? to - 1 : to)
+                                let children = tabManager.nestedTabs(under: tab).count
+                                tabManager.move(tab, to: isAbove ? to - 1 : to, grouping: group.map { .into($0) } ?? .fit)
+                                next += 1 + children
                             } else {
-                                tabManager.move(tab, to: at, in: space)
+                                let run = [tab] + tabManager.nestedTabs(under: tab)
+                                tabManager.moveRun(run, to: space, at: at, group: group)
+                                next += run.count
                             }
-                            next += 1
                         }
                         for id in pins {
-                            if tabManager.unbookmark(id, toIndex: at) != nil { next += 1 }
+                            if tabManager.unbookmark(id, toIndex: at, under: first ? parent : nil, group: group) != nil {
+                                next += 1
+                                first = false
+                            }
                         }
                         if case .folder(let id) = item { Library.shared.removeFolder(id) }
+                        if case .tabGroup(let id) = item {
+                            let members = tabManager.tabs(inGroup: id)
+                            guard !members.isEmpty else { continue }
+                            tabManager.moveGroup(id, to: at, in: space)
+                            next += members.count
+                        }
                     }
                 }
             }
@@ -5223,10 +5316,7 @@ extension BrowserWindowController: SidebarDelegate {
         let change = { [weak self] in
             guard let self else { return }
             // Windows that don't share a store hand their tabs over first; a shared one already has them.
-            let tabs = items.compactMap { item -> Tab? in
-                guard case .tab(let id) = item else { return nil }
-                return source.tabManager.tab(with: id)
-            }
+            let tabs = self.nestedRun(items, in: source.tabManager.currentSpaceID, from: source.tabManager)
             // Among the tabs, they go in front of the first one at the line that isn't coming along itself.
             let listed = self.tabManager.tabs(in: space), coming = Set(tabs.flatMap(source.tabManager.panes(of:)).map(\.id))
             let next = drop.section == .tabs ? listed.dropFirst(drop.index).first { !coming.contains($0.id) } : nil
@@ -5235,9 +5325,19 @@ extension BrowserWindowController: SidebarDelegate {
                 return next.flatMap { tab in now.firstIndex { $0 === tab } } ?? now.count
             }
             if self.tabManager.store !== source.tabManager.store, !tabs.isEmpty {
+                let run = Set(tabs.map(\.id))
+                let roots = drop.section == .tabs ? tabs.filter { $0.parentID == nil || !run.contains($0.parentID!) }.map(\.id) : []
                 source.move(tabs, to: self, at: drop.section == .tabs ? place() : 0, joining: drop.group)
+                if let parent = drop.folder {
+                    for id in roots { self.tabManager.tab(with: id)?.parentID = parent }
+                    self.tabManager.tab(with: parent)?.isCollapsed = false
+                    // Parent IDs are outside the move's own change: redraw after restoring them, or the target list
+                    // keeps the level the tab had before it went under this parent.
+                    self.tabManager.structureChanged()
+                }
                 // Tabs alone are where they go with that, in one change.
-                if drop.section == .tabs, tabs.count == items.count, tabs.allSatisfy({ $0.spaceID == space }) { return }
+                if drop.section == .tabs, items.allSatisfy({ if case .tab = $0 { true } else { false } }),
+                   tabs.allSatisfy({ $0.spaceID == space }) { return }
             }
             // The open pages behind picked pinned pages come along too, so unpinning turns the same tab into a regular
             // tab here and leaves no copy behind in the other window. A page open in both is kept here only.
@@ -5262,7 +5362,8 @@ extension BrowserWindowController: SidebarDelegate {
                     self.registerPinnedUndo(name: name, before: before, with: source)
                 }
             } else {
-                self.movePickedToTabs(items, at: drop.index, in: space, place: place)
+                self.movePickedToTabs(items, at: drop.index, in: space, place: place,
+                                      group: drop.group, under: drop.folder)
             }
         }
         // Its other copy closes, asking first if it has changes it may lose.
@@ -5362,6 +5463,27 @@ extension BrowserWindowController: SidebarDelegate {
             guard case .tab(let id) = item else { continue }
             for manager in [source.tabManager, tabManager] {
                 guard let tab = manager.tab(with: id) else { continue }
+                for page in [tab] + manager.nestedTabs(under: tab) {
+                    for pane in manager.panes(of: page) where seen.insert(pane.id).inserted { found.append(pane) }
+                }
+            }
+        }
+        for item in items {
+            guard case .tabGroup(let id) = item else { continue }
+            for tab in groupOpenPages(id, from: source) where seen.insert(tab.id).inserted {
+                found.append(tab)
+            }
+        }
+        return found
+    }
+
+    /// Every pane of a group, looked for in both windows: what a group move asks about before it changes profile.
+    /// The sheet itself keeps only the loaded panes whose profile changes.
+    func groupOpenPages(_ id: UUID, from source: BrowserWindowController) -> [Tab] {
+        var found: [Tab] = []
+        var seen = Set<UUID>()
+        for manager in [source.tabManager, tabManager] {
+            for tab in manager.tabs(inGroup: id) {
                 for pane in manager.panes(of: tab) where seen.insert(pane.id).inserted { found.append(pane) }
             }
         }
@@ -5479,10 +5601,13 @@ extension BrowserWindowController: SidebarDelegate {
     }
     private func moveGroup(_ id: UUID, to index: Int, in spaceID: UUID, then done: (() -> Void)? = nil) {
         let tabs = tabManager.tabs(inGroup: id)
+        var nestedFoldIDs = Set(tabs.map(\.id))
+        for tab in tabs { nestedFoldIDs.formUnion(tabManager.nestedTabs(under: tab).map(\.id)) }
         confirmProfileCrossing(tabs.flatMap(tabManager.panes(of:)), to: spaceID) { [weak self] in
             guard let self else { return }
             pageChange(spaceID == tabs.first?.spaceID ? String(localized: "Move Group", comment: "Undo action name, shown in the Edit menu as Undo Move Group.")
-                       : String(localized: "Move to Space", comment: "Undo action name, shown in the Edit menu as Undo Move to Space.")) { [tabManager] in
+                       : String(localized: "Move to Space", comment: "Undo action name, shown in the Edit menu as Undo Move to Space."),
+                       checkingGroupFold: true, checkingNestedFold: nestedFoldIDs) { [tabManager] in
                 tabManager.moveGroup(id, to: index, in: spaceID)
             }
             done?()
@@ -5492,7 +5617,10 @@ extension BrowserWindowController: SidebarDelegate {
         let space = tabManager.tabs(inGroup: group).first?.spaceID ?? tabManager.currentSpaceID
         confirmProfileCrossing(tabs.filter { $0.spaceID != space }.flatMap(tabManager.panes(of:)), to: space) { [weak self] in
             guard let self else { return }
-            pageChange(String(localized: "Add to Group", comment: "Undo action name, shown in Edit › Undo.")) { [tabManager] in
+            var nestedFoldIDs = Set(tabs.map(\.id))
+            for tab in tabs { nestedFoldIDs.formUnion(tabManager.nestedTabs(under: tab).map(\.id)) }
+            pageChange(String(localized: "Add to Group", comment: "Undo action name, shown in Edit › Undo."),
+                       checkingNestedFold: nestedFoldIDs) { [tabManager] in
                 for tab in tabs where tab.bookmarkID == nil {
                     // From another space: move it into the group's first spot.
                     if tab.spaceID != space { tabManager.moveTabToSpace(tab, spaceID: space, at: 0) }
@@ -5595,8 +5723,20 @@ extension BrowserWindowController: SidebarDelegate {
         // The first is the one on screen there, whatever came in after it.
         if target.tabManager.selectedTab !== first { target.tabManager.select(first) }
         if placement == .front { target.window?.makeKeyAndOrderFront(nil) }
-        target.sidebarUndo.registerUndo(withTarget: target) { target in
+        let moveName = String(localized: "Move to Window", comment: "Undo action name, shown in the Edit menu as Undo Move to Window.")
+        let movedIDs = Set(moving.map(\.id))
+        let folds = target.nestedFoldStates(movedIDs, in: target.tabManager)
+        var installUndo: (() -> Void)?
+        func undoMove(_ target: BrowserWindowController) {
             guard target.tabManager.has(anyOf: left) else { return }
+            guard target.nestedFoldsUnchanged(folds, in: target.tabManager) else {
+                target.sidebarUndo.retryUndo(when: { [weak target] in
+                    guard let target else { return false }
+                    return target.tabManager.has(anyOf: left)
+                        && target.nestedFoldsUnchanged(folds, in: target.tabManager)
+                }, install: { installUndo?() })
+                return
+            }
             // Its window closed when they left: they come back in a window where it was, and so do tabs a later ⌘Z
             // sends back to it.
             let source: BrowserWindowController
@@ -5611,9 +5751,20 @@ extension BrowserWindowController: SidebarDelegate {
             source.tabManager.takeBack(left, from: target.tabManager, playing: target.playingUnfolded, landed: target.landed)
             source.miniPlayer.soundChanged()
             source.window?.makeKeyAndOrderFront(nil)
+            let restoredFolds = source.nestedFoldStates(movedIDs, in: source.tabManager)
+            target.sidebarUndo.registerUndo(withTarget: target) { [weak source, weak target] _ in
+                guard let source, let target, source.nestedFoldsUnchanged(restoredFolds, in: source.tabManager) else { return }
+                source.move(moving, to: target, at: index, alone: alone, joining: group, whole: whole, placement: placement)
+                target.sidebarUndo.setActionName(moveName)
+            }
             target.closeIfEmptied()
         }
-        target.sidebarUndo.setActionName(String(localized: "Move to Window", comment: "Undo action name, shown in the Edit menu as Undo Move to Window."))
+        installUndo = { [weak target] in
+            guard let target else { return }
+            target.sidebarUndo.registerUndo(withTarget: target) { target in undoMove(target) }
+        }
+        installUndo?()
+        target.sidebarUndo.setActionName(moveName)
         closeIfEmptied()
     }
 
@@ -6044,13 +6195,27 @@ extension BrowserWindowController: SidebarDelegate {
     }
 
     func listMoveToWindow(_ tabs: [Tab], controller: BrowserWindowController, index: Int, joining group: UUID?) -> Bool {
+        listMoveToWindow(tabs, controller: controller, index: index, joining: group, under: nil)
+    }
+
+    func listMoveToWindow(_ tabs: [Tab], controller: BrowserWindowController, index: Int, joining group: UUID?,
+                          under parent: UUID? = nil) -> Bool {
         guard !tabManager.isPrivate, !controller.tabManager.isPrivate else { return false }
         controller.window?.makeKeyAndOrderFront(nil)
         let space = controller.tabManager.currentSpaceID
+        let movingIDs = Set(tabs.map(\.id))
+        let roots = tabs.filter { $0.parentID == nil || !movingIDs.contains($0.parentID!) }.map(\.id)
         controller.confirmProfileCrossing(tabs.flatMap(tabManager.panes(of:)), to: space) { [weak self, weak controller] in
             guard let self, let controller else { return }
             guard controller.tabManager.store === self.tabManager.store, let first = tabs.first else {
                 self.move(tabs, to: controller, at: index, joining: group)
+                if let parent {
+                    for id in roots { controller.tabManager.tab(with: id)?.parentID = parent }
+                    controller.tabManager.tab(with: parent)?.isCollapsed = false
+                    // The move notified while the tab was still at the group's top level. Put the new level on
+                    // screen after restoring its parent.
+                    controller.tabManager.structureChanged()
+                }
                 return
             }
             // Sharing windows (#162): move to the same list position in that window's space and show the first.
@@ -6062,10 +6227,21 @@ extension BrowserWindowController: SidebarDelegate {
                     let at = controller.tabManager.tabs(in: space).firstIndex { $0 === tab } ?? Int.max
                     if tab.spaceID == space { controller.tabManager.move(tab, to: at < index ? index - 1 : index, grouping: grouping) } else { controller.tabManager.move(tab, to: index, in: space, grouping: grouping) }
                 }
+                if let parent {
+                    for id in roots { controller.tabManager.tab(with: id)?.parentID = parent }
+                    controller.tabManager.tab(with: parent)?.isCollapsed = false
+                    controller.tabManager.structureChanged()
+                }
             }
             self.hand(first, to: controller)
         }
         return true
+    }
+
+    /// The PR 9 call spelling: a destination group and the tab the dropped rows nest under.
+    func listMoveToWindow(_ tabs: [Tab], controller: BrowserWindowController, index: Int,
+                          group: UUID?, parent: UUID?) -> Bool {
+        listMoveToWindow(tabs, controller: controller, index: index, joining: group, under: parent)
     }
 
     func listMovePinnedToWindow(_ bookmarkID: UUID, controller: BrowserWindowController, to drop: SidebarDrop?,
@@ -6739,5 +6915,438 @@ extension BrowserWindowController {
             copy.land(on: landing)
         }
         return true
+    }
+}
+
+extension BrowserWindowController {
+    // MARK: Tab groups across windows
+
+    /// Where a tab group was, to put it back: its name and fold state, its space and the place of its first tab,
+    /// and how its tabs were nested. A pinned folder keeps its pages and their order but not their parents, so the
+    /// way back reads the nesting from the group as it was before the move.
+    private struct GroupOrigin {
+        let group: TabGroup
+        let space: UUID
+        let index: Int
+        /// Every tab that moved with the group, including ones folded away.
+        let members: Set<UUID>
+        /// Each tab's parent, by tab id.
+        let parents: [UUID: UUID]
+        /// The tabs that were folded over their own nested tabs.
+        let collapsed: Set<UUID>
+    }
+
+    private func groupOrigin(_ id: UUID, in manager: TabManager) -> GroupOrigin? {
+        guard let group = manager.group(id), let first = manager.tabs(inGroup: id).first else { return nil }
+        let space = first.spaceID
+        let members = manager.tabs(inGroup: id)
+        return GroupOrigin(group: group, space: space,
+                           index: manager.tabs(in: space).firstIndex { $0 === first } ?? 0,
+                           members: Set(members.map(\.id)),
+                           parents: Dictionary(members.compactMap { tab in tab.parentID.map { (tab.id, $0) } },
+                                               uniquingKeysWith: { first, _ in first }),
+                           collapsed: Set(members.filter(\.isCollapsed).map(\.id)))
+    }
+
+    /// One cross-window group move undone once from either window that took part, as `CrossWindowPinnedUndo` does for
+    /// the pinned rows.
+    private final class CrossWindowGroupUndo {
+        var used = false
+        /// False once the group's fold or the pinned rows changed after it landed, as for a pinned folder's undo.
+        var allowed: (() -> Bool)?
+    }
+
+    /// The nested-fold state of the tabs a move carried, to refuse its undo after any of them was folded or opened.
+    private func nestedFoldStates(_ ids: Set<UUID>, in manager: TabManager? = nil) -> [UUID: Bool] {
+        let manager = manager ?? tabManager
+        return Dictionary(uniqueKeysWithValues: ids.compactMap { id in
+            manager.tab(with: id).map { (id, $0.isCollapsed) }
+        })
+    }
+
+    private func nestedFoldsUnchanged(_ states: [UUID: Bool], in manager: TabManager? = nil) -> Bool {
+        let manager = manager ?? tabManager
+        return states.allSatisfy { id, folded in manager.tab(with: id)?.isCollapsed == folded }
+    }
+
+    /// A tab group from another window, dropped where that window's line showed: among the tabs as one group with its
+    /// name, fold state, order and nested tabs, or among the pinned rows as one folder with its pages in order. One
+    /// change and one undo in both windows.
+    @discardableResult
+    func takeGroup(_ id: UUID, from source: BrowserWindowController, to drop: SidebarDrop,
+                   at screenPoint: NSPoint) -> NSView? {
+        guard !tabManager.isPrivate, !source.tabManager.isPrivate,
+              drop.section == .tabs || drop.section == .bookmarks,
+              let origin = groupOrigin(id, in: source.tabManager) else { return nil }
+        // A live folder fills itself: a group never files pages into one.
+        if drop.section == .bookmarks, let folder = drop.folder, Library.shared.folder(folder)?.live != nil { return nil }
+        let members = source.tabManager.tabs(inGroup: id)
+        guard !members.isEmpty else { return nil }
+        let space = tabManager.currentSpaceID
+        window?.makeKeyAndOrderFront(nil)
+        // The profile question is asked once, for every open page in the group.
+        confirmProfileCrossing(groupOpenPages(id, from: source), to: space) { [weak self] in
+            guard let self else { return }
+            self.landGroup(id, from: source, origin: origin, to: drop, in: space)
+        }
+        return drop.section == .tabs ? sidebar.list.groupRow(id) : nil
+    }
+
+    private func landGroup(_ id: UUID, from source: BrowserWindowController, origin: GroupOrigin,
+                           to drop: SidebarDrop, in space: UUID) {
+        let separate = tabManager.store !== source.tabManager.store
+        var folderID: UUID?
+        if drop.section == .bookmarks {
+            // The tabs come over first, then pin as one folder at the place the line showed.
+            if separate {
+                guard tabManager.takeGroup(origin.group, from: source.tabManager,
+                                           at: tabManager.tabs(in: space).count, in: space,
+                                           parents: origin.parents, collapsed: origin.collapsed) else { return }
+            }
+            guard let folder = tabManager.pinGroup(id, at: drop.index, in: space) else {
+                if separate {
+                    _ = source.tabManager.takeGroup(origin.group, from: tabManager, at: origin.index,
+                                                    in: origin.space, parents: origin.parents,
+                                                    collapsed: origin.collapsed)
+                }
+                return
+            }
+            // The drop's own place, so the new folder's rank is the line's too. moveFolder alone left the rank
+            // after the next folder's block.
+            Library.shared.movePinned(.folder(folder.id), to: drop, in: space)
+            folderID = folder.id
+        } else {
+            guard tabManager.takeGroup(origin.group, from: source.tabManager, at: drop.index, in: space,
+                                       parents: origin.parents, collapsed: origin.collapsed) else { return }
+        }
+        let name = drop.section == .bookmarks
+            ? Self.pinGroupUndoName
+            : String(localized: "Move Group", comment: "Undo action name, shown in the Edit menu as Undo Move Group.")
+        let token = CrossWindowGroupUndo()
+        let folds = nestedFoldStates(origin.members)
+        if drop.section == .bookmarks {
+            let after = Library.shared.snapshot
+            token.allowed = { [weak self] in
+                Library.shared.snapshot == after && self?.nestedFoldsUnchanged(folds) == true
+            }
+        } else {
+            token.allowed = { [weak self] in
+                guard let self, let group = self.tabManager.group(id) else { return false }
+                return group.isOpen == origin.group.isOpen && nestedFoldsUnchanged(folds)
+            }
+        }
+        let undo = { [weak self, weak source] in
+            guard let self, let source else { return }
+            if let folderID, let page = Library.shared.allBookmarkIDs(inFolder: folderID).first {
+                _ = self.tabManager.unbookmark(page, toIndex: 0, in: space)
+            }
+            // The nesting the folder could not keep comes back with the group as it was.
+            _ = source.tabManager.takeGroup(origin.group, from: self.tabManager, at: origin.index,
+                                            in: origin.space, parents: origin.parents,
+                                            collapsed: origin.collapsed)
+        }
+        registerGroupUndo(name: name, token: token, with: source, undo: undo)
+    }
+
+    /// A picked set with a tab group in it, carried in from another window: the group stays one group, the other rows
+    /// land around it in the list's order, and one undo takes the whole step back in either window.
+    @discardableResult
+    func listMovePickedWithGroupToWindow(_ items: [SidebarItem], around dragged: SidebarItem, to drop: SidebarDrop,
+                                         from source: BrowserWindowController) -> NSView? {
+        guard !tabManager.isPrivate, !source.tabManager.isPrivate,
+              drop.section == .tabs || drop.section == .bookmarks else { return nil }
+        if let folder = drop.folder, Library.shared.folder(folder)?.live != nil { return nil }
+        let space = tabManager.currentSpaceID
+        window?.makeKeyAndOrderFront(nil)
+        let open = pickedOpenPages(items, from: source)
+        confirmProfileCrossing(open, to: space) { [weak self] in
+            guard let self else { return }
+            if drop.section == .tabs {
+                self.landPickedWithGroupInTabs(items, to: drop, from: source, in: space)
+            } else {
+                self.landPickedWithGroupInPinned(items, around: dragged, to: drop, from: source, in: space)
+            }
+        }
+        return landingRow(for: dragged)
+    }
+
+    private func landPickedWithGroupInTabs(_ items: [SidebarItem], to drop: SidebarDrop,
+                                           from source: BrowserWindowController, in space: UUID) {
+        let before = Library.shared.snapshot
+        let sourceTabsBefore = source.tabManager.arrangement
+        var at = drop.index
+        var groups: [GroupOrigin] = []
+        var tabs: [(tab: Tab, space: UUID, index: Int, parent: UUID?)] = []
+        var unpinned: [(tab: Tab, bookmarkID: UUID)] = []
+        var movedIDs: Set<UUID> = []
+        for item in items {
+            switch item {
+            case .tabGroup(let id):
+                guard let origin = groupOrigin(id, in: source.tabManager) else { continue }
+                guard tabManager.takeGroup(origin.group, from: source.tabManager, at: at, in: space,
+                                           parents: origin.parents, collapsed: origin.collapsed) else { continue }
+                groups.append(origin)
+                movedIDs.formUnion(origin.members)
+                at += tabManager.tabs(inGroup: id).count
+            case .tab(let id):
+                guard let tab = source.tabManager.tab(with: id) ?? tabManager.tab(with: id) else { continue }
+                let home = tab.spaceID
+                let run = nestedRun([.tab(id)], in: home, from: source.tabManager)
+                let moving = run.isEmpty ? [tab] : run
+                let owners = tabManager.store !== source.tabManager.store
+                if owners, source.tabManager.tab(with: id) === tab {
+                    let sourceTabs = source.tabManager.tabs(in: home)
+                    let places = Dictionary(uniqueKeysWithValues: moving.map { tab in
+                        (tab.id, sourceTabs.firstIndex { $0 === tab } ?? at)
+                    })
+                    let parents = Dictionary(uniqueKeysWithValues: moving.compactMap { tab in
+                        tab.parentID.map { (tab.id, $0) }
+                    })
+                    for moved in moving.reversed() { _ = tabManager.take(moved, from: source.tabManager, at: at, in: space) }
+                    for moved in moving {
+                        if let parent = parents[moved.id], tabManager.tab(with: parent) != nil { moved.parentID = parent }
+                    }
+                    tabs.append(contentsOf: moving.map { (tab: $0, space: home, index: places[$0.id] ?? at,
+                                                             parent: parents[$0.id]) })
+                    movedIDs.formUnion(moving.map(\.id))
+                    at += moving.count
+                } else {
+                    let index = source.tabManager.tabs(in: home).firstIndex { $0 === tab } ?? at
+                    let parent = tab.parentID
+                    if tabManager.tab(with: tab.id) !== tab {
+                        if owners {
+                            _ = tabManager.take(tab, from: source.tabManager, at: at, in: space)
+                        } else if tab.spaceID != space {
+                            tabManager.moveTabToSpace(tab, spaceID: space, at: at)
+                        }
+                    } else if tab.spaceID == space {
+                        tabManager.move(tab, to: at)
+                    } else {
+                        tabManager.moveTabToSpace(tab, spaceID: space, at: at)
+                    }
+                    tabs.append((tab, home, index, parent))
+                    movedIDs.insert(tab.id)
+                    at += 1
+                }
+            case .bookmark(let id):
+                if Library.shared.spaceID(ofBookmark: id) != space { Library.shared.moveBookmark(id, to: Int.max, in: space) }
+                if let tab = tabManager.unbookmark(id, toIndex: at) {
+                    unpinned.append((tab, id))
+                    at += 1
+                }
+            case .folder(let id):
+                for page in Library.shared.allBookmarkIDs(inFolder: id) {
+                    if Library.shared.spaceID(ofBookmark: page) != space { Library.shared.moveBookmark(page, to: Int.max, in: space) }
+                    if let tab = tabManager.unbookmark(page, toIndex: at) {
+                        unpinned.append((tab, page))
+                        at += 1
+                    }
+                }
+                Library.shared.removeFolder(id)
+            default:
+                continue
+            }
+        }
+        // Each take notified while the moved tabs were briefly parentless. Tell the list once more after putting
+        // their nested parents back, or it keeps drawing the flat temporary tree.
+        tabManager.structureChanged()
+        let token = CrossWindowGroupUndo()
+        let sourceTabsAfter = source.tabManager.arrangement
+        let folds = nestedFoldStates(movedIDs)
+        token.allowed = { [weak self] in
+            guard let self else { return false }
+            return groups.allSatisfy { self.tabManager.group($0.group.id)?.isOpen == $0.group.isOpen }
+                && nestedFoldsUnchanged(folds)
+        }
+        let undo = { [weak self, weak source] in
+            guard let self, let source else { return }
+            for origin in groups {
+                _ = source.tabManager.takeGroup(origin.group, from: self.tabManager, at: origin.index,
+                                                in: origin.space, parents: origin.parents,
+                                                collapsed: origin.collapsed)
+            }
+            for record in tabs.sorted(by: { $0.index < $1.index })
+            where self.tabManager.tab(with: record.tab.id) === record.tab {
+                if self.tabManager.store !== source.tabManager.store {
+                    _ = source.tabManager.take(record.tab, from: self.tabManager, at: record.index, in: record.space)
+                } else if record.tab.spaceID != record.space {
+                    self.tabManager.moveTabToSpace(record.tab, spaceID: record.space, at: record.index)
+                }
+            }
+            // The parents went with the group or the run, not in the tab records' one-row transfers.
+            for record in tabs {
+                if let parent = record.parent, source.tabManager.tab(with: parent) != nil {
+                    source.tabManager.tab(with: record.tab.id)?.parentID = parent
+                }
+            }
+            source.tabManager.structureChanged()
+            source.tabManager.restore(sourceTabsBefore, undoing: sourceTabsAfter)
+            Library.shared.restore(before)
+            for record in unpinned where self.tabManager.tab(with: record.tab.id) === record.tab {
+                _ = self.tabManager.release(record.tab, toWindow: true)
+                // The other window may already show the pinned page again: one page, never two.
+                if source.tabManager.bookmarkTab(for: record.bookmarkID) == nil {
+                    source.tabManager.insertBookmarkTab(record.tab, bookmarkID: record.bookmarkID)
+                }
+            }
+        }
+        registerGroupUndo(name: String(localized: "Move Picked Rows", comment: "Undo action name, shown in the Edit menu as Undo Move Picked Rows."),
+                          token: token, with: source, undo: undo)
+    }
+
+    private func landPickedWithGroupInPinned(_ items: [SidebarItem], around dragged: SidebarItem, to drop: SidebarDrop,
+                                             from source: BrowserWindowController, in space: UUID) {
+        let before = Library.shared.snapshot
+        let sourceTabsBefore = source.tabManager.arrangement
+        var groups: [(origin: GroupOrigin, folder: UUID)] = []
+        var tabs: [(bookmarkID: UUID, space: UUID, index: Int)] = []
+        var carried: [(tab: Tab, space: UUID, index: Int, parent: UUID?)] = []
+        var rows: [(from: SidebarItem, to: SidebarItem)] = []
+        var movedIDs: Set<UUID> = []
+        for item in items {
+            switch item {
+            case .tabGroup(let id):
+                guard let origin = groupOrigin(id, in: source.tabManager) else { continue }
+                if tabManager.store !== source.tabManager.store {
+                    guard tabManager.takeGroup(origin.group, from: source.tabManager,
+                                               at: tabManager.tabs(in: space).count, in: space,
+                                               parents: origin.parents, collapsed: origin.collapsed) else { continue }
+                }
+                guard let folder = tabManager.pinGroup(id, at: Int.max, in: space) else { continue }
+                groups.append((origin, folder.id))
+                movedIDs.formUnion(origin.members)
+                rows.append((item, .folder(folder.id)))
+            case .bookmark(let id):
+                if Library.shared.spaceID(ofBookmark: id) != space { Library.shared.moveBookmark(id, to: Int.max, in: space) }
+                rows.append((item, .bookmark(id)))
+            case .folder(let id):
+                if !Library.shared.folders(in: space).contains(where: { $0.id == id }) {
+                    Library.shared.moveFolder(id, to: Int.max, in: space, parent: nil)
+                }
+                rows.append((item, .folder(id)))
+            case .tab(let id):
+                guard let tab = source.tabManager.tab(with: id) ?? tabManager.tab(with: id) else { continue }
+                let home = tab.spaceID
+                let run = nestedRun([.tab(id)], in: home, from: source.tabManager)
+                let moving = run.isEmpty ? [tab] : run
+                let owners = tabManager.store !== source.tabManager.store
+                if owners, source.tabManager.tab(with: id) === tab {
+                    let sourceTabs = source.tabManager.tabs(in: home)
+                    let places = Dictionary(uniqueKeysWithValues: moving.map { tab in
+                        (tab.id, sourceTabs.firstIndex { $0 === tab } ?? 0)
+                    })
+                    let parents = Dictionary(uniqueKeysWithValues: moving.compactMap { tab in
+                        tab.parentID.map { (tab.id, $0) }
+                    })
+                    let landing = tabManager.tabs(in: space).count
+                    for moved in moving.reversed() { _ = tabManager.take(moved, from: source.tabManager, at: landing, in: space) }
+                    for moved in moving {
+                        if let parent = parents[moved.id], tabManager.tab(with: parent) != nil { moved.parentID = parent }
+                    }
+                    carried.append(contentsOf: moving.map { (tab: $0, space: home, index: places[$0.id] ?? 0,
+                                                              parent: parents[$0.id]) })
+                    movedIDs.formUnion(moving.map(\.id))
+                } else {
+                    let index = source.tabManager.tabs(in: home).firstIndex { $0 === tab } ?? 0
+                    let parent = tab.parentID
+                    if tabManager.tab(with: tab.id) !== tab, owners {
+                        _ = tabManager.take(tab, from: source.tabManager, at: tabManager.tabs(in: space).count, in: space)
+                    } else if tab.spaceID != space {
+                        tabManager.moveTabToSpace(tab, spaceID: space, at: tabManager.tabs(in: space).count)
+                    }
+                    carried.append((tab, home, index, parent))
+                    movedIDs.insert(tab.id)
+                }
+                let index = carried.last(where: { $0.tab === tab })?.index ?? 0
+                if tab.bookmarkID == nil { tabManager.bookmarkTab(tab, at: Int.max, in: space, keepingGroup: false) }
+                guard let mark = tab.bookmarkID else { continue }
+                tabs.append((mark, home, index))
+                rows.append((item, .bookmark(mark)))
+            default:
+                continue
+            }
+        }
+        tabManager.structureChanged()
+        guard let primary = rows.first(where: { $0.from == dragged })?.to ?? rows.first?.to else { return }
+        _ = Library.shared.movePicked(rows.map(\.to), around: primary, to: drop, in: space)
+        let token = CrossWindowGroupUndo()
+        let sourceTabsAfter = source.tabManager.arrangement
+        let after = Library.shared.snapshot
+        let folds = nestedFoldStates(movedIDs)
+        token.allowed = { [weak self] in
+            Library.shared.snapshot == after && self?.nestedFoldsUnchanged(folds) == true
+        }
+        let undo = { [weak self, weak source] in
+            guard let self, let source else { return }
+            for record in groups {
+                if let page = Library.shared.allBookmarkIDs(inFolder: record.folder).first {
+                    _ = self.tabManager.unbookmark(page, toIndex: 0, in: space)
+                }
+                _ = source.tabManager.takeGroup(record.origin.group, from: self.tabManager,
+                                                at: record.origin.index, in: record.origin.space,
+                                                parents: record.origin.parents,
+                                                collapsed: record.origin.collapsed)
+            }
+            for record in tabs {
+                _ = self.tabManager.unbookmark(record.bookmarkID, toIndex: 0, in: space)
+            }
+            for record in carried.sorted(by: { $0.index < $1.index })
+            where self.tabManager.tab(with: record.tab.id) === record.tab {
+                if self.tabManager.store !== source.tabManager.store {
+                    _ = source.tabManager.take(record.tab, from: self.tabManager, at: record.index, in: record.space)
+                } else if record.tab.spaceID != record.space {
+                    self.tabManager.moveTabToSpace(record.tab, spaceID: record.space, at: record.index)
+                }
+            }
+            for record in carried {
+                if let parent = record.parent, source.tabManager.tab(with: parent) != nil {
+                    source.tabManager.tab(with: record.tab.id)?.parentID = parent
+                }
+            }
+            source.tabManager.structureChanged()
+            source.tabManager.restore(sourceTabsBefore, undoing: sourceTabsAfter)
+            Library.shared.restore(before)
+        }
+        registerGroupUndo(name: String(localized: "Move Picked Rows", comment: "Undo action name, shown in the Edit menu as Undo Move Picked Rows."),
+                          token: token, with: source, undo: undo)
+    }
+
+    private func registerGroupUndo(name: String, token: CrossWindowGroupUndo, with other: BrowserWindowController,
+                                   undo: @escaping () -> Void) {
+        for controller in [self, other] {
+            var install: (() -> Void)?
+            let register = { [weak controller] in
+                guard let controller else { return }
+                controller.sidebarUndo.registerUndo(withTarget: controller) { target in
+                    guard !token.used else { return }
+                    guard token.allowed?() ?? true else {
+                        target.sidebarUndo.retryUndo(when: { !token.used && (token.allowed?() ?? true) },
+                                                     install: { install?() })
+                        return
+                    }
+                    token.used = true
+                    undo()
+                    target.sidebarUndo.setActionName(name)
+                }
+            }
+            install = register
+            register()
+            controller.sidebarUndo.setActionName(name)
+        }
+    }
+
+    /// The tabs a picked set takes with it to another space: each picked tab and every tab nested under it, folded
+    /// ones too. Roots keep the order they were picked in; each root's subtree keeps its source order.
+    private func nestedRun(_ items: [SidebarItem], in spaceID: UUID, from source: TabManager? = nil) -> [Tab] {
+        let manager = source ?? tabManager
+        let sourceTabs = manager.tabs(in: spaceID)
+        var seen: Set<UUID> = []
+        var run: [Tab] = []
+        for item in items {
+            guard case .tab(let id) = item, let root = manager.tab(with: id), root.spaceID == spaceID else { continue }
+            let ids = Set([id] + manager.nestedTabs(under: root).map(\.id))
+            for tab in sourceTabs where ids.contains(tab.id) && seen.insert(tab.id).inserted { run.append(tab) }
+        }
+        return run
     }
 }

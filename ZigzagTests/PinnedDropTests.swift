@@ -74,6 +74,11 @@ struct PinnedDropFixture {
         folders[at].rank = rank
     }
 
+    mutating func setOpen(_ name: String, _ open: Bool) {
+        guard let at = folders.firstIndex(where: { $0.name == name }) else { return }
+        folders[at].isOpen = open
+    }
+
     func row(_ item: SidebarItem) throws -> DropRow { try #require(rows.first { $0.item == item }) }
 
     // MARK: What the list shows
@@ -143,8 +148,8 @@ struct PinnedDropFixture {
     /// The resolver's answer for `item` picked up and the pointer at `point`. `grabbedAt` is the x it was picked up
     /// at, for the two boundary gaps; nil keeps the row rule.
     func drop(_ point: NSPoint, carrying item: SidebarItem, grabbedAt: CGFloat? = nil,
-              grabDepth: Int = 0) -> SidebarDrop? {
-        snapshot(carrying: item).drop(at: point, grabbedAt: grabbedAt, grabDepth: grabDepth)
+              grabDepth: Int = 0, nestX: CGFloat? = nil) -> SidebarDrop? {
+        snapshot(carrying: item).drop(at: point, grabbedAt: grabbedAt, grabDepth: grabDepth, nestX: nestX)
     }
 
     /// The snapshot a drag of `item` resolves against: the rows on show, the pages left without the ones that leave, and
@@ -326,6 +331,40 @@ struct PinnedDropTests {
         let setInLine = try #require(shown.line(for: setIn, rowGap: gap))
         #expect(setInLine.depth == 1)
         #expect(setInLine.y == afterLine.y)
+    }
+
+    /// A group carried from another window has no pick-up point, so its absolute x sets the level below an open
+    /// folder's last page, as the same-window drag's sideways move does: root x stays after the folder; child x
+    /// lands inside it.
+    @Test func anExternalGroupBelowAnOpenFoldersLastPageUsesItsAbsoluteX() throws {
+        var tree = PinnedDropFixture()
+        let top = SidebarItem.bookmark(tree.page("Top"))
+        let l1 = tree.page("L1"), l2 = tree.page("L2")
+        let last = tree.folder("Last", holding: [l1, l2])
+        let l2Item = SidebarItem.bookmark(l2)
+        let carried = SidebarItem.tabGroup(UUID())
+        let gap = Tokens.Sidebar.rowGap
+        let childX = SidebarListView.indent(depth: 1)
+
+        let rootPoint = try tree.point(in: l2Item, .below, x: 0)
+        let after = try #require(tree.drop(rootPoint, carrying: carried, nestX: rootPoint.x))
+        #expect(after.folder == nil)
+        #expect(after.index == 3)
+        #expect(after.place == .gap(above: l2Item, below: nil, depth: 0))
+
+        let childPoint = try tree.point(in: l2Item, .below, x: childX)
+        let inside = try #require(tree.drop(childPoint, carrying: carried, nestX: childPoint.x))
+        #expect(inside.folder == last)
+        #expect(inside.index == 3)
+        #expect(inside.place == .gap(above: l2Item, below: nil, depth: 1))
+
+        let shown = tree.snapshot(carrying: carried)
+        let afterLine = try #require(shown.line(for: after, rowGap: gap))
+        let insideLine = try #require(shown.line(for: inside, rowGap: gap))
+        #expect(afterLine.depth == 0)
+        #expect(insideLine.depth == 1)
+        #expect(afterLine.y == insideLine.y)
+        _ = top
     }
 
     /// Docs picked up and held above Work, its own parent. It becomes a top-level folder, not Work's first child.
@@ -515,6 +554,41 @@ struct PinnedDropTests {
         #expect(drop.folder == nil)
         #expect(drop.index == x1At)
         #expect(drop.place == .gap(above: d, below: shut, depth: 0))
+    }
+
+    /// Just below the last page of Reading, with Reading open, a top-level tab at the top level's x lands after
+    /// Reading's whole block. It does not get pulled inside Reading.
+    @Test func aTabDroppedBelowReadingsLastPageStaysAfterTheWholeFolder() throws {
+        let tree = PinnedDropFixture.standard()
+        let readingID = try tree.folderID("Reading")
+        let r12 = SidebarItem.bookmark(try tree.pageID("R12"))
+        let carried = SidebarItem.bookmark(try tree.pageID("F"))
+        let shut = SidebarItem.folder(try tree.folderID("Shut"))
+        let order = tree.order(without: tree.carried(carried))
+        let shutAt = try #require(order.firstIndex(of: try tree.pageID("X1")))
+        let point = try tree.point(in: r12, .below, x: 0)
+        let drop = try #require(tree.drop(point, carrying: carried, grabbedAt: point.x))
+        #expect(drop.folder == nil)
+        #expect(drop.index == shutAt)
+        #expect(drop.place == .gap(above: r12, below: shut, depth: 0))
+        #expect(drop.folder != readingID)
+    }
+
+    /// The same seam for a dragged tab group: it stays at the top level after Reading and its last page.
+    @Test func aGroupDroppedBelowReadingsLastPageStaysAfterTheWholeFolder() throws {
+        let tree = PinnedDropFixture.standard()
+        let readingID = try tree.folderID("Reading")
+        let r12 = SidebarItem.bookmark(try tree.pageID("R12"))
+        let carried = SidebarItem.tabGroup(UUID())
+        let shut = SidebarItem.folder(try tree.folderID("Shut"))
+        let order = tree.order(without: tree.carried(carried))
+        let shutAt = try #require(order.firstIndex(of: try tree.pageID("X1")))
+        let point = try tree.point(in: r12, .below, x: 0)
+        let drop = try #require(tree.drop(point, carrying: carried, grabbedAt: point.x))
+        #expect(drop.folder == nil)
+        #expect(drop.index == shutAt)
+        #expect(drop.place == .gap(above: r12, below: shut, depth: 0))
+        #expect(drop.folder != readingID)
     }
 
     /// D is the last row inside Work. At its bottom, the boundary gap picks between after Work's whole block at the

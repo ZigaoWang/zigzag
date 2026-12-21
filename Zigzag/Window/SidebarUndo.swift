@@ -74,7 +74,8 @@ extension BrowserWindowController {
     /// they were (the same pages, names and places, open or not); ⇧⌘Z does the change again.
     /// `puttingBack`: the change only takes pinned pages or folders away, and ⌘Z puts back just those, whatever else
     /// changed in the library since.
-    func pageChange(_ name: String, puttingBack: Bool = false, _ change: @escaping () -> Void) {
+    func pageChange(_ name: String, puttingBack: Bool = false, checkingGroupFold: Bool = false,
+                    checkingNestedFold: Set<UUID> = [], _ change: @escaping () -> Void) {
         // One step of a bigger change: the outer one records it all.
         if isInPageChange { change(); return }
         let before = (library: Library.shared.snapshot, tabs: tabManager.arrangement)
@@ -83,31 +84,83 @@ extension BrowserWindowController {
         isInPageChange = false
         let after = (library: Library.shared.snapshot, tabs: tabManager.arrangement)
         guard before.library != after.library || !before.tabs.isSame(as: after.tabs) else { return }
-        if puttingBack { registerPutBack(name, before: before, after: after, change) } else { registerPageUndo(name, before: before, after: after, change) }
+        if puttingBack {
+            registerPutBack(name, before: before, after: after, change)
+        } else {
+            registerPageUndo(name, before: before, after: after, checkingGroupFold: checkingGroupFold,
+                             checkingNestedFold: checkingNestedFold, change)
+        }
     }
 
     private func registerPageUndo(_ name: String, before: (library: Library.Snapshot, tabs: TabManager.Arrangement),
-                                  after: (library: Library.Snapshot, tabs: TabManager.Arrangement), _ change: @escaping () -> Void) {
-        sidebarUndo.registerUndo(withTarget: self) { controller in
-            guard controller.libraryUnchanged(since: after.library), controller.tabsUnchanged(since: after.tabs) else { return }
-            Library.shared.restore(before.library, undoing: after.library)
+                                  after: (library: Library.Snapshot, tabs: TabManager.Arrangement),
+                                  checkingGroupFold: Bool = false, checkingNestedFold: Set<UUID> = [],
+                                  _ change: @escaping () -> Void) {
+        var installUndo: (() -> Void)?
+        let undo = { (controller: BrowserWindowController) in
+            guard controller.libraryUnchanged(since: after.library) else { return }
+            guard controller.tabManager.isUnchanged(since: after.tabs, checkingGroupFold: checkingGroupFold,
+                                                    checkingNestedFold: checkingNestedFold) else {
+                // The move is still there and only a fold changed: put the same undo back for when the fold returns.
+                if controller.tabManager.isUnchanged(since: after.tabs) {
+                    controller.sidebarUndo.retryUndo(when: {
+                        Library.shared.snapshot == after.library
+                            && controller.tabManager.isUnchanged(since: after.tabs, checkingGroupFold: checkingGroupFold,
+                                                                  checkingNestedFold: checkingNestedFold)
+                    }, install: { installUndo?() })
+                }
+                _ = controller.tabsUnchanged(since: after.tabs, checkingGroupFold: checkingGroupFold,
+                                              checkingNestedFold: checkingNestedFold)
+                return
+            }
+            Library.shared.restore(before.library)
             controller.tabManager.restore(before.tabs, undoing: after.tabs)
             // As ⌘Z left things: a page it opened again is a new tab.
             let restored = (library: Library.shared.snapshot, tabs: controller.tabManager.arrangement)
-            controller.sidebarUndo.registerUndo(withTarget: controller) { controller in
-                guard controller.libraryUnchanged(since: restored.library), controller.tabsUnchanged(since: restored.tabs) else { return }
+            var installRedo: (() -> Void)?
+            let redo = { (controller: BrowserWindowController) in
+                guard controller.libraryUnchanged(since: restored.library) else { return }
+                guard controller.tabManager.isUnchanged(since: restored.tabs, checkingGroupFold: checkingGroupFold,
+                                                        checkingNestedFold: checkingNestedFold) else {
+                    if controller.tabManager.isUnchanged(since: restored.tabs) {
+                        controller.sidebarUndo.retryRedo(when: {
+                            Library.shared.snapshot == restored.library
+                                && controller.tabManager.isUnchanged(since: restored.tabs, checkingGroupFold: checkingGroupFold,
+                                                                      checkingNestedFold: checkingNestedFold)
+                        }, install: {
+                            controller.pageChange(name, checkingGroupFold: checkingGroupFold,
+                                                  checkingNestedFold: checkingNestedFold, change)
+                        })
+                    }
+                    _ = controller.tabsUnchanged(since: restored.tabs, checkingGroupFold: checkingGroupFold,
+                                                  checkingNestedFold: checkingNestedFold)
+                    return
+                }
                 // `change` holds the tabs it was made with: with one closed and back as another, what it did is put back.
                 guard !controller.tabManager.canRepeat(from: before.tabs, to: after.tabs) else {
                     controller.tabManager.forgetUndone(from: before.tabs, to: after.tabs)
-                    controller.pageChange(name, change)
+                    controller.pageChange(name, checkingGroupFold: checkingGroupFold,
+                                          checkingNestedFold: checkingNestedFold, change)
                     return
                 }
                 Library.shared.restore(after.library, undoing: before.library)
                 controller.tabManager.redo(after.tabs, undoing: restored.tabs)
-                controller.registerPageUndo(name, before: before, after: after, change)
+                controller.registerPageUndo(name, before: before, after: after, checkingGroupFold: checkingGroupFold,
+                                            checkingNestedFold: checkingNestedFold, change)
+                controller.sidebarUndo.setActionName(name)
             }
+            installRedo = { [weak controller] in
+                guard let controller else { return }
+                controller.sidebarUndo.registerUndo(withTarget: controller) { controller in redo(controller) }
+            }
+            installRedo?()
             controller.sidebarUndo.setActionName(name)
         }
+        installUndo = { [weak self] in
+            guard let self else { return }
+            self.sidebarUndo.registerUndo(withTarget: self) { controller in undo(controller) }
+        }
+        installUndo?()
         sidebarUndo.setActionName(name)
     }
 
@@ -131,8 +184,10 @@ extension BrowserWindowController {
     }
 
     /// Whether this window's tabs are still as a change left them; if not, says why ⌘Z did nothing.
-    private func tabsUnchanged(since arrangement: TabManager.Arrangement) -> Bool {
-        guard !tabManager.isUnchanged(since: arrangement) else { return true }
+    private func tabsUnchanged(since arrangement: TabManager.Arrangement, checkingGroupFold: Bool = false,
+                               checkingNestedFold: Set<UUID> = []) -> Bool {
+        guard !tabManager.isUnchanged(since: arrangement, checkingGroupFold: checkingGroupFold,
+                                      checkingNestedFold: checkingNestedFold) else { return true }
         sayTabsChanged()
         return false
     }
@@ -842,6 +897,15 @@ extension PageUndo {
 /// The undo manager of a window, a page's typing and a field. Undo or redo while a group is still open inside another
 /// raises in AppKit, which quit Zigzag on ⌘Z; then the step is skipped and noted instead.
 final class WindowUndoManager: UndoManager {
+    private struct Retry {
+        let allowed: () -> Bool
+        let install: () -> Void
+    }
+    // A move whose fold guard refused still has its old undo available once the fold is put back. UndoManager
+    // consumes the action when its handler returns, so keep the action to install again when it becomes eligible.
+    private var undoRetry: Retry?
+    private var redoRetry: Retry?
+
     private static var turns = 0
     private static let turnKey = UserInfoKey(rawValue: "turn")
     private static let stepKey = UserInfoKey(rawValue: "step")
@@ -867,6 +931,17 @@ final class WindowUndoManager: UndoManager {
     /// The turn the step Undo or Redo takes next was first made at, however often it was undone and redone since; 0 if none.
     func step(redo: Bool) -> Int { value(of: Self.stepKey, redo: redo) }
 
+    func retryUndo(when allowed: @escaping () -> Bool, install: @escaping () -> Void) {
+        undoRetry = Retry(allowed: allowed, install: install)
+    }
+
+    func retryRedo(when allowed: @escaping () -> Bool, install: @escaping () -> Void) {
+        redoRetry = Retry(allowed: allowed, install: install)
+    }
+
+    override var canUndo: Bool { undoRetry?.allowed() ?? super.canUndo }
+    override var canRedo: Bool { redoRetry?.allowed() ?? super.canRedo }
+
     private func value(of key: UserInfoKey, redo: Bool) -> Int {
         (redo ? redoActionUserInfoValue(forKey: key) : undoActionUserInfoValue(forKey: key)) as? Int ?? 0
     }
@@ -887,6 +962,16 @@ final class WindowUndoManager: UndoManager {
 
     override func undo() {
         guard groupingLevel <= 1 else { skipped("Undo"); return }
+        if let retry = undoRetry {
+            guard retry.allowed() else { return }
+            undoRetry = nil
+            redoRetry = nil
+            retry.install()
+            replayed = step(redo: false)
+            defer { replayed = nil }
+            guarded("Undo") { super.undo() }
+            return
+        }
         replayed = step(redo: false)
         defer { replayed = nil }
         guarded("Undo") { super.undo() }
@@ -895,6 +980,15 @@ final class WindowUndoManager: UndoManager {
     override func redo() {
         guard groupingLevel == 0 || (groupingLevel == 1 && groupsByEvent) else { skipped("Redo"); return }
         if groupingLevel == 1 { endUndoGrouping() }
+        if let retry = redoRetry {
+            guard retry.allowed() else { return }
+            redoRetry = nil
+            undoRetry = nil
+            guarded("Redo") { retry.install() }
+            // A refused redo has already left the redo stack. Its install performs the change directly and records
+            // a fresh undo step, as a successful redo would.
+            return
+        }
         replayed = step(redo: true)
         defer { replayed = nil }
         guarded("Redo") { super.redo() }
@@ -903,6 +997,8 @@ final class WindowUndoManager: UndoManager {
     /// A step AppKit can't replay (typing on text that has changed since, #786) raises; the steps are dropped instead.
     private func guarded(_ what: String, _ step: () -> Void) {
         guard let exception = catchingException(step) else { return }
+        undoRetry = nil
+        redoRetry = nil
         removeAllActions()
         AlertSound.beep()
         Diagnostics.note("\(what) failed", "\(exception.name.rawValue): \(exception.reason ?? "")")

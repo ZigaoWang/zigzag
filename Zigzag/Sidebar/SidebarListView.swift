@@ -23,6 +23,8 @@ protocol SidebarListDelegate: AnyObject {
     func listMoveGroup(_ id: UUID, to index: Int, in spaceID: UUID)
     /// A group's row dropped among the pinned pages: the whole group pins there as one folder (#325).
     func listPinGroup(_ id: UUID, at index: Int, in spaceID: UUID, folder: UUID?)
+    /// The same at the line's own place, so a group lands above the folder the line showed, not after it.
+    func listPinGroup(_ id: UUID, to drop: SidebarDrop, in spaceID: UUID)
     func listAddToGroup(_ tabs: [Tab], group: UUID)
     func listRenameFolder(_ id: UUID, to name: String)
     /// Runs several of these as one change: one ⌘Z takes it all back, and redo does it all again.
@@ -38,7 +40,8 @@ protocol SidebarListDelegate: AnyObject {
     func listMovePickedToSpace(_ items: [SidebarItem], spaceID: UUID, from originSpace: UUID?)
     /// A whole picked selection dropped into the Tabs section after the space changed under the drag: one profile
     /// question for all of it, every item a tab in order, one change.
-    func listMovePickedToTabs(_ items: [SidebarItem], at index: Int, in spaceID: UUID, from originSpace: UUID?)
+    func listMovePickedToTabs(_ items: [SidebarItem], at index: Int, in spaceID: UUID, from originSpace: UUID?,
+                              group: UUID?, under parent: UUID?)
     func listMoveFolder(_ id: UUID, to index: Int, in spaceID: UUID, parent: UUID?)
     func listHover(_ tab: Tab?, row: NSView?, bookmark: Bookmark?)
     /// The pointer came onto a shut folder's row, or left a folder's row (nil). With no row, a drag began.
@@ -68,6 +71,9 @@ protocol SidebarListDelegate: AnyObject {
     func listDropOutside(_ page: TabManager.RowPage, tabs: [Tab], group: UUID?, at screenPoint: NSPoint) -> Bool
     /// Tabs dropped into another window's sidebar at an index, in order. Returns true if handled.
     func listMoveToWindow(_ tabs: [Tab], controller: BrowserWindowController, index: Int, joining group: UUID?) -> Bool
+    /// The same with the target tab the drop was set in under, for a row that nests there.
+    func listMoveToWindow(_ tabs: [Tab], controller: BrowserWindowController, index: Int, joining group: UUID?,
+                          under parent: UUID?) -> Bool
     /// A pinned page dropped into another window's sidebar at a point on screen. Returns the row it landed as.
     func listMovePinnedToWindow(_ bookmarkID: UUID, controller: BrowserWindowController, to drop: SidebarDrop?, at screenPoint: NSPoint) -> NSView?
     /// A tab or bookmark dragged over the favorites grid (nil: it's not over this window). Returns true while it's
@@ -103,7 +109,16 @@ extension SidebarListDelegate {
             _ = Library.shared.movePicked(items, around: dragged, to: drop, in: spaceID)
         }
     }
-    func listMovePickedToTabs(_ items: [SidebarItem], at index: Int, in spaceID: UUID, from originSpace: UUID?) {}
+    func listMovePickedToTabs(_ items: [SidebarItem], at index: Int, in spaceID: UUID, from originSpace: UUID?,
+                              group: UUID?, under parent: UUID?) {}
+    /// A group dropped at the line's own place, so it lands above the folder the line showed, not after it.
+    func listPinGroup(_ id: UUID, to drop: SidebarDrop, in spaceID: UUID) {
+        listPinGroup(id, at: drop.index, in: spaceID, folder: drop.folder)
+    }
+    func listMoveToWindow(_ tabs: [Tab], controller: BrowserWindowController, index: Int, joining group: UUID?,
+                          under parent: UUID?) -> Bool {
+        listMoveToWindow(tabs, controller: controller, index: index, joining: group)
+    }
     /// One row at a time: each method asks its own profile question. A window with several picked rows overrides this
     /// with one question for the lot.
     func listMovePickedToSpace(_ items: [SidebarItem], spaceID: UUID, from originSpace: UUID?) {
@@ -116,6 +131,10 @@ extension SidebarListDelegate {
             case .folder(let id):
                 if !Library.shared.folders(in: spaceID).contains(where: { $0.id == id }) {
                     listMoveFolder(id, to: Int.max, in: spaceID, parent: nil)
+                }
+            case .tabGroup(let id):
+                if tabManager.tabs(inGroup: id).first?.spaceID != spaceID {
+                    listMoveGroup(id, to: Int.max, in: spaceID)
                 }
             default: break
             }
@@ -188,7 +207,7 @@ nonisolated enum SidebarItem: Hashable {
     /// Can be picked along with others (⌘-click, ⇧-click).
     var isPickable: Bool {
         switch self {
-        case .bookmark, .tab, .folder: true
+        case .bookmark, .tab, .folder, .tabGroup: true
         default: false
         }
     }
@@ -397,6 +416,9 @@ final class SidebarListView: NSView {
     }
     /// The open page behind each picked row, so a row that changes kind (pinned, unpinned) stays picked.
     private var markedTabs: [SidebarItem: UUID] = [:]
+    /// The order the user picked the marked rows in. Moves land in this order; `marked` stays in list order for
+    /// actions that name the set (its menu, its count, and the rows drawn blue).
+    private var pickOrder: [SidebarItem] = []
     /// The picked rows again, for each row to ask whether it's one of them.
     private var markedSet: Set<SidebarItem> = []
     private var springWork: DispatchWorkItem?
@@ -497,6 +519,9 @@ final class SidebarListView: NSView {
     private var externalSnapshot: TabDropSnapshot?
     /// The pinned rows' snapshot for a tab from another window over the pinned section: it can land there now.
     private var externalPinnedSnapshot: DragSnapshot?
+    /// The group row a tab from another window rests on, for its light. The row's middle still only says where the
+    /// tab lands through the gap the tab snapshot resolved.
+    private var externalGroupRow: UUID?
     /// What the last outside hover asked for, so a wheel step over this list can read the same target again.
     private var lastExternalHover: (point: NSPoint?, allowsPinned: Bool, allowsTabs: Bool, carrying: SidebarItem?, joining: TabManager.RowPage?, leaving: Bool)?
     /// The row whose middle a page carried in from elsewhere rests on, lit as a row's own drag lights it.
@@ -525,6 +550,14 @@ final class SidebarListView: NSView {
     /// The folders of the space on show: what a picked folder carries.
     private var foldersOnShow: [BookmarkFolder] {
         manager.map { Library.shared.folders(in: spaceOverride ?? $0.currentSpaceID) } ?? []
+    }
+
+    /// Each group on show and its tabs, so a picked group takes them out of a picked set.
+    private var groupsOnShow: [UUID: Set<UUID>] {
+        guard let manager, let space = shownSpaceID else { return [:] }
+        return Dictionary(uniqueKeysWithValues: manager.groups(in: space).map { group in
+            (group.id, Set(manager.tabs(inGroup: group.id).map(\.id)))
+        })
     }
 
     private func buildItems() -> [SidebarItem] {
@@ -1108,8 +1141,12 @@ final class SidebarListView: NSView {
         old.pinnedTile = nil
         allowsDragging = old.allowsDragging
         // Rows picked in the list while it slid in stay picked.
-        if marked.isEmpty { marked = old.marked }
+        if marked.isEmpty {
+            marked = old.marked
+            pickOrder = old.pickOrder
+        }
         old.marked = []
+        old.pickOrder = []
         let numbers = old.numbers, zoom = old.zoomedTabID
         old.showNumbers([:])
         old.zoomedTabID = nil
@@ -1631,12 +1668,12 @@ final class SidebarListView: NSView {
             row.dragsByTouch = true
             row.touchLiftsWith = { [weak self] in self?.pickedRows(besides: item) ?? [] }
         case .tabGroup(let id):
-            // Same as a folder: click toggles, menu renames, ungroups or closes.
+            // Same as a folder: ⌘-click and ⇧-click pick the group with the other rows; a plain click opens or shuts it.
             guard let row = view as? FolderRowView else { return }
             row.onClick = { [weak self] event in
-                guard let self, let open = self.manager?.group(id)?.isOpen else { return }
-                // It can't be picked itself; a plain click lets go of the picked rows, as on any row.
-                if event.modifierFlags.isDisjoint(with: [.command, .shift]) { self.clearMarks() }
+                guard let self else { return }
+                if self.mark(item, with: event) { return }
+                guard let open = self.manager?.group(id)?.isOpen else { return }
                 self.delegate?.listSetGroupOpen(id, !open)
             }
             row.onRename = { [weak self] name in self?.delegate?.listRenameGroup(id, to: name) }
@@ -1821,6 +1858,8 @@ final class SidebarListView: NSView {
         case .tabGroup(let id):
             guard let row = view as? FolderRowView, let group = manager.group(id) else { return }
             row.configure(name: group.name, open: group.isOpen, count: groupTabCounts[id] ?? 0, tabGroup: true)
+            // A group picked with the other rows draws the same mark as a picked folder, tab or page.
+            row.isMarked = markedSet.contains(item)
             row.isDropTarget = drag?.groupTarget == id
             row.setAccessibilityDisclosureLevel(0)
         case .bookmark(let id):
@@ -1904,18 +1943,32 @@ final class SidebarListView: NSView {
         // when no pick has started, to extend its range.
         let anchor = markAnchor.flatMap { marked.contains($0) ? $0 : nil } ?? marked.last ?? currentItem
         if flags.contains(.shift), let anchor, let a = pickable.firstIndex(of: anchor), let b = pickable.firstIndex(of: item) {
-            marked = Self.markedRows(marked, clicking: item, anchor: anchor, extending: true, all: items,
-                                     folders: foldersOnShow, places: places, markedSet: markedSet)
+            let before = marked
+            let next = Self.markedRows(marked, clicking: item, anchor: anchor, extending: true, all: items,
+                                       folders: foldersOnShow, places: places, markedSet: markedSet, groups: groupsOnShow)
+            let nextSet = Set(next)
+            var order = pickOrder.filter { nextSet.contains($0) }
+            let added = next.filter { !before.contains($0) }
+            let orderedAdded = added.sorted { lhs, rhs in
+                let left = places[lhs] ?? 0, right = places[rhs] ?? 0
+                return b < a ? left > right : left < right
+            }
+            order.append(contentsOf: orderedAdded)
+            pickOrder = PickedRows.normalized(order, folders: foldersOnShow, groups: groupsOnShow)
+            marked = next
             markAnchor = anchor
         } else {
             if let i = marked.firstIndex(of: item) {
                 marked.remove(at: i)
+                pickOrder.removeAll { $0 == item }
             } else {
                 marked.append(item)
+                pickOrder.append(item)
                 markAnchor = item
             }
             marked.sort { (places[$0] ?? 0) < (places[$1] ?? 0) }
-            marked = PickedRows.normalized(marked, folders: foldersOnShow)
+            marked = PickedRows.normalized(marked, folders: foldersOnShow, groups: groupsOnShow)
+            pickOrder = PickedRows.normalized(pickOrder, folders: foldersOnShow, groups: groupsOnShow)
         }
         takeFocus()
         refreshRows()
@@ -1923,12 +1976,14 @@ final class SidebarListView: NSView {
     }
 
     /// The selection after one ⌘-click or ⇧-click. ⇧ extends from the anchor through the pickable rows, folders
-    /// included; ⌘ adds or takes away one row. Rows a picked folder carries leave the selection: the folder moves
-    /// them with it, once. The rows stay in the order the list draws them.
+    /// and groups included; ⌘ adds or takes away one row. Rows a picked folder or group carries leave the selection:
+    /// the row moves them with it, once. The rows stay in the order the list draws them; the list keeps their pick
+    /// order separately for landing.
     nonisolated static func markedRows(_ marked: [SidebarItem], clicking item: SidebarItem, anchor: SidebarItem?,
                                        extending: Bool, all: [SidebarItem], folders: [BookmarkFolder],
                                        places: [SidebarItem: Int]? = nil,
-                                       markedSet: Set<SidebarItem>? = nil) -> [SidebarItem] {
+                                       markedSet: Set<SidebarItem>? = nil,
+                                       groups: [UUID: Set<UUID>] = [:]) -> [SidebarItem] {
         let places = places ?? Dictionary(all.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
         let seen = markedSet ?? Set(marked)
         let pickable = all.filter(\.isPickable)
@@ -1947,20 +2002,21 @@ final class SidebarListView: NSView {
             picked.append(item)
         }
         picked.sort { (places[$0] ?? 0) < (places[$1] ?? 0) }
-        return PickedRows.normalized(picked, folders: folders)
+        return PickedRows.normalized(picked, folders: folders, groups: groups)
     }
 
-    /// The rows these pages and pinned pages show as now, picked; the ones not in the list are left out. After a
-    /// change to the picked rows, so the next one applies to the same set without picking them again.
-    func mark(pages: [Tab] = [], pins: [UUID] = [], folders: [UUID] = []) {
+    /// The rows these pages, pinned pages and tab groups show as now, picked; the ones not in the list are left out.
+    /// After a change to the picked rows, so the next one applies to the same set without picking them again.
+    func mark(pages: [Tab] = [], pins: [UUID] = [], folders: [UUID] = [], groups: [UUID] = []) {
         let rows = pages.compactMap(rowItem(for:)) + pins.map { SidebarItem.bookmark(Self.rowID($0)) }
-            + folders.map(SidebarItem.folder)
+            + folders.map(SidebarItem.folder) + groups.map(SidebarItem.tabGroup)
         let places = itemPlaces
         var picked: [SidebarItem] = []
         var seen: Set<SidebarItem> = []
         for item in rows where places[item] != nil && seen.insert(item).inserted { picked.append(item) }
         picked.sort { (places[$0] ?? 0) < (places[$1] ?? 0) }
-        marked = PickedRows.normalized(picked, folders: foldersOnShow)
+        marked = PickedRows.normalized(picked, folders: foldersOnShow, groups: groupsOnShow)
+        pickOrder = marked
         if !marked.isEmpty { takeFocus() }
         refreshRows()
     }
@@ -1985,14 +2041,23 @@ final class SidebarListView: NSView {
     private func followMarks() {
         guard !marked.isEmpty else { return }
         let places = itemPlaces
-        var picked: [SidebarItem] = [], seen: Set<SidebarItem> = []
-        for item in marked {
-            let now = places[item] != nil ? item : markedTabs[item].flatMap { manager?.tab(with: $0) }.flatMap(rowItem(for:))
-            if let now, places[now] != nil, seen.insert(now).inserted { picked.append(now) }
+        func mapped(_ rows: [SidebarItem]) -> [SidebarItem] {
+            var result: [SidebarItem] = [], seen: Set<SidebarItem> = []
+            for item in rows {
+                let now = places[item] != nil ? item : markedTabs[item].flatMap { manager?.tab(with: $0) }.flatMap(rowItem(for:))
+                if let now, places[now] != nil, seen.insert(now).inserted { result.append(now) }
+            }
+            return result
         }
+        var picked = mapped(marked)
         picked.sort { (places[$0] ?? 0) < (places[$1] ?? 0) }
-        let next = PickedRows.normalized(picked, folders: foldersOnShow)
-        if next != marked { marked = next; refreshRows() }
+        let next = PickedRows.normalized(picked, folders: foldersOnShow, groups: groupsOnShow)
+        let nextOrder = PickedRows.normalized(mapped(pickOrder), folders: foldersOnShow, groups: groupsOnShow)
+        if next != marked || nextOrder != pickOrder {
+            marked = next
+            pickOrder = nextOrder
+            refreshRows()
+        }
     }
 
     // MARK: Keys for picked rows
@@ -2041,7 +2106,8 @@ final class SidebarListView: NSView {
     override func selectAll(_ sender: Any?) {
         let all = Self.rowsToPick(all: items.filter(\.isPickable), marked: marked)
         guard all.count > 1 else { return }
-        marked = PickedRows.normalized(all, folders: foldersOnShow)
+        marked = PickedRows.normalized(all, folders: foldersOnShow, groups: groupsOnShow)
+        pickOrder = marked
         takeFocus()
         refreshRows()
     }
@@ -2079,6 +2145,7 @@ final class SidebarListView: NSView {
     func clearMarks() {
         guard !marked.isEmpty else { return }
         marked = []
+        pickOrder = []
         refreshRows()
     }
 
@@ -2229,6 +2296,8 @@ final class SidebarListView: NSView {
     #if DEBUG
     /// The rows the list holds, top to bottom, laid out or not.
     var debugItems: [SidebarItem] { items }
+    /// The picked rows in the order the user picked them, which moves use as their landing order.
+    var debugPickOrder: [SidebarItem] { pickOrder }
     func debugFrame(of item: SidebarItem) -> NSRect? { shownFrames[item] }
     /// How many times the whole list was rebuilt.
     private(set) var debugReloads = 0
@@ -2775,6 +2844,7 @@ final class SidebarListView: NSView {
     func externalHover(at screenPoint: NSPoint?, allowsPinned: Bool = false, allowsTabs: Bool = true,
                        carrying: SidebarItem? = nil, joining: TabManager.RowPage? = nil, leaving: Bool = false) -> SidebarDrop? {
         lastExternalHover = (screenPoint, allowsPinned, allowsTabs, carrying, joining, leaving)
+        if screenPoint == nil { externalGroupRow = nil }
         scrollForOutside(at: screenPoint)
         moveTick &+= 1
         externalRefused = false
@@ -2789,14 +2859,19 @@ final class SidebarListView: NSView {
                 externalDrop = nil
                 externalSnapshot = nil
                 externalPinnedSnapshot = nil
+                externalGroupRow = nil
             }
             showSplitTarget(split)
         }
-        if split != nil { return nil }
+        if split != nil {
+            showFolderTarget(nil)
+            return nil
+        }
         var landing: (section: Section, index: Int, pointX: CGFloat)?
         var resolved: SidebarDrop?
         var snapshot: TabDropSnapshot?
         var pinnedSnapshot: DragSnapshot?
+        var groupRow: UUID?
         if let screenPoint, let window {
             let local = convert(window.convertPoint(fromScreen: screenPoint), from: nil)
             let tabCarried = if case .tab? = carrying { true } else { false }
@@ -2814,7 +2889,7 @@ final class SidebarListView: NSView {
                     }
                 }
                 let pinned = dragSnapshot(carrying: carrying, carried: carried)
-                if let drop = pinned.drop(at: local) {
+                if let drop = pinned.drop(at: local, nestX: local.x) {
                     externalRefused = drop.folder.map { Library.shared.folder($0)?.live != nil } == true
                     if !externalRefused {
                         resolved = drop
@@ -2827,9 +2902,30 @@ final class SidebarListView: NSView {
                 landing = (section, index, local.x)
             } else if local.y >= 0, allowsTabs {
                 // Among the tabs, the tab snapshot is the one answer: its rows and the tab list give the gap, its
-                // level and the index the drop uses.
-                let tabs = tabSnapshot(moving: [], carried: [], kind: .page)
-                if let drop = tabs.drop(at: local, allowsOnto: false) {
+                // level and the index the drop uses. A group carried from another window leaves its own tabs out
+                // where this list shares them. A single tab can take a group row whole.
+                var moving: Set<UUID> = []
+                var kind: DragKind = .page
+                var tabCarried: Set<SidebarItem> = []
+                if case .tabGroup(let id) = carrying {
+                    // A group lands at the gap its line shows, as one group: its own tabs leave the gap, when this
+                    // window shares them.
+                    kind = .group
+                    let members = manager?.tabs(inGroup: id).map(\.id) ?? []
+                    moving = Set(members)
+                    tabCarried.formUnion(members.map(SidebarItem.tab).filter(items.contains))
+                }
+                let tabCarriedHere: Bool = if case .tab? = carrying { true } else { false }
+                let tabs = tabSnapshot(moving: moving, carried: tabCarried, kind: kind, takesGroup: tabCarriedHere)
+                // A tab from another window over a group row's middle lights that row as a tab dragged here does.
+                // The tab still lands at the gap its snapshot resolves; the light says the drop joins that group.
+                if let carrying, case .tab = carrying,
+                   let row = tabs.rows.first(where: { local.y >= $0.frame.minY && local.y <= $0.frame.maxY }),
+                   case .tabGroup(let id) = row.item,
+                   RowBand.band(of: local, in: row.frame, edge: RowBand.folderEdge) == .onto {
+                    groupRow = id
+                }
+                if let drop = tabs.drop(at: local, allowsOnto: false, nestX: local.x) {
                     resolved = drop
                     snapshot = tabs
                     landing = (.tabs, drop.index, local.x)
@@ -2841,9 +2937,10 @@ final class SidebarListView: NSView {
             }
         }
         guard landing?.section != external?.section || landing?.index != external?.index || landing?.pointX != external?.pointX
-                || resolved != externalDrop else { return resolved }
+                || resolved != externalDrop || groupRow != externalGroupRow else { return resolved }
         external = landing
         externalDrop = resolved
+        externalGroupRow = groupRow
         externalSnapshot = snapshot
         externalPinnedSnapshot = pinnedSnapshot
         placeLine()
@@ -2897,20 +2994,27 @@ final class SidebarListView: NSView {
         onDragWillStart?()
         delegate?.listHover(nil, row: nil, bookmark: nil)
         delegate?.listHoverFolder(nil, row: nil)
-        // Dragging one of several picked rows carries them all, landing together in list order.
-        let picked = marked.count > 1 && marked.contains(item) ? marked : [item]
+        // Dragging one of several picked rows carries them all, landing together in the order they were picked.
+        let picked = marked.count > 1 && marked.contains(item) ? pickOrder.filter(marked.contains) : [item]
         if picked.count == 1 { clearMarks() }
-        // A folder's pages go with it, and a tab's nested tabs with it.
+        // A folder's pages go with it, and every tab's nested tabs with it, shown or folded away.
         var carried: Set<SidebarItem> = [item]
         var together = picked
-        if case .tab(let id) = item, let tab = manager.tab(with: id) {
+        for pickedItem in picked {
+            guard case .tab(let id) = pickedItem, let tab = manager.tab(with: id) else { continue }
             let nested = manager.nestedTabs(under: tab).map { SidebarItem.tab($0.id) }
-            carried.formUnion(nested.filter(items.contains))
+            carried.formUnion(nested)
             together.removeAll { nested.contains($0) }
         }
-        if case .tabGroup(let id) = item {
-            // Its tabs, and the tabs nested under them.
-            carried.formUnion(items.filter { if case .tab(let tab) = $0 { manager.tab(with: tab)?.groupID == id } else { false } })
+        // A picked group carries its tabs, nested tabs included, and those tabs leave the picked set so they move
+        // once. The same goes for any group among the picked rows.
+        let pickedGroups: [UUID] = together.compactMap { picked in
+            if case .tabGroup(let id) = picked { id } else { nil }
+        }
+        for id in Set(pickedGroups) {
+            let members = manager.tabs(inGroup: id).map { SidebarItem.tab($0.id) }
+            carried.formUnion(members.filter(items.contains))
+            together.removeAll { members.contains($0) }
         }
         if case .folder(let id) = item {
             // Its pages and its folders, at any depth.
@@ -3130,11 +3234,8 @@ final class SidebarListView: NSView {
             return drop.index == drag.originIndex && drop.folder == drag.originFolder
         case .tabs:
             guard let drop = drag.drop, drop.index == drag.originIndex else { return false }
-            let (above, below) = tabGap(of: drop, in: drag)
-            // The parent is the drop's own, resolved with the pointer's sideways movement. Asking the snapshot again
-            // here without it would read the row rule and could disagree with the line.
-            let group = drag.tabSnapshot.tabGapGroup(above: above, below: below, parent: drop.folder, nestX: drag.nestX)
-            return drop.folder == drag.originParent && group == drag.originGroup
+            // The parent and group are the drop's own, resolved with the pointer: asking again could disagree.
+            return drop.folder == drag.originParent && drop.group == drag.originGroup
         case nil:
             return false
         }
@@ -3195,12 +3296,20 @@ final class SidebarListView: NSView {
             }
             return
         }
-        // Among the tabs, the snapshot's own target draws the line: the same value the drop uses.
-        if external.section == .tabs, let drop = externalDrop, let snapshot = externalSnapshot,
-           let line = snapshot.line(for: drop, rowGap: rowGap) {
-            showFolderTarget(nil)
-            showLine(at: line.y, depth: line.depth)
-            return
+        // Among the tabs, a group row under a tab from another window lights. Its gap still decides where the tab
+        // lands. Any other row draws the snapshot's own line: the same value the drop uses.
+        if external.section == .tabs {
+            if let group = externalGroupRow {
+                hideLine()
+                showFolderTarget(group)
+                return
+            }
+            if let drop = externalDrop, let snapshot = externalSnapshot,
+               let line = snapshot.line(for: drop, rowGap: rowGap) {
+                showFolderTarget(nil)
+                showLine(at: line.y, depth: line.depth)
+                return
+            }
         }
         showFolderTarget(nil)
         let carried: Set<SidebarItem> = []
@@ -3399,7 +3508,8 @@ final class SidebarListView: NSView {
         // folder, among its pinned rows or its tabs. Over its favorites grid, a page or tab is taken as a favorite
         // there. Only where it would be taken: neither window private, as the drop itself asks.
         let folderCarried = if case .folder = drag.item { true } else { false }
-        let takesPinned = drag.item.canBeFavorite || folderCarried
+        let groupCarried = if case .tabGroup = drag.item { true } else { false }
+        let takesPinned = drag.item.canBeFavorite || folderCarried || groupCarried
         if let (controller, list) = hit, list !== self, takesPinned,
            manager?.isPrivate == false, !controller.tabManager.isPrivate {
             let targetPoint = controller.window?.convertPoint(fromScreen: mouse) ?? .zero
@@ -3901,6 +4011,7 @@ final class SidebarListView: NSView {
         let pickedForWindow = drag.together
         let pinnedOnlyForWindow = pickedForWindow.allSatisfy { if case .tab = $0 { false } else { true } }
         if pinnedOnlyForWindow, pickedForWindow.count > 1,
+           !pickedForWindow.contains(where: { if case .tabGroup = $0 { true } else { false } }),
            let (controller, list) = Self.list(at: mouse), list !== self,
            controller.tabManager !== manager,
            let source = window?.windowController as? BrowserWindowController,
@@ -3942,8 +4053,11 @@ final class SidebarListView: NSView {
             return nil
         }
 
-        // Picked tabs go along to another window; pinned pages are every window's already.
-        let tabs = groupID != nil ? groupTabs : drag.together.compactMap { item -> Tab? in if case .tab(let id) = item { manager.tab(with: id) } else { nil } }
+        // Picked tabs go along to another window, and so do the tabs nested under the one carried. Pinned pages are
+        // every window's already.
+        let movingTabIDs = Set(drag.together.compactMap { item -> UUID? in if case .tab(let id) = item { id } else { nil } }
+            + drag.carried.compactMap { item -> UUID? in if case .tab(let id) = item { id } else { nil } })
+        let tabs = groupID != nil ? groupTabs : manager.currentTabs.filter { movingTabIDs.contains($0.id) }
 
         // Into another window's sidebar, where its line showed: the target that line came from, not a second reading
         // of the release point. A row that drifted a point at the end still lands where the line said. The drag's own
@@ -3956,6 +4070,15 @@ final class SidebarListView: NSView {
            let controller = externalList.window?.windowController as? BrowserWindowController,
            controller.tabManager !== manager,
            let source = window?.windowController as? BrowserWindowController {
+            let groupPicked = picked.contains { if case .tabGroup = $0 { true } else { false } }
+            if let groupID, picked.count == 1 {
+                // A group goes over as one group among the tabs, or as one folder among the pinned rows.
+                return controller.takeGroup(groupID, from: source, to: target, at: mouse)
+            }
+            if groupPicked {
+                // A picked set with a group in it: the group stays whole and the other rows land around it.
+                return controller.listMovePickedWithGroupToWindow(picked, around: drag.item, to: target, from: source)
+            }
             if picked.count > 1 || (folderItem && target.section == .bookmarks) {
                 // A picked set, or one folder into Pinned: every row lands in the one place the line showed, one
                 // change. A lone folder over another window's Tabs does nothing, as on main.
@@ -3966,7 +4089,8 @@ final class SidebarListView: NSView {
                     return controller.listPinTabToWindow(tab, from: source, at: target)
                 }
                 if target.section == .tabs,
-                   delegate?.listMoveToWindow(tabs, controller: controller, index: target.index, joining: target.group) == true {
+                   delegate?.listMoveToWindow(tabs, controller: controller, index: target.index,
+                                             joining: target.group, under: target.folder) == true {
                     return externalList.row(for: tab)
                 }
             }
@@ -3979,7 +4103,8 @@ final class SidebarListView: NSView {
         }
         // A picked set of pinned rows over another window whose space has nothing for the line to resolve: the whole
         // set still has a place, this space's Pinned. It moves there even when the hover produced no drop.
-        let pinnedOnly = picked.allSatisfy { if case .tab = $0 { false } else { true } }
+        let groupInSet = picked.contains { if case .tabGroup = $0 { true } else { false } }
+        let pinnedOnly = picked.allSatisfy { if case .tab = $0 { false } else { true } } && !groupInSet
         if drag.externalDrop == nil, picked.count > 1, pinnedOnly,
            let externalList = external ?? Self.list(at: mouse)?.1,
            let controller = externalList.window?.windowController as? BrowserWindowController,
@@ -4008,7 +4133,13 @@ final class SidebarListView: NSView {
                 for item in drag.together {
                     switch item {
                     case .tab(let id):
-                        if let tab = manager.tab(with: id), tab.spaceID != space { delegate?.listMove(.tab(id), to: .tabs, folder: nil, at: TabManager.ItemLanding(space: space, index: 0)) }
+                        if let tab = manager.tab(with: id), tab.spaceID != space {
+                            if manager.hasNestedTabs(tab) {
+                                delegate?.listMovePickedToSpace([.tab(id)], spaceID: space, from: drag.originSpace)
+                            } else {
+                                delegate?.listMove(.tab(id), to: .tabs, folder: nil, at: TabManager.ItemLanding(space: space, index: 0))
+                            }
+                        }
                     case .bookmark(let id):
                         if Library.shared.spaceID(ofBookmark: id) != space { delegate?.listMove(.pinned(id), to: .pinned, folder: nil, at: TabManager.ItemLanding(space: space)) }
                     case .folder(let id):
@@ -4055,10 +4186,10 @@ final class SidebarListView: NSView {
         var gapParent: UUID?
         var gapGroup: UUID?
         if section == .tabs, let tabDrop {
-            let (above, below) = tabGap(of: tabDrop, in: drag)
-            // The drop's own parent, resolved with the pointer's sideways movement: the line showed this value.
+            // The drop's own parent and group, resolved with the pointer: the line showed these. The resolver also
+            // gives a group row's middle a group it has no gap for, so reading it here keeps that offer.
             gapParent = tabDrop.folder
-            gapGroup = drag.tabSnapshot.tabGapGroup(above: above, below: below, parent: gapParent, nestX: drag.nestX)
+            gapGroup = tabDrop.group
         }
         // A group's tab let go back at its own index without a step across is still in its own place: the row's
         // indent alone must not nest it under the row above or take it out of the group. Inside the row it changes
@@ -4082,7 +4213,7 @@ final class SidebarListView: NSView {
                 return
             case (.tabGroup(let id), .bookmarks):
                 guard let pinned else { break }
-                delegate?.listPinGroup(id, at: pinned.index, in: space, folder: pinned.folder)
+                delegate?.listPinGroup(id, to: pinned, in: space)
                 landing = groupTabs.first?.bookmarkID.flatMap(Library.shared.pinnedGroup(containing:)).flatMap { madeRow(.folder($0.id)) }
                 return
             case (.tab, .tabs):
@@ -4130,8 +4261,18 @@ final class SidebarListView: NSView {
         }
         // The space dot switched this window before the release, and the pointer ended in the Tabs section. The
         // whole pick has to cross as one: one profile question, every item a tab in its carried order.
+        let singleNestedRun = drag.together.count == 1 && drag.together.contains { item in
+            guard case .tab(let id) = item, let tab = manager.tab(with: id) else { return false }
+            return manager.hasNestedTabs(tab)
+        }
+        if section == .tabs, drag.originSpace != space, singleNestedRun {
+            delegate?.listMovePickedToTabs(drag.together, at: listIndex, in: space, from: drag.originSpace,
+                                           group: gapGroup, under: gapParent)
+            return nil
+        }
         if section == .tabs, drag.together.count > 1, drag.originSpace != space {
-            delegate?.listMovePickedToTabs(drag.together, at: listIndex, in: space, from: drag.originSpace)
+            delegate?.listMovePickedToTabs(drag.together, at: listIndex, in: space, from: drag.originSpace,
+                                           group: gapGroup, under: gapParent)
             return nil
         }
         if section == .tabs, drag.together.count > 1 {
@@ -4176,6 +4317,7 @@ final class SidebarListView: NSView {
                 switch dragged {
                 case .bookmark(let id): return id
                 case .tab(let id): return manager.tab(with: id)?.bookmarkID
+                case .tabGroup(let id): return Library.shared.folders(in: space).first { $0.groupID == id }?.id
                 default: return nil
                 }
             }()
@@ -4183,6 +4325,15 @@ final class SidebarListView: NSView {
             for (list, after) in [(below, true), (above, false)] {
                 var neighbor = landed
                 for item in list {
+                    if case .tabGroup(let id) = item {
+                        // A picked group pins as one folder, beside the row the list order gives it.
+                        delegate?.listPinGroup(id, at: Library.shared.bookmarks(in: space).count, in: space, folder: folder)
+                        guard let made = Library.shared.folders(in: space).first(where: { $0.groupID == id }) else { continue }
+                        if let at = Library.shared.bookmarks(in: space).firstIndex(where: { $0.id == neighbor }) {
+                            Library.shared.moveFolder(made.id, to: after ? at + 1 : at, in: space, parent: folder)
+                        }
+                        continue
+                    }
                     guard let id = pin(item, in: space) else { continue }
                     let rest = Library.shared.bookmarks(in: space).map(\.id).filter { $0 != id }
                     let at = rest.firstIndex(of: neighbor).map { after ? $0 + 1 : $0 } ?? rest.count
@@ -4217,6 +4368,16 @@ final class SidebarListView: NSView {
                         delegate?.listMove(.pinned(id), to: .tabs, folder: nil, at: TabManager.ItemLanding(space: space, index: at, grouping: .into(group)))
                         let now = manager.tabs(in: space)
                         neighbor = now.indices.contains(at) ? now[at] : neighbor
+                    case .tabGroup(let id):
+                        // A picked group stays one group, at the place the list order gives it.
+                        let members = manager.tabs(inGroup: id)
+                        guard !members.isEmpty else { continue }
+                        let moving = Set(members.map(\.id))
+                        let rest = tabs.filter { !moving.contains($0.id) }
+                        let at = neighbor.flatMap { n in rest.firstIndex { $0 === n } }
+                            .map { after ? $0 + 1 : $0 } ?? rest.count
+                        delegate?.listMoveGroup(id, to: at, in: space)
+                        neighbor = manager.tabs(in: space).first { $0.id == members.last?.id } ?? neighbor
                     default:
                         continue
                     }
