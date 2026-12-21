@@ -134,21 +134,35 @@ struct MiniSection: Equatable {
     }
 
     /// The scale WebKit draws the fixed layout box at, adjusted from the presentation scale so the capped web view
-    /// frame only needs to cover the element's rendered box within the layout's aspect ratio. `pageZoom` and
-    /// magnification multiply back to the presentation scale, while the CSS layout stays fixed.
+    /// frame only needs to cover the element's rendered box within the layout's aspect ratio. It is the `pageZoom`,
+    /// snapped so the frame is a whole number of points wide and the CSS layout width stays exact; magnification
+    /// multiplies it back to the presentation scale.
     static func renderScale(for element: CGSize, layout: CGSize, presentationScale scale: CGFloat) -> CGFloat {
         let presentation = max(scale, 0.0001)
-        guard layout.width > 0, layout.height > 0, element.width > 0, element.height > 0 else { return presentation }
+        guard layout.width > 0, layout.height > 0, element.width > 0, element.height > 0 else {
+            return wholePointScale(layout: layout, renderScale: presentation)
+        }
         let needed = max(element.width / layout.width, element.height / layout.height)
-        return max(0.0001, presentation * needed)
+        return wholePointScale(layout: layout, renderScale: max(0.0001, presentation * needed))
     }
 
-    /// The web view frame and holder size for laying out `layout` at a render scale. A quarter CSS pixel of generous
-    /// rounding keeps WebKit from flooring the fixed CSS layout viewport below the layout size.
+    /// A render scale raised to the nearest one whose frame is whole points wide. WebKit floors a fractional frame,
+    /// which would lay the page out a few CSS pixels narrower.
+    static func wholePointScale(layout: CGSize, renderScale: CGFloat) -> CGFloat {
+        let width = max(layout.width, 1)
+        return wholePoints(width * max(renderScale, 0.0001)) / width
+    }
+
+    /// The web view frame and holder size for laying out `layout` at a render scale, in whole points.
     static func renderedFrameSize(layout: CGSize, renderScale: CGFloat) -> CGSize {
         let layout = CGSize(width: max(layout.width, 1), height: max(layout.height, 1))
         let render = max(renderScale, 0.0001)
-        return CGSize(width: (layout.width + 0.25) * render, height: (layout.height + 0.25) * render)
+        return CGSize(width: wholePoints(layout.width * render), height: wholePoints(layout.height * render))
+    }
+
+    /// Rounds up to whole points, ignoring floating-point noise just above a whole number.
+    private static func wholePoints(_ value: CGFloat) -> CGFloat {
+        max(1, (value - 0.0001).rounded(.up))
     }
 
     /// The zoom-button step for a section from any scale: standard steps inside the buttons' range, and a
