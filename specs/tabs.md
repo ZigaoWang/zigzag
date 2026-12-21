@@ -228,7 +228,7 @@
   Test: MiniFromPageTests.aTallSectionOpensAspectFittedWithASmallFrameAndLinearZoom
   Test: MiniSectionTests.theWindowOpensAtNaturalSizeAndCapsToTheRoom
   Test: MiniSectionTests.theMinimumWindowNeverExceedsTheOpening
-- The Mini lays its own copy of the page out at the source page's captured viewport, expanded only as far as needed to cover a picked element larger than that viewport, and freezes that fixed CSS layout box when the section opens, so responsive content keeps the shape it had where it was picked and a page that resizes its element (even a `100vh` one) never reflows the layout or feeds its own height back into another growth. The web view is drawn at a capped render scale so its frame and the card's holder only cover the picked element's rendered box rather than the whole layout times the presentation scale: `pageZoom` is that render scale and magnification compensates so `pageZoom × magnification` equals the uniform presentation scale while the CSS layout stays fixed. The picker reports that viewport and its scrollbar gutters with the element, and isolation reserves the same gutter without showing the bar so hiding it doesn't widen the layout and reflow the page; gutters are measured in layout CSS pixels even when the Mini magnifies the page.
+- The Mini lays its own copy of the page out at the source page's captured viewport, expanded only in width when the picked element is wider than that viewport and never in height, and freezes that fixed CSS layout box when the section opens, so responsive content keeps the shape it had where it was picked and a page that resizes its element (even a `100vh` or taller-than-viewport one) never reflows the layout or feeds its own height back into another growth. The web view is drawn at a capped render scale so its frame and the card's holder only cover the picked element's rendered box rather than the whole layout times the presentation scale: `pageZoom` is that render scale and magnification compensates so `pageZoom × magnification` equals the uniform presentation scale while the CSS layout stays fixed. The picker reports that viewport and its scrollbar gutters with the element, and isolation reserves the same gutter without showing the bar so hiding it doesn't widen the layout and reflow the page; gutters are captured once in layout CSS pixels so magnifying the Mini never changes them.
   Test: MiniFromPageTests.aSectionMiniOpensAtItsElementsSizeAndKeepsItInView
   Test: MiniFromPageTests.aSectionOnAResponsivePageKeepsTheSourceLayout
   Test: MiniFromPageTests.aSectionReframesWhenThePageResizesTheTarget
@@ -237,7 +237,7 @@
   Test: MiniSectionTests.thePickerReportsTheSourceViewport
   Test: MiniSectionTests.aSectionWithoutACapturedViewportHasAFixedLayoutBox
   Test: MiniSectionTests.theOpeningIsNotLimitedToTheCapturedLayoutViewport
-  Test: MiniSectionTests.aTallElementScalesDownWithASmallHolder
+  Test: MiniSectionTests.aTallElementScalesDownWithACappedHolder
   Test: MiniSectionTests.theElementBoxFillsTheClipAndTheHolderKeepsTheSourceLayout
   Test: MiniSectionTests.theHolderUsesTheCappedRenderScaleBeforeTheFirstCrop
   Test: MiniSectionTests.theIsolationKeepsThePageWidthWithAlwaysVisibleScrollbars
@@ -260,6 +260,7 @@
   Test: MiniFromPageTests.aSectionReframesWhenThePageResizesTheTarget
   Test: MiniFromPageTests.aSectionNearThePageBottomFillsTheRoomWhenScrollClamps
   Test: MiniFromPageTests.resizingASectionMiniDoesNotRememberItsShapeForTheNextMini
+  Test: MiniFromPageTests.aSectionMiniRestoresTheWholePagesZoomWhenItEnds
   Test: MiniSectionTests.theWindowOpensAtNaturalSizeAndCapsToTheRoom
   Test: MiniSectionTests.theMinimumWindowNeverExceedsTheOpening
   Test: MiniSectionTests.theAspectLockedScaleBoundsAreCoherent

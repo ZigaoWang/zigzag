@@ -2421,6 +2421,13 @@ final class Tab: NSObject {
     private var iconSource: (page: URL, links: [[String: String]])?
     /// The site whose page was last committed here, so a private tab keeps its zoom from page to page on it.
     private var zoomHost: String?
+
+    /// Gives the tab back the whole-page zoom an ended section was laid over. In a private tab that zoom is the
+    /// unsaved one for the section's site, so a later page on the same site keeps it instead of the saved site zoom.
+    func restoreSectionZoom(_ zoom: CGFloat, for url: URL?) {
+        if let webView, abs(webView.pageZoom - zoom) > 0.0001 { webView.pageZoom = zoom }
+        if isPrivate, let url { zoomHost = HistoryStore.normalizedHost(url) }
+    }
     /// The page last committed here: the site the tab's icon belongs to.
     private var committedURL: URL? { didSet { refreshDevelopment() } }
 

@@ -145,8 +145,9 @@ private final class PickerMessageRecorder: NSObject, WKScriptMessageHandler {
     }
 
     /// Opening a big element shrinks it uniformly to fit the room, keeping its aspect ratio and its layout at the
-    /// captured viewport (expanded only to cover the element). The frame is the capped render frame of the fixed
-    /// layout, never a giant frame from a large `pageZoom`.
+    /// captured viewport (expanded only in width when the element is wider). The frame is the render frame needed to
+    /// cover the element at the captured layout height, still bounded by the room rather than the element's layout
+    /// times a huge `pageZoom`.
     @Test func theOpeningIsNotLimitedToTheCapturedLayoutViewport() {
         let strip = Tokens.Metric.miniStripHeight
         let layout = CGSize(width: 800, height: 600)
@@ -164,18 +165,20 @@ private final class PickerMessageRecorder: NSObject, WKScriptMessageHandler {
         #expect(abs(square.size.height - (720 + strip)) < 0.5)
         // The same for a captured source viewport: a huge element doesn't open as a scroller or lose its shape.
         let huge = CGSize(width: 1800, height: 10555)
-        let viewport = MiniSection.layoutViewport(for: huge, viewport: CGSize(width: 1920, height: 1080))
-        #expect(viewport == CGSize(width: 1920, height: 10555))
+        let imported = CGSize(width: 1920, height: 1080)
+        let viewport = MiniSection.layoutViewport(for: huge, viewport: imported)
+        #expect(viewport == imported)
         let opening = MiniSection.opening(for: huge)
         let render = MiniSection.renderScale(for: huge, layout: viewport, presentationScale: opening.scale)
-        #expect(abs(render - opening.scale) < 0.0001)
+        #expect(abs(render - opening.scale * (huge.height / viewport.height)) < 0.0001)
         let frame = MiniSection.renderedFrameSize(layout: viewport, renderScale: render)
         #expect(abs(frame.height - 720) < 1)
-        #expect(frame.width < 200, "frame \(frame) should not balloon from a huge pageZoom")
+        #expect(abs(frame.width - frame.height * viewport.width / viewport.height) < 1)
+        #expect(frame.width <= 1281, "frame \(frame) should stay bounded by the captured aspect and room height")
         #expect(abs(opening.size.width - (huge.width * opening.scale).rounded()) < 0.5)
-        // The captured layout width stays intact; only the height expands to paint the tall element.
-        let another = MiniSection(selector: "#a", size: huge, viewport: CGSize(width: 1920, height: 1080))
-        #expect(another.layoutViewport == CGSize(width: 1920, height: 10555))
+        // The captured layout width stays intact; the height stays at the source viewport too.
+        let another = MiniSection(selector: "#a", size: huge, viewport: imported)
+        #expect(another.layoutViewport == imported)
     }
 
     /// A wide, short element's minimum window never exceeds its opening frame, and every minimum keeps the element's
@@ -233,21 +236,22 @@ private final class PickerMessageRecorder: NSObject, WKScriptMessageHandler {
         #expect(MiniSection.zoomStep(from: 1, by: -1) == ZoomLevels.step(1, by: -1))
     }
 
-    /// A tall element is scaled down uniformly to fit the window's aspect-locked room; the fixed layout viewport
-    /// expands just enough to cover it, and the holder is the capped render frame, small enough not to balloon the
-    /// frame even when the fit scale is below 0.1.
-    @Test func aTallElementScalesDownWithASmallHolder() {
+    /// A tall element is scaled down uniformly to fit the window's aspect-locked room; the fixed layout viewport keeps
+    /// the captured height, and the holder is the render frame needed to cover the element at that height within the
+    /// layout's aspect ratio, bounded by the room rather than the layout times the fit scale.
+    @Test func aTallElementScalesDownWithACappedHolder() {
         let element = CGSize(width: 1800, height: 10555)
         let viewport = CGSize(width: 1920, height: 1080)
         let layoutSize = MiniSection.layoutViewport(for: element, viewport: viewport)
-        #expect(layoutSize == CGSize(width: 1920, height: 10555))
+        #expect(layoutSize == viewport)
         let scale = MiniSection.openingScale(for: element)
         #expect(scale < 0.1)
         let render = MiniSection.renderScale(for: element, layout: layoutSize, presentationScale: scale)
-        #expect(abs(render - scale) < 0.0001)
+        #expect(abs(render - scale * (element.height / layoutSize.height)) < 0.0001)
         let frame = MiniSection.renderedFrameSize(layout: layoutSize, renderScale: render)
         #expect(abs(frame.height - 720) < 0.5)
-        #expect(frame.width < 150)
+        #expect(abs(frame.width - frame.height * layoutSize.width / layoutSize.height) < 1)
+        #expect(frame.width <= 1281)
         let content = NSRect(x: 0, y: 0, width: element.width * scale, height: element.height * scale)
         let crop = MiniSectionCrop(element: CGRect(origin: .zero, size: element), scale: scale, renderScale: render)
         let layout = PageCardView.sectionCropLayout(crop: crop, layoutSize: layoutSize, in: content)
@@ -300,18 +304,21 @@ private final class PickerMessageRecorder: NSObject, WKScriptMessageHandler {
     /// holder already has its final capped frame size instead of jumping from scale 1 when the crop arrives.
     @Test func theHolderUsesTheCappedRenderScaleBeforeTheFirstCrop() async throws {
         let content = NSRect(x: 0, y: 0, width: 72, height: 720)
-        let layout = PageCardView.sectionCropLayout(crop: nil, layoutSize: CGSize(width: 800, height: 3000),
-                                                    renderScale: 0.24, in: content)
+        let layoutSize = CGSize(width: 800, height: 600)
+        let element = CGSize(width: 300, height: 3000)
+        let render = MiniSection.renderScale(for: element, layout: layoutSize, presentationScale: 0.24)
+        let layout = PageCardView.sectionCropLayout(crop: nil, layoutSize: layoutSize,
+                                                    renderScale: render, in: content)
         #expect(layout.frame == content)
-        let frame = MiniSection.renderedFrameSize(layout: CGSize(width: 800, height: 3000), renderScale: 0.24)
+        let frame = MiniSection.renderedFrameSize(layout: layoutSize, renderScale: render)
         #expect(abs(layout.holder.width - frame.width) < 0.001)
         #expect(abs(layout.holder.height - frame.height) < 0.001)
         #expect(abs(layout.holder.minX) < 0.001)
         #expect(abs(layout.holder.minY - (content.height - frame.height)) < 0.001)
         let card = PageCardView(frame: NSRect(x: 0, y: 0, width: 72, height: 720))
-        card.setSectionLayout(CGSize(width: 800, height: 3000), renderScale: 0.24)
-        #expect(card.sectionLayoutSize == CGSize(width: 800, height: 3000))
-        #expect(abs(card.sectionLayoutScale - 0.24) < 0.001)
+        card.setSectionLayout(layoutSize, renderScale: render)
+        #expect(card.sectionLayoutSize == layoutSize)
+        #expect(abs(card.sectionLayoutScale - render) < 0.001)
         card.setSectionLayout(nil)
         #expect(card.sectionLayoutSize == nil)
         #expect(card.sectionLayoutScale == 1)
@@ -330,18 +337,18 @@ private final class PickerMessageRecorder: NSObject, WKScriptMessageHandler {
         #expect(!card.debugSectionClipHidden)
     }
 
-    /// Without a captured source viewport, a section lays its page out at a fixed desktop box at least as large as
-    /// the element, never at the Mini window's changing size.
+    /// Without a captured source viewport, a section lays its page out at a fixed desktop box, expanding only its
+    /// width for a wider element and never stretching height to the element or the Mini window's changing size.
     @Test func aSectionWithoutACapturedViewportHasAFixedLayoutBox() {
         let small = MiniSection(selector: "#a", size: CGSize(width: 300, height: 200))
         #expect(small.layoutViewport == CGSize(width: 1024, height: 768))
         let tall = MiniSection(selector: "#a", size: CGSize(width: 300, height: 3000))
-        #expect(tall.layoutViewport == CGSize(width: 1024, height: 3000))
+        #expect(tall.layoutViewport == CGSize(width: 1024, height: 768))
         let captured = MiniSection(selector: "#a", size: CGSize(width: 300, height: 200), viewport: CGSize(width: 700, height: 500))
         #expect(captured.layoutViewport == CGSize(width: 700, height: 500))
-        // The fixed layout viewport expands only as needed to cover an element larger than the captured one.
+        // The fixed layout viewport expands in width for an element wider than the captured one, never in height.
         let larger = MiniSection(selector: "#a", size: CGSize(width: 600, height: 400), viewport: CGSize(width: 400, height: 300))
-        #expect(larger.layoutViewport == CGSize(width: 600, height: 400))
+        #expect(larger.layoutViewport == CGSize(width: 600, height: 300))
         let picked = try? #require(MiniSection.section(in: ["section": "#a", "width": 300, "height": 200,
                                                             "viewportWidth": 700, "viewportHeight": 500,
                                                             "scrollbarWidth": 17, "scrollbarHeight": 0]))
@@ -349,12 +356,12 @@ private final class PickerMessageRecorder: NSObject, WKScriptMessageHandler {
         #expect(picked?.gutters == CGSize(width: 17, height: 0))
     }
 
-    /// In-place isolation keeps the source page's width even with always-visible scrollbars: hiding the document
-    /// scrollbar reserves its gutter instead of giving the layout extra width and reflowing it.
+    /// In-place isolation keeps the source page's width when the picker captured always-visible scrollbars: it
+    /// reserves the captured gutter instead of giving the layout extra width and reflowing it.
     @Test func theIsolationKeepsThePageWidthWithAlwaysVisibleScrollbars() async throws {
         let page = try await loadedPage(Self.isolationPage)
-        // Simulate a legacy 17px scrollbar in both JS worlds: the guard reads the element's clientWidth, while the
-        // assertions below read it in the page world.
+        // Simulate a legacy 17px scrollbar in both JS worlds: the assertions below read `clientWidth` in the page
+        // world, and the source gutter is captured explicitly in layout CSS pixels.
         _ = try await page.evaluateJavaScript("""
         (() => {
           Object.defineProperty(document.documentElement, 'clientWidth', { configurable: true, get() { return 343; } });
@@ -372,7 +379,7 @@ private final class PickerMessageRecorder: NSObject, WKScriptMessageHandler {
         """) as? [Double] ?? []
         #expect(before.count == 5)
         #expect(before[0] == 360 && before[1] == 343, "always-visible scrollbar did not take room: \(before)")
-        _ = try await page.runOwnScript(MiniSection.isolateScript(for: "#picked"))
+        _ = try await page.runOwnScript(MiniSection.isolateScript(for: "#picked", gutters: CGSize(width: 17, height: 0)))
         defer { _ = page.runOwnScript(MiniSection.stopGuardScript) }
         let after = try await page.evaluateJavaScript("""
         (() => {
@@ -390,11 +397,11 @@ private final class PickerMessageRecorder: NSObject, WKScriptMessageHandler {
         #expect(abs(((after[2] as? NSNumber)?.doubleValue ?? 0) - before[2]) < 0.5)
         #expect(abs(((after[3] as? NSNumber)?.doubleValue ?? 0) - before[3]) < 0.5)
         #expect(abs(((after[4] as? NSNumber)?.doubleValue ?? 0) - before[4]) < 0.5)
-        // The scrollbar keeps its 17px width so the layout stays 343px wide, while the bar itself is transparent.
+        // The captured gutter is reserved as a 17px transparent scrollbar so the layout stays 343px wide.
         #expect(after[5] as? String == "scroll")
         #expect(after[6] as? String == "17px")
-        // Once a section magnifies the page, `innerWidth` is the visual viewport; the gutter is still measured in
-        // layout CSS pixels, so the reserved 17px stays 17px instead of collapsing to zero.
+        // Captured gutters are already in source layout CSS pixels, so magnifying the page keeps them at 17px
+        // instead of re-measuring them after `pageZoom` is applied.
         _ = try await page.runOwnScript(MiniSection.stopGuardScript)
         page.pageZoom = 0.25
         page.magnification = 4.8
@@ -424,7 +431,7 @@ private final class PickerMessageRecorder: NSObject, WKScriptMessageHandler {
         #expect(magnifiedBefore[0] < magnifiedBefore[1] - 10,
                 "innerWidth should be the visual viewport under magnification: \(magnifiedBefore)")
         #expect(abs(magnifiedBefore[1] - 1440) < 1 && magnifiedBefore[2] == 1423)
-        _ = try await page.runOwnScript(MiniSection.isolateScript(for: "#picked"))
+        _ = try await page.runOwnScript(MiniSection.isolateScript(for: "#picked", gutters: CGSize(width: 17, height: 17)))
         let magnifiedAfter = try await page.evaluateJavaScript("""
         (() => {
           const root = getComputedStyle(document.documentElement);
@@ -444,9 +451,13 @@ private final class PickerMessageRecorder: NSObject, WKScriptMessageHandler {
         let page = try await loadedPage(Self.isolationPage)
         let targetBefore = try await page.evaluateJavaScript("""
         (() => { const r = document.querySelector('#picked').getBoundingClientRect();
-                 return [r.left, r.top, r.width, r.height, document.documentElement.clientWidth]; })()
+                 return [r.left, r.top, r.width, r.height, document.documentElement.clientWidth,
+                         document.documentElement.clientHeight, innerWidth, innerHeight]; })()
         """) as? [Double] ?? []
-        _ = try await page.runOwnScript(MiniSection.isolateScript(for: "#picked"))
+        #expect(targetBefore.count == 8)
+        let gutters = CGSize(width: max(0, targetBefore[6] - targetBefore[4]),
+                             height: max(0, targetBefore[7] - targetBefore[5]))
+        _ = try await page.runOwnScript(MiniSection.isolateScript(for: "#picked", gutters: gutters))
         let state = try await page.evaluateJavaScript("""
         (() => {
           const visible = (selector) => {

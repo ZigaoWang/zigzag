@@ -256,6 +256,9 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     private var sectionScale: CGFloat?
     /// The scale the section opened at, what `MiniSection.opening` chose for the element, restored by Actual Size.
     private var sectionOpeningScale: CGFloat = 1
+    /// The whole-page zoom the section was laid over when its Mini opened: a private window's unsaved zoom, or the
+    /// source site's own. Restored when the section ends.
+    private var sectionRestoredZoom: CGFloat = 1
     /// The fixed CSS layout box the section's page copy is laid out at, frozen when the section opens so a `100vh`
     /// element can never grow the layout and feed its own size back into another reflow.
     private var sectionLayout: CGSize = .zero
@@ -491,10 +494,12 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
                              presentation: MiniPresentation = .standalone,
                              deferPage: Bool = false,
                              section: MiniSection? = nil,
-                             sectionOpening: MiniSection.Opening? = nil) -> MiniWindowController {
+                             sectionOpening: MiniSection.Opening? = nil,
+                             sectionRestoredZoom: CGFloat? = nil) -> MiniWindowController {
         let controller = MiniWindowController(tab: tab, frame: frame, overFullScreen: overFullScreen,
                                               chrome: chromeMode(for: presentation), deferPage: deferPage,
-                                              section: section, sectionOpening: sectionOpening)
+                                              section: section, sectionOpening: sectionOpening,
+                                              sectionRestoredZoom: sectionRestoredZoom)
         all.append(controller)
         return controller
     }
@@ -609,8 +614,10 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         let screen = Self.screen(over: pageOnScreen(in: browser), fallback: browser.window)
         let overlays = chromeMode(for: .standalone) == .overlay
         let opening = MiniSection.opening(for: section.size, on: screen?.visibleFrame.size, overlaysChrome: overlays)
+        let restoredZoom = opener?.webView?.pageZoom ?? url.map { ZoomLevels.zoom(for: $0) } ?? 1
         let controller = open(fromPage: url, configuration: nil, opener: opener, in: browser,
-                              size: opening.size, section: section, sectionOpening: opening)
+                              size: opening.size, section: section, sectionOpening: opening,
+                              sectionRestoredZoom: restoredZoom)
         if let window = controller.window { KeepOnTop.set(true, for: window) }
         return controller
     }
@@ -623,7 +630,8 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     static func open(fromPage url: URL?, configuration: WKWebViewConfiguration?, opener: Tab?, in browser: BrowserWindowController,
                      by sender: Tab.LoadSender = .page, dockedIn: BrowserWindowController? = nil,
                      size: NSSize? = nil, section: MiniSection? = nil,
-                     sectionOpening: MiniSection.Opening? = nil) -> MiniWindowController {
+                     sectionOpening: MiniSection.Opening? = nil,
+                     sectionRestoredZoom: CGFloat? = nil) -> MiniWindowController {
         let window = browser.window
         let root = browser.root
         let page = Self.pageOnScreen(in: browser)
@@ -640,7 +648,8 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         let controller = make(tab: tab, frame: frame,
                               overFullScreen: window?.styleMask.contains(.fullScreen) == true,
                               presentation: dockedIn != nil ? .inPage : .standalone,
-                              section: section, sectionOpening: sectionOpening)
+                              section: section, sectionOpening: sectionOpening,
+                              sectionRestoredZoom: sectionRestoredZoom)
         controller.fromPage = true
         controller.source = browser
         controller.sourceTab = opener
@@ -1343,8 +1352,10 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     private var keepOnTopToken: NSObjectProtocol?
 
     private init(tab: Tab, frame: NSRect, overFullScreen: Bool, chrome: MiniChromePresentation = .inWindow,
-                 deferPage: Bool = false, section: MiniSection? = nil, sectionOpening: MiniSection.Opening? = nil) {
+                 deferPage: Bool = false, section: MiniSection? = nil, sectionOpening: MiniSection.Opening? = nil,
+                 sectionRestoredZoom: CGFloat? = nil) {
         self.tab = tab
+        self.sectionRestoredZoom = sectionRestoredZoom ?? 1
         self.startedWithoutPage = deferPage
         // Back to the page that opened it belongs to a browser window's tabs; here the page is shown outside a tab list,
         // and becomes a full tab once it moves.
@@ -2258,6 +2269,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
     /// is false for a caller that wants the page left where it is; `resetScroll` is false during navigation so the
     /// destination's own anchor scroll is not overwritten.
     private func endSection(resettingPage: Bool, resetScroll: Bool = true) {
+        let sourceURL = sectionURL ?? tab.url
         section = nil
         sectionURL = nil
         sectionHasLoaded = false
@@ -2277,9 +2289,10 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         if let webView = tab.webView {
             webView.runOwnScript(MiniSection.stopGuardScript)
             webView.allowsMagnification = true
-            // The section's pageZoom was its fixed layout scale: give the whole page back the site's own zoom.
-            let zoom = tab.url.map { ZoomLevels.zoom(for: $0) } ?? 1
-            if webView.pageZoom != zoom { webView.pageZoom = zoom }
+            // The section's pageZoom was its fixed layout scale: give the whole page back the zoom it had—a private
+            // window's unsaved zoom, else the site's own.
+            let zoom = tab.isPrivate ? sectionRestoredZoom : tab.url.map { ZoomLevels.zoom(for: $0) } ?? 1
+            tab.restoreSectionZoom(zoom, for: sourceURL)
             webView.magnification = 1
         }
         tab.webView?.onUserScroll = nil
