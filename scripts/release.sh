@@ -221,9 +221,10 @@ ditto -c -k --sequesterRsrc --keepParent "$APP" "$ZIP"
 
 # Apple's notary service is a long upload from here, and it sometimes times out ("connectTimeout") though nothing is
 # wrong with the build. A few tries before giving up; a build Apple rejects still stops at stapling, as before.
+# S3 Transfer Acceleration's upload times out from here every time; the plain upload takes seconds.
 notarize() {
   for attempt in 1 2 3; do
-    xcrun notarytool submit "$1" --keychain-profile "$PROFILE" --wait && return 0
+    xcrun notarytool submit "$1" --keychain-profile "$PROFILE" --no-s3-acceleration --wait && return 0
     [[ $attempt -lt 3 ]] && { echo "Apple's notary service didn't answer; trying again ($((attempt + 1)) of 3)…"; sleep 20; }
   done
   echo "Couldn't reach Apple's notary service after 3 tries. Nothing was published; run the release again later."
