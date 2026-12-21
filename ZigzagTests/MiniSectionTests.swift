@@ -1007,6 +1007,33 @@ private final class PickerMessageRecorder: NSObject, WKScriptMessageHandler {
         #expect(resolved == true)
     }
 
+    /// A click on a transparent overlay or wrapper with the same box as its block picks the outermost of them, not
+    /// the click target; a parent with a different box stops the walk.
+    @Test func thePickerGrowsToTheOutermostBlockWithTheSameBox() async throws {
+        let recorder = PickerMessageRecorder()
+        let configuration = WKWebViewConfiguration()
+        configuration.userContentController.add(recorder, name: MiniSectionPicker.messageName)
+        defer { configuration.userContentController.removeScriptMessageHandler(forName: MiniSectionPicker.messageName) }
+        let page = try await loadedPage("""
+        <!doctype html><html><body style="margin:0">
+        <main style="padding:40px"><div id="card" style="width:400px;height:300px"><div class="wrap">
+        <a class="overlay" href="#" style="display:block;height:300px"></a></div></div></main>
+        </body></html>
+        """, size: CGSize(width: 800, height: 600), configuration: configuration)
+        _ = try await page.evaluateJavaScript(PageBoosts.pickerSource(accent: "#000000", hint: MiniSectionPicker.hint,
+                                                                     message: MiniSectionPicker.messageName, section: true))
+        defer { _ = page.evaluateJavaScript("window.__zigzagZap && window.__zigzagZap.stop()") }
+        _ = try await page.evaluateJavaScript("window.__zigzagZap.pickAt(200, 150); 0")
+        for _ in 0..<100 where recorder.messages.isEmpty { try await Task.sleep(for: .milliseconds(20)) }
+        let body = try #require(recorder.messages.first)
+        let picked = try #require(MiniSection.section(in: body))
+        let selector = PageFilters.jsString(picked.selector)
+        let resolved = try await page.evaluateJavaScript("""
+        (() => document.querySelector(\(selector)) === document.getElementById('card'))()
+        """) as? Bool
+        #expect(resolved == true, "picked \(picked.selector)")
+    }
+
     /// On a real two-column recipe page, the picker outlines the ingredients box, the layout keeps the columns side by
     /// side while the section is magnified, and scrolling by the answer puts the box at the view's top left. This is
     /// the failure the review saw with pageZoom, which stacked the columns and left the box far below the view.
