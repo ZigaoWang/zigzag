@@ -6,6 +6,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 ## [Unreleased]
 
 ### Fixed
+- With Sidebar from the screen edge on, a new option keeps the sidebar on the macOS Space and display of its browser window. It is off by default, so the sidebar remains available over other apps on every Space. With several ZigZag windows, the edge uses the most recently focused window on the current Space and display when there is one. ([#1026](https://github.com/ZigaoWang/zigzag/issues/1026))
 - On Instagram, pausing and playing a reel opened from the feed no longer lags behind your clicks. Pausing a video let Zigzag change the page's frame rate, which hid the page for a moment just as you clicked again. A page where a video or sound has played now keeps its frame rate until you leave the tab or the page reloads, wherever the page puts the video. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Open Section in Zigzag Mini now shows only the part you picked, laid out as it was on the page. Zooming or resizing the Mini scales it without changing its shape, scrolling stays inside it, and parts of a sidebar can be picked too. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#998](https://github.com/ZigaoWang/zigzag/issues/998))
 
