@@ -24,6 +24,14 @@ enum MainMenu {
         return top
     }
 
+    /// View › Sidebar: Open, Folded and Hidden, the window's form checked, as the sidebar button's menu lists them (#1010).
+    private static func sidebarFormsItem() -> NSMenuItem {
+        submenu(String(localized: "menu.view.sidebar", defaultValue: "Sidebar", comment: "View menu submenu: Open, Folded and Hidden, the sidebar's three forms, the window's checked."),
+                BrowserRootView.SidebarForm.allCases.map { form in
+                    item(form.title, #selector(BrowserWindowController.chooseSidebarForm(_:)), "", [], tag: form.rawValue)
+                })
+    }
+
     /// Marks the items Developer tools adds to View › Developer (#141), the line before them included.
     private static let developerToolID = NSUserInterfaceItemIdentifier("ZigzagDeveloperTool")
 
@@ -154,7 +162,7 @@ enum MainMenu {
         let right = String(UnicodeScalar(NSRightArrowFunctionKey)!), left = String(UnicodeScalar(NSLeftArrowFunctionKey)!)
         var viewItems: [NSMenuItem] = [
             item(String(localized: "Hide Sidebar", comment: "View menu item."), #selector(C.toggleBrowserSidebar(_:)), "s", [.control]),
-            item(String(localized: "Fold Sidebar to Icons", comment: "View menu item: narrows the sidebar to a column of icons."), #selector(C.toggleSidebarFold(_:)), ""),
+            sidebarFormsItem(),
             item(String(localized: "Move Sidebar to Right", comment: "View menu item: puts the sidebar along the window's right edge."), #selector(C.toggleSidebarSide(_:)), ""),
             item(String(localized: "Show All Tabs", comment: "View menu item."), #selector(C.toggleDeskView(_:)), "\\", [.command, .shift]),
             .separator(),

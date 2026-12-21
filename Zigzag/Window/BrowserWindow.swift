@@ -563,7 +563,7 @@ final class BrowserWindow: NSWindow {
     /// When a press last went to one of them that way, so a tap there isn't clicked twice.
     private var lastTitlebarPress: TimeInterval = 0
     /// When the window last got a left mouse-down, so a finger's tap can tell whether AppKit's click came.
-    private var lastLeftMouseDown: TimeInterval = 0
+    private(set) var lastLeftMouseDown: TimeInterval = 0
     /// A finger's last tap on the strip's empty space, for a double tap.
     private var lastTitlebarTap: (time: TimeInterval, point: NSPoint)?
 
@@ -660,14 +660,14 @@ final class BrowserWindow: NSWindow {
     #endif
 
     private func control(at point: NSPoint) -> NSView? {
-        guard let container = standardWindowButton(.closeButton)?.superview?.superview,
-              container.frame.contains(point),
-              let content = contentView else { return nil }
+        guard let container = standardWindowButton(.closeButton)?.superview?.superview, let content = contentView else { return nil }
+        let hit = content.hitTest(content.superview?.convert(point, from: nil) ?? point)
+        // AppKit takes a press on the widened column's top rows as a window move before any view sees it, as in the bar: routed here (#1010).
+        guard container.frame.contains(point) || hit is FoldedControlRow else { return nil }
         // The system buttons keep their own behavior.
         for button in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
             if let b = standardWindowButton(button), !b.isHidden, b.convert(b.bounds, to: nil).contains(point) { return nil }
         }
-        let hit = content.hitTest(content.superview?.convert(point, from: nil) ?? point)
         var view = hit
         while let current = view, current !== content {
             // The sidebar's edge too, which reaches up under the title bar (#737).

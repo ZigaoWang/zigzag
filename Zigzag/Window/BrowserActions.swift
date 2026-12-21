@@ -31,6 +31,7 @@ extension BrowserWindowController: NSMenuItemValidation {
         // Autohide's bar comes back first, so the address is edited where it is (#359).
         revealAutohide()
         root.bringTopBarDown()
+        if editsWidenedAddress() { return }
         // With neither the bar nor the sidebar showing the address, a split pane's own strip has it (#733).
         if !root.chromeBarShown, !(root.chromeSidebarShown && !root.isSidebarFloatingVisible), root.tiles != nil,
            let card = root.paneCards.first(where: \.isFocusedPane), card.showsHeader, !card.liftsHeader, !card.header.address.isHidden {
@@ -250,11 +251,25 @@ extension BrowserWindowController: NSMenuItemValidation {
         onStateChange?()
     }
 
-    /// View › Fold Sidebar to Icons, or Show Full Sidebar while it's folded (#737): as dragging its edge does.
-    @objc func toggleSidebarFold(_ sender: Any?) {
-        guard root.isSidebarShown, !root.isImmersive else { return }
-        root.setSidebarForm(root.sidebarStyle == .compact ? .full : .folded, animated: true)
+    /// View › Sidebar › Open, Folded or Hidden, and the same in the toggle's menu (#1010): the item's tag is the form.
+    @objc func chooseSidebarForm(_ sender: Any?) {
+        guard !root.isImmersive, let tag = (sender as? NSMenuItem)?.tag, let form = BrowserRootView.SidebarForm(rawValue: tag) else { return }
+        root.setSidebarForm(form, animated: true)
+        if root.showsWholeSidebar { Updater.shared.stopFloating() }
         onStateChange?()
+    }
+
+    /// The sidebar button's menu: the three forms, the one this window is in checked.
+    func sidebarFormsMenu() -> NSMenu {
+        let menu = NSMenu()
+        for form in BrowserRootView.SidebarForm.allCases {
+            let item = NSMenuItem(title: form.title, action: #selector(chooseSidebarForm(_:)), keyEquivalent: "")
+            item.tag = form.rawValue
+            item.target = self
+            item.state = root.sidebarForm == form ? .on : .off
+            menu.addItem(item)
+        }
+        return menu
     }
 
     /// View › Move Sidebar to Right (or Left): the same as Settings › Appearance › Sidebar position, for every window.
@@ -1084,10 +1099,9 @@ extension BrowserWindowController: NSMenuItemValidation {
             item.title = shown ? String(localized: "Hide Sidebar", comment: "Menu bar item: hides the sidebar.")
                                : String(localized: "Show Sidebar", comment: "Menu bar item: shows the sidebar.")
             return true
-        case #selector(toggleSidebarFold(_:)):
-            item.title = root.sidebarForm == .folded ? String(localized: "Show Full Sidebar", comment: "Menu bar item: widens the sidebar folded to icons to its whole width.")
-                : String(localized: "Fold Sidebar to Icons", comment: "View menu item: narrows the sidebar to a column of icons.")
-            return root.isSidebarShown && !root.isImmersive
+        case #selector(chooseSidebarForm(_:)):
+            item.state = root.sidebarForm.rawValue == item.tag ? .on : .off
+            return !root.isImmersive
         case #selector(toggleDeveloperBar(_:)):
             item.title = Self.developerBarTitle(shown: DeveloperTools.showsInBar)
             return DeveloperTools.isOn

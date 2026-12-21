@@ -61,6 +61,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     var onStateChange: (() -> Void)?
 
     lazy var commandBar = CommandBarController(host: self)
+    /// The bar is opening over the widened column's address, which stays out for it (#1010).
+    var opensOnWidenedAddress = false
     lazy var findBar = FindBarController(window: self)
     lazy var desk = DeskController(window: self)
     lazy var previews = TabPreviewController(controller: self)
@@ -123,6 +125,10 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             self.placeFloatingUpdate()
         }
         root.onInPageMiniLayout = { [weak self] _ in self?.inPageMini.browserLayoutChanged() }
+        root.inPageMiniFrame = { [weak self] in
+            guard let self, let window = self.window, let frame = self.inPageMini.record?.controller.dockedScreenFrame else { return nil }
+            return self.root.convert(window.convertFromScreen(frame), from: nil)
+        }
         root.onInPageMiniSlide = { [weak self] show, duration in
             self?.inPageMini.sidebarSlid(show: show, duration: duration)
             self?.miniPlayer.sidebarSlid(show: show, duration: duration)
@@ -160,6 +166,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         }
         // A panel opened from the slid-out sidebar keeps it out until the panel closes, so it's never left floating alone.
         // So does the guide while it points at something in it.
+        root.editingAnchor = { [weak self] in self?.commandBar.editingAnchor }
         root.keepsRevealed = { [weak self] in
             SitePanel.isOpen(in: self?.window) || DownloadsPanel.isOpen(in: self?.window) || MiniListPanel.isOpen(in: self?.window)
                 || GuidedTour.holdsSidebar(in: self?.window)
@@ -214,6 +221,11 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         root.topBar.sidebarButton.onClick = { [weak self] event in
             self?.toggleBrowserSidebar(nil)
             self?.browserWindow.spendFingerClick(event)
+        }
+        // Right-click or hold the toggle: Open, Folded and Hidden, as View › Sidebar lists them (#1010).
+        for button in [sidebar.sidebarButton, root.topBar.sidebarButton] + root.paneCards.map(\.header.sidebarButton) {
+            button.drawsMenu = true
+            button.onRightClick = { [weak self] _ in self?.sidebarFormsMenu() }
         }
         sidebar.forwardButton.onClick = { [weak self] _ in self?.goForward(nil) }
         sidebar.address.onRightClick = { [weak self] _ in
@@ -294,12 +306,16 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         sidebar.onDockFits = { [weak self] in self?.miniPlayer.place() }
         // Folded to icons (#737): names beside the column on the page, none while a card, menu or panel is up.
         sidebar.foldedLabelHost = { [weak self] in self?.root.overlay }
-        sidebar.foldedRowWidth = { [weak self] in self?.root.sidebarWidth ?? Tokens.Metric.sidebarMinWidth }
-        sidebar.foldedPeekHeld = { [weak self] in self?.folderPeek.isOpen == true }
-        // No row peeks over Downloads, Site Controls or another panel out over the page.
-        sidebar.foldedPeekBlocked = { [weak self] in self?.hasFloatingPanel ?? true }
-        // Folding, unfolding or hiding: nothing peeks or is named from the column on the way (#737).
-        root.onFormChange = { [weak self] _ in self?.sidebar.hidePeek(); self?.sidebar.hideFoldedLabel() }
+        // Resting on the tiles brings the whole sidebar out over the column, as the edge does while hidden (#1010).
+        sidebar.onRest = { [weak self] in self?.root.reveal(true) }
+        sidebar.onFocusUnfold = { [weak self] in self?.root.revealedByKeyboard = true }
+        // Not over Downloads, Site Controls, a folder's panel or another panel out over the page.
+        sidebar.foldedRestBlocked = { [weak self] in
+            guard let self else { return true }
+            return self.hasFloatingPanel || self.folderPeek.isOpen
+        }
+        // Folding, unfolding or hiding: nothing is named from the column on the way (#737).
+        root.onFormChange = { [weak self] _ in self?.sidebar.hideFoldedLabel() }
         sidebar.foldedEdgeStrip = { [weak self] in
             guard let handle = self?.root.resizeHandle, !handle.isHidden else { return nil }
             return handle.convert(handle.bounds, to: nil)
@@ -3483,7 +3499,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         let window = browserWindow
         let metrics = window.chromeMetrics
         let floating = root.isSidebarFloatingVisible
-        // The whole sidebar; folded (#737) the lights stand in the column, or in the bar as with it hidden.
+        // The whole sidebar; folded (#737) the lights stand in the column, widened too (#1010), or in the bar as with
+        // it hidden.
         let docked = root.showsWholeSidebar
         let folded = root.isFolded
         let sliding = isSliding
@@ -3742,7 +3759,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
 
     /// Whether the lights go in the bar now.
     private var lightsGoInBar: Bool {
-        let docked = root.showsWholeSidebar, floating = root.isSidebarFloatingVisible
+        // The folded column widened keeps them where the column has them (#1010).
+        let docked = root.showsWholeSidebar, floating = root.isSidebarFloatingVisible && !root.isFolded
         let barKeepsLights = root.sidebarOnRight && root.barHoldsAddress
         return root.barOnScreen && (barKeepsLights || (!docked && (!floating || BrowserRootView.shortFloatingSidebar)))
     }
@@ -4028,8 +4046,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
 
     private func sidebarTakesScroll(at point: NSPoint) -> Bool {
         let container = root.sidebarContainer
-        // The folded column too (#737), and the row peeking from it.
-        if let peek = sidebar.shownPeek?.row, peek.convert(peek.bounds, to: nil).contains(point) { return true }
+        // The folded column too (#737).
         guard root.chromeSidebarShown || root.isSidebarFloatingVisible,
               container.bounds.contains(container.convert(point, from: nil)) else { return false }
         // Only where the sidebar is what's under the pointer: a panel over it (Site Controls, a menu) keeps its own
@@ -4048,6 +4065,10 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     private func intercept(_ event: NSEvent) -> Bool {
         if (event.type == .keyDown || event.type == .flagsChanged), switcher.handle(event) { return true }
         if spaceSwitcher.handle(event) { return true }
+        // A press on the page where the widened column is still on its way back: the column is there at once (#1010).
+        if event.type == .leftMouseDown || event.type == .rightMouseDown || event.type == .otherMouseDown {
+            root.pressed(at: root.convert(event.locationInWindow, from: nil))
+        }
         // A mouse's side buttons go back and forward (`BrowserWindow.SideButton`). In a split, the page under the
         // pointer is the one that goes, made the one you're in first as a click would, not whichever pane you were
         // last in (#170).
@@ -5552,7 +5573,17 @@ extension BrowserWindowController: SidebarDelegate {
 
     func sidebarOpenCommandBar() {
         if EdgeSidebar.shared.isShowing { bringForwardForEdge() }
+        if editsWidenedAddress() { return }
         commandBar.show(mode: .editCurrent)
+    }
+
+    /// The folded column widened shows the address: it's edited there, in place, the column staying out (#1010).
+    func editsWidenedAddress() -> Bool {
+        guard root.isFolded, root.isSidebarFloatingVisible, !sidebar.address.isHiddenOrHasHiddenAncestor else { return false }
+        opensOnWidenedAddress = true
+        defer { opensOnWidenedAddress = false }
+        commandBar.show(mode: .editCurrent, anchor: sidebar.address)
+        return true
     }
     func sidebarSwitchSpace(_ id: UUID) { tabManager.switchToSpace(id) }
 
@@ -5812,6 +5843,9 @@ extension BrowserWindowController: CommandBarHost {
     /// shows in the window, not behind the overview.
     func commandBarWillShow() {
         if desk.isVisible { desk.hide(openingTab: nil) }
+        // Out over the folded column, the sidebar goes back: the bar is on the window, not on it (#1010). Opened on
+        // the widened column's own address, it stays.
+        if root.isFolded, root.isSidebarFloatingVisible, !opensOnWidenedAddress { root.reveal(false) }
         // Typing goes to the bar, not to Capture's keys.
         capture.cancel()
         SitePanel.closeCurrent()
@@ -5822,8 +5856,9 @@ extension BrowserWindowController: CommandBarHost {
         previews.hide()
         linkStatus.show(nil, in: root.cardFrame)
         // The sidebar slid out over the page steps aside too: the bar would open over its edge, and typing is no
-        // time for it. Not while something holds it out (the guide pointing into it).
-        root.reveal(false)
+        // time for it. Not while something holds it out (the guide pointing into it), nor when the bar opens on the
+        // widened column's own address.
+        if !opensOnWidenedAddress { root.reveal(false) }
     }
 
     func commandBarRestoreFocus() {

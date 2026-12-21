@@ -1117,6 +1117,32 @@ enum Tokens {
             /// When set, slides use a real spring with this much bounce instead of an eased curve.
             var bounce: CGFloat? = nil
             var timing: CAMediaTimingFunction = Motion.easeOut
+
+            /// The curve's point at `s` of its cubic: time and how far, both 0 to 1.
+            private func point(_ s: CGFloat) -> (time: CGFloat, progress: CGFloat) {
+                var a: [Float] = [0, 0], b: [Float] = [0, 0]
+                timing.getControlPoint(at: 1, values: &a)
+                timing.getControlPoint(at: 2, values: &b)
+                func axis(_ one: Float, _ two: Float) -> CGFloat {
+                    let r = 1 - s
+                    return 3 * r * r * s * CGFloat(one) + 3 * r * s * s * CGFloat(two) + s * s * s
+                }
+                return (axis(a[0], b[0]), axis(a[1], b[1]))
+            }
+
+            private func solve(_ want: CGFloat, _ value: (CGFloat) -> CGFloat) -> CGFloat {
+                var low: CGFloat = 0, high: CGFloat = 1
+                for _ in 0..<28 {
+                    let middle = (low + high) / 2
+                    if value(middle) < want { low = middle } else { high = middle }
+                }
+                return (low + high) / 2
+            }
+
+            /// How far along it is at `time` of its duration, both 0 to 1.
+            func progress(at time: CGFloat) -> CGFloat { point(solve(min(max(time, 0), 1)) { point($0).time }).progress }
+            /// When, of its duration, it is `progress` of the way.
+            func time(for progress: CGFloat) -> CGFloat { point(solve(min(max(progress, 0), 1)) { point($0).progress }).time }
         }
 
         /// The one ease-out for anything arriving, leaving or settling: fast at first, so it answers at once, then a
@@ -1140,6 +1166,10 @@ enum Tokens {
         /// The sidebar, docked or hidden, coming out, and going back (quicker, as leaving is).
         static let edgeSlide = Role.drawer.curve(entering: true)
         static let edgeTuck = Role.drawer.curve(entering: false)
+        /// The folded column widening under the pointer, and going back (#1010): the drawer's curve, quicker, as it
+        /// answers the pointer with no wait before it.
+        static let columnWiden = Curve(duration: 0.18, timing: drawer)
+        static let columnTuck = Curve(duration: 0.16, timing: drawer)
         /// Finishing a swipe: the fingers already did most of the travel, so the rest is a state change.
         static let snap = Role.state.curve()
         /// Switching spaces: a large transition that shows which way you went, with no bounce.

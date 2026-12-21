@@ -58,7 +58,30 @@ class SidebarRowView: InteractiveView {
     /// A row's own buttons sit this far in from its trailing edge, as far as from its top and bottom.
     static var buttonEdge: CGFloat { (Tokens.Sidebar.rowHeight - Tokens.Sidebar.rowButton) / 2 }
 
+    /// In the folded column widened on the right (#1010): the row as its mirror image, the icon at its trailing end
+    /// where the column has it and the title before it.
+    var iconTrailing = false { didSet { if iconTrailing != oldValue { needsLayout = true } } }
+    /// How deep in `layout` the row is: the outermost one mirrors it, once everything is placed.
+    private var layoutDepth = 0
+    func beginLayout() { layoutDepth += 1 }
+    func endLayout() {
+        layoutDepth -= 1
+        guard layoutDepth == 0, iconTrailing else { return }
+        for view in subviews {
+            var frame = view.frame
+            // A short title stands by its icon, not at the row's far end.
+            if let label = view as? Label, !label.isHidden {
+                let fits = ceil(label.attributedStringValue.size().width) + Label.inset * 2
+                if fits < frame.width { frame.size.width = fits }
+            }
+            frame.origin.x = bounds.width - frame.maxX
+            view.frame = frame
+        }
+    }
+
     override func layout() {
+        beginLayout()
+        defer { endLayout() }
         super.layout()
         let iconSize = Tokens.Sidebar.favicon
         icon.frame = NSRect(x: Self.inset, y: (bounds.height - iconSize) / 2, width: iconSize, height: iconSize)
@@ -555,29 +578,46 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         refreshAccessories()
     }
 
+    /// With its icons alone and stacked (a split in the column widened, #1010): each page's title beside its icon.
+    var stacksTitles = false { didSet { if stacksTitles != oldValue { needsLayout = true } } }
+
     /// The row's height with its icons alone: a square for each page.
     static func iconOnlyHeight(side: CGFloat, pages: Int) -> CGFloat { side * CGFloat(max(1, pages)) }
 
     private func layoutIconOnly() {
-        let side = bounds.width, size = Tokens.Sidebar.favicon
+        let side = Tokens.Sidebar.foldedTile, size = Tokens.Sidebar.favicon
         let scale = window?.backingScaleFactor ?? 2
         func pixel(_ v: CGFloat) -> CGFloat { (v * scale).rounded() / scale }
-        let own = (icon: icon, audio: audioButton, page: tab), other = (icon: partnerIcon, audio: partnerAudioButton, page: partner)
+        let own = (icon: icon, audio: audioButton, page: tab, title: title), other = (icon: partnerIcon, audio: partnerAudioButton, page: partner, title: partnerTitle)
         let pages = extraPages
         let extras = (extraViews ?? []).prefix(extraCount).enumerated().map { i, views in
-            (icon: views.icon, audio: views.audio, page: pages.indices.contains(i) ? pages[i] : nil)
+            (icon: views.icon, audio: views.audio, page: pages.indices.contains(i) ? pages[i] : nil, title: views.title)
         }
         let pieces = isSplit ? (extraCount == 0 && partnerLeads ? [other, own] : [own, other]) + extras : [own]
         let lines = [divider] + (extraViews ?? []).map(\.divider)
         for label in [title, partnerTitle] + (extraViews ?? []).map(\.title) { label.isHidden = true }
         if isAway { pinLabel.isHidden = true; awayMark.isHidden = true }
         partWash?.isHidden = true
+        // The line the × is on: the page pointed at, else the one you're in.
+        let closeLine = closesPart ? (extraCount == 0 && partnerLeads ? 1 - closePart : closePart) : pieces.count - 1
         var edges: [CGFloat] = []
         for (i, piece) in pieces.enumerated() {
             let top = CGFloat(i) * side
             piece.icon.isHidden = false
             piece.icon.alphaValue = 1
+            // On the icon column whatever the row's width, so widening moves nothing.
             piece.icon.frame = NSRect(x: pixel((side - size) / 2), y: pixel(top + (side - size) / 2), width: size, height: size)
+            if stacksTitles {
+                // The page's own line: its title beside its icon, and its × at the row's end while it shows.
+                let button = closeButton.frame.size
+                let closes = !closeButton.isHidden && i == closeLine
+                if closes { closeButton.frame.origin = NSPoint(x: bounds.width - Self.buttonEdge - button.width, y: pixel(top + (side - button.height) / 2)) }
+                let x = piece.icon.frame.maxX + Self.titleOffset
+                let end = closes ? closeButton.frame.minX - Self.buttonGap : bounds.width - Self.inset
+                piece.title.isHidden = false
+                piece.title.frame = NSRect(x: x, y: top + piece.title.centeredY(in: side), width: max(0, end - x), height: piece.title.lineHeight)
+                piece.title.fadeTail()
+            }
             if piece.audio.isHidden {
                 piece.icon.speakerCut = nil
             } else {
@@ -587,7 +627,9 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
             if i > 0 {
                 edges.append(top)
                 let inset = Tokens.Space.x2
-                lines[i - 1].frame = backingAlignedRect(NSRect(x: inset, y: top - Tokens.Metric.hairline / 2, width: side - inset * 2, height: Tokens.Metric.hairline),
+                // With titles the line runs from the row's inset to its end, under the names too (#1010).
+                let reach = stacksTitles ? bounds.width - inset : side - inset * 2
+                lines[i - 1].frame = backingAlignedRect(NSRect(x: inset, y: top - Tokens.Metric.hairline / 2, width: reach, height: Tokens.Metric.hairline),
                                                         options: .alignAllEdgesNearest)
                 lines[i - 1].isHidden = false
             }
@@ -1250,7 +1292,8 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         let resting = isSelected && !isBookmark && (!closesInPart || closeFitsBesideIcon(part: closePart))
         // In a split, each part's × is that page's own: none on a pinned part that isn't loaded.
         let unloaded = closesInPart ? !partCloses(closingPage) : isBookmark && isUnloaded
-        let showClose = (pointing || resting) && !isLifted && !unloaded && renameField == nil && number == nil && !iconOnly
+        // Icons alone, no ×; stacked with titles (the column widened), each page's own on its line.
+        let showClose = (pointing || resting) && !isLifted && !unloaded && renameField == nil && number == nil && (!iconOnly || stacksTitles)
         if closesPart, closeButton.isHidden == showClose { needsLayout = true }
         closeButton.isHidden = !showClose
         let closesPinned = closesInPart ? closingPage?.bookmarkID != nil : isBookmark
@@ -1386,6 +1429,8 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
     }
 
     override func layout() {
+        beginLayout()
+        defer { endLayout() }
         super.layout()
         defer { if let carriedPart, partViews.indices.contains(carriedPart) { partViews[carriedPart].forEach { $0.alphaValue = min($0.alphaValue, CarriedCopy.faint) } } }
         if iconOnly { layoutIconOnly(); return }
@@ -1716,6 +1761,8 @@ final class NewTabRowView: SidebarRowView {
     required init?(coder: NSCoder) { fatalError() }
 
     override func layout() {
+        beginLayout()
+        defer { endLayout() }
         super.layout()
         plus.frame = icon.frame
     }
@@ -1885,6 +1932,8 @@ final class FolderRowView: SidebarRowView, NSTextFieldDelegate {
     }
 
     override func layout() {
+        beginLayout()
+        defer { endLayout() }
         super.layout()
         let side = Tokens.Space.x3
         // Centered where a tab's close button is, so the trailing marks run down one column.

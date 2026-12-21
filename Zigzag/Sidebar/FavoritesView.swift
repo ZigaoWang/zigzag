@@ -255,6 +255,16 @@ final class FavoritesView: NSView {
             onHeightChange?()
         }
     }
+    /// Folded and widened over the page (#1010): each tile a row across the view, its icon where it was and its
+    /// name beside it.
+    var showsTitles = false {
+        didSet {
+            guard showsTitles != oldValue else { return }
+            needsLayout = true
+        }
+    }
+    /// Widened on the right: the icon at the row's trailing end, where the column has it.
+    var iconsTrailing = false { didSet { if iconsTrailing != oldValue { needsLayout = true } } }
     private var rowHeight: CGFloat { foldedSide ?? Self.tileHeight }
     private var rowGap: CGFloat { foldedSide == nil ? Tokens.Sidebar.favoriteGap : Tokens.Sidebar.rowGap }
     private func columnCount(for width: CGFloat, count: Int) -> Int { foldedSide == nil ? Self.columns(for: width, count: count) : 1 }
@@ -476,6 +486,12 @@ final class FavoritesView: NSView {
         for tile in tiles { tile.number = tile.bookmark.flatMap { numbers[$0.id] } }
     }
 
+    /// A tile of this grid is being carried, by the mouse or a finger.
+    private(set) var isDragging = false
+    #if DEBUG
+    func debugCarry(_ on: Bool) { isDragging = on }
+    #endif
+
     /// The tile showing a favorite (any page of a split or group one).
     func tile(for bookmarkID: UUID) -> NSView? { tiles.first { $0.bookmark?.id == bookmarkID || $0.partners.contains { $0.id == bookmarkID } } }
 
@@ -497,6 +513,7 @@ final class FavoritesView: NSView {
         let carried = TabManager.RowPage.pinned(favorite.id)
         var last = start
         var inside = true
+        isDragging = true
         CarriedCopy.carry(in: window, scrolls: true, moved: { event in
             // A wheel or trackpad step moves the grid under the pointer, not the pointer. The bar is put in its
             // place again once the tiles have moved.
@@ -532,6 +549,7 @@ final class FavoritesView: NSView {
                 copy.hangClearOfLine()
             }
         }) { released in
+            self.isDragging = false
             self.scrollNearEdge(at: nil)
             let split = self.splitTarget, index = self.dropIndex
             self.clearAim()
@@ -585,9 +603,12 @@ final class FavoritesView: NSView {
         var top: CGFloat = 0
         for (i, tile) in all.enumerated() {
             let row = i / columns, column = i % columns
+            let titled = foldedSide != nil && showsTitles
+            tile.titledSide = titled ? foldedSide : nil
+            tile.titledTrailing = titled && iconsTrailing
             let height = foldedSide.map { $0 * CGFloat(tile.pageCount) } ?? rowHeight
             let frame = NSRect(x: (width + gap) * CGFloat(column), y: foldedSide == nil ? (rowHeight + rowGap) * CGFloat(row) : top,
-                               width: width, height: height).integral
+                               width: titled ? bounds.width : width, height: height).integral
             top += height + rowGap
             if glides, tile !== dropTile, tile.frame.width > 0 {
                 // A row gaining or losing a column: the tiles change width as they move, on the render server.
@@ -1143,21 +1164,22 @@ final class FavoriteTile: InteractiveView {
         dropHalf.color = Tokens.Color.accent.withAlphaComponent(Tokens.Color.dropAlpha)
         dropHalf.layer?.borderColor = cgColor(Tokens.Color.accent.withAlphaComponent(Tokens.Color.dropEdgeAlpha))
         layoutStackLines()
+        let area = iconArea
         if stacks, !partners.isEmpty {
             // Each page's icon alone in its square, at a tab's size, as a folded row draws them.
             let size = Tokens.Sidebar.favicon
             for (part, view) in pageIcons.prefix(pageCount).enumerated() {
                 let square = square(ofPart: part)
-                view.frame = backingAlignedRect(NSRect(x: square.midX - size / 2, y: square.midY - size / 2, width: size, height: size), options: .alignAllEdgesNearest)
+                view.frame = backingAlignedRect(NSRect(x: area.midX - size / 2, y: square.midY - size / 2, width: size, height: size), options: .alignAllEdgesNearest)
             }
         } else if let regions, regions.count == partners.count + 1, partners.count > 1 {
             // A tile group: a small icon for each page, placed as the pages share the page area, in a grid of two
             // columns and two rows; a half sits across the two cells it covers.
             let rowGap: CGFloat = 2, columnGap = Tokens.Space.x1
-            let size = min(Tokens.Sidebar.favicon, floor((bounds.height - Tokens.Space.x1 * 2 - rowGap) / 2),
-                           floor((bounds.width - inset * 2 - columnGap) / 2))
-            let columns = [bounds.midX - (size + columnGap) / 2, bounds.midX + (size + columnGap) / 2]
-            let top = bounds.midY + (isFlipped ? -1 : 1) * (size + rowGap) / 2, bottom = bounds.midY + (isFlipped ? 1 : -1) * (size + rowGap) / 2
+            let size = min(Tokens.Sidebar.favicon, floor((area.height - Tokens.Space.x1 * 2 - rowGap) / 2),
+                           floor((area.width - inset * 2 - columnGap) / 2))
+            let columns = [area.midX - (size + columnGap) / 2, area.midX + (size + columnGap) / 2]
+            let top = area.midY + (isFlipped ? -1 : 1) * (size + rowGap) / 2, bottom = area.midY + (isFlipped ? 1 : -1) * (size + rowGap) / 2
             let rows = [top, bottom]
             for (region, view) in zip(regions, pageIcons) {
                 let x = region.columns.map { columns[$0] }.reduce(0, +) / CGFloat(region.columns.count)
@@ -1167,10 +1189,10 @@ final class FavoriteTile: InteractiveView {
         } else if !partners.isEmpty {
             // A split: both pages' icons side by side, at a tab's size. In the narrowest tiles they move closer, then
             // shrink, so the two always fit inside it.
-            let room = bounds.width - inset * 2
+            let room = area.width - inset * 2
             let gap = max(2, min(Tokens.Space.x1, room - Tokens.Sidebar.favicon * 2))
             let size = min(Tokens.Sidebar.favicon, floor((room - gap) / 2))
-            let x = (bounds.width - size * 2 - gap) / 2, y = (bounds.height - size) / 2
+            let x = area.minX + (area.width - size * 2 - gap) / 2, y = (area.height - size) / 2
             icon.frame = backingAlignedRect(NSRect(x: x, y: y, width: size, height: size), options: .alignAllEdgesNearest)
             partnerIcon.frame = backingAlignedRect(NSRect(x: x + size + gap, y: y, width: size, height: size), options: .alignAllEdgesNearest)
         } else {
@@ -1178,12 +1200,51 @@ final class FavoriteTile: InteractiveView {
             // 16px one stays at a tab's size rather than blur.
             // An icon you chose is drawn, never blurred: always the larger size.
             let size = icon.image.map { IconChoice.isPageIcon($0) || FaviconStore.sharpSide(of: $0) >= Self.iconSide } == true ? Self.iconSide : Tokens.Sidebar.favicon
-            icon.frame = backingAlignedRect(NSRect(x: (bounds.width - size) / 2, y: (bounds.height - size) / 2, width: size, height: size), options: .alignAllEdgesNearest)
+            icon.frame = backingAlignedRect(NSRect(x: area.minX + (area.width - size) / 2, y: (area.height - size) / 2, width: size, height: size), options: .alignAllEdgesNearest)
         }
         closeButton.frame = closeFrame(forPart: closingPart)
         closeBacking?.frame = closeButton.frame
         if !audioButton.isHidden { layoutSpeaker() }
         layoutNumber()
+        layoutName()
+    }
+
+    /// In the folded column widened (#1010): the icons keep to a leading square this wide and the name stands beside
+    /// them, where a row's title starts.
+    var titledSide: CGFloat? {
+        didSet {
+            guard titledSide != oldValue else { return }
+            if titledSide != nil, nameLabel == nil {
+                let label = Label("", font: Tokens.Font.sidebarRow(), color: Tokens.Color.textPrimary)
+                label.fadesTail = true
+                addSubview(label)
+                nameLabel = label
+            }
+            nameLabel?.isHidden = titledSide == nil
+            needsLayout = true
+        }
+    }
+    private var nameLabel: Label?
+
+    /// Where the icons are laid out: the tile, or its leading square with the name beside it.
+    private var iconArea: NSRect {
+        guard let side = titledSide.map({ min($0, bounds.width) }) else { return bounds }
+        return NSRect(x: titledTrailing ? bounds.width - side : 0, y: 0, width: side, height: bounds.height)
+    }
+    /// On the right: the leading square at the trailing end, the name before it.
+    var titledTrailing = false { didSet { if titledTrailing != oldValue { needsLayout = true } } }
+
+    private func layoutName() {
+        guard let label = nameLabel, titledSide != nil else { return }
+        label.stringValue = accessibilityLabel() ?? ""
+        let x = SidebarRowView.textX - Label.inset
+        var frame = NSRect(x: x, y: label.centeredY(in: bounds.height), width: max(0, bounds.width - x - SidebarRowView.inset), height: label.lineHeight)
+        if titledTrailing {
+            frame.size.width = min(frame.width, ceil(label.attributedStringValue.size().width) + Label.inset * 2)
+            frame.origin.x = bounds.width - x - frame.width
+        }
+        label.frame = frame
+        label.fadeTail()
     }
 
     /// A hairline between a stacked tile's squares, inset as a folded row's.
