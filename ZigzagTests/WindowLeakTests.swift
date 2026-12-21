@@ -173,7 +173,8 @@ struct WindowLeakTests {
         try await expectFreed("edge sidebar", close: .shiftCommandW) { controller in
             EdgeSidebar.debugHoldsOpen = true
             EdgeSidebar.debugPointer = NSPoint(x: -100_000, y: -100_000)
-            EdgeSidebar.shared.show(on: NSRect(x: 0, y: 0, width: 1440, height: 875), for: controller)
+            let visible = NSRect(x: 0, y: 0, width: 1440, height: 875)
+            EdgeSidebar.shared.show(on: .init(frame: visible, visibleFrame: visible), for: controller)
             try await Task.sleep(for: .milliseconds(400))
             EdgeSidebar.shared.hide(animated: false)
             await settle()
@@ -209,4 +210,3 @@ struct WindowLeakTests {
         return watched
     }
 }
-

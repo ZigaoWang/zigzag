@@ -138681,6 +138681,9 @@
         }
       }
     },
+    "Off, the sidebar is available on every Space. On, it only comes out on the Space and display where its browser window is." : {
+      "comment" : "Explanation under “Show the screen-edge sidebar only on its window’s Space” in Settings › Appearance."
+    },
     "Offer %@ as your search engine" : {
       "comment" : "One thing an extension can do, listed in its install sheet and in Settings. The name is the search engine's, like ChatGPT.",
       "localizations" : {
@@ -176703,6 +176706,9 @@
           }
         }
       }
+    },
+    "Show the screen-edge sidebar only on its window’s Space" : {
+      "comment" : "A setting in Settings › Appearance, under Sidebar from the screen edge. On: the edge sidebar only comes out on the macOS Space and display where its browser window is. Off by default."
     },
     "Show toolbar in “%@”" : {
       "comment" : "VoiceOver label of the switch on an installed app's row in Settings › General; the app's name.",
@@ -256963,6 +256969,9 @@
           }
         }
       }
+    },
+    "workspace desktop monitor display same restrict limit context filter" : {
+      "comment" : "Words that find the screen-edge sidebar’s Space-only setting with Find a setting in Settings. Not shown."
     }
   },
   "version" : "1.0"

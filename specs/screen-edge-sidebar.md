@@ -6,6 +6,23 @@ Settings › Appearance › Sidebar from the screen edge (#363).
 - A new install → the switch is off, and nothing watches the pointer.
   Test: EdgeSidebarTests.theSwitchIsOffUntilTurnedOn
 
+## Limiting it to its window's Space
+- Settings › Appearance › Show the screen-edge sidebar only on its window’s Space is off at first → the screen-edge sidebar keeps today's behavior: it is available over another app on every Space, including when its browser window is hidden, minimized, on another Space or on another display.
+  Test: EdgeSidebarTests.theSpaceOnlySettingIsOffUntilTurnedOn
+  Test: EdgeSidebarTests.withNoBrowserWindowHereTheDefaultFallsBackAndScopeShowsNothing
+- That setting is on → the browser window must be visible, on the active macOS Space, and have at least 44 points of both its width and height on the display whose edge is used. A window spanning displays counts on both; a one-point overlap does not.
+  Test: EdgeSidebarTests.onlyAWindowVisiblyHereCountsAsOnTheActiveScreen
+  Test: EdgeSidebarTests.aBrowserParkedOnAnOffscreenDisplayDoesNotCountAsHere
+  Test: EdgeSidebarTests.aWindowCountsOnEachDisplayItHasEnoughVisibleAreaOn
+- Either way, with more than one browser window → the sidebar is the most recently focused window visibly on the Space and display at the pointer. If there is no browser window there, the default uses the last focused one; the setting on brings out nothing.
+  Test: EdgeSidebarTests.theMostRecentWindowHereComesBeforeTheLastFocusedWindowElsewhere
+  Test: EdgeSidebarTests.withNoBrowserWindowHereTheDefaultFallsBackAndScopeShowsNothing
+- Change the setting → the open panel changes with it: every Space while off, its browser window's Space while on.
+  Test: EdgeSidebarTests.theSpaceOnlySettingChangesTheRealPanelAndKeepsTheChoice
+- With the setting on, the browser window leaves the display while the panel is out → the panel goes. With it off, the panel stays.
+  Test: EdgeSidebarTests.theScopedPanelClosesWhenItsBrowserLeavesTheDisplay
+  Test: EdgeSidebarTests.theAllSpacesPanelStaysWhenItsBrowserLeavesTheDisplay
+
 ## Bringing it out
 - With another app in front, push the pointer against the screen's edge on the sidebar's side and rest a moment → the last browser window's sidebar comes out over that app.
   Test: EdgeSidebarTests.onlyThePointerPushedAgainstTheSidebarsEdgeOpensIt

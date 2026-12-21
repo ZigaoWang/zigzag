@@ -1925,6 +1925,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private lazy var pageZoom = DropdownButton()
     private lazy var sidebarSize = DropdownButton()
     private lazy var edgeSidebarToggle = Toggle()
+    private lazy var edgeSidebarOnlyOnItsSpaceToggle = Toggle()
+    private var edgeSidebarOnlyOnItsSpaceRow: FormRow?
     /// The size of your own beside Sidebar size, there while Custom is chosen (#361).
     private lazy var sidebarSizeStepper = ZoomStepper()
     private var sidebarSizeRow: FormRow?
@@ -1983,6 +1985,9 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private lazy var shortFloatingToggle = Toggle()
     private lazy var bookmarksBarToggle = Toggle()
     #if DEBUG
+    var debugEdgeSidebarToggle: Toggle { edgeSidebarToggle }
+    var debugEdgeSidebarOnlyOnItsSpaceToggle: Toggle { edgeSidebarOnlyOnItsSpaceToggle }
+    var debugEdgeSidebarOnlyOnItsSpaceRow: FormRow? { edgeSidebarOnlyOnItsSpaceRow }
     var debugBookmarksBarSwitch: Toggle { bookmarksBarToggle }
     var debugMiniPlayerPlace: DropdownButton { miniPlayerPlace }
     var debugSleepAfter: DropdownButton { sleepAfter }
@@ -2451,13 +2456,28 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         sizeRow.keywords = String(localized: "text size font bigger larger smaller scale zoom interface ui", comment: "Words that find the Sidebar size setting with Find a setting in Settings. Not shown.") + " 侧边栏"
         sidebarLookGroup.add(sizeRow)
         sidebarLookGroup.add(doubleClickRow)
-        edgeSidebarToggle.onChange = { on in EdgeSidebar.shared.setOn(on) }
+        edgeSidebarToggle.onChange = { [weak self] on in
+            EdgeSidebar.shared.setOn(on)
+            self?.refreshEdgeSidebarOnlyOnItsSpaceAvailability()
+        }
         let edgeRow = FormRow(title: String(localized: "Sidebar from the screen edge", comment: "A setting in Settings › Appearance: moving the pointer to the screen's edge shows the sidebar over other apps, as the Dock does."),
                               detail: String(localized: "Push the pointer against the edge of the screen on the sidebar’s side to bring the sidebar out over other apps, and click a tab to go to it. Not on a side the Dock or Stage Manager uses.",
                                              comment: "Explanation under “Sidebar from the screen edge” in Settings › Appearance."),
                               control: edgeSidebarToggle)
         edgeRow.keywords = String(localized: "edge dock hover reveal hidden sidebar over apps corner", comment: "Words that find the Sidebar from the screen edge setting with Find a setting in Settings. Not shown.")
         sidebarLookGroup.add(edgeRow)
+        edgeSidebarOnlyOnItsSpaceToggle.onChange = { on in EdgeSidebar.shared.setOnlyOnItsSpace(on) }
+        let onlyOnItsSpaceRow = FormRow(
+            title: String(localized: "Show the screen-edge sidebar only on its window’s Space",
+                          comment: "A setting in Settings › Appearance, under Sidebar from the screen edge. On: the edge sidebar only comes out on the macOS Space and display where its browser window is. Off by default."),
+            detail: String(localized: "Off, the sidebar is available on every Space. On, it only comes out on the Space and display where its browser window is.",
+                           comment: "Explanation under “Show the screen-edge sidebar only on its window’s Space” in Settings › Appearance."),
+            control: edgeSidebarOnlyOnItsSpaceToggle)
+        onlyOnItsSpaceRow.keywords = String(localized: "workspace desktop monitor display same restrict limit context filter",
+                                             comment: "Words that find the screen-edge sidebar’s Space-only setting with Find a setting in Settings. Not shown.")
+        onlyOnItsSpaceRow.isAvailable = EdgeSidebar.isOn
+        edgeSidebarOnlyOnItsSpaceRow = onlyOnItsSpaceRow
+        sidebarLookGroup.add(onlyOnItsSpaceRow)
         shortFloatingToggle.onChange = { on in BrowserRootView.shortFloatingSidebar = on }
         sidebarLookGroup.add(FormRow(title: String(localized: "Shorter floating sidebar", comment: "A setting in Settings › Appearance: the sidebar that comes out over the page while hidden is shorter than the window."),
                                     detail: String(localized: "With the sidebar hidden, it comes out over the page at two thirds of the window’s height.", comment: "Explanation under “Shorter floating sidebar” in Settings › Appearance."),
@@ -5818,6 +5838,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             dockIconToggle.isOn = AppIconTint.isOn
             favoritesPerRow.selectedIndex = FavoritesView.perRowChoices.firstIndex(of: FavoritesView.perRow) ?? 0
             edgeSidebarToggle.isOn = EdgeSidebar.isOn
+            edgeSidebarOnlyOnItsSpaceToggle.isOn = EdgeSidebar.isOnlyOnItsSpace
+            refreshEdgeSidebarOnlyOnItsSpaceAvailability()
             // Sidebar size's dropdown, and whether the percentage beside it shows.
             refreshSidebarSize()
             pageZoom.selectedIndex = ZoomLevels.steps.firstIndex { abs($0 - ZoomLevels.defaultZoom) < 0.001 } ?? ZoomLevels.steps.firstIndex(of: 1) ?? 0
@@ -5850,6 +5872,16 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         }
         if isBuilt(.translation) { translateOffer.isOn = PageTranslator.offers }
         (generalGroup.rows + yourDataGroup.rows).forEach { $0.needsLayout = true }
+    }
+
+    /// The Space-only setting is a child of the screen-edge switch: hidden while the edge sidebar itself is off.
+    private func refreshEdgeSidebarOnlyOnItsSpaceAvailability() {
+        guard let row = edgeSidebarOnlyOnItsSpaceRow else { return }
+        let available = EdgeSidebar.isOn
+        guard row.isAvailable != available else { return }
+        row.isAvailable = available
+        laidOutWidth = -1
+        needsLayout = true
     }
 
     // MARK: Reordering spaces

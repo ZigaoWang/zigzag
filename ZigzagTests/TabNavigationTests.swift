@@ -243,7 +243,8 @@ import Testing
                 EdgeSidebar.debugHoldsOpen = false
                 EdgeSidebar.debugPointer = nil
             }
-            EdgeSidebar.shared.show(on: NSRect(x: 0, y: 0, width: 1440, height: 875), for: controller)
+            let visible = NSRect(x: 0, y: 0, width: 1440, height: 875)
+            EdgeSidebar.shared.show(on: .init(frame: visible, visibleFrame: visible), for: controller)
             let panel = try #require(NSApp.windows.first { $0.contentView is EdgeSidebarHost })
             EdgeSidebar.shared.showNewTabBar()
             try controlJSteps(try #require(EdgeSidebar.shared.newTabBar), in: panel, of: controller, tabs)

@@ -751,9 +751,11 @@ enum DebugBridge {
         func tab(_ part: String) -> Tab? {
             controller.tabManager.allTabs.first { $0.url?.absoluteString.contains(part) == true }
         }
-        let visible = controller.window?.screen?.visibleFrame ?? NSScreen.main?.visibleFrame ?? .zero
         switch f.first ?? "" {
-        case "show": edge.show(on: visible, for: controller)
+        case "show":
+            if let screen = controller.window?.screen ?? NSScreen.main ?? NSScreen.screens.first {
+                edge.show(on: .init(screen), for: controller)
+            }
         case "hide": edge.hide(animated: false)
         case "hold": EdgeSidebar.debugHoldsOpen = f.dropFirst().first != "off"
         case "hover": if f.count > 1, let t = tab(f[1]) { edge.hover(t, in: controller) }
