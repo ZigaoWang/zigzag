@@ -7,6 +7,9 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 ### Nowe
 - Ustawienia › Wygląd mają pod „Pasek boczny od krawędzi ekranu” opcję „Tylko na pulpicie jego okna”, wyłączoną, dopóki jej nie włączysz: wtedy pasek boczny wysuwa się tylko na pulpicie macOS i ekranie, na którym jest jego okno przeglądarki. Przy kilku oknach Zigzaga krawędź wysuwa teraz najnowsze okno z pulpitu i ekranu, na którym jesteś, jeśli jakieś tam jest. Dziękujemy [datarip](https://github.com/datarip). ([#1026](https://github.com/ZigaoWang/zigzag/issues/1026))
 
+### Zmieniono
+- Gdy pasek boczny jest zwinięty do ikon, Wstecz, Dalej i Wczytaj ponownie są w poszerzonej kolumnie samymi ikonami, bez nazw, a menu klawisza przestrzeni pokazuje przestrzeń, w której jesteś, z ikoną i nazwą w kolorze akcentu zamiast znacznika, więc wszystkie pozycje są wyrównane. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
+
 ### Naprawiono
 - Na Instagramie wstrzymywanie i wznawianie rolki otwartej z kanału nie reaguje już z opóźnieniem na kliknięcia. Wstrzymanie wideo pozwalało Zigzagowi zmienić liczbę klatek strony, a w tym celu na moment ją ukrywał, akurat gdy klikałeś ponownie. Strona, na której odtwarzano wideo lub dźwięk, zachowuje teraz swoją liczbę klatek, dopóki nie opuścisz karty lub strona się nie przeładuje, niezależnie od tego, gdzie strona umieszcza wideo. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - „Otwórz sekcję w Zigzag Mini” pokazuje teraz tylko wybraną część, ułożoną tak jak na stronie. Powiększanie lub zmiana rozmiaru Mini skaluje ją bez zmiany kształtu, przewijanie zostaje w jej obrębie, a wybrać można też części paska bocznego. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#998](https://github.com/ZigaoWang/zigzag/issues/998))

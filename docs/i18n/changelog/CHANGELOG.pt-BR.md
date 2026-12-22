@@ -7,6 +7,9 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 ### Novo
 - Ajustes › Aparência tem “Somente na mesa da janela” em “Barra lateral na borda da tela”, desativado até você ativar: assim a barra lateral aparece somente na mesa do macOS e na tela em que está a janela do navegador. Com várias janelas do Zigzag, a borda agora mostra a janela mais recente da mesa e da tela em que você está, se houver uma. Agradecimentos a [datarip](https://github.com/datarip). ([#1026](https://github.com/ZigaoWang/zigzag/issues/1026))
 
+### Alterado
+- Com a barra lateral recolhida em ícones, Voltar, Avançar e Recarregar aparecem na coluna alargada só como ícones, sem nome, e o menu da tecla do espaço mostra o espaço em que você está com o ícone e o nome na sua cor de destaque em vez de uma marca, então todos os itens ficam alinhados. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
+
 ### Corrigido
 - No Instagram, pausar e retomar um reel aberto pelo feed não fica mais atrasado em relação aos seus cliques. Pausar um vídeo permitia que o Zigzag mudasse a taxa de quadros da página, e para isso ele a ocultava por um instante, bem quando você clicava de novo. Uma página em que um vídeo ou som foi reproduzido agora mantém sua taxa de quadros até você sair da aba ou a página ser recarregada, seja onde for que a página coloque o vídeo. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - “Abrir seção no Zigzag Mini” agora mostra só a parte escolhida, organizada como estava na página. Dar zoom ou redimensionar o Mini a escala sem mudar sua forma, a rolagem fica dentro dela e partes de uma barra lateral também podem ser escolhidas. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#998](https://github.com/ZigaoWang/zigzag/issues/998))

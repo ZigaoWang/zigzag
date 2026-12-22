@@ -8,6 +8,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 ### New
 - Settings › Appearance has Only on its window’s Space under Sidebar from the screen edge, off until you turn it on: the sidebar then comes out only on the macOS Space and display its browser window is on. With several Zigzag windows, the edge now brings out the most recent window on the Space and display you're on, when there is one. Thanks to [datarip](https://github.com/datarip). ([#1026](https://github.com/ZigaoWang/zigzag/issues/1026))
 
+### Changed
+- With the sidebar folded to icons, the widened column's Back, Forward and Reload are icons alone, without names, and the space key's menu shows the space you're in with its icon and name in your accent color instead of a check, so every item lines up. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
+
 ### Fixed
 - On Instagram, pausing and playing a reel opened from the feed no longer lags behind your clicks. Pausing a video let Zigzag change the page's frame rate, which hid the page for a moment just as you clicked again. A page where a video or sound has played now keeps its frame rate until you leave the tab or the page reloads, wherever the page puts the video. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - Open Section in Zigzag Mini now shows only the part you picked, laid out as it was on the page. Zooming or resizing the Mini scales it without changing its shape, scrolling stays inside it, and parts of a sidebar can be picked too. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#998](https://github.com/ZigaoWang/zigzag/issues/998))

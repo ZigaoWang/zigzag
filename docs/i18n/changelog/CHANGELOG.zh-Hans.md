@@ -15,6 +15,9 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 ### 新功能
 - “设置 › 外观”的“从屏幕边缘拉出边栏”下新增“只在窗口所在的桌面”，默认关闭：打开后，边栏只在浏览器窗口所在的 macOS 桌面和显示器上拉出。有多个 Zigzag 窗口时，屏幕边缘现在会拉出你所在桌面和显示器上最近使用的窗口（如果那里有的话）。感谢 [datarip](https://github.com/datarip)。([#1026](https://github.com/ZigaoWang/zigzag/issues/1026))
 
+### 更改
+- 边栏折叠成图标时，变宽那一列里的后退、前进和重新载入现在只显示图标，不带名称；空间键的菜单不再用勾号，而是把你所在空间的图标和名称显示成强调色，所有项目都对齐了。 ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
+
 ### 修复
 - 在 Instagram 上，从信息流打开的 Reels 暂停和播放不再比点击慢半拍。暂停视频后 Zigzag 可能会改变页面的帧率，为此把页面隐藏一瞬间，正好撞上你的下一次点击。现在播放过视频或声音的页面会一直保持帧率，直到你离开这个标签页或页面重新加载，不管视频放在页面的哪里。 ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - “在 Zigzag Mini 中打开区块”现在只显示你选的部分，排版和在页面上一样。缩放 Mini 或调整窗口大小时，它会等比缩放、形状不变，滚动也只在它里面进行，侧边栏里的部分也能选了。感谢 [Lakeland97](https://github.com/Lakeland97)。([#998](https://github.com/ZigaoWang/zigzag/issues/998))

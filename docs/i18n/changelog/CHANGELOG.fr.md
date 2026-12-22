@@ -7,6 +7,9 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 ### Nouveautés
 - Réglages › Apparence propose « Seulement sur le bureau de sa fenêtre » sous « Barre latérale depuis le bord de l’écran », désactivé jusqu’à ce que vous l’activiez : la barre latérale n’apparaît alors que sur le bureau macOS et l’écran où se trouve sa fenêtre de navigation. Avec plusieurs fenêtres Zigzag, le bord fait maintenant apparaître la fenêtre la plus récente du bureau et de l’écran où vous êtes, s’il y en a une. Merci à [datarip](https://github.com/datarip). ([#1026](https://github.com/ZigaoWang/zigzag/issues/1026))
 
+### Modifications
+- Avec la barre latérale repliée en icônes, Précédent, Suivant et Recharger ne sont plus que des icônes, sans nom, dans la colonne élargie, et le menu de la touche d’espace montre l’espace où vous êtes avec son icône et son nom dans votre couleur d’accentuation au lieu d’une coche, pour que tous les éléments soient alignés. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
+
 ### Corrections
 - Sur Instagram, mettre en pause et relancer un reel ouvert depuis le fil ne réagit plus avec du retard à vos clics. Mettre une vidéo en pause permettait à Zigzag de changer la fréquence d'images de la page, qu'il masquait alors un instant, juste au moment où vous cliquiez de nouveau. Une page où une vidéo ou un son a été lu garde désormais sa fréquence jusqu'à ce que vous quittiez l'onglet ou que la page se recharge, où que la page place la vidéo. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - « Ouvrir la section dans Zigzag Mini » n’affiche plus que la partie choisie, disposée comme sur la page. Zoomer ou redimensionner le Mini la met à l’échelle sans changer sa forme, le défilement reste à l’intérieur, et les parties d’une barre latérale peuvent aussi être choisies. Merci à [Lakeland97](https://github.com/Lakeland97). ([#998](https://github.com/ZigaoWang/zigzag/issues/998))
