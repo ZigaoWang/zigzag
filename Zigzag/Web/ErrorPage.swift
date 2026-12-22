@@ -548,27 +548,62 @@ enum ErrorPage {
 
     /// Zigzag's page style on the space's own surface (#1029): no ground of its own, so the window's frame shows
     /// through as on the empty card, and the words in the frame's inks, which keep 4.5:1 on it, as the sidebar's do.
+    /// The colors follow the surface, light or dark, whatever the window's mode: a light space color stays light at
+    /// night.
     static func style(theme: Brand.Theme) -> String {
-        func inks(_ name: NSAppearance.Name) -> String {
-            let text = theme.rowInk, muted = theme.quietInk
-            return ["--bg: transparent", "--text: \(css(text, name))", "--muted: \(css(muted, name))", "--faint: \(css(muted, name))",
-                    "--icon: \(css(muted, name))"].joined(separator: "; ")
-        }
-        return PageStyle.css(theme: theme) + """
-        :root { \(inks(.aqua)) }
-        @media (prefers-color-scheme: dark) { :root { \(inks(.darkAqua)) } }
+        PageStyle.css(theme: theme) + """
+        :root { \(surface(theme: theme, window: .aqua)) }
+        @media (prefers-color-scheme: dark) { :root { \(surface(theme: theme, window: .darkAqua)) } }
         html, body { background: transparent; }
 
         """
     }
 
-    /// A color as CSS for one appearance, Increase Contrast included (`Tokens.Contrast`).
-    private static func css(_ color: NSColor, _ name: NSAppearance.Name) -> String {
+    /// The page's colors on the frame as `window` shows it.
+    static func surface(theme: Brand.Theme, window: NSAppearance.Name) -> String {
+        // The frame's colors: a hued space's are its ink grounds, a gray one's its plain ones; none on glass.
+        let grounds = theme.inkGrounds.isEmpty ? theme.frameGrounds : theme.inkGrounds
+        var light = window == .aqua
+        NSAppearance(named: window)?.performAsCurrentDrawingAppearance { light = Brand.Theme.isLight(grounds) ?? light }
+        let look: NSAppearance.Name = light ? .aqua : .darkAqua
+        let text = css(theme.rowInk, look)
+        // On see-through glass, whose ground can't be known, the quiet words are the text at 68%: 5.6:1 or more.
+        // A space's quiet ink where it keeps 4.5:1 on the frame, else the text at 68% too.
+        let muted = grounds.isEmpty || !reads(theme.quietInk, on: grounds, look) ? css(theme.rowInk, look, alpha: 0.68) : css(theme.quietInk, look)
+        var colors = [PageStyle.colors(theme: theme, look), "--bg: transparent;", "--text: \(text);", "--muted: \(muted);",
+                      "--faint: \(muted);", "--icon: \(muted);", "--warning: \(light ? "#b3261e" : "#ff8a80");",
+                      "--group: rgba(255,255,255,\(light ? "0.35" : "0.08"));"]
+        // The second button on a dark surface: a light wash with an edge, not the night's near-black fill.
+        if !light {
+            colors += ["--control: rgba(255,255,255,0.14);", "--control-hover: rgba(255,255,255,0.2);",
+                       "--control-pressed: rgba(255,255,255,0.1);", "--control-edge: rgba(255,255,255,0.18);"]
+        }
+        return colors.joined(separator: " ")
+    }
+
+    /// Whether `ink`, laid over each of `grounds` as `look` shows them, keeps 4.5:1 on it.
+    private static func reads(_ ink: NSColor, on grounds: [NSColor], _ look: NSAppearance.Name) -> Bool {
+        var reads = true
+        NSAppearance(named: look)?.performAsCurrentDrawingAppearance {
+            guard let c = ink.usingColorSpace(.sRGB) else { return }
+            let a = c.alphaComponent
+            for ground in grounds.compactMap({ $0.usingColorSpace(.sRGB) }) {
+                let laid = NSColor(srgbRed: c.redComponent * a + ground.redComponent * (1 - a), green: c.greenComponent * a + ground.greenComponent * (1 - a),
+                                   blue: c.blueComponent * a + ground.blueComponent * (1 - a), alpha: 1)
+                if Brand.contrast(laid, ground) < 4.5 { reads = false }
+            }
+        }
+        return reads
+    }
+
+    /// A color as CSS for one appearance, its alpha kept (or `alpha` given), Increase Contrast included
+    /// (`Tokens.Contrast`).
+    private static func css(_ color: NSColor, _ name: NSAppearance.Name, alpha: CGFloat? = nil) -> String {
         var out = "inherit"
         NSAppearance(named: name)?.performAsCurrentDrawingAppearance {
             guard let c = color.usingColorSpace(.sRGB) else { return }
-            out = String(format: "#%02x%02x%02x", Int((c.redComponent * 255).rounded()), Int((c.greenComponent * 255).rounded()),
-                         Int((c.blueComponent * 255).rounded()))
+            out = String(format: "rgba(%d,%d,%d,%.3g)", Int((c.redComponent * 255).rounded()), Int((c.greenComponent * 255).rounded()),
+                         Int((c.blueComponent * 255).rounded()), alpha ?? c.alphaComponent)
         }
         return out
     }
@@ -588,8 +623,8 @@ enum ErrorPage {
     body { display: flex; flex-direction: column; min-height: 100vh; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; }
     .stage { flex: 1; display: flex; align-items: center; justify-content: center; padding: var(--space-8) var(--gutter) 0; }
     main { width: 100%; max-width: 480px; margin-bottom: 10vh; }
-    .symbol { display: block; width: 36px; height: 36px; color: var(--icon); margin: 0 0 var(--space-5) -2px; }
-    .symbol.warning { color: var(--destructive); }
+    .symbol { display: block; width: 32px; height: 32px; color: var(--icon); margin: 0 0 var(--space-5) -2px; }
+    .symbol.warning { color: var(--warning, var(--destructive)); }
     h1 { font-size: 26px; font-weight: 300; letter-spacing: -0.023em; line-height: 1.2; margin: 0; text-wrap: balance; }
     .site { margin: var(--space-2) 0 0; font-size: var(--row-text); font-weight: 500; color: var(--text);
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -609,8 +644,8 @@ enum ErrorPage {
     .more-actions { display: flex; align-items: center; gap: var(--space-3); margin-top: var(--space-2); margin-left: calc(-1 * var(--space-3)); }
     .anyway { color: var(--muted); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; cursor: pointer; }
     .anyway:hover { color: var(--text); text-decoration-color: currentColor; }
-    footer { display: flex; justify-content: center; padding: var(--space-6) 0 var(--space-8); color: var(--faint); }
-    footer svg { width: 64px; height: auto; display: block; }
+    footer { display: flex; justify-content: center; padding: var(--space-6) 0 var(--space-8); color: var(--text); }
+    footer svg { width: 64px; height: auto; display: block; opacity: 0.3; }
     @media (max-height: 420px) { footer { display: none; } }
     """
 
@@ -670,7 +705,7 @@ enum ErrorPage {
         case .unreadableFile: drawing = lock
         // A server between Zigzag and the site.
         case .proxy:
-            drawing = #"<rect x="11" y="11" width="10" height="10" rx="2.5"/><path d="M4 16h7M21 16h3.5"/><path d="M26 13.5l2.5 5M28.5 13.5l-2.5 5"/>"#
+            drawing = #"<rect x="10.5" y="8.5" width="11" height="15" rx="3"/><path d="M3.5 16h7M21.5 16h3"/><path d="M25.5 12.5l3.5 7M29 12.5l-3.5 7"/>"#
         case .proxySignIn:
             drawing = #"<rect x="4" y="15" width="13" height="10" rx="2.5"/><path d="M7 15v-3a3.5 3.5 0 0 1 7 0v3"/><path d="M17 20h4"/><rect x="21" y="15" width="7" height="10" rx="2"/>"#
         case .port, .blocked, .filtered: drawing = barred
