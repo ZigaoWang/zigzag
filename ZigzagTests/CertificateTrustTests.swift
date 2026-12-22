@@ -374,7 +374,7 @@ struct CertificateTrustTests {
                               userInfo: [NSURLErrorFailingURLErrorKey: page, "NSErrorPeerCertificateChainKey": [certificate]])
         popup.webView(webView, didFailProvisionalNavigation: nil, withError: failure)
         func anyway() async -> [Double]? {
-            try? await webView.evaluateJavaScript("(() => { const a = document.querySelector('a.anyway'); if (!a) return null; a.closest('details').open = true; a.scrollIntoView({ block: 'center' }); const r = a.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] })()") as? [Double]
+            try? await webView.evaluateJavaScript("(() => { const a = document.querySelector('a.anyway'); if (!a) return null; if (document.getElementById('details').hidden) document.getElementById('toggle').click(); a.scrollIntoView({ block: 'center' }); const r = a.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] })()") as? [Double]
         }
         var spot: [Double]?
         for _ in 0..<250 where spot == nil {

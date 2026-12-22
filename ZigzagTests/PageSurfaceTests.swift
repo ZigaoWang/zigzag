@@ -437,6 +437,11 @@ struct PageSurfaceTests {
         }
     }
 
+    /// A pop-up's page has nothing of Zigzag's behind it: its error page keeps a ground of its own.
+    @Test func aPopUpsErrorPageKeepsItsGround() {
+        #expect(!ErrorPage.style(for: WKWebView()).contains("transparent; }"))
+    }
+
     /// The space's color changes under an error page: its words follow at once.
     @Test func anErrorPagesWordsFollowTheSpacesColor() async throws {
         let closed = try NWListenerPort.free()

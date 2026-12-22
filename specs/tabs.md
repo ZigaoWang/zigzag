@@ -384,6 +384,8 @@
   Test: ErrorPageTests.theWordsReadOnEverySpacesSurface
 - The error page in a private window, Zigzag Mini or an installed app → on the plain card, its words light or dark as the card is.
   Test: PageSurfaceTests.anErrorPageOnAPlainCardFollowsTheCard
+- The error page in a pop-up window → on the plain page color, light or dark with the window.
+  Test: PageSurfaceTests.aPopUpsErrorPageKeepsItsGround
 - The space's color changes under an error page → its words follow at once.
   Test: PageSurfaceTests.anErrorPagesWordsFollowTheSpacesColor
 - A picture of the error page → never stands in for the page at its address.

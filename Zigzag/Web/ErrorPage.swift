@@ -556,7 +556,8 @@ enum ErrorPage {
 
     /// The style for the error page in `webView`: on its tab's space, even while out of sight.
     static func style(for webView: WKWebView) -> String {
-        guard let tab = (webView as? BrowserWebView)?.owner else { return style(theme: Brand.Theme.for(webView)) }
+        // A pop-up has no card or frame behind its page: the page keeps its own ground.
+        guard let tab = (webView as? BrowserWebView)?.owner else { return PageStyle.css(theme: Brand.Theme.for(webView)) }
         var theme = Brand.Theme.of(Library.shared.space(tab.spaceID))
         // A private window, Zigzag Mini and an installed app show the plain card there, not the space's frame.
         if tab.isPrivate || tab.isOutsideTabList {
