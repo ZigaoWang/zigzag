@@ -3,8 +3,8 @@ import AppKit
 extension NSView {
     /// The window frame's colors behind this view; none on a see-through frame.
     var frameGrounds: [NSColor] { Brand.Theme.for(self).inkGrounds }
-    /// The frame's colors under this view, white, grays and black included (`Theme.frameGrounds`).
-    var plainFrameGrounds: [NSColor] { Brand.Theme.for(self).frameGrounds }
+    /// What a wash on the frame under this view can lie on, see-through included (`Theme.washGrounds`).
+    var washGrounds: [NSColor] { Brand.Theme.for(self).washGrounds }
 
     /// Resolves a dynamic color for this view's appearance.
     func cgColor(_ color: NSColor) -> CGColor {
@@ -187,6 +187,7 @@ class InteractiveView: NSView, NSViewToolTipOwner {
     var isHovered = false {
         didSet {
             guard oldValue != isHovered else { return }
+            if isHovered { Self.hovered.add(self) } else { Self.hovered.remove(self) }
             stateDidChange(animated: false)
             hoverChanged?(isHovered)
         }
@@ -309,13 +310,28 @@ class InteractiveView: NSView, NSViewToolTipOwner {
         addTrackingArea(area)
         trackingArea = area
         // Keep hover honest after scrolling or relayout.
-        if let window, window.isVisible {
-            let point = convert(window.mouseLocationOutsideOfEventStream, from: nil)
-            // With the button held, something is being dragged: rows sliding under it aren't hovered.
-            let inside = bounds.contains(point) && !isHiddenOrHasHiddenAncestor && NSEvent.pressedMouseButtons == 0 && !isInert
-                && !HoverHold.holds(self) && !isCoveredByPanel(at: window.mouseLocationOutsideOfEventStream)
-            if inside != isHovered { isHovered = inside }
-        }
+        refreshHover()
+    }
+
+    /// Tests stand in for the pointer, in window terms.
+    static var debugPointerInWindow: (() -> NSPoint?)?
+
+    /// The pointer now, in `window`'s terms.
+    static func pointer(in window: NSWindow) -> NSPoint { debugPointerInWindow?() ?? window.mouseLocationOutsideOfEventStream }
+
+    /// Every control hovered now, in any window.
+    private(set) static var hovered = NSHashTable<InteractiveView>.weakObjects()
+
+    /// Hover as the pointer stands now (`at`, window terms; the pointer itself when nil), not as the last tracking
+    /// event left it: after a relayout, a slide or a panel (#1028).
+    func refreshHover(at windowPoint: NSPoint? = nil) {
+        guard let window, window.isVisible else { return }
+        let at = windowPoint ?? Self.pointer(in: window)
+        let point = convert(at, from: nil)
+        // With the button held, something is being dragged: rows sliding under it aren't hovered.
+        let inside = bounds.contains(point) && !isHiddenOrHasHiddenAncestor && NSEvent.pressedMouseButtons == 0 && !isInert
+            && !HoverHold.holds(self) && !isCoveredByPanel(at: at)
+        if inside != isHovered { isHovered = inside }
     }
 
     /// Whether a floating panel this control isn't part of is what's under the pointer: tracking areas fire through
@@ -485,8 +501,13 @@ class InteractiveView: NSView, NSViewToolTipOwner {
     /// then moved, drags it (`dragsByTouch`).
     private var touchMenu: TouchPressRecognizer?
 
+    /// A finger can pick it up.
+    private var dragsByFinger: Bool { dragsByTouch && onDragStart != nil }
+    /// A held finger opens the drawn menu: always for something a finger drags, as a row does, whatever the mouse opens.
+    private var drawsTouchMenu: Bool { drawsMenu || dragsByFinger }
+
     private func updateTouchMenu() {
-        let wanted = TouchGestures.isAvailable && ((drawsMenu && onRightClick != nil) || (dragsByTouch && onDragStart != nil))
+        let wanted = TouchGestures.isAvailable && ((drawsMenu && onRightClick != nil) || dragsByFinger)
         if wanted, touchMenu == nil {
             let press = TouchPressRecognizer { [weak self] press in self?.touchHoldChanged(press) }
             press.touchOnly.accepts = { [weak self] point in self?.ownsTouchMenu(at: point) ?? false }
@@ -496,7 +517,7 @@ class InteractiveView: NSView, NSViewToolTipOwner {
             removeGestureRecognizer(touchMenu)
             self.touchMenu = nil
         }
-        touchMenu?.liftsSooner(dragsByTouch && onDragStart != nil)
+        touchMenu?.liftsSooner(dragsByFinger)
     }
 
     /// The finger's on this control's menu, not a nested control's own.
@@ -508,7 +529,7 @@ class InteractiveView: NSView, NSViewToolTipOwner {
     /// given. Not while a menu is open (AppKit's own right-click from the hold).
     @discardableResult
     func touchHeld(at point: NSPoint, gap: CGFloat? = nil) -> Bool {
-        guard isEnabled, drawsMenu, let onRightClick, let window, MenuPanel.current == nil else { return false }
+        guard isEnabled, drawsTouchMenu, let onRightClick, let window, MenuPanel.current == nil else { return false }
         let windowPoint = convert(point, to: nil)
         guard let event = TouchGestures.rightMouseDown(at: windowPoint, in: window) else { return false }
         guard let menu = onRightClick(event) else { return true }
@@ -539,14 +560,14 @@ class InteractiveView: NSView, NSViewToolTipOwner {
         guard isEnabled, window != nil else { return nil }
         let point = convert(windowPoint, from: nil)
         // Something that drags has its menu beside the finger, out of the way of a drag up or down.
-        let gap: CGFloat? = dragsByTouch && onDragStart != nil ? TouchHold.menuGap : nil
-        let menu: (() -> MenuPanel?)? = drawsMenu && onRightClick != nil ? { [weak self] in
+        let gap: CGFloat? = dragsByFinger ? TouchHold.menuGap : nil
+        let menu: (() -> MenuPanel?)? = drawsTouchMenu && onRightClick != nil ? { [weak self] in
             guard let self, self.touchHeld(at: point, gap: gap) else { return nil }
             return MenuPanel.current?.anchor === self ? MenuPanel.current : nil
         } : nil
-        let drag: ((NSPoint) -> Bool)? = dragsByTouch && onDragStart != nil ? { [weak self] start in
+        let drag: ((NSPoint) -> Bool)? = dragsByFinger ? { [weak self] start in
             guard let self, let window = self.window, let onDragStart = self.onDragStart,
-                  let event = TouchPress.mouseDown(at: start, in: window) else { return false }
+                  let event = TouchPress.mouseDown(at: start, in: window, modifiers: NSEvent.modifierFlags.intersection(.option)) else { return false }
             self.isPressed = false
             return onDragStart(event)
         } : nil
@@ -874,6 +895,8 @@ class InteractiveView: NSView, NSViewToolTipOwner {
     /// A control's menu always comes from `onRightClick`, so a right-click, Control-Return and VoiceOver's Show Menu
     /// all find the same one. Final, so no control can give a menu that only the mouse reaches.
     override final func menu(for event: NSEvent) -> NSMenu? {
+        // A finger held here: the hold opens its own menu.
+        if TouchHold.current?.holds(self) == true { return nil }
         guard drawsMenu else { return onRightClick?(event) }
         // Drawn menus open from `rightMouseDown` and `mouseDown`, never from AppKit's menu tracking.
         return nil
@@ -2224,12 +2247,15 @@ final class MenuPanel: FloatingPanelView {
         var badge: (text: String, attention: Bool)?
         /// Its title in the secondary color: a stand-in, like the address of a bookmark without a name.
         var isQuiet = false
+        /// The one you're in, of a list of places (the spaces): its icon and title in the accent, with no check.
+        var isCurrent = false
         var action: () -> Void
 
         init(title: String, image: NSImage? = nil, symbol: String? = nil, isChecked: Bool = false, isDestructive: Bool = false,
              isEnabled: Bool = true, shortcut: String = "", submenu: [Entry]? = nil, badge: (text: String, attention: Bool)? = nil,
-             isQuiet: Bool = false, action: @escaping () -> Void) {
+             isQuiet: Bool = false, isCurrent: Bool = false, action: @escaping () -> Void) {
             self.title = title; self.image = image; self.symbol = symbol; self.isChecked = isChecked
+            self.isCurrent = isCurrent
             self.isDestructive = isDestructive; self.isEnabled = isEnabled; self.shortcut = shortcut; self.submenu = submenu
             self.badge = badge
             self.isQuiet = isQuiet
@@ -3227,7 +3253,7 @@ final class MenuPanel: FloatingPanelView {
             setAccessibilityRole(item.submenu == nil ? .menuItem : .menuButton)
             setAccessibilityLabel(item.title)
             if !item.shortcut.isEmpty { setAccessibilityHelp(item.shortcut) }
-            setAccessibilityValue(item.isChecked ? String(localized: "selected", comment: "What VoiceOver says after a checked item in one of Zigzag's menus.") : nil)
+            setAccessibilityValue(item.isChecked || item.isCurrent ? String(localized: "selected", comment: "What VoiceOver says after a checked item in one of Zigzag's menus.") : nil)
             stateDidChange(animated: false)
         }
 
@@ -3240,7 +3266,7 @@ final class MenuPanel: FloatingPanelView {
             check.isHidden = !new.isChecked && new.submenu == nil
             isEnabled = new.isEnabled
             setAccessibilityLabel(new.title)
-            setAccessibilityValue(new.isChecked ? String(localized: "selected", comment: "What VoiceOver says after a checked item in one of Zigzag's menus.") : nil)
+            setAccessibilityValue(new.isChecked || new.isCurrent ? String(localized: "selected", comment: "What VoiceOver says after a checked item in one of Zigzag's menus.") : nil)
             stateDidChange(animated: false)
         }
 
@@ -3280,6 +3306,9 @@ final class MenuPanel: FloatingPanelView {
             // The highlight is the menu's one gliding pill (`MenuPanel.pill`); the chosen item has its check, in the
             // window's accent.
             check.contentTintColor = item.submenu == nil ? Brand.Theme.for(self).accent : Tokens.Color.textTertiary
+            let accent = item.isCurrent ? Brand.Theme.for(self).accent : nil
+            label.textColor = accent ?? (item.isDestructive ? Tokens.Color.destructive : item.isQuiet ? Tokens.Color.textSecondary : Tokens.Color.textPrimary)
+            if icon.image?.isTemplate == true, item.image != nil { icon.contentTintColor = accent ?? Tokens.Color.icon }
             sequence(first: superview, next: { $0?.superview }).lazy.compactMap { $0 as? MenuPanel }.first?.showPressed(isPressed)
             alphaValue = isEnabled ? 1 : Tokens.Opacity.disabled
             setAccessibilitySelected(isHighlighted)

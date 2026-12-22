@@ -563,8 +563,8 @@ struct ZigzagBackup {
         "NewSpacesGetOwnProfile", "OpensExternalLinksInMini", "CaptureMode", "CardFinish",
         // Look
         "borderlessPage", "addressBarPlace", "addressAbovePage", "sidebarOnRight", "sidebarDoubleClickNewTab", "SidebarSize", "SidebarSizePercent",
-        "LargeSpaceNames", "FavoritesPerRow", "PinnedTabsAsTiles", "ShortFloatingSidebar", "ShowBookmarksBar", "ShowLinkAddressOnHover", "DefaultZoom", "ReduceMotion",
-        "DarkPages", "DarkPagesPureBlack", "PDFDarkPictures", "EdgeSidebar", "DockIconFollowsSpace",
+        "LargeSpaceNames", "FavoritesPerRow", "PinnedTabsAsTiles", "ShortFloatingSidebar", "SidebarClosedForm", "ShowBookmarksBar", "ShowLinkAddressOnHover", "DefaultZoom", "ReduceMotion",
+        "DarkPages", "DarkPagesPureBlack", "PDFDarkPictures", "EdgeSidebar", "EdgeSidebarOnlyOnItsSpace", "DockIconFollowsSpace",
         // Tabs and windows
         "ControlTabOrder", "VimKeys", "NestsOpenedLinks", "WindowsShareTabs", "ArchiveTabsAfter", "SleepsBusyTabs", "NewTabPlace", "NewTabPlaceOtherwise",
         "PictureInPictureFollowsTabs", "PictureInPictureWhenLeaving", "FullScreenFills", "SwipeBetweenPages", "OffersToPinWanderedPage",

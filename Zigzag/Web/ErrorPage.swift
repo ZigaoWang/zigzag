@@ -1,9 +1,10 @@
+import NaturalLanguage
 import Network
 import WebKit
 
-/// Zigzag's own page in place of one that didn't load: a quiet drawing for the kind of problem, what happened in
-/// plain words, the site's name whole on its own line, then what you can do about it. The error itself waits under
-/// Details for whoever needs it. Try Again (Return) loads the real address again.
+/// Zigzag's own page in place of one that didn't load: what happened in plain words, the site's name on its own line,
+/// then what you can do about it, on the space's surface with no picture. The error itself waits under Details for
+/// whoever needs it. Try Again (Return) loads the real address again.
 enum ErrorPage {
     /// A page whose process stopped twice in a row.
     static let crashDomain = "ZigzagPageStopped"
@@ -27,18 +28,51 @@ enum ErrorPage {
          NSURLErrorServerCertificateHasUnknownRoot].contains(error.code) && error.domain == NSURLErrorDomain
     }
 
-    /// Web views whose next commit is an error page, so it isn't recorded as a visit (see `Tab.didCommit`).
-    static let pending = NSHashTable<WKWebView>.weakObjects()
+    /// The loads that bring an error page. A page is one only by its own navigation: a site's page that comes first,
+    /// at whatever address and however close, is never taken for it, nor an error page for a site's.
+    private static let loads = NSHashTable<WKNavigation>.weakObjects()
+    /// The error page on its way into each web view.
+    private static let coming = NSMapTable<WKWebView, WKNavigation>.weakToWeakObjects()
+    /// Web views that have held an error page, which Back or Forward may bring again from WebKit's cache.
+    private static let hosts = NSHashTable<WKWebView>.weakObjects()
+    /// Where an error page is marked as one: a world of Zigzag's own, which no page can see or write to. The mark stays
+    /// with the document while WebKit keeps it.
+    private static let world = WKContentWorld.world(name: "app.zigzag.error-page")
 
-    /// True, once, when the page that just committed in `webView` is an error page.
-    static func consume(_ webView: WKWebView) -> Bool {
-        guard pending.contains(webView) else {
+    /// `navigation` brings an error page into `webView`.
+    static func expect(_ navigation: WKNavigation?, in webView: WKWebView) {
+        guard let navigation else { return }
+        loads.add(navigation)
+        coming.setObject(navigation, forKey: webView)
+        hosts.add(webView)
+    }
+
+    /// Whether an error page is on its way into `webView`.
+    static func isComing(in webView: WKWebView) -> Bool { coming.object(forKey: webView) != nil }
+
+    /// Whether `action` is an error page's own load. No where WebKit doesn't say: it's treated as a site's then.
+    static func isLoad(_ action: WKNavigationAction) -> Bool {
+        WebKitPrivateAPI.mainFrameNavigation(of: action).map(loads.contains) ?? false
+    }
+
+    /// `navigation`'s page came into `webView`: whether it's an error page, marked as one if so.
+    static func committed(_ navigation: WKNavigation?, in webView: WKWebView) -> Bool {
+        coming.removeObject(forKey: webView)
+        guard let navigation, loads.contains(navigation) else {
             // Something else came: the offline page it showed is gone.
             OfflineRetry.forget(webView)
             return false
         }
-        pending.remove(webView)
+        webView.runOwnScript("globalThis.zigzagErrorPage = true", world: world)
         return true
+    }
+
+    /// Whether `webView` has held an error page, so the page that came may be it again (`recognize`).
+    static func mayReturn(to webView: WKWebView) -> Bool { hosts.contains(webView) }
+
+    /// Asks whether the document in `webView` is an error page kept by WebKit, come back to by Back or Forward.
+    static func recognize(in webView: WKWebView, _ answer: @escaping (Bool) -> Void) {
+        webView.runOwnScript("globalThis.zigzagErrorPage === true", world: world) { answer((try? $0.get()) as? Bool == true) }
     }
 
     /// `proceedNonce`: the nonce for this warning's "Visit anyway" link. Without one the page explains, with no way
@@ -64,7 +98,6 @@ enum ErrorPage {
     static func show(error: NSError, url: URL?, in webView: WKWebView, proceedNonce: String? = nil, noWayPast: NoWayPast? = nil) {
         guard let url else { return }
         let error = ClientCertificates.explain(error, url: url, store: webView.configuration.websiteDataStore)
-        pending.add(webView)
         // A proxy in the way is the likelier cause than the network or the site.
         let proxy = blamesProxy(error, url: url) ? ProxyCheck.route(for: url, in: webView.configuration.websiteDataStore) : nil
         let kind = Self.kind(of: error, url: url, proxy: proxy)
@@ -75,13 +108,13 @@ enum ErrorPage {
         let canGoBack = webView.url == nil ? false : webView.url == url ? webView.canGoBack : true
         let nonce = UUID().uuidString
         let page = html(error: error, url: url, canGoBack: canGoBack, proceedLink: proceed, noWayPast: proceed == nil ? noWayPast : nil, proxy: proxy,
-                        style: PageStyle.css(theme: Brand.Theme.for(webView)), nonce: nonce)
+                        style: style(for: webView), nonce: nonce)
         if kind == .offline { OfflineRetry.wait(webView, for: url) } else { OfflineRetry.forget(webView) }
         // WebKit won't show anything at an address of an extension it doesn't have, so that page has none.
         if ExtensionOrigin.isExtensionURL(url) {
-            webView.loadHTMLString(page, baseURL: nil)
+            expect(webView.loadHTMLString(page, baseURL: nil), in: webView)
         } else {
-            webView.loadSimulatedRequest(URLRequest(url: url), responseHTML: page)
+            expect(webView.loadSimulatedRequest(URLRequest(url: url), responseHTML: page), in: webView)
         }
         if kind == .certificate { checkIssuer(of: error, url: url, page: nonce, in: webView) }
     }
@@ -196,13 +229,13 @@ enum ErrorPage {
     }
 
     /// The buttons, primary first. Back is there only when there's somewhere to go back to; it leads on a certificate
-    /// warning, where going back is the safe choice. Where trying again can't help (a closed port, a gone
+    /// warning and a blocked address, where going back is the way on. Where trying again can't help (a closed port, a gone
     /// extension), there's no Try Again.
     static func actions(for kind: Kind, canGoBack: Bool) -> [Action] {
         let back: [Action] = canGoBack ? [.goBack] : []
         switch kind {
         case .stopped: return [.reload] + back
-        case .certificate: return back + [.tryAgain]
+        case .certificate, .blocked: return back + [.tryAgain]
         case .port, .badAddress, .filtered, .extensionGone: return back
         default: return [.tryAgain] + back
         }
@@ -255,7 +288,7 @@ enum ErrorPage {
                     String(localized: "The secure connection was cut off, often by the network you’re on. Try again, or try another network.", comment: "Message on the page Zigzag shows when a page can't load."))
         case .certificate:
             return (String(localized: "This connection isn’t private", comment: "Title of the page Zigzag shows when a page can't load."),
-                    String(localized: "This site can’t prove it is who it says it is, so Zigzag didn’t open it. Someone could be pretending to be it to see what you send.", comment: "Message on the page Zigzag shows for a site whose certificate can't be trusted."))
+                    String(localized: "This site couldn’t prove it’s the real site, so Zigzag didn’t open it. Someone could be posing as it to see what you send.", comment: "Message on the page Zigzag shows for a site whose certificate can't be trusted."))
         case .clientCertificate:
             return (String(localized: "This site wants a certificate", comment: "Title of the page Zigzag shows when a page can't load."),
                     String(localized: "The site only opens for Macs with a certificate it trusts, often one from work or school.", comment: "Message on the page Zigzag shows when a page can't load."))
@@ -291,7 +324,7 @@ enum ErrorPage {
                     String(localized: "The page belongs to an extension that has been removed or turned off. Turn it back on in Settings › Extensions, or close this tab.", comment: "Message on the page Zigzag shows when a page can't load."))
         case .stopped:
             return (String(localized: "This page keeps stopping", comment: "Title of the page Zigzag shows when a page can't load."),
-                    String(localized: "It may need more memory than your Mac can spare right now. Close some tabs, then try again.", comment: "Message on the page Zigzag shows when a page can't load."))
+                    String(localized: "It may need more memory than your Mac can spare right now. Close some tabs, then reload.", comment: "Message on the page Zigzag shows when a page can't load."))
         case .other:
             return (String(localized: "Can’t open this page", comment: "Title of the page Zigzag shows when a page can't load."),
                     String(localized: "Something went wrong while loading it. Try again in a moment.", comment: "Message on the page Zigzag shows when a page can't load."))
@@ -320,6 +353,15 @@ enum ErrorPage {
         guard name.count > limit else { return name.isEmpty ? nil : name }
         let tail = limit * 3 / 5, head = limit - tail - 1
         return String(name.prefix(head)) + "…" + String(name.suffix(tail))
+    }
+
+    /// The site's name for its line, whole, in two: only `start` is cut where there's no room, never `end`, which says
+    /// whose site it is: the domain it's registered under and its port, or the end of a file's name.
+    static func siteParts(for url: URL) -> (start: String, end: String)? {
+        guard let name = siteName(for: url, limit: .max) else { return nil }
+        if url.isFileURL { return (String(name.dropLast(16)), String(name.suffix(16))) }
+        let parts = HostText.parts(of: name)
+        return (parts.subdomain, parts.domain + parts.port)
     }
 
     private static func title(of action: Action) -> String {
@@ -472,15 +514,15 @@ enum ErrorPage {
         case .notYetValid(nil):
             String(localized: "The site’s certificate isn’t valid yet. Check your Mac’s date and time.", comment: "Why a site's certificate can't be trusted, under Show details on the page Zigzag shows for it.")
         case .wrongHost(let name?):
-            String(localized: "The site’s certificate is for a different address, \(name). Someone could be pretending to be this site.", comment: "Why a site's certificate can't be trusted, under Show details on the page Zigzag shows for it. The placeholder is the address the certificate is for, like *.example.com.")
+            String(localized: "The site’s certificate is for a different address, \(name).", comment: "Why a site's certificate can't be trusted, under Show details on the page Zigzag shows for it. The placeholder is the address the certificate is for, like *.example.com.")
         case .wrongHost(nil):
-            String(localized: "The site’s certificate is for a different address. Someone could be pretending to be this site.", comment: "Why a site's certificate can't be trusted, under Show details on the page Zigzag shows for it.")
+            String(localized: "The site’s certificate is for a different address.", comment: "Why a site's certificate can't be trusted, under Show details on the page Zigzag shows for it.")
         case .selfSigned:
             String(localized: "The site signed its certificate itself, so nobody your Mac trusts vouches for it. Sites on your own network, like a router, often look like this.", comment: "Why a site's certificate can't be trusted, under Show details on the page Zigzag shows for it: it's self-signed.")
         case .untrustedIssuer:
             String(localized: "The site’s certificate wasn’t issued by anyone your Mac trusts. Sites on your own network, like a router, often look like this.", comment: "Why a site's certificate can't be trusted, under Show details on the page Zigzag shows for it.")
         case .unknown:
-            String(localized: "The site’s certificate can’t be trusted. Someone could be pretending to be this site.", comment: "Why a site's certificate can't be trusted, under Show details on the page Zigzag shows for it, when it isn't known why.")
+            String(localized: "The site’s certificate can’t be trusted.", comment: "Why a site's certificate can't be trusted, under Show details on the page Zigzag shows for it, when it isn't known why.")
         }
     }
 
@@ -503,14 +545,14 @@ enum ErrorPage {
         let site = siteName(for: url)
         let actions = Self.actions(for: kind, canGoBack: canGoBack)
         let buttons = actions.enumerated().map { i, action in
-            #"<button class="button\#(i == 0 ? " prominent" : "")" data-action="\#(name(of: action))">\#(escape(self.title(of: action)))</button>"#
+            #"<button class="button \#(i == 0 ? "prominent" : "quiet")" data-action="\#(name(of: action))">\#(escape(self.title(of: action)))</button>"#
         }.joined()
         let noWay = kind == .certificate && proceedLink == nil ? noWayPast.map { #"<p class="why">\#(escape($0.text))</p>"# } ?? "" : ""
         // The issuer is checked later (`checkIssuer`) so the page doesn't wait.
         let problem = kind == .certificate ? certificateProblem(code: error.code, facts: certificateFacts(of: error, checkingIssuer: false), host: url.host()) : nil
         let reason = problem.map { #"<p class="why" id="why" data-page="\#(escape(nonce))">\#(escape(certificateReason($0)))</p>"# + noWay } ?? ""
         let anyway = proceedLink.map {
-            #"<a class="anyway" href="\#(escape($0.absoluteString))">\#(escape(String(localized: "Visit this site anyway", comment: "Link on the page Zigzag shows for a site whose certificate can't be trusted, under Show details.")))</a>"#
+            #"<a class="button quiet anyway" href="\#(escape($0.absoluteString))">\#(escape(String(localized: "Visit this site anyway", comment: "Link on the page Zigzag shows for a site whose certificate can't be trusted, under Show details.")))</a>"#
         } ?? ""
         let details = String(localized: "Details", comment: "Disclosure on the page Zigzag shows when a page can't load: the error as the system reports it.")
         let copy = String(localized: "Copy", comment: "Button under Details on the page Zigzag shows when a page can't load: copies the error.")
@@ -520,25 +562,135 @@ enum ErrorPage {
         <!doctype html><html lang="\(escape(language))"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
         <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-\(escape(nonce))'; img-src data:; base-uri 'none'; form-action 'none'">
         <title>\(escape(site ?? title))</title>
-        <style>
+        <style id="colors">
         \(style)
+        </style>
+        <style>
         \(css)
         </style></head><body>
-        <div class="stage"><main>
-        \(symbol(for: kind))
-        <h1>\(escape(title))</h1>
-        \(site.map { #"<p class="site" title="\#(escape(url.host() ?? $0))">\#(escape($0))</p>"# } ?? "")
-        <p class="message">\(escape(message))</p>
-        \(buttons.isEmpty ? "" : #"<div class="actions">\#(buttons)</div>"#)
-        <details><summary>\(chevron)\(escape(details))</summary><div class="more">\(reason)
+        <main>
+        <h1>\(kind == .certificate ? shield : "")\(phrased(title, language: language))</h1>
+        \(siteParts(for: url).map { #"<p class="site"\#(url.isFileURL ? "" : #" data-host="1""#) title="\#(escape($0.start + $0.end))"><span class="start">\#(escape($0.start))</span><span class="end">\#(escape($0.end))</span></p>"# } ?? "")
+        <p class="message">\(phrased(message, language: language))</p>
+        <div class="actions\(actions.isEmpty ? " plain" : "")">\(buttons)<button class="button quiet" id="toggle" aria-expanded="false" aria-controls="details">\(escape(details))</button></div>
+        <section id="details" hidden>\(reason)
         <div class="technical" id="technical">\(escape(technical(error, url: url)))</div>
-        <div class="more-actions"><button class="button quiet" id="copy" data-done="\(escape(copied))">\(escape(copy))</button>\(anyway)</div>
-        </div></details>
-        </main></div>
-        <footer>\(WordmarkView.svg(class: "mark", label: nil))</footer>
+        <div class="actions plain"><button class="button quiet" id="copy" data-done="\(escape(copied))">\(escape(copy))</button>\(anyway)</div>
+        </section>
+        </main>
         <script nonce="\(escape(nonce))">\(script)</script>
         </body></html>
         """
+    }
+
+    /// The style for the error page in `webView`: on its tab's space, even while out of sight.
+    static func style(for webView: WKWebView) -> String {
+        // A pop-up has no card or frame behind its page: the page keeps its own ground.
+        guard let tab = (webView as? BrowserWebView)?.owner else { return PageStyle.css(theme: Brand.Theme.for(webView)) }
+        var theme = Brand.Theme.of(Library.shared.space(tab.spaceID))
+        // A private window, Zigzag Mini and an installed app show the plain card there, not the space's frame.
+        if tab.isPrivate || tab.isOutsideTabList {
+            theme.inkGrounds = []
+            theme.frameGrounds = []
+        }
+        return style(theme: theme)
+    }
+
+    /// Web views showing an error page, for its colors to follow their space's.
+    private static let showing = NSHashTable<WKWebView>.weakObjects()
+    private static let themeToken = Brand.themeChanged.observe {
+        // Another space coming in front says so too: only a page whose own space looks different is styled again.
+        for webView in showing.allObjects where colored.object(forKey: webView)?.look != Look(of: webView) { refreshColors(in: webView) }
+    }
+
+    /// What an error page's colors come from.
+    private struct Look: Equatable {
+        var space: SpaceInfo?
+        var highContrast: Bool
+
+        @MainActor init(of webView: WKWebView) {
+            space = (webView as? BrowserWebView)?.owner.flatMap { Library.shared.space($0.spaceID) }
+            highContrast = Tokens.Contrast.isHigh(webView.effectiveAppearance)
+        }
+    }
+    private final class Colored {
+        let look: Look
+        init(_ look: Look) { self.look = look }
+    }
+    /// The look each page showing was last styled in.
+    private static let colored = NSMapTable<WKWebView, Colored>.weakToStrongObjects()
+
+    /// An error page came to `webView`, or a page did in its place.
+    static func showing(_ on: Bool, in webView: WKWebView) {
+        _ = themeToken
+        if on { showing.add(webView) } else {
+            showing.remove(webView)
+            colored.removeObject(forKey: webView)
+        }
+    }
+
+    /// Gives an error page already showing its space's colors as they are now: the space's color changed, or the tab
+    /// moved to another space.
+    static func refreshColors(in webView: WKWebView, _ done: (() -> Void)? = nil) {
+        guard let style = try? JSONEncoder().encode([style(for: webView)]) else { done?(); return }
+        colored.setObject(Colored(Look(of: webView)), forKey: webView)
+        webView.evaluateJavaScript("{ const e = document.getElementById('colors'); const s = \(String(decoding: style, as: UTF8.self))[0]; if (e && e.textContent !== s) e.textContent = s; }") { _, _ in done?() }
+    }
+
+    /// Zigzag's page style on the space's own surface (#1029): no ground of its own, so the window's frame shows
+    /// through as on the empty card, and the words in the frame's inks, which keep 4.5:1 on it, as the sidebar's do.
+    /// The colors follow the surface, light or dark, whatever the window's mode: a light space color stays light at
+    /// night.
+    static func style(theme: Brand.Theme) -> String {
+        PageStyle.css(theme: theme) + """
+        :root { \(surface(theme: theme, window: .aqua)) }
+        @media (prefers-color-scheme: dark) { :root { \(surface(theme: theme, window: .darkAqua)) } }
+        html, body { background: transparent; }
+
+        """
+    }
+
+    /// The page's colors on the frame as `window` shows it.
+    static func surface(theme: Brand.Theme, window: NSAppearance.Name) -> String {
+        // The frame's colors: a hued space's are its ink grounds, a gray one's its plain ones; none on glass.
+        let grounds = theme.inkGrounds.isEmpty ? theme.frameGrounds : theme.inkGrounds
+        var light = window == .aqua
+        NSAppearance(named: window)?.performAsCurrentDrawingAppearance { light = Brand.Theme.isLight(grounds) ?? light }
+        let look: NSAppearance.Name = light ? .aqua : .darkAqua
+        let text = css(theme.rowInk, look)
+        // On see-through glass, whose ground can't be known, the quiet words are the text at 68%: 5.6:1 or more.
+        // A space's quiet ink where it keeps 4.5:1 on the frame, else the text at 68% too.
+        let muted = grounds.isEmpty || !reads(theme.quietInk, on: grounds, look) ? css(theme.rowInk, look, alpha: 0.68) : css(theme.quietInk, look)
+        let colors = [PageStyle.colors(theme: theme, look), "--bg: transparent;", "--text: \(text);", "--muted: \(muted);",
+                      "--warning: \(light ? "#b3261e" : "#ff8a80");"]
+        return colors.joined(separator: " ")
+    }
+
+    /// Whether `ink`, laid over each of `grounds` as `look` shows them, keeps 4.5:1 on it.
+    private static func reads(_ ink: NSColor, on grounds: [NSColor], _ look: NSAppearance.Name) -> Bool {
+        var reads = true
+        NSAppearance(named: look)?.performAsCurrentDrawingAppearance {
+            guard let c = ink.usingColorSpace(.sRGB) else { return }
+            let a = c.alphaComponent
+            for ground in grounds.compactMap({ $0.usingColorSpace(.sRGB) }) {
+                let laid = NSColor(srgbRed: c.redComponent * a + ground.redComponent * (1 - a), green: c.greenComponent * a + ground.greenComponent * (1 - a),
+                                   blue: c.blueComponent * a + ground.blueComponent * (1 - a), alpha: 1)
+                if Brand.contrast(laid, ground) < 4.5 { reads = false }
+            }
+        }
+        return reads
+    }
+
+    /// A color as CSS for one appearance, its alpha kept (or `alpha` given), Increase Contrast included
+    /// (`Tokens.Contrast`).
+    private static func css(_ color: NSColor, _ name: NSAppearance.Name, alpha: CGFloat? = nil) -> String {
+        var out = "inherit"
+        NSAppearance(named: name)?.performAsCurrentDrawingAppearance {
+            guard let c = color.usingColorSpace(.sRGB) else { return }
+            out = String(format: "rgba(%d,%d,%d,%.3g)", Int((c.redComponent * 255).rounded()), Int((c.greenComponent * 255).rounded()),
+                         Int((c.blueComponent * 255).rounded()), alpha ?? c.alphaComponent)
+        }
+        return out
     }
 
     private static func name(of action: Action) -> String {
@@ -549,40 +701,43 @@ enum ErrorPage {
         }
     }
 
-    /// The page's own rules, after `PageStyle`'s: one column a little above the middle, left-aligned, the wordmark
-    /// signing it at the foot.
+    /// The page's own rules, after `PageStyle`'s: one column as wide as its words, in the middle of the page and a
+    /// third of the way down. What Details open hangs from it, so it takes no part in the column's width or place.
+    /// On a short page the room above gives way first, then the page scrolls.
     private static let css = """
-    html, body { min-height: 100%; }
-    body { display: flex; flex-direction: column; min-height: 100vh; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; }
-    .stage { flex: 1; display: flex; align-items: center; justify-content: center; padding: var(--space-8) var(--gutter) 0; }
-    main { width: 100%; max-width: 480px; margin-bottom: 10vh; }
-    .symbol { display: block; width: 36px; height: 36px; color: var(--icon); margin: 0 0 var(--space-5) -2px; }
-    .symbol.warning { color: var(--destructive); }
-    h1 { font-size: 26px; font-weight: 300; letter-spacing: -0.023em; line-height: 1.2; margin: 0; text-wrap: balance; }
-    .site { margin: var(--space-2) 0 0; font-size: var(--row-text); font-weight: 500; color: var(--text);
-            white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .message { margin: var(--space-3) 0 0; font-size: var(--row-text); line-height: 21px; color: var(--muted); text-wrap: pretty; }
-    .actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-6); }
-    details { margin-top: var(--space-6); }
-    summary { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); list-style: none; border-radius: var(--radius-small); }
-    summary::-webkit-details-marker { display: none; }
-    summary:hover { color: var(--text); }
-    summary svg { width: 10px; height: 10px; flex: none; }
-    details[open] summary svg { transform: rotate(90deg); }
-    .more { margin-top: var(--space-3); }
-    .why { margin: 0 0 var(--space-3); line-height: 20px; color: var(--muted); }
-    .technical { padding: var(--space-3) var(--space-4); border-radius: var(--radius-field); background: var(--group); box-shadow: inset 0 0 0 1px var(--group-edge);
-                 font-size: var(--label); line-height: 18px; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere;
-                 -webkit-user-select: text; cursor: text; }
-    .more-actions { display: flex; align-items: center; gap: var(--space-3); margin-top: var(--space-2); margin-left: calc(-1 * var(--space-3)); }
-    .anyway { color: var(--muted); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; cursor: pointer; }
-    .anyway:hover { color: var(--text); text-decoration-color: currentColor; }
-    footer { display: flex; justify-content: center; padding: var(--space-6) 0 var(--space-8); color: var(--faint); }
-    footer svg { width: 64px; height: auto; display: block; }
-    @media (max-height: 420px) { footer { display: none; } }
+    /* As wide as the window, scroll bar and all: one coming in as Details open never moves the column. */
+    html { overflow-x: hidden; }
+    body { display: flex; flex-direction: column; align-items: center; width: 100vw; height: 100vh; padding: 0 var(--gutter);
+           font: var(--body)/20px -apple-system, BlinkMacSystemFont, sans-serif; }
+    body::before { content: ""; flex: 0 1 34vh; min-height: var(--gutter); }
+    main { flex: none; position: relative; width: fit-content; max-width: min(400px, 100%); padding-bottom: var(--gutter); }
+    h1 { position: relative; margin: 0; font-size: 22px; line-height: 28px; font-weight: 400; letter-spacing: -0.02em; text-wrap: balance; overflow-wrap: break-word; }
+    .shield { position: absolute; left: -32px; top: 3px; width: 22px; height: 22px; color: var(--warning, var(--destructive)); }
+    /* One line: where there's no room the script drops labels from the start, never the end, which says whose site it is. */
+    .site { margin: 2px 0 0; color: var(--muted); display: flex; white-space: nowrap; }
+    .site .start { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .site .end { flex: none; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+    .message { margin: 14px 0 0; text-wrap: pretty; overflow-wrap: break-word; }
+    .actions { display: flex; flex-wrap: wrap; gap: var(--space-1); margin-top: 20px; }
+    .actions .button { height: 28px; border-radius: 14px; }
+    .actions .quiet { padding: 0 10px 1px; }
+    .actions .prominent { margin-right: var(--space-1); }
+    /* With no capsule before it, a quiet button's word starts on the column's edge. */
+    .actions.plain { margin-left: -10px; }
+    /* Korean breaks at its spaces, Japanese where its phrases are marked (`phrased`), neither inside a word. */
+    :lang(ko), :lang(ja) { word-break: keep-all; }
+    #details { position: absolute; top: calc(100% - var(--gutter)); left: 0; width: 400px; max-width: calc(50vw + 50% - var(--gutter));
+               margin-top: 18px; padding: 16px 0 var(--gutter); border-top: 1px solid var(--line); color: var(--muted); }
+    .why { margin: 0 0 12px; text-wrap: pretty; }
+    .technical { font: var(--label)/17px ui-monospace, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; cursor: text; }
+    #details .actions { margin-top: 10px; }
+    /* No room in the margin for the shield: over the headline. */
+    @media (max-width: 500px) { .shield { position: static; display: block; margin: 0 0 var(--space-2) -2px; } }
     """
 
-    /// Return presses the primary button, unless something else has the keyboard (Details, another button).
+    /// Return presses the primary button, unless something else has the keyboard (Details, another button). Details
+    /// opens and closes the section under the actions. A host too long for its line loses whole labels from its
+    /// start, as `HostText` does: a cut word reads like another.
     private static let script = """
     const go = { 'try-again': () => location.reload(), 'reload': () => location.reload(), 'go-back': () => history.back() };
     document.querySelectorAll('[data-action]').forEach(b => b.addEventListener('click', () => go[b.dataset.action]()));
@@ -592,6 +747,24 @@ enum ErrorPage {
       if (at && at !== document.body) return;
       const primary = document.querySelector('[data-action]');
       if (primary) { e.preventDefault(); primary.click(); }
+    });
+    const line = document.querySelector('.site'), start = line?.querySelector('.start'), host = start?.textContent ?? '';
+    if (line?.dataset.host) {
+      const fit = () => {
+        let labels = host.split('.');
+        start.textContent = host;
+        while (labels.length > 1 && start.scrollWidth > start.clientWidth) {
+          labels = labels.slice(1);
+          start.textContent = '…' + (labels.length > 1 ? labels.join('.') : '');
+        }
+      };
+      fit();
+      addEventListener('resize', fit);
+    }
+    const toggle = document.getElementById('toggle'), details = document.getElementById('details');
+    toggle.addEventListener('click', () => {
+      details.hidden = !details.hidden;
+      toggle.setAttribute('aria-expanded', String(!details.hidden));
     });
     const copy = document.getElementById('copy');
     copy.addEventListener('click', () => {
@@ -604,50 +777,31 @@ enum ErrorPage {
     });
     """
 
-    private static let chevron = #"<svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 2l3 3-3 3"/></svg>"#
+    /// The certificate warning's mark: a shield, on a 32 square, the only drawing on an error page.
+    private static let shield = #"<svg class="shield" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3.5l10 3.8v7.4c0 6.3-4.1 10.8-10 13-5.9-2.2-10-6.7-10-13V7.3z"/><path d="M16 10v7"/><circle cx="16" cy="21.3" r="1.3" fill="currentColor" stroke="none"/></svg>"#
 
-    /// One line drawing per kind, in Zigzag's line style (`LineGlyph`): one thin stroke, round caps and joins, on a
-    /// 32 square with a 3 margin.
-    static func symbol(for kind: Kind) -> String {
-        let dot = { (x: Double, y: Double) in #"<circle cx="\#(x)" cy="\#(y)" r="1.1" fill="currentColor" stroke="none"/>"# }
-        let page = #"<path d="M9 4.5h9.5L24 10v17.5H9z"/><path d="M18.5 4.5V10H24"/>"#
-        let question = { (x: Double, y: Double) in
-            #"<path d="M\#(x - 2.4) \#(y - 2.6)a2.4 2.4 0 1 1 3.4 2.2c-.6.3-1 .8-1 1.5v.5"/>"# + dot(x, y + 3.6)
+    /// `text`, escaped, with the places Japanese may break marked: before a word that starts a phrase, not before the
+    /// particles and endings that belong to the word they follow. WebKit breaks it between any two letters otherwise.
+    static func phrased(_ text: String, language: String) -> String {
+        guard language.hasPrefix("ja") else { return escape(text) }
+        let words = NLTokenizer(unit: .word)
+        words.setLanguage(.japanese)
+        words.string = text
+        var out = "", end = text.startIndex
+        func isKana(_ c: Character) -> Bool { c.unicodeScalars.allSatisfy { (0x3040...0x309F).contains($0.value) } }
+        for range in words.tokens(for: text.startIndex..<text.endIndex) {
+            let between = text[end..<range.lowerBound]
+            // An opening bracket stays with the word after it, anything else between with the one before.
+            let opening = between.last.map { "「『（(〈《“".contains($0) } == true
+            let starts = end > text.startIndex && !(text[range].first.map(isKana) ?? true)
+            out += escape(String(opening ? between.dropLast() : between))
+            // After a mark any word may start a line.
+            if starts || (!between.isEmpty && end > text.startIndex) { out += "<wbr>" }
+            if opening, let bracket = between.last { out += escape(String(bracket)) }
+            out += escape(String(text[range]))
+            end = range.upperBound
         }
-        let lock = #"<rect x="8" y="14" width="16" height="12" rx="2.5"/><path d="M11.5 14v-3.5a4.5 4.5 0 0 1 9 0V14"/>"#
-        let barred = #"<circle cx="16" cy="16" r="11.5"/><path d="M7.9 7.9l16.2 16.2"/>"#
-        let notice = #"<circle cx="16" cy="16" r="11.5"/><path d="M16 10v7"/>"# + dot(16, 21.5)
-        let drawing: String
-        switch kind {
-        case .offline:
-            drawing = #"<path d="M4.5 13.2a16.5 16.5 0 0 1 23 0"/><path d="M8.6 17.3a10.6 10.6 0 0 1 14.8 0"/><path d="M12.7 21.4a4.8 4.8 0 0 1 6.6 0"/>"#
-                + dot(16, 25) + #"<path d="M6 5l20 21"/>"#
-        case .notFound: drawing = #"<circle cx="14" cy="14" r="9"/><path d="M20.5 20.5l7 7"/>"# + question(14, 13)
-        case .refused:
-            drawing = #"<rect x="5" y="5.5" width="22" height="9" rx="2.5"/><rect x="5" y="17.5" width="22" height="9" rx="2.5"/>"#
-                + dot(9.5, 10) + dot(9.5, 22)
-        case .timedOut: drawing = #"<circle cx="16" cy="16" r="11.5"/><path d="M16 9.5V16l4.5 3"/>"#
-        case .secureFailed: drawing = lock + #"<path d="M5 5l22 22"/>"#
-        case .certificate: drawing = #"<path d="M16 3.5l10 3.8v7.4c0 6.3-4.1 10.8-10 13-5.9-2.2-10-6.7-10-13V7.3z"/><path d="M16 10v7"/>"# + dot(16, 21.3)
-        case .clientCertificate:
-            drawing = #"<rect x="4" y="7.5" width="24" height="17" rx="2.5"/><circle cx="11" cy="14" r="2.6"/><path d="M7.2 20.5c.7-1.7 2.1-2.5 3.8-2.5s3.1.8 3.8 2.5M18.5 13h5.5M18.5 17.5h4"/>"#
-        case .redirects:
-            drawing = #"<path d="M25.5 13.5a10 10 0 0 0-18.3-3"/><path d="M6.5 4.8v5.7h5.7"/><path d="M6.5 18.5a10 10 0 0 0 18.3 3"/><path d="M25.5 27.2v-5.7h-5.7"/>"#
-        case .broken: drawing = page + #"<path d="M9 19.5l3-2.5 3 2.5 3-2.5 3 2.5 3-2.5"/>"#
-        case .missingFile: drawing = page + question(16.5, 16.5)
-        case .unreadableFile: drawing = lock
-        // A server between Zigzag and the site.
-        case .proxy:
-            drawing = #"<rect x="11" y="11" width="10" height="10" rx="2.5"/><path d="M4 16h7M21 16h3.5"/><path d="M26 13.5l2.5 5M28.5 13.5l-2.5 5"/>"#
-        case .proxySignIn:
-            drawing = #"<rect x="4" y="15" width="13" height="10" rx="2.5"/><path d="M7 15v-3a3.5 3.5 0 0 1 7 0v3"/><path d="M17 20h4"/><rect x="21" y="15" width="7" height="10" rx="2"/>"#
-        case .port, .blocked, .filtered: drawing = barred
-        case .extensionGone: drawing = #"<path d="M6.5 11.5h5.2a3 3 0 1 1 6 0h5.2v5.2a3 3 0 1 1 0 6v5.3H6.5z"/>"#
-        case .stopped:
-            drawing = #"<rect x="4" y="6" width="24" height="20" rx="3"/><path d="M4 11h24"/><path d="M17.5 13.5l-3.5 4.5h4l-3.5 5"/>"#
-        case .badAddress, .unavailable, .other: drawing = notice
-        }
-        return #"<svg class="symbol\#(kind == .certificate ? " warning" : "")" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">\#(drawing)</svg>"#
+        return out + escape(String(text[end...]))
     }
 
     /// Safe anywhere in the page: in text and in a quoted attribute.

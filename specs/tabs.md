@@ -214,29 +214,74 @@
   Test: MiniListTests.theCrossClosesItsMiniAndTheLastTakesThePanelAndButtonAway
 
 ## A part of a page in Zigzag Mini
-- Open Section in Zigzag Mini in a page's right-click menu → the page shows the picker with the right-clicked block already outlined with its tag and size; moving the pointer outlines the block under it instead, inline text counts as the block around it, and a click or Return confirms the outlined block for Zigzag Mini while Esc cancels; a toast gives the hint, the page sees none of the picker's clicks, and a click, Return or Esc the page makes up itself does nothing.
+- Open Section in Zigzag Mini in a page's right-click menu → the page shows the picker with the right-clicked block already outlined with its tag and size; moving the pointer outlines the block under it instead, inline text counts as the block around it, and a click or Return confirms the outlined block for Zigzag Mini while Esc cancels; a toast gives the hint, the page sees none of the picker's clicks, and a click, Return or Esc the page makes up itself does nothing. Clicks on app UI floating over the page, like a revealed sidebar or the find bar, stay with that UI and cancel picking. Entries nested deep inside a sidebar's generated wrappers still get a selector that finds them. A block whose parents have the same box, like a click overlay or a video's wrapper, picks the outermost of them, up to six levels out.
   Test: MiniSectionTests.thePickerNamesItsHandlerAndWalksToTheBlock
+  Test: MiniSectionTests.thePickerGrowsToTheOutermostBlockWithTheSameBox
   Test: MiniSectionTests.thePickerStartsOnTheRightClickedBlock
   Test: MiniSectionTests.thePickerOutlinesConfirmsAndCancelsOnThePage
   Test: MiniSectionTests.thePickerOutlinesTheBoxAndItFollowsWithoutLayingThePageOutAgain
-- The picked section opens in a Zigzag Mini window at the element's size with Keep on Top on, scaled so the block fills the window, never over the page; its toolbar follows Settings › Zigzag Mini › Hide the Mini’s toolbar when not in use, and Show the Whole Page returns to the whole page.
+  Test: MiniSectionTests.thePickerFindsAnEntryDeepInsideASidebar
+  Test: MiniWindowTests.pickerIgnoresAppUIOverThePage
+- The picked section opens in a Zigzag Mini window on top, in a window of its own rather than docked in the page, locked to its element's aspect ratio: an element that fits opens at natural 1:1 scale (grown only to the minimum readable width when that still fits), while an element larger than the screen's usable room scales down uniformly to fit, even far below the zoom-button range, rather than distorting or becoming a scroller. Its toolbar follows Settings › Zigzag Mini › Hide the Mini’s toolbar when not in use, and Show the Whole Page returns to the whole page.
   Test: MiniFromPageTests.aPickedSectionOpensAMiniWindowOnTop
   Test: MiniFromPageTests.aStandaloneSectionOpensOnTopAndFollowsTheToolbarSetting
   Test: MiniFromPageTests.aSectionMiniOpensAtItsElementsSizeAndKeepsItInView
-- The Mini shows only the picked section, cut to its box, never the page around it: one smaller than the window sits in its middle, and one larger shows from its top left. It's the Mini's own copy of the page, so the tab it came from keeps its page, zoom and place in the tab list. ⌘+ and ⌘− scale the section a step, and a resize or Actual Size brings back the fit.
+  Test: MiniFromPageTests.aTallSectionOpensAspectFittedWithASmallFrameAndLinearZoom
+  Test: MiniSectionTests.theWindowOpensAtNaturalSizeAndCapsToTheRoom
+  Test: MiniSectionTests.theMinimumWindowNeverExceedsTheOpening
+- The Mini lays its own copy of the page out at the source page's captured viewport, expanded only in width when the picked element is wider than that viewport and never in height, and freezes that fixed CSS layout box when the section opens, so responsive content keeps the shape it had where it was picked and a page that resizes its element (even a `100vh` or taller-than-viewport one) never reflows the layout or feeds its own height back into another growth. The web view is drawn at a capped render scale so its frame and the card's holder only cover the picked element's rendered box rather than the whole layout times the presentation scale: `pageZoom` is that render scale and magnification compensates so `pageZoom × magnification` equals the uniform presentation scale while the CSS layout stays fixed. The picker reports that viewport and its scrollbar gutters with the element, and isolation reserves the same gutter without showing the bar so hiding it doesn't widen the layout and reflow the page; gutters are captured once in layout CSS pixels so magnifying the Mini never changes them.
+  Test: MiniFromPageTests.aSectionMiniOpensAtItsElementsSizeAndKeepsItInView
+  Test: MiniFromPageTests.aSectionOnAResponsivePageKeepsTheSourceLayout
+  Test: MiniFromPageTests.aSectionReframesWhenThePageResizesTheTarget
+  Test: MiniFromPageTests.aTallSectionOpensAspectFittedWithASmallFrameAndLinearZoom
+  Test: MiniFromPageTests.aWideSectionIsAspectFittedWithoutACropScroller
+  Test: MiniSectionTests.thePickerReportsTheSourceViewport
+  Test: MiniSectionTests.aSectionWithoutACapturedViewportHasAFixedLayoutBox
+  Test: MiniSectionTests.theOpeningIsNotLimitedToTheCapturedLayoutViewport
+  Test: MiniSectionTests.aTallElementScalesDownWithACappedHolder
+  Test: MiniSectionTests.theElementBoxFillsTheClipAndTheHolderKeepsTheSourceLayout
+  Test: MiniSectionTests.theHolderUsesTheCappedRenderScaleBeforeTheFirstCrop
+  Test: MiniSectionTests.theIsolationKeepsThePageWidthWithAlwaysVisibleScrollbars
+- The Mini isolates the picked element in its own copy of the page: everything outside its box, including headers, fixed overlays and page backgrounds, is hidden and can't take input, while the element and its descendants stay live: media inside keeps its controls and can play, media outside is silenced and paused (including media added later or unmuted by the page), and every media element's own mute state is restored when isolation ends. The source tab keeps its page, zoom and place in the tab list; the page's own background is never painted around the crop, and the clip fills the room with no bars or cut-offs. Unrelated page mutations, including attribute changes outside the picked part and nodes added alongside it, don't re-query the whole document or discard the found inner scroller, and replacing the target still isolates the replacement.
   Test: MiniFromPageTests.aSectionMiniLeavesTheSourceTabAndItsPageUntouched
-  Test: MiniFromPageTests.aTallSectionIsClippedToTheRoomWithARoomSizedWebView
-  Test: MiniSectionTests.theElementBoxIsTheStrictCropAndThePageIsOffsetInsideIt
-  Test: MiniSectionTests.aTallElementCapsTheClipToTheRoomAndKeepsItsTopLeft
-- The section is found again as the window resizes, even where a narrow window moves it on the page; a reload or an anchor on the same page keeps it, another page ends it, and scrolling by hand leaves the page where you put it. A section the loaded page doesn't have shows the whole page, with a toast in the Mini saying so.
-  Test: MiniFromPageTests.aSectionOnAResponsivePageIsFoundWhereItWent
-  Test: MiniFromPageTests.aSectionThatIsntFoundShowsTheWholePageWithAToast
-  Test: MiniFromPageTests.aSectionSurvivesAReloadAndEndsOnAnotherPage
-  Test: MiniSectionTests.anAnchorKeepsTheSection
-  Test: MiniFromPageTests.aUserScrollStopsAResizeFromPullingTheSectionBack
-- A section near the page's bottom, where the page can't scroll it to the top, is cut where it really shows; a page that moves the section or scrolls itself is followed.
-  Test: MiniFromPageTests.aSectionAtThePageBottomUsesItsMeasuredBoxWhenScrollClamps
+  Test: MiniFromPageTests.aSectionMiniOpensAtItsElementsSizeAndKeepsItInView
+  Test: MiniFromPageTests.aSectionNearThePageBottomFillsTheRoomWhenScrollClamps
+  Test: MiniSectionTests.thePickedElementIsIsolatedInPlaceAndRestored
+  Test: MiniSectionTests.theIsolationSilencesMediaOutsideAndKeepsSelectedMediaLive
+  Test: MiniSectionTests.theIsolationKeepsThePageWidthWithAlwaysVisibleScrollbars
+  Test: MiniSectionTests.theIsolationDoesNotQueryTheWholePageForUnrelatedChanges
+  Test: MiniSectionTests.theElementBoxFillsTheClipAndTheHolderKeepsTheSourceLayout
+  Test: MiniSectionTests.anElementNearThePageEdgeFillsTheClipFromItsMeasuredBox
+  Test: MiniSectionTests.theFitIsNotClampedToTheZoomButtons
+  Test: MiniSectionTests.theAspectLockedScaleBoundsAreCoherent
+- ⌘+ and ⌘−, left/right and top/bottom edge drags, corner drags and any external frame change are all a uniform linear zoom of the fixed layout box relative to the room actually shown, keeping the element's aspect ratio and locking the window to it; the scale is bounded by the minimum readable width and the screen's usable room. The page underneath is never laid out again (its frozen CSS layout box stays fixed even when the page resizes the picked element, while the capped render scale and magnification follow the zoom), and a tall or wide element opens aspect-fitted and always fills the room instead of becoming a crop scroller. Actual Size returns to the opening fit and window size; when the page resizes the picked element, the current zoom is kept (clamped to the new bounds), the render frame is recomputed for the new element box, and the window and Actual Size fit reframe to the new aspect ratio; resizing a section doesn't replace the remembered size for ordinary Minis; Show the Whole Page removes the isolation and returns the page to its own size and scroll.
+  Test: MiniFromPageTests.aSectionMiniOpensAtItsElementsSizeAndKeepsItInView
+  Test: MiniFromPageTests.aTallSectionOpensAspectFittedWithASmallFrameAndLinearZoom
+  Test: MiniFromPageTests.aWideSectionIsAspectFittedWithoutACropScroller
+  Test: MiniFromPageTests.aSectionReframesWhenThePageResizesTheTarget
+  Test: MiniFromPageTests.aSectionNearThePageBottomFillsTheRoomWhenScrollClamps
+  Test: MiniFromPageTests.resizingASectionMiniDoesNotRememberItsShapeForTheNextMini
+  Test: MiniFromPageTests.aSectionMiniRestoresTheWholePagesZoomWhenItEnds
+  Test: MiniSectionTests.theWindowOpensAtNaturalSizeAndCapsToTheRoom
+  Test: MiniSectionTests.theMinimumWindowNeverExceedsTheOpening
+  Test: MiniSectionTests.theAspectLockedScaleBoundsAreCoherent
+- Scrolling is owned by the section: wheel, touch and scroll keys scroll a scrollable element or descendant inside the picked box, stop at its edges instead of chaining to the page, and leave the document and its ancestors in place; the document scrollbar is hidden and stays in reserve, and programmatic page scrolls are re-pinned. With no inner scroller, wheel, touch and scroll keys are prevented and neither move the page nor scroll any crop: the aspect-fitted element always fills the room. A focused video, button or editable field keeps its own keys, including media playback controls. Repeated keys reuse the found inner scroller instead of restyling every descendant, and newly added scrollable descendants are still found. Resizing after an inner scroll still reframes without turning following off.
+  Test: MiniFromPageTests.aSectionLocksTheDocumentWhileAnInnerScrollerStillScrolls
+  Test: MiniFromPageTests.aTallSectionIsAspectFittedWithoutACropScroller
+  Test: MiniFromPageTests.aWideSectionIsAspectFittedWithoutACropScroller
+  Test: MiniFromPageTests.theDocumentScrollbarIsHiddenAndProgrammaticScrollIsRepinned
   Test: MiniFromPageTests.aSectionFollowsThePageWhenItMovesOrScrollsItself
+  Test: MiniSectionTests.theIsolationKeepsKeyboardControlsAndScopesScrolling
+  Test: MiniSectionTests.touchMovesRouteBetweenTheSectionAndItsOwnScrollers
+- Placement scrolls all scrollable ancestors instantly (a page's smooth-scroll CSS never animates it), puts a scrollable target's own scroll at its top-left initially, and measures its viewport box in one step; a section near the page's bottom or at the viewport's side fills the room from its measured box even when placement clamps, since the capped holder covers the whole clip.
+  Test: MiniSectionTests.placementScrollsInstantlyAndMeasuresInOneStep
+  Test: MiniFromPageTests.aSectionNearThePageBottomFillsTheRoomWhenScrollClamps
+- A reload or an anchor on the same page keeps the section, its isolation and its fixed layout; another page ends it, removes the isolation and leaves the whole page at its own size, keeping the destination's own anchor scroll. A section the loaded page doesn't have shows the whole page, with a toast in the Mini saying so. When the page moves its element or scrolls itself, the Mini follows and re-pins it, keeping any ⌘+ scale.
+  Test: MiniFromPageTests.aSectionSurvivesAReloadAndEndsOnAnotherPage
+  Test: MiniFromPageTests.navigatingToAnAnchorDoesNotScrollTheRestoredPageToTheTop
+  Test: MiniFromPageTests.aSectionThatIsntFoundShowsTheWholePageWithAToast
+  Test: MiniFromPageTests.aSectionFollowsThePageWhenItMovesOrScrollsItself
+  Test: MiniSectionTests.anAnchorKeepsTheSection
   Test: MiniSectionTests.theMeasuredViewportBoxIsReadBack
 
 ## Order and sidebar keys
@@ -290,15 +335,16 @@
   Test: TabSwitchStallTests.aPictureStandsInOnlyForThePageAsItShows
 - Go to a tab whose page is wider than a picture is taken (1280 points) → its picture stands in the same way, brought up to the page's size.
   Test: TabSwitchStallTests.aWidePagesPictureStandsInAtThePagesSize
-- No such picture (none yet, one still being taken, an older one, one of another size, address or light or dark, one from before the page was last shown, or a page not drawn yet) → the page's own color is in the page's place at once instead, and the page takes over the moment it has drawn, at most a second later; the switch never waits on the page.
+- No such picture (none yet, one still being taken, an older one, one of another size, address or light or dark, or one from before the page was last shown) → the page's own color is in the page's place at once instead, and the page takes over the moment it has drawn, at most a second later; the switch never waits on the page.
   Test: TabSwitchStallTests.aPageWithNoFittingPictureComesUnderItsColorWithoutAWait
 - A page that arrived, finished loading or was darkened (or no longer is) while out of sight → the picture taken as it was left never stands in for it, even at the same address; its color does.
   Test: TabSwitchStallTests.aPictureFromBeforeANavigationNeverStandsIn
 - On every frame from the switch until the page has taken over → the page's place holds the chosen tab's page under its picture or under one plain color, which for a page that has loaded is exactly the color it then draws at its top left and middle; never another tab's page, and never a second color.
   Test: TabSwitchStallTests.noFrameOfASwitchShowsAnotherColor
   Test: TabSwitchStallTests.noFrameOfASwitchInAWideWindowShowsAPlainColor
-- A page nothing of which has arrived yet (opened behind the others and gone to at once) → the color under it stands in: the dark its site is known by, else WebKit's own blank; in a dark window with no color known, the window's own card ground, never white, until the page has drawn or a second has passed.
+- A page nothing of which has arrived yet (opened behind the others and gone to at once) → nothing covers it and the space's own surface is in its place, as below under Before a page shows, until the page has drawn; never white.
   Test: TabSwitchStallTests.noFrameOfASwitchShowsAnotherColor
+  Test: TabSwitchStallTests.aPageWithNoFittingPictureComesUnderItsColorWithoutAWait
 - A private window's page → its picture stands in only over that page in its own window, and is never kept on disk.
   Test: TabSwitchStallTests.aPrivatePagesPictureStandsInOnlyInItsWindow
 - Memory short, or Zigzag in the background for 10 minutes → each open tab still has its own picture, which stands in as before.
@@ -310,6 +356,54 @@
   Test: TabSwitchStallTests.noStepOfASwitchAmongManyTabsIsSlow
 - A click, scroll or typing while the picture shows → goes to the page under it, never the picture.
   Test: TabSwitchStallTests.heavyTabsSwitchWithoutWaitingForThePage
+
+## Before a page shows
+- A sleeping tab woken, one restored after a relaunch, or one whose page stopped and loads again, with a picture of that address in the same light or dark and at the page's size → the picture is in the page's place from the first frame, and the page takes over at once the moment it has drawn, with no fade; never WebKit's white in between.
+  Test: PageSurfaceTests.aWokenTabShowsItsPictureUntilItsPageHasDrawn
+- A tab's picture kept on disk → it knows the address of the page it shows, never of one still on its way, and whether the page was dark, so after a relaunch it stands in only for that page. One kept by an earlier version, which doesn't say so surely, never stands in.
+  Test: PageSurfaceTests.aPictureNeverStandsInForThePageOnItsWay
+  Test: PageSurfaceTests.aPictureKeptByAnEarlierBuildNeverStandsIn
+  Test: PageSurfaceTests.aKeptPictureSaysWhatItIsOf
+- No such picture, or a page opened in front → the space's own surface is in the page's place until the page has drawn: the window's frame through the card, the same color, tint and glass as the sidebar and the empty card, light or dark, with no wordmark; never the site's theme color, never white. In a private window, the plain private card.
+  Test: PageSurfaceTests.aPageNotShownYetShowsTheSpacesSurface
+- Swipe to a space whose page has nothing to show yet → the space's surface slides in too, as it is once landed; a page with a picture slides in as its card.
+  Test: PageSurfaceTests.aSwipeDrawsAPageNotLoadedYetAsTheSurface
+  Test: SpaceSwitchLookTests.aPicturedStripsColorsAreTheLiveStripsAtTheLift
+- A split's sleeping pages woken together → each has its own picture, or the surface, in its own card; while the cards move to their places, the surface.
+  Test: PageSurfaceTests.aWokenSplitCoversEachPageInItsOwnCard
+- The page never comes → its picture goes when you press Stop, the load fails, or 15 seconds pass, and the surface shows; clicks go to the page under it all along.
+  Test: PageSurfaceTests.aPictureOfAPageThatNeverComesLetsGo
+- Leave a tab before its page has come → the picture it had stays; the empty page is never pictured.
+  Test: PageSurfaceTests.aPageNotShownYetIsNeverPictured
+- A page that has come but that WebKit doesn't say has drawn (a few words, then nothing more) → seen as it is after 3 seconds at most.
+  Test: PageSurfaceTests.aPageHeldOpenIsSeenSoonAfterItComes
+- The progress line → as on any load.
+- A link or address in the same tab → the page before stays until the new one arrives, as ever; nothing covers it.
+  Test: PageSurfaceTests.aLinkInTheSameTabKeepsThePageBefore
+- A page that can't load (can't connect, timed out, a certificate warning, a proxy or Secure DNS failure, a page that stopped twice, a blocked address) → Zigzag's error page lies on the space's surface too, with no ground of its own, in Zigzag's type and buttons, light or dark with its window and never darkened by dark pages: the headline, the site, the message and one row of actions (the main one filled, the other and Details as plain words), with no picture and no wordmark. Only a certificate warning has a mark, a small shield beside its headline, over it in a narrow page. Go Back comes first on a blocked address, as on a certificate warning, and Return presses the first action.
+  Test: PageSurfaceTests.anErrorPageLiesOnTheSpacesSurface
+- Details on the error page → the reason, the system's own words, Copy and, where it's offered, Visit this site anyway open under the actions; nothing above them moves or widens, and a second press closes them. From the keyboard and VoiceOver too, which says whether they're open.
+  Test: PageSurfaceTests.detailsOpenWithoutMovingThePage
+- The error page in a narrow or short page (a split, Zigzag Mini), with long words or a long host name → stays inside the page and scrolls down when it's taller; a long host name stays on one line and loses its start, never the domain it's registered under.
+  Test: PageSurfaceTests.theErrorPageFitsItsPlace
+- The error page's words → at least 4.5:1 on every space color it can lie on, in the inks the sidebar's words take there, deeper or paler with Increase Contrast; light or dark as the surface is, so a light space color in a dark window gets dark words; on see-through glass, the plain text, its quieter words at 68%.
+  Test: ErrorPageTests.theWordsReadOnEverySpacesSurface
+- The error page in a private window, Zigzag Mini or an installed app → on the plain card, its words light or dark as the card is.
+  Test: PageSurfaceTests.anErrorPageOnAPlainCardFollowsTheCard
+- The error page in a pop-up window → on the plain page color, light or dark with the window.
+  Test: PageSurfaceTests.aPopUpsErrorPageKeepsItsGround
+- The space's color changes under an error page → its words follow at once.
+  Test: PageSurfaceTests.anErrorPagesWordsFollowTheSpacesColor
+- Back or Forward to an error page → the error page as before, on the surface, in the space's colors as they are now, and no visit in History.
+  Test: PageSurfaceTests.anErrorPageComeBackToIsAnErrorPage
+  Test: PageSurfaceTests.anErrorPageSwipedBackToIsAnErrorPage
+- A site's page that comes just as an error page was on its way, or the other way round → each is what it is, whatever the timing or the address.
+  Test: PageSurfaceTests.whicheverPageComesIsWhatItIs
+  Test: PageSurfaceTests.aSitesPageNeverGetsAnErrorPagesScripts
+- A picture of the error page → never stands in for the page at its address.
+  Test: PageSurfaceTests.anErrorPagesPictureNeverStandsInForThePage
+- From the surface to the error page, and from the error page to the page (Try Again) → no white between: the surface stays until the page has drawn.
+  Test: PageSurfaceTests.anErrorPageLiesOnTheSpacesSurface
 
 ## Sleeping
 - Leave a tab out of sight for an hour → it sleeps.
@@ -330,6 +424,9 @@
   Test: LeavePageTests.aSleepingTabNeverAsks
 - Suspend Page on a running tab → it sleeps now, and you move to its opener or a neighbor.
   Test: SidebarRowMenuTests.theTabYoureOnGoesOutOfSightAsItSleeps
+- Suspend Page on a pinned page or favorite whose page is loaded, in its menu or the menu bar → it sleeps as a tab does and stays kept, its row or tile there; Unload Page is beside it.
+  Test: SidebarRowMenuTests.aPinnedPageSleepsAndStaysPinned
+  Test: ItemConsistencyTests.everyActionComesOutTheSame
 - A tab goes to sleep → its page is let go, not paused, so WebKit can end its process.
   Test: PageReleaseTests.aSleepingTabLetsGoOfItsPage
 - A tab closes or sleeps and macOS's Screen Time fails as its page goes → Zigzag keeps running, the pages closing after it still go, and Help › Report a Problem notes it.
@@ -406,6 +503,7 @@
   Test: MiniPlayerPageTests.aSoundFromAVideoEndsOnceItStops
 - A page whose only sound is its own camera or microphone (recording, a level meter, playing itself back), even run through Web Audio, while it uses the device → no Now Playing card, and its video doesn't follow into the mini player; its row keeps the speaker WebKit gives it, so a page playing the microphone back can be muted. A file, a game's sound, a call's remote audio or any sound in another frame beside it keeps the card, and so does a page that only says so.
   Test: NowPlayingCaptureTests.aPagePlayingOnlyItsCaptureGetsNoCard
+  Test: NowPlayingCaptureTests.aMicrophoneIsKnownAfterACollection
   Test: NowPlayingCaptureTests.realSoundAndACallsAudioKeepTheirCard
   Test: NowPlayingCaptureTests.theWordIsTakenOnlyWhileADeviceIsInUse
   Test: NowPlayingCaptureTests.aStoppedMicrophonesWordIsDropped
@@ -453,6 +551,13 @@
 - A window moved to a display at another rate → its pages are judged at the rate of the display they're on now, never with frames from the one before; a page held there takes the setting as any held page does.
   Test: FramePacingTests.aWindowMovedToAFasterDisplayIsJudgedThere
   Test: FramePacingTests.framesFromAnotherDisplayAreNotMixedIn
+- User input is never held: a page's rate never changes during a click, key or scroll, and a page in sight where a video or sound has played since it loaded, in any of its frames, is never hidden for a moment to change it, which would pause the video and drop a click. That holds wherever the page puts the video (an embed of another site, a dialog over the page, a shadow root, under a layer that takes the clicks), whatever it plays from (a file, a blob, a media source), and once the video is paused, so the click that plays it again is answered at once; it takes its new rate once its tab is out of sight, or at its next page. An address change within the page (a reel opened over a feed) isn't a next page.
+  Test: FramePacingTests.aPagePlayingInSightIsNeverHiddenForItsRate
+  Test: FramePacingTests.aStillPagePlayingInSightWaitsAndOneOutOfSightTakesItsRate
+  Test: FramePacingTests.aPageWithAnEmbeddedVideoPlayingIsNeverHiddenForItsRate
+  Test: FramePacingTests.aVideoInADialogFromAMediaSourceKeepsThePageInSight
+  Test: FramePacingTests.aClickThatPausesTheVideoNeverHidesThePage
+  Test: FramePacingTests.aRouteChangeKeepsThePageWaiting
 - A page held near 60 → only that page's setting changes; other pages, new ones, and Zigzag's own sidebar, swipes and animations keep the display's full rate.
   Test: FramePacingTests.holdingAPageLeavesZigzagAtTheFullRate
 - The same report, for a site held for late answers → says so: answering clicks late.
@@ -647,6 +752,10 @@
   Test: OwnWindowTabsTests.aMovedTabLeavesOneWindowForTheOtherAsItIs
 - Drag a split to another window → it moves whole and stays a split.
   Test: OwnWindowTabsTests.aSplitMovesWholeAndStaysASplit
+- Drag a tab's row out of every window → it moves into a new browser window there, a split or tile group whole; one ⌘Z in that window sends it back where it was.
+  Test: ItemConsistencyTests.everyActionComesOutTheSame
+- Drag a pinned page or a favorite, by its row or tile, out of every window → it opens in a new browser window there as a click opens it, a split or tile group side by side; its open pages go along, and it stays kept where it is. One ⌘Z in that window gives those pages back and closes what it opened.
+  Test: ItemConsistencyTests.everyActionComesOutTheSame
 
 ## Touch
 - Touch and hold a row → its menu opens where the finger is, the same one a right-click opens.
@@ -684,6 +793,15 @@
 - Touch and hold a row, then move away from its menu, or before it shows → the row is picked up and drags as with the mouse.
   Test: TouchMovesTests.movingAwayFromTheMenuPicksItUp
   Test: TouchMovesTests.aHeldRowsMenuStaysOutOfTheWayOfADrag
+- Touch and hold a folder, a split, a favorite, a pinned tile, a space's dot, a tile in the folded column, an extension's button in the address or a bookmark in the bookmarks bar → it works as a held row: it lifts at the same moment, its menu opens beside the finger, moving away from the menu drags it, sliding onto the menu chooses, and no second menu opens.
+  Test: TouchMovesTests.aHeldFolderRowHoldsLikeARow
+  Test: TouchMovesTests.aHeldSplitRowHoldsLikeARow
+  Test: TouchMovesTests.aHeldFavoriteHoldsLikeARow
+  Test: TouchMovesTests.aHeldPinnedTileHoldsLikeARow
+  Test: TouchMovesTests.aHeldSpaceDotHoldsLikeARow
+  Test: TouchMovesTests.aHeldTileInTheFoldedColumnHoldsLikeARow
+  Test: TouchMovesTests.aHeldExtensionButtonHoldsLikeARow
+  Test: BookmarksBarTests.aHeldChipHoldsLikeARow
 - Touch and hold a row, a favorite or a space's dot for about a third of a second → it lifts under the finger at once; move a few points → it's picked up and drags, and its menu doesn't open in the way.
   Test: TouchMovesTests.aHeldRowLiftsAndAMovingFingerKeepsTheMenuAway
 - Touch and hold a row and keep still a moment after it lifts → its menu opens; let go → the row settles back.

@@ -277,6 +277,13 @@ enum Tokens {
         static var foldedTile: CGFloat { foldedWidth - edge * 2 }
         /// Between two of the column's sections, tile to tile: a hairline with `sectionGap / 2` either side.
         static var foldedBreak: CGFloat { sectionGap + Metric.hairline }
+        /// Between two of the column's tiles, and between the pages a split stacks: every icon a row's pitch apart,
+        /// as the open sidebar's rows are (#1028).
+        static let foldedGap: CGFloat = Space.x1
+        /// The folded column's head: from the lights (and widened, the address beside them) to the first tile, and
+        /// between the widened head's two rows.
+        static let foldedHeadGap: CGFloat = Space.x5
+        static let foldedHeadRowGap: CGFloat = Space.x1
         static let rowGap: CGFloat = 2
         /// A row's favicon, or the symbol in its place.
         static var favicon: CGFloat { scaledEven(16) }
@@ -1117,6 +1124,32 @@ enum Tokens {
             /// When set, slides use a real spring with this much bounce instead of an eased curve.
             var bounce: CGFloat? = nil
             var timing: CAMediaTimingFunction = Motion.easeOut
+
+            /// The curve's point at `s` of its cubic: time and how far, both 0 to 1.
+            private func point(_ s: CGFloat) -> (time: CGFloat, progress: CGFloat) {
+                var a: [Float] = [0, 0], b: [Float] = [0, 0]
+                timing.getControlPoint(at: 1, values: &a)
+                timing.getControlPoint(at: 2, values: &b)
+                func axis(_ one: Float, _ two: Float) -> CGFloat {
+                    let r = 1 - s
+                    return 3 * r * r * s * CGFloat(one) + 3 * r * s * s * CGFloat(two) + s * s * s
+                }
+                return (axis(a[0], b[0]), axis(a[1], b[1]))
+            }
+
+            private func solve(_ want: CGFloat, _ value: (CGFloat) -> CGFloat) -> CGFloat {
+                var low: CGFloat = 0, high: CGFloat = 1
+                for _ in 0..<28 {
+                    let middle = (low + high) / 2
+                    if value(middle) < want { low = middle } else { high = middle }
+                }
+                return (low + high) / 2
+            }
+
+            /// How far along it is at `time` of its duration, both 0 to 1.
+            func progress(at time: CGFloat) -> CGFloat { point(solve(min(max(time, 0), 1)) { point($0).time }).progress }
+            /// When, of its duration, it is `progress` of the way.
+            func time(for progress: CGFloat) -> CGFloat { point(solve(min(max(progress, 0), 1)) { point($0).progress }).time }
         }
 
         /// The one ease-out for anything arriving, leaving or settling: fast at first, so it answers at once, then a
@@ -1140,6 +1173,10 @@ enum Tokens {
         /// The sidebar, docked or hidden, coming out, and going back (quicker, as leaving is).
         static let edgeSlide = Role.drawer.curve(entering: true)
         static let edgeTuck = Role.drawer.curve(entering: false)
+        /// The folded column widening under the pointer, and going back (#1010): the drawer's curve, quicker, as it
+        /// answers the pointer with no wait before it.
+        static let columnWiden = Curve(duration: 0.18, timing: drawer)
+        static let columnTuck = Curve(duration: 0.16, timing: drawer)
         /// Finishing a swipe: the fingers already did most of the travel, so the rest is a state change.
         static let snap = Role.state.curve()
         /// Switching spaces: a large transition that shows which way you went, with no bounce.
@@ -1752,6 +1789,10 @@ enum Tokens {
         /// The least a palette look's clear glass covers in a dark window (`SpaceInfo.clearTint`): its deep tint keeps
         /// light text readable over a light desktop.
         static let clearNightCover: CGFloat = 0.68
+        /// The desktop under a see-through frame's color as its glass shows it, from a black one to a white one, measured
+        /// from the window as composited: the ends a wash there has to work between.
+        static let glassEnds = [Color.dynamic(light: NSColor(srgbRed: 0.45, green: 0.45, blue: 0.45, alpha: 1), dark: NSColor(srgbRed: 0.1, green: 0.1, blue: 0.1, alpha: 1)),
+                                Color.dynamic(light: NSColor(srgbRed: 0.92, green: 0.92, blue: 0.92, alpha: 1), dark: NSColor(srgbRed: 0.69, green: 0.69, blue: 0.69, alpha: 1))]
         /// A floating panel: near white with a breath of the space by day, a deep gray of it at night.
         static let panelLightness = 0.975
         static let panelChroma = 0.02
@@ -1813,15 +1854,31 @@ enum Tokens {
         /// A button's hover and press wash against its ground, as WCAG contrast ratios; and with Increase Contrast.
         nonisolated static let washContrast = (hover: 1.2, pressed: 1.36)
         nonisolated static let highWashContrast = (hover: 1.4, pressed: 1.6)
-        /// A pinned page or favorite whose page is open: a soft wash with no edge (#351), on a pinned row and a
-        /// favorite's tile alike, at the same contrast on any frame: a quiet second level, about a hover's, well under
-        /// the selected card; a step more under the pointer.
-        nonisolated static let openContrast = (rest: 1.15, hover: 1.25)
-        nonisolated static let highOpenContrast = (rest: 1.3, hover: 1.45)
+        /// How strong a kept page's wash is.
+        enum OpenStep { case closedHover, rest, hover, pressed }
+        /// A pinned page or favorite whose page is loaded: a soft wash with no edge (#351), on a pinned row and a tile
+        /// alike, at the same contrast on any frame, nearer to a closed one than to the selected card; a step more under
+        /// the pointer. A closed tile under the pointer has half of it.
+        nonisolated static func openContrast(_ step: OpenStep, high: Bool) -> Double {
+            switch step {
+            case .closedHover: high ? 1.09 : 1.07
+            case .rest: high ? 1.18 : 1.15
+            case .hover: high ? 1.28 : 1.25
+            case .pressed: high ? 1.38 : 1.35
+            }
+        }
         /// The strongest a button's wash gets.
         nonisolated static let washMaxAlpha: CGFloat = 0.3
-        /// The strongest an open page's white step gets by day.
-        nonisolated static let lightMaxAlpha: CGFloat = 0.8
+        /// How far each step goes from a closed one toward the selected card at night, at most: over glass, what a white
+        /// desktop asks for would be too much over a black one.
+        nonisolated static func nightShare(_ step: OpenStep) -> CGFloat {
+            switch step {
+            case .closedHover: 0.2
+            case .rest: 0.36
+            case .hover: 0.52
+            case .pressed: 0.68
+            }
+        }
 
         /// A button's hover or press wash: white at night, black by day, just strong enough to reach `washContrast` on
         /// every one of `grounds`; with none known, on black at night and white by day.
@@ -1829,14 +1886,27 @@ enum Tokens {
             wash(on: grounds) { high in high ? (pressed ? highWashContrast.pressed : highWashContrast.hover) : (pressed ? washContrast.pressed : washContrast.hover) }
         }
 
-        /// An open pinned page's or favorite's wash (`openContrast`) on the frame's `grounds`; with none known (see-through),
-        /// on the plain frame of the mode.
-        /// By day a lighter step where white can make it, as the frame's cards and fields are; a shade only on a frame
-        /// too near white for that.
-        nonisolated static func openWash(hovered: Bool, on grounds: [NSColor] = []) -> NSColor {
-            wash(on: grounds.isEmpty ? [openFallbackGround] : grounds, lightensByDay: true) { high in
-                let goals = high ? highOpenContrast : openContrast
-                return hovered ? goals.hover : goals.rest
+        /// A loaded pinned page's wash (`openContrast`) on the frame's `grounds`; with none known, on the plain frame of
+        /// the mode. White at night; by day a shade of the frame's own color, as hover is, never a paler white card: white
+        /// can't show on a pale frame without nearing the selected card's.
+        static func openWash(_ step: OpenStep = .rest, on grounds: [NSColor] = []) -> NSColor {
+            let wash = wash(on: grounds.isEmpty ? [openFallbackGround] : grounds) { openContrast(step, high: $0) }, card = card
+            return NSColor(name: nil) { appearance in
+                let laid = wash.resolved(in: appearance)
+                guard appearance.isDark else { return laid }
+                return laid.withAlphaComponent(min(laid.alphaComponent, card.resolved(in: appearance).alphaComponent * nightShare(step)))
+            }
+        }
+        /// A tile's fill at a step of the open wash. By day the same shade a loaded row has, in the closed tile's place;
+        /// at night it lies on the closed tile, so it never falls under it.
+        static func tileWash(_ step: OpenStep, on grounds: [NSColor] = []) -> NSColor {
+            let wash = openWash(step, on: grounds), closed = tile, card = card
+            return NSColor(name: nil) { appearance in
+                let laid = wash.resolved(in: appearance)
+                guard appearance.isDark else { return laid }
+                let under = closed.resolved(in: appearance).alphaComponent
+                let most = under + (card.resolved(in: appearance).alphaComponent - under) * nightShare(step)
+                return laid.withAlphaComponent(min(1 - (1 - under) * (1 - laid.alphaComponent), most))
             }
         }
         /// A see-through frame as it usually shows, by day and at night, for a wash on a frame whose color can't be known.
@@ -1849,25 +1919,21 @@ enum Tokens {
 
         /// White at night, black by day, just strong enough to reach `contrast` on every one of `grounds`; with none
         /// known, on black at night and white by day.
-        /// `lightensByDay`: white by day too, wherever it reaches `contrast` on every ground.
-        nonisolated private static func wash(on grounds: [NSColor], lightensByDay: Bool = false, contrast: @escaping @Sendable (_ high: Bool) -> Double) -> NSColor {
+        nonisolated private static func wash(on grounds: [NSColor], contrast: @escaping @Sendable (_ high: Bool) -> Double) -> NSColor {
             NSColor(name: nil) { appearance in
                 let dark = appearance.isDark
                 let goal = contrast(Contrast.isHigh(appearance))
                 var shown: [NSColor] = []
                 appearance.performAsCurrentDrawingAppearance { shown = grounds.compactMap { $0.usingColorSpace(.sRGB) } }
                 if shown.isEmpty { shown = [NSColor(srgbRed: dark ? 0 : 1, green: dark ? 0 : 1, blue: dark ? 0 : 1, alpha: 1)] }
-                // A white step by day may go further than a shade: it stays well under the near-white selected card.
-                let most = lightMaxAlpha
-                let lighter = lightensByDay && !dark ? shown.map { washAlpha(on: $0, white: true, contrast: goal, most: most) }.max() ?? most : most
-                let white = dark || lighter < most
-                let alpha = dark || !white ? shown.map { washAlpha(on: $0, white: dark, contrast: goal) }.max() ?? 0 : lighter
-                return NSColor(srgbRed: white ? 1 : 0, green: white ? 1 : 0, blue: white ? 1 : 0, alpha: alpha)
+                let alpha = shown.map { washAlpha(on: $0, white: dark, contrast: goal) }.max() ?? 0
+                return NSColor(srgbRed: dark ? 1 : 0, green: dark ? 1 : 0, blue: dark ? 1 : 0, alpha: alpha)
             }
         }
 
         /// The least alpha of white (or black) laid over the sRGB `ground` that parts from it by `contrast`.
-        nonisolated static func washAlpha(on ground: NSColor, white: Bool, contrast: Double, most: CGFloat = washMaxAlpha) -> CGFloat {
+        nonisolated static func washAlpha(on ground: NSColor, white: Bool, contrast: Double) -> CGFloat {
+            let most = washMaxAlpha
             let ink: CGFloat = white ? 1 : 0
             let channels = [ground.redComponent, ground.greenComponent, ground.blueComponent]
             func luminance(_ c: [CGFloat]) -> Double {
@@ -1893,19 +1959,12 @@ enum Tokens {
             highLight: white(0.72), highDark: white(0.12))
         static let fieldHover = Color.dynamic(light: white(0.62), dark: white(0.095),
             highLight: white(0.85), highDark: white(0.16))
-        /// A field or a favorite held down: a step back from its hover, never below the field at rest.
+        /// A field held down: a step back from its hover, never below the field at rest.
         static let fieldPressed = Color.dynamic(light: white(0.52), dark: white(0.08),
             highLight: white(0.78), highDark: white(0.14))
-        /// A favorite's tile: closed, a calm step off the frame; open, the full tile, as plain as an open pinned row's
-        /// fill and well under the selected card. Never gray by day.
+        /// A closed favorite's or pinned tile: a calm step off the frame. Its other steps are `tileWash`.
         static let tile = Color.dynamic(light: white(0.1), dark: white(0.025),
             highLight: white(0.45), highDark: white(0.08))
-        static let tileHover = Color.dynamic(light: white(0.3), dark: white(0.05),
-            highLight: white(0.6), highDark: white(0.12))
-        static let openTile = Color.dynamic(light: white(0.8), dark: white(0.1),
-            highLight: white(0.95), highDark: white(0.14))
-        static let openTileHover = Color.dynamic(light: white(0.9), dark: white(0.13),
-            highLight: white(1), highDark: white(0.18))
         /// A space key: its matte face, the hairline around it, and the shade along its lower lip.
         static let key = Color.dynamic(light: white(0.5), dark: white(0.07),
             highLight: white(0.75), highDark: white(0.12))

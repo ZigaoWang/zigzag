@@ -121,7 +121,7 @@ final class PaneDrag {
             guard let (owner, list) = SidebarListView.list(at: screenPoint) else { return }
             controller.movePaneToList(tab, of: owner, at: list.dropTarget(at: screenPoint, allowsPinned: tab.bookmarkID != nil))
         case .outside:
-            if option, controller.canOpenInMini(tab) { controller.openInMini(tab, at: screenPoint) } else { controller.movePaneToNewWindow(tab, at: screenPoint) }
+            if option, controller.tabManager.canOpenInMini(tab) { controller.openInMini(tab, at: screenPoint) } else { controller.movePaneToNewWindow(tab, at: screenPoint) }
         }
     }
 
@@ -165,16 +165,16 @@ extension BrowserWindowController {
 
     /// Whether a pane can leave its group for a place in `owner`'s sidebar list: an ordinary tab, into this window's
     /// list or another's, as a tab moves between windows (#167), never between a private window and another; a
-    /// pinned page, into this window's list, its tabs or its pinned pages, as its row can.
+    /// pinned page or favorite, into this window's list, its tabs or its pinned pages, as its row or tile can.
     func canMovePane(_ tab: Tab, toListOf owner: BrowserWindowController) -> Bool {
         guard tabManager.split(for: tab) != nil else { return false }
-        if tab.bookmarkID != nil { return owner === self && !tabManager.isPrivate && !tab.isFavorite }
+        if tab.bookmarkID != nil { return owner === self && !tabManager.isPrivate }
         return owner === self || (!tabManager.isPrivate && !owner.tabManager.isPrivate)
     }
 
-    /// Whether a pane can leave its group for a window of its own, out of every window: an ordinary tab, as one
-    /// dragged out of the sidebar, never a pinned page (pinned pages are every window's) or a private window's.
+    /// Whether a pane's page can open in a window of its own, out of every window: any page of a split, as one
+    /// dragged out of the sidebar, never a private window's.
     func canMovePaneOut(_ tab: Tab) -> Bool {
-        tab.bookmarkID == nil && !tabManager.isPrivate && tabManager.split(for: tab) != nil
+        !tabManager.isPrivate && tabManager.split(for: tab) != nil
     }
 }

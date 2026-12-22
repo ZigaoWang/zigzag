@@ -4146,6 +4146,172 @@
         }
       }
     },
+    "Fold it to icons" : {
+      "comment" : "A choice for “When the sidebar is closed” in Settings › Appearance: closing the sidebar folds it to a column of icons.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf Symbole einklappen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plegarla en iconos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La replier en icônes"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ridurla a icone"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アイコンに折りたたむ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아이콘으로 접기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inklappen tot pictogrammen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwiń go do ikon"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recolher em ícones"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Свернуть до значков"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simgelere daralt"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "折叠成图标"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "摺疊成圖示"
+          }
+        }
+      }
+    },
+    "Hide it" : {
+      "comment" : "A choice for “When the sidebar is closed” in Settings › Appearance: closing the sidebar hides it; the window's edge brings it out.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausblenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultarla"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La masquer"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nasconderla"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "非表示にする"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "숨기기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbergen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ukryj go"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скрыть"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gizle"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隱藏"
+          }
+        }
+      }
+    },
     "Install Command Line Tool…" : {
       "comment" : "Zigzag menu item: links the zigzag command, for coding agents in a terminal, into ~/.local/bin after asking.",
       "localizations" : {
@@ -5474,6 +5640,96 @@
         }
       }
     },
+    "menu.view.sidebar" : {
+      "comment" : "View menu submenu: Open, Folded and Hidden, the sidebar's three forms, the window's checked.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seitenleiste"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Sidebar"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barra lateral"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barre latérale"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barra laterale"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サイドバー"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사이드바"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Navigatiekolom"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pasek boczny"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barra lateral"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Боковое меню"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kenar çubuğu"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "边栏"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "側邊欄"
+          }
+        }
+      }
+    },
     "private incognito favorites pinned tabs folders hide sidebar" : {
       "comment" : "Words that find the Show Favorites and pinned tabs in private windows setting with Find a setting in Settings. Not shown.",
       "localizations" : {
@@ -6051,6 +6307,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在私密瀏覽視窗中顯示收藏和已固定分頁"
+          }
+        }
+      }
+    },
+    "sidebar closed fold folded icons hide hidden collapse toggle" : {
+      "comment" : "Words that find the When the sidebar is closed setting with Find a setting in Settings. Not shown.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "seitenleiste geschlossen einklappen eingeklappt symbole ausblenden ausgeblendet umschalten sidebar closed fold icons hide"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "barra lateral cerrada plegar plegada iconos ocultar oculta alternar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "barre latérale fermée replier repliée icônes masquer masquée basculer"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "barra laterale chiusa ridurre ridotta icone nascondere nascosta comprimere"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サイドバー 閉じる 折りたたむ アイコン 非表示 隠す sidebar closed fold icons hide"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사이드바 닫기 접기 아이콘 숨기기 sidebar closed fold icons hide"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "navigatiekolom gesloten inklappen ingeklapt pictogrammen verbergen verborgen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pasek boczny zamknięty zwiń zwinięty ikony ukryj ukryty"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "barra lateral fechada recolher recolhida ícones ocultar oculta alternar"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "боковое меню закрыто свернуть свёрнуто значки скрыть скрыто"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kenar çubuğu kapalı daralt daraltılmış simgeler gizle gizli"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "边栏 关闭 折叠 图标 隐藏 收起 sidebar closed fold icons hide"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "側邊欄 關閉 摺疊 圖示 隱藏 收合 sidebar closed fold icons hide"
           }
         }
       }
@@ -6881,6 +7220,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "關閉後，私密瀏覽視窗的側邊欄只會顯示它自己的分頁。"
+          }
+        }
+      }
+    },
+    "When the sidebar is closed" : {
+      "comment" : "A setting in Settings › Appearance: what the sidebar button and ⌃S close the sidebar to, Hide it or Fold it to icons.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn die Seitenleiste geschlossen ist"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al cerrar la barra lateral"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quand la barre latérale est fermée"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando la barra laterale è chiusa"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サイドバーを閉じたとき"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사이드바를 닫으면"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als de navigatiekolom gesloten is"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gdy pasek boczny jest zamknięty"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ao fechar a barra lateral"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Когда боковое меню закрыто"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kenar çubuğu kapatıldığında"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "边栏关闭时"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "側邊欄關閉時"
           }
         }
       }
@@ -11391,89 +11813,6 @@
         }
       }
     },
-    "Fold Sidebar to Icons" : {
-      "comment" : "View menu item: narrows the sidebar to a column of icons.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Seitenleiste zu Symbolen einklappen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Plegar barra lateral a iconos"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Replier la barre latérale en icônes"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Riduci la barra laterale a icone"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "サイドバーをアイコンに折りたたむ"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "사이드바를 아이콘으로 접기"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Klap navigatiekolom in tot symbolen"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zwiń pasek boczny do ikon"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recolher barra lateral a ícones"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Свернуть боковое меню до значков"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kenar Çubuğunu Simgelere Daralt"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "将边栏折叠为图标"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "將側邊欄收合為圖示"
-          }
-        }
-      }
-    },
     "Go Back and Restart" : {
       "comment" : "Button of the sheet that goes back to the version from before the last update, with its data.",
       "localizations" : {
@@ -13563,89 +13902,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "只還原資料"
-          }
-        }
-      }
-    },
-    "Show Full Sidebar" : {
-      "comment" : "Menu bar item: widens the sidebar folded to icons to its whole width.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ganze Seitenleiste einblenden"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostrar barra lateral completa"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Afficher toute la barre latérale"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostra barra laterale completa"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "サイドバー全体を表示"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "사이드바 전체 보기"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toon volledige navigatiekolom"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pokaż cały pasek boczny"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostrar barra lateral completa"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Показать боковое меню целиком"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kenar Çubuğunun Tamamını Göster"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "显示完整边栏"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "顯示完整側邊欄"
           }
         }
       }
@@ -17327,6 +17583,276 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "滑鼠滾輪平滑捲動"
+          }
+        }
+      }
+    },
+    "sidebar.form.folded" : {
+      "comment" : "Sidebar form in View › Sidebar and the sidebar button's menu: the sidebar folded to a column of icons.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eingeklappt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plegada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repliée"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compressa"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Folded"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "折りたたみ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "접힘"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingeklapt"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwinięty"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recolhida"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Свёрнута"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daraltılmış"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "折叠"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "摺疊"
+          }
+        }
+      }
+    },
+    "sidebar.form.hidden" : {
+      "comment" : "Sidebar form in View › Sidebar and the sidebar button's menu: no sidebar docked; the window's edge brings it out.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgeblendet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oculta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquée"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nascosta"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Hidden"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "非表示"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "숨김"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verborgen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ukryty"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oculta"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скрыта"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gizli"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隱藏"
+          }
+        }
+      }
+    },
+    "sidebar.form.open" : {
+      "comment" : "Sidebar form in View › Sidebar and the sidebar button's menu: the whole sidebar docked beside the page.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abierta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouverte"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aperta"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Open"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "展開"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "열림"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otwarty"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aberta"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыта"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Açık"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "展开"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "展開"
           }
         }
       }
@@ -84950,6 +85476,89 @@
         }
       }
     },
+    "Comes out only on the Space and display its browser window is on." : {
+      "comment" : "Explanation under “Only on its window’s Space” in Settings › Appearance. A macOS Space, a desktop, not one of Zigzag's spaces.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kommt nur auf dem Schreibtisch und Bildschirm heraus, auf dem sein Browserfenster ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo aparece en el escritorio y la pantalla donde está su ventana del navegador."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "N’apparaît que sur le bureau et l’écran où se trouve sa fenêtre de navigation."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compare solo sulla scrivania e sullo schermo in cui si trova la sua finestra del browser."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ブラウザウインドウがあるデスクトップとディスプレイでのみ表示されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "브라우저 윈도우가 있는 데스크탑과 디스플레이에서만 나타납니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verschijnt alleen op het bureaublad en beeldscherm waar het browservenster staat."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wysuwa się tylko na pulpicie i ekranie, na którym jest jego okno przeglądarki."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aparece somente na mesa e na tela em que está a janela do navegador."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Появляется только на том рабочем столе и дисплее, где находится его окно браузера."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yalnızca tarayıcı penceresinin bulunduğu masaüstünde ve ekranda açılır."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只在浏览器窗口所在的桌面和显示器上拉出。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只在瀏覽器視窗所在的桌面和顯示器上拉出。"
+          }
+        }
+      }
+    },
     "Connect 1Password to Zigzag" : {
       "comment" : "Title of the note shown from the 1Password extension's button until the 1Password app trusts Zigzag.",
       "localizations" : {
@@ -99514,6 +100123,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已刪除「%@」"
+          }
+        }
+      }
+    },
+    "desktop workspace display monitor mission control" : {
+      "comment" : "Words that find the Only on its window’s Space setting with Find a setting in Settings. Not shown.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "schreibtisch desktop arbeitsbereich bildschirm monitor mission control"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "escritorio espacio de trabajo pantalla monitor mission control"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bureau espace de travail écran moniteur mission control"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "scrivania spazio di lavoro schermo monitor mission control"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "デスクトップ ワークスペース ディスプレイ モニタ Mission Control desktop workspace display monitor"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "desktop workspace display monitor mission control 데스크탑 작업 공간 디스플레이 모니터"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bureaublad werkruimte beeldscherm monitor mission control"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pulpit obszar roboczy ekran monitor mission control"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mesa área de trabalho tela monitor mission control"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "рабочий стол рабочее пространство дисплей монитор mission control"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "masaüstü çalışma alanı ekran monitör mission control"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "桌面 显示器 屏幕 调度中心 desktop workspace display monitor mission control"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "桌面 顯示器 螢幕 指揮中心 desktop workspace display monitor mission control"
           }
         }
       }
@@ -118935,85 +119627,85 @@
         }
       }
     },
-    "It may need more memory than your Mac can spare right now. Close some tabs, then try again." : {
+    "It may need more memory than your Mac can spare right now. Close some tabs, then reload." : {
       "comment" : "Message on the page Zigzag shows when a page can't load.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Seite braucht vielleicht mehr Speicher, als dein Mac gerade frei hat. Schließe einige Tabs und versuche es dann erneut."
+            "value" : "Die Seite braucht vielleicht mehr Speicher, als dein Mac gerade frei hat. Schließe einige Tabs und lade sie dann neu."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Puede que necesite más memoria de la que tu Mac puede dar ahora mismo. Cierra algunas pestañas y vuelve a intentarlo."
+            "value" : "Puede que necesite más memoria de la que tu Mac puede dar ahora mismo. Cierra algunas pestañas y vuelve a cargarla."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Elle a peut-être besoin de plus de mémoire que votre Mac ne peut en libérer pour le moment. Fermez quelques onglets, puis réessayez."
+            "value" : "Elle a peut-être besoin de plus de mémoire que votre Mac ne peut en libérer pour le moment. Fermez quelques onglets, puis rechargez-la."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Potrebbe richiedere più memoria di quella che il Mac può dare in questo momento. Chiudi alcuni pannelli, poi riprova."
+            "value" : "Potrebbe richiedere più memoria di quella che il Mac può dare in questo momento. Chiudi alcuni pannelli, poi ricaricala."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Macが現在割り当てられる以上のメモリが必要な可能性があります。いくつかのタブを閉じてから、もう一度お試しください。"
+            "value" : "Macが現在割り当てられる以上のメモリが必要な可能性があります。いくつかのタブを閉じてから、再読み込みしてください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "지금 Mac에서 사용할 수 있는 것보다 많은 메모리가 필요할 수 있습니다. 탭을 몇 개 닫은 다음 다시 시도하세요."
+            "value" : "지금 Mac에서 사용할 수 있는 것보다 많은 메모리가 필요할 수 있습니다. 탭을 몇 개 닫은 다음 새로 고치세요."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mogelijk heeft het meer geheugen nodig dan je Mac nu kan missen. Sluit enkele tabbladen en probeer het opnieuw."
+            "value" : "Mogelijk heeft het meer geheugen nodig dan je Mac nu kan missen. Sluit enkele tabbladen en laad de pagina opnieuw."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Może wymagać więcej pamięci, niż Mac ma teraz do dyspozycji. Zamknij kilka kart i spróbuj ponownie."
+            "value" : "Może wymagać więcej pamięci, niż Mac ma teraz do dyspozycji. Zamknij kilka kart, a potem wczytaj ją ponownie."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pode precisar de mais memória do que o seu Mac tem sobrando agora. Feche algumas abas e tente novamente."
+            "value" : "Pode precisar de mais memória do que o seu Mac tem sobrando agora. Feche algumas abas e recarregue."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Возможно, ему нужно больше памяти, чем сейчас может выделить ваш Mac. Закройте несколько вкладок и повторите попытку."
+            "value" : "Возможно, ему нужно больше памяти, чем сейчас может выделить ваш Mac. Закройте несколько вкладок и перезагрузите страницу."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mac’inizin şu anda ayırabileceğinden fazla belleğe ihtiyaç duyuyor olabilir. Bazı sekmeleri kapatın, sonra yeniden deneyin."
+            "value" : "Mac’inizin şu anda ayırabileceğinden fazla belleğe ihtiyaç duyuyor olabilir. Bazı sekmeleri kapatın, sonra yeniden yükleyin."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "它可能需要比你的 Mac 当前能腾出的更多内存。请关闭一些标签页，然后再试一次。"
+            "value" : "它可能需要比你的 Mac 当前能腾出的更多内存。请关闭一些标签页，然后重新载入。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "它可能需要比你的 Mac 目前能騰出的更多記憶體。請關閉一些分頁，然後再試一次。"
+            "value" : "它可能需要比你的 Mac 目前能騰出的更多記憶體。請關閉一些分頁，然後重新載入。"
           }
         }
       }
@@ -128272,89 +128964,6 @@
         }
       }
     },
-    "Move To" : {
-      "comment" : "Item in a tab's context menu in the sidebar. Opens a list: New Window, Zigzag Mini, then the spaces.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bewegen nach"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mover a"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Déplacer vers"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sposta in"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "移動先"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "다음으로 이동"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verplaats naar"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Przenieś do"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mover para"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Переместить в"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Şuraya Taşı"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "移到"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "移到"
-          }
-        }
-      }
-    },
     "Move Top Left" : {
       "comment" : "Shown over the top left quarter of the page while a page of a split view is dragged there by its strip.",
       "localizations" : {
@@ -129264,6 +129873,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "移到空間"
+          }
+        }
+      }
+    },
+    "Move to Pinned" : {
+      "comment" : "Item in a favorite's context menu. Moves the favorite (a split whole) down into the Pinned section of the space you're in.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu fixierten Tabs bewegen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mover a fijadas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déplacer vers les épinglés"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sposta nei fissati"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "固定タブに移動"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "고정된 탭으로 이동"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verplaats naar vastgezette tabbladen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przenieś do przypiętych"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mover para as fixadas"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переместить в закреплённые"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sabitlenenlere Taşı"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移到已固定"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移到已固定"
           }
         }
       }
@@ -139562,6 +140254,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "僅在 %@ 上"
+          }
+        }
+      }
+    },
+    "Only on its window’s Space" : {
+      "comment" : "A setting in Settings › Appearance, under Sidebar from the screen edge. On: the edge sidebar comes out only on the macOS Space (a desktop, not one of Zigzag's spaces) and display its browser window is on. Off by default.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur auf dem Schreibtisch seines Fensters"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo en el escritorio de su ventana"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seulement sur le bureau de sa fenêtre"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo sulla scrivania della sua finestra"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ウインドウのあるデスクトップのみ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "윈도우가 있는 데스크탑에서만"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alleen op het bureaublad van het venster"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tylko na pulpicie jego okna"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Somente na mesa da janela"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Только на рабочем столе своего окна"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yalnızca penceresinin masaüstünde"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只在窗口所在的桌面"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只在視窗所在的桌面"
           }
         }
       }
@@ -189227,85 +190002,85 @@
         }
       }
     },
-    "The site’s certificate can’t be trusted. Someone could be pretending to be this site." : {
+    "The site’s certificate can’t be trusted." : {
       "comment" : "Why a site's certificate can't be trusted, under Show details on the page Zigzag shows for it, when it isn't known why.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dem Zertifikat der Website kann nicht vertraut werden. Jemand könnte sich als diese Website ausgeben."
+            "value" : "Dem Zertifikat der Website kann nicht vertraut werden."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El certificado del sitio no es de confianza. Alguien podría estar haciéndose pasar por este sitio."
+            "value" : "El certificado del sitio no es de confianza."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le certificat du site n’est pas fiable. Quelqu’un pourrait se faire passer pour ce site."
+            "value" : "Le certificat du site n’est pas fiable."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il certificato del sito non è attendibile. Qualcuno potrebbe fingersi questo sito."
+            "value" : "Il certificato del sito non è attendibile."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このサイトの証明書は信頼できません。誰かがこのサイトになりすましている可能性があります。"
+            "value" : "このサイトの証明書は信頼できません。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "사이트의 인증서를 신뢰할 수 없습니다. 누군가 이 사이트를 사칭하고 있을 수 있습니다."
+            "value" : "사이트의 인증서를 신뢰할 수 없습니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Het certificaat van de website is niet te vertrouwen. Iemand zou zich als deze website kunnen voordoen."
+            "value" : "Het certificaat van de website is niet te vertrouwen."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Certyfikatowi witryny nie można ufać. Ktoś może podszywać się pod tę witrynę."
+            "value" : "Certyfikatowi witryny nie można ufać."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O certificado do site não é confiável. Alguém pode estar se passando por este site."
+            "value" : "O certificado do site não é confiável."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сертификату сайта нельзя доверять. Кто-то может выдавать себя за этот сайт."
+            "value" : "Сертификату сайта нельзя доверять."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sitenin sertifikasına güvenilemez. Biri bu site gibi davranıyor olabilir."
+            "value" : "Sitenin sertifikasına güvenilemez."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "该网站的证书不可信。可能有人在冒充这个网站。"
+            "value" : "该网站的证书不可信。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "該網站的憑證不可信。可能有人在冒充這個網站。"
+            "value" : "該網站的憑證不可信。"
           }
         }
       }
@@ -189476,168 +190251,168 @@
         }
       }
     },
-    "The site’s certificate is for a different address, %@. Someone could be pretending to be this site." : {
+    "The site’s certificate is for a different address, %@." : {
       "comment" : "Why a site's certificate can't be trusted, under Show details on the page Zigzag shows for it. The placeholder is the address the certificate is for, like *.example.com.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Das Zertifikat der Website gilt für eine andere Adresse, %@. Jemand könnte sich als diese Website ausgeben."
+            "value" : "Das Zertifikat der Website gilt für eine andere Adresse, %@."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El certificado del sitio es para otra dirección, %@. Alguien podría estar haciéndose pasar por este sitio."
+            "value" : "El certificado del sitio es para otra dirección, %@."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le certificat du site correspond à une autre adresse, %@. Quelqu’un pourrait se faire passer pour ce site."
+            "value" : "Le certificat du site correspond à une autre adresse, %@."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il certificato del sito è per un indirizzo diverso, %@. Qualcuno potrebbe fingersi questo sito."
+            "value" : "Il certificato del sito è per un indirizzo diverso, %@."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このサイトの証明書は別のアドレス（%@）用です。誰かがこのサイトになりすましている可能性があります。"
+            "value" : "このサイトの証明書は別のアドレス（%@）用です。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "사이트의 인증서는 다른 주소(%@)용입니다. 누군가 이 사이트를 사칭하고 있을 수 있습니다."
+            "value" : "사이트의 인증서는 다른 주소(%@)용입니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Het certificaat van de website is voor een ander adres, %@. Iemand zou zich als deze website kunnen voordoen."
+            "value" : "Het certificaat van de website is voor een ander adres, %@."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Certyfikat witryny wystawiono dla innego adresu: %@. Ktoś może podszywać się pod tę witrynę."
+            "value" : "Certyfikat witryny wystawiono dla innego adresu: %@."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O certificado do site é para outro endereço, %@. Alguém pode estar se passando por este site."
+            "value" : "O certificado do site é para outro endereço, %@."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сертификат сайта выдан для другого адреса: %@. Кто-то может выдавать себя за этот сайт."
+            "value" : "Сертификат сайта выдан для другого адреса: %@."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sitenin sertifikası farklı bir adres için: %@. Biri bu site gibi davranıyor olabilir."
+            "value" : "Sitenin sertifikası farklı bir adres için: %@."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "该网站的证书属于另一个地址：%@。可能有人在冒充这个网站。"
+            "value" : "该网站的证书属于另一个地址：%@。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這張憑證是發給另一個網址（%@）的。可能有人在冒充此網站。"
+            "value" : "這張憑證是發給另一個網址（%@）的。"
           }
         }
       }
     },
-    "The site’s certificate is for a different address. Someone could be pretending to be this site." : {
+    "The site’s certificate is for a different address." : {
       "comment" : "Why a site's certificate can't be trusted, under Show details on the page Zigzag shows for it.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Das Zertifikat der Website gilt für eine andere Adresse. Jemand könnte sich als diese Website ausgeben."
+            "value" : "Das Zertifikat der Website gilt für eine andere Adresse."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El certificado del sitio es para otra dirección. Alguien podría estar haciéndose pasar por este sitio."
+            "value" : "El certificado del sitio es para otra dirección."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le certificat du site correspond à une autre adresse. Quelqu’un pourrait se faire passer pour ce site."
+            "value" : "Le certificat du site correspond à une autre adresse."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il certificato del sito è per un indirizzo diverso. Qualcuno potrebbe fingersi questo sito."
+            "value" : "Il certificato del sito è per un indirizzo diverso."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このサイトの証明書は別のアドレス用です。誰かがこのサイトになりすましている可能性があります。"
+            "value" : "このサイトの証明書は別のアドレス用です。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "사이트의 인증서는 다른 주소용입니다. 누군가 이 사이트를 사칭하고 있을 수 있습니다."
+            "value" : "사이트의 인증서는 다른 주소용입니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Het certificaat van de website is voor een ander adres. Iemand zou zich als deze website kunnen voordoen."
+            "value" : "Het certificaat van de website is voor een ander adres."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Certyfikat witryny wystawiono dla innego adresu. Ktoś może podszywać się pod tę witrynę."
+            "value" : "Certyfikat witryny wystawiono dla innego adresu."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O certificado do site é para outro endereço. Alguém pode estar se passando por este site."
+            "value" : "O certificado do site é para outro endereço."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сертификат сайта выдан для другого адреса. Кто-то может выдавать себя за этот сайт."
+            "value" : "Сертификат сайта выдан для другого адреса."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sitenin sertifikası farklı bir adres için. Biri bu site gibi davranıyor olabilir."
+            "value" : "Sitenin sertifikası farklı bir adres için."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "该网站的证书属于另一个地址。可能有人在冒充这个网站。"
+            "value" : "该网站的证书属于另一个地址。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這張憑證是發給其他網址的。可能有人在冒充此網站。"
+            "value" : "這張憑證是發給其他網址的。"
           }
         }
       }
@@ -192962,85 +193737,85 @@
         }
       }
     },
-    "This site can’t prove it is who it says it is, so Zigzag didn’t open it. Someone could be pretending to be it to see what you send." : {
+    "This site couldn’t prove it’s the real site, so Zigzag didn’t open it. Someone could be posing as it to see what you send." : {
       "comment" : "Message on the page Zigzag shows for a site whose certificate can't be trusted.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Diese Website kann nicht nachweisen, dass sie die ist, die sie vorgibt zu sein, daher hat Zigzag sie nicht geöffnet. Jemand könnte sich als sie ausgeben, um zu sehen, was du sendest."
+            "value" : "Diese Website konnte nicht nachweisen, dass sie die echte ist, daher hat Zigzag sie nicht geöffnet. Jemand könnte sich als sie ausgeben, um zu sehen, was du sendest."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este sitio no puede demostrar que es quien dice ser, así que Zigzag no lo abrió. Alguien podría hacerse pasar por él para ver lo que envías."
+            "value" : "Este sitio no pudo demostrar que es el sitio real, así que Zigzag no lo abrió. Alguien podría hacerse pasar por él para ver lo que envías."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ce site ne peut pas prouver son identité, Zigzag ne l’a donc pas ouvert. Quelqu’un pourrait se faire passer pour lui afin de voir ce que vous envoyez."
+            "value" : "Ce site n’a pas pu prouver qu’il est le vrai site, Zigzag ne l’a donc pas ouvert. Quelqu’un pourrait se faire passer pour lui afin de voir ce que vous envoyez."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Questo sito non può dimostrare di essere chi dice di essere, quindi Zigzag non l’ha aperto. Qualcuno potrebbe fingersi questo sito per vedere ciò che invii."
+            "value" : "Questo sito non è riuscito a dimostrare di essere il sito vero, quindi Zigzag non l’ha aperto. Qualcuno potrebbe spacciarsi per esso per vedere ciò che invii."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このサイトは本物であることを証明できないため、Zigzagは開きませんでした。誰かがこのサイトになりすまして、送信内容を見ようとしている可能性があります。"
+            "value" : "このサイトは本物であることを証明できなかったため、Zigzagは開きませんでした。誰かがこのサイトになりすまして、送信内容を見ようとしている可能性があります。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이 사이트는 신원을 증명할 수 없으므로 Zigzag가 열지 않았습니다. 누군가 이 사이트를 사칭하여 사용자가 보내는 정보를 엿보려 할 수 있습니다."
+            "value" : "이 사이트가 진짜 사이트임을 증명하지 못해 Zigzag가 열지 않았습니다. 누군가 이 사이트를 사칭해 보내는 정보를 엿보려 할 수 있습니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deze website kan niet bewijzen dat hij is wie hij zegt te zijn, dus Zigzag heeft hem niet geopend. Iemand zou zich als de website kunnen voordoen om te zien wat je verstuurt."
+            "value" : "Deze website kon niet bewijzen dat het de echte website is, dus Zigzag heeft hem niet geopend. Iemand zou zich als de website kunnen voordoen om te zien wat je verstuurt."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ta witryna nie może udowodnić, że jest tym, za kogo się podaje, więc Zigzag jej nie otworzył. Ktoś może się pod nią podszywać, aby zobaczyć, co wysyłasz."
+            "value" : "Ta witryna nie zdołała udowodnić, że jest prawdziwa, więc Zigzag jej nie otworzył. Ktoś może się pod nią podszywać, aby zobaczyć, co wysyłasz."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este site não consegue provar que é quem diz ser, então o Zigzag não o abriu. Alguém pode estar se passando por ele para ver o que você envia."
+            "value" : "Este site não conseguiu provar que é o site verdadeiro, então o Zigzag não o abriu. Alguém pode estar se passando por ele para ver o que você envia."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Этот сайт не может доказать, что он тот, за кого себя выдаёт, поэтому Zigzag его не открыл. Кто-то может выдавать себя за него, чтобы видеть, что вы отправляете."
+            "value" : "Этот сайт не смог доказать, что он настоящий, поэтому Zigzag его не открыл. Кто-то может выдавать себя за него, чтобы видеть, что вы отправляете."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bu site kim olduğunu kanıtlayamıyor, bu yüzden Zigzag onu açmadı. Gönderdiklerinizi görmek için biri bu siteymiş gibi davranıyor olabilir."
+            "value" : "Bu site gerçek site olduğunu kanıtlayamadı, bu yüzden Zigzag onu açmadı. Gönderdiklerinizi görmek için biri bu siteymiş gibi davranıyor olabilir."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此网站无法证明自己的身份，所以 Zigzag 没有打开它。可能有人在冒充它，想看到你发送的内容。"
+            "value" : "此网站无法证明自己是真正的网站，所以 Zigzag 没有打开它。可能有人在冒充它，想看到你发送的内容。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此網站無法證明自己的身分，所以 Zigzag 沒有開啟它。可能有人在冒充它，想看到你傳送的內容。"
+            "value" : "此網站無法證明自己是真正的網站，所以 Zigzag 沒有開啟它。可能有人在冒充它，想看到你傳送的內容。"
           }
         }
       }
@@ -221732,6 +222507,96 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "mcp ai agent automation model context protocol server 自動化 智慧體 人工智慧 代理 模型上下文協議 伺服器"
+          }
+        }
+      }
+    },
+    "menu.open-in-mini" : {
+      "comment" : "Item in a tab's context menu in the sidebar: moves the tab's page into Zigzag Mini, the small window for one page without the sidebar. Zigzag Mini is a name, kept in Latin letters.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Zigzag Mini öffnen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Open in Zigzag Mini"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir en Zigzag Mini"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir dans Zigzag Mini"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri in Zigzag Mini"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag Miniで開く"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag Mini에서 열기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open in Zigzag Mini"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otwórz w Zigzag Mini"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir no Zigzag Mini"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть в Zigzag Mini"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag Mini’de Aç"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Zigzag Mini 中打开"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Zigzag Mini 中開啟"
           }
         }
       }

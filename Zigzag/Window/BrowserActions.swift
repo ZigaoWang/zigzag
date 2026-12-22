@@ -12,6 +12,12 @@ extension BrowserWindowController: NSMenuItemValidation {
     /// Pressing the same shortcut again closes the command bar, like Raycast.
     @objc func newTab(_ sender: Any?) {
         if commandBar.isVisible && commandBar.mode == .newTab { commandBar.dismiss(); return }
+        showNewTab()
+    }
+
+    /// What ⌘T comes to: the new tab bar over the page you're on, which stays in front. Nothing opens until you pick
+    /// or type.
+    func showNewTab() {
         // An extension that replaces the new tab page (Momentum, say) gets a real tab, as in Chrome; ⌘L still searches.
         if #available(macOS 15.4, *), let page = tabManager.extensionHost?.newTabOverride() {
             tabManager.newTab(url: page)
@@ -25,6 +31,7 @@ extension BrowserWindowController: NSMenuItemValidation {
         // Autohide's bar comes back first, so the address is edited where it is (#359).
         revealAutohide()
         root.bringTopBarDown()
+        if editsWidenedAddress() { return }
         // With neither the bar nor the sidebar showing the address, a split pane's own strip has it (#733).
         if !root.chromeBarShown, !(root.chromeSidebarShown && !root.isSidebarFloatingVisible), root.tiles != nil,
            let card = root.paneCards.first(where: \.isFocusedPane), card.showsHeader, !card.liftsHeader, !card.header.address.isHidden {
@@ -244,11 +251,25 @@ extension BrowserWindowController: NSMenuItemValidation {
         onStateChange?()
     }
 
-    /// View › Fold Sidebar to Icons, or Show Full Sidebar while it's folded (#737): as dragging its edge does.
-    @objc func toggleSidebarFold(_ sender: Any?) {
-        guard root.isSidebarShown, !root.isImmersive else { return }
-        root.setSidebarForm(root.sidebarStyle == .compact ? .full : .folded, animated: true)
+    /// View › Sidebar › Open, Folded or Hidden, and the same in the toggle's menu (#1010): the item's tag is the form.
+    @objc func chooseSidebarForm(_ sender: Any?) {
+        guard !root.isImmersive, let tag = (sender as? NSMenuItem)?.tag, let form = BrowserRootView.SidebarForm(rawValue: tag) else { return }
+        root.chooseSidebarForm(form, animated: true)
+        if root.showsWholeSidebar { Updater.shared.stopFloating() }
         onStateChange?()
+    }
+
+    /// The sidebar button's menu: the three forms, the one this window is in checked.
+    func sidebarFormsMenu() -> NSMenu {
+        let menu = NSMenu()
+        for form in BrowserRootView.SidebarForm.allCases {
+            let item = NSMenuItem(title: form.title, action: #selector(chooseSidebarForm(_:)), keyEquivalent: "")
+            item.tag = form.rawValue
+            item.target = self
+            item.state = root.sidebarForm == form ? .on : .off
+            menu.addItem(item)
+        }
+        return menu
     }
 
     /// View › Move Sidebar to Right (or Left): the same as Settings › Appearance › Sidebar position, for every window.
@@ -448,7 +469,7 @@ extension BrowserWindowController: NSMenuItemValidation {
     @objc func toggleDeskView(_ sender: Any?) { desk.toggle() }
 
     @objc func toggleSplitOrientation(_ sender: Any?) {
-        if let tab = selectedTab { tabManager.toggleSplitOrientation(for: tab) }
+        if let tab = selectedTab { toggleSplitOrientationWithUndo(tab) }
     }
 
     /// Puts a parted grid's lines back in the middle: the standard even grid, and its plain drags move whole lines
@@ -494,17 +515,17 @@ extension BrowserWindowController: NSMenuItemValidation {
         if let tab = selectedTab { toggleZoom(tab) }
     }
 
-    /// Next Tab in Pane (⌃⌘]): the next plain tab in the sidebar takes the place of the pane you're in (#932).
+    /// Next Tab in Pane (⌃⌘]): the next page in the sidebar, kept where the pane's is, takes the place of the pane
+    /// you're in (#932).
     @objc func showNextTabInPane(_ sender: Any?) { stepPane(by: 1) }
     @objc func showPreviousTabInPane(_ sender: Any?) { stepPane(by: -1) }
 
-    /// The page in the pane you're in goes back to its row as a tab, as when a drop takes its place; ⌘Z puts it back.
+    /// The page in the pane you're in goes back to its own row or tile, as when a drop takes its place: behind the
+    /// split, so the next step goes on down the list. ⌘Z puts it back.
     func stepPane(by offset: Int) {
         guard let pane = selectedTab, let next = tabManager.paneStep(from: pane, by: offset),
               let drop = tabManager.replacing(pane) else { return }
-        pageChange(String(localized: "Split View", comment: "Undo action name, shown in the Edit menu as Undo Split View.")) { [tabManager] in
-            tabManager.tile(next, beside: pane, drop)
-        }
+        dropOnMiddle(next, onto: .tab(pane.id), at: .area(drop), aside: offset > 0)
     }
 
     /// View › Developer: Settings › Developer › Tools above the page, the bar over a page in Developer Mode (#405).
@@ -518,16 +539,9 @@ extension BrowserWindowController: NSMenuItemValidation {
     /// New Split View (⌃⇧=, #931): the new tab bar, and what you open goes on the right of this page. Again closes it.
     @objc func newSplitView(_ sender: Any?) {
         if commandBar.isVisible && commandBar.mode == .split { commandBar.dismiss(); return }
-        guard let tab = selectedTab, canSplitBeside(tab) else { return }
+        guard let tab = selectedTab, tabManager.takesNewSplit(tab) else { return }
         root.bringTopBarDown()
         commandBar.show(mode: .split)
-    }
-
-    /// Where New Split View is offered: a page a new tab could open beside, as Open in Split View pairs them.
-    func canSplitBeside(_ tab: Tab) -> Bool {
-        guard tab.url != nil else { return false }
-        guard let id = tab.bookmarkID else { return true }
-        return !Library.shared.isFavorite(id) && Library.shared.pinnedSplit(containing: id) == nil
     }
 
     @objc func closeSplitView(_ sender: Any?) {
@@ -588,11 +602,11 @@ extension BrowserWindowController: NSMenuItemValidation {
     func toggleSavedState(of tab: Tab) -> Bool {
         guard !tabManager.isPrivate else { return false }
         guard let bookmarkID = tab.bookmarkID else { return saveFromPageMenu(tab) }
-        if tab.isFavorite {
-            unfavoriteWithUndo(bookmarkID, to: 0)
+        let favorite = tab.isFavorite
+        move(.pinned(bookmarkID), to: .tabs)
+        if favorite {
             Toast.show(String(localized: "Moved to Tabs", comment: "Toast after a favorite moves back to the tabs."), symbol: "star.slash", in: self)
         } else {
-            unbookmarkWithUndo(bookmarkID, to: 0)
             Toast.show(String(localized: "Unpinned", comment: "Toast after a pinned page is taken out of Pinned, back among the tabs."), symbol: "star.slash", in: self)
         }
         refreshSavedState(of: tab)
@@ -617,7 +631,7 @@ extension BrowserWindowController: NSMenuItemValidation {
         guard request == .picker else {
             // A tab in a group saves as the group, as it has since #325: one folder, one undo.
             if tab.bookmarkID == nil, tabManager.pinsGroup(tab) {
-                bookmarkWithUndo(tab, at: index, in: tab.spaceID)
+                move(.tab(tab.id), to: .pinned, at: TabManager.ItemLanding(index: index))
                 showPinnedToast(for: tab)
                 refreshSavedState(of: tab)
                 done?()
@@ -787,8 +801,8 @@ extension BrowserWindowController: NSMenuItemValidation {
 
     @objc func addToFavorites(_ sender: Any?) {
         // Favorites are shared by every window: a private one adds none, pinned or not.
-        guard let tab = selectedTab, tab.url != nil, !tab.isFavorite, !tabManager.isPrivate, tabManager.canPin(tab, keepingGroup: false) else { return }
-        favoriteWithUndo(tab)
+        guard let tab = selectedTab, !tab.isFavorite, !tabManager.isPrivate else { return }
+        move(.tab(tab.id), to: .favorites)
         Toast.show(String(localized: "Added to Favorites", comment: "Toast after the tab is added to Favorites."), symbol: "heart.fill", in: self)
     }
 
@@ -875,7 +889,11 @@ extension BrowserWindowController: NSMenuItemValidation {
     /// Next or previous row in this space's sidebar, as shown, wrapping at the ends as Chrome does. A split is one
     /// stop; going to it shows the page of it you were on last.
     func selectAdjacentRow(by offset: Int) {
-        let stops = tabRowStops
+        // A pinned new tab is New Tab, not a page to step onto.
+        let stops = tabRowStops.filter { stop in
+            if case .bookmark(let id) = stop, let mark = Library.shared.bookmark(id) { return !tabManager.isNewTab(mark) }
+            return true
+        }
         guard !stops.isEmpty else { return }
         let current = tabManager.selectedTab
         let index = current.flatMap { tab in stops.firstIndex { pages(of: $0).contains { $0 === tab } } }
@@ -885,7 +903,7 @@ extension BrowserWindowController: NSMenuItemValidation {
         if let page = pages(of: stop).min(by: { (recent.firstIndex(of: $0.id) ?? .max) < (recent.firstIndex(of: $1.id) ?? .max) }) {
             tabManager.select(page)
         } else if case .bookmark(let id) = stop, let bookmark = Library.shared.bookmark(id) {
-            tabManager.openBookmark(bookmark)
+            openKept(bookmark)
         }
     }
     /// ⌘1–⌘9: numbered as the sidebar shows them, each favorite tile, then each pinned and tab row, open or not.
@@ -897,7 +915,7 @@ extension BrowserWindowController: NSMenuItemValidation {
         // Cmd+9 always means the last tab, like every browser. An index past the end means the last too.
         guard let index = TabNumbers.index(for: sender.tag, count: rows.count) else { return }
         switch rows[index] {
-        case .bookmark(let id): if let bookmark = Library.shared.bookmark(id) { tabManager.openBookmark(bookmark) }
+        case .bookmark(let id): if let bookmark = Library.shared.bookmark(id) { openKept(bookmark) }
         case .tab(let id): if let tab = tabManager.tab(with: id) { tabManager.select(tab) }
         default: break
         }
@@ -1023,12 +1041,8 @@ extension BrowserWindowController: NSMenuItemValidation {
 
     // MARK: Validation
 
-    /// Pin Tab and Pin Tab to Folder…: by the rule the tab's menu and the command bar use, so Zigzag's own views
-    /// (Settings, History) don't offer a pin that does nothing.
-    func canPinFromMenu(_ tab: Tab?) -> Bool {
-        guard let tab, tab.url != nil, !tabManager.isPrivate else { return false }
-        return tabManager.canPin(tab)
-    }
+    /// Pin Tab and Pin Tab to Folder…: any tab, in a window that keeps things.
+    func canPinFromMenu(_ tab: Tab?) -> Bool { tab != nil && !tabManager.isPrivate }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         let tab = selectedTab
@@ -1060,7 +1074,7 @@ extension BrowserWindowController: NSMenuItemValidation {
             return tab != nil && findBar.hasQuery
         case #selector(stopLoading(_:)): return tab?.isLoading ?? false
         case #selector(suspendPage(_:)): return tab.map(tabManager.maySuspend) ?? false
-        case #selector(newSplitView(_:)): return (commandBar.isVisible && commandBar.mode == .split) || tab.map(canSplitBeside) == true
+        case #selector(newSplitView(_:)): return (commandBar.isVisible && commandBar.mode == .split) || tab.map(tabManager.takesNewSplit) == true
         case #selector(closeSplitView(_:)): return tab.map { tabManager.split(for: $0) != nil } ?? false
         case #selector(showNextTabInPane(_:)), #selector(showPreviousTabInPane(_:)):
             return tab.map { tabManager.paneStep(from: $0, by: 1) != nil } ?? false
@@ -1070,8 +1084,7 @@ extension BrowserWindowController: NSMenuItemValidation {
         case #selector(toggleSplitOrientation(_:)):
             // Named for what it does, as the pane's own button is.
             let split = tab.flatMap { tabManager.split(for: $0) }
-            item.title = split?.vertical == true ? String(localized: "Side by Side", comment: "Menu bar item: lays the split view's two pages side by side.")
-                                                 : String(localized: "Stack Vertically", comment: "Menu bar item: stacks the split view's two pages one above the other.")
+            item.title = Self.orientationTitle(vertical: split?.vertical == true)
             // A tile group's pages keep the places they were dropped in.
             return split != nil && split?.isGroup == false
         case #selector(closeTab(_:)):
@@ -1082,14 +1095,14 @@ extension BrowserWindowController: NSMenuItemValidation {
             return true
         case #selector(reopenClosedTab(_:)): return WindowManager.shared.canReopenLastClosed(from: tabManager)
         case #selector(toggleBrowserSidebar(_:)):
-            let shown = root.chromeSidebarShown || (root.isImmersive && root.isSidebarFloatingVisible)
+            // Hide only while it's open; folded or hidden, it opens (#1028).
+            let shown = root.showsWholeSidebar || (root.isImmersive && root.isSidebarFloatingVisible)
             item.title = shown ? String(localized: "Hide Sidebar", comment: "Menu bar item: hides the sidebar.")
                                : String(localized: "Show Sidebar", comment: "Menu bar item: shows the sidebar.")
             return true
-        case #selector(toggleSidebarFold(_:)):
-            item.title = root.sidebarForm == .folded ? String(localized: "Show Full Sidebar", comment: "Menu bar item: widens the sidebar folded to icons to its whole width.")
-                : String(localized: "Fold Sidebar to Icons", comment: "View menu item: narrows the sidebar to a column of icons.")
-            return root.isSidebarShown && !root.isImmersive
+        case #selector(chooseSidebarForm(_:)):
+            item.state = root.sidebarForm.rawValue == item.tag ? .on : .off
+            return !root.isImmersive
         case #selector(toggleDeveloperBar(_:)):
             item.title = Self.developerBarTitle(shown: DeveloperTools.showsInBar)
             return DeveloperTools.isOn
@@ -1099,22 +1112,17 @@ extension BrowserWindowController: NSMenuItemValidation {
                 : String(localized: "Move Sidebar to Right", comment: "View menu item: puts the sidebar along the window's right edge.")
             return true
         case #selector(toggleBookmark(_:)):
-            // Same names as the sidebar menus.
-            let pinsPair = tab.map(tabManager.pinsSplit) ?? false
-            item.title = tab?.isFavorite == true ? String(localized: "Move to Tabs", comment: "Menu bar item: moves the favorite back to the tabs.")
-                : tab?.bookmarkID.flatMap(Library.shared.pinnedGroup(containing:)) != nil ? String(localized: "Unpin Group", comment: "Menu bar item: unpins the whole pinned group the tab is in.")
-                : tab?.bookmarkID.flatMap(Library.shared.pinnedSplit(containing:)) != nil ? String(localized: "Unpin Split View", comment: "Item in a pinned tab's context menu in the sidebar: takes both pages of a pinned split view out of Pinned.")
-                : tab?.bookmarkID != nil ? String(localized: "Unpin Tab", comment: "Menu bar item: unpins the tab.")
-                : tab.map(tabManager.pinsGroup) == true ? String(localized: "Pin Group", comment: "Menu bar item: pins the whole group of tabs the tab is in, as a folder.")
-                : pinsPair ? String(localized: "Pin Split View", comment: "Menu bar item: pins both pages of the split view.")
-                : String(localized: "Pin Tab", comment: "Menu bar item: pins the tab.")
+            // The sidebar menus' own names.
+            let page = tab.map { TabManager.RowPage.tab($0.id) }
+            let words = SidebarMenus.ItemWords(place: page.flatMap(tabManager.place(of:)) ?? .tabs, whole: page.map(tabManager.whole(of:)) ?? .page)
+            if let title = words.move(to: words.across)?.title { item.title = title }
             return canPinFromMenu(tab)
         case #selector(savePageToFolder(_:)):
             // ⇧⌘D: the same save, asking where in the space it goes. One word for the verb, everywhere.
             item.title = String(localized: "Pin Tab to Folder…", comment: "File menu item, with ⇧⌘D: pins the page you're on, asking which folder of the space it goes in and what it's called.")
             return canPinFromMenu(tab)
         case #selector(addToFavorites(_:)):
-            return tab?.url != nil && tab.map { tabManager.canPin($0, keepingGroup: false) } == true && tab?.isFavorite != true && !tabManager.isPrivate
+            return tab.map { !$0.isFavorite } == true && !tabManager.isPrivate
         case #selector(toggleDevelopmentSite(_:)):
             item.title = DeveloperTool.siteTitle(listed: DevelopmentSites.covers(tab?.url))
             return DeveloperTool.site.isOffered(for: tab, isPrivate: tabManager.isPrivate)

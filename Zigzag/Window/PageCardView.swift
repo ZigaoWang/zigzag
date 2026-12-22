@@ -16,6 +16,14 @@ final class PageCardView: NSView {
     private let sectionClip = NSView()
     /// The strict crop of an Open Section Mini, or nil when the whole page fills the card.
     private(set) var sectionCrop: MiniSectionCrop?
+    /// The fixed CSS layout box an Open Section Mini's page is laid out at, whatever the card's size. Non-nil while
+    /// the card is showing a section (before the first crop has been measured too).
+    private(set) var sectionLayoutSize: CGSize?
+    /// The render scale the fixed layout box is painted at before the first crop is measured, so the holder already
+    /// has its final capped frame size rather than jumping from scale 1 when the crop arrives.
+    private(set) var sectionLayoutScale: CGFloat = 1
+    /// Whether the card is showing a section rather than the whole page.
+    private var isSection: Bool { sectionLayoutSize != nil || sectionCrop != nil }
     private let edge = CALayer()
     private(set) weak var webView: WKWebView?
     /// The shown page's holder (`Tab.pageHolder`), borrowed while the card shows it.
@@ -120,26 +128,38 @@ final class PageCardView: NSView {
     var debugSurface: NSView { surface }
     #endif
     /// The page's own color (`Tab.pageColor`), for the card's ground and what lies on it. None for a page at a
-    /// size of its own: it stands on plain ground, so its edges show.
-    var pageColor: NSColor? { pageSize == nil ? (webView as? BrowserWebView)?.owner?.pageColor : nil }
+    /// size of its own or a section: they stand on plain ground, so their edges show.
+    var pageColor: NSColor? { pageSize == nil && !isSection && !showsSurface ? (webView as? BrowserWebView)?.owner?.pageColor : nil }
+    /// The page isn't shown yet, or is Zigzag's error page: the space's surface is in its place (`Tab.showsSpaceSurface`).
+    var showsSurface: Bool { pageSize == nil && !isSection && (webView as? BrowserWebView)?.owner?.showsSpaceSurface == true }
     /// The page's colour, unless clear: a card cannot be a hole for the page behind it.
     private var solidPageColor: NSColor? {
         guard let pageColor, pageColor.alphaComponent > 0.01 else { return nil }
         return pageColor
     }
-    /// The card's ground: the page's own colour, a PDF's backdrop, or the plain card; none while it shows the frame.
+    /// The card's ground: a section's neutral card ground (never a page color that could read as bars), the page's
+    /// own colour, a PDF's backdrop, or the plain card; none while it shows the frame.
     private var ground: NSColor {
         if showsFrame { return .clear }
+        if isSection || showsSurface { return Tokens.Color.cardBackground }
         return solidPageColor ?? (pageSize != nil ? Tokens.Color.pdfBackdrop : Tokens.Color.cardBackground)
     }
     /// Empty, with no ground of its own (`EmptyPage.showsFrame`): the window's frame shows through it, the same glass or
     /// color as the sidebar, with no edge or shadow, so the two read as one surface.
-    var showsFrame = false {
-        didSet {
-            guard showsFrame != oldValue else { return }
-            refreshColors()
-            refreshGround()
-        }
+    var showsFrame: Bool { isEmptyFrame || (surfaceShowsFrame && showsSurface) }
+    /// Empty, showing the frame (`EmptyPage.showsFrame`).
+    var isEmptyFrame = false { didSet { if isEmptyFrame != oldValue { refreshFrame() } } }
+    /// Whether a page's surface (`showsSurface`) is the frame showing through too, as the empty card's is: not in a
+    /// private window, nor one with no space.
+    var surfaceShowsFrame = false { didSet { if surfaceShowsFrame != oldValue { refreshFrame() } } }
+    /// Told when `showsFrame` changes, for the glass under the card.
+    var onShowsFrameChange: (() -> Void)?
+    private var shownFrame = false
+
+    /// The card's look follows whether it shows the frame.
+    private func refreshFrame() {
+        refreshColors()
+        refreshGround()
     }
     /// A hairline around a page at a size of its own, so its edges show on any backdrop, light page or dark.
     private let pageOutline = ColorView(color: Tokens.Color.cardEdge)
@@ -242,36 +262,72 @@ final class PageCardView: NSView {
         pageArea = fit.scale < 1 ? (pageSize ?? shown) : shown
     }
 
-    /// The clipped box and the page holder's place inside it for a strict section crop. The box is the measured
-    /// element's scaled size centered in `content`, capped to the room and pinned to the element's top-left when it is
-    /// larger than the room. The holder stays the room's own size and is offset so the element's rendered box fills
-    /// the clip instead of showing other parts of the page.
-    static func sectionCropLayout(crop: MiniSectionCrop, in content: NSRect) -> (frame: NSRect, holder: NSRect) {
-        let scale = max(crop.scale, 0.0001)
-        let width = min(crop.element.width * scale, content.width)
-        let height = min(crop.element.height * scale, content.height)
-        let frame = NSRect(x: content.minX + (content.width - width) / 2,
-                           y: content.minY + (content.height - height) / 2,
-                           width: width, height: height)
-        // In the clipped box's bottom-up coordinates, the measured element's rendered top-left is at the clip's top.
-        let holder = NSRect(x: -crop.element.minX * scale,
-                            y: crop.element.minY * scale + height - content.height,
-                            width: content.width, height: content.height)
-        return (frame, holder)
+    /// The clip and the page holder's place inside it for a section crop: the clip fills the room exactly, and the
+    /// holder is the capped web view frame for the layout's render scale, offset so the measured element's box fills
+    /// the clip from its top left at the presentation scale. `pageZoom` × magnification equals the presentation scale,
+    /// keeping the CSS layout viewport fixed while the frame never grows to the whole layout times the zoom.
+    /// `crop` nil places the fixed layout box from the room's top-left at `renderScale` before the first measurement.
+    /// Y is measured from the bottom in the holder's unflipped AppKit coordinates.
+    static func sectionCropLayout(crop: MiniSectionCrop?, layoutSize: CGSize, renderScale: CGFloat = 1,
+                                  in content: NSRect) -> (frame: NSRect, holder: NSRect) {
+        let layout = CGSize(width: max(layoutSize.width, 1), height: max(layoutSize.height, 1))
+        let render = max(crop?.renderScale ?? renderScale, 0.0001)
+        let scale = max(crop?.scale ?? 1, 0.0001)
+        let element = crop?.element ?? CGRect(origin: .zero, size: .zero)
+        let size = MiniSection.renderedFrameSize(layout: layout, renderScale: render)
+        let holder = NSRect(x: -element.minX * scale,
+                            y: content.height - size.height + element.minY * scale,
+                            width: size.width, height: size.height)
+        return (content, holder)
+    }
+
+    /// Sets the fixed CSS layout box for a section and the render scale used before the first crop is measured, or
+    /// nil when the whole page fills the card again. A non-nil size puts the holder in the section clip at once,
+    /// before the first crop is measured, so the page is laid out only at the captured size.
+    func setSectionLayout(_ size: CGSize?, renderScale: CGFloat = 1) {
+        let layoutScale = size == nil ? 1 : max(renderScale, 0.0001)
+        guard size != sectionLayoutSize || abs(layoutScale - sectionLayoutScale) > 0.0001 else { return }
+        let wasSection = isSection
+        sectionLayoutSize = size
+        sectionLayoutScale = layoutScale
+        if size == nil && sectionCrop == nil && wasSection {
+            sectionClip.isHidden = true
+            if let holder, holder.superview === sectionClip {
+                holder.removeFromSuperview()
+                holder.page?.autoresizingMask = [.width, .height]
+                clip.addSubview(holder, positioned: .below, relativeTo: placeholder)
+                holder.onDockedRoomChange = { [weak self] in self?.needsLayout = true }
+            }
+        } else if size != nil {
+            sectionClip.isHidden = false
+            if let holder, holder.superview === clip {
+                holder.removeFromSuperview()
+                sectionClip.addSubview(holder)
+                holder.onDockedRoomChange = nil
+            }
+        }
+        refreshGround()
+        needsLayout = true
     }
 
     /// Shows only the picked element's box, or nil for the whole page. `layout()` places the clip and holder; the
-    /// controller sets the page's magnification and scrolls the element into view before applying the measured crop.
+    /// controller sets the fixed layout box and capped render scale (`pageZoom` × magnification = presentation scale)
+    /// and measures the element before applying the crop.
     func setSectionCrop(_ crop: MiniSectionCrop?) {
         guard crop != sectionCrop else { return }
         sectionCrop = crop
         if crop == nil {
-            sectionClip.isHidden = true
-            if let holder, holder.superview === sectionClip {
-                holder.removeFromSuperview()
-                clip.addSubview(holder, positioned: .below, relativeTo: placeholder)
-                // As `show` sets it: a docked Web Inspector makes room for itself again.
-                holder.onDockedRoomChange = { [weak self] in self?.needsLayout = true }
+            if sectionLayoutSize == nil {
+                sectionClip.isHidden = true
+                if let holder, holder.superview === sectionClip {
+                    holder.removeFromSuperview()
+                    holder.page?.autoresizingMask = [.width, .height]
+                    clip.addSubview(holder, positioned: .below, relativeTo: placeholder)
+                    // As `show` sets it: a docked Web Inspector makes room for itself again.
+                    holder.onDockedRoomChange = { [weak self] in self?.needsLayout = true }
+                }
+            } else {
+                sectionClip.isHidden = false
             }
         } else {
             sectionClip.isHidden = false
@@ -283,9 +339,9 @@ final class PageCardView: NSView {
         needsLayout = true
     }
 
-    /// Places the page holder in the strict crop: the clipped box centered in the content, with the room-sized holder
-    /// offset inside it so the measured element box fills the clip. The web view never grows with magnification.
-    private func placeSection(_ holder: PageHolder, crop: MiniSectionCrop, in content: NSRect) {
+    /// Places the page holder in the section clip: the clip fills the room, and the holder keeps the capped web view
+    /// frame for the layout's render scale, offset inside it so the measured element box fills the clip exactly.
+    private func placeSection(_ holder: PageHolder, layoutSize: CGSize, crop: MiniSectionCrop?, in content: NSRect) {
         if sectionClip.superview !== clip {
             clip.addSubview(sectionClip, positioned: .below, relativeTo: placeholder)
         }
@@ -296,13 +352,16 @@ final class PageCardView: NSView {
         sectionClip.isHidden = false
         holder.onDockedRoomChange = nil
         holder.autoresizingMask = []
-        let layout = Self.sectionCropLayout(crop: crop, in: content)
+        // The fixed-layout holder's page is sized explicitly by the section scale, never by AppKit's autoresizing
+        // when the holder jumps from one zoom to another (which would leave conflicting trailing insets).
+        holder.page?.autoresizingMask = []
+        let layout = Self.sectionCropLayout(crop: crop, layoutSize: layoutSize,
+                                            renderScale: sectionLayoutScale, in: content)
         sectionClip.frame = layout.frame
         holder.frame = layout.holder
         if let page = holder.page, page.superview === holder, page.frame != holder.bounds {
             page.frame = holder.bounds
         }
-        Self.apply(scale: 1, to: webView)
         pageScale = 1
         pageArea = content.size
     }
@@ -930,8 +989,8 @@ final class PageCardView: NSView {
             // The holder is sized, not the page (it fills the holder beside a docked Web Inspector, and in full screen
             // WebKit sizes it), and only while it's in this card: the mini player or another window may have borrowed it.
             if let holder, holder.superview === clip || holder.superview === sectionClip {
-                if let crop = sectionCrop {
-                    placeSection(holder, crop: crop, in: underFileHeader(content))
+                if let layoutSize = sectionLayoutSize {
+                    placeSection(holder, layoutSize: layoutSize, crop: sectionCrop, in: underFileHeader(content))
                 } else {
                     // A page with a size of its own keeps it as the card changes; any other fills the card with it.
                     place(holder, in: underFileHeader(content))
@@ -1048,9 +1107,14 @@ final class PageCardView: NSView {
 
     /// The page's color changed, or the page did: the card's ground follows, and so does the web view's own.
     private func refreshGround() {
+        if shownFrame != showsFrame {
+            shownFrame = showsFrame
+            refreshColors()
+            onShowsFrameChange?()
+        }
         Tokens.Motion.withoutAnimation { surface.layer?.backgroundColor = cgColor(ground) }
-        let pageColor = pageColor
-        Self.paintGround(of: webView, pageColor)
+        let groundColor: NSColor? = isSection ? Tokens.Color.cardBackground : pageColor
+        Self.paintGround(of: webView, groundColor)
         // The pane's strip lies on the card's ground: its ink follows that, not a clear color the card can't wear.
         header.ground = showsFrame ? Tokens.Color.cardBackground : ground
         stripBacking.color = header.ground ?? Tokens.Color.cardBackground
@@ -1280,6 +1344,8 @@ final class PageCardView: NSView {
     var debugSectionClipMasks: Bool { sectionClip.layer?.masksToBounds == true }
     var debugSectionHolderFrame: NSRect { holder?.frame ?? .zero }
     var debugSectionHolderInClip: Bool { holder?.superview === sectionClip }
+    var debugSectionLayoutSize: CGSize { sectionLayoutSize ?? .zero }
+    var debugGroundColor: NSColor { ground }
     /// The swipe's stage while one shows.
     var debugSwipeStage: SwipeStageView? { swipeStage.superview === clip ? swipeStage : nil }
     /// The page's own layer offset, as the swipe moved it.
@@ -1309,8 +1375,8 @@ final class PageCardView: NSView {
         if let newHolder {
             // A page the edge preview has borrowed stays in the preview, at its size, until it is given back.
             let lent = (newHolder.window?.windowController as? MiniWindowController)?.isBorrowingPage == true
-            if sectionCrop != nil {
-                // A cropped section puts its room-sized holder inside the strict clipped box; `layout()` places it.
+            if sectionLayoutSize != nil || sectionCrop != nil {
+                // A section puts its fixed-layout holder inside the strict clipped box; `layout()` places it.
                 if newHolder.superview !== sectionClip {
                     newHolder.removeFromSuperview()
                     sectionClip.addSubview(newHolder)
@@ -1328,7 +1394,7 @@ final class PageCardView: NSView {
                 // The Web Inspector docking beside a page with a size of its own makes room for itself.
                 newHolder.onDockedRoomChange = { [weak self] in self?.needsLayout = true }
             }
-            if sectionCrop == nil, newHolder.superview !== clip, !lent {
+            if sectionLayoutSize == nil, sectionCrop == nil, newHolder.superview !== clip, !lent {
                 // Its last picture, else its color, stands in until WebKit has drawn it, so the switch doesn't wait on the page.
                 let covered = newHolder.cover(for: owner, in: window) != nil
                 clip.addSubview(newHolder, positioned: .below, relativeTo: placeholder)

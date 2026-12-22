@@ -20,6 +20,8 @@
 		042871C2F2FBB3DE6063F8EC /* UpdateReadyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9639DF654DDE86C4358E43CB /* UpdateReadyTests.swift */; };
 		045ED3408AB26EF379758FB3 /* MiniPlayerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31C428612569D93D17E6153 /* MiniPlayerTests.swift */; };
 		A1B2C3D4E5F60718293A4B5F /* MiniSectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B5E /* MiniSectionTests.swift */; };
+		1029C0DE0000000000000003 /* PageSurfaceShots.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1029C0DE0000000000000004 /* PageSurfaceShots.swift */; };
+		1029C0DE0000000000000001 /* PageSurfaceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1029C0DE0000000000000002 /* PageSurfaceTests.swift */; };
 		047DAED3116BEE3A802DA10C /* UpgradeFixtureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15D7B0972421588CCD0C3AD3 /* UpgradeFixtureTests.swift */; };
 		05AACE683DDD246D9E226BAE /* ViewportPageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 311D5CAABBB665E99F6AAB76 /* ViewportPageTests.swift */; };
 		0617A9798A9371758CAD4DE8 /* chrome-bookmarks-work.json in Resources */ = {isa = PBXBuildFile; fileRef = BD3E507FE9CD5CD3025750FE /* chrome-bookmarks-work.json */; };
@@ -30,6 +32,8 @@
 		8630C0DE0000000000000001 /* WindowChromeMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8630C0DE0000000000000002 /* WindowChromeMetrics.swift */; };
 		8630C0DE0000000000000003 /* TitlebarStrip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8630C0DE0000000000000004 /* TitlebarStrip.swift */; };
 		8630C0DE0000000000000005 /* TitlebarStripTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8630C0DE0000000000000006 /* TitlebarStripTests.swift */; };
+		1009C0DE0000000000000001 /* PageItemTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1009C0DE0000000000000002 /* PageItemTests.swift */; };
+		1009C0DE0000000000000003 /* ItemConsistencyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1009C0DE0000000000000004 /* ItemConsistencyTests.swift */; };
 		B1A7C0DE0701000000000007 /* Loopback.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1A7C0DE0701000000000008 /* Loopback.swift */; };
 		9930C0DE0000000000000001 /* EventMonitors.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9930C0DE0000000000000002 /* EventMonitors.swift */; };
 		9930C0DE0000000000000003 /* InputReportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9930C0DE0000000000000004 /* InputReportTests.swift */; };
@@ -1459,6 +1463,8 @@
 		A274EC7489E7F31FF1125EDC /* PendingQuestions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PendingQuestions.swift; sourceTree = "<group>"; };
 		A31C428612569D93D17E6153 /* MiniPlayerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniPlayerTests.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F60718293A4B5E /* MiniSectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniSectionTests.swift; sourceTree = "<group>"; };
+		1029C0DE0000000000000004 /* PageSurfaceShots.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageSurfaceShots.swift; sourceTree = "<group>"; };
+		1029C0DE0000000000000002 /* PageSurfaceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageSurfaceTests.swift; sourceTree = "<group>"; };
 		A34665F5B0772208AD8F75F5 /* firefox-bookmarks.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = "firefox-bookmarks.html"; sourceTree = "<group>"; };
 		A415AA1C66517812829F10FF /* MCPHTTPTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCPHTTPTests.swift; sourceTree = "<group>"; };
 		A43306E6C8C1E74DFDB70B17 /* HistoryStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryStoreTests.swift; sourceTree = "<group>"; };
@@ -1728,6 +1734,8 @@
 		8630C0DE0000000000000002 /* WindowChromeMetrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowChromeMetrics.swift; sourceTree = "<group>"; };
 		8630C0DE0000000000000004 /* TitlebarStrip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TitlebarStrip.swift; sourceTree = "<group>"; };
 		8630C0DE0000000000000006 /* TitlebarStripTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TitlebarStripTests.swift; sourceTree = "<group>"; };
+		1009C0DE0000000000000002 /* PageItemTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageItemTests.swift; sourceTree = "<group>"; };
+		1009C0DE0000000000000004 /* ItemConsistencyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemConsistencyTests.swift; sourceTree = "<group>"; };
 		F1CA273BE8B70DF6C776791A /* FirefoxInstallTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirefoxInstallTests.swift; sourceTree = "<group>"; };
 		F1CE3BABC89E3DD76394AC34 /* SmallSurfaceShots.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmallSurfaceShots.swift; sourceTree = "<group>"; };
 		F1DAEEC9047C52B943D6F5E0 /* DeveloperAddressView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeveloperAddressView.swift; sourceTree = "<group>"; };
@@ -2716,6 +2724,8 @@
 				165A889A6DCFB9D1F338BC7C /* MiniPlayerPageTests.swift */,
 				A31C428612569D93D17E6153 /* MiniPlayerTests.swift */,
 				A1B2C3D4E5F60718293A4B5E /* MiniSectionTests.swift */,
+				1029C0DE0000000000000004 /* PageSurfaceShots.swift */,
+				1029C0DE0000000000000002 /* PageSurfaceTests.swift */,
 				14B29697A37D4F1246B87A27 /* MiniWindowTests.swift */,
 				DB66B99FEE7EFE1C0888001B /* MotionTests.swift */,
 				11F2F4A8F4A424FF36C24EBF /* NativeKeepAliveTests.swift */,
@@ -2864,6 +2874,8 @@
 				C3E3A3F955E4DB16D880E521 /* TestScratch.swift */,
 				192E65AD41512C6227E9A03C /* TileLayoutTests.swift */,
 				8630C0DE0000000000000006 /* TitlebarStripTests.swift */,
+				1009C0DE0000000000000002 /* PageItemTests.swift */,
+				1009C0DE0000000000000004 /* ItemConsistencyTests.swift */,
 				4A3DD8FA3DF8FD4B034CA024 /* TopBarTests.swift */,
 				2096DAB77E35960836E1B956 /* TouchGesturesTests.swift */,
 				9F8134213FF2C2CD6C684D8A /* TourShots.swift */,
@@ -3918,6 +3930,8 @@
 				84475A03BF280A73B4048B32 /* MiniPlayerPageTests.swift in Sources */,
 				045ED3408AB26EF379758FB3 /* MiniPlayerTests.swift in Sources */,
 				A1B2C3D4E5F60718293A4B5F /* MiniSectionTests.swift in Sources */,
+				1029C0DE0000000000000003 /* PageSurfaceShots.swift in Sources */,
+				1029C0DE0000000000000001 /* PageSurfaceTests.swift in Sources */,
 				399F77AEC5D2395192042789 /* MiniWindowTests.swift in Sources */,
 				3D3B6AF550CC2E40D121A8F4 /* MotionTests.swift in Sources */,
 				A50EE35A3FE6739F05634727 /* NativeKeepAliveTests.swift in Sources */,
@@ -4066,6 +4080,8 @@
 				C8304A1C77BF04129C992481 /* TestScratch.swift in Sources */,
 				A08F33F5B078BBE5F98A6003 /* TileLayoutTests.swift in Sources */,
 				8630C0DE0000000000000005 /* TitlebarStripTests.swift in Sources */,
+				1009C0DE0000000000000001 /* PageItemTests.swift in Sources */,
+				1009C0DE0000000000000003 /* ItemConsistencyTests.swift in Sources */,
 				9992350EAA124066EE5A5A1E /* TopBarTests.swift in Sources */,
 				A259235EB66668D2251C0403 /* TouchGesturesTests.swift in Sources */,
 				7EE81D46155492FF17085754 /* TourShots.swift in Sources */,
@@ -4253,7 +4269,7 @@
 				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 224;
+				CURRENT_PROJECT_VERSION = 225;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = 432GL3WKY2;
@@ -4392,7 +4408,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 224;
+				CURRENT_PROJECT_VERSION = 225;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = 432GL3WKY2;

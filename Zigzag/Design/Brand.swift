@@ -118,6 +118,15 @@ enum Brand {
         var inkGrounds: [NSColor] = []
         /// The frame's colors as `inkGrounds`, but for white, grays and black too. Empty for see-through.
         var frameGrounds: [NSColor] = []
+        /// What a wash on the frame can lie on: `frameGrounds`, and for a see-through frame its color over the glass of a
+        /// black desktop and of a white one (`Tokens.Frame.glassEnds`). Worked out when asked: every row asks for a theme,
+        /// few for this.
+        var washGrounds: [NSColor] {
+            guard let glassSpace else { return frameGrounds }
+            return [glassSpace.frameColor, glassSpace.frameColor2].compactMap { $0 }.flatMap { color in Tokens.Frame.glassEnds.map { Self.laid(color, onGlass: $0) } }
+        }
+        /// The space, when its frame is see-through.
+        var glassSpace: SpaceInfo? = nil
         /// The space's sidebar background tint, including a see-through space's base color.
         var frameTint: NSColor? = nil
 
@@ -146,6 +155,12 @@ enum Brand {
             }
         }
 
+        /// Whether the frame is light, in the current drawing appearance: judged as the window's own light or dark is
+        /// (`SpaceInfo.readable`), so the words on it and the rest of its chrome agree. Nil with no colors to judge.
+        static func isLight(_ grounds: [NSColor]) -> Bool? {
+            grounds.isEmpty ? nil : SpaceInfo.readable(on: grounds) == "light"
+        }
+
         /// The frame's colors bare and under the hover and card washes, in the current drawing appearance.
         private static func washed(_ grounds: [NSColor]) -> [NSColor] {
             let washes = Self.chromeWashes
@@ -169,8 +184,11 @@ enum Brand {
         /// text color instead. Computed per color, so a mid-scale custom shade keeps its ink in whichever mode it can.
         private func inked(day: (Double, Double), night: (Double, Double), highDay: (Double, Double), highNight: (Double, Double),
                            plain: NSColor) -> NSColor {
-            guard let h = surfaceHue, !inkGrounds.isEmpty else { return plain }
-            let grounds = inkGrounds
+            // White, grays and black have no ink of their own: the plain text, checked the same way.
+            let hue = inkGrounds.isEmpty ? nil : surfaceHue
+            let grounds = inkGrounds.isEmpty ? frameGrounds : inkGrounds
+            guard !grounds.isEmpty else { return plain }
+            let h = hue ?? 0
             let dayInk = SpaceColor.tone(hue: h, lightness: day.0, chroma: day.1)
             let nightInk = SpaceColor.tone(hue: h, lightness: night.0, chroma: night.1)
             let highDayInk = SpaceColor.tone(hue: h, lightness: highDay.0, chroma: highDay.1)
@@ -178,13 +196,22 @@ enum Brand {
             return NSColor(name: nil) { appearance in
                 let high = Tokens.Contrast.isHigh(appearance)
                 let ink = appearance.isDark ? (high ? highNightInk : nightInk) : (high ? highDayInk : dayInk)
-                var passes = true
-                var fallback = plain
+                var passes = hue != nil
                 appearance.performAsCurrentDrawingAppearance {
-                    fallback = plain.usingColorSpace(.sRGB) ?? plain
                     for mixed in Self.washed(grounds) where Brand.contrast(ink, mixed) < 4.5 { passes = false }
                 }
-                return passes ? ink : fallback
+                if passes { return ink }
+                // The plain text of the window's mode, which is the frame's own (`SpaceInfo.readableAppearance`). Where even
+                // that falls short (the quiet text on a mid-tone color), just enough more of it to read.
+                var fallback = plain
+                appearance.performAsCurrentDrawingAppearance { fallback = plain.usingColorSpace(.sRGB) ?? plain }
+                appearance.performAsCurrentDrawingAppearance {
+                    let under = Self.washed(grounds)
+                    while fallback.alphaComponent < 0.92, under.contains(where: { Brand.contrast(Self.laid(fallback, over: $0), $0) < 4.5 }) {
+                        fallback = fallback.withAlphaComponent(min(fallback.alphaComponent + 0.02, 0.92))
+                    }
+                }
+                return fallback
             }
         }
 
@@ -250,22 +277,30 @@ enum Brand {
                                         dark: SpaceColor.tone(hue: h, lightness: 0.95, chroma: 0.018))
         }
 
+        /// A see-through frame's `color` over what its glass shows, light and dark alike.
+        private static func laid(_ color: NSColor, onGlass glass: NSColor) -> NSColor {
+            NSColor(name: nil) { laid(color.resolved(in: $0), over: glass.resolved(in: $0)) }
+        }
+
         static let navy = Theme(hue: nil)
 
         static func of(_ space: SpaceInfo?) -> Theme {
             let grounds = space.map { $0.isSeeThrough ? [] : [$0.background] + ($0.background2.map { [$0] } ?? []) } ?? []
             let frameTint = space?.background
+            let glassSpace = space.flatMap { $0.isSeeThrough ? $0 : nil }
             // Drawn mostly toward the wheel's middle, a space reads as gray: its hue would be a color it doesn't show.
             guard let space, !space.isNeutral, space.tintAmount >= 0.3 else {
                 var theme = Theme.navy
                 theme.frameGrounds = grounds
+                theme.glassSpace = glassSpace
                 theme.frameTint = frameTint
                 return theme
             }
             var theme = Theme.navy
-            theme.frameGrounds = grounds
             if let hue = space.hue { theme = Theme(hue: hue) } else if !(space.color.isNeutral || space.color == .sky) { theme = Theme(hue: space.color.hue) }
             theme.frameTint = frameTint
+            theme.frameGrounds = grounds
+            theme.glassSpace = glassSpace
             theme.surfaceHue = space.baseHue
             theme.inkGrounds = grounds
             return theme
@@ -288,8 +323,15 @@ enum Brand {
                 ancestor = shown.superview
             }
             if let owner = window.windowController as? SpaceTinted { return of(owner.tintSpace) }
-            guard let controller = WindowManager.shared.controller(for: window) else { return brand }
-            return of(controller.tabManager.currentSpace)
+            guard let controller = WindowManager.shared.controller(for: window) ?? window.windowController as? BrowserWindowController else { return brand }
+            var theme = of(controller.tabManager.currentSpace)
+            // A private window's frame is the dark gray one whatever its space's color (`SpaceFrameView.frameColors`).
+            if controller.tabManager.isPrivate {
+                theme.frameGrounds = [SpaceColor.graphite.background]
+                theme.glassSpace = nil
+                if !theme.inkGrounds.isEmpty { theme.inkGrounds = theme.frameGrounds }
+            }
+            return theme
         }
 
         /// The space in front: the key browser window's, or the first one's.

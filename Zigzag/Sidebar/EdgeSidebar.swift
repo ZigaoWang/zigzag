@@ -173,16 +173,50 @@ enum EdgeSidebarLayout {
         front != .zigzag && !buttonsPressed
     }
 
+    /// The smallest visible strip of a window, in either direction, that puts it on a display. A window spanning
+    /// displays counts on both; the one-point overlap a tiling manager leaves behind does not.
+    static let minimumVisibleExtent: CGFloat = 44
+
+    /// Whether enough of a window is on a display to count it there.
+    static func isOnDisplay(windowFrame: NSRect, display: NSRect) -> Bool {
+        let visible = windowFrame.intersection(display)
+        return !visible.isNull && visible.width >= minimumVisibleExtent && visible.height >= minimumVisibleExtent
+    }
+
+    /// Whether a browser window is visibly on the active macOS Space and has enough of itself on the display.
+    static func isOnActiveScreen(windowIsVisible: Bool, windowIsOnActiveSpace: Bool, windowFrame: NSRect,
+                                 screen: NSRect) -> Bool {
+        windowIsVisible && windowIsOnActiveSpace && isOnDisplay(windowFrame: windowFrame, display: screen)
+    }
+
+    /// The display whose edge the panel belongs to, captured when it opens. Keeping its geometry avoids looking a
+    /// display up again by a frame that can change underneath the panel.
+    struct Display: Equatable {
+        let frame: NSRect
+        let visibleFrame: NSRect
+
+        init(_ screen: NSScreen) {
+            frame = screen.frame
+            visibleFrame = screen.visibleFrame
+        }
+
+        init(frame: NSRect, visibleFrame: NSRect) {
+            self.frame = frame
+            self.visibleFrame = visibleFrame
+        }
+    }
+
     /// How long an activation change settles before it may put the panel away.
     static let focusGrace: TimeInterval = 0.12
 }
 
-/// The sidebar at the screen's edge (#363): the last browser window's sidebar, over other apps.
+/// The sidebar at the screen's edge (#363): a browser window's sidebar, over other apps.
 @MainActor
 final class EdgeSidebar {
     static let shared = EdgeSidebar()
 
     static let defaultsKey = "EdgeSidebar"
+    static let onlyOnItsSpaceKey = "EdgeSidebarOnlyOnItsSpace"
 
     #if DEBUG
     /// The debug bridge keeps the panel out with the pointer elsewhere.
@@ -235,8 +269,11 @@ final class EdgeSidebar {
 
     /// Off until turned on in Settings › Appearance.
     static var isOn: Bool { UserDefaults.standard.bool(forKey: defaultsKey) }
+    /// Off until turned on in Settings › Appearance: the edge sidebar stays available on every Space.
+    static var isOnlyOnItsSpace: Bool { UserDefaults.standard.bool(forKey: onlyOnItsSpaceKey) }
 
-    /// The last non-private browser window that was in front: its sidebar is the one that comes out.
+    /// The last non-private browser window that was in front. When the sidebar is available on every Space and there
+    /// is no browser window on this one, its sidebar is the one that comes out.
     private weak var target: BrowserWindowController?
     private var panel: EdgeSidebarPanel?
     private var host: EdgeSidebarHost?
@@ -255,6 +292,8 @@ final class EdgeSidebar {
     private var shownOnRight = false
     /// The visible frame the panel is on, and the panel's frame without a menu's room.
     private var shownVisible: NSRect = .zero
+    /// The display the panel opened on, to keep a Space-only panel beside its browser window.
+    private var shownDisplay: EdgeSidebarLayout.Display?
     private var cardPanelFrame: NSRect = .zero
     private var monitor: Any?
     private var observers: [NSObjectProtocol] = []
@@ -317,6 +356,13 @@ final class EdgeSidebar {
     func setOn(_ on: Bool) {
         UserDefaults.standard.set(on, forKey: Self.defaultsKey)
         on ? start() : stop()
+    }
+
+    /// Keeps the edge sidebar on its browser window's Space and display, or leaves it available on every Space.
+    func setOnlyOnItsSpace(_ on: Bool) {
+        UserDefaults.standard.set(on, forKey: Self.onlyOnItsSpaceKey)
+        cancelDwell()
+        closeIfOutsideScope()
     }
 
     /// At launch: listens only if the switch is on.
@@ -398,6 +444,30 @@ final class EdgeSidebar {
         !controller.tabManager.isPrivate && WindowManager.shared.controllers.contains { $0 === controller }
     }
 
+    /// Whether this browser window is visibly on the active Space and display.
+    static func isOnActiveScreen(_ controller: BrowserWindowController, display: EdgeSidebarLayout.Display) -> Bool {
+        guard let window = controller.window else { return false }
+        return EdgeSidebarLayout.isOnActiveScreen(windowIsVisible: window.isVisible, windowIsOnActiveSpace: window.isOnActiveSpace,
+                                                  windowFrame: window.frame, screen: display.frame)
+    }
+
+    /// Of the eligible browser windows, the most recently focused one on this Space and display. With the Space-only
+    /// switch off and no browser window here, keep the old behavior and fall back to the last focused window anywhere.
+    static func chooseTarget(from windows: [BrowserWindowController], on display: EdgeSidebarLayout.Display,
+                             onlyOnItsSpace: Bool,
+                             mostRecent: ([BrowserWindowController]) -> BrowserWindowController?) -> BrowserWindowController? {
+        let here = windows.filter { isOnActiveScreen($0, display: display) }
+        if let window = mostRecent(here) { return window }
+        return onlyOnItsSpace ? nil : mostRecent(windows)
+    }
+
+    private func targetForEdge(on screen: NSScreen) -> BrowserWindowController? {
+        let eligible = WindowManager.shared.controllers.filter(Self.comesOut)
+        return Self.chooseTarget(from: eligible, on: .init(screen), onlyOnItsSpace: Self.isOnlyOnItsSpace) {
+            WindowManager.shared.mostRecentlyFocused($0)
+        }
+    }
+
     /// Another Space or a display change puts the panel away; a held one stays.
     private func systemPutsAway() {
         #if DEBUG
@@ -477,8 +547,9 @@ final class EdgeSidebar {
 
     private func moved() {
         guard !isShowing, front != .zigzag else { return cancelDwell() }
-        if target == nil, let key = WindowManager.shared.keyController, Self.comesOut(for: key) { target = key }
-        guard let target, atEdge(target: target) else { return cancelDwell() }
+        // The edge first: choosing a window only matters with the pointer against it.
+        guard let screen = screenAtPointer(), atEdge(onRight: BrowserRootView.sidebarOnRight, screen: screen),
+              targetForEdge(on: screen) != nil else { return cancelDwell() }
         guard dwellTimer == nil else { return }
         let timer = Timer(timeInterval: EdgeSidebarLayout.dwell, repeats: false) { [weak self] _ in
             MainActor.assumeIsolated { self?.dwelled() }
@@ -487,12 +558,15 @@ final class EdgeSidebar {
         dwellTimer = timer
     }
 
+    /// The display the pointer is on, the one whose edge can open the sidebar.
+    private func screenAtPointer() -> NSScreen? {
+        NSScreen.screens.first { NSMouseInRect(pointer, $0.frame, false) }
+    }
+
     /// The pointer against the edge now, on a side no part of macOS uses.
-    private func atEdge(target: BrowserWindowController) -> Bool {
+    private func atEdge(onRight: Bool, screen: NSScreen) -> Bool {
         let point = pointer
-        let onRight = target.edgeSidebarOnRight
-        guard let screen = NSScreen.screens.first(where: { NSMouseInRect(point, $0.frame, false) }),
-              EdgeSidebarLayout.opens(at: point, screen: screen.frame, visible: screen.visibleFrame, onRight: onRight,
+        guard EdgeSidebarLayout.opens(at: point, screen: screen.frame, visible: screen.visibleFrame, onRight: onRight,
                                       screens: NSScreen.screens.map(\.frame)) else { return false }
         // Read only at the edge: the Dock's side and Stage Manager change rarely.
         let dock = CFPreferencesCopyAppValue("orientation" as CFString, "com.apple.dock" as CFString) as? String ?? "bottom"
@@ -507,15 +581,29 @@ final class EdgeSidebar {
 
     private func dwelled() {
         dwellTimer = nil
-        guard !isShowing, let target, atEdge(target: target),
-              EdgeSidebarLayout.canShow(front: front, buttonsPressed: NSEvent.pressedMouseButtons != 0),
-              let screen = NSScreen.screens.first(where: { NSMouseInRect(pointer, $0.frame, false) })
+        guard !isShowing, let screen = screenAtPointer(), let target = targetForEdge(on: screen),
+              atEdge(onRight: target.edgeSidebarOnRight, screen: screen),
+              EdgeSidebarLayout.canShow(front: front, buttonsPressed: NSEvent.pressedMouseButtons != 0)
         else { return }
-        show(on: screen.visibleFrame, for: target)
+        show(on: .init(screen), for: target)
+    }
+
+    /// A Space-only panel cannot outlive its browser window's place on this display.
+    private func closeIfOutsideScope() {
+        guard isShowing, Self.isOnlyOnItsSpace else { return }
+        #if DEBUG
+        if Self.debugHoldsOpen { return }
+        #endif
+        guard let shownDisplay, let target, Self.isOnActiveScreen(target, display: shownDisplay) else {
+            hide(animated: false)
+            return
+        }
     }
 
     private func follow() {
         guard isShowing, let panel else { return }
+        closeIfOutsideScope()
+        guard isShowing else { return }
         let now = ProcessInfo.processInfo.systemUptime
         // A pressed button, a menu from the panel or a sheet keeps it out.
         var held = NSEvent.pressedMouseButtons != 0 || MenuPanel.current != nil
@@ -969,7 +1057,9 @@ final class EdgeSidebar {
 
     // MARK: The panel
 
-    func show(on visible: NSRect, for target: BrowserWindowController) {
+    func show(on display: EdgeSidebarLayout.Display, for target: BrowserWindowController) {
+        let visible = display.visibleFrame
+        if self.target !== target { self.target?.discardEdgeSidebar() }
         self.target = target
         let container = target.prepareEdgeSidebar()
         let onRight = target.edgeSidebarOnRight
@@ -986,6 +1076,7 @@ final class EdgeSidebar {
         generation += 1
         cardPanelFrame = EdgeSidebarLayout.frame(in: visible, width: host.cardWidth + host.inset, onRight: onRight)
         shownVisible = visible
+        shownDisplay = display
         panel.setFrame(cardPanelFrame, display: true)
         host.placeCard()
         if !isShowing {
@@ -1025,6 +1116,7 @@ final class EdgeSidebar {
         closePreview(animated: false, panelStays: false)
         guard isShowing, let panel else { return }
         isShowing = false
+        shownDisplay = nil
         // The bar is the panel's while it's out: it goes with it, never left open behind (#560).
         newTabBar?.dismiss(restoringFocus: false)
         barRoom = false

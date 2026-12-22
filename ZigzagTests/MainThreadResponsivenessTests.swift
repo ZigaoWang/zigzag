@@ -725,25 +725,14 @@ struct TabSwitchStallTests {
             own.append(cost.all - cost.move)
             let holder = try #require(tab.pageHolder), webView = try #require(tab.webView)
             #expect(controller.root.card.webView === webView)
-            #expect(PageHolder.debugLastDecline == reason, "\(reason.rawValue): declined as \(PageHolder.debugLastDecline?.rawValue ?? "nothing")")
-            if let declined = PageHolder.debugLastDecline { seen.append(declined) }
-            #expect(cost.move <= Self.pictureMoveBudget, "\(reason.rawValue): WebKit held the page's move \(Int(cost.move)) ms")
-            // No picture: the page's own color, exactly over the page, and a click there goes to the page.
-            #expect(holder.picture == nil, "\(reason.rawValue): a picture that doesn't fit stood in")
-            #expect(holder.covering == .plain, "\(reason.rawValue): nothing covered the page")
-            #expect(holder.coverView?.frame == webView.frame)
-            // A page with nothing of its own yet gets what WebKit paints under a page.
-            let wanted = reason == .neverDrawn ? Self.hex(webView.underPageBackgroundColor) : color
-            #expect(Self.hex(holder.debugCoverColor.flatMap { NSColor(cgColor: $0) }) == wanted, "\(reason.rawValue): the cover's color")
-            let hit = holder.hitTest(NSPoint(x: holder.frame.midX, y: holder.frame.midY))
-            #expect(hit === webView || hit?.isDescendant(of: webView) == true)
-            try await coverGoes(from: tab, reason.rawValue)
-            if reason == .otherSize { window.setFrame(frame, display: true) }
-            if reason == .otherAppearance { webView.appearance = nil }
             if reason == .neverDrawn {
+                // Nothing of it here yet: nothing covers it, the space's surface is in its place (#1029).
+                #expect(holder.covering == .surface && holder.coverView == nil, "never drawn: covered as \(holder.covering.map { "\($0)" } ?? "nothing")")
+                #expect(!tab.pageShows && webView.alphaValue == 0 && tab.showsSpaceSurface && controller.root.card.showsFrame)
+                #expect(cost.move <= Self.pictureMoveBudget, "never drawn: WebKit held the page's move \(Int(cost.move)) ms")
                 manager.select(other)
                 manager.close(tab)
-                // Opened and loaded behind the others: its color stands in too.
+                // Opened and loaded behind the others: its color stands in.
                 let loaded = manager.newTab(url: address.appendingPathComponent("f0d0ff/busy"), select: false)
                 loaded.ensureWebView()
                 try await waitUntilLoaded(loaded)
@@ -756,10 +745,25 @@ struct TabSwitchStallTests {
                 try await coverGoes(from: loaded, "loaded out of sight")
                 manager.select(other)
                 manager.close(loaded)
+                try await Task.sleep(for: .milliseconds(300))
+                continue
             }
+            #expect(PageHolder.debugLastDecline == reason, "\(reason.rawValue): declined as \(PageHolder.debugLastDecline?.rawValue ?? "nothing")")
+            if let declined = PageHolder.debugLastDecline { seen.append(declined) }
+            #expect(cost.move <= Self.pictureMoveBudget, "\(reason.rawValue): WebKit held the page's move \(Int(cost.move)) ms")
+            // No picture: the page's own color, exactly over the page, and a click there goes to the page.
+            #expect(holder.picture == nil, "\(reason.rawValue): a picture that doesn't fit stood in")
+            #expect(holder.covering == .plain, "\(reason.rawValue): nothing covered the page")
+            #expect(holder.coverView?.frame == webView.frame)
+            #expect(Self.hex(holder.debugCoverColor.flatMap { NSColor(cgColor: $0) }) == color, "\(reason.rawValue): the cover's color")
+            let hit = holder.hitTest(NSPoint(x: holder.frame.midX, y: holder.frame.midY))
+            #expect(hit === webView || hit?.isDescendant(of: webView) == true)
+            try await coverGoes(from: tab, reason.rawValue)
+            if reason == .otherSize { window.setFrame(frame, display: true) }
+            if reason == .otherAppearance { webView.appearance = nil }
             try await Task.sleep(for: .milliseconds(300))
         }
-        for reason in reasons { #expect(PageHolder.debugDeclines[reason, default: 0] > counted[reason, default: 0], "\(reason.rawValue) was counted") }
+        for reason in reasons where reason != .neverDrawn { #expect(PageHolder.debugDeclines[reason, default: 0] > counted[reason, default: 0], "\(reason.rawValue) was counted") }
         let median = PerformanceBudgetTests.median(own)
         print(String(format: "PERF BUDGET tab switch under the page's color: own work median %.1f ms; runs %@; reasons %@", median,
                      own.map { String(format: "%.0f", $0) }.joined(separator: " "), seen.map(\.rawValue).joined(separator: " ")))
@@ -1048,7 +1052,8 @@ struct TabSwitchStallTests {
     }
 
     /// Every screen frame of the page's place from `go` (a switch to `tab`) for `seconds`; the first is the switch's own.
-    private func frames(to tab: Tab, leaving left: [Tab], _ controller: BrowserWindowController, seconds: Double = 0.6, _ go: () -> Void) async throws -> [SwitchFrame] {
+    private func frames(to tab: Tab, leaving left: [Tab], _ controller: BrowserWindowController, seconds: Double = 0.6, _ go: () -> Void,
+                        watching: @escaping () -> Void = {}) async throws -> [SwitchFrame] {
         let window = try #require(controller.window), content = try #require(window.contentView)
         var frames: [SwitchFrame] = []
         var start: CFTimeInterval = 0
@@ -1062,6 +1067,7 @@ struct TabSwitchStallTests {
             } ?? true
             frames.append(SwitchFrame(ms: (CACurrentMediaTime() - start) * 1000, cover: holder.covering, color: Self.srgb(holder.debugCoverColor),
                                       fits: fits, showsChosen: chosen, drawn: tab.hasDrawnPage))
+            watching()
         }
         let watch = FrameWatch()
         watch.look = look
@@ -1198,37 +1204,28 @@ struct TabSwitchStallTests {
         manager.select(b)
         try await Task.sleep(for: .milliseconds(500))
 
-        // (e) Opened behind the others and gone to before anything of it has arrived: from this site, whose dark is
-        // remembered, and from one never seen, whose color isn't known.
+        // (e) Opened behind the others and gone to before anything of it has arrived: nothing covers it, the page is
+        // unseen and the space's surface is in its place until it has drawn (#1029).
         let fresh = try #require(URL(string: "http://localhost:\(address.port ?? 0)/"))
         for (site, what) in [(address, "e nothing arrived, site seen"), (fresh, "e nothing arrived, site never seen")] {
             let late = manager.newTab(url: site.appendingPathComponent(colors[3] + "/late"), select: false)
             late.ensureWebView()
             try await Task.sleep(for: .milliseconds(100))
-            let blank = Self.srgb(late.webView?.underPageBackgroundColor.cgColor), unknown = late.pageColorIsUnknown
-            let frames = try await frames(to: late, leaving: [a, b], controller, seconds: 1.6) { manager.select(late) }
-            #expect(PageHolder.debugLastDecline == .neverDrawn)
+            var hidden = 0, onFrame = 0
+            let frames = try await frames(to: late, leaving: [a, b], controller, seconds: 1.6) {
+                manager.select(late)
+            } watching: {
+                guard !late.pageShows else { return }
+                if late.webView?.alphaValue == 0 { hidden += 1 }
+                if root.card.showsFrame { onFrame += 1 }
+            }
+            #expect(frames.first?.cover == .surface, "\(label), \(what): the first frame was \(frames.first?.cover.map { "\($0)" } ?? "the page")")
+            #expect(frames.allSatisfy { $0.cover != .plain && $0.cover != .picture }, "\(label), \(what): something covered a page not shown yet")
+            let unshown = frames.filter { !$0.drawn }.count
+            #expect(unshown > 0 && hidden >= unshown && onFrame >= unshown, "\(label), \(what): \(unshown) frames before it drew, \(hidden) unseen, \(onFrame) on the frame")
             try await waitUntilLoaded(late)
             try await Task.sleep(for: .milliseconds(300))
-            let seen = read(frames, page: try await drawnColors(of: late), "\(label), \(what) (color \(unknown ? "not known" : "known"), under the page \(Self.hexOf(blank)))")
-            lines.append(seen.line)
-            check(frames, what)
-            let covers = frames.compactMap(\.color)
-            #expect(frames.first?.cover == .plain && seen.picture == 0, "\(label), \(what): the first frame had no plain cover")
-            #expect(Set(covers.map(Self.hexOf)).count == 1, "\(label), \(what): the cover changed color")
-            let cover = covers.first ?? []
-            // Never light in a dark window, and never WebKit's white over a site known to be dark.
-            if darkWindow || (darkPages && !unknown) {
-                #expect((cover.max() ?? 1) <= Self.darkCoverLimit, "\(label), \(what): a light cover, \(Self.hexOf(cover))")
-            }
-            if unknown, darkWindow {
-                let ground = Self.srgb(NSColor(srgbRed: 0x1E / 255, green: 0x1E / 255, blue: 0x20 / 255, alpha: 1).cgColor) ?? []
-                #expect(Self.apart(cover, ground) < 0.01, "\(label), \(what): not the dark card's ground, \(Self.hexOf(cover))")
-                // It stays until the page has drawn: WebKit's white never shows under it.
-                #expect(frames.first { $0.cover == nil }?.drawn == true, "\(label), \(what): the cover went before the page had drawn")
-            } else {
-                #expect(Self.apart(cover, blank ?? []) < 0.01, "\(label), \(what): not what is under the page, \(Self.hexOf(cover))")
-            }
+            #expect(late.pageShows && late.webView?.alphaValue == 1 && !root.card.showsFrame, "\(label), \(what): the page didn't take over")
             manager.select(b)
             manager.close(late)
             try await Task.sleep(for: .milliseconds(400))
@@ -1308,8 +1305,16 @@ nonisolated final class ColorPageServer: @unchecked Sendable {
                 let path = request.split(separator: " ").dropFirst().first.map(String.init) ?? "/"
                 let color = String(path.dropFirst().prefix(6))
                 let html = Self.html(color: color.count == 6 ? color : "ffffff", busy: path.hasSuffix("/busy"))
-                let reply = "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: \(html.utf8.count)\r\nConnection: close\r\n\r\n\(html)"
-                queue.asyncAfter(deadline: .now() + (path.hasSuffix("/slow") ? 3 : path.hasSuffix("/late") ? 0.3 : 0)) {
+                // A page that says a few words and never ends.
+                if path.hasSuffix("/open") {
+                    let words = "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\n\r\n<!doctype html><title>Open</title><body style='background:#\(color)'><p>Working, please wait</p>"
+                    connection.send(content: Data(words.utf8), completion: .contentProcessed { _ in })
+                    return
+                }
+                // `/held` is slow each time: never kept in the cache.
+                let kept = path.hasSuffix("/held") ? "Cache-Control: no-store\r\n" : ""
+                let reply = "HTTP/1.1 200 OK\r\n\(kept)Content-Type: text/html; charset=utf-8\r\nContent-Length: \(html.utf8.count)\r\nConnection: close\r\n\r\n\(html)"
+                queue.asyncAfter(deadline: .now() + (path.hasSuffix("/slow") || path.hasSuffix("/held") ? 3 : path.hasSuffix("/late") ? 0.3 : path.hasSuffix("/never") ? 600 : 0)) {
                     connection.send(content: Data(reply.utf8), completion: .contentProcessed { _ in connection.cancel() })
                 }
             }

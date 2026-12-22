@@ -350,10 +350,21 @@ enum PageStyle {
 
     private static func px(_ value: CGFloat) -> String { "\(Int(value))px" }
 
+    /// The colors' tokens for one appearance, as `variables` writes them: for a page that takes another's.
+    static func colors(theme: Brand.Theme, _ name: NSAppearance.Name) -> String {
+        tokenColors(theme: theme).map { "--\($0.0): \(color($0.1, name));" }.joined(separator: " ")
+    }
+
     /// The tokens alone, for a page with its own look that borrows a control or two.
     static func variables(theme: Brand.Theme) -> String {
+        func block(_ name: NSAppearance.Name) -> String { colors(theme: theme, name) }
+        let page = Tokens.Page.self, radius = Tokens.Radius.self, size = Tokens.TypeSize.self
+        return variables(metrics: page, radius: radius, size: size, block: block)
+    }
+
+    private static func tokenColors(theme: Brand.Theme) -> [(String, NSColor)] {
         typealias C = Tokens.Color
-        let colors: [(String, NSColor)] = [
+        return [
             ("accent", theme.accent), ("on-accent", theme.onAccent), ("mark", theme.mark),
             ("bg", C.surface), ("text", C.textPrimary), ("muted", C.textSecondary), ("faint", C.textTertiary), ("icon", C.icon),
             ("hover", C.hoverFill), ("pressed", C.pressedFill), ("highlight", C.highlight), ("field", C.fieldFill), ("line", C.separator),
@@ -363,8 +374,10 @@ enum PageStyle {
             ("control-shadow", C.controlShadow), ("primary", C.primaryFill), ("primary-hover", C.primaryHover), ("primary-pressed", C.primaryPressed),
             ("on-primary", C.onPrimary),
         ]
-        func block(_ name: NSAppearance.Name) -> String { colors.map { "--\($0.0): \(color($0.1, name));" }.joined(separator: " ") }
-        let page = Tokens.Page.self, radius = Tokens.Radius.self, size = Tokens.TypeSize.self
+    }
+
+    private static func variables(metrics page: Tokens.Page.Type, radius: Tokens.Radius.Type, size: Tokens.TypeSize.Type,
+                                  block: (NSAppearance.Name) -> String) -> String {
         let metrics = ([
             "--gutter: \(px(page.gutter))", "--header-top: \(px(page.headerTop))", "--header-bottom: \(px(page.headerBottom))",
             "--control-height: \(px(page.controlHeight))", "--max: \(px(page.maxWidth))", "--row: \(px(page.rowHeight))",

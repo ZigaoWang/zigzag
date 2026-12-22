@@ -247,8 +247,15 @@ final class WindowManager {
 
     /// The browser window's controller, for a window that's one.
     func controller(for window: NSWindow?) -> BrowserWindowController? {
-        controllers.first { $0.window === window }
+        #if DEBUG
+        if let debugController, debugController.window === window { return debugController }
+        #endif
+        return controllers.first { $0.window === window }
     }
+    #if DEBUG
+    /// A window a test made on its own, so its views wear its space's colors.
+    weak var debugController: BrowserWindowController?
+    #endif
 
     /// A tab's window: its creator, or with shared tabs (#162) the one showing it or that last did, else the first
     /// listing it. Extensions, scripts and prompts use this.

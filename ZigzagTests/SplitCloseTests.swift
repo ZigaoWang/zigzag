@@ -171,7 +171,7 @@ import Testing
         try inWindow(["A", "C", "B"]) { controller, tabs in
             let manager = controller.tabManager
             manager.makeSplit(tabs[0], with: tabs[2])
-            let menu = SidebarMenus.tabMenu(for: tabs[2], controller: controller)
+            let menu = SidebarMenus.itemMenu(for: .tab((tabs[2]).id), controller: controller)
             let titles = menu.items.map(\.title)
             let close = try #require(titles.firstIndex(of: "Close Tab"))
             #expect(titles[close + 1] == "Close Split View")
@@ -236,7 +236,7 @@ import Testing
         try inWindow(["A", "B", "C"]) { controller, tabs in
             let manager = controller.tabManager
             manager.select(tabs[1])
-            let menu = SidebarMenus.tabMenu(for: tabs[2], controller: controller)
+            let menu = SidebarMenus.itemMenu(for: .tab((tabs[2]).id), controller: controller)
             let open = try #require(item("Open in Split View", in: menu))
             NSApp.sendAction(try #require(open.action), to: open.target, from: open)
             let pair = try #require(manager.split(for: tabs[1]))
@@ -327,7 +327,7 @@ import Testing
         }
     }
 
-    /// Offered where Open in Split View would put a page beside this one: not on a new tab's empty page or a favorite.
+    /// Offered wherever a page can come beside this one, a favorite too: not on a new tab's empty page.
     @Test func newSplitViewIsOfferedWhereOpenInSplitViewIs() throws {
         try inWindow(["A"]) { controller, tabs in
             let item = NSMenuItem(title: "", action: #selector(BrowserWindowController.newSplitView(_:)), keyEquivalent: "")
@@ -337,9 +337,9 @@ import Testing
             controller.newSplitView(nil)
             #expect(!controller.commandBar.isVisible)
             controller.tabManager.select(tabs[0])
-            controller.favoriteWithUndo(tabs[0])
+            controller.move(.tab(tabs[0].id), to: .favorites)
             #expect(tabs[0].isFavorite)
-            #expect(!controller.validateMenuItem(item))
+            #expect(controller.validateMenuItem(item))
             _ = blank
         }
     }
@@ -349,15 +349,15 @@ import Testing
     @Test func aRowDroppedOnAnotherRowsMiddleOpensBesideIt() throws {
         try inWindow(["A", "B", "C"]) { controller, tabs in
             let manager = controller.tabManager
-            controller.listSplit(tabs[0], with: tabs[1], otherOnRight: true)
+            controller.dropOnMiddle(.tab(tabs[1].id), onto: .tab(tabs[0].id), onRight: true)
             #expect(manager.split(for: tabs[0])?.ids == [tabs[0].id, tabs[1].id])
             manager.unsplit(tabs[0])
-            controller.listSplit(tabs[0], with: tabs[2], otherOnRight: false)
+            controller.dropOnMiddle(.tab(tabs[2].id), onto: .tab(tabs[0].id), onRight: false)
             #expect(manager.split(for: tabs[0])?.ids == [tabs[2].id, tabs[0].id])
             manager.unsplit(tabs[0])
             let space = tabs[0].spaceID
             let pin = try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/split/pin")!, title: "Pin", to: space))
-            controller.listPinSplit(tabs[1], onto: pin.id, tabOnRight: true)
+            controller.dropOnMiddle(.tab(tabs[1].id), onto: .pinned(pin.id), onRight: true)
             let pinned = try #require(Library.shared.pinnedSplit(containing: pin.id))
             #expect(pinned.ids.count == 2 && pinned.ids.first == pin.id)
             let page = try #require(manager.bookmarkTab(for: pin.id))
@@ -528,7 +528,8 @@ import Testing
         }
     }
 
-    /// Tabs in another split, pinned pages and tabs with no page yet are passed over; a pinned page beside it stays.
+    /// A tab's pane steps through the tabs: those in another split, pinned pages and tabs with no page yet are passed
+    /// over; a pinned page beside it stays, and its own pane steps through pinned pages, of which there's no other.
     @Test func onlyPlainTabsComeIn() throws {
         try inWindow(["A", "Y", "Z", "B"]) { controller, tabs in
             let manager = controller.tabManager
@@ -540,12 +541,11 @@ import Testing
             let blank = Tab(url: nil, title: "New", spaceID: space)
             manager.adopt([blank], in: space)
             manager.select(tabs[0])
-            #expect(manager.paneStep(from: tabs[0], by: 1) === tabs[3])
+            #expect(manager.paneStep(from: tabs[0], by: 1) == .tab(tabs[3].id))
             controller.stepPane(by: 1)
             #expect(manager.split(for: pinned)?.ids.contains(tabs[3].id) == true)
             #expect(manager.split(for: tabs[1])?.ids == [tabs[1].id, tabs[2].id])
-            #expect(manager.paneStep(from: tabs[3], by: 1) === tabs[0])
-            // The pinned page's own pane has no tabs to step through.
+            #expect(manager.paneStep(from: tabs[3], by: 1) == .tab(tabs[0].id))
             #expect(manager.paneStep(from: pinned, by: 1) == nil)
         }
     }

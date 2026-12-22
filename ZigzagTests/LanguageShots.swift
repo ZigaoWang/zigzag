@@ -509,7 +509,7 @@ struct LanguageShots {
         defer { controller.window?.close() }
         if let tab = manager.selectedTab {
             lines.append("# sidebar tab menu")
-            dump(SidebarMenus.tabMenu(for: tab, controller: controller), depth: 1, into: &lines)
+            dump(SidebarMenus.itemMenu(for: .tab((tab).id), controller: controller), depth: 1, into: &lines)
         }
         lines.append("# sidebar space menu")
         dump(SidebarMenus.spaceMenu(for: manager.currentSpaceID, controller: controller), depth: 1, into: &lines)

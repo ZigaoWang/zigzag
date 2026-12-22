@@ -2053,7 +2053,6 @@ final class SpaceEditorPanel: FloatingPanelView, NSTextFieldDelegate {
             editor.selectedRange = placeholder ? NSRange(location: 0, length: nameField.stringValue.utf16.count)
                                                : NSRange(location: nameField.stringValue.utf16.count, length: 0)
         }
-        controller.root.holdReveal = true
         startMonitoring()
     }
 
@@ -2310,7 +2309,6 @@ final class SpaceEditorPanel: FloatingPanelView, NSTextFieldDelegate {
                 window?.makeFirstResponder(nil)
                 dismiss()
             } else {
-                controller.root.holdReveal = false
                 dismiss()
                 if let webView = controller.selectedWebView { controller.window?.makeFirstResponder(webView) }
             }
@@ -2361,6 +2359,12 @@ final class SpaceEditorPanel: FloatingPanelView, NSTextFieldDelegate {
     }
 
     static weak var current: SpaceEditorPanel?
+
+    /// It's open over `window` itself, whose sidebar stays out with it.
+    static func isOpen(in window: NSWindow?) -> Bool {
+        guard let current, let window else { return false }
+        return !current.hostedInPanel && current.controller?.window === window
+    }
 
     static func toggle(spaceID: UUID, anchor: NSView? = nil, in controller: BrowserWindowController) {
         if let current {

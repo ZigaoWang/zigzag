@@ -121,12 +121,18 @@ struct PageSizeTests {
         tab.close()
     }
 
-    @Test func aSizedPageStandsOnPlainGround() {
+    @Test func aSizedPageStandsOnPlainGround() async throws {
         let card = PageCardView(frame: NSRect(x: 0, y: 0, width: 1000, height: 700))
         let tab = Tab(url: nil, spaceID: UUID())
         let webView = tab.ensureWebView()
         webView.underPageBackgroundColor = .systemTeal
         card.show(webView)
+        // Not shown yet, the space's surface is in its place (#1029).
+        #expect(!tab.pageShows && card.showsSurface && card.pageColor == nil)
+        webView.load(URLRequest(url: URL(string: "about:blank")!))
+        let start = Date()
+        while !tab.pageShows, Date().timeIntervalSince(start) < 5 { try await Task.sleep(for: .milliseconds(20)) }
+        webView.underPageBackgroundColor = .systemTeal
         // The card takes the page's color, and gives it up for a page at a size of its own.
         #expect(card.pageColor != nil)
         card.pageSize = CGSize(width: 393, height: 600)

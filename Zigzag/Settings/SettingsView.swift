@@ -1925,6 +1925,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private lazy var pageZoom = DropdownButton()
     private lazy var sidebarSize = DropdownButton()
     private lazy var edgeSidebarToggle = Toggle()
+    private lazy var edgeSidebarOnlyOnItsSpaceToggle = Toggle()
+    private var edgeSidebarOnlyOnItsSpaceRow: FormRow?
     /// The size of your own beside Sidebar size, there while Custom is chosen (#361).
     private lazy var sidebarSizeStepper = ZoomStepper()
     private var sidebarSizeRow: FormRow?
@@ -1974,6 +1976,12 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private lazy var borderlessToggle = Toggle()
     private lazy var addressPlaceMenu = DropdownButton()
     private lazy var sidebarSide = DropdownButton()
+    /// When the sidebar is closed (#1028): Hide it or Fold it to icons, in this order.
+    private lazy var sidebarClosed = DropdownButton()
+    static let closedForms: [BrowserRootView.SidebarForm] = [.hidden, .folded]
+    #if DEBUG
+    var debugSidebarClosed: DropdownButton { sidebarClosed }
+    #endif
     /// Sidebar position's choices, leading then trailing (#360), as the shared model's edges (#707).
     static let sidebarEdges: [SidebarEdge] = SidebarEdge.allCases
     /// The same choices as whether the sidebar is on the right, for callers that speak the old bool.
@@ -1983,6 +1991,9 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private lazy var shortFloatingToggle = Toggle()
     private lazy var bookmarksBarToggle = Toggle()
     #if DEBUG
+    var debugEdgeSidebarToggle: Toggle { edgeSidebarToggle }
+    var debugEdgeSidebarOnlyOnItsSpaceToggle: Toggle { edgeSidebarOnlyOnItsSpaceToggle }
+    var debugEdgeSidebarOnlyOnItsSpaceRow: FormRow? { edgeSidebarOnlyOnItsSpaceRow }
     var debugBookmarksBarSwitch: Toggle { bookmarksBarToggle }
     var debugMiniPlayerPlace: DropdownButton { miniPlayerPlace }
     var debugSleepAfter: DropdownButton { sleepAfter }
@@ -1997,6 +2008,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     #endif
     private lazy var pinnedTilesToggle = Toggle()
     private var sideToken: NSObjectProtocol?
+    private var closedToken: NSObjectProtocol?
     private var bookmarksBarToken: NSObjectProtocol?
     private var miniPlayerPlaceToken: NSObjectProtocol?
     private lazy var largeNamesToggle = Toggle()
@@ -2146,6 +2158,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
 
     isolated deinit {
         sideToken.map(NotificationCenter.default.removeObserver)
+        closedToken.map(NotificationCenter.default.removeObserver)
         bookmarksBarToken.map(NotificationCenter.default.removeObserver)
         miniPlayerPlaceToken.map(NotificationCenter.default.removeObserver)
     }
@@ -2401,6 +2414,24 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         // 侧边栏 is what people type, though Zigzag says 边栏 (docs/i18n/glossaries/zh-Hans.md): found by it, never shown.
         sideRow.keywords = String(localized: "sidebar right left side position move", comment: "Words that find the Sidebar position setting with Find a setting in Settings. Not shown.") + " 侧边栏"
         sidebarLookGroup.add(sideRow)
+        sidebarClosed.options = [
+            DropdownButton.Option(title: String(localized: "Hide it", comment: "A choice for “When the sidebar is closed” in Settings › Appearance: closing the sidebar hides it; the window's edge brings it out.")),
+            DropdownButton.Option(title: String(localized: "Fold it to icons", comment: "A choice for “When the sidebar is closed” in Settings › Appearance: closing the sidebar folds it to a column of icons.")),
+        ]
+        sidebarClosed.onSelect = { index in
+            guard Self.closedForms.indices.contains(index) else { return }
+            BrowserRootView.chooseClosedForm(Self.closedForms[index])
+        }
+        let closedRow = FormRow(title: String(localized: "When the sidebar is closed", comment: "A setting in Settings › Appearance: what the sidebar button and ⌃S close the sidebar to, Hide it or Fold it to icons."),
+                                control: sidebarClosed)
+        closedRow.keywords = String(localized: "sidebar closed fold folded icons hide hidden collapse toggle", comment: "Words that find the When the sidebar is closed setting with Find a setting in Settings. Not shown.") + " 侧边栏"
+        sidebarLookGroup.add(closedRow)
+        // A fold or hide from the View menu or a drag changes it too, with Settings open.
+        closedToken = NotificationCenter.default.addObserver(forName: BrowserRootView.closedFormChanged, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.sidebarClosed.selectedIndex = Self.closedForms.firstIndex(of: BrowserRootView.closedForm) ?? 0
+            }
+        }
         doubleClickTabToggle.onChange = { on in SidebarView.doubleClickOpensNewTab = on }
         let doubleClickRow = FormRow(title: String(localized: "Double-click the sidebar for a new tab", comment: "A setting in Settings › Appearance."),
                                      detail: String(localized: "A double-click on the empty space below your tabs opens a new tab. Turned off, it zooms the window, as a title bar does.", comment: "Explanation under “Double-click the sidebar for a new tab” in Settings › Appearance."),
@@ -2451,13 +2482,28 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         sizeRow.keywords = String(localized: "text size font bigger larger smaller scale zoom interface ui", comment: "Words that find the Sidebar size setting with Find a setting in Settings. Not shown.") + " 侧边栏"
         sidebarLookGroup.add(sizeRow)
         sidebarLookGroup.add(doubleClickRow)
-        edgeSidebarToggle.onChange = { on in EdgeSidebar.shared.setOn(on) }
+        edgeSidebarToggle.onChange = { [weak self] on in
+            EdgeSidebar.shared.setOn(on)
+            self?.refreshEdgeSidebarOnlyOnItsSpaceAvailability()
+        }
         let edgeRow = FormRow(title: String(localized: "Sidebar from the screen edge", comment: "A setting in Settings › Appearance: moving the pointer to the screen's edge shows the sidebar over other apps, as the Dock does."),
                               detail: String(localized: "Push the pointer against the edge of the screen on the sidebar’s side to bring the sidebar out over other apps, and click a tab to go to it. Not on a side the Dock or Stage Manager uses.",
                                              comment: "Explanation under “Sidebar from the screen edge” in Settings › Appearance."),
                               control: edgeSidebarToggle)
         edgeRow.keywords = String(localized: "edge dock hover reveal hidden sidebar over apps corner", comment: "Words that find the Sidebar from the screen edge setting with Find a setting in Settings. Not shown.")
         sidebarLookGroup.add(edgeRow)
+        edgeSidebarOnlyOnItsSpaceToggle.onChange = { on in EdgeSidebar.shared.setOnlyOnItsSpace(on) }
+        let onlyOnItsSpaceRow = FormRow(
+            title: String(localized: "Only on its window’s Space",
+                          comment: "A setting in Settings › Appearance, under Sidebar from the screen edge. On: the edge sidebar comes out only on the macOS Space (a desktop, not one of Zigzag's spaces) and display its browser window is on. Off by default."),
+            detail: String(localized: "Comes out only on the Space and display its browser window is on.",
+                           comment: "Explanation under “Only on its window’s Space” in Settings › Appearance. A macOS Space, a desktop, not one of Zigzag's spaces."),
+            control: edgeSidebarOnlyOnItsSpaceToggle)
+        onlyOnItsSpaceRow.keywords = String(localized: "desktop workspace display monitor mission control",
+                                             comment: "Words that find the Only on its window’s Space setting with Find a setting in Settings. Not shown.")
+        onlyOnItsSpaceRow.isAvailable = EdgeSidebar.isOn
+        edgeSidebarOnlyOnItsSpaceRow = onlyOnItsSpaceRow
+        sidebarLookGroup.add(onlyOnItsSpaceRow)
         shortFloatingToggle.onChange = { on in BrowserRootView.shortFloatingSidebar = on }
         sidebarLookGroup.add(FormRow(title: String(localized: "Shorter floating sidebar", comment: "A setting in Settings › Appearance: the sidebar that comes out over the page while hidden is shorter than the window."),
                                     detail: String(localized: "With the sidebar hidden, it comes out over the page at two thirds of the window’s height.", comment: "Explanation under “Shorter floating sidebar” in Settings › Appearance."),
@@ -5808,6 +5854,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             borderlessToggle.isOn = BrowserRootView.isBorderless
             addressPlaceMenu.selectedIndex = BrowserRootView.addressBarPlace.menuIndex
             sidebarSide.selectedIndex = SidebarEdge.allCases.firstIndex(of: BrowserRootView.sidebarEdge) ?? 0
+            sidebarClosed.selectedIndex = Self.closedForms.firstIndex(of: BrowserRootView.closedForm) ?? 0
             doubleClickTabToggle.isOn = SidebarView.doubleClickOpensNewTab
             linkStatusToggle.isOn = LinkStatusController.showsOnHover
             shortFloatingToggle.isOn = BrowserRootView.shortFloatingSidebar
@@ -5818,6 +5865,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             dockIconToggle.isOn = AppIconTint.isOn
             favoritesPerRow.selectedIndex = FavoritesView.perRowChoices.firstIndex(of: FavoritesView.perRow) ?? 0
             edgeSidebarToggle.isOn = EdgeSidebar.isOn
+            edgeSidebarOnlyOnItsSpaceToggle.isOn = EdgeSidebar.isOnlyOnItsSpace
+            refreshEdgeSidebarOnlyOnItsSpaceAvailability()
             // Sidebar size's dropdown, and whether the percentage beside it shows.
             refreshSidebarSize()
             pageZoom.selectedIndex = ZoomLevels.steps.firstIndex { abs($0 - ZoomLevels.defaultZoom) < 0.001 } ?? ZoomLevels.steps.firstIndex(of: 1) ?? 0
@@ -5850,6 +5899,16 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         }
         if isBuilt(.translation) { translateOffer.isOn = PageTranslator.offers }
         (generalGroup.rows + yourDataGroup.rows).forEach { $0.needsLayout = true }
+    }
+
+    /// The Space-only setting is a child of the screen-edge switch: hidden while the edge sidebar itself is off.
+    private func refreshEdgeSidebarOnlyOnItsSpaceAvailability() {
+        guard let row = edgeSidebarOnlyOnItsSpaceRow else { return }
+        let available = EdgeSidebar.isOn
+        guard row.isAvailable != available else { return }
+        row.isAvailable = available
+        laidOutWidth = -1
+        needsLayout = true
     }
 
     // MARK: Reordering spaces

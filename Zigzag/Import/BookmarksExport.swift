@@ -27,6 +27,9 @@ enum BookmarksExport {
 
     static func tree(_ backup: ZigzagBackup) -> [Node] { nodes(outline(backup)) }
 
+    /// Whether a page goes in the file: a web page. Other browsers can't open Zigzag's own pages or a kept new tab.
+    static func exports(_ url: URL) -> Bool { ["http", "https"].contains(url.scheme?.lowercased() ?? "") }
+
     static func outline(_ backup: ZigzagBackup) -> Outline {
         let open = Dictionary((backup.openTabs ?? []).map { ($0.spaceID, $0.rows.flatMap { $0 }) }, uniquingKeysWith: { a, _ in a })
         func profile(ofSpace id: UUID) -> UUID { backup.spaceProfiles[id.uuidString] ?? Profile.defaultID }
@@ -37,7 +40,7 @@ enum BookmarksExport {
         func contents(of id: UUID, depth: Int) {
             let favorites = backup.favorites.filter { mark in
                 let owner = profile(ofFavorite: mark.id)
-                return owner == id || (id == Profile.defaultID && !known.contains(owner))
+                return exports(mark.url) && (owner == id || (id == Profile.defaultID && !known.contains(owner)))
             }
             if !favorites.isEmpty {
                 result.append((depth, .folder(name: favoritesName)))
@@ -48,7 +51,7 @@ enum BookmarksExport {
                 guard owner == id || (id == Profile.defaultID && !known.contains(owner)) else { continue }
                 result.append((depth, .folder(name: space.name)))
                 result += pinnedOutline(space).map { (depth + 1 + $0.depth, $0.entry) }
-                if let tabs = open[space.id], !tabs.isEmpty {
+                if let tabs = open[space.id]?.filter({ exports($0.url) }), !tabs.isEmpty {
                     result.append((depth + 1, .folder(name: String(localized: "Open Tabs", comment: "Folder in an exported bookmarks file holding a space's open tabs, not pinned ones."))))
                     result += tabs.map { (depth + 2, .page(title: $0.customTitle ?? $0.title, url: $0.url)) }
                 }
@@ -91,7 +94,7 @@ enum BookmarksExport {
             guard levels[top].next < levels[top].units.count else { levels.removeLast(); continue }
             let unit = levels[top].units[levels[top].next]
             levels[top].next += 1
-            if let i = unit.page { result.append((top, .page(title: pages[i].title, url: pages[i].url))) }
+            if let i = unit.page, exports(pages[i].url) { result.append((top, .page(title: pages[i].title, url: pages[i].url))) }
             if let i = unit.folder, emitted.insert(folders[i].id).inserted {
                 result.append((top, .folder(name: folders[i].name)))
                 levels.append((units(folders[i].id), 0))

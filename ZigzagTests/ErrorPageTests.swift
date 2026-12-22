@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import Testing
 @testable import Zigzag
 
@@ -42,17 +42,15 @@ struct ErrorPageTests {
         }
     }
 
-    @Test func eachKindHasItsOwnDrawing() {
-        let drawings = Set([ErrorPage.Kind.offline, .notFound, .refused, .timedOut, .secureFailed, .certificate, .clientCertificate,
-                            .redirects, .broken, .missingFile, .unreadableFile, .blocked, .extensionGone, .stopped, .other]
-            .map(ErrorPage.symbol(for:)))
-        #expect(drawings.count == 15)
-        for kind in ErrorPage.Kind.allCases {
-            let svg = ErrorPage.symbol(for: kind)
-            #expect(svg.hasPrefix("<svg") && svg.contains(#"aria-hidden="true""#))
+    @Test func onlyACertificateWarningIsDrawn() {
+        for (kind, failure) in cases {
+            let page = ErrorPage.html(error: failure, url: site, canGoBack: true, proceedLink: nil, style: "", nonce: "n")
+            #expect(page.contains("<svg") == (kind == .certificate), "\(kind)")
+            #expect(!page.contains("<footer"), "\(kind)")
+            // One filled button at most, first; the rest are plain words, Details last.
+            #expect(page.components(separatedBy: "button prominent").count <= 2, "\(kind)")
+            #expect(page.contains(#"id="toggle" aria-expanded="false" aria-controls="details""#), "\(kind)")
         }
-        // Only the certificate warning is drawn in the warning color.
-        #expect(ErrorPage.Kind.allCases.filter { ErrorPage.symbol(for: $0).contains("warning") } == [.certificate])
     }
 
     @Test func actionsFitTheProblem() {
@@ -63,6 +61,7 @@ struct ErrorPageTests {
         // Going back is the safe choice on a certificate warning, so it leads.
         #expect(ErrorPage.actions(for: .certificate, canGoBack: true) == [.goBack, .tryAgain])
         #expect(ErrorPage.actions(for: .certificate, canGoBack: false) == [.tryAgain])
+        #expect(ErrorPage.actions(for: .blocked, canGoBack: true) == [.goBack, .tryAgain])
         // Trying again can't open a closed port or bring back an extension.
         #expect(ErrorPage.actions(for: .port, canGoBack: false).isEmpty)
         #expect(ErrorPage.actions(for: .extensionGone, canGoBack: true) == [.goBack])
@@ -112,6 +111,33 @@ struct ErrorPageTests {
         #expect(name.hasPrefix("aaaa") && name.hasSuffix(".preview.example-deploys.app") && name.contains("…"))
     }
 
+    /// Only the start of a site's line can be cut: the domain it's registered under is always whole.
+    @Test func theSitesLineKeepsWhoseItIs() throws {
+        func parts(_ address: String) throws -> [String] {
+            let url = try #require(URL(string: address))
+            let parts = try #require(ErrorPage.siteParts(for: url))
+            return [parts.start, parts.end]
+        }
+        #expect(try parts("https://paypal.com.login.account-check.evil.co.uk:8443/x") == ["paypal.com.login.account-check.", "evil.co.uk:8443"])
+        #expect(try parts("https://www.star-history.com/") == ["www.", "star-history.com"])
+        #expect(try parts("https://example.com/") == ["", "example.com"])
+        #expect(try parts("http://127.0.0.1:1/") == ["", "127.0.0.1:1"])
+        #expect(try parts("http://[::1]:8080/") == ["", "[::1]:8080"])
+        #expect(try parts("http://localhost:5173/") == ["", "localhost:5173"])
+        #expect(ErrorPage.siteParts(for: URL(fileURLWithPath: "/tmp/Shanghai Guide to Everything.pdf")).map { $0.start + $0.end } == "Shanghai Guide to Everything.pdf")
+        let extensionPage = try #require(URL(string: "webkit-extension://abc/page.html"))
+        #expect(ErrorPage.siteParts(for: extensionPage) == nil)
+    }
+
+    /// Japanese breaks between phrases, never inside a word or before a particle; other languages are left alone.
+    @Test func japaneseBreaksBetweenPhrases() {
+        let phrases = ErrorPage.phrased("この接続ではプライバシーが保護されません", language: "ja").components(separatedBy: "<wbr>")
+        #expect(phrases.joined() == "この接続ではプライバシーが保護されません")
+        #expect(phrases.contains("プライバシーが") && phrases.last == "保護されません", "\(phrases)")
+        #expect(ErrorPage.phrased("a <b> & c", language: "ja").replacingOccurrences(of: "<wbr>", with: "") == "a &lt;b&gt; &amp; c")
+        #expect(ErrorPage.phrased("此连接不是私密连接", language: "zh-Hans") == "此连接不是私密连接")
+    }
+
     @Test func nothingGetsOutOfItsText() {
         #expect(ErrorPage.escape(#"<script>"a" & 'b'</script>"#) == "&lt;script&gt;&quot;a&quot; &amp; &#39;b&#39;&lt;/script&gt;")
         let hostile = URL(string: "https://example.com/%3Cscript%3Ealert(1)%3C/script%3E?q=%22%3E%3Cimg")!
@@ -131,10 +157,10 @@ struct ErrorPageTests {
         let link = try #require(CertificateExceptions.proceedLink(for: url, nonce: "abc"))
         let warning = ErrorPage.html(error: error(NSURLErrorServerCertificateHasUnknownRoot), url: url, canGoBack: false, proceedLink: link,
                                      style: "", nonce: "n")
-        #expect(warning.contains(#"class="anyway" href="zigzag-proceed://router.local:8443/?zigzag-nonce=abc""#))
+        #expect(warning.contains(#"class="button quiet anyway" href="zigzag-proceed://router.local:8443/?zigzag-nonce=abc""#))
         #expect(warning.contains("router"))
         let plain = ErrorPage.html(error: error(NSURLErrorCannotFindHost), url: url, canGoBack: false, proceedLink: nil, style: "", nonce: "n")
-        #expect(!plain.contains(#"class="anyway""#) && !plain.contains(CertificateExceptions.scheme))
+        #expect(!plain.contains("quiet anyway") && !plain.contains(CertificateExceptions.scheme))
     }
 
     @Test func technicalDetailsSayWhatTheSystemSaid() {
@@ -148,6 +174,59 @@ struct ErrorPageTests {
         let retries = [true, false, false, true, true].map { gate.note(online: $0) }
         // Only the network coming back after being gone.
         #expect(retries == [false, false, false, true, false])
+    }
+
+    /// The error page's words on each space's surface (#1029): its text and quieter words keep 4.5:1 on every color
+    /// the frame can be, in the light or dark window, the colors following the surface: a light custom color in a
+    /// dark window gets the day's dark words. On see-through glass, whose ground can't be known, the quiet words are
+    /// the text at 68%.
+    @MainActor @Test func theWordsReadOnEverySpacesSurface() throws {
+        func rgba(_ css: String, _ name: String) -> (NSColor, CGFloat)? {
+            guard let range = css.range(of: "--\(name): rgba(", options: .backwards) else { return nil }
+            let parts = css[range.upperBound...].prefix { $0 != ")" }.split(separator: ",").compactMap { Double($0) }
+            guard parts.count == 4 else { return nil }
+            return (NSColor(srgbRed: parts[0] / 255, green: parts[1] / 255, blue: parts[2] / 255, alpha: 1), CGFloat(parts[3]))
+        }
+        func over(_ ink: (NSColor, CGFloat), _ ground: NSColor) -> NSColor {
+            let (c, a) = ink
+            return NSColor(srgbRed: c.redComponent * a + ground.redComponent * (1 - a), green: c.greenComponent * a + ground.greenComponent * (1 - a),
+                           blue: c.blueComponent * a + ground.blueComponent * (1 - a), alpha: 1)
+        }
+        var spaces = SpaceColor.palette.map { SpaceInfo(name: $0.rawValue, color: $0).withDefaultColors($0) }
+        for hue in stride(from: 0.0, to: 1.0, by: 1.0 / 12) {
+            for intensity in [0.2, 0.6, 1.0] {
+                var solid = SpaceInfo(name: "custom \(hue) \(intensity)", color: .sky)
+                solid.hue = hue
+                solid.intensity = intensity
+                spaces.append(solid)
+                // A light custom color, light in a dark window too.
+                var light = solid
+                light.name += " light"
+                light.brightness = 0.1
+                spaces.append(light)
+            }
+        }
+        var checked = 0, lightAtNight = 0
+        for space in spaces {
+            let theme = Brand.Theme.of(space)
+            #expect(ErrorPage.style(theme: theme).contains("html, body { background: transparent; }"))
+            for window in [NSAppearance.Name.aqua, .darkAqua] {
+                let css = ErrorPage.surface(theme: theme, window: window)
+                let text = try #require(rgba(css, "text"), "\(space.name): no text color"), muted = try #require(rgba(css, "muted"))
+                let grounds = theme.inkGrounds.isEmpty ? theme.frameGrounds : theme.inkGrounds
+                if grounds.isEmpty { #expect(abs(muted.1 - 0.68) < 0.01, "\(space.name): quiet words on glass at \(muted.1)") }
+                for ground in grounds {
+                    var g = ground
+                    NSAppearance(named: window)?.performAsCurrentDrawingAppearance { g = ground.usingColorSpace(.sRGB) ?? ground }
+                    if window == .darkAqua, Brand.relativeLuminance(g) > 0.18 { lightAtNight += 1 }
+                    checked += 1
+                    #expect(Brand.contrast(over(text, g), g) >= 4.5, "\(space.name) \(window.rawValue): text \(Brand.contrast(over(text, g), g))")
+                    #expect(Brand.contrast(over(muted, g), g) >= 4.5, "\(space.name) \(window.rawValue): quiet words \(Brand.contrast(over(muted, g), g))")
+                }
+            }
+        }
+        #expect(checked > 40, "only \(checked) checked")
+        #expect(lightAtNight > 0, "no light surface in a dark window was checked")
     }
 
     @MainActor @Test func anErrorPagesTabWearsAWarning() throws {

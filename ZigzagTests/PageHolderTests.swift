@@ -166,8 +166,8 @@ struct PageHolderTests {
         let tab = tab()
         let page = tab.ensureWebView()
         page.loadHTMLString("<html><body style='background:#c33'><h1>Picture</h1></body></html>", baseURL: nil)
-        for _ in 0..<200 where !tab.hasLoadedOnce { try await Task.sleep(for: .milliseconds(50)) }
-        try #require(tab.hasLoadedOnce)
+        for _ in 0..<200 where !(tab.hasLoadedOnce && tab.pageShows) { try await Task.sleep(for: .milliseconds(50)) }
+        try #require(tab.hasLoadedOnce && tab.pageShows)
         let appDark = NSApp.effectiveAppearance.isDark
         let window = NSWindow(contentRect: NSRect(x: -4000, y: -4000, width: 400, height: 300), styleMask: [.borderless], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
@@ -200,8 +200,8 @@ struct PageHolderTests {
         let tab = tab()
         let page = tab.ensureWebView()
         page.loadHTMLString("<html><body style='background:#3a6'><h1>Picture</h1></body></html>", baseURL: URL(string: "https://example.com/"))
-        try await wait("the page loads", seconds: 10) { tab.hasLoadedOnce }
-        try #require(tab.hasLoadedOnce)
+        try await wait("the page loads and can be seen, as only such a page is pictured (#1029)", seconds: 10) { tab.hasLoadedOnce && tab.pageShows }
+        try #require(tab.hasLoadedOnce && tab.pageShows)
         let window = NSWindow(contentRect: NSRect(x: -4000, y: -4000, width: 400, height: 300), styleMask: [.borderless], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.contentView = NSView(frame: NSRect(x: 0, y: 0, width: 400, height: 300))

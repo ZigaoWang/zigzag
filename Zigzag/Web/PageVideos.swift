@@ -532,8 +532,16 @@ final class CaptureSound: NSObject, WKScriptMessageHandler {
         }
         list.length = n;
       };
+      // WebKit makes a new object for a track whose last one was collected, which `captured` doesn't know: a stream's
+      // tracks are kept with it, and an element's stream with the element.
+      const held = new WeakMap();
       const isCapture = (stream) => {
-        try { const tracks = stream.getAudioTracks(); return tracks.length > 0 && tracks.every((t) => call(has, captured, t)); } catch (e) { return false; }
+        try {
+          const tracks = stream.getAudioTracks();
+          if (!(tracks.length > 0 && tracks.every((t) => call(has, captured, t)))) return false;
+          call(put, held, stream, stream.getTracks());
+          return true;
+        } catch (e) { return false; }
       };
       // A same-origin frame this script isn't in (a blank one the page reaches into) may play anything.
       const unseenFrame = () => {
@@ -558,6 +566,7 @@ final class CaptureSound: NSObject, WKScriptMessageHandler {
           each(info.processors, (p) => { if (!call(has, fed, p)) other = true; });
         });
         const heard = (m) => {
+          call(put, held, m, m.srcObject);
           if (m.paused || m.ended || m.muted || !(m.volume > 0)) return;
           if (m.srcObject && isCapture(m.srcObject)) capture = true; else other = true;
         };
@@ -614,7 +623,11 @@ final class CaptureSound: NSObject, WKScriptMessageHandler {
         });
       };
       const take = (stream) => {
-        try { for (const t of stream.getTracks()) call(add, captured, t); } catch (e) {}
+        try {
+          const tracks = stream.getTracks();
+          for (const t of tracks) call(add, captured, t);
+          call(put, held, stream, tracks);
+        } catch (e) {}
         schedule();
         return stream;
       };

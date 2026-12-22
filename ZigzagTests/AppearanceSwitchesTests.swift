@@ -223,10 +223,7 @@ struct AppearanceSwitchesTests {
             let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 700))
             defer { controller.window?.close() }
             controller.window?.orderFront(nil)
-            let cases: [(String, TabManager.SplitSide)] = [
-                ("regular tab", .init(kind: .tab, inSplit: false)),
-                ("pinned row in a folder", .init(kind: .pinned, inSplit: false)),
-            ]
+            let cases: [(String, TabManager.RowPage)] = [("regular tab", .tab(tab.id)), ("pinned row in a folder", .pinned(page.id))]
             for tiles in [false, true] {
                 SidebarView.pinnedTabsAsTiles = tiles
                 controller.sidebar.reloadSpaces(current: space)
@@ -270,9 +267,9 @@ struct AppearanceSwitchesTests {
             let page = try #require(controller.tabManager.bookmarkTab(for: marks[0].id))
             #expect(controller.tabManager.selectedTab === page)
             let menu = try #require(grid.onMenu?(marks[0]))
-            let pinnedMenu = SidebarMenus.bookmarkMenu(for: marks[0], controller: controller)
+            let pinnedMenu = SidebarMenus.itemMenu(for: .pinned((marks[0]).id), controller: controller)
             #expect(menu.items.map(\.title) == pinnedMenu.items.map(\.title))
-            grid.onClose?(marks[0])
+            grid.onClosePage?(marks[0])
             #expect(controller.tabManager.bookmarkTab(for: marks[0].id) == nil)
             #expect(Library.shared.bookmark(marks[0].id) != nil)
         }
@@ -329,7 +326,7 @@ struct AppearanceSwitchesTests {
     @Test func aPinnedSplitIsOneTileAndAFoldedSectionKeepsOnlyOpenOnes() throws {
         try pinned { controller, marks, space in
             SidebarView.pinnedTabsAsTiles = true
-            Library.shared.joinPinned(marks[1].id, beside: marks[0].id, onRight: true)
+            Library.shared.joinKept(try #require(Library.shared.bookmark(marks[1].id)), onto: marks[0].id, .pair(onRight: true))
             controller.reloadPinnedTiles()
             #expect(controller.sidebar.pinnedTiles.tileIDs == [marks[0].id])
             #expect(controller.sidebar.tile(for: marks[1].id) === controller.sidebar.tile(for: marks[0].id))
@@ -356,13 +353,13 @@ struct AppearanceSwitchesTests {
     // MARK: One pinned tab as a tile (#670)
 
     private func runItem(_ title: String, for page: Bookmark, _ controller: BrowserWindowController) throws {
-        let menu = SidebarMenus.bookmarkMenu(for: try #require(Library.shared.bookmark(page.id)), controller: controller)
+        let menu = SidebarMenus.itemMenu(for: .pinned((try #require(Library.shared.bookmark(page.id))).id), controller: controller)
         let item = try #require(menu.items.first { $0.title == title }, "\(menu.items.map(\.title))")
         (item.representedObject as? SidebarMenus.Handler)?.run()
     }
 
     private func titles(_ page: Bookmark, _ controller: BrowserWindowController) throws -> [String] {
-        SidebarMenus.bookmarkMenu(for: try #require(Library.shared.bookmark(page.id)), controller: controller).items.map(\.title)
+        SidebarMenus.itemMenu(for: .pinned((try #require(Library.shared.bookmark(page.id))).id), controller: controller).items.map(\.title)
     }
 
     @Test func showAsTileMakesOnePinATileAndUndoes() throws {
@@ -435,7 +432,7 @@ struct AppearanceSwitchesTests {
         try pinned { controller, marks, space in
             SidebarView.pinnedTabsAsTiles = true
             // The grid's drop among the rows, after C's folder.
-            controller.movePinned(marks[0].id, to: 3, in: space, folder: nil, asTile: false)
+            controller.move(.pinned(marks[0].id), to: .pinned, at: TabManager.ItemLanding(space: space, index: 3))
             #expect(Library.shared.bookmark(marks[0].id)?.tile == false)
             #expect(controller.sidebar.pinnedTiles.tileIDs == [marks[1].id])
             #expect(rows(controller) == [.bookmark(marks[2].id), .bookmark(marks[0].id)])
@@ -449,14 +446,14 @@ struct AppearanceSwitchesTests {
         try pinned { controller, marks, space in
             // Never set: out of its folder it's what the setting makes it, a tile here, as before.
             SidebarView.pinnedTabsAsTiles = true
-            controller.listMoveBookmark(marks[2].id, to: 0, in: space, folder: nil)
+            controller.move(.pinned(marks[2].id), to: .pinned, at: TabManager.ItemLanding(space: space, index: 0))
             #expect(Library.shared.bookmark(marks[2].id)?.tile == nil)
             #expect(controller.sidebar.pinnedTiles.tileIDs.first == marks[2].id)
             controller.sidebarUndo.undo()
             // Set to a tile once, dropped among the rows it's a row.
             SidebarView.pinnedTabsAsTiles = false
             Library.shared.showAsTile(true, [marks[2].id])
-            controller.listMoveBookmark(marks[2].id, to: 0, in: space, folder: nil)
+            controller.move(.pinned(marks[2].id), to: .pinned, at: TabManager.ItemLanding(space: space, index: 0))
             #expect(Library.shared.bookmark(marks[2].id)?.tile == false)
             #expect(rows(controller).first == .bookmark(marks[2].id))
         }
@@ -464,7 +461,7 @@ struct AppearanceSwitchesTests {
 
     @Test func aPinnedSplitIsATileOrARowAsOne() throws {
         try pinned { controller, marks, _ in
-            Library.shared.joinPinned(marks[1].id, beside: marks[0].id, onRight: true)
+            Library.shared.joinKept(try #require(Library.shared.bookmark(marks[1].id)), onto: marks[0].id, .pair(onRight: true))
             try runItem("Show as Tile", for: marks[1], controller)
             #expect(Library.shared.bookmark(marks[0].id)?.tile == true && Library.shared.bookmark(marks[1].id)?.tile == true)
             controller.reloadPinnedTiles()

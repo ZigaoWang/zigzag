@@ -1313,13 +1313,17 @@ final class MiniPlayer {
         return Self.global(window.frame)
     }
 
-    /// The hidden sidebar's card on screen while it is out over the page, in the card's flipped coordinates.
-    /// Where it rests out, not where a finger has it, in a window in sight.
+    /// The floating sidebar on screen while it is out over the page, hidden or folded, in the card's flipped
+    /// coordinates. Where it rests out, not where a finger has it, in a window in sight.
     private var revealedSidebarFrame: NSRect? {
         guard let root = controller?.root, root.isSidebarFloatingVisible, let window = root.window, Self.isShowing(window) else { return nil }
-        let frame = BrowserRootView.sidebarFrame(in: root.bounds, width: root.dockedWidth, visible: false, revealed: true, onRight: root.sidebarOnRight)
+        let frame = root.floatingFrame
         return Self.global(window.convertToScreen(root.convert(frame, to: nil)))
     }
+
+    #if DEBUG
+    var debugRevealedSidebarFrame: NSRect? { revealedSidebarFrame }
+    #endif
 
     /// `frame` moved clear when the revealed hidden sidebar would be covered by it; unchanged otherwise.
     private func clearOfRevealedSidebar(_ frame: NSRect, in area: NSRect) -> NSRect {

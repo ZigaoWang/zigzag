@@ -4,6 +4,8 @@
 # --only runs its suites in one process, unless -j is given too. --shard runs every n-th suite by name, from the i-th.
 set -uo pipefail
 cd "$(dirname "$0")/.."
+# Swift Testing marks results with ✔/✘ or, with SF Symbols, 􁁛/􀢄. Its start marker is ◇ or 􀟈. Logs can join
+# other output to a result without a newline, so match the marker and phrase anywhere on a line.
 
 workers=8
 split_only=0
@@ -194,15 +196,15 @@ watch_shard() {
     kill -0 "$pid" 2>/dev/null || return 0
     # The last test that started and didn't finish (else the last started), and the suites left unfinished.
     local last suites hung
-    last=$(grep -a -o -E '(◇ Test .* started|[✔✘] Test .* (passed|failed))' "$log" | awk '
-      /^◇/ { sub(/^◇ Test /, ""); sub(/ started$/, ""); if ($0 != "run") { open[$0] = ++n; latest = $0 } next }
-      { sub(/^[✔✘] Test /, ""); sub(/ (passed|failed).*$/, ""); delete open[$0] }
+    last=$(grep -a -o -E '([◇􀟈] Test .* started|[✔✘􁁛􀢄] Test .* (passed|failed))' "$log" | awk '
+      /^[◇􀟈]/ { sub(/^[◇􀟈] Test /, ""); sub(/ started$/, ""); if ($0 != "run") { open[$0] = ++n; latest = $0 } next }
+      { sub(/^[✔✘􁁛􀢄] Test /, ""); sub(/ (passed|failed).*$/, ""); delete open[$0] }
       END { for (t in open) if (open[t] > best) { best = open[t]; name = t } print (name != "" ? name : latest) }')
-    suites=$(grep -a -o -E '(◇ Suite [A-Za-z0-9_]+ started|[✔✘] Suite [A-Za-z0-9_]+ (passed|failed))' "$log" | awk '
-      /^◇/ { open[$3] = 1; next } { delete open[$3] } END { for (s in open) print s }' | sort)
+    suites=$(grep -a -o -E '([◇􀟈] Suite [A-Za-z0-9_]+ started|[✔✘􁁛􀢄] Suite [A-Za-z0-9_]+ (passed|failed))' "$log" | awk '
+      /^[◇􀟈]/ { open[$3] = 1; next } { delete open[$3] } END { for (s in open) print s }' | sort)
     if [ -z "$suites" ] && grep -q -- -only-testing "$logs/$name"; then
       suites=$(tr ' ' '\n' < "$logs/$name" | sed -n 's|^-only-testing:ZigzagTests/||p' | while read -r s; do
-        grep -a -q -E "✔ Suite $s passed" "$log" || echo "$s"; done)
+        grep -a -q -E "[✔􁁛] Suite $s passed" "$log" || echo "$s"; done)
     fi
     # In a log of its own: xcodebuild writes over lines added to its log.
     echo "HUNG: $name ($(echo $suites)) after $hang_minutes min, last test: ${last:-none started}" | tee "$logs/$name-hang.log"
@@ -247,21 +249,21 @@ status=0
 for pid in "${pids[@]}"; do wait "$pid" || status=1; done
 # A shard whose test host crashed or never started ends without a result line: never a pass.
 for shard in $(ls "$logs" | grep -E '^shard-([0-9]+|pseudo)\.log$' | sed "s|^|$logs/|"); do
-  if ! grep -a -q -E '[✔✘] Test run with [0-9]+ tests? in [0-9]+ suites? (passed|failed)' "$shard"; then
+  if ! grep -a -q -E '[✔✘􁁛􀢄] Test run with [0-9]+ tests? in [0-9]+ suites? (passed|failed)' "$shard"; then
     echo "no test results in ${shard##*/}: the test host crashed or didn't start"
     status=1
   fi
   # A test host that crashed or timed out mid-run is started again for the tests left: the test it was in failed.
   # Noted as a failed suite in a log of its own, for whoever reruns the failed suites.
   name=${shard##*/}; name=${name%.log}
-  grep -a -o -E '(◇ Test .* started|[✔✘] Test .* (passed|failed)|◇ Suite [A-Za-z0-9_]+ started|[✔✘] Suite [A-Za-z0-9_]+ (passed|failed)|Restarting after unexpected exit)' "$shard" | awk '
+  grep -a -o -E '([◇􀟈] Test .* started|[✔✘􁁛􀢄] Test .* (passed|failed)|[◇􀟈] Suite [A-Za-z0-9_]+ started|[✔✘􁁛􀢄] Suite [A-Za-z0-9_]+ (passed|failed)|Restarting after unexpected exit)' "$shard" | awk '
     /^Restarting/ { best = 0; test = ""; for (t in open) if (open[t] > best) { best = open[t]; test = t }
       best = 0; suite = ""; for (s in suites) if (suites[s] > best) { best = suites[s]; suite = s }
       print (suite != "" ? suite : "unknown"), (test != "" ? test : "unknown"); delete open; delete suites; next }
-    /^◇ Suite/ { suites[$3] = ++n; next }
-    /^[✔✘] Suite/ { delete suites[$3]; next }
-    /^◇ Test/ { sub(/^◇ Test /, ""); sub(/ started$/, ""); if ($0 != "run") open[$0] = ++n; next }
-    { sub(/^[✔✘] Test /, ""); sub(/ (passed|failed).*$/, ""); delete open[$0] }' | while read -r suite test; do
+    /^[◇􀟈] Suite/ { suites[$3] = ++n; next }
+    /^[✔✘􁁛􀢄] Suite/ { delete suites[$3]; next }
+    /^[◇􀟈] Test/ { sub(/^[◇􀟈] Test /, ""); sub(/ started$/, ""); if ($0 != "run") open[$0] = ++n; next }
+    { sub(/^[✔✘􁁛􀢄] Test /, ""); sub(/ (passed|failed).*$/, ""); delete open[$0] }' | while read -r suite test; do
     echo "CRASHED: $suite $test in $name, its test host was started again"
     echo "✘ Suite $suite failed: the test host crashed or timed out in $test" >> "$logs/$name-crash.log"
   done
@@ -270,7 +272,7 @@ done
 
 # Suite times for the next run's split, over the last ones, and the summary.
 if [ ${#only[@]} -eq 0 ]; then
-  cat "$logs"/shard-*.log | grep -a -o -E '[✔✘] Suite [A-Za-z0-9_]+ (passed|failed) after [0-9.]+ seconds' \
+  cat "$logs"/shard-*.log | grep -a -o -E '[✔✘􁁛􀢄] Suite [A-Za-z0-9_]+ (passed|failed) after [0-9.]+ seconds' \
     | awk '{ print $(NF-1), $3 }' > "$logs/times"
   cat "$times" "$logs/times" 2>/dev/null | awk '{ t[$2] = $1 } END { for (s in t) print t[s], s }' | sort -k2 > "$times.$$" && mv "$times.$$" "$times"
 fi
@@ -286,18 +288,18 @@ def walk(node):
 for node in json.load(sys.stdin)["testNodes"]: walk(node)
 if not counts["Test Case"]: sys.exit(1)
 print("counted", counts["Test Case"], counts["Test Suite"])' 2>/dev/null \
-    || grep -a -o -E '[✔✘] Test run with [0-9]+ tests? in [0-9]+ suites?' "$shard" | tail -1 | awk '{ print "counted", $5, $8 }'
+    || grep -a -o -E '[✔✘􁁛􀢄] Test run with [0-9]+ tests? in [0-9]+ suites?' "$shard" | tail -1 | awk '{ print "counted", $5, $8 }'
 done > "$logs/counts"
 # Matched anywhere on a line: other output can run into the result without a line break.
-{ cat "$logs/counts"; cat "$logs"/shard-*.log | grep -a -o -E '[✔✘] Test run with [0-9]+ tests? in [0-9]+ suites? (passed|failed)( after [0-9.]+ seconds)?.*'; } | awk -v failed=$status '
+{ cat "$logs/counts"; cat "$logs"/shard-*.log | grep -a -o -E '[✔✘􁁛􀢄] Test run with [0-9]+ tests? in [0-9]+ suites? (passed|failed)( after [0-9.]+ seconds)?.*'; } | awk -v failed=$status '
   $1 == "counted" { t += $2; s += $3; next }
   { for (i = 1; i <= NF; i++) if ($i == "after" && $(i+1) + 0 > secs) secs = $(i+1) + 0
     if ($0 ~ /failed after/) failed = 1 }
   END { if (t == 0) failed = 1; printf "%d tests in %d suites %s, the slowest process %.1f s\n", t, s, failed ? "failed" : "passed", secs }'
 # No tests at all ran: whatever was asked for didn't run, which is never a pass.
-grep -a -q -E '[✔✘] Test run with [1-9][0-9]* tests?' "$logs"/shard-*.log || status=1
+grep -a -q -E '[✔✘􁁛􀢄] Test run with [1-9][0-9]* tests?' "$logs"/shard-*.log || status=1
 grep -a -h "Test case '.*' failed on" "$logs"/shard-*.log | sed -E "s/Test case '([^']+)'.*/  failed: \1/" | sort -u
 # Swift Testing's failures too, so a CI log says what failed without the logs artifact.
-grep -a -h -o "✘ Test .* recorded an issue at [^:]*:[0-9]*" "$logs"/shard-*.log | sed -E 's/^✘ Test /  failed: /' | sort -u | head -40
+grep -a -h -o "[✘􀢄] Test .* recorded an issue at [^:]*:[0-9]*" "$logs"/shard-*.log | sed -E 's/^[✘􀢄] Test /  failed: /' | sort -u | head -40
 [ $status -eq 0 ] || echo "see $logs for the full logs"
 exit $status

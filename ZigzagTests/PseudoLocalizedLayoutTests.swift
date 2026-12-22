@@ -287,7 +287,7 @@ import Testing
                 defer { anchor.removeFromSuperview() }
                 var menus: [(String, NSMenu)] = MainMenu.build().items.compactMap { item in item.submenu.map { (item.title, $0) } }
                 if let tab = controller.tabManager.selectedTab {
-                    menus.append(("tab", SidebarMenus.tabMenu(for: tab, controller: controller)))
+                    menus.append(("tab", SidebarMenus.itemMenu(for: .tab((tab).id), controller: controller)))
                 }
                 menus.append(("space", SidebarMenus.spaceMenu(for: controller.tabManager.currentSpaceID, controller: controller)))
                 var found: [String] = []

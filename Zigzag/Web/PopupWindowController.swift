@@ -715,7 +715,7 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
         if policy == .allow {
             let mainFrame = navigationAction.targetFrame?.isMainFrame ?? true
             SiteJavaScript.apply(to: preferences, for: mainFrame ? navigationAction.request.url : webView.url, here: javaScriptChoices,
-                                 errorPage: mainFrame && ErrorPage.pending.contains(webView))
+                                 errorPage: mainFrame && ErrorPage.isLoad(navigationAction))
         }
         return (policy, preferences)
     }
@@ -820,7 +820,7 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
         PopupNotice.forgetInput(in: webView)
         PageDialogs.pageLoaded(webView)
         shownURL = webView.url
-        errorShownFor = ErrorPage.consume(webView) ? webView.url : nil
+        errorShownFor = ErrorPage.committed(navigation, in: webView) ? webView.url : nil
         updateHeader()
     }
 

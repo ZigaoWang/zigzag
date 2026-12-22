@@ -8,6 +8,7 @@ struct EdgeSidebarTests {
     let screen = NSRect(x: 0, y: 0, width: 1440, height: 900)
     /// Below a 25pt menu bar, no Dock at the bottom.
     let visible = NSRect(x: 0, y: 0, width: 1440, height: 875)
+    private var display: EdgeSidebarLayout.Display { .init(frame: screen, visibleFrame: visible) }
 
     private func opens(_ x: CGFloat, _ y: CGFloat, onRight: Bool = false, screens: [NSRect]? = nil) -> Bool {
         EdgeSidebarLayout.opens(at: NSPoint(x: x, y: y), screen: screen, visible: visible, onRight: onRight,
@@ -82,6 +83,50 @@ struct EdgeSidebarTests {
         #expect(!EdgeSidebarLayout.canShow(front: .anotherApp, buttonsPressed: true))
     }
 
+    /// A hidden, minimized or elsewhere window does not count as one on this display. Off, it remains the fallback.
+    @Test func onlyAWindowVisiblyHereCountsAsOnTheActiveScreen() {
+        #expect(EdgeSidebarLayout.isOnActiveScreen(windowIsVisible: true, windowIsOnActiveSpace: true,
+                                                   windowFrame: screen, screen: screen))
+        #expect(!EdgeSidebarLayout.isOnActiveScreen(windowIsVisible: false, windowIsOnActiveSpace: true,
+                                                    windowFrame: screen, screen: screen))
+        #expect(!EdgeSidebarLayout.isOnActiveScreen(windowIsVisible: true, windowIsOnActiveSpace: false,
+                                                    windowFrame: screen, screen: screen))
+    }
+
+    /// AeroSpace parks windows on an off-screen display, and OmniWM pushes them just past the right edge. AppKit still
+    /// calls both visible and on the active Space, so the window must also have enough of itself on the display.
+    @Test func aBrowserParkedOnAnOffscreenDisplayDoesNotCountAsHere() {
+        let parked = NSRect(x: 1440, y: -900, width: 1440, height: 900)
+        let omniWM = NSRect(x: 1439, y: 8, width: 1424, height: 854)
+        for frame in [parked, omniWM] {
+            #expect(!EdgeSidebarLayout.isOnActiveScreen(windowIsVisible: true, windowIsOnActiveSpace: true,
+                                                        windowFrame: frame, screen: screen))
+        }
+        #expect(EdgeSidebarLayout.isOnActiveScreen(windowIsVisible: true, windowIsOnActiveSpace: true,
+                                                   windowFrame: visible, screen: screen))
+    }
+
+    /// A window spanning two displays counts on both; a sliver of either dimension does not.
+    @Test func aWindowCountsOnEachDisplayItHasEnoughVisibleAreaOn() {
+        let beside = NSRect(x: -1920, y: 0, width: 1920, height: 900)
+        let spanning = NSRect(x: -1000, y: 100, width: 1440, height: 700)
+        for display in [screen, beside] {
+            #expect(EdgeSidebarLayout.isOnActiveScreen(windowIsVisible: true, windowIsOnActiveSpace: true,
+                                                       windowFrame: spanning, screen: display))
+        }
+        let extent = EdgeSidebarLayout.minimumVisibleExtent
+        let enoughWidth = NSRect(x: screen.minX - 1000 + extent, y: 100, width: 1000, height: 700)
+        #expect(EdgeSidebarLayout.isOnActiveScreen(windowIsVisible: true, windowIsOnActiveSpace: true,
+                                                   windowFrame: enoughWidth, screen: screen))
+        #expect(!EdgeSidebarLayout.isOnActiveScreen(windowIsVisible: true, windowIsOnActiveSpace: true,
+                                                    windowFrame: enoughWidth.offsetBy(dx: -1, dy: 0), screen: screen))
+        let enoughHeight = NSRect(x: 100, y: screen.minY - 700 + extent, width: 1000, height: 700)
+        #expect(EdgeSidebarLayout.isOnActiveScreen(windowIsVisible: true, windowIsOnActiveSpace: true,
+                                                   windowFrame: enoughHeight, screen: screen))
+        #expect(!EdgeSidebarLayout.isOnActiveScreen(windowIsVisible: true, windowIsOnActiveSpace: true,
+                                                    windowFrame: enoughHeight.offsetBy(dx: 0, dy: -1), screen: screen))
+    }
+
     /// A Mini or an installed app in front has no sidebar of its own, so the edge works over it as over another app (#613).
     @Test func itComesOutOverAMiniOrAnInstalledApp() {
         #expect(EdgeSidebarLayout.canShow(front: .miniOrInstalledApp, buttonsPressed: false))
@@ -109,6 +154,131 @@ struct EdgeSidebarTests {
         defer { UserDefaults.standard.set(saved, forKey: EdgeSidebar.defaultsKey) }
         UserDefaults.standard.removeObject(forKey: EdgeSidebar.defaultsKey)
         #expect(!EdgeSidebar.isOn)
+    }
+
+    @Test func theSpaceOnlySettingIsOffUntilTurnedOn() {
+        let saved = UserDefaults.standard.object(forKey: EdgeSidebar.onlyOnItsSpaceKey)
+        defer { UserDefaults.standard.set(saved, forKey: EdgeSidebar.onlyOnItsSpaceKey) }
+        UserDefaults.standard.removeObject(forKey: EdgeSidebar.onlyOnItsSpaceKey)
+        #expect(!EdgeSidebar.isOnlyOnItsSpace)
+        #expect(SyncPreferences.keys.contains(EdgeSidebar.onlyOnItsSpaceKey))
+        #expect(ZigzagBackup.settingKeys.contains(EdgeSidebar.onlyOnItsSpaceKey))
+    }
+
+    /// The last-focused window might be somewhere else. If one is visibly here, it is the one whose sidebar comes out.
+    /// This is true whichever way the Space-only setting is.
+    @Test func theMostRecentWindowHereComesBeforeTheLastFocusedWindowElsewhere() throws {
+        let space = Library.shared.spaces[0].id
+        let recentManager = TabManager(spaceID: space)
+        let hereManager = TabManager(spaceID: space)
+        let elsewhere = BrowserWindowController(tabManager: recentManager,
+                                                frame: NSRect(x: screen.maxX + 200, y: 100, width: 600, height: 500))
+        let here = BrowserWindowController(tabManager: hereManager,
+                                            frame: NSRect(x: 100, y: 100, width: 600, height: 500))
+        defer {
+            elsewhere.window?.close()
+            here.window?.close()
+            recentManager.invalidate()
+            hereManager.invalidate()
+        }
+        elsewhere.window?.orderFront(nil)
+        here.window?.orderFront(nil)
+        try moveOff(elsewhere)
+        #expect(elsewhere.window?.isVisible == true && here.window?.isVisible == true)
+        #expect(elsewhere.window?.isOnActiveSpace == true && here.window?.isOnActiveSpace == true)
+        // Newest first: the elsewhere window wins if the local windows are not preferred.
+        let mostRecent: ([BrowserWindowController]) -> BrowserWindowController? = { $0.first }
+        for onlyOnItsSpace in [false, true] {
+            let chosen = EdgeSidebar.chooseTarget(from: [elsewhere, here], on: display,
+                                                  onlyOnItsSpace: onlyOnItsSpace, mostRecent: mostRecent)
+            #expect(chosen === here)
+        }
+    }
+
+    /// With no browser window on this display, the default keeps its old fallback to the last focused window.
+    /// The Space-only setting brings out nothing instead.
+    @Test func withNoBrowserWindowHereTheDefaultFallsBackAndScopeShowsNothing() throws {
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        let elsewhere = BrowserWindowController(tabManager: manager,
+                                                frame: NSRect(x: screen.maxX + 200, y: 100, width: 600, height: 500))
+        defer {
+            elsewhere.window?.close()
+            manager.invalidate()
+        }
+        elsewhere.window?.orderFront(nil)
+        try moveOff(elsewhere)
+        let mostRecent: ([BrowserWindowController]) -> BrowserWindowController? = { $0.first }
+        #expect(EdgeSidebar.chooseTarget(from: [elsewhere], on: display, onlyOnItsSpace: false,
+                                         mostRecent: mostRecent) === elsewhere)
+        #expect(EdgeSidebar.chooseTarget(from: [elsewhere], on: display, onlyOnItsSpace: true,
+                                         mostRecent: mostRecent) == nil)
+        // A hidden or minimized window is still the default's fallback, but never counts as one visibly here.
+        elsewhere.window?.orderOut(nil)
+        #expect(elsewhere.window?.isVisible == false)
+        #expect(EdgeSidebar.chooseTarget(from: [elsewhere], on: display, onlyOnItsSpace: false,
+                                         mostRecent: mostRecent) === elsewhere)
+        #expect(EdgeSidebar.chooseTarget(from: [elsewhere], on: display, onlyOnItsSpace: true,
+                                         mostRecent: mostRecent) == nil)
+    }
+
+    /// Showing the panel for another window drops the last window's mirror instead of leaving it behind.
+    @Test func showingForAnotherWindowDiscardsTheOldMirror() throws {
+        let (first, _, _, done) = panelWithTabs(["https://example.test/mirror-first"])
+        defer { done() }
+        #expect(first.edgeSidebar != nil)
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        let second = BrowserWindowController(tabManager: manager, frame: NSRect(x: 150, y: 150, width: 800, height: 600))
+        defer {
+            second.window?.close()
+            manager.invalidate()
+        }
+        EdgeSidebar.shared.show(on: display, for: second)
+        #expect(first.edgeSidebar == nil)
+        #expect(second.edgeSidebar != nil)
+        EdgeSidebar.shared.show(on: display, for: second)
+        #expect(second.edgeSidebar != nil)
+    }
+
+    /// With the setting on, its browser window leaving the display closes the panel without waiting for another
+    /// Space change or for the pointer to leave.
+    @Test func theScopedPanelClosesWhenItsBrowserLeavesTheDisplay() async throws {
+        let saved = UserDefaults.standard.object(forKey: EdgeSidebar.onlyOnItsSpaceKey)
+        defer { UserDefaults.standard.set(saved, forKey: EdgeSidebar.onlyOnItsSpaceKey) }
+        UserDefaults.standard.set(false, forKey: EdgeSidebar.onlyOnItsSpaceKey)
+        let (controller, _, _, done) = panelWithTabs(["https://example.test/scoped-leave"])
+        defer { done() }
+        EdgeSidebar.shared.setOnlyOnItsSpace(true)
+        let window = try #require(controller.window)
+        let (panel, _) = try panelParts()
+        window.orderFront(nil)
+        #expect(window.isVisible)
+        EdgeSidebar.debugPointer = NSPoint(x: panel.frame.midX, y: panel.frame.midY)
+        EdgeSidebar.debugHoldsOpen = false
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(EdgeSidebar.shared.isShowing)
+        window.setFrame(window.frame.offsetBy(dx: screen.width + 200, dy: 0), display: false)
+        #expect(window.isVisible)
+        #expect(await until(2) { !EdgeSidebar.shared.isShowing })
+    }
+
+    /// Off keeps the default global sidebar: its browser leaving this display is not a reason to close it.
+    @Test func theAllSpacesPanelStaysWhenItsBrowserLeavesTheDisplay() async throws {
+        let saved = UserDefaults.standard.object(forKey: EdgeSidebar.onlyOnItsSpaceKey)
+        defer { UserDefaults.standard.set(saved, forKey: EdgeSidebar.onlyOnItsSpaceKey) }
+        UserDefaults.standard.set(false, forKey: EdgeSidebar.onlyOnItsSpaceKey)
+        let (controller, _, _, done) = panelWithTabs(["https://example.test/all-spaces-leave"])
+        defer { done() }
+        let window = try #require(controller.window)
+        let (panel, _) = try panelParts()
+        window.orderFront(nil)
+        #expect(window.isVisible)
+        EdgeSidebar.debugPointer = NSPoint(x: panel.frame.midX, y: panel.frame.midY)
+        EdgeSidebar.debugHoldsOpen = false
+        window.setFrame(window.frame.offsetBy(dx: screen.width + 200, dy: 0), display: false)
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(EdgeSidebar.shared.isShowing)
     }
 
     @Test func thePanelTakesTheKeyboardOnlyAsAPanel() {
@@ -179,7 +349,7 @@ struct EdgeSidebarTests {
         // The pointer isn't on the panel in a test: keep it out, and keep the real mouse's moves out of it.
         EdgeSidebar.debugHoldsOpen = true
         EdgeSidebar.debugPointer = offScreen
-        EdgeSidebar.shared.show(on: visible, for: controller)
+        EdgeSidebar.shared.show(on: display, for: controller)
         return (controller, manager, tabs, {
             EdgeSidebar.debugHoldsOpen = false
             EdgeSidebar.debugPointer = nil
@@ -188,6 +358,13 @@ struct EdgeSidebarTests {
             manager.invalidate()
             Library.shared.restore(before)
         })
+    }
+
+    /// Puts a window well away from the test's display, whatever size the real screen is.
+    private func moveOff(_ controller: BrowserWindowController) throws {
+        let window = try #require(controller.window)
+        window.setFrame(NSRect(x: screen.maxX + 20_000, y: 100, width: 600, height: 500), display: false)
+        try #require(!window.frame.intersects(screen))
     }
 
     /// Where a test's pointer is when it isn't anywhere in particular: off every screen.
@@ -416,7 +593,7 @@ struct EdgeSidebarTests {
             }
             for mark in marks { manager.openBookmark(mark) }
             let pages = try marks.map { try #require(manager.bookmarkTab(for: $0.id)) }
-            EdgeSidebar.shared.show(on: visible, for: controller)
+            EdgeSidebar.shared.show(on: display, for: controller)
             #expect(controller.edgeSidebar?.pinnedTiles.onHoverPage != nil)
             #expect(controller.sidebar.pinnedTiles.onHoverPage == nil)
             let a = try tileOnScreen(marks[0].id, in: controller.edgeSidebar?.pinnedTiles)
@@ -425,7 +602,7 @@ struct EdgeSidebarTests {
             #expect(await until(3) { EdgeSidebar.shared.pagePreview?.tab === pages[0] })
 
             // Made one split tile: its right part is B's page.
-            controller.listJoinPinned(marks[1].id, onto: marks[0].id, onRight: true)
+            controller.dropOnMiddle(.pinned(marks[1].id), onto: .pinned(marks[0].id), onRight: true)
             let split = try tileOnScreen(marks[0].id, in: controller.edgeSidebar?.pinnedTiles)
             EdgeSidebar.debugPointer = NSPoint(x: split.maxX - 4, y: split.midY)
             EdgeSidebar.shared.hover(nil, in: controller)
@@ -442,7 +619,7 @@ struct EdgeSidebarTests {
             let mark = try #require(Library.shared.addBookmark(url: URL(string: "https://example.test/tiles/unloaded")!,
                                                                title: "Unloaded", to: space))
             #expect(manager.bookmarkTab(for: mark.id) == nil)
-            EdgeSidebar.shared.show(on: visible, for: controller)
+            EdgeSidebar.shared.show(on: display, for: controller)
             controller.reloadPinnedTiles()
             let frame = try tileOnScreen(mark.id, in: controller.edgeSidebar?.pinnedTiles)
             let listed = Set(manager.allTabs.map(\.id))
@@ -465,7 +642,7 @@ struct EdgeSidebarTests {
             manager.favoriteTab(tab, at: 0)
             let id = try #require(tab.bookmarkID)
             #expect(tab.isFavorite)
-            EdgeSidebar.shared.show(on: visible, for: controller)
+            EdgeSidebar.shared.show(on: display, for: controller)
             #expect(controller.edgeSidebar?.favorites.onHoverPage != nil)
             let frame = try tileOnScreen(id, in: controller.edgeSidebar?.favorites)
             EdgeSidebar.debugPointer = NSPoint(x: frame.midX, y: frame.midY)
@@ -492,7 +669,7 @@ struct EdgeSidebarTests {
         EdgeSidebar.debugHoldsOpen = true
         EdgeSidebar.debugPointer = offScreen
         defer { EdgeSidebar.debugHoldsOpen = false; EdgeSidebar.debugPointer = nil }
-        EdgeSidebar.shared.show(on: visible, for: controller)
+        EdgeSidebar.shared.show(on: display, for: controller)
         defer { EdgeSidebar.shared.hide(animated: false) }
         let (panel, host) = try panelParts()
         var seen: [NSSize] = []
