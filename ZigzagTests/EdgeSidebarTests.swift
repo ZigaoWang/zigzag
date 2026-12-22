@@ -222,6 +222,25 @@ struct EdgeSidebarTests {
                                          mostRecent: mostRecent) == nil)
     }
 
+    /// Showing the panel for another window drops the last window's mirror instead of leaving it behind.
+    @Test func showingForAnotherWindowDiscardsTheOldMirror() throws {
+        let (first, _, _, done) = panelWithTabs(["https://example.test/mirror-first"])
+        defer { done() }
+        #expect(first.edgeSidebar != nil)
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        let second = BrowserWindowController(tabManager: manager, frame: NSRect(x: 150, y: 150, width: 800, height: 600))
+        defer {
+            second.window?.close()
+            manager.invalidate()
+        }
+        EdgeSidebar.shared.show(on: display, for: second)
+        #expect(first.edgeSidebar == nil)
+        #expect(second.edgeSidebar != nil)
+        EdgeSidebar.shared.show(on: display, for: second)
+        #expect(second.edgeSidebar != nil)
+    }
+
     /// With the setting on, its browser window leaving the display closes the panel without waiting for another
     /// Space change or for the pointer to leave.
     @Test func theScopedPanelClosesWhenItsBrowserLeavesTheDisplay() async throws {

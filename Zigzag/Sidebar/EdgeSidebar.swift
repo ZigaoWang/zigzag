@@ -961,6 +961,7 @@ final class EdgeSidebar {
 
     func show(on display: EdgeSidebarLayout.Display, for target: BrowserWindowController) {
         let visible = display.visibleFrame
+        if self.target !== target { self.target?.discardEdgeSidebar() }
         self.target = target
         let container = target.prepareEdgeSidebar()
         let onRight = target.edgeSidebarOnRight
