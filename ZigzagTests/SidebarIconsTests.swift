@@ -212,6 +212,11 @@ struct SidebarIconsTests {
             SidebarStyle.full.store(in: BrowserRootView.defaults)
             #expect(BrowserRootView.closedForm == .folded)
             #expect(SyncPreferences.owner(SidebarClosedForm.defaultsKey).carried)
+            // In a backup, and back from it.
+            let kept = ZigzagBackup.settings(from: BrowserRootView.defaults, profiles: [])
+            BrowserRootView.chooseClosedForm(.hidden)
+            ZigzagBackup.apply(kept, to: BrowserRootView.defaults, profiles: [])
+            #expect(BrowserRootView.closedForm == .folded)
         }
     }
 
