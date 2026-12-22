@@ -507,8 +507,9 @@ final class EdgeSidebar {
 
     private func moved() {
         guard !isShowing, front != .zigzag else { return cancelDwell() }
-        guard let screen = screenAtPointer(), let target = targetForEdge(on: screen),
-              atEdge(target: target, screen: screen) else { return cancelDwell() }
+        // The edge first: choosing a window only matters with the pointer against it.
+        guard let screen = screenAtPointer(), atEdge(onRight: BrowserRootView.sidebarOnRight, screen: screen),
+              targetForEdge(on: screen) != nil else { return cancelDwell() }
         guard dwellTimer == nil else { return }
         let timer = Timer(timeInterval: EdgeSidebarLayout.dwell, repeats: false) { [weak self] _ in
             MainActor.assumeIsolated { self?.dwelled() }
@@ -523,9 +524,8 @@ final class EdgeSidebar {
     }
 
     /// The pointer against the edge now, on a side no part of macOS uses.
-    private func atEdge(target: BrowserWindowController, screen: NSScreen) -> Bool {
+    private func atEdge(onRight: Bool, screen: NSScreen) -> Bool {
         let point = pointer
-        let onRight = target.edgeSidebarOnRight
         guard EdgeSidebarLayout.opens(at: point, screen: screen.frame, visible: screen.visibleFrame, onRight: onRight,
                                       screens: NSScreen.screens.map(\.frame)) else { return false }
         // Read only at the edge: the Dock's side and Stage Manager change rarely.
@@ -542,7 +542,7 @@ final class EdgeSidebar {
     private func dwelled() {
         dwellTimer = nil
         guard !isShowing, let screen = screenAtPointer(), let target = targetForEdge(on: screen),
-              atEdge(target: target, screen: screen),
+              atEdge(onRight: target.edgeSidebarOnRight, screen: screen),
               EdgeSidebarLayout.canShow(front: front, buttonsPressed: NSEvent.pressedMouseButtons != 0)
         else { return }
         show(on: .init(screen), for: target)
