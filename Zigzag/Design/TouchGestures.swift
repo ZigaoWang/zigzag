@@ -662,6 +662,8 @@ final class TouchFollow: NSGestureRecognizer {
 final class TouchCarry {
     /// Set while a hold asks a view to start its drag: the drag it starts follows this finger.
     static var starting: TouchCarry?
+    /// The drag a finger is carrying now, if any.
+    private(set) static weak var current: TouchCarry?
     private weak var window: NSWindow?
     private var moved: ((NSEvent) -> Void)?
     private var ended: ((NSEvent?) -> Void)?
@@ -672,6 +674,7 @@ final class TouchCarry {
         self.window = window
         self.moved = moved
         self.ended = ended
+        Self.current = self
         // Esc calls it off, as it does the mouse's; the finger's further moves and its lift then change nothing.
         escape = EventMonitors.add(matching: .keyDown) { [weak self] event in
             guard event.keyCode == 53, let self, self.isAttached else { return event }
@@ -701,6 +704,7 @@ final class TouchCarry {
         let ended = self.ended
         moved = nil
         self.ended = nil
+        if Self.current === self { Self.current = nil }
         if let escape { EventMonitors.remove(escape) }
         escape = nil
         ended?(event)

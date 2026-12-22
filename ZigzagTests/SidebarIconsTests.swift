@@ -1891,11 +1891,16 @@ struct SidebarIconsTests {
                 for grid in [sidebar.favorites, sidebar.pinnedTiles] {
                     rest(on: middle(try #require(sidebar.list.row(for: tabs[2]))), in: controller)
                     try #require(root.isSidebarFloatingVisible)
+                    // Carried: the button is down for as long as it is.
+                    SidebarView.pressedButtons = { 1 }
+                    defer { SidebarView.pressedButtons = { 0 } }
                     grid.debugCarry(true)
                     #expect(sidebar.isCarrying)
                     pointer(at: NSPoint(x: 700, y: 300), in: root)
                     #expect(root.isSidebarFloatingVisible, "held while carried")
-                    grid.debugCarry(false)
+                    // Let go of, whether or not the carry heard it.
+                    SidebarView.pressedButtons = { 0 }
+                    #expect(!sidebar.isCarrying)
                     pointer(at: NSPoint(x: 700, y: 300), in: root)
                     #expect(!root.isSidebarFloatingVisible)
                     settle(controller)

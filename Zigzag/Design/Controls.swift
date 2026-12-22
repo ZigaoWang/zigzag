@@ -187,6 +187,7 @@ class InteractiveView: NSView, NSViewToolTipOwner {
     var isHovered = false {
         didSet {
             guard oldValue != isHovered else { return }
+            if isHovered { Self.hovered.add(self) } else { Self.hovered.remove(self) }
             stateDidChange(animated: false)
             hoverChanged?(isHovered)
         }
@@ -315,11 +316,17 @@ class InteractiveView: NSView, NSViewToolTipOwner {
     /// Tests stand in for the pointer, in window terms.
     static var debugPointerInWindow: (() -> NSPoint?)?
 
+    /// The pointer now, in `window`'s terms.
+    static func pointer(in window: NSWindow) -> NSPoint { debugPointerInWindow?() ?? window.mouseLocationOutsideOfEventStream }
+
+    /// Every control hovered now, in any window.
+    private(set) static var hovered = NSHashTable<InteractiveView>.weakObjects()
+
     /// Hover as the pointer stands now (`at`, window terms; the pointer itself when nil), not as the last tracking
     /// event left it: after a relayout, a slide or a panel (#1028).
     func refreshHover(at windowPoint: NSPoint? = nil) {
         guard let window, window.isVisible else { return }
-        let at = windowPoint ?? Self.debugPointerInWindow?() ?? window.mouseLocationOutsideOfEventStream
+        let at = windowPoint ?? Self.pointer(in: window)
         let point = convert(at, from: nil)
         // With the button held, something is being dragged: rows sliding under it aren't hovered.
         let inside = bounds.contains(point) && !isHiddenOrHasHiddenAncestor && NSEvent.pressedMouseButtons == 0 && !isInert

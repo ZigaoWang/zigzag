@@ -169,7 +169,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         root.editingAnchor = { [weak self] in self?.commandBar.editingAnchor }
         root.keepsRevealed = { [weak self] in
             SitePanel.isOpen(in: self?.window) || DownloadsPanel.isOpen(in: self?.window) || MiniListPanel.isOpen(in: self?.window)
-                || GuidedTour.holdsSidebar(in: self?.window)
+                || GuidedTour.holdsSidebar(in: self?.window) || SpaceEditorPanel.isOpen(in: self?.window)
                 || self?.popupHoldsSidebar == true || self?.folderPeek.isOpen == true
         }
         // The Whole Screen's bar stays down while a panel hangs from it or the keyboard is in it.

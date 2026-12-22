@@ -2110,7 +2110,7 @@ final class SidebarView: NSView {
     /// (a panel out, something pressed), its buttons are named beside it; off it, or at the edge, neither.
     /// `mouse`: moved by the mouse, not put there by a finger, which never widens it.
     func foldedPointer(at point: NSPoint, mouse: Bool = true) {
-        guard isFolded, !isWidened || tucksBack, swipeState != .tracking, swipeState != .deciding, Self.pressedButtons() == 0, !list.isDragging else {
+        guard isFolded, !isWidened || tucksBack, !listsMaySlide, Self.pressedButtons() == 0, !isCarrying else {
             hideFoldedLabel(); return
         }
         let hit = window?.contentView.flatMap { content in content.hitTest(content.superview?.convert(point, from: nil) ?? point) }
@@ -2128,16 +2128,23 @@ final class SidebarView: NSView {
     /// Every row, tile and button hovered as the pointer stands now (#1028): called as the column settles, so no
     /// hover a tracking event missed is left drawn.
     func refreshHover() {
-        let point = Self.pointerInWindow?()
-        func walk(_ view: NSView) {
+        guard let window, let superview else { return }
+        let point = Self.pointerInWindow?() ?? InteractiveView.pointer(in: window)
+        for control in InteractiveView.hovered.allObjects where control.isDescendant(of: self) { control.refreshHover(at: point) }
+        // No hover shows in an app that isn't in front; what was lit there has been looked at above.
+        guard Self.appIsActive() else { return }
+        // Only what's under the pointer can take it: the rest is passed over whole, so a long list costs a look a row.
+        func light(_ view: NSView, at outside: NSPoint) {
+            guard !view.isHidden, view.frame.insetBy(dx: -Tokens.Space.x2, dy: -Tokens.Space.x2).contains(outside) else { return }
             if let control = view as? InteractiveView { control.refreshHover(at: point) }
-            view.subviews.forEach(walk)
+            let inside = view.convert(outside, from: view.superview)
+            for child in view.subviews { light(child, at: inside) }
         }
-        walk(self)
+        light(self, at: superview.convert(point, from: nil))
     }
 
-    /// A row or tile of its lists is being carried.
-    var isCarrying: Bool { [main, panes.left, panes.right].contains { $0.list.isDragging } || favorites.isDragging || pinnedTiles.isDragging }
+    /// A row or tile of its lists is being carried, by the button held down or a finger: not one whose end was lost.
+    var isCarrying: Bool { (Self.pressedButtons() != 0 || TouchCarry.current != nil) && ([main, panes.left, panes.right].contains { $0.list.isDragging } || favorites.isDragging || pinnedTiles.isDragging) }
 
     /// The mouse buttons held down, as AppKit says; tests stand in for the hand.
     static var pressedButtons: () -> Int = { NSEvent.pressedMouseButtons }
@@ -2151,7 +2158,7 @@ final class SidebarView: NSView {
 
     /// The pointer is on the column: with nothing pressed or open over it, it widens, with no wait (#1010).
     private func widenForPointer() -> Bool {
-        guard isFolded, !isWidened || tucksBack, Self.appIsActive(), window != nil, Self.pressedButtons() == 0, !list.isDragging, MenuPanel.current == nil,
+        guard isFolded, !isWidened || tucksBack, Self.appIsActive(), window != nil, Self.pressedButtons() == 0, !isCarrying, MenuPanel.current == nil,
               foldedRestBlocked?() != true else { return false }
         hideFoldedLabel()
         onRest?()
@@ -2159,7 +2166,7 @@ final class SidebarView: NSView {
     }
 
     /// Keyboard focus onto a tile (#1010): the column widens at once, the focus staying on the tile, now a row.
-    /// Leaving the sidebar with the focus lets it go back (`BrowserRootView.sidebarHoldsItself`).
+    /// Leaving the sidebar with the focus lets it go back (`BrowserRootView.SidebarHold`).
     private func tileFocused(_ item: SidebarItem, _ tile: NSView, _ focused: Bool) {
         guard focused, isFolded, !isWidened, foldedRestBlocked?() != true else { return }
         onFocusUnfold?()
@@ -3803,6 +3810,11 @@ final class SidebarView: NSView {
     /// sideways, scrolling the list, or let go (its momentum still to swallow).
     private enum SwipeState { case idle, deciding, tracking, scrolling, finished }
     private var swipeState = SwipeState.idle
+    /// The lists slide between spaces, or fingers just down may be about to. Fingers whose lift went elsewhere stop
+    /// counting a moment after their last event (#1028).
+    private var listsMaySlide: Bool {
+        swipeState == .tracking || (swipeState == .deciding && ProcessInfo.processInfo.systemUptime - lastSwipeEventTime < 0.5)
+    }
 
     /// Called by the window for every scroll over the sidebar. From the first sideways movement the list follows
     /// the fingers, with the next space sliding in beside it, so you can move a little and come back. Letting go
