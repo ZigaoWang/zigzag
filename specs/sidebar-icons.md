@@ -102,6 +102,9 @@ the update card, the tab numbers) treats the column as without it.
   the page starts, and widened it has names and nothing more at its top. Nothing of the bar shows through it.
   Test: SidebarIconsTests.withTheBarAboveThePageTheBarKeepsTheLightsAndButtons
   Test: SidebarIconsTests.widenedUnderTheBarNothingOfItShowsThrough
+- With a bar above the page for a page's tools alone (Developer Mode's) → the column keeps its lights, and widened its
+  buttons and address, as the whole sidebar does; the bar has the tools and no toggle or lights.
+  Test: SidebarIconsTests.underABarOfToolsTheColumnKeepsItsOwn
 - Full screen → the lights come down with the menu bar, and Back and the toggle stand in the column in their place,
   one above the other, Back level with the widened row of buttons and the toggle with the address. The tiles start
   where they do under the lights.
@@ -115,8 +118,9 @@ the update card, the tab numbers) treats the column as without it.
 ## Tiles
 - In the docked sidebar's order: the favorites (and Pinned tabs as tiles, under their line), a hairline, the pinned
   pages, a hairline where the Tabs label is, the + (New Tab) where New Tab sits, then the tabs. A section with nothing
-  in it has no tile and no hairline.
+  in it has no tile and no hairline. Nor is there one right under the lights, with only tabs to show.
   Test: SidebarIconsShots.shotsAndTileGeometry
+  Test: SidebarIconsTests.theTilesStartRightUnderTheLights
 - Every row the docked sidebar shows has a tile, and nothing else does: a folded pinned section, a folded tab's tabs
   and a shut folder's pages stay out as there. Nesting isn't drawn; nested tabs follow their tab in order. The space's
   name, Clear and what's playing aren't in the column.
@@ -185,7 +189,7 @@ the update card, the tab numbers) treats the column as without it.
   Test: SidebarIconsTests.widenedNamesSitOnTheirIconsAndStartAtOneLine
   Test: SidebarIconsTests.widenedTheFootsButtonsAreNamedRows
 - It stands on the window's own ground, the very surface the column stands on at rest (owner decision, #1010): no
-  glass, tint, shadow or other layer is made, shown, faded or swapped for it, so its ground is the same on the
+  glass, tint or other layer is made, shown, faded or swapped under it, so its ground is the same on the
   first frame as on the last. The page's cards and the bars over them are cut back to its edge instead, rounded
   there as beside the open sidebar, and only that edge travels, out and home, from where it is if turned round mid-way, with
   no restart or jump; the pointer back on the column turns it round. The sidebar is laid out wide before the edge moves and until it's
@@ -198,6 +202,14 @@ the update card, the tab numbers) treats the column as without it.
   Test: SidebarIconsTests.itSlidesOutAndBackSmoothly
   Test: SidebarIconsTests.outAndBackInMidWayItTurnsRoundFromWhereItIs
   Test: SidebarIconsTests.withReduceMotionItOnlyFades
+- Over a page that shows the space's surface (one still loading, an error page, the empty card), the sidebar and the
+  page are the same ground, so the widened sidebar's edge is drawn: a hairline and a soft shadow on the page's side, the
+  ones the hidden sidebar's card has over the page. They travel with the edge, coming as it sets off and gone as it's
+  home, light or dark as the window is, stronger with Increase Contrast, mirrored on the right. Beside a page that has
+  drawn there is nothing: its own rounded edge is there. A page that draws while the sidebar is out → they fade as it
+  shows; one that goes to an error page → they fade in. In a split, only along the pages at the edge that show the surface.
+  Test: SidebarIconsTests.overTheSpacesSurfaceTheWidenedEdgeIsDrawn
+  Test: SidebarIconsShots.edgeShots
 - Going back, the edge sets off at once, and each name, the address and the buttons beside the lights fade as it does: each gone
   before the edge reaches it, in two fifths of the edge's time at most. No name is ever cut by the edge. Row and
   tile fills wider than the column end round, the rows' inset short of the edge, all the way out and back, so they

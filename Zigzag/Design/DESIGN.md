@@ -405,7 +405,8 @@ The rules behind them, from animations.dev, Emil Kowalski's writing and Apple's 
   `isWidened`, the container taking the sidebar's width from the window's edge on the window's own ground, as docked:
   no glass is made for it (`BrowserRootView.floatingFrame`, `columnState`). The page's cards and the bars over them
   are cut back to its edge with a mask each (`cut(to:)`, `keptPath`), and only that edge travels, with the hidden
-  card's slide and tuck. The column's controls keep to `Sidebar.foldedWidth`; only the tiles reach
+  card's slide and tuck. Where the page there shows the frame, on the sidebar's own ground (`PageCardView.showsFrame`),
+  the edge has a line: `Color.panelEdge` and `panelShadow` on the page's side (`WidenedEdgeView`). The column's controls keep to `Sidebar.foldedWidth`; only the tiles reach
   across. The lists keep the column's layout and show titles (`SidebarListView.showsTitles`): a row of one page is the
   docked sidebar's row at a tile's height, whose icon is where the tile's was; a split stays stacked with a title a
   page (`TabRowView.stacksTitles`); a favorite is a row with its name (`FavoriteTile.titledSide`). Nothing is laid out mid-slide: the sidebar is wide before the edge moves and until it's home. Rows and tiles reach with the edge on layer animations (`SidebarView.travelEdge`); going back each name fades ahead of the edge (`SidebarView.fadeTime`). The foot's buttons are rows there (`FoldedControlRow`): Zigzag Mini and Downloads named in the quiet ink, the space by its name. The address is edited in place (`BrowserWindowController.editsWidenedAddress`). Widened, rows have the docked sidebar's hover cards, the
