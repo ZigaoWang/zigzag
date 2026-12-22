@@ -260,7 +260,7 @@ enum ErrorPage {
                     String(localized: "The secure connection was cut off, often by the network you’re on. Try again, or try another network.", comment: "Message on the page Zigzag shows when a page can't load."))
         case .certificate:
             return (String(localized: "This connection isn’t private", comment: "Title of the page Zigzag shows when a page can't load."),
-                    String(localized: "This site can’t prove it is who it says it is, so Zigzag didn’t open it. Someone could be pretending to be it to see what you send.", comment: "Message on the page Zigzag shows for a site whose certificate can't be trusted."))
+                    String(localized: "This site couldn’t prove it’s the real site, so Zigzag didn’t open it. Someone could be posing as it to see what you send.", comment: "Message on the page Zigzag shows for a site whose certificate can't be trusted."))
         case .clientCertificate:
             return (String(localized: "This site wants a certificate", comment: "Title of the page Zigzag shows when a page can't load."),
                     String(localized: "The site only opens for Macs with a certificate it trusts, often one from work or school.", comment: "Message on the page Zigzag shows when a page can't load."))
@@ -296,7 +296,7 @@ enum ErrorPage {
                     String(localized: "The page belongs to an extension that has been removed or turned off. Turn it back on in Settings › Extensions, or close this tab.", comment: "Message on the page Zigzag shows when a page can't load."))
         case .stopped:
             return (String(localized: "This page keeps stopping", comment: "Title of the page Zigzag shows when a page can't load."),
-                    String(localized: "It may need more memory than your Mac can spare right now. Close some tabs, then try again.", comment: "Message on the page Zigzag shows when a page can't load."))
+                    String(localized: "It may need more memory than your Mac can spare right now. Close some tabs, then reload.", comment: "Message on the page Zigzag shows when a page can't load."))
         case .other:
             return (String(localized: "Can’t open this page", comment: "Title of the page Zigzag shows when a page can't load."),
                     String(localized: "Something went wrong while loading it. Try again in a moment.", comment: "Message on the page Zigzag shows when a page can't load."))

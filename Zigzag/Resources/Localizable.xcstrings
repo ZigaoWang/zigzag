@@ -119627,85 +119627,85 @@
         }
       }
     },
-    "It may need more memory than your Mac can spare right now. Close some tabs, then try again." : {
+    "It may need more memory than your Mac can spare right now. Close some tabs, then reload." : {
       "comment" : "Message on the page Zigzag shows when a page can't load.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Seite braucht vielleicht mehr Speicher, als dein Mac gerade frei hat. Schließe einige Tabs und versuche es dann erneut."
+            "value" : "Die Seite braucht vielleicht mehr Speicher, als dein Mac gerade frei hat. Schließe einige Tabs und lade sie dann neu."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Puede que necesite más memoria de la que tu Mac puede dar ahora mismo. Cierra algunas pestañas y vuelve a intentarlo."
+            "value" : "Puede que necesite más memoria de la que tu Mac puede dar ahora mismo. Cierra algunas pestañas y vuelve a cargarla."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Elle a peut-être besoin de plus de mémoire que votre Mac ne peut en libérer pour le moment. Fermez quelques onglets, puis réessayez."
+            "value" : "Elle a peut-être besoin de plus de mémoire que votre Mac ne peut en libérer pour le moment. Fermez quelques onglets, puis rechargez-la."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Potrebbe richiedere più memoria di quella che il Mac può dare in questo momento. Chiudi alcuni pannelli, poi riprova."
+            "value" : "Potrebbe richiedere più memoria di quella che il Mac può dare in questo momento. Chiudi alcuni pannelli, poi ricaricala."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Macが現在割り当てられる以上のメモリが必要な可能性があります。いくつかのタブを閉じてから、もう一度お試しください。"
+            "value" : "Macが現在割り当てられる以上のメモリが必要な可能性があります。いくつかのタブを閉じてから、再読み込みしてください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "지금 Mac에서 사용할 수 있는 것보다 많은 메모리가 필요할 수 있습니다. 탭을 몇 개 닫은 다음 다시 시도하세요."
+            "value" : "지금 Mac에서 사용할 수 있는 것보다 많은 메모리가 필요할 수 있습니다. 탭을 몇 개 닫은 다음 새로 고치세요."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mogelijk heeft het meer geheugen nodig dan je Mac nu kan missen. Sluit enkele tabbladen en probeer het opnieuw."
+            "value" : "Mogelijk heeft het meer geheugen nodig dan je Mac nu kan missen. Sluit enkele tabbladen en laad de pagina opnieuw."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Może wymagać więcej pamięci, niż Mac ma teraz do dyspozycji. Zamknij kilka kart i spróbuj ponownie."
+            "value" : "Może wymagać więcej pamięci, niż Mac ma teraz do dyspozycji. Zamknij kilka kart, a potem wczytaj ją ponownie."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pode precisar de mais memória do que o seu Mac tem sobrando agora. Feche algumas abas e tente novamente."
+            "value" : "Pode precisar de mais memória do que o seu Mac tem sobrando agora. Feche algumas abas e recarregue."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Возможно, ему нужно больше памяти, чем сейчас может выделить ваш Mac. Закройте несколько вкладок и повторите попытку."
+            "value" : "Возможно, ему нужно больше памяти, чем сейчас может выделить ваш Mac. Закройте несколько вкладок и перезагрузите страницу."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mac’inizin şu anda ayırabileceğinden fazla belleğe ihtiyaç duyuyor olabilir. Bazı sekmeleri kapatın, sonra yeniden deneyin."
+            "value" : "Mac’inizin şu anda ayırabileceğinden fazla belleğe ihtiyaç duyuyor olabilir. Bazı sekmeleri kapatın, sonra yeniden yükleyin."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "它可能需要比你的 Mac 当前能腾出的更多内存。请关闭一些标签页，然后再试一次。"
+            "value" : "它可能需要比你的 Mac 当前能腾出的更多内存。请关闭一些标签页，然后重新载入。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "它可能需要比你的 Mac 目前能騰出的更多記憶體。請關閉一些分頁，然後再試一次。"
+            "value" : "它可能需要比你的 Mac 目前能騰出的更多記憶體。請關閉一些分頁，然後重新載入。"
           }
         }
       }
@@ -193737,85 +193737,85 @@
         }
       }
     },
-    "This site can’t prove it is who it says it is, so Zigzag didn’t open it. Someone could be pretending to be it to see what you send." : {
+    "This site couldn’t prove it’s the real site, so Zigzag didn’t open it. Someone could be posing as it to see what you send." : {
       "comment" : "Message on the page Zigzag shows for a site whose certificate can't be trusted.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Diese Website kann nicht nachweisen, dass sie die ist, die sie vorgibt zu sein, daher hat Zigzag sie nicht geöffnet. Jemand könnte sich als sie ausgeben, um zu sehen, was du sendest."
+            "value" : "Diese Website konnte nicht nachweisen, dass sie die echte ist, daher hat Zigzag sie nicht geöffnet. Jemand könnte sich als sie ausgeben, um zu sehen, was du sendest."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este sitio no puede demostrar que es quien dice ser, así que Zigzag no lo abrió. Alguien podría hacerse pasar por él para ver lo que envías."
+            "value" : "Este sitio no pudo demostrar que es el sitio real, así que Zigzag no lo abrió. Alguien podría hacerse pasar por él para ver lo que envías."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ce site ne peut pas prouver son identité, Zigzag ne l’a donc pas ouvert. Quelqu’un pourrait se faire passer pour lui afin de voir ce que vous envoyez."
+            "value" : "Ce site n’a pas pu prouver qu’il est le vrai site, Zigzag ne l’a donc pas ouvert. Quelqu’un pourrait se faire passer pour lui afin de voir ce que vous envoyez."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Questo sito non può dimostrare di essere chi dice di essere, quindi Zigzag non l’ha aperto. Qualcuno potrebbe fingersi questo sito per vedere ciò che invii."
+            "value" : "Questo sito non è riuscito a dimostrare di essere il sito vero, quindi Zigzag non l’ha aperto. Qualcuno potrebbe spacciarsi per esso per vedere ciò che invii."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このサイトは本物であることを証明できないため、Zigzagは開きませんでした。誰かがこのサイトになりすまして、送信内容を見ようとしている可能性があります。"
+            "value" : "このサイトは本物であることを証明できなかったため、Zigzagは開きませんでした。誰かがこのサイトになりすまして、送信内容を見ようとしている可能性があります。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이 사이트는 신원을 증명할 수 없으므로 Zigzag가 열지 않았습니다. 누군가 이 사이트를 사칭하여 사용자가 보내는 정보를 엿보려 할 수 있습니다."
+            "value" : "이 사이트가 진짜 사이트임을 증명하지 못해 Zigzag가 열지 않았습니다. 누군가 이 사이트를 사칭해 보내는 정보를 엿보려 할 수 있습니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deze website kan niet bewijzen dat hij is wie hij zegt te zijn, dus Zigzag heeft hem niet geopend. Iemand zou zich als de website kunnen voordoen om te zien wat je verstuurt."
+            "value" : "Deze website kon niet bewijzen dat het de echte website is, dus Zigzag heeft hem niet geopend. Iemand zou zich als de website kunnen voordoen om te zien wat je verstuurt."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ta witryna nie może udowodnić, że jest tym, za kogo się podaje, więc Zigzag jej nie otworzył. Ktoś może się pod nią podszywać, aby zobaczyć, co wysyłasz."
+            "value" : "Ta witryna nie zdołała udowodnić, że jest prawdziwa, więc Zigzag jej nie otworzył. Ktoś może się pod nią podszywać, aby zobaczyć, co wysyłasz."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este site não consegue provar que é quem diz ser, então o Zigzag não o abriu. Alguém pode estar se passando por ele para ver o que você envia."
+            "value" : "Este site não conseguiu provar que é o site verdadeiro, então o Zigzag não o abriu. Alguém pode estar se passando por ele para ver o que você envia."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Этот сайт не может доказать, что он тот, за кого себя выдаёт, поэтому Zigzag его не открыл. Кто-то может выдавать себя за него, чтобы видеть, что вы отправляете."
+            "value" : "Этот сайт не смог доказать, что он настоящий, поэтому Zigzag его не открыл. Кто-то может выдавать себя за него, чтобы видеть, что вы отправляете."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bu site kim olduğunu kanıtlayamıyor, bu yüzden Zigzag onu açmadı. Gönderdiklerinizi görmek için biri bu siteymiş gibi davranıyor olabilir."
+            "value" : "Bu site gerçek site olduğunu kanıtlayamadı, bu yüzden Zigzag onu açmadı. Gönderdiklerinizi görmek için biri bu siteymiş gibi davranıyor olabilir."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此网站无法证明自己的身份，所以 Zigzag 没有打开它。可能有人在冒充它，想看到你发送的内容。"
+            "value" : "此网站无法证明自己是真正的网站，所以 Zigzag 没有打开它。可能有人在冒充它，想看到你发送的内容。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此網站無法證明自己的身分，所以 Zigzag 沒有開啟它。可能有人在冒充它，想看到你傳送的內容。"
+            "value" : "此網站無法證明自己是真正的網站，所以 Zigzag 沒有開啟它。可能有人在冒充它，想看到你傳送的內容。"
           }
         }
       }
