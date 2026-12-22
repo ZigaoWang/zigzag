@@ -367,9 +367,9 @@
 - The progress line → as on any load.
 - A link or address in the same tab → the page before stays until the new one arrives, as ever; nothing covers it.
   Test: PageSurfaceTests.aLinkInTheSameTabKeepsThePageBefore
-- A page that can't load (can't connect, timed out, a certificate warning, a proxy or Secure DNS failure, a page that stopped twice, a blocked address) → Zigzag's error page lies on the space's surface too, with no ground of its own, in Zigzag's type, spacing, buttons and wordmark, light or dark with its window and never darkened by dark pages; its words, buttons and Details are as before.
+- A page that can't load (can't connect, timed out, a certificate warning, a proxy or Secure DNS failure, a page that stopped twice, a blocked address) → Zigzag's error page lies on the space's surface too, with no ground of its own, in Zigzag's type, spacing, buttons and wordmark, light or dark with its window and never darkened by dark pages; its buttons and Details are as before, with Go Back first on a blocked address as on a certificate warning.
   Test: PageSurfaceTests.anErrorPageLiesOnTheSpacesSurface
-- The error page's words → at least 4.5:1 on every space color it can lie on, in the inks the sidebar's words take there, deeper or paler with Increase Contrast; on see-through glass, the plain text colors.
+- The error page's words → at least 4.5:1 on every space color it can lie on, in the inks the sidebar's words take there, deeper or paler with Increase Contrast; light or dark as the surface is, so a light space color in a dark window gets dark words; on see-through glass, the plain text, its quieter words at 68%.
   Test: ErrorPageTests.theWordsReadOnEverySpacesSurface
 - From the surface to the error page, and from the error page to the page (Try Again) → no white between: the surface stays until the page has drawn.
   Test: PageSurfaceTests.anErrorPageLiesOnTheSpacesSurface
