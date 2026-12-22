@@ -21,6 +21,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - With the sidebar folded to icons, the column widened over the page now always cuts the page back beside it, also after a click on a tab or a swipe between spaces, and the tab you clicked no longer leaves its × over the page once the column folds back. A split there shows each page on its own line with its icon. Over a page that's still loading or can't load, the column has a thin edge and a soft shadow, and it keeps its window buttons when Developer Mode's bar is above the page. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
 - The sidebar folded to icons no longer stays wide over the page after the pointer has left it, or stops widening, when a press on its edge, a menu or a scroll ended without Zigzag hearing of it. Nothing in it stays highlighted away from the pointer either. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
 - Only the page you're on looks selected in the sidebar. Favorites and pinned tabs that are just loaded now have the same soft wash everywhere, much calmer than the selected card on every color and on glass, where they used to look almost the same. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
+- The Now Playing card no longer sometimes appears for a page that only uses your microphone or camera, like a recorder with a level meter, while nothing plays.
 
 ## [1.1.0] - 2026-12-18
 

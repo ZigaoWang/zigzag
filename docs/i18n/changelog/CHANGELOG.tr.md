@@ -20,6 +20,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Kenar çubuğu simgelere daraltıldığında, sayfanın üzerine genişleyen sütun artık sayfayı her zaman yanında kesiyor; bir sekmeye tıkladıktan veya alanlar arasında kaydırdıktan sonra da. Sütun yeniden daraldığında tıkladığınız sekme × işaretini artık sayfanın üzerinde bırakmıyor. Oradaki Bölünmüş Görünüm her sayfayı simgesiyle kendi satırında gösteriyor. Hâlâ yüklenen veya yüklenemeyen bir sayfanın üzerinde sütunun ince bir kenarı ve yumuşak bir gölgesi var; Geliştirici Modu çubuğu sayfanın üstündeyken de pencere düğmeleri sütunda kalıyor. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
 - Simgelere daraltılmış kenar çubuğu, kenarına yapılan bir tıklamanın, bir menünün veya kaydırmanın bittiği Zigzag’a ulaşmadığında artık işaretçi ayrıldıktan sonra sayfanın üzerinde geniş kalmıyor ve genişlemeyi bırakmıyor. İşaretçinin olmadığı bir yer de vurgulanmış kalmıyor. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
 - Kenar çubuğunda yalnızca bulunduğunuz sayfa seçili görünüyor. Yalnızca yüklenmiş olan favoriler ve sabitlenmiş sekmeler artık her yerde aynı yumuşak tona sahip; her renkte ve camda seçili karttan çok daha sakin. Önceden neredeyse aynı görünüyorlardı. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
+- Ses düzeyi göstergesi olan bir kayıt sitesi gibi yalnızca mikrofonunuzu veya kameranızı kullanan bir sayfada, hiçbir şey çalmazken artık bazen Şu an çalıyor kartı görünmez.
 
 ## [1.1.0] - 2026-12-18
 
