@@ -3542,6 +3542,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         let container = root.sidebarContainer.frame
         let lightHeight = metrics.trafficLightHeight
         sidebar.trafficLightSide = lightHeight
+        sidebar.trafficLightsStack = metrics.trafficLightsWidth
         // Docked, from where the docked sidebar starts: the window's left edge, or on the right its width in from the
         // right edge.
         let dockedMinX = onRight ? root.bounds.width - root.dockedWidth : 0
