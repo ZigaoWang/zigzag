@@ -1916,12 +1916,9 @@ final class SidebarView: NSView {
         return row
     }
 
-    /// A button's name on its row, in the words its tip has. The toggle has none: its row is only more of it to
-    /// press. Reload keeps its name while the page loads, as in the open sidebar, where only its icon changes.
+    /// A button's name on its row, in the words its tip has. The toggle, Back, Forward and Reload have none: their
+    /// icons say it, and the row is only more of the button to press (#1028).
     private func controlName(_ button: InteractiveView) -> String {
-        if button === backButton { return String(localized: "Back", comment: "Tooltip of the sidebar's back button.") }
-        if button === forwardButton { return String(localized: "Forward", comment: "Tooltip of the sidebar's forward button.") }
-        if button === reloadButton { return String(localized: "Reload", comment: "Tooltip of the sidebar's reload button.") }
         if button === downloadsButton { return String(localized: "Downloads", comment: "Tooltip of the sidebar's downloads button.") }
         if button === miniButton { return MiniWindowController.name }
         if button === foldedSpaceButton { return Library.shared.space(foldedSpaceButton.spaceID)?.name ?? "" }

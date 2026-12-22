@@ -150,10 +150,8 @@ the update card, the tab numbers) treats the column as without it.
   page and working as there (a click edits it, Site Controls and the rest).
   Test: SidebarIconsTests.wideningMovesNothing
 - The toggle, Back, Forward and Reload are each a row, as every other item is (owner decision, #1010): the button
-  where the column has it, the whole row pressing it, with a row's hover fill and shape. Back, Forward and Reload
-  have their names beside them where a tab's title starts, in the row's font and the quiet ink the New Tab row
-  has: commands are quieter than pages. Reload says Reload while the page loads too; only its icon changes, as in
-  the open sidebar. The toggle has no name. A row's menu is its button's own: Zigzag's drawn menu on a right-click, and held open on Back and Forward as on their icons. Back or Forward that can't be
+  where the column has it, the whole row pressing it, with a row's hover fill and shape. None of them has a name
+  beside it (owner decision, #1028): the icons say what they do, as the toggle's does. A row's menu is its button's own: Zigzag's drawn menu on a right-click, and held open on Back and Forward as on their icons. Back or Forward that can't be
   pressed has its row dimmed as the button is, and no fill. The lights have no names. Mirrored on the right.
 - At the foot the space you're in, Zigzag Mini while Minis are open, and Downloads are rows the same way, each
   where the column has it: the space by its name in a row's ink, Zigzag Mini and Downloads in the quiet ink.

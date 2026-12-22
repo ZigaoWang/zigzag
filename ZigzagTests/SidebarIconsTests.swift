@@ -1755,9 +1755,9 @@ struct SidebarIconsTests {
                 try #require(root.isSidebarFloatingVisible)
                 settle(controller)
                 let rows = sidebar.debugControlRows
-                // The toggle has no name; Reload keeps its own while the page loads.
-                #expect(rows.prefix(4).map { $0.title.stringValue } == ["", "Back", "Forward", "Reload"])
-                #expect(rows[0].title.isHidden && !rows[0].isHidden, "the toggle's row is only more of it to press")
+                // The toggle, Back, Forward and Reload have no names: each row is only more of its button to press.
+                #expect(rows.prefix(4).map { $0.title.stringValue } == ["", "", "", ""])
+                #expect(rows.prefix(4).allSatisfy { $0.title.isHidden && !$0.isHidden })
                 #expect(buttons.map { $0.convert($0.bounds, to: nil) } == rested, "the buttons stay")
                 let tab = try #require(sidebar.list.row(for: tabs[0]) as? TabRowView)
                 let tabRow = tab.convert(tab.bounds, to: nil), tabTitle = tab.title.convert(tab.title.bounds, to: nil)
@@ -1776,7 +1776,7 @@ struct SidebarIconsTests {
                 }
                 // Commands in the quiet ink New Tab has; pages in a row's.
                 let newTab = try #require(sidebar.list.subviews.compactMap { $0 as? NewTabRowView }.first)
-                #expect(rows[3].title.textColor == newTab.title.textColor && rows[3].title.textColor != tab.title.textColor)
+                #expect(rows[6].title.textColor == newTab.title.textColor && rows[6].title.textColor != tab.title.textColor)
                 // The foot: the space you're in by its name, and Downloads; Zigzag Mini only while Minis are open.
                 let foot = Array(rows.dropFirst(4)), keys: [NSView] = [sidebar.foldedSpaceButton, sidebar.miniButton, sidebar.downloadsButton]
                 try #require(foot.count == 3)
