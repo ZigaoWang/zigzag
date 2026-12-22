@@ -705,7 +705,7 @@ enum ErrorPage {
         case .unreadableFile: drawing = lock
         // A server between Zigzag and the site.
         case .proxy:
-            drawing = #"<rect x="10.5" y="8.5" width="11" height="15" rx="3"/><path d="M3.5 16h7M21.5 16h3"/><path d="M25.5 12.5l3.5 7M29 12.5l-3.5 7"/>"#
+            drawing = #"<rect x="9" y="7" width="12" height="18" rx="3"/><path d="M3 16h6M21 16h2.5"/><path d="M24 11.5l5 9M29 11.5l-5 9"/>"#
         case .proxySignIn:
             drawing = #"<rect x="4" y="15" width="13" height="10" rx="2.5"/><path d="M7 15v-3a3.5 3.5 0 0 1 7 0v3"/><path d="M17 20h4"/><rect x="21" y="15" width="7" height="10" rx="2"/>"#
         case .port, .blocked, .filtered: drawing = barred
