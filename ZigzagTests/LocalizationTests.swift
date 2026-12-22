@@ -251,7 +251,10 @@ struct LocalizationTests {
         for (key, entry) in try Self.catalog() where key != "key.space-bar" {
             guard let zh = Self.forms(entry, "zh-Hans").first else { continue }
             let en = Self.forms(entry, "en").first ?? key
-            for term in terms where en.range(of: term.english, options: .regularExpression) != nil && !zh.contains(term.chinese) {
+            // A macOS Space is a desktop (桌面), not one of Zigzag's spaces.
+            let macOSSpace = ((entry as? [String: Any])?["comment"] as? String)?.contains("macOS Space") == true
+            for term in terms where en.range(of: term.english, options: .regularExpression) != nil && !zh.contains(term.chinese)
+                && !(macOSSpace && term.chinese == "空间") {
                 off.append("\(en) → \(zh), wants \(term.chinese)")
             }
             for word in avoided where zh.contains(word) { off.append("\(zh) says \(word)") }
@@ -400,7 +403,10 @@ struct LocalizationTests {
                 }
                 guard name == "Localizable", key != "key.space-bar", let ja = forms.first else { continue }
                 let en = Self.forms(entry, "en").first ?? key
-                for term in terms where en.range(of: term.english, options: .regularExpression) != nil && !forms.contains(where: { $0.contains(term.japanese) }) {
+                // A macOS Space is a desktop (デスクトップ), not one of Zigzag's spaces.
+                let macOSSpace = ((entry as? [String: Any])?["comment"] as? String)?.contains("macOS Space") == true
+                for term in terms where en.range(of: term.english, options: .regularExpression) != nil && !forms.contains(where: { $0.contains(term.japanese) })
+                    && !(macOSSpace && term.japanese == "スペース") {
                     off.append("\(en) → \(ja), wants \(term.japanese)")
                 }
             }

@@ -85145,7 +85145,7 @@
       }
     },
     "Comes out only on the Space and display its browser window is on." : {
-      "comment" : "Explanation under “Only on its window’s Space” in Settings › Appearance. A Space is a macOS desktop.",
+      "comment" : "Explanation under “Only on its window’s Space” in Settings › Appearance. A macOS Space, a desktop, not one of Zigzag's spaces.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -99867,13 +99867,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "桌面 工作区 显示器 屏幕 调度中心 desktop workspace display monitor mission control"
+            "value" : "桌面 显示器 屏幕 调度中心 desktop workspace display monitor mission control"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "桌面 工作區 顯示器 螢幕 指揮中心 desktop workspace display monitor mission control"
+            "value" : "桌面 顯示器 螢幕 指揮中心 desktop workspace display monitor mission control"
           }
         }
       }
@@ -139927,7 +139927,7 @@
       }
     },
     "Only on its window’s Space" : {
-      "comment" : "A setting in Settings › Appearance, under Sidebar from the screen edge. On: the edge sidebar comes out only on the macOS Space (desktop) and display its browser window is on. Off by default.",
+      "comment" : "A setting in Settings › Appearance, under Sidebar from the screen edge. On: the edge sidebar comes out only on the macOS Space (a desktop, not one of Zigzag's spaces) and display its browser window is on. Off by default.",
       "localizations" : {
         "de" : {
           "stringUnit" : {

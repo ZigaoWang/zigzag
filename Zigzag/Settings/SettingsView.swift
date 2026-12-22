@@ -2469,9 +2469,9 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         edgeSidebarOnlyOnItsSpaceToggle.onChange = { on in EdgeSidebar.shared.setOnlyOnItsSpace(on) }
         let onlyOnItsSpaceRow = FormRow(
             title: String(localized: "Only on its window’s Space",
-                          comment: "A setting in Settings › Appearance, under Sidebar from the screen edge. On: the edge sidebar comes out only on the macOS Space (desktop) and display its browser window is on. Off by default."),
+                          comment: "A setting in Settings › Appearance, under Sidebar from the screen edge. On: the edge sidebar comes out only on the macOS Space (a desktop, not one of Zigzag's spaces) and display its browser window is on. Off by default."),
             detail: String(localized: "Comes out only on the Space and display its browser window is on.",
-                           comment: "Explanation under “Only on its window’s Space” in Settings › Appearance. A Space is a macOS desktop."),
+                           comment: "Explanation under “Only on its window’s Space” in Settings › Appearance. A macOS Space, a desktop, not one of Zigzag's spaces."),
             control: edgeSidebarOnlyOnItsSpaceToggle)
         onlyOnItsSpaceRow.keywords = String(localized: "desktop workspace display monitor mission control",
                                              comment: "Words that find the Only on its window’s Space setting with Find a setting in Settings. Not shown.")
