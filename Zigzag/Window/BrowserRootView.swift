@@ -1008,8 +1008,9 @@ final class BrowserRootView: SpaceFrameView {
     private func endLanding(fading: Bool = false) {
         pagesMoving = false
         for view in paneCards + [emptyHint] { unhold(view) }
-        // The slide's clip is gone: the widened column's cut comes back with the next layout (#1028).
-        needsLayout = true
+        // The slide's clip is gone: the widened column's cut comes back with the next layout (#1028). With no column
+        // widened there's nothing to lay out: a swipe's first and last moves keep that time.
+        if showsWidened { needsLayout = true }
         unhold(swipeLeaving)
         swipeLeaving.isHidden = true
         unhold(swipeIncoming)
