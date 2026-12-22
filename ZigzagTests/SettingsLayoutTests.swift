@@ -20,7 +20,7 @@ struct SettingsLayoutTests {
         let edgeToggle = settings.debugEdgeSidebarToggle
         let scopeToggle = settings.debugEdgeSidebarOnlyOnItsSpaceToggle
         let row = try #require(settings.debugEdgeSidebarOnlyOnItsSpaceRow)
-        #expect(row.debugTitle == "Show the screen-edge sidebar only on its window’s Space")
+        #expect(row.debugTitle == "Only on its window’s Space")
         #expect(row.isHidden)
         #expect(!scopeToggle.isOn)
 

@@ -2468,13 +2468,13 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         sidebarLookGroup.add(edgeRow)
         edgeSidebarOnlyOnItsSpaceToggle.onChange = { on in EdgeSidebar.shared.setOnlyOnItsSpace(on) }
         let onlyOnItsSpaceRow = FormRow(
-            title: String(localized: "Show the screen-edge sidebar only on its window’s Space",
-                          comment: "A setting in Settings › Appearance, under Sidebar from the screen edge. On: the edge sidebar only comes out on the macOS Space and display where its browser window is. Off by default."),
-            detail: String(localized: "Off, the sidebar is available on every Space. On, it only comes out on the Space and display where its browser window is.",
-                           comment: "Explanation under “Show the screen-edge sidebar only on its window’s Space” in Settings › Appearance."),
+            title: String(localized: "Only on its window’s Space",
+                          comment: "A setting in Settings › Appearance, under Sidebar from the screen edge. On: the edge sidebar comes out only on the macOS Space (desktop) and display its browser window is on. Off by default."),
+            detail: String(localized: "Comes out only on the Space and display its browser window is on.",
+                           comment: "Explanation under “Only on its window’s Space” in Settings › Appearance. A Space is a macOS desktop."),
             control: edgeSidebarOnlyOnItsSpaceToggle)
-        onlyOnItsSpaceRow.keywords = String(localized: "workspace desktop monitor display same restrict limit context filter",
-                                             comment: "Words that find the screen-edge sidebar’s Space-only setting with Find a setting in Settings. Not shown.")
+        onlyOnItsSpaceRow.keywords = String(localized: "desktop workspace display monitor mission control",
+                                             comment: "Words that find the Only on its window’s Space setting with Find a setting in Settings. Not shown.")
         onlyOnItsSpaceRow.isAvailable = EdgeSidebar.isOn
         edgeSidebarOnlyOnItsSpaceRow = onlyOnItsSpaceRow
         sidebarLookGroup.add(onlyOnItsSpaceRow)

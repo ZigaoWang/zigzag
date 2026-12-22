@@ -85144,6 +85144,89 @@
         }
       }
     },
+    "Comes out only on the Space and display its browser window is on." : {
+      "comment" : "Explanation under “Only on its window’s Space” in Settings › Appearance. A Space is a macOS desktop.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kommt nur auf dem Schreibtisch und Bildschirm heraus, auf dem sein Browserfenster ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo aparece en el escritorio y la pantalla donde está su ventana del navegador."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "N’apparaît que sur le bureau et l’écran où se trouve sa fenêtre de navigation."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compare solo sulla scrivania e sullo schermo in cui si trova la sua finestra del browser."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ブラウザウインドウがあるデスクトップとディスプレイでのみ表示されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "브라우저 윈도우가 있는 데스크탑과 디스플레이에서만 나타납니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verschijnt alleen op het bureaublad en beeldscherm waar het browservenster staat."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wysuwa się tylko na pulpicie i ekranie, na którym jest jego okno przeglądarki."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aparece somente na mesa e na tela em que está a janela do navegador."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Появляется только на том рабочем столе и дисплее, где находится его окно браузера."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yalnızca tarayıcı penceresinin bulunduğu masaüstünde ve ekranda açılır."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只在浏览器窗口所在的桌面和显示器上拉出。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只在瀏覽器視窗所在的桌面和顯示器上拉出。"
+          }
+        }
+      }
+    },
     "Connect 1Password to Zigzag" : {
       "comment" : "Title of the note shown from the 1Password extension's button until the 1Password app trusts Zigzag.",
       "localizations" : {
@@ -99708,6 +99791,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已刪除「%@」"
+          }
+        }
+      }
+    },
+    "desktop workspace display monitor mission control" : {
+      "comment" : "Words that find the Only on its window’s Space setting with Find a setting in Settings. Not shown.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "schreibtisch desktop arbeitsbereich bildschirm monitor mission control"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "escritorio espacio de trabajo pantalla monitor mission control"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bureau espace de travail écran moniteur mission control"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "scrivania spazio di lavoro schermo monitor mission control"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "デスクトップ ワークスペース ディスプレイ モニタ Mission Control desktop workspace display monitor"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "desktop workspace display monitor mission control 데스크탑 작업 공간 디스플레이 모니터"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bureaublad werkruimte beeldscherm monitor mission control"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pulpit obszar roboczy ekran monitor mission control"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mesa área de trabalho tela monitor mission control"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "рабочий стол рабочее пространство дисплей монитор mission control"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "masaüstü çalışma alanı ekran monitör mission control"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "桌面 工作区 显示器 屏幕 调度中心 desktop workspace display monitor mission control"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "桌面 工作區 顯示器 螢幕 指揮中心 desktop workspace display monitor mission control"
           }
         }
       }
@@ -138681,9 +138847,6 @@
         }
       }
     },
-    "Off, the sidebar is available on every Space. On, it only comes out on the Space and display where its browser window is." : {
-      "comment" : "Explanation under “Show the screen-edge sidebar only on its window’s Space” in Settings › Appearance."
-    },
     "Offer %@ as your search engine" : {
       "comment" : "One thing an extension can do, listed in its install sheet and in Settings. The name is the search engine's, like ChatGPT.",
       "localizations" : {
@@ -139759,6 +139922,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "僅在 %@ 上"
+          }
+        }
+      }
+    },
+    "Only on its window’s Space" : {
+      "comment" : "A setting in Settings › Appearance, under Sidebar from the screen edge. On: the edge sidebar comes out only on the macOS Space (desktop) and display its browser window is on. Off by default.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur auf dem Schreibtisch seines Fensters"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo en el escritorio de su ventana"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seulement sur le bureau de sa fenêtre"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo sulla scrivania della sua finestra"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ウインドウのあるデスクトップのみ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "윈도우가 있는 데스크탑에서만"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alleen op het bureaublad van het venster"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tylko na pulpicie jego okna"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Somente na mesa da janela"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Только на рабочем столе своего окна"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yalnızca penceresinin masaüstünde"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只在窗口所在的桌面"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只在視窗所在的桌面"
           }
         }
       }
@@ -176706,9 +176952,6 @@
           }
         }
       }
-    },
-    "Show the screen-edge sidebar only on its window’s Space" : {
-      "comment" : "A setting in Settings › Appearance, under Sidebar from the screen edge. On: the edge sidebar only comes out on the macOS Space and display where its browser window is. Off by default."
     },
     "Show toolbar in “%@”" : {
       "comment" : "VoiceOver label of the switch on an installed app's row in Settings › General; the app's name.",
@@ -256969,9 +257212,6 @@
           }
         }
       }
-    },
-    "workspace desktop monitor display same restrict limit context filter" : {
-      "comment" : "Words that find the screen-edge sidebar’s Space-only setting with Find a setting in Settings. Not shown."
     }
   },
   "version" : "1.0"
