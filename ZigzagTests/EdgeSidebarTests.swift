@@ -186,6 +186,7 @@ struct EdgeSidebarTests {
         }
         elsewhere.window?.orderFront(nil)
         here.window?.orderFront(nil)
+        try moveOff(elsewhere)
         #expect(elsewhere.window?.isVisible == true && here.window?.isVisible == true)
         #expect(elsewhere.window?.isOnActiveSpace == true && here.window?.isOnActiveSpace == true)
         // Newest first: the elsewhere window wins if the local windows are not preferred.
@@ -209,6 +210,7 @@ struct EdgeSidebarTests {
             manager.invalidate()
         }
         elsewhere.window?.orderFront(nil)
+        try moveOff(elsewhere)
         let mostRecent: ([BrowserWindowController]) -> BrowserWindowController? = { $0.first }
         #expect(EdgeSidebar.chooseTarget(from: [elsewhere], on: display, onlyOnItsSpace: false,
                                          mostRecent: mostRecent) === elsewhere)
@@ -359,6 +361,13 @@ struct EdgeSidebarTests {
             manager.invalidate()
             Library.shared.restore(before)
         })
+    }
+
+    /// Puts a window well away from the test's display, whatever size the real screen is.
+    private func moveOff(_ controller: BrowserWindowController) throws {
+        let window = try #require(controller.window)
+        window.setFrame(NSRect(x: screen.maxX + 20_000, y: 100, width: 600, height: 500), display: false)
+        try #require(!window.frame.intersects(screen))
     }
 
     /// Where a test's pointer is when it isn't anywhere in particular: off every screen.
