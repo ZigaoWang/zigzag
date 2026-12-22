@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import Testing
 @testable import Zigzag
 
@@ -148,6 +148,49 @@ struct ErrorPageTests {
         let retries = [true, false, false, true, true].map { gate.note(online: $0) }
         // Only the network coming back after being gone.
         #expect(retries == [false, false, false, true, false])
+    }
+
+    /// The error page's words on each space's surface (#1029): its text and quieter words in the frame's inks keep
+    /// 4.5:1 on every color the frame can be in the light or dark it's shown in; on see-through glass, whose ground
+    /// can't be known, they're the plain text colors the sidebar's own words take there.
+    @MainActor @Test func theWordsReadOnEverySpacesSurface() throws {
+        func hex(_ css: String, _ name: String) -> NSColor? {
+            guard let range = css.range(of: "--\(name): #") else { return nil }
+            let digits = css[range.upperBound...].prefix(6)
+            guard let value = Int(digits, radix: 16) else { return nil }
+            return NSColor(srgbRed: CGFloat(value >> 16 & 255) / 255, green: CGFloat(value >> 8 & 255) / 255, blue: CGFloat(value & 255) / 255, alpha: 1)
+        }
+        var spaces = SpaceColor.palette.map { SpaceInfo(name: $0.rawValue, color: $0).withDefaultColors($0) }
+        for hue in stride(from: 0.0, to: 1.0, by: 1.0 / 12) {
+            for intensity in [0.2, 0.6, 1.0] {
+                var solid = SpaceInfo(name: "custom", color: .sky)
+                solid.hue = hue
+                solid.intensity = intensity
+                spaces.append(solid)
+            }
+        }
+        var checked = 0
+        for space in spaces {
+            let css = ErrorPage.style(theme: Brand.Theme.of(space))
+            // The page's own inks, light then dark, after the shared style's.
+            let blocks = css.components(separatedBy: "--bg: transparent")
+            #expect(blocks.count == 3, "\(space.name): the inks aren't there")
+            let light = blocks.count == 3 ? blocks[1] : "", dark = blocks.count == 3 ? blocks[2] : ""
+            #expect(css.contains("html, body { background: transparent; }"))
+            for (name, block) in [(NSAppearance.Name.aqua, light), (.darkAqua, dark)] {
+                let text = try #require(hex(block, "text"), "\(space.name): no text color"), muted = try #require(hex(block, "muted"))
+                for ground in Brand.Theme.of(space).inkGrounds {
+                    var g = ground
+                    NSAppearance(named: name)?.performAsCurrentDrawingAppearance { g = ground.usingColorSpace(.sRGB) ?? ground }
+                    // Only a frame the window shows in this light or dark: light by day, dark at night.
+                    guard (Brand.relativeLuminance(g) > 0.18) == (name == .aqua) else { continue }
+                    checked += 1
+                    #expect(Brand.contrast(text, g) >= 4.5, "\(space.name) \(name.rawValue): text \(Brand.contrast(text, g))")
+                    #expect(Brand.contrast(muted, g) >= 4.5, "\(space.name) \(name.rawValue): quiet words \(Brand.contrast(muted, g))")
+                }
+            }
+        }
+        #expect(checked > 20)
     }
 
     @MainActor @Test func anErrorPagesTabWearsAWarning() throws {
