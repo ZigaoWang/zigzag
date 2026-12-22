@@ -157,6 +157,9 @@ the update card, the tab numbers) treats the column as without it.
   pressed has its row dimmed as the button is, and no fill. The lights have no names. Mirrored on the right.
 - At the foot the space you're in, Zigzag Mini while Minis are open, and Downloads are rows the same way, each
   where the column has it: the space by its name in a row's ink, Zigzag Mini and Downloads in the quiet ink.
+- Every name's caps are centered on its icon (`Label.centeredY`), and every name starts at one line: tabs, a split's
+  pages, favorites and the foot's rows alike, mirrored on the right (#1028).
+  Test: SidebarIconsTests.widenedNamesSitOnTheirIconsAndStartAtOneLine
 - The band between the address and the toggle's row, beside the lower lights, stays empty and moves the window on
   a press, as the open sidebar's top band does.
   Test: SidebarIconsTests.wideningMovesNothing

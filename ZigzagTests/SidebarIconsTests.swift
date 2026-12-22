@@ -1836,6 +1836,45 @@ struct SidebarIconsTests {
         }
     }
 
+    /// Widened, every name sits on its icon, its caps centered on the icon by `Label.centeredY`, and every name starts
+    /// at one line: tabs, a split's pages, favorites and the foot's rows alike, mirrored on the right (#1028).
+    @Test(arguments: [false, true])
+    func widenedNamesSitOnTheirIconsAndStartAtOneLine(_ onRight: Bool) throws {
+        try with(["addressBarPlace": "off", "sidebarOnRight": onRight]) {
+            try window(onRight: onRight) { controller, tabs in
+                fold(controller)
+                let root = controller.root, sidebar = controller.sidebar
+                rest(on: middle(try #require(sidebar.list.row(for: tabs[2]))), in: controller)
+                try #require(root.isSidebarFloatingVisible && sidebar.isWidened)
+                settle(controller)
+                var pairs: [(name: Label, icon: NSRect, what: String)] = []
+                @MainActor func visible(_ view: NSView) -> Bool { !view.isHiddenOrHasHiddenAncestor && view.alphaValue > 0 }
+                @MainActor func lines(_ view: NSView, _ what: String) {
+                    let icons = view.subviews.compactMap { $0 as? FaviconView }.filter(visible).map { $0.convert($0.bounds, to: nil) }.sorted { $0.midY > $1.midY }
+                    let names = view.subviews.compactMap { $0 as? Label }.filter { visible($0) && !$0.stringValue.isEmpty }
+                        .sorted { $0.convert($0.bounds, to: nil).midY > $1.convert($1.bounds, to: nil).midY }
+                    for (name, icon) in zip(names, icons) { pairs.append((name, icon, "\(what) \(name.stringValue)")) }
+                }
+                for tab in tabs { if let row = sidebar.list.row(for: tab) { lines(row, "tab") } }
+                for tile in sidebar.favorites.subviews.compactMap({ $0 as? FavoriteTile }) where visible(tile) { lines(tile, "favorite") }
+                for row in sidebar.debugControlRows where visible(row) && visible(row.title) {
+                    if let button = row.button { pairs.append((row.title, button.convert(button.bounds, to: nil), "row \(row.title.stringValue)")) }
+                }
+                try #require(pairs.count >= 6, "\(pairs.map { $0.what })")
+                var starts: [CGFloat] = []
+                for pair in pairs {
+                    let frame = pair.name.convert(pair.name.bounds, to: nil), caps = pair.name.capsSpan
+                    // Window terms run up: the caps' middle is down from the line's top.
+                    let middle = frame.maxY - (caps.top + caps.bottom) / 2
+                    #expect(abs(middle - pair.icon.midY) <= 0.5, "\(pair.what): caps \(middle) icon \(pair.icon.midY)")
+                    starts.append(onRight ? frame.maxX : frame.minX)
+                }
+                #expect((starts.max() ?? 0) - (starts.min() ?? 0) <= 0.5, "\(zip(pairs.map { $0.what }, starts).map { "\($0) \($1)" })")
+                root.debugEdgePointer(nil)
+            }
+        }
+    }
+
     /// Back from the whole sidebar out over it, the column is scrolled exactly where it was.
     @Test func theColumnComesBackScrolledWhereItWas() throws {
         try with(["addressBarPlace": "off"]) {
