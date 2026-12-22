@@ -56,11 +56,15 @@ final class PageHolder: NSView {
         pageObserver = NotificationCenter.default.addObserver(forName: NSView.frameDidChangeNotification, object: webView, queue: .main) { [weak self, weak webView] _ in
             MainActor.assumeIsolated {
                 // A cover fits only the size it was put up at.
-                if let self, let cover = self.coverView, cover.frame != webView?.frame {
-                    #if DEBUG
-                    Self.debugStandInEnded = "frame \(cover.frame) to \(webView?.frame ?? .zero)"
-                    #endif
-                    self.uncover()
+                if let self, let cover = self.coverView, let page = webView, cover.frame != page.frame {
+                    // A picture waiting for a page not shown yet stays through a change of height (the bar above
+                    // the page coming or going), kept at its own size from the top.
+                    if self.waitsForPage, let picture = cover as? PagePictureView, cover.frame.width == page.frame.width {
+                        picture.keepsHeight(cover.frame.height, ground: (page as? BrowserWebView)?.owner?.restingPageColor)
+                        cover.frame = page.frame
+                    } else {
+                        self.uncover()
+                    }
                 }
                 self?.noteDockedRoom()
             }
@@ -535,8 +539,6 @@ final class PageHolder: NSView {
     private static let afterDrawn = NSSelectorFromString("_doAfterNextPresentationUpdate:")
 
     #if DEBUG
-    /// Where the last picture standing in for a page not shown yet was taken away.
-    nonisolated(unsafe) static var debugStandInEnded = ""
     /// A plain cover's color.
     var debugCoverColor: CGColor? { covering == .plain ? coverView?.layer?.sublayers?.first?.backgroundColor : nil }
     /// How often each reason kept a picture from standing in, and the last one (nil: a picture did).
@@ -694,9 +696,6 @@ final class PageHolder: NSView {
             return
         }
         let stoodIn = waitsForPage
-        #if DEBUG
-        if stoodIn, !Self.debugStandInEnded.hasPrefix("frame") { Self.debugStandInEnded = Thread.callStackSymbols.prefix(8).joined(separator: "\n") }
-        #endif
         waitsForPage = false
         pictureTurn += 1
         self.coverView = nil
@@ -748,8 +747,28 @@ private final class PagePictureView: NSView {
     required init?(coder: NSCoder) { fatalError() }
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
+    /// The picture's own height, kept from the top as the view grows or shrinks; nil fills the view.
+    private var keptHeight: CGFloat?
+
+    /// Keeps the picture `height` tall from the top, on `ground` below it, rather than stretched.
+    func keepsHeight(_ height: CGFloat, ground: NSColor?) {
+        if keptHeight == nil { keptHeight = height }
+        var color = (ground ?? Tokens.Color.cardBackground).cgColor
+        effectiveAppearance.performAsCurrentDrawingAppearance { color = (ground ?? Tokens.Color.cardBackground).cgColor }
+        Tokens.Motion.withoutAnimation {
+            layer?.backgroundColor = color
+            layer?.masksToBounds = true
+        }
+    }
+
     override func setFrameSize(_ newSize: NSSize) {
         super.setFrameSize(newSize)
-        Tokens.Motion.withoutAnimation { picture.frame = bounds }
+        Tokens.Motion.withoutAnimation {
+            if let keptHeight {
+                picture.frame = NSRect(x: 0, y: bounds.maxY - keptHeight, width: bounds.width, height: keptHeight)
+            } else {
+                picture.frame = bounds
+            }
+        }
     }
 }
