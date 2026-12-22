@@ -7,11 +7,9 @@ import Testing
 struct SettingsLayoutTests {
     /// The Space-only setting sits under the edge-sidebar switch and is only available while that is on.
     @Test func theEdgeSidebarScopeSettingFollowsTheEdgeSidebarSwitch() throws {
-        let savedOn = UserDefaults.standard.object(forKey: EdgeSidebar.defaultsKey)
-        let savedScope = UserDefaults.standard.object(forKey: EdgeSidebar.onlyOnItsSpaceKey)
         defer {
-            EdgeSidebar.shared.setOn(savedOn as? Bool ?? false)
-            EdgeSidebar.shared.setOnlyOnItsSpace(savedScope as? Bool ?? false)
+            UserDefaults.standard.removeObject(forKey: EdgeSidebar.defaultsKey)
+            UserDefaults.standard.removeObject(forKey: EdgeSidebar.onlyOnItsSpaceKey)
         }
         EdgeSidebar.shared.setOn(false)
         EdgeSidebar.shared.setOnlyOnItsSpace(false)
