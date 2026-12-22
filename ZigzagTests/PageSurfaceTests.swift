@@ -503,12 +503,15 @@ struct PageSurfaceTests {
         #expect(holder.covering == .picture)
         let hit = holder.hitTest(NSPoint(x: holder.frame.midX, y: holder.frame.midY))
         #expect(hit === page || hit?.isDescendant(of: page) == true, "the picture took the click: \(String(describing: hit))")
-        // Away and back, three times in a row.
+        // Away and back, three times in a row: still the page's own picture.
+        let good = try #require(Self.middle(sleeper.wakePicture))
+        #expect(good != "fff", "the page's picture is blank")
         for _ in 0..<3 {
             manager.select(other)
             #expect(holder.coverView == nil && controller.root.card.webView === other.webView)
             manager.select(sleeper)
             #expect(holder.covering == .picture && !controller.root.card.showsFrame)
+            #expect(Self.middle(sleeper.wakePicture) == good, "a picture of something else: \(Self.middle(sleeper.wakePicture) ?? "none")")
         }
         sleeper.stopLoading()
         #expect(holder.coverView == nil, "the picture stayed after Stop")
@@ -631,6 +634,296 @@ struct PageSurfaceTests {
                 }
             }
         }
+    }
+
+    /// The color in the middle of a picture near its foot, as hex: what page it's of.
+    private static func middle(_ image: CGImage?) -> String? {
+        guard let image, let color = NSBitmapImageRep(cgImage: image).colorAt(x: image.width - 30, y: image.height - 20)?.usingColorSpace(.sRGB) else { return nil }
+        // To the nearest 16: a JPEG and the screen's colors shift it a little.
+        return [color.redComponent, color.greenComponent, color.blueComponent].map { String(Int(($0 * 15).rounded()), radix: 16) }.joined()
+    }
+
+    /// Two tabs of a window, the first in front and shown.
+    private func pair(_ first: URL, _ other: URL) async throws -> (controller: BrowserWindowController, manager: TabManager, first: Tab, other: Tab) {
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        let one = Tab(url: first, title: "One", spaceID: space), two = Tab(url: other, title: "Two", spaceID: space)
+        manager.adopt([one, two], in: space)
+        manager.select(one)
+        let controller = window(manager, dark: false)
+        try await until { one.pageShows && one.webView?.isLoading == false }
+        try await Task.sleep(for: .milliseconds(400))
+        return (controller, manager, one, two)
+    }
+
+    /// A page left while the next is on its way: its picture is never taken for the next page's, whether that one then
+    /// comes after a sleep, a relaunch or a crash, and isn't kept on disk under its address.
+    @Test(arguments: ["sleep", "relaunch", "crash"])
+    func aPictureNeverStandsInForThePageOnItsWay(how: String) async throws {
+        let server = try ColorPageServer()
+        defer { server.listener.cancel() }
+        let address = try await server.start()
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let bank = address.appendingPathComponent("d0e8ff/held")
+        let (controller, manager, tab, other) = try await pair(address.appendingPathComponent("0000ff/evil"), address.appendingPathComponent("ffe0c0"))
+        defer { controller.window?.close(); manager.invalidate() }
+        _ = tab.load(bank)
+        try await Task.sleep(for: .milliseconds(150))
+        #expect(tab.webView?.url == bank, "the next page isn't on its way")
+        manager.select(other)
+        try await until(1.5) { tab.snapshot != nil && !tab.isTakingPicture }
+        // Blue, as the screen's colors give it.
+        #expect(Self.middle(tab.wakePicture).map { $0.hasPrefix("0") && $0.hasSuffix("f") } == true, "not the page that was showing: \(Self.middle(tab.wakePicture) ?? "none")")
+        #expect(tab.pictured?.url != bank, "named for the page on its way")
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(SnapshotStore.readAbout(SnapshotStore.file(tab.id))?.url != bank, "kept on disk under it")
+        var shown = tab
+        switch how {
+        case "crash": tab.webView?.perform(NSSelectorFromString("_killWebContentProcessAndResetState"))
+        case "sleep":
+            tab.suspend(because: "test", chosen: true)
+            try await until { tab.webView == nil }
+        default:
+            shown = Tab(id: tab.id, url: bank, title: "Bank", spaceID: tab.spaceID)
+            manager.adopt([shown], in: tab.spaceID)
+        }
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(shown.url == bank)
+        manager.select(shown)
+        #expect(shown.pageHolder?.covering != .picture, "\(how): the page before stood in under the new address")
+    }
+
+    /// A picture kept with no trustworthy name (by an earlier build) never stands in.
+    @Test func aPictureKeptByAnEarlierBuildNeverStandsIn() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("old-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let context = try #require(CGContext(data: nil, width: 8, height: 8, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                             bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
+        let image = try #require(context.makeImage()), file = folder.appendingPathComponent("a.jpg")
+        let destination = try #require(CGImageDestinationCreateWithURL(file as CFURL, "public.jpeg" as CFString, 1, nil))
+        CGImageDestinationAddImage(destination, image, [kCGImagePropertyIPTCDictionary: [kCGImagePropertyIPTCCaptionAbstract: #"{"url":"https:\/\/bank.example\/","dark":false}"#]] as CFDictionary)
+        #expect(CGImageDestinationFinalize(destination))
+        #expect(SnapshotStore.readAbout(file) == nil)
+    }
+
+    /// Woken and left again before its page came: the good picture stays, on the tab and on disk, never one of the
+    /// blank web view.
+    @Test func aPageNotShownYetIsNeverPictured() async throws {
+        let server = try ColorPageServer()
+        defer { server.listener.cancel() }
+        let address = try await server.start()
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let (controller, manager, tab, other) = try await pair(address.appendingPathComponent("d0e8ff/held"), address.appendingPathComponent("ffe0c0"))
+        defer { controller.window?.close(); manager.invalidate() }
+        manager.select(other)
+        try await until { tab.pictured != nil }
+        let good = try #require(Self.middle(tab.wakePicture))
+        tab.suspend(because: "test", chosen: true)
+        try await until { tab.webView == nil }
+        // Three times: come to it, and away before it answers.
+        for turn in 1...3 {
+            manager.select(tab)
+            #expect(tab.pageHolder?.covering == .picture && Self.middle(tab.wakePicture) == good, "turn \(turn): \(Self.middle(tab.wakePicture) ?? "none")")
+            try await Task.sleep(for: .milliseconds(250))
+            #expect(!tab.pageShows, "turn \(turn): the page came too soon to say")
+            manager.select(other)
+            try await Task.sleep(for: .milliseconds(350))
+            #expect(Self.middle(tab.wakePicture) == good && tab.pictured?.url == tab.url, "turn \(turn), left: \(Self.middle(tab.wakePicture) ?? "none")")
+        }
+        let kept = try #require(NSImage(contentsOf: SnapshotStore.file(tab.id))?.cgImage(forProposedRect: nil, context: nil, hints: nil))
+        #expect(Self.middle(kept) == good)
+    }
+
+    /// An error page come back to, by Back or Forward: Zigzag's own again, on the surface, its words in the space's
+    /// colors as they are now.
+    @Test(arguments: [false, true])
+    func anErrorPageComeBackToIsAnErrorPage(recolored: Bool) async throws {
+        let server = try ColorPageServer()
+        defer { server.listener.cancel() }
+        let address = try await server.start(), closed = try NWListenerPort.free()
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        var space = Library.shared.addSpace(name: "Pale", color: .sky)
+        (space.hue, space.brightness) = (0.6, 0.12)
+        Library.shared.setLook(space)
+        let manager = TabManager(spaceID: space.id)
+        defer { manager.invalidate() }
+        let tab = Tab(url: URL(string: "http://127.0.0.1:\(closed)/"), title: "Failing", spaceID: space.id)
+        manager.adopt([tab], in: space.id)
+        manager.select(tab)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1100, height: 760))
+        defer { controller.window?.close() }
+        controller.window?.orderBack(nil)
+        try await until { tab.showsErrorDocument && tab.pageShows }
+        let page = try #require(tab.webView)
+        func light() async throws -> Bool {
+            let color = try await page.evaluateJavaScript("getComputedStyle(document.querySelector('h1')).color") as? String ?? ""
+            return (color.drop { !$0.isNumber }.split(separator: ",").first.flatMap { Double($0) } ?? -1) > 200
+        }
+        func check(_ what: String, light wanted: Bool) async throws {
+            try await until(4) { tab.showsErrorDocument && tab.pageShows }
+            try await Task.sleep(for: .milliseconds(300))
+            #expect(tab.showsErrorDocument && tab.showsErrorPage && tab.pageShows && page.alphaValue == 1, "\(what): not known as an error page")
+            #expect(controller.root.card.showsFrame && WebKitPrivateAPI.drawsBackground(of: page) == false, "\(what): off the surface")
+            #expect(try await light() == wanted, "\(what): words in the wrong light")
+        }
+        try await check("first", light: false)
+        let next = address.appendingPathComponent("d0e8ff")
+        _ = tab.load(next)
+        try await until { tab.pageShows && !tab.showsErrorDocument && page.url == next && !page.isLoading }
+        #expect(!tab.showsErrorDocument)
+        if recolored {
+            space.brightness = 0.9
+            Library.shared.setLook(space)
+            controller.root.paint(space, isPrivate: false, animated: false)
+            try await Task.sleep(for: .milliseconds(200))
+        }
+        page.goBack()
+        try await check("back", light: recolored)
+        page.goForward()
+        try await until { page.url == next && !page.isLoading }
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(!tab.showsErrorDocument && !tab.showsErrorPage && tab.pageShows && !controller.root.card.showsFrame, "the page taken for an error page")
+        tab.goBack()
+        try await check("back again", light: recolored)
+        // Restored after a sleep: loaded again, and failing again.
+        tab.suspend(because: "test", chosen: true)
+        try await until { tab.webView == nil }
+        manager.select(tab)
+        try await until { tab.showsErrorDocument && tab.pageShows }
+        #expect(tab.showsErrorDocument && controller.root.card.showsFrame, "restored")
+    }
+
+    /// A page that overtakes an error page on its way is a page like any other, however close behind; an error page that
+    /// overtakes a page is an error page.
+    @Test(arguments: [0, 3, 8, 15, 30])
+    func whicheverPageComesIsWhatItIs(gap: Int) async throws {
+        let server = try ColorPageServer()
+        defer { server.listener.cancel() }
+        let address = try await server.start()
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let (controller, manager, tab, _) = try await pair(address.appendingPathComponent("ffe0c0"), address.appendingPathComponent("ffe0c0"))
+        defer { controller.window?.close(); manager.invalidate() }
+        let page = try #require(tab.webView), next = address.appendingPathComponent("d0e8ff")
+        let failure = NSError(domain: NSURLErrorDomain, code: NSURLErrorTimedOut)
+        // At the same address as the page, so nothing but the navigation tells them apart.
+        ErrorPage.show(error: failure, url: next, in: page)
+        if gap > 0 { try await Task.sleep(for: .milliseconds(gap)) }
+        _ = tab.load(next)
+        try await until { page.title?.hasPrefix("Page") == true && page.url == next && !page.isLoading }
+        try await Task.sleep(for: .milliseconds(400))
+        #expect(page.title == "Page d0e8ff")
+        #expect(!tab.showsErrorDocument && !tab.showsErrorPage && !controller.root.card.showsFrame, "a page taken for an error page")
+        #expect(WebKitPrivateAPI.drawsBackground(of: page) != false, "a page with no ground")
+        #expect(!ErrorPage.isComing(in: page), "an error page still expected")
+        // The other way round.
+        _ = tab.load(address.appendingPathComponent("e0ffd0/slow"))
+        if gap > 0 { try await Task.sleep(for: .milliseconds(gap)) }
+        ErrorPage.show(error: failure, url: next, in: page)
+        try await until(2) { tab.showsErrorDocument && tab.pageShows }
+        #expect(tab.showsErrorDocument && controller.root.card.showsFrame, "an error page taken for a page")
+    }
+
+    /// A page that says a few words and never ends, which WebKit may never call drawn: seen within a few seconds of
+    /// coming, opened, or after an error page.
+    @Test func aPageHeldOpenIsSeenSoonAfterItComes() async throws {
+        let server = try ColorPageServer()
+        defer { server.listener.cancel() }
+        let address = try await server.start(), closed = try NWListenerPort.free()
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let open = address.appendingPathComponent("d0e8ff/open")
+        for start in [open, try #require(URL(string: "http://127.0.0.1:\(closed)/"))] {
+            let tab = Tab(url: start, title: "Open", spaceID: space)
+            manager.adopt([tab], in: space)
+            manager.select(tab)
+            let controller = window(manager, dark: false)
+            defer { controller.window?.close() }
+            if start != open {
+                try await until { tab.showsErrorDocument && tab.pageShows }
+                _ = tab.load(open)
+            }
+            try await until(4) { tab.documentCommits > 0 && tab.webView?.url == open && !tab.showsErrorDocument }
+            try await until(Tab.longestUnshown + 1) { tab.pageShows }
+            #expect(tab.pageShows && tab.webView?.alphaValue == 1 && !controller.root.card.showsFrame, "from \(start == open ? "the start" : "an error page")")
+        }
+        #expect(Tab.longestUnshown <= 3)
+    }
+
+    /// Swiped back to, an error page is one too, seen once the swipe has landed.
+    @Test func anErrorPageSwipedBackToIsAnErrorPage() async throws {
+        guard NSEvent.isSwipeTrackingFromScrollEventsEnabled, SwipeNavigator.isOn else { return }
+        let server = try ColorPageServer()
+        defer { server.listener.cancel() }
+        let address = try await server.start(), closed = try NWListenerPort.free()
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let failing = try #require(URL(string: "http://127.0.0.1:\(closed)/")), next = address.appendingPathComponent("d0e8ff")
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let tab = Tab(url: failing, title: "Failing", spaceID: space)
+        manager.adopt([tab], in: space)
+        manager.select(tab)
+        let controller = window(manager, dark: false)
+        defer { controller.window?.close() }
+        try await until { tab.showsErrorDocument && tab.pageShows }
+        _ = tab.load(next)
+        try await until { tab.pageShows && !tab.showsErrorDocument && tab.webView?.url == next && tab.webView?.isLoading == false }
+        try await Task.sleep(for: .milliseconds(300))
+        let page = try #require(tab.webView as? BrowserWebView), swipe = page.swipeNavigator
+        swipe.tap = {}
+        var now = ProcessInfo.processInfo.systemUptime
+        func scroll(_ phase: Int64, dx: Int32 = 0) throws -> NSEvent {
+            now += 0.05
+            let event = try #require(CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: 0, wheel2: dx, wheel3: 0))
+            event.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
+            event.setIntegerValueField(.scrollWheelEventScrollPhase, value: phase)
+            event.setIntegerValueField(.scrollWheelEventPointDeltaAxis2, value: Int64(dx))
+            event.timestamp = CGEventTimestamp(now * 1_000_000_000)
+            return try #require(NSEvent(cgEvent: event))
+        }
+        _ = swipe.handle(try scroll(1, dx: 12))
+        swipe.debugHeard(left: false, right: false)
+        for _ in 0..<24 { _ = swipe.handle(try scroll(2, dx: 12)) }
+        _ = swipe.handle(try scroll(4))
+        try await until(4) { tab.showsErrorDocument && tab.pageShows && swipe.isClean }
+        #expect(page.url == failing, "the swipe didn't go back")
+        #expect(tab.showsErrorDocument && tab.pageShows && page.alphaValue == 1 && controller.root.card.showsFrame)
+        #expect(swipe.isClean, "the swipe never landed")
+    }
+
+    /// Scripts are off for a site: its page has none however close behind an error page it comes, and the error page's
+    /// own still work.
+    @Test(arguments: [0, 5, 15])
+    func aSitesPageNeverGetsAnErrorPagesScripts(gap: Int) async throws {
+        let server = try ColorPageServer()
+        defer { server.listener.cancel() }
+        let address = try await server.start()
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let (controller, manager, tab, _) = try await pair(address.appendingPathComponent("ffe0c0"), address.appendingPathComponent("ffe0c0"))
+        defer { controller.window?.close(); manager.invalidate() }
+        let page = try #require(tab.webView), next = address.appendingPathComponent("d0e8ff")
+        tab.javaScriptHere[try #require(SiteJavaScript.site(of: next))] = false
+        let failure = NSError(domain: NSURLErrorDomain, code: NSURLErrorTimedOut)
+        ErrorPage.show(error: failure, url: next, in: page)
+        if gap > 0 { try await Task.sleep(for: .milliseconds(gap)) }
+        _ = tab.load(next)
+        try await until { page.title == "Page d0e8ff" && !page.isLoading }
+        let lines = try await page.evaluateJavaScript("document.querySelectorAll('.r').length") as? Int
+        #expect(lines == 0, "the site's scripts ran: \(lines ?? -1) lines")
+        ErrorPage.show(error: failure, url: next, in: page)
+        try await until { tab.showsErrorDocument && tab.pageShows }
+        let opens = try await page.evaluateJavaScript("(document.getElementById('toggle').click(), !document.getElementById('details').hidden)") as? Bool
+        #expect(opens == true, "the error page's own scripts are off")
     }
 
     static func hex(_ color: NSColor?, dark: Bool) -> String? {

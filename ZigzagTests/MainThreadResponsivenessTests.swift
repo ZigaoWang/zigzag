@@ -1305,8 +1305,16 @@ nonisolated final class ColorPageServer: @unchecked Sendable {
                 let path = request.split(separator: " ").dropFirst().first.map(String.init) ?? "/"
                 let color = String(path.dropFirst().prefix(6))
                 let html = Self.html(color: color.count == 6 ? color : "ffffff", busy: path.hasSuffix("/busy"))
-                let reply = "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: \(html.utf8.count)\r\nConnection: close\r\n\r\n\(html)"
-                queue.asyncAfter(deadline: .now() + (path.hasSuffix("/slow") ? 3 : path.hasSuffix("/late") ? 0.3 : 0)) {
+                // A page that says a few words and never ends.
+                if path.hasSuffix("/open") {
+                    let words = "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\n\r\n<!doctype html><title>Open</title><body style='background:#\(color)'><p>Working, please wait</p>"
+                    connection.send(content: Data(words.utf8), completion: .contentProcessed { _ in })
+                    return
+                }
+                // `/held` is slow each time: never kept in the cache.
+                let kept = path.hasSuffix("/held") ? "Cache-Control: no-store\r\n" : ""
+                let reply = "HTTP/1.1 200 OK\r\n\(kept)Content-Type: text/html; charset=utf-8\r\nContent-Length: \(html.utf8.count)\r\nConnection: close\r\n\r\n\(html)"
+                queue.asyncAfter(deadline: .now() + (path.hasSuffix("/slow") || path.hasSuffix("/held") ? 3 : path.hasSuffix("/late") ? 0.3 : 0)) {
                     connection.send(content: Data(reply.utf8), completion: .contentProcessed { _ in connection.cancel() })
                 }
             }
