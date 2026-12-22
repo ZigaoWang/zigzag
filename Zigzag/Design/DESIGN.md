@@ -397,18 +397,18 @@ The rules behind them, from animations.dev, Emil Kowalski's writing and Apple's 
   so the page beside it keeps its clicks; the toggle a lights' gap under them, then back, forward and reload a button
   apart. The rows draw their icons alone in `Sidebar.foldedTile` squares (`SidebarRowView.iconOnly`), a split's pages
   stacked; the favorites are one column of the same squares; the space's name, Clear and what's playing go; a
-  hairline stands for each section's line. Tiles sit `Sidebar.rowGap` apart; sections, and the buttons from the
+  hairline stands for each section's line. Tiles sit `Sidebar.foldedGap` apart; sections, and the buttons from the
   first tile, `Sidebar.foldedBreak` (a hairline between, every one the tile less `Space.x1` each side). The space you're
   in, on a tile of its own (its key opens a menu of the spaces and the +'s items), and Downloads, in the corner, sit at
   the foot. The pointer on the column widens it over the page at once (#1010; `Motion.columnWiden`, `columnTuck`), as
   collapsed vertical tabs do elsewhere, and nothing moves: the same `SidebarView` stays `isFolded` and becomes
   `isWidened`, the container taking the sidebar's width from the window's edge on the window's own ground, as docked:
-  no glass is made for it (`BrowserRootView.floatingFrame`, `showsWidened`). The page's cards and the bars over them
+  no glass is made for it (`BrowserRootView.floatingFrame`, `columnState`). The page's cards and the bars over them
   are cut back to its edge with a mask each (`cut(to:)`, `keptPath`), and only that edge travels, with the hidden
   card's slide and tuck. The column's controls keep to `Sidebar.foldedWidth`; only the tiles reach
   across. The lists keep the column's layout and show titles (`SidebarListView.showsTitles`): a row of one page is the
   docked sidebar's row at a tile's height, whose icon is where the tile's was; a split stays stacked with a title a
-  page (`TabRowView.stacksTitles`); a favorite is a row with its name (`FavoriteTile.titledSide`). Nothing is laid out mid-slide: the sidebar is wide before the edge moves and until it's home. Rows and tiles reach with the edge on layer animations (`SidebarView.travelEdge`); going back each name fades ahead of the edge (`SidebarView.fadeTime`). The column's buttons are rows there (`FoldedControlRow`): Back, Forward, Reload, Zigzag Mini and Downloads named in the quiet ink, the space by its name, the toggle unnamed. The address is edited in place (`BrowserWindowController.editsWidenedAddress`). Widened, rows have the docked sidebar's hover cards, the
+  page (`TabRowView.stacksTitles`); a favorite is a row with its name (`FavoriteTile.titledSide`). Nothing is laid out mid-slide: the sidebar is wide before the edge moves and until it's home. Rows and tiles reach with the edge on layer animations (`SidebarView.travelEdge`); going back each name fades ahead of the edge (`SidebarView.fadeTime`). The column's buttons are rows there (`FoldedControlRow`): Zigzag Mini and Downloads named in the quiet ink, the space by its name, the toggle, Back, Forward and Reload unnamed. The address is edited in place (`BrowserWindowController.editsWidenedAddress`). Widened, rows have the docked sidebar's hover cards, the
   lights and the stacked buttons stay where they are, and the docked sidebar's address stands beside them, level with
   the first light. On the right the rows are mirrored, icon trailing (`SidebarRowView.iconTrailing`). The top buttons and the foot are
   named beside the column on a capsule (`FoldedLabel`), never a system tooltip. The edge's strip is the same whole or

@@ -190,6 +190,7 @@ the update card, the tab numbers) treats the column as without it.
   as under the open sidebar, from before the edge sets off until it's home again, whatever the page's edges or the
   bar, so what's behind the window reads through it no more than through the open sidebar (#1028).
   Test: SidebarIconsTests.theWidenedColumnHasTheGlassUnderAllOfIt
+  Test: SidebarIconsShots.glassShots
   Test: SidebarIconsShots.widenStrips
   Test: SidebarIconsTests.itSlidesOutAndBackSmoothly
   Test: SidebarIconsTests.outAndBackInMidWayItTurnsRoundFromWhereItIs
@@ -206,8 +207,16 @@ the update card, the tab numbers) treats the column as without it.
   it, the window in front, behind or out of sight: a menu, drag, panel or edit that ends with the pointer away lets
   it go (#1028). What holds it is written to the Mac's log while it does.
   Test: SidebarIconsTests.theWatchSendsItBackOnItsOwn
+- What holds it is asked of what is there at each look, never remembered: a drag of its edge or a row carried holds it
+  only while a button or a finger is down, whatever became of the release, and fingers set down on it keep it from
+  widening only for half a second after they were last heard of (#1028).
+  Test: SidebarIconsTests.anEdgeDragNeverWedgesTheColumn
+  Test: SidebarIconsTests.aReleaseLostUnderTheTitleBarLeavesTheNextPressWhole
+  Test: SidebarIconsTests.aScrollWhoseEndIsLostLeavesTheColumnWidening
+  Test: SidebarIconsTests.aDropThatMakesASplitHoldsNothing
 - Any use at all, in any order (pointer moves, clicks, middle-clicks, ×s, tab switches, splits, menus, carries, the
-  address edited in place, the window's key, space switches, forms, ⌃S, the closed form), left and right, light and
+  address edited in place, the window's key, space switches, forms, ⌃S, the closed form, edge drags and menus whose
+  release is lost, drops that make a split, the window out of sight), left and right, light and
   dark → once it settles: widened exactly while the pointer is on it or something holds it; at rest no name, cut or
   mask left and the column's own frame; exactly the page you're on drawn selected; at most one thing hovered, and
   only under the pointer, which the column reads as it widens, tucks and settles, not from a missed tracking event;
