@@ -376,6 +376,12 @@ struct PageSurfaceTests {
         root.slidePages(share: 0.5, side: -1, incoming: late, of: work)
         #expect(!root.swipeIncoming.showsFrame, "a pictured page slid in with no card")
         root.restPages()
+        // Its web view made ahead, still out of sight and with nothing of the page: the same.
+        late.ensureWebView()
+        #expect(!late.pageShows && late.webView?.window == nil && !late.comesOnSurface && late.restingPageColor != nil)
+        root.slidePages(share: 0.5, side: -1, incoming: late, of: work)
+        #expect(!root.swipeIncoming.showsFrame, "a pictured page already waking slid in with no card")
+        root.restPages()
     }
 
     /// An error page's picture is kept for its thumbnail but never stands in for the page at its address, on a switch or

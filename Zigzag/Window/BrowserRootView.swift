@@ -666,7 +666,7 @@ final class BrowserRootView: SpaceFrameView {
     /// One page's card as it rests in this window: reaching up behind the bar when that's in its color (`joinsBar`).
     private func restingCard(of tab: Tab) -> (frame: NSRect, band: CGFloat) {
         let pane = cardFrame
-        let frame = chromeBarShown && barColor(over: tab.pageColor) != nil ? Self.joined(pane, barTop: topBarFrame.minY) : pane
+        let frame = chromeBarShown && barColor(over: tab.restingPageColor) != nil ? Self.joined(pane, barTop: topBarFrame.minY) : pane
         return (frame, frame.height - pane.height)
     }
 

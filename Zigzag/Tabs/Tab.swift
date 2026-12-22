@@ -127,6 +127,9 @@ final class Tab: NSObject {
         guard let webView, pdfViewer == nil, quickLookViewer == nil, settingsView == nil else { return nil }
         // The space's surface is in the page's place: no page color for the card or the bar above it (#1029).
         if showsSpaceSurface { return nil }
+        return colorOfPage(in: webView)
+    }
+    private func colorOfPage(in webView: WKWebView) -> NSColor? {
         // Woken into a new web view, the page keeps the color it had until it arrives there.
         if !pageArrived, let lastPageColor { return lastPageColor }
         return Self.pageColor(dark: darkPage, under: webView.underPageBackgroundColor, theme: themeColor)
@@ -146,6 +149,7 @@ final class Tab: NSObject {
     /// What `pageColor` is the moment the tab's page is shown: asleep, the color it had, else a web view's with no
     /// page yet. A space swipe draws a page not on screen in it.
     var restingPageColor: NSColor? {
+        if let webView, comesUnderPicture { return colorOfPage(in: webView) }
         if webView != nil || pdfViewer != nil || quickLookViewer != nil || settingsView != nil { return pageColor }
         if comesOnSurface { return nil }
         return lastPageColor ?? Self.pageColor(dark: darkPage, under: Self.blankGround, theme: themeColor)
@@ -1886,8 +1890,14 @@ final class Tab: NSObject {
     /// Shown now, the space's surface would be in the page's place: a page not shown yet with no picture to stand in,
     /// or Zigzag's error page. A space swipe draws it so, as the landing shows it.
     var comesOnSurface: Bool {
-        if webView != nil { return showsSpaceSurface }
+        if webView != nil { return showsSpaceSurface && !comesUnderPicture }
         return !drawsItself && !SettingsPage.isSettings(url) && !FilePage.isViewer(url) && swipePicture == nil
+    }
+
+    /// Its page hasn't shown yet in a web view out of sight, and its picture stands in for it as it comes.
+    private var comesUnderPicture: Bool {
+        guard let webView, webView.window == nil, !pageShows, !drawsItself, readerWebView == nil else { return false }
+        return swipePicture != nil
     }
 
     /// The picture a space swipe draws the page with: for a page not here yet, only one known to be of its address, as
@@ -1895,6 +1905,8 @@ final class Tab: NSObject {
     var swipePicture: Any? {
         guard let picture: Any = readySnapshot ?? snapshot else { return nil }
         if webView != nil, pageShows { return picture }
+        // Here with the space's surface in its place: drawn as that.
+        if webView?.window != nil, pageHolder?.picture == nil { return nil }
         return Self.picture(of: wakePictured?.url, isOf: url) ? picture : nil
     }
 
