@@ -114,7 +114,7 @@ class SidebarRowView: InteractiveView {
         } else if isPressed {
             base = Tokens.Chrome.pressed
         } else if showsOpenCard {
-            base = Tokens.Chrome.openWash(hovered: isHovered, on: plainFrameGrounds)
+            base = Tokens.Chrome.openWash(isHovered ? .hover : .rest, on: washGrounds)
         } else if isHovered {
             base = Tokens.Chrome.hover
         } else {
@@ -507,6 +507,9 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
     nonisolated static func showsOpenCard(pinned: Bool, loaded: [Bool]) -> Bool { pinned && loaded.contains(true) }
 
     private func showsUnloaded(_ page: Tab?) -> Bool { Self.isNotRunning(pinned: isBookmark, loaded: page?.isLoaded) }
+
+    /// The open wash again, for the space now shown or its new color, whose frame it lies on.
+    func refreshWash() { if showsOpenCard, !isSelected { stateDidChange(animated: false) } }
 
     private func refreshUnloaded() { isUnloaded = isBookmark && !Self.showsOpenCard(pinned: true, loaded: pages.map(\.isLoaded)) }
 

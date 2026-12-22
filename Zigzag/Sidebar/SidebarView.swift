@@ -3366,7 +3366,7 @@ final class SidebarView: NSView {
         Tokens.Motion.withoutAnimation { tintDownloadsRing(ringToo: false) }
         let dotInk = blend.dotInks.0.mixed(t, with: blend.dotInks.1)
         for dot in dots + [theirSpaceDot].compactMap({ $0 }) { dot.inkOverride = dotInk }
-        for grid in [favorites, pinnedTiles] { grid.blendLook(from: blend.from, to: blend.to, share: t, selecting: blend.favorite, icons: !chromeSampling) }
+        for grid in [favorites, pinnedTiles] { grid.blendLook(from: blend.from, to: blend.to, space: blend.space, share: t, selecting: blend.favorite, icons: !chromeSampling) }
     }
     /// While a landing samples the ink: the icons' pictures, never read, stay as they are.
     private var chromeSampling = false
@@ -3510,7 +3510,7 @@ final class SidebarView: NSView {
                 guard let self, let blend = self.chromeBlend else { return }
                 Tokens.Motion.withoutAnimation {
                     for grid in [self.favorites, self.pinnedTiles] {
-                        grid.blendLook(from: blend.from, to: blend.to, share: shares[cross], selecting: blend.favorite)
+                        grid.blendLook(from: blend.from, to: blend.to, space: blend.space, share: shares[cross], selecting: blend.favorite)
                     }
                 }
             }

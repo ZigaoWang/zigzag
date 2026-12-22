@@ -271,8 +271,8 @@ struct BookmarkTitleTests {
         notes.ensureWebView()
         tile.track(nil, partners: [notes])
         #expect(tile.isOpen)
-        // The full tile, no edge (#351); a closed one is calmer.
-        #expect(tile.layer?.backgroundColor == tile.cgColor(Tokens.Chrome.openTile))
+        // The loaded wash, no edge (#351), never the selected card (#1028).
+        #expect(tile.layer?.backgroundColor == tile.cgColor(Tokens.Chrome.tileWash(.rest, on: tile.washGrounds)))
         #expect(tile.layer?.borderWidth == 0)
         #expect(!hasDashes(tile.layer))
         #expect(tile.pageIcons.allSatisfy { $0.alphaValue == 1 })

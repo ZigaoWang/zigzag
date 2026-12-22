@@ -438,6 +438,7 @@ final class FavoritesView: NSView {
             let ids = [id] + tile.partners.map(\.id)
             let wasSelected = tile.isSelected
             tile.isSelected = selectedID.map(ids.contains) ?? false
+            tile.refreshWash()
             // Opened from a key or the menu while scrolled out of the grid's room: it comes into view.
             if tile.isSelected, !wasSelected { tile.scrollToVisible(tile.bounds) }
             tile.track(tabs[id], partners: tile.partners.map { tabs[$0.id] })
@@ -455,13 +456,13 @@ final class FavoritesView: NSView {
     /// Mid-swipe: each tile `share` of the way from its look in `from` to its look in `to`, lit there as the favorite
     /// that space is on would be (`selecting`; `.none`: the one lit here).
     /// `icons` false leaves the icons' look as it is: a landing's samples, which only read the tiles' layers.
-    func blendLook(from: NSAppearance, to: NSAppearance, share: CGFloat, selecting: UUID??, icons: Bool = true) {
+    func blendLook(from: NSAppearance, to: NSAppearance, space: UUID, share: CGFloat, selecting: UUID??, icons: Bool = true) {
         let there: UUID? = selecting ?? selectedID
         for tile in tiles {
             guard let first = tile.bookmark?.id else { continue }
             let lit = there.map(([first] + tile.partners.map(\.id)).contains) ?? false
             tile.blendsIcons = icons
-            tile.lookBlend = (from, to, share, lit)
+            tile.lookBlend = (from, to, space, share, lit)
         }
     }
 
@@ -953,7 +954,6 @@ final class FavoriteTile: InteractiveView {
     private var inDeveloperMode: Bool { tab?.isDevelopment == true && !isPlaceholder }
 
     private func refreshDeveloperMode() {
-        if inDeveloperMode { _ = themeToken }
         refreshLoading()
         stateDidChange(animated: false)
     }
@@ -993,9 +993,11 @@ final class FavoriteTile: InteractiveView {
     private struct WeakTab { weak var tab: Tab? }
     private var partnerTabs: [WeakTab] = []
     private var partnerTokens: [SignalToken] = []
-    /// The Developer Mode chip follows the space's color as it changes, or another space is shown.
+    /// The wash and the Developer Mode chip follow the space's color as it changes.
     private lazy var themeToken: SignalToken = Brand.themeChanged.observe { [weak self] in
-        guard let self, self.inDeveloperMode else { return }
+        guard let self else { return }
+        self.refreshWash()
+        guard self.inDeveloperMode else { return }
         self.icon.developerBadge = Brand.Theme.for(self).badge
     }
     /// An icon that arrives later (fetched, or saved by a visit) shows at once, not only after a relaunch.
@@ -1006,6 +1008,7 @@ final class FavoriteTile: InteractiveView {
         self.bookmark = bookmark
         self.partners = partners
         super.init(frame: .zero)
+        _ = themeToken
         drawsMenu = true
         layer?.cornerRadius = Tokens.Sidebar.favoriteRadius
         layer?.cornerCurve = .continuous
@@ -1347,12 +1350,7 @@ final class FavoriteTile: InteractiveView {
             showBlend(blend)
             return
         }
-        // Space-tinted tile, lighter on hover; the open wash while loaded, as a pinned row has. The current one uses the selected card.
-        let fill = isSelected ? (isHovered ? Tokens.Chrome.cardHover : Tokens.Chrome.card)
-            : isPressed ? Tokens.Chrome.fieldPressed
-            : isOpen ? (isHovered ? Tokens.Chrome.openTileHover : Tokens.Chrome.openTile)
-            : isHovered ? Tokens.Chrome.tileHover : Tokens.Chrome.tile
-        layer?.set(backgroundColor: cgColor(fill), animated: animated && !isHovered, duration: Tokens.Motion.selection)
+        layer?.set(backgroundColor: cgColor(fill(selected: isSelected, pressed: isPressed, on: washGrounds)), animated: animated && !isHovered, duration: Tokens.Motion.selection)
         Tokens.Motion.withoutAnimation {
             layer?.borderWidth = isSelected ? Tokens.Metric.hairline : 0
             layer?.borderColor = cgColor(Tokens.Chrome.cardEdge)
@@ -1362,11 +1360,26 @@ final class FavoriteTile: InteractiveView {
         setCardRim(isSelected)
     }
 
+    /// The tile's fill on a frame of `grounds`: the selected card on the page you're on and nowhere else; the open wash
+    /// while loaded, as a pinned row has; a lighter one under the pointer while closed.
+    private func fill(selected: Bool, pressed: Bool = false, on grounds: @autoclosure () -> [NSColor]) -> NSColor {
+        if selected { return isHovered ? Tokens.Chrome.cardHover : Tokens.Chrome.card }
+        if pressed { return Tokens.Chrome.tileWash(.pressed, on: grounds()) }
+        if isOpen { return Tokens.Chrome.tileWash(isHovered ? .hover : .rest, on: grounds()) }
+        return isHovered ? Tokens.Chrome.tileWash(.closedHover, on: grounds()) : Tokens.Chrome.tile
+    }
+
+    /// The open wash again for the space now shown, whose frame it lies on.
+    func refreshWash() {
+        guard lookBlend == nil, !isSelected, isOpen || isHovered || isPressed else { return }
+        layer?.set(backgroundColor: cgColor(fill(selected: false, pressed: isPressed, on: washGrounds)), animated: false)
+    }
+
     private static var iconSide: CGFloat { Tokens.Sidebar.favoriteIcon }
 
     /// Mid-swipe: from how the tile looks here to how it looks in the space coming in, its light or dark and whether
     /// it's the one that space is on, `share` of the way, with the fingers.
-    var lookBlend: (from: NSAppearance, to: NSAppearance, share: CGFloat, lit: Bool)? {
+    var lookBlend: (from: NSAppearance, to: NSAppearance, space: UUID, share: CGFloat, lit: Bool)? {
         didSet {
             guard lookBlend != nil || oldValue != nil else { return }
             // On the way, only the blend moves.
@@ -1401,17 +1414,13 @@ final class FavoriteTile: InteractiveView {
     var debugIconTurns = 0
     #endif
 
-    private func showBlend(_ blend: (from: NSAppearance, to: NSAppearance, share: CGFloat, lit: Bool)) {
-        func fill(_ lit: Bool) -> NSColor {
-            lit ? (isHovered ? Tokens.Chrome.cardHover : Tokens.Chrome.card)
-                : isOpen ? (isHovered ? Tokens.Chrome.openTileHover : Tokens.Chrome.openTile)
-                : isHovered ? Tokens.Chrome.tileHover : Tokens.Chrome.tile
-        }
+    private func showBlend(_ blend: (from: NSAppearance, to: NSAppearance, space: UUID, share: CGFloat, lit: Bool)) {
         let t = blend.share
         // Both ends worked out once a swipe, not on every move.
-        let key = [blend.from.name.rawValue, blend.to.name.rawValue, "\(isSelected)\(blend.lit)\(isOpen)\(isHovered)"]
+        let key = [blend.from.name.rawValue, blend.to.name.rawValue, blend.space.uuidString, "\(isSelected)\(blend.lit)\(isOpen)\(isHovered)"]
         if blendEnds?.key != key {
-            blendEnds = (key, (fill(isSelected).resolved(in: blend.from), fill(blend.lit).resolved(in: blend.to)),
+            blendEnds = (key, (fill(selected: isSelected, on: washGrounds).resolved(in: blend.from),
+                               fill(selected: blend.lit, on: Brand.Theme.of(Library.shared.space(blend.space)).washGrounds).resolved(in: blend.to)),
                          (Tokens.Chrome.cardEdge.resolved(in: blend.from), Tokens.Chrome.cardEdge.resolved(in: blend.to)))
         }
         guard let ends = blendEnds else { return }

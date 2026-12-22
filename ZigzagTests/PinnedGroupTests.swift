@@ -597,7 +597,7 @@ import Testing
             let unloaded = try #require(controller.sidebar.list.row(forBookmark: unloadedID) as? TabRowView)
             #expect(loaded.showsOpenCard && !unloaded.showsOpenCard)
             // A soft wash, no edge (#351).
-            #expect(loaded.layer?.backgroundColor == loaded.cgColor(Tokens.Chrome.openWash(hovered: false, on: loaded.plainFrameGrounds)))
+            #expect(loaded.layer?.backgroundColor == loaded.cgColor(Tokens.Chrome.openWash(on: loaded.washGrounds)))
             #expect(loaded.layer?.borderWidth == 0)
             #expect(unloaded.layer?.backgroundColor == nil && unloaded.layer?.borderWidth == 0)
             for row in [loaded, unloaded] {

@@ -118,6 +118,9 @@ enum Brand {
         var inkGrounds: [NSColor] = []
         /// The frame's colors as `inkGrounds`, but for white, grays and black too. Empty for see-through.
         var frameGrounds: [NSColor] = []
+        /// What a wash on the frame can lie on: `frameGrounds`, and for a see-through frame its color over the glass of a
+        /// black desktop and of a white one (`Tokens.Frame.glassEnds`).
+        var washGrounds: [NSColor] = []
         /// The space's sidebar background tint, including a see-through space's base color.
         var frameTint: NSColor? = nil
 
@@ -250,22 +253,33 @@ enum Brand {
                                         dark: SpaceColor.tone(hue: h, lightness: 0.95, chroma: 0.018))
         }
 
+        /// A see-through frame's `color` over what its glass shows, light and dark alike.
+        private static func laid(_ color: NSColor, onGlass glass: NSColor) -> NSColor {
+            NSColor(name: nil) { laid(color.resolved(in: $0), over: glass.resolved(in: $0)) }
+        }
+
         static let navy = Theme(hue: nil)
 
         static func of(_ space: SpaceInfo?) -> Theme {
             let grounds = space.map { $0.isSeeThrough ? [] : [$0.background] + ($0.background2.map { [$0] } ?? []) } ?? []
             let frameTint = space?.background
+            let washGrounds: [NSColor] = space.map { space in
+                guard space.isSeeThrough else { return grounds }
+                return [space.frameColor, space.frameColor2].compactMap { $0 }.flatMap { color in Tokens.Frame.glassEnds.map { laid(color, onGlass: $0) } }
+            } ?? []
             // Drawn mostly toward the wheel's middle, a space reads as gray: its hue would be a color it doesn't show.
             guard let space, !space.isNeutral, space.tintAmount >= 0.3 else {
                 var theme = Theme.navy
                 theme.frameGrounds = grounds
+                theme.washGrounds = washGrounds
                 theme.frameTint = frameTint
                 return theme
             }
             var theme = Theme.navy
-            theme.frameGrounds = grounds
             if let hue = space.hue { theme = Theme(hue: hue) } else if !(space.color.isNeutral || space.color == .sky) { theme = Theme(hue: space.color.hue) }
             theme.frameTint = frameTint
+            theme.frameGrounds = grounds
+            theme.washGrounds = washGrounds
             theme.surfaceHue = space.baseHue
             theme.inkGrounds = grounds
             return theme

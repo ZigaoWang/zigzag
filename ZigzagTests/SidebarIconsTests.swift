@@ -1116,9 +1116,51 @@ struct SidebarIconsTests {
                     for tile in tiles {
                         let own = selected.bookmarkID == tile.bookmark?.id
                         #expect(tile.isSelected == own)
-                        #expect(CALayer.sameColor(tile.layer?.backgroundColor, tile.cgColor(own ? Tokens.Chrome.card : tile.isOpen ? Tokens.Chrome.openTile : Tokens.Chrome.tile)))
+                        #expect(CALayer.sameColor(tile.layer?.backgroundColor, tile.cgColor(own ? Tokens.Chrome.card : tile.isOpen ? Tokens.Chrome.tileWash(.rest, on: tile.washGrounds) : Tokens.Chrome.tile)))
                     }
                 }
+            }
+        }
+    }
+
+    /// A loaded favorite's wash is worked out for the frame it lies on: a new color or another space gives it that one's
+    /// (#1028).
+    @Test func aLoadedFavoritesWashFollowsTheSpace() throws {
+        try with(["addressBarPlace": "off"]) {
+            try window { controller, tabs in
+                WindowManager.shared.debugController = controller
+                defer { WindowManager.shared.debugController = nil }
+                let sidebar = controller.sidebar, manager = controller.tabManager
+                let home = Library.shared.spaces[0]
+                let favorite = try #require(Library.shared.favoriteTiles(in: Library.shared.profileID(ofSpace: home.id)).first?.0)
+                let pin = try #require(Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/icons/Pin")!, title: "Pin", to: home.id))
+                manager.openBookmark(favorite)
+                manager.openBookmark(pin)
+                manager.select(tabs[2])
+                settle(controller)
+                let tile = try #require(sidebar.tile(for: favorite.id) as? FavoriteTile)
+                try #require(tile.isOpen && !tile.isSelected)
+                @MainActor func check(_ space: SpaceInfo) {
+                    let wash = Tokens.Chrome.tileWash(.rest, on: Brand.Theme.of(space).washGrounds)
+                    #expect(CALayer.sameColor(tile.layer?.backgroundColor, tile.cgColor(wash)), "\(space.name)")
+                }
+                var fills: [CGColor] = []
+                for depth in [0.0, 0.45] {
+                    var look = home
+                    look.hue = 0.6; look.tint = 1; look.brightness = depth; look.translucency = nil
+                    Library.shared.setLook(look)
+                    settle(controller)
+                    let shown = try #require(Library.shared.space(home.id))
+                    check(shown)
+                    let row = try #require(sidebar.list.row(forBookmark: pin.id))
+                    #expect(CALayer.sameColor(row.layer?.backgroundColor, row.cgColor(Tokens.Chrome.openWash(on: Brand.Theme.of(shown).washGrounds))), "the pinned row at \(depth)")
+                    fills.append(try #require(tile.layer?.backgroundColor))
+                }
+                #expect(!CALayer.sameColor(fills[0], fills[1]), "the two frames ask for different washes")
+                let other = try #require(Library.shared.yourSpaces.first { $0.id != home.id })
+                manager.switchToSpace(other.id)
+                settle(controller)
+                check(try #require(Library.shared.space(other.id)))
             }
         }
     }

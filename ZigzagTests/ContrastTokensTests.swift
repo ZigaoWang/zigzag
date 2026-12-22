@@ -217,25 +217,56 @@ struct ContrastTokensTests {
         #expect(Tokens.Contrast.isHigh(NSAppearance(named: .darkAqua)!))
     }
 
-    /// An open pinned page's or favorite's wash parts from every frame by the same small step, by day and at night,
-    /// white to black and the palette's colors alike, a step more under the pointer, and well under the selected
-    /// card at night (#351).
+    /// A loaded pinned page's wash parts from every solid frame by the same small step, by day and at night (#351).
     @Test func theOpenWashSitsInOneBandOnEveryFrame() {
         for dark in [false, true] {
             for color in SpaceColor.palette {
                 let ground = resolved(color.background, dark: dark, high: false)
-                let rest = Brand.contrast(over(resolved(Tokens.Chrome.openWash(hovered: false, on: [color.background]), dark: dark, high: false), ground), ground)
-                let hover = Brand.contrast(over(resolved(Tokens.Chrome.openWash(hovered: true, on: [color.background]), dark: dark, high: false), ground), ground)
-                let card = Brand.contrast(over(resolved(Tokens.Chrome.card, dark: dark, high: false), ground), ground)
-                #expect(rest >= 1.13 && rest <= 1.17, "\(color) \(dark ? "dark" : "light"): \(rest)")
-                #expect(hover > rest + 0.07, "\(color) \(dark ? "dark" : "light"): \(hover)")
-                if dark { #expect(card > hover + 0.2, "\(color) dark: card \(card) against \(hover)") }
-                // A favorite's tile: open, plainly a step brighter than a closed one, under the selected card.
-                let closed = over(resolved(Tokens.Chrome.tile, dark: dark, high: false), ground)
-                let open = over(resolved(Tokens.Chrome.openTile, dark: dark, high: false), ground)
-                let selected = over(resolved(Tokens.Chrome.card, dark: dark, high: false), ground)
-                #expect(Brand.contrast(open, closed) >= 1.04, "\(color) \(dark ? "dark" : "light") tile: \(Brand.contrast(open, closed))")
-                #expect(open.greenComponent > closed.greenComponent && selected.greenComponent > open.greenComponent, "\(color) \(dark ? "dark" : "light")")
+                func contrast(_ step: Tokens.Chrome.OpenStep) -> Double {
+                    Brand.contrast(over(resolved(Tokens.Chrome.openWash(step, on: [color.background]), dark: dark, high: false), ground), ground)
+                }
+                #expect((1.13...1.17).contains(contrast(.rest)), "\(color) \(dark ? "dark" : "light"): \(contrast(.rest))")
+                #expect(contrast(.hover) > contrast(.rest) + 0.07, "\(color) \(dark ? "dark" : "light"): \(contrast(.hover))")
+            }
+        }
+    }
+
+    /// Closed, closed under the pointer, loaded, loaded under the pointer, pressed, selected (#1028): each a step further
+    /// from the closed one, a row's and a tile's, on every palette color solid and on its glass, frosted or clear, over
+    /// a black to a white desktop, by day and at night, with Increase Contrast too. Loaded is nearer to closed than to
+    /// the selected card.
+    @Test func loadedNeverLooksSelected() {
+        var clear = SpaceInfo(name: "Clear", color: .snow)
+        clear.translucency = 1
+        let spaces = SpaceColor.palette.flatMap { color -> [(String, SpaceInfo)] in
+            let glass = clear.withDefaultColors(color)
+            var solid = glass
+            solid.translucency = nil
+            return [("\(color) solid", solid), ("\(color) glass", glass)]
+        } + [("clear", clear)]
+        for (name, space) in spaces {
+            let grounds = Brand.Theme.of(space).washGrounds
+            #expect(!grounds.isEmpty)
+            // Only the looks its window takes: a pale space keeps a light one at night.
+            for dark in [false, true] where space.readableAppearance.map({ ($0 == "dark") == dark }) ?? true {
+                for high in [false, true] {
+                    for frame in grounds {
+                        let ground = resolved(frame, dark: dark, high: high)
+                        func shown(_ wash: NSColor) -> Double { lightness(over(resolved(wash, dark: dark, high: high), ground)) }
+                        let card = shown(Tokens.Chrome.card)
+                        for tile in [false, true] {
+                            let closed = tile ? shown(Tokens.Chrome.tile) : lightness(ground)
+                            let steps = [Tokens.Chrome.OpenStep.closedHover, .rest, .hover, .pressed].map { step in
+                                abs(shown(tile ? Tokens.Chrome.tileWash(step, on: grounds) : Tokens.Chrome.openWash(step, on: grounds)) - closed)
+                            }
+                            let loaded = shown(tile ? Tokens.Chrome.tileWash(.rest, on: grounds) : Tokens.Chrome.openWash(on: grounds))
+                            let what = "\(name) \(dark ? "dark" : "light") \(high ? "high" : "normal") \(tile ? "tile" : "row") on \(lightness(ground)): \(steps) card \(card - closed)"
+                            #expect(steps[1] >= 2, "\(what)")
+                            #expect(zip(steps, steps.dropFirst()).allSatisfy { $0 < $1 }, "\(what)")
+                            #expect(abs(loaded - closed) < abs(card - loaded), "\(what)")
+                        }
+                    }
+                }
             }
         }
     }
