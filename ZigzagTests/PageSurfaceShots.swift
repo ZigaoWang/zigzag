@@ -40,7 +40,10 @@ struct PageSurfaceShots {
             .draw(in: NSRect(origin: .zero, size: size), angle: -60)
         context.saveGState()
         if root.isFlipped { context.translateBy(x: 0, y: size.height); context.scaleBy(x: 1, y: -1) }
+        // The page's own picture goes over its place below: drawn here too, see-through parts would count twice.
+        tab.webView?.isHidden = page != nil
         layer.render(in: context)
+        tab.webView?.isHidden = false
         context.restoreGState()
         if let page {
             let rect = root.isFlipped ? NSRect(x: place.minX, y: size.height - place.maxY, width: place.width, height: place.height) : place
@@ -76,8 +79,16 @@ struct PageSurfaceShots {
         coral.intensity = 0.55
         coral.translucency = nil
         Library.shared.setLook(coral)
+        func custom(_ name: String, hue: Double, depth: Double) -> SpaceInfo {
+            var space = Library.shared.addSpace(name: name, color: .graphite).withDefaultColors(.graphite)
+            space.hue = hue
+            space.tint = nil
+            space.brightness = depth
+            Library.shared.setLook(space)
+            return Library.shared.space(space.id) ?? space
+        }
         let spaces = [Library.shared.addSpace(name: "Azure", color: .azure), Library.shared.addSpace(name: "Navy", color: .navy),
-                      Library.shared.space(coral.id) ?? coral]
+                      Library.shared.space(coral.id) ?? coral, custom("Pale", hue: 0.35, depth: 0.12), custom("Deep", hue: 0.75, depth: 0.85)]
         let errors: [(String, NSError, ProxyCheck.Route?, Bool)] = [
             ("cant-connect", NSError(domain: NSURLErrorDomain, code: NSURLErrorCannotConnectToHost), nil, false),
             ("timed-out", NSError(domain: NSURLErrorDomain, code: NSURLErrorTimedOut), nil, false),
@@ -90,6 +101,10 @@ struct PageSurfaceShots {
         for space in spaces {
             for dark in [false, true] {
                 let look = dark ? "dark" : "light"
+                // The Mac's own mode: the window takes its space's light or dark over it, as it does for real.
+                let mac = NSApp.appearance
+                NSApp.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+                defer { NSApp.appearance = mac }
                 let manager = TabManager(spaceID: space.id)
                 defer { manager.invalidate() }
                 let first = Tab(url: address.appendingPathComponent("ffe0c0"), title: "First", spaceID: space.id)
@@ -97,7 +112,6 @@ struct PageSurfaceShots {
                 manager.select(first)
                 let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1100, height: 720))
                 defer { controller.window?.close() }
-                controller.window?.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
                 controller.window?.orderBack(nil)
                 try await until { first.pageShows && first.webView?.isLoading == false }
                 let name = space.name.lowercased()
@@ -115,9 +129,76 @@ struct PageSurfaceShots {
                     try await shot(controller, loading, "\(name)-\(kind)-after-\(look)")
                     // Details open, the reason, the system's words and Visit anyway under it.
                     if kind == "not-private" || kind == "secure-dns" {
-                        _ = try await loading.webView?.evaluateJavaScript("document.querySelector('details').open = true")
+                        _ = try await loading.webView?.evaluateJavaScript("document.getElementById('toggle').click()")
                         try await Task.sleep(for: .milliseconds(300))
                         try await shot(controller, loading, "\(name)-\(kind)-details-after-\(look)")
+                    }
+                    if kind == "not-private" {
+                        controller.root.setSidebarForm(.folded, animated: false)
+                        try await Task.sleep(for: .milliseconds(400))
+                        try await shot(controller, loading, "\(name)-folded-after-\(look)")
+                        controller.root.setSidebarForm(.full, animated: false)
+                        controller.root.showsTopBar = true
+                        try await Task.sleep(for: .milliseconds(400))
+                        try await shot(controller, loading, "\(name)-bar-after-\(look)")
+                        controller.root.showsTopBar = false
+                        try await Task.sleep(for: .milliseconds(300))
+                    }
+                }
+            }
+        }
+    }
+
+    /// Error pages in other languages, narrow places, a long host and Increase Contrast, on plain colors:
+    /// `error-<what>-<width>.png`.
+    @Test func wordsAndWidths() async throws {
+        let failures: [(String, NSError, ProxyCheck.Route?)] = [
+            ("cert", NSError(domain: NSURLErrorDomain, code: NSURLErrorServerCertificateUntrusted), nil),
+            ("dns", NSError(domain: NSURLErrorDomain, code: NSURLErrorCannotConnectToHost), .secureDNS(server: "Cloudflare")),
+        ]
+        var light = SpaceInfo(name: "Light", color: .sky), deep = SpaceInfo(name: "Deep", color: .sky)
+        (light.hue, light.brightness) = (0.03, 0.2)
+        (deep.hue, deep.brightness) = (0.62, 0.85)
+        let long = "https://a-very-long-subdomain-name-for-a-preview-deploy-of-some-project-1234567890.preview.example-deploys.app/x"
+        for language in ["en", "de", "ru", "zh-Hans", "ja", "ko", "long", "contrast"] {
+            let strings = Bundle.main.path(forResource: language, ofType: "lproj").flatMap(Bundle.init(path:))
+            for (name, error, proxy) in failures {
+                for size in [NSSize(width: 860, height: 700), NSSize(width: 428, height: 700), NSSize(width: 320, height: 520)] {
+                    let space = name == "cert" ? light : deep
+                    if language == "contrast" { Tokens.Contrast.debugOverride = true }
+                    defer { Tokens.Contrast.debugOverride = nil }
+                    let url = try #require(URL(string: language == "long" ? long : "https://example.com/some/page"))
+                    var html = ErrorPage.html(error: error, url: url, canGoBack: true, proceedLink: name == "cert" ? URL(string: "https://example.com/") : nil,
+                                              proxy: proxy, style: ErrorPage.style(theme: Brand.Theme.of(space)), nonce: "n")
+                    if let strings {
+                        html = html.replacingOccurrences(of: #"<html lang="en">"#, with: #"<html lang="\#(language)">"#)
+                        let (title, message) = ErrorPage.describe(error, url: url, proxy: proxy)
+                        for word in [title, message, "Go Back", "Try Again", "Details", "Copy", "Visit this site anyway", "The site’s certificate can’t be trusted."] {
+                            var said = strings.localizedString(forKey: word, value: word, table: nil)
+                            if word == message, let proxy, case .secureDNS(let server) = proxy {
+                                let key = message.replacingOccurrences(of: server, with: "%@")
+                                said = strings.localizedString(forKey: key, value: message, table: nil).replacingOccurrences(of: "%@", with: server)
+                            }
+                            html = html.replacingOccurrences(of: ErrorPage.escape(word), with: ErrorPage.phrased(said, language: language))
+                        }
+                    }
+                    let page = WKWebView(frame: NSRect(origin: .zero, size: size))
+                    let host = NSWindow(contentRect: NSRect(origin: NSPoint(x: -6000, y: 200), size: size), styleMask: [.borderless], backing: .buffered, defer: false)
+                    host.isReleasedWhenClosed = false
+                    host.appearance = space.windowAppearance
+                    host.contentView = page
+                    host.orderBack(nil)
+                    defer { host.close() }
+                    page.loadHTMLString(html.replacingOccurrences(of: "background: transparent;", with: "background: \(DarkPages.hex(space.inOwnLook(space.background)));"), baseURL: nil)
+                    try await Task.sleep(for: .milliseconds(100))
+                    try await until { !page.isLoading }
+                    for open in [false, true] {
+                        if open { _ = try await page.evaluateJavaScript("document.getElementById('toggle').click()") }
+                        try await Task.sleep(for: .milliseconds(150))
+                        let picture = try await page.takeSnapshot(configuration: nil)
+                        let png = try #require(picture.tiffRepresentation.flatMap(NSBitmapImageRep.init(data:))?.representation(using: .png, properties: [:]))
+                        try FileManager.default.createDirectory(at: FirstHourShots.shots, withIntermediateDirectories: true)
+                        try png.write(to: FirstHourShots.shots.appendingPathComponent("error-\(name)-\(language)-\(Int(size.width))\(open ? "-open" : "").png"))
                     }
                 }
             }
