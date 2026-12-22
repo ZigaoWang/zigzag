@@ -1131,7 +1131,11 @@ struct SidebarIconsTests {
         settle(controller)
         controller.tabManager.select(tabs[0])
         settle(controller)
-        let row = try #require(sidebar.list.subviews.first { $0 is TabRowView && $0.frame.height > 0 && $0.visibleRect == $0.bounds })
+        let row = try #require(sidebar.list.subviews.first { view in
+            guard view is TabRowView, view.frame.height > 0, let content = controller.window?.contentView else { return false }
+            let point = middle(view)
+            return content.hitTest(content.superview?.convert(point, from: nil) ?? point)?.isDescendant(of: view) == true
+        })
         rest(on: middle(row), in: controller)
         try #require(root.isSidebarFloatingVisible)
         settle(controller)
@@ -1148,6 +1152,8 @@ struct SidebarIconsTests {
             if let control = view as? InteractiveView { control.refreshHover(at: point) }
             view.subviews.forEach(every)
         }
+        sidebar.refreshHover()
+        #expect((row as? InteractiveView)?.isHovered == true)
         every(sidebar)
         let count = views, whole = median { every(sidebar) }, hover = median { sidebar.refreshHover() }, look = median { root.followPointer() }
         print("ZZ: 200 tabs, \(count) views: every view \(whole) ms, hover \(hover) ms, whole look \(look) ms")

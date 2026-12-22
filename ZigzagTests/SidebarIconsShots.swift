@@ -457,6 +457,13 @@ struct SidebarIconsShots {
         typealias Capture = @convention(c) (CGRect, CFArray, UInt32) -> Unmanaged<CGImage>?
         let symbol = try #require(dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CGWindowListCreateImageFromArray"))
         let capture = unsafeBitCast(symbol, to: Capture.self)
+        // Its glass on as in use, though no display shows the window.
+        SpaceFrameView.debugGlassSeen = true
+        defer { SpaceFrameView.debugGlassSeen = false }
+        // AppKit keeps a titled window on a display: here it may leave them all.
+        let free: @convention(block) (NSWindow, NSRect, NSScreen?) -> NSRect = { _, frame, _ in frame }
+        class_replaceMethod(BrowserWindow.self, #selector(NSWindow.constrainFrameRect(_:to:)), imp_implementationWithBlock(free),
+                            method_getTypeEncoding(try #require(class_getInstanceMethod(NSWindow.self, #selector(NSWindow.constrainFrameRect(_:to:))))))
         for dark in [false, true] {
             for liquid in [true, false] {
                 for borderless in [false, true] {
@@ -473,9 +480,15 @@ struct SidebarIconsShots {
                         defer { behind.close() }
                         window.orderFront(nil)
                         behind.order(.below, relativeTo: window.windowNumber)
+                        // Ordered in, AppKit puts a window back on a display: off them all again before it shows.
+                        let far = NSPoint(x: (NSScreen.screens.map(\.frame.minX).min() ?? 0) - 3000, y: 200)
+                        window.setFrameOrigin(far)
+                        behind.setFrameOrigin(NSPoint(x: far.x - 40, y: far.y - 40))
+                        try #require(NSScreen.screens.allSatisfy { !$0.frame.intersects(window.frame) && !$0.frame.intersects(behind.frame) }, "off every display: \(window.frame) \(behind.frame)")
                         StayBehind.reveal(behind)
                         StayBehind.reveal(window)
                         let name = "\(dark ? "dark" : "light")-\(liquid ? "liquid" : "frosted")-\(borderless ? "borderless" : "framed")"
+                        var open = (mean: 0.0, spread: 0.0)
                         for state in ["open", "rest", "widened"] {
                             root.setSidebarForm(state == "open" ? .full : .folded, animated: false)
                             pump(0.3)
@@ -502,6 +515,8 @@ struct SidebarIconsShots {
                             }
                             let mean = lights.reduce(0, +) / Double(max(lights.count, 1))
                             let spread = (lights.map { ($0 - mean) * ($0 - mean) }.reduce(0, +) / Double(max(lights.count, 1))).squareRoot()
+                            if state == "open" { open = (mean, spread) }
+                            if state == "widened" { #expect(abs(mean - open.mean) < 0.01 && abs(spread - open.spread) < 0.005, "\(name): the open sidebar's ground") }
                             print("ZZ: glass \(name) \(state): \(rep.pixelsWide)x\(rep.pixelsHigh) mean \(String(format: "%.3f", mean)) spread \(String(format: "%.4f", spread)) glass \(root.glassFrame.width) covered \(root.glassIsCovered)")
                         }
                         root.debugEdgePointer(nil)
