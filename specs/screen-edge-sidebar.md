@@ -7,10 +7,10 @@ Settings › Appearance › Sidebar from the screen edge (#363).
   Test: EdgeSidebarTests.theSwitchIsOffUntilTurnedOn
 
 ## Limiting it to its window's Space
-- Settings › Appearance › Show the screen-edge sidebar only on its window’s Space is off at first → the screen-edge sidebar keeps today's behavior: it is available over another app on every Space, including when its browser window is hidden, minimized, on another Space or on another display.
+- Settings › Appearance › Show the screen-edge sidebar only on its window’s Space is off at first → the screen-edge sidebar comes out over another app on every Space, including when its browser window is hidden, minimized, on another Space or on another display.
   Test: EdgeSidebarTests.theSpaceOnlySettingIsOffUntilTurnedOn
   Test: EdgeSidebarTests.withNoBrowserWindowHereTheDefaultFallsBackAndScopeShowsNothing
-- That setting is on → the browser window must be visible, on the active macOS Space, and have at least 44 points of both its width and height on the display whose edge is used. A window spanning displays counts on both; a one-point overlap does not.
+- That setting is on → it comes out only on the Space and display its browser window is on: the window is visible, on the active macOS Space, and has at least 44 points of both its width and height on the display whose edge is used. A window spanning displays counts on both; a one-point overlap does not.
   Test: EdgeSidebarTests.onlyAWindowVisiblyHereCountsAsOnTheActiveScreen
   Test: EdgeSidebarTests.aBrowserParkedOnAnOffscreenDisplayDoesNotCountAsHere
   Test: EdgeSidebarTests.aWindowCountsOnEachDisplayItHasEnoughVisibleAreaOn
@@ -22,7 +22,7 @@ Settings › Appearance › Sidebar from the screen edge (#363).
   Test: EdgeSidebarTests.theAllSpacesPanelStaysWhenItsBrowserLeavesTheDisplay
 
 ## Bringing it out
-- With another app in front, push the pointer against the screen's edge on the sidebar's side and rest a moment → the last browser window's sidebar comes out over that app.
+- With another app in front, push the pointer against the screen's edge on the sidebar's side and rest a moment → the sidebar of the most recent browser window on that Space and display comes out over that app.
   Test: EdgeSidebarTests.onlyThePointerPushedAgainstTheSidebarsEdgeOpensIt
 - The last window in front is a private window or the AI Apps window, shown or hidden → the sidebar that comes out is your last other window's.
   Test: EdgeSidebarTests.theAIAppsWindowNeverHasTheEdgesSidebar
