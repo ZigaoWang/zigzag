@@ -509,7 +509,7 @@ final class BrowserRootView: SpaceFrameView {
     var isEmpty = false {
         didSet {
             guard oldValue != isEmpty else { return }
-            card.showsFrame = isEmpty && emptyShowsFrame
+            card.isEmptyFrame = isEmpty && emptyShowsFrame
             // The bar above the page takes the page's color, and there's none now.
             refreshGlassFrame()
             refreshGlassOcclusion()
@@ -546,8 +546,9 @@ final class BrowserRootView: SpaceFrameView {
         emptyLook = (kept, isPrivate, ground)
         emptyHint.onGlass = EmptyPage.onGlass(for: kept, isPrivate: isPrivate)
         emptyShowsFrame = EmptyPage.showsFrame(for: kept, isPrivate: isPrivate)
-        if card.showsFrame != (isEmpty && emptyShowsFrame) {
-            card.showsFrame = isEmpty && emptyShowsFrame
+        paneCards.forEach { $0.surfaceShowsFrame = emptyShowsFrame }
+        if card.isEmptyFrame != (isEmpty && emptyShowsFrame) {
+            card.isEmptyFrame = isEmpty && emptyShowsFrame
             refreshGlassFrame()
             refreshGlassOcclusion()
         }
@@ -1797,6 +1798,13 @@ final class BrowserRootView: SpaceFrameView {
         for extra in extraCards {
             extra.isHidden = true
             addSubview(extra)
+        }
+        // A page not shown yet shows the frame through its card, as the empty card does: glass under it then.
+        for pane in paneCards {
+            pane.onShowsFrameChange = { [weak self] in
+                self?.refreshGlassFrame()
+                self?.refreshGlassOcclusion()
+            }
         }
         addSubview(tileHandles)
         for guide in [snapGuideColumn, snapGuideRow] {
@@ -3231,7 +3239,7 @@ final class BrowserRootView: SpaceFrameView {
         // back (#1028).
         if showsWidened { return bounds }
         // The empty card shows the frame through it: glass under all of it. So do pages sliding in a space swipe.
-        if card.showsFrame, !card.isHidden { return bounds }
+        if paneCards.contains(where: { $0.showsFrame && !$0.isHidden }) { return bounds }
         if pagesSliding { return bounds }
         // The Bookmarks Bar's row on the frame, across the top; on the page's card under the bar, it's covered.
         if bookmarksBarShown, !(chromeBarShown && barCoversFrame) { return bounds }
@@ -3259,7 +3267,7 @@ final class BrowserRootView: SpaceFrameView {
     }
 
     /// Nothing to see through: the page runs edge to edge, or the tab overview covers the window with its own glass.
-    override var glassIsCovered: Bool { (!showsWidened && isEdgeToEdge && (!chromeBarShown || paintsTopBar) && (!bookmarksBarShown || paintsTopBar) && !card.isHidden && !card.showsFrame) || glassCovered }
+    override var glassIsCovered: Bool { (!showsWidened && isEdgeToEdge && (!chromeBarShown || paintsTopBar) && (!bookmarksBarShown || paintsTopBar) && !card.isHidden && !paneCards.contains { $0.showsFrame && !$0.isHidden }) || glassCovered }
 
     override func layout() {
         super.layout()

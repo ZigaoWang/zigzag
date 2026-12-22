@@ -494,6 +494,13 @@ enum DarkPages {
     /// the page's own dark theme is the one used, and dark behind the page while it loads. Otherwise light, or the
     /// Mac's (`look`).
     private static func applyLook(to webView: WKWebView) {
+        // Zigzag's error page lies on the space's surface, light or dark with its window (#1029).
+        if (webView as? BrowserWebView)?.owner?.showsErrorDocument == true {
+            if webView.appearance != nil { webView.appearance = nil }
+            webView.underPageBackgroundColor = .clear
+            WebKitPrivateAPI.setDrawsBackground(false, of: webView)
+            return
+        }
         let url = address(of: webView)
         let wanted = wanted(in: webView)
         // Forced dark, the site is asked for its light look, which is darkened as a light site's is: its own dark
@@ -551,7 +558,7 @@ enum DarkPages {
     /// share one set of scripts: all of them go without while any of them has a look chosen, rather than each
     /// putting its own in as it goes somewhere and undoing the other's.
     private static func standsBack(for webView: WKWebView) -> Bool {
-        if chosenLook(of: webView) != nil { return true }
+        if chosenLook(of: webView) != nil || (webView as? BrowserWebView)?.owner?.showsErrorDocument == true { return true }
         let controller = webView.configuration.userContentController
         return entries.values.contains { entry in
             guard let other = entry.webView, other !== webView, other.configuration.userContentController === controller else { return false }

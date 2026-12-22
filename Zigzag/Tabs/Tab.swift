@@ -821,6 +821,10 @@ final class Tab: NSObject {
         if DebugBridge.mutesEverything { isMuted = webView.setPageAudioMuted(true) ?? true }
         #endif
         self.webView = webView
+        showsErrorDocument = false
+        // Unseen until its page has drawn: the space's surface or the page's last picture stands in (#1029).
+        pageShows = true
+        hidePage(in: webView)
         PageHandlers.use(webView, owned: !fromWebKit && extensionConfiguration == nil)
         WebRTCProtection.apply(to: webView, for: url, in: self)
         if let pageHolder { pageHolder.hold(webView) } else { pageHolder = PageHolder(holding: webView) }
@@ -1637,7 +1641,11 @@ final class Tab: NSObject {
         if webView.url == nil, let url { loadOwn(url, in: webView) } else { webView.reload() }
     }
     func reloadFromOrigin() { webView?.reloadFromOrigin() }
-    func stopLoading() { webView?.stopLoading() }
+    func stopLoading() {
+        webView?.stopLoading()
+        // Nothing more is coming: the last picture of the page goes.
+        pageHolder?.endStandIn()
+    }
 
     func markActivated() {
         lastActivated = Date()
@@ -1844,8 +1852,87 @@ final class Tab: NSObject {
 
     @objc(_webView:renderingProgressDidChange:)
     func webView(_ webView: WKWebView, renderingProgressDidChange events: UInt) {
-        if webView === self.webView, events & SwipeNavigator.paintEvents != 0 { hasDrawnPage = true }
+        if webView === self.webView, events & SwipeNavigator.paintEvents != 0 {
+            hasDrawnPage = true
+            showPage(in: webView)
+        }
         (webView as? BrowserWebView)?.swipeNavigator.renderingProgress(events)
+    }
+
+    // MARK: Before the page shows (#1029)
+
+    /// Something of the page is on screen in its web view: it has drawn, or finished loading. Until then the web view
+    /// is kept unseen, so WebKit's blank white never shows: the space's surface or the page's last picture is there.
+    private(set) var pageShows = true
+    /// Counts the web view being hidden and shown, so a reveal asked for before it was hidden again is dropped.
+    private var pageShowTurn = 0
+    private var revealAsked = false
+    /// The page in the web view is Zigzag's error page: known as it commits, before anything else hears of it.
+    private(set) var showsErrorDocument = false
+
+    /// What's in the page's place is the space's own surface: nothing of a page shows yet, or Zigzag's error page does.
+    var showsSpaceSurface: Bool {
+        webView != nil && !drawsItself && readerWebView == nil && (!pageShows || showsErrorDocument) && pageHolder?.picture == nil
+    }
+
+    private static let afterPresented = NSSelectorFromString("_doAfterNextPresentationUpdate:")
+
+    /// Whether WebKit says when a page has drawn: without it, a hidden page would only show once it finished.
+    private static func toldOfPaints(_ webView: WKWebView) -> Bool {
+        webView.responds(to: NSSelectorFromString("_setObservedRenderingProgressEvents:"))
+    }
+
+    /// Keeps the web view unseen until its page has drawn: a new web view, or a page arriving after an error page.
+    private func hidePage(in webView: WKWebView) {
+        guard webView === self.webView, Self.toldOfPaints(webView) else { return }
+        pageShowTurn += 1
+        revealAsked = false
+        webView.alphaValue = 0
+        guard pageShows else { return }
+        pageShows = false
+        changed.send(.themeColor)
+    }
+
+    /// The picture that stands in for the page while it isn't shown yet: the one drawn ready, else the kept one.
+    var wakePicture: CGImage? { readySnapshot ?? snapshot?.cgImage(forProposedRect: nil, context: nil, hints: nil) }
+
+    /// What the picture is of: the address and whether the page was dark, as taken this run or kept with it on disk.
+    var wakePictured: (url: URL?, dark: Bool?)? {
+        if let pictured { return (pictured.url, snapshotIsDark) }
+        guard snapshot != nil, let kept = SnapshotStore.about(id) else { return nil }
+        return (kept.url, kept.dark)
+    }
+
+    /// A picture standing in for the page came or went: what's in the page's place changed.
+    func standInChanged() { changed.send(.themeColor) }
+
+    /// Zigzag's error page came, or a page came where one was: the error page lies on the space's surface, and a page
+    /// arriving after it is unseen until it has drawn, so neither flashes WebKit's white.
+    private func errorDocumentCommitted(_ isError: Bool, in webView: WKWebView) {
+        guard isError != showsErrorDocument else { return }
+        showsErrorDocument = isError
+        if !isError { hidePage(in: webView) }
+        DarkPages.lookChanged(for: webView)
+        changed.send(.themeColor)
+    }
+
+    /// Shows the web view once what its page drew is on screen, so its first frame isn't WebKit's blank one.
+    private func showPage(in webView: WKWebView) {
+        guard webView === self.webView, !pageShows, !revealAsked else { return }
+        revealAsked = true
+        let turn = pageShowTurn
+        let reveal = { [weak self, weak webView] in
+            guard let self, let webView, webView === self.webView, self.pageShowTurn == turn, !self.pageShows else { return }
+            self.pageShows = true
+            webView.alphaValue = 1
+            self.pageHolder?.endStandIn()
+            self.changed.send(.themeColor)
+        }
+        // Out of sight there's no frame to wait for.
+        guard webView.window != nil, webView.responds(to: Self.afterPresented) else { reveal(); return }
+        let presented: @convention(block) () -> Void = { MainActor.assumeIsolated { reveal() } }
+        webView.perform(Self.afterPresented, with: presented)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { reveal() }
     }
 
     /// Another page of the same document (`_WKSameDocumentNavigationType`: 0 anchor, 1 push, 2 replace, 3 pop state).
@@ -1977,7 +2064,8 @@ final class Tab: NSObject {
     /// Writes the picture to disk, unless the tab is private.
     private func savePicture() {
         guard let snapshot, !isPrivate else { return }
-        SnapshotStore.save(snapshot, for: id)
+        // What it's of goes with it, so after a relaunch it stands in only for that page (#1029).
+        SnapshotStore.save(snapshot, for: id, of: pictured?.url, dark: snapshotIsDark)
     }
 
     /// The bytes its drawn picture takes: `readySnapshot`, else `snapshot` unless it's kept compressed.
@@ -3216,6 +3304,7 @@ extension Tab: WKNavigationDelegate {
         // A page swiped away from is replaced: the new one shows in place once it has drawn.
         (webView as? BrowserWebView)?.swipeNavigator.pageCommitted()
         (webView as? BrowserWebView)?.snapshots.settle()
+        if webView === self.webView { errorDocumentCommitted(ErrorPage.isComing(in: webView), in: webView) }
         DarkPages.pageCommitted(in: webView)
         // A reload asks the site again and keeps the restored history.
         let reloadsRestored = restoredPage == .reloads
@@ -3346,6 +3435,8 @@ extension Tab: WKNavigationDelegate {
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         Freezes.mark("page loaded")
+        // A page with nothing to draw shows once it's all here.
+        showPage(in: webView)
         // Finished out of sight: the picture taken as it was left is of a page half here.
         if webView === self.webView, webView.window == nil { forgetPictured() }
         loadTimings.finished(navigation)
@@ -3412,10 +3503,15 @@ extension Tab: WKNavigationDelegate {
     /// page as it is: you may be reading it. Only a page that never arrived gets the error page.
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
         loadTimings.failed(navigation, error: error as NSError)
+        showPage(in: webView)
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
         loadTimings.failed(navigation, error: error as NSError)
+        // Failed with nothing on its way: the last picture goes, and the surface stays until a page draws. A load
+        // called off for another (a woken page's history put back) isn't the end of it; Stop is (`stopLoading`).
+        let cancelled = (error as NSError).domain == NSURLErrorDomain && (error as NSError).code == NSURLErrorCancelled
+        defer { if webView === self.webView, !cancelled, !ErrorPage.isComing(in: webView), !webView.isLoading { pageHolder?.endStandIn() } }
         isLeavingPage = false
         // A swipe's page that never came: the one still showing goes back in place, under its own name.
         (webView as? BrowserWebView)?.swipeNavigator.pageArrived()
@@ -3513,6 +3609,8 @@ extension Tab: WKNavigationDelegate {
             Diagnostics.note("Page stopped", site: site, "\(stop.detail), reloads when shown", isPrivate: isPrivate)
             return
         }
+        // Its page is gone from the web view: the space's surface, not WebKit's white, until it has drawn again.
+        hidePage(in: webView)
         let now = Date()
         crashes = crashes.filter { now.timeIntervalSince($0) < 60 } + [now]
         Diagnostics.note("Page stopped", site: site, "\(stop.detail), " + (crashes.count >= 2 ? "twice in a minute" : "reloaded"), isPrivate: isPrivate)
@@ -3531,6 +3629,7 @@ extension Tab: WKNavigationDelegate {
     func reloadIfItStopped() {
         guard reloadWhenShown, let webView else { return }
         reloadWhenShown = false
+        hidePage(in: webView)
         if webView.url == nil, let url { loadOwn(url, in: webView) } else { webView.reload() }
         startsQuietly = true
     }

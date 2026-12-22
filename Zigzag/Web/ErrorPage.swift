@@ -30,6 +30,9 @@ enum ErrorPage {
     /// Web views whose next commit is an error page, so it isn't recorded as a visit (see `Tab.didCommit`).
     static let pending = NSHashTable<WKWebView>.weakObjects()
 
+    /// Whether the page on its way into `webView` is an error page, without taking the mark (`consume`).
+    static func isComing(in webView: WKWebView) -> Bool { pending.contains(webView) }
+
     /// True, once, when the page that just committed in `webView` is an error page.
     static func consume(_ webView: WKWebView) -> Bool {
         guard pending.contains(webView) else {
@@ -74,8 +77,10 @@ enum ErrorPage {
         // whatever was before it.
         let canGoBack = webView.url == nil ? false : webView.url == url ? webView.canGoBack : true
         let nonce = UUID().uuidString
+        // In its tab's space, whose surface it lies on, even while out of sight.
+        let theme = ((webView as? BrowserWebView)?.owner).map { Brand.Theme.of(Library.shared.space($0.spaceID)) } ?? Brand.Theme.for(webView)
         let page = html(error: error, url: url, canGoBack: canGoBack, proceedLink: proceed, noWayPast: proceed == nil ? noWayPast : nil, proxy: proxy,
-                        style: PageStyle.css(theme: Brand.Theme.for(webView)), nonce: nonce)
+                        style: style(theme: theme), nonce: nonce)
         if kind == .offline { OfflineRetry.wait(webView, for: url) } else { OfflineRetry.forget(webView) }
         // WebKit won't show anything at an address of an extension it doesn't have, so that page has none.
         if ExtensionOrigin.isExtensionURL(url) {
@@ -539,6 +544,33 @@ enum ErrorPage {
         <script nonce="\(escape(nonce))">\(script)</script>
         </body></html>
         """
+    }
+
+    /// Zigzag's page style on the space's own surface (#1029): no ground of its own, so the window's frame shows
+    /// through as on the empty card, and the words in the frame's inks, which keep 4.5:1 on it, as the sidebar's do.
+    static func style(theme: Brand.Theme) -> String {
+        func inks(_ name: NSAppearance.Name) -> String {
+            let text = theme.rowInk, muted = theme.quietInk
+            return ["--bg: transparent", "--text: \(css(text, name))", "--muted: \(css(muted, name))", "--faint: \(css(muted, name))",
+                    "--icon: \(css(muted, name))"].joined(separator: "; ")
+        }
+        return PageStyle.css(theme: theme) + """
+        :root { \(inks(.aqua)) }
+        @media (prefers-color-scheme: dark) { :root { \(inks(.darkAqua)) } }
+        html, body { background: transparent; }
+
+        """
+    }
+
+    /// A color as CSS for one appearance, Increase Contrast included (`Tokens.Contrast`).
+    private static func css(_ color: NSColor, _ name: NSAppearance.Name) -> String {
+        var out = "inherit"
+        NSAppearance(named: name)?.performAsCurrentDrawingAppearance {
+            guard let c = color.usingColorSpace(.sRGB) else { return }
+            out = String(format: "#%02x%02x%02x", Int((c.redComponent * 255).rounded()), Int((c.greenComponent * 255).rounded()),
+                         Int((c.blueComponent * 255).rounded()))
+        }
+        return out
     }
 
     private static func name(of action: Action) -> String {

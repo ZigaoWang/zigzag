@@ -129,7 +129,9 @@ final class PageCardView: NSView {
     #endif
     /// The page's own color (`Tab.pageColor`), for the card's ground and what lies on it. None for a page at a
     /// size of its own or a section: they stand on plain ground, so their edges show.
-    var pageColor: NSColor? { pageSize == nil && !isSection ? (webView as? BrowserWebView)?.owner?.pageColor : nil }
+    var pageColor: NSColor? { pageSize == nil && !isSection && !showsSurface ? (webView as? BrowserWebView)?.owner?.pageColor : nil }
+    /// The page isn't shown yet, or is Zigzag's error page: the space's surface is in its place (`Tab.showsSpaceSurface`).
+    var showsSurface: Bool { pageSize == nil && !isSection && (webView as? BrowserWebView)?.owner?.showsSpaceSurface == true }
     /// The page's colour, unless clear: a card cannot be a hole for the page behind it.
     private var solidPageColor: NSColor? {
         guard let pageColor, pageColor.alphaComponent > 0.01 else { return nil }
@@ -139,17 +141,25 @@ final class PageCardView: NSView {
     /// own colour, a PDF's backdrop, or the plain card; none while it shows the frame.
     private var ground: NSColor {
         if showsFrame { return .clear }
-        if isSection { return Tokens.Color.cardBackground }
+        if isSection || showsSurface { return Tokens.Color.cardBackground }
         return solidPageColor ?? (pageSize != nil ? Tokens.Color.pdfBackdrop : Tokens.Color.cardBackground)
     }
     /// Empty, with no ground of its own (`EmptyPage.showsFrame`): the window's frame shows through it, the same glass or
     /// color as the sidebar, with no edge or shadow, so the two read as one surface.
-    var showsFrame = false {
-        didSet {
-            guard showsFrame != oldValue else { return }
-            refreshColors()
-            refreshGround()
-        }
+    var showsFrame: Bool { isEmptyFrame || (surfaceShowsFrame && showsSurface) }
+    /// Empty, showing the frame (`EmptyPage.showsFrame`).
+    var isEmptyFrame = false { didSet { if isEmptyFrame != oldValue { refreshFrame() } } }
+    /// Whether a page's surface (`showsSurface`) is the frame showing through too, as the empty card's is: not in a
+    /// private window, nor one with no space.
+    var surfaceShowsFrame = false { didSet { if surfaceShowsFrame != oldValue { refreshFrame() } } }
+    /// Told when `showsFrame` changes, for the glass under the card.
+    var onShowsFrameChange: (() -> Void)?
+    private var shownFrame = false
+
+    /// The card's look follows whether it shows the frame.
+    private func refreshFrame() {
+        refreshColors()
+        refreshGround()
     }
     /// A hairline around a page at a size of its own, so its edges show on any backdrop, light page or dark.
     private let pageOutline = ColorView(color: Tokens.Color.cardEdge)
@@ -1097,6 +1107,11 @@ final class PageCardView: NSView {
 
     /// The page's color changed, or the page did: the card's ground follows, and so does the web view's own.
     private func refreshGround() {
+        if shownFrame != showsFrame {
+            shownFrame = showsFrame
+            refreshColors()
+            onShowsFrameChange?()
+        }
         Tokens.Motion.withoutAnimation { surface.layer?.backgroundColor = cgColor(ground) }
         let groundColor: NSColor? = isSection ? Tokens.Color.cardBackground : pageColor
         Self.paintGround(of: webView, groundColor)
