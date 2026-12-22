@@ -209,7 +209,8 @@ struct ProfileProxyTests {
         page.load(URLRequest(url: url))
         for _ in 0..<100 where page.title != "through" {
             try await Task.sleep(for: .milliseconds(50))
-            if !page.isLoading, page.title != "through", page.estimatedProgress >= 1 { break }
+            // Failed: no page came. One that came gets its title a moment after it has loaded.
+            if !page.isLoading, page.url == nil, page.estimatedProgress >= 1 { break }
         }
         return page.title
     }
