@@ -666,8 +666,9 @@ final class BrowserWindow: NSWindow {
     private func control(at point: NSPoint) -> NSView? {
         guard let container = standardWindowButton(.closeButton)?.superview?.superview, let content = contentView else { return nil }
         let hit = content.hitTest(content.superview?.convert(point, from: nil) ?? point)
-        // The title bar is as wide as the folded column; widened, the controls beside the lights lie in the same band,
-        // where AppKit takes a press as a window move before any view sees it: routed here too (#1010).
+        // The title bar is as wide as the folded column; the controls beside the lights in it widened, and in a bar for a
+        // page's tools, lie in the same band, where AppKit takes a press as a window move before any view sees it: routed
+        // here too (#1010).
         guard container.frame.contains(point) || Self.isBesideTheLights(hit) else { return nil }
         // The system buttons keep their own behavior.
         for button in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
@@ -684,7 +685,10 @@ final class BrowserWindow: NSWindow {
 
     private static func isBesideTheLights(_ hit: NSView?) -> Bool {
         var view = hit
-        while let current = view, !(current is SidebarView) { view = current.superview }
+        while let current = view, !(current is SidebarView) {
+            if current is TopBarView { return true }
+            view = current.superview
+        }
         return hit.map { (view as? SidebarView)?.isBesideTheLights($0) == true } ?? false
     }
 

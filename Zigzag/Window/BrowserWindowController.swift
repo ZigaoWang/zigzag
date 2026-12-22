@@ -3563,7 +3563,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         // The lights' room in the bar stays while the sidebar floats over it, so nothing in the bar moves as it does.
         // In full screen it's there only while they're down with the menu bar (#542).
         root.topBar.chrome = WindowChromeMetrics(lightsX: barLightsX,
-                                                 trafficLightsWidth: Self.barTrafficLightRoom(barShown: root.chromeBarShown, docked: docked,
+                                                 trafficLightsWidth: Self.barTrafficLightRoom(barShown: root.chromeBarShown, docked: docked || columnKeepsControls,
                                                                                               barKeepsLights: barKeepsLights,
                                                                                               onScreen: window.trafficLightsOnScreen,
                                                                                               width: metrics.trafficLightsWidth),
@@ -3571,7 +3571,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         // With the sidebar hidden its toggle goes with it, so the bar above the page has one of its own. While the
         // sidebar slides back in, the bar's stays where the sidebar's lands, and the sidebar's shows once it's there.
         let held = root.chromeBarShown && holdsToggle
-        root.topBar.showsSidebarButton = root.chromeBarShown && !docked && !root.isImmersive
+        root.topBar.showsSidebarButton = root.chromeBarShown && !docked && !columnKeepsControls && !root.isImmersive
         root.topBar.sidebarOnRight = onRight
         sidebar.isOnRight = onRight
         // The sidebar's own, where the docked sidebar puts it.
@@ -3765,10 +3765,14 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     /// The lights sat in the bar at the last layout.
     private var lightsInBar = false
 
+    /// Under a bar for a page's tools alone (Developer Mode's) the folded column keeps its lights and controls, as the
+    /// whole sidebar does; the bar has its own only with the address.
+    private var columnKeepsControls: Bool { root.isFolded && !root.barHoldsAddress }
+
     /// Whether the lights go in the bar now.
     private var lightsGoInBar: Bool {
         // The folded column widened keeps them where the column has them (#1010).
-        let docked = root.showsWholeSidebar, floating = root.isSidebarFloatingVisible && !root.isFolded
+        let docked = root.showsWholeSidebar || columnKeepsControls, floating = root.isSidebarFloatingVisible && !root.isFolded
         let barKeepsLights = root.sidebarOnRight && root.barHoldsAddress
         return root.barOnScreen && (barKeepsLights || (!docked && (!floating || BrowserRootView.shortFloatingSidebar)))
     }
