@@ -1700,7 +1700,10 @@ struct SidebarIconsTests {
         try #require(root.isSidebarFloatingVisible)
         let row = try #require(controller.sidebar.list.row(for: tabs[0]) as? TabRowView)
         controller.previews.debugRow = row
-        defer { controller.previews.hide(); controller.previews.debugRow = nil; root.debugEdgePointer(nil) }
+        // The pointer stays on the row: hover is read from where it is.
+        let on = middle(row)
+        SidebarView.pointerInWindow = { on }
+        defer { SidebarView.pointerInWindow = nil; controller.previews.hide(); controller.previews.debugRow = nil; root.debugEdgePointer(nil) }
         controller.previews.hover(tabs[0], row: row, bookmark: nil)
         try await Task.sleep(for: .seconds(Tokens.Motion.previewDelay * 1.5))
         #expect(controller.previews.isShowing)
