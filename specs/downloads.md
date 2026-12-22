@@ -115,6 +115,11 @@
 - A download that stops arriving → within a quarter of a second, the ring and the row show the progress it last reached, not the figure from before it stopped; while it comes in, they change at most four times a second.
   Test: ProgressThrottleTests.theLastSampleOfAStallIsTheOneThatArrives
   Test: ProgressThrottleTests.aReportAfterTheWindowSendsAtOnceAndDropsTheFoldedOne
+- A server that doesn't say how big the file is (no length, sent in chunks, or compressed on the way) → the row shows how much has come and keeps counting, with no total, no time left and an empty bar; Pause works as for any other. Two at once each count their own.
+  Test: DownloadProgressTests.theRowCountsWhatHasCome
+  Test: DownloadProgressTests.twoAtOnceEachCountTheirOwn
+- A download done, paused or stopped → its last figure stays; progress still on its way never changes it.
+  Test: DownloadProgressTests.nothingChangesTheRowAfterTheEnd
 - A download completing → the whole ring at once, even within that quarter of a second.
   Test: ProgressThrottleTests.theFinishIsNeverHeldBack
 - A row → the file's icon, name and progress or size; Pause and Cancel while coming in, Show in Finder when done, Try Again when a failed one can be, Download Again when the file was moved or deleted.

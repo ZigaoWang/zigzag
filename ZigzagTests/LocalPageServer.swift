@@ -17,6 +17,11 @@ nonisolated final class LocalPageServer: @unchecked Sendable {
         /// Sends the body again and again with an answer that never ends, until the client goes: a helper that
         /// streams without a last byte.
         var endless = false
+        /// How the length is told: a Content-Length, chunked, or not at all (the connection closing ends the body).
+        enum Length { case told, chunked, untold }
+        var length = Length.told
+        /// Sends the body in pieces of `bytes`, `every` so many seconds: a slow download.
+        var pace: (bytes: Int, every: Double)?
 
         static func html(_ text: String) -> Reply { Reply(body: Data(text.utf8)) }
     }
@@ -39,9 +44,13 @@ nonisolated final class LocalPageServer: @unchecked Sendable {
                 }
                 var head = "HTTP/1.1 \(reply.status)\r\n"
                 for (name, value) in reply.headers { head += "\(name): \(value)\r\n" }
+                switch reply.length {
                 // An endless answer says it is far longer than it will ever send, and then streams.
-                head += reply.endless ? "Content-Length: 1073741824\r\nConnection: close\r\n\r\n"
-                    : "Content-Length: \(reply.body.count)\r\nConnection: close\r\n\r\n"
+                case .told: head += "Content-Length: \(reply.endless ? 1_073_741_824 : reply.body.count)\r\n"
+                case .chunked: head += "Transfer-Encoding: chunked\r\n"
+                case .untold: break
+                }
+                head += "Connection: close\r\n\r\n"
                 queue.asyncAfter(deadline: .now() + reply.delay) {
                     if reply.endless {
                         // Kept so stopping the server closes it, and its streaming ends with the connection.
@@ -49,6 +58,13 @@ nonisolated final class LocalPageServer: @unchecked Sendable {
                         let first = Data(head.utf8)
                         connection.send(content: first, completion: .contentProcessed { _ in
                             self?.stream(reply.body, to: connection)
+                        })
+                        return
+                    }
+                    if let pace = reply.pace {
+                        self?.held.append(connection)
+                        connection.send(content: Data(head.utf8), completion: .contentProcessed { _ in
+                            self?.drip(reply.body[...], pace: pace, chunked: reply.length == .chunked, to: connection)
                         })
                         return
                     }
@@ -80,6 +96,23 @@ nonisolated final class LocalPageServer: @unchecked Sendable {
                 return
             }
             self.stream(body, to: connection)
+        })
+    }
+
+    /// Sends the rest of a paced body, a piece at a time, then closes.
+    private func drip(_ rest: Data.SubSequence, pace: (bytes: Int, every: Double), chunked: Bool, to connection: NWConnection) {
+        let piece = rest.prefix(pace.bytes), left = rest.dropFirst(pace.bytes)
+        var data = Data(piece)
+        if chunked {
+            data = Data("\(String(piece.count, radix: 16))\r\n".utf8) + data + Data("\r\n".utf8)
+            if left.isEmpty { data += Data("0\r\n\r\n".utf8) }
+        }
+        connection.send(content: data, completion: .contentProcessed { error in
+            guard error == nil, !left.isEmpty else {
+                connection.cancel()
+                return
+            }
+            self.queue.asyncAfter(deadline: .now() + pace.every) { self.drip(left, pace: pace, chunked: chunked, to: connection) }
         })
     }
 

@@ -570,9 +570,10 @@ final class DownloadManager: NSObject {
         // times a second, which is as often as anyone can read it. The throttle sends the last sample of a burst
         // when its interval ends, so a download WebKit stops reporting on still shows the progress it reached
         // rather than the value from a quarter of a second before it stalled.
-        let throttle = ProgressThrottle { [weak self, weak item] sample in
+        let throttle = ProgressThrottle { [weak self, weak item, weak download] sample in
             DispatchQueue.main.async {
-                guard let item else { return }
+                // One held back past the end, or from before a resume, never overwrites the row.
+                guard let item, let download, item.download === download, item.state == .downloading || item.state == .paused else { return }
                 let now = Date()
                 if let last = item.lastSample {
                     let elapsed = now.timeIntervalSince(last.at)
@@ -590,7 +591,8 @@ final class DownloadManager: NSObject {
                 self?.changed.send(item)
             }
         }
-        item.progressObservation = download.progress.observe(\.fractionCompleted) { progress, _ in
+        // The bytes, not the fraction: a server that doesn't say the size leaves the fraction at 0 until the end (#1040).
+        item.progressObservation = download.progress.observe(\.completedUnitCount) { progress, _ in
             throttle.report(ProgressThrottle.Sample(
                 fraction: progress.fractionCompleted,
                 completed: progress.completedUnitCount,

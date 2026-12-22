@@ -507,6 +507,7 @@
 		94ADB66CC737D1DA231E3D74 /* ads.html in Resources */ = {isa = PBXBuildFile; fileRef = 016FF1BFB8B47B23AE450117 /* ads.html */; };
 		94C5042A59BC193306EBC468 /* LocalReceiverShim.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92C53B2FC177406F3C94CA9D /* LocalReceiverShim.swift */; };
 		94DB64A769E79FA6337A33D2 /* DownloadStartTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B8CE57F520AD8A697A3FE75 /* DownloadStartTests.swift */; };
+		1040C0DE0000000000000001 /* DownloadProgressTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1040C0DE0000000000000002 /* DownloadProgressTests.swift */; };
 		95116D4DAA8CC50801C588B5 /* ChromiumExtensionsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7069B71082962459B24D179F /* ChromiumExtensionsTests.swift */; };
 		956552C8E76005BC1AA5A4AA /* SitePanelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D77968851D276EBBC819F52B /* SitePanelTests.swift */; };
 		95A0A278C6E484155212F812 /* FaviconRankTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 888D287756137DE5F88678F5 /* FaviconRankTests.swift */; };
@@ -1369,6 +1370,7 @@
 		8A2B84A68808D9E4E1CDB95D /* FolderRankTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderRankTests.swift; sourceTree = "<group>"; };
 		8A7E9A550FE7FAD6F8CA7697 /* HistoryLookup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryLookup.swift; sourceTree = "<group>"; };
 		8B8CE57F520AD8A697A3FE75 /* DownloadStartTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadStartTests.swift; sourceTree = "<group>"; };
+		1040C0DE0000000000000002 /* DownloadProgressTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadProgressTests.swift; sourceTree = "<group>"; };
 		8BAFE7B6226751CA13BFD48B /* SpaceSwipeShots.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpaceSwipeShots.swift; sourceTree = "<group>"; };
 		8BC5CFBDE21CD4D0E29009EB /* find-count.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = "find-count.html"; sourceTree = "<group>"; };
 		8C5C6CE933E3CA1EF1C0E883 /* LongVideoSessionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LongVideoSessionTests.swift; sourceTree = "<group>"; };
@@ -2617,6 +2619,7 @@
 				9C4170989600780EBE3D1CC9 /* DownloadsPanelMissingFileTests.swift */,
 				E833BF4A38042AA1A949CF86 /* DownloadsRingTests.swift */,
 				8B8CE57F520AD8A697A3FE75 /* DownloadStartTests.swift */,
+				1040C0DE0000000000000002 /* DownloadProgressTests.swift */,
 				41A0FBBEF827AB545FBC42B9 /* DragScrollTests.swift */,
 				FFDA1E0EB0FD9E32176DFF97 /* DragZoneTests.swift */,
 				946645683768625B17EDAC39 /* EdgeHoverRoutingTests.swift */,
@@ -3821,6 +3824,7 @@
 				968321FD736A87EE071E0314 /* DownloadRuleShots.swift in Sources */,
 				362CDB35E2739BCEFA79410B /* DownloadRulesTests.swift in Sources */,
 				94DB64A769E79FA6337A33D2 /* DownloadStartTests.swift in Sources */,
+				1040C0DE0000000000000001 /* DownloadProgressTests.swift in Sources */,
 				B1AB2FC5D3B5D05D1ABB3EEC /* DownloadsPanelLayoutTests.swift in Sources */,
 				ACAE523E516F5066619B77F2 /* DownloadsPanelMissingFileTests.swift in Sources */,
 				CC286EF815D1FF63E3948972 /* DownloadsRingTests.swift in Sources */,
