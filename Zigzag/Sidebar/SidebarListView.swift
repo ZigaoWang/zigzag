@@ -726,7 +726,7 @@ final class SidebarListView: NSView {
         switch item {
         case .header: return 0
         // A section's break less the gap the row above already leaves.
-        case .separator: return Tokens.Sidebar.foldedBreak - rowGap
+        case .separator: return Tokens.Sidebar.foldedBreak - Tokens.Sidebar.foldedGap
         case .tab(let id): return TabRowView.iconOnlyHeight(side: side, pages: 1 + (manager?.tab(with: id).map { manager?.rowMates(of: $0).count ?? 0 } ?? 0))
         case .bookmark(let id):
             let riders = Library.shared.pinnedSplit(containing: id).map { $0.left == id ? $0.riders.count : 0 } ?? 0
@@ -745,7 +745,7 @@ final class SidebarListView: NSView {
             var inset: CGFloat = 0
             inset = iconOnly ? 0 : Self.indent(depth: rowDepth[item] ?? 0)
             result.append((item, NSRect(x: inset, y: y, width: bounds.width - inset, height: h)))
-            y += h + (item == .separator || item == .header ? 0 : rowGap)
+            y += h + (item == .separator || item == .header ? 0 : iconOnly ? Tokens.Sidebar.foldedGap : rowGap)
         }
         return result
     }

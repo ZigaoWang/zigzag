@@ -277,6 +277,9 @@ enum Tokens {
         static var foldedTile: CGFloat { foldedWidth - edge * 2 }
         /// Between two of the column's sections, tile to tile: a hairline with `sectionGap / 2` either side.
         static var foldedBreak: CGFloat { sectionGap + Metric.hairline }
+        /// Between two of the column's tiles, and between the pages a split stacks: every icon a row's pitch apart,
+        /// as the open sidebar's rows are (#1028).
+        static let foldedGap: CGFloat = Space.x1
         static let rowGap: CGFloat = 2
         /// A row's favicon, or the symbol in its place.
         static var favicon: CGFloat { scaledEven(16) }

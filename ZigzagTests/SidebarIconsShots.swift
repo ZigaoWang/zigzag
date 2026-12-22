@@ -389,7 +389,7 @@ struct SidebarIconsShots {
 
     /// A window as the forms' pictures have it: three favorites, a pinned page, five tabs with a split, the second
     /// selected, `width` wide, under `arguments` as launch arguments; `body` takes its pictures.
-    private func stateWindow(dark: Bool, width: CGFloat = 1000, arguments extra: [String: Any] = [:], color: SpaceColor? = nil,
+    private func stateWindow(dark: Bool, width: CGFloat = 1000, height: CGFloat = 640, arguments extra: [String: Any] = [:], color: SpaceColor? = nil,
                              _ body: (BrowserWindowController, (String) throws -> NSBitmapImageRep) throws -> Void) throws {
         let before = Library.shared.snapshot
         defer { Library.shared.restore(before) }
@@ -428,12 +428,12 @@ struct SidebarIconsShots {
         }
         manager.makeSplit(tabs[3], with: tabs[4])
         manager.select(tabs[1])
-        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: width, height: 640),
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: width, height: height),
                                                  sidebarVisible: true, sidebarFolded: false)
         defer { controller.window?.close() }
         controller.window?.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
         let root = controller.root
-        root.frame = NSRect(x: 0, y: 0, width: width, height: 640)
+        root.frame = NSRect(x: 0, y: 0, width: width, height: height)
         if extra["sidebarOnRight"] as? Bool == true { root.setSidebarOnRight(true, animated: false) }
         controller.placeAddress()
         // The window's frame view, so the traffic lights are in the picture too.
@@ -524,6 +524,42 @@ struct SidebarIconsShots {
                 #expect(names.allSatisfy { $0.alphaValue > 0 } || names.contains { $0.alphaValue == 1 })
                 root.reveal(false)
                 pump(0.6)
+            }
+        }
+    }
+
+    /// The column's spacing (#1028), at rest and widened, light and dark, with a split favorite and a split tab:
+    /// icons-spacing-<rest|widened>-<look>-crop, the column's side of the window. Every icon is a row's pitch from the
+    /// next; the pitches are measured from the frames and printed.
+    @Test func spacingShots() throws {
+        for dark in [false, true] {
+            try stateWindow(dark: dark, height: 760) { controller, shot in
+                let root = controller.root, sidebar = controller.sidebar, look = dark ? "dark" : "light"
+                let pair = ["Photos", "Drive"].map { Bookmark(url: URL(string: "http://\($0.lowercased()).test/")!, title: $0) }
+                FaviconStore.shared.remember(siteIcon("P", .systemPurple), for: pair[0].url)
+                FaviconStore.shared.remember(siteIcon("D", .systemTeal), for: pair[1].url)
+                Library.shared.addFavoriteSplit(pair, as: PinnedSplit(left: pair[0].id, right: pair[1].id), in: Library.shared.profileID(ofSpace: Library.shared.spaces[0].id))
+                // A tile added to a shown grid fades in on the main queue's next turn, which a test on that queue
+                // never gives it: in sight now, as it is a moment later in the app.
+                for tile in sidebar.favorites.subviews.compactMap({ $0 as? FavoriteTile }) { tile.alphaValue = 1 }
+                root.setSidebarForm(.folded, animated: false)
+                for widened in [false, true] {
+                    if widened { root.reveal(true) }
+                    let state = widened ? "widened" : "rest"
+                    let rep = try shot("spacing-\(state)-\(look)")
+                    let width = (widened ? root.sidebarWidth : root.columnFrame.width) + 24
+                    if let cg = rep.cgImage?.cropping(to: CGRect(x: 0, y: 0, width: width * 2, height: root.bounds.height * 2)) {
+                        try save(NSBitmapImageRep(cgImage: cg), "spacing-\(state)-\(look)-crop")
+                    }
+                    let split = try #require(sidebar.favorites.subviews.compactMap { $0 as? FavoriteTile }.first { $0.pageCount == 2 })
+                    #expect(split.alphaValue == 1 && split.pageIcons.prefix(2).allSatisfy { !$0.isHidden && $0.image != nil }, "the split favorite draws its pages")
+                    let icons = (sidebar.favorites.subviews.compactMap { $0 as? FavoriteTile }.flatMap { tile in tile.pageIcons.prefix(tile.pageCount) }
+                        + sidebar.list.subviews.compactMap { $0 as? TabRowView }.filter { !$0.isHidden }.flatMap { $0.subviews.compactMap { $0 as? FaviconView }.filter { !$0.isHidden } })
+                        .map { $0.convert($0.bounds, to: nil).midY }.sorted(by: >)
+                    print("SPACING \(state) \(look): icon pitches \(zip(icons, icons.dropFirst()).map { $0 - $1 })")
+                }
+                root.reveal(false)
+                pump(0.4)
             }
         }
     }

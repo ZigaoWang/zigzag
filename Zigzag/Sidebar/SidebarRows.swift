@@ -583,7 +583,7 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
     var stacksTitles = false { didSet { if stacksTitles != oldValue { refreshAccessories(); needsLayout = true } } }
 
     /// The row's height with its icons alone: a square for each page.
-    static func iconOnlyHeight(side: CGFloat, pages: Int) -> CGFloat { side * CGFloat(max(1, pages)) }
+    static func iconOnlyHeight(side: CGFloat, pages: Int) -> CGFloat { side * CGFloat(max(1, pages)) + Tokens.Sidebar.foldedGap * CGFloat(max(0, pages - 1)) }
 
     private func layoutIconOnly() {
         let side = Tokens.Sidebar.foldedTile, size = Tokens.Sidebar.favicon
@@ -603,7 +603,7 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         let closeLine = closesPart ? (extraCount == 0 && partnerLeads ? 1 - closePart : closePart) : pieces.count - 1
         var edges: [CGFloat] = []
         for (i, piece) in pieces.enumerated() {
-            let top = CGFloat(i) * side
+            let top = CGFloat(i) * (side + Tokens.Sidebar.foldedGap)
             piece.icon.isHidden = false
             piece.icon.alphaValue = 1
             // On the icon column whatever the row's width, so widening moves nothing.
@@ -626,11 +626,13 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
                 SpeakerBadge.place(piece.audio, on: piece.icon)
             }
             if i > 0 {
-                edges.append(top)
+                // The hairline in the middle of the gap above the page.
+                let line = top - Tokens.Sidebar.foldedGap / 2
+                edges.append(line)
                 let inset = Tokens.Space.x2
                 // With titles the line runs from the row's inset to its end, under the names too (#1010).
                 let reach = stacksTitles ? bounds.width - inset : side - inset * 2
-                lines[i - 1].frame = backingAlignedRect(NSRect(x: inset, y: top - Tokens.Metric.hairline / 2, width: reach, height: Tokens.Metric.hairline),
+                lines[i - 1].frame = backingAlignedRect(NSRect(x: inset, y: line - Tokens.Metric.hairline / 2, width: reach, height: Tokens.Metric.hairline),
                                                         options: .alignAllEdgesNearest)
                 lines[i - 1].isHidden = false
             }

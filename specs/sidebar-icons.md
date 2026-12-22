@@ -73,9 +73,11 @@ the update card, the tab numbers) treats the column as without it.
   icon in it sits on the docked sidebar's icon column, so folding moves nothing sideways.
   Test: SidebarIconsTests.theColumnSitsOnTheIconColumn
 - A tile is the column less `Sidebar.edge` each side (28 points at Medium), square, `Sidebar.rowRadius` corners, the
-  favicon in its middle, `Sidebar.rowGap` between tiles.
+  favicon in its middle, `Sidebar.foldedGap` (4 points) between tiles, so every icon is the open sidebar's row pitch
+  from the next, at rest and widened alike (owner decision, #1028).
   Test: SidebarIconsTests.tilesAreSquareInOneColumnAndASplitStacksItsPages
   Test: SidebarIconsShots.shotsAndTileGeometry
+  Test: SidebarIconsShots.spacingShots
 - Folding → the column is in place at once and the page's card glides to its edge on the hide slide's duration and
   curve; unfolding, the whole sidebar is in place at once and the card glides back. Hiding the column or showing it
   again → it slides out past the window's edge or in, as the whole sidebar does, the card gliding with it.
@@ -125,8 +127,8 @@ the update card, the tab numbers) treats the column as without it.
 - A folder or a group of tabs → one tile with its icon. A click opens or shuts it, as its row; open, its pages follow
   as tiles. Resting on a shut folder brings the whole sidebar out over the column, then its row's rest its panel (#671).
   No test yet.
-- A split or tile group → one tall tile, a square per page stacked in the group's order with a hairline between, on
-  one fill. Click a part → that page. The part you're on has the hover wash under it inside the selected card.
+- A split or tile group → one tall tile, a square per page stacked in the group's order, `Sidebar.foldedGap` apart
+  as tiles are with a hairline in the middle of the gap, on one fill (#1028). Click a part → that page. The part you're on has the hover wash under it inside the selected card.
   Test: SidebarIconsTests.tilesAreSquareInOneColumnAndASplitStacksItsPages
 - A split favorite or a pinned tile's split → stacked the same way in the column: a square per page in the group's
   order, each icon at a tab's size, a hairline between, and each page's × on its own square.

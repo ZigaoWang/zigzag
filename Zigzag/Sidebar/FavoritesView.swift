@@ -266,7 +266,7 @@ final class FavoritesView: NSView {
     /// Widened on the right: the icon at the row's trailing end, where the column has it.
     var iconsTrailing = false { didSet { if iconsTrailing != oldValue { needsLayout = true } } }
     private var rowHeight: CGFloat { foldedSide ?? Self.tileHeight }
-    private var rowGap: CGFloat { foldedSide == nil ? Tokens.Sidebar.favoriteGap : Tokens.Sidebar.rowGap }
+    private var rowGap: CGFloat { foldedSide == nil ? Tokens.Sidebar.favoriteGap : Tokens.Sidebar.foldedGap }
     private func columnCount(for width: CGFloat, count: Int) -> Int { foldedSide == nil ? Self.columns(for: width, count: count) : 1 }
 
     /// How many favorites to a row, a setting: 0 for as many as fit (`Sidebar.favoriteMinWidth`), or 2, 3 or 4.
@@ -354,7 +354,7 @@ final class FavoritesView: NSView {
         // Folded: a square for each page of each tile, one above the other.
         if let side = foldedSide {
             let squares = tiles.reduce(0) { $0 + $1.pageCount } + (tileCount - tiles.count)
-            return CGFloat(squares) * side + CGFloat(tileCount - 1) * rowGap
+            return CGFloat(squares) * side + CGFloat(squares - tileCount) * Tokens.Sidebar.foldedGap + CGFloat(tileCount - 1) * rowGap
         }
         let columns = columnCount(for: width, count: tileCount)
         let rows = (tileCount + columns - 1) / columns
@@ -606,7 +606,7 @@ final class FavoritesView: NSView {
             let titled = foldedSide != nil && showsTitles
             tile.titledSide = titled ? foldedSide : nil
             tile.titledTrailing = titled && iconsTrailing
-            let height = foldedSide.map { $0 * CGFloat(tile.pageCount) } ?? rowHeight
+            let height = foldedSide.map { $0 * CGFloat(tile.pageCount) + Tokens.Sidebar.foldedGap * CGFloat(tile.pageCount - 1) } ?? rowHeight
             let frame = NSRect(x: (width + gap) * CGFloat(column), y: foldedSide == nil ? (rowHeight + rowGap) * CGFloat(row) : top,
                                width: titled ? bounds.width : width, height: height).integral
             top += height + rowGap
@@ -706,8 +706,8 @@ final class FavoriteTile: InteractiveView {
     private func part(at point: NSPoint) -> Int {
         guard !partners.isEmpty else { return 0 }
         if stacks {
-            let down = isFlipped ? point.y : bounds.height - point.y
-            return min(partners.count, max(0, Int(down / max(1, bounds.height / CGFloat(pageCount)))))
+            let down = isFlipped ? point.y : bounds.height - point.y, gap = Tokens.Sidebar.foldedGap
+            return min(partners.count, max(0, Int((down + gap / 2) / max(1, (bounds.height + gap) / CGFloat(pageCount)))))
         }
         let column = point.x > bounds.midX ? 1 : 0
         if let regions, regions.count == pageCount {
@@ -728,8 +728,9 @@ final class FavoriteTile: InteractiveView {
 
     /// A stacked tile's square for a page.
     private func square(ofPart part: Int) -> NSRect {
-        let side = bounds.height / CGFloat(pageCount)
-        return NSRect(x: 0, y: isFlipped ? side * CGFloat(part) : bounds.height - side * CGFloat(part + 1), width: bounds.width, height: side)
+        let gap = Tokens.Sidebar.foldedGap, side = (bounds.height - gap * CGFloat(pageCount - 1)) / CGFloat(pageCount)
+        let down = (side + gap) * CGFloat(part)
+        return NSRect(x: 0, y: isFlipped ? down : bounds.height - down - side, width: bounds.width, height: side)
     }
 
     /// The page the × is for: the part under the pointer, or the one tapped.
@@ -1303,7 +1304,8 @@ final class FavoriteTile: InteractiveView {
         for (i, line) in stackLines.enumerated() {
             line.isHidden = i >= count
             guard i < count else { continue }
-            let edge = isFlipped ? square(ofPart: i).maxY : square(ofPart: i).minY
+            // In the middle of the gap between two pages.
+            let gap = Tokens.Sidebar.foldedGap, edge = isFlipped ? square(ofPart: i).maxY + gap / 2 : square(ofPart: i).minY - gap / 2
             // With names the line runs from the inset by the icons to the row's end, as a split's row has it (#1010).
             let span = titledSide == nil ? NSRect(x: inset, y: 0, width: bounds.width - inset * 2, height: 0)
                 : NSRect(x: titledTrailing ? 0 : inset, y: 0, width: bounds.width - inset, height: 0)

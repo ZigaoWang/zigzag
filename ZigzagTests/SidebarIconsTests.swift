@@ -357,10 +357,18 @@ struct SidebarIconsTests {
                 #expect(favorites.count == 2)
                 #expect(favorites.allSatisfy { $0.frame.size == NSSize(width: side, height: side) })
                 #expect(Set(favorites.map(\.frame.minX)).count == 1)
+                // A row's pitch apart, as the open sidebar's rows are (#1028).
+                let tops = favorites.map(\.frame.minY).sorted()
+                #expect(zip(tops, tops.dropFirst()).allSatisfy { $1 - $0 == side + Tokens.Sidebar.foldedGap }, "\(tops)")
                 let split = try #require(sidebar.list.row(for: tabs[0]) as? TabRowView)
                 let single = try #require(sidebar.list.row(for: tabs[2]) as? TabRowView)
                 #expect(single.frame.size == NSSize(width: side, height: side))
-                #expect(split.frame.size == NSSize(width: side, height: side * 2))
+                // A split's pages the same pitch apart as tiles, on one fill.
+                #expect(split.frame.size == NSSize(width: side, height: side * 2 + Tokens.Sidebar.foldedGap))
+                let pages = split.subviews.compactMap { $0 as? FaviconView }.filter { !$0.isHidden }.map(\.frame.midY).sorted()
+                #expect(pages.count == 2 && pages[1] - pages[0] == side + Tokens.Sidebar.foldedGap, "\(pages)")
+                let rows = [split, single].map(\.frame).sorted { $0.minY < $1.minY }
+                #expect(rows[1].minY - rows[0].maxY == Tokens.Sidebar.foldedGap)
                 #expect(single.iconOnly && split.iconOnly)
                 #expect(split.half(at: NSPoint(x: side / 2, y: side / 2)) != split.half(at: NSPoint(x: side / 2, y: side * 1.5)))
                 // The tab you're on has the selected look; its title away, and no × until you point at it.
@@ -681,7 +689,7 @@ struct SidebarIconsTests {
                 try #require(root.isSidebarFloatingVisible && sidebar.isWidened)
                 settle(controller)
                 #expect(icons() == rested, "\(icons()) \(rested)")
-                #expect(split.frame.height == Tokens.Sidebar.foldedTile * CGFloat(pages))
+                #expect(split.frame.height == Tokens.Sidebar.foldedTile * CGFloat(pages) + Tokens.Sidebar.foldedGap * CGFloat(pages - 1))
                 // A title a page, each on its icon's line and beside it, in the row's font.
                 let titles = split.subviews.compactMap { $0 as? Label }.filter { !$0.isHidden && !$0.stringValue.isEmpty }
                     .sorted { $0.convert($0.bounds, to: nil).maxY > $1.convert($1.bounds, to: nil).maxY }
@@ -734,7 +742,7 @@ struct SidebarIconsTests {
                 #expect(row.isSplit && row.iconOnly && row.stacksTitles)
                 let icons = row.subviews.compactMap { $0 as? FaviconView }.filter { !$0.isHidden }.map { $0.convert($0.bounds, to: nil) }
                 #expect(icons.count == 2 && Set(icons.map(\.midY)).count == 2, "\(icons)")
-                #expect(row.frame.height == Tokens.Sidebar.foldedTile * 2)
+                #expect(row.frame.height == Tokens.Sidebar.foldedTile * 2 + Tokens.Sidebar.foldedGap)
                 root.debugEdgePointer(nil)
             }
         }
@@ -759,7 +767,7 @@ struct SidebarIconsTests {
         grid.showsTitles = true
         grid.layoutSubtreeIfNeeded()
         tile.layoutSubtreeIfNeeded()
-        #expect(tile.frame == NSRect(x: 0, y: 0, width: across, height: side * CGFloat(count)))
+        #expect(tile.frame == NSRect(x: 0, y: 0, width: across, height: side * CGFloat(count) + Tokens.Sidebar.foldedGap * CGFloat(count - 1)))
         let icons = Array(tile.pageIcons.prefix(count)).map(\.frame)
         let shift = onRight ? across - side : 0
         #expect(icons == rested.map { $0.offsetBy(dx: shift, dy: 0) }, "\(icons) \(rested)")
