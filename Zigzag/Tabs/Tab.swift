@@ -1870,6 +1870,8 @@ final class Tab: NSObject {
     /// Something of the page is on screen in its web view: it has drawn, or finished loading. Until then the web view
     /// is kept unseen, so WebKit's blank white never shows: the space's surface or the page's last picture is there.
     private(set) var pageShows = true
+    /// Longest a page that has come stays unseen without WebKit saying it has drawn.
+    static let longestUnshown: TimeInterval = 3
     /// Counts the web view being hidden and shown, so a reveal asked for before it was hidden again is dropped.
     private var pageShowTurn = 0
     private var revealAsked = false
@@ -1975,6 +1977,16 @@ final class Tab: NSObject {
             self.errorDocumentCommitted(true, in: webView)
             // In its space's colors as they are now, before it's seen.
             ErrorPage.refreshColors(in: webView, show)
+        }
+    }
+
+    /// Whatever WebKit says of its drawing, a page that has come is seen after `longestUnshown`.
+    private func boundUnshown(in webView: WKWebView) {
+        guard webView === self.webView, !pageShows else { return }
+        let turn = pageShowTurn
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.longestUnshown) { [weak self, weak webView] in
+            guard let self, let webView else { return }
+            self.reveal(webView, turn: turn)
         }
     }
 
@@ -3399,6 +3411,7 @@ extension Tab: WKNavigationDelegate {
                     if isError { self.showErrorIcon(for: url) } else if asked { self.recordHistory(url, title: webView.title) }
                 }
             }
+            boundUnshown(in: webView)
         }
         goesBackForward = false
         DarkPages.pageCommitted(in: webView)
