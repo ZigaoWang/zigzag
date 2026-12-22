@@ -178,9 +178,11 @@
 ## Pinned tabs
 - ⌘W on a pinned tab → it unloads and stays pinned.
   Test: EverydayFlowsTests.aClosedPinnedTabStaysWhereItShows
-- A pinned tab, pinned tile or favorite whose page is loaded → a pinned row sits on a soft fill and a favorite's tile is a step brighter than a closed one, neither with an edge, plain on any space's color by day and at night, a step stronger under the pointer and quieter than the tab you're on; not loaded, it sits flat with no mark on its icon, in the sidebar, the floating sidebar and the sidebar from the screen edge. Icons and names are at full strength either way.
+- A pinned tab, pinned tile or favorite whose page is loaded → its row or tile has the same soft wash, with no edge, wherever the sidebar draws it: plain to see beside a closed one on any space's color or glass, by day and at night, a step stronger under the pointer, and always nearer to a closed one than to the page you're on. Only the page you're on has the selected card. Not loaded, it sits flat with no mark on its icon, in the sidebar, the floating sidebar and the sidebar from the screen edge. Icons and names are at full strength either way.
   Test: PinnedGroupTests.onlyALoadedPinsRowHasTheOpenCard
   Test: FavoriteTileStateTests.aTileHasTheOpenCardOnlyWhileItsPageIsLoaded
+  Test: ContrastTokensTests.loadedNeverLooksSelected
+  Test: SidebarIconsTests.onlyTheFavoriteYoureOnHasTheCard
 - A pinned tab that wandered off its address → its menu leads with Back to Pinned Page, Set Current Page as Pinned and Separate from Pinned Tab.
   Test: SidebarRowMenuTests.aPinnedPageThatWanderedOffLeadsWithGoingBackOrKeepingIt
 - Separate from Pinned Tab, or Separate from Favorite → the page it wandered to becomes a tab of its own and the pinned page or favorite stays, unloaded; one ⌘Z puts the page back in it, and in its split.
