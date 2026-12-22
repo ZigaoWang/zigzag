@@ -913,25 +913,58 @@ enum SnapshotStore {
     static var debugMemoryCount: Int { memory.count }
     #endif
 
-    static func save(_ image: NSImage, for id: UUID) {
+    /// `of`, `dark`: the page's address and whether it was dark, kept in the file with it (`about`).
+    static func save(_ image: NSImage, for id: UUID, of page: URL? = nil, dark: Bool? = nil) {
         remember(image, for: id)
         onDisk?.insert(id)
+        let kept = Kept(url: page, dark: dark)
+        known[id] = kept
         // The bitmap is taken here, cheaply; turning it into a JPEG happens off the main thread.
         guard let bitmap = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return }
         let url = file(id)
-        disk.async { writeJPEG(bitmap, to: url) }
+        disk.async { writeJPEG(bitmap, to: url, about: kept) }
+    }
+
+    /// What a kept picture is of: the page's address and whether it was dark, nil for either not known.
+    nonisolated struct Kept: Codable, Equatable {
+        var url: URL?
+        var dark: Bool?
+    }
+
+    /// What each picture saved or read this run is of.
+    private static var known: [UUID: Kept] = [:]
+
+    /// What the picture kept for `id` is of; read from its file once, nil with none or none said.
+    static func about(_ id: UUID) -> Kept? {
+        if let kept = known[id] { return kept }
+        guard onDisk?.contains(id) != false, let kept = readAbout(file(id)) else { return nil }
+        known[id] = kept
+        return kept
+    }
+
+    nonisolated static func readAbout(_ url: URL) -> Kept? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary),
+              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let iptc = properties[kCGImagePropertyIPTCDictionary] as? [CFString: Any],
+              let text = iptc[kCGImagePropertyIPTCCaptionAbstract] as? String else { return nil }
+        return try? JSONDecoder().decode(Kept.self, from: Data(text.utf8))
     }
 
     /// Writes and removals in order, off the main thread.
     private static let disk = DispatchQueue(label: "app.zigzag.snapshots", qos: .utility)
 
-    nonisolated private static func writeJPEG(_ bitmap: CGImage, to url: URL) {
+    nonisolated static func writeJPEG(_ bitmap: CGImage, to url: URL, about kept: Kept? = nil) {
         guard let destination = CGImageDestinationCreateWithURL(url as CFURL, "public.jpeg" as CFString, 1, nil) else { return }
-        CGImageDestinationAddImage(destination, bitmap, [kCGImageDestinationLossyCompressionQuality: 0.7] as CFDictionary)
+        var options: [CFString: Any] = [kCGImageDestinationLossyCompressionQuality: 0.7]
+        if let kept, kept.url != nil || kept.dark != nil, let json = try? JSONEncoder().encode(kept) {
+            options[kCGImagePropertyIPTCDictionary] = [kCGImagePropertyIPTCCaptionAbstract: String(decoding: json, as: UTF8.self)]
+        }
+        CGImageDestinationAddImage(destination, bitmap, options as CFDictionary)
         if CGImageDestinationFinalize(destination) { Paths.makePrivate(url) }
     }
 
     static func remove(_ id: UUID) {
+        known[id] = nil
         forget(id)
         recent.removeAll { $0 == id }
         onDisk?.remove(id)
