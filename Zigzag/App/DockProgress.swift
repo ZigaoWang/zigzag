@@ -5,10 +5,22 @@ final class DockProgress {
     static let shared = DockProgress()
     private let tileView = DockTileView()
     private var token: SignalToken?
+    private var showsBar = false
 
     func start() {
         token = DownloadManager.shared.changed.observe { [weak self] item in self?.update(finished: item) }
     }
+
+    /// The app icon was set, which takes the Dock tile: the bar goes back on it while something downloads.
+    func iconChanged() {
+        guard showsBar else { return }
+        NSApp.dockTile.contentView = tileView
+        NSApp.dockTile.display()
+    }
+
+    #if DEBUG
+    func debugStop() { token = nil }
+    #endif
 
     private func update(finished item: DownloadItem?) {
         let manager = DownloadManager.shared
@@ -17,12 +29,18 @@ final class DockProgress {
             tileView.progress = manager.overallProgress
             tileView.frame = NSRect(origin: .zero, size: tile.size)
             tile.contentView = tileView
+            showsBar = true
             tile.badgeLabel = manager.yourActiveCount > 1 ? "\(manager.yourActiveCount)" : nil
-        } else {
-            tile.contentView = nil
+            tile.display()
+        } else if showsBar {
+            showsBar = false
             tile.badgeLabel = nil
+            // The space's icon is the tile's content too: clearing it alone would leave the normal icon (#1034).
+            if !AppIconTint.shared.putBack() {
+                tile.contentView = nil
+                tile.display()
+            }
         }
-        tile.display()
         // A finished download says so once, in a window of its own kind (a private one's name never shows in a
         // normal window, nor the other way round), unless the downloads panel is open there and already shows it. One
         // still flying to the button is announced after it lands, when that panel has opened. A failed one says so

@@ -139,6 +139,82 @@ struct AppIconTintTests {
         }
     }
 
+    /// A download's bar takes the Dock tile, which holds the space's icon too: the icon is back once it's done (#1034).
+    @Test func theIconComesBackAfterADownload() throws {
+        try withTile {
+            let fern = try #require(AppIconTint.hue(of: SpaceInfo(name: "Fern", color: .fern)))
+            AppIconTint.shared.show(hue: fern)
+            #expect(NSApp.dockTile.contentView is NSImageView)
+            let item = DownloadItem(filename: "icon.bin", sourceURL: nil, isPrivate: false)
+            DownloadManager.shared.debugAdd(item)
+            #expect(NSApp.dockTile.contentView is DockTileView)
+            // Another space while it downloads: the bar stays, over that space's icon.
+            AppIconTint.shared.show(hue: AppIconTint.hue(of: SpaceInfo(name: "Coral", color: .coral)))
+            #expect(NSApp.dockTile.contentView is DockTileView)
+            DownloadManager.shared.debugRemove(item)
+            DownloadManager.shared.debugChanged(item)
+            #expect((NSApp.dockTile.contentView as? NSImageView)?.image != nil)
+            // Any other change to the list leaves it.
+            DownloadManager.shared.changed.send(nil)
+            #expect((NSApp.dockTile.contentView as? NSImageView)?.image != nil)
+            // A space without a hue has the normal icon, after a download too.
+            AppIconTint.shared.show(hue: nil)
+            DownloadManager.shared.debugAdd(item)
+            DownloadManager.shared.debugRemove(item)
+            DownloadManager.shared.debugChanged(item)
+            #expect(NSApp.dockTile.contentView == nil)
+        }
+    }
+
+    /// The tile emptied by anything else: the next look at the same space sets the icon again (#1034).
+    @Test func anIconTheDockLostIsSetAgain() throws {
+        try withTile {
+            let fern = try #require(AppIconTint.hue(of: SpaceInfo(name: "Fern", color: .fern)))
+            AppIconTint.shared.show(hue: fern)
+            let shown = NSApp.dockTile.contentView
+            AppIconTint.shared.show(hue: fern)
+            #expect(NSApp.dockTile.contentView === shown)
+            NSApp.dockTile.contentView = nil
+            AppIconTint.shared.show(hue: fern)
+            #expect((NSApp.dockTile.contentView as? NSImageView)?.image != nil)
+        }
+    }
+
+    /// Runs `body` on the test host's own Dock tile, with the download bar listening.
+    private func withTile(_ body: () throws -> Void) rethrows {
+        let listed = DownloadManager.shared.debugReplaceItems(with: [])
+        AppIconTint.debugUsesTile = true
+        AppIconTint.shared.show(hue: nil)
+        NSApp.dockTile.contentView = nil
+        DockProgress.shared.start()
+        defer {
+            DockProgress.shared.debugStop()
+            AppIconTint.shared.show(hue: nil)
+            NSApp.dockTile.contentView = nil
+            AppIconTint.debugUsesTile = false
+            DownloadManager.shared.debugReplaceItems(with: listed)
+        }
+        try body()
+    }
+
+    /// Two windows back from the last session, neither key yet: the one in front, not the first (#1034).
+    @Test func atLaunchTheIconIsTheFrontWindows() throws {
+        try withHook { sets in
+            UserDefaults.standard.set(true, forKey: AppIconTint.defaultsKey)
+            let wasSpaces = Library.shared.spaces.map(\.id)
+            let sky = Library.shared.addSpace(name: "Icon Sky", color: .sky), fern = Library.shared.addSpace(name: "Icon Fern", color: .fern)
+            let first = WindowManager.shared.newWindow(spaceID: sky.id, showCommandBar: false, placement: .behind)
+            let front = WindowManager.shared.newWindow(spaceID: fern.id, showCommandBar: false, placement: .behind)
+            defer {
+                [first, front].forEach { $0.window?.close() }
+                Library.shared.spaces.map(\.id).filter { !wasSpaces.contains($0) }.forEach { Library.shared.removeSpace($0) }
+            }
+            AppIconTint.shared.start()
+            defer { AppIconTint.shared.stop() }
+            #expect(sets().last ?? nil != nil)
+        }
+    }
+
     @Test func theChoiceIsKeptAndTravels() {
         withHook { _ in
             AppIconTint.isOn = true

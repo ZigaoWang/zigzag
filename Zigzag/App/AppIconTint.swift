@@ -21,6 +21,8 @@ final class AppIconTint {
     #if DEBUG
     /// For tests: hears each icon set instead of the real Dock (nil is the normal icon).
     static var debugIconSet: ((NSImage?) -> Void)?
+    /// For tests: sets the test host's own Dock tile, which has no place in the Dock.
+    static var debugUsesTile = false
     #endif
 
     /// The window the icon follows while none of Zigzag's space windows is key.
@@ -35,6 +37,8 @@ final class AppIconTint {
 
     func start() {
         guard themeToken == nil else { return }
+        // Back from the last session with none of them key yet: the window in front.
+        if lastFront == nil, let front = WindowManager.shared.keyController, !front.tabManager.isPrivate { lastFront = front }
         themeToken = Brand.themeChanged.observe { [weak self] in self?.refresh() }
         keyObserver = NotificationCenter.default.addObserver(forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.refresh() }
@@ -94,23 +98,42 @@ final class AppIconTint {
         show(hue: Self.hue(of: front.flatMap(Self.space(of:))))
     }
 
-    /// Sets the icon for `hue`, only when it differs from the one shown.
+    /// Sets the icon for `hue`, only when it differs from the one shown or the Dock has lost it.
     func show(hue: Int?) {
-        guard hue != applied else { return }
+        guard hue != applied || isLost else { return }
         applied = hue
         set(hue.flatMap(tinted(hue:)))
+    }
+
+    /// AppKit shows an icon set while running as the Dock tile's content: with none, the Dock shows the normal icon.
+    private var isLost: Bool {
+        #if DEBUG
+        if Self.debugIconSet != nil || !touchesTile { return false }
+        #endif
+        return image != nil && NSApp.dockTile.contentView == nil
+    }
+
+    #if DEBUG
+    /// A test host never touches the real Dock.
+    private var touchesTile: Bool { DevDefaults.testsData == nil || Self.debugUsesTile }
+    #endif
+
+    /// The download bar gave the Dock tile back: the space's icon goes on it again. False with the normal icon.
+    func putBack() -> Bool {
+        guard let image else { return false }
+        set(image)
+        return true
     }
 
     private func set(_ image: NSImage?) {
         self.image = image
         #if DEBUG
         if let hook = Self.debugIconSet { hook(image); return }
-        // A test host never touches the real Dock.
-        if DevDefaults.testsData != nil { return }
+        guard touchesTile else { return }
         #endif
         NSApp.applicationIconImage = image
-        // The download bar draws over the icon in a view of its own, which draws again only when asked.
-        if NSApp.dockTile.contentView != nil { NSApp.dockTile.display() }
+        // The icon took the tile from the download bar, which draws the icon itself.
+        DockProgress.shared.iconChanged()
     }
 
     private func tinted(hue: Int) -> NSImage? {

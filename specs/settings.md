@@ -133,6 +133,12 @@
   Test: AppIconTintTests.theIconsNavyBecomesTheSpacesAccent
 - The icon changes only when the hue in front does: switching tabs in a space sets nothing, and an icon made for a hue is kept and reused.
   Test: AppIconTintTests.aChangeOfSpaceSetsTheIconOnce
+- At launch, before any window has the keyboard → the icon is the space's of the window in front.
+  Test: AppIconTintTests.atLaunchTheIconIsTheFrontWindows
+- A download's progress bar on the Dock icon, then done → the bar is drawn over the space's icon, and that icon stays once the bar goes, whatever the space changed to meanwhile.
+  Test: AppIconTintTests.theIconComesBackAfterADownload
+- The Dock loses the icon some other way → it's set again the next time a window comes to the front or the space changes.
+  Test: AppIconTintTests.anIconTheDockLostIsSetAgain
 - Dock icon follows the space turned off, or Zigzag quitting → the normal icon comes back. Only the running app's icon changes; the icon of Zigzag on disk is never written.
   Test: AppIconTintTests.turningItOffPutsTheNormalIconBack
   Test: AppIconTintTests.quittingPutsTheNormalIconBack
