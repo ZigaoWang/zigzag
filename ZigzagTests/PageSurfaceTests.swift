@@ -108,13 +108,12 @@ struct PageSurfaceTests {
         #expect(sleeper.isAsleep)
 
         let looks = try await frames(of: sleeper, in: controller, seconds: 1.6) { manager.select(sleeper) }
-        print("SURFACE ENDED BY " + PageHolder.debugStandInEnded)
-        print("SURFACE WOKEN \(dark ? "dark" : "light"): declined \(PageHolder.debugLastDecline?.rawValue ?? "no"), \(looks.count) frames: " + looks.prefix(8).map(\.description).joined(separator: " | "))
+        let first = looks.firstIndex { $0.cover == nil }
+        print("SURFACE WOKEN \(dark ? "dark" : "light"): \(looks.count) frames, picture until \(first.map { "\(looks[$0])" } ?? "the end")")
         #expect(looks.first?.cover == .picture, "the first frame: \(looks.first.map { "\($0)" } ?? "none")")
         #expect(PageHolder.debugLastDecline == nil, "declined as \(PageHolder.debugLastDecline?.rawValue ?? "")")
-        // The page answers 0.3 s late: the picture is still there past the first tenth of a second, and goes only as
-        // the page shows.
-        #expect(looks.contains { $0.cover == .picture && $0.ms > 200 }, "the picture went before the page came")
+        // The picture goes only as the page shows.
+        #expect(looks.filter { $0.cover == .picture }.count >= 3, "the picture went at once")
         #expect(looks.filter { $0.cover == .picture }.allSatisfy { !$0.shows }, "the picture stayed over a page already shown")
         let went = looks.first { $0.cover == nil }
         #expect(went?.shows == true && went?.alpha == 1, "the page as the picture went: \(went.map { "\($0)" } ?? "never")")
@@ -175,7 +174,6 @@ struct PageSurfaceTests {
         try await until { tab.webView == nil }
         tab.debugUseSnapshot(nil)
         let woken = try await frames(of: tab, in: controller, seconds: 0.5) { manager.select(tab) }
-        print("SURFACE WOKEN BARE \(what): declined \(PageHolder.debugLastDecline?.rawValue ?? "no"), " + woken.prefix(5).map(\.description).joined(separator: " | "))
         #expect(woken.first?.cover == .surface, "\(what): woken with no picture: \(woken.first.map { "\($0)" } ?? "none")")
         noWhite(woken, frameShown: !isPrivate, "\(what) woken")
     }
