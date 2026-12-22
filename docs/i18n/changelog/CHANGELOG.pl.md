@@ -10,6 +10,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 ### Naprawiono
 - Na Instagramie wstrzymywanie i wznawianie rolki otwartej z kanału nie reaguje już z opóźnieniem na kliknięcia. Wstrzymanie wideo pozwalało Zigzagowi zmienić liczbę klatek strony, a w tym celu na moment ją ukrywał, akurat gdy klikałeś ponownie. Strona, na której odtwarzano wideo lub dźwięk, zachowuje teraz swoją liczbę klatek, dopóki nie opuścisz karty lub strona się nie przeładuje, niezależnie od tego, gdzie strona umieszcza wideo. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - „Otwórz sekcję w Zigzag Mini” pokazuje teraz tylko wybraną część, ułożoną tak jak na stronie. Powiększanie lub zmiana rozmiaru Mini skaluje ją bez zmiany kształtu, przewijanie zostaje w jej obrębie, a wybrać można też części paska bocznego. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#998](https://github.com/ZigaoWang/zigzag/issues/998))
+- Gdy pasek boczny jest zwinięty do ikon, kolumna poszerzona nad stroną zawsze przycina teraz stronę obok siebie, także po kliknięciu karty albo przesunięciu między przestrzeniami, a kliknięta karta nie zostawia już swojego × nad stroną, gdy kolumna znów się zwinie. Split View pokazuje tam każdą stronę w osobnym wierszu z jej ikoną. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
 
 ## [1.1.0] - 2026-12-18
 

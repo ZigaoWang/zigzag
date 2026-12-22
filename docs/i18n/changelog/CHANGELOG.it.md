@@ -10,6 +10,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 ### Correzioni
 - Su Instagram, mettere in pausa e riprendere un reel aperto dal feed non risponde più in ritardo ai clic. Mettere in pausa un video permetteva a Zigzag di cambiare la frequenza dei fotogrammi della pagina, che per farlo veniva nascosta per un attimo proprio mentre facevi di nuovo clic. Una pagina in cui è stato riprodotto un video o un suono ora mantiene la sua frequenza finché non lasci la scheda o la pagina si ricarica, ovunque la pagina metta il video. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - «Apri sezione in Zigzag Mini» ora mostra solo la parte scelta, disposta com’era nella pagina. Lo zoom o il ridimensionamento del Mini la scala senza cambiarne la forma, lo scorrimento resta al suo interno e si possono scegliere anche parti di una barra laterale. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#998](https://github.com/ZigaoWang/zigzag/issues/998))
+- Con la barra laterale ridotta a icone, la colonna allargata sopra la pagina ora ritaglia sempre la pagina accanto a sé, anche dopo un clic su una scheda o uno scorrimento tra spazi, e la scheda cliccata non lascia più la sua × sopra la pagina quando la colonna si richiude. Una vista divisa lì mostra ogni pagina su una riga sua, con la sua icona. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
 
 ## [1.1.0] - 2026-12-18
 

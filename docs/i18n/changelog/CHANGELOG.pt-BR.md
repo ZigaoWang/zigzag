@@ -10,6 +10,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 ### Corrigido
 - No Instagram, pausar e retomar um reel aberto pelo feed não fica mais atrasado em relação aos seus cliques. Pausar um vídeo permitia que o Zigzag mudasse a taxa de quadros da página, e para isso ele a ocultava por um instante, bem quando você clicava de novo. Uma página em que um vídeo ou som foi reproduzido agora mantém sua taxa de quadros até você sair da aba ou a página ser recarregada, seja onde for que a página coloque o vídeo. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - “Abrir seção no Zigzag Mini” agora mostra só a parte escolhida, organizada como estava na página. Dar zoom ou redimensionar o Mini a escala sem mudar sua forma, a rolagem fica dentro dela e partes de uma barra lateral também podem ser escolhidas. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#998](https://github.com/ZigaoWang/zigzag/issues/998))
+- Com a barra lateral recolhida em ícones, a coluna alargada sobre a página agora sempre recorta a página ao lado dela, também depois de um clique numa aba ou de deslizar entre espaços, e a aba clicada não deixa mais seu × sobre a página quando a coluna se recolhe. Uma Split View ali mostra cada página na sua própria linha, com seu ícone. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
 
 ## [1.1.0] - 2026-12-18
 
