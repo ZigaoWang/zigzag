@@ -931,6 +931,10 @@ enum SnapshotStore {
     nonisolated struct Kept: Codable, Equatable {
         var url: URL?
         var dark: Bool?
+        /// How the address was found. Before 2 it could be of a page still on its way, not the one pictured: such a
+        /// name, or none, isn't trusted.
+        var format: Int? = Self.trusted
+        static let trusted = 2
     }
 
     /// What each picture saved or read this run is of.
@@ -939,7 +943,12 @@ enum SnapshotStore {
     /// What the picture kept for `id` is of; read from its file once, nil with none or none said.
     static func about(_ id: UUID) -> Kept? {
         if let kept = known[id] { return kept }
-        guard onDisk?.contains(id) != false, let kept = readAbout(file(id)) else { return nil }
+        // Asked once: a file with nothing to say is remembered too.
+        let kept = onDisk?.contains(id) == false ? nil : readAbout(file(id))
+        guard let kept else {
+            known[id] = Kept(url: nil, dark: nil)
+            return nil
+        }
         known[id] = kept
         return kept
     }
@@ -949,7 +958,8 @@ enum SnapshotStore {
               let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
               let iptc = properties[kCGImagePropertyIPTCDictionary] as? [CFString: Any],
               let text = iptc[kCGImagePropertyIPTCCaptionAbstract] as? String else { return nil }
-        return try? JSONDecoder().decode(Kept.self, from: Data(text.utf8))
+        guard let kept = try? JSONDecoder().decode(Kept.self, from: Data(text.utf8)), kept.format == Kept.trusted else { return nil }
+        return kept
     }
 
     /// Writes and removals in order, off the main thread.

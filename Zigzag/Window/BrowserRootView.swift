@@ -5211,7 +5211,7 @@ final class SwipePageView: NSView {
         let split = tab == nil || panes.count < 2 ? [] : panes
         showPanes(split, in: look)
         if let tab {
-            let image: Any? = split.isEmpty ? tab.readySnapshot ?? tab.snapshot : nil
+            let image: Any? = split.isEmpty ? tab.swipePicture : nil
             if (picture.contents as AnyObject?) !== (image as AnyObject?) { picture.contents = image }
             let ground = split.isEmpty && !tab.comesOnSurface ? Self.ground(Self.solid(tab.restingPageColor), in: look) : nil
             if picture.backgroundColor != ground { picture.backgroundColor = ground }
@@ -5280,7 +5280,7 @@ final class SwipePageView: NSView {
         guard panes.indices.contains(i), let tab = panes[i].tab else { return }
         let view = paneViews[i]
         Tokens.Motion.withoutAnimation {
-            let image: Any? = tab.readySnapshot ?? tab.snapshot
+            let image: Any? = tab.swipePicture
             if (view.page.contents as AnyObject?) !== (image as AnyObject?) { view.page.contents = image }
             let bar: CGImage? = panes[i].under > 0 ? tab.fileBarPicture : nil
             if view.fileBar.contents as AnyObject? !== bar { view.fileBar.contents = bar }

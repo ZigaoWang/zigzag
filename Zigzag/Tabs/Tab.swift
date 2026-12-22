@@ -1885,7 +1885,22 @@ final class Tab: NSObject {
     /// or Zigzag's error page. A space swipe draws it so, as the landing shows it.
     var comesOnSurface: Bool {
         if webView != nil { return showsSpaceSurface }
-        return !drawsItself && !SettingsPage.isSettings(url) && !FilePage.isViewer(url) && readySnapshot == nil && snapshot == nil
+        return !drawsItself && !SettingsPage.isSettings(url) && !FilePage.isViewer(url) && swipePicture == nil
+    }
+
+    /// The picture a space swipe draws the page with: for a page not here yet, only one known to be of its address, as
+    /// for the page once it's shown.
+    var swipePicture: Any? {
+        guard let picture: Any = readySnapshot ?? snapshot else { return nil }
+        if webView != nil, pageShows { return picture }
+        return Self.picture(of: wakePictured?.url, isOf: url) ? picture : nil
+    }
+
+    /// Whether a picture taken of the page at `taken` may stand in for the one at `shown`: the same address, of the
+    /// same origin. An address with no origin (about:, data:) says nothing of whose page it was.
+    nonisolated static func picture(of taken: URL?, isOf shown: URL?) -> Bool {
+        guard let taken, let shown, taken == shown, let origin = SiteOrigin.of(taken) else { return false }
+        return origin == SiteOrigin.of(shown)
     }
 
     private static let afterPresented = NSSelectorFromString("_doAfterNextPresentationUpdate:")
@@ -2032,7 +2047,8 @@ final class Tab: NSObject {
         // A tab switch shows only a picture of the page itself, not Reader, nor an error page, which is see-through and
         // never stands in for the page at its address.
         let ofError = shown === webView && showsErrorDocument
-        let address = shown === webView && !ofError ? webView.url : nil
+        // Named for the page that's here: `url` can be of one still on its way.
+        let address = shown === webView && !ofError ? WebKitPrivateAPI.committedURL(of: webView) : nil
         let taken = Date()
         // The last picture no longer shows the page as it is until this one is done.
         pictured = nil
@@ -2169,11 +2185,13 @@ final class Tab: NSObject {
     func debugUseSnapshot(_ image: NSImage?) {
         packedSnapshot = image
         snapshot = image
+        if image != nil, let url { pictured = (url, Date()) }
     }
     /// Gives the tab `image` as a picture just taken: drawn, and ready.
     func debugTakePicture(_ image: NSImage) {
         snapshot = image
         readySnapshot = image.cgImage(forProposedRect: nil, context: nil, hints: nil)
+        if let url { pictured = (url, Date()) }
     }
     /// Marks the page as an article, as Reader's check finds one.
     func debugSetArticle(_ on: Bool) { isArticle = on }

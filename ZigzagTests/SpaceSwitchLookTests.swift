@@ -671,7 +671,8 @@ struct SpaceSwitchLookTests {
         let alone = Tab(url: nil, title: "Alone", spaceID: home.id)
         manager.adopt([alone], in: home.id)
         manager.select(alone)
-        let left = Tab(url: nil, title: "gui", spaceID: work.id), right = Tab(url: nil, title: "ug", spaceID: work.id)
+        // With addresses, as any page with a picture has: a picture is drawn only for the address it's of.
+        let left = Tab(url: URL(string: "https://gui.invalid/"), title: "gui", spaceID: work.id), right = Tab(url: URL(string: "https://ug.invalid/"), title: "ug", spaceID: work.id)
         manager.adopt([left, right], in: work.id)
         manager.select(left)
         manager.makeSplit(left, with: right)

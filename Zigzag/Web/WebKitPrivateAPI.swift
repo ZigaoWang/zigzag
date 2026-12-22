@@ -125,6 +125,22 @@ nonisolated enum WebKitPrivateAPI {
         return total.int64Value
     }
 
+    // MARK: Which page
+
+    /// The address of the page the web view holds, never one still on its way as `url` can be. Nil where WebKit no
+    /// longer says (`_committedURL`).
+    @MainActor static func committedURL(of webView: WKWebView) -> URL? {
+        guard answers(webView, "_committedURL") else { return nil }
+        return webView.value(forKey: "_committedURL") as? URL
+    }
+
+    /// The navigation a main-frame action is of. Nil for a frame's, or where WebKit no longer says
+    /// (`_mainFrameNavigation`).
+    @MainActor static func mainFrameNavigation(of action: WKNavigationAction) -> WKNavigation? {
+        guard answers(action, "_mainFrameNavigation") else { return nil }
+        return action.value(forKey: "_mainFrameNavigation") as? WKNavigation
+    }
+
     // MARK: Drawing and page scale
 
     /// Whether the web view draws WebKit's own background. Nil where WebKit no longer answers `_drawsBackground`.

@@ -636,7 +636,7 @@ final class PageHolder: NSView {
         guard let image = tab.wakePicture, let pictured = tab.wakePictured else { return .noPicture }
         // Not in the window yet: light or dark as the window will make it, unless it has a look of its own.
         if Tab.pictureIsStale(takenDark: pictured.dark, dark: page.appearance?.isDark ?? window.effectiveAppearance.isDark) { return .otherAppearance }
-        guard let takenAt = pictured.url, takenAt == tab.url else { return .addressChanged }
+        guard let takenAt = pictured.url, Tab.picture(of: takenAt, isOf: tab.url) else { return .addressChanged }
         let fits = pictureFits(pixels: CGSize(width: image.width, height: image.height), scale: window.backingScaleFactor,
                                page: page.frame.size, takenAt: takenAt, shownAt: tab.url, age: 0)
         return fits ? nil : .otherSize
@@ -672,9 +672,10 @@ final class PageHolder: NSView {
         let age = Date().timeIntervalSince(pictured.at)
         guard age >= 0, age < pictureAge else { return .tooOld }
         if pictured.at <= (page.cameIntoWindow ?? .distantPast) { return .shownSince }
-        guard let takenAt = pictured.url, takenAt == page.url else { return .addressChanged }
+        // The page it holds, not one on its way.
+        guard let takenAt = pictured.url, let held = WebKitPrivateAPI.committedURL(of: page), takenAt == held else { return .addressChanged }
         let fits = pictureFits(pixels: CGSize(width: image.width, height: image.height), scale: window.backingScaleFactor,
-                               page: page.frame.size, takenAt: takenAt, shownAt: page.url, age: age)
+                               page: page.frame.size, takenAt: takenAt, shownAt: held, age: age)
         return fits ? nil : .otherSize
     }
 
