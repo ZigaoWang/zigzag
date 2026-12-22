@@ -3160,16 +3160,16 @@ struct SidebarIconsFuzzTests {
                 }
             }
         }
-        /// What shows in the column: its rows and tiles, in window terms.
+        /// What shows in the column, scrolled into sight: its rows and tiles, in window terms.
         func items() -> [NSView] {
             let rows = sidebar.list.subviews.filter { ($0 is TabRowView || $0 is NewTabRowView) && !$0.isHiddenOrHasHiddenAncestor && $0.frame.height > 0 }
             let tiles = sidebar.favorites.subviews.filter { $0 is FavoriteTile && !$0.isHiddenOrHasHiddenAncestor && $0.frame.height > 0 }
-            return rows + tiles
+            return (rows + tiles).filter { $0.convert($0.visibleRect, to: nil).contains(center($0)) }
         }
         func somewhere(in view: NSView) -> NSPoint {
-            let frame = view.convert(view.bounds, to: nil)
+            let frame = view.convert(view.visibleRect, to: nil)
             let x = sidebar.isWidened ? CGFloat.random(in: frame.minX + 4...max(frame.minX + 5, frame.maxX - 4), using: &random) : frame.midX
-            return NSPoint(x: x, y: CGFloat.random(in: frame.minY + 2...frame.maxY - 2, using: &random))
+            return NSPoint(x: x, y: CGFloat.random(in: frame.minY + 2...max(frame.minY + 3, frame.maxY - 2), using: &random))
         }
         func pageAway() -> NSPoint {
             NSPoint(x: onRight ? CGFloat.random(in: 80...500, using: &random) : CGFloat.random(in: 500...920, using: &random), y: CGFloat.random(in: 60...660, using: &random))
@@ -3194,7 +3194,8 @@ struct SidebarIconsFuzzTests {
                 if root.isSidebarFloatingVisible { #expect(inside || root.debugIsHeld, "\(tag): out with the pointer away and nothing holding it") }
             }
             if root.isFolded, !sidebar.isWidened {
-                let names = sidebar.debugNameExtents.filter { !$0.view.isHiddenOrHasHiddenAncestor && ($0.view.superview as? SidebarRowView)?.isLeaving != true }
+                // A long column's scroller and the × of the tile under the pointer belong to it at rest.
+                let names = sidebar.debugNameExtents.filter { !($0.view is SlimScroller) && ($0.view.superview as? FavoriteTile)?.isHovered != true && !$0.view.isHiddenOrHasHiddenAncestor && ($0.view.superview as? SidebarRowView)?.isLeaving != true }
                 #expect(names.isEmpty, "\(tag): names at rest \(names.map { "\(type(of: $0.view)) \($0.frame)" })")
                 let masks = (root.paneCards as [NSView] + [root.sidebarContainer]).filter { $0.layer?.mask?.name == BrowserRootView.cutKey }
                 #expect(masks.isEmpty, "\(tag): cut left at rest")
@@ -3232,6 +3233,7 @@ struct SidebarIconsFuzzTests {
         for step in 0..<Self.steps {
             let roll = Int.random(in: 0..<113, using: &random)
             var what = ""
+            let from = manager.currentSpaceID
             switch roll {
             case 0..<30:
                 // The pointer onto the column, along it, or off it.
@@ -3391,7 +3393,7 @@ struct SidebarIconsFuzzTests {
                 what += ", folded again"
             }
             // A space switch or a form change slides for a moment: past it, as a person sees it settle.
-            let slides = what.hasPrefix("space") || what.hasPrefix("form") || what.hasPrefix("⌃S") || what.hasPrefix("closed") || what.hasPrefix("edge") || what.hasPrefix("drop") || what.contains("folded again")
+            let slides = manager.currentSpaceID != from || what.hasPrefix("space") || what.hasPrefix("form") || what.hasPrefix("⌃S") || what.hasPrefix("closed") || what.hasPrefix("edge") || what.hasPrefix("drop") || what.contains("folded again")
             try await settle(slides ? 0.6 : 0.03)
             check(step, what)
             done += 1
