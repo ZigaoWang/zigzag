@@ -1439,6 +1439,8 @@ import WebKit
             let first = try #require(urls["first"]), second = try #require(urls["second"])
             try await pageWindow(first) { controller, tab in
                 #expect(await settled(tab, at: first))
+                // Left once it's seen, as a person does.
+                #expect(await until { tab.pageShows }, "the first page is seen")
                 tab.load(second, by: .you)
                 #expect(await settled(tab, at: second))
                 #expect(tab.webView?.canGoBack == true)

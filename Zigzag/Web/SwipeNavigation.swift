@@ -1619,9 +1619,11 @@ final class SwipeSnapshots {
     /// Pictures `shown` (the page, or Reader over it) as the page `item` it is now, at `route`, with its `color`.
     /// `cover`: what covers the page with its own picture (a PDF, Settings). `header`: the bar over the page, drawn at
     /// the picture's top. Twice within a moment for one page takes one picture; within `unlessWithin` of the last
-    /// picture at the same address, none.
+    /// picture at the same address, none. `isHere`: asked as the picture comes, whether the page is still the one asked
+    /// for; if not, it's dropped.
     func capture(_ shown: NSView, of item: WKBackForwardListItem, at route: URL? = nil, color: NSColor?, cover: NSImage? = nil,
-                 header: NSImage? = nil, unlessWithin: TimeInterval? = nil, now: TimeInterval = ProcessInfo.processInfo.systemUptime) {
+                 header: NSImage? = nil, unlessWithin: TimeInterval? = nil, now: TimeInterval = ProcessInfo.processInfo.systemUptime,
+                 isHere: (() -> Bool)? = nil) {
         let key = ObjectIdentifier(item)
         let kept = entries[key].flatMap { $0.item === item ? $0 : nil }
         if let kept, now - kept.taken < 0.25 { return }
@@ -1645,7 +1647,7 @@ final class SwipeSnapshots {
         debugTaken += 1
         #endif
         web.takeSnapshot(with: config, completionHandler: SnapshotReply.later { [weak self, weak item, weak window] image in
-            guard let self, let item, let image else { return }
+            guard let self, let item, let image, isHere?() != false else { return }
             self.shrink(image, header: header, points: points, scale: scale, in: window, for: item, ticket: ticket)
         })
     }

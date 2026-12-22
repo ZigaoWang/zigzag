@@ -2009,7 +2009,16 @@ final class Tab: NSObject {
         webView.alphaValue = 1
         pageHolder?.endStandIn()
         changed.send(.themeColor)
+        // Left before it was seen, and still here: pictured now that it is, unless the next comes first.
+        let left = leftUnshown
+        leftUnshown = nil
+        if let left, left.commit == documentCommits, left.item === webView.backForwardList.currentItem {
+            keepPictureForSwipes { [weak self] in self?.documentCommits == left.commit }
+        }
     }
+
+    /// A page left before it was shown, with no picture for a swipe back to it yet.
+    private var leftUnshown: (item: WKBackForwardListItem, commit: Int)?
 
     /// Shows the web view once what its page drew is on screen, so its first frame isn't WebKit's blank one.
     private func showPage(in webView: WKWebView) {
@@ -2056,14 +2065,16 @@ final class Tab: NSObject {
     /// Pictures the page showing now for a swipe back or forward to it later (`SwipeSnapshots`): Reader, a PDF, a
     /// Quick Look document or Settings as they cover it. None if it was pictured at this address within `unlessWithin`,
     /// nor while no swipe can go back or forward (`SwipeNavigator.anyOn`).
-    func keepPictureForSwipes(unlessWithin: TimeInterval? = nil) {
-        guard SwipeNavigator.anyOn, pageShows, let webView, let item = webView.backForwardList.currentItem, hasLoadedOnce else { return }
+    /// `isHere`: whether the page is still the one to picture as the picture comes.
+    func keepPictureForSwipes(unlessWithin: TimeInterval? = nil, isHere: (() -> Bool)? = nil) {
+        guard SwipeNavigator.anyOn, let webView, let item = webView.backForwardList.currentItem, hasLoadedOnce else { return }
+        guard pageShows else { leftUnshown = (item, documentCommits); return }
         let cover = pdfViewer.flatMap { $0.window != nil ? $0.snapshot() : nil }
             ?? quickLookViewer.flatMap { $0.window != nil ? $0.snapshot() : nil }
             ?? settingsView.flatMap { $0.window != nil ? $0.snapshot() : nil }
         let shown = readerWebView.flatMap { $0.window != nil && $0.bounds.width > 0 ? $0 : nil } ?? webView
         let bar = cover == nil && shown === webView ? fileHeader.flatMap { $0.window != nil ? $0.snapshot() : nil } : nil
-        webView.snapshots.capture(shown, of: item, at: webView.url, color: pageColor, cover: cover, header: bar, unlessWithin: unlessWithin)
+        webView.snapshots.capture(shown, of: item, at: webView.url, color: pageColor, cover: cover, header: bar, unlessWithin: unlessWithin, isHere: isHere)
     }
 
     /// A scroll: pictured where it stops, at most once every `SwipeSnapshots.retake` at one address.

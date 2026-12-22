@@ -743,6 +743,37 @@ struct PageSurfaceTests {
         #expect(Self.middle(kept) == good)
     }
 
+    /// Left for a slow page as it finishes, before it's seen: pictured for a swipe back once it is, not before.
+    @Test func aPageLeftBeforeItIsSeenIsPicturedOnceItIs() async throws {
+        guard SwipeNavigator.anyOn else { return }
+        let server = try ColorPageServer()
+        defer { server.listener.cancel() }
+        let address = try await server.start()
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let first = address.appendingPathComponent("0000ff"), next = address.appendingPathComponent("d0e8ff/held")
+        let tab = Tab(url: first, title: "First", spaceID: space)
+        manager.adopt([tab], in: space)
+        manager.select(tab)
+        let controller = window(manager, dark: false)
+        defer { controller.window?.close() }
+        let page = try #require(tab.webView as? BrowserWebView)
+        let start = Date()
+        while page.isLoading || page.backForwardList.currentItem == nil, Date().timeIntervalSince(start) < 10 { try await Task.sleep(for: .milliseconds(1)) }
+        try #require(!tab.pageShows, "seen too soon to say")
+        let item = try #require(page.backForwardList.currentItem)
+        _ = tab.load(next)
+        tab.keepPictureForSwipes()
+        #expect(page.snapshots.entry(for: item) == nil, "pictured before it was seen")
+        try await until(2) { page.snapshots.entry(for: item)?.image != nil }
+        #expect(tab.pageShows && WebKitPrivateAPI.committedURL(of: page) == first)
+        let picture = page.snapshots.entry(for: item)?.image
+        #expect(Self.middle(picture).map { $0.hasPrefix("0") && $0.hasSuffix("f") } == true, "not the page left: \(Self.middle(picture) ?? "none")")
+    }
+
     /// An error page come back to, by Back or Forward: Zigzag's own again, on the surface, its words in the space's
     /// colors as they are now.
     @Test(arguments: [false, true])
