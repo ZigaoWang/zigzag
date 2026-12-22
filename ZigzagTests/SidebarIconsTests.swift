@@ -2686,7 +2686,7 @@ struct SidebarIconsTests {
             #expect(sidebar.debugShownPane == nil)
             return (mid, sidebar.debugColumn(with: sidebar.list))
         }
-        let tile = Tokens.Sidebar.foldedTile, rowGap = Tokens.Sidebar.rowGap, gap = Tokens.Sidebar.foldedBreak
+        let tile = Tokens.Sidebar.foldedTile, rowGap = Tokens.Sidebar.foldedGap, gap = Tokens.Sidebar.foldedBreak
         let rested = sidebar.debugColumn(with: sidebar.list)
         // Into the space with pinned pages, and back out to the one without.
         let into = try await swipe(-2, to: work.id)

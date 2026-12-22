@@ -2033,7 +2033,7 @@ final class SidebarView: NSView {
         // A row's gap under what's above, as under a tile; each list keeps the break after it (a hairline under the
         // favorites), so every space's list starts in the same place.
         let above = gridHeight > 0 ? topEdge + gridShown : holdsAddress ? bottom : nil
-        let listTop = above.map { $0 + rowGap } ?? topEdge
+        let listTop = above.map { $0 + Tokens.Sidebar.foldedGap } ?? topEdge
         let lead: SidebarListView.FoldedLead = above == nil ? .none : gridHeight > 0 ? .line : .gap
         for pane in [main, panes.left, panes.right] { pane.list.foldedLead = lead }
 

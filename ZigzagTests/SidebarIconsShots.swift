@@ -125,13 +125,14 @@ struct SidebarIconsShots {
                     #expect(tile.width == side && tile.height == side, "\(name): tile \(tile)")
                     #expect(tile.minX == Tokens.Sidebar.edge && sidebar.bounds.width - tile.maxX == Tokens.Sidebar.edge, "\(name): tile at \(tile.minX)")
                 }
-                // One rhythm down the column: a row's gap between tiles, a section's break (a hairline between)
+                // One rhythm down the column: the column's gap between tiles, a section's break (a hairline between)
                 // from the buttons to the first tile and between sections.
                 let listed = sidebar.list.subviews.compactMap { $0 as? SidebarRowView }.filter { !$0.isHidden && $0.frame.height > 0 }
                     .map { sidebar.convert($0.frame, from: sidebar.list) }.sorted { $0.minY < $1.minY }
                 let column = favorites + listed
                 let gaps = zip(column, column.dropFirst()).map { $1.minY - $0.maxY }
-                #expect(gaps == [2, 2, Tokens.Sidebar.foldedBreak, 2, Tokens.Sidebar.foldedBreak, 2, 2, 2], "\(name): gaps \(gaps)")
+                let g = Tokens.Sidebar.foldedGap
+                #expect(gaps == [g, g, Tokens.Sidebar.foldedBreak, g, Tokens.Sidebar.foldedBreak, g, g, g], "\(name): gaps \(gaps)")
                 if sidebar.holdsAddress {
                     let buttons = [sidebar.sidebarButton] + sidebar.addressButtons
                     #expect(Set(zip(buttons, buttons.dropFirst()).map { $1.frame.minY - $0.frame.minY }) == [Tokens.Sidebar.button], "\(name): buttons")
@@ -572,7 +573,8 @@ struct SidebarIconsShots {
         let steps: [CGFloat] = [0, 0.1, 0.25, 0.4, 0.55, 0.7, 0.85, 1]
         for dark in [false, true] {
             for busy in [false, true] {
-                try stateWindow(dark: dark) { controller, shot in
+                // Tall enough for a clear line under the tiles, a row's pitch apart (#1028).
+                try stateWindow(dark: dark, height: 760) { controller, shot in
                     let root = controller.root, container = root.sidebarContainer
                     if busy {
                         // A page of hard stripes under the edge, so anything of it through the sidebar would show.

@@ -684,7 +684,7 @@ final class SidebarListView: NSView {
     /// Room above the first row: none when the Tabs label's line comes first, which has its own.
     private var leadHeight: CGFloat {
         guard iconOnly, foldedLead != .none, firstRow != .separator else { return 0 }
-        return Tokens.Sidebar.foldedBreak - rowGap
+        return Tokens.Sidebar.foldedBreak - Tokens.Sidebar.foldedGap
     }
 
     private func placeLeadLine() {
@@ -693,7 +693,7 @@ final class SidebarListView: NSView {
         leadLine.isHidden = !shows
         guard shows else { return }
         // Half a section's gap under the tile above, as the Tabs label's line.
-        leadLine.frame = backingAlignedRect(NSRect(x: Tokens.Space.x1, y: Tokens.Sidebar.sectionGap / 2 - rowGap,
+        leadLine.frame = backingAlignedRect(NSRect(x: Tokens.Space.x1, y: Tokens.Sidebar.sectionGap / 2 - Tokens.Sidebar.foldedGap,
                                                    width: max(0, bounds.width - Tokens.Space.x2), height: Tokens.Metric.hairline),
                                             options: .alignAllEdgesNearest)
     }
