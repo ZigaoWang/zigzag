@@ -4,6 +4,21 @@ import WebKit
 /// Our WKWebView. Only adds what the browser frame needs: context menu tweaks and swipes.
 final class BrowserWebView: WKWebView {
     weak var owner: Tab?
+    /// Resolve the source again at completion. A tab can move, navigate or close during the gesture.
+    func linkPreview(for url: URL) -> LinkPreviewAction? {
+        guard allowsLinkPreview, let owner, owner.webView === self, let window,
+              let browser = WindowManager.shared.controller(for: window),
+              browser.inPageMini.canPreview(from: owner),
+              let cleanup = WebKitPrivateAPI.linkPreviewCleanup(in: self) else { return nil }
+        let source = self.url
+        return LinkPreviewAction(clearIndicator: cleanup) { [weak self, weak owner, weak browser, weak window] in
+            guard let self, let owner, let browser, let window,
+                  self.window === window, browser.window === window, self.url == source,
+                  self.owner === owner, owner.webView === self else { return }
+            browser.inPageMini.openPreview(url, from: owner)
+        }
+    }
+
     /// Where the page's right-click menu last opened, in this view.
     private var menuPoint: NSPoint?
     /// The user scrolled the page: a section following an element stops moving the page under them (#784).
@@ -254,6 +269,7 @@ final class BrowserWebView: WKWebView {
 
     override init(frame: NSRect, configuration: WKWebViewConfiguration) {
         _ = Self.interposed
+        _ = WebKitPrivateAPI.linkPreviewInstalled
         super.init(frame: frame, configuration: configuration)
         // A composition doesn't outlive its page.
         urlObservation = observe(\.url) { webView, _ in MainActor.assumeIsolated { webView.forgetComposition() } }

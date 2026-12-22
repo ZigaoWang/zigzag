@@ -47,12 +47,31 @@ final class InPageMiniHost {
     /// Opens `url` in the page if the setting is on and this window can hold it. Returns false to fall back to the
     /// standalone Mini.
     func openURL(url: URL?, configuration: WKWebViewConfiguration?, opener: Tab?, by sender: Tab.LoadSender) -> Bool {
-        guard InPageMiniSettings.isEnabled, let browser, let window = browser.window,
+        guard InPageMiniSettings.isEnabled, canDock, let browser,
               let host = opener ?? browser.tabManager.selectedTab else { return false }
-        guard InPageMiniPolicy.shouldDock(enabled: true, windowIsKey: window.isKeyWindow,
+        return dock(url, configuration: configuration, host: host, browser: browser, by: sender)
+    }
+
+    private var canDock: Bool {
+        guard let window = browser?.window else { return false }
+        return InPageMiniPolicy.shouldDock(enabled: true, windowIsKey: window.isKeyWindow,
                                           windowIsVisible: window.isVisible,
                                           windowIsMiniaturized: window.isMiniaturized,
-                                          windowIsOnActiveSpace: window.isOnActiveSpace) else { return false }
+                                          windowIsOnActiveSpace: window.isOnActiveSpace)
+    }
+
+    /// Look Up always previews in place, independently of the shift-click preference. Never displace a live Mini.
+    func canPreview(from host: Tab) -> Bool {
+        record == nil && canDock && browser?.tabManager.shownTabs.contains(where: { $0 === host }) == true
+    }
+
+    func openPreview(_ url: URL, from host: Tab) {
+        guard let browser, canPreview(from: host) else { return }
+        _ = dock(url, configuration: nil, host: host, browser: browser, by: .page)
+    }
+
+    private func dock(_ url: URL?, configuration: WKWebViewConfiguration?, host: Tab,
+                      browser: BrowserWindowController, by sender: Tab.LoadSender) -> Bool {
         closeShown(animated: false)
         let controller = MiniWindowController.open(fromPage: url, configuration: configuration, opener: host,
                                                    in: browser, by: sender, dockedIn: browser)

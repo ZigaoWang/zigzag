@@ -237,3 +237,95 @@ nonisolated enum WebKitPrivateAPI {
         return uuid
     }
 }
+
+// MARK: Link Look Up (macOS)
+
+extension WebKitPrivateAPI {
+    private static let immediateAction = "_immediateActionAnimationControllerForHitTestResult:withType:userData:"
+    private static let linkGetter = "absoluteLinkURL"
+
+    /// Install only on our subclass, leaving WKWebView untouched if any signature changes.
+    @MainActor static let linkPreviewInstalled: Bool = {
+        guard let proto = linkPreviewProtocol(),
+              let method = class_getInstanceMethod(BrowserWebView.self, #selector(BrowserWebView.zzImmediateAction(_:type:userData:))),
+              class_conformsToProtocol(LinkPreviewAction.self, proto) || class_addProtocol(LinkPreviewAction.self, proto)
+        else { return false }
+        return class_addMethod(BrowserWebView.self, NSSelectorFromString(immediateAction),
+                               method_getImplementation(method), method_getTypeEncoding(method))
+    }()
+
+    @MainActor static func linkPreviewProtocol() -> Protocol? {
+        func encoding(_ cls: AnyClass, _ selector: Selector) -> String? {
+            guard let method = class_getInstanceMethod(cls, selector), let types = method_getTypeEncoding(method) else { return nil }
+            return String(cString: types)
+        }
+        guard answers(WKWebView.self, immediateAction),
+              encoding(WKWebView.self, NSSelectorFromString(immediateAction)) == "@40@0:8@16q24@32",
+              let hit = NSClassFromString("_WKHitTestResult") as? NSObject.Type, answers(hit, linkGetter),
+              encoding(hit, NSSelectorFromString(linkGetter)) == "@16@0:8",
+              let proto = NSProtocolFromString("NSImmediateActionAnimationController") else { return nil }
+        for selector in [#selector(LinkPreviewAction.recognizerDidCompleteAnimation(_:)),
+                         #selector(LinkPreviewAction.recognizerDidCancelAnimation(_:))] {
+            guard answers(LinkPreviewAction.self, NSStringFromSelector(selector)),
+                  let types = protocol_getMethodDescription(proto, selector, false, true).types,
+                  String(cString: types) == encoding(LinkPreviewAction.self, selector) else { return nil }
+        }
+        return proto
+    }
+
+    /// WebKit installs a permanent text indicator before asking for our controller. Normally
+    /// menuItemDidClose: clears it, but the Quick Look menu never opens when Mini takes its place.
+    @MainActor static func linkPreviewCleanup(in view: WKWebView) -> (() -> Void)? {
+        let name = "_clearImmediateActionState"
+        let selector = NSSelectorFromString(name)
+        guard let type = NSClassFromString("WKImmediateActionController") as? NSObject.Type,
+              let controller = view.gestureRecognizers.compactMap({ $0.delegate as? NSObject })
+                  .first(where: { $0.isKind(of: type) }),
+              answers(controller, name),
+              let method = class_getInstanceMethod(type, selector),
+              let encoding = method_getTypeEncoding(method), String(cString: encoding) == "v16@0:8"
+        else { return nil }
+        return { [weak controller] in
+            _ = controller?.perform(selector)
+        }
+    }
+
+    /// Only _WKImmediateActionLinkPreview. Text lookup, data detectors and other actions keep WebKit's controller.
+    static func previewURL(hit: NSObject?, type: Int) -> URL? {
+        guard type == 1, let hit, answers(hit, linkGetter),
+              let url = hit.value(forKey: linkGetter) as? URL,
+              let scheme = url.scheme?.lowercased(), ["http", "https"].contains(scheme),
+              let host = url.host, !host.isEmpty else { return nil }
+        return url
+    }
+}
+
+extension BrowserWebView {
+    /// WebKit has already given the page a chance to prevent the default action. Returning nil keeps its default.
+    @objc fileprivate func zzImmediateAction(_ hit: NSObject?, type: Int, userData: AnyObject?) -> AnyObject? {
+        guard let url = WebKitPrivateAPI.previewURL(hit: hit, type: type) else { return nil }
+        return linkPreview(for: url)
+    }
+}
+
+@MainActor
+final class LinkPreviewAction: NSObject {
+    private var open: (() -> Void)?
+
+    init(clearIndicator: @escaping () -> Void, open: @escaping () -> Void) {
+        // Clear synchronously before Mini changes focus, even if the source tab can no longer open it.
+        // On cancellation WebKit clears the indicator itself.
+        self.open = {
+            clearIndicator()
+            open()
+        }
+    }
+
+    @objc func recognizerDidCancelAnimation(_ recognizer: AnyObject) { open = nil }
+
+    @objc func recognizerDidCompleteAnimation(_ recognizer: AnyObject) {
+        let action = open
+        open = nil
+        action?()
+    }
+}
