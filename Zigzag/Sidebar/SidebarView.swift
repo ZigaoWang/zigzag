@@ -2145,7 +2145,10 @@ final class SidebarView: NSView {
     func refreshHover() {
         guard let window, let superview else { return }
         let point = Self.pointerInWindow?() ?? InteractiveView.pointer(in: window)
-        for control in InteractiveView.hovered.allObjects where control.isDescendant(of: self) { control.refreshHover(at: point) }
+        for control in InteractiveView.hovered.allObjects where control.isDescendant(of: self) {
+            // Out of sight, nothing is under the pointer.
+            if window.isVisible { control.refreshHover(at: point) } else { control.isHovered = false }
+        }
         // No hover shows in an app that isn't in front; what was lit there has been looked at above.
         guard Self.appIsActive() else { return }
         // Only what's under the pointer can take it: the rest is passed over whole, so a long list costs a look a row.
