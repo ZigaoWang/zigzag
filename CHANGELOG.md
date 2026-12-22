@@ -18,6 +18,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Open Section in Zigzag Mini now shows only the part you picked, laid out as it was on the page. Zooming or resizing the Mini scales it without changing its shape, scrolling stays inside it, and parts of a sidebar can be picked too. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#998](https://github.com/ZigaoWang/zigzag/issues/998))
 - With the sidebar folded to icons, the column widened over the page now always cuts the page back beside it, also after a click on a tab or a swipe between spaces, and the tab you clicked no longer leaves its × over the page once the column folds back. A split there shows each page on its own line with its icon. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
 - The sidebar folded to icons no longer stays wide over the page after the pointer has left it, or stops widening, when a press on its edge, a menu or a scroll ended without Zigzag hearing of it. Nothing in it stays highlighted away from the pointer either. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
+- Only the page you're on looks selected in the sidebar. Favorites and pinned tabs that are just loaded now have the same soft wash everywhere, much calmer than the selected card on every color and on glass, where they used to look almost the same. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
 
 ## [1.1.0] - 2026-12-18
 

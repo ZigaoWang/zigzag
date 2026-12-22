@@ -17,6 +17,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - “Abrir seção no Zigzag Mini” agora mostra só a parte escolhida, organizada como estava na página. Dar zoom ou redimensionar o Mini a escala sem mudar sua forma, a rolagem fica dentro dela e partes de uma barra lateral também podem ser escolhidas. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#998](https://github.com/ZigaoWang/zigzag/issues/998))
 - Com a barra lateral recolhida em ícones, a coluna alargada sobre a página agora sempre recorta a página ao lado dela, também depois de um clique numa aba ou de deslizar entre espaços, e a aba clicada não deixa mais seu × sobre a página quando a coluna se recolhe. Uma Split View ali mostra cada página na sua própria linha, com seu ícone. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
 - A barra lateral recolhida em ícones não fica mais larga sobre a página depois que o ponteiro sai dela, nem deixa de se alargar, quando o Zigzag não percebeu o fim de um clique na borda dela, de um menu ou de uma rolagem. Também nada fica destacado nela longe do ponteiro. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
+- Na barra lateral, só a página em que você está parece selecionada. Favoritos e abas fixadas que estão apenas carregados agora têm o mesmo tom suave em todo lugar, bem mais discreto que o cartão selecionado em qualquer cor e no vidro, onde antes pareciam quase iguais. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
 
 ## [1.1.0] - 2026-12-18
 

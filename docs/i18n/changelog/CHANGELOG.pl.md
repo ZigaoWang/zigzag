@@ -17,6 +17,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - „Otwórz sekcję w Zigzag Mini” pokazuje teraz tylko wybraną część, ułożoną tak jak na stronie. Powiększanie lub zmiana rozmiaru Mini skaluje ją bez zmiany kształtu, przewijanie zostaje w jej obrębie, a wybrać można też części paska bocznego. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#998](https://github.com/ZigaoWang/zigzag/issues/998))
 - Gdy pasek boczny jest zwinięty do ikon, kolumna poszerzona nad stroną zawsze przycina teraz stronę obok siebie, także po kliknięciu karty albo przesunięciu między przestrzeniami, a kliknięta karta nie zostawia już swojego × nad stroną, gdy kolumna znów się zwinie. Split View pokazuje tam każdą stronę w osobnym wierszu z jej ikoną. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
 - Pasek boczny zwinięty do ikon nie zostaje już szeroki nad stroną po odsunięciu wskaźnika ani nie przestaje się poszerzać, gdy do Zigzag nie dotarł koniec kliknięcia jego krawędzi, menu albo przewijania. Nic też nie pozostaje w nim podświetlone z dala od wskaźnika. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
+- Na pasku bocznym tylko strona, na której jesteś, wygląda na wybraną. Ulubione i przypięte karty, które są jedynie wczytane, mają teraz wszędzie ten sam delikatny odcień, na każdym kolorze i na szkle dużo spokojniejszy niż wybrana karta. Wcześniej wyglądały prawie tak samo. ([#1028](https://github.com/ZigaoWang/zigzag/issues/1028))
 
 ## [1.1.0] - 2026-12-18
 
