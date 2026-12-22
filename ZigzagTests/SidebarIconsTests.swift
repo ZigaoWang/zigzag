@@ -687,6 +687,133 @@ struct SidebarIconsTests {
 
 
 
+    /// A click in the widened column, of any kind and on any item, leaves it as it was: off it, the column rests
+    /// exactly, and back on it, it widens again (#1028).
+    @Test(arguments: ["tab", "split", "favorite", "pinned", "close", "middle", "midWiden"], [false, true])
+    func aClickInTheWidenedColumnLetsItWidenAgain(_ kind: String, _ onRight: Bool) throws {
+        Tokens.Motion.debugAnimationsOn = true
+        defer { Tokens.Motion.debugAnimationsOn = false }
+        try with(["addressBarPlace": "off", "sidebarOnRight": onRight]) {
+            try window(onRight: onRight) { controller, tabs in
+                let space = tabs[0].spaceID
+                let pin = try #require(Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/icons/pin")!, title: "Pin", to: space))
+                fold(controller)
+                let root = controller.root, sidebar = controller.sidebar, manager = controller.tabManager
+                controller.window?.orderFrontRegardless()
+                let more = manager.newTab(url: URL(string: "about:blank"), spaceID: tabs[0].spaceID, title: "More")
+                settle(controller)
+                defer { root.debugEdgePointer(nil); SidebarView.pointerInWindow = nil; controller.previews.hide(); controller.previews.debugRow = nil }
+                @MainActor func move(to point: NSPoint) throws {
+                    SidebarView.pointerInWindow = { point }
+                    root.debugEdgePointer(root.convert(point, from: nil))
+                    sidebar.mouseMoved(with: try moved(.mouseMoved, at: point, in: controller))
+                }
+                @MainActor func click(_ point: NSPoint, button: NSEvent.EventType = .leftMouseDown) throws {
+                    let up: NSEvent.EventType = button == .otherMouseDown ? .otherMouseUp : .leftMouseUp
+                    let window = try #require(controller.window)
+                    for type in [button, up] {
+                        let event = try #require(NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                                    windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1,
+                                                                    pressure: type == up ? 0 : 1))
+                        if type == .otherMouseDown || type == .otherMouseUp {
+                            let other = try #require(NSEvent(cgEvent: { let e = event.cgEvent!; e.setIntegerValueField(.mouseEventButtonNumber, value: 2); return e }()))
+                            window.sendEvent(other)
+                        } else {
+                            window.sendEvent(event)
+                        }
+                    }
+                }
+                @MainActor func onName(_ view: NSView) -> NSPoint {
+                    let frame = view.convert(view.bounds, to: nil)
+                    return NSPoint(x: onRight ? frame.maxX - 70 : frame.minX + 70, y: frame.midY)
+                }
+                let start = middle(try #require(sidebar.list.row(for: tabs[2])))
+                try move(to: start)
+                if kind != "midWiden" { pump(Tokens.Motion.columnWiden.duration + 0.1) }
+                try #require(root.isSidebarFloatingVisible && sidebar.isWidened, "\(kind): widened")
+                switch kind {
+                case "tab", "midWiden":
+                    try click(onName(try #require(sidebar.list.row(for: more))))
+                    #expect(manager.selectedTab === more)
+                case "split":
+                    try click(middle(try #require(sidebar.list.row(for: tabs[1]))))
+                case "favorite":
+                    let mail = try #require(Library.shared.favorites(in: Library.shared.profileID(ofSpace: space)).first { $0.title == "Mail" })
+                    try click(onName(try #require(sidebar.favorites.tile(for: mail.id))))
+                case "pinned":
+                    try click(onName(try #require(sidebar.list.row(forBookmark: pin.id))))
+                case "close":
+                    let row = try #require(sidebar.list.row(for: more) as? TabRowView)
+                    row.isHovered = true
+                    row.layoutSubtreeIfNeeded()
+                    try #require(!row.closeButton.isHidden)
+                    try click(middle(row.closeButton))
+                    #expect(!manager.currentTabs.contains { $0 === more })
+                case "middle":
+                    try click(onName(try #require(sidebar.list.row(for: more))), button: .otherMouseDown)
+                default: break
+                }
+                pump(0.1)
+                // Off the column, over the page: back at once, and once home exactly the column again.
+                let page = root.convert(NSPoint(x: onRight ? 120 : root.bounds.maxX - 120, y: root.bounds.midY), to: nil)
+                SidebarView.pointerInWindow = { page }
+                root.debugEdgePointer(root.convert(page, from: nil))
+                root.followPointer(at: ProcessInfo.processInfo.systemUptime + 5)
+                sidebar.mouseExited(with: try moved(.mouseExited, at: page, in: controller))
+                pump(Tokens.Motion.columnTuck.duration + 0.25)
+                #expect(!root.isSidebarFloatingVisible, "\(kind): back")
+                #expect(!sidebar.isWidened && !sidebar.tucksBack, "\(kind): the column")
+                #expect(root.sidebarContainer.frame == root.columnFrame, "\(kind): \(root.sidebarContainer.frame)")
+                #expect(root.sidebarContainer.layer?.mask == nil && root.paneCards.allSatisfy { $0.layer?.mask == nil }, "\(kind): nothing cut")
+                // A closed tab's row still fading away is going, not left.
+                let left = sidebar.debugNameExtents.filter { !$0.view.isHiddenOrHasHiddenAncestor && ($0.view.superview as? SidebarRowView)?.isLeaving != true }
+                #expect(left.isEmpty, "\(kind): no names: \(left.map { "\(type(of: $0.view)) \(($0.view as? NSTextField)?.stringValue ?? "") \($0.frame) a=\($0.view.alphaValue) o=\($0.view.layer?.presentation()?.opacity ?? -1) in \(type(of: $0.view.superview!))" })")
+                #expect(!controller.previews.isShowing, "\(kind): no card")
+                // Back on it: it widens again.
+                let tile = middle(try #require(sidebar.list.row(for: tabs[2])))
+                try move(to: tile)
+                #expect(root.isSidebarFloatingVisible && sidebar.isWidened, "\(kind): widens again")
+                pump(Tokens.Motion.columnWiden.duration + 0.1)
+                #expect(root.paneCards.filter { !$0.isHidden }.allSatisfy { $0.layer?.mask != nil }, "\(kind): the page cut back")
+            }
+        }
+    }
+
+    /// A row's hover card out, then a click on the row: off the column the card goes with it, and back on, it widens
+    /// again (#1028).
+    @Test func aClickWithTheCardOutLetsItWidenAgain() async throws {
+        Tokens.Motion.debugAnimationsOn = true
+        defer { Tokens.Motion.debugAnimationsOn = false }
+        try await withFolded { controller, tabs in
+            let root = controller.root, sidebar = controller.sidebar
+            defer { root.debugEdgePointer(nil); SidebarView.pointerInWindow = nil; controller.previews.hide(); controller.previews.debugRow = nil }
+            rest(on: middle(try #require(sidebar.list.row(for: tabs[2]))), in: controller)
+            try await Task.sleep(for: .seconds(Tokens.Motion.columnWiden.duration + 0.1))
+            try #require(root.isSidebarFloatingVisible && sidebar.isWidened)
+            let row = try #require(sidebar.list.row(for: tabs[0]) as? TabRowView)
+            controller.previews.debugRow = row
+            controller.previews.hover(tabs[0], row: row, bookmark: nil)
+            try await Task.sleep(for: .seconds(Tokens.Motion.previewDelay * 1.5))
+            try #require(controller.previews.isShowing)
+            let on = NSPoint(x: row.convert(row.bounds, to: nil).minX + 70, y: middle(row).y)
+            try send(.leftMouseDown, at: on, in: controller)
+            try send(.leftMouseUp, at: on, in: controller)
+            try await Task.sleep(for: .seconds(0.1))
+            controller.previews.debugRow = nil
+            let page = root.convert(NSPoint(x: root.bounds.maxX - 120, y: root.bounds.midY), to: nil)
+            SidebarView.pointerInWindow = { page }
+            root.debugEdgePointer(root.convert(page, from: nil))
+            root.followPointer(at: ProcessInfo.processInfo.systemUptime + 5)
+            try await Task.sleep(for: .seconds(Tokens.Motion.columnTuck.duration + 0.6))
+            root.layoutSubtreeIfNeeded()
+            #expect(!root.isSidebarFloatingVisible && !sidebar.isWidened)
+            #expect(root.sidebarContainer.frame == root.columnFrame)
+            #expect(!controller.previews.isShowing, "the card goes with it")
+            rest(on: middle(try #require(sidebar.list.row(for: tabs[2]))), in: controller)
+            #expect(root.isSidebarFloatingVisible && sidebar.isWidened, "widens again")
+        }
+    }
+
     @Test func aMenuOrADragFromTheSidebarKeepsItOut() async throws {
         try await withFolded { controller, tabs in
             let root = controller.root, sidebar = controller.sidebar

@@ -198,6 +198,11 @@ the update card, the tab numbers) treats the column as without it.
 - A click on a tile → its page at once, as always, the column widening under the pointer as it does; clicks, the
   keyboard, drags and menus work while the edge travels.
   Test: SidebarIconsTests.aClickOnATileActsAtOnce
+- After any click in it (a tab, a split's page, a favorite, a pinned tab, a ×, a middle-click, one while it still
+  widens, one with a row's hover card out), on either side, it is as before: off it, the column rests exactly, with no
+  name, ×, cut or card left over the page; back on it, it widens again and the page is cut back to its edge (#1028).
+  Test: SidebarIconsTests.aClickInTheWidenedColumnLetsItWidenAgain
+  Test: SidebarIconsTests.aClickWithTheCardOutLetsItWidenAgain
 - Widened, a row is the open sidebar's row: rest on it as long as there (`Motion.previewDelay`) → its page's hover
   card beside the sidebar; click, ×, middle-click, menu, drag and drop as there. A menu from it, a drag from it, a
   name typed in it and a panel from it (a folder's, Downloads, Site Controls) keep it widened until they're done, as

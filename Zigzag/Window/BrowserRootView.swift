@@ -1006,6 +1006,8 @@ final class BrowserRootView: SpaceFrameView {
     private func endLanding(fading: Bool = false) {
         pagesMoving = false
         for view in paneCards + [emptyHint] { unhold(view) }
+        // The slide's clip is gone: the widened column's cut comes back with the next layout (#1028).
+        needsLayout = true
         unhold(swipeLeaving)
         swipeLeaving.isHidden = true
         unhold(swipeIncoming)
@@ -4264,7 +4266,8 @@ final class BrowserRootView: SpaceFrameView {
         Self.after(curve.duration * Tokens.Motion.debugSlowdown + 0.03) { [weak self] in
             guard let self, self.widenTurn == turn else { return }
             if show {
-                // Out: the sidebar whole; the page stays cut back to its edge.
+                // Out: the sidebar whole; the page stays cut back to its edge, a page shown on the way too (#1028).
+                self.cut(to: self.widenedEdge)
                 self.dropSidebarCut()
                 self.widenedSettled = true
             } else {

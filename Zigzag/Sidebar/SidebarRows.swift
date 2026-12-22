@@ -579,7 +579,8 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
     }
 
     /// With its icons alone and stacked (a split in the column widened, #1010): each page's title beside its icon.
-    var stacksTitles = false { didSet { if stacksTitles != oldValue { needsLayout = true } } }
+    /// Its × goes with the titles: tucked back to icons, the one you're on keeps none past the column (#1028).
+    var stacksTitles = false { didSet { if stacksTitles != oldValue { refreshAccessories(); needsLayout = true } } }
 
     /// The row's height with its icons alone: a square for each page.
     static func iconOnlyHeight(side: CGFloat, pages: Int) -> CGFloat { side * CGFloat(max(1, pages)) }
