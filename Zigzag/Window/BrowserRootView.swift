@@ -1804,6 +1804,7 @@ final class BrowserRootView: SpaceFrameView {
         // A page not shown yet shows the frame through its card, as the empty card does: glass under it then.
         for pane in paneCards {
             pane.onShowsFrameChange = { [weak self] in
+                self?.refreshBarPaint()
                 self?.refreshGlassFrame()
                 self?.refreshGlassOcclusion()
             }
@@ -2804,16 +2805,20 @@ final class BrowserRootView: SpaceFrameView {
             topBar.pageColor = ground
             topBar.ground = ground
         } else {
-            topBar.pageColor = paintsTopBar ? barColor : nil
+            topBar.pageColor = barOnCard ? barColor : nil
             topBar.ground = nil
         }
-        bookmarksBar.ground = paintsTopBar && bookmarksBarShown ? barColor : nil
+        topBar.isOverPage = topBar.pageColor != nil || (chromeBarShown && tiles == nil && !isEmpty && card.showsSurface)
+        bookmarksBar.ground = barOnCard && bookmarksBarShown ? barColor : nil
     }
 
     private var paintsTopBar: Bool { chromeBarShown && barColor != nil && tiles == nil && !isEmpty }
 
+    /// The bar lies on the page's card: not where that shows the frame (a page not shown yet, #1029) and has no color.
+    private var barOnCard: Bool { paintsTopBar && (!card.showsFrame || (pageColor?.alphaComponent ?? 0) > 0.01) }
+
     /// The bar lies on the page's card in a solid color, so no frame shows behind it.
-    private var barCoversFrame: Bool { paintsTopBar && (barColor?.alphaComponent ?? 0) > 0.99 }
+    private var barCoversFrame: Bool { barOnCard && (barColor?.alphaComponent ?? 0) > 0.99 }
 
     /// Framed in split view under the bar, each pane whose strip is up in the bar's row is one card with it, as a page
     /// alone is with the bar: its card reaches up to the bar's top, its own ground (its page's color, or the card's)

@@ -68,6 +68,10 @@ final class TopBarView: NSView {
         }
     }
 
+    /// The bar is over one page, whose color it wears or, before the page shows, will (#1029): the address keeps one
+    /// width from the start.
+    var isOverPage = false { didSet { if isOverPage != oldValue { needsLayout = true } } }
+
     private func refreshOnPage() {
         let onPage = pageColor != nil
         for case let button as IconButton in [sidebarButton] + buttons { button.isOnPage = onPage; button.ground = pageColor }
@@ -350,7 +354,7 @@ final class TopBarView: NSView {
             Self.frames(width: bounds.width, buttons: buttons.count, sidebarButton: showsSidebarButton, onRight: sidebarOnRight,
                         trafficLightsWidth: chrome.trafficLightsWidth, lightsX: chrome.lightsX, leadingInset: leadingInset, trailingInset: trailingInset, accessory: accessory,
                         addressWidth: alone ? nil : (address as? AddressView)?.buttonsWidth,
-                        pill: holdsAddress && !alone ? pill.fittingWidth : nil, pillCenter: addressCenter, onCard: pageColor != nil)
+                        pill: holdsAddress && !alone ? pill.fittingWidth : nil, pillCenter: addressCenter, onCard: isOverPage)
         }
         // The page's tools take what they ask for of the room the address has, less what the address keeps while
         // it's here; with the panes' strips in the row (a split), there are none.
