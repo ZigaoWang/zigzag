@@ -80,7 +80,8 @@ night (`SpaceColor`, `Tokens.Frame`).
   pale tone of its hue, checked against every curated color under the hover and card washes: titles at least 11.7:1
   by day and 7.5:1 at night, quiet words 5.2:1 and 4.8:1. Each space's inks are checked against its own frame (both
   ends of a gradient, bare and under the washes) in each mode, and only a mode that would miss AA falls back to the
-  plain near-black or near-white. See-through frames, over a desktop no one can know, always take the plain ones.
+  plain near-black or near-white, strengthened to 4.5:1 where the quiet one would miss it. New Tab and the empty
+  address are quiet words too; a space you're not in is a dot at 3:1 or more. See-through frames, over a desktop no one can know, always take the plain ones.
 - **Switching spaces** cross-fades the frame's color, gradient and grain together (`Motion.large`, eased out); from the keyboard too, since the
   layout of the window should move so you see where you went.
 - Everything on the frame derives from the color (`Tokens.Chrome`): washes of white over it, so in any space, on a
@@ -667,7 +668,14 @@ The rules behind them, from animations.dev, Emil Kowalski's writing and Apple's 
   icon is the site's own picture filling the Mac's rounded square (824 of 1024, with the system's soft shadow), a
   shape of its own on white with room around it, or the name's first letter on the site's color.
 - **Empty states** (`Tokens.EmptyState`, the same in HTML through `PageStyle`): the wordmark 120pt wide at 8%, 16pt
-  to a quiet line no wider than 360, 24pt to an optional action. History, Passwords and the error page share it.
+  to a quiet line no wider than 360, 24pt to an optional action. History and Passwords share it.
+- **Error page** (`ErrorPage`): on the space's surface, words only, all on one left edge. The headline at 22/28
+  regular, the site 2pt under it in the quiet ink at 13, the message 14pt under that at 13/20 in the text's own ink,
+  the actions 20pt under that: one filled capsule, 28pt, then the other action and Details as quiet buttons. Details
+  open under a hairline: the reason, the system's words in 11pt monospace with no box, Copy and Visit this site
+  anyway. The column is as wide as its words, 400 at most, in the middle of the page and 34% down it; Details hang
+  from it, so opening them moves nothing. No wordmark and no drawing, but for a certificate warning's 22pt shield in
+  the margin beside its headline (over it in a narrow page).
 - **A search that finds nothing** says so in one line, "No tabs match “x”.", what was typed in quotes: body type in
   `textSecondary`, centered, `EmptyState.noMatchTop` (96) below where the results start, or in the middle of a
   smaller area (`noMatchY`), with no wordmark. Settings, Show All Tabs, the icon grid's emoji, Passwords, History

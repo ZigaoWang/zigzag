@@ -1752,9 +1752,10 @@ final class NewTabRowView: SidebarRowView {
 
     override func stateDidChange(animated: Bool) {
         super.stateDidChange(animated: animated)
-        // Quieter than the tabs under it, coming up when you point at it, with a lighter wash than theirs.
-        let ink = Brand.Theme.for(self).quietInk
-        title.textColor = isHovered || isPressed ? ink : ink.withAlphaComponent(ink.alphaComponent * 0.75)
+        // Quieter than the tabs under it, coming up when you point at it, with a lighter wash than theirs. At rest it
+        // still reads on every space color, as Clear does.
+        let theme = Brand.Theme.for(self)
+        title.textColor = isHovered || isPressed ? theme.rowInk : theme.quietInk
         plus.contentTintColor = title.textColor
         if isHovered, !isPressed, !isSelected, !isMarked { layer?.backgroundColor = cgColor(Tokens.Chrome.quietHover) }
     }

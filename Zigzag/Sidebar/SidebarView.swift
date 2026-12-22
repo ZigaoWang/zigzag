@@ -648,12 +648,12 @@ final class AddressView: InteractiveView {
     func show(url: URL?, notSecure: Bool) {
         // The same site as it was: a page moving its address as you scroll it (a forum's post number) redraws nothing.
         let now = (name: Self.name(of: url), insecure: notSecure && url != nil)
+        // The host crisp, in the text's own color; the prompt quiet, in the space's quiet ink.
+        label.textColor = now.name.isEmpty ? Brand.Theme.for(self).quietInk : Tokens.Color.textPrimary
         if let shown, shown == now { return }
         shown = now
         label.stringValue = now.name
         label.lineBreakMode = Self.lineBreak(forName: label.stringValue)
-        // The host crisp, in the text's own color; the prompt quiet.
-        label.textColor = label.stringValue.isEmpty ? Tokens.Color.textTertiary : Tokens.Color.textPrimary
         if label.stringValue.isEmpty { label.stringValue = String(localized: "Search or enter address", comment: "Placeholder of the address in the sidebar, on a new tab.") }
         // Only a page that isn't secure marks itself, with the not-secure symbol before the host: plain http, or a
         // certificate let through on the warning page, for as long as it's in use.
@@ -905,6 +905,8 @@ final class SpaceDotView: InteractiveView {
     private var settlesFromSwipe = false
     /// The layers its ink sets mid-swipe: the dot, and the icon's.
     var inkLayers: [CALayer] { [dot] + (showsMark ? [iconView.layer].compactMap { $0 } : []) }
+    /// How strong a space you're not in shows: 3:1 or more on every space color, under the pointer a step more.
+    private var restingInk: CGFloat { isHovered ? 0.68 : 0.52 }
     /// Looked up once: a swipe sets the dots' state every frame.
     private static let currentSpace = String(localized: "current space", comment: "Spoken by VoiceOver after a space's button at the bottom of the sidebar: it's the space you're in.")
     /// While ⌃ is held: the number that goes to this space with ⌃. The sidebar shows it just above the icon
@@ -958,8 +960,8 @@ final class SpaceDotView: InteractiveView {
             // On the way, only the dot's color and the icon's tint move.
             if let ink = inkOverride, oldValue != nil {
                 let share = swipeShare ?? (isSelected ? 1 : 0)
-                let resting: CGFloat = isHovered ? 0.55 : 0.36
-                let fill = ink.withAlphaComponent((isPressed ? 0.6 : 1) * (resting * 0.8 + (0.86 - resting * 0.8) * share))
+                let resting = restingInk
+                let fill = ink.withAlphaComponent((isPressed ? 0.6 : 1) * (resting + (0.86 - resting) * share))
                 Tokens.Motion.withoutAnimation { dot.backgroundColor = cgColor(fill) }
                 if icon != nil { iconView.contentTintColor = ink.withAlphaComponent(resting + (0.86 - resting) * share) }
                 if showsInitial { iconView.contentTintColor = ink }
@@ -976,7 +978,7 @@ final class SpaceDotView: InteractiveView {
         let side = Tokens.Sidebar.spaceKey
         let share = swipeShare ?? (isSelected ? 1 : 0)
         let ink = inkOverride ?? Tokens.Color.textPrimary
-        let resting: CGFloat = isHovered ? 0.55 : 0.36
+        let resting = restingInk
         let tint = ink.withAlphaComponent(resting + (0.86 - resting) * share)
         let changed = (wasSelected != nil && wasSelected != isSelected && swipeShare == nil) || settlesFromSwipe
         wasSelected = isSelected
@@ -999,7 +1001,7 @@ final class SpaceDotView: InteractiveView {
         let dotY = !marked ? bounds.midY - dotSide / 2
             : (isFlipped ? bounds.midY + iconSide / 2 + 3 : bounds.midY - iconSide / 2 - 3 - dotSide)
         let key = CGRect(x: bounds.midX - width / 2, y: dotY, width: width, height: dotSide)
-        let dotFill = ink.withAlphaComponent((isPressed ? 0.6 : 1) * (resting * 0.8 + (0.86 - resting * 0.8) * share))
+        let dotFill = ink.withAlphaComponent((isPressed ? 0.6 : 1) * (resting + (0.86 - resting) * share))
         let apply = {
             self.dot.frame = key
             self.dot.cornerRadius = dotSide / 2
@@ -4818,8 +4820,7 @@ final class FoldedControlRow: InteractiveView {
         let theme = Brand.Theme.for(self)
         if isQuiet {
             // As New Tab: quieter than the pages, coming up under the pointer.
-            let ink = theme.quietInk
-            title.textColor = isEnabled && (isHovered || isPressed) ? ink : ink.withAlphaComponent(ink.alphaComponent * 0.75)
+            title.textColor = isEnabled && (isHovered || isPressed) ? theme.rowInk : theme.quietInk
         } else {
             title.textColor = theme.rowInk
         }

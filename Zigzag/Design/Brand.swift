@@ -149,12 +149,10 @@ enum Brand {
             }
         }
 
-        /// Whether the frame is light (its colors' mean luminance over 0.18), in the current drawing appearance; nil
-        /// with no colors to judge.
+        /// Whether the frame is light, in the current drawing appearance: judged as the window's own light or dark is
+        /// (`SpaceInfo.readable`), so the words on it and the rest of its chrome agree. Nil with no colors to judge.
         static func isLight(_ grounds: [NSColor]) -> Bool? {
-            let bare = grounds.compactMap { $0.usingColorSpace(.sRGB) }
-            guard !bare.isEmpty else { return nil }
-            return bare.map(Brand.relativeLuminance).reduce(0, +) / Double(bare.count) > 0.18
+            grounds.isEmpty ? nil : SpaceInfo.readable(on: grounds) == "light"
         }
 
         /// The frame's colors bare and under the hover and card washes, in the current drawing appearance.
@@ -180,8 +178,11 @@ enum Brand {
         /// text color instead. Computed per color, so a mid-scale custom shade keeps its ink in whichever mode it can.
         private func inked(day: (Double, Double), night: (Double, Double), highDay: (Double, Double), highNight: (Double, Double),
                            plain: NSColor) -> NSColor {
-            guard let h = surfaceHue, !inkGrounds.isEmpty else { return plain }
-            let grounds = inkGrounds
+            // White, grays and black have no ink of their own: the plain text, checked the same way.
+            let hue = inkGrounds.isEmpty ? nil : surfaceHue
+            let grounds = inkGrounds.isEmpty ? frameGrounds : inkGrounds
+            guard !grounds.isEmpty else { return plain }
+            let h = hue ?? 0
             let dayInk = SpaceColor.tone(hue: h, lightness: day.0, chroma: day.1)
             let nightInk = SpaceColor.tone(hue: h, lightness: night.0, chroma: night.1)
             let highDayInk = SpaceColor.tone(hue: h, lightness: highDay.0, chroma: highDay.1)
@@ -189,7 +190,7 @@ enum Brand {
             return NSColor(name: nil) { appearance in
                 let high = Tokens.Contrast.isHigh(appearance)
                 let ink = appearance.isDark ? (high ? highNightInk : nightInk) : (high ? highDayInk : dayInk)
-                var passes = true
+                var passes = hue != nil
                 var light = !appearance.isDark
                 appearance.performAsCurrentDrawingAppearance {
                     light = Self.isLight(grounds) ?? light
@@ -198,9 +199,16 @@ enum Brand {
                 if passes { return ink }
                 // The plain text for the frame as it is, light or dark, not for the window's mode: a light custom
                 // color stays light in a dark window, where the night's pale text wouldn't read.
+                // Where even that falls short (the quiet text on a mid-tone color), just enough more of it to read.
                 var fallback = plain
                 let look: NSAppearance.Name = light ? (high ? .accessibilityHighContrastAqua : .aqua) : (high ? .accessibilityHighContrastDarkAqua : .darkAqua)
                 NSAppearance(named: look)?.performAsCurrentDrawingAppearance { fallback = plain.usingColorSpace(.sRGB) ?? plain }
+                appearance.performAsCurrentDrawingAppearance {
+                    let under = Self.washed(grounds)
+                    while fallback.alphaComponent < 0.92, under.contains(where: { Brand.contrast(Self.laid(fallback, over: $0), $0) < 4.5 }) {
+                        fallback = fallback.withAlphaComponent(min(fallback.alphaComponent + 0.02, 0.92))
+                    }
+                }
                 return fallback
             }
         }
@@ -316,7 +324,7 @@ enum Brand {
                 ancestor = shown.superview
             }
             if let owner = window.windowController as? SpaceTinted { return of(owner.tintSpace) }
-            guard let controller = WindowManager.shared.controller(for: window) else { return brand }
+            guard let controller = WindowManager.shared.controller(for: window) ?? window.windowController as? BrowserWindowController else { return brand }
             return of(controller.tabManager.currentSpace)
         }
 

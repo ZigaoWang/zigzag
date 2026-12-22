@@ -141,3 +141,6 @@
   Test: EverydayFlowsTests.theFloatingSidebarComesOutStaysForItsMenuAndGoesAfter
 - Hover and press on sidebar rows and buttons → visible on every space color, white and black included, light and dark.
   Test: ContrastTokensTests.hoverShowsOnEverySpace
+- A light custom color while the Mac is dark, or a deep one while it's light → the window is light or dark as the color is, so the sidebar's words read at 4.5:1 or more and its icons and dots at 3:1, whole or folded.
+  Test: PageSurfaceTests.theSidebarReadsOnACustomColorAgainstTheMacsMode
+  Test: PageSurfaceTests.aGradientsWordsAgreeWithItsWindow

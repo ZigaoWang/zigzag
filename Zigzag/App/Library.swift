@@ -604,7 +604,7 @@ struct SpaceInfo: Identifiable, Equatable {
     }
 
     /// "light" or "dark": whichever text reads better on all of `colors`, as they resolve now.
-    private static func readable(on colors: [NSColor]) -> String {
+    static func readable(on colors: [NSColor]) -> String {
         func luminance(_ color: NSColor) -> Double {
             guard let c = color.usingColorSpace(.sRGB) else { return 0.5 }
             func linear(_ v: CGFloat) -> Double { let v = Double(v); return v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
