@@ -360,7 +360,9 @@
 ## Before a page shows
 - A sleeping tab woken, one restored after a relaunch, or one whose page stopped and loads again, with a picture of that address in the same light or dark and at the page's size → the picture is in the page's place from the first frame, and the page takes over at once the moment it has drawn, with no fade; never WebKit's white in between.
   Test: PageSurfaceTests.aWokenTabShowsItsPictureUntilItsPageHasDrawn
-- A tab's picture kept on disk → it knows the address it's of and whether the page was dark, so after a relaunch it stands in only for that page.
+- A tab's picture kept on disk → it knows the address of the page it shows, never of one still on its way, and whether the page was dark, so after a relaunch it stands in only for that page. One kept by an earlier version, which doesn't say so surely, never stands in.
+  Test: PageSurfaceTests.aPictureNeverStandsInForThePageOnItsWay
+  Test: PageSurfaceTests.aPictureKeptByAnEarlierBuildNeverStandsIn
   Test: PageSurfaceTests.aKeptPictureSaysWhatItIsOf
 - No such picture, or a page opened in front → the space's own surface is in the page's place until the page has drawn: the window's frame through the card, the same color, tint and glass as the sidebar and the empty card, light or dark, with no wordmark; never the site's theme color, never white. In a private window, the plain private card.
   Test: PageSurfaceTests.aPageNotShownYetShowsTheSpacesSurface
@@ -371,6 +373,10 @@
   Test: PageSurfaceTests.aWokenSplitCoversEachPageInItsOwnCard
 - The page never comes → its picture goes when you press Stop, the load fails, or 15 seconds pass, and the surface shows; clicks go to the page under it all along.
   Test: PageSurfaceTests.aPictureOfAPageThatNeverComesLetsGo
+- Leave a tab before its page has come → the picture it had stays; the empty page is never pictured.
+  Test: PageSurfaceTests.aPageNotShownYetIsNeverPictured
+- A page that has come but that WebKit doesn't say has drawn (a few words, then nothing more) → seen as it is after 3 seconds at most.
+  Test: PageSurfaceTests.aPageHeldOpenIsSeenSoonAfterItComes
 - The progress line → as on any load.
 - A link or address in the same tab → the page before stays until the new one arrives, as ever; nothing covers it.
   Test: PageSurfaceTests.aLinkInTheSameTabKeepsThePageBefore
@@ -388,6 +394,12 @@
   Test: PageSurfaceTests.aPopUpsErrorPageKeepsItsGround
 - The space's color changes under an error page → its words follow at once.
   Test: PageSurfaceTests.anErrorPagesWordsFollowTheSpacesColor
+- Back or Forward to an error page → the error page as before, on the surface, in the space's colors as they are now, and no visit in History.
+  Test: PageSurfaceTests.anErrorPageComeBackToIsAnErrorPage
+  Test: PageSurfaceTests.anErrorPageSwipedBackToIsAnErrorPage
+- A site's page that comes just as an error page was on its way, or the other way round → each is what it is, whatever the timing or the address.
+  Test: PageSurfaceTests.whicheverPageComesIsWhatItIs
+  Test: PageSurfaceTests.aSitesPageNeverGetsAnErrorPagesScripts
 - A picture of the error page → never stands in for the page at its address.
   Test: PageSurfaceTests.anErrorPagesPictureNeverStandsInForThePage
 - From the surface to the error page, and from the error page to the page (Try Again) → no white between: the surface stays until the page has drawn.
