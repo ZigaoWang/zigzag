@@ -658,7 +658,8 @@ final class BrowserRootView: SpaceFrameView {
             let strip = up ? nil : PageCardView.Strip(offset: min(out, PaneHeaderView.height), floats: !PaneStrips.shown,
                                                       revealed: live && paneCards[i].stripRevealed)
             return SwipePane(tab: split.panes[i], frame: layout.frame, band: layout.band, strip: strip, focused: split.panes[i] === focused,
-                             shape: split.shape, under: Self.fileBarRoom(of: split.panes[i]), ground: SwipePageView.solid(split.panes[i].restingPageColor))
+                             shape: split.shape, under: Self.fileBarRoom(of: split.panes[i]), ground: SwipePageView.solid(split.panes[i].restingPageColor),
+                             onSurface: emptyShowsFrame && split.panes[i].comesOnSurface)
         }
     }
 
@@ -1013,7 +1014,8 @@ final class BrowserRootView: SpaceFrameView {
         swipeLeaving.isHidden = true
         unhold(swipeIncoming)
         // An empty page's picture draws what the live one does, translucent: fading one over the other doubled it (#736).
-        guard fading, !swipeIncoming.isHidden, swipeIncoming.shownTab != nil, let layer = swipeIncoming.layer else {
+        // So does a page on the space's surface (#1029).
+        guard fading, !swipeIncoming.isHidden, swipeIncoming.shownTab != nil, !swipeIncoming.showsFrame, let layer = swipeIncoming.layer else {
             swipeIncoming.isHidden = true
             return
         }
@@ -5025,8 +5027,9 @@ final class SwipePageView: NSView {
     /// The tab shown; nil for a space's empty page.
     private(set) var shownTab: UUID?
     private(set) var worn = PageCardView.Look()
-    /// Showing an empty page with no ground of its own: the frame shows through, so it wears no edge or shadow.
-    private var showsFrame = false
+    /// Showing an empty page with no ground of its own, or a page on the space's surface (`Tab.comesOnSurface`): the
+    /// frame shows through, so it wears no edge or shadow.
+    private(set) var showsFrame = false
     /// The size last laid out: a swipe shows the same page every frame, and only a new size needs laying out again.
     private var laidOut: NSSize?
     /// A split's panes, each its own card where it sits; none for one page.
@@ -5110,7 +5113,8 @@ final class SwipePageView: NSView {
             for (view, frame) in zip(paneViews, paneFrames) { view.frame = frame }
             // A split casts its shadow from each pane, never from the gap between them.
             let outline = CGMutablePath()
-            for frame in paneFrames.isEmpty ? [bounds] : paneFrames {
+            let surfaces = shownPanes.map(\.onSurface)
+            for (i, frame) in (paneFrames.isEmpty ? [bounds] : paneFrames).enumerated() where !(surfaces.indices.contains(i) && surfaces[i]) {
                 outline.addRoundedRect(in: frame, cornerWidth: worn.radius, cornerHeight: worn.radius)
             }
             layer?.shadowPath = outline
@@ -5135,10 +5139,12 @@ final class SwipePageView: NSView {
             edge.borderColor = look.edgeColor
             edge.borderWidth = showsFrame || !paneFrames.isEmpty ? 0 : look.edgeWidth
             edge.opacity = look.edgeOpacity
-            for pane in paneViews.compactMap(\.layer) {
+            for (i, view) in paneViews.enumerated() {
+                guard let pane = view.layer else { continue }
                 pane.cornerRadius = look.radius
                 pane.borderColor = look.edgeColor.flatMap { $0.copy(alpha: $0.alpha * CGFloat(look.edgeOpacity)) }
-                pane.borderWidth = look.edgeWidth
+                // A page on the space's surface has no edge, as its card has none.
+                pane.borderWidth = shownPanes.indices.contains(i) && shownPanes[i].onSurface ? 0 : look.edgeWidth
             }
             layer?.shadowColor = look.shadowColor
             layer?.shadowOpacity = showsFrame ? 0 : look.shadowOpacity
@@ -5207,7 +5213,7 @@ final class SwipePageView: NSView {
         if let tab {
             let image: Any? = split.isEmpty ? tab.readySnapshot ?? tab.snapshot : nil
             if (picture.contents as AnyObject?) !== (image as AnyObject?) { picture.contents = image }
-            let ground = split.isEmpty ? Self.ground(Self.solid(tab.restingPageColor), in: look) : nil
+            let ground = split.isEmpty && !tab.comesOnSurface ? Self.ground(Self.solid(tab.restingPageColor), in: look) : nil
             if picture.backgroundColor != ground { picture.backgroundColor = ground }
             // The card's own ground behind the band and a file's bar.
             if surface.layer?.backgroundColor != ground { Tokens.Motion.withoutAnimation { surface.layer?.backgroundColor = ground } }
@@ -5228,7 +5234,7 @@ final class SwipePageView: NSView {
             backdrop.show(ground: EmptyPage.ground(for: kept, isPrivate: false), picture: EmptyPage.picture(for: kept, isPrivate: false), animated: false)
             mark.onGlass = EmptyPage.onGlass(for: kept, isPrivate: false)
         }
-        let frame = tab == nil && EmptyPage.showsFrame(for: space, isPrivate: false)
+        let frame = (tab == nil || (split.isEmpty && tab?.comesOnSurface == true)) && EmptyPage.showsFrame(for: space, isPrivate: false)
         if frame != showsFrame { showsFrame = frame; dress() }
         // Laid out now: a swipe's first move and its landing go to the screen before the window lays out again.
         if laidOut != bounds.size { needsLayout = true; layoutSubtreeIfNeeded() }
@@ -5296,9 +5302,10 @@ final class SwipePageView: NSView {
             }
             showPane(i, of: panes, in: look)
         }
+        let surfacesChanged = shownPanes.map(\.onSurface) != panes.map(\.onSurface)
         shownPanes = panes
         let frames = panes.map(\.frame)
-        if frames != paneFrames {
+        if frames != paneFrames || surfacesChanged {
             paneFrames = frames
             dress()
         }
@@ -5322,10 +5329,12 @@ struct SwipePane: Equatable {
     var under: CGFloat = 0
     /// The page's own color, for the card's ground and the strip's ink; none for the plain card's.
     var ground: NSColor?
+    /// The space's surface is in the page's place (`Tab.comesOnSurface`): the frame shows through the card.
+    var onSurface = false
 
     static func == (a: SwipePane, b: SwipePane) -> Bool {
         a.tab === b.tab && a.frame == b.frame && a.band == b.band && a.strip == b.strip && a.focused == b.focused && a.shape == b.shape
-            && a.under == b.under && a.ground == b.ground
+            && a.under == b.under && a.ground == b.ground && a.onSurface == b.onSurface
     }
 }
 
@@ -5395,7 +5404,7 @@ final class SwipePaneView: NSView {
         guard old != pane || shownLook != look.name || placed != bounds.size || (stripShows && !watches) else { return }
         shown = pane
         shownLook = look.name
-        let ground = Self.cgGround(pane.ground, in: look)
+        let ground = pane.onSurface ? NSColor.clear.cgColor : Self.cgGround(pane.ground, in: look)
         if layer?.backgroundColor != ground { layer?.backgroundColor = ground }
         if let strip = pane.strip, stripShows {
             if old?.tab !== tab || old?.shape != pane.shape || header.tab !== tab {

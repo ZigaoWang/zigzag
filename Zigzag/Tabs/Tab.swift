@@ -147,6 +147,7 @@ final class Tab: NSObject {
     /// page yet. A space swipe draws a page not on screen in it.
     var restingPageColor: NSColor? {
         if webView != nil || pdfViewer != nil || quickLookViewer != nil || settingsView != nil { return pageColor }
+        if comesOnSurface { return nil }
         return lastPageColor ?? Self.pageColor(dark: darkPage, under: Self.blankGround, theme: themeColor)
     }
 
@@ -1875,6 +1876,13 @@ final class Tab: NSObject {
     /// What's in the page's place is the space's own surface: nothing of a page shows yet, or Zigzag's error page does.
     var showsSpaceSurface: Bool {
         webView != nil && !drawsItself && readerWebView == nil && (!pageShows || showsErrorDocument) && pageHolder?.picture == nil
+    }
+
+    /// Shown now, the space's surface would be in the page's place: a page not shown yet with no picture to stand in,
+    /// or Zigzag's error page. A space swipe draws it so, as the landing shows it.
+    var comesOnSurface: Bool {
+        if webView != nil { return showsSpaceSurface }
+        return !drawsItself && !SettingsPage.isSettings(url) && !FilePage.isViewer(url) && readySnapshot == nil && snapshot == nil
     }
 
     private static let afterPresented = NSSelectorFromString("_doAfterNextPresentationUpdate:")
