@@ -407,6 +407,29 @@ struct NowPlayingCaptureTests {
         }
     }
 
+    /// WebKit collects the page's unused objects between the microphone coming and playing: its tracks are still known.
+    @Test(arguments: [
+        "const a = window.a = new Audio(); a.srcObject = s; await a.play();",
+        "const c = window.c = new AudioContext(), n = await worklet(c); c.createMediaStreamSource(s).connect(n); n.connect(c.destination); await c.resume();",
+    ])
+    func aMicrophoneIsKnownAfterACollection(_ play: String) async throws {
+        try await page(running: """
+            window.s = await mic();
+            const pause = () => new Promise((done) => setTimeout(done, 10));
+            const unused = new WeakRef({});
+            await pause();
+            for (let i = 0; i < 300 && unused.deref(); i++) { for (let k = 0; k < 20; k++) new Array(200000).fill({}); await pause(); }
+            window.collected = !unused.deref();
+            \(play)
+            """) { tab, webView in
+            #expect(try await webView.evaluateJavaScript("window.collected") as? Bool == true)
+            for _ in 0..<60 where !tab.isPlayingAudio || !tab.playsOnlyItsCapture { try await Task.sleep(for: .milliseconds(50)) }
+            #expect(tab.isPlayingAudio)
+            #expect(tab.playsOnlyItsCapture)
+            #expect(!tab.soundsForNowPlaying)
+        }
+    }
+
     @Test(arguments: sound.keys.sorted())
     func realSoundAndACallsAudioKeepTheirCard(_ name: String) async throws {
         try await page(running: Self.sound[name]!) { tab, _ in

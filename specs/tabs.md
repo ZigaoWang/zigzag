@@ -503,6 +503,7 @@
   Test: MiniPlayerPageTests.aSoundFromAVideoEndsOnceItStops
 - A page whose only sound is its own camera or microphone (recording, a level meter, playing itself back), even run through Web Audio, while it uses the device → no Now Playing card, and its video doesn't follow into the mini player; its row keeps the speaker WebKit gives it, so a page playing the microphone back can be muted. A file, a game's sound, a call's remote audio or any sound in another frame beside it keeps the card, and so does a page that only says so.
   Test: NowPlayingCaptureTests.aPagePlayingOnlyItsCaptureGetsNoCard
+  Test: NowPlayingCaptureTests.aMicrophoneIsKnownAfterACollection
   Test: NowPlayingCaptureTests.realSoundAndACallsAudioKeepTheirCard
   Test: NowPlayingCaptureTests.theWordIsTakenOnlyWhileADeviceIsInUse
   Test: NowPlayingCaptureTests.aStoppedMicrophonesWordIsDropped
