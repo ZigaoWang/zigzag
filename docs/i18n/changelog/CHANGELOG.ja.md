@@ -9,6 +9,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 - 画面の端から出すサイドバーで、固定タブやお気に入りのタイルの×と中クリックが、ウインドウのサイドバーと同じようにそのページを閉じるようになりました。これまでは何も起きませんでした。報告してくれた[Lakeland97](https://github.com/Lakeland97)さん、ありがとうございます。 ([#1031](https://github.com/ZigaoWang/zigzag/issues/1031))
 - 画面の端から出すサイドバーで、バックグラウンドで開いてまだ見ていないタブに止まっても、YouTubeなどのビデオが始まらなくなりました。代わりにそのカードが出て、カードをクリックするとページが出ます。報告してくれた[Lakeland97](https://github.com/Lakeland97)さん、ありがとうございます。 ([#1032](https://github.com/ZigaoWang/zigzag/issues/1032))
 - サイトがファイルの大きさを知らせない場合でも、ダウンロードパネルに受信した量が随時表示されるようになりました。以前は終わるまで0バイトのままでした。こうしたダウンロードを一時停止することもできます。[danmdominguez](https://github.com/danmdominguez) に感謝します。([#1040](https://github.com/ZigaoWang/zigzag/issues/1040))
+- 「Dockアイコンをスペースの色にする」がオンのとき、ダウンロードが終わってもアイコンが通常のものに戻らず、スペースの色のままになりました。複数のウインドウが復元される起動時には、手前のウインドウの色になります。[Lakeland97](https://github.com/Lakeland97) に感謝します。([#1034](https://github.com/ZigaoWang/zigzag/issues/1034))
 
 ## [1.1.0] - 2026-12-18
 

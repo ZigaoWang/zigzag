@@ -9,6 +9,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Na pasku bocznym od krawędzi ekranu × i kliknięcie środkowym przyciskiem na kafelku przypiętej karty lub ulubionej strony zamykają teraz jej stronę, jak na pasku bocznym okna. Wcześniej nic nie robiły. Podziękowania dla [Lakeland97](https://github.com/Lakeland97) za zgłoszenie. ([#1031](https://github.com/ZigaoWang/zigzag/issues/1031))
 - Na pasku bocznym od krawędzi ekranu zatrzymanie się na karcie otwartej w tle i jeszcze nieoglądanej nie uruchamia już jej wideo, jak na YouTube. Zamiast tego wysuwa się jej karta podglądu, a kliknięcie jej pokazuje stronę. Podziękowania dla [Lakeland97](https://github.com/Lakeland97) za zgłoszenie. ([#1032](https://github.com/ZigaoWang/zigzag/issues/1032))
 - Panel pobranych na bieżąco pokazuje teraz, ile pliku już przyszło, także gdy strona nie podaje jego rozmiaru, zamiast do końca pokazywać 0 bajtów, a takie pobieranie można wstrzymać. Dziękujemy [danmdominguez](https://github.com/danmdominguez). ([#1040](https://github.com/ZigaoWang/zigzag/issues/1040))
+- Gdy włączona jest „Ikona w Docku w kolorze przestrzeni”, po zakończeniu pobierania ikona zachowuje kolor przestrzeni, zamiast wracać do zwykłej, a przy otwarciu z kilkoma oknami od razu ma kolor tego na wierzchu. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#1034](https://github.com/ZigaoWang/zigzag/issues/1034))
 
 ## [1.1.0] - 2026-12-18
 

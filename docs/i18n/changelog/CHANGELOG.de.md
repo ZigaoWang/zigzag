@@ -9,6 +9,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - In der Seitenleiste vom Bildschirmrand schließen das × und ein Mittelklick auf der Kachel eines fixierten Tabs oder Favoriten jetzt dessen Seite, wie in der Seitenleiste des Fensters. Vorher passierte nichts. Danke an [Lakeland97](https://github.com/Lakeland97) für die Meldung. ([#1031](https://github.com/ZigaoWang/zigzag/issues/1031))
 - In der Seitenleiste vom Bildschirmrand startet ein Verweilen auf einem Tab, den du im Hintergrund geöffnet und noch nicht angesehen hast, nicht mehr sein Video, etwa bei YouTube. Stattdessen kommt seine Karte heraus, und ein Klick darauf holt die Seite hervor. Danke an [Lakeland97](https://github.com/Lakeland97) für die Meldung. ([#1032](https://github.com/ZigaoWang/zigzag/issues/1032))
 - Die Downloads zeigen jetzt laufend, wie viel von einer Datei schon da ist, auch wenn die Website ihre Größe nicht nennt, statt bis zum Schluss bei 0 Byte zu stehen, und ein solcher Download lässt sich anhalten. Danke an [danmdominguez](https://github.com/danmdominguez). ([#1040](https://github.com/ZigaoWang/zigzag/issues/1040))
+- Mit „Dock-Symbol folgt dem Space“ behält das Symbol nach einem fertigen Download die Farbe des Space, statt wieder normal auszusehen, und hat beim Start mit mehreren Fenstern gleich die Farbe des vordersten. Danke an [Lakeland97](https://github.com/Lakeland97). ([#1034](https://github.com/ZigaoWang/zigzag/issues/1034))
 
 ## [1.1.0] - 2026-12-18
 

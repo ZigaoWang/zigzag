@@ -14,6 +14,7 @@
 - 在從螢幕邊緣拉出側邊欄時，點一下已固定分頁或收藏方塊上的 ×，或用滑鼠中鍵點方塊，現在會關閉它的頁面，和視窗裡的側邊欄一樣。以前沒有任何反應。感謝 [Lakeland97](https://github.com/Lakeland97) 的回報。 ([#1031](https://github.com/ZigaoWang/zigzag/issues/1031))
 - 在從螢幕邊緣拉出側邊欄時，停在背景開啟、還沒看過的分頁上，不會再讓 YouTube 之類的影片自動播放。現在會彈出它的卡片，點一下卡片才顯示頁面。感謝 [Lakeland97](https://github.com/Lakeland97) 的回報。 ([#1032](https://github.com/ZigaoWang/zigzag/issues/1032))
 - 網站沒有說明檔案大小時，下載面板現在也會持續顯示已下載多少，不再一直停在 0 位元組直到結束；這樣的下載也可以暫停。感謝 [danmdominguez](https://github.com/danmdominguez)。([#1040](https://github.com/ZigaoWang/zigzag/issues/1040))
+- 開啟「Dock 圖示跟隨空間」後，下載完成時圖示會保持空間的顏色，不再變回普通圖示；啟動時恢復多個視窗，圖示會直接用最前面視窗的顏色。感謝 [Lakeland97](https://github.com/Lakeland97)。([#1034](https://github.com/ZigaoWang/zigzag/issues/1034))
 
 ## [1.1.0] - 2026-12-18
 

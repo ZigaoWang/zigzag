@@ -9,6 +9,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - In de zijbalk vanaf de schermrand sluiten de × en een middelklik op de tegel van een vastgezet tabblad of favoriet nu de pagina, zoals in de zijbalk van het venster. Voorheen deden ze niets. Met dank aan [Lakeland97](https://github.com/Lakeland97) voor de melding. ([#1031](https://github.com/ZigaoWang/zigzag/issues/1031))
 - In de zijbalk vanaf de schermrand start even rusten op een tabblad dat je op de achtergrond hebt geopend en nog niet hebt bekeken niet langer de video, zoals op YouTube. In plaats daarvan komt zijn kaart naar buiten, en een klik daarop haalt de pagina tevoorschijn. Met dank aan [Lakeland97](https://github.com/Lakeland97) voor de melding. ([#1032](https://github.com/ZigaoWang/zigzag/issues/1032))
 - Het downloadpaneel telt nu hoeveel van een bestand binnen is, ook als de site niet zegt hoe groot het is, in plaats van tot het eind op 0 bytes te blijven staan, en zo’n download kun je pauzeren. Met dank aan [danmdominguez](https://github.com/danmdominguez). ([#1040](https://github.com/ZigaoWang/zigzag/issues/1040))
+- Met ‘Dock-symbool volgt de space’ aan houdt het symbool de kleur van de space als een download klaar is, in plaats van weer gewoon te worden, en krijgt het bij het openen met meerdere vensters meteen de kleur van het voorste. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#1034](https://github.com/ZigaoWang/zigzag/issues/1034))
 
 ## [1.1.0] - 2026-12-18
 

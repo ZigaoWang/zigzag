@@ -9,6 +9,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 화면 가장자리에서 나오는 사이드바에서, 고정된 탭이나 즐겨찾기 타일의 ×와 가운데 클릭이 이제 창의 사이드바에서처럼 그 페이지를 닫습니다. 전에는 아무 일도 일어나지 않았습니다. 제보해 주신 [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#1031](https://github.com/ZigaoWang/zigzag/issues/1031))
 - 화면 가장자리에서 나오는 사이드바에서, 백그라운드에서 열고 아직 보지 않은 탭에 머물러도 이제 YouTube 등의 비디오가 시작되지 않습니다. 대신 그 카드가 나오고, 카드를 클릭하면 페이지가 나옵니다. 제보해 주신 [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#1032](https://github.com/ZigaoWang/zigzag/issues/1032))
 - 사이트가 파일 크기를 알려 주지 않아도 다운로드 패널이 끝날 때까지 0바이트에 머물지 않고 받은 양을 계속 보여 주며, 이런 다운로드도 일시 정지할 수 있습니다. [danmdominguez](https://github.com/danmdominguez) 님께 감사드립니다. ([#1040](https://github.com/ZigaoWang/zigzag/issues/1040))
+- 'Dock 아이콘이 스페이스를 따름'을 켜면 다운로드가 끝난 뒤에도 아이콘이 기본 아이콘으로 돌아가지 않고 스페이스의 색을 유지하며, 여러 윈도우가 다시 열릴 때는 맨 앞 윈도우의 색으로 시작합니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#1034](https://github.com/ZigaoWang/zigzag/issues/1034))
 
 ## [1.1.0] - 2026-12-18
 

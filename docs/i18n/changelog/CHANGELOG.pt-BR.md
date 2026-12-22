@@ -9,6 +9,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Na barra lateral pela borda da tela, o × e o clique do meio no bloco de uma aba fixada ou de um favorito agora fecham a página dela, como na barra lateral da janela. Antes, não faziam nada. Agradecimentos a [Lakeland97](https://github.com/Lakeland97) por relatar. ([#1031](https://github.com/ZigaoWang/zigzag/issues/1031))
 - Na barra lateral pela borda da tela, parar numa aba que você abriu em segundo plano e ainda não viu não inicia mais o vídeo dela, como no YouTube. Em vez disso aparece o cartão dela, e um clique nele mostra a página. Agradecimentos a [Lakeland97](https://github.com/Lakeland97) por relatar. ([#1032](https://github.com/ZigaoWang/zigzag/issues/1032))
 - O painel de transferências agora conta quanto de um arquivo já chegou mesmo quando o site não informa o tamanho, em vez de ficar em 0 byte até o fim, e uma transferência assim pode ser pausada. Agradecimentos a [danmdominguez](https://github.com/danmdominguez). ([#1040](https://github.com/ZigaoWang/zigzag/issues/1040))
+- Com “Ícone do Dock segue o espaço” ativado, o ícone mantém a cor do espaço quando uma transferência termina, em vez de voltar ao normal, e ao abrir com várias janelas já fica com a cor da que está na frente. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#1034](https://github.com/ZigaoWang/zigzag/issues/1034))
 
 ## [1.1.0] - 2026-12-18
 
