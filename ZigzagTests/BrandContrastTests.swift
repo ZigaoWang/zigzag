@@ -55,7 +55,8 @@ struct BrandContrastTests {
     }
 
     @Test func spaceInkPassesOnItsOwnFrame() {
-        // Whatever a space's color, its row and quiet inks read at AA on its frame, or fall back to the plain text.
+        // Whatever a space's color, its row and quiet inks read at AA on its frame as drawn, see-through ones laid on it,
+        // in each mode its window can be in: a color light or dark by itself keeps its window so (#1029).
         var spaces = SpaceColor.allCases.map { SpaceInfo(name: $0.name, color: $0) }
         for depth in stride(from: 0.0, through: 1, by: 0.1) {
             var custom = SpaceInfo(name: "custom", color: .sky)
@@ -65,12 +66,13 @@ struct BrandContrastTests {
         }
         for space in spaces {
             let theme = Brand.Theme.of(space)
-            for dark in [false, true] {
+            for dark in space.readableAppearance.map({ [$0 == "dark"] }) ?? [false, true] {
                 let frame = resolved(space.background, dark: dark)
-                for (ink, plain) in [(theme.rowInk, Tokens.Color.textPrimary), (theme.quietInk, Tokens.Color.textSecondary)] {
-                    let shown = resolved(ink, dark: dark), plainShown = resolved(plain, dark: dark)
-                    let isPlain = shown.redComponent == plainShown.redComponent && shown.alphaComponent == plainShown.alphaComponent
-                    #expect(isPlain || Brand.contrast(shown, frame) >= 4.5, "\(space.name) \(space.brightness ?? -1) \(dark)")
+                for (ink, name) in [(theme.rowInk, "row"), (theme.quietInk, "quiet")] {
+                    let shown = resolved(ink, dark: dark), a = shown.alphaComponent
+                    let drawn = NSColor(srgbRed: shown.redComponent * a + frame.redComponent * (1 - a), green: shown.greenComponent * a + frame.greenComponent * (1 - a),
+                                        blue: shown.blueComponent * a + frame.blueComponent * (1 - a), alpha: 1)
+                    #expect(Brand.contrast(drawn, frame) >= 4.5, "\(space.name) \(space.brightness ?? -1) \(dark ? "dark" : "light"): \(name) at \(Brand.contrast(drawn, frame))")
                 }
             }
         }
