@@ -191,18 +191,14 @@ enum Brand {
                 let high = Tokens.Contrast.isHigh(appearance)
                 let ink = appearance.isDark ? (high ? highNightInk : nightInk) : (high ? highDayInk : dayInk)
                 var passes = hue != nil
-                var light = !appearance.isDark
                 appearance.performAsCurrentDrawingAppearance {
-                    light = Self.isLight(grounds) ?? light
                     for mixed in Self.washed(grounds) where Brand.contrast(ink, mixed) < 4.5 { passes = false }
                 }
                 if passes { return ink }
-                // The plain text for the frame as it is, light or dark, not for the window's mode: a light custom
-                // color stays light in a dark window, where the night's pale text wouldn't read.
-                // Where even that falls short (the quiet text on a mid-tone color), just enough more of it to read.
+                // The plain text of the window's mode, which is the frame's own (`SpaceInfo.readableAppearance`). Where even
+                // that falls short (the quiet text on a mid-tone color), just enough more of it to read.
                 var fallback = plain
-                let look: NSAppearance.Name = light ? (high ? .accessibilityHighContrastAqua : .aqua) : (high ? .accessibilityHighContrastDarkAqua : .darkAqua)
-                NSAppearance(named: look)?.performAsCurrentDrawingAppearance { fallback = plain.usingColorSpace(.sRGB) ?? plain }
+                appearance.performAsCurrentDrawingAppearance { fallback = plain.usingColorSpace(.sRGB) ?? plain }
                 appearance.performAsCurrentDrawingAppearance {
                     let under = Self.washed(grounds)
                     while fallback.alphaComponent < 0.92, under.contains(where: { Brand.contrast(Self.laid(fallback, over: $0), $0) < 4.5 }) {
@@ -325,7 +321,13 @@ enum Brand {
             }
             if let owner = window.windowController as? SpaceTinted { return of(owner.tintSpace) }
             guard let controller = WindowManager.shared.controller(for: window) ?? window.windowController as? BrowserWindowController else { return brand }
-            return of(controller.tabManager.currentSpace)
+            var theme = of(controller.tabManager.currentSpace)
+            // A private window's frame is the dark gray one whatever its space's color (`SpaceFrameView.frameColors`).
+            if controller.tabManager.isPrivate {
+                theme.frameGrounds = [SpaceColor.graphite.background]
+                if !theme.inkGrounds.isEmpty { theme.inkGrounds = theme.frameGrounds }
+            }
+            return theme
         }
 
         /// The space in front: the key browser window's, or the first one's.
