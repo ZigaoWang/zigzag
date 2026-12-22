@@ -598,18 +598,42 @@ enum ErrorPage {
 
     /// Web views showing an error page, for its colors to follow their space's.
     private static let showing = NSHashTable<WKWebView>.weakObjects()
-    private static let themeToken = Brand.themeChanged.observe { for webView in showing.allObjects { refreshColors(in: webView) } }
+    private static let themeToken = Brand.themeChanged.observe {
+        // Another space coming in front says so too: only a page whose own space looks different is styled again.
+        for webView in showing.allObjects where colored.object(forKey: webView)?.look != Look(of: webView) { refreshColors(in: webView) }
+    }
+
+    /// What an error page's colors come from.
+    private struct Look: Equatable {
+        var space: SpaceInfo?
+        var highContrast: Bool
+
+        @MainActor init(of webView: WKWebView) {
+            space = (webView as? BrowserWebView)?.owner.flatMap { Library.shared.space($0.spaceID) }
+            highContrast = Tokens.Contrast.isHigh(webView.effectiveAppearance)
+        }
+    }
+    private final class Colored {
+        let look: Look
+        init(_ look: Look) { self.look = look }
+    }
+    /// The look each page showing was last styled in.
+    private static let colored = NSMapTable<WKWebView, Colored>.weakToStrongObjects()
 
     /// An error page came to `webView`, or a page did in its place.
     static func showing(_ on: Bool, in webView: WKWebView) {
         _ = themeToken
-        if on { showing.add(webView) } else { showing.remove(webView) }
+        if on { showing.add(webView) } else {
+            showing.remove(webView)
+            colored.removeObject(forKey: webView)
+        }
     }
 
     /// Gives an error page already showing its space's colors as they are now: the space's color changed, or the tab
     /// moved to another space.
     static func refreshColors(in webView: WKWebView, _ done: (() -> Void)? = nil) {
         guard let style = try? JSONEncoder().encode([style(for: webView)]) else { done?(); return }
+        colored.setObject(Colored(Look(of: webView)), forKey: webView)
         webView.evaluateJavaScript("{ const e = document.getElementById('colors'); const s = \(String(decoding: style, as: UTF8.self))[0]; if (e && e.textContent !== s) e.textContent = s; }") { _, _ in done?() }
     }
 

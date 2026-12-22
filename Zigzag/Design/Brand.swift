@@ -119,8 +119,14 @@ enum Brand {
         /// The frame's colors as `inkGrounds`, but for white, grays and black too. Empty for see-through.
         var frameGrounds: [NSColor] = []
         /// What a wash on the frame can lie on: `frameGrounds`, and for a see-through frame its color over the glass of a
-        /// black desktop and of a white one (`Tokens.Frame.glassEnds`).
-        var washGrounds: [NSColor] = []
+        /// black desktop and of a white one (`Tokens.Frame.glassEnds`). Worked out when asked: every row asks for a theme,
+        /// few for this.
+        var washGrounds: [NSColor] {
+            guard let glassSpace else { return frameGrounds }
+            return [glassSpace.frameColor, glassSpace.frameColor2].compactMap { $0 }.flatMap { color in Tokens.Frame.glassEnds.map { Self.laid(color, onGlass: $0) } }
+        }
+        /// The space, when its frame is see-through.
+        var glassSpace: SpaceInfo? = nil
         /// The space's sidebar background tint, including a see-through space's base color.
         var frameTint: NSColor? = nil
 
@@ -281,15 +287,12 @@ enum Brand {
         static func of(_ space: SpaceInfo?) -> Theme {
             let grounds = space.map { $0.isSeeThrough ? [] : [$0.background] + ($0.background2.map { [$0] } ?? []) } ?? []
             let frameTint = space?.background
-            let washGrounds: [NSColor] = space.map { space in
-                guard space.isSeeThrough else { return grounds }
-                return [space.frameColor, space.frameColor2].compactMap { $0 }.flatMap { color in Tokens.Frame.glassEnds.map { laid(color, onGlass: $0) } }
-            } ?? []
+            let glassSpace = space.flatMap { $0.isSeeThrough ? $0 : nil }
             // Drawn mostly toward the wheel's middle, a space reads as gray: its hue would be a color it doesn't show.
             guard let space, !space.isNeutral, space.tintAmount >= 0.3 else {
                 var theme = Theme.navy
                 theme.frameGrounds = grounds
-                theme.washGrounds = washGrounds
+                theme.glassSpace = glassSpace
                 theme.frameTint = frameTint
                 return theme
             }
@@ -297,7 +300,7 @@ enum Brand {
             if let hue = space.hue { theme = Theme(hue: hue) } else if !(space.color.isNeutral || space.color == .sky) { theme = Theme(hue: space.color.hue) }
             theme.frameTint = frameTint
             theme.frameGrounds = grounds
-            theme.washGrounds = washGrounds
+            theme.glassSpace = glassSpace
             theme.surfaceHue = space.baseHue
             theme.inkGrounds = grounds
             return theme
@@ -325,6 +328,7 @@ enum Brand {
             // A private window's frame is the dark gray one whatever its space's color (`SpaceFrameView.frameColors`).
             if controller.tabManager.isPrivate {
                 theme.frameGrounds = [SpaceColor.graphite.background]
+                theme.glassSpace = nil
                 if !theme.inkGrounds.isEmpty { theme.inkGrounds = theme.frameGrounds }
             }
             return theme
