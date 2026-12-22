@@ -309,13 +309,22 @@ class InteractiveView: NSView, NSViewToolTipOwner {
         addTrackingArea(area)
         trackingArea = area
         // Keep hover honest after scrolling or relayout.
-        if let window, window.isVisible {
-            let point = convert(window.mouseLocationOutsideOfEventStream, from: nil)
-            // With the button held, something is being dragged: rows sliding under it aren't hovered.
-            let inside = bounds.contains(point) && !isHiddenOrHasHiddenAncestor && NSEvent.pressedMouseButtons == 0 && !isInert
-                && !HoverHold.holds(self) && !isCoveredByPanel(at: window.mouseLocationOutsideOfEventStream)
-            if inside != isHovered { isHovered = inside }
-        }
+        refreshHover()
+    }
+
+    /// Tests stand in for the pointer, in window terms.
+    static var debugPointerInWindow: (() -> NSPoint?)?
+
+    /// Hover as the pointer stands now (`at`, window terms; the pointer itself when nil), not as the last tracking
+    /// event left it: after a relayout, a slide or a panel (#1028).
+    func refreshHover(at windowPoint: NSPoint? = nil) {
+        guard let window, window.isVisible else { return }
+        let at = windowPoint ?? Self.debugPointerInWindow?() ?? window.mouseLocationOutsideOfEventStream
+        let point = convert(at, from: nil)
+        // With the button held, something is being dragged: rows sliding under it aren't hovered.
+        let inside = bounds.contains(point) && !isHiddenOrHasHiddenAncestor && NSEvent.pressedMouseButtons == 0 && !isInert
+            && !HoverHold.holds(self) && !isCoveredByPanel(at: at)
+        if inside != isHovered { isHovered = inside }
     }
 
     /// Whether a floating panel this control isn't part of is what's under the pointer: tracking areas fire through

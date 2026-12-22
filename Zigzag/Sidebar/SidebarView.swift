@@ -1935,7 +1935,8 @@ final class SidebarView: NSView {
             let own = shows && !button.isHidden && (!inTop || holdsAddress) && !(button === sidebarButton && trafficLightsWidth == 0)
             row.isHidden = !own
             button.isInert = own
-            guard own else { continue }
+            // A row put away under the pointer gets no exit: it's not left hovered or pressed for the next widening.
+            guard own else { row.isHovered = false; row.isPressed = false; continue }
             let name = controlName(button)
             if row.title.stringValue != name { row.title.stringValue = name; row.needsLayout = true }
             row.isEnabled = button.isEnabled
@@ -2122,6 +2123,17 @@ final class SidebarView: NSView {
         }
         if mouse, widenForPointer() { return }
         if !isWidened { labelThing(at: point) }
+    }
+
+    /// Every row, tile and button hovered as the pointer stands now (#1028): called as the column settles, so no
+    /// hover a tracking event missed is left drawn.
+    func refreshHover() {
+        let point = Self.pointerInWindow?()
+        func walk(_ view: NSView) {
+            if let control = view as? InteractiveView { control.refreshHover(at: point) }
+            view.subviews.forEach(walk)
+        }
+        walk(self)
     }
 
     /// A row or tile of its lists is being carried.

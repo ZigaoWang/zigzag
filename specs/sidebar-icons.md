@@ -186,7 +186,10 @@ the update card, the tab numbers) treats the column as without it.
   first frame as on the last. The page's cards and the bars over them are cut back to its edge instead, rounded
   there as beside the open sidebar, and only that edge travels, out and home, from where it is if turned round mid-way, with
   no restart or jump; the pointer back on the column turns it round. The sidebar is laid out wide before the edge moves and until it's
-  home. With Reduce Motion it fades. The page doesn't move, reflow or dim.
+  home. With Reduce Motion it fades. The page doesn't move, reflow or dim. The window's glass is under all of it,
+  as under the open sidebar, from before the edge sets off until it's home again, whatever the page's edges or the
+  bar, so what's behind the window reads through it no more than through the open sidebar (#1028).
+  Test: SidebarIconsTests.theWidenedColumnHasTheGlassUnderAllOfIt
   Test: SidebarIconsShots.widenStrips
   Test: SidebarIconsTests.itSlidesOutAndBackSmoothly
   Test: SidebarIconsTests.outAndBackInMidWayItTurnsRoundFromWhereItIs

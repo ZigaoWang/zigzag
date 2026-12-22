@@ -945,6 +945,52 @@ struct SidebarIconsTests {
         }
     }
 
+    /// Out over the page with nothing holding it, the column goes back by its own watch on the pointer, with no event
+    /// to prompt it, the window in front or not: a hold that ends while the pointer is away lets it go (#1028).
+    @Test func theWatchSendsItBackOnItsOwn() async throws {
+        try await withFolded { controller, tabs in
+            let root = controller.root, sidebar = controller.sidebar
+            defer { root.debugEdgePointer(nil); MenuPanel.current?.close(animated: false) }
+            rest(on: middle(try #require(sidebar.list.row(for: tabs[2]))), in: controller)
+            try #require(root.isSidebarFloatingVisible)
+            // A menu from it holds it while the pointer goes over the page.
+            let row = try #require(sidebar.list.row(for: tabs[2]))
+            _ = try #require(MenuPanel.show([.item(MenuPanel.Item(title: "Item") {})], from: row))
+            root.debugEdgePointer(NSPoint(x: 700, y: 300))
+            try await Task.sleep(for: .seconds(0.8))
+            #expect(root.isSidebarFloatingVisible, "held by its menu")
+            // The menu gone: the watch alone takes it back, and the column rests exactly, nothing hovered.
+            MenuPanel.current?.close(animated: false)
+            #expect(await until(2) { !root.isSidebarFloatingVisible })
+            try await Task.sleep(for: .seconds(Tokens.Motion.columnTuck.duration + 0.2))
+            root.layoutSubtreeIfNeeded()
+            #expect(!sidebar.isWidened && root.sidebarContainer.frame == root.columnFrame)
+            #expect(sidebar.debugControlRows.allSatisfy { !$0.isHovered && $0.isHidden })
+        }
+    }
+
+    /// Widened, the window's glass is under all of it, as under the open sidebar, borderless pages too, and back as it
+    /// was once the column is home (#1028).
+    @Test(arguments: [false, true])
+    func theWidenedColumnHasTheGlassUnderAllOfIt(_ borderless: Bool) throws {
+        try with(["addressBarPlace": "off", "borderlessPage": borderless]) {
+            try window { controller, tabs in
+                fold(controller)
+                let root = controller.root, sidebar = controller.sidebar
+                let rested = (root.glassFrame, root.glassIsCovered)
+                rest(on: middle(try #require(sidebar.list.row(for: tabs[2]))), in: controller)
+                try #require(root.isSidebarFloatingVisible)
+                #expect(root.glassFrame == root.bounds && !root.glassIsCovered)
+                root.debugEdgePointer(NSPoint(x: 700, y: 300))
+                root.followPointer(at: ProcessInfo.processInfo.systemUptime + 5)
+                #expect(root.glassFrame == root.bounds && !root.glassIsCovered, "on the way back too")
+                root.debugFinishTravel()
+                #expect(root.glassFrame == rested.0 && root.glassIsCovered == rested.1)
+                root.debugEdgePointer(nil)
+            }
+        }
+    }
+
     @Test func aMenuOrADragFromTheSidebarKeepsItOut() async throws {
         try await withFolded { controller, tabs in
             let root = controller.root, sidebar = controller.sidebar
