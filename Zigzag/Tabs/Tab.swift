@@ -1993,7 +1993,7 @@ final class Tab: NSObject {
     /// Quick Look document or Settings as they cover it. None if it was pictured at this address within `unlessWithin`,
     /// nor while no swipe can go back or forward (`SwipeNavigator.anyOn`).
     func keepPictureForSwipes(unlessWithin: TimeInterval? = nil) {
-        guard SwipeNavigator.anyOn, let webView, let item = webView.backForwardList.currentItem, hasLoadedOnce else { return }
+        guard SwipeNavigator.anyOn, pageShows, let webView, let item = webView.backForwardList.currentItem, hasLoadedOnce else { return }
         let cover = pdfViewer.flatMap { $0.window != nil ? $0.snapshot() : nil }
             ?? quickLookViewer.flatMap { $0.window != nil ? $0.snapshot() : nil }
             ?? settingsView.flatMap { $0.window != nil ? $0.snapshot() : nil }
@@ -2026,6 +2026,8 @@ final class Tab: NSObject {
             completion?()
             return
         }
+        // Nothing of the page to picture until it shows: the last picture of it stays.
+        guard pageShows else { completion?(); return }
         // In Reader, snapshot the article.
         let shown = readerWebView.flatMap { $0.window != nil && $0.bounds.width > 0 ? $0 : nil } ?? webView
         if let color = pageColor { lastPageColor = color }
@@ -2049,6 +2051,7 @@ final class Tab: NSObject {
         let ofError = shown === webView && showsErrorDocument
         // Named for the page that's here: `url` can be of one still on its way.
         let address = shown === webView && !ofError ? WebKitPrivateAPI.committedURL(of: webView) : nil
+        let showTurn = pageShowTurn
         let taken = Date()
         // The last picture no longer shows the page as it is until this one is done.
         pictured = nil
@@ -2057,7 +2060,8 @@ final class Tab: NSObject {
         let inReader = shown !== webView
         shown.takeSnapshot(with: config, completionHandler: SnapshotReply.later { [weak self] image in
             guard let self else { completion?(); return }
-            guard let image else { self.picturesAsked -= 1; completion?(); return }
+            // Gone from view meanwhile (it stopped, another came): the picture may be of a blank page.
+            guard let image, inReader || showTurn == self.pageShowTurn else { self.picturesAsked -= 1; completion?(); return }
             let window = (inReader ? self.readerWebView : self.webView)?.window
             // WebKit's picture is read back and converted the first time it's drawn: done here, off the main thread.
             self.settlePicture(image, in: window) { picture in
@@ -2227,7 +2231,7 @@ final class Tab: NSObject {
             completion()
             return
         }
-        guard let webView, let letGo = holdOutOfSight(in: host, size: size) else {
+        guard let webView, pageShows, let letGo = holdOutOfSight(in: host, size: size) else {
             completion()
             return
         }
