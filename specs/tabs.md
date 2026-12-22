@@ -335,15 +335,16 @@
   Test: TabSwitchStallTests.aPictureStandsInOnlyForThePageAsItShows
 - Go to a tab whose page is wider than a picture is taken (1280 points) → its picture stands in the same way, brought up to the page's size.
   Test: TabSwitchStallTests.aWidePagesPictureStandsInAtThePagesSize
-- No such picture (none yet, one still being taken, an older one, one of another size, address or light or dark, one from before the page was last shown, or a page not drawn yet) → the page's own color is in the page's place at once instead, and the page takes over the moment it has drawn, at most a second later; the switch never waits on the page.
+- No such picture (none yet, one still being taken, an older one, one of another size, address or light or dark, or one from before the page was last shown) → the page's own color is in the page's place at once instead, and the page takes over the moment it has drawn, at most a second later; the switch never waits on the page.
   Test: TabSwitchStallTests.aPageWithNoFittingPictureComesUnderItsColorWithoutAWait
 - A page that arrived, finished loading or was darkened (or no longer is) while out of sight → the picture taken as it was left never stands in for it, even at the same address; its color does.
   Test: TabSwitchStallTests.aPictureFromBeforeANavigationNeverStandsIn
 - On every frame from the switch until the page has taken over → the page's place holds the chosen tab's page under its picture or under one plain color, which for a page that has loaded is exactly the color it then draws at its top left and middle; never another tab's page, and never a second color.
   Test: TabSwitchStallTests.noFrameOfASwitchShowsAnotherColor
   Test: TabSwitchStallTests.noFrameOfASwitchInAWideWindowShowsAPlainColor
-- A page nothing of which has arrived yet (opened behind the others and gone to at once) → the color under it stands in: the dark its site is known by, else WebKit's own blank; in a dark window with no color known, the window's own card ground, never white, until the page has drawn or a second has passed.
+- A page nothing of which has arrived yet (opened behind the others and gone to at once) → nothing covers it and the space's own surface is in its place, as below under Before a page shows, until the page has drawn; never white.
   Test: TabSwitchStallTests.noFrameOfASwitchShowsAnotherColor
+  Test: TabSwitchStallTests.aPageWithNoFittingPictureComesUnderItsColorWithoutAWait
 - A private window's page → its picture stands in only over that page in its own window, and is never kept on disk.
   Test: TabSwitchStallTests.aPrivatePagesPictureStandsInOnlyInItsWindow
 - Memory short, or Zigzag in the background for 10 minutes → each open tab still has its own picture, which stands in as before.
@@ -355,6 +356,23 @@
   Test: TabSwitchStallTests.noStepOfASwitchAmongManyTabsIsSlow
 - A click, scroll or typing while the picture shows → goes to the page under it, never the picture.
   Test: TabSwitchStallTests.heavyTabsSwitchWithoutWaitingForThePage
+
+## Before a page shows
+- A sleeping tab woken, one restored after a relaunch, or one whose page stopped and loads again, with a picture of that address in the same light or dark and at the page's size → the picture is in the page's place from the first frame, and the page takes over at once the moment it has drawn, with no fade; never WebKit's white in between.
+  Test: PageSurfaceTests.aWokenTabShowsItsPictureUntilItsPageHasDrawn
+- A tab's picture kept on disk → it knows the address it's of and whether the page was dark, so after a relaunch it stands in only for that page.
+  Test: PageSurfaceTests.aKeptPictureSaysWhatItIsOf
+- No such picture, or a page opened in front → the space's own surface is in the page's place until the page has drawn: the window's frame through the card, the same color, tint and glass as the sidebar and the empty card, light or dark, with no wordmark; never the site's theme color, never white. In a private window, the plain private card.
+  Test: PageSurfaceTests.aPageNotShownYetShowsTheSpacesSurface
+- The progress line → as on any load.
+- A link or address in the same tab → the page before stays until the new one arrives, as ever; nothing covers it.
+  Test: PageSurfaceTests.aLinkInTheSameTabKeepsThePageBefore
+- A page that can't load (can't connect, timed out, a certificate warning, a proxy or Secure DNS failure, a page that stopped twice, a blocked address) → Zigzag's error page lies on the space's surface too, with no ground of its own, in Zigzag's type, spacing, buttons and wordmark, light or dark with its window and never darkened by dark pages; its words, buttons and Details are as before.
+  Test: PageSurfaceTests.anErrorPageLiesOnTheSpacesSurface
+- The error page's words → at least 4.5:1 on every space color it can lie on, in the inks the sidebar's words take there, deeper or paler with Increase Contrast; on see-through glass, the plain text colors.
+  Test: ErrorPageTests.theWordsReadOnEverySpacesSurface
+- From the surface to the error page, and from the error page to the page (Try Again) → no white between: the surface stays until the page has drawn.
+  Test: PageSurfaceTests.anErrorPageLiesOnTheSpacesSurface
 
 ## Sleeping
 - Leave a tab out of sight for an hour → it sleeps.
