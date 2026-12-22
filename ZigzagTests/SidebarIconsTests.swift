@@ -969,6 +969,160 @@ struct SidebarIconsTests {
         }
     }
 
+    /// AppKit drops a first press on a window that isn't key, as a test's never is: here the edge takes it, as in use.
+    static let edgeTakesPresses: Void = {
+        let takes: @convention(block) (NSView, NSEvent?) -> Bool = { _, _ in true }
+        class_replaceMethod(ResizeHandle.self, #selector(NSView.acceptsFirstMouse(for:)), imp_implementationWithBlock(takes), "B@:@")
+    }()
+
+    /// How a press on the sidebar's edge goes, through the window: dragged to a form, let go or its release lost.
+    enum EdgePress: CaseIterable { case pressed, folded, foldedFromHidden, widenedDragged, menuFormMidDrag }
+
+    /// A press on the edge whose form changes under it, its mouse-up arriving or lost: the button up, the column goes
+    /// back once the pointer leaves it, by its own watch (#1028).
+    @Test(arguments: EdgePress.allCases, [true, false])
+    func anEdgeDragNeverWedgesTheColumn(_ press: EdgePress, _ letsGo: Bool) async throws {
+        Self.edgeTakesPresses
+        try await withFolded { controller, tabs in
+            let root = controller.root, sidebar = controller.sidebar, handle = root.resizeHandle
+            defer { root.debugEdgePointer(nil); SidebarView.pressedButtons = { 0 } }
+            func edge() -> NSPoint { handle.convert(NSPoint(x: handle.isHidden ? 0 : handle.bounds.midX, y: handle.bounds.midY), to: nil) }
+            if press == .widenedDragged {
+                rest(on: middle(try #require(sidebar.list.row(for: tabs[2]))), in: controller)
+                try #require(root.isSidebarFloatingVisible)
+            } else if press != .pressed {
+                root.setSidebarForm(.full, animated: false)
+                settle(controller)
+            }
+            let start = edge()
+            SidebarView.pressedButtons = { 1 }
+            let content = try #require(controller.window?.contentView)
+            let hit = content.hitTest(content.superview?.convert(start, from: nil) ?? start)
+            #expect(hit === handle, "\(press): \(String(describing: hit)) at \(start), handle \(handle.frame) hidden \(handle.isHidden)")
+            try send(.leftMouseDown, at: start, in: controller)
+            #expect(handle.pressedAt == start, "\(press): the press reaches the edge")
+            let line = root.convert(NSPoint(x: Tokens.Sidebar.foldedWidth, y: 0), to: nil).x
+            switch press {
+            case .pressed: break
+            case .folded: try send(.leftMouseDragged, at: NSPoint(x: line, y: start.y), in: controller)
+            case .foldedFromHidden:
+                try send(.leftMouseDragged, at: NSPoint(x: 2, y: start.y), in: controller)
+                #expect(root.sidebarForm == .hidden)
+                try send(.leftMouseDragged, at: NSPoint(x: line, y: start.y), in: controller)
+            case .widenedDragged: try send(.leftMouseDragged, at: NSPoint(x: start.x + 20, y: start.y), in: controller)
+            case .menuFormMidDrag: root.setSidebarForm(.folded, animated: false)
+            }
+            #expect(root.isFolded, "\(press)")
+            if letsGo { try send(.leftMouseUp, at: NSPoint(x: line, y: start.y), in: controller) }
+            SidebarView.pressedButtons = { 0 }
+            settle(controller)
+            rest(on: middle(try #require(sidebar.list.row(for: tabs[2]))), in: controller)
+            #expect(root.isSidebarFloatingVisible, "\(press): widens")
+            root.debugEdgePointer(NSPoint(x: 700, y: 300))
+            #expect(await until(2) { !root.isSidebarFloatingVisible }, "\(press), let go \(letsGo): back by its own watch")
+        }
+    }
+
+    /// A press on a control under the title bar whose release the window server kept, then a drag of the edge below it:
+    /// the edge gets its own release, and the column goes back (#1028).
+    @Test func aReleaseLostUnderTheTitleBarLeavesTheNextPressWhole() async throws {
+        Self.edgeTakesPresses
+        try await withFolded { controller, tabs in
+            let root = controller.root, sidebar = controller.sidebar, handle = root.resizeHandle
+            defer { root.debugEdgePointer(nil); MenuPanel.current?.close(animated: false) }
+            // Widened, the toggle's row takes its presses as the title bar's controls do.
+            rest(on: middle(try #require(sidebar.list.row(for: tabs[2]))), in: controller)
+            try #require(root.isSidebarFloatingVisible)
+            settle(controller)
+            let row = try #require(sidebar.debugControlRows.first { !$0.isHidden })
+            let toggle = NSPoint(x: row.convert(row.bounds, to: nil).maxX - 20, y: middle(row).y)
+            rest(on: toggle, in: controller)
+            try #require(controller.browserWindow.debugTitlebarTarget(at: toggle) === row)
+            try send(.rightMouseDown, at: toggle, in: controller)
+            _ = try #require(MenuPanel.current, "the toggle's menu")
+            MenuPanel.current?.close(animated: false)
+            // The next press, and all of it: down, moved, up.
+            let edge = middle(handle)
+            try send(.leftMouseDown, at: edge, in: controller)
+            try #require(handle.pressedAt == edge)
+            try send(.leftMouseDragged, at: NSPoint(x: edge.x + 2, y: edge.y), in: controller)
+            try send(.leftMouseUp, at: NSPoint(x: edge.x + 2, y: edge.y), in: controller)
+            #expect(root.isFolded)
+            rest(on: middle(try #require(sidebar.list.row(for: tabs[2]))), in: controller)
+            #expect(root.isSidebarFloatingVisible)
+            root.debugEdgePointer(NSPoint(x: 700, y: 300))
+            #expect(await until(2) { !root.isSidebarFloatingVisible }, "back by its own watch")
+        }
+    }
+
+    /// Fingers set down on the column whose lift went elsewhere: it still widens (#1028).
+    @Test func aScrollWhoseEndIsLostLeavesTheColumnWidening() async throws {
+        try await withFolded { controller, tabs in
+            let root = controller.root, sidebar = controller.sidebar
+            defer { root.debugEdgePointer(nil) }
+            let cg = try #require(CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: 0, wheel2: 0, wheel3: 0))
+            cg.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
+            cg.setIntegerValueField(.scrollWheelEventScrollPhase, value: 128)
+            cg.timestamp = CGEventTimestamp(ProcessInfo.processInfo.systemUptime * 1_000_000_000)
+            _ = sidebar.handleSwipe(try #require(NSEvent(cgEvent: cg)))
+            let tile = middle(try #require(sidebar.list.row(for: tabs[2])))
+            rest(on: tile, in: controller)
+            #expect(!root.isSidebarFloatingVisible, "a swipe may be starting")
+            try await Task.sleep(for: .seconds(0.7))
+            rest(on: tile, in: controller)
+            #expect(root.isSidebarFloatingVisible, "no swipe came")
+        }
+    }
+
+    /// A tab dropped on another's middle while widened makes a split, and is carried no more: the column goes back and
+    /// widens again (#1028).
+    @Test func aDropThatMakesASplitHoldsNothing() async throws {
+        try await withFolded { controller, tabs in
+            let root = controller.root, sidebar = controller.sidebar, manager = controller.tabManager
+            defer { root.debugEdgePointer(nil) }
+            let start = middle(try #require(sidebar.list.row(for: tabs[0])))
+            rest(on: start, in: controller)
+            try #require(root.isSidebarFloatingVisible)
+            let onto = middle(try #require(sidebar.list.row(for: tabs[1])))
+            try await carry(from: start, to: onto, in: controller) { try? await Task.sleep(for: .milliseconds(250)) }
+            #expect(manager.split(for: tabs[0]) != nil)
+            #expect(!sidebar.isCarrying && !sidebar.list.isDragging)
+            root.debugEdgePointer(NSPoint(x: 700, y: 300))
+            #expect(await until(2) { !root.isSidebarFloatingVisible })
+            settle(controller)
+            rest(on: middle(try #require(sidebar.list.row(for: tabs[2]))), in: controller)
+            #expect(root.isSidebarFloatingVisible)
+        }
+    }
+
+    /// Every favorite loaded, one of them the page you're on, made after a split: that one alone has the card, the
+    /// rest the loaded wash (#1028).
+    @Test func onlyTheFavoriteYoureOnHasTheCard() throws {
+        try with(["addressBarPlace": "off"]) {
+            try window { controller, tabs in
+                fold(controller)
+                let sidebar = controller.sidebar, manager = controller.tabManager
+                let profile = Library.shared.profileID(ofSpace: Library.shared.spaces[0].id)
+                let favorites = Library.shared.favoriteTiles(in: profile).map(\.0)
+                let opened = try favorites.map { favorite in
+                    manager.openBookmark(favorite)
+                    return try #require(manager.selectedTab)
+                }
+                for selected in opened + [tabs[2], tabs[0]] {
+                    manager.select(selected)
+                    settle(controller)
+                    let tiles = sidebar.favorites.subviews.compactMap { $0 as? FavoriteTile }.filter { !$0.isHidden && $0.bookmark != nil }
+                    #expect(tiles.count == favorites.count)
+                    for tile in tiles {
+                        let own = selected.bookmarkID == tile.bookmark?.id
+                        #expect(tile.isSelected == own)
+                        #expect(CALayer.sameColor(tile.layer?.backgroundColor, tile.cgColor(own ? Tokens.Chrome.card : tile.isOpen ? Tokens.Chrome.openTile : Tokens.Chrome.tile)))
+                    }
+                }
+            }
+        }
+    }
+
     /// Widened, the window's glass is under all of it, as under the open sidebar, borderless pages too, and back as it
     /// was once the column is home (#1028).
     @Test(arguments: [false, true])
