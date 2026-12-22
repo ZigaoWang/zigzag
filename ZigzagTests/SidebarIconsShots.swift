@@ -449,6 +449,82 @@ struct SidebarIconsShots {
         }
     }
 
+    /// The open sidebar, the column and the column widened over the same busy window, as the window server composites
+    /// them, glass and all: icons-glass-<look>-<glass>-<page>-<open|rest|widened>. Its windows show at their own
+    /// strength, off every display, and only they are in the picture.
+    @Test(.enabled(if: StayBehind.showsWindows, "Needs ZZ_SHOW_TEST_WINDOWS=1"))
+    func glassShots() throws {
+        typealias Capture = @convention(c) (CGRect, CFArray, UInt32) -> Unmanaged<CGImage>?
+        let symbol = try #require(dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CGWindowListCreateImageFromArray"))
+        let capture = unsafeBitCast(symbol, to: Capture.self)
+        for dark in [false, true] {
+            for liquid in [true, false] {
+                for borderless in [false, true] {
+                    try stateWindow(dark: dark, height: 900, arguments: ["borderlessPage": borderless]) { controller, _ in
+                        let root = controller.root, window = try #require(controller.window)
+                        var space = try #require(Library.shared.spaces.first)
+                        space.translucency = 1
+                        space.clearGlass = liquid
+                        space.appearance = dark ? "dark" : "light"
+                        Library.shared.setLook(space)
+                        let behind = NSWindow(contentRect: window.frame.insetBy(dx: -40, dy: -40), styleMask: .borderless, backing: .buffered, defer: false)
+                        behind.isReleasedWhenClosed = false
+                        behind.contentView = BusyBackdrop()
+                        defer { behind.close() }
+                        window.orderFront(nil)
+                        behind.order(.below, relativeTo: window.windowNumber)
+                        StayBehind.reveal(behind)
+                        StayBehind.reveal(window)
+                        let name = "\(dark ? "dark" : "light")-\(liquid ? "liquid" : "frosted")-\(borderless ? "borderless" : "framed")"
+                        for state in ["open", "rest", "widened"] {
+                            root.setSidebarForm(state == "open" ? .full : .folded, animated: false)
+                            pump(0.3)
+                            if state == "widened" {
+                                root.debugEdgePointer(NSPoint(x: 20, y: 500))
+                                root.reveal(true)
+                            }
+                            pump(1)
+                            StayBehind.reveal(window)
+                            pump(0.2)
+                            var ids = [behind, window].reversed().map { UnsafeRawPointer(bitPattern: UInt($0.windowNumber)) }
+                            let list = try #require(CFArrayCreate(nil, &ids, ids.count, nil))
+                            let image = try #require(capture(.null, list, 0)?.takeRetainedValue())
+                            let rep = NSBitmapImageRep(cgImage: image)
+                            try save(rep, "icons-glass-\(name)-\(state)")
+                            // The bare ground under the last row, clear of the edge.
+                            let scale = CGFloat(rep.pixelsWide) / (window.frame.width + 80)
+                            var lights: [Double] = []
+                            for y in stride(from: 640, to: 780, by: 2) {
+                                for x in stride(from: 70, to: 210, by: 2) {
+                                    guard let c = rep.colorAt(x: Int((CGFloat(x) + 40) * scale), y: Int((CGFloat(y) + 40) * scale))?.usingColorSpace(.sRGB) else { continue }
+                                    lights.append(0.2126 * c.redComponent + 0.7152 * c.greenComponent + 0.0722 * c.blueComponent)
+                                }
+                            }
+                            let mean = lights.reduce(0, +) / Double(max(lights.count, 1))
+                            let spread = (lights.map { ($0 - mean) * ($0 - mean) }.reduce(0, +) / Double(max(lights.count, 1))).squareRoot()
+                            print("ZZ: glass \(name) \(state): \(rep.pixelsWide)x\(rep.pixelsHigh) mean \(String(format: "%.3f", mean)) spread \(String(format: "%.4f", spread)) glass \(root.glassFrame.width) covered \(root.glassIsCovered)")
+                        }
+                        root.debugEdgePointer(nil)
+                    }
+                }
+            }
+        }
+    }
+
+    /// Another app's window: dark, full of text.
+    private final class BusyBackdrop: NSView {
+        override var isFlipped: Bool { true }
+        override func draw(_ dirtyRect: NSRect) {
+            NSColor.black.setFill()
+            bounds.fill()
+            let colors: [NSColor] = [.white, .systemPink, .systemTeal, .systemGreen, .lightGray]
+            for (i, y) in stride(from: CGFloat(10), to: bounds.height, by: 26).enumerated() {
+                NSString(string: String(repeating: "Running tests and reading screenshots  ", count: 5))
+                    .draw(at: NSPoint(x: 8 + CGFloat(i % 4) * 24, y: y), withAttributes: [.font: NSFont.monospacedSystemFont(ofSize: 14, weight: .medium), .foregroundColor: colors[i % colors.count]])
+            }
+        }
+    }
+
     /// The sidebar's three forms, a tile's hover card and the whole sidebar out over the column or from the window's
     /// edge, light and dark (#1010): icons-state-<open|folded|folded-preview|folded-out|hidden|hidden-out>-<look>.
     @Test func stateShots() throws {

@@ -1123,6 +1123,37 @@ struct SidebarIconsTests {
         }
     }
 
+    /// A look at the pointer over a long widened list costs well under a frame (#1028).
+    @Test func aLookAtThePointerIsCheapOverALongList() async throws {
+        let (controller, _, tabs, close) = try foldedWindow((1...200).map { "Tab \($0)" })
+        defer { close() }
+        let root = controller.root, sidebar = controller.sidebar
+        settle(controller)
+        controller.tabManager.select(tabs[0])
+        settle(controller)
+        let row = try #require(sidebar.list.subviews.first { $0 is TabRowView && !$0.visibleRect.isEmpty && $0.frame.height > 0 })
+        rest(on: middle(row), in: controller)
+        try #require(root.isSidebarFloatingVisible)
+        settle(controller)
+        let point = middle(row)
+        SidebarView.pointerInWindow = { point }
+        defer { SidebarView.pointerInWindow = nil; root.debugEdgePointer(nil) }
+        func median(_ work: () -> Void) -> Double {
+            let clock = ContinuousClock()
+            return (0..<300).map { _ in Double(clock.measure(work).components.attoseconds) / 1e15 }.sorted()[150]
+        }
+        var views = 0
+        func every(_ view: NSView) {
+            views += 1
+            if let control = view as? InteractiveView { control.refreshHover(at: point) }
+            view.subviews.forEach(every)
+        }
+        every(sidebar)
+        let count = views, whole = median { every(sidebar) }, hover = median { sidebar.refreshHover() }, look = median { root.followPointer() }
+        print("ZZ: 200 tabs, \(count) views: every view \(whole) ms, hover \(hover) ms, whole look \(look) ms")
+        #expect(hover < 2 && look < 3, "hover \(hover) ms, look \(look) ms")
+    }
+
     /// Widened, the window's glass is under all of it, as under the open sidebar, borderless pages too, and back as it
     /// was once the column is home (#1028).
     @Test(arguments: [false, true])
@@ -3034,8 +3065,14 @@ struct SidebarIconsFuzzTests {
 
     private func pump(_ seconds: TimeInterval = 0.01) { RunLoop.main.run(until: Date().addingTimeInterval(seconds)) }
 
-    @Test(arguments: [(1, false, false), (2, true, false), (3, false, true), (4, true, true)])
+    /// Longer or other runs by hand: `TEST_RUNNER_ZZ_FUZZ_STEPS=2000 TEST_RUNNER_ZZ_FUZZ_SEEDS=5,6,7,8`.
+    static let steps = ProcessInfo.processInfo.environment["ZZ_FUZZ_STEPS"].flatMap(Int.init) ?? 130
+    static let runs: [(UInt64, Bool, Bool)] = (ProcessInfo.processInfo.environment["ZZ_FUZZ_SEEDS"]?.split(separator: ",").compactMap { UInt64($0) } ?? [1, 2, 3, 4])
+        .map { ($0, $0 % 2 == 0, ($0 - 1) % 4 >= 2) }
+
+    @Test(arguments: runs)
     func randomUseLeavesTheColumnAsItsInputsSay(_ seed: UInt64, _ onRight: Bool, _ dark: Bool) async throws {
+        SidebarIconsTests.edgeTakesPresses
         var random = Seeded(state: seed)
         let before = Library.shared.snapshot
         defer { Library.shared.restore(before) }
@@ -3095,6 +3132,14 @@ struct SidebarIconsFuzzTests {
             sidebar.refreshHover()
             root.followPointer(at: ProcessInfo.processInfo.systemUptime + 5)
         }
+        func press(_ type: NSEvent.EventType, at point: NSPoint) throws {
+            let up = type == .leftMouseUp || type == .rightMouseUp
+            controller.window?.sendEvent(try #require(NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                                        windowNumber: controller.window?.windowNumber ?? 0, context: nil, eventNumber: 0, clickCount: 1, pressure: up ? 0 : 1)))
+        }
+        func button(_ down: Bool) { SidebarView.pressedButtons = { down ? 1 : 0 }; root.debugButtonDown = down }
+        defer { button(false) }
+        func center(_ view: NSView) -> NSPoint { view.convert(NSPoint(x: view.bounds.midX, y: view.bounds.midY), to: nil) }
         func click(_ point: NSPoint, middle: Bool = false) throws {
             let window = try #require(controller.window)
             for down in [true, false] {
@@ -3136,6 +3181,8 @@ struct SidebarIconsFuzzTests {
         func check(_ step: Int, _ what: String) {
             let tag = "seed \(seed) step \(step) \(what)"
             let inside = root.isFolded && (root.isSidebarFloatingVisible ? root.sidebarContainer.frame : root.columnFrame).contains(root.convert(pointer, from: nil))
+            #expect(root.columnState == .rest || root.columnState == .widened, "\(tag): \(root.columnState)")
+            #expect(!sidebar.isCarrying, "\(tag): still carried")
             if root.isFolded, !root.isImmersive {
                 #expect(root.isSidebarFloatingVisible == sidebar.isWidened, "\(tag): widened \(sidebar.isWidened) out \(root.isSidebarFloatingVisible)")
                 if root.isSidebarFloatingVisible { #expect(inside || root.debugIsHeld, "\(tag): out with the pointer away and nothing holding it") }
@@ -3175,9 +3222,9 @@ struct SidebarIconsFuzzTests {
             if controller.previews.isShowing { #expect(!hoveredRows.isEmpty, "\(tag): a card with nothing hovered") }
         }
 
-        let steps = 750
-        for step in 0..<steps {
-            let roll = Int.random(in: 0..<100, using: &random)
+        var done = 0
+        for step in 0..<Self.steps {
+            let roll = Int.random(in: 0..<113, using: &random)
             var what = ""
             switch roll {
             case 0..<30:
@@ -3226,11 +3273,14 @@ struct SidebarIconsFuzzTests {
                 if sidebar.isWidened, Bool.random(using: &random) {
                     // A favorite carried out over the page and let go there.
                     what = "carry"
+                    button(true)
                     sidebar.favorites.debugCarry(true)
                     try move(to: pageAway())
                     try await settle()
                     #expect(root.isSidebarFloatingVisible, "seed \(seed) step \(step): out while carried")
-                    sidebar.favorites.debugCarry(false)
+                    // The button up is the end of it, heard or not.
+                    button(false)
+                    if Bool.random(using: &random) { sidebar.favorites.debugCarry(false) }
                 } else {
                     what = "menu"
                     _ = MenuPanel.show([.item(MenuPanel.Item(title: "Item") {})], from: target)
@@ -3263,19 +3313,83 @@ struct SidebarIconsFuzzTests {
             case 92..<96:
                 what = "⌃S"
                 controller.toggleBrowserSidebar(nil)
-            default:
+            case 96..<100:
                 let form: BrowserRootView.SidebarForm = Bool.random(using: &random) ? .folded : .hidden
                 what = "closed \(form)"
                 BrowserRootView.chooseClosedForm(form)
+            case 100..<105:
+                // The edge dragged about, folding and hiding on the way, the form changed under it now and then, its
+                // release lost half the time.
+                let handle = root.resizeHandle, start = center(handle), content = try #require(controller.window?.contentView)
+                guard !handle.isHidden, content.hitTest(content.superview?.convert(start, from: nil) ?? start) === handle else { continue }
+                what = "edge"
+                button(true)
+                try press(.leftMouseDown, at: start)
+                for _ in 0..<Int.random(in: 1...4, using: &random) {
+                    let reach = [6, Tokens.Sidebar.foldedWidth, Tokens.Metric.sidebarMinWidth - 10, Tokens.Metric.sidebarWidth + 30].randomElement(using: &random) ?? 6
+                    pointer = NSPoint(x: onRight ? root.bounds.width - reach : reach, y: start.y)
+                    root.debugEdgePointer(root.convert(pointer, from: nil))
+                    try press(.leftMouseDragged, at: pointer)
+                    root.followPointer()
+                    what += " \(Int(reach))"
+                }
+                if Int.random(in: 0..<3, using: &random) == 0 {
+                    let form = BrowserRootView.SidebarForm.allCases.randomElement(using: &random) ?? .folded
+                    root.setSidebarForm(form, animated: Bool.random(using: &random))
+                    what += " to \(form)"
+                }
+                if Bool.random(using: &random) { try press(.leftMouseUp, at: pointer) } else { what += ", release lost" }
+                button(false)
+            case 105..<110:
+                // A row or tile dropped on another's middle: a split where one can be.
+                let shown = items().filter { !($0 is NewTabRowView) }
+                guard let from = shown.randomElement(using: &random), let onto = shown.filter({ $0 !== from }).randomElement(using: &random) else { continue }
+                what = "drop \(type(of: from)) on \(type(of: onto))"
+                try move(to: center(from))
+                let start = center(from), finger = TouchCarry()
+                TouchCarry.starting = finger
+                button(true)
+                try press(.leftMouseDown, at: start)
+                try press(.leftMouseDragged, at: NSPoint(x: start.x, y: start.y - 3))
+                try press(.leftMouseDragged, at: NSPoint(x: start.x, y: start.y - 9))
+                TouchCarry.starting = nil
+                pointer = center(onto)
+                root.debugEdgePointer(root.convert(pointer, from: nil))
+                if finger.isAttached {
+                    finger.move(to: pointer)
+                    try await Task.sleep(for: .milliseconds(110))
+                    if Int.random(in: 0..<5, using: &random) == 0 { finger.cancel() } else { finger.release(at: pointer) }
+                } else { what += ", not picked up" }
+                button(false)
+                try press(.leftMouseUp, at: pointer)
+            case 110:
+                // Out of sight with the pointer gone: the column goes back by its own watch alone.
+                what = "out of sight"
+                controller.window?.orderOut(nil)
+                pointer = pageAway()
+                root.debugEdgePointer(root.convert(pointer, from: nil))
+                NotificationCenter.default.post(name: NSWindow.didChangeOcclusionStateNotification, object: controller.window)
+                try await Task.sleep(for: .seconds(0.9))
+                #expect(!root.isFolded || !root.isSidebarFloatingVisible || root.debugIsHeld, "seed \(seed) step \(step): out of sight and out")
+                controller.window?.orderFrontRegardless()
+            default:
+                // A top button's menu whose release never came.
+                guard sidebar.isWidened, let row = sidebar.debugControlRows.filter({ !$0.isHidden }).randomElement(using: &random) else { continue }
+                what = "button menu, release lost"
+                try move(to: somewhere(in: row))
+                try press(.rightMouseDown, at: pointer)
+                MenuPanel.current?.close(animated: false)
             }
             if !root.isFolded, Int.random(in: 0..<3, using: &random) == 0 {
                 controller.chooseSidebarForm({ let item = NSMenuItem(); item.tag = BrowserRootView.SidebarForm.folded.rawValue; return item }())
                 what += ", folded again"
             }
             // A space switch or a form change slides for a moment: past it, as a person sees it settle.
-            let slides = what.hasPrefix("space") || what.hasPrefix("form") || what.hasPrefix("⌃S") || what.hasPrefix("closed") || what.contains("folded again")
+            let slides = what.hasPrefix("space") || what.hasPrefix("form") || what.hasPrefix("⌃S") || what.hasPrefix("closed") || what.hasPrefix("edge") || what.hasPrefix("drop") || what.contains("folded again")
             try await settle(slides ? 0.6 : 0.03)
             check(step, what)
+            done += 1
         }
+        print("ZZ: fuzz seed \(seed) \(done) steps")
     }
 }
