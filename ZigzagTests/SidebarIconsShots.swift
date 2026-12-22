@@ -459,21 +459,147 @@ struct SidebarIconsShots {
         }
     }
 
+    /// Takes the picture of windows as the window server composites them, front to back, glass and all. Its glass is on
+    /// as in use though no display shows the window (`SpaceFrameView.debugGlassSeen`, the caller's to put back), and
+    /// windows may leave every display.
+    private func compositor() throws -> ([NSWindow]) throws -> NSBitmapImageRep {
+        typealias Capture = @convention(c) (CGRect, CFArray, UInt32) -> Unmanaged<CGImage>?
+        let symbol = try #require(dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CGWindowListCreateImageFromArray"))
+        let capture = unsafeBitCast(symbol, to: Capture.self)
+        SpaceFrameView.debugGlassSeen = true
+        // AppKit keeps a titled window on a display: here it may leave them all.
+        let free: @convention(block) (NSWindow, NSRect, NSScreen?) -> NSRect = { _, frame, _ in frame }
+        class_replaceMethod(BrowserWindow.self, #selector(NSWindow.constrainFrameRect(_:to:)), imp_implementationWithBlock(free),
+                            method_getTypeEncoding(try #require(class_getInstanceMethod(NSWindow.self, #selector(NSWindow.constrainFrameRect(_:to:))))))
+        return { windows in
+            var ids = windows.map { UnsafeRawPointer(bitPattern: UInt($0.windowNumber)) }
+            let list = try #require(CFArrayCreate(nil, &ids, ids.count, nil))
+            return NSBitmapImageRep(cgImage: try #require(capture(.null, list, 0)?.takeRetainedValue()))
+        }
+    }
+
+    /// Closed, loaded and selected (#1028) on solid spaces, on their glass, frosted and clear, over a black, a white and
+    /// a busy window, light and dark, normal and with Increase Contrast, as composited: loaded parts from closed and
+    /// sits nearer to it than to selected. Pictures: icons-loaded-<look>-<contrast>-<ground>-<folded|widened|open>.
+    @Test(.enabled(if: StayBehind.showsWindows, "Needs ZZ_SHOW_TEST_WINDOWS=1"))
+    func loadedShots() throws {
+        let capture = try compositor()
+        let contrast = Tokens.Contrast.debugOverride
+        defer { SpaceFrameView.debugGlassSeen = false; Tokens.Contrast.debugOverride = contrast }
+        let colors: [(String, SpaceColor)] = [("azure", .azure), ("navy", .navy), ("coral", .coral), ("slate", .slate)]
+        for dark in [false, true] {
+            for high in [false, true] {
+                Tokens.Contrast.debugOverride = high
+                try stateWindow(dark: dark, height: 760) { controller, _ in
+                    let root = controller.root, sidebar = controller.sidebar, window = try #require(controller.window), manager = controller.tabManager
+                    WindowManager.shared.debugController = controller
+                    defer { WindowManager.shared.debugController = nil }
+                    let home = Library.shared.spaces[0], profile = Library.shared.profileID(ofSpace: home.id)
+                    let pair = ["Photos", "Drive"].map { Bookmark(url: URL(string: "http://\($0.lowercased()).test/")!, title: $0) }
+                    FaviconStore.shared.remember(siteIcon("P", .systemPurple), for: pair[0].url)
+                    FaviconStore.shared.remember(siteIcon("D", .systemTeal), for: pair[1].url)
+                    Library.shared.addFavoriteSplit(pair, as: PinnedSplit(left: pair[0].id, right: pair[1].id), in: profile)
+                    _ = Library.shared.addBookmark(url: URL(string: "http://issues.test/")!, title: "Issues", to: home.id)
+                    // Mail stays closed; Calendar, the split and Docs are loaded; Notes is the page you're on.
+                    let favorites = Library.shared.favoriteTiles(in: profile).map(\.0)
+                    let docs = try #require(Library.shared.bookmarks(in: home.id).first { $0.title == "Docs" })
+                    for page in [favorites[1], favorites[3], docs, favorites[2]] { manager.openBookmark(page) }
+                    for tile in sidebar.favorites.subviews.compactMap({ $0 as? FavoriteTile }) { tile.alphaValue = 1 }
+                    let backdrops: [(String, NSView)] = [("black", PlainBackdrop(.black)), ("white", PlainBackdrop(.white)), ("busy", BusyBackdrop())]
+                    var grounds: [(name: String, look: SpaceInfo, behind: NSView)] = []
+                    for (name, color) in colors {
+                        var solid = home.withDefaultColors(color)
+                        for (over, view) in backdrops { grounds.append(("\(name)-glass-\(over)", solid, view)) }
+                        solid.translucency = nil
+                        grounds.append(("\(name)-solid", solid, backdrops[0].1))
+                    }
+                    for liquid in [true, false] {
+                        var clear = home.withDefaultColors(.snow)
+                        clear.translucency = 1
+                        clear.clearGlass = liquid
+                        for (over, view) in backdrops { grounds.append(("\(liquid ? "clear" : "frosted")-\(over)", clear, view)) }
+                    }
+                    let behind = NSWindow(contentRect: window.frame.insetBy(dx: -40, dy: -40), styleMask: .borderless, backing: .buffered, defer: false)
+                    behind.isReleasedWhenClosed = false
+                    defer { behind.close() }
+                    behind.contentView = backdrops[0].1
+                    window.orderFront(nil)
+                    behind.order(.below, relativeTo: window.windowNumber)
+                    let far = NSPoint(x: (NSScreen.screens.map(\.frame.minX).min() ?? 0) - 3000, y: 200)
+                    window.setFrameOrigin(far)
+                    behind.setFrameOrigin(NSPoint(x: far.x - 40, y: far.y - 40))
+                    try #require(NSScreen.screens.allSatisfy { !$0.frame.intersects(window.frame) && !$0.frame.intersects(behind.frame) })
+                    for ground in grounds {
+                        // Light or dark as the window takes it: a pale color like coral stays light at night.
+                        if dark, ground.look.readableAppearance == "light" { continue }
+                        Library.shared.setLook(ground.look)
+                        behind.contentView = ground.behind
+                        ground.behind.needsDisplay = true
+                        let name = "\(dark ? "dark" : "light")-\(high ? "high" : "normal")-\(ground.name)"
+                        for state in ["folded", "widened", "open"] {
+                            root.setSidebarForm(state == "open" ? .full : .folded, animated: false)
+                            if state == "widened" {
+                                root.debugEdgePointer(NSPoint(x: 20, y: 700))
+                                out(root)
+                            }
+                            root.layoutSubtreeIfNeeded()
+                            StayBehind.reveal(behind)
+                            StayBehind.reveal(window)
+                            pump(0.5)
+                            let rep = try capture([window, behind])
+                            let scale = CGFloat(rep.pixelsWide) / behind.frame.width
+                            /// The mean lightness (OKLab) of `rect`, in a view's own coordinates.
+                            @MainActor func light(_ rect: NSRect, of view: NSView) -> Double {
+                                let place = view.convert(rect, to: nil)
+                                var sum = 0.0, count = 0.0
+                                for x in stride(from: place.minX, to: place.maxX, by: 1) {
+                                    for y in stride(from: place.minY, to: place.maxY, by: 1) {
+                                        guard let c = rep.colorAt(x: Int((x + 40) * scale), y: Int((behind.frame.height - 40 - y) * scale))?.usingColorSpace(.sRGB) else { continue }
+                                        sum += OKLab.lab(r: OKLab.decode(c.redComponent), g: OKLab.decode(c.greenComponent), b: OKLab.decode(c.blueComponent)).l
+                                        count += 1
+                                    }
+                                }
+                                return sum / max(count, 1) * 100
+                            }
+                            // Inside each tile, between its edge and its icon.
+                            @MainActor func inside(_ view: NSView) -> Double { light(NSRect(x: 2, y: view.bounds.midY - 5, width: 3, height: 10), of: view) }
+                            let tiles = try favorites.map { try #require(sidebar.tile(for: $0.id) as? FavoriteTile) }
+                            try #require(tiles.map(\.isOpen) == [false, true, true, true] && tiles[2].isSelected)
+                            let rows = try [docs.id, #require(Library.shared.bookmarks(in: home.id).first { $0.title == "Issues" }).id].map { try #require(sidebar.list.row(forBookmark: $0)) }
+                            let closed = inside(tiles[0]), loaded = inside(tiles[1]), selected = inside(tiles[2]), split = inside(tiles[3])
+                            let row = inside(rows[0]), flat = inside(rows[1])
+                            print("ZZ: loaded \(name) \(state): tile closed \(String(format: "%.1f loaded %.1f split %.1f selected %.1f | row closed %.1f loaded %.1f", closed, loaded, split, selected, flat, row))")
+                            let crop = CGRect(x: 40 * scale, y: 40 * scale, width: (state == "folded" ? root.columnFrame.width : root.sidebarWidth) * scale, height: 480 * scale)
+                            if let cut = rep.cgImage?.cropping(to: crop) { try save(NSBitmapImageRep(cgImage: cut), "loaded-\(name)-\(state)") }
+                            for (what, rest, shown) in [("tile", closed, loaded), ("split", closed, split), ("row", flat, row)] {
+                                // Over a busy window the glass itself differs from one tile's place to the next.
+                                if !ground.name.hasSuffix("busy") { #expect(abs(shown - rest) >= 1.5, "\(name) \(state) \(what): \(rest) \(shown)") }
+                                #expect(abs(shown - rest) < abs(selected - shown), "\(name) \(state) \(what): \(rest) \(shown) \(selected)")
+                            }
+                            if state == "widened" { back(root) }
+                        }
+                        root.debugEdgePointer(nil)
+                    }
+                }
+            }
+        }
+    }
+
+    /// A window behind of one color.
+    private final class PlainBackdrop: NSView {
+        private let color: NSColor
+        init(_ color: NSColor) { self.color = color; super.init(frame: .zero) }
+        required init?(coder: NSCoder) { fatalError() }
+        override func draw(_ dirtyRect: NSRect) { color.setFill(); bounds.fill() }
+    }
+
     /// The open sidebar, the column and the column widened over the same busy window, as the window server composites
     /// them, glass and all: icons-glass-<look>-<glass>-<page>-<open|rest|widened>. Its windows show at their own
     /// strength, off every display, and only they are in the picture.
     @Test(.enabled(if: StayBehind.showsWindows, "Needs ZZ_SHOW_TEST_WINDOWS=1"))
     func glassShots() throws {
-        typealias Capture = @convention(c) (CGRect, CFArray, UInt32) -> Unmanaged<CGImage>?
-        let symbol = try #require(dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CGWindowListCreateImageFromArray"))
-        let capture = unsafeBitCast(symbol, to: Capture.self)
-        // Its glass on as in use, though no display shows the window.
-        SpaceFrameView.debugGlassSeen = true
+        let capture = try compositor()
         defer { SpaceFrameView.debugGlassSeen = false }
-        // AppKit keeps a titled window on a display: here it may leave them all.
-        let free: @convention(block) (NSWindow, NSRect, NSScreen?) -> NSRect = { _, frame, _ in frame }
-        class_replaceMethod(BrowserWindow.self, #selector(NSWindow.constrainFrameRect(_:to:)), imp_implementationWithBlock(free),
-                            method_getTypeEncoding(try #require(class_getInstanceMethod(NSWindow.self, #selector(NSWindow.constrainFrameRect(_:to:))))))
         for dark in [false, true] {
             for liquid in [true, false] {
                 for borderless in [false, true] {
@@ -509,10 +635,7 @@ struct SidebarIconsShots {
                             pump(1)
                             StayBehind.reveal(window)
                             pump(0.2)
-                            var ids = [behind, window].reversed().map { UnsafeRawPointer(bitPattern: UInt($0.windowNumber)) }
-                            let list = try #require(CFArrayCreate(nil, &ids, ids.count, nil))
-                            let image = try #require(capture(.null, list, 0)?.takeRetainedValue())
-                            let rep = NSBitmapImageRep(cgImage: image)
+                            let rep = try capture([window, behind])
                             try save(rep, "icons-glass-\(name)-\(state)")
                             // The bare ground under the last row, clear of the edge.
                             let scale = CGFloat(rep.pixelsWide) / (window.frame.width + 80)
