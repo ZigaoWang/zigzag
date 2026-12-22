@@ -1734,7 +1734,7 @@ final class SidebarView: NSView {
 
     override func layout() {
         super.layout()
-        if isFolded { layoutFolded(); return }
+        if isFolded { layoutFolded(); refreshHoverSoon(); return }
         defer { if showsSpaceNumbers { layoutSpaceHints() } }
         let pad = Tokens.Sidebar.edge
         let width = bounds.width
@@ -2123,6 +2123,21 @@ final class SidebarView: NSView {
         }
         if mouse, widenForPointer() { return }
         if !isWidened { labelThing(at: point) }
+    }
+
+    private var hoverRefreshQueued = false
+
+    /// Once what's laid out now is in its place, lists and tiles too: they moved under a pointer that didn't.
+    private func refreshHoverSoon() {
+        guard !hoverRefreshQueued else { return }
+        hoverRefreshQueued = true
+        RunLoop.main.perform(inModes: [.common]) { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.hoverRefreshQueued = false
+                if self.isFolded { self.refreshHover() }
+            }
+        }
     }
 
     /// Every row, tile and button hovered as the pointer stands now (#1028): called as the column settles, so no
