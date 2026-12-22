@@ -263,7 +263,7 @@ struct SidebarIconsShots {
         }
     }
 
-    /// The space key's menu, light and dark, the space you're in checked, one space with an icon and one without:
+    /// The space key's menu, light and dark, the space you're in in the accent, one space with an icon and one without:
     /// icons-menu-<look>.
     @Test func spaceMenuShots() throws {
         let before = Library.shared.snapshot

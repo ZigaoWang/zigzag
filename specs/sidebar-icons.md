@@ -253,13 +253,13 @@ the update card, the tab numbers) treats the column as without it.
 - The column's ground is the space's color, glass or picture, as the window's.
   Test: SidebarIconsShots.shotsAndTileGeometry
 - At the column's foot: the space you're in on a tile like the others, its icon as in the bottom bar, or for a space
-  without one its name's first letter, capitalized, at the icon's size in the label color; then Downloads in the corner, where its stand-in sits with the sidebar hidden. Click it → a menu of your spaces, each with its icon, name and ⌃ key, the one you're in checked,
-  then what the + adds (New Tab, New Folder, New Space); right-click → that space's own menu. Not in a private window.
-  The check goes first, in a column of its own, then the space's icon or first letter, its name, and its ⌃ key at
-  the end, which nothing covers.
+  without one its name's first letter, capitalized, at the icon's size in the label color; then Downloads in the corner, where its stand-in sits with the sidebar hidden. Click it → a menu of your spaces, each with its icon, name and ⌃ key, the one you're in
+  with its icon and name in the accent and no check (owner decision, #1028), then what the + adds (New Tab, New Folder,
+  New Space); right-click → that space's own menu. Not in a private window. Every item's icon and name start at the
+  menu's usual inset, with no check column, and its ⌃ key is at the end, which nothing covers.
   Test: SidebarIconsTests.theSpaceKeyListsTheSpacesWithTheOneYoureInChecked
   Test: SidebarIconsTests.aSpaceWithoutAnIconShowsItsFirstLetter
-  Test: SidebarIconsTests.theSpaceMenuChecksInFrontAndKeepsTheShortcutClear
+  Test: SidebarIconsTests.theSpaceMenuMarksTheOneYoureInInTheAccent
   Test: SidebarIconsShots.spaceMenuShots
 - ⌃1–⌃9 and ⌥⌘← / ⌥⌘→ → as always; the column shows the new space's tiles.
   No test yet.

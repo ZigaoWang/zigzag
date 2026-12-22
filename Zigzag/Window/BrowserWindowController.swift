@@ -5594,7 +5594,7 @@ extension BrowserWindowController: SidebarDelegate {
         var entries: [MenuPanel.Entry] = sidebar.listedSpaces().enumerated().map { i, space in
             // Its icon, or its name's first letter, as on the key.
             .item(MenuPanel.Item(title: space.name, image: space.icon.map { IconChoice.mark($0, side: Tokens.Sidebar.favicon) } ?? IconChoice.initial(of: space.name, side: Tokens.Sidebar.favicon),
-                                 isChecked: space.id == current, shortcut: i < 9 ? "⌃\(i + 1)" : "") { [weak self] in
+                                 shortcut: i < 9 ? "⌃\(i + 1)" : "", isCurrent: space.id == current) { [weak self] in
                 self?.sidebarSwitchSpace(space.id)
             })
         }

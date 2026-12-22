@@ -2246,7 +2246,7 @@ struct SidebarIconsTests {
         }
     }
 
-    @Test func theSpaceMenuChecksInFrontAndKeepsTheShortcutClear() throws {
+    @Test func theSpaceMenuMarksTheOneYoureInInTheAccent() throws {
         try with(["addressBarPlace": "off"]) {
             try window { controller, _ in
                 let extra = Library.shared.addSpace(name: "work", color: .ink)
@@ -2254,19 +2254,19 @@ struct SidebarIconsTests {
                 Library.shared.setIcon(nil, forSpace: extra.id)
                 fold(controller)
                 let entries = controller.foldedSpaceMenu()
-                #expect(MenuPanel.leadsCheck(entries))
+                #expect(!MenuPanel.leadsCheck(entries))
                 let items = entries.compactMap { entry -> MenuPanel.Item? in if case .item(let item) = entry { item } else { nil } }
                 #expect(items.first { $0.title == "work" }?.image != nil, "a space with no icon shows its letter")
+                #expect(!items.contains { $0.isChecked })
+                #expect(items.filter { $0.isCurrent }.map { $0.title } == [Library.shared.space(controller.tabManager.currentSpaceID)?.name ?? ""])
                 let menu = try #require(MenuPanel.show(entries, from: controller.sidebar.foldedSpaceButton))
                 defer { menu.close(animated: false) }
                 menu.layoutSubtreeIfNeeded()
-                for frame in menu.debugItemFrames {
-                    if let check = frame.check {
-                        #expect(check.maxX <= frame.icon.minX, "\(frame.title): check \(check) icon \(frame.icon)")
-                        if let keys = frame.keys { #expect(!check.intersects(keys), "\(frame.title)") }
-                    }
-                }
-                #expect(menu.debugItemFrames.contains { $0.check != nil && $0.keys != nil })
+                // Every icon at one inset, no check column; the keys clear of the names.
+                let frames = menu.debugItemFrames
+                #expect(frames.allSatisfy { $0.check == nil })
+                #expect(Set(frames.map { $0.icon.minX }).count == 1, "\(frames.map { $0.icon })")
+                #expect(frames.contains { $0.keys != nil })
             }
         }
     }
@@ -2612,7 +2612,7 @@ struct SidebarIconsTests {
                 let items = entries.compactMap { entry -> MenuPanel.Item? in if case .item(let item) = entry { item } else { nil } }
                 let spaces = Library.shared.yourSpaces
                 #expect(items.prefix(spaces.count).map(\.title) == spaces.map(\.name))
-                #expect(items.prefix(spaces.count).filter(\.isChecked).map(\.title) == spaces.filter { $0.id == controller.tabManager.currentSpaceID }.map(\.name))
+                #expect(items.prefix(spaces.count).filter { $0.isCurrent }.map { $0.title } == spaces.filter { $0.id == controller.tabManager.currentSpaceID }.map(\.name))
             }
         }
     }

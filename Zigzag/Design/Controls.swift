@@ -2231,12 +2231,15 @@ final class MenuPanel: FloatingPanelView {
         var badge: (text: String, attention: Bool)?
         /// Its title in the secondary color: a stand-in, like the address of a bookmark without a name.
         var isQuiet = false
+        /// The one you're in, of a list of places (the spaces): its icon and title in the accent, with no check.
+        var isCurrent = false
         var action: () -> Void
 
         init(title: String, image: NSImage? = nil, symbol: String? = nil, isChecked: Bool = false, isDestructive: Bool = false,
              isEnabled: Bool = true, shortcut: String = "", submenu: [Entry]? = nil, badge: (text: String, attention: Bool)? = nil,
-             isQuiet: Bool = false, action: @escaping () -> Void) {
+             isQuiet: Bool = false, isCurrent: Bool = false, action: @escaping () -> Void) {
             self.title = title; self.image = image; self.symbol = symbol; self.isChecked = isChecked
+            self.isCurrent = isCurrent
             self.isDestructive = isDestructive; self.isEnabled = isEnabled; self.shortcut = shortcut; self.submenu = submenu
             self.badge = badge
             self.isQuiet = isQuiet
@@ -3234,7 +3237,7 @@ final class MenuPanel: FloatingPanelView {
             setAccessibilityRole(item.submenu == nil ? .menuItem : .menuButton)
             setAccessibilityLabel(item.title)
             if !item.shortcut.isEmpty { setAccessibilityHelp(item.shortcut) }
-            setAccessibilityValue(item.isChecked ? String(localized: "selected", comment: "What VoiceOver says after a checked item in one of Zigzag's menus.") : nil)
+            setAccessibilityValue(item.isChecked || item.isCurrent ? String(localized: "selected", comment: "What VoiceOver says after a checked item in one of Zigzag's menus.") : nil)
             stateDidChange(animated: false)
         }
 
@@ -3247,7 +3250,7 @@ final class MenuPanel: FloatingPanelView {
             check.isHidden = !new.isChecked && new.submenu == nil
             isEnabled = new.isEnabled
             setAccessibilityLabel(new.title)
-            setAccessibilityValue(new.isChecked ? String(localized: "selected", comment: "What VoiceOver says after a checked item in one of Zigzag's menus.") : nil)
+            setAccessibilityValue(new.isChecked || new.isCurrent ? String(localized: "selected", comment: "What VoiceOver says after a checked item in one of Zigzag's menus.") : nil)
             stateDidChange(animated: false)
         }
 
@@ -3287,6 +3290,9 @@ final class MenuPanel: FloatingPanelView {
             // The highlight is the menu's one gliding pill (`MenuPanel.pill`); the chosen item has its check, in the
             // window's accent.
             check.contentTintColor = item.submenu == nil ? Brand.Theme.for(self).accent : Tokens.Color.textTertiary
+            let accent = item.isCurrent ? Brand.Theme.for(self).accent : nil
+            label.textColor = accent ?? (item.isDestructive ? Tokens.Color.destructive : item.isQuiet ? Tokens.Color.textSecondary : Tokens.Color.textPrimary)
+            if icon.image?.isTemplate == true, item.image != nil { icon.contentTintColor = accent ?? Tokens.Color.icon }
             sequence(first: superview, next: { $0?.superview }).lazy.compactMap { $0 as? MenuPanel }.first?.showPressed(isPressed)
             alphaValue = isEnabled ? 1 : Tokens.Opacity.disabled
             setAccessibilitySelected(isHighlighted)
