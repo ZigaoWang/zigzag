@@ -4,6 +4,9 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
+### Yeni Özellikler
+- Ayarlar › Görünüm’de «Ekran kenarından kenar çubuğu» altında «Yalnızca penceresinin masaüstünde» var; siz açana kadar kapalı: açıkken kenar çubuğu yalnızca tarayıcı penceresinin bulunduğu macOS masaüstünde ve ekranda açılır. Birden fazla Zigzag penceresi varken kenar artık, varsa, bulunduğunuz masaüstü ve ekrandaki en son pencereyi açar. [datarip](https://github.com/datarip)’e teşekkürler. ([#1026](https://github.com/ZigaoWang/zigzag/issues/1026))
+
 ### Düzeltmeler
 - Instagram'da akıştan açılan bir reels videosunu duraklatıp oynatmak artık tıklamalarınızın gerisinde kalmıyor. Bir videoyu duraklatmak Zigzag'in sayfanın kare hızını değiştirmesine yol açabiliyordu; bunun için sayfayı tam yeniden tıkladığınız anda kısa bir süre gizliyordu. Video veya ses oynatılmış bir sayfa, video sayfanın neresinde olursa olsun, artık siz sekmeden ayrılana ya da sayfa yeniden yüklenene kadar kare hızını koruyor. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - «Bölümü Zigzag Mini’de Aç» artık yalnızca seçtiğiniz bölümü, sayfadaki düzeniyle gösterir. Mini’yi yakınlaştırmak veya yeniden boyutlandırmak bölümü biçimini bozmadan ölçekler, kaydırma bölümün içinde kalır ve kenar çubuğunun bölümleri de seçilebilir. [Lakeland97](https://github.com/Lakeland97)’e teşekkürler. ([#998](https://github.com/ZigaoWang/zigzag/issues/998))

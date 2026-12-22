@@ -4,6 +4,9 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ## [Unreleased]
 
+### Nuevo
+- Ajustes › Apariencia tiene «Solo en el escritorio de su ventana» bajo «Barra lateral desde el borde de la pantalla», desactivado hasta que lo actives: así la barra lateral solo aparece en el escritorio de macOS y la pantalla donde está su ventana del navegador. Con varias ventanas de Zigzag, el borde ahora muestra la ventana más reciente del escritorio y la pantalla en los que estás, si hay una. Gracias a [datarip](https://github.com/datarip). ([#1026](https://github.com/ZigaoWang/zigzag/issues/1026))
+
 ### Correcciones
 - En Instagram, pausar y reanudar un reel abierto desde el feed ya no va por detrás de tus clics. Al pausar un vídeo, Zigzag podía cambiar la frecuencia de fotogramas de la página, y para ello la ocultaba un instante justo cuando volvías a hacer clic. Una página en la que se ha reproducido vídeo o sonido ahora mantiene su frecuencia hasta que sales de la pestaña o la página se recarga, esté donde esté el vídeo en la página. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - «Abrir sección en Zigzag Mini» ahora muestra solo la parte que elegiste, dispuesta como estaba en la página. Al hacer zoom o cambiar el tamaño del Mini, se escala sin cambiar su forma; el desplazamiento se queda dentro de ella y también se pueden elegir partes de una barra lateral. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#998](https://github.com/ZigaoWang/zigzag/issues/998))

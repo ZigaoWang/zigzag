@@ -4,6 +4,9 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
+### Nieuw
+- Instellingen › Uiterlijk heeft onder ‘Navigatiekolom vanaf de schermrand’ nu ‘Alleen op het bureaublad van het venster’, uit tot je het aanzet: dan verschijnt de navigatiekolom alleen op het macOS-bureaublad en beeldscherm waar het browservenster staat. Met meerdere Zigzag-vensters toont de rand nu het meest recente venster op het bureaublad en beeldscherm waar je bent, als daar een is. Met dank aan [datarip](https://github.com/datarip). ([#1026](https://github.com/ZigaoWang/zigzag/issues/1026))
+
 ### Opgelost
 - Op Instagram lopen pauzeren en afspelen van een reel die je vanuit de feed opent niet meer achter op je klikken. Als je een video pauzeerde, kon Zigzag de framesnelheid van de pagina wijzigen en verborg het de pagina daarvoor even, precies als je opnieuw klikte. Een pagina waarop een video of geluid heeft gespeeld, houdt nu haar framesnelheid tot je het tabblad verlaat of de pagina opnieuw laadt, waar de pagina de video ook plaatst. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - ‘Open sectie in Zigzag Mini’ toont nu alleen het gekozen deel, ingedeeld zoals het op de pagina stond. Zoomen of het formaat van de Mini wijzigen schaalt het zonder de vorm te veranderen, scrollen blijft erbinnen, en ook delen van een zijbalk kun je kiezen. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#998](https://github.com/ZigaoWang/zigzag/issues/998))

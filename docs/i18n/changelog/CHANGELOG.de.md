@@ -4,6 +4,9 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
+### Neu
+- Einstellungen › Erscheinungsbild hat unter „Seitenleiste vom Bildschirmrand“ jetzt „Nur auf dem Schreibtisch seines Fensters“, aus, bis du es einschaltest: Dann kommt die Seitenleiste nur auf dem macOS-Schreibtisch und Bildschirm heraus, auf dem ihr Browserfenster ist. Mit mehreren Zigzag-Fenstern bringt der Rand jetzt das zuletzt verwendete Fenster auf dem Schreibtisch und Bildschirm heraus, auf dem du bist, wenn dort eines ist. Danke an [datarip](https://github.com/datarip). ([#1026](https://github.com/ZigaoWang/zigzag/issues/1026))
+
 ### Behoben
 - Auf Instagram reagieren Pause und Wiedergabe eines aus dem Feed geöffneten Reels nicht mehr verzögert auf deine Klicks. Wenn du ein Video angehalten hast, konnte Zigzag die Bildrate der Seite ändern und blendete sie dafür kurz aus, genau wenn du erneut klicktest. Eine Seite, auf der ein Video oder Ton gespielt hat, behält ihre Bildrate jetzt, bis du den Tab verlässt oder die Seite neu lädt, egal wo die Seite das Video unterbringt. ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - „Abschnitt in Zigzag Mini öffnen“ zeigt jetzt nur den gewählten Teil, so angeordnet wie auf der Seite. Zoomen oder eine neue Größe des Mini skaliert ihn, ohne seine Form zu ändern, Scrollen bleibt darin, und auch Teile einer Seitenleiste lassen sich wählen. Danke an [Lakeland97](https://github.com/Lakeland97). ([#998](https://github.com/ZigaoWang/zigzag/issues/998))

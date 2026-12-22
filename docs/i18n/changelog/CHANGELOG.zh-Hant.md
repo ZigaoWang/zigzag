@@ -9,6 +9,9 @@
 
 ## [Unreleased]
 
+### 新功能
+- 「設定 › 外觀」的「從螢幕邊緣拉出側邊欄」下新增「只在視窗所在的桌面」，預設關閉：打開後，側邊欄只在瀏覽器視窗所在的 macOS 桌面和顯示器上拉出。有多個 Zigzag 視窗時，螢幕邊緣現在會拉出你所在桌面和顯示器上最近使用的視窗（如果那裡有的話）。感謝 [datarip](https://github.com/datarip)。([#1026](https://github.com/ZigaoWang/zigzag/issues/1026))
+
 ### 修正
 - 在 Instagram 上，從動態打開的 Reels 暫停和播放不再比點擊慢半拍。暫停影片後 Zigzag 可能會改變頁面的影格速率，為此把頁面隱藏一瞬間，剛好撞上你的下一次點擊。現在播放過影片或聲音的頁面會一直保持影格速率，直到你離開這個分頁或頁面重新載入，不管影片放在頁面的哪裡。 ([#1019](https://github.com/ZigaoWang/zigzag/issues/1019))
 - 「在 Zigzag Mini 中開啟區塊」現在只顯示你選的部分，排版和在頁面上一樣。縮放 Mini 或調整視窗大小時，它會等比縮放、形狀不變，捲動也只在它裡面進行，側邊欄裡的部分也能選了。感謝 [Lakeland97](https://github.com/Lakeland97)。([#998](https://github.com/ZigaoWang/zigzag/issues/998))
