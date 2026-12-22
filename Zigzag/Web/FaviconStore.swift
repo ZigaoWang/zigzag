@@ -913,8 +913,9 @@ enum SnapshotStore {
     static var debugMemoryCount: Int { memory.count }
     #endif
 
-    /// `of`, `dark`: the page's address and whether it was dark, kept in the file with it (`about`).
-    static func save(_ image: NSImage, for id: UUID, of page: URL? = nil, dark: Bool? = nil) {
+    /// `of`, `dark`: the page's address and whether it was dark, kept in the file with it (`about`). `on`: the color
+    /// under a see-through picture.
+    static func save(_ image: NSImage, for id: UUID, of page: URL? = nil, dark: Bool? = nil, on ground: NSColor? = nil) {
         remember(image, for: id)
         onDisk?.insert(id)
         let kept = Kept(url: page, dark: dark)
@@ -922,7 +923,8 @@ enum SnapshotStore {
         // The bitmap is taken here, cheaply; turning it into a JPEG happens off the main thread.
         guard let bitmap = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return }
         let url = file(id)
-        disk.async { writeJPEG(bitmap, to: url, about: kept) }
+        let under = ground?.cgColor
+        disk.async { writeJPEG(under.flatMap { laid(bitmap, on: $0) } ?? bitmap, to: url, about: kept) }
     }
 
     /// What a kept picture is of: the page's address and whether it was dark, nil for either not known.
@@ -952,6 +954,18 @@ enum SnapshotStore {
 
     /// Writes and removals in order, off the main thread.
     private static let disk = DispatchQueue(label: "app.zigzag.snapshots", qos: .utility)
+
+    /// `bitmap` over a plain color.
+    nonisolated static func laid(_ bitmap: CGImage, on color: CGColor) -> CGImage? {
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let context = CGContext(data: nil, width: bitmap.width, height: bitmap.height, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                                      bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
+        let all = CGRect(x: 0, y: 0, width: bitmap.width, height: bitmap.height)
+        context.setFillColor(color)
+        context.fill(all)
+        context.draw(bitmap, in: all)
+        return context.makeImage()
+    }
 
     nonisolated static func writeJPEG(_ bitmap: CGImage, to url: URL, about kept: Kept? = nil) {
         guard let destination = CGImageDestinationCreateWithURL(url as CFURL, "public.jpeg" as CFString, 1, nil) else { return }

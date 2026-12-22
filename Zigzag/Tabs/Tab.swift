@@ -219,6 +219,7 @@ final class Tab: NSObject {
             pictured = nil
             pictureTurn += 1
             snapshotIsDark = snapshot == nil ? nil : webView?.effectiveAppearance.isDark
+            pictureIsOfError = false
             // Its card in the tab overview gets the new picture ready ahead of the next open.
             ReadyPictures.renew(snapshot, replacing: oldValue, in: webView?.window)
             TabPictures.note(self)
@@ -229,6 +230,8 @@ final class Tab: NSObject {
     /// Whether the app was dark when the snapshot was taken; nil when unknown (read from disk). A mismatch makes it
     /// stale.
     private(set) var snapshotIsDark: Bool?
+    /// The picture is of Zigzag's error page, see-through as it lies on the space's surface.
+    private var pictureIsOfError = false
     /// `snapshot` as a bitmap drawn off the main thread, ready to show at once (a swipe back to this tab); nil until
     /// it's made.
     private(set) var readySnapshot: CGImage? {
@@ -2025,8 +2028,10 @@ final class Tab: NSObject {
         let config = WKSnapshotConfiguration()
         config.afterScreenUpdates = false
         config.snapshotWidth = NSNumber(value: Double(min(shown.bounds.width, 1280)))
-        // A tab switch shows only a picture of the page itself, not Reader.
-        let address = shown === webView ? webView.url : nil
+        // A tab switch shows only a picture of the page itself, not Reader, nor an error page, which is see-through and
+        // never stands in for the page at its address.
+        let ofError = shown === webView && showsErrorDocument
+        let address = shown === webView && !ofError ? webView.url : nil
         let taken = Date()
         // The last picture no longer shows the page as it is until this one is done.
         pictured = nil
@@ -2044,6 +2049,7 @@ final class Tab: NSObject {
                 self.readySnapshot = picture.ready
                 // A page that arrived or finished loading out of sight meanwhile isn't the one pictured.
                 if let address, commits == self.pageCommits { self.pictured = (address, taken) }
+                self.pictureIsOfError = ofError
                 if keep { self.savePicture() }
                 self.changed.send(.snapshot)
                 completion?()
@@ -2075,7 +2081,9 @@ final class Tab: NSObject {
     private func savePicture() {
         guard let snapshot, !isPrivate else { return }
         // What it's of goes with it, so after a relaunch it stands in only for that page (#1029).
-        SnapshotStore.save(snapshot, for: id, of: pictured?.url, dark: snapshotIsDark)
+        // An error page is see-through and a JPEG isn't: it's kept on its space's color.
+        let ground = pictureIsOfError ? Library.shared.space(spaceID).map { $0.inOwnLook($0.background) } : nil
+        SnapshotStore.save(snapshot, for: id, of: pictured?.url, dark: snapshotIsDark, on: ground)
     }
 
     /// The bytes its drawn picture takes: `readySnapshot`, else `snapshot` unless it's kept compressed.
@@ -2124,11 +2132,12 @@ final class Tab: NSObject {
                     guard let packed, let image = NSImage(data: packed) else { return }
                     image.size = size
                     TabThumbnailView.remember(image, blank: blank)
-                    let dark = self.snapshotIsDark, pictured = self.pictured
+                    let dark = self.snapshotIsDark, pictured = self.pictured, ofError = self.pictureIsOfError
                     self.packedSnapshot = image
                     self.snapshot = image
                     self.snapshotIsDark = dark
                     self.pictured = pictured
+                    self.pictureIsOfError = ofError
                     SnapshotStore.letGo(self.id)
                 }
             }
