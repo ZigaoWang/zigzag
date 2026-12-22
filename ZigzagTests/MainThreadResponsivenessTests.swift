@@ -1314,7 +1314,7 @@ nonisolated final class ColorPageServer: @unchecked Sendable {
                 // `/held` is slow each time: never kept in the cache.
                 let kept = path.hasSuffix("/held") ? "Cache-Control: no-store\r\n" : ""
                 let reply = "HTTP/1.1 200 OK\r\n\(kept)Content-Type: text/html; charset=utf-8\r\nContent-Length: \(html.utf8.count)\r\nConnection: close\r\n\r\n\(html)"
-                queue.asyncAfter(deadline: .now() + (path.hasSuffix("/slow") || path.hasSuffix("/held") ? 3 : path.hasSuffix("/late") ? 0.3 : 0)) {
+                queue.asyncAfter(deadline: .now() + (path.hasSuffix("/slow") || path.hasSuffix("/held") ? 3 : path.hasSuffix("/late") ? 0.3 : path.hasSuffix("/never") ? 600 : 0)) {
                     connection.send(content: Data(reply.utf8), completion: .contentProcessed { _ in connection.cancel() })
                 }
             }

@@ -1,5 +1,6 @@
 import AppKit
 import Testing
+import WebKit
 @testable import Zigzag
 
 /// Pictures of the sidebar folded to icons (#737), light and dark, left and right, under the bar above the page and in
@@ -136,7 +137,7 @@ struct SidebarIconsShots {
                     #expect(tile.minX == Tokens.Sidebar.edge && sidebar.bounds.width - tile.maxX == Tokens.Sidebar.edge, "\(name): tile at \(tile.minX)")
                 }
                 // One rhythm down the column: the column's gap between tiles, a section's break (a hairline between)
-                // from the buttons to the first tile and between sections.
+                // between sections.
                 let listed = sidebar.list.subviews.compactMap { $0 as? SidebarRowView }.filter { !$0.isHidden && $0.frame.height > 0 }
                     .map { sidebar.convert($0.frame, from: sidebar.list) }.sorted { $0.minY < $1.minY }
                 let column = favorites + listed
@@ -144,9 +145,9 @@ struct SidebarIconsShots {
                 let g = Tokens.Sidebar.foldedGap
                 #expect(gaps == [g, g, Tokens.Sidebar.foldedBreak, g, Tokens.Sidebar.foldedBreak, g, g, g], "\(name): gaps \(gaps)")
                 if sidebar.holdsAddress {
-                    let buttons = [sidebar.sidebarButton] + sidebar.addressButtons
-                    #expect(Set(zip(buttons, buttons.dropFirst()).map { $1.frame.minY - $0.frame.minY }) == [Tokens.Sidebar.button], "\(name): buttons")
-                    #expect(column[0].minY - buttons[3].frame.maxY == Tokens.Sidebar.foldedBreak, "\(name): buttons to tiles")
+                    // The tiles start under the lights, there or not.
+                    let lights = Tokens.Sidebar.lightsCenter - sidebar.trafficLightSide / 2 + sidebar.trafficLightsStack
+                    #expect(column[0].minY - lights == Tokens.Sidebar.foldedHeadGap, "\(name): lights to tiles")
                 }
                 // The space you're in on a tile like the others.
                 let key = sidebar.convert(sidebar.foldedSpaceButton.bounds, from: sidebar.foldedSpaceButton)
@@ -401,7 +402,7 @@ struct SidebarIconsShots {
     /// A window as the forms' pictures have it: three favorites, a pinned page, five tabs with a split, the second
     /// selected, `width` wide, under `arguments` as launch arguments; `body` takes its pictures.
     private func stateWindow(dark: Bool, width: CGFloat = 1000, height: CGFloat = 640, arguments extra: [String: Any] = [:], color: SpaceColor? = nil,
-                             _ body: (BrowserWindowController, (String) throws -> NSBitmapImageRep) throws -> Void) throws {
+                             _ body: (BrowserWindowController, (String) throws -> NSBitmapImageRep) async throws -> Void) async throws {
         let before = Library.shared.snapshot
         defer { Library.shared.restore(before) }
         let space = Library.shared.spaces[0].id
@@ -449,10 +450,13 @@ struct SidebarIconsShots {
         controller.placeAddress()
         // The window's frame view, so the traffic lights are in the picture too.
         let content = try #require(controller.window?.contentView?.superview)
-        try body(controller) { name in
+        try await body(controller) { name in
+            // Laying out the lights shows the toggle again, which a frame held part of the way has faded.
+            let toggle = controller.sidebar.sidebarButton, faded = toggle.alphaValue
             self.pump(0.6)
             root.layoutSubtreeIfNeeded()
             controller.layoutTrafficLights()
+            toggle.alphaValue = faded
             let rep = try self.render(content)
             try self.save(rep, name)
             return rep
@@ -482,7 +486,7 @@ struct SidebarIconsShots {
     /// a busy window, light and dark, normal and with Increase Contrast, as composited: loaded parts from closed and
     /// sits nearer to it than to selected. Pictures: icons-loaded-<look>-<contrast>-<ground>-<folded|widened|open>.
     @Test(.enabled(if: StayBehind.showsWindows, "Needs ZZ_SHOW_TEST_WINDOWS=1"))
-    func loadedShots() throws {
+    func loadedShots() async throws {
         let capture = try compositor()
         let contrast = Tokens.Contrast.debugOverride
         defer { SpaceFrameView.debugGlassSeen = false; Tokens.Contrast.debugOverride = contrast }
@@ -490,7 +494,7 @@ struct SidebarIconsShots {
         for dark in [false, true] {
             for high in [false, true] {
                 Tokens.Contrast.debugOverride = high
-                try stateWindow(dark: dark, height: 760) { controller, _ in
+                try await stateWindow(dark: dark, height: 760) { controller, _ in
                     let root = controller.root, sidebar = controller.sidebar, window = try #require(controller.window), manager = controller.tabManager
                     WindowManager.shared.debugController = controller
                     defer { WindowManager.shared.debugController = nil }
@@ -597,13 +601,13 @@ struct SidebarIconsShots {
     /// them, glass and all: icons-glass-<look>-<glass>-<page>-<open|rest|widened>. Its windows show at their own
     /// strength, off every display, and only they are in the picture.
     @Test(.enabled(if: StayBehind.showsWindows, "Needs ZZ_SHOW_TEST_WINDOWS=1"))
-    func glassShots() throws {
+    func glassShots() async throws {
         let capture = try compositor()
         defer { SpaceFrameView.debugGlassSeen = false }
         for dark in [false, true] {
             for liquid in [true, false] {
                 for borderless in [false, true] {
-                    try stateWindow(dark: dark, height: 900, arguments: ["borderlessPage": borderless]) { controller, _ in
+                    try await stateWindow(dark: dark, height: 900, arguments: ["borderlessPage": borderless]) { controller, _ in
                         let root = controller.root, window = try #require(controller.window)
                         var space = try #require(Library.shared.spaces.first)
                         space.translucency = 1
@@ -675,9 +679,9 @@ struct SidebarIconsShots {
 
     /// The sidebar's three forms, a tile's hover card and the whole sidebar out over the column or from the window's
     /// edge, light and dark (#1010): icons-state-<open|folded|folded-preview|folded-out|hidden|hidden-out>-<look>.
-    @Test func stateShots() throws {
+    @Test func stateShots() async throws {
         for dark in [false, true] {
-            try stateWindow(dark: dark) { controller, shot in
+            try await stateWindow(dark: dark) { controller, shot in
                 let root = controller.root, look = dark ? "dark" : "light"
                 _ = try shot("state-open-\(look)")
                 root.setSidebarForm(.folded, animated: false)
@@ -701,7 +705,7 @@ struct SidebarIconsShots {
 
     /// Folded at rest and out over the column under the settings that change the frame (#1010):
     /// icons-setting-<bar|right|tiles|coral-dark|narrow>-<folded|folded-out>.
-    @Test func settingShots() throws {
+    @Test func settingShots() async throws {
         let cases: [(name: String, dark: Bool, width: CGFloat, arguments: [String: Any], color: SpaceColor?)] = [
             ("bar", false, 1000, ["addressBarPlace": "always"], nil),
             ("right", false, 1000, ["sidebarOnRight": true], nil),
@@ -710,7 +714,7 @@ struct SidebarIconsShots {
             ("narrow", false, 640, [:], nil),
         ]
         for item in cases {
-            try stateWindow(dark: item.dark, width: item.width, arguments: item.arguments, color: item.color) { controller, shot in
+            try await stateWindow(dark: item.dark, width: item.width, arguments: item.arguments, color: item.color) { controller, shot in
                 let root = controller.root
                 root.setSidebarForm(.folded, animated: false)
                 _ = try shot("setting-\(item.name)-folded")
@@ -721,13 +725,192 @@ struct SidebarIconsShots {
         }
     }
 
+    private func until(_ seconds: Double = 10, _ condition: () -> Bool) async throws {
+        let start = Date()
+        while !condition(), Date().timeIntervalSince(start) < seconds { try await Task.sleep(for: .milliseconds(20)) }
+        try #require(condition())
+    }
+
+    /// A real page, drawn, in the tab you're on: words from edge to edge, so what the sidebar cuts shows.
+    private func drawPage(in controller: BrowserWindowController, dark: Bool) async throws {
+        let tab = try #require(controller.tabManager.selectedTab), web = try #require(tab.webView)
+        let words = String(repeating: "Hacker News shows what people who make things are reading today. ", count: 60)
+        web.loadSimulatedRequest(URLRequest(url: URL(string: "https://news.test/")!), responseHTML: """
+        <!doctype html><title>Hacker News</title><body style="margin:0;padding:16px 12px;font:15px/1.6 system-ui;\(dark ? "background:#17191d;color:#c9ccd2" : "background:#fff;color:#333")">\(words)
+        """)
+        try await until { !web.isLoading && tab.pageShows && tab.hasDrawnPage && !controller.root.card.showsFrame }
+        tab.debugUseFavicon(siteIcon("H", .systemOrange))
+        try await Task.sleep(for: .milliseconds(300))
+    }
+
+    /// Zigzag's page for a certificate that can't be trusted, its Details open, in the tab you're on.
+    private func certificatePage(in controller: BrowserWindowController) async throws {
+        let tab = try #require(controller.tabManager.selectedTab), web = try #require(tab.webView)
+        let url = try #require(URL(string: "https://expired.badssl.com/")), space = try #require(Library.shared.spaces.first)
+        let html = ErrorPage.html(error: NSError(domain: NSURLErrorDomain, code: NSURLErrorServerCertificateUntrusted), url: url, canGoBack: true,
+                                  proceedLink: url, proxy: nil, style: ErrorPage.style(theme: Brand.Theme.of(space)), nonce: "shot")
+        ErrorPage.expect(web.loadSimulatedRequest(URLRequest(url: url), responseHTML: html), in: web)
+        try await until { !web.isLoading && tab.pageShows && tab.showsErrorDocument && controller.root.card.showsFrame }
+        _ = try await web.evaluateJavaScript("document.getElementById('toggle').click()")
+        tab.debugUseFavicon(siteIcon("H", .systemOrange))
+        try await Task.sleep(for: .milliseconds(300))
+    }
+
+    /// The sidebar's side of the window at rest and widened: icons-<name>-<rest|widened>. The page is drawn by WebKit
+    /// out of process, so its picture stands in for it in its card, under the sidebar's cut and edge as it is itself.
+    private func restAndWidened(_ controller: BrowserWindowController, name: String, onRight: Bool, full: Bool, host: String) async throws {
+        let root = controller.root, sidebar = controller.sidebar
+        // Taken once: the page neither moves nor changes for the sidebar.
+        let page = try await controller.tabManager.selectedTab?.webView?.takeSnapshot(configuration: nil)
+        for widened in [false, true] {
+            if widened { out(root) }
+            pump(0.8)
+            root.layoutSubtreeIfNeeded()
+            controller.layoutTrafficLights()
+            if full { sidebar.trafficLightsWidth = 0 }
+            sidebar.address.show(url: URL(string: host), notSecure: false)
+            sidebar.address.setSaved(false, canSave: true)
+            sidebar.backButton.isEnabled = true
+            sidebar.reloadButton.isEnabled = true
+            sidebar.reloadButton.symbol = "arrow.clockwise"
+            root.layoutSubtreeIfNeeded()
+            sidebar.layoutSubtreeIfNeeded()
+            let tab = controller.tabManager.selectedTab
+            if tab?.pageShows == true { tab?.debugUseFavicon(siteIcon("H", .systemOrange)) }
+            var stand: NSImageView?
+            if let page, let web = tab?.webView, let place = web.superview {
+                let picture = NSImageView(image: page)
+                picture.imageScaling = .scaleAxesIndependently
+                picture.frame = web.frame
+                place.addSubview(picture, positioned: .above, relativeTo: web)
+                stand = picture
+            }
+            // In full screen the lights are gone from the window: its content alone.
+            let content = try #require(controller.window?.contentView)
+            let rep = try render(full ? content : try #require(content.superview))
+            stand?.removeFromSuperview()
+            let width = root.sidebarWidth + 60
+            let crop = CGRect(x: onRight ? (root.bounds.width - width) * 2 : 0, y: 0, width: width * 2, height: root.bounds.height * 2)
+            let cut = try #require(rep.cgImage?.cropping(to: crop))
+            try save(NSBitmapImageRep(cgImage: cut), "\(name)-\(widened ? "widened" : "rest")")
+        }
+        back(root)
+        pump(0.4)
+    }
+
+    /// The column's top at rest and widened beside a page that has drawn (#1010): icons-head-<case>-<rest|widened>.
+    @Test func headShots() async throws {
+        let cases: [(name: String, dark: Bool, arguments: [String: Any], color: SpaceColor?)] = [
+            ("light", false, [:], nil), ("dark", true, [:], nil), ("right", false, ["sidebarOnRight": true], nil),
+            ("fullscreen", false, [:], nil), ("fullscreen-right", true, ["sidebarOnRight": true], nil), ("coral", false, [:], .coral),
+            ("split-favorite", false, [:], nil), ("no-favorites", false, [:], nil), ("tabs-only", false, [:], nil), ("long-host", false, [:], nil),
+            ("narrow", false, [:], nil), ("bar", false, ["addressBarPlace": "always"], nil),
+        ]
+        for item in cases {
+            try await stateWindow(dark: item.dark, arguments: item.arguments, color: item.color) { controller, _ in
+                let root = controller.root, sidebar = controller.sidebar
+                let profile = Library.shared.profileID(ofSpace: Library.shared.spaces[0].id)
+                if item.name == "tabs-only" {
+                    for pin in Library.shared.spaces[0].bookmarks { Library.shared.removeBookmark(pin.id) }
+                }
+                if item.name == "no-favorites" || item.name == "tabs-only" {
+                    for favorite in Library.shared.favorites(in: profile) { Library.shared.removeBookmark(favorite.id) }
+                }
+                if item.name == "split-favorite" {
+                    let pair = ["Photos", "Drive"].map { Bookmark(url: URL(string: "http://\($0.lowercased()).test/")!, title: $0) }
+                    FaviconStore.shared.remember(siteIcon("P", .systemPurple), for: pair[0].url)
+                    FaviconStore.shared.remember(siteIcon("D", .systemTeal), for: pair[1].url)
+                    Library.shared.addFavoriteSplit(pair, as: PinnedSplit(left: pair[0].id, right: pair[1].id), in: profile)
+                    for tile in sidebar.favorites.subviews.compactMap({ $0 as? FavoriteTile }) { tile.alphaValue = 1 }
+                }
+                if item.name == "narrow" { root.sidebarWidth = Tokens.Metric.sidebarMinWidth }
+                root.setSidebarForm(.folded, animated: false)
+                try await drawPage(in: controller, dark: item.dark)
+                try await restAndWidened(controller, name: "head-\(item.name)", onRight: item.arguments["sidebarOnRight"] != nil, full: item.name.hasPrefix("fullscreen"),
+                                         host: item.name == "long-host" ? "https://a-very-long-subdomain.of-some-company.example-website.com/" : "https://google.com/")
+                #expect(root.debugWidenedLine.debugPieces.isEmpty, "\(item.name): no line beside a page that has drawn")
+            }
+        }
+    }
+
+    /// The widened column's edge over the space's surface (#1010): the certificate page with Details open, its words
+    /// running under the sidebar, a page still loading, the empty card, and a drawn page, which has none; light, dark,
+    /// coral, on the right, and on clear glass over a busy window. As the window server composites them, shadow and glass
+    /// and all, off every display: icons-edge-<look>-<page>-<rest|widened>.
+    @Test(.enabled(if: StayBehind.showsWindows, "Needs ZZ_SHOW_TEST_WINDOWS=1"))
+    func edgeShots() async throws {
+        let server = try ColorPageServer()
+        defer { server.listener.cancel() }
+        let address = try await server.start(), capture = try compositor()
+        defer { SpaceFrameView.debugGlassSeen = false }
+        let looks: [(name: String, dark: Bool, color: SpaceColor?, onRight: Bool, glass: Bool)] = [
+            ("light", false, nil, false, false), ("dark", true, nil, false, false), ("coral", false, .coral, false, false),
+            ("right", false, nil, true, false), ("glass-light", false, nil, false, true), ("glass-dark", true, nil, false, true),
+        ]
+        for look in looks {
+            for page in ["error", "loading", "empty", "drawn"] {
+                try await stateWindow(dark: look.dark, width: 720, arguments: look.onRight ? ["sidebarOnRight": true] : [:], color: look.color) { controller, _ in
+                    let root = controller.root, sidebar = controller.sidebar, window = try #require(controller.window), manager = controller.tabManager
+                    var space = try #require(Library.shared.spaces.first)
+                    if page == "empty" { space = Library.shared.addSpace(name: "Empty", color: space.color) }
+                    space.translucency = look.glass ? 1 : nil
+                    space.clearGlass = look.glass
+                    space.appearance = look.dark ? "dark" : "light"
+                    Library.shared.setLook(space)
+                    let behind = NSWindow(contentRect: window.frame.insetBy(dx: -40, dy: -40), styleMask: .borderless, backing: .buffered, defer: false)
+                    behind.isReleasedWhenClosed = false
+                    behind.contentView = BusyBackdrop()
+                    defer { behind.close() }
+                    window.orderFront(nil)
+                    behind.order(.below, relativeTo: window.windowNumber)
+                    let far = NSPoint(x: (NSScreen.screens.map(\.frame.minX).min() ?? 0) - 3000, y: 200)
+                    window.setFrameOrigin(far)
+                    behind.setFrameOrigin(NSPoint(x: far.x - 40, y: far.y - 40))
+                    try #require(NSScreen.screens.allSatisfy { !$0.frame.intersects(window.frame) && !$0.frame.intersects(behind.frame) })
+                    StayBehind.reveal(behind)
+                    StayBehind.reveal(window)
+                    root.setSidebarForm(.folded, animated: false)
+                    switch page {
+                    case "error": try await certificatePage(in: controller)
+                    case "drawn": try await drawPage(in: controller, dark: look.dark)
+                    case "loading": _ = manager.newTab(url: address.appendingPathComponent("d0e8ff/never"), select: true)
+                    default:
+                        manager.switchToSpace(space.id)
+                        try await until { root.isEmpty }
+                    }
+                    try await Task.sleep(for: .milliseconds(800))
+                    if page == "empty" {
+                        // Off every display WebKit lets the served mark go within a second: the native one, for the picture.
+                        func hide(_ view: NSView) { if view is BlankPageView { view.isHidden = true } else { view.subviews.forEach(hide) } }
+                        hide(root.card)
+                        root.emptyHint.alphaValue = 1
+                    }
+                    try #require(root.card.showsFrame == (page != "drawn"), "\(look.name) \(page)")
+                    for widened in [false, true] {
+                        if widened { out(root) }
+                        pump(1)
+                        sidebar.backButton.isEnabled = true
+                        StayBehind.reveal(window)
+                        pump(0.3)
+                        #expect(root.debugWidenedLine.debugPieces.count == (widened && page != "drawn" ? 1 : 0), "\(look.name) \(page)")
+                        let rep = try capture([window, behind])
+                        let scale = CGFloat(rep.pixelsWide) / (window.frame.width + 80)
+                        let crop = CGRect(x: 40 * scale, y: 40 * scale, width: root.bounds.width * scale, height: root.bounds.height * scale)
+                        try save(NSBitmapImageRep(cgImage: try #require(rep.cgImage?.cropping(to: crop))), "edge-\(look.name)-\(page)-\(widened ? "widened" : "rest")")
+                    }
+                    root.debugEdgePointer(nil)
+                }
+            }
+        }
+    }
+
     /// The way back frame by frame, at rest part of its time, light and dark and on the right (#1010):
     /// icons-tuck-<look>-<n>. Each name fades ahead of the edge, gone before it gets there, and the fills end round,
     /// an inset short of it.
-    @Test func tuckStrips() throws {
+    @Test func tuckStrips() async throws {
         let steps: [CGFloat] = [0, 0.05, 0.1, 0.2, 0.3, 0.45, 0.6, 0.8, 1]
         for (look, dark, onRight) in [("light", false, false), ("dark", true, false), ("right", false, true)] {
-            try stateWindow(dark: dark, arguments: onRight ? ["sidebarOnRight": true] : [:]) { controller, shot in
+            try await stateWindow(dark: dark, arguments: onRight ? ["sidebarOnRight": true] : [:]) { controller, shot in
                 let root = controller.root, sidebar = controller.sidebar
                 root.setSidebarForm(.folded, animated: false)
                 _ = try shot("tuck-\(look)-rest")
@@ -756,9 +939,9 @@ struct SidebarIconsShots {
     /// The column's spacing (#1028), at rest and widened, light and dark, with a split favorite and a split tab:
     /// icons-spacing-<rest|widened>-<look>-crop, the column's side of the window. Every icon is a row's pitch from the
     /// next; the pitches are measured from the frames and printed.
-    @Test func spacingShots() throws {
+    @Test func spacingShots() async throws {
         for dark in [false, true] {
-            try stateWindow(dark: dark, height: 760) { controller, shot in
+            try await stateWindow(dark: dark, height: 760) { controller, shot in
                 let root = controller.root, sidebar = controller.sidebar, look = dark ? "dark" : "light"
                 let pair = ["Photos", "Drive"].map { Bookmark(url: URL(string: "http://\($0.lowercased()).test/")!, title: $0) }
                 FaviconStore.shared.remember(siteIcon("P", .systemPurple), for: pair[0].url)
@@ -793,12 +976,12 @@ struct SidebarIconsShots {
     /// (#1010): icons-strip-<page>-<look>-<n>. The surface never changes: the column's ground is the same pixel at
     /// rest, on every frame and widened, the widened sidebar's ground past the column is that same pixel as soon as the
     /// edge has passed, and no glass or other view is made, shown or hidden on the way.
-    @Test func widenStrips() throws {
+    @Test func widenStrips() async throws {
         let steps: [CGFloat] = [0, 0.1, 0.25, 0.4, 0.55, 0.7, 0.85, 1]
         for dark in [false, true] {
             for busy in [false, true] {
                 // Tall enough for a clear line under the tiles, a row's pitch apart (#1028).
-                try stateWindow(dark: dark, height: 760) { controller, shot in
+                try await stateWindow(dark: dark, height: 760) { controller, shot in
                     let root = controller.root, container = root.sidebarContainer
                     if busy {
                         // A page of hard stripes under the edge, so anything of it through the sidebar would show.
